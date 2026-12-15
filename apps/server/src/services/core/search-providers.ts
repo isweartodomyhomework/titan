@@ -18,7 +18,10 @@ import {
 	searchBlogPosts,
 	searchPatchNotes,
 } from "../social/content-search-providers";
-import { contentExcerpt } from "../social/content-text";
+import {
+	contentPreview,
+	loadContentRenderContext,
+} from "../social/content-text";
 import {
 	escapeRegex,
 	registerSearchProvider,
@@ -113,12 +116,15 @@ async function searchPosts(q: string, limit: number): Promise<SearchResult[]> {
 		.select({ authorId: 1, legacyId: 1, legacyTextFixedAt: 1, message: 1 })
 		.limit(limit)
 		.lean();
-	const names = await authorNames(posts.map((p) => p.authorId));
+	const [names, context] = await Promise.all([
+		authorNames(posts.map((p) => p.authorId)),
+		loadContentRenderContext(posts),
+	]);
 	return posts.map((p) => ({
 		description: names.get(String(p.authorId)) || undefined,
 		href: `/activity/${String(p._id)}`,
 		id: String(p._id),
-		title: contentExcerpt(p, 80),
+		title: contentPreview(p, 80, context),
 	}));
 }
 
