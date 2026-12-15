@@ -55,6 +55,7 @@ import {
 	itemKindLabel,
 	TypeExplanation,
 } from "@/components/items/item-type-info";
+import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
@@ -225,6 +226,11 @@ function InspectBody({
 					{item.description}
 				</p>
 			) : null}
+			<ItemSoundPlayer
+				item={item}
+				name={plainText(item.name)}
+				quality={item.quality}
+			/>
 			<TypeExplanation text={item.typeExplanation} />
 			{actions ? <ChemistryInventoryLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />

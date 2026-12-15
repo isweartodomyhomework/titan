@@ -1,11 +1,16 @@
 // Where a sound item's real file is. The game plays
 // `Titan2.1/Content/Items/<folder>/<name>.mp3` (staff-item-kinds.ts, one
 // folder per sound kind); FastDL keeps it bzip2-packed, and the site's
-// /item-sounds route (app/item-sounds) unpacks it for the browser.
+// /item-sounds route (app/item-sounds) unpacks it for the browser. Voice
+// packs keep their lines in a folder of their own (lib/item-sound-packs.ts).
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KINDS,
 } from "@hype/contracts/staff-item-kinds";
+
+import { type SoundClipGroup, voicePack } from "./item-sound-packs";
+
+export type { SoundClipGroup } from "./item-sound-packs";
 
 /** FastDL root of the game content (docs/ops/fastdl.md). */
 export const FASTDL_BASE = "https://zeus.titan.tf/tf";
@@ -28,6 +33,11 @@ const SOUND_NAME = ITEM_FUNCTION_FORMATS.sound as RegExp;
 const SOUND_WITH_LOOP = ITEM_FUNCTION_FORMATS.soundSeconds as RegExp;
 
 export interface ItemSound {
+	/**
+	 * A voice pack's lines, per class, as same-origin URLs; `url` is the
+	 * first. Null for an item with one sound.
+	 */
+	clips: SoundClipUrls[] | null;
 	folder: number;
 	/** How long one loop lasts (Dispenser Themes), else null. */
 	loopSeconds: number | null;
@@ -35,6 +45,18 @@ export interface ItemSound {
 	/** Same-origin URL of the unpacked .mp3. */
 	url: string;
 }
+
+export interface SoundClipUrls extends Omit<SoundClipGroup, "files"> {
+	urls: string[];
+}
+
+/** Same-origin URL of a file in an item sound folder. */
+const soundUrl = (folder: number, path: string): string =>
+	`/item-sounds/${folder}/${path}`;
+
+/** Whether items of this type play a sound (and so get a play button). */
+export const isSoundItemType = (type: string | null | undefined): boolean =>
+	type ? FOLDER_BY_TYPE.has(type.trim()) : false;
 
 /** Whether a file name is one an item sound may have. */
 export const isItemSoundName = (name: string): boolean => SOUND_NAME.test(name);
@@ -59,14 +81,36 @@ export function itemSound(
 	if (!isItemSoundName(name)) {
 		return null;
 	}
+	const pack = voicePack(folder, name);
+	if (pack) {
+		const clips = pack.map((group) => ({
+			label: group.label,
+			urls: group.files.map((file) => soundUrl(folder, file)),
+		}));
+		return {
+			clips,
+			folder,
+			loopSeconds,
+			name,
+			url: clips[0]?.urls[0] ?? soundUrl(folder, `${name}.mp3`),
+		};
+	}
 	return {
+		clips: null,
 		folder,
 		loopSeconds,
 		name,
-		url: `/item-sounds/${folder}/${name}.mp3`,
+		url: soundUrl(folder, `${name}.mp3`),
 	};
 }
 
-/** The packed file on FastDL. */
-export const fastDlSoundUrl = (folder: number, name: string): string =>
-	`${FASTDL_BASE}/sound/Titan2.1/Content/Items/${folder}/${name}.mp3.bz2`;
+/** Every URL an item's sound may play (all lines of a voice pack). */
+export const itemSoundUrls = (sound: ItemSound): string[] =>
+	sound.clips ? sound.clips.flatMap((group) => group.urls) : [sound.url];
+
+/**
+ * The packed file on FastDL. `path` is the file inside the folder, with its
+ * extension: "748.mp3", or "750/scout01.wav" in a voice pack.
+ */
+export const fastDlSoundUrl = (folder: number, path: string): string =>
+	`${FASTDL_BASE}/sound/Titan2.1/Content/Items/${folder}/${path}.bz2`;

@@ -9,9 +9,11 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel, formatCredits } from "@/lib/format";
+import { isSoundItemType } from "@/lib/item-sounds";
 
 import { Sparkline } from "./sparkline";
 
@@ -59,7 +61,7 @@ export function MarketCard({
 }) {
 	const { item } = group;
 	const quiet = secondLine(group);
-	return (
+	const card = (
 		<Link
 			className="item-frame group flex h-full flex-col bg-card p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={itemHref(item.id)}
@@ -113,5 +115,21 @@ export function MarketCard({
 				</p>
 			) : null}
 		</Link>
+	);
+	if (!isSoundItemType(item.type)) {
+		return card;
+	}
+	// A sound item's play button sits over the picture, beside the link.
+	return (
+		<div className="relative h-full">
+			{card}
+			<div className="pointer-events-none absolute inset-x-2.5 top-2.5 aspect-[4/3]">
+				<ItemSoundChip
+					className="pointer-events-auto absolute right-1 bottom-1"
+					item={fromMarketItem(item)}
+					name={plainText(item.name)}
+				/>
+			</div>
+		</div>
 	);
 }

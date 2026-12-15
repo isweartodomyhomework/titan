@@ -135,6 +135,18 @@ export function loadSound(url: string): Promise<LoadedSound> {
 	return load;
 }
 
+/**
+ * Wakes the audio output inside a click, before anything is awaited: Safari
+ * only lets a page start sound in the click itself. For buttons that look
+ * the sound up first (item-sound-chip.tsx).
+ */
+export function primeAudio(): void {
+	const ctx = audioContext();
+	if (ctx?.state === "suspended") {
+		ctx.resume().catch(() => undefined);
+	}
+}
+
 /** Stops whatever item sound plays. */
 export function stopSound(): void {
 	ticket += 1;

@@ -10,6 +10,8 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
+import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { feeWords } from "@/components/market/sell/sell-now-offer";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -168,6 +170,12 @@ export function ItemHero({
 					{item.description.replaceAll("\\n", "\n")}
 				</p>
 			) : null}
+			<ItemSoundPlayer
+				className="mt-3 max-w-md"
+				item={fromMarketItem(item)}
+				name={plainText(item.name)}
+				quality={item.quality}
+			/>
 		</DetailHero>
 	);
 }

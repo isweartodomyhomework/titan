@@ -12,6 +12,8 @@ import { ShoppingCartIcon } from "lucide-react";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ItemCard } from "@/components/commerce/item-card";
 import { ItemTile } from "@/components/inventory/item-tile";
+import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
+import { isSoundItemType } from "@/lib/item-sounds";
 import { itemImageUrl } from "@/lib/items";
 
 import { hasChatPreview, ItemChatPreview } from "./chat-previews";
@@ -36,6 +38,7 @@ export function ItemPreviewPanel({
 	const image = itemImageUrl(values.image);
 	const salePrice = staffItemSalePrice(values.price, values.sale);
 	const inShop = values.price > 0 && !retired;
+	const sound = isSoundItemType(values.type);
 	return (
 		<Panel aria-label="Live preview">
 			<PanelTitle hint="Updates as you type." title="Preview" />
@@ -67,6 +70,8 @@ export function ItemPreviewPanel({
 						}
 						item={{
 							description,
+							// A sound item's play button plays the file being typed.
+							effect: sound ? values.function : null,
 							featured: values.featured,
 							id: "preview",
 							image,
@@ -97,6 +102,23 @@ export function ItemPreviewPanel({
 						</p>
 					) : null}
 				</figure>
+				{sound ? (
+					<figure className="space-y-2">
+						<figcaption className="text-muted-foreground text-xs">
+							Sound in game
+						</figcaption>
+						<ItemSoundPlayer
+							item={{ function: values.function, type: values.type }}
+							name={name}
+							quality={values.quality}
+						/>
+						{values.function ? null : (
+							<p className="text-muted-foreground text-xs">
+								Enter the sound file name to hear it.
+							</p>
+						)}
+					</figure>
+				) : null}
 				{hasChatPreview(kind) ? (
 					<figure className="space-y-2">
 						<figcaption className="text-muted-foreground text-xs">

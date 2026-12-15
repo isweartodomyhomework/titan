@@ -9,6 +9,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatDate } from "@/lib/format";
@@ -170,6 +171,12 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 						) : null}
 					</div>
 					<StateLine history={history} />
+					<ItemSoundPlayer
+						className="max-w-md"
+						item={{ itemId: item.id, type: item.type }}
+						name={plainText(item.name)}
+						quality={item.quality}
+					/>
 				</div>
 			</div>
 			<dl className="relative mt-5 grid grid-cols-3 gap-2 sm:mt-7 sm:gap-3">

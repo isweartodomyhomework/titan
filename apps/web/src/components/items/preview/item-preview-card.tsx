@@ -5,17 +5,16 @@
 // attributes in TF2's colours (blue does, red harms, grey tells), the item's
 // own description, and how it looks or sounds in game. Fields the place
 // showing the item did not have are read from the item catalog.
-import type { ItemDef } from "@hype/contracts/inventory";
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
-import { api } from "@/lib/api-client";
 import { itemSound } from "@/lib/item-sounds";
 import { effectItemOf } from "../effect-art";
 import { EffectPreview } from "../effect-preview";
 import { ItemImg } from "../item-image";
+import { CATALOG_STALE_MS, catalogItemKey, fetchCatalogItem } from "./catalog";
 import { ChatPreview, isChatItem } from "./chat-preview";
 import {
 	mergeCatalog,
@@ -29,22 +28,13 @@ import {
 } from "./preview-data";
 import { SoundPreview } from "./sound-preview";
 
-/** Query key of one catalog item (GET /api/inventory/catalog/:id). */
-export const catalogItemKey = (itemId: string) =>
-	["inventory", "catalog", itemId] as const;
-
 function useCatalogFill(item: PreviewItem): PreviewItem {
 	const itemId = item.itemId ?? "";
 	const { data } = useQuery({
 		enabled: needsCatalog(item),
-		queryFn: () =>
-			api
-				.get<{ item: ItemDef }>(
-					`/api/inventory/catalog/${encodeURIComponent(itemId)}`
-				)
-				.then((res) => res.item),
+		queryFn: () => fetchCatalogItem(itemId),
 		queryKey: catalogItemKey(itemId),
-		staleTime: 10 * 60_000,
+		staleTime: CATALOG_STALE_MS,
 	});
 	return mergeCatalog(item, data);
 }

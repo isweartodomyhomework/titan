@@ -3,8 +3,10 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { itemFrame } from "@/components/items/item-image";
+import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { isSoundItemType } from "@/lib/item-sounds";
 
 import { ItemImage, QualityTag } from "./item-visuals";
 import type { ShopItem } from "./types";
@@ -66,6 +68,17 @@ export function ItemCard({
 					<QualityTag quality={item.quality} />
 				</div>
 			</button>
+			{isSoundItemType(item.type) ? (
+				// Over the bottom corner of the picture (the square under the
+				// card's padding), outside the tile's button.
+				<div className="pointer-events-none absolute inset-x-2 top-2 z-10 aspect-square">
+					<ItemSoundChip
+						className="pointer-events-auto absolute right-1.5 bottom-1.5"
+						item={{ function: item.effect, itemId: item.id, type: item.type }}
+						name={plainText(item.name)}
+					/>
+				</div>
+			) : null}
 			{footer ? <div className="mt-auto">{footer}</div> : null}
 		</div>
 	);

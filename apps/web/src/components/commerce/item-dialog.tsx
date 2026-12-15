@@ -28,6 +28,7 @@ import {
 	itemKindLabel,
 	TypeExplanation,
 } from "@/components/items/item-type-info";
+import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -135,6 +136,15 @@ export function ItemDialog({
 								/>
 							</PictureOrBlock>
 							<EffectPreview item={{ fn: item.effect, type: item.type }} />
+							<ItemSoundPlayer
+								item={{
+									function: item.effect,
+									itemId: item.id,
+									type: item.type,
+								}}
+								name={plainText(item.name)}
+								quality={item.quality}
+							/>
 							<Variants onSelect={onSelect} variants={item.variants} />
 							{item.description ? (
 								<p className="whitespace-pre-line text-muted-foreground text-sm">
