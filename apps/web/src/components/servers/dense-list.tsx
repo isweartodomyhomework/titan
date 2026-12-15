@@ -26,6 +26,7 @@ import {
 	withoutKind,
 } from "./browser-model";
 import { BrowserToolbar } from "./browser-toolbar";
+import type { NoServer } from "./lobby/lobby-model";
 import { ServerListHeader, ServerRow } from "./server-row";
 import { isOnline, seated } from "./server-status";
 import type { ServerView } from "./types";
@@ -66,21 +67,40 @@ function useListFilters() {
 	return { change, clear, filtered, picked };
 }
 
-/** Why the list is empty: no servers at all, all down, or the filters. */
-function emptyTitle(total: number, filtered: boolean): string {
-	if (total === 0) {
-		return "No servers listed yet";
+/** Why the list is empty: the filters, or what is true for this page. */
+function emptyText(
+	total: number,
+	filtered: boolean,
+	none: NoServer
+): { note: string; title: string } {
+	if (total === 0 && none.elsewhere === 0) {
+		return {
+			note: "Titan's game servers show here as soon as they are listed.",
+			title: "No servers listed yet",
+		};
 	}
-	return filtered ? "No server matches" : "No server is up";
-}
-
-function emptyNote(total: number, filtered: boolean): string {
-	if (total === 0) {
-		return "Titan's game servers show here as soon as they are listed.";
+	if (!none.statusKnown) {
+		return {
+			note: "Our check of the game servers has stopped, so the ones below may well be up. You can still try to join.",
+			title: none.line,
+		};
 	}
-	return filtered
-		? "Nothing up fits these filters right now. Clear them to see every server."
-		: "Every server is down right now. The ones below come back after a restart.";
+	if (filtered && total > 0) {
+		return {
+			note: "Nothing up fits these filters right now. Clear them to see every server.",
+			title: "No server matches",
+		};
+	}
+	if (none.elsewhere > 0) {
+		return {
+			note: `Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`,
+			title: none.line,
+		};
+	}
+	return {
+		note: "Every server is down right now. The ones below come back after a restart.",
+		title: "No server is up",
+	};
 }
 
 function ServerList({
@@ -116,10 +136,13 @@ function ServerList({
  * lobby stage. Offline servers fold away at the bottom.
  */
 export function DenseList({
+	none,
 	rows,
 	onPick,
 	thumbnails,
 }: {
+	/** What to say when nothing is up (lobby-model `noServer`). */
+	none: NoServer;
 	rows: readonly Row[];
 	onPick: (row: Row) => void;
 	/** Staff map thumbnails by map, for each row's cover. */
@@ -131,6 +154,7 @@ export function DenseList({
 	const shown = list.filter(isOnline);
 	const offline = list.filter((row) => !isOnline(row));
 	const online = withoutKind(rows, filters).filter(isOnline);
+	const empty = emptyText(rows.length, filtered, none);
 	const playing = shown.reduce((n, row) => n + seated(row), 0);
 	return (
 		<div className="space-y-3">
@@ -161,10 +185,8 @@ export function DenseList({
 			) : (
 				<Empty className="rounded-2xl bg-card">
 					<EmptyHeader>
-						<EmptyTitle>{emptyTitle(rows.length, filtered)}</EmptyTitle>
-						<EmptyDescription>
-							{emptyNote(rows.length, filtered)}
-						</EmptyDescription>
+						<EmptyTitle>{empty.title}</EmptyTitle>
+						<EmptyDescription>{empty.note}</EmptyDescription>
 					</EmptyHeader>
 					{filtered ? (
 						<Button onClick={clear} size="sm" variant="outline">
@@ -177,7 +199,8 @@ export function DenseList({
 				<details className="group motion-details rounded-2xl bg-card">
 					<summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-muted-foreground text-sm [&::-webkit-details-marker]:hidden">
 						<ChevronDownIcon className="motion-chevron size-4" />
-						{countLabel(offline.length, "server")} down
+						{countLabel(offline.length, "server")}
+						{none.statusKnown ? " down" : ", status unknown"}
 					</summary>
 					<ul className="space-y-0.5 p-1 pt-0">
 						{offline.map((row) => (
