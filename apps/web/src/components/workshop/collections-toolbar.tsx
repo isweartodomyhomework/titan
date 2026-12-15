@@ -3,7 +3,7 @@
 import type { CollectionSort } from "@hype/contracts/workshop-social";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
@@ -64,22 +64,17 @@ export function CollectionsToolbar({ query }: { query: string }) {
 					<SearchIcon />
 				</Button>
 			</form>
-			<NativeSelect
+			<OptionSelect
 				aria-label="Sort"
 				className="w-44"
-				onChange={(e) =>
+				onValueChange={(sort) =>
 					push((next) => {
-						next.set("sort", e.target.value);
+						next.set("sort", sort);
 					})
 				}
+				options={COLLECTION_SORT_OPTIONS}
 				value={params.get("sort") ?? "top"}
-			>
-				{COLLECTION_SORT_OPTIONS.map((s) => (
-					<option key={s.value} value={s.value}>
-						{s.label}
-					</option>
-				))}
-			</NativeSelect>
+			/>
 			{pending ? (
 				<span className="text-muted-foreground text-xs" role="status">
 					Loading

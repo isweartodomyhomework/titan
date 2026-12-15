@@ -8,7 +8,7 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useId, useMemo, useState } from "react";
@@ -146,19 +146,16 @@ export function BlueprintsView({
 								</ToggleGroupItem>
 							))}
 						</ToggleGroup>
-						<NativeSelect
+						<OptionSelect
 							aria-label="Output quality"
 							className="h-7 w-auto text-[0.8rem]"
-							onChange={(event) => setQuality(event.target.value)}
+							onValueChange={setQuality}
+							options={[
+								{ label: "Any output quality", value: "all" },
+								...qualities.map((q) => ({ label: `Makes ${q}`, value: q })),
+							]}
 							value={quality}
-						>
-							<option value="all">Any output quality</option>
-							{qualities.map((q) => (
-								<option key={q} value={q}>
-									Makes {q}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 						{state ? (
 							<label
 								className="flex items-center gap-2 text-sm sm:ml-auto"

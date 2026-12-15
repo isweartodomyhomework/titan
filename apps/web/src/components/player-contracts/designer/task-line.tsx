@@ -12,6 +12,7 @@ import {
 } from "@hype/contracts/player-contract-rules";
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -35,18 +36,13 @@ function Picker({
 	value: string;
 }) {
 	return (
-		<select
+		<OptionSelect
 			aria-label={label}
-			className={cn(PICKER, "max-w-48 appearance-none")}
-			onChange={(e) => onChange(e.target.value)}
+			className={cn(PICKER, "max-w-48")}
+			onValueChange={onChange}
+			options={options}
 			value={value}
-		>
-			{options.map((o) => (
-				<option key={o.value} value={o.value}>
-					{o.label}
-				</option>
-			))}
-		</select>
+		/>
 	);
 }
 

@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useState } from "react";
 
@@ -92,20 +92,18 @@ function CurrencyField({
 	return (
 		<div className="space-y-1">
 			<Label htmlFor="history-currency">Currency</Label>
-			<NativeSelect
+			<OptionSelect
 				id="history-currency"
-				onChange={(e) =>
-					onChange(isLedgerCurrency(e.target.value) ? e.target.value : "")
-				}
+				onValueChange={(next) => onChange(isLedgerCurrency(next) ? next : "")}
+				options={[
+					{ label: "All currencies", value: "" },
+					...LEDGER_CURRENCIES.map((c) => ({
+						label: CURRENCY_LABELS[c],
+						value: c,
+					})),
+				]}
 				value={value}
-			>
-				<option value="">All currencies</option>
-				{LEDGER_CURRENCIES.map((c) => (
-					<option key={c} value={c}>
-						{CURRENCY_LABELS[c]}
-					</option>
-				))}
-			</NativeSelect>
+			/>
 		</div>
 	);
 }
@@ -159,22 +157,19 @@ export function HistoryFilterForm({
 			) : null}
 			<div className={kindField}>
 				<Label htmlFor="history-kind">Kind</Label>
-				<NativeSelect
+				<OptionSelect
 					id="history-kind"
-					onChange={(e) =>
+					onValueChange={(next) =>
 						onChange({
-							kind: isLedgerGroup(e.target.value) ? e.target.value : "",
+							kind: isLedgerGroup(next) ? next : "",
 						})
 					}
+					options={[
+						{ label: "All kinds", value: "" },
+						...kinds.map((g) => ({ label: LEDGER_GROUP_LABELS[g], value: g })),
+					]}
 					value={filters.kind}
-				>
-					<option value="">All kinds</option>
-					{kinds.map((g) => (
-						<option key={g} value={g}>
-							{LEDGER_GROUP_LABELS[g]}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</div>
 			<div className="space-y-1">
 				<Label htmlFor="history-from">From</Label>

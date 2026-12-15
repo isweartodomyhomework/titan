@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Kbd } from "@hype/ui/components/kbd";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
 import type { RefObject } from "react";
@@ -143,19 +143,16 @@ export function SearchAndReason({
 					value={q}
 				/>
 			</div>
-			<NativeSelect
+			<OptionSelect
 				aria-label="Reason"
 				className="w-40"
-				onChange={(e) => onReason(e.target.value as ModFilters["reason"])}
+				onValueChange={(next) => onReason(next as ModFilters["reason"])}
+				options={[
+					{ label: "Any reason", value: "any" },
+					...REMOVE_REASONS.map((r) => ({ label: REASON_LABEL[r], value: r })),
+				]}
 				value={reason}
-			>
-				<option value="any">Any reason</option>
-				{REMOVE_REASONS.map((r) => (
-					<option key={r} value={r}>
-						{REASON_LABEL[r]}
-					</option>
-				))}
-			</NativeSelect>
+			/>
 		</div>
 	);
 }

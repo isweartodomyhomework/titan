@@ -287,13 +287,8 @@ test("support: open a ticket, staff replies, owner answers", async ({
 	const admin = await openSession(browser, "admin");
 	const subject = `E2E ticket ${runId()}`;
 	await user.page.goto("/tickets/new");
-	await user.page
-		.getByLabel("Category")
-		.selectOption({ label: "Website Bug" })
-		.catch(async () => {
-			await user.page.getByLabel("Category").click();
-			await user.page.getByRole("option", { name: "Website Bug" }).click();
-		});
+	await user.page.getByLabel("Category").click();
+	await user.page.getByRole("option", { name: "Website Bug" }).click();
 	await user.page.getByLabel("Subject").fill(subject);
 	await user.page
 		.getByLabel("Message")

@@ -13,7 +13,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -147,20 +147,17 @@ function TaskEditor({
 					</div>
 					<div className="space-y-1">
 						<Label htmlFor={`${row.key}-module`}>LAW module</Label>
-						<NativeSelect
+						<OptionSelect
 							id={`${row.key}-module`}
-							onChange={(e) => update(row.key, { lawModuleId: e.target.value })}
+							onValueChange={(next) => update(row.key, { lawModuleId: next })}
+							options={modules.map((m) => ({
+								label: `${m.code}${m.description ? `: ${m.description}` : ""}`,
+								value: m.id,
+							}))}
+							placeholder="Choose…"
 							required
 							value={row.lawModuleId}
-						>
-							<option value="">Choose…</option>
-							{modules.map((m) => (
-								<option key={m.id} value={m.id}>
-									{m.code}
-									{m.description ? `: ${m.description}` : ""}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 					<div className="space-y-1">
 						<Label htmlFor={`${row.key}-goal`}>Goal</Label>

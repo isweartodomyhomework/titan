@@ -5,7 +5,7 @@
 
 import type { FontStyle, HudLayout } from "@hype/tf-hud";
 import type { SchemeFontDefaults } from "@hype/tf-hud/server";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { useId } from "react";
 
@@ -64,31 +64,34 @@ export function FontPicker({
 }) {
 	const uploads = layout.fonts.filter((font) => font.kind === "upload");
 	return (
-		<NativeSelect
+		<OptionSelect
 			aria-label={label}
 			className="h-8"
 			id={id}
-			onChange={(event) => onPick(event.target.value)}
+			onValueChange={onPick}
+			options={[
+				{ label: defaultName, value: DEFAULT },
+				{
+					label: "TF2's fonts",
+					options: PICKABLE_FONTS.map((font) => ({
+						label: font.name,
+						value: `${BUILTIN}${font.id}`,
+					})),
+				},
+				...(uploads.length > 0
+					? [
+							{
+								label: "Your fonts",
+								options: uploads.map((font) => ({
+									label: fontName(font),
+									value: font.id,
+								})),
+							},
+						]
+					: []),
+			]}
 			value={optionOf(layout, value)}
-		>
-			<option value={DEFAULT}>{defaultName}</option>
-			<optgroup label="TF2's fonts">
-				{PICKABLE_FONTS.map((font) => (
-					<option key={font.id} value={`${BUILTIN}${font.id}`}>
-						{font.name}
-					</option>
-				))}
-			</optgroup>
-			{uploads.length > 0 ? (
-				<optgroup label="Your fonts">
-					{uploads.map((font) => (
-						<option key={font.id} value={font.id}>
-							{fontName(font)}
-						</option>
-					))}
-				</optgroup>
-			) : null}
-		</NativeSelect>
+		/>
 	);
 }
 
@@ -173,18 +176,16 @@ export function FontStyleField({
 				value={size}
 			/>
 			<Field label="Weight">
-				<NativeSelect
+				<OptionSelect
 					aria-label="Weight"
 					className="h-8 w-32"
-					onChange={(event) => change({ weight: Number(event.target.value) })}
+					onValueChange={(next) => change({ weight: Number(next) })}
+					options={WEIGHTS.map((weight) => ({
+						label: WEIGHT_NAMES[weight] ?? String(weight),
+						value: String(weight),
+					}))}
 					value={String(weightStep(style?.weight ?? cssWeight(face?.weight)))}
-				>
-					{WEIGHTS.map((weight) => (
-						<option key={weight} value={weight}>
-							{WEIGHT_NAMES[weight] ?? weight}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</Field>
 			<Field label="Edge">
 				<label className="flex items-center gap-2" htmlFor={`${id}-outline`}>

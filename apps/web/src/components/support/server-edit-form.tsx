@@ -11,7 +11,7 @@ import {
 	FieldSet,
 } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -100,17 +100,12 @@ export function ServerEditForm({
 						<div className="grid gap-4 sm:grid-cols-2">
 							<Field>
 								<FieldLabel htmlFor="s-region">Region</FieldLabel>
-								<NativeSelect
+								<OptionSelect
 									id="s-region"
-									onChange={(e) => set("region")(e.target.value)}
+									onValueChange={set("region")}
+									options={regionOptions.map((r) => ({ label: r, value: r }))}
 									value={v.region}
-								>
-									{regionOptions.map((r) => (
-										<option key={r} value={r}>
-											{r}
-										</option>
-									))}
-								</NativeSelect>
+								/>
 							</Field>
 							<Field>
 								<FieldLabel htmlFor="s-gamemode">Gamemode</FieldLabel>
@@ -164,17 +159,12 @@ export function ServerEditForm({
 						</div>
 						<Field>
 							<FieldLabel htmlFor="s-status">Status</FieldLabel>
-							<NativeSelect
+							<OptionSelect
 								id="s-status"
-								onChange={(e) => set("status")(e.target.value)}
+								onValueChange={set("status")}
+								options={STATUSES.map(([value, label]) => ({ label, value }))}
 								value={v.status}
-							>
-								{STATUSES.map(([value, label]) => (
-									<option key={value} value={value}>
-										{label}
-									</option>
-								))}
-							</NativeSelect>
+							/>
 						</Field>
 						<div className="flex justify-end">
 							<Button disabled={save.isPending} type="submit">

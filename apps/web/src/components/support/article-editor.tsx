@@ -6,7 +6,7 @@ import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { AlertCircleIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -96,18 +96,15 @@ export function ArticleEditor({
 				<div className="grid gap-4 sm:grid-cols-2">
 					<Field>
 						<FieldLabel htmlFor="a-category">Topic</FieldLabel>
-						<NativeSelect
+						<OptionSelect
 							id="a-category"
-							onChange={(e) => set("categoryId", e.target.value || null)}
+							onValueChange={(next) => set("categoryId", next || null)}
+							options={[
+								...categories.map((c) => ({ label: c.name, value: c.id })),
+								{ label: "General", value: "" },
+							]}
 							value={draft.categoryId ?? ""}
-						>
-							{categories.map((c) => (
-								<option key={c.id} value={c.id}>
-									{c.name}
-								</option>
-							))}
-							<option value="">General</option>
-						</NativeSelect>
+						/>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="a-icon">Icon (optional)</FieldLabel>

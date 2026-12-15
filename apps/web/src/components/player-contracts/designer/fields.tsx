@@ -10,6 +10,7 @@ import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon } from "lucide-react";
 
@@ -157,31 +158,27 @@ export function DesignerFields({
 						value={draft.slots}
 					/>
 					<span className="text-muted-foreground">players. Keep it up for</span>
-					<select
+					<OptionSelect
 						aria-label="Days on the board"
 						className={PICKER}
-						onChange={(e) => set({ durationDays: Number(e.target.value) })}
-						value={draft.durationDays}
-					>
-						{DURATIONS.map((d) => (
-							<option key={d} value={d}>
-								{d} day{d === 1 ? "" : "s"}
-							</option>
-						))}
-					</select>
+						onValueChange={(next) => set({ durationDays: Number(next) })}
+						options={DURATIONS.map((d) => ({
+							label: `${d} day${d === 1 ? "" : "s"}`,
+							value: String(d),
+						}))}
+						value={String(draft.durationDays)}
+					/>
 					<span className="text-muted-foreground">with</span>
-					<select
+					<OptionSelect
 						aria-label="Time limit per run"
 						className={PICKER}
-						onChange={(e) => set({ runLimitHours: Number(e.target.value) })}
-						value={draft.runLimitHours}
-					>
-						{RUN_LIMITS.map((h) => (
-							<option key={h} value={h}>
-								{runLimitLabel(h)}
-							</option>
-						))}
-					</select>
+						onValueChange={(next) => set({ runLimitHours: Number(next) })}
+						options={RUN_LIMITS.map((h) => ({
+							label: runLimitLabel(h),
+							value: String(h),
+						}))}
+						value={String(draft.runLimitHours)}
+					/>
 					<span className="text-muted-foreground">per run.</span>
 				</div>
 				<p className="text-muted-foreground text-xs">

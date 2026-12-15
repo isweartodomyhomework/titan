@@ -8,7 +8,7 @@ import {
 	InputGroupButton,
 	InputGroupInput,
 } from "@hype/ui/components/input-group";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -166,20 +166,18 @@ export function MapToolbar({
 					>
 						Sort by
 					</label>
-					<NativeSelect
+					<OptionSelect
 						className="h-9 w-full sm:w-44"
 						id="map-sort"
-						onChange={(event) =>
-							navigate({ sort: event.target.value as MapListState["sort"] })
+						onValueChange={(next) =>
+							navigate({ sort: next as MapListState["sort"] })
 						}
+						options={SORT_OPTIONS.map((sort) => ({
+							label: SORT_LABEL[sort],
+							value: sort,
+						}))}
 						value={state.sort}
-					>
-						{SORT_OPTIONS.map((sort) => (
-							<option key={sort} value={sort}>
-								{SORT_LABEL[sort]}
-							</option>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 			</div>
 			{chips.length > 1 || state.mode ? (

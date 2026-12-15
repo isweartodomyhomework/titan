@@ -1,7 +1,7 @@
 "use client";
 
 import { NOTABLE_MIN_QUALITY } from "@hype/contracts/item-history-limits";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
@@ -54,25 +54,26 @@ export function DropsFilters({
 				>
 					Show
 				</label>
-				<NativeSelect
+				<OptionSelect
 					id={qualityId}
-					onChange={(e) =>
+					onValueChange={(next) =>
 						onFilters({
 							...filters,
-							quality: normalizeQuality(e.target.value),
+							quality: normalizeQuality(next),
 						})
 					}
+					options={[
+						{
+							label: `Notable: ${NOTABLE_MIN_QUALITY} and better, every unbox`,
+							value: "",
+						},
+						...QUALITY_OPTIONS.map((quality, rank) => ({
+							label: rank === 0 ? "Everything" : `${quality} and better`,
+							value: quality,
+						})),
+					]}
 					value={filters.quality ?? ""}
-				>
-					<option value="">
-						Notable: {NOTABLE_MIN_QUALITY} and better, every unbox
-					</option>
-					{QUALITY_OPTIONS.map((quality, rank) => (
-						<option key={quality} value={quality}>
-							{rank === 0 ? "Everything" : `${quality} and better`}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</div>
 		</div>
 	);

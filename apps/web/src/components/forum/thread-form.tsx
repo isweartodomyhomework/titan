@@ -9,7 +9,7 @@ import {
 } from "@hype/ui/components/collapsible";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon, ListChecksIcon } from "lucide-react";
@@ -32,6 +32,11 @@ import {
 	rewardMessage,
 } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
+
+const POLL_LENGTHS = POLL_DURATION_OPTIONS.map((option) => ({
+	label: option.label,
+	value: String(option.value),
+}));
 
 const MAX_TAGS = 3;
 const POLL_OPTION_SLOTS = 10;
@@ -126,18 +131,13 @@ function PollFields({
 					placeholder="Poll Question"
 					value={question}
 				/>
-				<NativeSelect
+				<OptionSelect
 					aria-label="Poll duration"
 					className="w-auto"
-					onChange={(e) => setLength(Number(e.target.value))}
-					value={length}
-				>
-					{POLL_DURATION_OPTIONS.map((o) => (
-						<option key={o.value} value={o.value}>
-							{o.label}
-						</option>
-					))}
-				</NativeSelect>
+					onValueChange={(next) => setLength(Number(next))}
+					options={POLL_LENGTHS}
+					value={String(length)}
+				/>
 			</div>
 			<div className="grid gap-2 sm:grid-cols-2">
 				{options.map((value, i) => (

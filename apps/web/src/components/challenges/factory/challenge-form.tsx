@@ -2,7 +2,7 @@
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { api } from "@/lib/api-client";
@@ -79,34 +79,32 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				</Field>
 			</div>
 			<Field htmlFor="ch-set" label="Challenge pack">
-				<NativeSelect
+				<OptionSelect
 					id="ch-set"
-					onChange={(e) => set("setId", e.target.value)}
+					onValueChange={(next) => set("setId", next)}
+					options={options.sets.map((s) => ({
+						label: `${s.categoryName}: ${s.name}`,
+						title: s.description,
+						value: s.id,
+					}))}
 					value={form.setId}
-				>
-					{options.sets.map((s) => (
-						<option key={s.id} title={s.description} value={s.id}>
-							{s.categoryName}: {s.name}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</Field>
 			<Field
 				hint="Which module detects progress for this challenge."
 				htmlFor="ch-module"
 				label="Challenge module"
 			>
-				<NativeSelect
+				<OptionSelect
 					id="ch-module"
-					onChange={(e) => set("lawModuleId", e.target.value)}
+					onValueChange={(next) => set("lawModuleId", next)}
+					options={options.modules.map((m) => ({
+						label: m.code,
+						title: m.description,
+						value: m.id,
+					}))}
 					value={form.lawModuleId}
-				>
-					{options.modules.map((m) => (
-						<option key={m.id} title={m.description} value={m.id}>
-							{m.code}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</Field>
 			<div className="grid gap-3 sm:grid-cols-3">
 				<Field

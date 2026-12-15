@@ -5,7 +5,7 @@
 // Über states that light the HUD's state colours.
 
 import { TF_CLASSES, type TfClass } from "@hype/tf-stage";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 
 import { type PreviewState, STATE_PICKS } from "@/lib/tf2/hud/moment";
 
@@ -35,20 +35,16 @@ export function MomentPicks({
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-1.5 text-sm">
-			<NativeSelect
+			<OptionSelect
 				aria-label="Class you play"
 				className="h-8 w-32"
-				onChange={(event) =>
-					onChange({ ...value, cls: event.target.value as TfClass })
-				}
+				onValueChange={(next) => onChange({ ...value, cls: next as TfClass })}
+				options={TF_CLASSES.map((cls) => ({
+					label: className(cls),
+					value: cls,
+				}))}
 				value={value.cls}
-			>
-				{TF_CLASSES.map((cls) => (
-					<option key={cls} value={cls}>
-						{className(cls)}
-					</option>
-				))}
-			</NativeSelect>
+			/>
 			{ROWS.map((row) => (
 				<fieldset aria-label={ROW_NAMES[row]} className="flex gap-1" key={row}>
 					{STATE_PICKS[row].map((pick) => (

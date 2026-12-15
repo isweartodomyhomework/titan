@@ -13,7 +13,7 @@ import {
 	FieldLabel,
 } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -101,18 +101,16 @@ export function InvoiceForm({
 				{orders ? (
 					<Field>
 						<FieldLabel htmlFor="i-order">Sponsor</FieldLabel>
-						<NativeSelect
+						<OptionSelect
 							id="i-order"
-							onChange={(e) => set("orderNumber")(e.target.value)}
+							onValueChange={set("orderNumber")}
+							options={orders.map((o) => ({
+								label: `#${o.number} ${o.hostname || "—"} - ${o.gamemode} (${o.region})`,
+								value: String(o.number),
+							}))}
 							required
 							value={v.orderNumber}
-						>
-							{orders.map((o) => (
-								<option key={o.id} value={o.number}>
-									#{o.number} {o.hostname || "—"} - {o.gamemode} ({o.region})
-								</option>
-							))}
-						</NativeSelect>
+						/>
 						<FieldDescription>Only active sponsored servers.</FieldDescription>
 					</Field>
 				) : null}
@@ -179,17 +177,12 @@ export function InvoiceForm({
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="i-gateway">Gateway</FieldLabel>
-						<NativeSelect
+						<OptionSelect
 							id="i-gateway"
-							onChange={(e) => set("txGateway")(e.target.value)}
+							onValueChange={set("txGateway")}
+							options={GATEWAYS.map((g) => ({ label: g, value: g }))}
 							value={v.txGateway}
-						>
-							{GATEWAYS.map((g) => (
-								<option key={g} value={g}>
-									{g}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="i-amount">Amount received</FieldLabel>
@@ -212,17 +205,15 @@ export function InvoiceForm({
 				</div>
 				<Field>
 					<FieldLabel htmlFor="i-status">Status</FieldLabel>
-					<NativeSelect
+					<OptionSelect
 						id="i-status"
-						onChange={(e) => set("status")(e.target.value)}
+						onValueChange={set("status")}
+						options={STATUSES.map((s) => ({
+							label: s.replace("_", " "),
+							value: s,
+						}))}
 						value={v.status}
-					>
-						{STATUSES.map((s) => (
-							<option key={s} value={s}>
-								{s.replace("_", " ")}
-							</option>
-						))}
-					</NativeSelect>
+					/>
 				</Field>
 				<div className="flex flex-wrap justify-end gap-2">
 					{invoice ? (

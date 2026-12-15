@@ -6,7 +6,7 @@
 
 import type { CameraMove, CameraPreset } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import {
 	ArrowDownIcon,
 	ArrowLeftIcon,
@@ -84,20 +84,17 @@ export function SfmCamera({
 				<b className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary font-display font-extrabold text-primary-foreground">
 					{at + 1}
 				</b>
-				<NativeSelect
+				<OptionSelect
 					aria-label="Angle"
 					className="w-40"
 					disabled={disabled}
-					onChange={(event) => onAngle(event.target.value as CameraPreset)}
+					onValueChange={(next) => onAngle(next as CameraPreset)}
+					options={[
+						...(hand ? [{ label: "Your camera", value: "" }] : []),
+						...ANGLES.map((angle) => ({ label: angle.name, value: angle.id })),
+					]}
 					value={hand ? "" : shot.angle}
-				>
-					{hand ? <option value="">Your camera</option> : null}
-					{ANGLES.map((angle) => (
-						<option key={angle.id} value={angle.id}>
-							{angle.name}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</span>
 
 			<span className="flex min-w-48 flex-1 items-center gap-1.5">

@@ -4,7 +4,7 @@ import type { TicketCategoryGroup } from "@hype/contracts/support";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -45,29 +45,21 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 			<FieldGroup>
 				<Field>
 					<FieldLabel htmlFor="ticket-category">Category</FieldLabel>
-					<NativeSelect
+					<OptionSelect
 						id="ticket-category"
-						onChange={(e) => {
-							setCategory(e.target.value);
+						onValueChange={(next) => {
+							setCategory(next);
 							form.clear("ticket-category");
 						}}
 						{...form.invalid("ticket-category")}
+						options={groups.map((g) => ({
+							label: g.label,
+							options: g.options.map((o) => ({ label: o, value: o })),
+						}))}
+						placeholder="Select a category"
 						required
 						value={category}
-					>
-						<option disabled value="">
-							Select a category
-						</option>
-						{groups.map((g) => (
-							<optgroup key={g.label} label={g.label}>
-								{g.options.map((o) => (
-									<option key={`${g.label}-${o}`} value={o}>
-										{o}
-									</option>
-								))}
-							</optgroup>
-						))}
-					</NativeSelect>
+					/>
 					{form.error("ticket-category")}
 				</Field>
 				<Field>

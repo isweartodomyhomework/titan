@@ -9,7 +9,7 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useState } from "react";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -93,22 +93,20 @@ export function MapDetailsForm({
 				</Field>
 				<Field>
 					<FieldLabel htmlFor={FIELD.mode}>Mode</FieldLabel>
-					<NativeSelect
+					<OptionSelect
 						id={FIELD.mode}
-						onChange={(e) =>
-							set("mode", e.target.value as MapMode | "", FIELD.mode)
+						onValueChange={(next) =>
+							set("mode", next as MapMode | "", FIELD.mode)
 						}
+						options={[
+							{
+								label: `From the map name (${MODE_LABEL[detail.autoMode]})`,
+								value: "",
+							},
+							...MODES.map(([mode, label]) => ({ label, value: mode })),
+						]}
 						value={draft.mode}
-					>
-						<option value="">
-							From the map name ({MODE_LABEL[detail.autoMode]})
-						</option>
-						{MODES.map(([mode, label]) => (
-							<option key={mode} value={mode}>
-								{label}
-							</option>
-						))}
-					</NativeSelect>
+					/>
 					<FieldDescription className="text-xs">
 						Sets the mode chip and the filter the map shows under.
 					</FieldDescription>

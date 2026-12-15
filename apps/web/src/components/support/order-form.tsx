@@ -11,7 +11,7 @@ import {
 	FieldSet,
 } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -96,21 +96,14 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 					<div className="grid gap-4 sm:grid-cols-2">
 						<Field>
 							<FieldLabel htmlFor="o-region">Region</FieldLabel>
-							<NativeSelect
+							<OptionSelect
 								id="o-region"
-								onChange={(e) => setRegion(e.target.value)}
+								onValueChange={setRegion}
+								options={meta.regions.map((r) => ({ label: r, value: r }))}
+								placeholder="Select a region"
 								required
 								value={region}
-							>
-								<option disabled value="">
-									Select a region
-								</option>
-								{meta.regions.map((r) => (
-									<option key={r} value={r}>
-										{r}
-									</option>
-								))}
-							</NativeSelect>
+							/>
 						</Field>
 						<Field>
 							<FieldLabel htmlFor="o-slots">Player slots</FieldLabel>

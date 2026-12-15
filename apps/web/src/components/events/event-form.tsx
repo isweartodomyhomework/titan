@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
@@ -156,19 +156,19 @@ export function EventForm({
 						note="If this event is tied to a challenge set, indicate it here."
 						wide
 					>
-						<NativeSelect
+						<OptionSelect
 							id="challenge"
-							onChange={(e) => set("challengeSetId", e.target.value || null)}
+							onValueChange={(next) => set("challengeSetId", next || null)}
+							options={[
+								{ label: "None", value: "" },
+								...(challengeSets.data?.items ?? []).map((s) => ({
+									label: `${s.category ? `${s.category}: ` : ""}${s.name}`,
+									title: s.description ?? "",
+									value: s.id,
+								})),
+							]}
 							value={values.challengeSetId ?? ""}
-						>
-							<option value="">-</option>
-							{(challengeSets.data?.items ?? []).map((s) => (
-								<option key={s.id} title={s.description ?? ""} value={s.id}>
-									{s.category ? `${s.category}: ` : ""}
-									{s.name}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</FieldBox>
 				) : null}
 				<FieldBox
@@ -237,19 +237,14 @@ export function EventForm({
 			{admin ? (
 				<Section step={staff ? 5 : 4} title="Event repeat">
 					<FieldBox htmlFor="repeat" label="Repeat">
-						<NativeSelect
+						<OptionSelect
 							id="repeat"
-							onChange={(e) =>
-								set("repeatInterval", e.target.value as RepeatInterval)
+							onValueChange={(next) =>
+								set("repeatInterval", next as RepeatInterval)
 							}
+							options={REPEAT_OPTIONS}
 							value={values.repeatInterval}
-						>
-							{REPEAT_OPTIONS.map((o) => (
-								<option key={o.value} value={o.value}>
-									{o.label}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</FieldBox>
 					<FieldBox
 						htmlFor="repeat-end"

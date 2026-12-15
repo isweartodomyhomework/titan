@@ -6,7 +6,7 @@ import {
 	VISIBILITIES,
 	type Visibility,
 } from "@hype/contracts/tf2-creations/common";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 
 const NAMES: Readonly<Record<Visibility, string>> = {
 	private: "Only me",
@@ -32,22 +32,17 @@ export function VisibilitySelect({
 	value: Visibility;
 }) {
 	return (
-		<NativeSelect
+		<OptionSelect
 			aria-label={label}
 			className={className}
 			disabled={disabled}
-			onChange={(event) => {
-				if (isVisibility(event.target.value)) {
-					onPick(event.target.value);
+			onValueChange={(next) => {
+				if (isVisibility(next)) {
+					onPick(next);
 				}
 			}}
+			options={VISIBILITIES.map((id) => ({ label: NAMES[id], value: id }))}
 			value={value}
-		>
-			{VISIBILITIES.map((id) => (
-				<option key={id} value={id}>
-					{NAMES[id]}
-				</option>
-			))}
-		</NativeSelect>
+		/>
 	);
 }

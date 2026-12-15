@@ -1,8 +1,9 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { Checkbox } from "@hype/ui/components/checkbox";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
@@ -13,7 +14,49 @@ import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
 import { type PickedReward, RewardPicker } from "./reward-picker";
 
-import { Field, OPTIONS_KEY, SELECT_CLASS, toIso, toRewards } from "./shared";
+import { Field, OPTIONS_KEY, toIso, toRewards } from "./shared";
+
+/** Tick the packs that come before this one. */
+function RequiredSets({
+	onChange,
+	sets,
+	value,
+}: {
+	onChange: (ids: string[]) => void;
+	sets: FactoryOptions["sets"];
+	value: string[];
+}) {
+	return (
+		<fieldset className="space-y-1.5">
+			<legend className="font-medium text-sm leading-none">
+				Unlock requirements
+			</legend>
+			<div className="max-h-44 overflow-y-auto rounded-lg bg-input p-1">
+				{sets.map((s) => (
+					<label
+						className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+						htmlFor={`set-requirement-${s.id}`}
+						key={s.id}
+					>
+						<Checkbox
+							checked={value.includes(s.id)}
+							id={`set-requirement-${s.id}`}
+							onCheckedChange={(on) =>
+								onChange(
+									on ? [...value, s.id] : value.filter((id) => id !== s.id)
+								)
+							}
+						/>
+						{s.categoryName}: {s.name}
+					</label>
+				))}
+			</div>
+			<p className="text-muted-foreground text-xs">
+				Packs players must complete before this one can be unlocked.
+			</p>
+		</fieldset>
+	);
+}
 
 export function CreateSetForm({ options }: { options: FactoryOptions }) {
 	const queryClient = useQueryClient();
@@ -136,17 +179,16 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 				</Field>
 			</div>
 			<Field htmlFor="set-category" label="Challenge group">
-				<NativeSelect
+				<OptionSelect
 					id="set-category"
-					onChange={(e) => set("categoryId", e.target.value)}
+					onValueChange={(next) => set("categoryId", next)}
+					options={options.categories.map((c) => ({
+						label: c.name,
+						title: c.description,
+						value: c.id,
+					}))}
 					value={form.categoryId}
-				>
-					{options.categories.map((c) => (
-						<option key={c.id} title={c.description} value={c.id}>
-							{c.name}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</Field>
 			<div className="grid gap-3 sm:grid-cols-2">
 				<Field
@@ -175,30 +217,11 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 				</Field>
 			</div>
 			{options.isRoot ? (
-				<Field
-					hint="Packs players must complete before this one can be unlocked."
-					htmlFor="set-requirements"
-					label="Unlock requirements"
-				>
-					<select
-						className={`${SELECT_CLASS} h-28`}
-						id="set-requirements"
-						multiple
-						onChange={(e) =>
-							set(
-								"requirementSetIds",
-								[...e.target.selectedOptions].map((o) => o.value)
-							)
-						}
-						value={form.requirementSetIds}
-					>
-						{options.sets.map((s) => (
-							<option key={s.id} value={s.id}>
-								{s.categoryName}: {s.name}
-							</option>
-						))}
-					</select>
-				</Field>
+				<RequiredSets
+					onChange={(ids) => set("requirementSetIds", ids)}
+					sets={options.sets}
+					value={form.requirementSetIds}
+				/>
 			) : null}
 			<Field
 				hint="Awarded when the set reward requirement is fulfilled."

@@ -22,7 +22,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useState } from "react";
 
@@ -81,22 +81,17 @@ function ItemWant({ onPick }: { onPick: (want: DraftWant) => void }) {
 					type="search"
 					value={search}
 				/>
-				<NativeSelect
+				<OptionSelect
 					aria-label="Quality"
-					onChange={(event) =>
-						setQuality(
-							QUALITIES.find((known) => known === event.target.value) ?? ""
-						)
+					onValueChange={(next) =>
+						setQuality(QUALITIES.find((known) => known === next) ?? "")
 					}
+					options={[
+						{ label: "Any quality", value: "" },
+						...QUALITIES.map((id) => ({ label: QUALITY_NAMES[id], value: id })),
+					]}
 					value={quality}
-				>
-					<option value="">Any quality</option>
-					{QUALITIES.map((id) => (
-						<option key={id} value={id}>
-							{QUALITY_NAMES[id]}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</div>
 			{found.error ? (
 				<Problem>

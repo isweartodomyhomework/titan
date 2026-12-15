@@ -9,7 +9,7 @@ import {
 	PLAYER_CONTRACT_SORTS,
 	type PlayerContractSort,
 } from "@hype/contracts/player-contract-rules";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -65,44 +65,42 @@ export function BoardControls({
 				))}
 			</ToggleGroup>
 			<div className="ml-auto flex flex-wrap gap-2">
-				<NativeSelect
+				<OptionSelect
 					aria-label="Objective"
 					className="w-44"
-					onChange={(e) => go("code", e.target.value)}
+					onValueChange={(next) => go("code", next)}
+					options={[
+						{ label: "Any objective", value: "" },
+						...PLAYER_CONTRACT_LAW_CODES.map((c) => ({
+							label: PLAYER_CONTRACT_LAW[c].label,
+							value: c,
+						})),
+					]}
 					value={query.code ?? ""}
-				>
-					<option value="">Any objective</option>
-					{PLAYER_CONTRACT_LAW_CODES.map((c) => (
-						<option key={c} value={c}>
-							{PLAYER_CONTRACT_LAW[c].label}
-						</option>
-					))}
-				</NativeSelect>
-				<NativeSelect
+				/>
+				<OptionSelect
 					aria-label="Class"
 					className="w-36"
-					onChange={(e) => go("class", e.target.value)}
+					onValueChange={(next) => go("class", next)}
+					options={[
+						{ label: "Any class", value: "" },
+						...PLAYER_CONTRACT_CLASSES.map((c) => ({
+							label: cap(c),
+							value: c,
+						})),
+					]}
 					value={query.class ?? ""}
-				>
-					<option value="">Any class</option>
-					{PLAYER_CONTRACT_CLASSES.map((c) => (
-						<option key={c} value={c}>
-							{cap(c)}
-						</option>
-					))}
-				</NativeSelect>
-				<NativeSelect
+				/>
+				<OptionSelect
 					aria-label="Smallest reward"
 					className="w-36"
-					onChange={(e) => go("minRewardCents", e.target.value)}
+					onValueChange={(next) => go("minRewardCents", next)}
+					options={MIN_REWARDS.map((c) => ({
+						label: c === 0 ? "Any reward" : `$${c / 100} or more`,
+						value: c === 0 ? "" : String(c),
+					}))}
 					value={query.minRewardCents ?? ""}
-				>
-					{MIN_REWARDS.map((c) => (
-						<option key={c} value={c === 0 ? "" : String(c)}>
-							{c === 0 ? "Any reward" : `$${c / 100} or more`}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</div>
 		</div>
 	);

@@ -22,7 +22,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { TIERS } from "@/components/contracts-hub/kind-meta";
@@ -182,37 +182,32 @@ function MetaForm({
 			}}
 		>
 			<Field id="meta-category" label="Category">
-				<NativeSelect
+				<OptionSelect
 					id="meta-category"
-					onChange={(e) => {
-						const category = e.target.value as ContractMeta["category"];
+					onValueChange={(next) => {
+						const category = next as ContractMeta["category"];
 						set({ category, tier: category === "class" ? meta.tier : null });
 					}}
+					options={CONTRACT_CATEGORIES.map((c) => ({
+						label: CATEGORY_LABEL[c],
+						value: c,
+					}))}
 					value={meta.category}
-				>
-					{CONTRACT_CATEGORIES.map((c) => (
-						<option key={c} value={c}>
-							{CATEGORY_LABEL[c]}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</Field>
 			<Field id="meta-tier" label="Rank (class contracts)">
-				<NativeSelect
+				<OptionSelect
 					disabled={meta.category !== "class"}
 					id="meta-tier"
-					onChange={(e) =>
-						set({ tier: (e.target.value || null) as ContractMeta["tier"] })
+					onValueChange={(next) =>
+						set({ tier: (next || null) as ContractMeta["tier"] })
 					}
+					options={[
+						{ label: "No rank", value: "" },
+						...CLASS_TIERS.map((t) => ({ label: TIERS[t].name, value: t })),
+					]}
 					value={meta.tier ?? ""}
-				>
-					<option value="">No rank</option>
-					{CLASS_TIERS.map((t) => (
-						<option key={t} value={t}>
-							{TIERS[t].name}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</Field>
 			<Field id="meta-author" label="Giver">
 				<Input

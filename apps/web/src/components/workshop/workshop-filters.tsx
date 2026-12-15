@@ -5,7 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { SearchIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
@@ -204,22 +204,17 @@ export function WorkshopToolbar({ query }: { query: string }) {
 						<SearchIcon />
 					</Button>
 				</form>
-				<NativeSelect
+				<OptionSelect
 					aria-label="Sort"
 					className="w-40"
-					onChange={(e) =>
+					onValueChange={(next) =>
 						push((p) => {
-							p.set("sort", e.target.value);
+							p.set("sort", next);
 						})
 					}
+					options={SORT_OPTIONS}
 					value={params.get("sort") ?? "new"}
-				>
-					{SORT_OPTIONS.map((s) => (
-						<option key={s.value} value={s.value}>
-							{s.label}
-						</option>
-					))}
-				</NativeSelect>
+				/>
 			</div>
 			{active.length > 0 || pending ? (
 				<div className="flex flex-wrap items-center gap-1">

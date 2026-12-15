@@ -9,7 +9,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { GavelIcon } from "lucide-react";
 import type { Route } from "next";
@@ -86,31 +86,23 @@ export function AuctionBrowser({
 				</ToggleGroup>
 				<div className="flex gap-2 max-sm:w-full sm:ml-auto">
 					<div className="max-sm:flex-1">
-						<NativeSelect
+						<OptionSelect
 							aria-label="Quality"
-							onChange={(e) => setQuality(e.target.value)}
+							onValueChange={setQuality}
+							options={[
+								{ label: "Every quality", value: "" },
+								...ITEM_QUALITIES.map((q) => ({ label: q, value: q })),
+							]}
 							value={quality}
-						>
-							<option value="">Every quality</option>
-							{ITEM_QUALITIES.map((q) => (
-								<option key={q} value={q}>
-									{q}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 					<div className="max-sm:flex-1">
-						<NativeSelect
+						<OptionSelect
 							aria-label="Sort by"
-							onChange={(e) => setSort(e.target.value as AuctionSort)}
+							onValueChange={(next) => setSort(next as AuctionSort)}
+							options={AUCTION_SORTS}
 							value={sort}
-						>
-							{AUCTION_SORTS.map((s) => (
-								<option key={s.value} value={s.value}>
-									{s.label}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 				</div>
 			</div>

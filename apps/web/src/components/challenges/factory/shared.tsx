@@ -8,8 +8,6 @@ import { fromUtcInputValue } from "@/lib/utc";
 import type { PickedReward } from "./reward-picker";
 
 export const OPTIONS_KEY = ["challenges", "factory"] as const;
-export const SELECT_CLASS =
-	"h-8 w-full rounded-lg border border-transparent bg-input px-2.5 text-sm";
 
 /** A `datetime-local` value entered on the UTC clock, as an ISO instant (null when empty). */
 export const toIso = (utc: string) => (utc ? fromUtcInputValue(utc) : null);

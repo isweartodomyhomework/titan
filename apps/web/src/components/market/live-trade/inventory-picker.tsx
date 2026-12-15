@@ -2,7 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -141,19 +141,16 @@ export function InventoryPicker({
 							value={search}
 						/>
 					</div>
-					<NativeSelect
+					<OptionSelect
 						aria-label="Quality"
 						className="w-36"
-						onChange={(e) => setQuality(e.target.value)}
+						onValueChange={setQuality}
+						options={[
+							{ label: "All qualities", value: "" },
+							...qualities.map((q) => ({ label: q, value: q })),
+						]}
 						value={quality}
-					>
-						<option value="">All qualities</option>
-						{qualities.map((q) => (
-							<option key={q} value={q}>
-								{q}
-							</option>
-						))}
-					</NativeSelect>
+					/>
 				</div>
 			</div>
 			{full ? (

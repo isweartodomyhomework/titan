@@ -10,7 +10,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useState } from "react";
@@ -63,17 +63,15 @@ export function RemoveDialog({
 				<div className="grid gap-4">
 					<div className="grid gap-1.5">
 						<Label htmlFor="mod-remove-reason">Reason</Label>
-						<NativeSelect
+						<OptionSelect
 							id="mod-remove-reason"
-							onChange={(e) => setReason(e.target.value as ReportReason)}
+							onValueChange={(next) => setReason(next as ReportReason)}
+							options={REMOVE_REASONS.map((r) => ({
+								label: REASON_LABEL[r],
+								value: r,
+							}))}
 							value={reason}
-						>
-							{REMOVE_REASONS.map((r) => (
-								<option key={r} value={r}>
-									{REASON_LABEL[r]}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 					<div className="grid gap-1.5">
 						<Label htmlFor="mod-remove-note">Note (optional)</Label>
@@ -206,17 +204,15 @@ export function BanDialog({ count, onConfirm, onOpenChange, open }: Props) {
 					</div>
 					<div className="grid gap-1.5">
 						<Label htmlFor="mod-ban-days">Length</Label>
-						<NativeSelect
+						<OptionSelect
 							id="mod-ban-days"
-							onChange={(e) => setDays(Number(e.target.value))}
-							value={days}
-						>
-							{BAN_DAYS.map((b) => (
-								<option key={b.days} value={b.days}>
-									{b.label}
-								</option>
-							))}
-						</NativeSelect>
+							onValueChange={(next) => setDays(Number(next))}
+							options={BAN_DAYS.map((b) => ({
+								label: b.label,
+								value: String(b.days),
+							}))}
+							value={String(days)}
+						/>
 					</div>
 				</div>
 				<DialogFooter>

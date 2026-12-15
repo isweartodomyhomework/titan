@@ -223,6 +223,7 @@ export function BottomSheet({
 	children,
 	className,
 	finalFocus,
+	initialFocus,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -234,6 +235,7 @@ export function BottomSheet({
 	children: ReactNode;
 	className?: string;
 	finalFocus?: DialogPrimitive.Popup.Props["finalFocus"];
+	initialFocus?: DialogPrimitive.Popup.Props["initialFocus"];
 }) {
 	const viewport = useViewport(open);
 	const [stop, setStop] = useState<SheetStop>("half");
@@ -307,6 +309,7 @@ export function BottomSheet({
 					data-slot="bottom-sheet"
 					data-stop={typing ? "full" : stop}
 					finalFocus={finalFocus}
+					initialFocus={initialFocus}
 					ref={setPopup}
 					style={{ "--sheet-kb": px(viewport?.keyboard ?? 0) } as CSSProperties}
 				>

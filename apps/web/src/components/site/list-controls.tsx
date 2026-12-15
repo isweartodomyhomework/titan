@@ -2,7 +2,7 @@
 
 import type { ListOption } from "@hype/contracts/list-options";
 import { Button } from "@hype/ui/components/button";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
@@ -38,25 +38,22 @@ function ParamSelect({
 			<label className="shrink-0 text-muted-foreground" htmlFor={id}>
 				{label}
 			</label>
-			<NativeSelect
+			<OptionSelect
 				aria-busy={pending}
 				className="min-w-32"
 				id={id}
 				name={param}
-				onChange={(e) =>
+				onValueChange={(next) =>
 					update({
-						[param]: e.target.value === clearValue ? null : e.target.value,
+						[param]: next === clearValue ? null : next,
 					})
 				}
+				options={[
+					...(allLabel ? [{ label: allLabel, value: "" }] : []),
+					...options,
+				]}
 				value={value}
-			>
-				{allLabel ? <option value="">{allLabel}</option> : null}
-				{options.map((o) => (
-					<option key={o.value} value={o.value}>
-						{o.label}
-					</option>
-				))}
-			</NativeSelect>
+			/>
 		</div>
 	);
 }

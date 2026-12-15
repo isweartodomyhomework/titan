@@ -7,7 +7,7 @@ import {
 	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useId, useState } from "react";
 
@@ -83,18 +83,18 @@ function FacetSelect({
 	onChange: (value: string) => void;
 }) {
 	return (
-		<NativeSelect
+		<OptionSelect
 			id={id}
-			onChange={(event) => onChange(event.target.value)}
+			onValueChange={onChange}
+			options={[
+				{ label: all, value: ALL },
+				...optionsOf(facets, value).map((facet) => ({
+					label: `${facet.value} (${facet.count})`,
+					value: facet.value,
+				})),
+			]}
 			value={value}
-		>
-			<option value={ALL}>{all}</option>
-			{optionsOf(facets, value).map((facet) => (
-				<option key={facet.value} value={facet.value}>
-					{facet.value} ({facet.count})
-				</option>
-			))}
-		</NativeSelect>
+		/>
 	);
 }
 
@@ -294,17 +294,15 @@ export function SortSelect({
 	className?: string;
 }) {
 	return (
-		<NativeSelect
+		<OptionSelect
 			aria-label="Sort the items"
 			className={className}
-			onChange={(event) => onChange(event.target.value as BrowseSort)}
+			onValueChange={(next) => onChange(next as BrowseSort)}
+			options={BROWSE_SORTS.map((value) => ({
+				label: SORT_LABELS[value],
+				value,
+			}))}
 			value={sort}
-		>
-			{BROWSE_SORTS.map((value) => (
-				<option key={value} value={value}>
-					{SORT_LABELS[value]}
-				</option>
-			))}
-		</NativeSelect>
+		/>
 	);
 }

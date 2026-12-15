@@ -6,7 +6,7 @@ import {
 	InputGroupButton,
 	InputGroupInput,
 } from "@hype/ui/components/input-group";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { InboxIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -96,39 +96,37 @@ export function NotificationToolbar({
 				) : null}
 			</InputGroup>
 			<div className="ml-auto flex gap-2 sm:ml-0">
-				<NativeSelect
+				<OptionSelect
 					aria-label="Year"
 					className="h-9 rounded-full pl-3.5"
-					onChange={(e) =>
+					onValueChange={(next) =>
 						setView({
-							year: e.target.value ? Number(e.target.value) : undefined,
+							year: next ? Number(next) : undefined,
 						})
 					}
+					options={[
+						{ label: "Any time", value: "" },
+						...(view.year && !years.includes(view.year)
+							? [view.year, ...years]
+							: years
+						).map((y) => ({ label: String(y), value: String(y) })),
+					]}
 					value={view.year ? String(view.year) : ""}
-				>
-					<option value="">Any time</option>
-					{(view.year && !years.includes(view.year)
-						? [view.year, ...years]
-						: years
-					).map((y) => (
-						<option key={y} value={y}>
-							{y}
-						</option>
-					))}
-				</NativeSelect>
-				<NativeSelect
+				/>
+				<OptionSelect
 					aria-label="Sort"
 					className="h-9 rounded-full pl-3.5"
-					onChange={(e) =>
+					onValueChange={(next) =>
 						setView({
-							sort: e.target.value === "oldest" ? "oldest" : undefined,
+							sort: next === "oldest" ? "oldest" : undefined,
 						})
 					}
+					options={[
+						{ label: "Newest first", value: "newest" },
+						{ label: "Oldest first", value: "oldest" },
+					]}
 					value={view.sort === "oldest" ? "oldest" : "newest"}
-				>
-					<option value="newest">Newest first</option>
-					<option value="oldest">Oldest first</option>
-				</NativeSelect>
+				/>
 			</div>
 		</div>
 	);

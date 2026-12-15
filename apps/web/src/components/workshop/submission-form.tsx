@@ -15,7 +15,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
@@ -115,17 +115,14 @@ function Choice({
 	disabled?: boolean;
 }) {
 	return (
-		<NativeSelect
+		<OptionSelect
 			disabled={disabled}
 			id={id}
-			onChange={(e) => onChange(e.target.value)}
+			onValueChange={onChange}
+			options={options.map((o) => ({ label: o, value: o }))}
+			placeholder={placeholder}
 			value={value}
-		>
-			{placeholder ? <option value="">{placeholder}</option> : null}
-			{options.map((o) => (
-				<option key={o}>{o}</option>
-			))}
-		</NativeSelect>
+		/>
 	);
 }
 

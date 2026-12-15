@@ -11,7 +11,7 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import {
 	Table,
 	TableBody,
@@ -175,21 +175,18 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 						value={search}
 					/>
 					<div className="w-40">
-						<NativeSelect
+						<OptionSelect
 							aria-label="State"
-							onChange={(e) => {
-								setState(e.target.value as CouponState | "");
+							onValueChange={(next) => {
+								setState(next as CouponState | "");
 								setPage(1);
 							}}
+							options={[
+								{ label: "Any state", value: "" },
+								...STATES.map((s) => ({ label: STATE_LABEL[s], value: s })),
+							]}
 							value={state}
-						>
-							<option value="">Any state</option>
-							{STATES.map((s) => (
-								<option key={s} value={s}>
-									{STATE_LABEL[s]}
-								</option>
-							))}
-						</NativeSelect>
+						/>
 					</div>
 				</div>
 				<QueryView

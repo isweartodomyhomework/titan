@@ -12,8 +12,18 @@ const isControl = (el: Element): el is Control =>
 
 const REQUIRED_MARK = /\s*\*\s*$/;
 
+/**
+ * What the reader sees of a control: itself, or the button of a picker
+ * (OptionSelect keeps its value in an unseen input that names the button).
+ */
+const visible = (el: Control): HTMLElement =>
+	(el.dataset.controlId &&
+		el.ownerDocument.getElementById(el.dataset.controlId)) ||
+	el;
+
 /** The visible label of a control (for the error summary). */
-function fieldName(el: Control): string {
+function fieldName(control: Control): string {
+	const el = visible(control) as Control;
 	const label = el.labels?.[0]?.textContent?.replace(REQUIRED_MARK, "").trim();
 	return (
 		label ||
@@ -99,14 +109,17 @@ export function useFormErrors(): FormErrors {
 			}
 			// Controls the form did not wire with invalid(id) (e.g. repeated
 			// rows) are still marked for assistive tech until edited.
-			el.setAttribute("aria-invalid", "true");
-			el.addEventListener("input", () => el.removeAttribute("aria-invalid"), {
-				once: true,
-			});
-			const key = el.id || el.name || `field-${Object.keys(next).length}`;
+			const shown = visible(el);
+			shown.setAttribute("aria-invalid", "true");
+			el.addEventListener(
+				"input",
+				() => shown.removeAttribute("aria-invalid"),
+				{ once: true }
+			);
+			const key = shown.id || el.name || `field-${Object.keys(next).length}`;
 			next[key] = constraintMessage(el.validity, el as HTMLInputElement);
 			names[key] = fieldName(el);
-			first ??= el;
+			first ??= shown;
 		}
 		for (const [id, message] of Object.entries(extra)) {
 			if (message && !next[id]) {
