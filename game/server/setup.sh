@@ -249,6 +249,10 @@ if [[ $TITAN_MODE == x1000 ]]; then
 	X_SMX=$(pinned "$u/tf2attributes.smx" 4f0ceeaf8318c493a7430c3f8c707f5b98d6dfe931c3734262d1b2ffb88d1b4d) || exit 1
 	X_GD=$(pinned "$u/tf2.attributes.txt" be6c3c62b2bda83da2c33ecde00a111572591d3386fe51e59c7f2283078dda22) || exit 1
 fi
+# RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, installs in step 4.
+# shellcheck source=game/server/setup-addons.sh
+. "$G/server/setup-addons.sh"
+addons_fetch
 
 # ------------------------------------------------------------------ 4. plugins
 BUILD=$R/build
@@ -302,18 +306,8 @@ if [[ $TITAN_MODE == x1000 ]]; then
 	tf2_install "$X_SMX" "$SM/plugins/"; want+="tf2attributes.smx "
 	tf2_install "$X_GD" "$SM/gamedata/"
 	tf2_install "$G/tf/addons/sourcemod/configs/x1000.default.txt" "$SM/configs/"
-	# RTD (!rtd, the Pocket RTD item): perks, phrases and cvars (on, no Updater) from this repo. With
-	# TITAN_GAMEMODES=1 map-cfg/load_base.cfg loads plugins/disabled/rtd.smx on each map; without it
-	# nothing would, so it goes into plugins/ (the build is in the server archive, not this repo).
-	tf2_install "$G/tf/addons/sourcemod/configs/rtd2_perks.default.cfg" "$SM/configs/"
-	tf2_install "$G"/tf/addons/sourcemod/translations/rtd2*.phrases.txt "$SM/translations/"
-	tf2_install "$G/custom/hub/cfg/plugin.rtd.cfg" "$TF/cfg/sourcemod/"
-	if [[ $TITAN_GAMEMODES == 0 && -f $SM/plugins/disabled/rtd.smx ]]; then
-		as_tf2 cp -p "$SM/plugins/disabled/rtd.smx" "$SM/plugins/"; want+="rtd.smx "
-	elif [[ ! -f $SM/plugins/disabled/rtd.smx ]]; then
-		say "plugins/disabled/rtd.smx missing (server archive): !rtd stays off"
-	fi
 fi
+addons_install
 for p in $TITAN_HUB_PLUGINS; do
 	s=$SM/plugins/disabled/hub/$p.smx
 	[[ -f $s ]] && { as_tf2 cp -p "$s" "$SM/plugins/"; want+="$p.smx "; } || say "hub plugin $p not in plugins/disabled/hub: skipped"
