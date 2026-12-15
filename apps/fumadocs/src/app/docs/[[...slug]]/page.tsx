@@ -1,3 +1,4 @@
+import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import {
 	DocsBody,
 	DocsDescription,
@@ -9,6 +10,7 @@ import {
 	ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import { createRelativeLink } from "fumadocs-ui/mdx";
+import { TextIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -65,7 +67,21 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			</DocsDescription>
 			<div className="flex flex-row items-center gap-2 pb-4">
 				<MarkdownCopyButton markdownUrl={markdownUrl} />
-				<ViewOptionsPopover markdownUrl={markdownUrl} />
+				{/* Not in the menu below: that opens every item in a new tab, and this
+				    page is ours. The menu keeps only the third-party links. */}
+				<a
+					className={buttonVariants({
+						className:
+							"gap-2 [&_svg]:size-3.5 [&_svg]:text-fd-muted-foreground",
+						size: "sm",
+						variant: "secondary",
+					})}
+					href={markdownUrl}
+				>
+					<TextIcon />
+					View Markdown
+				</a>
+				<ViewOptionsPopover />
 			</div>
 		</>
 	);
