@@ -337,6 +337,7 @@ done
 	&& say "TITAN_GAMEMODES=0: titan-mapconfigs is off, map-cfg game modes do not load (set it to 1 in $ENV)"
 # data the titan plugins read (never api.cfg / secrets.cfg: those hold the key, see the key slot below)
 tf2_install "$G/tf/addons/sourcemod/gamedata/tf2.titan.txt" "$SM/gamedata/"
+tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
 tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$SM/configs/titan/"
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/configs/." "$SM/configs/" 2>/dev/null || true   # stock defaults only where missing

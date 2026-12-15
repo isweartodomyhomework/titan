@@ -63,6 +63,23 @@
         "addons/sourcemod/configs/ripext/ca-bundle.crt"
       ],
       "license": "GPL-3.0-only, https://github.com/ErikMinekus/sm-ripext"
+    },
+    "tf2items": {
+      "description": "TF2Items extension (tf2items.ext.2.ep2v.so, x86 + x64) and its gamedata. Archived Hub plugins require it by that file name (GiveItem, tf_tauntem, default-dance, smugdance, Machine Attacks blockweapons_ma); titan-cosmetics uses it for skins when it runs. CI build (voided/SM-TF2Items, GitHub Actions) of asherkin/TF2Items with upstream's 24 Nov 2026 libstdc++ fix: the old build stopped loading after the 23 Nov 2026 TF2 update (undefined symbol __dynamic_cast). GiveNamedItem offset 494 checked against the live 32-bit server_srv.so on 15 Dec 2026",
+      "version": "1.6.4.307",
+      "file": "TF2Items-1.6.4.307-sm1.12-linux.tar.gz",
+      "sha256": "6a617303536613cef4a63b118af8cf20c99da9af3d03932241c90dbba83174a1",
+      "urls": [
+        "https://github.com/voided/SM-TF2Items/releases/download/v1.6.4.307/TF2Items-1.6.4.307-sm1.12-linux.tar.gz",
+        "https://github.com/titantf/hype/releases/download/game-vendor/TF2Items-1.6.4.307-sm1.12-linux.tar.gz"
+      ],
+      "install": [
+        "addons/sourcemod/extensions/tf2items.ext.2.ep2v.so",
+        "addons/sourcemod/extensions/x64/tf2items.ext.2.ep2v.so",
+        "addons/sourcemod/extensions/tf2items.autoload",
+        "addons/sourcemod/gamedata/tf2.items.txt"
+      ],
+      "license": "GPL-3.0, https://github.com/asherkin/TF2Items"
     }
   }
 }

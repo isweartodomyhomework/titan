@@ -10,7 +10,7 @@
  * order, tracking `#define` / `#undef` of those two symbols, and reports every
  * required dependency the pinned runtime does not provide:
  *   - extensions: the SourceMod build of game/vendor/lock.json (`sourcemod`)
- *     plus the extension artifacts vendor.sh installs (`ripext`);
+ *     plus the extension artifacts vendor.sh installs (`ripext`, `tf2items`);
  *   - plugins (libraries): the titan plugins listed in game/plugins.txt, the
  *     enabled vendored .smx (their `libraries` in game/vendor/plugins.json)
  *     and the stock SourceMod plugins vendor.sh installs (`adminmenu`).
@@ -29,8 +29,7 @@
  *   bun scripts/game/plugin-deps.ts --includes [--sm-include DIR [--write]]
  *       # exit 1 when a file under scripting/include is not reached by any
  *       # listed plugin (resolved in compile.sh's order); with --sm-include,
- *       # also when game/vendor/sourcemod-includes.json does not describe DIR
- *       # (--write regenerates it from DIR)
+ *       # also when game/vendor/sourcemod-includes.json does not match it (--write: rewrite)
  *
  * Includes resolve like compile.sh's spcomp call: a quoted name next to the
  * including file, then the pinned compiler's include dir, then the repo's
@@ -87,6 +86,7 @@ const STOCK_LIBRARIES: Record<string, string[]> = {
 /** Extension files provided by the other runtime artifacts of lock.json. */
 const ARTIFACT_EXTENSIONS: Record<string, string> = {
 	ripext: "rip.ext",
+	tf2items: "tf2items.ext",
 };
 
 export interface Dependency {

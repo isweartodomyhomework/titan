@@ -4,7 +4,7 @@ Nothing compiled by a third party is committed under `game/` except the
 vendored plugin binaries listed in `game/vendor/plugins.json`. Everything
 else is fetched at deploy, pinned and checksummed.
 
-## Runtime: SourceMod, Metamod:Source, REST in Pawn
+## Runtime: SourceMod, Metamod:Source, REST in Pawn, TF2Items
 
 `game/vendor/lock.json` pins each artifact: version, file name, sha256 and
 the upstream URL. `game/scripts/vendor.sh` downloads the first URL that
@@ -12,13 +12,17 @@ answers (then the `VENDOR_MIRROR` copy, when that setting is set) into a cache (
 sha256 **before** extracting, and refuses otherwise.
 
 ```sh
-game/scripts/vendor.sh install /path/to/server/tf     # metamod + sourcemod + ripext into tf/addons
+game/scripts/vendor.sh install /path/to/server/tf     # metamod + sourcemod + ripext + tf2items into tf/addons
 game/scripts/vendor.sh fetch compiler .sm              # SourceMod 1.12 compiler (CI)
 game/scripts/vendor.sh verify                          # download + verify everything
 ```
 
-`install` keeps only the TF2 engine builds (`*.2.tf2.so` and the generic
-libraries); `KEEP_OTHER_GAMES=1` keeps the rest. From the SourceMod tarball
+`install` keeps only the TF2 engine builds of SourceMod and Metamod
+(`*.2.tf2.so` and the generic libraries); `KEEP_OTHER_GAMES=1` keeps the rest.
+It removes only the other-game files those two archives ship: until 15 Dec
+2026 it removed every `*.2.*.so` but `*.2.tf2.so` under `addons/`, which
+deleted `tf2items.ext.2.ep2v.so` and `vphysics.ext.2.ep2v.so` (TF2 loads the
+`ep2v` name; plugins require TF2Items by it) on every setup run. From the SourceMod tarball
 it also installs the stock `adminmenu.smx` (the vendored `spec.smx` hard-requires
 its library) with `adminmenu.phrases.txt` / `common.phrases.txt`, and copies
 `configs/adminmenu_sorting.txt` only when the server has none (lock.json
@@ -30,6 +34,7 @@ its library) with `adminmenu.phrases.txt` / `common.phrases.txt`, and copies
 | `sourcemod` | 1.12.0-git7265 | What the servers run: the same build as the compiler, because SourceMod 1.11 refuses plugins compiled by 1.12 (found by the live tests, `docs/game/LIVE-TESTS.md`). Its stock gamedata comes with it and is no longer kept in `game/tf`. 7265 (was 7255): its TF2 extension calls `CObjectTeleporter::PlayerCanBeTeleported` with stack arguments, matching current TF2 and its own `sm-tf2.games.txt` (upstream #2621); 7255's detour expects the old `regparm` clone and crashed 32-bit servers once the gamedata updater gave it the new signature (13 Dec 2026). It also carries the new Windows `FireOutput` signature. Plus the stock `adminmenu` plugin. |
 | `metamod` | 2.0.0-git1286 | Byte-identical to the committed `addons/metamod/bin`. |
 | `ripext` | 1.3.2 | REST in Pawn (titan-api's HTTP client), x86 + x64. 1.3.2 sends request bodies with a Content-Length; 1.3.1's chunked bodies broke on Windows. |
+| `tf2items` | 1.6.4.307 | TF2Items, x86 + x64, as `tf2items.ext.2.ep2v.so` (the file name archived plugins require: `GiveItem`, `tf_tauntem`, `default-dance`, `smugdance`, `blockweapons_ma`) plus `tf2.items.txt`. GitHub Actions build of asherkin/TF2Items by voided/SM-TF2Items, with upstream's libstdc++ link fix: the old build stopped loading after the 23 Nov 2026 TF2 update (`undefined symbol: __dynamic_cast`). Its `GiveNamedItem` offset (494) was checked against the live 32-bit `server_srv.so`. |
 | `compiler` | 1.12.0-git7265 | For `game/scripts/compile.sh` in CI and the live tests. |
 
 **Gamedata auto-update stays off.** SourceMod's own updater (`DisableAutoUpdate`
@@ -67,11 +72,10 @@ plugins, the `libraries` of enabled `plugins.json` entries and the stock
 the SteamWorks extension is not pinned. To bring one back, pin the
 extension in `lock.json` + `vendor.sh install` first. Optional extras are
 included with the symbol undefined and checked at runtime — e.g.
-titan-cosmetics uses **TF2Items** (not vendored) only when
+titan-cosmetics uses **TF2Items** (pinned above since 15 Dec 2026) only when
 `GetExtensionFileStatus("tf2items.ext") == 1`: without it, the skin wearable
 is skipped and everything else (body colour, item taunts, respawn effects,
-radio, voice lines, zombie, third person) works. To ship TF2Items,
-pin it here and in `vendor.sh install` like `ripext`.
+radio, voice lines, zombie, third person) works.
 
 **Mirror.** AlliedModders deletes old smdrop builds (git7210, the previous CI
 pin, now returns 404). Keep a copy of every pinned file somewhere you control

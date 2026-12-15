@@ -227,6 +227,10 @@ plugins replace (`serverhop`, `chat-processor`, `default_prefix`, `idlesystem`, 
 config loads itself (`rtd`: on x1000 see `TITAN_MODE`; `tf_econ_data`, `GiveBotsMoreWeapons`), and ones that need what this
 server lacks (`tf2items_giveweapon`: TF2Items is installed for WarioWare, but that plugin is untested, `TF2_DrivableVehicles`, `mostactive`, `weddings`, `core`, `base`).
 
+TF2Items (`GiveItem`, `default-dance`, `smugdance`) is in the pinned runtime (`docs/game/VENDOR.md`).
+`engipads` requires the old core's library `titan`, which `titan-law` registers too. setup.sh
+installs `game/tf/addons/sourcemod/data/*.cfg` (`projectile_replacer` stops on a map without its cfg).
+
 ## Rolling back
 
 `setup.sh --ref <older sha>` installs an older commit. The previous plugin build stays in

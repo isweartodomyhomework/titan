@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Download, verify and install the pinned third-party game binaries listed in
-# game/vendor/lock.json (SourceMod, Metamod:Source, REST in Pawn). Nothing is
+# game/vendor/lock.json (SourceMod, Metamod:Source, REST in Pawn, TF2Items). Nothing is
 # extracted before its sha256 matches the lock. See docs/game/VENDOR.md.
 #
 #   game/scripts/vendor.sh fetch <artifact> <dir>   extract one artifact into <dir>
 #   game/scripts/vendor.sh install <tf-dir>         install the server runtime
 #                                                   (metamod, sourcemod + stock
-#                                                   adminmenu, ripext)
+#                                                   adminmenu, ripext, tf2items)
 #                                                   into <tf-dir>/addons; changed files
 #                                                   are renamed into place, never
 #                                                   rewritten (a running server maps them)
@@ -65,8 +65,15 @@ extract() { # archive dir
 stage_runtime() { # out-dir: the runtime files exactly as install puts them in <tf-dir>
 	local out="$1" x name path
 	x="$out.x"
-	for name in metamod sourcemod ripext; do
+	: >"$out.other"
+	for name in metamod sourcemod ripext tf2items; do
 		extract "$(download "$name")" "$x/$name"
+		if [[ "${KEEP_OTHER_GAMES:-0}" != 1 && ( $name == metamod || $name == sourcemod ) ]]; then
+			# Their engine builds for other games (csgo, l4d2, …): TF2 loads *.2.tf2.so. Only these
+			# archives' own files go, listed in $out.other for install: a *.2.ep2v.so from elsewhere is
+			# what TF2 plugins require by name (tf2items.ext.2.ep2v; the old rule deleted it on every run).
+			(cd "$x/$name" && find addons -name '*.2.*.so' ! -name '*.2.tf2.so' -print -delete) >>"$out.other"
+		fi
 		while read -r path; do
 			mkdir -p "$out/$(dirname "$path")"
 			cp -a "$x/$name/$path" "$out/$(dirname "$path")/"
@@ -78,11 +85,7 @@ stage_runtime() { # out-dir: the runtime files exactly as install puts them in <
 	done
 	mkdir -p "$out/.defaults/addons"
 	cp -a "$x/metamod/addons/metamod.vdf" "$x/metamod/addons/metamod_x64.vdf" "$out/.defaults/addons/" 2>/dev/null || true
-	if [[ "${KEEP_OTHER_GAMES:-0}" != 1 ]]; then
-		# Engine-specific builds for other games (csgo, l4d2, …): TF2 loads *.2.tf2.so.
-		find "$out/addons" -name '*.2.*.so' ! -name '*.2.tf2.so' -delete
-		rm -rf "$out/addons/metamod/bin/linuxsteamrt64"
-	fi
+	[[ "${KEEP_OTHER_GAMES:-0}" == 1 ]] || rm -rf "$out/addons/metamod/bin/linuxsteamrt64"
 	rm -rf "$x"
 	[[ -z "$(find "$out" ! -type f ! -type d -print -quit)" ]] || die "unexpected link or special file in the runtime"
 }
@@ -119,11 +122,11 @@ install_runtime() { # tf-dir
 		n=$((n + 1))
 	done < <(pending_runtime "$stage/out" "$tf")
 	if [[ "${KEEP_OTHER_GAMES:-0}" != 1 ]]; then
-		find "$tf/addons" -name '*.2.*.so' ! -name '*.2.tf2.so' -delete
+		while IFS= read -r rel; do rm -f "$tf/$rel"; done <"$stage/out.other"
 		rm -rf "$tf/addons/metamod/bin/linuxsteamrt64"
 	fi
 	[[ -z "$(pending_runtime "$stage/out" "$tf")" ]] || die "runtime in $tf still differs from the lock after install"
-	echo "vendor.sh: installed metamod, sourcemod, ripext into $tf/addons ($n files changed)"
+	echo "vendor.sh: installed metamod, sourcemod, ripext, tf2items into $tf/addons ($n files changed)"
 }
 
 check_runtime() { # tf-dir → 0 when the installed runtime matches the lock; 3 and the paths when not

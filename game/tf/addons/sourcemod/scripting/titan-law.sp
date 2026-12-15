@@ -60,6 +60,9 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	// without the friendlysimple plugin titan-law (and its dependents) would not load.
 	MarkNativeAsOptional("FriendlySimple_IsFriendly");
 	RegPluginLibrary("titan-law");
+	// The old monolith's library name: the archived engipads (Hub plugin) requires "titan" for
+	// Law_Progress and did not load on any server without it.
+	RegPluginLibrary("titan");
 	return APLRes_Success;
 }
 

@@ -146,7 +146,13 @@ describe("game vendor pins", () => {
 	};
 
 	test("every artifact is pinned by version, file, https URLs and sha256", () => {
-		for (const name of ["compiler", "sourcemod", "metamod", "ripext"]) {
+		for (const name of [
+			"compiler",
+			"sourcemod",
+			"metamod",
+			"ripext",
+			"tf2items",
+		]) {
 			const artifact = lock.artifacts[name];
 			expect(artifact).toBeDefined();
 			if (!artifact) {
