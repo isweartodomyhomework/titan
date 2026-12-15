@@ -4,13 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-
-import {
-	EXTERNAL_REDIRECTS,
-	LEGACY_REDIRECTS,
-	MAPS_HOST_REDIRECTS,
-} from "./legacy-redirects";
+import { EXTERNAL_REDIRECTS, LEGACY_REDIRECTS } from "./legacy-redirects";
 import { LEGACY_DROPPED, LEGACY_SOURCES } from "./legacy-sources";
 import {
 	APP,
@@ -210,47 +204,5 @@ describe("legacy redirects", () => {
 			}
 		}
 		expect(dead).toEqual([]);
-	});
-});
-
-describe("the old maps site (maps.titan.tf)", () => {
-	// Next's own matcher: these sources use forms sourcePattern does not know.
-	const target = (path: string): string | undefined => {
-		for (const [source, destination] of MAPS_HOST_REDIRECTS) {
-			const params = getPathMatch(source, { strict: true })(path);
-			if (params) {
-				return destination.replace(":map", String(params.map));
-			}
-		}
-	};
-
-	test("an old map address opens that map's page", () => {
-		for (const path of [
-			"/koth_harvest_final",
-			"/koth_harvest_final.bsp",
-			"/maps/koth_harvest_final",
-			"/map/koth_harvest_final",
-			"/download/koth_harvest_final.bsp",
-		]) {
-			expect(target(path), path).toBe(
-				"https://titan.tf/maps/koth_harvest_final"
-			);
-		}
-		expect(target("/tr_walkway_rc2.1")).toBe(
-			"https://titan.tf/maps/tr_walkway_rc2.1"
-		);
-	});
-
-	test("everything else opens the map list", () => {
-		for (const path of [
-			"/",
-			"/about",
-			"/index.html",
-			"/maps",
-			"/search/koth",
-			"/api/maps/koth_harvest_final",
-		]) {
-			expect(target(path), path).toBe("https://titan.tf/maps");
-		}
 	});
 });

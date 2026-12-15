@@ -215,28 +215,6 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/ucp", "/downloads"],
 ];
 
-/** The old maps site. It has no pages of its own: every address redirects. */
-export const MAPS_HOST = "maps.titan.tf";
-
-/**
- * A map name in a URL: at least one underscore (cp_dustbowl, koth_harvest),
- * so /about or /index.html is not taken for one. `.bsp` is dropped.
- */
-const MAP_SEGMENT = ":map(\\w+_[\\w.-]*?){.bsp}?";
-
-/**
- * [path on maps.titan.tf, titan.tf address]: an old map address opens that
- * map's page, anything else the map list. Full addresses, because the visitor
- * has to leave the old host. Order matters, like LEGACY_REDIRECTS.
- */
-export const MAPS_HOST_REDIRECTS: [string, string][] = [
-	[`/${MAP_SEGMENT}`, "https://titan.tf/maps/:map"],
-	[`/:section(maps?|downloads?)/${MAP_SEGMENT}`, "https://titan.tf/maps/:map"],
-	// Next does not match "/" with the pattern below.
-	["/", "https://titan.tf/maps"],
-	["/:path*", "https://titan.tf/maps"],
-];
-
 /**
  * [legacy short link, off-site destination]: short links the old site and
  * its accounts portal handed out (titan.tf/dlc, titan.tf/discord, ...).
