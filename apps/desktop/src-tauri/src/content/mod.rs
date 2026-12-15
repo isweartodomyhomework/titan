@@ -9,6 +9,7 @@
 //! target, delete `.old`; an interrupted swap is recovered at the next job).
 
 pub mod download;
+mod lanes;
 pub mod manifest;
 
 use std::collections::HashSet;
@@ -17,7 +18,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use futures_util::{stream, StreamExt, TryStreamExt};
+use futures_util::{stream, StreamExt};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 use tokio_util::sync::CancellationToken;
@@ -628,17 +629,13 @@ async fn run_install(
     };
     let concurrency = usize::from(state.settings.read().await.concurrency.max(1));
     let client = state.download_http.clone();
-    let result = stream::iter(pending.iter().map(Ok::<_, AppError>))
-        .try_for_each_concurrent(concurrency, |file| {
-            let client = client.clone();
-            let counters = Arc::clone(&counters);
-            let staging = paths.staging.clone();
-            async move {
-                let dest = join_safe(&staging, &file.path)?;
-                download::download_file(&client, file, &dest, &counters, cancel).await
-            }
-        })
-        .await;
+    let (small, large) = lanes::split_by_size(&pending);
+    let staging = &paths.staging;
+    let result = tokio::try_join!(
+        lanes::fetch_files(&client, large, concurrency, staging, &counters, cancel),
+        lanes::fetch_files(&client, small, lanes::SMALL_CONCURRENCY.max(concurrency), staging, &counters, cancel),
+    )
+    .map(|_| ());
     ticker_stop.cancel();
     let _ = ticker.await;
     result?;

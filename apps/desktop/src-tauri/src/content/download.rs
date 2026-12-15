@@ -254,7 +254,7 @@ async fn try_download(
                 counted += chunk.len() as u64;
             }
             out.flush().await?;
-            out.sync_all().await?;
+            super::lanes::sync_if_large(&out, file.size).await?;
         }
         let digest = hex::encode(hasher.finalize());
         let size = tokio::fs::metadata(&part).await.map(|m| m.len()).unwrap_or(0);
