@@ -92,6 +92,11 @@ public void OnMapStart()
 	Scale_Update();
 }
 
+public void OnMapEnd()
+{
+	Mission_OnMapEnd();
+}
+
 public void OnPluginEnd()
 {
 	Scale_Reset();

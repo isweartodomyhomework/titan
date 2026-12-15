@@ -268,6 +268,10 @@ own=(titan-mapfetch); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
 # !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
+# titantf/titan#593: MvM headshots and Machine Attacks subtitles; !fov; x10 for the Hub's vsh_ maps.
+[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook)
+[[ " $TITAN_HUB_PLUGINS " == *" unrestricted_fov "* ]] && own+=(unrestricted_fov)
+[[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 for p in "${own[@]}"; do
 	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
@@ -297,8 +301,9 @@ for f in "$BUILD"/plugins/*.smx; do
 	# TITAN_GAMEMODES=1: x1000 is one game mode among the others, as on the old Hub. map-cfg/load_base.cfg
 	# (exec'd by the x1000/ map configs) loads plugins/disabled/tf2x1000 and unload_gamemodes.cfg unloads
 	# it on every other map. In plugins/ it would load on every map, game modes included.
-	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") == tf2x1000.smx ]]; then
-		as_tf2 rm -f "$SM/plugins/tf2x1000.smx"; tf2_install "$f" "$SM/plugins/disabled/"; continue
+	# tf2x10 too: freakfortress/vsh_.cfg loads it.
+	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^tf2x10(00)?\.smx$ ]]; then
+		as_tf2 rm -f "$SM/plugins/$(basename "$f")"; tf2_install "$f" "$SM/plugins/disabled/"; continue
 	fi
 	tf2_install "$f" "$SM/plugins/"; want+="$(basename "$f") "
 done
@@ -336,7 +341,7 @@ done
 [[ $TITAN_GAMEMODES == 0 && -f $SM/plugins/disabled/titan-mapconfigs.smx ]] \
 	&& say "TITAN_GAMEMODES=0: titan-mapconfigs is off, map-cfg game modes do not load (set it to 1 in $ENV)"
 # data the titan plugins read (never api.cfg / secrets.cfg: those hold the key, see the key slot below)
-tf2_install "$G/tf/addons/sourcemod/gamedata/tf2.titan.txt" "$SM/gamedata/"
+tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
 tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
 tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$SM/configs/titan/"
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
@@ -354,6 +359,7 @@ as_tf2 cp -rn "$BUILD/sm/cfg/sourcemod" "$TF/cfg/" 2>/dev/null || true
 if [[ $TITAN_GAMEMODES != 0 ]]; then
 	mc=$G/custom/hub/map-cfg
 	[[ $TITAN_GAMEMODES == mvm ]] && { mc=$G/custom/mvm/map-cfg; tf2_install "$G"/custom/mvm/cfg/*.cfg "$TF/cfg/sourcemod/"; }
+	[[ $TITAN_GAMEMODES == mvm ]] && { as_tf2 mkdir -p "$SM/configs/maps_translation"; tf2_install "$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"; }
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 cp -r "$mc" "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg"
@@ -465,7 +471,7 @@ install -d -o tf2 -g tf2 "$R/state"   # the map helper's state: only the folder,
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
 no_links
 mkdir -p "$R/bin"
-install -m 755 "$G/server/mapfetch.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$R/bin/"
+install -m 755 "$G/server/mapfetch.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$R/bin/"
 as_tf2 mkdir -p "$TF/maps"
 say "fetching the rotation's maps"
 sudo -u tf2 python3 "$R/bin/mapfetch.py" rotation 2>>"$LOG" | while read -r l; do say "  $l"; done || true

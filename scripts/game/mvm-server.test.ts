@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const SUBTITLE = /^"[^"/]+"\s+"(?<text>[^"]+)"$/u;
 const BASE_LINE = /^#base\s+(?<base>\S+)/gmu;
 const GAME = join(import.meta.dir, "..", "..", "game");
 const read = (rel: string) =>
@@ -19,6 +20,7 @@ const STOCK_MVM = [
 	"mvm_rottenburg",
 	"mvm_ghost_town",
 ];
+const AOT_MAP = /^(cp|ctf|koth|pl)_[a-z0-9_]+$/;
 const rotation = read("server/rotations/mvm.txt")
 	.split("\n")
 	.map((line) => line.split("//")[0].trim())
@@ -33,6 +35,15 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 		expect(rotation.slice(0, STOCK_MVM.length)).toEqual(STOCK_MVM);
 		expect(machineAttacks).toHaveLength(21);
 		expect(new Set(rotation).size).toBe(rotation.length);
+	});
+
+	test("the other maps are Attack on Teufort maps of a mode it plays (#612)", () => {
+		const aot = rotation.filter((map) => !map.startsWith("mvm_"));
+		expect(aot.length).toBeGreaterThan(0);
+		for (const map of aot) {
+			expect(map).toMatch(AOT_MAP);
+		}
+		expect(rotation.indexOf(aot[0])).toBe(rotation.length - aot.length);
 	});
 
 	test("every Machine Attacks map has its popfile, every popfile a map", () => {
@@ -88,8 +99,9 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	const mapCfg = readdirSync(join(GAME, "custom/mvm/map-cfg")).filter((name) =>
 		name.endsWith(".cfg")
 	);
+	// mvm_.cfg only names the mode of the stock MvM maps (#612).
 	const prefixes = mapCfg
-		.filter((name) => !name.includes("load_"))
+		.filter((name) => !name.includes("load_") && name !== "mvm_.cfg")
 		.map((name) => name.slice(0, -".cfg".length));
 	const lines = (rel: string) =>
 		read(rel)
@@ -101,13 +113,18 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		expect(lines("custom/mvm/map-cfg/unload_gamemodes.cfg")).toEqual([
 			"sm plugins load tf2x1000",
 			"tf2x1000_enabled 1",
+			'sm_servertype "Attack on Teufort"',
 		]);
 		for (const prefix of prefixes) {
 			expect(lines(`custom/mvm/map-cfg/${prefix}.cfg`)).toEqual([
 				"tf2x1000_enabled 0",
 				"sm plugins unload tf2x1000",
+				'sm_servertype "Machine Attacks"',
 			]);
 		}
+		expect(lines("custom/mvm/map-cfg/mvm_.cfg")).toEqual([
+			'sm_servertype "MvM"',
+		]);
 	});
 
 	test("each Machine Attacks map matches a config, no stock map does", () => {
@@ -179,6 +196,35 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			expect(source).toContain("#include <nativevotes>");
 			for (const name of names) {
 				expect(source).toContain(`RegConsoleCmd("${name}",`);
+			}
+		}
+	});
+
+	// titantf/titan#593: headshots and the Machine Attacks subtitles of the old MvM servers.
+	test("setup.sh builds the MvM headshots and subtitles", () => {
+		expect(setup).toContain(
+			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook)"
+		);
+		expect(setup).toContain(
+			'"$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"'
+		);
+	});
+
+	test("every Machine Attacks map has readable subtitles that fit the plugin", () => {
+		const files = readdirSync(join(GAME, "custom/mvm/maps_translation"));
+		expect(files.sort()).toEqual(
+			machineAttacks.map((map) => `${map}.cfg`).sort()
+		);
+		for (const file of files) {
+			const [root, open, ...rest] = lines(
+				`custom/mvm/maps_translation/${file}`
+			);
+			expect([root, open, rest.pop()]).toEqual(['"translation"', "{", "}"]);
+			expect(rest.length).toBeGreaterThan(2);
+			for (const line of rest) {
+				const text = SUBTITLE.exec(line)?.groups?.text;
+				expect(text, `${file}: ${line}`).toBeDefined();
+				expect(Buffer.byteLength(text ?? "")).toBeLessThan(256);
 			}
 		}
 	});

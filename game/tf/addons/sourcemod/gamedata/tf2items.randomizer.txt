@@ -8,21 +8,21 @@
 			"WeaponEquip"
 			{
 				"windows"	"265"
-				"linux"		"266"
+				"linux"		"273"
 				"mac"		"266"
 			}
 			
 			"EquipWearable"
 			{
 				"windows"	"438"
-				"linux"		"439"
+				"linux"		"440"
 				"mac"		"439"
 			}
 
 			"CTFPlayer::EquipWearable"
 			{
 				"windows"	"438"
-				"linux"		"439"
+				"linux"		"440"
 				"mac"		"439"
 			}
 		}

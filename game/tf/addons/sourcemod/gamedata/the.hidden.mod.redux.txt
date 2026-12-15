@@ -1,0 +1,16 @@
+"Games"
+{
+	/* Team Fortress 2 */
+	"tf"
+	{
+		"Offsets"
+		{
+			"WeaponEquip"
+			{
+				"windows"	"264"
+				"linux"		"273"
+				"mac"		"265"
+			}
+		}
+	}
+}

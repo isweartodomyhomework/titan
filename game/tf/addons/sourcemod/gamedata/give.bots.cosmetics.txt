@@ -8,7 +8,7 @@
 			"WeaponEquip"
 			{
 				"windows"	"268"
-				"linux"		"269"
+				"linux"		"273"
 				"mac"		"269"
 			}
 			

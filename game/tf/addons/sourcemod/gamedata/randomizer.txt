@@ -266,62 +266,62 @@
 			}
 			"CBaseCombatCharacter::GiveAmmo"
 			{
-				"linux"		"257"
+				"linux"		"264"
 				"windows"	"256"
 			}
 			"CBaseCombatWeapon::SecondaryAttack"
 			{
-				"linux"		"287"
+				"linux"		"294"
 				"windows"	"281"
 			}
 			"CBaseCombatWeapon::GetSlot"
 			{
-				"linux"		"333"
+				"linux"		"340"
 				"windows"	"327"
 			}
 			"CTFWeaponBaseMelee::Swing"
 			{
-				"linux"		"479"
+				"linux"		"489"
 				"windows"	"472"
 			}
 			"CItem::MyTouch"
 			{
-				"linux"		"223"
+				"linux"		"230"
 				"windows"	"222"
 			}
 			"CTFGrenadePipebombProjectile::PipebombTouch"
 			{
-				"linux"		"255"
+				"linux"		"262"
 				"windows"	"254"
 			}
 			"CTFDecapitationMeleeWeaponBase::OnDecapitation"
 			{
-				"linux"		"483"
+				"linux"		"493"
 				"windows"	"476"
 			}
 			"CBaseObject::CanBeUpgraded"
 			{
-				"linux"		"377"
+				"linux"		"384"
 				"windows"	"376"
 			}
 			"CBasePlayer::ForceRespawn"
 			{
-				"linux"		"331"
+				"linux"		"338"
 				"windows"	"330"
 			}
 			"CBasePlayer::EquipWearable"
 			{
-				"linux"		"435"
+				"linux"		"440"
 				"windows"	"434"
 			}
 			"CTFPlayer::GiveNamedItem"
 			{
-				"linux"		"485"
+				"linux"		"494"
 				"windows"	"478"
 			}
 			"CTFPlayer::ClientCommand"
 			{
-				"linux"		"374"
+				"linux"		"381"
 				"windows"	"373"
 			}
 			"CGameRules::FrameUpdatePostEntityThink"

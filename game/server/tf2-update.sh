@@ -9,9 +9,20 @@ PORT=$(sed -n 's/^TITAN_PORT=\([0-9]*\).*/\1/p' /etc/titan/server.env 2>/dev/nul
 say(){ echo "$(TZ=Asia/Singapore date '+%F %T') SGT $*" >> "$L"; }
 exec 9>$R/update.lock; flock -w 900 9 || { say "lock busy"; exit 75; }
 upd(){ for i in 1 2 3; do sudo -u tf2 "$S" +force_install_dir "$T" +login anonymous +app_update 232250 +quit >/dev/null 2>&1 && return 0; sleep 10; done; return 1; }
+# A TF2 update can move vtable offsets, and a plugin with an old one crashes the server: name file and key in
+# the log and the journal. It never stops the start (the check itself failing is a warning too).
+gamedata(){
+  local w rc=0
+  w=$(timeout 60 python3 -I $R/bin/gamedata-check.py --quiet --like $R/src/game/tf/addons/sourcemod/gamedata \
+    "$T/tf/bin/server_srv.so" "$T/tf/addons/sourcemod/gamedata" 2>&1) || rc=$?
+  [ -n "$w" ] && while IFS= read -r l; do say "GAMEDATA WARNING: $l"; echo "GAMEDATA WARNING: $l" >&2; done <<< "$w"
+  if [ $rc -eq 0 ]; then say "gamedata check ok"; else say "GAMEDATA WARNING: check exit $rc, plugins with a WRONG offset can crash the server"; fi
+  return 0
+}
 ver(){ grep -m1 PatchVersion "$T/tf/steam.inf" | tr -dc '0-9.'; }
 if [ "${1:-}" = "--boot" ]; then
   b=$(ver); if upd; then say "boot update ok: $b -> $(ver)"; else say "boot update FAILED, starting $b"; fi
+  gamedata
   exit 0   # no chown here: root does not write in the game tree (setup.sh gives old root files back)
 fi
 v=$(ver | tr -d '.')

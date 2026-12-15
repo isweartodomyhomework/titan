@@ -157,32 +157,32 @@
 
 		"Offsets" {
 			"CBaseCombatWeapon::Deploy" {
-				"linux" "261"
+				"linux" "268"
 				"windows" "255"
 			}
 
 			"CBaseProjectile::CanCollideWithTeammates" {
-				"linux" "224"
+				"linux" "231"
 				"windows" "223"
 			}
 
 			"CTeamplayRoundBasedRules::RestartTournament" {
-				"linux" "209"
+				"linux" "215"
 				"windows" "207"
 			}
 
 			"CTeamplayRules::SetWinningTeam" {
-				"linux" "161"
+				"linux" "167"
 				"windows" "160"
 			}
 
 			"CTFGrenadePipebombProjectile::PipebombTouch" {
-				"linux" "255"
+				"linux" "262"
 				"windows" "254"
 			}
 
 			"CTFWeaponBase::SecondaryAttack" {
-				"linux" "287"
+				"linux" "294"
 				"windows" "281"
 			}
 		}

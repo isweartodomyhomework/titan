@@ -28,3 +28,27 @@ mvm_ma_ep14_3_fix3
 mvm_ma_ep15_3_fix
 mvm_ma_ep16_3
 mvm_ma_ep16b_3
+// Attack on Teufort (titantf/titan#612): normal TF2 maps played as Mann vs. Machine. Only maps with a
+// navigation mesh: in the 15 Dec bot sweep robots spawned and walked on each of these. Without a mesh a
+// map stays a plain map (no arena_ map has one, nor ctf_landfall, cp_degrootkeep, koth_highpass ...).
+cp_badlands
+cp_foundry
+cp_granary
+cp_metalworks
+cp_process_final
+cp_snakewater_final1
+cp_sunshine
+cp_vanguard
+ctf_2fort
+ctf_turbine
+koth_brazil
+koth_king
+koth_lakeside_final
+koth_lazarus
+koth_sawmill
+koth_slasher
+koth_viaduct
+pl_enclosure_final
+pl_hoodoo_final
+pl_thundermountain
+pl_upward

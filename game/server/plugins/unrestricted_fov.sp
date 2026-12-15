@@ -1,0 +1,135 @@
+// unrestricted_fov: !fov <n>, a player's own field of view, kept in a client cookie.
+// [ANY] Unrestricted FOV 1.2.0 by Dr. McKay, the old titan Hub's plugin, ported to the SourceMod 1.12
+// compiler (titantf/titan#593). Its argument parser (easy_commands) is gone: it threw "Tracker stack is
+// out of bounds". So is its auto-updater. Same command, cookie and cvars. Built by setup.sh when
+// TITAN_HUB_PLUGINS names unrestricted_fov.
+#pragma semicolon 1
+#pragma newdecls required
+#include <sourcemod>
+#include <sdktools>
+#include <clientprefs>
+#include <tf2>
+#include <tf2_stocks>
+
+#define PLUGIN_VERSION "1.3.0"
+
+Cookie g_hCookie;
+ConVar g_cvMin;
+ConVar g_cvMax;
+
+public Plugin myinfo =
+{
+	name        = "[ANY] Unrestricted FOV",
+	author      = "Dr. McKay, titan.tf",
+	description = "Allows players to choose their own FOV",
+	version     = PLUGIN_VERSION,
+	url         = "http://www.doctormckay.com"
+};
+
+public void OnPluginStart()
+{
+	LoadTranslations("common.phrases");
+	g_hCookie = new Cookie("unrestricted_fov", "Client Desired FOV", CookieAccess_Private);
+	g_cvMin = CreateConVar("ufov_min", "20", "Minimum FOV a client can set with the !fov command", _, true, 20.0, true, 180.0);
+	g_cvMax = CreateConVar("ufov_max", "130", "Maximum FOV a client can set with the !fov command", _, true, 20.0, true, 180.0);
+
+	RegConsoleCmd("sm_fov", Command_Fov, "Set your field of view: sm_fov <number>, 0 = your game's own");
+	HookEvent("player_spawn", Event_PlayerSpawn);
+}
+
+public Action Command_Fov(int client, int args)
+{
+	if (client == 0)
+	{
+		ReplyToCommand(client, "[SM] %t", "Command is in-game only");
+		return Plugin_Handled;
+	}
+
+	char arg[12];
+	int fov;
+	if (args != 1 || !GetCmdArg(1, arg, sizeof(arg)) || StringToIntEx(arg, fov) != strlen(arg))
+	{
+		ReplyToCommand(client, "[SM] Usage: !fov <%d-%d>, or !fov 0 to reset it.", g_cvMin.IntValue, g_cvMax.IntValue);
+		return Plugin_Handled;
+	}
+	if (!AreClientCookiesCached(client))
+	{
+		ReplyToCommand(client, "[SM] This command is currently unavailable. Please try again later.");
+		return Plugin_Handled;
+	}
+
+	if (fov == 0)
+	{
+		g_hCookie.Set(client, "");
+		QueryClientConVar(client, "fov_desired", OnFovQueried);
+		ReplyToCommand(client, "[SM] Your FOV has been reset.");
+		return Plugin_Handled;
+	}
+	if (fov < g_cvMin.IntValue || fov > g_cvMax.IntValue)
+	{
+		ReplyToCommand(client, "[SM] You can set an FOV from %d to %d.", g_cvMin.IntValue, g_cvMax.IntValue);
+		return Plugin_Handled;
+	}
+
+	IntToString(fov, arg, sizeof(arg));
+	g_hCookie.Set(client, arg);
+	SetFov(client, fov);
+	ReplyToCommand(client, "[SM] Your FOV has been set to %d on this server.", fov);
+	return Plugin_Handled;
+}
+
+public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	ApplyCookie(GetClientOfUserId(event.GetInt("userid")));
+}
+
+// The game resets the FOV after a teleporter and after a scope.
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	if (condition == TFCond_TeleportedGlow)
+	{
+		ApplyCookie(client);
+	}
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	if (condition == TFCond_Zoomed)
+	{
+		ApplyCookie(client);
+	}
+}
+
+void ApplyCookie(int client)
+{
+	if (client < 1 || !IsClientInGame(client) || IsFakeClient(client) || !AreClientCookiesCached(client))
+	{
+		return;
+	}
+	char value[12];
+	g_hCookie.Get(client, value, sizeof(value));
+	int fov = StringToInt(value);
+	if (fov >= g_cvMin.IntValue && fov <= g_cvMax.IntValue)
+	{
+		SetFov(client, fov);
+	}
+}
+
+// While a Sniper is scoped in, only the default changes: the scope keeps its zoom.
+void SetFov(int client, int fov)
+{
+	SetEntProp(client, Prop_Send, "m_iDefaultFOV", fov);
+	if (!TF2_IsPlayerInCondition(client, TFCond_Zoomed))
+	{
+		SetEntProp(client, Prop_Send, "m_iFOV", fov);
+	}
+}
+
+public void OnFovQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue)
+{
+	int fov = StringToInt(cvarValue);
+	if (result == ConVarQuery_Okay && fov > 0 && IsClientInGame(client))
+	{
+		SetFov(client, fov);
+	}
+}

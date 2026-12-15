@@ -92,11 +92,26 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 
 public Action Command_TauntMenu(int client, int args)
 {
-	if (Cosmetics_IsHuman(client))
+	if (Cosmetics_IsHuman(client) && !(args == 1 && Taunt_PlayById(client, GetCmdArgInt(1))))
 	{
 		Taunt_Menu(client, 0);
 	}
 	return Plugin_Handled;
+}
+
+/** `!taunt 463`, as with the old tf_tauntem plugin. False: not a taunt of this class. */
+static bool Taunt_PlayById(int client, int itemIndex)
+{
+	int cls = view_as<int>(TF2_GetPlayerClass(client));
+	for (int i = 0; i < sizeof(g_iTauntIds); i++)
+	{
+		if (g_iTauntIds[i] == itemIndex && (g_iTauntClasses[i] == 0 || g_iTauntClasses[i] == cls))
+		{
+			Taunt_Execute(client, itemIndex);
+			return true;
+		}
+	}
+	return false;
 }
 
 void Taunt_Menu(int client, int position)

@@ -1,0 +1,20 @@
+"Games"
+{
+	"tf"
+	{
+		"Offsets"
+		{
+			"CTFPlayer::GiveAmmo"
+			{
+				"windows"	"255"
+				"linux"		"264"
+			}
+			
+			"CTFPlayer::RemoveAmmo"
+			{
+				"windows"	"257"
+				"linux"		"265"
+			}
+		}
+	}
+}

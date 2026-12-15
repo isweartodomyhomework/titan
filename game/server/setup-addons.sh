@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: RTD 2.5.5 and WarioWare v6. setup.sh calls addons_fetch
+# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare and Attack on Teufort. setup.sh calls addons_fetch
 # in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after its own plugins).
 # Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install, as_tf2 helpers
 # that setup.sh defines.
 
 addons_fetch() {
 	local u
+	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).
+	A_STAC=$(pinned https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip 470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5) || exit 1
+	# TITAN_GAMEMODES=mvm: Attack on Teufort 1.4.1, Mann vs. Machine on normal maps (titantf/titan#612).
+	if [[ $TITAN_GAMEMODES == mvm ]]; then
+		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.4.1/aot-1.4.1.zip 75f3d2a26b8e9e504ba9105c41d4c4d5ce5913268eafb6d35c34ec6f5539b701) || exit 1
+	fi
 	# TITAN_MODE=x1000: RTD 2.5.5 (Phil25): rtd.smx with its perks and phrases, all from the one release zip.
 	if [[ $TITAN_MODE == x1000 ]]; then
 		X_RTD=$(pinned https://github.com/Phil25/RTD/releases/download/2.5.5/rtd-2.5.5.zip eeab7a400b77f43b14a91df1d2c5b200c1826cb66c8eedaad0b1a1eee000dcc7) || exit 1
@@ -21,10 +27,36 @@ addons_fetch() {
 		W_ECON=$(pinned "$u/tf_econ_data.smx" bcabda17e600c5bd878872abbc81945e2d84091f40974cd9b3b0de59714eb369) || exit 1
 		W_ECON_GD=$(pinned "$u/tf2.econ_data.txt" 252616eb4d70e6da88029702fa69ab51f68611e7a5c01557bd2f52b8020fc1a6) || exit 1
 	fi
+	# TITAN_GAMEMODES=1: TF2 Utils 1.5.1.2 (nosoop, GPL-3.0, release of 9 Dec 2026). The archive's build has
+	# outdated gamedata, so every mode that needs it failed.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		u=https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2
+		U_SMX=$(pinned "$u/tf2utils.smx" 5e5245674c987ba4493bf0b56b8a5cf857671c70431d6368152e8c5a0fd9c0e8) || exit 1
+		U_GD=$(pinned "$u/tf2.utils.nosoop.txt" 2b25355214dde7aec76d349e65daf6feb14ab165ba3855f4fa8f5b720d796ebb) || exit 1
+	fi
 }
 
 addons_install() {
-	local w ws p d
+	local w ws p d a
+	# StAC watches and logs (addons/sourcemod/logs/stac), it never bans or kicks: server/cfg/stac.cfg says why.
+	# SteamWorks only where the server has none; webcon stays out, nothing here serves web pages over rcon.
+	a=$BUILD/stac; rm -rf "$a"; unzip -qo "$A_STAC" -d "$a"; chmod -R a+rX "$a"
+	tf2_install "$a/plugins/stac.smx" "$SM/plugins/"; want+="stac.smx "
+	tf2_install "$a/extensions/connect.ext.2.tf2.so" "$a/extensions/conplex.ext.so" "$a/extensions/sourcetvmanager.ext.2.tf2.so" "$SM/extensions/"
+	[[ -f $SM/extensions/SteamWorks.ext.so ]] || tf2_install "$a/extensions/SteamWorks.ext.so" "$SM/extensions/"
+	tf2_install "$a"/gamedata/{connect.games,conplex.games,sourcetvmanager.games,stac}.txt "$SM/gamedata/"
+	tf2_install "$a/translations/stac.phrases.txt" "$SM/translations/"
+	tf2_install "$G/server/cfg/stac.cfg" "$TF/cfg/sourcemod/"
+	# Attack on Teufort (A_AOT): always loaded, it changes a normal map while the map loads and idles on mvm_.
+	# Its settings are custom/mvm/cfg/aot.cfg (setup.sh installs them), without its Updater link.
+	if [[ -n ${A_AOT:-} ]]; then
+		a=$BUILD/aot; rm -rf "$a"; unzip -qo "$A_AOT" -d "$a"; chmod -R a+rX "$a"
+		as_tf2 mkdir -p "$SM/configs/aot/maps" "$TF/scripts/population"
+		tf2_install "$a/addons/sourcemod/plugins/aot.smx" "$SM/plugins/"; want+="aot.smx "
+		tf2_install "$a/addons/sourcemod/configs/aot/missions.cfg" "$SM/configs/aot/"
+		tf2_install "$a"/addons/sourcemod/configs/aot/maps/*.ini "$SM/configs/aot/maps/"
+		tf2_install "$a"/scripts/population/*.pop "$TF/scripts/population/"
+	fi
 	# RTD (!rtd, the Pocket RTD item): rtd.smx, perks and phrases from the pinned release (X_RTD), cvars
 	# from this repo (on, no Updater). With TITAN_GAMEMODES=1 map-cfg/load_base.cfg loads
 	# plugins/disabled/rtd.smx on each map; with 0 and mvm nothing would, so it also goes into plugins/.
@@ -39,7 +71,7 @@ addons_install() {
 	# WarioWare (W_ZIP): game/custom/hub/map-cfg/minigame/warioware loads disabled/tf_econ_data and
 	# disabled/warioware/AS-MicroTF2 on warioware_redux_ maps; AS-MicroTF2 loads the tf2items extension.
 	if [[ -n ${W_ZIP:-} ]]; then
-		w=$BUILD/warioware; rm -rf "$w"
+		w=$BUILD/warioware; rm -rf "$w"; mkdir -p "$w"   # unzip -d makes one level only
 		unzip -qo "$W_ZIP" -d "$w/mtf2"; unzip -qo "$W_TI" -d "$w/tf2items"; chmod -R a+rX "$w"
 		ws=$w/mtf2/rel/tf/addons/sourcemod
 		as_tf2 mkdir -p "$SM/plugins/disabled/warioware" "$SM/data/microtf2"
@@ -52,5 +84,10 @@ addons_install() {
 		tf2_install "$G/tf/addons/sourcemod/gamedata/microtf2.txt" "$G/tf/addons/sourcemod/gamedata/tf2.items.txt" "$SM/gamedata/"
 		tf2_install "$W_ECON" "$SM/plugins/disabled/"
 		tf2_install "$W_ECON_GD" "$SM/gamedata/"
+	fi
+	# TF2 Utils (U_SMX): map-cfg/load_base.cfg, mannvsmann and scp load plugins/disabled/tf2utils.
+	if [[ -n ${U_SMX:-} ]]; then
+		tf2_install "$U_SMX" "$SM/plugins/disabled/"
+		tf2_install "$U_GD" "$SM/gamedata/"
 	fi
 }

@@ -124,6 +124,15 @@ journalctl -u titan-mapfetch                                   # what it fetched
 
 The FastDL's firewall lets the game's own user agent through, which the helper uses.
 
+## Anti-cheat
+
+Setup installs StAC 6.4.0 (titantf/titan#614, [sapphonie/StAC-tf2](https://github.com/sapphonie/StAC-tf2),
+pinned release) with the extensions it needs on every server. It only watches: detections go to
+`addons/sourcemod/logs/stac/` and to admins in the server console, and nobody is kicked or banned by it.
+The settings are `game/server/cfg/stac.cfg`, installed again on each run. x1000 weapons and the MvM
+plugins change fire rates, speed and view angles, which a strict setting would take for cheats. Its
+`webcon` extension is left out.
+
 ## MvM x1000 server
 
 Mann vs. Machine with TF2x1000, up to 10 defenders, and the Machine Attacks campaign (redmyclan's
@@ -140,7 +149,8 @@ TITAN_HUB_PLUGINS="... cash comcycle mvm_killfeed mvm_mobileupgrades ..."
 ```
 
 Keep `titan-mvm` in `TITAN_PLUGINS` (it is in the default set). Then copy the ready rotation, the
-stock MvM maps and the 21 Machine Attacks maps (fetched from FastDL at setup), and run setup:
+stock MvM maps, the Machine Attacks maps (fetched from FastDL at setup) and the normal maps Attack on
+Teufort runs, and run setup:
 
 ```bash
 sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt
@@ -173,6 +183,22 @@ there once setup writes them.
   `plugins/include/nativevotes.inc` is NativeVotes 1.1's include (Powerlord, GPL-3.0); two `return`s
   of void calls are dropped for the 1.12 compiler. A hub plugin of the same name as one built here
   (these three, `titan-mapconfigs`) is not copied over the build.
+- Attack on Teufort 1.4.1 (titantf/titan#612, [AttackonTeufort/AOT](https://github.com/AttackonTeufort/AOT),
+  pinned release): Mann vs. Machine on TF2's normal maps. `aot.smx` is always loaded; a `cp_`, `pl_`,
+  `koth_`, `ctf_` or `arena_` map of the rotation becomes an MvM map while it loads, and `mvm_` maps are
+  left alone. Each map's mission is in `configs/aot/maps/<map>.ini`; its settings are
+  `game/custom/mvm/cfg/aot.cfg`. AOT keeps its own robot balance, so titan-mvm scales only `mvm_` maps.
+  `sm_servertype` says which of the three runs: "MvM", "Attack on Teufort" or "Machine Attacks".
+  `/voterestart` uses AOT's own wave restart there. A map without a navigation mesh stays a normal map:
+  put only maps with one into the rotation.
+- rafmod refuses every `tf_mvm_popfile` in the first ten seconds of a map on a fresh server. titan-mvm
+  holds such a command back until those seconds are over, else the map's default mission runs.
+- `mvm_headshots` (titantf/titan#593): a player's hitscan bullet to a robot's head is a critical hit,
+  as on the old titan MvM servers. Not for robots, sentries or melee.
+- `translationhook` (titantf/titan#593): English story subtitles on the Machine Attacks maps, on
+  screen and in chat, from `game/custom/mvm/maps_translation/<map>.cfg` (installed into
+  `configs/maps_translation/`). The AcceptInput offset is SourceMod's own, so the old
+  `gamedata/translationhook.txt` (offset 37, TF2 now has 39) is not used.
 
 ## Game modes (old Hub)
 
@@ -194,6 +220,11 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   this repo's (`gamedata/microtf2.txt`, `tf2.items.txt`): the release's EquipWearable offset is one
   slot off for today's 32-bit server (440, not 439), checked against `bin/server_srv.so` on 15 Dec
   2026. The map comes from FastDL like any other.
+
+- Also replaced on every run with `TITAN_MODE=x1000` (titantf/titan#593): TF2 Utils 1.5.1.2
+  (`plugins/disabled/tf2utils.smx` and its gamedata, pinned release) and `plugins/disabled/tf2x10.smx`,
+  built from `plugins/tf2x10.sp` without SteamTools and Updater. Its `configs/x10.*.txt` still come from
+  the server archive.
 
 The configs set `hostname` and cvars per mode, as the Hub did; `server.cfg` runs again on every map,
 so the server's own name comes back on maps without a mode config.
@@ -219,6 +250,9 @@ footprints pets_tf2 gravestones engipads EdictLimiter extendmap votemute voicepi
 list_disconnections adminsmite tf2spafixer tf_botclassfix GiveBotsMoreCosmetics workshopbrowserstrip
 setspawn SetSpell GiveItem
 ```
+
+`unrestricted_fov` (`!fov <n>`) is built from `plugins/unrestricted_fov.sp` when the list names it, not
+copied from the archive: the old build threw "Tracker stack is out of bounds" (titantf/titan#593).
 
 Left out on purpose: `updater` and `auto_steam_update` (download and run code), `sbpp_*` (titan-admin
 owns bans), `discord*` and `calladmin` (webhook secrets; titan has `!report`), plugins that titan

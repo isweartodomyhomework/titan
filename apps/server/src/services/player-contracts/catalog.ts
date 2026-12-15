@@ -10,6 +10,7 @@ import { GameServerModel, HeartbeatPingModel, NewMapModel } from "@hype/db";
 
 /** `sm_servertype` values of the shipped server configs. */
 export const SERVER_GAMEMODES = [
+	"Attack on Teufort",
 	"Boss Fight",
 	"Bunny Hop",
 	"Class Wars",

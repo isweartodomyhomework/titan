@@ -1,0 +1,43 @@
+"Games"
+{
+	"tf"
+	{
+		"Offsets"
+		{
+			"UpdateOnRemove"
+			{
+				"windows"	"105"
+				"linux"		"112"
+			}
+		}
+	}
+
+	"cstrike"
+	{
+		"Offsets"
+		{
+			"UpdateOnRemove"
+			{
+				"windows"	"105"
+				"linux"		"106"
+			}
+		}
+	}
+
+	"#default"
+	{
+		"#supported"
+		{
+			"game"		"dod"
+			"game"		"hl2mp"
+		}
+		"Offsets"
+		{
+			"UpdateOnRemove"
+			{
+				"windows"	"105"
+				"linux"		"106"
+			}
+		}
+	}
+}

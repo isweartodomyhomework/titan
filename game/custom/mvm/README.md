@@ -17,5 +17,8 @@ the client side changes.
   run with stock weapon stats (titantf/titan#590).
 - `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old titan MvM servers,
   500 cash to every human every 10 seconds through the `cash` and `comcycle` hub plugins.
+- `maps_translation/` (with `TITAN_GAMEMODES=mvm`): the English subtitles of the 21 episode maps, from the
+  old titan Machine Attacks servers, shown by `game/server/plugins/translationhook.sp`. One file per
+  map; each line is `"<targetname>_<hammer id>" "<text>"`, at most 255 bytes of text.
 - The maps (`mvm_ma_ep1_3_1` to `mvm_ma_ep16b_3`) are on the FastDL (`https://zeus.titan.tf/tf/maps/`)
   and come down on demand; `game/server/rotations/mvm.txt` is the ready MvM rotation.

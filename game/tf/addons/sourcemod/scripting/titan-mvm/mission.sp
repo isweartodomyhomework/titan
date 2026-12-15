@@ -4,11 +4,20 @@
 // scripts/population/ (setup.sh installs the Machine Attacks popfiles there);
 // each popfile belongs to the map with the longest name it contains. On map
 // start one popfile of the current map is chosen with `tf_mvm_popfile`.
+//
+// rafmod refuses every mission name in the first ten seconds of a map until
+// somebody votes for one (it takes the start of the map for a vote), so a fresh
+// server kept the map's default mission and Attack on Teufort maps had no
+// robots (#612). Such a command waits here until those seconds are over.
 
 #define POPULATION_PATH "scripts/population/"
+#define RAFMOD_VOTE_WINDOW 10.5
 
 StringMap g_hPopfiles;   // map name → ArrayList of popfile names
 ArrayList g_hMvmMaps;    // known mvm_* maps
+
+static char g_sWaitingPopfile[PLATFORM_MAX_PATH];
+static Handle g_hWaitingPopfile;
 
 static const char g_sStockPopfiles[][] =
 {
@@ -26,6 +35,35 @@ void Mission_Init()
 	g_hPopfiles = new StringMap();
 	g_hMvmMaps = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	Mission_GenerateMapData();
+	AddCommandListener(Mission_OnPopfileCommand, "tf_mvm_popfile");
+}
+
+/** Keeps the last mission asked for in rafmod's first ten seconds for later. */
+Action Mission_OnPopfileCommand(int client, const char[] command, int argc)
+{
+	float wait = RAFMOD_VOTE_WINDOW - GetGameTime();
+	if (client != 0 || argc < 1 || wait <= 0.0 || FindConVar("sig_banned_missions_file") == null)
+	{
+		return Plugin_Continue;
+	}
+	GetCmdArg(1, g_sWaitingPopfile, sizeof(g_sWaitingPopfile));
+	if (g_hWaitingPopfile == null)
+	{
+		g_hWaitingPopfile = CreateTimer(wait, Mission_LoadWaiting);
+	}
+	return Plugin_Stop;
+}
+
+Action Mission_LoadWaiting(Handle timer)
+{
+	g_hWaitingPopfile = null;
+	ServerCommand("tf_mvm_popfile %s", g_sWaitingPopfile);
+	return Plugin_Stop;
+}
+
+void Mission_OnMapEnd()
+{
+	delete g_hWaitingPopfile;
 }
 
 void Mission_GenerateMapData()
@@ -115,6 +153,11 @@ void Mission_LoadRandom()
 	}
 	char current[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH];
 	GetCurrentMap(current, sizeof(current));
+	// Attack on Teufort chooses the missions of the normal maps itself.
+	if (StrContains(current, "mvm_") != 0)
+	{
+		return;
+	}
 	for (int i = 0; i < g_hMvmMaps.Length; i++)
 	{
 		g_hMvmMaps.GetString(i, map, sizeof(map));

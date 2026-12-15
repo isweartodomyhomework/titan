@@ -8,14 +8,25 @@
 #include <sdktools>
 #include <nativevotes>
 
+// Attack on Teufort's wave restart (AOT 1.4.1, aot.inc), for normal maps (titantf/titan#612).
+native bool AOT_IsActive();
+native bool AOT_RestartWave();
+
 public Plugin myinfo =
 {
 	name        = "Vote To Restart Wave",
 	author      = "Benoist3012",
 	description = "Adds a command that allows players to vote to restart the current wave.",
-	version     = "1.0.0",
+	version     = "1.1.0",
 	url         = "http://www.sourcemod.net"
 };
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	MarkNativeAsOptional("AOT_IsActive");
+	MarkNativeAsOptional("AOT_RestartWave");
+	return APLRes_Success;
+}
 
 public void OnPluginStart()
 {
@@ -102,6 +113,13 @@ void ForceWaveRestart()
 	if (GameRules_GetRoundState() != RoundState_RoundRunning)
 	{
 		PrintCenterTextAll("The wave has already ended.");
+		return;
+	}
+
+	// A normal map has no robot hatch to blow up: AOT fails the wave itself.
+	if (LibraryExists("aot") && AOT_IsActive())
+	{
+		AOT_RestartWave();
 		return;
 	}
 
