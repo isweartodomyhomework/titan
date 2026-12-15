@@ -29,7 +29,7 @@ function Callout({ className, ...props }: ComponentProps<typeof BaseCallout>) {
  * A link in the text. Fumadocs opens every full address in a new tab; ours
  * (titan.tf and its subdomains) stay in this tab, only third parties leave.
  */
-function DocLink({ href = "", ...props }: ComponentProps<typeof Link>) {
+export function DocLink({ href = "", ...props }: ComponentProps<typeof Link>) {
 	return <Link external={opensNewTab(href)} href={href} {...props} />;
 }
 
