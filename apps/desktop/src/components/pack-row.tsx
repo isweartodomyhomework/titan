@@ -28,6 +28,7 @@ import { toast } from "sonner";
 
 import { packMenuItems } from "../lib/element-menus";
 import { formatBytes, formatNumber, timeAgo } from "../lib/format";
+import { movedNote } from "../lib/moved-packs";
 import {
 	clearContentProgress,
 	isActivePhase,
@@ -162,7 +163,12 @@ export function PackRow({
 		success: (r) =>
 			r.upToDate
 				? `${pack.name} is already up to date`
-				: `${pack.name} ${r.version} installed (${formatBytes(r.downloadedBytes)} downloaded, ${r.reusedFiles} files reused)`,
+				: [
+						`${pack.name} ${r.version} installed (${formatBytes(r.downloadedBytes)} downloaded, ${r.reusedFiles} files reused).`,
+						movedNote(r.moved),
+					]
+						.filter(Boolean)
+						.join(" "),
 	});
 	const verify = useCommand("verify_content_pack", [], {
 		error: unlock,

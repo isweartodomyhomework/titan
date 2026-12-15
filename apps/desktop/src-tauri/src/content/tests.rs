@@ -1,0 +1,110 @@
+use super::*;
+
+#[tokio::test]
+async fn swap_replaces_target_and_cleans_old() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let target = dir.path().join("custom/titan-core");
+    let staging = dir.path().join("titan_staging/packs/core");
+    let old = dir.path().join("titan_staging/packs/core.old");
+    std::fs::create_dir_all(&target).expect("mkdir");
+    std::fs::write(target.join("old.txt"), "old").expect("write");
+    std::fs::create_dir_all(&staging).expect("mkdir");
+    std::fs::write(staging.join("new.txt"), "new").expect("write");
+
+    swap_into_place(&staging, &target, &old).await.expect("swap");
+    assert!(target.join("new.txt").is_file());
+    assert!(!target.join("old.txt").exists());
+    assert!(!staging.exists());
+    assert!(!old.exists());
+}
+
+#[tokio::test]
+async fn swap_rolls_back_when_staging_is_missing() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let target = dir.path().join("custom/titan-core");
+    let staging = dir.path().join("titan_staging/packs/core");
+    let old = dir.path().join("titan_staging/packs/core.old");
+    std::fs::create_dir_all(&target).expect("mkdir");
+    std::fs::write(target.join("keep.txt"), "installed").expect("write");
+
+    let err = swap_into_place(&staging, &target, &old).await.expect_err("no staging");
+    assert!(err.to_string().contains("core"), "error names the path: {err}");
+    assert_eq!(std::fs::read_to_string(target.join("keep.txt")).expect("restored"), "installed");
+    assert!(!old.exists());
+}
+
+#[tokio::test]
+async fn recovers_an_interrupted_swap() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let tf = dir.path().join("tf");
+    std::fs::create_dir_all(tf.join("custom")).expect("mkdir");
+    let tf2 = Tf2Install {
+        game_dir: dir.path().to_path_buf(),
+        custom_dir: tf.join("custom"),
+        tf_dir: tf.clone(),
+        patch_version: None,
+        source: "manual",
+    };
+    let paths = PackPaths::new(&tf2, "core");
+    assert!(paths.staging.starts_with(tf.join("titan_staging/packs")));
+    // Crash between `target → old` and `staging → target`.
+    std::fs::create_dir_all(&paths.old).expect("mkdir");
+    std::fs::write(paths.old.join("a.vtf"), "good").expect("write");
+    paths.recover().await.expect("recover");
+    assert_eq!(std::fs::read_to_string(paths.enabled.join("a.vtf")).expect("read"), "good");
+    assert!(!paths.old.exists());
+    // Nothing to do when the pack is in place.
+    paths.recover().await.expect("noop");
+    assert!(paths.enabled.is_dir());
+}
+
+#[tokio::test]
+async fn scan_disk_honours_cancel_and_reports_progress() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    for name in ["a", "b", "c"] {
+        std::fs::write(dir.path().join(name), name).expect("write");
+    }
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = Arc::clone(&seen);
+    let files = scan_disk(dir.path().to_path_buf(), CancellationToken::new(), move |d, t| {
+        log.lock().expect("lock").push((d, t));
+    })
+    .await
+    .expect("scan");
+    assert_eq!(files.len(), 3);
+    assert_eq!(seen.lock().expect("lock").last(), Some(&(3, 3)));
+
+    let cancelled = CancellationToken::new();
+    cancelled.cancel();
+    let result = scan_disk(dir.path().to_path_buf(), cancelled, |_, _| {}).await;
+    assert!(matches!(result, Err(AppError::Cancelled)));
+}
+
+#[tokio::test]
+async fn detects_hard_link_support() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    assert!(hard_links_supported(dir.path().to_path_buf()).await);
+    assert!(!hard_links_supported(dir.path().join("missing")).await);
+    assert_eq!(std::fs::read_dir(dir.path()).expect("read").count(), 0, "probe cleaned up");
+}
+
+#[tokio::test]
+async fn prune_and_scan() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path().to_path_buf();
+    std::fs::create_dir_all(root.join("a/b")).expect("mkdir");
+    std::fs::write(root.join("a/b/keep.vtf"), "x").expect("write");
+    std::fs::write(root.join("a/b/stale.vtf.part"), "x").expect("write");
+    std::fs::create_dir_all(root.join("empty/dir")).expect("mkdir");
+    prune(root.clone(), HashSet::from(["a/b/keep.vtf".to_owned()]))
+        .await
+        .expect("prune");
+    assert!(root.join("a/b/keep.vtf").exists());
+    assert!(!root.join("a/b/stale.vtf.part").exists());
+    assert!(!root.join("empty").exists());
+    let scanned = scan_disk(root.clone(), CancellationToken::new(), |_, _| {})
+        .await
+        .expect("scan");
+    assert_eq!(scanned.len(), 1);
+    assert_eq!(scanned[0].path, "a/b/keep.vtf");
+}

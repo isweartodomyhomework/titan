@@ -10,6 +10,7 @@ import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
 import { useFavoritesListener } from "./lib/favorites";
 import { useLiveUpdates } from "./lib/live";
+import { movedNote } from "./lib/moved-packs";
 import { pushPage, startHistory } from "./lib/nav-history";
 import {
 	setCustomising,
@@ -67,8 +68,12 @@ function useAutoUpdate() {
 			for (const pack of outdated) {
 				try {
 					// biome-ignore lint/performance/noAwaitInLoops: sequential by design
-					await call("install_content_pack", { key: pack.key });
-					toast.success(`${pack.name} updated`);
+					const { moved } = await call("install_content_pack", {
+						key: pack.key,
+					});
+					toast.success(`${pack.name} updated`, {
+						description: movedNote(moved),
+					});
 				} catch (error) {
 					if (errorCode(error) !== "CANCELLED") {
 						toast.error(`Couldn't update ${pack.name}: ${errorMessage(error)}`);

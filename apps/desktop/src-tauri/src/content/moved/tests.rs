@@ -1,0 +1,266 @@
+//! The pack split: who takes over what, and whole installs against a local
+//! server and a TF2 folder on disk.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+use super::super::manifest::{ManifestFile, PackSummary};
+use super::super::install_pack;
+use super::*;
+use crate::settings::Settings;
+
+fn manifest(key: &str, paths: &[&str]) -> Manifest {
+    Manifest {
+        summary: PackSummary {
+            key: key.to_owned(),
+            name: key.to_owned(),
+            description: String::new(),
+            version: "2".to_owned(),
+            tree_hash: "b".repeat(64),
+            total_size: paths.len() as u64,
+            file_count: paths.len() as u64,
+            published_at: String::new(),
+        },
+        files: paths
+            .iter()
+            .map(|path| ManifestFile {
+                path: (*path).to_owned(),
+                size: 1,
+                sha256: "a".repeat(64),
+                url: "https://downloads.titan.tf/a".to_owned(),
+            })
+            .collect(),
+    }
+}
+
+fn installed(paths: &[&str]) -> Vec<LocalFile> {
+    paths
+        .iter()
+        .map(|path| LocalFile { path: (*path).to_owned(), size: 1, sha256: "a".repeat(64) })
+        .collect()
+}
+
+#[test]
+fn a_pack_that_holds_dropped_files_takes_over() {
+    let files = installed(&["sound/ui/a.wav", "sound/ff2/b.mp3", "models/ff2/c.mdl"]);
+    let next = manifest("core", &["sound/ui/a.wav"]);
+    let leaving = leaving_paths(&files, &next);
+    assert_eq!(leaving, HashSet::from(["sound/ff2/b.mp3", "models/ff2/c.mdl"]));
+
+    // Also with files of its own that were never in the old pack.
+    assert!(takes_over(&manifest("mode-ff2", &["sound/ff2/b.mp3", "models/ff2/c.mdl", "models/ff2/new.mdl"]), &leaving));
+    assert!(!takes_over(&manifest("maps-koth", &["maps/koth_a.bsp"]), &leaving));
+    assert!(!takes_over(&manifest("empty", &[]), &leaving));
+}
+
+#[test]
+fn one_shared_file_does_not_pull_in_a_pack() {
+    let leaving = HashSet::from(["sound/shared.wav"]);
+    let paths = ["sound/shared.wav", "a.vtf", "b.vtf", "c.vtf", "d.vtf"];
+    assert!(!takes_over(&manifest("mode-mvm", &paths), &leaving));
+}
+
+#[test]
+fn an_update_that_drops_nothing_moves_nothing() {
+    let files = installed(&["a.wav"]);
+    assert!(leaving_paths(&files, &manifest("core", &["a.wav", "b.wav"])).is_empty());
+    // A player who never had the files: nothing is leaving.
+    assert!(leaving_paths(&[], &manifest("core", &["a.wav"])).is_empty());
+}
+
+#[tokio::test]
+async fn remembers_uninstalled_packs() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("settings.json");
+    let state = AppState::new(Settings::default(), path.clone()).expect("state");
+    set_uninstalled(&state, "mode-ff2", true).await.expect("uninstall");
+    set_uninstalled(&state, "mode-ff2", true).await.expect("again");
+    assert_eq!(Settings::load(&path).await.uninstalled_packs, ["mode-ff2"]);
+    set_uninstalled(&state, "mode-ff2", false).await.expect("install");
+    assert!(Settings::load(&path).await.uninstalled_packs.is_empty());
+}
+
+/// `(key, version, [(path, contents)])`
+type Published<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
+
+/// A local titan.tf: pack list, manifests and files. `requests` records every
+/// path that was asked for.
+struct Site {
+    url: String,
+    routes: Arc<Mutex<HashMap<String, Vec<u8>>>>,
+    requests: Arc<Mutex<Vec<String>>>,
+}
+
+impl Site {
+    async fn start() -> Self {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let url = format!("http://{}", listener.local_addr().expect("addr"));
+        let site = Self { url, routes: Arc::default(), requests: Arc::default() };
+        let (routes, requests) = (Arc::clone(&site.routes), Arc::clone(&site.requests));
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut buf = vec![0u8; 4096];
+                let read = socket.read(&mut buf).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..read]).into_owned();
+                let path = request.split(' ').nth(1).unwrap_or_default().to_owned();
+                let body = routes.lock().expect("lock").get(&path).cloned();
+                requests.lock().expect("lock").push(path);
+                let status = if body.is_some() { "200 OK" } else { "404 Not Found" };
+                let body = body.unwrap_or_default();
+                let head = format!("HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len());
+                let _ = socket.write_all(head.as_bytes()).await;
+                let _ = socket.write_all(&body).await;
+            }
+        });
+        site
+    }
+
+    /// Publishes exactly these packs.
+    fn publish(&self, packs: &[Published<'_>]) {
+        let mut routes = self.routes.lock().expect("lock");
+        let mut list = Vec::new();
+        for (key, version, files) in packs {
+            let entries: Vec<Value> = files
+                .iter()
+                .map(|(path, contents)| {
+                    let sha = hex::encode(Sha256::digest(contents.as_bytes()));
+                    routes.insert(format!("/blob/{sha}"), contents.as_bytes().to_vec());
+                    json!({ "path": path, "size": contents.len(), "sha256": sha, "url": format!("{}/blob/{sha}", self.url) })
+                })
+                .collect();
+            let mut summary = json!({
+                "key": key, "name": format!("{key} pack"), "version": version,
+                "treeHash": hex::encode(Sha256::digest(Value::from(entries.clone()).to_string())),
+                "totalSize": files.iter().map(|(_, c)| c.len()).sum::<usize>(),
+                "fileCount": files.len(), "publishedAt": "2026-12-16T00:00:00.000Z",
+            });
+            list.push(summary.clone());
+            summary["files"] = Value::from(entries);
+            routes.insert(format!("/api/content/packs/{key}/manifest"), summary.to_string().into_bytes());
+        }
+        routes.insert("/api/content/packs".to_owned(), json!({ "packs": list }).to_string().into_bytes());
+    }
+
+    fn downloads(&self) -> usize {
+        self.requests.lock().expect("lock").iter().filter(|p| p.starts_with("/blob/")).count()
+    }
+}
+
+struct Player {
+    dir: tempfile::TempDir,
+    state: AppState,
+    app: tauri::App<tauri::test::MockRuntime>,
+}
+
+impl Player {
+    fn new(site: &Site) -> Self {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::create_dir_all(dir.path().join("tf/custom")).expect("mkdir");
+        std::fs::write(dir.path().join("tf/gameinfo.txt"), "\"GameInfo\"\n{\n}\n").expect("gameinfo");
+        let settings = Settings {
+            tf2_path: Some(dir.path().to_path_buf()),
+            site_url: site.url.clone(),
+            ..Settings::default()
+        };
+        let state = AppState::new(settings, dir.path().join("settings.json")).expect("state");
+        Self { dir, state, app: tauri::test::mock_app() }
+    }
+
+    async fn install(&self, key: &str) -> AppResult<super::super::InstallReport> {
+        install_pack(self.app.handle(), &self.state, key, InstallMode::Install).await
+    }
+
+    fn has(&self, path: &str) -> bool {
+        self.dir.path().join("tf").join(path).is_file()
+    }
+}
+
+const SOUND: (&str, &str) = ("sound/ui/hit.wav", "hit");
+const BOSS: (&str, &str) = ("models/freak_fortress/boss.mdl", "boss");
+const THEME: (&str, &str) = ("sound/freak_fortress/theme.mp3", "theme");
+const NEW_BOSS: (&str, &str) = ("models/freak_fortress/new.mdl", "new boss");
+
+/// Titan Core with everything in it is installed; then it is split. The new
+/// pack is already published while Titan Core still has the files.
+async fn split(site: &Site) -> Player {
+    let player = Player::new(site);
+    site.publish(&[("core", "1", &[SOUND, BOSS, THEME]), ("mode-ff2", "1", &[BOSS, THEME, NEW_BOSS])]);
+    let report = player.install("core").await.expect("first install");
+    assert!(report.moved.is_empty(), "nothing leaves Titan Core yet");
+    assert!(!player.has("custom/titan-mode-ff2/models/freak_fortress/boss.mdl"));
+    site.publish(&[("core", "2", &[SOUND]), ("mode-ff2", "1", &[BOSS, THEME, NEW_BOSS])]);
+    player
+}
+
+#[tokio::test]
+async fn an_update_moves_the_files_to_the_new_pack() {
+    let site = Site::start().await;
+    let player = split(&site).await;
+    let before = site.downloads();
+    let report = player.install("core").await.expect("update");
+    assert_eq!(report.moved, [MovedPack { key: "mode-ff2".into(), name: "mode-ff2 pack".into() }]);
+    assert_eq!(site.downloads() - before, 1, "only the new boss is downloaded");
+    assert!(player.has("custom/titan-mode-ff2/models/freak_fortress/boss.mdl"));
+    assert!(player.has("custom/titan-mode-ff2/sound/freak_fortress/theme.mp3"));
+    assert!(player.has("custom/titan-mode-ff2/models/freak_fortress/new.mdl"));
+    assert!(player.has("custom/titan-core/sound/ui/hit.wav"));
+    assert!(!player.has("custom/titan-core/models/freak_fortress/boss.mdl"));
+
+    // The new pack is a normal one: up to date, and gone after an uninstall.
+    assert!(player.install("mode-ff2").await.expect("check").up_to_date);
+}
+
+#[tokio::test]
+async fn files_stay_in_the_old_pack_until_they_are_moved() {
+    let site = Site::start().await;
+    let player = split(&site).await;
+    let blob = format!("/blob/{}", hex::encode(Sha256::digest(NEW_BOSS.1)));
+    let body = site.routes.lock().expect("lock").remove(&blob).expect("published");
+    assert!(player.install("core").await.is_err());
+    assert!(player.has("custom/titan-core/models/freak_fortress/boss.mdl"), "nothing is dropped on an error");
+    assert!(player.state.running_jobs().is_empty());
+
+    site.routes.lock().expect("lock").insert(blob, body);
+    assert_eq!(player.install("core").await.expect("retry").moved.len(), 1);
+    assert!(player.has("custom/titan-mode-ff2/models/freak_fortress/boss.mdl"));
+}
+
+#[tokio::test]
+async fn an_uninstalled_pack_does_not_come_back() {
+    let site = Site::start().await;
+    let player = split(&site).await;
+    set_uninstalled(&player.state, "mode-ff2", true).await.expect("uninstalled earlier");
+    assert!(player.install("core").await.expect("update").moved.is_empty());
+    assert!(!player.has("custom/titan-mode-ff2/models/freak_fortress/boss.mdl"));
+
+    player.install("mode-ff2").await.expect("installed by hand");
+    assert!(player.state.settings.read().await.uninstalled_packs.is_empty());
+}
+
+#[tokio::test]
+async fn players_without_the_files_do_not_get_the_pack() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    site.publish(&[("core", "2", &[SOUND]), ("mode-ff2", "1", &[BOSS, THEME])]);
+    assert!(player.install("core").await.expect("first install").moved.is_empty());
+    site.publish(&[("core", "3", &[SOUND, ("sound/ui/new.wav", "new")]), ("mode-ff2", "1", &[BOSS, THEME])]);
+    assert!(player.install("core").await.expect("update").moved.is_empty());
+    assert!(!player.dir.path().join("tf/custom/titan-mode-ff2").exists());
+}
+
+#[tokio::test]
+async fn a_disabled_pack_stays_disabled_when_it_is_split() {
+    let site = Site::start().await;
+    let player = split(&site).await;
+    let tf2 = player.state.tf2().await.expect("tf2");
+    std::fs::create_dir_all(tf2.disabled_dir()).expect("mkdir");
+    std::fs::rename(tf2.custom_dir.join("titan-core"), tf2.disabled_dir().join("titan-core")).expect("disable");
+    assert_eq!(player.install("core").await.expect("update").moved.len(), 1);
+    assert!(tf2.disabled_dir().join("titan-mode-ff2/models/freak_fortress/boss.mdl").is_file());
+    assert!(!Path::new(&tf2.custom_dir.join("titan-mode-ff2")).exists());
+}

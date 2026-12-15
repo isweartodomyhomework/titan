@@ -1,0 +1,150 @@
+// Browser mock of the content packs (src-tauri/src/content/), split out of
+// mock.ts. Scenario `split-pack`: the waiting Titan Core update drops files
+// that a new, not yet installed pack now holds.
+import type { Events, InstallReport, PackView } from "./types";
+
+const MB = 1024 * 1024;
+const NOW = Math.floor(Date.now() / 1000);
+const SPLIT_KEY = "ff2";
+
+const remote = (
+	key: string,
+	name: string,
+	description: string,
+	version: string,
+	totalSize: number,
+	fileCount: number
+) => ({
+	description,
+	fileCount,
+	key,
+	name,
+	publishedAt: "2026-10-20T12:00:00.000Z",
+	totalSize,
+	treeHash: `${key}-${version}`,
+	version,
+});
+
+const createPacks = (): PackView[] => [
+	{
+		busy: false,
+		description: "Materials, models and sounds used on every Titan server.",
+		key: "core",
+		local: {
+			fileCount: 812,
+			installedAt: NOW - 86_400 * 9,
+			size: 241 * MB,
+			treeHash: "old",
+			version: "2026.10.11-91ab33e0",
+		},
+		name: "Titan Core",
+		remote: remote(
+			"core",
+			"Titan Core",
+			"Materials, models and sounds used on every Titan server.",
+			"2026.10.20-3fd0a1c2",
+			248 * MB,
+			827
+		),
+		status: "outdated",
+	},
+	{
+		busy: false,
+		description: "Custom maps played on Titan servers.",
+		key: "maps",
+		local: null,
+		name: "Titan Maps",
+		remote: remote(
+			"maps",
+			"Titan Maps",
+			"Custom maps played on Titan servers.",
+			"2026.10.18-77c2d9b4",
+			1.31 * 1024 * MB,
+			46
+		),
+		status: "not_installed",
+	},
+	{
+		busy: false,
+		description: "Mann vs. Machine robots, missions and upgrades.",
+		key: "mvm",
+		local: {
+			fileCount: 120,
+			installedAt: NOW - 3600 * 5,
+			size: 88 * MB,
+			treeHash: "mvm-2026.10.19-0c1d2e3f",
+			version: "2026.10.19-0c1d2e3f",
+		},
+		name: "Titan MvM",
+		remote: remote(
+			"mvm",
+			"Titan MvM",
+			"Mann vs. Machine robots, missions and upgrades.",
+			"2026.10.19-0c1d2e3f",
+			88 * MB,
+			120
+		),
+		status: "installed",
+	},
+];
+
+const splitPack = (): PackView => ({
+	busy: false,
+	description: "Bosses, music and models for Freak Fortress.",
+	key: SPLIT_KEY,
+	local: null,
+	name: "Freak Fortress",
+	remote: remote(
+		SPLIT_KEY,
+		"Freak Fortress",
+		"Bosses, music and models for Freak Fortress.",
+		"2026.12.16-5e0b7d1a",
+		112 * MB,
+		331
+	),
+	status: "not_installed",
+});
+
+export const createMockPacks = (scenarios: ReadonlySet<string>): PackView[] =>
+	scenarios.has("split-pack") ? [...createPacks(), splitPack()] : createPacks();
+
+/** `content/moved.rs`: the new pack is installed from the files on disk. */
+export async function moveSplitPack(
+	packs: PackView[],
+	emit: (
+		event: "content://progress",
+		payload: Events["content://progress"]
+	) => void
+): Promise<InstallReport["moved"]> {
+	const pack = packs.find((p) => p.key === SPLIT_KEY && !p.local);
+	if (!pack?.remote) {
+		return [];
+	}
+	const { fileCount, totalSize, treeHash, version } = pack.remote;
+	const progress = (phase: "done" | "staging", filesDone: number) =>
+		emit("content://progress", {
+			bytesDone: 0,
+			bytesPerSec: 0,
+			bytesTotal: 0,
+			filesDone,
+			filesTotal: fileCount,
+			key: pack.key,
+			message: null,
+			phase,
+		});
+	for (let step = 0; step <= 10; step += 1) {
+		progress("staging", Math.round((fileCount * step) / 10));
+		// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	pack.status = "installed";
+	pack.local = {
+		fileCount,
+		installedAt: NOW,
+		size: totalSize,
+		treeHash,
+		version,
+	};
+	progress("done", fileCount);
+	return [{ key: pack.key, name: pack.name }];
+}

@@ -1,0 +1,130 @@
+//! Files that leave one pack for another.
+//!
+//! A pack can be split: an update of `core` drops files that a new pack now
+//! holds. Players who had those files keep them, with nothing to press: the
+//! new pack is installed from the files on disk first, and only then does the
+//! old pack update. A run that stops in between leaves the files in both
+//! packs, so the next update simply continues.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use serde::Serialize;
+use tauri::{AppHandle, Runtime};
+use tokio_util::sync::CancellationToken;
+
+use super::manifest::{InstallMode, LocalFile, Manifest};
+use super::{fetch_manifest, finish, job_key, run_install, PackPaths, PacksResponse};
+use crate::api;
+use crate::error::{AppError, AppResult};
+use crate::state::AppState;
+use crate::tf2::Tf2Install;
+
+/// A pack continues another one when at least one in this many of its files
+/// comes from it; a single shared file must not pull in a whole pack.
+const MOVED_SHARE: usize = 4;
+
+/// The installed pack whose files a new pack takes over.
+pub struct Donor {
+    pub dir: PathBuf,
+    pub files: Vec<LocalFile>,
+    /// A disabled pack stays disabled when it is split.
+    pub disabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct MovedPack {
+    pub key: String,
+    pub name: String,
+}
+
+/// Paths of `files` that `next` (the same pack's new version) no longer has.
+pub fn leaving_paths<'a>(files: &'a [LocalFile], next: &Manifest) -> HashSet<&'a str> {
+    let wanted: HashSet<&str> = next.files.iter().map(|f| f.path.as_str()).collect();
+    files.iter().map(|f| f.path.as_str()).filter(|p| !wanted.contains(p)).collect()
+}
+
+/// Whether `pack` took over files that are `leaving` another pack.
+fn takes_over(pack: &Manifest, leaving: &HashSet<&str>) -> bool {
+    let moved = pack.files.iter().filter(|f| leaving.contains(f.path.as_str())).count();
+    moved > 0 && moved * MOVED_SHARE >= pack.files.len()
+}
+
+/// Remembers whether the player uninstalled `key`: such a pack is not brought
+/// back when another pack is split. Installing it by hand clears that.
+pub async fn set_uninstalled(state: &AppState, key: &str, uninstalled: bool) -> AppResult<()> {
+    let mut settings = state.settings.write().await;
+    if settings.uninstalled_packs.iter().any(|k| k == key) == uninstalled {
+        return Ok(());
+    }
+    let mut next = settings.clone();
+    next.uninstalled_packs.retain(|k| k != key);
+    if uninstalled {
+        next.uninstalled_packs.push(key.to_owned());
+    }
+    next.save(&state.settings_path).await?;
+    *settings = next;
+    Ok(())
+}
+
+/// Installs every pack that took over files leaving the pack `from`, from the
+/// files on disk. An error means the caller must not drop those files yet.
+pub async fn install_moved_packs<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    tf2: &Tf2Install,
+    from: &Manifest,
+    donor: &Donor,
+    cancel: &CancellationToken,
+) -> AppResult<Vec<MovedPack>> {
+    let leaving = leaving_paths(&donor.files, from);
+    let mut moved = Vec::new();
+    if leaving.is_empty() {
+        return Ok(moved);
+    }
+    let offered = api::get_json::<PacksResponse>(state, "/content/packs").await?.packs;
+    let uninstalled = state.settings.read().await.uninstalled_packs.clone();
+    for pack in offered {
+        let key = pack.key.as_str();
+        if key == from.summary.key || !super::is_valid_key(key) || uninstalled.iter().any(|k| k == key) {
+            continue;
+        }
+        let paths = PackPaths::new(tf2, key);
+        paths.recover().await?;
+        if paths.current().0.exists() {
+            continue;
+        }
+        let manifest = match fetch_manifest(state, key).await {
+            Ok(manifest) => manifest,
+            // Another pack's bad manifest must not hold this update back.
+            Err(e @ (AppError::Invalid(_) | AppError::UnsafePath(_))) => {
+                log::warn!("content {key}: skipped while updating {}: {e}", from.summary.key);
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        if !takes_over(&manifest, &leaving) {
+            continue;
+        }
+        log::info!("content {key}: takes over files from {}", from.summary.key);
+        let guard = state.begin_job(&job_key(key))?;
+        // Boxed: `run_install` calls this function (one level deep, a donor
+        // install never looks for moved packs itself).
+        let mut work = Box::pin(run_install(app, state, key, InstallMode::Install, &guard.token, Some(donor)));
+        let result = tokio::select! {
+            result = &mut work => result,
+            () = cancel.cancelled() => {
+                guard.token.cancel();
+                work.await
+            }
+        };
+        finish(app, key, &result);
+        result?;
+        moved.push(MovedPack { key: key.to_owned(), name: pack.name.clone() });
+    }
+    Ok(moved)
+}
+
+#[cfg(test)]
+mod tests;

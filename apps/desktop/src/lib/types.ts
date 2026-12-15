@@ -136,6 +136,8 @@ export interface InstallReport {
 	downloadedBytes: number;
 	downloadedFiles: number;
 	key: string;
+	/** Packs that took over files this update dropped. */
+	moved: { key: string; name: string }[];
 	removedFiles: number;
 	reusedFiles: number;
 	upToDate: boolean;

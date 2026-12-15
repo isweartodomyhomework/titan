@@ -11,6 +11,7 @@
 pub mod download;
 mod lanes;
 pub mod manifest;
+mod moved;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -20,7 +21,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_util::{stream, StreamExt};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
 use self::download::Counters;
@@ -85,7 +86,7 @@ impl ProgressEvent {
     }
 }
 
-fn emit(app: &AppHandle, event: ProgressEvent) {
+fn emit<R: Runtime>(app: &AppHandle<R>, event: ProgressEvent) {
     if let Err(e) = app.emit(EVENT_PROGRESS, event) {
         log::debug!("progress emit failed: {e}");
     }
@@ -368,6 +369,8 @@ pub struct InstallReport {
     pub reused_files: u64,
     pub removed_files: u64,
     pub up_to_date: bool,
+    /// Packs that took over files this update drops (see [`moved`]).
+    pub moved: Vec<moved::MovedPack>,
 }
 
 async fn fetch_manifest(state: &AppState, key: &str) -> AppResult<Manifest> {
@@ -487,24 +490,26 @@ async fn swap_into_place(staging: &Path, target: &Path, old: &Path) -> AppResult
     Ok(())
 }
 
-async fn run_install(
-    app: &AppHandle,
+async fn run_install<R: Runtime>(
+    app: &AppHandle<R>,
     state: &AppState,
     key: &str,
     mode: InstallMode,
     cancel: &CancellationToken,
+    donor: Option<&moved::Donor>,
 ) -> AppResult<InstallReport> {
     emit(app, ProgressEvent::new(key, Phase::Fetching));
     let manifest = fetch_manifest(state, key).await?;
     let tf2 = state.tf2().await?;
     let paths = PackPaths::new(&tf2, key);
     paths.recover().await?;
-    let (target, _) = paths.current();
+    let (target, disabled) = paths.current();
     let target = target.to_path_buf();
 
     emit(app, ProgressEvent::new(key, Phase::Planning));
     let recorded = read_local(&target).await;
     let local_files = match (&recorded, mode) {
+        _ if donor.is_some() => donor.map(|d| d.files.clone()).unwrap_or_default(),
         (_, InstallMode::Fresh) => Vec::new(),
         (Some(local), InstallMode::Install) if local.key == key => local.files.clone(),
         _ => {
@@ -522,9 +527,18 @@ async fn run_install(
             .await?
         }
     };
-    let plan = manifest::plan(&manifest, &local_files);
+    let mut plan = manifest::plan(&manifest, &local_files);
     if cancel.is_cancelled() {
         return Err(AppError::Cancelled);
+    }
+    let mut moved = Vec::new();
+    if donor.is_some() {
+        // The donor's other files are not this pack's to remove.
+        plan.remove.clear();
+    } else {
+        let files = recorded.as_ref().map_or(local_files, |l| l.files.clone());
+        let old = moved::Donor { dir: target.clone(), files, disabled };
+        moved = moved::install_moved_packs(app, state, &tf2, &manifest, &old, cancel).await?;
     }
 
     let up_to_date = plan.is_noop()
@@ -547,6 +561,7 @@ async fn run_install(
             reused_files: plan.keep.len() as u64,
             removed_files: 0,
             up_to_date,
+            moved,
         });
     }
 
@@ -576,7 +591,8 @@ async fn run_install(
 
     // Stage unchanged files from the current install and re-hash them: the
     // recorded state is not trusted, anything that doesn't match is fetched.
-    let refetch = stage_kept_files(app, key, &plan.keep, &target, &paths.staging, cancel).await?;
+    let source = donor.map_or(&target, |d| &d.dir);
+    let refetch = stage_kept_files(app, key, &plan.keep, source, &paths.staging, cancel).await?;
     let reused_files = (plan.keep.len() - refetch.len()) as u64;
     pending.extend(refetch);
     let bytes_total: u64 = pending.iter().map(|f| f.size).fold(0, u64::saturating_add);
@@ -668,6 +684,7 @@ async fn run_install(
     // Resolved again right before the swap (the job lock keeps custom-folder
     // commands from moving the pack meanwhile).
     let (target, _) = paths.current();
+    let target = if donor.is_some_and(|d| d.disabled) { &paths.disabled } else { target };
     swap_into_place(&paths.staging, target, &paths.old).await?;
 
     Ok(InstallReport {
@@ -678,6 +695,7 @@ async fn run_install(
         reused_files,
         removed_files: plan.remove.len() as u64,
         up_to_date: false,
+        moved,
     })
 }
 
@@ -693,8 +711,8 @@ async fn is_staged(dst: &Path, file: &manifest::ManifestFile) -> bool {
 
 /// Hard-links (or copies) every kept file into staging and verifies its
 /// sha256. Returns the files that must be downloaded instead.
-async fn stage_kept_files(
-    app: &AppHandle,
+async fn stage_kept_files<R: Runtime>(
+    app: &AppHandle<R>,
     key: &str,
     keep: &[manifest::ManifestFile],
     target: &Path,
@@ -767,12 +785,27 @@ pub async fn install_content_pack(
     if !is_valid_key(&key) {
         return Err(AppError::invalid("invalid pack key"));
     }
-    let guard = state.begin_job(&job_key(&key))?;
-    let mode = mode.unwrap_or_default();
+    install_pack(&app, &state, &key, mode.unwrap_or_default()).await
+}
+
+async fn install_pack<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    key: &str,
+    mode: InstallMode,
+) -> AppResult<InstallReport> {
+    let guard = state.begin_job(&job_key(key))?;
     log::info!("content {key}: {mode:?} started");
-    let result = run_install(&app, &state, &key, mode, &guard.token).await;
-    let mut done = ProgressEvent::new(&key, Phase::Done);
-    match &result {
+    moved::set_uninstalled(state, key, false).await?;
+    let result = run_install(app, state, key, mode, &guard.token, None).await;
+    finish(app, key, &result);
+    result
+}
+
+/// Logs how an install ended and sends its last progress event.
+fn finish<R: Runtime>(app: &AppHandle<R>, key: &str, result: &AppResult<InstallReport>) {
+    let mut done = ProgressEvent::new(key, Phase::Done);
+    match result {
         Ok(report) => {
             log::info!(
                 "content {key}: {} ({} files / {} bytes downloaded, {} reused)",
@@ -794,8 +827,7 @@ pub async fn install_content_pack(
             done.message = Some(e.to_string());
         }
     }
-    emit(&app, done);
-    result
+    emit(app, done);
 }
 
 #[tauri::command]
@@ -927,120 +959,10 @@ pub async fn uninstall_content_pack(state: State<'_, AppState>, key: String) -> 
     for dir in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {
         remove_dir_if_exists(dir).await?;
     }
+    moved::set_uninstalled(&state, &key, true).await?;
     log::info!("content {key}: uninstalled");
     Ok(())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn swap_replaces_target_and_cleans_old() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let target = dir.path().join("custom/titan-core");
-        let staging = dir.path().join("titan_staging/packs/core");
-        let old = dir.path().join("titan_staging/packs/core.old");
-        std::fs::create_dir_all(&target).expect("mkdir");
-        std::fs::write(target.join("old.txt"), "old").expect("write");
-        std::fs::create_dir_all(&staging).expect("mkdir");
-        std::fs::write(staging.join("new.txt"), "new").expect("write");
-
-        swap_into_place(&staging, &target, &old).await.expect("swap");
-        assert!(target.join("new.txt").is_file());
-        assert!(!target.join("old.txt").exists());
-        assert!(!staging.exists());
-        assert!(!old.exists());
-    }
-
-    #[tokio::test]
-    async fn swap_rolls_back_when_staging_is_missing() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let target = dir.path().join("custom/titan-core");
-        let staging = dir.path().join("titan_staging/packs/core");
-        let old = dir.path().join("titan_staging/packs/core.old");
-        std::fs::create_dir_all(&target).expect("mkdir");
-        std::fs::write(target.join("keep.txt"), "installed").expect("write");
-
-        let err = swap_into_place(&staging, &target, &old).await.expect_err("no staging");
-        assert!(err.to_string().contains("core"), "error names the path: {err}");
-        assert_eq!(std::fs::read_to_string(target.join("keep.txt")).expect("restored"), "installed");
-        assert!(!old.exists());
-    }
-
-    #[tokio::test]
-    async fn recovers_an_interrupted_swap() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let tf = dir.path().join("tf");
-        std::fs::create_dir_all(tf.join("custom")).expect("mkdir");
-        let tf2 = Tf2Install {
-            game_dir: dir.path().to_path_buf(),
-            custom_dir: tf.join("custom"),
-            tf_dir: tf.clone(),
-            patch_version: None,
-            source: "manual",
-        };
-        let paths = PackPaths::new(&tf2, "core");
-        assert!(paths.staging.starts_with(tf.join("titan_staging/packs")));
-        // Crash between `target → old` and `staging → target`.
-        std::fs::create_dir_all(&paths.old).expect("mkdir");
-        std::fs::write(paths.old.join("a.vtf"), "good").expect("write");
-        paths.recover().await.expect("recover");
-        assert_eq!(std::fs::read_to_string(paths.enabled.join("a.vtf")).expect("read"), "good");
-        assert!(!paths.old.exists());
-        // Nothing to do when the pack is in place.
-        paths.recover().await.expect("noop");
-        assert!(paths.enabled.is_dir());
-    }
-
-    #[tokio::test]
-    async fn scan_disk_honours_cancel_and_reports_progress() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        for name in ["a", "b", "c"] {
-            std::fs::write(dir.path().join(name), name).expect("write");
-        }
-        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
-        let log = Arc::clone(&seen);
-        let files = scan_disk(dir.path().to_path_buf(), CancellationToken::new(), move |d, t| {
-            log.lock().expect("lock").push((d, t));
-        })
-        .await
-        .expect("scan");
-        assert_eq!(files.len(), 3);
-        assert_eq!(seen.lock().expect("lock").last(), Some(&(3, 3)));
-
-        let cancelled = CancellationToken::new();
-        cancelled.cancel();
-        let result = scan_disk(dir.path().to_path_buf(), cancelled, |_, _| {}).await;
-        assert!(matches!(result, Err(AppError::Cancelled)));
-    }
-
-    #[tokio::test]
-    async fn detects_hard_link_support() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        assert!(hard_links_supported(dir.path().to_path_buf()).await);
-        assert!(!hard_links_supported(dir.path().join("missing")).await);
-        assert_eq!(std::fs::read_dir(dir.path()).expect("read").count(), 0, "probe cleaned up");
-    }
-
-    #[tokio::test]
-    async fn prune_and_scan() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let root = dir.path().to_path_buf();
-        std::fs::create_dir_all(root.join("a/b")).expect("mkdir");
-        std::fs::write(root.join("a/b/keep.vtf"), "x").expect("write");
-        std::fs::write(root.join("a/b/stale.vtf.part"), "x").expect("write");
-        std::fs::create_dir_all(root.join("empty/dir")).expect("mkdir");
-        prune(root.clone(), HashSet::from(["a/b/keep.vtf".to_owned()]))
-            .await
-            .expect("prune");
-        assert!(root.join("a/b/keep.vtf").exists());
-        assert!(!root.join("a/b/stale.vtf.part").exists());
-        assert!(!root.join("empty").exists());
-        let scanned = scan_disk(root.clone(), CancellationToken::new(), |_, _| {})
-            .await
-            .expect("scan");
-        assert_eq!(scanned.len(), 1);
-        assert_eq!(scanned[0].path, "a/b/keep.vtf");
-    }
-}
+mod tests;

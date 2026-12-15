@@ -45,6 +45,9 @@ pub struct Settings {
     /// Favourites changed here that the account has not saved yet.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub favorites_pending: Vec<FavoriteChange>,
+    /// Content packs the player uninstalled (see `content::moved`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub uninstalled_packs: Vec<String>,
 }
 
 impl Default for Settings {
@@ -59,6 +62,7 @@ impl Default for Settings {
             favorites: Vec::new(),
             favorites_account: None,
             favorites_pending: Vec::new(),
+            uninstalled_packs: Vec::new(),
         }
     }
 }

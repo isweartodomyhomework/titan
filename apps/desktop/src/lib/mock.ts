@@ -5,6 +5,7 @@
 import { createAccountMock, mockBalances } from "./mock-account";
 import { createFavoritesMock } from "./mock-favorites";
 import { createLegacyMock } from "./mock-legacy";
+import { createMockPacks, moveSplitPack } from "./mock-packs";
 import { createShellMock } from "./mock-shell";
 import { createUpdaterMock } from "./mock-updates";
 import type {
@@ -13,7 +14,6 @@ import type {
 	Commands,
 	CustomEntry,
 	Events,
-	PackView,
 	Settings,
 } from "./types";
 
@@ -49,6 +49,7 @@ export function mockListen<E extends keyof Events>(
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `account-offline`: a session exists but the API is unreachable;
  * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
+ * - `split-pack`: see mock-packs.ts;
  * - `no-packs`, `no-servers`: the API answers with an empty pack / server list;
  * - `notifications-error`: the notifications fail to load (bad response);
  * - `chat-error`, `chat-send-fails`, `chat-offline`: the channels fail to
@@ -90,86 +91,7 @@ const settings: Settings = {
 	tf2Path: null,
 };
 
-const remote = (
-	key: string,
-	name: string,
-	description: string,
-	version: string,
-	totalSize: number,
-	fileCount: number
-) => ({
-	description,
-	fileCount,
-	key,
-	name,
-	publishedAt: "2026-10-20T12:00:00.000Z",
-	totalSize,
-	treeHash: `${key}-${version}`,
-	version,
-});
-
-const packs: PackView[] = [
-	{
-		busy: false,
-		description: "Materials, models and sounds used on every Titan server.",
-		key: "core",
-		local: {
-			fileCount: 812,
-			installedAt: NOW - 86_400 * 9,
-			size: 241 * MB,
-			treeHash: "old",
-			version: "2026.10.11-91ab33e0",
-		},
-		name: "Titan Core",
-		remote: remote(
-			"core",
-			"Titan Core",
-			"Materials, models and sounds used on every Titan server.",
-			"2026.10.20-3fd0a1c2",
-			248 * MB,
-			827
-		),
-		status: "outdated",
-	},
-	{
-		busy: false,
-		description: "Custom maps played on Titan servers.",
-		key: "maps",
-		local: null,
-		name: "Titan Maps",
-		remote: remote(
-			"maps",
-			"Titan Maps",
-			"Custom maps played on Titan servers.",
-			"2026.10.18-77c2d9b4",
-			1.31 * 1024 * MB,
-			46
-		),
-		status: "not_installed",
-	},
-	{
-		busy: false,
-		description: "Mann vs. Machine robots, missions and upgrades.",
-		key: "mvm",
-		local: {
-			fileCount: 120,
-			installedAt: NOW - 3600 * 5,
-			size: 88 * MB,
-			treeHash: "mvm-2026.10.19-0c1d2e3f",
-			version: "2026.10.19-0c1d2e3f",
-		},
-		name: "Titan MvM",
-		remote: remote(
-			"mvm",
-			"Titan MvM",
-			"Mann vs. Machine robots, missions and upgrades.",
-			"2026.10.19-0c1d2e3f",
-			88 * MB,
-			120
-		),
-		status: "installed",
-	},
-];
+const packs = createMockPacks(scenarios);
 
 let custom: CustomEntry[] = [
 	{
@@ -331,6 +253,7 @@ async function simulateInstall(
 			downloadedBytes: 0,
 			downloadedFiles: 0,
 			key,
+			moved: [],
 			removedFiles: 0,
 			reusedFiles: pack.remote.fileCount,
 			upToDate: true,
@@ -379,6 +302,7 @@ async function simulateInstall(
 		downloadedBytes: total,
 		downloadedFiles: files,
 		key,
+		moved: [],
 		removedFiles: 0,
 		reusedFiles: pack.remote.fileCount - files,
 		upToDate: false,
@@ -509,7 +433,10 @@ const impl: Impl = {
 		if (scenarios.has("no-tf2")) {
 			throw mockError("TF2_NOT_FOUND", TF2_NOT_FOUND);
 		}
-		return withJob(key, () => simulateInstall(key, mode));
+		return withJob(key, async () => {
+			const moved = key === "core" ? await moveSplitPack(packs, emit) : [];
+			return { ...(await simulateInstall(key, mode)), moved };
+		});
 	},
 	launch_tf2: () => null,
 	list_backups: () => [
