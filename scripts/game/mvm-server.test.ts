@@ -157,11 +157,22 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		expect(vendored?.libraries).toContain("nativevotes");
 	});
 
+	test("!rtd stays on with TITAN_GAMEMODES=mvm (no map config loads it there)", () => {
+		expect(read("server/setup-addons.sh")).toContain(
+			'if [[ $TITAN_GAMEMODES != 1 ]]; then tf2_install "$BUILD/rtd/plugins/rtd.smx" "$SM/plugins/"'
+		);
+	});
+
 	test("the MvM votes register the old commands", () => {
 		const commands = {
 			mvm_jumptowave: ["sm_wave"],
 			mvm_restart_wave: ["sm_voterestart"],
-			mvm_speedmode: ["sm_ready", "sm_votespeed", "sm_voteskip", "sm_voteready"],
+			mvm_speedmode: [
+				"sm_ready",
+				"sm_votespeed",
+				"sm_voteskip",
+				"sm_voteready",
+			],
 		};
 		for (const [plugin, names] of Object.entries(commands)) {
 			const source = read(`server/plugins/${plugin}.sp`);
