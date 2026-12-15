@@ -41,7 +41,6 @@
       "!apps/fumadocs/openapi.json",
       "!apps/native/assets/third-party-notices.json",
       "!apps/web/public/maps/*.json",
-      "!apps/web/src/components/gallery/sample-gallery.json",
       "!apps/*/src/env.ts",
       "!packages/*/src/env.ts",
       "!**/*.svg",

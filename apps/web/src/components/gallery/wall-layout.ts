@@ -237,6 +237,27 @@ export function orderImages(
 	);
 }
 
+/** `images` with the picture `id` moved to the front (as is without it). */
+export function putFirst(images: GalleryImage[], id?: string): GalleryImage[] {
+	const picked = id ? images.find((image) => image.id === id) : undefined;
+	return picked
+		? [picked, ...images.filter((image) => image !== picked)]
+		: images;
+}
+
+/**
+ * What the server sends of a shuffled wall: the top of the order (and the
+ * linked picture, which goes first), so the first screen is the same before
+ * and after the browser has the rest.
+ */
+export const topOfShuffle = (
+	images: GalleryImage[],
+	seed: number,
+	count: number,
+	linked?: string
+): GalleryImage[] =>
+	putFirst(orderImages(images, "shuffle", seed), linked).slice(0, count);
+
 export interface MonthGroup {
 	images: GalleryImage[];
 	/** "2021-01", the month of the first picture of the group. */

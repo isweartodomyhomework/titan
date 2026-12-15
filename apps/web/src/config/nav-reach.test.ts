@@ -106,6 +106,8 @@ describe("site navigation", () => {
 		for (const href of [
 			"/updates",
 			"/hud",
+			"/weare",
+			"/history",
 			"/stats",
 			"/worldmap",
 			"/market",

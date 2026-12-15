@@ -14,9 +14,11 @@ export type GuildsPage = "board" | "hq" | "results";
 
 /** The tabs of the guilds area: the site's one SubNav. */
 export function GuildsNav({
+	className,
 	current,
 	links,
 }: {
+	className?: string;
 	/** The lit tab; null on a page no tab stands for (another guild's HQ). */
 	current: GuildsPage | null;
 	links: GuildLinks;
@@ -39,5 +41,5 @@ export function GuildsNav({
 	if (shown.length < 2) {
 		return null;
 	}
-	return <SubNav className="mb-0" items={shown} label="Guilds" />;
+	return <SubNav className={className} items={shown} label="Guilds" />;
 }

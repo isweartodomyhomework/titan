@@ -135,7 +135,7 @@ function Row({ scenes, reverse }: { scenes: Scene[]; reverse?: boolean }) {
 /**
  * "This is Titan": community artwork as two rows of pinned prints drifting
  * in opposite directions. Hovering, keyboard focus or the pause button stops
- * them. `wallHref` adds a link to the full picture wall once it has a page.
+ * them. `wallHref` links to the full picture wall.
  */
 export function ScenesReel({ wallHref }: { wallHref?: Route }) {
 	const [paused, setPaused] = useState(false);
@@ -162,8 +162,8 @@ export function ScenesReel({ wallHref }: { wallHref?: Route }) {
 						</h2>
 						<p className="mt-5 max-w-2xl font-medium text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug">
 							Movie nights, Halloween in the lava, the whole crew on the
-							bleachers. Players have sent in 4,273 screenshots and artworks so
-							far.
+							bleachers. Players have sent in more than 4,200 screenshots and
+							artworks so far.
 						</p>
 					</div>
 					<div className="flex flex-wrap items-center gap-3">

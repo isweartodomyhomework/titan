@@ -19,10 +19,20 @@ import { GalleryToolbar } from "./gallery-toolbar";
 import { Lightbox } from "./lightbox";
 import { PhotoWall } from "./photo-wall";
 import type { GalleryImage, GalleryOrder, GallerySet } from "./types";
-import { groupByMonth, orderImages, yearOf } from "./wall-layout";
+import { groupByMonth, orderImages, putFirst, yearOf } from "./wall-layout";
 
 /** Tiles drawn at first and added by each "Show more". */
 const PAGE = 48;
+
+/** The line of a wall (or year) without pictures. */
+function emptyText(year: string | null, loading: boolean) {
+	if (loading) {
+		return year ? `Getting the pictures from ${year}.` : "One moment.";
+	}
+	return year
+		? `The pictures from ${year} did not load. Use "Load more" to try again.`
+		: "This wall is empty.";
+}
 
 /** Keeps `?photo=<id>` in the address in step with the open picture. */
 function writePhotoParam(id: string | null) {
@@ -38,11 +48,22 @@ function writePhotoParam(id: string | null) {
 	window.history.replaceState(null, "", url);
 }
 
+/** The wall's order; a shuffle starts with the linked picture `first`. */
+const arrange = (
+	images: GalleryImage[],
+	order: GalleryOrder,
+	seed: number,
+	first?: string
+) => {
+	const ordered = orderImages(images, order, seed);
+	return order === "shuffle" ? putFirst(ordered, first) : ordered;
+};
+
 /**
  * One picture wall: title, year filter and order, the masonry, and the
  * full-size viewer. In date order the wall is split by month; "Shuffle" is
- * one mixed wall. It draws the pictures of `set.images`; when more exist on
- * the server (`set.total`), `onLoadMore` is asked for them near the end.
+ * one mixed wall. It draws the pictures of `set.images`; while more are on
+ * their way (`loading`) it says so, and "Load more" asks for them again.
  */
 export function GalleryView({
 	set,
@@ -55,6 +76,7 @@ export function GalleryView({
 	defaultOrder = "newest",
 	initialPhoto,
 	seed = 1,
+	loading = false,
 	onLoadMore,
 	reportHref,
 }: {
@@ -72,7 +94,9 @@ export function GalleryView({
 	initialPhoto?: string;
 	/** Seed of the first shuffle (pass the same value on server and browser). */
 	seed?: number;
-	onLoadMore?: (query: { order: GalleryOrder; year: string | null }) => void;
+	/** The rest of the wall is being read. */
+	loading?: boolean;
+	onLoadMore?: () => void;
 	reportHref?: (image: GalleryImage) => Route;
 }) {
 	const [year, setYear] = useState<string | null>(null);
@@ -81,7 +105,7 @@ export function GalleryView({
 	// A linked picture further down the wall needs its tiles drawn too.
 	const [visible, setVisible] = useState(() => {
 		const at = initialPhoto
-			? orderImages(set.images, defaultOrder, seed).findIndex(
+			? arrange(set.images, defaultOrder, seed, initialPhoto).findIndex(
 					(image) => image.id === initialPhoto
 				)
 			: -1;
@@ -96,8 +120,10 @@ export function GalleryView({
 		const inYear = year
 			? set.images.filter((image) => yearOf(image) === year)
 			: set.images;
-		return orderImages(inYear, order, shuffle);
-	}, [set.images, year, order, shuffle]);
+		// The first shuffle starts with the linked picture.
+		const first = shuffle === seed ? initialPhoto : undefined;
+		return arrange(inYear, order, shuffle, first);
+	}, [set.images, year, order, shuffle, seed, initialPhoto]);
 	const shown = ordered.slice(0, visible);
 	const groups = useMemo(
 		() => (order === "shuffle" ? null : groupByMonth(shown)),
@@ -144,6 +170,16 @@ export function GalleryView({
 			setVisible((count) => count + PAGE);
 		}
 	};
+	// The viewer counts its first picture as chosen already, so opening that one
+	// reports no change: without a picture of this wall, it is the first.
+	const setOpen = (next: boolean) => {
+		setViewing(next);
+		if (next) {
+			setOpenId((id) =>
+				shown.some((image) => image.id === id) ? id : (shown[0]?.id ?? null)
+			);
+		}
+	};
 	const wall = (images: GalleryImage[], label: string, first: boolean) => (
 		<PhotoWall
 			base={base}
@@ -182,7 +218,7 @@ export function GalleryView({
 			<Lightbox
 				base={base}
 				images={shown}
-				onOpenChange={setViewing}
+				onOpenChange={setOpen}
 				onOpenIdChange={show}
 				open={isOpen}
 				openId={openId}
@@ -194,12 +230,10 @@ export function GalleryView({
 					{ordered.length === 0 ? (
 						<Empty className="border border-dashed">
 							<EmptyHeader>
-								<EmptyTitle>No pictures here yet.</EmptyTitle>
-								<EmptyDescription>
-									{year
-										? `Nothing from ${year} has loaded. Pick another year.`
-										: "This wall is empty."}
-								</EmptyDescription>
+								<EmptyTitle>
+									{loading ? "Loading pictures" : "No pictures here yet."}
+								</EmptyTitle>
+								<EmptyDescription>{emptyText(year, loading)}</EmptyDescription>
 							</EmptyHeader>
 						</Empty>
 					) : null}
@@ -238,8 +272,8 @@ export function GalleryView({
 					</Button>
 				) : null}
 				{!more && ordered.length < totalInView && onLoadMore ? (
-					<Button onClick={() => onLoadMore({ order, year })} variant="outline">
-						Load more
+					<Button disabled={loading} onClick={onLoadMore} variant="outline">
+						{loading ? "Loading" : "Load more"}
 					</Button>
 				) : null}
 			</div>

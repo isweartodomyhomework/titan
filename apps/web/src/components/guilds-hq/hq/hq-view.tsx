@@ -41,8 +41,12 @@ export function HqView({
 		<PageContainer className="space-y-8">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				{/* "Your guild" is lit only on the viewer's own guild. */}
-				<div className="min-w-0 flex-1">
-					<GuildsNav current={hq.viewer ? "hq" : null} links={links} />
+				<div className="min-w-0 grow basis-full sm:basis-0">
+					<GuildsNav
+						className="mb-0"
+						current={hq.viewer ? "hq" : null}
+						links={links}
+					/>
 				</div>
 				{headerActions}
 			</div>

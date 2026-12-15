@@ -6,16 +6,19 @@ import {
 	hashOf,
 	imageSrc,
 	orderImages,
+	putFirst,
 	sortTime,
 	steamTakenAt,
 	tileShape,
 	titleOf,
+	topOfShuffle,
 	UNITS_PER_COLUMN,
 	whenLabel,
 	yearOf,
 } from "./wall-layout";
 
 const image = (over: Partial<GalleryImage> = {}): GalleryImage => ({
+	color: "#3a4f6b",
 	date: "2021-01-21T11:34:11Z",
 	height: 1080,
 	id: "b1a15206f126",
@@ -184,4 +187,33 @@ test("hash and address", () => {
 	expect(imageSrc("https://media.titan.tf/gallery", "weare", "b1a1", 480)).toBe(
 		"https://media.titan.tf/gallery/weare/480/b1a1.webp"
 	);
+});
+
+describe("the first screen of a shuffled wall", () => {
+	const all = Array.from({ length: 300 }, (_, i) => image({ id: `pic-${i}` }));
+	const ids = (list: GalleryImage[]) => list.map((item) => item.id);
+
+	test("stays in place when the rest of the wall arrives", () => {
+		const top = topOfShuffle(all, 42, 96);
+		expect(top).toHaveLength(96);
+		expect(ids(orderImages(top, "shuffle", 42))).toEqual(
+			ids(orderImages(all, "shuffle", 42)).slice(0, 96)
+		);
+	});
+
+	test("a linked picture goes first, wherever the shuffle put it", () => {
+		const last = orderImages(all, "shuffle", 42).at(-1)?.id;
+		const top = topOfShuffle(all, 42, 96, last);
+		expect(top[0]?.id).toBe(last as string);
+		expect(new Set(ids(top)).size).toBe(96);
+		expect(
+			ids(putFirst(orderImages(all, "shuffle", 42), last)).slice(0, 96)
+		).toEqual(ids(top));
+	});
+
+	test("an unknown link changes nothing", () => {
+		expect(ids(topOfShuffle(all, 42, 10, "nope"))).toEqual(
+			ids(topOfShuffle(all, 42, 10))
+		);
+	});
 });

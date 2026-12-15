@@ -57,6 +57,9 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/docs/community/factions", "/docs/community/guilds"],
 	["/votes/my", "/votes?scope=mine"],
 	["/market/posts/mine", "/market/posts?scope=mine"],
+	// The community picture wall (the old weare.titan.tf).
+	["/gallery", "/weare"],
+	["/we-are-titan", "/weare"],
 	["/blogs", "/updates?type=blog"],
 	["/blogs/new", "/blog/new"],
 	// blogs/<n> is the blog post with legacy id n (legacy home page links).

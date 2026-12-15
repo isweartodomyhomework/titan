@@ -7,6 +7,7 @@ import {
 	Gamepad2Icon,
 	HammerIcon,
 	HouseIcon,
+	ImagesIcon,
 	MedalIcon,
 	MegaphoneIcon,
 	MessageSquareIcon,
@@ -213,6 +214,20 @@ export const navGroups: NavGroup[] = [
 				title: "Guilds",
 			},
 			{ href: "/emotes", icon: SmileIcon, title: "Emotes" },
+			{
+				// The two picture walls; each is a tab of the other.
+				children: [
+					{
+						href: "/history",
+						keywords: ["old site", "old titan", "archive"],
+						title: "Titan history",
+					},
+				],
+				href: "/weare",
+				icon: ImagesIcon,
+				keywords: ["gallery", "screenshots", "pictures", "weare", "artwork"],
+				title: "We are Titan",
+			},
 		],
 		title: "Community",
 	},

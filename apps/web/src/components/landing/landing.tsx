@@ -614,7 +614,7 @@ export async function Landing({ arcade = true, reads }: LandingProps) {
 			<Earn chapters={chapters} />
 			{arcade ? <RiskIt chapters={chapters} /> : null}
 			<Belong chapters={chapters} registered={registered} />
-			<ScenesReel />
+			<ScenesReel wallHref="/weare" />
 			<OpenSection href="/servers">
 				<Start />
 			</OpenSection>

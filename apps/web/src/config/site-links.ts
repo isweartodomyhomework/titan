@@ -54,12 +54,12 @@ export const SITE_FOOTER_COLUMNS: {
 		title: "Help",
 	},
 	{
-		// We are Titan and History (the gallery) join this column once their
-		// production route lands; no link before then.
 		hrefs: [
 			"/updates",
 			"/return-of-the-legends",
 			"/events",
+			"/weare",
+			"/history",
 			"/startups",
 			"/downloads",
 		],

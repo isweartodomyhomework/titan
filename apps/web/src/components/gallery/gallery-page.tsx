@@ -14,17 +14,17 @@ const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	year: "numeric",
 });
 
-/** The words of each wall. The old pages said "This is Titan.TF" and "Titan.TF History". */
+/** The words of each wall (the old weare.titan.tf and history.titan.tf). */
 const WALLS: Record<
 	GallerySetId,
 	{ order: GalleryOrder; title: string; varied: boolean }
 > = {
 	history: { order: "newest", title: "Titan history", varied: false },
-	weare: { order: "shuffle", title: "This is Titan", varied: true },
+	weare: { order: "shuffle", title: "We are Titan", varied: true },
 };
 
 /**
- * One of the two picture walls with its words: "This is Titan" (screenshots
+ * One of the two picture walls with its words: "We are Titan" (screenshots
  * and artwork from the community, the old weare.titan.tf) or "Titan history"
  * (screenshots from the making of the site and servers, history.titan.tf).
  */
@@ -35,6 +35,7 @@ export function GalleryPage({
 	initialPhoto,
 	seed,
 	submitHref,
+	loading,
 	onLoadMore,
 }: {
 	set: GallerySet;
@@ -44,11 +45,13 @@ export function GalleryPage({
 	seed?: number;
 	/** Where players send their own pictures (the old page linked Discord). */
 	submitHref?: string;
-	onLoadMore?: Parameters<typeof GalleryView>[0]["onLoadMore"];
+	/** The rest of the wall is being read. */
+	loading?: boolean;
+	onLoadMore?: () => void;
 }) {
 	const wall = WALLS[set.id];
 	const span =
-		set.total > 0
+		set.from && set.to
 			? `${MONTH_YEAR.format(new Date(set.from))} to ${MONTH_YEAR.format(new Date(set.to))}`
 			: null;
 	return (
@@ -60,7 +63,7 @@ export function GalleryPage({
 					<>
 						<p>
 							<Num value={set.total} /> screenshots and artwork from our
-							community{span ? `, ${span}` : ""}. This is why we are Titan.
+							community{span ? `, ${span}` : ""}.
 						</p>
 						{submitHref ? (
 							<p>
@@ -85,6 +88,7 @@ export function GalleryPage({
 				)
 			}
 			initialPhoto={initialPhoto}
+			loading={loading}
 			montage={set.total > 0 ? `${base}/${set.id}/montage.webp` : undefined}
 			onLoadMore={onLoadMore}
 			reportHref={() => "/support/report" as Route}
