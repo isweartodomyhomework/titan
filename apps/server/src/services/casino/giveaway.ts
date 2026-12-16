@@ -60,7 +60,7 @@ export interface CreateGiveawayInput {
 }
 
 /** new_giveaway.php: hold the host's items, create the giveaway, post an activity. */
-export function createGiveaway(
+export async function createGiveaway(
 	user: { id: string; steamId?: string | null },
 	input: CreateGiveawayInput
 ) {
@@ -92,7 +92,7 @@ export function createGiveaway(
 			`A giveaway can hold at most ${count(GIVEAWAY_RULES.maxItems)} items. You picked ${count(picked)}: remove ${count(picked - GIVEAWAY_RULES.maxItems)} and try again.`
 		);
 	}
-	return withTransaction(async (session) => {
+	return await withTransaction(async (session) => {
 		const number = await nextRoundNumber("seq:giveaway", session);
 		const serverSeed = generateServerSeed();
 		const now = new Date();
