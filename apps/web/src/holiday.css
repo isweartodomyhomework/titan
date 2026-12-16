@@ -5,8 +5,8 @@
  * holiday switch: dates and the user's "Holiday effects" setting) or the alias
  * `data-holiday="xmas"` (design previews, `?holiday=1`). Nothing here runs
  * otherwise. A premium winter event, not clip art: deep pine, cranberry, warm
- * candle gold, snow white, and a cold night blue for dark mode; frosted edges,
- * ribbons and wax seals (components/holiday/*).
+ * candle gold and snow white; frosted edges, ribbons and wax seals
+ * (components/holiday/*).
  *
  * Snow caps, the fairy-light trim and the corner ribbon follow the seasonal
  * touches of Jia Wei's portfolio (portfolio-dex: SeasonalCardAccent,
@@ -14,8 +14,8 @@
  *
  * The season never touches the accent: Titan blue, the default, stays Titan
  * blue, and every picked accent (`data-accent`) stays as picked. The festive
- * colours live in the decorations, the landing ribbon and the night-blue dark
- * mode only.
+ * colours live in the decorations and the landing ribbon only; the page and
+ * card surfaces stay the theme's own (Lights out is pure black all year).
  */
 
 /* ------------------------------------------------------------------ */
@@ -44,20 +44,9 @@ html:not([data-season="christmas"]):not([data-holiday="xmas"]) .xmas-only {
 	--xmas-cap: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'><path fill='%237f9bbd' fill-opacity='0.45' d='M0 0H100V4.4Q96 8.4 92 5.4Q87 9.4 81 5.9Q76 8.9 70 5.4Q64 9.4 58 5.9Q52 8.4 47 5.4Q41 9.9 35 5.9Q29 8.4 24 5.4Q18 9.4 12 5.9Q6 8.9 0 5.4Z'/><path fill='%23eef3f9' fill-opacity='0.92' d='M0 0H100V3Q96 7 92 4Q87 8 81 4.5Q76 7.5 70 4Q64 8 58 4.5Q52 7 47 4Q41 8.5 35 4.5Q29 7 24 4Q18 8 12 4.5Q6 7.5 0 4Z'/></svg>");
 }
 
-/* Lights out is a cold winter night instead of pure black (any accent).
- * Dark (`dim`) and Classic Titan (`classic`) keep their own surfaces. */
-:is(html[data-season="christmas"], html[data-holiday="xmas"]).dark:not(
-	[data-depth]
-) {
-	--background: oklch(0.155 0.026 262);
-	--card: oklch(0.205 0.028 260);
-	--popover: oklch(0.235 0.03 260);
-	--secondary: oklch(0.255 0.026 260);
-	--muted: oklch(0.225 0.026 260);
-	--accent: oklch(0.285 0.028 260);
-	--sidebar: oklch(0.19 0.028 260);
-	--sidebar-accent: oklch(0.26 0.028 260);
-}
+/* No surface colours here: Lights out stays pure black in the season, and
+ * Dark and Classic Titan keep their own surfaces. The season lives in the
+ * decorations only. */
 
 /* ------------------------------------------------------------------ */
 /* Snow caps on the rail and on cards (CSS only, behind the content)   */

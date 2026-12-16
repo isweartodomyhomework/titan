@@ -65,25 +65,16 @@ export function modeFromAccount(dark: number): Mode | null {
 }
 
 /**
- * Where a pick lands. Settings' tiles take the mode's own depth. The menus
- * (`keepDepth`) read "Dark" as either dark depth, so they keep the depth
- * there is and change it only to enter or leave Classic Titan.
+ * Where a pick lands: the mode's own theme and depth, the same from every
+ * picker (Settings' tiles and the menus list all five modes).
  */
-export function settle(
-	id: ModeId,
-	currentDepth: Depth,
-	keepDepth = false
-): { dark: number; depth: Depth; theme: Mode["theme"] } {
+export function settle(id: ModeId): {
+	dark: number;
+	depth: Depth;
+	theme: Mode["theme"];
+} {
 	const mode = modeById(id);
-	const depth =
-		keepDepth && currentDepth !== "classic" && mode.depth !== "classic"
-			? currentDepth
-			: mode.depth;
-	return {
-		dark: modeById(modeOf(mode.theme, depth)).dark,
-		depth,
-		theme: mode.theme,
-	};
+	return { dark: mode.dark, depth: mode.depth, theme: mode.theme };
 }
 
 /**

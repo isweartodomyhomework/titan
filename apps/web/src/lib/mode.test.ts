@@ -35,39 +35,22 @@ describe("appearance modes", () => {
 		expect(parseLook("depth=nope").depth).toBe("black");
 	});
 
-	test("tiles take the mode's own depth", () => {
-		expect(settle("dark", "black")).toEqual({
-			dark: 1,
-			depth: "dim",
-			theme: "dark",
-		});
-		expect(settle("lightsout", "classic")).toEqual({
+	test("every picker lands on the mode's own depth", () => {
+		expect(settle("dark")).toEqual({ dark: 1, depth: "dim", theme: "dark" });
+		expect(settle("lightsout")).toEqual({
 			dark: 3,
 			depth: "black",
 			theme: "dark",
 		});
-	});
-
-	test("menus keep the dark depth, bar entering or leaving Classic Titan", () => {
-		expect(settle("dark", "black", true)).toEqual({
-			dark: 3,
-			depth: "black",
-			theme: "dark",
-		});
-		expect(settle("dark", "classic", true)).toEqual({
-			dark: 1,
-			depth: "dim",
-			theme: "dark",
-		});
-		expect(settle("system", "classic", true)).toEqual({
-			dark: 0,
-			depth: "black",
-			theme: "system",
-		});
-		expect(settle("classic", "dim", true)).toEqual({
+		expect(settle("classic")).toEqual({
 			dark: 4,
 			depth: "classic",
 			theme: "dark",
+		});
+		expect(settle("system")).toEqual({
+			dark: 0,
+			depth: "black",
+			theme: "system",
 		});
 	});
 });

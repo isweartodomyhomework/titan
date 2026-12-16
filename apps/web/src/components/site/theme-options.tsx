@@ -10,6 +10,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import {
 	HistoryIcon,
+	LightbulbOffIcon,
 	type LucideIcon,
 	MonitorIcon,
 	MoonIcon,
@@ -19,24 +20,21 @@ import {
 import { useMode } from "@/hooks/use-mode";
 import type { ModeId } from "@/lib/mode";
 
-/** The menus' themes. Lights out and Dark both read as "Dark" here. */
+/**
+ * The menus' themes: the five Appearance modes of Settings (lib/mode.ts),
+ * Lights out (pure black) its own choice beside Dark (graphite).
+ */
 const THEMES = [
 	{ icon: SunIcon, id: "light", name: "Light" },
 	{ icon: MoonIcon, id: "dark", name: "Dark" },
+	{ icon: LightbulbOffIcon, id: "lightsout", name: "Lights out" },
 	{ icon: MonitorIcon, id: "system", name: "System" },
 	{ icon: HistoryIcon, id: "classic", name: "Classic Titan" },
 ] as const satisfies readonly { icon: LucideIcon; id: ModeId; name: string }[];
 
-type ThemeId = (typeof THEMES)[number]["id"];
-
 function useThemeOption() {
 	const { current, pick } = useMode();
-	const value: ThemeId =
-		current === "lightsout" ? "dark" : (current ?? "system");
-	// Dark keeps the dark depth there is (graphite or black); the depth changes
-	// only on the way into or out of Classic Titan (lib/mode.ts `settle`).
-	const choose = (id: ThemeId) => pick(id, { keepDepth: true });
-	return { choose, value };
+	return { choose: pick, value: current ?? "system" };
 }
 
 /** Desktop: the "Theme" submenu of the account and Explore menus. */
@@ -92,7 +90,7 @@ export function ThemePill() {
 					aria-label={option.name}
 					aria-pressed={value === option.id}
 					className={cn(
-						"grid h-8 w-10 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
+						"grid h-8 w-9 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
 						value === option.id && "bg-foreground text-background"
 					)}
 					key={option.id}

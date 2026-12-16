@@ -31,9 +31,9 @@ export function useMode() {
 		() => false
 	);
 	const pick = useCallback(
-		(id: ModeId, { keepDepth = false }: { keepDepth?: boolean } = {}) => {
+		(id: ModeId) => {
 			const current = readLook();
-			const next = settle(id, current.depth, keepDepth);
+			const next = settle(id);
 			setTheme(next.theme);
 			if (next.depth !== current.depth) {
 				applyLook({ ...current, depth: next.depth });
