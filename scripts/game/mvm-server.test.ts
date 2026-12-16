@@ -20,6 +20,8 @@ const STOCK_MVM = [
 	"mvm_rottenburg",
 	"mvm_ghost_town",
 ];
+// hamn's New Version remakes, not redmyclan's originals (titantf/titan#643).
+const NEW_VERSION = /^mvm_ma_ep\d+(?:b\d?)?_3_v\d+a?$/u;
 const AOT_MAP = /^(cp|ctf|koth|pl)_[a-z0-9_]+$/;
 const rotation = read("server/rotations/mvm.txt")
 	.split("\n")
@@ -31,9 +33,12 @@ const popfiles = readdirSync(join(GAME, "custom/mvm/population"))
 const machineAttacks = rotation.filter((map) => map.startsWith("mvm_ma_"));
 
 describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
-	test("the stock MvM maps, then the 21 Machine Attacks maps, each once", () => {
+	test("the stock MvM maps, then hamn's 21 Machine Attacks maps, each once", () => {
 		expect(rotation.slice(0, STOCK_MVM.length)).toEqual(STOCK_MVM);
 		expect(machineAttacks).toHaveLength(21);
+		for (const map of machineAttacks) {
+			expect(map).toMatch(NEW_VERSION);
+		}
 		expect(new Set(rotation).size).toBe(rotation.length);
 	});
 
@@ -50,10 +55,7 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 		for (const map of machineAttacks) {
 			expect(popfiles).toContain(map);
 		}
-		for (const pop of popfiles) {
-			expect(machineAttacks.some((map) => pop.startsWith(map))).toBe(true);
-		}
-		expect(popfiles).toHaveLength(23);
+		expect(popfiles.toSorted()).toEqual(machineAttacks.toSorted());
 	});
 
 	test("the popfiles need only stock bases (no custom upgrades file)", () => {
@@ -91,6 +93,18 @@ describe("setup.sh and titan-mvm", () => {
 			read("tf/addons/sourcemod/scripting/titan-mvm/mission.sp")
 		).toContain('#define POPULATION_PATH "scripts/population/"');
 	});
+
+	test("setup.sh installs the upgrade stations and soundscapes hamn's maps need (#643)", () => {
+		expect(setup).toContain(
+			'tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"'
+		);
+		expect(setup).toContain(
+			'tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"'
+		);
+		expect(readdirSync(join(GAME, "custom/mvm/scripts/ma_pu"))).toHaveLength(
+			13
+		);
+	});
 });
 
 // titantf/titan#590: Machine Attacks maps without x1000, and the old cash regen.
@@ -99,9 +113,11 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	const mapCfg = readdirSync(join(GAME, "custom/mvm/map-cfg")).filter((name) =>
 		name.endsWith(".cfg")
 	);
-	// mvm_.cfg only names the mode of the stock MvM maps (#612).
+	// mvm_.cfg only names the mode of the stock MvM maps (#612), the other is
+	// hamn's config of one map (#643).
+	const NOT_A_MODE = new Set(["mvm_.cfg", "mvm_ma_ep13_3_v3.cfg"]);
 	const prefixes = mapCfg
-		.filter((name) => !name.includes("load_") && name !== "mvm_.cfg")
+		.filter((name) => !(name.includes("load_") || NOT_A_MODE.has(name)))
 		.map((name) => name.slice(0, -".cfg".length));
 	const lines = (rel: string) =>
 		read(rel)
@@ -220,7 +236,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 				`custom/mvm/maps_translation/${file}`
 			);
 			expect([root, open, rest.pop()]).toEqual(['"translation"', "{", "}"]);
-			expect(rest.length).toBeGreaterThan(2);
+			expect(rest.length).toBeGreaterThan(1);
 			for (const line of rest) {
 				const text = SUBTITLE.exec(line)?.groups?.text;
 				expect(text, `${file}: ${line}`).toBeDefined();

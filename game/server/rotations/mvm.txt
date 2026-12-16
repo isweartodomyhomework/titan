@@ -1,5 +1,6 @@
 // titan MvM rotation (game/server/README.md "MvM x1000 server"): copy to /etc/titan/mapcycle.txt.
-// Stock Mann vs. Machine maps, then Machine Attacks (redmyclan) from FastDL.
+// Stock Mann vs. Machine maps, then Machine Attacks (redmyclan's campaign,
+// hamn's New Version remakes, titantf/titan#643) from FastDL.
 mvm_decoy
 mvm_coaltown
 mvm_mannworks
@@ -7,27 +8,27 @@ mvm_bigrock
 mvm_mannhattan
 mvm_rottenburg
 mvm_ghost_town
-mvm_ma_ep1_3_1
-mvm_ma_ep2_3_1
-mvm_ma_ep3_3
-mvm_ma_ep4_3_1
-mvm_ma_ep5_3
-mvm_ma_ep6_3
-mvm_ma_ep7_3
-mvm_ma_ep8_3
-mvm_ma_ep9_3
-mvm_ma_ep10_3
-mvm_ma_ep10b_4_tera
-mvm_ma_ep11_3
-mvm_ma_ep12_3
-mvm_ma_ep12b1_3
-mvm_ma_ep12b2_3
-mvm_ma_ep12b3_3
-mvm_ma_ep13_3
-mvm_ma_ep14_3_fix3
-mvm_ma_ep15_3_fix
-mvm_ma_ep16_3
-mvm_ma_ep16b_3
+mvm_ma_ep1_3_v4
+mvm_ma_ep2_3_v4
+mvm_ma_ep3_3_v5
+mvm_ma_ep4_3_v5
+mvm_ma_ep5_3_v7
+mvm_ma_ep6_3_v4
+mvm_ma_ep7_3_v3
+mvm_ma_ep8_3_v4
+mvm_ma_ep9_3_v4
+mvm_ma_ep10_3_v4
+mvm_ma_ep10b_3_v3
+mvm_ma_ep11_3_v5
+mvm_ma_ep12_3_v6
+mvm_ma_ep12b1_3_v3
+mvm_ma_ep12b2_3_v3
+mvm_ma_ep12b3_3_v3
+mvm_ma_ep13_3_v3
+mvm_ma_ep14_3_v5
+mvm_ma_ep15_3_v5a
+mvm_ma_ep16_3_v4
+mvm_ma_ep16b_3_v6
 // Attack on Teufort (titantf/titan#612): normal TF2 maps played as Mann vs. Machine. Only maps with a
 // navigation mesh: in the 15 Dec bot sweep robots spawned and walked on each of these. Without a mesh a
 // map stays a plain map (no arena_ map has one, nor ctf_landfall, cp_degrootkeep, koth_highpass ...).

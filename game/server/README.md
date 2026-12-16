@@ -145,7 +145,7 @@ plugins change fire rates, speed and view angles, which a strict setting would t
 ## MvM x1000 server
 
 Mann vs. Machine with TF2x1000, up to 10 defenders, and the Machine Attacks campaign (redmyclan's
-MvM missions that titan hosted for years, `game/custom/mvm/README.md`) in the rotation.
+story in hamn's New Version remakes, `game/custom/mvm/README.md`) in the rotation.
 `/etc/titan/server.env`:
 
 ```bash
@@ -166,7 +166,8 @@ sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt
 sudo /srv/titan/src/game/server/setup.sh --restart
 ```
 
-Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server; titan-mvm
+Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the
+upgrade stations of episodes 7 and 8 (`scripts/ma_pu`) and two soundscapes next to them; titan-mvm
 picks a random mission of the current map from them and the stock ones. The 10 defenders are TF2's
 own limits (`tf_mvm_defenders_team_size 10`, `tf_mvm_max_connected_players 10` in
 `cfg/titan-mvm.cfg`), so no plugin moves players between teams. Setup rewrites that file on every

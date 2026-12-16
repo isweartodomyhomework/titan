@@ -1,0 +1,81 @@
+
+
+
+
+
+"mission1_10b.center"
+{
+
+             "dsp"	"1"
+
+
+
+                "playlooping"
+                   {
+		"volume"	"0.5"
+		"pitch"		"100"
+		"wave"		"ambient\halloween\underground_wind_lp_02.wav"
+	}
+
+                  
+
+
+                    "playrandom"
+	{
+		"time"		"1,10"
+		"volume"	".8"
+		"pitch"		"100"
+		
+		
+		"rndwave"
+		{
+			"wave"		"ambient\halloween\male_scream_11.wav"
+			"wave"		"ambient\halloween\male_scream_13.wav"
+			"wave"		"ambient\halloween\mysterious_perc_02.wav"
+			"wave"		"ambient\halloween\windgust_09.wav"
+                                                                "wave"		"misc\halloween\clock_tick.wav"
+		}
+	}
+
+
+
+}
+
+
+
+
+
+"mission2_10b.center"
+{
+
+             "dsp"	"1"
+
+
+                "playlooping"
+                   {
+		"volume"	"0.9"
+		"pitch"		"100"
+		"wave"		"ambient\hallowloop.wav"
+	}
+
+                   "playrandom"
+	{
+		"time"		"3,10"
+		"volume"	".7"
+		"pitch"		"100"
+		
+			
+		"rndwave"
+		{
+			"wave"		"items\halloween\banshee03.wav"
+			"wave"		"ambient\halloween\male_scream_10.wav"
+			"wave"		"ambient\hallow07.wav"
+                                                                "wave"		"ambient\hallow08.wav"
+			"wave"		"ambient\halloween\mysterious_perc_15.wav"
+		}
+	}
+
+
+
+
+}

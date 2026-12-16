@@ -216,7 +216,7 @@ Related: [Our servers and game modes](https://titan.tf/docs/servers)
 	},
 	{
 		category: "others",
-		content: `Machine Attacks is a 21-map Mann vs. Machine story campaign made by redmyclan. The maps tell their story through on-screen text, and Titan rewrote every line in clear English so the story is easier to follow.
+		content: `Machine Attacks is a 21-map Mann vs. Machine story campaign made by redmyclan. Titan runs the New Version remakes by hamn. The maps tell their story through on-screen text, and Titan rewrote every line in clear English so the story is easier to follow.
 
 ## The subtitles project
 
@@ -245,7 +245,7 @@ Related: [Why do I get disconnected with Buffer overflow in net message in MvM?]
 		featured: false,
 		legacy: true,
 		number: 30,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-16T05:00:00.000Z",
 		slug: "others-machine-attacks",
 		title: "What is Machine Attacks?",
 	},
