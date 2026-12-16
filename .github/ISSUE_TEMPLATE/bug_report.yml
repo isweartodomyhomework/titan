@@ -7,14 +7,8 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: What happens
+      label: What happened
       description: Include the exact error text if there is one.
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: What should happen instead
     validations:
       required: true
   - type: textarea
@@ -22,15 +16,21 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |-
-        1. Open ...
-        2. Click ...
-        3. See ...
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
     validations:
       required: true
   - type: dropdown
-    id: area
+    id: where
     attributes:
-      label: Area
+      label: Where
       options:
         - Website
         - Launcher
@@ -40,31 +40,31 @@ body:
         - Discord, Steam or Telegram bot
         - API
         - Docs
-        - Not sure
-    validations:
-      required: true
+        - Other
   - type: input
-    id: where
+    id: place
     attributes:
-      label: Where
-      description: Page link, launcher screen, or server and map.
+      label: Page, server or map
       placeholder: titan.tf/challenges, or Machine Attacks on mvm_mannworks
-    validations:
-      required: true
-  - type: input
-    id: version
-    attributes:
-      label: Version and device
-      description: Launcher version, or browser and system.
-      placeholder: Launcher 0.2.2, Windows 11
   - type: input
     id: player
     attributes:
       label: Class, weapon and time
       description: For in-game bugs. The time helps find it in the server log.
       placeholder: Soldier, Rocket Launcher, 16 Dec 20:30 SGT
+  - type: input
+    id: version
+    attributes:
+      label: Version or build
+      description: Launcher or plugin version, if you know it.
+      placeholder: Launcher 0.2.2
   - type: textarea
     id: evidence
     attributes:
       label: Screenshots, video, demo or console output
-      description: Remove passwords, keys, tokens and private details first.
+      description: Crop out private details. Never paste passwords, tokens or IP addresses.
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS and browser
+      placeholder: Windows 11, Chrome
