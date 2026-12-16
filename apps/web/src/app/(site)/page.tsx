@@ -10,7 +10,7 @@ import { getFeatureFlags } from "@/lib/feature-flags";
 import { getFeatureSwitches } from "@/lib/feature-switches";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: { absolute: "Titan" } };
+export const metadata: Metadata = { title: { absolute: "titan.tf" } };
 
 /** The landing's API reads (components/landing/landing-reads.ts). */
 const LANDING_READS: LandingReads = {

@@ -18,7 +18,7 @@ import { TopBar } from "@/components/site/top-bar";
 
 export const metadata: Metadata = {
 	robots: { follow: false, index: false },
-	title: { default: "Admin", template: "%s · Admin · Titan" },
+	title: { default: "Admin", template: "%s · Admin · titan.tf" },
 };
 
 /**

@@ -37,7 +37,7 @@ export function siteArea(
 	return height < MIN_HEIGHT || area.width < 1 ? null : { ...area, height };
 }
 
-const SITE_SUFFIX = / · Titan$/u;
+const SITE_SUFFIX = / · (?:Titan|titan\.tf)$/u;
 
 /** The page's title without the site's name; the feed is "Home" on the site. */
 export function siteTitle(title: string, feed: boolean): string {

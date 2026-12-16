@@ -38,10 +38,10 @@ export const metadata: Metadata = {
 	metadataBase: new URL(ENV.NEXT_PUBLIC_APP_URL),
 	openGraph: {
 		description,
-		siteName: "Titan",
+		siteName: "titan.tf",
 		type: "website",
 	},
-	title: { default: "Titan", template: "%s · Titan" },
+	title: { default: "titan.tf", template: "%s · titan.tf" },
 	twitter: { card: "summary_large_image" },
 };
 

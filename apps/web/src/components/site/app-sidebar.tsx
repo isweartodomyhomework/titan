@@ -172,9 +172,9 @@ export function AppSidebar() {
 						</span>
 						<span
 							aria-hidden="true"
-							className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground leading-none"
+							className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground uppercase leading-none"
 						>
-							titan.tf
+							titan
 						</span>
 					</IntentLink>
 				</div>

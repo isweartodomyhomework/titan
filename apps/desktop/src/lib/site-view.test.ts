@@ -33,7 +33,9 @@ describe("siteArea", () => {
 describe("siteTitle", () => {
 	test("leaves the site's name out", () => {
 		expect(siteTitle("bonk's Profile · Titan", false)).toBe("bonk's Profile");
+		expect(siteTitle("Servers · titan.tf", false)).toBe("Servers");
 		expect(siteTitle("Titan", false)).toBe("titan.tf");
+		expect(siteTitle("titan.tf", false)).toBe("titan.tf");
 		expect(siteTitle("", false)).toBe("titan.tf");
 	});
 
