@@ -33,15 +33,28 @@ export function searchHub(hub: Hub, query: string): Hub {
 	};
 }
 
-/** Sets of one tab: the bucket's sets, or every set for the leaderboard. */
-export const setsIn = (
-	category: HubCategory,
-	bucket: SetBucket | "leaderboard"
-): HubSet[] =>
-	bucket === "leaderboard"
-		? category.sets
-		: category.sets.filter((s) => s.buckets.includes(bucket));
+/**
+ * What a list of sets shows: one bucket, `live` (every set that runs now:
+ * live sets start on their own, so not started, running and paused are one
+ * list), or every set for the leaderboard.
+ */
+export type SetList = SetBucket | "live" | "leaderboard";
+
+const LIVE: readonly SetBucket[] = ["available", "active", "disabled"];
+
+/** Sets of one tab: the bucket's sets, the live ones, or every set. */
+export function setsIn(category: HubCategory, list: SetList): HubSet[] {
+	if (list === "leaderboard") {
+		return category.sets;
+	}
+	if (list === "live") {
+		return category.sets.filter(
+			(s) => !s.expired && s.buckets.some((b) => LIVE.includes(b))
+		);
+	}
+	return category.sets.filter((s) => s.buckets.includes(list));
+}
 
 /** How many sets a tab shows. */
-export const setCount = (hub: Hub, bucket: SetBucket | "leaderboard"): number =>
-	hub.categories.reduce((n, c) => n + setsIn(c, bucket).length, 0);
+export const setCount = (hub: Hub, list: SetList): number =>
+	hub.categories.reduce((n, c) => n + setsIn(c, list).length, 0);

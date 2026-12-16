@@ -1,18 +1,26 @@
 // The challenge packs of the hub: every live pack, each as one card whose
 // tasks are its challenges. The same read as the challenges hub
 // (services/challenges/hub.ts), so both pages agree on progress, rewards and
-// what is open. A pack the player has not started is on offer (start it
-// here); a started one runs until its end date; a finished one is paid out
-// (the game pays each challenge and the set bonus when it completes).
+// what is open. Live packs start on their own (event packs once their code is
+// redeemed), so a pack is running until its end date, locked behind the packs
+// to finish first, or paid out (the game pays each challenge and the set
+// bonus when it completes). Nothing here starts or drops a pack.
 
-import type { HubChallenge, HubSet } from "@hype/contracts/challenges";
+import {
+	bannerImage,
+	type HubChallenge,
+	type HubSet,
+} from "@hype/contracts/challenges";
 import type {
 	HubContract,
+	HubPack,
 	HubReward,
 	HubTask,
 } from "@hype/contracts/contracts-hub";
 import {
 	ChallengeModel,
+	ChallengeRequirementModel,
+	ChallengeSetModel,
 	LawModuleModel,
 	type mongoose,
 	UserChallengeModel,
@@ -109,18 +117,62 @@ function packRewards(set: HubSet, open: HubChallenge[]): HubReward[] {
 	return rewards;
 }
 
-/** A short description reads better on the bar than the challenge name. */
-function taskLabel(c: HubChallenge): string {
-	const line = (c.description ?? "").split("\n")[0]?.trim() ?? "";
-	return line.length > 0 && line.length <= 90 ? line : (c.name ?? "");
+/** Packs to finish first, in the order staff added them. */
+async function prerequisites(setIds: string[]): Promise<Map<string, string[]>> {
+	if (setIds.length === 0) {
+		return new Map();
+	}
+	const rows = await ChallengeRequirementModel.find(
+		{ setId: { $in: setIds } },
+		{ requiredSetId: 1, setId: 1 }
+	)
+		.sort({ _id: 1 })
+		.lean();
+	const sets = await ChallengeSetModel.find(
+		{ _id: { $in: [...new Set(rows.map((r) => String(r.requiredSetId)))] } },
+		{ name: 1 }
+	).lean();
+	const names = new Map(sets.map((s) => [String(s._id), s.name]));
+	const out = new Map<string, string[]>();
+	for (const row of rows) {
+		const name = names.get(String(row.requiredSetId));
+		if (!name) {
+			continue;
+		}
+		const list = out.get(String(row.setId)) ?? [];
+		if (!list.includes(name)) {
+			list.push(name);
+		}
+		out.set(String(row.setId), list);
+	}
+	return out;
+}
+
+const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+/**
+ * The steps of a pack in reading order: "Wave 2" before "Wave 10", then the
+ * steps still locked, soonest first. A step that never unlocks is left out.
+ */
+export function packSteps(challenges: HubChallenge[]): HubChallenge[] {
+	const open = challenges
+		.filter((c) => !c.locked)
+		.sort((a, b) => natural.compare(a.name ?? "", b.name ?? ""));
+	const later = challenges
+		.filter((c) => c.locked && c.unlockAt !== null)
+		.sort((a, b) => (a.unlockAt ?? "").localeCompare(b.unlockAt ?? ""));
+	return [...open, ...later];
 }
 
 type PackStatus = Extract<
 	HubContract["status"],
-	"offered" | "locked" | "active" | "rewarded"
+	"locked" | "active" | "rewarded"
 >;
 
-/** Null: not a card (ended, held behind a code, or nothing to show yet). */
+/**
+ * Null: not a card (ended, an event pack whose code is not redeemed, or
+ * nothing to show yet). A live pack runs without being started.
+ */
 function statusOf(set: HubSet): PackStatus | null {
 	if (set.expired) {
 		return null;
@@ -132,26 +184,54 @@ function statusOf(set: HubSet): PackStatus | null {
 		return "active";
 	}
 	if (set.buckets.includes("available") || set.buckets.includes("disabled")) {
-		return set.lockedBy.length > 0 ? "locked" : "offered";
+		return set.lockedBy.length > 0 ? "locked" : "active";
 	}
 	return null;
+}
+
+interface PackInfo {
+	after: string[];
+	group: { banner: string; name: string };
+	steps: HubChallenge[];
+	tasks: HubTask[];
+}
+
+function packOf(set: HubSet, info: PackInfo): HubPack {
+	const bonus = set.bonusAvailable;
+	const done = info.tasks.filter((t) => t.goal > 0 && t.progress >= t.goal);
+	return {
+		after: info.after.map((name) => ({
+			done: !set.lockedBy.includes(name),
+			name,
+		})),
+		bonus: bonus ? { completed: done.length, target: bonus.target } : null,
+		event: set.hasCode,
+		group: info.group.name,
+		image: bannerImage(info.group.banner),
+		steps: info.steps.map((c) => ({
+			detail: c.locked ? "" : (c.description ?? "").trim(),
+			name: c.locked ? null : c.name,
+			taskId: c.locked ? null : c.id,
+			unlockAt: c.locked ? c.unlockAt : null,
+		})),
+	};
 }
 
 function packCard(
 	set: HubSet,
 	status: PackStatus,
-	tasks: HubTask[],
-	open: HubChallenge[],
+	info: PackInfo,
 	doneAt: Date | null
 ): HubContract {
-	const waiting = status === "offered" || status === "locked";
+	const waiting = status === "locked";
+	const open = info.steps.filter((c) => !c.locked);
 	return {
 		author: set.host?.name ?? "",
 		claimedAt: isoOf(doneAt),
 		completedAt: isoOf(doneAt),
 		deadline: status === "active" ? set.expiresAt : null,
 		description: set.description,
-		dropFeeCents: status === "active" ? 0 : null,
+		dropFeeCents: null,
 		graceEndsAt: null,
 		hard: false,
 		id: set.id,
@@ -164,6 +244,7 @@ function packCard(
 		mode: "tasks",
 		name: set.name,
 		offerEndsAt: waiting ? set.expiresAt : null,
+		pack: packOf(set, info),
 		pinned: false,
 		playedSeconds: null,
 		reportedByMe: false,
@@ -173,7 +254,7 @@ function packCard(
 		scoreGoal: 0,
 		startedAt: null,
 		status,
-		tasks,
+		tasks: info.tasks,
 		tier: null,
 		timeLimitSeconds: null,
 	};
@@ -190,9 +271,19 @@ export async function heldChallenges(
 	const all = hub.categories.flatMap((category) =>
 		category.sets.flatMap((set) => {
 			const status = statusOf(set);
-			const open = set.challenges.filter((c) => !c.locked);
+			const steps = packSteps(set.challenges);
+			const open = steps.filter((c) => !c.locked);
 			return status && open.length > 0
-				? [{ doneAt: done.get(set.id) ?? null, open, set, status }]
+				? [
+						{
+							doneAt: done.get(set.id) ?? null,
+							group: category,
+							open,
+							set,
+							status,
+							steps,
+						},
+					]
 				: [];
 		})
 	);
@@ -203,28 +294,37 @@ export async function heldChallenges(
 	const packs = all.filter(
 		(p) => p.status !== "rewarded" || recent.includes(p)
 	);
-	const rules = await challengeRules(
-		packs.flatMap((p) => p.open.map((c) => c.id))
-	);
+	const [rules, after] = await Promise.all([
+		challengeRules(packs.flatMap((p) => p.open.map((c) => c.id))),
+		prerequisites(packs.map((p) => p.set.id)),
+	]);
 	const descriptions = await moduleDescriptions(
 		[...rules.values()].map((r) => r.module)
 	);
-	return packs.map(({ doneAt, open, set, status }) =>
+	return packs.map(({ doneAt, group, open, set, status, steps }) =>
 		packCard(
 			set,
 			status,
-			open.map((c): HubTask => {
-				const rule = rules.get(c.id);
-				const goal = Math.max(0, Math.floor(c.points ?? 0));
-				return {
-					goal,
-					id: c.id,
-					label: taskLabel(c),
-					progress: Math.min(goal, Math.max(0, Math.floor(c.progress))),
-					rule: ruleOf(rule?.module ?? "", rule?.filter ?? null, descriptions),
-				};
-			}),
-			open,
+			{
+				after: after.get(set.id) ?? [],
+				group,
+				steps,
+				tasks: open.map((c): HubTask => {
+					const rule = rules.get(c.id);
+					const goal = Math.max(0, Math.floor(c.points ?? 0));
+					return {
+						goal,
+						id: c.id,
+						label: c.name,
+						progress: Math.min(goal, Math.max(0, Math.floor(c.progress))),
+						rule: ruleOf(
+							rule?.module ?? "",
+							rule?.filter ?? null,
+							descriptions
+						),
+					};
+				}),
+			},
 			doneAt
 		)
 	);

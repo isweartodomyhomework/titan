@@ -1,64 +1,54 @@
 ---
 title: Challenges
-description: Activating challenge sets, the 60-challenge limit, prerequisites, event codes, community challenges and LAW modules.
+description: Challenge sets that start on their own, steps and their rules, prerequisites, event codes, community challenges and LAW modules.
 ---
 
-Take up challenges and complete them on the servers to earn rewards. Challenges are grouped
-into **challenge sets** (packs), and sets are grouped into **categories**. Manage them on the
-<SiteLink href="/challenges">challenges</SiteLink> page (sign in to see yours).
+Complete challenges on the servers to earn rewards. Challenges are grouped into **challenge
+sets** (packs), and sets are grouped into **categories**. Follow them on the
+<SiteLink href="/challenges">challenges</SiteLink> page (sign in to see yours). Each set also
+shows as a pack card under **Challenges** on <SiteLink href="/contracts?kind=challenge">contracts</SiteLink>,
+with its art, its steps and the rules of each step.
+
+## Sets start on their own
+
+There is nothing to accept. Every live challenge set counts while you play on our servers,
+from the moment it opens until it ends. Event sets are the exception: they start once you
+redeem their event code (see [Event codes](#event-codes)). Your progress is kept with the set.
+
+<Figure name="challenge-set-states" />
 
 ## Tabs
 
 | Tab | Shows |
 | --- | --- |
-| Available | Sets you have not accepted yet |
-| Active | Sets you are working on, with a progress bar per challenge and per set |
-| Disabled | Sets you disabled. Reaccept them later |
+| Live | Every set that counts now, with a progress bar per challenge and per set |
 | Completed | Sets where you finished every challenge |
 | Expired | Time-limited sets that ran out while you still had challenges in them |
 | Leaderboard | The progress of the top 500 players on any set or challenge |
 | Events | Redeem an event code |
 | FAQ | Answers to common questions |
 
-<Figure name="challenge-set-states" />
+The tab and the open category are part of the page address, so a reload, Back and Forward
+keep them.
 
-## Accepting a set
+## Steps and rules
 
-<Steps>
-<Step>
+A set's challenges are its **steps**. On the challenges page and on the pack card, each step
+shows as done, counting or locked:
 
-Open a set in **Available** and choose **Accept challenge**. Every challenge in the set is
-added to your active challenges.
-
-</Step>
-<Step>
-
-Type **`!challenges`** in game and choose **Force Sync** so the server loads your new
-challenges.
-
-</Step>
-<Step>
-
-Play. Progress from the servers reaches the website within about 15 seconds.
-
-</Step>
-</Steps>
-
-### Rules
+- steps are listed in order (Wave 1, Wave 2, ... Wave 10), steps that unlock later come last
+  with the time they unlock;
+- a pack card on contracts lists the rules of each step that the challenge itself holds: maps
+  and MvM waves, game modes, the class you play, your team, player counts, streak and timer
+  limits;
+- a set that needs other sets first says which ones, and stays locked until they are done.
 
 | Rule | Detail |
 | --- | --- |
-| Active limit | You can have at most **60 challenges** (not sets) active at once. The counter turns red at 55. |
-| Prerequisites | Some sets are locked until you complete **every** challenge in one or more other sets. The lock tooltip lists them. |
-| Unlock time | A challenge can unlock later than its set. Until then it shows as **???** with the time it unlocks. |
+| Prerequisites | Some sets are locked until you complete **every** challenge in one or more other sets. The set and its pack card list them. |
+| Unlock time | A challenge can unlock later than its set. Until then it shows as a locked step with the time it unlocks. |
 | Expiry | Time-limited sets show when they expire. Sets that expire with unfinished challenges move to **Expired**. |
 | Rewards | Each challenge has its own rewards. Some sets also give **bonus rewards** for completing *all* of their challenges or *any N* of them. |
-
-<Callout type="info" title="Disabling keeps your progress">
-  **Disable challenge** moves a set to the **Disabled** tab with your progress saved.
-  **Reaccept challenge** brings it back and you continue from where you left off. Disabling
-  sets you are not working on is the way to make room under the 60-challenge limit.
-</Callout>
 
 ## In game
 
@@ -68,7 +58,7 @@ Play. Progress from the servers reaches the website within about 15 seconds.
 - **Force Sync** your challenges;
 - see the running community challenge;
 - see your **Pinned** challenges, your **Local** challenges (the ones you can progress on
-  the current map) and your **Active** challenges by category and set;
+  the current map) and your other challenges by category and set;
 - pick a challenge to **pin** or unpin it.
 
 ## Event codes
@@ -77,7 +67,8 @@ An **event code** unlocks a set of event challenges hosted by moderators. Codes 
 handed out at events; join the Steam group (the **I do not have an event code** button links
 to it) to hear when an event is live.
 
-- Enter the code in the **Events** tab, or with **I have an event code!** in **Available**.
+- Enter the code in the **Events** tab, or with **I have an event code!** in **Live**. The
+  set starts at once.
 - A code can require you to have completed other sets first.
 - A code can have an unlock time, an expiry and a limited number of uses.
 

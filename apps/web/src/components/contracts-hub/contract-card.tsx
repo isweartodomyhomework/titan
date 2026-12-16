@@ -14,6 +14,7 @@ import { CardActions } from "./card-actions";
 import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
+import { PackArt, PackSteps } from "./pack-steps";
 import { RewardRow } from "./reward-row";
 import { RuleDisclosure } from "./rule-disclosure";
 import { TakeAction } from "./take-action";
@@ -106,7 +107,7 @@ function ScoreBody({ contract }: { contract: HubContract }) {
 
 /**
  * The one big button a card may carry: take a contract off the board (a
- * visitor gets the sign-in link), claim when ready, start a pack.
+ * visitor gets the sign-in link) or claim when ready.
  */
 function MainAction({
 	contract,
@@ -150,19 +151,6 @@ function MainAction({
 			</Button>
 		);
 	}
-	if (state === "offered" && contract.kind === "challenge") {
-		return (
-			<Button
-				className="w-full"
-				disabled={pending}
-				onClick={() => actions.onStart(contract.id)}
-				size="lg"
-				variant="outline"
-			>
-				{pending ? "Starting…" : "Start pack"}
-			</Button>
-		);
-	}
 	return null;
 }
 
@@ -198,6 +186,8 @@ export function ContractCard({
 	let body: ReactNode;
 	if (contract.mode === "score") {
 		body = <ScoreBody contract={contract} />;
+	} else if (contract.pack) {
+		body = <PackSteps contract={contract} nowMs={nowMs} pack={contract.pack} />;
 	} else {
 		body = (
 			<ul className="space-y-3">
@@ -236,6 +226,7 @@ export function ContractCard({
 			</div>
 
 			<div className="flex flex-1 flex-col gap-3 px-4 pt-2.5 pb-4">
+				{contract.pack ? <PackArt pack={contract.pack} /> : null}
 				<div>
 					<h3
 						className={cn(

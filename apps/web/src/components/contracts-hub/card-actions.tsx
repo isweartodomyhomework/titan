@@ -45,9 +45,7 @@ function DropAction({
 			</Button>
 			{words.canPay ? (
 				<ConfirmDialog
-					confirmLabel={
-						contract.kind === "challenge" ? "Drop pack" : "Drop contract"
-					}
+					confirmLabel="Drop contract"
 					description={words.description}
 					destructive
 					hold
@@ -148,7 +146,9 @@ export function CardActions({
 			/>
 		);
 	}
-	return contract.dropFeeCents === null ? null : (
+	// Challenge packs run on their own: nothing to drop.
+	return contract.dropFeeCents === null ||
+		contract.kind === "challenge" ? null : (
 		<DropAction
 			contract={contract}
 			credits={credits}

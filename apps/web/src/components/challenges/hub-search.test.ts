@@ -97,6 +97,19 @@ describe("searchHub", () => {
 		expect(setCount(shown, "expired")).toBe(0);
 	});
 
+	test("live: not started, running and paused sets in one list", () => {
+		const base = hub();
+		expect(setCount(base, "live")).toBe(3);
+		const ghost = base.categories[0]?.sets[1];
+		if (!ghost) {
+			throw new Error("fixture");
+		}
+		ghost.buckets = ["disabled"];
+		expect(setCount(base, "live")).toBe(3);
+		ghost.expired = true;
+		expect(setCount(base, "live")).toBe(2);
+	});
+
 	test("reads the host name", () => {
 		const base = hub();
 		const first = base.categories[0]?.sets[0];

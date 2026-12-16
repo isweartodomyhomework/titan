@@ -1,7 +1,9 @@
 // Challenge packs on the contracts hub over HTTP: the Smissmas season pack is
-// made once and only in season, a player starts, drops (free, progress kept),
-// resumes and finishes a pack from the website. Abuse cases: a second start,
-// an unknown, ended or code-only pack, a visitor.
+// made once and only in season, a live pack runs without being started, the
+// start and drop routes (kept for the game and staff) keep progress, and a
+// finished pack is paid out. Each card carries its art, its steps in order
+// and what unlocks it. Abuse cases: a second start, an unknown, ended or
+// code-only pack, a visitor.
 import {
 	afterAll,
 	beforeAll,
@@ -14,7 +16,9 @@ import {
 
 import { HubPackResultSchema } from "@hype/contracts/contracts-hub";
 import {
+	ChallengeCategoryModel,
 	ChallengeModel,
+	ChallengeRequirementModel,
 	ChallengeSetModel,
 	LawModuleModel,
 	mongoose,
@@ -100,7 +104,7 @@ describe("challenge packs", () => {
 		expect(await ChallengeModel.countDocuments({ setId: set?._id })).toBe(5);
 	});
 
-	test("a pack is a card: start, drop (progress kept), resume, finish", async () => {
+	test("a pack is a card: running unstarted, start, drop (progress kept), resume, finish", async () => {
 		await seedLaw();
 		const made = await ensureSeasonPack(pack(-DAY, 30 * DAY));
 		const id = made.created ? made.setId : "";
@@ -112,15 +116,24 @@ describe("challenge packs", () => {
 
 		let hub = await hubOf(await send("GET", "/hub", me.userId));
 		let pack1 = card(hub.contracts, id);
+		// Live packs start on their own: no offer, nothing to start or drop.
 		expect(pack1).toMatchObject({
-			deadline: null,
 			dropFeeCents: null,
 			kind: "challenge",
 			name: "Smissmas 2026",
-			status: "offered",
+			offerEndsAt: null,
+			pack: {
+				after: [],
+				bonus: { completed: 0, target: 5 },
+				event: false,
+			},
+			status: "active",
 		});
-		expect(pack1?.offerEndsAt).not.toBeNull();
+		expect(pack1?.deadline).not.toBeNull();
 		expect(pack1?.tasks).toHaveLength(5);
+		expect(pack1?.pack?.steps.map((s) => s.taskId)).toEqual(
+			pack1?.tasks.map((t) => t.id) ?? []
+		);
 		expect(pack1?.tasks.map((t) => t.rule.module).sort()).toEqual([
 			"assist",
 			"heal",
@@ -136,7 +149,7 @@ describe("challenge packs", () => {
 		expect(out.status).toBe("accepted");
 		pack1 = card(out.hub.contracts, id);
 		expect(pack1?.status).toBe("active");
-		expect(pack1?.dropFeeCents).toBe(0);
+		expect(pack1?.dropFeeCents).toBeNull();
 		expect(pack1?.deadline).not.toBeNull();
 		expect(
 			await UserChallengeModel.countDocuments({ setId: id, userId: me.userId })
@@ -155,7 +168,7 @@ describe("challenge packs", () => {
 		expect(res.status).toBe(200);
 		out = HubPackResultSchema.parse(await res.json());
 		expect(out.status).toBe("disabled");
-		expect(card(out.hub.contracts, id)?.status).toBe("offered");
+		expect(card(out.hub.contracts, id)?.status).toBe("active");
 		res = await send("POST", `/hub/challenges/${id}/start`, me.userId);
 		out = HubPackResultSchema.parse(await res.json());
 		expect(out.status).toBe("reenabled");
@@ -210,5 +223,102 @@ describe("challenge packs", () => {
 		expect(card(hub.contracts, id)).toBeUndefined();
 		res = await send("POST", `/hub/challenges/${id}/start`, me.userId);
 		expect(await codeOf(res)).toBe("SET_UNAVAILABLE");
+	});
+
+	test("a pack shows its art, its steps in order and what unlocks it", async () => {
+		const me = await player();
+		const now = Date.now();
+		const group = await ChallengeCategoryModel.create({
+			banner: "assets/images/challenges/saxton_hale.png",
+			enabled: true,
+			name: "Mann Co. World Tour",
+		});
+		const makeSet = (name: string) =>
+			ChallengeSetModel.create({
+				categoryId: group._id,
+				description: "",
+				enabled: true,
+				expiresAt: new Date(now + 30 * DAY),
+				name,
+				rewardRequirement: 0,
+				unlockAt: new Date(now - DAY),
+			});
+		const part1 = await makeSet("Part 1");
+		const part2 = await makeSet("Part 2");
+		await ChallengeRequirementModel.create({
+			requiredSetId: part1._id,
+			setId: part2._id,
+		});
+		const step = (
+			setId: unknown,
+			name: string,
+			unlockAt: Date | null = new Date(now - DAY)
+		) => ({
+			description: "on mvm_skullcove_ultimate",
+			map: "mvm_skullcove_ultimate",
+			name,
+			points: 1,
+			setId,
+			unlockAt,
+		});
+		const [first] = await ChallengeModel.insertMany([
+			step(part1._id, "Complete Wave 1"),
+		]);
+		const soon = new Date(now + 3 * DAY);
+		await ChallengeModel.insertMany([
+			step(part2._id, "Complete Wave 10"),
+			step(part2._id, "Complete Wave 2"),
+			step(part2._id, "Complete Wave 1"),
+			step(part2._id, "Bonus wave", soon),
+			step(part2._id, "Never", null),
+		]);
+
+		let hub = await hubOf(await send("GET", "/hub", me.userId));
+		expect(card(hub.contracts, String(part1._id))).toMatchObject({
+			pack: {
+				after: [],
+				group: "Mann Co. World Tour",
+				image: "/assets/images/challenges/saxton_hale.png",
+			},
+			status: "active",
+		});
+		let locked = card(hub.contracts, String(part2._id));
+		expect(locked).toMatchObject({
+			lockedReason: "Finish Part 1 first",
+			pack: { after: [{ done: false, name: "Part 1" }] },
+			status: "locked",
+		});
+		expect(locked?.tasks.map((t) => t.label)).toEqual([
+			"Complete Wave 1",
+			"Complete Wave 2",
+			"Complete Wave 10",
+		]);
+		expect(locked?.pack?.steps).toEqual([
+			...(locked?.tasks ?? []).map((t) => ({
+				detail: "on mvm_skullcove_ultimate",
+				name: t.label,
+				taskId: t.id,
+				unlockAt: null,
+			})),
+			{ detail: "", name: null, taskId: null, unlockAt: soon.toISOString() },
+		]);
+
+		// Part 1 finished in game: Part 2 opens and says it is done.
+		await UserChallengeModel.create({
+			challengeId: first?._id,
+			completedAt: new Date(),
+			progress: 1,
+			setId: part1._id,
+			status: "completed",
+			steamId: me.steamId,
+			userId: me.userId,
+		});
+		hub = await hubOf(await send("GET", "/hub", me.userId));
+		locked = card(hub.contracts, String(part2._id));
+		expect(locked).toMatchObject({
+			lockedReason: null,
+			pack: { after: [{ done: true, name: "Part 1" }] },
+			status: "active",
+		});
 	});
 });

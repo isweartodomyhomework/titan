@@ -27,7 +27,7 @@ export const FEATURE_FLAGS = {
 	challenges: {
 		default: false,
 		description:
-			"Challenges: the /challenges hub, challenge sets, event codes and the weekly community challenge. Off sends /challenges to /contracts and hides its menu and admin links, the event Accept challenge card, community challenge posts in the feeds and on Discord, and the player /api/challenges routes. Stored challenges and progress are kept, and challenge packs still show, start and pay out on /contracts.",
+			"Challenges: the /challenges hub, challenge sets, event codes and the weekly community challenge. Off sends /challenges to /contracts and hides its menu and admin links, the event challenge card, community challenge posts in the feeds and on Discord, and the player /api/challenges routes. Stored challenges and progress are kept, and challenge packs still show and pay out on /contracts.",
 	},
 	fortune: {
 		default: false,

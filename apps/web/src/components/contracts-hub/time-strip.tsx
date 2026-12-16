@@ -193,9 +193,11 @@ function offerEndLine(
 	nowMs: number
 ): string | null {
 	if (contract.kind === "challenge") {
-		return offerEnd === null
-			? "No end date. Start it any time."
-			: `Open for ${formatSpan(offerEnd - nowMs)} more. `;
+		// A pack starts on its own once it opens: its end is the set's end.
+		const end = offerEnd ?? ms(contract.deadline);
+		return end === null
+			? "No end date."
+			: `Ends in ${formatSpan(end - nowMs)}. `;
 	}
 	return offerEnd === null
 		? null

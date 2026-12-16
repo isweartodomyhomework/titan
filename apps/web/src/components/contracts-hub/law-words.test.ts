@@ -126,6 +126,32 @@ describe("ruleNotes", () => {
 		]);
 	});
 
+	test("a map, a team, a named target and players alive", () => {
+		expect(
+			ruleNotes({
+				maps: { any: [{ match: "exact", pattern: "mvm_rottenburg", wave: 2 }] },
+				placement: { alive: 1, scope: "my" },
+				self: { teams: ["red"] },
+				target: {
+					name: { caseSensitive: false, match: "contains", value: "Tank" },
+				},
+			})
+		).toEqual([
+			"On mvm_rottenburg, wave 2",
+			"Exactly 1 player alive on your team",
+			"Playing on RED",
+			'Target name has "Tank"',
+		]);
+		expect(
+			ruleNotes({
+				placement: { alive: 3, scope: "all" },
+				target: {
+					name: { caseSensitive: true, match: "exact", value: "Hale" },
+				},
+			})
+		).toEqual(["Exactly 3 players alive", 'Target named "Hale"']);
+	});
+
 	test("no filter, no notes", () => {
 		expect(ruleNotes(null)).toEqual([]);
 	});

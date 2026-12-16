@@ -94,16 +94,4 @@ describe("dropWords", () => {
 			canPay: true,
 		});
 	});
-
-	test("a challenge pack drops for free and keeps its progress", () => {
-		if (!night) {
-			throw new Error("no sample contract");
-		}
-		const words = dropWords(
-			{ ...night, dropFeeCents: 0, kind: "challenge" },
-			0
-		);
-		expect(words.canPay).toBe(true);
-		expect(words.description).toContain("progress is kept");
-	});
 });

@@ -16,23 +16,31 @@ import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { CategoryCard } from "./category-card";
 import { setCount, setsIn } from "./hub-search";
 import type { SetActions } from "./set-panel";
-import type { Hub, HubSet, SetBucket } from "./types";
+import type { Hub, HubSet } from "./types";
 
-export type TabValue = SetBucket | "leaderboard" | "events" | "faq";
+/** The tabs that list challenge sets. Live sets start on their own. */
+export const SET_TABS = [
+	"live",
+	"completed",
+	"expired",
+	"leaderboard",
+] as const;
+export type SetTab = (typeof SET_TABS)[number];
+export type TabValue = SetTab | "events" | "faq";
+export const TABS: readonly TabValue[] = [...SET_TABS, "events", "faq"];
+
 export interface OpenCategory {
-	bucket: SetBucket | "leaderboard";
+	bucket: SetTab;
 	categoryId: string;
 }
 
-const BUCKET_EMPTY: Record<SetBucket, string> = {
-	active: "You have no active challenges. Accept a set from the Available tab.",
-	available: "No challenge groups found.",
-	completed: "You haven't completed a challenge set yet.",
-	disabled: "You have no disabled challenge sets.",
-	expired: "None of your challenge sets have expired.",
+const BUCKET_EMPTY: Record<Exclude<SetTab, "leaderboard">, string> = {
+	completed: "You have not finished a challenge set yet.",
+	expired: "None of the sets you played have ended.",
+	live: "No challenge sets are live right now.",
 };
 
-const isSetTab = (tab: TabValue): tab is SetBucket | "leaderboard" =>
+export const isSetTab = (tab: TabValue): tab is SetTab =>
 	tab !== "events" && tab !== "faq";
 
 /**
@@ -91,7 +99,7 @@ export function BucketGrid({
 	extra,
 	words = [],
 }: {
-	bucket: SetBucket | "leaderboard";
+	bucket: SetTab;
 	extra?: ReactNode;
 	hub: Hub;
 	onOpen: (open: OpenCategory) => void;
@@ -151,9 +159,9 @@ export function LeaderboardSetPanel({
 			<p className="font-semibold text-sm">
 				<Highlight text={set.name} words={words} />
 			</p>
-			<p className="text-muted-foreground text-xs">
-				{set.description || "No description."}
-			</p>
+			{set.description ? (
+				<p className="text-muted-foreground text-xs">{set.description}</p>
+			) : null}
 			<div className="mt-3 grid gap-2 sm:grid-cols-2">
 				<button
 					className="rounded-md border bg-muted/40 p-3 text-left hover:bg-muted"
@@ -177,9 +185,11 @@ export function LeaderboardSetPanel({
 						<p className="font-medium text-sm">
 							<Highlight text={c.name ?? ""} words={words} />
 						</p>
-						<p className="line-clamp-2 whitespace-pre-line text-muted-foreground text-xs">
-							{c.description || "No description."}
-						</p>
+						{c.description ? (
+							<p className="line-clamp-2 whitespace-pre-line text-muted-foreground text-xs">
+								{c.description}
+							</p>
+						) : null}
 					</button>
 				))}
 			</div>

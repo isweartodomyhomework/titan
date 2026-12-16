@@ -4,27 +4,23 @@ import type { HelpPackArticle } from "./types";
 export const progression1Articles: HelpPackArticle[] = [
 	{
 		category: "progression",
-		content: `Challenges are goals you complete while you play on a Titan server. They come in sets: you accept a set on the [Challenges](/challenges) page, play, and each challenge pays its own rewards when you finish it.
+		content: `Challenges are goals you complete while you play on a Titan server. They come in sets, and each challenge pays its own rewards when you finish it. Follow them on the [Challenges](/challenges) page.
 
-## Accepting a set
+## Sets start on their own
 
-1. Sign in and open a set in the **Available** tab.
-2. Choose **Accept challenge**. Every challenge in the set becomes active.
-3. In game, type \`!challenges\` and choose **Force Sync** so the server loads your new challenges.
-4. Play. Your progress shows on the website shortly after.
+There is nothing to accept. Every live set counts while you play, from the moment it opens until it ends. Event sets start once you redeem their event code. Your progress is kept with the set.
 
-## Rules
+## Steps and rules
 
-- **Active limit:** you can have at most **60 challenges** active at once. This counts challenges, not sets, and only sets that have not expired.
+- **Steps:** a set's challenges show in order, each done, counting or locked. Steps that unlock later show when they unlock.
+- **Rules:** the pack card under Challenges on [Contracts](/contracts?kind=challenge) lists the rules of each step, such as maps, MvM waves, game modes and the class you play.
 - **Prerequisites:** some sets stay locked until you finish every challenge in one or more other sets.
 - **Expiry:** time-limited sets show when they end. If one ends while you still have challenges in it, it moves to **Expired**.
 - **Bonus rewards:** some sets pay extra when you finish all of their challenges, or a set number of them.
 
-To make room under the limit, choose **Disable challenge** on a set you are not working on. Your progress is kept, and **Reaccept challenge** brings it back where you left off.
-
 ## Event codes
 
-Moderators hand out event codes at events. Enter one in the **Events** tab to unlock that event's challenges. A code can need other sets done first, and can have a start time, an end time and a limited number of uses.
+Moderators hand out event codes at events. Enter one in the **Events** tab: that event's set starts at once. A code can need other sets done first, and can have a start time, an end time and a limited number of uses.
 
 ## Community challenge
 
@@ -39,7 +35,7 @@ Related: [Challenges docs](https://titan.tf/docs/progression/challenges). Still 
 		featured: false,
 		legacy: false,
 		number: 121,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-16T00:00:00.000Z",
 		slug: "progression-how-do-challenges-work",
 		title: "How do challenges work?",
 	},

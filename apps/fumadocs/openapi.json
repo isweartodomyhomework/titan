@@ -110160,6 +110160,114 @@
 															"null"
 														]
 													},
+													"pack": {
+														"type": "object",
+														"properties": {
+															"after": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"done": {
+																			"type": "boolean"
+																		},
+																		"name": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"done",
+																		"name"
+																	],
+																	"additionalProperties": false
+																}
+															},
+															"bonus": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"completed": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991
+																			},
+																			"target": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991
+																			}
+																		},
+																		"required": [
+																			"completed",
+																			"target"
+																		],
+																		"additionalProperties": false
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"event": {
+																"type": "boolean"
+															},
+															"group": {
+																"type": "string"
+															},
+															"image": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"steps": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"detail": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": [
+																				"string",
+																				"null"
+																			]
+																		},
+																		"taskId": {
+																			"type": [
+																				"string",
+																				"null"
+																			]
+																		},
+																		"unlockAt": {
+																			"type": [
+																				"string",
+																				"null"
+																			]
+																		}
+																	},
+																	"required": [
+																		"detail",
+																		"name",
+																		"taskId",
+																		"unlockAt"
+																	],
+																	"additionalProperties": false
+																}
+															}
+														},
+														"required": [
+															"after",
+															"bonus",
+															"event",
+															"group",
+															"image",
+															"steps"
+														],
+														"additionalProperties": false
+													},
 													"pinned": {
 														"type": "boolean"
 													},
@@ -110654,6 +110762,114 @@
 																	"string",
 																	"null"
 																]
+															},
+															"pack": {
+																"type": "object",
+																"properties": {
+																	"after": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"done": {
+																					"type": "boolean"
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"done",
+																				"name"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"bonus": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"completed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"completed",
+																					"target"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"event": {
+																		"type": "boolean"
+																	},
+																	"group": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"steps": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"detail": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"taskId": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"unlockAt": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				}
+																			},
+																			"required": [
+																				"detail",
+																				"name",
+																				"taskId",
+																				"unlockAt"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
+																"required": [
+																	"after",
+																	"bonus",
+																	"event",
+																	"group",
+																	"image",
+																	"steps"
+																],
+																"additionalProperties": false
 															},
 															"pinned": {
 																"type": "boolean"
@@ -111230,6 +111446,114 @@
 																	"string",
 																	"null"
 																]
+															},
+															"pack": {
+																"type": "object",
+																"properties": {
+																	"after": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"done": {
+																					"type": "boolean"
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"done",
+																				"name"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"bonus": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"completed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"completed",
+																					"target"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"event": {
+																		"type": "boolean"
+																	},
+																	"group": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"steps": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"detail": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"taskId": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"unlockAt": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				}
+																			},
+																			"required": [
+																				"detail",
+																				"name",
+																				"taskId",
+																				"unlockAt"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
+																"required": [
+																	"after",
+																	"bonus",
+																	"event",
+																	"group",
+																	"image",
+																	"steps"
+																],
+																"additionalProperties": false
 															},
 															"pinned": {
 																"type": "boolean"
@@ -111874,6 +112198,114 @@
 																	"string",
 																	"null"
 																]
+															},
+															"pack": {
+																"type": "object",
+																"properties": {
+																	"after": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"done": {
+																					"type": "boolean"
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"done",
+																				"name"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"bonus": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"completed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"completed",
+																					"target"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"event": {
+																		"type": "boolean"
+																	},
+																	"group": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"steps": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"detail": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"taskId": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"unlockAt": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				}
+																			},
+																			"required": [
+																				"detail",
+																				"name",
+																				"taskId",
+																				"unlockAt"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
+																"required": [
+																	"after",
+																	"bonus",
+																	"event",
+																	"group",
+																	"image",
+																	"steps"
+																],
+																"additionalProperties": false
 															},
 															"pinned": {
 																"type": "boolean"
@@ -112530,6 +112962,114 @@
 																	"null"
 																]
 															},
+															"pack": {
+																"type": "object",
+																"properties": {
+																	"after": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"done": {
+																					"type": "boolean"
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"done",
+																				"name"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"bonus": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"completed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"completed",
+																					"target"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"event": {
+																		"type": "boolean"
+																	},
+																	"group": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"steps": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"detail": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"taskId": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"unlockAt": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				}
+																			},
+																			"required": [
+																				"detail",
+																				"name",
+																				"taskId",
+																				"unlockAt"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
+																"required": [
+																	"after",
+																	"bonus",
+																	"event",
+																	"group",
+																	"image",
+																	"steps"
+																],
+																"additionalProperties": false
+															},
 															"pinned": {
 																"type": "boolean"
 															},
@@ -113133,6 +113673,114 @@
 																	"string",
 																	"null"
 																]
+															},
+															"pack": {
+																"type": "object",
+																"properties": {
+																	"after": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"done": {
+																					"type": "boolean"
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"done",
+																				"name"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"bonus": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"completed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"completed",
+																					"target"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"event": {
+																		"type": "boolean"
+																	},
+																	"group": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"steps": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"detail": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"taskId": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"unlockAt": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				}
+																			},
+																			"required": [
+																				"detail",
+																				"name",
+																				"taskId",
+																				"unlockAt"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
+																"required": [
+																	"after",
+																	"bonus",
+																	"event",
+																	"group",
+																	"image",
+																	"steps"
+																],
+																"additionalProperties": false
 															},
 															"pinned": {
 																"type": "boolean"
@@ -113745,6 +114393,114 @@
 																	"null"
 																]
 															},
+															"pack": {
+																"type": "object",
+																"properties": {
+																	"after": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"done": {
+																					"type": "boolean"
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"done",
+																				"name"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"bonus": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"completed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"completed",
+																					"target"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"event": {
+																		"type": "boolean"
+																	},
+																	"group": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"steps": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"detail": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"taskId": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"unlockAt": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				}
+																			},
+																			"required": [
+																				"detail",
+																				"name",
+																				"taskId",
+																				"unlockAt"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
+																"required": [
+																	"after",
+																	"bonus",
+																	"event",
+																	"group",
+																	"image",
+																	"steps"
+																],
+																"additionalProperties": false
+															},
 															"pinned": {
 																"type": "boolean"
 															},
@@ -114323,6 +115079,114 @@
 																	"string",
 																	"null"
 																]
+															},
+															"pack": {
+																"type": "object",
+																"properties": {
+																	"after": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"done": {
+																					"type": "boolean"
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"done",
+																				"name"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"bonus": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"completed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"completed",
+																					"target"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"event": {
+																		"type": "boolean"
+																	},
+																	"group": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"steps": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"detail": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"taskId": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				},
+																				"unlockAt": {
+																					"type": [
+																						"string",
+																						"null"
+																					]
+																				}
+																			},
+																			"required": [
+																				"detail",
+																				"name",
+																				"taskId",
+																				"unlockAt"
+																			],
+																			"additionalProperties": false
+																		}
+																	}
+																},
+																"required": [
+																	"after",
+																	"bonus",
+																	"event",
+																	"group",
+																	"image",
+																	"steps"
+																],
+																"additionalProperties": false
 															},
 															"pinned": {
 																"type": "boolean"

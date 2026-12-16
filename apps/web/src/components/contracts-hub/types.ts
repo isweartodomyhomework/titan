@@ -10,6 +10,8 @@ export type {
 	ContractStatus,
 	ContractsHub,
 	HubContract,
+	HubPack,
+	HubPackStep,
 	HubReward,
 	HubTask,
 	LawFilter,
@@ -27,8 +29,6 @@ export interface HubActions {
 	onDrop: (id: string) => void;
 	onPin: (id: string, pinned: boolean) => void;
 	onReport: (id: string, body: { message: string; reason: string }) => void;
-	/** Start a challenge pack (or resume a dropped one). */
-	onStart: (id: string) => void;
 	/**
 	 * Take a job, side or class contract off the board (`id`: the board
 	 * card's). Resolves to the refusal in plain words, or null once taken.

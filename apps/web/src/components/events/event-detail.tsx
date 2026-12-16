@@ -227,7 +227,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 										: "/challenges"
 								}
 							>
-								Accept challenge
+								{challenge.code ? "Redeem event code" : "See challenges"}
 							</a>
 						</SideCard>
 					) : null}

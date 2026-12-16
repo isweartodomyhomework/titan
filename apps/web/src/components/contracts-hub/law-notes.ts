@@ -50,13 +50,28 @@ const OPS: Record<Compare["op"], string> = {
 	lte: "At most",
 };
 
+const PLACEMENT: Record<NonNullable<LawFilter["placement"]>["scope"], string> =
+	{
+		all: "",
+		my: " on your team",
+		other: " on the enemy team",
+	};
+const TEAMS: Record<string, string> = {
+	blue: "BLU",
+	red: "RED",
+	spectator: "Spectator",
+};
+
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const or = (items: string[]) => items.join(" or ");
 
 function placeNotes(filter: LawFilter): string[] {
 	const notes: string[] = [];
-	if (filter.maps?.any?.length) {
-		notes.push(upperFirst(or(filter.maps.any.map(mapWords))));
+	const maps = filter.maps?.any ?? [];
+	if (maps.length > 0) {
+		const words = or(maps.map(mapWords));
+		// "On cp_dustbowl": a map name keeps its case.
+		notes.push(maps[0]?.match === "exact" ? `On ${words}` : upperFirst(words));
 	}
 	if (filter.maps?.none?.length) {
 		notes.push(`Not on ${or(filter.maps.none.map(mapWords))}`);
@@ -69,6 +84,11 @@ function placeNotes(filter: LawFilter): string[] {
 	}
 	for (const [key, cmp] of Object.entries(filter.counts ?? {})) {
 		notes.push(`${OPS[cmp.op]} ${cmp.value} ${COUNT_LABELS[key] ?? key}`);
+	}
+	if (filter.placement) {
+		const { alive, scope } = filter.placement;
+		const who = alive === 1 ? "player" : "players";
+		notes.push(`Exactly ${alive} ${who} alive${PLACEMENT[scope]}`);
 	}
 	return notes;
 }
@@ -102,6 +122,9 @@ function playerNotes(filter: LawFilter): string[] {
 	if (self?.state === "dead") {
 		notes.push("While you are dead");
 	}
+	if (self?.teams?.length) {
+		notes.push(`Playing on ${or(self.teams.map((t) => TEAMS[t] ?? t))}`);
+	}
 	for (const id of self?.conditions?.all ?? []) {
 		notes.push(`While ${CONDITIONS[id] ?? `in condition ${id}`}`);
 	}
@@ -120,6 +143,14 @@ function playerNotes(filter: LawFilter): string[] {
 	}
 	for (const id of target?.conditions?.all ?? []) {
 		notes.push(`Target is ${CONDITIONS[id] ?? `in condition ${id}`}`);
+	}
+	if (target?.name) {
+		const { match, value } = target.name;
+		notes.push(
+			match === "exact"
+				? `Target named "${value}"`
+				: `Target name has "${value}"`
+		);
 	}
 	return notes;
 }

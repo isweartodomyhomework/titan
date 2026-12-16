@@ -60,6 +60,7 @@ export interface LawPlayerFilter {
 export interface LawTargetFilter extends LawPlayerFilter {
 	distance?: Compare;
 	kind?: "robot" | "human";
+	name?: { caseSensitive: boolean; match: "exact" | "contains"; value: string };
 	sameTeam?: boolean;
 	self?: boolean;
 }
@@ -96,6 +97,8 @@ export interface LawFilter {
 	gamemodes?: NameSet;
 	killTypes?: IdSet;
 	maps?: { any?: LawMapRule[]; none?: LawMapRule[] };
+	/** Exactly `alive` players alive: everyone, your team or the other team. */
+	placement?: { alive: number; scope: "all" | "my" | "other" };
 	self?: LawPlayerFilter;
 	startTimer?: { count: number; seconds: number };
 	streak?: { kind: "onelife" | "oneround"; max: number };
@@ -190,6 +193,40 @@ export type HubReward = z.infer<typeof HubRewardSchema>;
 
 const iso = z.string();
 
+/** One challenge of a pack, in the order the pack lists them. */
+export const HubPackStepSchema = z.object({
+	/** Staff text under the name (map, mission). Empty when there is none. */
+	detail: z.string(),
+	/** Null while the step is locked: its name stays hidden until it opens. */
+	name: z.string().nullable(),
+	/** The task with this step's progress. Null while the step is locked. */
+	taskId: z.string().nullable(),
+	/** When a locked step opens. */
+	unlockAt: iso.nullable(),
+});
+export type HubPackStep = z.infer<typeof HubPackStepSchema>;
+
+/** What a challenge pack adds to its card: art, steps and the pack rules. */
+export const HubPackSchema = z.object({
+	/** Packs to finish first. `done`: finished by this player. */
+	after: z.array(z.object({ done: z.boolean(), name: z.string() })),
+	/** The pack bonus: paid once `target` steps are done. Null: no bonus. */
+	bonus: z
+		.object({
+			completed: z.number().int().min(0),
+			target: z.number().int().min(0),
+		})
+		.nullable(),
+	/** Unlocked with an event code (redeemed on /challenges). */
+	event: z.boolean(),
+	/** The group the pack is listed in on /challenges. */
+	group: z.string(),
+	/** The pack art (its group banner): an https URL or a site path. */
+	image: z.string().nullable(),
+	steps: z.array(HubPackStepSchema),
+});
+export type HubPack = z.infer<typeof HubPackSchema>;
+
 export const HubContractSchema = z.object({
 	author: z.string(),
 	claimedAt: iso.nullable(),
@@ -222,6 +259,8 @@ export const HubContractSchema = z.object({
 	name: z.string(),
 	/** `offered` and `locked`: when the earliest copy leaves the board. */
 	offerEndsAt: iso.nullable(),
+	/** Challenge packs only. */
+	pack: HubPackSchema.optional(),
 	pinned: z.boolean(),
 	/**
 	 * Seconds played on Titan servers since `startedAt` (AFK time left out).

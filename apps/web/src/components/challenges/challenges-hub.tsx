@@ -1,5 +1,6 @@
 "use client";
 
+import { bannerImage } from "@hype/contracts/challenges";
 import { searchWords } from "@hype/contracts/search-words";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -15,9 +16,10 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
-import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TicketIcon, TicketXIcon } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api-client";
 import { CHALLENGES_HUB_KEY } from "@/lib/live/query-keys";
@@ -29,9 +31,12 @@ import { ChallengesFaq } from "./faq";
 import {
 	ActionCard,
 	BucketGrid,
+	isSetTab,
 	LeaderboardSetPanel,
 	type OpenCategory,
+	SET_TABS,
 	SetTabsSearch,
+	TABS,
 	type TabValue,
 } from "./hub-parts";
 import { searchHub, setsIn } from "./hub-search";
@@ -40,12 +45,37 @@ import {
 	type LeaderboardTarget,
 } from "./leaderboard-dialog";
 import { type SetActions, SetPanel } from "./set-panel";
-import type { ActivationResult, Hub, HubSet, SetBucket } from "./types";
+import type { ActivationResult, Hub } from "./types";
 import { errorMessage } from "./utils";
 
+const TAB_LABELS: Record<TabValue, string> = {
+	completed: "Completed",
+	events: "Events",
+	expired: "Expired",
+	faq: "FAQ",
+	leaderboard: "Leaderboard",
+	live: "Live",
+};
+
+/** Changes some params of the address bar in place (no server round trip). */
+function replaceParams(changes: Readonly<Record<string, string | null>>) {
+	const url = new URL(window.location.href);
+	for (const [key, value] of Object.entries(changes)) {
+		if (value) {
+			url.searchParams.set(key, value);
+		} else {
+			url.searchParams.delete(key);
+		}
+	}
+	window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+}
+
 /**
- * Challenge hub tabs. `query` (`?q=`) keeps the sets whose name, group,
- * description, host or unlocked challenges hold every word, in every tab.
+ * Challenge hub tabs. Live sets start on their own (event sets once their
+ * code is redeemed), so there is nothing to accept or disable here. The tab
+ * (`?tab=`) and the open group (`?group=`) live in the URL, so a reload,
+ * Back and Forward keep them. `query` (`?q=`) keeps the sets whose name,
+ * group, description, host or unlocked challenges hold every word.
  */
 export function ChallengesHub({
 	initial,
@@ -65,8 +95,15 @@ export function ChallengesHub({
 		refetchInterval: livePoll(60_000),
 	});
 	const { data } = hub;
-	const [tab, setTab] = useState<TabValue>("available");
-	const [open, setOpen] = useState<OpenCategory | null>(null);
+	const params = useSearchParams();
+	const tab = TABS.find((t) => t === params.get("tab")) ?? "live";
+	const group = params.get("group");
+	const open: OpenCategory | null =
+		group && isSetTab(tab) ? { bucket: tab, categoryId: group } : null;
+	const setTab = (next: TabValue) =>
+		replaceParams({ group: null, tab: next === "live" ? null : next });
+	const setOpen = (next: OpenCategory | null) =>
+		replaceParams({ group: next?.categoryId ?? null });
 	const [leaderboard, setLeaderboard] = useState<LeaderboardTarget | null>(
 		null
 	);
@@ -76,41 +113,18 @@ export function ChallengesHub({
 	const refresh = () =>
 		queryClient.invalidateQueries({ queryKey: CHALLENGES_HUB_KEY });
 
-	const accept = useMutation({
-		mutationFn: (set: HubSet) =>
-			api.post<ActivationResult>(`/api/challenges/sets/${set.id}/accept`),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async (result) => {
-			toast.success(
-				result.status === "reenabled"
-					? "Challenge re-enabled."
-					: "Challenge accepted.",
-				{ description: "Type !challenges in-game and force sync." }
-			);
-			await refresh();
-		},
-	});
-	const disable = useMutation({
-		mutationFn: (set: HubSet) =>
-			api.post<ActivationResult>(`/api/challenges/sets/${set.id}/disable`),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
-			toast.success("Challenge disabled.", {
-				description: "Your progress is kept.",
-			});
-			await refresh();
-		},
-	});
 	const redeem = useMutation({
 		mutationFn: (code: string) =>
 			api.post<ActivationResult>("/api/challenges/redeem", { code }),
 		onError: (error) => toast.error(errorMessage(error)),
+		// A code from the address bar is used once: a reload does not redeem it again.
+		onSettled: () => replaceParams({ code: null }),
 		onSuccess: async (result) => {
 			setCodeOpen(false);
-			toast.success("Challenge accepted", {
-				description: `${result.setName}. Good luck!`,
+			toast.success("Event code redeemed", {
+				description: `${result.setName} is live. Good luck!`,
 			});
-			setTab("active");
+			replaceParams({ group: null, tab: null });
 			await refresh();
 		},
 	});
@@ -124,90 +138,55 @@ export function ChallengesHub({
 		}
 	}, [initialCode, redeem]);
 
-	const pendingSetId =
-		(accept.isPending ? accept.variables?.id : null) ??
-		(disable.isPending ? disable.variables?.id : null) ??
-		null;
 	const actions: SetActions = {
-		onAccept: (set) => accept.mutate(set),
-		onDisable: (set) => disable.mutate(set),
 		onLeaderboard: (type, id) => setLeaderboard({ id, type }),
-		pendingSetId,
 	};
 
 	const words = searchWords(query);
 	const shown = useMemo(() => searchHub(data, query), [data, query]);
 	const openCategory = useMemo(
-		() => shown.categories.find((c) => c.id === open?.categoryId) ?? null,
-		[shown.categories, open]
+		() => shown.categories.find((c) => c.id === group) ?? null,
+		[shown.categories, group]
 	);
 	const openSets =
 		openCategory && open ? setsIn(openCategory, open.bucket) : [];
-	const warn = data.activeCount >= data.activeWarning;
+	const openImage = openCategory ? bannerImage(openCategory.banner) : null;
+	const panelBucket =
+		open && open.bucket !== "leaderboard" ? open.bucket : "live";
 
 	return (
 		<>
 			<Tabs onValueChange={(v) => setTab(v as TabValue)} value={tab}>
 				<div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
 					<TabsList variant="line">
-						<TabsTrigger value="available">Available</TabsTrigger>
-						<TabsTrigger value="active">
-							Active
-							<span
-								className={cn(
-									"font-mono text-xs tabular-nums",
-									warn ? "text-destructive" : "text-muted-foreground"
-								)}
-								title={`You can only have ${data.activeLimit} challenges (not challenge sets) active at any point in time. Disable the sets you are not working on if you reach the limit.`}
-							>
-								{data.activeCount}/{data.activeLimit}
-							</span>
-						</TabsTrigger>
-						<TabsTrigger value="disabled">Disabled</TabsTrigger>
-						<TabsTrigger value="completed">Completed</TabsTrigger>
-						<TabsTrigger value="expired">Expired</TabsTrigger>
-						<TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
-						<TabsTrigger value="events">Events</TabsTrigger>
-						<TabsTrigger value="faq">FAQ</TabsTrigger>
+						{TABS.map((t) => (
+							<TabsTrigger key={t} value={t}>
+								{TAB_LABELS[t]}
+							</TabsTrigger>
+						))}
 					</TabsList>
 				</div>
 				<div className="pt-4">
 					<SetTabsSearch hub={shown} query={query} tab={tab}>
-						<TabsContent value="available">
-							<BucketGrid
-								bucket="available"
-								extra={
-									<ActionCard
-										icon={<TicketIcon className="size-8" />}
-										label="I have an event code!"
-										onClick={() => setCodeOpen(true)}
-									/>
-								}
-								hub={shown}
-								onOpen={setOpen}
-								words={words}
-							/>
-						</TabsContent>
-						{(["active", "disabled", "completed", "expired"] as const).map(
-							(bucket) => (
-								<TabsContent key={bucket} value={bucket}>
-									<BucketGrid
-										bucket={bucket}
-										hub={shown}
-										onOpen={setOpen}
-										words={words}
-									/>
-								</TabsContent>
-							)
-						)}
-						<TabsContent value="leaderboard">
-							<BucketGrid
-								bucket="leaderboard"
-								hub={shown}
-								onOpen={setOpen}
-								words={words}
-							/>
-						</TabsContent>
+						{SET_TABS.map((bucket) => (
+							<TabsContent key={bucket} value={bucket}>
+								<BucketGrid
+									bucket={bucket}
+									extra={
+										bucket === "live" ? (
+											<ActionCard
+												icon={<TicketIcon className="size-8" />}
+												label="I have an event code!"
+												onClick={() => setCodeOpen(true)}
+											/>
+										) : undefined
+									}
+									hub={shown}
+									onOpen={setOpen}
+									words={words}
+								/>
+							</TabsContent>
+						))}
 					</SetTabsSearch>
 					<TabsContent value="events">
 						<div className="grid gap-3 sm:grid-cols-2">
@@ -229,8 +208,8 @@ export function ChallengesHub({
 				</div>
 			</Tabs>
 			<p className="pt-6 text-center text-muted-foreground text-xs">
-				Type <span className="font-mono">!challenges</span> in-game and perform
-				a force sync after activating challenges.
+				Live sets count on their own while you play. Type{" "}
+				<span className="font-mono">!challenges</span> in-game to see them.
 			</p>
 
 			<Dialog
@@ -248,6 +227,16 @@ export function ChallengesHub({
 							{openCategory?.description}
 						</DialogDescription>
 					</DialogHeader>
+					{openImage ? <GroupArt key={openImage} src={openImage} /> : null}
+					{open?.bucket === "live" && openSets.length > 0 ? (
+						<p className="text-muted-foreground text-xs">
+							The map, class and mode rules of each step are on{" "}
+							<Link className="underline" href="/contracts?kind=challenge">
+								Contracts
+							</Link>
+							.
+						</p>
+					) : null}
 					<div className="space-y-2">
 						{openSets.length === 0 ? (
 							<p className="text-muted-foreground text-sm">
@@ -266,7 +255,7 @@ export function ChallengesHub({
 							: openSets.map((set) => (
 									<SetPanel
 										actions={actions}
-										bucket={open?.bucket as SetBucket}
+										bucket={panelBucket}
 										key={set.id}
 										set={set}
 										words={words}
@@ -291,5 +280,25 @@ export function ChallengesHub({
 			/>
 			<NoEventCodeDialog onOpenChange={setNoCodeOpen} open={noCodeOpen} />
 		</>
+	);
+}
+
+/** The group's art across the top of its drawer; hidden when it fails to load. */
+function GroupArt({ src }: { src: string }) {
+	const [broken, setBroken] = useState(false);
+	if (broken) {
+		return null;
+	}
+	return (
+		// biome-ignore lint/performance/noImgElement: legacy banners live on many hosts
+		// biome-ignore lint/correctness/useImageSize: sized by the drawer
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event (hides broken art), not a user interaction
+		<img
+			alt=""
+			className="h-24 w-full rounded-lg bg-muted object-cover sm:h-36"
+			decoding="async"
+			onError={() => setBroken(true)}
+			src={src}
+		/>
 	);
 }

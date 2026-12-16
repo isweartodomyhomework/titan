@@ -1,5 +1,6 @@
 "use client";
 
+import { bannerImage } from "@hype/contracts/challenges";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -24,14 +25,9 @@ function gradientFor(id: string): string {
 	return GRADIENTS[hash % GRADIENTS.length] ?? GRADIENTS[0] ?? "";
 }
 
-const isImageUrl = (banner: string) =>
-	banner.startsWith("https://") ||
-	banner.startsWith("http://") ||
-	banner.startsWith("/");
-
 /**
- * Category banner card. Legacy banner: '' → random background,
- * 'animated_rainbow' → animated gradient, else an image URL.
+ * Category banner card: the group's art (`bannerImage`), an animated
+ * gradient for `animated_rainbow`, else a stable dark gradient.
  */
 export function CategoryCard({
 	category,
@@ -49,7 +45,7 @@ export function CategoryCard({
 	/** Searched words to mark in the name. */
 	words?: readonly string[];
 }) {
-	const image = isImageUrl(category.banner) ? category.banner : null;
+	const image = bannerImage(category.banner);
 	const rainbow = category.banner === "animated_rainbow";
 	return (
 		<button
@@ -65,7 +61,11 @@ export function CategoryCard({
 					rainbow &&
 						"animate-pulse from-fuchsia-600 via-amber-500 to-sky-500 [animation-duration:6s]"
 				)}
-				style={image ? { backgroundImage: `url(${image})` } : undefined}
+				style={
+					image
+						? { backgroundImage: `url(${JSON.stringify(image)})` }
+						: undefined
+				}
 			/>
 			<div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
 			<div className="relative space-y-1 p-4">

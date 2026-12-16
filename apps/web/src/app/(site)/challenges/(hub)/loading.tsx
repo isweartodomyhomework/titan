@@ -30,7 +30,7 @@ export default function ChallengesLoading() {
 								<BookOpenIcon /> LAW modules
 							</Link>
 						}
-						description="Browse for new challenges, or check the progress of your existing ones."
+						description="Live challenge sets count on their own while you play. Check your progress here."
 						title="Challenges"
 					/>
 					<CommunityCard data={SAMPLE_COMMUNITY} />

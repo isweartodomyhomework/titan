@@ -1,5 +1,5 @@
 // What the server would do to the sample hub: take a contract off the board,
-// claim, pin, drop, report, start a challenge pack, and
+// claim, pin, drop, report, and
 // a slice of play so progress, estimates and timers can be tried by hand.
 import { DAY } from "@hype/contracts/contract-time";
 import { displayState, fractionDone } from "./hub-model";
@@ -74,34 +74,11 @@ export const pin = (
 	pinned: boolean
 ): ContractsHub => patch(hub, [id], (c) => ({ ...c, pinned }));
 
-/** A dropped pack goes back on offer with its progress (the server keeps it). */
+/** A dropped contract ends unpaid. Challenge packs cannot be dropped. */
 export const drop = (hub: ContractsHub, id: string): ContractsHub =>
-	patch(hub, [id], (c) => {
-		if (c.status !== "active") {
-			return c;
-		}
-		return c.kind === "challenge"
-			? {
-					...c,
-					deadline: null,
-					dropFeeCents: null,
-					offerEndsAt: c.deadline,
-					status: "offered",
-				}
-			: { ...c, pinned: false, status: "abandoned" };
-	});
-
-/** An offered challenge pack starts running until its end date. */
-export const start = (hub: ContractsHub, id: string): ContractsHub =>
 	patch(hub, [id], (c) =>
-		c.kind === "challenge" && c.status === "offered"
-			? {
-					...c,
-					deadline: c.offerEndsAt,
-					dropFeeCents: 0,
-					offerEndsAt: null,
-					status: "active",
-				}
+		c.status === "active" && c.kind !== "challenge"
+			? { ...c, pinned: false, status: "abandoned" }
 			: c
 	);
 

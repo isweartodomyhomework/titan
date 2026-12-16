@@ -12,6 +12,7 @@ import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
 import {
 	displayState,
+	fractionDone,
 	matchesFilter,
 	ms,
 	openCount,
@@ -88,12 +89,16 @@ function TwoZones({
 	);
 	const quests = visible.filter((c) => c.kind === "quest");
 	const held = openCount(hub.contracts, "quest", nowMs);
-	// Packs you run and packs with an end date (events) show here; packs that
-	// are always open wait under the Challenges filter.
+	// Packs under way, ready to claim or with an end date (events) show here;
+	// the other live packs wait under the Challenges filter.
 	const allPacks = visible.filter((c) => c.kind === "challenge");
-	const packs = allPacks.filter(
-		(c) => displayState(c, nowMs) !== "offered" || c.offerEndsAt !== null
-	);
+	const packs = allPacks.filter((c) => {
+		const state = displayState(c, nowMs);
+		return (
+			state !== "locked" &&
+			(state !== "active" || c.deadline !== null || fractionDone(c) > 0)
+		);
+	});
 	const morePacks = allPacks.length - packs.length;
 	return (
 		<div className="space-y-8">

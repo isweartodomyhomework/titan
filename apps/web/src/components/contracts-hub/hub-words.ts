@@ -122,13 +122,6 @@ export function dropWords(
 	c: HubContract,
 	credits: number
 ): { canPay: boolean; description: string } {
-	if (c.kind === "challenge") {
-		return {
-			canPay: true,
-			description:
-				"Dropping is free and your progress is kept. Start the pack again before it ends to carry on where you left off.",
-		};
-	}
 	const fee = c.dropFeeCents ?? 0;
 	if (fee <= 0) {
 		return {

@@ -14,7 +14,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
 	description:
-		"Browse for new challenges, or check the progress of your existing ones!",
+		"Live challenge sets count on their own while you play. Check your progress here.",
 	title: "Challenges",
 };
 
@@ -49,7 +49,7 @@ export default async function ChallengesPage({
 						<BookOpenIcon /> LAW modules
 					</Link>
 				}
-				description="Browse for new challenges, or check the progress of your existing ones."
+				description="Live challenge sets count on their own while you play. Check your progress here."
 				title="Challenges"
 			/>
 			{community ? <CommunityCard data={community} /> : null}
@@ -66,7 +66,7 @@ export default async function ChallengesPage({
 							? `/challenges?code=${encodeURIComponent(code)}`
 							: "/challenges"
 					}
-					description="Accept challenge sets, redeem event codes and follow your progress across our servers."
+					description="Follow your challenge progress across our servers and redeem event codes."
 					title="Sign in to track challenges"
 				/>
 			)}

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ContractsHubView } from "./contracts-hub-view";
 import { rewardsLine } from "./hub-words";
-import { claim, drop, pin, play, report, start, take } from "./sample-actions";
+import { claim, drop, pin, play, report, take } from "./sample-actions";
 import { type SampleState, sampleHub } from "./sample-hub";
 import type { ContractsHub, HubActions, HubFilter } from "./types";
 
@@ -73,7 +73,6 @@ export function ContractsHubPreview({
 			});
 		},
 		onPin: (id, pinned) => setHub((h) => pin(h, id, pinned)),
-		onStart: (id) => setHub((h) => start(h, id)),
 		onTake: (id) => {
 			const result = take(hub, id, serverNow());
 			if (result.error === null) {

@@ -210,6 +210,7 @@ export interface HubSet {
 }
 
 export interface HubCategory {
+	/** Legacy value: a URL, `assets/...`, "" or `animated_rainbow`. See `bannerImage`. */
 	banner: string;
 	description: string;
 	id: string;
@@ -223,4 +224,27 @@ export interface Hub {
 	activeWarning: number;
 	categories: HubCategory[];
 	now: string;
+}
+
+const SPACE = /\s/;
+const SITE_PATH = /^[\w.-]+\//;
+
+/**
+ * The image of a group banner (the art of its packs), or null when the
+ * banner is not a picture ("" and `animated_rainbow` were drawn by the old
+ * site). Legacy banners can be site relative (`assets/images/...`, served at
+ * `/assets/...`) or plain http, which the site's image policy blocks.
+ */
+export function bannerImage(banner: string): string | null {
+	const value = banner.trim();
+	if (value === "" || value === "animated_rainbow" || SPACE.test(value)) {
+		return null;
+	}
+	if (value.startsWith("https://") || value.startsWith("/")) {
+		return value.startsWith("//") ? `https:${value}` : value;
+	}
+	if (value.startsWith("http://")) {
+		return `https://${value.slice("http://".length)}`;
+	}
+	return SITE_PATH.test(value) && !value.includes(":") ? `/${value}` : null;
 }
