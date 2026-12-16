@@ -173,6 +173,45 @@ describe("mapfetch nav meshes", () => {
 		expect(hits).not.toContain("mvm_keep.nav.bz2");
 	});
 
+	test("a name that would leave maps/ is refused before anything is fetched", async () => {
+		const before = hits.length;
+		const r = await helper(["ensure", "../escape", "sub/escape"]);
+		expect(r.code).toBe(1);
+		expect(r.out).toContain("../escape: bad_name");
+		expect(r.out).toContain("sub/escape: bad_name");
+		expect(hits.length).toBe(before);
+		expect(existsSync(join(root, "tf", "escape.bsp"))).toBe(false);
+	});
+
+	test("every map path the helper builds stays under maps/", async () => {
+		const script = [
+			"import importlib.util, sys",
+			"spec = importlib.util.spec_from_file_location('mapfetch', sys.argv[1])",
+			"m = importlib.util.module_from_spec(spec)",
+			"spec.loader.exec_module(m)",
+			"print(m.bsp_path('cp_ok'))",
+			"for bad in ('../cp_bad', '/etc/passwd'):",
+			"    try:",
+			"        print(m.bsp_path(bad))",
+			"    except ValueError:",
+			"        print('refused')",
+		].join("\n");
+		const p = spawn(["python3", "-I", "-c", script, HELPER], {
+			env: {
+				PATH: process.env.PATH ?? "/usr/bin:/bin",
+				TITAN_TF_DIR: join(root, "tf"),
+			},
+			stdout: "pipe",
+		});
+		const out = await new Response(p.stdout).text();
+		expect(await p.exited).toBe(0);
+		expect(out.trim().split("\n")).toEqual([
+			bspOf("cp_ok"),
+			"refused",
+			"refused",
+		]);
+	});
+
 	test("eviction deletes a downloaded map with its nav, never a hand-placed nav", async () => {
 		expect((await helper(["ensure", "mvm_old"])).code).toBe(0);
 		expect(existsSync(navOf("mvm_old"))).toBe(true);

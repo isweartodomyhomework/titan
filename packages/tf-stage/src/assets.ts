@@ -17,14 +17,19 @@ import { promiseCache } from "./cache";
 
 export const DEFAULT_ASSET_BASE = "/assets/tf";
 
-const TRAILING_SLASHES = /\/+$/;
 const BACKSLASHES = /\\/g;
 const MODELS_PREFIX = /^\/?models\//i;
 const MODEL_EXTENSION = /\.(mdl|glb)$/i;
 
 /** Cleans a base URL: no trailing slash. */
 export function assetBase(base: string | undefined): string {
-	return (base ?? DEFAULT_ASSET_BASE).replace(TRAILING_SLASHES, "");
+	// A loop, not /\/+$/: that regex rescans every run of slashes in the text.
+	const text = base ?? DEFAULT_ASSET_BASE;
+	let end = text.length;
+	while (end > 0 && text[end - 1] === "/") {
+		end -= 1;
+	}
+	return text.slice(0, end);
 }
 
 export function classModelUrl(base: string, cls: string): string {

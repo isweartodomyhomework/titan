@@ -45,9 +45,12 @@ export function formatPos(pos: AxisPos): string {
 	return `${PREFIX[pos.align]}${pos.offset}`;
 }
 
+// The patterns run on trimmed text, and each piece of whitespace and each
+// number ("12", "1.5", ".5") has one way to match, so a long hostile value
+// fails in linear time instead of backtracking.
 const POS_PATTERN =
-	/^\s*([rRcC]?)([sS]?)\s*(-?\d*\.?\d+)?((?:\s*[+-]\s*\d*\.?\d+)*)\s*$/;
-const TERM_PATTERN = /([+-])\s*(\d*\.?\d+)/g;
+	/^([rRcC]?)([sS]?)\s*(?:(-?(?:\d+(?:\.\d+)?|\.\d+))\s*)?((?:[+-]\s*(?:\d+(?:\.\d+)?|\.\d+)\s*)*)$/;
+const TERM_PATTERN = /([+-])\s*(\d+(?:\.\d+)?|\.\d+)/g;
 const PLAIN_POS_PATTERN = /^\s*([rRcC]?)(-?\d+)\s*$/;
 
 /** The sum of trailing "+12-3" terms, as in "c-34+273" or "rs1-18". */
@@ -65,7 +68,7 @@ function sumTerms(text: string): number {
  * "rs1-18". Returns the absolute start coordinate.
  */
 export function resolvePos(text: string, size: number, extent: number): number {
-	const match = POS_PATTERN.exec(text);
+	const match = POS_PATTERN.exec(text.trim());
 	if (!match) {
 		throw new Error(`Not a position: ${text}`);
 	}
@@ -97,7 +100,8 @@ export function parsePos(text: string): AxisPos | undefined {
 	};
 }
 
-const SIZE_PATTERN = /^\s*([fFpPoO]?)\s*(-?\d*\.?\d+)\s*$/;
+/** Runs on trimmed text, one way to match each piece (see POS_PATTERN). */
+const SIZE_PATTERN = /^([fFpPoO]?)\s*(-?(?:\d+(?:\.\d+)?|\.\d+))$/;
 
 /**
  * Reads a wide or tall value: a number, "f<n>" (the full extent less n),
@@ -108,7 +112,7 @@ export function resolveSize(
 	extent: number,
 	otherExtent: number
 ): number {
-	const match = SIZE_PATTERN.exec(text);
+	const match = SIZE_PATTERN.exec(text.trim());
 	if (!match) {
 		throw new Error(`Not a size: ${text}`);
 	}

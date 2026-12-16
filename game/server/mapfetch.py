@@ -125,23 +125,23 @@ def save_state(st):
 
 def rotation():
     out = []
-    try:
-        with open(MAPCYCLE, encoding="utf-8", errors="replace") as f:
-            for line in f:
-                line = line.split("//", 1)[0].strip()
-                if line and valid_name(line):
-                    out.append(line)
-    except FileNotFoundError:
-        pass
+    with contextlib.suppress(FileNotFoundError), open(MAPCYCLE, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.split("//", 1)[0].strip()
+            if line and valid_name(line):
+                out.append(line)
     return out
 
 
-def bsp_path(name):
-    return os.path.join(MAPS, name + ".bsp")
+def bsp_path(name, ext=".bsp"):  # maps/<name><ext>; ValueError if it leaves maps/ (valid_name's 2nd layer)
+    root, path = os.path.normpath(MAPS), os.path.normpath(os.path.join(MAPS, name + ext))
+    if not path.startswith(root + os.sep):
+        raise ValueError(f"{name + ext!r} is outside {root}")
+    return path
 
 
 def nav_path(name):
-    return os.path.join(MAPS, name + ".nav")
+    return bsp_path(name, ".nav")
 
 
 def map_files(st, name):

@@ -41,6 +41,32 @@ describe("positions", () => {
 		expect(() => resolvePos("left", 10, 480)).toThrow();
 	});
 
+	test("spaces, bare fractions and terms read as before", () => {
+		expect(resolvePos("  c - 50  ", 10, 640)).toBe(270);
+		expect(resolvePos("c -50", 10, 640)).toBe(270);
+		expect(resolvePos("rs 1 - 18", 26, 480)).toBe(436);
+		expect(resolvePos("cs.5", 100, 640)).toBe(370);
+		expect(resolvePos("10 + 2 - .5", 0, 480)).toBe(11.5);
+		expect(resolvePos("", 10, 480)).toBe(0);
+		expect(() => resolvePos("1.", 10, 480)).toThrow();
+		expect(() => resolvePos("c--5", 10, 480)).toThrow();
+	});
+
+	test("a long hostile value fails fast", () => {
+		const started = performance.now();
+		for (const text of [
+			`c${"0".repeat(50_000)}x`,
+			`+${"00+".repeat(20_000)}x`,
+			`c${" ".repeat(50_000)}x`,
+			`${"-0".repeat(25_000)}x`,
+		]) {
+			expect(() => resolvePos(text, 10, 480)).toThrow();
+		}
+		expect(() => resolveSize(`f${"0".repeat(50_000)}x`, 640, 480)).toThrow();
+		expect(() => resolveSize(`${" ".repeat(50_000)}x`, 640, 480)).toThrow();
+		expect(performance.now() - started).toBeLessThan(1000);
+	});
+
 	test("absolute and anchored positions convert both ways", () => {
 		for (const align of ["start", "center", "end"] as const) {
 			const pos = fromAbsolute(300, align, WIDE);

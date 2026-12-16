@@ -30,7 +30,7 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 			<ItemPapers history={initial} />
 			{initial.item.description ? (
 				<p className="max-w-prose whitespace-pre-line px-1 text-muted-foreground text-sm">
-					{initial.item.description.replaceAll("\n", "\n")}
+					{initial.item.description.replaceAll("\\n", "\n")}
 				</p>
 			) : null}
 			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">

@@ -56,6 +56,8 @@ describe("hudFolderName", () => {
 		expect(hudFolderName("My Cool HUD!")).toBe("my-cool-hud-hud");
 		expect(hudFolderName("Über")).toBe("ber-hud");
 		expect(hudFolderName("!!!")).toBe("titan-hud");
+		expect(hudFolderName("--My -- HUD--")).toBe("my-hud-hud");
+		expect(hudFolderName(`a${"-".repeat(50_000)}!`)).toBe("a-hud");
 	});
 });
 

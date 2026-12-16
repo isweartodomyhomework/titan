@@ -30,7 +30,11 @@ import { SchemeBuilder } from "./scheme";
 export const PRISTINE_ROOT = "_titan/tf2";
 const REFRACT_MATERIAL = "materials/vgui/replay/thumbnails/titan_refract.vmt";
 const NOT_FOLDER = /[^a-z0-9]+/g;
-const EDGE_DASHES = /^-+|-+$/g;
+/**
+ * NOT_FOLDER leaves no two dashes in a row, so one dash at each end is all
+ * there is to strip; `-+$` would rescan every dash run of a long name.
+ */
+const EDGE_DASHES = /^-|-$/g;
 
 const STATE_COLOURS: Record<
 	Exclude<ThemeColour, "text" | "numbers">,

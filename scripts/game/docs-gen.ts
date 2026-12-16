@@ -152,7 +152,7 @@ export function readArgs(
 }
 
 const LITERAL_RE = /"(?<body>(?:[^"\\]|\\.)*)"/gu;
-const ONLY_LITERALS_RE = /^(?:\s*"(?:[^"\\]|\\.)*"\s*)+$/u;
+const ONLY_LITERALS_RE = /^\s*(?:"(?:[^"\\]|\\.)*"\s*)+$/u;
 
 const ESCAPE_RE = /\\(?<char>.)/gu;
 const SP_EXT_RE = /\.sp$/u;
@@ -472,16 +472,16 @@ export function allConvars(): Convar[] {
 const sectionOf = (plugin: string) => PLUGIN_SECTIONS[plugin] ?? plugin;
 
 const MDX_ESCAPE_RE = /[<>{}|\\]/gu;
-const MD_PIPE_RE = /\|/gu;
+const MD_CELL_RE = /[\\|]/gu;
 /** `sm_x` is typed as `!x` in chat; other names are console-only commands. */
 const PLAYER_PREFIX = (name: string) =>
 	SM_PREFIX_RE.test(name) ? `!${name.replace(SM_PREFIX_RE, "")}` : name;
 
 /** Text for an MDX table cell (no JSX, no expressions, no column breaks). */
 const mdxText = (s: string) => s.replace(MDX_ESCAPE_RE, (c) => `\\${c}`);
-const mdText = (s: string) => s.replace(MD_PIPE_RE, "\\|");
-/** Inline code for a table cell (a pipe would still split the column). */
-const inlineCode = (s: string) => `\`${s.replace(MD_PIPE_RE, "\\|")}\``;
+const mdText = (s: string) => s.replace(MD_CELL_RE, (c) => `\\${c}`);
+/** Inline code for a table cell (a pipe would still split the column; a backslash is literal). */
+const inlineCode = (s: string) => `\`${s.replaceAll("|", "\\|")}\``;
 
 const usage = (name: string, help: string) =>
 	[name, ...commandArgs(help)].join(" ");
@@ -636,7 +636,7 @@ export function renderConvars(convars: Convar[]): string {
 
 /** Bulk-import lines for POST /servers/admin/commands/bulk (player commands). */
 export function renderServerCommands(commands: Command[]): string {
-	const clean = (s: string) => s.replace(MD_PIPE_RE, "/").trim();
+	const clean = (s: string) => s.replaceAll("|", "/").trim();
 	return `${commands
 		.filter((c) => c.admin === null)
 		.map((c) => {
