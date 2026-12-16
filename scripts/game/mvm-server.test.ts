@@ -245,6 +245,10 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		}
 	});
 
+	test("StAC's max interp kick is off with 0: 6.4.0 turns -1 into a 0 ms limit that kicks everyone", () => {
+		expect(read("server/cfg/stac.cfg")).toMatch(/^stac_max_interp_ms "0"$/mu);
+	});
+
 	test("titan-chat tells players about /wave and /voterestart when a wave is lost", () => {
 		expect(
 			read("tf/addons/sourcemod/scripting/titan-chat/report.sp")
