@@ -148,6 +148,21 @@ describe("setup.sh and titan-mvm", () => {
 			13
 		);
 	});
+
+	test("repaired upgrades come last, so players with an older copy buy what they click (#643)", () => {
+		const last = (file: string) =>
+			[
+				...read(`custom/mvm/scripts/ma_pu/${file}.txt`).matchAll(
+					/"attribute"\s+"([^"]+)"/g
+				),
+			].at(-1)?.[1];
+		expect(last("mvm_pu_engineer")).toBe(
+			"damage bonus bullet vs sentry target"
+		);
+		expect(last("mvm_pu_demoman")).toBe("fuse bonus");
+		expect(setup).toContain("-path '*/scripts/ma_pu' -exec mv -T");
+		expect(setup).toContain("WARNING: tf/custom still has a scripts/ma_pu");
+	});
 });
 
 // titantf/titan#590: Machine Attacks maps without x1000, and the old cash regen.

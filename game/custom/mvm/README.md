@@ -3,7 +3,8 @@
 **Machine Attacks** is the Mann vs. Machine story campaign made by **redmyclan**. titan runs the
 **New Version** remakes of its 21 episode maps by **hamn** (titantf/titan#643), from hamn's
 GameBanana pages. All credit for the maps and missions goes to the two of them and the Machine
-Attacks team. The files here are kept as released; only the line endings changed to LF.
+Attacks team. The files here are kept as released, with LF line endings; only two upgrade files were
+edited (`mvm_pu_engineer.txt`, `mvm_pu_demoman.txt`: one wrong attribute name each, titantf/titan#643).
 
 - `population/`: the 21 mission files (popfiles), one per map. They `#base` only the stock
   `robot_standard.pop` and `robot_giant.pop`. `game/server/setup.sh` installs them into
@@ -15,7 +16,9 @@ Attacks team. The files here are kept as released; only the line endings changed
   the sigsegv extension, or that have a wave no robot can spawn for, are left out.
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps
   name them (`SetCustomUpgradesFile`), so the server needs them in `tf/scripts/ma_pu/`; players get
-  the same files from the FastDL.
+  the same files from the FastDL. The game sends a bought upgrade as its place in the file and skips
+  an entry with an unknown attribute, so a player with an older copy must see the same order: never
+  insert, remove or move an entry, and add a new or repaired one at the end.
 - `scripts/soundscapes_*.txt`: the soundscapes of episodes 10 and 10b, installed into `tf/scripts/`.
 - `map-cfg/` (with `TITAN_GAMEMODES=mvm`): x1000 on by default, off on Machine Attacks maps, which
   run with stock weapon stats (titantf/titan#590). `mvm_ma_ep13_3_v3.cfg` is hamn's own config of

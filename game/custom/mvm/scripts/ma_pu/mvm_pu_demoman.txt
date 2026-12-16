@@ -74,14 +74,6 @@
 			"cost"		"200"
 		}
 
-                                        "2"
-		{
-			"attribute"	"fuse longer"
-			"icon"		"achievements/TF_DEMOMAN_KILL3_WITH_PIPE_SETUPS"
-			"increment"	"2"			// 15% reduction
-			"cap"		"10"			// 75% reduction max (.41 because of float rounding when comparing)
-			"cost"		"200"
-		}
                                   
 
                                 
@@ -159,13 +151,15 @@
 			"cost"		"25"
 		}
 
-                                    
-                               
-                                
-                                
-		
-                                 
-
-                                         
+		// Last on purpose: players pick by place in their own copy of this file, where this entry does not exist yet.
+		"99"
+		{
+			"attribute"	"fuse bonus"
+			"icon"		"achievements/TF_DEMOMAN_KILL3_WITH_PIPE_SETUPS"
+			"increment"	"2"			// 15% reduction
+			"cap"		"10"			// 75% reduction max (.41 because of float rounding when comparing)
+			"cost"		"200"
+			"ui_group"	"0"			// shown with the weapon upgrades
+		}
 	}
 }
