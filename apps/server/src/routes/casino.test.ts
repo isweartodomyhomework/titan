@@ -204,7 +204,7 @@ describe("POST /giveaways and /giveaways/:id/join", () => {
 		);
 		const over = await post("/giveaways", host.id, body(tooMany));
 		expect(over.status).toBe(400);
-		const error = ((await over.json()) as { error: ErrorBody }).error;
+		const { error } = (await over.json()) as { error: ErrorBody };
 		expect(error.code).toBe("TOO_MANY_ITEMS");
 		expect(error.message).toContain("at most 5,000 items");
 		expect(error.message).toContain("You picked 5,001");

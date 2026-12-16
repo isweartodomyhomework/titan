@@ -203,7 +203,10 @@ describe("large giveaways (#680)", () => {
 		);
 		expect((await GiveawayModel.findById(g.id).lean())?.itemCount).toBe(1200);
 		expect(
-			await ItemHistoryModel.countDocuments({ event: "locked", via: "giveaway" })
+			await ItemHistoryModel.countDocuments({
+				event: "locked",
+				via: "giveaway",
+			})
 		).toBe(1200);
 
 		const player = await makeUser();
@@ -233,7 +236,9 @@ describe("large giveaways (#680)", () => {
 		const back = await inventoryOf(host.userId);
 		expect(back).toHaveLength(5000);
 		// Each copy goes back under the inventory id it had: nothing lost or doubled.
-		expect(back.map((row) => String(row._id)).sort()).toEqual([...items].sort());
+		expect(back.map((row) => String(row._id)).sort()).toEqual(
+			[...items].sort()
+		);
 		expect((await GiveawayModel.findById(g.id).lean())?.returnedToHost).toBe(
 			true
 		);

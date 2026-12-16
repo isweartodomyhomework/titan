@@ -147,53 +147,13 @@ export function StakeItemPicker({
 	}
 	return (
 		<div className="space-y-3">
-			<div className="space-y-1.5">
-				<div className="flex items-center justify-between gap-2 text-sm">
-					<span className="font-medium">
-						Selected items{" "}
-						<span className="font-mono text-muted-foreground tabular-nums">
-							({formatNumberFull(selected.length)}
-							{maxItems === undefined
-								? ""
-								: ` / ${formatNumberFull(maxItems)}`}
-							)
-						</span>
-					</span>
-					<span className="inline-flex items-center gap-1 font-mono tabular-nums">
-						<CreditsIcon className="size-3.5" />
-						<Credits cents={chosen.total} />
-					</span>
-				</div>
-				{maxItems !== undefined && (atCap || capHit) ? (
-					<p className="text-muted-foreground text-xs" role="status">
-						Limit reached: at most {formatNumberFull(maxItems)} items.
-						{capHit ? " Remove some to pick others." : ""}
-					</p>
-				) : null}
-				<div className="min-h-12 rounded-md border border-dashed p-2">
-					{chosen.items.length === 0 ? (
-						<p className="py-2 text-center text-muted-foreground text-xs">
-							Select items from your inventory below.
-						</p>
-					) : (
-						<div className="flex flex-wrap items-center gap-1">
-							{chosen.items.slice(0, SHOWN_PICKED).map((item) => (
-								<ItemTile
-									item={item}
-									key={item.id}
-									onClick={() => toggle(item.id)}
-									selected
-								/>
-							))}
-							{chosen.items.length > SHOWN_PICKED ? (
-								<span className="px-1 font-mono text-muted-foreground text-xs tabular-nums">
-									+{formatNumberFull(chosen.items.length - SHOWN_PICKED)} more
-								</span>
-							) : null}
-						</div>
-					)}
-				</div>
-			</div>
+			<PickedBox
+				capHit={capHit}
+				chosen={chosen}
+				maxItems={maxItems}
+				onToggle={toggle}
+				showLimit={atCap || capHit}
+			/>
 
 			<div className="flex items-center gap-2">
 				<div className="relative flex-1">
@@ -220,33 +180,17 @@ export function StakeItemPicker({
 				</Button>
 			</div>
 			{bulk ? (
-				<div className="flex flex-wrap items-center gap-2">
-					<Button
-						disabled={unpickedShown === 0 || atCap}
-						onClick={selectAll}
-						size="sm"
-						variant="outline"
-					>
-						<ListChecksIcon />
-						{q ? "Select all found" : "Select all"}
-					</Button>
-					<Button
-						disabled={selected.length === 0}
-						onClick={() => {
-							setCapHit(false);
-							onChange([]);
-						}}
-						size="sm"
-						variant="ghost"
-					>
-						Clear
-					</Button>
-					<span className="ml-auto text-muted-foreground text-xs tabular-nums">
-						{formatNumberFull(filtered.length)}{" "}
-						{filtered.length === 1 ? "item" : "items"}
-						{q ? " found" : " in your inventory"}
-					</span>
-				</div>
+				<BulkBar
+					canClear={selected.length > 0}
+					canSelect={unpickedShown > 0 && !atCap}
+					onClear={() => {
+						setCapHit(false);
+						onChange([]);
+					}}
+					onSelectAll={selectAll}
+					searching={q !== ""}
+					shown={filtered.length}
+				/>
 			) : null}
 
 			<div className="flex max-h-80 flex-wrap gap-2 overflow-y-auto">
@@ -261,6 +205,108 @@ export function StakeItemPicker({
 					/>
 				))}
 			</div>
+		</div>
+	);
+}
+
+/** "Selected items (n / max)", their value, the limit note and the picked tiles. */
+function PickedBox({
+	chosen,
+	maxItems,
+	showLimit,
+	capHit,
+	onToggle,
+}: {
+	chosen: { items: ItemView[]; total: number };
+	maxItems?: number;
+	showLimit: boolean;
+	capHit: boolean;
+	onToggle: (id: string) => void;
+}) {
+	const count = formatNumberFull(chosen.items.length);
+	const limit = maxItems === undefined ? "" : formatNumberFull(maxItems);
+	const more = chosen.items.length - SHOWN_PICKED;
+	return (
+		<div className="space-y-1.5">
+			<div className="flex items-center justify-between gap-2 text-sm">
+				<span className="font-medium">
+					Selected items{" "}
+					<span className="font-mono text-muted-foreground tabular-nums">
+						({limit ? `${count} / ${limit}` : count})
+					</span>
+				</span>
+				<span className="inline-flex items-center gap-1 font-mono tabular-nums">
+					<CreditsIcon className="size-3.5" />
+					<Credits cents={chosen.total} />
+				</span>
+			</div>
+			{limit && showLimit ? (
+				<p className="text-muted-foreground text-xs" role="status">
+					Limit reached: at most {limit} items.
+					{capHit ? " Remove some to pick others." : ""}
+				</p>
+			) : null}
+			<div className="min-h-12 rounded-md border border-dashed p-2">
+				{chosen.items.length === 0 ? (
+					<p className="py-2 text-center text-muted-foreground text-xs">
+						Select items from your inventory below.
+					</p>
+				) : (
+					<div className="flex flex-wrap items-center gap-1">
+						{chosen.items.slice(0, SHOWN_PICKED).map((item) => (
+							<ItemTile
+								item={item}
+								key={item.id}
+								onClick={() => onToggle(item.id)}
+								selected
+							/>
+						))}
+						{more > 0 ? (
+							<span className="px-1 font-mono text-muted-foreground text-xs tabular-nums">
+								+{formatNumberFull(more)} more
+							</span>
+						) : null}
+					</div>
+				)}
+			</div>
+		</div>
+	);
+}
+
+/** "Select all" / "Clear" and how many items the list shows (giveaways). */
+function BulkBar({
+	shown,
+	searching,
+	canSelect,
+	canClear,
+	onSelectAll,
+	onClear,
+}: {
+	shown: number;
+	searching: boolean;
+	canSelect: boolean;
+	canClear: boolean;
+	onSelectAll: () => void;
+	onClear: () => void;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			<Button
+				disabled={!canSelect}
+				onClick={onSelectAll}
+				size="sm"
+				variant="outline"
+			>
+				<ListChecksIcon />
+				{searching ? "Select all found" : "Select all"}
+			</Button>
+			<Button disabled={!canClear} onClick={onClear} size="sm" variant="ghost">
+				Clear
+			</Button>
+			<span className="ml-auto text-muted-foreground text-xs tabular-nums">
+				{formatNumberFull(shown)} {shown === 1 ? "item" : "items"}
+				{searching ? " found" : " in your inventory"}
+			</span>
 		</div>
 	);
 }
