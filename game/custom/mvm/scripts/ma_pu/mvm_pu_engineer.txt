@@ -37,7 +37,7 @@
                                
                                  "5"
 		{
-			"attribute"	"damage bonus vs sentry target"
+			"attribute"	"damage bonus bullet vs sentry target"
 			"icon"		"achievements/TF_ENGINEER_ACHIEVE_PROGRESS1"
 			"increment"	"0.25"			// 15% reduction
 			"cap"		"10.0"			// 75% reduction max (.41 because of float rounding when comparing)
