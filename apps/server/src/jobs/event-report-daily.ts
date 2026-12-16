@@ -6,11 +6,11 @@ import { defineJob } from "./types";
 export const job = defineJob({
 	name: "event-report-daily",
 	async run(ctx) {
-		// Idempotent: one digest per UTC day (kind "daily", slot YYYY-MM-DD).
+		// Idempotent: one digest per Singapore day (kind "daily", slot YYYY-MM-DD).
 		const result = await reportToday(new Date());
 		ctx.log("today's calendar report", { ...result });
 		return result;
 	},
-	schedule: "5 0 * * *", // daily 00:05 UTC
+	schedule: "0 23 * * *", // daily 07:00 in Singapore
 	timeoutMs: 5 * 60_000,
 });

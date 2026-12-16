@@ -21,7 +21,7 @@ import {
 	pageQuerySchema,
 	parsePage,
 } from "@hype/db/lib/pagination";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import {
 	type AppEnv,
@@ -83,6 +83,16 @@ const commentIdParam = z.object({ commentId: objectId });
 const commentsQuery = cursorQuerySchema.extend({
 	limit: z.coerce.number().int().min(1).max(100).default(50),
 });
+
+/** The "new event" post in Discord. Never delays or fails the request. */
+function postNewEvent(
+	c: Context<AppEnv>,
+	id: Parameters<typeof announceNewEvent>[0]
+): void {
+	announceNewEvent(id).catch((error: unknown) =>
+		c.get("log").error(error as Error)
+	);
+}
 
 /** Load an event the viewer may see, else 404. */
 async function viewableEvent(id: string, actor: ReturnType<typeof actorOf>) {
@@ -193,10 +203,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 				mustActor(c),
 				c.req.valid("json")
 			);
-			// Discord "New Event" (legacy posted on every creation); never fails the request.
-			announceNewEvent(event._id).catch((error: unknown) =>
-				c.get("log").error(error as Error)
-			);
+			postNewEvent(c, event._id);
 			return c.json(
 				{ childCount, id: String(event._id), pending: event.pending },
 				201
@@ -315,14 +322,16 @@ export const eventsRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		validate("json", reasonSchema.pick({ all: true })),
-		async (c) =>
-			c.json(
-				await restoreEvent(
-					mustActor(c),
-					c.req.valid("param").id,
-					c.req.valid("json")
-				)
-			)
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const result = await restoreEvent(
+				mustActor(c),
+				id,
+				c.req.valid("json")
+			);
+			postNewEvent(c, id);
+			return c.json(result);
+		}
 	)
 
 	/** POST /api/events/:id/approve (staff) — approves the whole series, notifies host. */
@@ -331,8 +340,12 @@ export const eventsRoutes = new Hono<AppEnv>()
 		requireRole("mod"),
 		idempotent(),
 		validate("param", idParam),
-		async (c) =>
-			c.json(await approveEvent(mustActor(c), c.req.valid("param").id))
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const result = await approveEvent(mustActor(c), id);
+			postNewEvent(c, id);
+			return c.json(result);
+		}
 	)
 
 	/** GET /api/events/:id/comments?cursor=&limit= → { items, nextCursor }, oldest first. */

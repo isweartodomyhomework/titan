@@ -2,8 +2,14 @@
 // announced once on Discord, activity relays without mentions, staff alerts
 // through postJsonWebhook and the Titan+ grant's in-game broadcast.
 import { describe, expect, test } from "bun:test";
-import { BlogPostModel, GameServerModel, RconCommandModel } from "@hype/db";
+import {
+	BlogPostModel,
+	DiscordFeedPostModel,
+	GameServerModel,
+	RconCommandModel,
+} from "@hype/db";
 
+import { cardOf, waitForPost } from "../../testing/discord-webhooks";
 import {
 	ANNOUNCE_ROLE_ID,
 	loadParityAdminSuite,
@@ -39,8 +45,12 @@ describe("Discord announcements (parity2-blog-patch-discord-announce-missing)", 
 		expect(webhook.posted).toHaveLength(1);
 		const [msg] = webhook.posted;
 		expect(msg?.url).toContain("/announce");
-		expect(String(msg?.body.content)).toStartWith(`<@&${ANNOUNCE_ROLE_ID}> `);
-		expect(String(msg?.body.content)).toEndWith(`/blog/${id}`);
+		expect(msg?.body.content).toBe(`<@&${ANNOUNCE_ROLE_ID}>`);
+		expect(cardOf(msg)).toMatchObject({
+			description: "Release notes",
+			title: "Big update",
+		});
+		expect(cardOf(msg)?.url).toEndWith(`/blog/${id}`);
 		expect(msg?.body.allowed_mentions).toEqual({
 			parse: [],
 			roles: [ANNOUNCE_ROLE_ID],
@@ -61,8 +71,8 @@ describe("Discord announcements (parity2-blog-patch-discord-announce-missing)", 
 		expect(webhook.posted).toHaveLength(1);
 	});
 
-	test("a failed announcement is retried on the next publish", async () => {
-		webhook.status = 500;
+	test("a refused announcement goes out on the next publish", async () => {
+		webhook.status = 404;
 		const created = await call("POST", "/api/social/blog", {
 			body: blogBody(true),
 			user: staff.admin,
@@ -70,6 +80,33 @@ describe("Discord announcements (parity2-blog-patch-discord-announce-missing)", 
 		const { id } = (await created.json()) as { id: string };
 		expect(webhook.posted).toHaveLength(1);
 		expect((await BlogPostModel.findById(id).lean())?.announcedAt).toBeFalsy();
+
+		webhook.status = 204;
+		for (const visible of [false, true]) {
+			// biome-ignore lint/performance/noAwaitInLoops: hidden, then published again
+			await call("PATCH", `/api/social/blog/${id}`, {
+				body: blogBody(visible),
+				user: staff.admin,
+			});
+		}
+		expect(webhook.posted).toHaveLength(2);
+	});
+
+	test("an announcement Discord can not take now is queued, not lost or doubled", async () => {
+		webhook.status = 500;
+		const created = await call("POST", "/api/social/blog", {
+			body: blogBody(true),
+			user: staff.admin,
+		});
+		const { id } = (await created.json()) as { id: string };
+		const queued = await DiscordFeedPostModel.findOne({
+			feed: "announcements",
+			key: new RegExp(`^blog:${id}:`),
+		}).lean();
+		expect(queued?.state).toBe("queued");
+		expect(
+			(await BlogPostModel.findById(id).lean())?.announcedAt
+		).toBeInstanceOf(Date);
 	});
 
 	test("new activity posts are relayed without mentions (parity2-social-discord-relay-missing)", async () => {
@@ -79,9 +116,9 @@ describe("Discord announcements (parity2-blog-patch-discord-announce-missing)", 
 			user: player,
 		});
 		expect(res.status).toBe(201);
-		const relay = webhook.posted.find((p) => p.url.includes("/activity"));
-		expect(relay?.body.allowed_mentions).toEqual({ parse: [] });
-		expect(String(relay?.body.content)).toContain("New Post");
+		const relay = await waitForPost(webhook.posted, "/activity");
+		expect(relay.body.allowed_mentions).toEqual({ parse: [] });
+		expect(cardOf(relay)?.title).toBe("New activity post");
 	});
 
 	test("staff alerts log non-2xx answers (parity2-support-webhook-bypasses-postJsonWebhook)", async () => {

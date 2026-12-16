@@ -8,6 +8,9 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 
+// The outbox those report jobs (and the site's other Discord feeds) post from.
+export * from "./discord-feeds";
+
 const { ObjectId } = Schema.Types;
 
 /* -------------------------------------------------------------------------- */
@@ -164,7 +167,9 @@ export type EventRegistration = InferSchemaType<typeof eventRegistrationSchema>;
 /* -------------------------------------------------------------------------- */
 export const EVENT_ANNOUNCEMENT_KINDS = [
 	"live",
-	"hourly",
+	"hourly", // starts in an hour
+	"half-hour", // starts in 30 minutes
+	"five-minutes", // starts in 5 minutes
 	"daily",
 	"created",
 	"raid",
@@ -176,7 +181,7 @@ const eventAnnouncementSchema = new Schema(
 		eventIds: { default: [], type: [ObjectId] },
 		kind: { enum: EVENT_ANNOUNCEMENT_KINDS, required: true, type: String },
 		sent: { default: false, type: Boolean },
-		slot: { required: true, type: String }, // e.g. "2026-10-22T13:05" or an event id
+		slot: { required: true, type: String }, // a day, an event id, or "<event id>@<start>"
 	},
 	{ collection: "event_announcements", versionKey: false }
 );

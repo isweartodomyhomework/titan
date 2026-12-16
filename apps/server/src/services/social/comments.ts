@@ -14,8 +14,7 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
-import { absoluteSiteUrl } from "../../lib/site";
-import { escapeDiscordText, relayActivity, truncateEscaped } from "./announce";
+import { announceReply } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
 	contentPlainSource,
@@ -246,12 +245,12 @@ export async function addComment(
 		return created;
 	});
 	const reward = await claimDaily(viewer.id, "comment");
-	// Legacy post_comment.php relayed the raw reply; it is escaped (no
-	// Markdown, links or embeds) so it can not pose as an official message.
-	relayActivity(
-		`${truncateEscaped(escapeDiscordText(viewer.name), 64)} replied: ${truncateEscaped(escapeDiscordText(content), 1700)} ${absoluteSiteUrl(`/activity/${postId}`)}`,
-		{ suppressEmbeds: true }
-	);
+	announceReply({
+		authorName: viewer.name,
+		commentId: comment._id,
+		content,
+		postId,
+	});
 	// Subscribers (excluding the commenter) get "New Comment"; then auto-subscribe.
 	const subscribers = await PostSubscriptionModel.find({
 		postId: post._id,

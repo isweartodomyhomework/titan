@@ -1,10 +1,12 @@
 // Staff alerts for new tickets / replies (legacy: hardcoded Discord webhook URLs).
 // Configure with SUPPORT_DISCORD_WEBHOOK_URL (unset → alerts are skipped).
+import { randomUUID } from "node:crypto";
 
 import { ENV } from "../../env.server";
 import { toPlainText } from "../../lib/sanitize";
-import { postJsonWebhook } from "../../lib/webhook";
-import { SITE_URL } from "./constants";
+import { cardMessage } from "../discord-feeds/card";
+import { postInBackground } from "../discord-feeds/post";
+import { discordText } from "../discord-feeds/text";
 
 export const DISCORD_COLORS = {
 	closed: 0xaa_2f_48,
@@ -14,7 +16,7 @@ export const DISCORD_COLORS = {
 
 export interface StaffAlert {
 	color: number;
-	/** Plain text / markdown; stripped and cut to 250 chars like the legacy embeds. */
+	/** Plain text / markdown, stripped and cut to 250 characters. Not posted for a ticket. */
 	description?: string;
 	/** Ticket number the alert links to (admin ticket view). */
 	ticketNumber?: number;
@@ -29,23 +31,26 @@ export function embedExcerpt(text: string, max = 250): string {
 
 /** Fire-and-forget; never throws (call after the DB transaction committed). */
 export function alertStaff(alert: StaffAlert): void {
-	const url = ENV.SUPPORT_DISCORD_WEBHOOK_URL;
-	if (!url || ENV.NODE_ENV === "test") {
+	if (ENV.NODE_ENV === "test") {
 		return;
 	}
-	const embed = {
-		color: alert.color,
-		description: alert.description ? embedExcerpt(alert.description) : "",
-		title: alert.title.slice(0, 256),
-		url:
-			alert.ticketNumber === undefined
-				? undefined
-				: `${SITE_URL}/admin/support/tickets/${alert.ticketNumber}`,
-	};
-	postJsonWebhook(
-		"support.discord",
-		url,
-		{ allowed_mentions: { parse: [] }, embeds: [embed] },
-		{ timeoutMs: 5000 }
+	const { ticketNumber } = alert;
+	postInBackground(
+		"tickets",
+		// Every call is one new thing that happened.
+		randomUUID(),
+		cardMessage({
+			color: alert.color,
+			// What a player wrote in a ticket stays on the site.
+			description:
+				ticketNumber === undefined && alert.description
+					? discordText(embedExcerpt(alert.description), 600)
+					: undefined,
+			title: discordText(alert.title, 256),
+			url:
+				ticketNumber === undefined
+					? undefined
+					: `/admin/support/tickets/${ticketNumber}`,
+		})
 	);
 }

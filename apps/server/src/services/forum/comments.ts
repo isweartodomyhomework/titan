@@ -37,10 +37,8 @@ import { type ObjectId, Types } from "./mongo";
 import {
 	type ForumNotificationInput,
 	notifyForum,
-	publicUrl,
+	postReplyToDiscord,
 	quote,
-	relayToDiscord,
-	threadHref,
 } from "./notify";
 import { forumDeleteAction, forumDeletedFields } from "./removal";
 import { claimDailyForumReward } from "./rewards";
@@ -321,9 +319,13 @@ export async function createComment(
 		return { comment: created, reward: claimed };
 	});
 
-	relayToDiscord(
-		`${me.name} replied: ${quote(content, 300)}\n${publicUrl(threadHref(thread._id, comment._id))}`
-	);
+	postReplyToDiscord({
+		authorName: me.name,
+		commentId: comment._id,
+		content,
+		threadId: thread._id,
+		threadTitle: thread.title,
+	});
 	const [dto] = await hydrate([comment], viewer);
 	if (!dto) {
 		throw commentNotFound();

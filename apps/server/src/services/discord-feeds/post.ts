@@ -1,0 +1,280 @@
+// Posting to Discord, at once and once. A post is written down first (unique
+// per feed and key), then sent. When Discord says "later" (rate limit,
+// outage) it is queued and the retry job sends it. When the connection drops
+// after the request left, nobody knows if it was posted, so it is never sent
+// again: a missed post is better than a double one.
+import { type DiscordFeed, DiscordFeedPostModel, mongoose } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { incCounter } from "../../lib/metrics";
+import { logEvent } from "../../lib/request-log";
+import { feedWebhook } from "./webhooks";
+
+const MINUTE_MS = 60_000;
+const TIMEOUT_MS = 10_000;
+/** A post that could not be delivered this long after it was made is dropped. */
+const STALE_AFTER_MS = 24 * 60 * MINUTE_MS;
+const MAX_WAIT_MS = 15 * MINUTE_MS;
+/** A row in "sending" this long was cut off by a restart. */
+const CUT_OFF_AFTER_MS = 5 * MINUTE_MS;
+/** Posts one retry run sends (Discord takes about 30 a minute per webhook). */
+const RETRY_BATCH = 25;
+
+type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+
+export interface PostDeps {
+	fetchImpl?: FetchLike;
+	now?: Date;
+	/** The feed's webhook; default: the server's setting. */
+	webhook?: string | null;
+}
+
+export interface PostOptions {
+	/** Too late to post after this moment. Default: a day from now. */
+	staleAt?: Date;
+}
+
+/**
+ * off: the feed has no webhook. duplicate: this was posted before. sent: it is
+ * in the channel. queued: the retry job will send it. failed / unknown: see
+ * DISCORD_FEED_POST_STATES.
+ */
+export type PostResult =
+	| "duplicate"
+	| "failed"
+	| "off"
+	| "queued"
+	| "sent"
+	| "unknown";
+
+type Outcome =
+	| { kind: "failed" | "unknown"; status?: number }
+	| { kind: "queued"; status?: number; waitMs?: number }
+	| { kind: "sent"; messageId?: string };
+
+/** The connection was never made, so nothing was posted. */
+const NEVER_SENT = new Set([
+	"ConnectionRefused",
+	"EAI_AGAIN",
+	"ECONNREFUSED",
+	"ENETUNREACH",
+	"ENOTFOUND",
+	"FailedToOpenSocket",
+]);
+
+async function waitOf(res: Response): Promise<number | undefined> {
+	const body = (await res.json().catch(() => null)) as {
+		retry_after?: unknown;
+	} | null;
+	const seconds = Number(body?.retry_after ?? res.headers.get("retry-after"));
+	return Number.isFinite(seconds) && seconds > 0
+		? Math.ceil(seconds * 1000)
+		: undefined;
+}
+
+/** One request to Discord. Never throws. */
+async function send(
+	webhook: string,
+	body: unknown,
+	fetchImpl: FetchLike
+): Promise<Outcome> {
+	let res: Response;
+	try {
+		// `wait` makes Discord answer with the message it made.
+		res = await fetchImpl(`${webhook}?wait=true`, {
+			body: JSON.stringify(body),
+			headers: { "content-type": "application/json" },
+			method: "POST",
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+	} catch (error) {
+		const { code } = error as { code?: string };
+		return { kind: code && NEVER_SENT.has(code) ? "queued" : "unknown" };
+	}
+	const { status } = res;
+	if (res.ok) {
+		const message = (await res.json().catch(() => null)) as {
+			id?: string;
+		} | null;
+		return { kind: "sent", messageId: message?.id };
+	}
+	if (status === 429) {
+		return { kind: "queued", status, waitMs: await waitOf(res) };
+	}
+	// 504: the gateway gave up waiting, the post may still have been made.
+	if (status === 504) {
+		return { kind: "unknown", status };
+	}
+	return { kind: status >= 500 ? "queued" : "failed", status };
+}
+
+interface PostRow {
+	_id: mongoose.Types.ObjectId;
+	attempts: number;
+	body?: unknown;
+	feed: DiscordFeed;
+	staleAt: Date;
+}
+
+/** Sends a claimed row and writes down what became of it. */
+async function deliver(
+	row: PostRow,
+	webhook: string,
+	{ fetchImpl = fetch, now }: PostDeps
+): Promise<PostResult> {
+	const outcome = await send(webhook, row.body, fetchImpl);
+	const at = now ?? new Date();
+	if (outcome.kind === "sent") {
+		await DiscordFeedPostModel.updateOne(
+			{ _id: row._id },
+			{
+				$set: {
+					messageId: outcome.messageId,
+					sentAt: at,
+					state: "sent",
+					updatedAt: at,
+				},
+				$unset: { body: 1, nextAttemptAt: 1 },
+			}
+		);
+		return "sent";
+	}
+	const backoffMs = Math.min(2 ** (row.attempts - 1) * MINUTE_MS, MAX_WAIT_MS);
+	const waitMs = outcome.kind === "queued" ? outcome.waitMs : undefined;
+	const nextAttemptAt = new Date(at.getTime() + (waitMs ?? backoffMs));
+	const state: PostResult =
+		outcome.kind === "queued" && nextAttemptAt >= row.staleAt
+			? "failed"
+			: outcome.kind;
+	await DiscordFeedPostModel.updateOne(
+		{ _id: row._id },
+		{
+			$set: {
+				lastStatus: outcome.status,
+				state,
+				updatedAt: at,
+				...(state === "queued" ? { nextAttemptAt } : {}),
+			},
+			...(state === "queued" ? {} : { $unset: { body: 1, nextAttemptAt: 1 } }),
+		}
+	);
+	incCounter("hype_webhook_failures_total", {
+		target: `discord-feed.${row.feed}`,
+	});
+	logEvent("warn", {
+		action: "discord-feed.not-sent",
+		feed: { name: row.feed, state, status: outcome.status ?? null },
+	});
+	return state;
+}
+
+/**
+ * Posts `body` (card.ts) to a feed, once per `key`. Call it after the
+ * transaction that made the thing committed.
+ */
+export async function postToFeed(
+	feed: DiscordFeed,
+	key: string,
+	body: Record<string, unknown>,
+	options: PostOptions = {},
+	deps: PostDeps = {}
+): Promise<PostResult> {
+	const webhook =
+		deps.webhook === undefined ? feedWebhook(feed) : deps.webhook;
+	if (!webhook) {
+		return "off";
+	}
+	const now = deps.now ?? new Date();
+	const row = {
+		_id: new mongoose.Types.ObjectId(),
+		attempts: 1,
+		body,
+		feed,
+		staleAt: options.staleAt ?? new Date(now.getTime() + STALE_AFTER_MS),
+	};
+	try {
+		await DiscordFeedPostModel.create({
+			...row,
+			createdAt: now,
+			key,
+			state: "sending",
+			updatedAt: now,
+		});
+	} catch (error) {
+		if (isDuplicateKeyError(error)) {
+			return "duplicate";
+		}
+		throw error;
+	}
+	return await deliver(row, webhook, deps);
+}
+
+/** `postToFeed` for a request that must not wait for, or fail with, Discord. */
+export function postInBackground(
+	feed: DiscordFeed,
+	key: string,
+	body: Record<string, unknown>,
+	options?: PostOptions
+): void {
+	postToFeed(feed, key, body, options).catch((error: unknown) => {
+		logEvent(
+			"error",
+			{ action: "discord-feed.error", feed: { name: feed } },
+			error
+		);
+	});
+}
+
+export interface RetrySummary {
+	cutOff: number;
+	failed: number;
+	queued: number;
+	sent: number;
+}
+
+/** The retry job: sends what is due, oldest first. */
+export async function retryPosts(
+	deps: PostDeps & { signal?: AbortSignal } = {}
+): Promise<RetrySummary> {
+	const now = deps.now ?? new Date();
+	const cutOff = await DiscordFeedPostModel.updateMany(
+		{
+			state: "sending",
+			updatedAt: { $lt: new Date(now.getTime() - CUT_OFF_AFTER_MS) },
+		},
+		{ $set: { state: "unknown", updatedAt: now }, $unset: { body: 1 } }
+	);
+	const summary: RetrySummary = {
+		cutOff: cutOff.modifiedCount,
+		failed: 0,
+		queued: 0,
+		sent: 0,
+	};
+	for (let i = 0; i < RETRY_BATCH && !deps.signal?.aborted; i += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: posts keep their order and Discord's pace
+		const row = await DiscordFeedPostModel.findOneAndUpdate(
+			{ nextAttemptAt: { $lte: now }, state: "queued" },
+			{ $inc: { attempts: 1 }, $set: { state: "sending", updatedAt: now } },
+			{ returnDocument: "after", sort: { nextAttemptAt: 1 } }
+		).lean<PostRow>();
+		if (!row) {
+			break;
+		}
+		const webhook =
+			deps.webhook === undefined ? feedWebhook(row.feed) : deps.webhook;
+		if (!webhook || row.staleAt <= now) {
+			await DiscordFeedPostModel.updateOne(
+				{ _id: row._id },
+				{ $set: { state: "failed" }, $unset: { body: 1, nextAttemptAt: 1 } }
+			);
+			summary.failed += 1;
+			continue;
+		}
+		const result = await deliver(row, webhook, deps);
+		if (result === "sent" || result === "queued") {
+			summary[result] += 1;
+		} else {
+			summary.failed += 1;
+		}
+	}
+	return summary;
+}

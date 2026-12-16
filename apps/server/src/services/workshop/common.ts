@@ -3,9 +3,6 @@
 import { hasRole } from "@hype/auth";
 import { DomainError } from "@hype/contracts/errors";
 import { mongoose, NotificationModel } from "@hype/db";
-import { ENV } from "../../env.server";
-import { absoluteSiteUrl } from "../../lib/site";
-import { postJsonWebhook } from "../../lib/webhook";
 import { SearchBusy, withSearchSlot } from "../core/text-search";
 import { loadUserCards } from "../core/user-cards";
 
@@ -137,27 +134,6 @@ export async function notifyUser(
 		{ session: session ?? undefined }
 	);
 }
-
-/**
- * Best-effort Discord webhook (legacy hard-coded URL; now read from
- * WORKSHOP_DISCORD_WEBHOOK_URL and skipped when unset). Never throws.
- */
-export async function postDiscord(content: string): Promise<void> {
-	const url = ENV.WORKSHOP_DISCORD_WEBHOOK_URL;
-	if (!url) {
-		return;
-	}
-	// Never throws: notifications must not break the request.
-	await postJsonWebhook(
-		"workshop.discord",
-		url,
-		{ content },
-		{ timeoutMs: 5000 }
-	);
-}
-
-/** Public site origin for links in notifications / webhooks. */
-export const siteUrl = (path: string): string => absoluteSiteUrl(path);
 
 /** Mongo duplicate-key error (E11000). */
 export { isDuplicateKeyError as isDuplicateKey } from "@hype/db/lib/errors";

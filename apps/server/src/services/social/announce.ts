@@ -1,36 +1,41 @@
-// Discord announcement of a newly published blog post or patch note (legacy
-// blog.php / patch.php posted "<@&role> https://titan.tf/blog/<id>" to the
-// announcements webhook). Sent once per document: the first publish claims
-// `announcedAt`, so later edits never repost; a failed post releases the
-// claim so the next publish (edit to visible) tries again.
+// What the social pages post in Discord: a blog post or patch note when it is
+// first published (legacy blog.php / patch.php), and new activity posts and
+// replies (legacy add_post.php / post_comment.php). A blog post or patch is
+// announced once: the first publish claims `announcedAt`, so later edits never
+// repost; a post Discord refused releases the claim so the next publish tries
+// again.
 import { BlogPostModel, type mongoose, PatchModel } from "@hype/db";
 
 import { ENV } from "../../env.server";
-import { absoluteSiteUrl } from "../../lib/site";
-import { postJsonWebhook } from "../../lib/webhook";
+import { type Card, cardMessage } from "../discord-feeds/card";
+import { postInBackground, postToFeed } from "../discord-feeds/post";
+import { discordText } from "../discord-feeds/text";
+import { feedWebhook } from "../discord-feeds/webhooks";
+import { previewText } from "../events/queries";
 
 export type AnnounceKind = "blog" | "patch";
 
-/** Message + allowed mentions (only the configured role may be pinged). */
-export function announcementBody(url: string, roleId?: string | null) {
+/** The card, with a ping of the configured role (only that role may ping). */
+export function announcementBody(card: Card, roleId?: string | null) {
+	const message = cardMessage(card);
 	return roleId
 		? {
+				...message,
 				allowed_mentions: { parse: [], roles: [roleId] },
-				content: `<@&${roleId}> ${url}`,
+				content: `<@&${roleId}>`,
 			}
-		: { allowed_mentions: { parse: [] }, content: url };
+		: message;
 }
 
 /**
  * Announce `id` when it is visible and not yet announced. Call after the
- * publishing transaction committed. Never throws.
+ * publishing transaction committed. True when it is posted, or will be.
  */
 export async function announcePublished(
 	kind: AnnounceKind,
 	id: mongoose.Types.ObjectId | string
 ): Promise<boolean> {
-	const webhook = ENV.DISCORD_ANNOUNCEMENTS_WEBHOOK_URL;
-	if (!webhook?.startsWith("https://")) {
+	if (!feedWebhook("announcements")) {
 		return false;
 	}
 	const model = (kind === "blog"
@@ -41,86 +46,72 @@ export async function announcePublished(
 		.findOneAndUpdate(
 			{ _id: id, announcedAt: { $exists: false }, visible: true },
 			{ $set: { announcedAt: now } },
-			{ projection: { _id: 1, number: 1 } }
+			{ projection: { banner: 1, content: 1, number: 1, title: 1 } }
 		)
-		.lean<{ _id: mongoose.Types.ObjectId; number?: string }>();
+		.lean<{
+			_id: mongoose.Types.ObjectId;
+			banner?: string;
+			content?: string;
+			number?: string;
+			title?: string;
+		}>();
 	if (!claimed) {
 		return false;
 	}
-	const path =
-		kind === "blog"
-			? `/blog/${String(claimed._id)}`
-			: `/patches/${encodeURIComponent(claimed.number ?? "")}`;
-	const ok = await postJsonWebhook(
-		`social.announce.${kind}`,
-		webhook,
-		announcementBody(absoluteSiteUrl(path), ENV.DISCORD_ANNOUNCEMENTS_ROLE_ID),
-		{ timeoutMs: 5000 }
+	const number = claimed.number ?? "";
+	const result = await postToFeed(
+		"announcements",
+		// The claim is what makes it once; the time lets a refused post go again.
+		`${kind}:${String(claimed._id)}:${now.getTime()}`,
+		announcementBody(
+			{
+				author: kind === "blog" ? "New blog post" : `Patch notes ${number}`,
+				description: discordText(previewText(claimed.content ?? ""), 600),
+				image: claimed.banner,
+				title: discordText(claimed.title || number || "titan.tf", 256),
+				url:
+					kind === "blog"
+						? `/blog/${String(claimed._id)}`
+						: `/patches/${encodeURIComponent(number)}`,
+			},
+			ENV.DISCORD_ANNOUNCEMENTS_ROLE_ID
+		)
 	);
-	if (!ok) {
+	if (result === "failed") {
 		await model.updateOne(
 			{ _id: claimed._id, announcedAt: now },
 			{ $unset: { announcedAt: 1 } }
 		);
 	}
-	return ok;
+	return result === "sent" || result === "queued";
 }
-
-const DISCORD_MARKDOWN = /[\\*_~|>#[\]()`<]/g;
-const URL_SCHEME = /([a-z][a-z0-9+.-]*):(?=\/\/)/gi;
-const LINE_BREAKS = /\s*[\r\n]+\s*/g;
-const TRAILING_BACKSLASHES = /\\+$/;
 
 /**
- * User text for a Discord message: one line (no headers, quotes or lists),
- * every Markdown character escaped (no bold, masked links, code, spoilers,
- * custom emoji or timestamps) and links defanged (a zero-width space after
- * `scheme:`)
- * so nothing renders as a clickable link under the site webhook's name.
+ * A new activity post in the community channel. The link only: what the
+ * player wrote, name included, never shows under the site's name.
  */
-export function escapeDiscordText(text: string): string {
-	return text
-		.replace(LINE_BREAKS, " ")
-		.trim()
-		.replace(URL_SCHEME, "$1:\u200b")
-		.replace(DISCORD_MARKDOWN, (ch) => `\\${ch}`);
+export function announcePost(postId: string): void {
+	postInBackground(
+		"activity",
+		`post:${postId}`,
+		cardMessage({ title: "New activity post", url: `/activity/${postId}` })
+	);
 }
 
-/** Escaped user text cut to `max` characters without leaving a dangling escape. */
-export function truncateEscaped(escaped: string, max: number): string {
-	if (escaped.length <= max) {
-		return escaped;
-	}
-	const cut = escaped.slice(0, max - 1);
-	const trailing = cut.length - cut.replace(TRAILING_BACKSLASHES, "").length;
-	return `${trailing % 2 === 1 ? cut.slice(0, -1) : cut}…`;
-}
-
-/** Discord message flag: do not unfurl links into embeds. */
-const SUPPRESS_EMBEDS = 4;
-
-/**
- * Relay a new activity post / reply to Discord (legacy add_post.php and
- * post_comment.php). Mentions disabled, 1900 characters max. Fire-and-forget.
- * User-written parts must go through `escapeDiscordText`; `suppressEmbeds`
- * keeps links in them from unfurling.
- */
-export function relayActivity(
-	content: string,
-	{ suppressEmbeds = false }: { suppressEmbeds?: boolean } = {}
-): Promise<boolean> {
-	const url = ENV.DISCORD_ACTIVITY_WEBHOOK_URL;
-	if (!url?.startsWith("https://")) {
-		return Promise.resolve(false);
-	}
-	return postJsonWebhook(
-		"social.activity.discord",
-		url,
-		{
-			allowed_mentions: { parse: [] },
-			content: content.slice(0, 1900),
-			...(suppressEmbeds ? { flags: SUPPRESS_EMBEDS } : {}),
-		},
-		{ timeoutMs: 5000 }
+/** A reply to an activity post: one escaped line, no live links. */
+export function announceReply(reply: {
+	authorName: string;
+	commentId: mongoose.Types.ObjectId | string;
+	content: string;
+	postId: string;
+}): void {
+	postInBackground(
+		"activity",
+		`comment:${String(reply.commentId)}`,
+		cardMessage({
+			description: discordText(reply.content, 1700),
+			title: `${discordText(reply.authorName, 64)} replied`,
+			url: `/activity/${reply.postId}`,
+		})
 	);
 }

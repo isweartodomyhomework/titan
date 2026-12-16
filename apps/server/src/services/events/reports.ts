@@ -1,6 +1,8 @@
 // Scheduled announcements (legacy event_report*.php, dailyraid.php).
 // Every job claims an EventAnnouncement row (unique kind+slot) before posting,
-// so re-running a job — or two instances racing — never double-posts.
+// so re-running a job, or two instances racing, never double-posts. A claim is
+// made even while the feed has no webhook, so switching it on later does not
+// bring up old events. The posts themselves go through services/discord-feeds.
 import {
 	ActivityModel,
 	DAILY_RAID_GAMEMODES,
@@ -10,26 +12,33 @@ import {
 } from "@hype/db";
 import { pick } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
+import { SITE_ORIGIN } from "../../lib/site";
+import { type Card, cardMessage } from "../discord-feeds/card";
+import { postToFeed } from "../discord-feeds/post";
+import { discordText } from "../discord-feeds/text";
 import { type EventLean, VISIBLE } from "./access";
+import { previewText } from "./queries";
 import {
-	type DiscordMessage,
-	eventsWebhookUrl,
-	hexColor,
-	raidsWebhookUrl,
-	sendDiscord,
-	siteUrl,
-} from "./discord";
-import {
-	DAY_MS,
 	daySlot,
-	HOUR_MS,
-	isLive,
-	overlaps,
-	startOfUtcDay,
+	effectiveEnd,
+	isAllDay,
+	singaporeDay,
 } from "./schedule";
 import type { ObjectIdT } from "./types";
 
-type AnnouncementKind = "live" | "hourly" | "daily" | "created" | "raid";
+const MINUTE_MS = 60_000;
+
+/** How an event that is about to start is announced, longest wait first. */
+export const EVENT_LEADS = [
+	{ kind: "hourly", maxMs: 60 * MINUTE_MS, minMs: 30 * MINUTE_MS },
+	{ kind: "half-hour", maxMs: 30 * MINUTE_MS, minMs: 5 * MINUTE_MS },
+	{ kind: "five-minutes", maxMs: 5 * MINUTE_MS, minMs: 0 },
+] as const;
+export type EventLead = (typeof EVENT_LEADS)[number]["kind"];
+
+type AnnouncementKind = EventLead | "created" | "daily" | "live" | "raid";
+
+type Post = typeof postToFeed;
 
 /** Claim (kind, slot). Returns false when it was already claimed. */
 export async function claimAnnouncement(
@@ -48,19 +57,88 @@ export async function claimAnnouncement(
 	}
 }
 
-const markSent = (kind: AnnouncementKind, slot: string) =>
-	EventAnnouncementModel.updateOne({ kind, slot }, { $set: { sent: true } });
+/** Posts a claimed card and notes on its claims that it went out. */
+async function postClaimed(
+	kind: AnnouncementKind,
+	slots: string[],
+	card: Card,
+	{ post, staleAt }: { post: Post; staleAt?: Date }
+): Promise<boolean> {
+	const result = await post(
+		kind === "raid" ? "raids" : "events",
+		`${kind}:${slots[0]}`,
+		cardMessage(card),
+		{ staleAt }
+	);
+	const posted = result === "sent" || result === "queued";
+	if (posted) {
+		await EventAnnouncementModel.updateMany(
+			{ kind, slot: { $in: slots } },
+			{ $set: { sent: true } }
+		);
+	}
+	return posted;
+}
 
-const REPORT_COLOR = hexColor("#727b98");
-const eventLinks = (events: { _id: ObjectIdT }[]) =>
-	events.map((e) => `${siteUrl()}/events/${e._id}`).join("\n");
+/* ---------------------------------- cards --------------------------------- */
+
+const LIST_MAX = 10;
+const stamp = (at: Date, style: "F" | "R" | "t") =>
+	`<t:${Math.floor(at.getTime() / 1000)}:${style}>`;
+
+/** Shown in every reader's own time zone. */
+const when = (event: EventLean): string =>
+	isAllDay(event)
+		? `${stamp(event.startAt, "t")}, all day`
+		: `${stamp(event.startAt, "t")} (${stamp(event.startAt, "R")})`;
+
+const eventPath = (event: { _id: ObjectIdT }) => `/events/${event._id}`;
+
+const eventLine = (event: EventLean): string =>
+	`[${discordText(event.title, 100)}](${SITE_ORIGIN}${eventPath(event)}) ${when(event)}`;
+
+/** One event gets its own card, with its banner; several share a list. */
+function eventsCard(label: string, events: EventLean[]): Card {
+	const [only] = events;
+	if (only && events.length === 1) {
+		return {
+			author: label,
+			description: [
+				isAllDay(only)
+					? `${stamp(only.startAt, "F")}, all day`
+					: `${stamp(only.startAt, "F")} (${stamp(only.startAt, "R")})`,
+				discordText(previewText(only.description), 600),
+			]
+				.filter(Boolean)
+				.join("\n"),
+			image: only.banner,
+			title: discordText(only.title, 256),
+			url: eventPath(only),
+		};
+	}
+	const more = events.length - LIST_MAX;
+	return {
+		description: [
+			...events.slice(0, LIST_MAX).map(eventLine),
+			...(more > 0 ? [`and ${more} more`] : []),
+		].join("\n"),
+		title: label,
+		url: "/events",
+	};
+}
+
+/* --------------------------------- reports -------------------------------- */
+
+/** An event moved to another time is announced again for that time. */
+const startSlot = (event: EventLean) =>
+	`${event._id}@${event.startAt.getTime()}`;
 
 /** Claim each event individually; returns the ones newly claimed. */
 async function claimEach(kind: AnnouncementKind, events: EventLean[]) {
 	const claimed: EventLean[] = [];
 	for (const e of events) {
 		// biome-ignore lint/performance/noAwaitInLoops: per-event claims keep the job idempotent
-		if (await claimAnnouncement(kind, String(e._id), [e._id])) {
+		if (await claimAnnouncement(kind, startSlot(e), [e._id])) {
 			claimed.push(e);
 		}
 	}
@@ -73,142 +151,150 @@ export interface ReportResult {
 	skipped?: "already-posted" | "nothing";
 }
 
-/** Window a missed minute can still be caught up in (legacy: exact minute). */
-export const LIVE_CATCHUP_MS = 10 * 60_000;
+async function reportEvents(
+	kind: EventLead | "live",
+	label: string,
+	events: EventLean[],
+	{ post, staleAt }: { post: Post; staleAt?: Date }
+): Promise<ReportResult> {
+	if (events.length === 0) {
+		return { events: [], posted: false, skipped: "nothing" };
+	}
+	const claimed = await claimEach(kind, events);
+	if (claimed.length === 0) {
+		return { events: [], posted: false, skipped: "already-posted" };
+	}
+	const posted = await postClaimed(
+		kind,
+		claimed.map(startSlot),
+		eventsCard(label, claimed),
+		{ post, staleAt }
+	);
+	return { events: claimed.map((e) => String(e._id)), posted };
+}
 
-/** event_report.php — "LIVE NOW": events whose start minute has just arrived. */
+const byStart = { startAt: 1, _id: 1 } as const;
+
+/** Window a missed minute can still be caught up in (legacy: exact minute). */
+export const LIVE_CATCHUP_MS = 10 * MINUTE_MS;
+
+/** event_report.php: events whose start has just arrived. */
 export async function reportLiveNow(
 	now = new Date(),
-	send = sendDiscord
+	post: Post = postToFeed
 ): Promise<ReportResult> {
-	const candidates = await EventModel.find({
+	const started = await EventModel.find({
 		...VISIBLE,
 		startAt: { $gt: new Date(now.getTime() - LIVE_CATCHUP_MS), $lte: now },
 	})
-		.sort({ _id: -1 })
+		.sort(byStart)
 		.lean<EventLean[]>();
-	const live = candidates.filter((e) => isLive(e, now));
-	if (live.length === 0) {
-		return { events: [], posted: false, skipped: "nothing" };
-	}
-	const claimed = await claimEach("live", live);
-	if (claimed.length === 0) {
-		return { events: [], posted: false, skipped: "already-posted" };
-	}
-	const posted = await send(eventsWebhookUrl(), [
-		{
-			embeds: [
-				{
-					color: REPORT_COLOR,
-					description: "These events are starting now!",
-					title: "LIVE NOW",
-					url: `${siteUrl()}/events`,
-				},
-			],
-		},
-		{ content: eventLinks(claimed) },
-	]);
-	await Promise.all(claimed.map((e) => markSent("live", String(e._id))));
-	return { events: claimed.map((e) => String(e._id)), posted };
+	// An event without an end has started all the same; one already over is not news.
+	const live = started.filter((e) => !e.endAt || effectiveEnd(e) >= now);
+	return await reportEvents("live", "Starting now", live, {
+		post,
+		staleAt: new Date(now.getTime() + LIVE_CATCHUP_MS),
+	});
 }
 
-/** event_report_hourly.php — "Coming Up Next": starting within the next hour. */
-export async function reportComingUp(
+/**
+ * event_report_hourly.php: events starting within an hour, half an hour or
+ * five minutes. Each event falls in one lead at a time, so one created late
+ * gets the post that fits and not the ones it missed.
+ */
+export async function reportStartingSoon(
+	kind: EventLead,
 	now = new Date(),
-	send = sendDiscord
+	post: Post = postToFeed
 ): Promise<ReportResult> {
+	const lead = EVENT_LEADS.find((l) => l.kind === kind);
+	if (!lead) {
+		throw new Error(`Unknown lead ${kind}`);
+	}
 	const upcoming = await EventModel.find({
 		...VISIBLE,
-		startAt: { $gte: now, $lte: new Date(now.getTime() + HOUR_MS) },
-	})
-		.sort({ _id: -1 })
-		.lean<EventLean[]>();
-	if (upcoming.length === 0) {
-		return { events: [], posted: false, skipped: "nothing" };
-	}
-	const claimed = await claimEach("hourly", upcoming);
-	if (claimed.length === 0) {
-		return { events: [], posted: false, skipped: "already-posted" };
-	}
-	const posted = await send(eventsWebhookUrl(), [
-		{
-			embeds: [
-				{
-					color: REPORT_COLOR,
-					description:
-						"Listen up lads. These events are starting in the next hour, be ready before it starts.",
-					title: "Coming Up Next",
-					url: `${siteUrl()}/events`,
-				},
-			],
+		startAt: {
+			$gt: new Date(now.getTime() + lead.minMs),
+			$lte: new Date(now.getTime() + lead.maxMs),
 		},
-		{ content: eventLinks(claimed) },
-	]);
-	await Promise.all(claimed.map((e) => markSent("hourly", String(e._id))));
-	return { events: claimed.map((e) => String(e._id)), posted };
+	})
+		.sort(byStart)
+		.lean<EventLean[]>();
+	return await reportEvents(kind, "Starting soon", upcoming, {
+		post,
+		// Once the first one starts, "soon" is wrong.
+		staleAt: upcoming[0]?.startAt,
+	});
 }
 
-/** event_report_daily.php — "Today's Calendar" (always posted once per day). */
+/**
+ * event_report_daily.php: what is still to come, or going on, this Singapore
+ * day. Posted once a day, also on a free day.
+ */
 export async function reportToday(
 	now = new Date(),
-	send = sendDiscord
+	post: Post = postToFeed
 ): Promise<ReportResult> {
-	const today = startOfUtcDay(now);
-	const tomorrow = new Date(today.getTime() + DAY_MS);
-	const slot = daySlot(today);
+	const day = singaporeDay(now);
 	const candidates = await EventModel.find({
 		...VISIBLE,
-		$or: [
-			{ endAt: { $gte: new Date(today.getTime() - DAY_MS) } },
-			{ endAt: null, startAt: { $gte: today } },
-		],
-		startAt: { $lte: tomorrow },
+		$or: [{ endAt: { $gte: now } }, { startAt: { $gte: day.start } }],
+		startAt: { $lt: day.end },
 	})
-		.sort({ _id: -1 })
+		.sort(byStart)
 		.lean<EventLean[]>();
-	const events = candidates.filter((e) => overlaps(e, today, tomorrow));
-	if (
-		!(await claimAnnouncement(
-			"daily",
-			slot,
-			events.map((e) => e._id)
-		))
-	) {
+	const events = candidates.filter((e) =>
+		isAllDay(e) ? e.startAt >= day.start : effectiveEnd(e) >= now
+	);
+	const ids = events.map((e) => e._id);
+	if (!(await claimAnnouncement("daily", day.slot, ids))) {
 		return { events: [], posted: false, skipped: "already-posted" };
 	}
-	const messages: DiscordMessage[] = [
-		{
-			embeds: [
-				{
-					color: REPORT_COLOR,
-					description:
-						events.length > 0
-							? "Here is a summary of what's happening today lads."
-							: "It's a free day today lads. Nothing is happening.",
-					title: "Today's Calendar",
-					url: `${siteUrl()}/events`,
-				},
-			],
-		},
-	];
-	if (events.length > 0) {
-		messages.push({ content: eventLinks(events) });
-	}
-	const posted = await send(eventsWebhookUrl(), messages);
-	await markSent("daily", slot);
-	return { events: events.map((e) => String(e._id)), posted };
+	const card: Card =
+		events.length > 0
+			? eventsCard("Today's events", events)
+			: {
+					description: "It's a free day today. Nothing is on the calendar.",
+					title: "Today's events",
+					url: "/events",
+				};
+	const posted = await postClaimed("daily", [day.slot], card, {
+		post,
+		staleAt: day.end,
+	});
+	return { events: ids.map(String), posted };
 }
 
-/** event_new.php — "New Event <link>" on every creation (once per event). */
-export async function announceNewEvent(eventId: ObjectIdT, send = sendDiscord) {
-	if (!(await claimAnnouncement("created", String(eventId), [eventId]))) {
+/**
+ * event_new.php: a new event, once, as soon as everybody can see it (a
+ * player's event waits for its approval). A series is one post, for its root.
+ */
+export async function announceNewEvent(
+	eventId: ObjectIdT | string,
+	now = new Date(),
+	post: Post = postToFeed
+): Promise<boolean> {
+	const event = await EventModel.findById(eventId).lean<EventLean>();
+	const root = event?.parentId
+		? await EventModel.findById(event.parentId).lean<EventLean>()
+		: event;
+	if (!root || root.deleted || root.pending) {
 		return false;
 	}
-	const posted = await send(eventsWebhookUrl(), [
-		{ content: `New Event ${siteUrl()}/events/${eventId}` },
-	]);
-	await markSent("created", String(eventId));
-	return posted;
+	const last = Math.max(
+		effectiveEnd(root).getTime(),
+		root.repeatEnd?.getTime() ?? 0
+	);
+	if (last < now.getTime()) {
+		return false;
+	}
+	const slot = String(root._id);
+	if (!(await claimAnnouncement("created", slot, [root._id]))) {
+		return false;
+	}
+	return await postClaimed("created", [slot], eventsCard("New event", [root]), {
+		post,
+	});
 }
 
 /* -------------------------------- daily raid ------------------------------ */
@@ -225,12 +311,17 @@ export function pickRaidGamemode(
 	return pick(choices.length > 0 ? choices : pool);
 }
 
+const RAID_COLOR = 0x64_e7_65;
+
 export async function currentRaid() {
 	return await DailyRaidModel.findOne().sort({ startedAt: -1, _id: -1 }).lean();
 }
 
 /** dailyraid.php — start today's raid (idempotent per UTC day). */
-export async function startDailyRaid(now = new Date(), send = sendDiscord) {
+export async function startDailyRaid(
+	now = new Date(),
+	post: Post = postToFeed
+) {
 	const day = daySlot(now);
 	const existing = await DailyRaidModel.findOne({ day }).lean();
 	if (existing) {
@@ -274,19 +365,17 @@ export async function startDailyRaid(now = new Date(), send = sendDiscord) {
 		throw error;
 	}
 	if (await claimAnnouncement("raid", day)) {
-		await send(raidsWebhookUrl(), [
+		await postClaimed(
+			"raid",
+			[day],
 			{
-				embeds: [
-					{
-						color: hexColor("#64e765"),
-						description: `A new daily raid started. Play on **${gamemode}** servers for a boost in gems and experience points!`,
-						title: "Daily Raid",
-						url: `${siteUrl()}/raids`,
-					},
-				],
+				color: RAID_COLOR,
+				description: `A new daily raid started. Play on **${gamemode}** servers for a boost in gems and experience points!`,
+				title: "Daily raid",
+				url: "/raids",
 			},
-		]);
-		await markSent("raid", day);
+			{ post }
+		);
 	}
 	return { created: true, raid };
 }

@@ -14,8 +14,7 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
-import { absoluteSiteUrl } from "../../lib/site";
-import { relayActivity } from "./announce";
+import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
 	type ContentRenderContext,
@@ -266,9 +265,7 @@ export async function createPost(
 		postId: createdId,
 		reward: await claimDaily(viewer.id, "post"),
 	};
-	// Legacy add_post.php relayed the link only: user text never reaches the
-	// community channel under the site webhook's identity.
-	relayActivity(`New Post ${absoluteSiteUrl(`/activity/${createdId}`)}`);
+	announcePost(createdId);
 	await notifyMentions({
 		authorId,
 		authorName: viewer.name,

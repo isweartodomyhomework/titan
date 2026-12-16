@@ -16,7 +16,11 @@ import {
 } from "@hype/db";
 
 import { clearTestDatabase, resetTestDatabase } from "../testing/db";
-import { captureDiscordWebhooks } from "../testing/discord-webhooks";
+import {
+	captureDiscordWebhooks,
+	cardOf,
+	waitForPost,
+} from "../testing/discord-webhooks";
 import { type SessionUser, sessionUserFactory } from "../testing/session-users";
 import { loadTestApp } from "../testing/test-app";
 import { createTestClient } from "../testing/test-client";
@@ -27,7 +31,7 @@ const { app, authEnv, ENV } = await loadTestApp({
 const { signBanToken } = await import("@hype/auth/lib/ban-token");
 const { clearGrantExpiryCache } = await import("../services/core/roles");
 const { escapeDiscordText, truncateEscaped } = await import(
-	"../services/social/announce"
+	"../services/discord-feeds/text"
 );
 
 const ORIGIN = authEnv.origin;
@@ -180,22 +184,22 @@ describe("activity relay carries no raw user Markdown (security-discord-activity
 		});
 		expect(res.status).toBe(201);
 		const postId = ((await res.json()) as { post: { id: string } }).post.id;
-		const relay = posted.find((p) => p.url.includes("/activity"));
-		expect(relay?.body.allowed_mentions).toEqual({ parse: [] });
-		expect(String(relay?.body.content)).toMatch(
-			new RegExp(`^New Post https?://\\S+/activity/${postId}$`)
-		);
-		expect(String(relay?.body.content)).not.toContain("evil");
-		expect(String(relay?.body.content)).not.toContain("Staff");
+		const relay = await waitForPost(posted, "/activity");
+		expect(relay.body.allowed_mentions).toEqual({ parse: [] });
+		expect(cardOf(relay)?.title).toBe("New activity post");
+		expect(cardOf(relay)?.url).toEndWith(`/activity/${postId}`);
+		expect(JSON.stringify(relay.body)).not.toContain("evil");
+		expect(JSON.stringify(relay.body)).not.toContain("Staff");
 	});
 
-	test("a reply relay is escaped, one line, link-free and embed-suppressed", async () => {
+	test("a reply relay is escaped, one line and link-free", async () => {
 		const author = await makeUser("user");
 		const created = await call("POST", "/api/social/posts", {
 			body: { content: "a normal post" },
 			user: author,
 		});
 		const postId = ((await created.json()) as { post: { id: string } }).post.id;
+		await waitForPost(posted, "/activity");
 		posted.length = 0;
 		const replier = await makeUser("user", "**Staff**");
 		const res = await call("POST", `/api/social/posts/${postId}/comments`, {
@@ -203,17 +207,18 @@ describe("activity relay carries no raw user Markdown (security-discord-activity
 			user: replier,
 		});
 		expect(res.status).toBe(201);
-		const relay = posted.find((p) => p.url.includes("/activity"));
-		const content = String(relay?.body.content);
-		expect(relay?.body.flags).toBe(4);
-		expect(relay?.body.allowed_mentions).toEqual({ parse: [] });
+		const relay = await waitForPost(posted, "/activity");
+		const card = cardOf(relay);
+		const content = String(card?.description);
+		expect(relay.body.content).toBeUndefined();
+		expect(relay.body.allowed_mentions).toEqual({ parse: [] });
 		expect(content).not.toContain("\n");
-		expect(content).toStartWith("\\*\\*Staff\\*\\* replied: ");
+		expect(card?.title).toBe("\\*\\*Staff\\*\\* replied");
 		expect(content).toContain("\\[titan.tf\\]\\(https:​//evil.example/x\\)");
 		expect(content).toContain("\\# FREE ITEMS \\> claim");
 		expect(content).toContain("\\`code\\` \\|\\|spoiler\\|\\| \\<t:1:R\\>");
 		expect(content).not.toContain("https://discord.gg");
-		expect(content).toEndWith(`/activity/${postId}`);
+		expect(card?.url).toEndWith(`/activity/${postId}`);
 	});
 
 	test("escapeDiscordText / truncateEscaped", () => {

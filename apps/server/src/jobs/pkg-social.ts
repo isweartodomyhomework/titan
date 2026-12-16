@@ -8,6 +8,7 @@ import {
 import { runDueChecks } from "../services/social/news/run-checks";
 import { followOwnerOfNewPlayers } from "../services/social/owner-follow";
 import { birthdayGiftJobs } from "./birthday-gifts";
+import { discordFeedJobs } from "./discord-feeds";
 import { defineJob, type Job } from "./types";
 
 /** Legacy temperatureoflove_dailylike.php (daily cron during the February event). */
@@ -111,4 +112,5 @@ export const socialJobs: Job[] = [
 	ownerFollowJob,
 	socialReindexJob,
 	...birthdayGiftJobs,
+	...discordFeedJobs,
 ];

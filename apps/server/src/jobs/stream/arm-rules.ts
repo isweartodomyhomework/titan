@@ -25,7 +25,7 @@ import { CASINO_ESCROW_TIMEOUT_SECONDS } from "@hype/game-contract";
 import { COINFLIP_EXPIRY_MS } from "../../services/coinflip/coinflips";
 import { JACKPOT_LONE_REFUND_MS } from "../../services/coinflip/jackpot";
 import { UNPAID_ORDER_MAX_AGE_MS } from "../../services/commerce/exchange-tf2";
-import { LIVE_CATCHUP_MS } from "../../services/events/reports";
+import { EVENT_LEADS, LIVE_CATCHUP_MS } from "../../services/events/reports";
 import { casinoExpire } from "../../services/game/casino/jobs";
 import { contractsOverdueJob } from "../../services/game/challenges-contracts/jobs";
 import {
@@ -38,10 +38,12 @@ import { ORDER_GRACE_MS } from "../../services/tradebot/config";
 import { job as drawGiveaways } from "../draw-giveaways";
 import { job as drawJackpot } from "../draw-jackpot";
 import { job as eventReport } from "../event-report";
+import { job as eventReportHourly } from "../event-report-hourly";
 import { communityChallengeRefresh } from "../pkg-challenges";
 import { expireCoinflips } from "../pkg-coinflip";
 import { expireCheckouts, stopBannedRenewals } from "../pkg-commerce";
 import { expireRoleGrants } from "../pkg-core";
+import { eventReportFiveMinutes, eventReportHalfHour } from "../pkg-events";
 import { expireTradeOffersJob } from "../pkg-market";
 import { pushEventReminders } from "../pkg-push";
 import { expireKeyOrders } from "../pkg-tradebot";
@@ -82,25 +84,37 @@ const jackpots: ArmRule = {
 
 /**
  * Events: the "live now" post at startAt (`reportLiveNow`, catch-up window
- * LIVE_CATCHUP_MS) and the RSVP reminder EVENT_REMINDER_LEAD_MS before it
- * (`runEventReminders`). Re-armed when an edit moves the start, cancelled
- * when the event is deleted or back in review.
+ * LIVE_CATCHUP_MS), the RSVP reminder EVENT_REMINDER_LEAD_MS before it
+ * (`runEventReminders`) and the "starting soon" posts at each of EVENT_LEADS
+ * (`reportStartingSoon`); a lead already passed is not armed. Re-armed when
+ * an edit moves the start, cancelled when the event is deleted or back in
+ * review.
  */
 const events: ArmRule = {
 	collection: collectionOf(EventModel),
 	due: dueEach((doc, now) => {
 		const startAt = dateOf(doc.startAt);
 		if (!startAt || doc.deleted === true || doc.pending === true) {
-			return [null, null];
+			return [null, null, ...EVENT_LEADS.map(() => null)];
 		}
 		const start = startAt.getTime();
 		return [
 			start > now.getTime() - LIVE_CATCHUP_MS ? startAt : null,
 			start > now.getTime() ? new Date(start - EVENT_REMINDER_LEAD_MS) : null,
+			...EVENT_LEADS.map(({ maxMs, minMs }) =>
+				start - minMs > now.getTime() ? new Date(start - maxMs) : null
+			),
 		];
 	}),
 	fields: ["deleted", "endAt", "pending", "startAt"],
-	jobs: [eventReport, pushEventReminders],
+	// The last three in the order of EVENT_LEADS.
+	jobs: [
+		eventReport,
+		pushEventReminders,
+		eventReportHourly,
+		eventReportHalfHour,
+		eventReportFiveMinutes,
+	],
 	open: (now) => ({
 		deleted: false,
 		pending: false,

@@ -14,6 +14,28 @@ export interface WebhookCapture {
 	status: number;
 }
 
+/** The first card of a post. */
+export const cardOf = (
+	post: PostedWebhook | undefined
+): { description?: string; title?: string; url?: string } | undefined =>
+	(post?.body.embeds as Record<string, string>[] | undefined)?.[0];
+
+/** A post made after the request was answered: waits up to 5 seconds for it. */
+export async function waitForPost(
+	posted: readonly PostedWebhook[],
+	path: string
+): Promise<PostedWebhook> {
+	for (let i = 0; i < 250; i += 1) {
+		const found = posted.find((p) => p.url.includes(path));
+		if (found) {
+			return found;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: polling
+		await Bun.sleep(20);
+	}
+	throw new Error(`No Discord post to ${path}`);
+}
+
 const DISCORD = "https://discord.com/";
 const OK = 204;
 

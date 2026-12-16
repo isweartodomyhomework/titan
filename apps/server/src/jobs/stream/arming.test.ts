@@ -88,28 +88,45 @@ describe("due times", () => {
 		expect(await due(rule, { drawAt: at(H), ended: true })).toEqual([null]);
 	});
 
-	test("events: live post at startAt, RSVP reminder 30 min before, nothing when deleted or pending", async () => {
+	test("events: live post at startAt, RSVP reminder 30 min before, posts 60, 30 and 5 min before, nothing when deleted or pending", async () => {
 		const rule = ruleOf(db.EventModel);
 		const base = { deleted: false, pending: false };
 		expect(await due(rule, { ...base, startAt: at(2 * H) })).toEqual([
 			at(2 * H),
 			at(2 * H - 30 * 60_000),
+			at(H),
+			at(2 * H - 30 * 60_000),
+			at(2 * H - 5 * 60_000),
+		]);
+		// 20 minutes ahead: the hour post's time has passed, the half hour one is due now.
+		expect(await due(rule, { ...base, startAt: at(20 * 60_000) })).toEqual([
+			at(20 * 60_000),
+			at(-10 * 60_000),
+			null,
+			at(-10 * 60_000),
+			at(15 * 60_000),
 		]);
 		// Started 5 minutes ago: the live post is still due (catch-up window), the reminder is not.
 		expect(await due(rule, { ...base, startAt: at(-5 * 60_000) })).toEqual([
 			at(-5 * 60_000),
 			null,
+			null,
+			null,
+			null,
 		]);
 		expect(await due(rule, { ...base, startAt: at(-20 * 60_000) })).toEqual([
+			null,
+			null,
+			null,
 			null,
 			null,
 		]);
 		expect(
 			await due(rule, { deleted: true, pending: false, startAt: at(H) })
-		).toEqual([null, null]);
+		).toEqual([null, null, null, null, null]);
 		expect(
 			await due(rule, { deleted: false, pending: true, startAt: at(H) })
-		).toEqual([null, null]);
+		).toEqual([null, null, null, null, null]);
 	});
 
 	test("community week at expiresAt; key orders at expiresAt + grace while pending", async () => {
@@ -211,12 +228,15 @@ describe("due times", () => {
 	test("armWrites adds the margin and cancels what is not due", () => {
 		const rule = ruleOf(db.EventModel);
 		const id = new mongoose.Types.ObjectId();
-		const writes = armWrites(rule, [{ _id: id }], [[at(H), null]]);
+		const writes = armWrites(rule, [{ _id: id }], [[at(H), null, null, null, null]]);
 		expect(writes.schedule).toEqual([
 			{ key: String(id), name: "event-report", runAt: at(H + DUE_MARGIN_MS) },
 		]);
 		expect(writes.cancel).toEqual([
 			{ key: String(id), name: "push-event-reminders" },
+			{ key: String(id), name: "event-report-hourly" },
+			{ key: String(id), name: "event-report-30min" },
+			{ key: String(id), name: "event-report-5min" },
 		]);
 	});
 });
@@ -227,6 +247,9 @@ describe("coverage", () => {
 		"draw-jackpot",
 		"event-report",
 		"push-event-reminders",
+		"event-report-hourly",
+		"event-report-30min",
+		"event-report-5min",
 		"community-challenge-refresh",
 		"tradebot-expire-orders",
 		"game-casino-expire",

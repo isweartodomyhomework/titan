@@ -9,6 +9,7 @@ import {
 	isStartingSoon,
 	MAX_OCCURRENCES,
 	overlaps,
+	singaporeDay,
 } from "./schedule";
 
 const d = (iso: string) => new Date(iso);
@@ -98,5 +99,14 @@ describe("schedule", () => {
 		expect(
 			generateOccurrences({ startAt: d("2026-01-01") }, "none", d("2027-01-01"))
 		).toEqual([]);
+	});
+
+	test("the Singapore day starts at 16:00 UTC", () => {
+		expect(singaporeDay(d("2026-05-01T23:00:00Z"))).toEqual({
+			end: d("2026-05-02T16:00:00Z"),
+			slot: "2026-05-02",
+			start: d("2026-05-01T16:00:00Z"),
+		});
+		expect(singaporeDay(d("2026-05-01T15:59:59Z")).slot).toBe("2026-05-01");
 	});
 });

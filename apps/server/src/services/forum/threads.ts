@@ -18,9 +18,10 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
-import { publicUrl, relayToDiscord, threadHref } from "./notify";
+import { postThreadToDiscord } from "./notify";
 import { forumDeleteAction, forumDeletedFields } from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import {
@@ -140,7 +141,12 @@ export async function createThread(
 		});
 		return { id: String(threadId), reward };
 	});
-	relayToDiscord(`New Forum Thread ${publicUrl(threadHref(result.id))}`);
+	postThreadToDiscord({
+		authorName: authorOf(await loadAuthors([userId]), userId).name,
+		id: result.id,
+		message: input.message,
+		title: input.title,
+	});
 	return result;
 }
 

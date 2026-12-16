@@ -1,11 +1,10 @@
 // Forum notifications (legacy sender_name "Titan.TF Forum", sender_id "BOT")
-// and the optional Discord relay (legacy hard-coded webhook URLs).
+// and the forum's posts in Discord.
 import { NotificationModel } from "@hype/db";
-
-import { ENV } from "../../env.server";
 import { toPlainText } from "../../lib/sanitize";
-import { absoluteSiteUrl } from "../../lib/site";
-import { postJsonWebhook } from "../../lib/webhook";
+import { cardMessage } from "../discord-feeds/card";
+import { postInBackground } from "../discord-feeds/post";
+import { discordText } from "../discord-feeds/text";
 import type { ClientSession, ObjectId } from "./mongo";
 
 type IdLike = string | ObjectId;
@@ -60,24 +59,42 @@ export async function notifyForum(
 	}
 }
 
-/**
- * Relay to Discord when `DISCORD_FORUM_WEBHOOK_URL` is configured (legacy
- * posted every new thread / reply to a hard-coded webhook). Mentions are
- * disabled so user content cannot ping @everyone. Fire-and-forget.
- */
-export function relayToDiscord(content: string): void {
-	const url = ENV.DISCORD_FORUM_WEBHOOK_URL;
-	if (!url?.startsWith("https://")) {
-		return;
-	}
-	postJsonWebhook(
-		"forum.discord",
-		url,
-		{ allowed_mentions: { parse: [] }, content: content.slice(0, 1900) },
-		{ timeoutMs: 5000 }
+/** A new thread, or a reply, in the forum's Discord channel (if one is set). */
+export function postThreadToDiscord(thread: {
+	authorName: string;
+	id: IdLike;
+	message: string;
+	title: string;
+}): void {
+	postInBackground(
+		"forum",
+		`thread:${String(thread.id)}`,
+		cardMessage({
+			author: "New forum thread",
+			description: discordText(quote(thread.message, 300), 600),
+			footer: `by ${thread.authorName}`,
+			title: discordText(thread.title, 256),
+			url: threadHref(thread.id),
+		})
 	);
 }
 
-export function publicUrl(path: string): string {
-	return absoluteSiteUrl(path);
+export function postReplyToDiscord(reply: {
+	authorName: string;
+	commentId: IdLike;
+	content: string;
+	threadId: IdLike;
+	threadTitle: string;
+}): void {
+	postInBackground(
+		"forum",
+		`comment:${String(reply.commentId)}`,
+		cardMessage({
+			author: "New forum reply",
+			description: discordText(quote(reply.content, 300), 600),
+			footer: `by ${reply.authorName}`,
+			title: discordText(reply.threadTitle, 256),
+			url: threadHref(reply.threadId, reply.commentId),
+		})
+	);
 }

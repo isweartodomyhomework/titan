@@ -12,6 +12,10 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
+import { cardMessage } from "../discord-feeds/card";
+import { postInBackground } from "../discord-feeds/post";
+import { discordText } from "../discord-feeds/text";
+import { previewText } from "../events/queries";
 import {
 	type Actor,
 	forbiddenError,
@@ -21,8 +25,6 @@ import {
 	normalizeTags,
 	notifyUser,
 	type ObjectId,
-	postDiscord,
-	siteUrl,
 	toObjectId,
 	WorkshopError,
 } from "./common";
@@ -67,6 +69,30 @@ function rewardsFor(actor: Actor, input: Partial<VoteInput>) {
 
 const cleanOptions = (options: string[]) =>
 	options.map((o) => o.trim()).filter((o) => o.length > 0);
+
+const VOTE_POST_LABELS = {
+	accepted: "Vote accepted",
+	closed: "Vote closed",
+	new: "New vote",
+} as const;
+
+/** The vote in the community Discord, once per step. */
+function postVote(
+	step: keyof typeof VOTE_POST_LABELS,
+	vote: { _id: ObjectId; description?: string | null; title: string }
+): void {
+	const id = String(vote._id);
+	postInBackground(
+		"votes",
+		`${step}:${id}`,
+		cardMessage({
+			author: VOTE_POST_LABELS[step],
+			description: discordText(previewText(vote.description ?? ""), 600),
+			title: discordText(vote.title, 256),
+			url: `/votes/${id}`,
+		})
+	);
+}
 
 const alreadyVotedError = (cause?: unknown) =>
 	new WorkshopError(409, "ALREADY_VOTED", "You already voted", { cause });
@@ -139,7 +165,11 @@ export async function createVote(
 		}
 		throw error;
 	}
-	await postDiscord(`New Vote ${siteUrl(`/votes/${voteId}`)}`);
+	postVote("new", {
+		_id: voteId,
+		description: input.description,
+		title: input.title,
+	});
 	return { id: String(voteId), replayed: false };
 }
 
@@ -240,7 +270,7 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 			title: "Vote Closed",
 			type: "vote.closed",
 		});
-		await postDiscord(`Vote Closed ${siteUrl(`/votes/${vote._id}`)}`);
+		postVote("closed", vote);
 	}
 	return { result };
 }
@@ -261,7 +291,7 @@ export async function acceptVote(actor: Actor, id: string) {
 		title: "Vote Accepted",
 		type: "vote.accepted",
 	});
-	await postDiscord(`Vote Accepted ${siteUrl(`/votes/${vote._id}`)}`);
+	postVote("accepted", vote);
 	return { result: "accepted" as const };
 }
 

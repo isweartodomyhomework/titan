@@ -106,9 +106,12 @@ describe("delayed jobs from the job stream", () => {
 					.sort({ name: 1 })
 					.lean()
 			).map((r) => [r.name, r.runAt.getTime()]);
-		await until(async () => (await runAts()).length === 2);
+		await until(async () => (await runAts()).length === 5);
 		expect(await runAts()).toEqual([
 			["event-report", startAt.getTime() + DUE_MARGIN_MS],
+			["event-report-30min", startAt.getTime() - 30 * 60_000 + DUE_MARGIN_MS],
+			["event-report-5min", startAt.getTime() - 5 * 60_000 + DUE_MARGIN_MS],
+			["event-report-hourly", startAt.getTime() - 60 * 60_000 + DUE_MARGIN_MS],
 			["push-event-reminders", startAt.getTime() - 30 * 60_000 + DUE_MARGIN_MS],
 		]);
 		const moved = new Date(startAt.getTime() + 3_600_000);
