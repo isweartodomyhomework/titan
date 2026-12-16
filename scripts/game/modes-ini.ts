@@ -11,7 +11,7 @@ export const MODES_DIR = "game/tf/addons/sourcemod/configs/titan/modes";
 const SETS_FILE = "_sets.ini";
 
 /** The columns of titan-law and the counters hold 63 characters. */
-const CODE_RE = /^[a-z0-9_]{1,63}$/;
+const CODE_RE = /^[a-z][a-z0-9_]{0,62}$/;
 const ID_RE = /^[a-z0-9-]{1,31}$/;
 const SECTION_RE = /^\[([^\]]+)\]$/;
 const OBJECTIVE_RE = /^objective\s+(\S+)$/;
@@ -185,7 +185,7 @@ export function parseMode(id: string, text: string): GameMode {
 	for (const o of mode.objectives) {
 		if (!(CODE_RE.test(o.code) && o.label && o.description)) {
 			throw new Error(
-				`${file}: [objective ${o.code}] needs a code of a-z, 0-9 and "_", a label and a description`
+				`${file}: [objective ${o.code}] needs a code of a-z, 0-9 and "_" that starts with a letter, a label and a description`
 			);
 		}
 	}

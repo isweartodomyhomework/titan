@@ -2,7 +2,7 @@
 // list stays in step with configs/titan/modes, and the reader refuses what the
 // plugin would log as an error.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ROOT, renderGameModes } from "./gen-modes";
@@ -40,6 +40,29 @@ describe("mode files", () => {
 			for (const o of mode.objectives) {
 				expect(o.sources.length).toBeGreaterThan(0);
 			}
+		}
+	});
+
+	test("no objective takes a code that another titan plugin counts", () => {
+		const dir = join(ROOT, "game/tf/addons/sourcemod/scripting");
+		const files = readdirSync(dir, { recursive: true, encoding: "utf8" })
+			.map((f) => f.replaceAll("\\", "/"))
+			.filter((f) => f.startsWith("titan-") && f.endsWith(".sp"));
+		const own = all.modes.flatMap((m) => m.objectives.map((o) => o.code));
+		for (const file of files) {
+			const text = readFileSync(join(dir, file), "utf8");
+			expect(own.filter((code) => text.includes(`"${code}"`))).toEqual([]);
+		}
+	});
+
+	test("a code must start with a letter", () => {
+		for (const code of ["1_a", "__proto__"]) {
+			expect(() =>
+				parseMode(
+					"x",
+					`name = X\n[objective ${code}]\nlabel = A\ndescription = B\n`
+				)
+			).toThrow("starts with a letter");
 		}
 	});
 

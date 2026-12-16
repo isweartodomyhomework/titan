@@ -68,8 +68,24 @@ const SP_EXT_RE = /\.sp$/u;
 const DEFINE_STRING_RE =
 	/^\s*#define\s+(?<name>\w+)\s+(?<value>"(?:[^"\\]|\\.)*")/gmu;
 
+/** How far before a registration its guard may start. */
+const GUARD_REACH = 300;
+
 const lineOf = (code: string, index: number) =>
 	code.slice(0, index).split("\n").length;
+
+/**
+ * True for `if (!CommandExists(x)) { RegServerCmd(x, …)`: the name comes from
+ * a file (titan-modes), and no other plugin has it when this one takes it.
+ */
+function onlyWhenFree(code: string, index: number, arg = ""): boolean {
+	const before = code.slice(Math.max(0, index - GUARD_REACH), index);
+	const guard = before.slice(before.lastIndexOf("if ("));
+	return (
+		guard.startsWith(`if (!CommandExists(${arg.trim()}))`) &&
+		!(guard.includes(";") || guard.includes("}"))
+	);
+}
 
 function titanRegs(pluginSource: string): Reg[] {
 	const plugin = pluginSource.replace(SP_EXT_RE, "");
@@ -119,6 +135,9 @@ function titanRegs(pluginSource: string): Reg[] {
 				if (kind === "autoexec") {
 					// Default name is "plugin.<filename>".
 					name = name || `plugin.${plugin}`;
+				}
+				if (name === null && onlyWhenFree(file.code, call.index ?? 0, arg)) {
+					continue;
 				}
 				if (name === null) {
 					throw new Error(`${where}: ${fn} name is not a literal: ${arg}`);

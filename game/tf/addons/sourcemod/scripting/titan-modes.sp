@@ -21,7 +21,6 @@
 #include <sdktools>
 #include <tf2>
 #include <tf2_stocks>
-#include <ripext>
 #include <titan/version>
 #include <titan/common/tag>
 #include <titan/modes>
