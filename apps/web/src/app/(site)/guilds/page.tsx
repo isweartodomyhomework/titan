@@ -120,6 +120,7 @@ export default async function GuildsPage({ searchParams }: Props) {
 				links={{
 					board: "/guilds",
 					hq: ownHref,
+					join: own ? null : "/guilds/discover",
 					manage: ownHref ? `${ownHref}/manage` : "/guilds",
 					results: ownHref ? `${ownHref}/results` : null,
 				}}

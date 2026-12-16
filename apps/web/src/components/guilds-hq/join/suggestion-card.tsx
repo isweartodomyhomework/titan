@@ -2,41 +2,62 @@
 
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon } from "lucide-react";
-import { LevelNum } from "@/components/core/num";
+import type { Route } from "next";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+
 import { GuildEst } from "@/components/guilds/guild-est";
+import { useGuildAction } from "@/components/guilds/use-guild-action";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { api } from "@/lib/api-client";
+
 import { GuildBanner } from "../banner/guild-banner";
 import { TagPlate } from "../parts";
 import type { BoardRow } from "../types";
 
-/** One open guild to join now: its banner, level, place and room left. */
+/** One guild that takes members: its banner, place, room left and the button. */
 export function Suggestion({
-	joined,
-	onJoin,
+	asked,
 	row,
 	signedIn,
 }: {
-	joined: boolean;
-	onJoin: (row: BoardRow) => void;
+	/** The viewer asked to join and an officer has not answered yet. */
+	asked: boolean;
 	row: BoardRow;
 	signedIn: boolean;
 }) {
+	const router = useRouter();
 	const { guild } = row;
-	let action = (
-		<Button className="w-full" onClick={() => onJoin(row)} size="lg">
-			Join {guild.tag}
+	const open = row.joinMode === "open";
+	const path = encodeURIComponent(guild.tag);
+	const join = useGuildAction(() => api.post(`/api/guilds/${path}/join`), {
+		onDone: () => {
+			if (open) {
+				router.push(`/guilds/${path}` as Route);
+			}
+		},
+		success: open
+			? `Welcome to [${guild.tag}].`
+			: "Request sent. An officer will answer it.",
+	});
+	let action: ReactNode = (
+		<Button
+			className="w-full"
+			disabled={join.isPending}
+			onClick={() => join.mutate()}
+		>
+			{open ? `Join ${guild.tag}` : `Ask to join ${guild.tag}`}
 		</Button>
 	);
-	if (joined) {
+	if (!signedIn) {
+		action = <SteamSignInButton className="w-full" label="Sign in to join" />;
+	} else if (asked) {
 		action = (
 			<p className="flex h-9 items-center justify-center gap-1.5 font-semibold text-sm text-success">
 				<CheckIcon aria-hidden="true" className="size-4" />
-				Joined
+				Request sent
 			</p>
-		);
-	} else if (!signedIn) {
-		action = (
-			<SteamSignInButton className="w-full" label="Sign in to join" size="lg" />
 		);
 	}
 	return (
@@ -48,16 +69,17 @@ export function Suggestion({
 					size="md"
 				/>
 				<div className="min-w-0 flex-1">
-					<h3 className="truncate font-display font-extrabold text-xl uppercase leading-none">
-						{guild.name}
+					<h3 className="truncate font-display font-extrabold text-xl uppercase leading-tight">
+						<Link
+							className="hover:underline"
+							href={`/guilds/${path}` as Route}
+							prefetch={false}
+						>
+							{guild.name}
+						</Link>
 					</h3>
-					<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+					<p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 						<TagPlate tag={guild.tag} />
-						{row.level === undefined ? null : (
-							<span className="font-medium">
-								Level <LevelNum value={row.level} />
-							</span>
-						)}
 						<GuildEst
 							className="text-muted-foreground text-xs"
 							createdAt={row.createdAt}
@@ -65,9 +87,9 @@ export function Suggestion({
 					</p>
 					<dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
 						<div>
-							<dt className="text-muted-foreground">This week</dt>
+							<dt className="text-muted-foreground">On the board</dt>
 							<dd className="font-display font-extrabold text-xl leading-tight">
-								#{row.position}
+								{row.position === null ? "New" : `#${row.position}`}
 							</dd>
 						</div>
 						<div>
@@ -76,14 +98,14 @@ export function Suggestion({
 								{row.memberCount}
 								<span className="font-normal font-sans text-muted-foreground text-xs">
 									{" "}
-									/ {row.seats}
+									of {row.seats}
 								</span>
 							</dd>
 						</div>
 					</dl>
 				</div>
 			</div>
-			{action}
+			<div className="mt-auto">{action}</div>
 		</li>
 	);
 }

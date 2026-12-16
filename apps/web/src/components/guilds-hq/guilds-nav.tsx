@@ -4,13 +4,15 @@ export interface GuildLinks {
 	board: string;
 	/** Null without a guild. */
 	hq: string | null;
+	/** Find a guild to join; absent once the viewer has one. */
+	join?: string | null;
 	/** The guild's manage page: members, invites, ranks, settings. */
 	manage: string;
 	/** Last week's recap; null without a guild, absent until it exists. */
 	results?: string | null;
 }
 
-export type GuildsPage = "board" | "hq" | "results";
+export type GuildsPage = "board" | "hq" | "join" | "results";
 
 /** The tabs of the guilds area: the site's one SubNav. */
 export function GuildsNav({
@@ -29,6 +31,7 @@ export function GuildsNav({
 		title: string;
 	}[] = [
 		{ href: links.board, id: "board", title: "Guilds board" },
+		{ href: links.join, id: "join", title: "Join a guild" },
 		{ href: links.hq, id: "hq", title: "Your guild" },
 		{ href: links.results, id: "results", title: "Last week" },
 	];
@@ -37,7 +40,7 @@ export function GuildsNav({
 			? [{ active: item.id === current, href: item.href, title: item.title }]
 			: []
 	);
-	// A lone tab is no choice: viewers without a guild see the board only.
+	// A lone tab is no choice.
 	if (shown.length < 2) {
 		return null;
 	}

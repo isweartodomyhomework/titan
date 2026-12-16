@@ -142,9 +142,19 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 			) : (
 				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint p-4">
 					<p className="text-muted-foreground text-sm">
-						You are not in a guild. Join one below or start your own.
+						You are not in a guild. Join one or start your own.
 					</p>
-					<CreateGuildDialog />
+					<div className="flex flex-wrap gap-2">
+						<Button
+							nativeButton={false}
+							render={<Link href="/guilds/discover" />}
+							size="sm"
+							variant="secondary"
+						>
+							Find a guild
+						</Button>
+						<CreateGuildDialog />
+					</div>
 				</div>
 			)}
 			<PendingList rows={mine.invites} title="Invites" />
