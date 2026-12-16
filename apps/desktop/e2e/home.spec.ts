@@ -108,6 +108,10 @@ test.describe("home", () => {
 
 		await open(page, "home", ["no-auto-update", "signed-in"]);
 		await expect(card.getByText("Heavy Weapons Guy")).toBeVisible();
+		await expect(card.getByRole("progressbar")).toHaveAttribute(
+			"aria-valuenow",
+			"64"
+		);
 		await expect(card.getByText(/^credits?$/u)).toBeVisible();
 		await expect(card.getByText(/^new notifications?$/u)).toBeVisible();
 		await card.getByRole("button", { name: "Open" }).click();

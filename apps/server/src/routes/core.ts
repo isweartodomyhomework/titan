@@ -13,7 +13,7 @@ import {
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { toMeProfileDto } from "../services/core/dto";
-import { calculateLevel } from "../services/core/level";
+import { levelProgress } from "../services/core/level";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { accountDataRoutes } from "./core/account-data";
@@ -43,6 +43,7 @@ export const balancesOf = (profile: ProfileDoc | null) =>
 async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const user = currentUser(c);
 	const profile = c.get("profile");
+	const { level, progress } = levelProgress(profile?.score ?? 0);
 	const [unreadNotifications, unviewedNotifications] = await Promise.all([
 		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
 		NotificationModel.countDocuments({
@@ -53,7 +54,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	return {
 		age: ageStatusOf(user),
 		balances: balancesOf(profile),
-		level: calculateLevel(profile?.score ?? 0),
+		level,
+		levelProgress: progress,
 		plus: isPlus(profile, user.role),
 		profile: profile ? toMeProfileDto(profile) : null,
 		seenBadges: seenBadgesOf(profile),

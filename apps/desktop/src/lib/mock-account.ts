@@ -34,14 +34,6 @@ type AccountCommands = {
 	) => Commands[K]["result"] | Promise<Commands[K]["result"]>;
 };
 
-/** `big-balances`: amounts past 10,000, which the site shows short. */
-export const mockBalances = (
-	scenarios: ReadonlySet<string>
-): Record<string, number> =>
-	scenarios.has("big-balances")
-		? { credits: 123_456_789, gems: 48_250, luckycoins: 12_904, tokens: 3 }
-		: { credits: 125_050, gems: 340, luckycoins: 12, tokens: 3 };
-
 const MINUTE = 60_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 /** Increasing 24-hex ids, like Mongo object ids. */

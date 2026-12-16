@@ -66,6 +66,8 @@ export interface Me {
 	age?: AgeStatus;
 	balances: Balances;
 	level: number;
+	/** 0 to 1 inside the level. Absent from an older server. */
+	levelProgress?: number;
 	plus: boolean;
 	profile: MeProfile | null;
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */

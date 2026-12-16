@@ -1,0 +1,173 @@
+import { Button } from "@hype/ui/components/button";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import { cn } from "cn";
+import { LockIcon, StarIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { useFavorites } from "../lib/favorites";
+import { formatNumber } from "../lib/format";
+import { fillOf, topServers } from "../lib/home";
+import { serverArt } from "../lib/map-art";
+import { useCommand, useServers } from "../lib/queries";
+import { connectTarget, serverName } from "../lib/servers";
+import { errorMessage } from "../lib/tauri";
+import type { Server } from "../lib/types";
+import { HomeCard, OpenPage } from "./home-card";
+import { Picture } from "./picture";
+
+const PLACE_IN_BRACKETS = /\(([^)]+)\)\s*$/u;
+
+/** "Southeast Asia (Singapore)" is "Singapore"; else the region as given. */
+const placeOf = (server: Server) =>
+	PLACE_IN_BRACKETS.exec(server.regionName)?.[1] ??
+	(server.regionName || server.region);
+
+/** One server: star, map picture, name, map and place, players, Connect. */
+function ServerRow({
+	connect,
+	pending,
+	server,
+}: {
+	connect: (address: string) => void;
+	pending: boolean;
+	server: Server;
+}) {
+	const { isFavorite, toggle, pending: starring } = useFavorites();
+	const name = serverName(server);
+	const players = server.state?.players ?? 0;
+	const slots = server.state?.slots ?? 0;
+	// As on the Servers page: a full server can still be tried.
+	const full = slots > 0 && players >= slots;
+	const favourite = isFavorite(server);
+	const art = serverArt(server);
+	const map = server.state?.mapName || server.state?.map || "-";
+	return (
+		<li className="flex min-w-0 items-center gap-3 rounded-2xl px-2 py-1 hover:bg-tint">
+			<Button
+				aria-label={favourite ? `Unfavourite ${name}` : `Favourite ${name}`}
+				aria-pressed={favourite}
+				className="shrink-0 text-muted-foreground hover:text-foreground"
+				disabled={starring}
+				onClick={() => toggle(server)}
+				size="icon-sm"
+				variant="ghost"
+			>
+				<StarIcon className={cn(favourite && "fill-brand text-brand")} />
+			</Button>
+			<div className="h-11 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-muted">
+				{art ? (
+					<Picture
+						alt=""
+						className="size-full object-cover"
+						loading="lazy"
+						size={[160, 90]}
+						src={art}
+					/>
+				) : null}
+			</div>
+			<div className="min-w-0 flex-1">
+				<div className="flex min-w-0 items-center gap-1.5">
+					<span className="truncate font-semibold text-[15px]" title={name}>
+						{name}
+					</span>
+					{server.state?.locked ? (
+						<LockIcon
+							aria-label="Password"
+							className="size-3.5 shrink-0 text-muted-foreground"
+							role="img"
+						/>
+					) : null}
+				</div>
+				<div className="truncate text-muted-foreground text-sm" title={map}>
+					{map} · {placeOf(server)}
+				</div>
+			</div>
+			<div className="@max-md:hidden w-28 shrink-0">
+				<p className="text-muted-foreground text-xs">
+					<span className="font-semibold text-foreground tabular-nums">
+						{players}
+					</span>{" "}
+					/ {slots} players
+				</p>
+				<div
+					aria-hidden="true"
+					className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted"
+				>
+					<div
+						className="h-full rounded-full bg-brand"
+						style={{ width: `${fillOf(players, slots) * 100}%` }}
+					/>
+				</div>
+			</div>
+			<Button
+				aria-label={full ? `Full: connect to ${name}` : `Connect to ${name}`}
+				className={cn(
+					"h-9 min-w-22 shrink-0 rounded-full px-4 font-semibold",
+					!full &&
+						players > 0 &&
+						"bg-brand text-brand-foreground hover:bg-brand/90"
+				)}
+				disabled={pending}
+				onClick={() => connect(connectTarget(server))}
+				variant={full || players === 0 ? "secondary" : "default"}
+			>
+				{full ? "Full" : "Connect"}
+			</Button>
+		</li>
+	);
+}
+
+/** Live servers, favourites first, each with its map and Connect. */
+export function ServersCard({ onGo }: { onGo: (page: string) => void }) {
+	const servers = useServers();
+	const { favorites } = useFavorites();
+	const connect = useCommand("connect_server");
+	const all = servers.data ?? [];
+	const live = all.filter((s) => s.live);
+	const top = topServers(all, favorites, 3);
+
+	let body: ReactNode;
+	if (servers.isPending) {
+		body = <Skeleton className="h-32" />;
+	} else if (servers.error && !servers.data) {
+		body = (
+			<p className="text-destructive text-sm" role="alert">
+				Couldn't load servers: {errorMessage(servers.error)}
+			</p>
+		);
+	} else if (top.length === 0) {
+		body = (
+			<p className="text-muted-foreground text-sm">
+				No Titan server is online right now.
+			</p>
+		);
+	} else {
+		body = (
+			<>
+				<ul className="-mx-2 -my-1 flex flex-col">
+					{top.map((server) => (
+						<ServerRow
+							connect={(address) => connect.mutate({ address })}
+							key={server.serverId}
+							pending={connect.isPending}
+							server={server}
+						/>
+					))}
+				</ul>
+				<p className="mt-auto text-muted-foreground text-sm">
+					{formatNumber(live.length)} {live.length === 1 ? "server" : "servers"}{" "}
+					live now. Favourites come first.
+				</p>
+			</>
+		);
+	}
+
+	return (
+		<HomeCard
+			action={<OpenPage label="All servers" onClick={() => onGo("servers")} />}
+			title="Live servers"
+		>
+			{body}
+		</HomeCard>
+	);
+}

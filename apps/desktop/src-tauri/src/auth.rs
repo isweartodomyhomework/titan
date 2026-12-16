@@ -310,6 +310,9 @@ pub struct Account {
     pub plus: bool,
     #[serde(default)]
     pub level: serde_json::Value,
+    /// 0 to 1 inside the level; none from an older server.
+    #[serde(default)]
+    pub level_progress: Option<f64>,
 }
 
 #[tauri::command]

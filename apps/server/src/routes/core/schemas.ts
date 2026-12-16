@@ -21,6 +21,7 @@ export const meResponse = z.object({
 	age: ageStatusSchema,
 	balances,
 	level: z.number().int(),
+	levelProgress: z.number().describe("0 to 1 inside the level"),
 	plus: z.boolean(),
 	profile: z
 		.object({

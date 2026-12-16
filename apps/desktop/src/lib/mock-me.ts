@@ -1,0 +1,26 @@
+// Browser mock of the signed-in account.
+import type { Account } from "./types";
+
+/** `big-balances`: amounts past 10,000, which the site shows short. */
+const mockBalances = (
+	scenarios: ReadonlySet<string>
+): Record<string, number> =>
+	scenarios.has("big-balances")
+		? { credits: 123_456_789, gems: 48_250, luckycoins: 12_904, tokens: 3 }
+		: { credits: 125_050, gems: 340, luckycoins: 12, tokens: 3 };
+
+/** The account; `staff` makes it a moderator. */
+export const createMockMe = (scenarios: ReadonlySet<string>): Account => ({
+	balances: mockBalances(scenarios),
+	level: 42,
+	levelProgress: 0.64,
+	plus: true,
+	unreadNotifications: 3,
+	user: {
+		id: "u1",
+		image: null,
+		name: "Heavy Weapons Guy",
+		role: scenarios.has("staff") ? "mod" : "user",
+		steamId: "76561198000000000",
+	},
+});

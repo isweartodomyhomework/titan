@@ -2,10 +2,11 @@
 // Keeps state in memory and simulates progress events so every screen can be
 // exercised and screenshotted with `vite dev`.
 
-import { createAccountMock, mockBalances } from "./mock-account";
+import { createAccountMock } from "./mock-account";
 import { seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
 import { createLegacyMock } from "./mock-legacy";
+import { createMockMe } from "./mock-me";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
 import { createShellMock } from "./mock-shell";
 import { createUpdaterMock } from "./mock-updates";
@@ -96,19 +97,7 @@ const packs = createMockPacks(scenarios);
 
 let custom: CustomEntry[] = seedCustomEntries();
 let account: Account | null = null;
-const mockAccount: Account = {
-	balances: mockBalances(scenarios),
-	level: 42,
-	plus: true,
-	unreadNotifications: 3,
-	user: {
-		id: "u1",
-		image: null,
-		name: "Heavy Weapons Guy",
-		role: scenarios.has("staff") ? "mod" : "user",
-		steamId: "76561198000000000",
-	},
-};
+const mockAccount = createMockMe(scenarios);
 
 if (scenarios.has("signed-in") || scenarios.has("account-offline")) {
 	account = mockAccount;

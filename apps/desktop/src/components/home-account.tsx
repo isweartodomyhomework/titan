@@ -8,7 +8,7 @@ import { RELEASE_NOTES } from "../lib/home-assets";
 import { useAccount, useAppInfo } from "../lib/queries";
 import type { Account } from "../lib/types";
 import { AuthorAvatar } from "./chat-author";
-import { Figure, HomeCard, OpenPage } from "./home-cards";
+import { Figure, HomeCard, OpenPage } from "./home-card";
 import { LevelChip } from "./level-chip";
 import { useSignIn } from "./sign-in-prompt";
 
@@ -63,6 +63,7 @@ function SignedOut() {
 function SignedIn({ me }: { me: Account }) {
 	const { credits = 0 } = me.balances;
 	const unread = me.unreadNotifications;
+	const progress = me.levelProgress;
 	return (
 		<>
 			<div className="flex min-w-0 items-center gap-4">
@@ -75,6 +76,21 @@ function SignedIn({ me }: { me: Account }) {
 						{me.user.name}
 					</p>
 					<LevelChip className="mt-1" level={me.level} long />
+					{typeof progress === "number" ? (
+						<div
+							aria-label={`Level ${me.level} progress`}
+							aria-valuemax={100}
+							aria-valuemin={0}
+							aria-valuenow={Math.round(progress * 100)}
+							className="mt-2 h-1 w-38 max-w-full overflow-hidden rounded-full bg-muted"
+							role="progressbar"
+						>
+							<div
+								className="h-full rounded-full bg-brand"
+								style={{ width: `${progress * 100}%` }}
+							/>
+						</div>
+					) : null}
 				</div>
 			</div>
 			<dl className="flex flex-wrap gap-x-10 gap-y-3">

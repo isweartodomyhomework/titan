@@ -44749,6 +44749,10 @@
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
 										},
+										"levelProgress": {
+											"type": "number",
+											"description": "0 to 1 inside the level"
+										},
 										"plus": {
 											"type": "boolean"
 										},
@@ -44900,6 +44904,7 @@
 										"age",
 										"balances",
 										"level",
+										"levelProgress",
 										"plus",
 										"profile",
 										"seenBadges",
@@ -48750,6 +48755,10 @@
 													"minimum": -9007199254740991,
 													"maximum": 9007199254740991
 												},
+												"levelProgress": {
+													"type": "number",
+													"description": "0 to 1 inside the level"
+												},
 												"plus": {
 													"type": "boolean"
 												},
@@ -48901,6 +48910,7 @@
 												"age",
 												"balances",
 												"level",
+												"levelProgress",
 												"plus",
 												"profile",
 												"seenBadges",

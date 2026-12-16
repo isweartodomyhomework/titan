@@ -260,6 +260,8 @@ export interface Server {
 export interface Account {
 	balances: Record<string, number>;
 	level: number;
+	/** 0 to 1 inside the level; null from an older server. */
+	levelProgress?: number | null;
 	plus: boolean;
 	unreadNotifications: number;
 	user: {

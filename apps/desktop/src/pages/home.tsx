@@ -1,6 +1,7 @@
 import { AccountCard, NewsCard } from "../components/home-account";
-import { DownloadsCard, ServersCard } from "../components/home-cards";
+import { DownloadsCard } from "../components/home-downloads";
 import { HomeHero } from "../components/home-hero";
+import { ServersCard } from "../components/home-servers";
 import { PageBody } from "../components/page";
 
 /**
