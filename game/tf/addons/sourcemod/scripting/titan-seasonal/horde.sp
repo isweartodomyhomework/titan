@@ -33,6 +33,17 @@ static const char g_sHordeMercs[][] =
 	"models/player/engineer.mdl"
 };
 
+// The zombie skins of the merc models have see-through holes; these models
+// (the Voodoo-Cursed Souls) are the flesh and bones that fill them. Same order.
+static const char g_sHordeMercParts[][] =
+{
+	"models/player/items/scout/scout_zombie.mdl", "models/player/items/sniper/sniper_zombie.mdl",
+	"models/player/items/soldier/soldier_zombie.mdl", "models/player/items/demo/demo_zombie.mdl",
+	"models/player/items/medic/medic_zombie.mdl", "models/player/items/heavy/heavy_zombie.mdl",
+	"models/player/items/pyro/pyro_zombie.mdl", "models/player/items/spy/spy_zombie.mdl",
+	"models/player/items/engineer/engineer_zombie.mdl"
+};
+
 static const char g_sHordeBosses[][] =
 {
 	"models/bots/merasmus/merasmus.mdl", "models/bots/headless_hatman.mdl", "models/bots/demo/bot_sentry_buster.mdl",
@@ -157,25 +168,45 @@ void Horde_SpawnZombie(int type, float pos[3])
 	{
 		strcopy(model, sizeof(model), g_sHordeRobots[GetRandomInt(0, sizeof(g_sHordeRobots) - 1)]);
 	}
-	PrecacheModel(model, true);
-	int prop = CreateEntityByName("prop_dynamic_override");
-	if (prop > MaxClients)
+	if (type <= 60)
 	{
-		DispatchKeyValue(prop, "model", model);
-		DispatchKeyValue(prop, "solid", "0");
-		SetEntPropEnt(prop, Prop_Send, "m_hOwnerEntity", skeleton);
-		SetEntProp(prop, Prop_Send, "m_fEffects", EF_BONEMERGE | EF_NOSHADOW | EF_PARENT_ANIMATES);
-		TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
-		DispatchSpawn(prop);
-		SetVariantString("!activator");
-		AcceptEntityInput(prop, "SetParent", skeleton, prop, 0);
-		SetVariantString("head");
-		AcceptEntityInput(prop, "SetParentAttachment", skeleton, prop, 0);
-		// Spy models (index 7) use skins 22/23, the others 4/5 (zombie skins).
-		SetEntProp(prop, Prop_Send, "m_nSkin", cls == 7 ? GetRandomInt(22, 23) : GetRandomInt(4, 5));
+		// Spy models (index 7) use skins 22/23, the others 4/5 (zombie skins, red/blue).
+		int team = GetRandomInt(0, 1);
+		Horde_Dress(skeleton, model, (cls == 7 ? 22 : 4) + team, pos);
+		Horde_Dress(skeleton, g_sHordeMercParts[cls], team, pos);
+	}
+	else
+	{
+		Horde_Dress(skeleton, model, 0, pos);
 	}
 	SetEntProp(skeleton, Prop_Send, "m_fEffects", EF_NODRAW);
 	Titan_KillEntityIn(skeleton, HALLOWEEN_HORDE_MAX_LIFE);
+}
+
+/** Bonemerges `model` onto the (hidden) skeleton. */
+void Horde_Dress(int skeleton, const char[] model, int skin, const float pos[3])
+{
+	if (!Titan_CanSpawnEntity())
+	{
+		return;
+	}
+	PrecacheModel(model, true);
+	int prop = CreateEntityByName("prop_dynamic_override");
+	if (prop <= MaxClients)
+	{
+		return;
+	}
+	DispatchKeyValue(prop, "model", model);
+	DispatchKeyValue(prop, "solid", "0");
+	SetEntPropEnt(prop, Prop_Send, "m_hOwnerEntity", skeleton);
+	SetEntProp(prop, Prop_Send, "m_fEffects", EF_BONEMERGE | EF_NOSHADOW | EF_PARENT_ANIMATES);
+	TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
+	DispatchSpawn(prop);
+	SetVariantString("!activator");
+	AcceptEntityInput(prop, "SetParent", skeleton, prop, 0);
+	SetVariantString("head");
+	AcceptEntityInput(prop, "SetParentAttachment", skeleton, prop, 0);
+	SetEntProp(prop, Prop_Send, "m_nSkin", skin);
 }
 
 void Horde_OnEntityCreated(int entity, const char[] classname)
