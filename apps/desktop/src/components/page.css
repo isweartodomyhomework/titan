@@ -1,0 +1,92 @@
+/*
+ * Pages scroll under their header (components/page.tsx), Backstage's header
+ * veil: the page fades into the window colour and blurs, more the higher it
+ * gets, so what scrolls under the title never fights it. No edge: the colour
+ * and the blur both run out to nothing at the bottom. Clicks pass through.
+ */
+
+/* The header and the veil stack inside the page area, under the dimmer the
+   app lays over it while the sidebar is being arranged. */
+main:has(> .ln-page) {
+	isolation: isolate;
+}
+
+/* The header's height and 1.6rem more under a header (`--ln-header-room`).
+   A page without a header starts at the title bar, and its own top padding
+   (at least 1rem) is where the veil fades out. */
+.ln-page-veil {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 1;
+	height: 1rem;
+	pointer-events: none;
+	background: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		color-mix(in oklch, var(--background) 94%, transparent) 22%,
+		color-mix(in oklch, var(--background) 78%, transparent) 48%,
+		color-mix(in oklch, var(--background) 42%, transparent) 72%,
+		transparent 100%
+	);
+}
+.ln-page[data-under-header] > .ln-page-veil {
+	height: var(--ln-header-room);
+}
+
+.ln-page-veil::before,
+.ln-page-veil::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+}
+
+/* Two blurs, a strong one near the top and a light one that reaches lower,
+   give a blur that grows instead of one that starts at a line. */
+.ln-page-veil::before {
+	-webkit-backdrop-filter: blur(3px);
+	backdrop-filter: blur(3px);
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		#000 0%,
+		#000 55%,
+		transparent 100%
+	);
+	mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+}
+.ln-page-veil::after {
+	-webkit-backdrop-filter: blur(14px);
+	backdrop-filter: blur(14px);
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		#000 0%,
+		#000 30%,
+		transparent 72%
+	);
+	mask-image: linear-gradient(to bottom, #000 0%, #000 30%, transparent 72%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	.ln-page-veil::before,
+	.ln-page-veil::after {
+		display: none;
+	}
+}
+
+/* The header's room, back at the start of the scroll area: a first row in a
+   grid, a first item in a flex column, a block otherwise. Keyboard focus
+   and "scroll into view" stop below the header too. */
+.ln-page[data-under-header] > [data-slot="page-body"] {
+	scroll-padding-top: var(--ln-header-room);
+}
+.ln-page[data-under-header] > [data-slot="page-body"]::before {
+	display: block;
+	flex: none;
+	grid-column: 1 / -1;
+	height: var(--ln-header-room);
+	content: "";
+}
+
+/* A page body hidden behind another page (content.tsx) takes its frame. */
+.ln-page:has(> [data-slot="page-body"].hidden) {
+	display: none;
+}

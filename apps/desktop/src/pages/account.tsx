@@ -94,7 +94,7 @@ export function AccountPage() {
 					description="Optional. Downloads and servers work without an account."
 					title="Account"
 				/>
-				<PageBody className="flex items-center justify-center">
+				<PageBody className="flex flex-col items-center justify-center">
 					<SignInPrompt />
 				</PageBody>
 			</>

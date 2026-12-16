@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 
 import { LicensesDialog } from "../components/licenses-dialog";
 import { Dot, PageBody, PageHeader } from "../components/page";
+import { SeasonNote, SeasonPreview } from "../components/season-settings";
 import { useRestartToUpdate } from "../components/update-prompt";
 import { setCustomising } from "../lib/nav-layout-store";
 import {
@@ -28,6 +29,7 @@ import {
 	useGame,
 	useSettings,
 } from "../lib/queries";
+import { setSeasonalEffects, useSeasonalEffects } from "../lib/season-effects";
 import { pickFolder } from "../lib/tauri";
 import {
 	downloadPercent,
@@ -159,6 +161,7 @@ export function SettingsPage() {
 	const openLogs = useCommand("open_logs_dir");
 	const quit = useCommand("quit_app");
 	const updates = useUpdateStatus();
+	const effects = useSeasonalEffects();
 	const [launchOptions, setLaunchOptions] = useState("");
 	// Typed text; committed (clamped) on blur / Enter, never per keystroke.
 	const [concurrency, setConcurrency] = useState("");
@@ -362,6 +365,27 @@ export function SettingsPage() {
 							<PanelLeftIcon data-icon="inline-start" />
 							Customise sidebar
 						</Button>
+					</Row>
+					<Separator />
+					<Row
+						description={<SeasonNote />}
+						id="seasonal-effects"
+						label="Seasonal effects"
+					>
+						<Switch
+							aria-labelledby={rowIds("seasonal-effects").label}
+							checked={effects.enabled}
+							id="seasonal-effects"
+							onCheckedChange={setSeasonalEffects}
+						/>
+					</Row>
+					<Separator />
+					<Row
+						description="Shows a season in the title bar for a few seconds."
+						id="season-preview"
+						label="Preview a season"
+					>
+						<SeasonPreview id="season-preview" />
 					</Row>
 					<Separator />
 					<Row

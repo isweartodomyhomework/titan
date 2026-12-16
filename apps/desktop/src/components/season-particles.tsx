@@ -1,0 +1,59 @@
+// Seasonal particles falling in the title bar (Backstage's title bar
+// snowfall): snow at Christmas, emoji on other holidays (lib/season.ts). One
+// strip along the top of the window, over the sidebar's top and the caption
+// in every caption mode, under menus and dialogs. It takes no clicks, so
+// dragging the window, double-click to maximise and the window buttons work
+// through it.
+import { type CSSProperties, useMemo } from "react";
+
+import { makeParticles, type Season } from "../lib/season";
+import { useSeasonalEffects } from "../lib/season-effects";
+
+import "./season-particles.css";
+
+const COUNT = 40;
+
+function Fall({ season }: { season: Season }) {
+	const particles = useMemo(() => makeParticles(season, COUNT), [season]);
+	return (
+		<div
+			aria-hidden="true"
+			className="ln-season"
+			data-season={season.id}
+			data-testid="season-particles"
+		>
+			{particles.map((p, i) => {
+				const style = {
+					"--drift": `${p.drift}px`,
+					animationDelay: `${p.delay}s`,
+					animationDuration: `${p.duration}s`,
+					left: `${p.left}%`,
+					opacity: p.opacity,
+				} as CSSProperties;
+				return p.glyph ? (
+					<span
+						className="ln-season-emoji"
+						// biome-ignore lint/suspicious/noArrayIndexKey: a fixed set, made once per season
+						key={i}
+						style={{ ...style, fontSize: p.size }}
+					>
+						{p.glyph}
+					</span>
+				) : (
+					<span
+						className="ln-season-flake"
+						// biome-ignore lint/suspicious/noArrayIndexKey: a fixed set, made once per season
+						key={i}
+						style={{ ...style, height: p.size, width: p.size }}
+					/>
+				);
+			})}
+		</div>
+	);
+}
+
+/** Mount once, next to the app: shows the season of the day or a Preview. */
+export function SeasonParticles() {
+	const { shown } = useSeasonalEffects();
+	return shown ? <Fall key={shown.id} season={shown} /> : null;
+}

@@ -1,0 +1,55 @@
+/*
+ * Seasonal particles (components/season-particles.tsx): a strip along the
+ * top of the window that fades out at the bottom, over the title bar and the
+ * page's header veil, under menus and dialogs (z-50). Snow is the launcher's
+ * blue on a light window and white on a dark one, so it shows on both.
+ */
+.ln-season {
+	--ln-snow: color-mix(in oklab, var(--ln-blu) 70%, white);
+	--ln-snow-glow: transparent;
+	position: fixed;
+	inset: 0 0 auto;
+	z-index: 40;
+	height: 3.5rem;
+	overflow: hidden;
+	pointer-events: none;
+	-webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+	mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.dark .ln-season {
+	--ln-snow: #fff;
+	--ln-snow-glow: rgb(255 255 255 / 0.45);
+}
+
+.ln-season-flake,
+.ln-season-emoji {
+	position: absolute;
+	top: 0;
+	animation-name: ln-season-fall;
+	animation-timing-function: linear;
+	animation-iteration-count: infinite;
+	will-change: transform;
+}
+.ln-season-flake {
+	background: var(--ln-snow);
+	border-radius: 50%;
+	box-shadow: 0 0 3px var(--ln-snow-glow);
+}
+.ln-season-emoji {
+	line-height: 1;
+}
+
+@keyframes ln-season-fall {
+	from {
+		transform: translate(0, -100%) rotate(0deg);
+	}
+	to {
+		transform: translate(var(--drift, 0), 3.5rem) rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ln-season {
+		display: none;
+	}
+}

@@ -10,6 +10,7 @@ import {
 	ContextMenuProvider,
 } from "./components/context-menu";
 import { ErrorBoundary, reportClientError } from "./components/error-boundary";
+import { SeasonParticles } from "./components/season-particles";
 import { TitleTooltips } from "./components/title-tooltips";
 import { initTheme, useTheme } from "./lib/theme";
 import "./index.css";
@@ -43,6 +44,7 @@ if (root) {
 						<ContextMenuProvider>
 							<App />
 						</ContextMenuProvider>
+						<SeasonParticles />
 						<ThemedToaster />
 						<TitleTooltips />
 					</TooltipProvider>

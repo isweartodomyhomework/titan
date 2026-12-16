@@ -4,7 +4,44 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "cn";
-import type { ReactNode } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useLayoutEffect,
+	useRef,
+	useSyncExternalStore,
+} from "react";
+
+import "./page.css";
+
+/*
+ * Pages scroll under their header, as in Backstage: the header floats over
+ * the top of the page body, and a veil (page.css) fades and blurs what
+ * passes under it. The header's height is measured here and added back as
+ * room at the top of the scroll area, so the content starts fully in view.
+ * One page shows at a time, so one height is kept: 0 while none has a header.
+ */
+let headerHeight = 0;
+const headerWatchers = new Set<() => void>();
+
+function setHeaderHeight(height: number) {
+	if (height !== headerHeight) {
+		headerHeight = height;
+		for (const notify of headerWatchers) {
+			notify();
+		}
+	}
+}
+
+function watchHeader(notify: () => void) {
+	headerWatchers.add(notify);
+	return () => {
+		headerWatchers.delete(notify);
+	};
+}
+
+const useHeaderHeight = () =>
+	useSyncExternalStore(watchHeader, () => headerHeight);
 
 export function PageHeader({
 	actions,
@@ -15,8 +52,29 @@ export function PageHeader({
 	description?: ReactNode;
 	title: string;
 }) {
+	const ref = useRef<HTMLElement>(null);
+	const height = useHeaderHeight();
+	useLayoutEffect(() => {
+		const header = ref.current;
+		if (!header) {
+			return;
+		}
+		const measure = () =>
+			setHeaderHeight(Math.ceil(header.getBoundingClientRect().height));
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(header);
+		return () => {
+			observer.disconnect();
+			setHeaderHeight(0);
+		};
+	}, []);
 	return (
-		<header className="ln-header flex items-end justify-between gap-4 px-8 pt-8 pb-5">
+		<header
+			className="ln-header relative z-[2] flex items-end justify-between gap-4 px-8 pt-8"
+			ref={ref}
+			style={{ marginBottom: -height }}
+		>
 			<div className="min-w-0">
 				<h1 className="font-display font-extrabold text-[2rem] uppercase leading-none tracking-tight">
 					{title}
@@ -38,6 +96,10 @@ export function PageHeader({
  * against this width, which also follows the sidebar's size. Classes on
  * PageBody itself match the app's <main> container (a container query never
  * matches the element it is on); classes inside it match PageBody.
+ *
+ * It sits in a frame that holds the veil over its top edge: the header's
+ * height and 1.6rem more under a header, a short fade into the title bar on
+ * a page without one.
  */
 export function PageBody({
 	children,
@@ -46,15 +108,29 @@ export function PageBody({
 	children: ReactNode;
 	className?: string;
 }) {
+	const header = useHeaderHeight();
+	const room =
+		header > 0
+			? ({
+					"--ln-header-room": `calc(${header}px + 1.6rem)`,
+				} as CSSProperties)
+			: undefined;
 	return (
 		<div
-			className={cn(
-				"@container min-h-0 flex-1 overflow-y-auto px-8 pt-1 pb-8",
-				className
-			)}
-			data-slot="page-body"
+			className="ln-page relative flex min-h-0 flex-1 flex-col"
+			data-under-header={header > 0 ? "" : undefined}
+			style={room}
 		>
-			{children}
+			<div aria-hidden="true" className="ln-page-veil" data-slot="page-veil" />
+			<div
+				className={cn(
+					"@container isolate min-h-0 flex-1 overflow-y-auto px-8 pt-1 pb-8",
+					className
+				)}
+				data-slot="page-body"
+			>
+				{children}
+			</div>
 		</div>
 	);
 }
