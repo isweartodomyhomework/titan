@@ -5,7 +5,7 @@ import type { Events, InstallReport, PackView } from "./types";
 
 const MB = 1024 * 1024;
 const NOW = Math.floor(Date.now() / 1000);
-const SPLIT_KEY = "ff2";
+const SPLIT_KEY = "mode-ff2";
 
 const remote = (
 	key: string,
@@ -67,7 +67,7 @@ const createPacks = (): PackView[] => [
 	{
 		busy: false,
 		description: "Mann vs. Machine robots, missions and upgrades.",
-		key: "mvm",
+		key: "mode-mvm",
 		local: {
 			fileCount: 120,
 			installedAt: NOW - 3600 * 5,
@@ -77,7 +77,7 @@ const createPacks = (): PackView[] => [
 		},
 		name: "Titan MvM",
 		remote: remote(
-			"mvm",
+			"mode-mvm",
 			"Titan MvM",
 			"Mann vs. Machine robots, missions and upgrades.",
 			"2026.10.19-0c1d2e3f",

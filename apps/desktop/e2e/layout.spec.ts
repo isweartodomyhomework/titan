@@ -259,13 +259,15 @@ test.describe("pages use the full width", () => {
 	}) => {
 		await page.setViewportSize({ height: 1080, width: 1920 });
 		await open(page, "downloads", ["no-auto-update"]);
-		const packs = page.locator(".ln-pack");
-		await expect(packs.first()).toBeVisible();
-		const first = await packs.nth(0).boundingBox();
-		const second = await packs.nth(1).boundingBox();
-		if (first && second) {
-			expect(second.x).toBeGreaterThan(first.x + first.width);
-			expect(Math.round(second.y)).toBe(Math.round(first.y));
+		// Each section is its own grid; a pack takes one of its two columns.
+		const section = page.getByRole("region", { name: "Titan" });
+		const pack = section.locator(".ln-pack").first();
+		await expect(pack).toBeVisible();
+		const row = await section.boundingBox();
+		const box = await pack.boundingBox();
+		if (row && box) {
+			expect(box.width).toBeLessThan(row.width / 2);
+			expect(box.width).toBeGreaterThan(row.width / 3);
 		}
 	});
 });
