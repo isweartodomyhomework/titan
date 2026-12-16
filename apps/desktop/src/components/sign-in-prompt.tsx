@@ -148,7 +148,7 @@ export function SignInPrompt() {
 						onClick={start}
 					>
 						<LogInIcon data-icon="inline-start" />
-						Sign in with titan
+						Sign in with Titan
 					</Button>
 					<p className="text-center text-muted-foreground text-xs">
 						You finish in your browser and come straight back.

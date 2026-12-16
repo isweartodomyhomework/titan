@@ -55,9 +55,46 @@ export function bestServer(
 	return best;
 }
 
-/** The header picture to open on: a different one each day. */
-export const startScene = (now: Date, count: number) =>
-	count > 0 ? Math.floor(now.getTime() / 86_400_000) % count : 0;
+/** The header picture: the hand-picked wide group shot, else the first. */
+export const HERO_SCENE = "veterans";
+
+export function heroScene<T extends { file: string }>(
+	scenes: readonly T[]
+): T | null {
+	return scenes.find((s) => s.file === HERO_SCENE) ?? scenes[0] ?? null;
+}
+
+export interface DiskShare {
+	bytes: number;
+	key: string;
+	name: string;
+	/** Share of all installed bytes, 0 to 1. */
+	part: number;
+}
+
+/** Installed packs by size on disk, biggest first, for the stacked bar. */
+export function diskShares(
+	packs: readonly {
+		key: string;
+		local: { size: number } | null;
+		name: string;
+	}[]
+): DiskShare[] {
+	const installed = packs.filter((p) => p.local && p.local.size > 0);
+	const total = installed.reduce((sum, p) => sum + (p.local?.size ?? 0), 0);
+	return installed
+		.map((p) => ({
+			bytes: p.local?.size ?? 0,
+			key: p.key,
+			name: p.name,
+			part: total > 0 ? (p.local?.size ?? 0) / total : 0,
+		}))
+		.sort((a, b) => b.bytes - a.bytes);
+}
+
+/** "4 / 24" as a share for the players bar, 0 to 1. */
+export const fillOf = (players: number, slots: number) =>
+	slots > 0 ? Math.min(1, Math.max(0, players / slots)) : 0;
 
 export interface ReleaseNotes {
 	items: string[];

@@ -13,12 +13,15 @@ const SCENE_FILES = import.meta.glob<string>(
 export interface HomeScene {
 	alt: string;
 	caption?: string;
+	file: string;
 	src: string;
 }
 
 export const SCENES: HomeScene[] = [...TOP, ...BOTTOM].flatMap((scene) => {
 	const src = SCENE_FILES[`${SCENE_DIR}${scene.file}.webp`];
-	return src ? [{ alt: scene.alt, caption: scene.caption, src }] : [];
+	return src
+		? [{ alt: scene.alt, caption: scene.caption, file: scene.file, src }]
+		: [];
 });
 
 /** Path (ending in `x.y.z.md`) to the markdown of that release. */

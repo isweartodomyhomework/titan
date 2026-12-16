@@ -4,16 +4,19 @@ import { HomeHero } from "../components/home-hero";
 import { PageBody } from "../components/page";
 
 /**
- * The launcher at a glance (issue #570): play, the busiest servers, the
- * packs, the account and what's new, each card leading to its page.
+ * The launcher at a glance, laid out as Designer 2's mock-up (#654): the
+ * play header, then live servers (wider) beside downloads, then account
+ * beside what's new (wider). Cards in a row share its height.
  */
 export function HomePage({ onGo }: { onGo: (page: string) => void }) {
 	return (
 		<PageBody className="space-y-4 pt-6">
-			<HomeHero onGo={onGo} />
-			<div className="grid @3xl:grid-cols-2 items-start gap-4">
+			<HomeHero />
+			<div className="grid @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4">
 				<ServersCard onGo={onGo} />
 				<DownloadsCard onGo={onGo} />
+			</div>
+			<div className="grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4">
 				<AccountCard onGo={onGo} />
 				<NewsCard />
 			</div>

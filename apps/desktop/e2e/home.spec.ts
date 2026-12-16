@@ -1,6 +1,7 @@
-// The Home page (issue #570) against the browser mock: the first page on
-// start, the busiest server with a free seat, Update all, the account card
-// signed in and out, the release notes and the header pictures.
+// The Home page (issues #570 and #654) against the browser mock: the first
+// page on start, the header with Launch TF2 and Quick connect, live servers,
+// downloads with Update all, the account card signed in and out and the
+// release notes.
 import { expect, test } from "@playwright/test";
 
 import { open, seriousViolations, watch } from "./helpers";
@@ -8,30 +9,38 @@ import { open, seriousViolations, watch } from "./helpers";
 test.describe("home", () => {
 	test("opens first, at the top of the sidebar", async ({ page }) => {
 		await page.goto("/?mock=no-auto-update");
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
 		const nav = page.getByRole("navigation", { name: "Pages" });
 		await expect(nav.getByRole("button").first()).toHaveText("Home");
 		await expect(nav.getByRole("button", { name: "Home" })).toHaveAttribute(
 			"aria-current",
 			"page"
 		);
+		await expect(page.getByRole("region", { name: "Play" })).toBeVisible();
 	});
 
-	test("play: the busiest server with a free seat is the one to join", async ({
+	test("play: Launch TF2 and Quick connect to the busiest server with a free seat", async ({
 		page,
 	}) => {
 		const problems = watch(page);
 		await open(page, "home", ["no-auto-update"]);
-		await expect(page.getByText("Ready to play")).toBeVisible();
+		const play = page.getByRole("region", { name: "Play" });
 		await expect(
-			page.getByText(
-				"Titan SEA #4 — Chill Zone is the busiest server with a free seat: 21/32 on 2Fort."
-			)
+			play.getByText("Team Fortress 2 · found on this PC")
 		).toBeVisible();
-		await page.getByRole("button", { name: "Join best server" }).click();
-		const servers = page.getByRole("region", { name: "Servers" });
-		await expect(servers.getByText("49 playing")).toBeVisible();
-		// The full MvM server is listed as full; the best server skips it.
+		await expect(
+			play.getByRole("heading", { name: "Ready to play" })
+		).toBeVisible();
+		await expect(play.getByRole("button", { name: "Launch TF2" })).toBeEnabled();
+		await play
+			.getByRole("button", { name: "Quick connect to Titan SEA #4 — Chill Zone" })
+			.click();
+		await expect(
+			play.getByRole("button", { name: /We Are Titan$/u })
+		).toBeVisible();
+
+		const servers = page.getByRole("region", { name: "Live servers" });
+		await expect(servers.getByText(/servers? live now/u)).toBeVisible();
+		// The full MvM server is listed as full; Quick connect skips it.
 		await expect(
 			servers.getByRole("button", {
 				name: "Full: connect to Titan SEA #1 — MvM",
@@ -42,15 +51,21 @@ test.describe("home", () => {
 		expect(problems).toEqual([]);
 	});
 
-	test("without TF2 it leads to Settings", async ({ page }) => {
+	test("without TF2: Choose TF2 folder and Look again", async ({ page }) => {
 		await open(page, "home", ["no-auto-update", "no-tf2"]);
-		await expect(page.getByText("TF2 not found").first()).toBeVisible();
+		const play = page.getByRole("region", { name: "Play" });
 		await expect(
-			page.getByRole("button", { name: "Join best server" })
-		).toHaveCount(0);
-		await page.getByRole("button", { name: "Open Settings" }).click();
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-			"Settings"
+			play.getByText("Team Fortress 2 · not found on this PC")
+		).toBeVisible();
+		await expect(
+			play.getByRole("heading", { name: "Find your TF2" })
+		).toBeVisible();
+		await expect(
+			play.getByRole("button", { name: "Choose TF2 folder" })
+		).toBeVisible();
+		await expect(play.getByRole("button", { name: "Look again" })).toBeVisible();
+		await expect(play.getByRole("button", { name: /Quick connect/u })).toHaveCount(
+			0
 		);
 	});
 
@@ -59,50 +74,45 @@ test.describe("home", () => {
 	}) => {
 		await open(page, "home", ["no-auto-update"]);
 		const downloads = page.getByRole("region", { name: "Downloads" });
+		await expect(downloads.getByText("update waiting")).toBeVisible();
+		await expect(downloads.getByText("Update ready")).toBeVisible();
 		await expect(
-			downloads.getByText("1 pack has an update waiting.")
+			downloads.getByRole("img", { name: /^On disk: / })
 		).toBeVisible();
-		await downloads.getByRole("button", { name: "Update all (1)" }).click();
+		await downloads.getByRole("button", { name: "Update all" }).click();
+		await expect(downloads.getByText(/up to date\.$/u)).toBeVisible({
+			timeout: 15_000,
+		});
 		await expect(
-			downloads.getByText("Everything you installed is up to date.")
-		).toBeVisible({ timeout: 15_000 });
+			downloads.getByRole("button", { name: "Update all" })
+		).toHaveCount(0);
 		await expect(
-			downloads.getByRole("button", { name: "Update all (0)" })
-		).toBeDisabled();
+			downloads.getByRole("button", { name: "All packs" })
+		).toBeVisible();
 	});
 
-	test("the account card: sign in, or level, balances and notifications", async ({
+	test("the account card: sign in, or level, credits and notifications", async ({
 		page,
 	}) => {
 		await open(page, "home", ["no-auto-update"]);
 		const card = page.getByRole("region", { name: "Account" });
 		await expect(
-			card.getByRole("button", { name: "Sign in with titan" })
+			card.getByRole("button", { name: "Sign in with Titan" })
 		).toBeVisible();
 
 		await open(page, "home", ["no-auto-update", "signed-in"]);
 		await expect(card.getByText("Heavy Weapons Guy")).toBeVisible();
-		await expect(card.getByText("Credits", { exact: true })).toBeVisible();
-		await expect(card.getByText(/unread notification/u)).toBeVisible();
+		await expect(card.getByText(/^credits?$/u)).toBeVisible();
+		await expect(card.getByText(/^new notifications?$/u)).toBeVisible();
+		await card.getByRole("button", { name: "Open" }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Account");
 	});
 
 	test("what's new shows the release notes", async ({ page }) => {
 		await open(page, "home", ["no-auto-update"]);
 		const news = page.getByRole("region", { name: "What's new" });
-		await expect(
-			news.getByText(/^Titan Desktop \d+\.\d+\.\d+$/u)
-		).toBeVisible();
+		await expect(news.getByText(/^Launcher \d+\.\d+\.\d+$/u)).toBeVisible();
 		expect(await news.getByRole("listitem").count()).toBeGreaterThan(0);
-	});
-
-	test("the header pictures can be paused", async ({ page }) => {
-		await open(page, "home", ["no-auto-update"]);
-		const pause = page.getByRole("button", { name: "Pause pictures" });
-		await expect(pause).toHaveAttribute("aria-pressed", "false");
-		await pause.click();
-		await expect(pause).toHaveAttribute("aria-pressed", "true");
-		// One picture is described at a time; the others are hidden.
-		await expect(page.locator("section img:not([aria-hidden])")).toHaveCount(1);
 	});
 
 	test("signed in and out: no serious axe violations", async ({ page }) => {

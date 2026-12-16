@@ -5,10 +5,13 @@ import { join } from "node:path";
 import { BOTTOM, TOP } from "../../../web/src/components/landing/scenes";
 import {
 	bestServer,
+	diskShares,
+	fillOf,
+	HERO_SCENE,
+	heroScene,
 	isJoinable,
 	latestNotes,
 	parseNotes,
-	startScene,
 	topServers,
 } from "./home";
 import type { FavoriteServer, Server } from "./types";
@@ -132,12 +135,32 @@ describe("header pictures", () => {
 		}
 	});
 
-	test("a different picture each day, the same all day", () => {
-		const day = new Date("2026-12-16T01:00:00Z");
-		const later = new Date("2026-12-16T22:00:00Z");
-		const next = new Date("2026-12-17T01:00:00Z");
-		expect(startScene(day, 14)).toBe(startScene(later, 14));
-		expect(startScene(next, 14)).toBe((startScene(day, 14) + 1) % 14);
-		expect(startScene(day, 0)).toBe(0);
+	test("the header shows the hand-picked group shot", () => {
+		const scenes = [...TOP, ...BOTTOM];
+		expect(heroScene(scenes)?.file).toBe(HERO_SCENE);
+		expect(heroScene([{ file: "other" }])?.file).toBe("other");
+		expect(heroScene([])).toBeNull();
+	});
+});
+
+describe("downloads card", () => {
+	test("the disk bar splits installed bytes by pack, biggest first", () => {
+		const shares = diskShares([
+			{ key: "core", local: { size: 300 }, name: "Titan Core" },
+			{ key: "maps-cp", local: null, name: "CP maps" },
+			{ key: "mode-mvm", local: { size: 100 }, name: "MvM" },
+			{ key: "empty", local: { size: 0 }, name: "Empty" },
+		]);
+		expect(shares.map((s) => [s.key, s.part])).toEqual([
+			["core", 0.75],
+			["mode-mvm", 0.25],
+		]);
+		expect(diskShares([])).toEqual([]);
+	});
+
+	test("the players bar stays between empty and full", () => {
+		expect(fillOf(4, 24)).toBeCloseTo(1 / 6);
+		expect(fillOf(30, 24)).toBe(1);
+		expect(fillOf(3, 0)).toBe(0);
 	});
 });

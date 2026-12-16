@@ -1,22 +1,16 @@
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
-import { ExternalLinkIcon, LogInIcon, RefreshCwIcon } from "lucide-react";
+import { ExternalLinkIcon, RefreshCwIcon, UserIcon } from "lucide-react";
 
-import { formatNumber, timeAgo } from "../lib/format";
+import { formatNumber } from "../lib/format";
 import { latestNotes } from "../lib/home";
 import { RELEASE_NOTES } from "../lib/home-assets";
-import { keys, useAccount, useAppInfo } from "../lib/queries";
-import { call } from "../lib/tauri";
+import { useAccount, useAppInfo } from "../lib/queries";
 import type { Account } from "../lib/types";
-import { BalanceTiles } from "./balance-tiles";
 import { AuthorAvatar } from "./chat-author";
-import { HomeCard, OpenPage } from "./home-cards";
+import { Figure, HomeCard, OpenPage } from "./home-cards";
 import { LevelChip } from "./level-chip";
 import { useSignIn } from "./sign-in-prompt";
-
-/** How many notifications the card lists. */
-const SHOWN = 3;
 
 function SignedOut() {
 	const signIn = useSignIn();
@@ -49,92 +43,60 @@ function SignedOut() {
 	}
 	return (
 		<>
-			<p className="text-sm leading-snug">
-				Optional. Sign in to chat with players on every Titan server, get your
-				titan.tf notifications and see your level, credits, gems and lucky
-				coins.
+			<p className="text-muted-foreground text-sm leading-snug">
+				Sign in to see your level, credits and notifications here.
 			</p>
 			<div>
 				<Button
-					className="rounded-full bg-brand font-semibold text-brand-foreground hover:bg-brand/90"
+					className="h-9 rounded-full bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90"
 					disabled={signIn.pending}
 					onClick={signIn.start}
 				>
-					<LogInIcon data-icon="inline-start" />
-					Sign in with titan
+					<UserIcon data-icon="inline-start" />
+					Sign in with Titan
 				</Button>
 			</div>
 		</>
 	);
 }
 
-function Notifications({ unread }: { unread: number }) {
-	const notifications = useQuery({
-		queryFn: () => call("get_notifications"),
-		queryKey: keys.notifications,
-	});
-	const items = [...(notifications.data ?? [])]
-		.sort((a, b) => Number(a.read) - Number(b.read))
-		.slice(0, SHOWN);
-	return (
-		<div className="space-y-2">
-			<p className="font-semibold text-sm">
-				{unread > 0
-					? `${formatNumber(unread)} unread ${unread === 1 ? "notification" : "notifications"}`
-					: "No unread notifications"}
-			</p>
-			{items.length > 0 ? (
-				<ul className="space-y-1.5">
-					{items.map((item) => (
-						<li
-							className="flex min-w-0 items-baseline gap-2 text-sm"
-							key={item.id}
-						>
-							<span
-								className={
-									item.read ? "truncate text-muted-foreground" : "truncate"
-								}
-								title={item.message || item.title}
-							>
-								{item.title}
-							</span>
-							<span className="ml-auto shrink-0 text-muted-foreground text-xs">
-								{timeAgo(item.createdAt)}
-							</span>
-						</li>
-					))}
-				</ul>
-			) : null}
-		</div>
-	);
-}
-
 function SignedIn({ me }: { me: Account }) {
+	const credits = me.balances.credits ?? 0;
+	const unread = me.unreadNotifications;
 	return (
 		<>
-			<div className="flex min-w-0 items-center gap-3">
+			<div className="flex min-w-0 items-center gap-4">
 				<AuthorAvatar
 					author={{ avatar: me.user.image ?? "", name: me.user.name }}
-					className="size-12"
+					className="size-14"
 				/>
 				<div className="min-w-0">
-					<p className="truncate font-display font-extrabold text-xl leading-tight tracking-tight">
+					<p className="truncate font-semibold text-lg leading-tight">
 						{me.user.name}
 					</p>
 					<LevelChip className="mt-1" level={me.level} long />
 				</div>
 			</div>
-			<BalanceTiles balances={me.balances} />
-			<Notifications unread={me.unreadNotifications} />
+			<dl className="grid grid-cols-2 gap-3">
+				<Figure
+					label={credits === 1 ? "credit" : "credits"}
+					value={formatNumber(credits)}
+				/>
+				<Figure
+					label={unread === 1 ? "new notification" : "new notifications"}
+					strong={unread > 0}
+					value={formatNumber(unread)}
+				/>
+			</dl>
 		</>
 	);
 }
 
-/** Signed in: level, balances, notifications. Signed out: sign in. */
+/** Signed in: level, credits, unread notifications. Signed out: sign in. */
 export function AccountCard({ onGo }: { onGo: (page: string) => void }) {
 	const account = useAccount();
 	const me = account.data;
-	let body = <Skeleton className="h-32" />;
+	let body = <Skeleton className="h-28" />;
 	// A failed load is not "signed out" (see the Account page).
 	if (account.isError && me === undefined) {
 		body = (
@@ -161,7 +123,7 @@ export function AccountCard({ onGo }: { onGo: (page: string) => void }) {
 	return (
 		<HomeCard
 			action={
-				me ? <OpenPage label="Account" onClick={() => onGo("account")} /> : null
+				me ? <OpenPage label="Open" onClick={() => onGo("account")} /> : null
 			}
 			title="Account"
 		>
@@ -178,13 +140,23 @@ export function NewsCard() {
 		return null;
 	}
 	return (
-		<HomeCard title="What's new">
-			<p className="font-display font-extrabold text-xl leading-tight tracking-tight">
-				{notes.title}
-			</p>
-			<ul className="list-disc space-y-1.5 pl-5 text-sm leading-snug marker:text-muted-foreground">
+		<HomeCard
+			action={
+				<span className="rounded-full bg-tint px-3 py-1 font-semibold text-xs">
+					Launcher {notes.version}
+				</span>
+			}
+			title="What's new"
+		>
+			<ul className="space-y-2.5 text-[15px] leading-snug">
 				{notes.items.map((item) => (
-					<li key={item}>{item}</li>
+					<li className="flex gap-3" key={item}>
+						<span
+							aria-hidden="true"
+							className="mt-[0.45em] size-1.5 shrink-0 rounded-full bg-brand"
+						/>
+						<span className="min-w-0">{item}</span>
+					</li>
 				))}
 			</ul>
 		</HomeCard>
