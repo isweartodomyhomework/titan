@@ -30,6 +30,13 @@ up=$(curl -fsS -m 20 "https://api.steampowered.com/ISteamApps/UpToDateCheck/v1/?
 [ "$up" = "true" ] && exit 0
 [ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
 n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
+# No count is not "nobody is on" (the game can ban this machine's own address after failed rcon logins): wait,
+# but a server that has not answered for 6 rounds hangs and gets its restart.
+if [ -z "$n" ] && systemctl is-active -q titan-tf2; then
+  b=$(($(cat "$R/update.blind" 2>/dev/null || echo 0) + 1)); echo "$b" > "$R/update.blind"
+  if [ "$b" -lt 6 ]; then say "update waiting: the server does not tell its player count (round $b of 6)"; exit 0; fi
+fi
+rm -f "$R/update.blind"
 if [ "${n:-0}" -gt 0 ] 2>/dev/null; then say "update waiting: $n players on"; exit 0; fi
 say "out of date ($(ver)), restarting to update"
 exec 9>&-   # free the lock: the --boot update takes it again
