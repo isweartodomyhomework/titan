@@ -1,9 +1,14 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part (card, row, tile, page) with the view and team variants after the base; specificity, not order, decides them. */
 /* Downloads: card, list row and compact tile. Loaded after downloads.css. */
-/* Shared by card, row and tile. */
+/* Shared by card, row and tile: each item's own team colour washes in from
+   the left, the same in every view (#707). */
 .dl-item {
 	position: relative;
-	background: var(--card);
+	background: linear-gradient(
+		100deg,
+		color-mix(in oklab, var(--dl-team) 20%, var(--card)),
+		var(--card) 46%
+	);
 	box-shadow: var(--dl-shadow);
 }
 /* The whole item opens its page; its own buttons sit above this one. */
@@ -296,11 +301,6 @@
 	align-items: center;
 	padding: 8px 10px 8px 12px;
 	overflow: hidden;
-	background: linear-gradient(
-		100deg,
-		color-mix(in oklab, var(--dl-team) 20%, var(--card)),
-		var(--card) 46%
-	);
 	border-radius: 14px;
 }
 .dl-tile .dl-logo {

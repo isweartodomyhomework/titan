@@ -150,6 +150,39 @@ test.describe("downloads", () => {
 		}
 	});
 
+	// #707: the team-colour gradient of the Compact tile is on every view.
+	for (const theme of ["light", "dark"] as const) {
+		test(`${theme}: grid, list and compact all carry the team gradient`, async ({
+			page,
+		}) => {
+			await page.addInitScript((value) => {
+				localStorage.setItem("theme", value);
+			}, theme);
+			await open(page, "content", ["no-auto-update"]);
+			const item = page.locator(".dl-item").first();
+			const backgrounds: string[] = [];
+			for (const view of ["Grid", "List", "Compact"]) {
+				await page.getByRole("button", { name: `${view} view` }).click();
+				await expect(page.locator(".ln-pack").first()).toHaveAttribute(
+					"data-view",
+					view.toLowerCase()
+				);
+				const background = await item.evaluate(
+					(el) => getComputedStyle(el).backgroundImage
+				);
+				expect(background).toContain("linear-gradient");
+				backgrounds.push(background);
+				const shots = process.env.SHOTS_DIR;
+				if (shots) {
+					await page.screenshot({
+						path: `${shots}/707-${theme}-${view.toLowerCase()}.png`,
+					});
+				}
+			}
+			expect(new Set(backgrounds).size).toBe(1);
+		});
+	}
+
 	test("search keeps the packs and extras that match", async ({ page }) => {
 		await open(page, "content", ["no-auto-update"]);
 		const search = page.getByRole("searchbox", { name: "Search packs" });
