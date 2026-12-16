@@ -11,7 +11,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { smallAvatar } from "@/lib/avatar";
+import { avatarFor } from "@/lib/avatar";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
 
 /** Shared /u/<steamId> link; unknown authors (no SteamID) fall back to the directory. */
@@ -41,7 +41,7 @@ export function AuthorAvatar({
 				className={cn(author.plus && "ring-1 ring-foreground/40", className)}
 				size={size}
 			>
-				<AvatarImage alt="" src={smallAvatar(author.avatar)} />
+				<AvatarImage alt="" src={avatarFor(author.avatar, size, className)} />
 				<ClassAvatarFallback seed={author.name} />
 				<SantaHat />
 			</Avatar>

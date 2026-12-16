@@ -7,7 +7,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { LevelChip } from "@/components/progression/level-badge";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { smallAvatar } from "@/lib/avatar";
+import { avatarFor } from "@/lib/avatar";
 
 const BADGE_LABEL: Record<Exclude<ChatBadge, null>, string> = {
 	admin: "Admin",
@@ -33,7 +33,10 @@ export function AuthorAvatar({
 		<PlayerAvatar flair={author.flair} steamId={author.steamId}>
 			<Avatar className={className} size={size}>
 				{author.avatar ? (
-					<AvatarImage alt={author.name} src={smallAvatar(author.avatar)} />
+					<AvatarImage
+						alt={author.name}
+						src={avatarFor(author.avatar, size, className)}
+					/>
 				) : null}
 				<ClassAvatarFallback seed={author.name} />
 				<SantaHat />

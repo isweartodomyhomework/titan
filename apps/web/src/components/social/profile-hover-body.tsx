@@ -15,7 +15,7 @@ import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { api } from "@/lib/api-client";
-import { smallAvatar } from "@/lib/avatar";
+import { avatarAt } from "@/lib/avatar";
 import { formatNumber } from "@/lib/format";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
@@ -181,7 +181,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 			<div className="flex items-start justify-between gap-3">
 				<Link aria-label={user.name} href={href} prefetch={false}>
 					<Avatar className="size-14">
-						<AvatarImage alt="" src={smallAvatar(user.avatar)} />
+						<AvatarImage alt="" src={avatarAt(user.avatar, 56)} />
 						<ClassAvatarFallback seed={user.name} />
 					</Avatar>
 				</Link>

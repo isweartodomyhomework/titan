@@ -14,7 +14,7 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { api, errorMessage } from "@/lib/api-client";
-import { smallAvatar } from "@/lib/avatar";
+import { avatarAt } from "@/lib/avatar";
 import { toast } from "@/lib/toast";
 import { formatUtcDateTime } from "@/lib/utc";
 
@@ -55,7 +55,7 @@ function Identity({ data }: { data: Detail }) {
 	return (
 		<div className="flex min-w-0 items-center gap-4">
 			<Avatar className="size-16 shrink-0">
-				<AvatarImage alt="" src={smallAvatar(profile?.avatar || user.image)} />
+				<AvatarImage alt="" src={avatarAt(profile?.avatar || user.image, 64)} />
 				<ClassAvatarFallback seed={name} />
 			</Avatar>
 			<div className="min-w-0 space-y-1.5">

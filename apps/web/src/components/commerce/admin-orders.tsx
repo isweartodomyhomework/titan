@@ -26,7 +26,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { smallAvatar } from "@/lib/avatar";
+import { avatarAt, smallAvatar } from "@/lib/avatar";
 import { formatNumber } from "@/lib/format";
 import { ADMIN_ORDERS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -373,7 +373,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 				<div className="space-y-4">
 					<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
 						<Avatar className="size-10">
-							<AvatarImage alt="" src={smallAvatar(shown.user.avatar)} />
+							<AvatarImage alt="" src={avatarAt(shown.user.avatar, 40)} />
 							<ClassAvatarFallback seed={shown.user.name} />
 						</Avatar>
 						<div className="flex-1">

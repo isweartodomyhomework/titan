@@ -1,6 +1,37 @@
 import { describe, expect, test } from "bun:test";
 
-import { smallAvatar } from "./avatar";
+import { avatarAt, avatarPx, smallAvatar } from "./avatar";
+
+describe("avatarAt", () => {
+	const full = "https://avatars.steamstatic.com/abc123_full.jpg";
+	test("small pictures take the 64 px file, larger ones keep the full one", () => {
+		expect(avatarAt(full, 32)).toBe(
+			"https://avatars.steamstatic.com/abc123_medium.jpg"
+		);
+		expect(avatarAt(full, 40)).toBe(full);
+		expect(avatarAt(full, 128)).toBe(full);
+	});
+
+	test("still drops the default picture and empty values when large", () => {
+		expect(
+			avatarAt(
+				"https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg",
+				128
+			)
+		).toBeUndefined();
+		expect(avatarAt(null, 128)).toBeUndefined();
+	});
+});
+
+describe("avatarPx", () => {
+	test("reads the largest size class, else the size prop", () => {
+		expect(avatarPx("default", "size-20 sm:size-24 md:size-32")).toBe(128);
+		expect(avatarPx("sm", "size-4")).toBe(16);
+		expect(avatarPx("lg")).toBe(40);
+		expect(avatarPx("sm", "ring-1 ring-foreground/40")).toBe(24);
+		expect(avatarPx()).toBe(32);
+	});
+});
 
 describe("smallAvatar", () => {
 	test("maps Steam full avatars to the 64 px variant", () => {
