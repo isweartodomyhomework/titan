@@ -1,0 +1,338 @@
+/*
+ * Seasons (components/seasons). A season wears one spot on the 2026 accent
+ * gradient: `--season-at` is 0% for January and 100% for December, and the
+ * gradient is drawn six times wider than the box so only a couple of its
+ * colours show. Level hexes are struck in metals; Australium (level 50)
+ * wears the whole gradient, drifting. The battle pass and the community
+ * goals use `.season-paint` too. The Christmas dressing is in
+ * xmas-season.css; the podium is podium.css.
+ *
+ * The hex rules ask for `data-tier`: the career badges (components/
+ * progression/level-badge.tsx) share the class name and have none.
+ */
+@layer components {
+	.season-paint {
+		background-color: oklch(0.831 0.139 72);
+		background-image:
+			radial-gradient(
+				120% 95% at 50% 12%,
+				rgb(255 255 255 / 0.32) 0%,
+				rgb(255 255 255 / 0.08) 40%,
+				rgb(255 255 255 / 0) 58%
+			),
+			linear-gradient(
+				90deg in oklch,
+				oklch(0.831 0.139 72) 0%,
+				oklch(0.699 0.226 351.9) 14%,
+				oklch(0.674 0.289 320.6) 29%,
+				oklch(0.649 0.189 276) 43%,
+				oklch(0.878 0.138 202.9) 57%,
+				oklch(0.896 0.184 152.9) 71%,
+				oklch(0.938 0.2 122.8) 86%,
+				oklch(0.831 0.139 72) 100%
+			);
+		background-position:
+			0 0,
+			var(--season-at, 0%) 0;
+		background-size:
+			100% 100%,
+			600% 100%;
+	}
+
+	/* The banner: a pennant hanging from a rail, its tail cut in a V. */
+	.season-crest {
+		position: relative;
+		display: inline-block;
+		flex-shrink: 0;
+		width: var(--s);
+		height: calc(var(--s) * 1.32);
+		filter: drop-shadow(
+			0 calc(var(--s) * 0.06) calc(var(--s) * 0.08) rgb(0 0 0 / 0.35)
+		);
+	}
+	.season-crest::before {
+		/* The rail it hangs from. */
+		position: absolute;
+		top: 0;
+		left: -6%;
+		z-index: 1;
+		width: 112%;
+		height: max(3px, calc(var(--s) * 0.05));
+		content: "";
+		background: #1d1d22;
+		border-radius: 9999px;
+	}
+	.season-crest-cloth {
+		position: absolute;
+		inset: max(2px, calc(var(--s) * 0.03)) 0 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: calc(var(--s) * 0.14);
+		color: #0b0b0d;
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+	}
+	.season-crest-cloth::after {
+		/* A stitched hem inside the edge. */
+		position: absolute;
+		inset: calc(var(--s) * 0.06) calc(var(--s) * 0.06) auto;
+		height: calc(var(--s) * 0.9);
+		content: "";
+		border: max(1px, calc(var(--s) * 0.012)) dashed rgb(0 0 0 / 0.28);
+		border-bottom: 0;
+		border-radius: calc(var(--s) * 0.04) calc(var(--s) * 0.04) 0 0;
+	}
+	.season-crest-kicker {
+		font-size: max(7px, calc(var(--s) * 0.1));
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.16em;
+		opacity: 0.75;
+	}
+	.season-crest-num {
+		font-family: var(--font-display);
+		font-size: calc(var(--s) * 0.5);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 0.95;
+	}
+	.season-crest-month {
+		font-size: max(7px, calc(var(--s) * 0.085));
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		opacity: 0.7;
+	}
+
+	/* The level hex: a dark rim and a struck metal face. */
+	.level-badge[data-tier] {
+		--hex: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+		--rim: #4b5359;
+		--face: linear-gradient(160deg, #eef1f3 0%, #a7b0b7 58%, #7c858d 100%);
+		--ink: #1b2126;
+		position: relative;
+		display: inline-grid;
+		flex-shrink: 0;
+		width: var(--s);
+		height: calc(var(--s) * 1.1);
+		padding: max(1.5px, calc(var(--s) * 0.065));
+		vertical-align: middle;
+		background: var(--rim);
+		clip-path: var(--hex);
+	}
+	.level-badge[data-tier="bronze"] {
+		--rim: #5a3216;
+		--face: linear-gradient(160deg, #f6c08e 0%, #c47b3f 55%, #8b5126 100%);
+		--ink: #2a1407;
+	}
+	.level-badge[data-tier="silver"] {
+		--rim: #55606a;
+		--face: linear-gradient(160deg, #ffffff 0%, #cfd7de 52%, #8e99a4 100%);
+		--ink: #18212a;
+	}
+	.level-badge[data-tier="gold"] {
+		--rim: #7a520a;
+		--face: linear-gradient(160deg, #fff3b8 0%, #f3c14b 48%, #c0861a 100%);
+		--ink: #3a2600;
+	}
+	.level-badge[data-tier="australium"] {
+		--rim: #23182e;
+		--ink: #0b0b0d;
+	}
+	.level-badge-face {
+		position: relative;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		color: var(--ink);
+		background: var(--face);
+		clip-path: var(--hex);
+	}
+	.level-badge-face::after {
+		/* The light catching the top facet. */
+		position: absolute;
+		inset: 0 0 52%;
+		content: "";
+		background: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0));
+	}
+	.level-badge[data-tier="australium"] .level-badge-face {
+		background-color: oklch(0.831 0.139 72);
+		background-image: linear-gradient(
+			90deg in oklch,
+			oklch(0.831 0.139 72) 0%,
+			oklch(0.699 0.226 351.9) 14%,
+			oklch(0.674 0.289 320.6) 29%,
+			oklch(0.649 0.189 276) 43%,
+			oklch(0.878 0.138 202.9) 57%,
+			oklch(0.896 0.184 152.9) 71%,
+			oklch(0.938 0.2 122.8) 86%,
+			oklch(0.831 0.139 72) 100%
+		);
+		background-size: 400% 100%;
+		animation: season-drift 24s linear infinite alternate;
+	}
+	@keyframes season-drift {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: 100% 0;
+		}
+	}
+	.level-badge-num {
+		position: relative;
+		z-index: 1;
+		font-family: var(--font-display);
+		font-size: calc(var(--s) * 0.44);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		letter-spacing: -0.02em;
+	}
+	.level-badge[data-digits="3"] .level-badge-num {
+		font-size: calc(var(--s) * 0.34);
+	}
+	.level-badge[data-digits="4"] .level-badge-num {
+		font-size: calc(var(--s) * 0.27);
+	}
+	.level-badge[data-pop] {
+		animation: level-strike 620ms var(--micro-spring) both;
+	}
+	@keyframes level-strike {
+		0% {
+			opacity: 0;
+			transform: scale(0.2) rotate(-30deg);
+		}
+		60% {
+			opacity: 1;
+			transform: scale(1.18) rotate(6deg);
+		}
+		100% {
+			transform: scale(1) rotate(0);
+		}
+	}
+
+	/* The hero: a night stage lit from the right in the season's colour. */
+	.season-hero {
+		background:
+			radial-gradient(70% 90% at 12% 110%, #1b1b24 0%, transparent 70%),
+			linear-gradient(160deg, #15151c 0%, #0c0c11 60%, #08080b 100%);
+	}
+	.season-hero-glow {
+		position: absolute;
+		top: -30%;
+		right: -15%;
+		z-index: 0;
+		width: 75%;
+		height: 120%;
+		pointer-events: none;
+		border-radius: 9999px;
+		opacity: 0.45;
+		filter: blur(70px);
+	}
+	.season-hero-crest {
+		z-index: 1;
+	}
+	@media (max-width: 40rem) {
+		.season-hero-crest {
+			--s: 92px !important;
+		}
+	}
+	.season-gauge {
+		height: 0.875rem;
+		background: rgb(255 255 255 / 0.12);
+	}
+	.season-gauge .slosh-fill {
+		background: var(--season-color, oklch(0.831 0.139 72));
+	}
+	.season-gauge .slosh-wave {
+		fill: var(--season-color, oklch(0.831 0.139 72));
+	}
+
+	/* Badge medals: a ribbon in the season's colour, a medal or hex below. */
+	.season-medal {
+		position: relative;
+		display: inline-flex;
+		flex-shrink: 0;
+		flex-direction: column;
+		align-items: center;
+		width: var(--s);
+	}
+	.season-medal-ribbon {
+		width: calc(var(--s) * 0.5);
+		height: calc(var(--s) * 0.42);
+		margin-bottom: calc(var(--s) * -0.08);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+	}
+	.season-medal-disc {
+		--face: linear-gradient(160deg, #f6c08e, #c47b3f 55%, #8b5126);
+		--rim: #5a3216;
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: var(--s);
+		aspect-ratio: 1;
+		color: rgb(0 0 0 / 0.75);
+		background: var(--face);
+		border: max(2px, calc(var(--s) * 0.06)) solid var(--rim);
+		border-radius: 9999px;
+		box-shadow:
+			inset 0 calc(var(--s) * 0.05) 0 rgb(255 255 255 / 0.45),
+			0 calc(var(--s) * 0.04) calc(var(--s) * 0.1) rgb(0 0 0 / 0.3);
+	}
+	.season-medal-disc[data-metal="silver"] {
+		--face: linear-gradient(160deg, #ffffff, #cfd7de 52%, #8e99a4);
+		--rim: #55606a;
+	}
+	.season-medal-disc[data-metal="gold"] {
+		--face: linear-gradient(160deg, #fff3b8, #f3c14b 48%, #c0861a);
+		--rim: #7a520a;
+	}
+	.season-medal-disc[data-top]::before {
+		/* The champion's medal has a ring of notches like a struck coin. */
+		position: absolute;
+		inset: calc(var(--s) * 0.06);
+		content: "";
+		border: max(1px, calc(var(--s) * 0.025)) dotted rgb(0 0 0 / 0.35);
+		border-radius: 9999px;
+	}
+	.season-medal-text {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		font-family: var(--font-display);
+		font-size: calc(var(--s) * 0.3);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 0.9;
+	}
+	.season-medal-disc[data-top] .season-medal-text {
+		font-size: calc(var(--s) * 0.4);
+	}
+	.season-medal-text small {
+		font-size: 0.42em;
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+
+	/* A level milestone hangs its hex from the ribbon, filling the medal. */
+	.season-medal-hex {
+		display: inline-flex;
+		filter: drop-shadow(
+			0 calc(var(--s) * 0.04) calc(var(--s) * 0.06) rgb(0 0 0 / 0.3)
+		);
+	}
+	.season-medal-hex .level-badge {
+		--s: inherit !important;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.level-badge[data-pop] {
+			animation: none;
+		}
+		.level-badge[data-tier="australium"] .level-badge-face {
+			background-position: 30% 0;
+			animation: none;
+		}
+	}
+}

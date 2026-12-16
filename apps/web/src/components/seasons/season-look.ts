@@ -4,7 +4,7 @@
  * Seasons are calendar months (UTC). Each one wears a different spot on the
  * 2026 accent gradient, so a year of seasons walks the whole gradient once
  * and each season still shows only a couple of its colours (`.season-paint`
- * in micro.css reads `--season-at`).
+ * in seasons.css reads `--season-at`).
  *
  * Level metals follow the badge milestones of the seasons API: 5, 15, 30
  * and 50. Australium, from 50, wears the full drifting gradient.

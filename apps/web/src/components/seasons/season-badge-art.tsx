@@ -1,3 +1,4 @@
+import type { SeasonBadgeKind } from "@hype/contracts/progression";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { formatNumberFull } from "@/lib/format";
@@ -6,15 +7,8 @@ import { type SeasonLook, seasonAt } from "./season-look";
 import { seasonTheme } from "./season-theme";
 import { HollySprig } from "./xmas-motif";
 
-/** Matches SeasonBadgeKind from @hype/contracts. */
-export type SeasonBadgeArtKind =
-	| "top1"
-	| "top10"
-	| "top100"
-	| "level10"
-	| "level25"
-	| "level50"
-	| "level100";
+/** The badges the seasons API gives out at season end. */
+export type SeasonBadgeArtKind = SeasonBadgeKind;
 
 const PLACES = {
 	top1: { metal: "gold", text: "#1", label: "Season champion" },
@@ -28,7 +22,7 @@ const SIZES = { sm: 40, md: 64, lg: 96 } as const;
  * The art for a season badge: a medal on a ribbon in the season's colour.
  * Placements are round medals (gold #1, silver top 10, bronze top 100); level
  * milestones are the level hex in its metal. Styles: `.season-medal` in
- * micro.css. The Christmas Season's medals hang from a pine and cranberry
+ * seasons.css. The Christmas Season's medals hang from a pine and cranberry
  * ribbon with a sprig of holly, and their metal wears a cap of snow and a
  * frosted rim (xmas-season.css); the metal itself stays as it is.
  */

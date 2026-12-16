@@ -46,7 +46,7 @@ function useTimeLeft(iso: string): string | null {
  * The top of the Seasons page: a night stage lit in the season's colour, its
  * banner hanging on the right, the month in big type and the time left. With a
  * standing, the player's level hex, a liquid bar to the next level and their
- * rank. Styles: `.season-hero` in micro.css.
+ * rank. Styles: `.season-hero` in seasons.css.
  *
  * The Christmas Season (season-theme.ts) dresses it: a pine garland with bows
  * and warm bulbs, falling snow, a drift on the floor, the title "Christmas

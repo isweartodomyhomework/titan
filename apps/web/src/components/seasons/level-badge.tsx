@@ -8,7 +8,7 @@ const SIZES = { xs: 18, sm: 24, md: 36, lg: 64, xl: 112 } as const;
 /**
  * A season level as a struck hex in its metal: Tin, Bronze (5), Silver (15),
  * Gold (30), Australium (50, the drifting 2026 gradient). Styles:
- * `.level-badge` in micro.css.
+ * `.level-badge` in seasons.css.
  */
 export function LevelBadge({
 	level,

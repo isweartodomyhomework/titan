@@ -9,7 +9,7 @@ const SIZES = { sm: 44, md: 72, lg: 128, xl: 184 } as const;
 /**
  * A season's banner: a hanging pennant painted with that month's spot on the
  * 2026 gradient, the season number struck large. Styles: `.season-crest` in
- * micro.css. The Christmas Season's banner is pine velvet with gold
+ * seasons.css. The Christmas Season's banner is pine velvet with gold
  * stitching, snow on its rail, holly, and a wax seal on its tail
  * (xmas-season.css).
  */
