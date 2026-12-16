@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2 and Attack on Teufort.
+# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2, Attack on Teufort and VPhysics.
 # setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
@@ -42,6 +42,12 @@ addons_fetch() {
 		u=https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2
 		U_SMX=$(pinned "$u/tf2utils.smx" 5e5245674c987ba4493bf0b56b8a5cf857671c70431d6368152e8c5a0fd9c0e8) || exit 1
 		U_GD=$(pinned "$u/tf2.utils.nosoop.txt" 2b25355214dde7aec76d349e65daf6feb14ab165ba3855f4fa8f5b720d796ebb) || exit 1
+	fi
+	# trailgun in TITAN_HUB_PLUGINS (32-bit x1000 server): VPhysics 1.0.0-r100 (gaejuck's build of asherkin's
+	# extension, release of 28 Nov 2026). The archive's build no longer loads on today's TF2 (titantf/titan#593).
+	if [[ $TITAN_MODE == x1000 && " $TITAN_HUB_PLUGINS " == *" trailgun "* ]]; then
+		u=https://github.com/gaejuck/vphysics/releases/download/v1.0.0-r100-d060fe3
+		V_TGZ=$(pinned "$u/vphysics-v1.0.0-r100-d060fe3-linux.tar.gz" f465b50b5624b348c5cf09a48ac5510265e97c30fe29260bb22775701ea5ce28) || exit 1
 	fi
 }
 
@@ -125,15 +131,11 @@ addons_install() {
 	fi
 	# TITAN_GAMEMODES=mvm: the settings of the old MvM servers' vote plugins (titantf/titan#593). The
 	# builds are in plugins/disabled/hub, TITAN_HUB_PLUGINS names them.
-	if [[ $TITAN_GAMEMODES == mvm ]]; then
-		tf2_install "$G/custom/mvm/configs/customvotes.cfg" "$SM/configs/"
-		tf2_install "$G/tf/cfg/sourcemod/gamevoting.cfg" "$TF/cfg/sourcemod/"
-	fi
-	# weddings keeps the couples in a local SQLite file and stops without its databases.cfg entry.
-	d=$SM/configs/databases.cfg
-	if [[ " $TITAN_HUB_PLUGINS " == *" weddings "* ]] && as_tf2 test -f "$d" && ! as_tf2 grep -q '"weddings"' "$d"; then
-		x=$(as_tf2 cat "$d"; echo .)
-		sed '0,/{/s//{\n\t"weddings"\n\t{\n\t\t"driver"\t"sqlite"\n\t\t"database"\t"weddings-local"\n\t}/' <<<"${x%.}" | tf2_write "$d" 644
-		say "weddings: local database entry added"
+	[[ $TITAN_GAMEMODES == mvm ]] && tf2_install "$G/custom/mvm/configs/customvotes.cfg" "$SM/configs/"
+	[[ " $TITAN_HUB_PLUGINS " == *" gamevoting "* ]] && tf2_install "$G/tf/cfg/sourcemod/gamevoting.cfg" "$TF/cfg/sourcemod/"
+	# VPhysics (V_TGZ) for trailgun; SourceMod loads it when trailgun asks for it.
+	if [[ -n ${V_TGZ:-} ]]; then
+		rm -rf "$BUILD/vphysics"; mkdir -p "$BUILD/vphysics"; tar -xzf "$V_TGZ" -C "$BUILD/vphysics"; chmod -R a+rX "$BUILD/vphysics"
+		tf2_install "$BUILD/vphysics/addons/sourcemod/extensions/vphysics.ext.2.tf2.so" "$SM/extensions/"
 	fi
 }

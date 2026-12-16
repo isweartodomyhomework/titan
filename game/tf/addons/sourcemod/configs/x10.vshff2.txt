@@ -1200,7 +1200,7 @@
 	{
 		"mod ammo per shot" "3" //30 Ammo Per Shot (15)
 		"add onhit addammo" "10" //Add a maximum of 100 ammo on hit (75)
-		"damage bonus vs sentry target" "5"
+		"damage bonus bullet vs sentry target" "5"
 		"damage bonus" "2"
 	}
 	"528" //Short Circuit

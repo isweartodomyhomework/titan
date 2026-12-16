@@ -150,9 +150,10 @@ TITAN_MODE=
 # Attacks maps), game/custom/mvm/cfg (cash regen for the comcycle hub plugin) and the MvM votes
 # (/voterestart, /wave, /ready) with nativevotes from plugins/disabled/hub.
 TITAN_GAMEMODES=0
-# The old Hub's always-on plugins (fov, map vote, killstreaks...): names from plugins/disabled/hub/
-# (server archive, not this repo), loaded with their configs from game/custom/hub/cfg. umc-core
-# (Ultimate Mapchooser, game mode nominate) replaces mapchooser, nominations and rockthevote.
+# The old Hub's always-on plugins (fov, map vote, killstreaks...): names from plugins/disabled/hub/,
+# plugins/disabled/ or plugins/disabled/archive/{multi-mod,aot}/ (server archive, not this repo), loaded
+# with their configs from game/custom/hub/cfg. umc-core (Ultimate Mapchooser, game mode nominate)
+# replaces mapchooser, nominations and rockthevote.
 TITAN_HUB_PLUGINS=
 # MvM: most human defenders (RED) on MvM maps, 6 to 10 (TF2's tf_mvm_defenders_team_size, in
 # cfg/titan-mvm.cfg). TITAN_MAXPLAYERS must leave room for the robots: 10 defenders + 22 robots = 32.
@@ -324,13 +325,18 @@ hub=" $TITAN_HUB_PLUGINS "
 for p in $hub; do
 	# built from this repo above (titan-mapconfigs, the MvM votes): the archive's older build stays out
 	[[ $want == *" $p.smx "* ]] && { say "hub plugin $p: built from this repo, archive copy not used"; continue; }
-	s=$SM/plugins/disabled/hub/$p.smx
+	# the old Hub's build first, then the old Multi-Mod server's (titantf/titan#593): the archive keeps
+	# those in plugins/disabled/ and plugins/disabled/archive/{multi-mod,aot}/
+	s=
+	for d in hub . archive/multi-mod archive/aot; do
+		[[ -f $SM/plugins/disabled/$d/$p.smx ]] && { s=$SM/plugins/disabled/$d/$p.smx; break; }
+	done
 	if [[ $p == nativevotes && -f $s ]]; then
 		pin=$(jq -r '.plugins[] | select(.path == "nativevotes.smx") | .sha256' "$G/vendor/plugins.json")
 		[[ $(as_tf2 sha256sum "$s" | cut -d' ' -f1) == "$pin" ]] \
 			|| { say "hub plugin nativevotes: sha256 differs from game/vendor/plugins.json: skipped"; continue; }
 	fi
-	[[ -f $s ]] && { as_tf2 cp -p "$s" "$SM/plugins/"; want+="$p.smx "; } || say "hub plugin $p not in plugins/disabled/hub: skipped"
+	[[ -f $s ]] && { as_tf2 cp -p "$s" "$SM/plugins/"; want+="$p.smx "; } || say "hub plugin $p not in the archive's plugins/disabled: skipped"
 done
 # umc-core and the stock map vote both own sm_nominate and rtv: UMC wins
 if [[ $want == *" umc-core.smx "* ]]; then for p in mapchooser nominations rockthevote; do want=${want/ $p.smx / }; done; fi

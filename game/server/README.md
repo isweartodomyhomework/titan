@@ -63,7 +63,7 @@ run `setup.sh` again.
 | `TITAN_LOCK` | `1` | load `titan-lock` (below); `0` only on a production server that wants sprays and map server commands |
 | `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (release build, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` or `mvm` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub); `mvm`: the MvM server's map configs and cash regen, see [MvM x1000 server](#mvm-x1000-server) |
-| `TITAN_HUB_PLUGINS` | empty | the old Hub's always-on plugins to load, by name from `plugins/disabled/hub/`, see [Hub plugins](#hub-plugins) |
+| `TITAN_HUB_PLUGINS` | empty | the old Hub's and Multi-Mod server's always-on plugins to load, by name from `plugins/disabled/hub/`, `plugins/disabled/` or `plugins/disabled/archive/{multi-mod,aot}/`, see [Hub plugins](#hub-plugins) |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32). titan-mvm scales the robots to the human defenders on `mvm_` maps: 6 play as designed, fewer take robot health and damage down, more add robot health (`titan_mvm_scale*` convars, docs/game/CONVARS.md) |
 
 ### Lock-down
@@ -284,28 +284,51 @@ list_disconnections adminsmite tf2spafixer tf_botclassfix GiveBotsMoreCosmetics 
 setspawn SetSpell GiveItem
 ```
 
+plus the set of the old Multi-Mod server (titantf/titan#593):
+
+```
+tf_tauntem default-dance smugdance idlesystem gamevoting nativevotes supersprayhandler preventnsfwsprays
+trailgun GiveBotsMoreWeapons TF2_DrivableVehicles tfforceholidays destroybuildings necromash balls
+BeMerasmus wheelofdoom dynamictargeting pose rainbowglow noisemaker specialragdolls buildinghats
+win-panel tradechat bot_crash_fix csrd_bot_swap SendFileExploitFixV2 tf2-comp-fixes voiceannounce_ex
+voice_amount downloadtable_statistics listcmd nuke addcond
+```
+
+and `clientprefs adminhelp` in `TITAN_SM_STOCK`. setup.sh looks for a name in `plugins/disabled/hub/`,
+then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/` and `archive/aot/`. `trailgun` needs
+the VPhysics extension: setup-addons.sh installs the pinned build (gaejuck/vphysics v1.0.0-r100) when the
+list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs unload it for their map.
+`tf2-comp-fixes` has every fix off by default. `tf_econ_data` and `tf2items_giveweapon` stay out of the
+list: the mode configs load them and `unload_gamemodes.cfg` unloads them.
+
 The public MvM server also loads the set of the old MvM and Machine Attacks servers (titantf/titan#593):
 
 ```
 fc customvotes gamevoting gravestones overflow mvm_norefunds dynamictargeting default-dance smugdance
-weddings tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
+tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
 ```
 
 `fc` is the bunny hop. The titan plugins read the AFK state from `idlesystem`; without it nobody counts as
 AFK. `blockweapons_ma` stays in `plugins/disabled/`: the Machine Attacks map configs load it. `default-dance`
 and `smugdance` need their models and sounds in `tf/` too, the same files as on the FastDL.
 Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
-`sm_crashhelper` (Accelerator sends the crash reports) and `TF2MvMBotControl` (its own notes say it can crash).
+`sm_crashhelper` (Accelerator sends the crash reports), `TF2MvMBotControl` (its own notes say it can crash) and
+`weddings` (needs MySQL: its tables cannot be made in a local SQLite file).
 
 `unrestricted_fov` (`!fov <n>`) is built from `plugins/unrestricted_fov.sp` when the list names it, not
 copied from the archive: the old build threw "Tracker stack is out of bounds" (titantf/titan#593).
 
-Left out on purpose: `updater` and `auto_steam_update` (download and run code), `sbpp_*` (titan-admin
-owns bans), `discord*` and `calladmin` (webhook secrets; titan has `!report`), plugins that titan
-plugins replace (`serverhop`, `chat-processor`, `default_prefix`, `destroybuildings`), `trailgun` (needs
-the `vphysics` extension), plugins that a game mode
-config loads itself (`rtd`: on x1000 see `TITAN_MODE`; `tf_econ_data`, `GiveBotsMoreWeapons`), and ones that need what this
-server lacks (`tf2items_giveweapon`: TF2Items is installed for WarioWare, but that plugin is untested, `TF2_DrivableVehicles`, `mostactive`, `core`, `base`).
+Left out on purpose: `updater`, `UpdateCheck` and `auto_steam_update` (download and run code; setup.sh
+and tf2-update.sh do updates), `sbpp_*` (titan-admin owns bans), `discord*` and `calladmin` (webhook
+secrets; titan has `!report`), plugins that titan plugins replace (`serverhop`: its list points to
+retired servers, `chat-processor`, `default_prefix`, `ignore` (needs chat-processor), `mapconfigs`,
+`mostactive`, `core`, `base`, `role`), plugins that a game mode config loads itself (`rtd`: on x1000 see
+`TITAN_MODE`; `tf_econ_data`, `tf2items_giveweapon`), and ones that do not work here: `ioncannon_alt`
+(its buy command reads Counter-Strike money and throws on TF2), `thriller` (signature not found),
+`roll_giveaway` and `gamedescoverride` (need SteamTools, which has no current build), `maprate` and
+`weddings` (need MySQL), `sourcescramble_manager` (needs the Source Scramble extension),
+`achievement_mod` (unlocks Steam achievements), `spraytracenomenu` (`supersprayhandler` has
+`sm_spraytrace`) and `plugin_mangler` (admin tool only).
 
 TF2Items (`GiveItem`, `default-dance`, `smugdance`) is in the pinned runtime (`docs/game/VENDOR.md`).
 `engipads` requires the old core's library `titan`, which `titan-law` registers too. setup.sh
