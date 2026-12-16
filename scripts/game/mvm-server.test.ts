@@ -249,6 +249,12 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		expect(read("server/cfg/stac.cfg")).toMatch(/^stac_max_interp_ms "0"$/mu);
 	});
 
+	test("StAC's start-up network limits are put back, so a slow first spawn does not drop the player", () => {
+		const stac = read("server/cfg/stac.cfg");
+		expect(stac).toMatch(/^net_chan_limit_msec "1000"$/mu);
+		expect(stac).toMatch(/^sv_maxusrcmdprocessticks "24"$/mu);
+	});
+
 	test("titan-chat tells players about /wave and /voterestart when a wave is lost", () => {
 		expect(
 			read("tf/addons/sourcemod/scripting/titan-chat/report.sp")
