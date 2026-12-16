@@ -1745,7 +1745,9 @@ public Action OnTakeDamage(int client, int &attacker, int &inflictor, float &dam
 	}
 
 	//Alien Isolation bonuses
-	bool validWeapon = !StrContains(classname, "tf_weapon", false);
+	// The attacker is not always a player in game; GetPlayerWeaponSlot needs one
+	bool validWeapon = attacker > 0 && attacker <= MaxClients && IsClientInGame(attacker)
+		&& !StrContains(classname, "tf_weapon", false);
 	if(validWeapon && GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") == 30474 &&
 		TF2Attrib_GetByDefIndex(client, 694) &&
 		TF2Attrib_GetByDefIndex(attacker, 695))
