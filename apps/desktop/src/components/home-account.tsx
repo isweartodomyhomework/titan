@@ -61,14 +61,14 @@ function SignedOut() {
 }
 
 function SignedIn({ me }: { me: Account }) {
-	const credits = me.balances.credits;
+	const { credits = 0 } = me.balances;
 	const unread = me.unreadNotifications;
 	return (
 		<>
 			<div className="flex min-w-0 items-center gap-4">
 				<AuthorAvatar
 					author={{ avatar: me.user.image ?? "", name: me.user.name }}
-					className="size-14"
+					className="size-12"
 				/>
 				<div className="min-w-0">
 					<p className="truncate font-semibold text-lg leading-tight">

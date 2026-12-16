@@ -93,8 +93,8 @@ export function diskShares(
 }
 
 /** "4 / 24" as a share for the players bar, 0 to 1. */
-export const fillOf = (players: number, slots: number) =>
-	slots > 0 ? Math.min(1, Math.max(0, players / slots)) : 0;
+export const fillOf = (count: number, slots: number) =>
+	slots > 0 ? Math.min(1, Math.max(0, count / slots)) : 0;
 
 export interface ReleaseNotes {
 	items: string[];

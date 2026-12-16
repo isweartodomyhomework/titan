@@ -113,7 +113,7 @@ function ServerRow({
 	const art = serverArt(server);
 	const map = server.state?.mapName || server.state?.map || "-";
 	return (
-		<li className="flex min-w-0 items-center gap-3 rounded-2xl px-2 py-1.5 hover:bg-tint">
+		<li className="flex min-w-0 items-center gap-3 rounded-2xl px-2 py-1 hover:bg-tint">
 			<Button
 				aria-label={favourite ? `Unfavourite ${name}` : `Favourite ${name}`}
 				aria-pressed={favourite}
@@ -258,7 +258,7 @@ export function Figure({
 			<dt className="mt-0.5 text-muted-foreground text-sm">{label}</dt>
 			<dd
 				className={cn(
-					"ln-figure whitespace-nowrap font-display font-extrabold text-[1.75rem] leading-none",
+					"ln-figure truncate font-display font-extrabold text-[1.6rem] leading-none",
 					strong && "text-brand"
 				)}
 			>
@@ -469,7 +469,7 @@ function Installed({ s }: { s: DownloadsSummary }) {
 	const waiting = s.updates.length;
 	return (
 		<>
-			<dl className="flex flex-wrap gap-x-8 gap-y-3">
+			<dl className="grid grid-cols-3 gap-2">
 				<Figure
 					label={count === 1 ? "pack installed" : "packs installed"}
 					value={formatNumber(count)}
