@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "verify_content_pack",
     "uninstall_content_pack",
     "cancel_content_operation",
+    "cancel_all_content_operations",
     "list_custom_entries",
     "set_custom_entry_enabled",
     "delete_custom_entry",

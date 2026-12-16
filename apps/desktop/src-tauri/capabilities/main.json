@@ -35,6 +35,7 @@
     "allow-verify-content-pack",
     "allow-uninstall-content-pack",
     "allow-cancel-content-operation",
+    "allow-cancel-all-content-operations",
     "allow-list-custom-entries",
     "allow-set-custom-entry-enabled",
     "allow-delete-custom-entry",
