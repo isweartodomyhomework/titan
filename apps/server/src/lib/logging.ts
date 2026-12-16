@@ -23,6 +23,11 @@ const QUERY_SECRET =
 
 const QUERY_SECRET_ONE = new RegExp(QUERY_SECRET.source, "i");
 
+/** The one-time MOTD sign-in token in the landing path (`/public/motd/<token>`). */
+const MOTD_PATH_TOKEN = /(\/public\/motd\/)[^/?#\s"']+/g;
+
+const MOTD_PATH_TOKEN_ONE = new RegExp(MOTD_PATH_TOKEN.source);
+
 const IPV4_ADDRESS = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/i;
 
 /** `2001:db8:85a3::8a2e:370:7334` → `2001:db8:85a3::/48`. */
@@ -45,6 +50,10 @@ export function truncateIp(ip: string): string {
 
 function maskMatch(matched: unknown): string {
 	const text = String(matched);
+	const motd = MOTD_PATH_TOKEN_ONE.exec(text);
+	if (motd?.[1]) {
+		return `${motd[1]}[REDACTED]`;
+	}
 	const secret = QUERY_SECRET_ONE.exec(text);
 	if (secret?.[1]) {
 		return `${secret[1]}[REDACTED]`;
@@ -54,10 +63,11 @@ function maskMatch(matched: unknown): string {
 
 /**
  * Production redaction: evlog's built-ins plus IPv6 addresses (truncated to
- * /48) and query-string credentials (`?key=…`, `&token=…`).
+ * /48), query-string credentials (`?key=…`, `&token=…`) and the MOTD
+ * sign-in token in `/public/motd/<token>`.
  */
 export const REDACT_CONFIG: RedactConfig = {
-	patterns: [IPV6, QUERY_SECRET],
+	patterns: [IPV6, QUERY_SECRET, MOTD_PATH_TOKEN],
 	replacement: (matched) => maskMatch(matched),
 };
 

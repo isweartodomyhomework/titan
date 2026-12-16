@@ -1,6 +1,9 @@
 // MOTD single sign-on (ARCHITECTURE.md §9.5). The token rules live in
 // services/game/core/motd.ts; the exchange mints a SCOPED Better Auth session
-// (`game-motd`, 2 h, read-only allow-list enforced by lib/http.ts).
+// (`game-motd`, 2 h, read-only allow-list enforced by lib/http.ts). Behind
+// the switch `motdSignIn` (#481): while it is off the landing burns nothing
+// and sends the player to the home page signed out.
+import { rateLimitSubjectIp } from "@hype/contracts/client-ip";
 import { INGAME_COOKIE } from "@hype/contracts/ingame";
 import { SteamId64 } from "@hype/game-contract";
 import { Hono } from "hono";
@@ -8,15 +11,19 @@ import { setCookie } from "hono/cookie";
 import { z } from "zod";
 
 import { type AppEnv, HttpError, MOTD_SCOPE, validate } from "../../lib/http";
+import { getClientIp, memoryRateLimits } from "../../lib/rate-limit";
 import { describe } from "../../lib/route-meta";
 import { auth } from "../../services";
 import {
+	checkMotdAccount,
 	claimMotdToken,
+	logMotdRefusal,
 	MOTD_SESSION_SECONDS,
 	mintMotdLink,
 	signCookieValue,
 	webOrigin,
 } from "../../services/game/core/motd";
+import { isMotdSignInOn } from "../../services/game/core/motd-flag";
 import {
 	defaultLimit,
 	type GameEnv,
@@ -42,6 +49,12 @@ export const motdTokenRoutes = new Hono<GameEnv>().post(
 		)
 );
 
+/** Landing tries per client IP per minute (per process). */
+export const MOTD_EXCHANGE_PER_MINUTE = 30;
+
+export const motdExchangeBucket = (ip: string) =>
+	`motd.exchange:${rateLimitSubjectIp(ip)}`;
+
 /** Public: GET /public/motd/:token → scoped session cookie → redirect. */
 export const motdPublicRoutes = new Hono<AppEnv>().get(
 	"/motd/:token",
@@ -52,9 +65,35 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 	}),
 	async (c) => {
 		const base = webOrigin();
+		const expired = `${base}/login?error=motd_expired`;
+		// The URL is a credential: never cached, never sent on as a referrer.
+		c.header("Cache-Control", "no-store");
+		c.header("Referrer-Policy", "no-referrer");
+		const tries = memoryRateLimits.hit(
+			motdExchangeBucket(getClientIp(c)),
+			60_000
+		);
+		if (tries.count > MOTD_EXCHANGE_PER_MINUTE) {
+			logMotdRefusal("ip_limited");
+			return c.redirect(expired, 302);
+		}
+		if (!(await isMotdSignInOn())) {
+			logMotdRefusal("off");
+			return c.redirect(`${base}/`, 302);
+		}
 		const claimed = await claimMotdToken(c.req.param("token"));
 		if (!claimed) {
-			return c.redirect(`${base}/login?error=motd_expired`, 302);
+			logMotdRefusal("unknown_or_used");
+			return c.redirect(expired, 302);
+		}
+		// The account may have changed since the token was made.
+		const refusal = await checkMotdAccount(claimed.userId, claimed.steamId);
+		if (refusal) {
+			logMotdRefusal(refusal, {
+				serverId: claimed.serverId,
+				steamId: claimed.steamId,
+			});
+			return c.redirect(expired, 302);
 		}
 		const ctx = await auth.$context;
 		// Replace (never stack) the scoped session the in-game browser holds.
