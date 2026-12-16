@@ -8,6 +8,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 
+import { CountryPodium } from "@/components/leaderboards/podium/board-podiums";
+
 import {
 	boardHref,
 	COUNTRY_RANKINGS,
@@ -123,8 +125,9 @@ const COLUMNS: Column<Placed>[] = [
 
 /**
  * Countries against each other. "Rank by" re-numbers the countries by total
- * XP, players or average XP; every column still sorts on its own. A country's
- * name opens the board of its players.
+ * XP, players or average XP (the podium above the table follows it); every
+ * column still sorts on its own. A country's name opens the board of its
+ * players.
  */
 export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 	const [by, setBy] = useState<CountryRankBy>("score");
@@ -168,6 +171,7 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 					))}
 				</div>
 			</div>
+			<CountryPodium by={by} key={by} rows={placed} />
 			<DataTable
 				caption="Country leaderboard"
 				columns={COLUMNS}

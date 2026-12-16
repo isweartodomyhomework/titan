@@ -1,0 +1,143 @@
+import { describe, expect, test } from "bun:test";
+import type { CountryRow, OverallRow } from "@hype/contracts/stats";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+	CountryPodium,
+	countryPodiumEntries,
+	OverallPodium,
+	overallPodiumEntries,
+} from "./board-podiums";
+
+const player = (i: number) => ({
+	avatar: `https://avatars.steamstatic.com/${i}_full.jpg`,
+	name: `Player ${i}`,
+	nameColor: "",
+	steamId: `7656119800000000${i}`,
+});
+
+const overall = (i: number, score: number): OverallRow => ({
+	assists: 0,
+	battlepassKillingCamp: 0,
+	battlepassTourOfDestruction: 0,
+	country: { code: "SG", name: "Singapore" },
+	credits: 0,
+	deaths: 0,
+	gems: 0,
+	kdr: 0,
+	kills: 0,
+	level: 1,
+	player: player(i),
+	questsCompleted: 0,
+	rank: i,
+	roundsWon: 0,
+	score,
+});
+
+const country = (
+	code: string | null,
+	name: string,
+	values: { averageScore: number; players: number; score: number }
+): CountryRow => ({
+	assists: 0,
+	battlepassKillingCamp: 0,
+	credits: 0,
+	deaths: 0,
+	gems: 0,
+	kdr: 0,
+	kills: 0,
+	level: 1,
+	questsCompleted: 0,
+	rank: 1,
+	region: null,
+	roundsWon: 0,
+	topPlayer: null,
+	...values,
+	code,
+	name,
+});
+
+describe("overallPodiumEntries", () => {
+	test("the first three rows stand on the podium with their profile and score", () => {
+		const rows = [
+			overall(1, 246_400),
+			overall(2, 245_600),
+			overall(3, 241_400),
+			overall(4, 229_000),
+		];
+		const entries = overallPodiumEntries(rows);
+		expect(entries.map((e) => e.rank)).toEqual([1, 2, 3]);
+		expect(entries[0]).toMatchObject({
+			avatarUrl: rows[0]?.player.avatar,
+			href: `/u/${rows[0]?.player.steamId}`,
+			name: "Player 1",
+			steamId: rows[0]?.player.steamId,
+			value: "246.4K score",
+		});
+	});
+
+	test("an empty board has no podium at all", () => {
+		expect(overallPodiumEntries([])).toEqual([]);
+		expect(
+			renderToStaticMarkup(createElement(OverallPodium, { rows: [] }))
+		).toBe("");
+	});
+
+	test("a board of two shows two places", () => {
+		const html = renderToStaticMarkup(
+			createElement(OverallPodium, {
+				rows: [overall(1, 900), overall(2, 800)],
+			})
+		);
+		expect(html).toContain("Top three by score");
+		expect(html).toContain('data-rank="1"');
+		expect(html).toContain('data-rank="2"');
+		expect(html).not.toContain('data-rank="3"');
+	});
+});
+
+describe("countryPodiumEntries", () => {
+	const rows = [
+		country("US", "United States", {
+			averageScore: 163_100,
+			players: 7,
+			score: 1_100_000,
+		}),
+		country("SG", "Singapore", {
+			averageScore: 185_300,
+			players: 2,
+			score: 370_700,
+		}),
+		country(null, "Unknown", { averageScore: 10, players: 1, score: 10 }),
+	];
+
+	test("flags, the country board link and the ranking's value", () => {
+		const entries = countryPodiumEntries(rows, "score");
+		expect(entries[0]).toMatchObject({
+			flagCode: "US",
+			href: "/leaderboards?country=US",
+			name: "United States",
+			rank: 1,
+			value: "1.1M XP",
+		});
+		expect(countryPodiumEntries(rows, "players")[1]?.value).toBe("2 players");
+		expect(countryPodiumEntries(rows, "players")[2]?.value).toBe("1 player");
+		expect(countryPodiumEntries(rows, "averageScore")[1]?.value).toBe(
+			"185.3K average XP"
+		);
+	});
+
+	test("a country without a code has no board to open", () => {
+		const third = countryPodiumEntries(rows, "score")[2];
+		expect(third?.href).toBeUndefined();
+		expect(third?.flagCode).toBeNull();
+	});
+
+	test("the kicker names the chosen ranking", () => {
+		const html = renderToStaticMarkup(
+			createElement(CountryPodium, { by: "averageScore", rows })
+		);
+		expect(html).toContain("Top three by average XP");
+		expect(html).toContain("United States");
+	});
+});

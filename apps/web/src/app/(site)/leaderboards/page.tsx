@@ -1,6 +1,7 @@
 import type { OverallRow } from "@hype/contracts/stats";
 import type { ScopedLeaderboard } from "@hype/contracts/stats-regions";
 import type { Metadata } from "next";
+import { OverallPodium } from "@/components/leaderboards/podium/board-podiums";
 import { PageHeader } from "@/components/site/page-header";
 import { boardHref } from "@/components/stats/board-scope";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
@@ -65,6 +66,7 @@ export default async function LeaderboardsPage({ searchParams }: Props) {
 				title="Leaderboards"
 			/>
 			<BoardScopeBar basePath={BASE} scope={data.scope} />
+			<OverallPodium rows={data.items} />
 			<YourStanding
 				basePath={BASE}
 				callbackURL={boardHref(BASE, query)}
