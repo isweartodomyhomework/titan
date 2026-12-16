@@ -1,0 +1,70 @@
+name: Bug report
+description: Something is broken or behaves wrongly.
+labels:
+  - type:bug
+type: Bug
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: Include the exact error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen instead
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |-
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Website
+        - Launcher
+        - Game server or plugin
+        - Machine Attacks (MvM)
+        - Items, loadouts or shop
+        - Discord, Steam or Telegram bot
+        - API
+        - Docs
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Page link, launcher screen, or server and map.
+      placeholder: titan.tf/challenges, or Machine Attacks on mvm_mannworks
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and device
+      description: Launcher version, or browser and system.
+      placeholder: Launcher 0.2.2, Windows 11
+  - type: input
+    id: player
+    attributes:
+      label: Class, weapon and time
+      description: For in-game bugs. The time helps find it in the server log.
+      placeholder: Soldier, Rocket Launcher, 16 Dec 20:30 SGT
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, video, demo or console output
+      description: Remove passwords, keys, tokens and private details first.

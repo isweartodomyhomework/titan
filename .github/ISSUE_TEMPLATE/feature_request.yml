@@ -1,0 +1,51 @@
+name: Feature request
+description: A new feature or an improvement.
+labels:
+  - type:feature
+type: Feature
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who is affected, and what they can't do today.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: How it works once this is done.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Website
+        - Launcher
+        - Game server or plugin
+        - Machine Attacks (MvM)
+        - Items, loadouts or shop
+        - Discord, Steam or Telegram bot
+        - API
+        - Docs
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is included, and what is not.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What someone can check on the live version.
+      placeholder: '- [ ] ...'
+  - type: textarea
+    id: examples
+    attributes:
+      label: Mock-ups or examples
