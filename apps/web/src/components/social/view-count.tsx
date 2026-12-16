@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Num } from "@/components/core/num";
-
+import type { ViewResponse } from "@/components/social/types";
 import { api } from "@/lib/api-client";
-
-import type { ViewResponse } from "./types";
 
 /**
  * Shows the view counter and records this reader's view once after mount

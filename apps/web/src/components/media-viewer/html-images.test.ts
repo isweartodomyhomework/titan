@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { goneEmoteText, isGonePicture, ownPictureText } from "./html-images";
+import {
+	goneEmoteText,
+	isGonePicture,
+	ownPictureText,
+} from "@/components/media-viewer/html-images";
 
 const picture = (complete: boolean, naturalWidth: number, src = "a.png") => ({
 	complete,

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { FLAIR, flairOfKind } from "@hype/contracts/flair-catalog";
 import { renderToStaticMarkup } from "react-dom/server";
-import { flairSlug } from "./flair-model";
-import { HatArt } from "./hat-art";
-import { RACK_HAT_SHAPES } from "./hats-rack";
+import { flairSlug } from "@/components/flair/flair-model";
+import { HatArt } from "@/components/flair/hat-art";
+import { RACK_HAT_SHAPES } from "@/components/flair/hats-rack";
 
 describe("hat rack", () => {
 	test("every hat in the catalogue draws", () => {

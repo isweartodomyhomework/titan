@@ -14,7 +14,7 @@ import {
 	type NameSelf,
 	type NameSlots,
 	type TagItem,
-} from "./types";
+} from "@/components/name-tags/types";
 
 export const SAMPLE_STATES = [
 	"both",

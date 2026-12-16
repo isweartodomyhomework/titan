@@ -23,10 +23,10 @@ import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
 import { PersonAvatar } from "./person-chip";
 import { ArticleStatusBadge } from "./status-badge";
-import { useSubmit } from "./use-submit";
 
 type ReviewRow = ArticleCard & { author: Person };
 

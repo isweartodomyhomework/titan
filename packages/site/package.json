@@ -1,0 +1,31 @@
+{
+  "name": "@hype/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The website's pages that Titan Desktop draws too (#677). apps/web reaches them through @/ (its own src first), the desktop through @hype/site/.",
+  "type": "module",
+  "dependencies": {
+    "@hype/contracts": "workspace:*",
+    "@hype/ui": "workspace:*",
+    "@platejs/basic-nodes": "^53.0.0",
+    "@platejs/code-block": "^53.0.0",
+    "@platejs/indent": "^53.0.0",
+    "@platejs/link": "^53.3.5",
+    "@platejs/list": "^53.3.13",
+    "@platejs/markdown": "^53.5.3",
+    "@ramka/react": "0.1.1",
+    "@tanstack/react-query": "^5.108.4",
+    "lucide-react": "catalog:",
+    "next": "16.4.6",
+    "platejs": "^53.5.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remark-gfm": "^4.0.1",
+    "skullet": "0.0.3",
+    "sonner": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "catalog:"
+  }
+}

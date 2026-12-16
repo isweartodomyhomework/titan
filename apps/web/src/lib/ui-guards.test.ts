@@ -10,9 +10,11 @@
 
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 const SRC = join(import.meta.dir, "..");
+/** The pages the site shares with Titan Desktop (#677); `@/` looks there second. */
+const SITE_SRC = join(SRC, "../../../packages/site/src");
 const USE_CLIENT =
 	/^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/;
 const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+["']@\/([^"']+)["']/g;
@@ -51,19 +53,25 @@ const walk = (dir: string, out: string[] = []): string[] => {
 };
 
 const resolve = (spec: string): string | null => {
-	const base = join(SRC, spec);
-	for (const candidate of [
-		`${base}.ts`,
-		`${base}.tsx`,
-		join(base, "index.ts"),
-		join(base, "index.tsx"),
-	]) {
+	for (const candidate of [SRC, SITE_SRC].flatMap((root) => {
+		const base = join(root, spec);
+		return [
+			`${base}.ts`,
+			`${base}.tsx`,
+			join(base, "index.ts"),
+			join(base, "index.tsx"),
+		];
+	})) {
 		if (existsSync(candidate)) {
 			return candidate;
 		}
 	}
 	return null;
 };
+
+/** Both source roots. */
+const walkAll = () => [...walk(SRC), ...walk(SITE_SRC)];
+const rel = (file: string) => relative(SRC, file).replaceAll("\\", "/");
 
 const isClient = (file: string) => USE_CLIENT.test(readFileSync(file, "utf8"));
 
@@ -91,9 +99,7 @@ describe("server/client boundary", () => {
 					}
 					const local = name.split(AS_ALIAS)[0] ?? "";
 					if (LOWERCASE_START.test(local)) {
-						offenders.push(
-							`${file.slice(SRC.length + 1)}: ${local} from @/${spec}`
-						);
+						offenders.push(`${rel(file)}: ${local} from @/${spec}`);
 					}
 				}
 			}
@@ -110,25 +116,25 @@ describe("server/client boundary", () => {
 describe("relative timestamps", () => {
 	test("client components never render timeAgo() inline", () => {
 		// Only site/relative-time.tsx (RelativeTime / useRelativeTime) calls it.
-		const offenders = walk(SRC)
+		const offenders = walkAll()
 			.filter(
 				(file) =>
 					isClient(file) &&
 					!file.endsWith(join("site", "relative-time.tsx")) &&
 					TIME_AGO_CALL.test(readFileSync(file, "utf8"))
 			)
-			.map((file) => file.slice(SRC.length + 1));
+			.map((file) => rel(file));
 		expect(offenders).toEqual([]);
 	});
 
 	test("one RelativeTime component", () => {
-		const offenders = walk(SRC)
+		const offenders = walkAll()
 			.filter(
 				(file) =>
 					!file.endsWith(join("site", "relative-time.tsx")) &&
 					RELATIVE_TIME_DEF.test(readFileSync(file, "utf8"))
 			)
-			.map((file) => file.slice(SRC.length + 1));
+			.map((file) => rel(file));
 		expect(offenders).toEqual([]);
 	});
 });
@@ -148,7 +154,12 @@ describe("accessible triggers", () => {
 		"support",
 		"workshop",
 	];
-	const files = AREAS.flatMap((area) => walk(join(SRC, "components", area)));
+	const files = AREAS.flatMap((area) =>
+		[SRC, SITE_SRC]
+			.map((root) => join(root, "components", area))
+			.filter((dir) => existsSync(dir))
+			.flatMap((dir) => walk(dir))
+	);
 	const BUTTON = /<Button\b((?:[^<>]|<[^<>]*>|<[^<>]*<[^<>]*>[^<>]*>)*?)>/g;
 
 	test("popup triggers render as a button, not a span/div wrapper", () => {
@@ -167,7 +178,7 @@ describe("accessible triggers", () => {
 			for (const match of readFileSync(file, "utf8").matchAll(BUTTON)) {
 				const attrs = match[1] ?? "";
 				if (RENDERS_LINK.test(attrs) && !attrs.includes("nativeButton")) {
-					offenders.push(file.slice(SRC.length + 1));
+					offenders.push(rel(file));
 				}
 			}
 		}
@@ -178,17 +189,16 @@ describe("accessible triggers", () => {
 /** Large static data stays out of the JS bundle (the map fetches it). */
 describe("client bundle", () => {
 	test("no module imports the world map geometry", () => {
-		const offenders = walk(SRC)
+		const offenders = walkAll()
 			.filter((file) => IMPORTS_COUNTRY_SHAPES.test(readFileSync(file, "utf8")))
-			.map((file) => file.slice(SRC.length + 1));
+			.map((file) => rel(file));
 		expect(offenders).toEqual([]);
 	});
 });
 
 /** Formatting goes through lib/format (one locale, one money format). */
 describe("formatting", () => {
-	const files = walk(SRC);
-	const rel = (file: string) => file.slice(SRC.length + 1);
+	const files = walkAll();
 
 	test("dates use formatDate/formatDateTime, not a bare toLocale*()", () => {
 		const offenders: string[] = [];
@@ -220,7 +230,7 @@ describe("formatting", () => {
 describe("scrollbars", () => {
 	test("no box swaps the site's scrollbar for the browser's own", () => {
 		const ui = join(SRC, "../../../packages/ui/src");
-		const offenders = [SRC, ui]
+		const offenders = [SRC, SITE_SRC, ui]
 			.flatMap((root) =>
 				readdirSync(root, { encoding: "utf8", recursive: true })
 					.filter((name) => STYLED_FILE.test(name) && !TEST_FILE.test(name))

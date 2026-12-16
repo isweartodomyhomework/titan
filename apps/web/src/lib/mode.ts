@@ -8,7 +8,7 @@
  * depth is `classic`, Navy when it is `navy`, Dark when it is `dim`, else
  * Lights out; anything else (the system theme) is System.
  */
-import type { Depth } from "./accent";
+import type { Depth } from "@/lib/accent";
 
 export const MODES = [
 	{ dark: 0, depth: "black", id: "system", label: "System", theme: "system" },

@@ -1,9 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import type { LiveHint, LiveScope } from "@hype/contracts/live";
-
+import type { LiveState } from "@/lib/live/status-store";
 import { openLiveConnection } from "./connection";
-import type { LiveState } from "./status-store";
 import { fakeClock, fakeStreams } from "./test-fakes";
 
 function setup(cursor: string | null = null) {

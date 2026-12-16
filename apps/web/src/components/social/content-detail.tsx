@@ -12,12 +12,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DetailHero } from "@/components/site/detail-hero";
 import { Prose } from "@/components/site/prose";
+import { AuthorAvatar, AuthorLine } from "@/components/social/author";
+import { LikeButton } from "@/components/social/like-button";
+import type { AuthorSummary } from "@/components/social/types";
 import { kindClass, TypeChip } from "@/components/updates/update-card";
 import { formatNumber } from "@/lib/format";
-import { AuthorAvatar, AuthorLine } from "./author";
 import { fmtDate } from "./content-cards";
-import { LikeButton } from "./like-button";
-import type { AuthorSummary } from "./types";
 import { ViewCount } from "./view-count";
 
 /**

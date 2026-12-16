@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { wantsPreview } from "./live-preview";
+import { wantsPreview } from "@/lib/live-preview";
 
 describe("wantsPreview", () => {
 	test("what the editor draws itself needs no preview", () => {

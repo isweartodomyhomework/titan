@@ -54,7 +54,8 @@ const ItemPreviewHost = dynamic(
 	{ ssr: false }
 );
 const ProfileHoverCard = dynamic(
-	() => import("./social/profile-hover").then((m) => m.ProfileHoverCard),
+	() =>
+		import("@/components/social/profile-hover").then((m) => m.ProfileHoverCard),
 	{ ssr: false }
 );
 /** The menu a right-click on a player opens; until it loads, the browser's. */

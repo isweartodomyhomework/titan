@@ -5,7 +5,7 @@ import {
 	RULES_AGREEMENT_DAYS,
 	rulesAgreementDue,
 	rulesAgreementKey,
-} from "./posting-rules-key";
+} from "@/components/social/posting-rules-key";
 
 const DAY = 86_400_000;
 const now = Date.UTC(2026, 11, 3, 12);

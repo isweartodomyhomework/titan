@@ -2,8 +2,19 @@
 // mute and news settings addresses from sample data held in memory, so the
 // real feed and post card can be tried by hand without a server. Dev preview
 // only. The rules it follows are the ones the server should follow.
-import type { FeedComment, FeedPage, FeedPost } from "../types";
-import { showsInFeed } from "./news-logic";
+
+import { showsInFeed } from "@/components/social/news/news-logic";
+import type {
+	BotProfile,
+	FeedScope,
+	NewsPost,
+	NewsPrefs,
+} from "@/components/social/news/types";
+import type {
+	FeedComment,
+	FeedPage,
+	FeedPost,
+} from "@/components/social/types";
 import {
 	BOT_FACTS,
 	firstPostAt,
@@ -12,7 +23,6 @@ import {
 	sampleFeed,
 	VIEWER_AUTHOR,
 } from "./sample-news";
-import type { BotProfile, FeedScope, NewsPost, NewsPrefs } from "./types";
 
 export interface SampleOptions {
 	hideAll?: boolean;

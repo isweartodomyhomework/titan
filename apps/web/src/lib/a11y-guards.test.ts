@@ -11,6 +11,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const SRC = join(import.meta.dir, "..");
+const SITE_SRC = join(SRC, "../../../packages/site/src");
 const UI = join(import.meta.dir, "../../../../packages/ui/src/components");
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx?$/;
@@ -94,7 +95,7 @@ export function openingTags(src: string, names: string[]): OpeningTag[] {
 const lineOf = (src: string, index: number) =>
 	src.slice(0, index).split("\n").length;
 
-const files = walk(SRC).map((path) => ({
+const files = [...walk(SRC), ...walk(SITE_SRC)].map((path) => ({
 	path,
 	rel: relative(SRC, path),
 	src: stripComments(readFileSync(path, "utf8")),

@@ -6,9 +6,18 @@ import { type ReactNode, useState } from "react";
 import { LevelNum } from "@/components/core/num";
 import { UserAvatar } from "@/components/core/user-chip";
 import { PlayerName } from "@/components/flair/player-name";
-import { gameChatFit, leftOutNotes, NAME_ROOM } from "./name-fit";
+import {
+	gameChatFit,
+	leftOutNotes,
+	NAME_ROOM,
+} from "@/components/name-tags/name-fit";
+import type {
+	ChatPrefix,
+	NameDyes,
+	NameSelf,
+	NameTags,
+} from "@/components/name-tags/types";
 import { KillFeedLine, type Team, Tf2Chat } from "./tf2-chat";
-import type { ChatPrefix, NameDyes, NameSelf, NameTags } from "./types";
 
 const TEAMS: { dot: string; id: Team; label: string }[] = [
 	{ dot: "bg-[#b8383b]", id: "red", label: "RED" },

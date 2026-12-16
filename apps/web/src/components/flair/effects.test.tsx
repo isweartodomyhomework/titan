@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { flairOfKind } from "@hype/contracts/flair-catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { EFFECT_SLUGS, EffectArt } from "./art";
-import { flairSlug } from "./flair-model";
+import { EFFECT_SLUGS, EffectArt } from "@/components/flair/art";
+import { flairSlug } from "@/components/flair/flair-model";
 
 const NETWORK_URL_RE = /url\(["']?https?:/;
 const CLASS_RE = /flair-effect (flair-fx-[a-z-]+)/;

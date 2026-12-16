@@ -7,8 +7,8 @@ import {
 	lookAttributes,
 	parseLook,
 	serializeLook,
-} from "./accent";
-import { contrastRatio, MIN_CONTRAST, mix, toHex, toRgb } from "./contrast";
+} from "@/lib/accent";
+import { contrastRatio, MIN_CONTRAST, mix, toHex, toRgb } from "@/lib/contrast";
 import {
 	DARK_NAV_SURFACE,
 	LIGHT_NAV_SURFACE,
@@ -22,7 +22,7 @@ import {
 	navbarTokens,
 	navbarValue,
 	parseNavbarValue,
-} from "./navbar";
+} from "@/lib/navbar";
 
 /** WCAG 1.4.11: icons need 3:1. */
 const MIN_ICON_CONTRAST = 3;

@@ -20,12 +20,19 @@ import {
 	useRef,
 	useState,
 } from "react";
+import {
+	BAR_POSITION,
+	BAR_SURFACE,
+	useComposer,
+} from "@/components/composer/composer-context";
+import { COMPOSER_REPLY_EVENT } from "@/components/composer/composer-events";
+import {
+	type ComposerMode,
+	searchPageHref,
+} from "@/components/composer/composer-state";
 import { SEARCH_MAX, searchReady } from "@/components/core/site-search";
 import { SkeletonList } from "@/components/site/query-state";
 import { isSubmitEnter } from "@/lib/keys";
-import { BAR_POSITION, BAR_SURFACE, useComposer } from "./composer-context";
-import { COMPOSER_REPLY_EVENT } from "./composer-events";
-import { type ComposerMode, searchPageHref } from "./composer-state";
 import { useKeyboardInset } from "./use-keyboard-inset";
 
 // The results (and the site search behind them) load the first time the bar

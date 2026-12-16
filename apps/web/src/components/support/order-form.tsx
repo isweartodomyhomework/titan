@@ -18,9 +18,9 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSubmit } from "@/components/support/use-submit";
 import { api, newIdempotencyKey } from "@/lib/api-client";
 import { usd } from "./format";
-import { useSubmit } from "./use-submit";
 
 const PLAN_LABEL = {
 	Annually: "Annually",

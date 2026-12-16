@@ -3,7 +3,12 @@ import { cn } from "@hype/ui/lib/utils";
 import { CrosshairIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type { ChatPrefix, NameDyes, NameTag, NameTags } from "./types";
+import type {
+	ChatPrefix,
+	NameDyes,
+	NameTag,
+	NameTags,
+} from "@/components/name-tags/types";
 
 export type Team = "red" | "blu";
 

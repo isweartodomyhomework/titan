@@ -1,13 +1,12 @@
 "use client";
 
 import { QueryView } from "@/components/site/query-state";
+import { useBotProfile, useMuteBot } from "@/components/social/news/news-data";
+import type { BotProfile } from "@/components/social/news/types";
+import { PostCard } from "@/components/social/post-card";
 import { useMe } from "@/hooks/use-me";
-
-import { PostCard } from "../post-card";
 import { BotProfileView } from "./bot-profile-view";
 import { SAMPLE_BOT_PROFILE } from "./bot-samples";
-import { useBotProfile, useMuteBot } from "./news-data";
-import type { BotProfile } from "./types";
 
 /** A bot's profile page body: loads the profile, wires Mute. */
 export function BotProfilePage({

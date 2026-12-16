@@ -7,8 +7,8 @@ import {
 } from "@hype/contracts/flair-birthday";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { HatArt } from "./hat-art";
-import { BIRTHDAY_HAT_SHAPES } from "./hats-birthday";
+import { HatArt } from "@/components/flair/hat-art";
+import { BIRTHDAY_HAT_SHAPES } from "@/components/flair/hats-birthday";
 
 const read = (file: string) =>
 	readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");

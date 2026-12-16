@@ -20,7 +20,7 @@ import { CircleSlashIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
-import { tryOn } from "./flair-model";
+import { tryOn } from "@/components/flair/flair-model";
 import {
 	FlairPicture,
 	FlairPreview,

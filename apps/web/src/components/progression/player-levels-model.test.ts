@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { levelsFromResponse } from "./player-levels-model";
+import { levelsFromResponse } from "@/components/progression/player-levels-model";
 
 describe("levelsFromResponse", () => {
 	test("a private profile seen by someone else: the career level alone", () => {

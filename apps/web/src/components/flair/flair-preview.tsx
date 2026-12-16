@@ -15,12 +15,11 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { BannerArt, EffectArt } from "@/components/flair/art";
+import { ownerAttr } from "@/components/flair/flair-model";
+import { PlayerAvatar } from "@/components/flair/player-avatar";
+import { PlayerName } from "@/components/flair/player-name";
 import { smallAvatar } from "@/lib/avatar";
-
-import { BannerArt, EffectArt } from "./art";
-import { ownerAttr } from "./flair-model";
-import { PlayerAvatar } from "./player-avatar";
-import { PlayerName } from "./player-name";
 import { ProfileBanner } from "./profile-banner";
 
 /*

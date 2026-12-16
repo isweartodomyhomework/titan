@@ -7,14 +7,14 @@ import { usePathname } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { ModeToggle } from "@/components/mode-toggle";
+import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 import { useCustomising } from "@/hooks/use-nav-layout";
 import { IntentLink } from "./intent-link";
 import { Logo, LogoMark } from "./logo";
 import { NavList } from "./nav-list";
 import { RailPlay } from "./rail-play";
-import { LoadingPart, SKULLET_BLOCK } from "./skullet";
-import { SteamSignInButton } from "./steam-sign-in-button";
 import { TeamPicker } from "./team-picker";
 
 /** The account button's circle while the viewer or its chunk loads. */

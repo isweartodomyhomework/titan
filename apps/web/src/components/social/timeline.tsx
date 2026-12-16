@@ -11,13 +11,12 @@ import { LegendsBanner } from "@/components/legends/legends-banner";
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
 import { PageHeader } from "@/components/site/page-header";
+import { ActivityFeed } from "@/components/social/feed";
+import type { FeedPage, HomePanel } from "@/components/social/types";
 import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { getMe } from "@/lib/session";
-
-import { ActivityFeed } from "./feed";
 import { HomeRail, LiveDot, liveTotals } from "./home-rail";
-import type { FeedPage, HomePanel } from "./types";
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
 	try {

@@ -11,7 +11,7 @@ import {
 	formatDateTime,
 	formatMoney,
 	percentShares,
-} from "./format";
+} from "@/lib/format";
 import { shortcutLabel } from "./shortcut";
 
 describe("formatCredits", () => {

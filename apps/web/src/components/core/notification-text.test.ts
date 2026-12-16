@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
-
+import type {
+	CoreNotification,
+	NotificationActor,
+} from "@/components/core/types";
 import { groupNotifications } from "./notification-groups";
 import { notificationText, splitAction } from "./notification-text";
-import type { CoreNotification, NotificationActor } from "./types";
 
 const actor = (
 	name: string,

@@ -9,7 +9,7 @@ import {
 	isValidBirthday,
 	untilText,
 	upcomingBirthdays,
-} from "./birthday";
+} from "@/components/birthday/birthday";
 
 const at = (iso: string) => new Date(`${iso}T12:00:00.000Z`);
 

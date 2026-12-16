@@ -5,8 +5,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { PhotoRing } from "./photo-ring";
-import type { PostAttachment } from "./types";
+import { PhotoRing } from "@/components/social/photo-ring";
+import type { PostAttachment } from "@/components/social/types";
 
 const photo = (i: number): PostAttachment => ({
 	height: 900,

@@ -10,11 +10,10 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { QueryView } from "@/components/site/query-state";
+import { SAMPLE_THREADS } from "@/components/social/social-samples";
+import { ThreadCard } from "@/components/social/thread-card";
+import type { ThreadCard as ThreadCardT } from "@/components/social/types";
 import { api } from "@/lib/api-client";
-
-import { SAMPLE_THREADS } from "./social-samples";
-import { ThreadCard } from "./thread-card";
-import type { ThreadCard as ThreadCardT } from "./types";
 
 interface ThreadPage {
 	items: ThreadCardT[];

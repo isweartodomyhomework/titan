@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { videoFacades } from "./video-facade";
+import { videoFacades } from "@/lib/video-facade";
 
 const PLAYER =
 	'<iframe src="https://www.youtube-nocookie.com/embed/pamgs-9cxQ0" allowfullscreen="true" loading="lazy"></iframe>';

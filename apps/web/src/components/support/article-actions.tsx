@@ -17,9 +17,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { useSubmit } from "@/components/support/use-submit";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { useSubmit } from "./use-submit";
 
 const OPTIONS = [
 	{ icon: SmileIcon, label: "Good", value: 1 },

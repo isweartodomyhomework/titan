@@ -26,7 +26,7 @@ const json = (status: number, body?: unknown, headers = {}) =>
 describe("one ApiError for every client", () => {
 	test("web, native and the extension re-export this class", () => {
 		for (const file of [
-			"../../../apps/web/src/lib/api-client.ts",
+			"../../../packages/site/src/lib/api-client.ts",
 			"../../../apps/native/lib/request.ts",
 			"../../../apps/extension/lib/request.ts",
 		]) {

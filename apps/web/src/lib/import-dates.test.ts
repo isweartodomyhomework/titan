@@ -16,8 +16,8 @@ import {
 	formatDateTime as progressionDateTime,
 } from "@/components/progression/format";
 import { formatDateTime as statsDateTime } from "@/components/stats/format";
-import { formatDate, formatDateTime, timeAgo } from "./format";
-import { safeDateFormat, UNKNOWN_DATE, validDate } from "./utc";
+import { formatDate, formatDateTime, timeAgo } from "@/lib/format";
+import { safeDateFormat, UNKNOWN_DATE, validDate } from "@/lib/utc";
 
 const MISSING = ["", null, undefined, "0000-00-00 00:00:00", "not a date"];
 const REAL = "2018-06-30T00:00:00.000Z";

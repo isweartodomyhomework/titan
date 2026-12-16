@@ -17,9 +17,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
+import { tryOn } from "@/components/flair/flair-model";
 import { useLook } from "@/hooks/use-look";
-
-import { tryOn } from "./flair-model";
 import {
 	FlairPreview,
 	type FlairSelf,

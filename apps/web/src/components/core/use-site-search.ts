@@ -5,10 +5,9 @@
 // both show the same results for the same words.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-
+import { searchReady, searchResults } from "@/components/core/site-search";
+import type { SearchSection } from "@/components/core/types";
 import { api } from "@/lib/api-client";
-import { searchReady, searchResults } from "./site-search";
-import type { SearchSection } from "./types";
 
 /** Legacy navbar search: 400 ms debounce. */
 export const SEARCH_DEBOUNCE_MS = 400;

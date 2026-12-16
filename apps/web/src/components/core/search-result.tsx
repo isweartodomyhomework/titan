@@ -4,10 +4,9 @@ import {
 	AvatarImage,
 } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-
+import type { SearchSection } from "@/components/core/types";
 import { PlayerName } from "@/components/flair/player-name";
 import { smallAvatar } from "@/lib/avatar";
-import type { SearchSection } from "./types";
 
 type SearchItem = SearchSection["items"][number];
 

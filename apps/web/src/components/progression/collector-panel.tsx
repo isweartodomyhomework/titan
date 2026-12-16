@@ -5,14 +5,14 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { LevelNum, Num } from "@/components/core/num";
 
-import { LevelBadge } from "./level-badge";
+import { LevelBadge } from "@/components/progression/level-badge";
 import {
 	COLLECTOR_RANKS,
 	COLLECTOR_SET_BONUS,
 	type CollectorKind,
 	type CollectorSet,
 	collectorProgress,
-} from "./level-badge-model";
+} from "@/components/progression/level-badge-model";
 
 const WORDS: Record<
 	CollectorKind,

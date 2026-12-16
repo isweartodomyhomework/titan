@@ -6,7 +6,7 @@
  */
 import { isLiveTopic, type LiveHint } from "@hype/contracts/live";
 
-import type { LiveState, LiveStatus } from "./status-store";
+import type { LiveState, LiveStatus } from "@/lib/live/status-store";
 
 export const LIVE_CHANNEL_NAME = "hype-live";
 

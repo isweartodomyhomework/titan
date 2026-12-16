@@ -19,8 +19,6 @@ import { type ReactNode, useState } from "react";
 
 import { ChoiceTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
-
-import { TagPicture } from "./name-card";
 import {
 	equipTag,
 	isBackMade,
@@ -30,8 +28,7 @@ import {
 	sameValue,
 	tagFromItem,
 	tagsOfSlots,
-} from "./name-fit";
-import { NamePreview } from "./name-preview";
+} from "@/components/name-tags/name-fit";
 import {
 	type ChatPrefix,
 	type NameDyes,
@@ -41,7 +38,9 @@ import {
 	type SlotValue,
 	slotLabel,
 	type TagItem,
-} from "./types";
+} from "@/components/name-tags/types";
+import { TagPicture } from "./name-card";
+import { NamePreview } from "./name-preview";
 
 const WORN_NOTE: Record<NameSlot, string> = {
 	back: "Worn after",

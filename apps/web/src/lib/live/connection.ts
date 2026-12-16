@@ -8,7 +8,7 @@
  */
 import type { LiveHint, LiveScope } from "@hype/contracts/live";
 
-import type { LiveState } from "./status-store";
+import type { LiveState } from "@/lib/live/status-store";
 import {
 	fallsBack,
 	liveStreamUrl,

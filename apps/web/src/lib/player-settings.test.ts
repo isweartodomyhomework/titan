@@ -8,9 +8,9 @@
 import { describe, expect, test } from "bun:test";
 import { PLAYER_SETTINGS } from "@hype/contracts/player-settings";
 
-import { ACCENTS, accentToAccount } from "./accent";
+import { ACCENTS, accentToAccount } from "@/lib/accent";
+import { NAVBAR_COLOURS, NAVBAR_SHADES } from "@/lib/navbar";
 import { MODES } from "./mode";
-import { NAVBAR_COLOURS, NAVBAR_SHADES } from "./navbar";
 import {
 	gameSections,
 	lockReason,

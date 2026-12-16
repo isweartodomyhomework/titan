@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { ProfileActivity } from "../types";
+import type { ProfileActivity } from "@/components/social/types";
 import {
 	buildGraph,
 	cellLabel,

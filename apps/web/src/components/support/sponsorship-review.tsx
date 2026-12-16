@@ -26,9 +26,8 @@ import {
 	CreatorTagOrigin,
 } from "@/components/admin/creator-tag-summary";
 import { formatDate } from "@/components/admin/shared";
+import { errorMessage, useSubmit } from "@/components/support/use-submit";
 import { ApiError, api } from "@/lib/api-client";
-
-import { errorMessage, useSubmit } from "./use-submit";
 
 const reviewKey = (n: number) => ["support", "sponsorship", n] as const;
 

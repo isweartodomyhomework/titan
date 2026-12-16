@@ -4,16 +4,15 @@
 // opens the viewer, and nothing of the viewer itself renders until it opens.
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-
-import { DownloadArt } from "../downloads/download-art";
-import { SpoilerHtml } from "../site/spoiler-html";
-import { SubmissionImages } from "../workshop/submission-images";
 import {
 	MediaViewer,
 	ViewerTrigger,
 	viewerCaption,
 	viewerCount,
-} from "./media-viewer";
+} from "@/components/media-viewer/media-viewer";
+import { SpoilerHtml } from "@/components/site/spoiler-html";
+import { DownloadArt } from "../downloads/download-art";
+import { SubmissionImages } from "../workshop/submission-images";
 
 const TRIGGER = /<button[^>]*aria-haspopup="dialog"/g;
 

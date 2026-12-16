@@ -1,6 +1,9 @@
 // Folds notifications of the same kind on the same thing into one row:
 // "Ana and 3 others liked your post." Used by the popover and the page.
-import type { CoreNotification, NotificationActor } from "./types";
+import type {
+	CoreNotification,
+	NotificationActor,
+} from "@/components/core/types";
 
 /** A player who acted and can be linked (their account still exists). */
 export type KnownActor = NotificationActor & { steamId: string };

@@ -9,6 +9,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type LucideIcon, UserRoundIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import type { NotificationActor } from "@/components/core/types";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
@@ -17,10 +18,8 @@ import { smallAvatar } from "@/lib/avatar";
 // with the name(s) linked. Every face and name of a known player opens the
 // shared profile hover card; a gone player gets a plain face and no link.
 import { formatNumber } from "@/lib/format";
-
 import type { KnownActor, NotificationEntry } from "./notification-groups";
 import type { NotificationText } from "./notification-text";
-import type { NotificationActor } from "./types";
 
 /** Links inside a row sit above the row's own full-size link. */
 const ABOVE_ROW = "pointer-events-auto relative z-10";

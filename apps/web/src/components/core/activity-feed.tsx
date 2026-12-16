@@ -10,14 +10,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-
+import type { ActivityItem } from "@/components/core/types";
 import { RelativeTime } from "@/components/site/relative-time";
 import { describeActivity } from "@/lib/activity-text";
 import { api } from "@/lib/api-client";
 import { activitiesAfterKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-
-import type { ActivityItem } from "./types";
 import { UserChip } from "./user-chip";
 
 /** Public activity feed; asks `?after=<newest id>` for new entries on each live hint (every 15 s without the live stream). */

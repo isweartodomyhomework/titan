@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-
-import { readStylesheet } from "@/lib/read-stylesheet";
 import {
 	announcementStyle,
 	headline,
 	splitSubtitle,
-} from "./announcement-kinds";
+} from "@/components/social/announcement-kinds";
+import { readStylesheet } from "@/lib/read-stylesheet";
 
 const css = readStylesheet(join(import.meta.dir, "..", "..", "announce.css"));
 

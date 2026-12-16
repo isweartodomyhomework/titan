@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { EffectArt } from "./art";
+import { EffectArt } from "@/components/flair/art";
 
 /**
  * A profile effect over the header. It plays only while the header is on

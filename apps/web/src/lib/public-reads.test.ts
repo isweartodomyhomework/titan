@@ -11,6 +11,7 @@ import { join, relative } from "node:path";
 import { findPublicRead } from "@hype/contracts/public-reads";
 
 const SRC = join(import.meta.dir, "..");
+const SITE_SRC = join(SRC, "../../../packages/site/src");
 
 /** Staff views that must show an edit at once (no shared cache). */
 const ALLOWED: Record<string, string> = {
@@ -66,7 +67,7 @@ describe("public API reads go through the data cache", () => {
 
 	test("no page reads a PUBLIC_READS endpoint with apiGet / apiGetOrNull / apiGetForPage", () => {
 		const offenders: string[] = [];
-		for (const file of sourceFiles(SRC)) {
+		for (const file of [...sourceFiles(SRC), ...sourceFiles(SITE_SRC)]) {
 			const rel = relative(SRC, file).replaceAll("\\", "/");
 			for (const call of uncachedPublicReads(readFileSync(file, "utf8"))) {
 				const path = call.slice(call.indexOf("(") + 1, -1);

@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { MIN_CONTRAST } from "../name-color";
+import { MIN_CONTRAST } from "@/lib/name-color";
 import { gradientInk, gradientSamples } from "./gradient-ink";
 import { GRADIENT_LIST } from "./gradient-list";
 import {

@@ -18,9 +18,9 @@ import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { useSubmit } from "./use-submit";
 
 export function CopyButton({ value }: { value: string }) {
 	const { copied, copy } = useCopied();

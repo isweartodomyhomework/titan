@@ -16,10 +16,8 @@ import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
-
-import { useSubmit } from "./use-submit";
 
 export function YoutubeSponsorshipForm() {
 	const router = useRouter();

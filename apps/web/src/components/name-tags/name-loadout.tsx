@@ -10,18 +10,17 @@ import {
 	INVENTORY_KEY,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
-import { QueryError } from "@/components/site/query-state";
-import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
-
-import { NameCard } from "./name-card";
-import { dyesOfSlots, sameValue } from "./name-fit";
+import { dyesOfSlots, sameValue } from "@/components/name-tags/name-fit";
 import {
 	NAME_TAG_SLOT,
 	type NameSlot,
 	type NameSlots,
 	type SlotValue,
-} from "./types";
+} from "@/components/name-tags/types";
+import { QueryError } from "@/components/site/query-state";
+import { useMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
+import { NameCard } from "./name-card";
 
 /* The tag picker is a dialog: a chunk of its own, loaded on first open. */
 const NameTagPicker = dynamic(

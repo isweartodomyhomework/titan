@@ -4,7 +4,7 @@ import {
 	SWIPE_REPLY,
 	swipeAxis,
 	swipeOffset,
-} from "./comment-gestures";
+} from "@/components/social/comment-gestures";
 
 describe("swipeOffset", () => {
 	test("a move to the left or none leaves the comment still", () => {

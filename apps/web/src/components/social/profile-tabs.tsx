@@ -9,11 +9,10 @@ import { useState } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
+import { ActivityFeed } from "@/components/social/feed";
+import type { FeedPage } from "@/components/social/types";
 import { useMe } from "@/hooks/use-me";
-
-import { ActivityFeed } from "./feed";
 import type { ProfileTab } from "./profile-tab";
-import type { FeedPage } from "./types";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
 // they are opened (a linked ?tab= still renders on the server).

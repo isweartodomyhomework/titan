@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { steamSignInUrl } from "./steam-sign-in";
+import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 describe("steamSignInUrl", () => {
 	test("sends refused sign-ins to /login, which shows the error", () => {

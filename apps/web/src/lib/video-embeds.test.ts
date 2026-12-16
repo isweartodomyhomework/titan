@@ -7,7 +7,7 @@ import {
 	titleFromWatchPage,
 	youtubeIdOf,
 	youtubeOembedUrl,
-} from "./video-embeds";
+} from "@/lib/video-embeds";
 
 describe("youtubeIdOf", () => {
 	test("reads the id of both YouTube player hosts", () => {

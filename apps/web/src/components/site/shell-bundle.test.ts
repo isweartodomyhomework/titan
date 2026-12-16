@@ -2,7 +2,7 @@
 // Every route ships the site shell. Keep heavy client libraries (cmdk, the
 // Better Auth client) out of its static import graph: they load on demand.
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,8 +21,16 @@ const SOURCE_RE = /\.tsx?$/;
 const SHEET_IMPORT_RE = /^import[^;]*from\s+"@hype\/ui\/components\/sheet";/m;
 const STATIC_IMPORT_RE = /^import\s[^;]*?from\s+"([^"]+)";/gm;
 
+/** This folder, then its twin in the pages shared with Titan Desktop (#677). */
+const SITE_DIR = new URL(
+	"../../../../../packages/site/src/components/site/",
+	import.meta.url
+);
+
 function staticImports(file: string): string[] {
-	const source = readFileSync(new URL(file, import.meta.url), "utf8");
+	const own = new URL(file, import.meta.url);
+	const url = existsSync(own) ? own : new URL(file, SITE_DIR);
+	const source = readFileSync(url, "utf8");
 	return [...source.matchAll(STATIC_IMPORT_RE)].map((m) => m[1] ?? "");
 }
 
@@ -92,11 +100,12 @@ describe("signed-out shell stays light", () => {
 					!path.endsWith(join("lib", "auth-client.ts")) &&
 					readFileSync(path, "utf8").includes('"@hype/auth/client"')
 				) {
-					offenders.push(path.slice(src.length));
+					offenders.push(path);
 				}
 			}
 		};
 		walk(src);
+		walk(fileURLToPath(new URL("../../", SITE_DIR)));
 		expect(offenders).toEqual([]);
 	});
 

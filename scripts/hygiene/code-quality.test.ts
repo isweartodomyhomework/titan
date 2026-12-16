@@ -181,6 +181,8 @@ describe("declared dependencies are used", () => {
 			"zod",
 		],
 		"apps/web": [
+			// Its pages shared with Titan Desktop, imported through `@/` (#677).
+			"@hype/site",
 			"@polar-sh/sdk",
 			"@swc/helpers",
 			"babel-plugin-react-compiler",

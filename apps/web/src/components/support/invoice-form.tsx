@@ -17,9 +17,9 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
 import { fromUtcInputValue, toUtcInputValue } from "@/lib/utc";
-import { useSubmit } from "./use-submit";
 
 const STATUSES: InvoiceStatus[] = [
 	"pending_payment",

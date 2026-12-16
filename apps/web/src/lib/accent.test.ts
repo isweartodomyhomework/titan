@@ -7,7 +7,7 @@ import {
 	lookAttributes,
 	parseLook,
 	serializeLook,
-} from "./accent";
+} from "@/lib/accent";
 
 describe("full width look", () => {
 	test("is off by default and sets no attribute", () => {

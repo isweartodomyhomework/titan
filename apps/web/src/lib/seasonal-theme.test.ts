@@ -6,7 +6,7 @@ import {
 	resolveSeason,
 	SEASONS,
 	seasonAt,
-} from "./seasonal-theme";
+} from "@/lib/seasonal-theme";
 
 const utc = (iso: string) => new Date(`${iso}Z`);
 

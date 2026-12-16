@@ -4,7 +4,7 @@
 // any read, so a page's data loader can be tested with its reads passed in.
 import { notFound } from "next/navigation";
 
-import { ApiError } from "./api-client";
+import { ApiError } from "@/lib/api-client";
 
 /**
  * A 400 `VALIDATION_ERROR` on a page-data GET: the URL's id/slug is not even

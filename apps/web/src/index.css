@@ -63,6 +63,12 @@
 @import "./video-link-card.css";
 
 /*
+ * Tailwind scans the website's folder on its own. The pages it shares with
+ * Titan Desktop live in packages/site (#677), so name that folder too.
+ */
+@source "../../../packages/site/src/**/*.{ts,tsx}";
+
+/*
  * Loading skeletons pulse instead of shimmer. The shimmer slides a gradient
  * across every bar, which the browser repaints on the main thread each frame:
  * on a phone that cost about a second on the market, contracts and leaderboard

@@ -19,19 +19,19 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
+import { AuthorAvatar, AuthorLine } from "@/components/social/author";
+import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
+import { errorToast } from "@/components/social/feedback";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { SignInPrompt } from "@/components/social/sign-in-prompt";
+import { SAMPLE_WALL } from "@/components/social/social-samples";
+import { TimeAgo } from "@/components/social/time-ago";
+import type { WallComment } from "@/components/social/types";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
-import { AuthorAvatar, AuthorLine } from "./author";
-import { CommentBox, CommentBoxActions } from "./comment-box";
-import { errorToast } from "./feedback";
-import { MarkdownEditor } from "./markdown-editor";
-import { SignInPrompt } from "./sign-in-prompt";
-import { SAMPLE_WALL } from "./social-samples";
-import { TimeAgo } from "./time-ago";
-import type { WallComment } from "./types";
 
 interface WallPage {
 	items: WallComment[];

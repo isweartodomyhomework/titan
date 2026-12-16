@@ -7,10 +7,10 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
+import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AuthorAvatar } from "./author";
+import type { HomePanel } from "@/components/social/types";
 import { fmtDate } from "./content-cards";
-import type { HomePanel } from "./types";
 
 /** Right column of the activity page (legacy api/home.html: news, online, stats). */
 export function HomeSidePanel({ data }: { data: HomePanel }) {

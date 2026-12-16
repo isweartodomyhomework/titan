@@ -1,10 +1,15 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { isComposing, isSubmitEnter, isTagEnd, type KeyDownLike } from "./keys";
+import {
+	isComposing,
+	isSubmitEnter,
+	isTagEnd,
+	type KeyDownLike,
+} from "@/lib/keys";
 
 /** A React keydown: `isComposing` only on the native event. */
 const react = (
@@ -75,6 +80,9 @@ describe("isTagEnd", () => {
 });
 
 const SRC = join(import.meta.dir, "..");
+/** The pages the site shares with Titan Desktop (#677). */
+const SITE_SRC = join(SRC, "../../../packages/site/src");
+const ROOTS = [SRC, SITE_SRC];
 const TS_FILE = /\.tsx?$/u;
 const TEST_FILE = /\.test\.tsx?$/u;
 const RAW_ENTER = /\.key\s*===\s*"Enter"/u;
@@ -108,10 +116,11 @@ const walk = (dir: string, out: string[] = []): string[] => {
 
 describe("Enter handlers in apps/web", () => {
 	test("send or commit through isSubmitEnter / isTagEnd, never a raw check", () => {
-		const raw = walk(SRC)
-			.filter((path) => RAW_ENTER.test(readFileSync(path, "utf8")))
-			.map((path) => relative(SRC, path).replaceAll("\\", "/"))
-			.filter((path) => !RAW_ENTER_ALLOWED.has(path));
+		const raw = ROOTS.flatMap((root) =>
+			walk(root)
+				.filter((path) => RAW_ENTER.test(readFileSync(path, "utf8")))
+				.map((path) => relative(root, path).replaceAll("\\", "/"))
+		).filter((path) => !RAW_ENTER_ALLOWED.has(path));
 		expect(raw).toEqual([]);
 	});
 
@@ -125,7 +134,9 @@ describe("Enter handlers in apps/web", () => {
 			"components/workshop/client.tsx": "isTagEnd(e)",
 		};
 		for (const [path, check] of Object.entries(users)) {
-			expect(readFileSync(join(SRC, path), "utf8")).toContain(check);
+			const file =
+				ROOTS.map((root) => join(root, path)).find(existsSync) ?? path;
+			expect(readFileSync(file, "utf8")).toContain(check);
 		}
 	});
 });

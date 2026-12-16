@@ -2,8 +2,12 @@
 import { describe, expect, test } from "bun:test";
 import { createPlateEditor } from "platejs/react";
 
-import { basePlugins, markdownToValue, valueToMarkdown } from "./markdown";
-import { insertPictures } from "./use-picture-paste";
+import {
+	basePlugins,
+	markdownToValue,
+	valueToMarkdown,
+} from "@/components/core/rich-editor/markdown";
+import { insertPictures } from "@/components/core/rich-editor/use-picture-paste";
 
 const A = "https://media.example.com/uploads/a.webp";
 const B = "https://media.example.com/uploads/b.webp";

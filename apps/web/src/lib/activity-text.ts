@@ -1,6 +1,6 @@
 import type { ActivityItem } from "@hype/contracts/core";
 
-import { formatCredits, formatNumber } from "./format";
+import { formatCredits, formatNumber } from "@/lib/format";
 
 export interface ActivityText {
 	href: string | null;

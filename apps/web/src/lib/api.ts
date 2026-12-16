@@ -13,12 +13,12 @@ import {
 	parseApiResponse,
 	type Query,
 	withQuery,
-} from "./api-client";
+} from "@/lib/api-client";
 import { asApiDown } from "./api-down";
 import { isRepeatable, throughRestart } from "./api-restart";
 import { isMalformedRef, orNotFound, orNull } from "./page-read";
 
-export { ApiError } from "./api-client";
+export { ApiError } from "@/lib/api-client";
 export { isMalformedRef } from "./page-read";
 
 const TRAILING_SLASH = /\/$/;

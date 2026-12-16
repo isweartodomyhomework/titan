@@ -9,9 +9,9 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
-import { useSubmit } from "./use-submit";
 
 export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 	const router = useRouter();

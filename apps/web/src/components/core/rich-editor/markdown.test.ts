@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { markdownToValue, valueToMarkdown } from "./markdown";
+import {
+	markdownToValue,
+	valueToMarkdown,
+} from "@/components/core/rich-editor/markdown";
 
 const roundTrip = (markdown: string) =>
 	valueToMarkdown(markdownToValue(markdown));

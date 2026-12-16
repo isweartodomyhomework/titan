@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { toast } from "./toast";
+import { toast } from "@/lib/toast";
 
 const SOURCE_RE = /\.tsx?$/;
 const SONNER_IMPORT_RE = /from\s+"sonner"/;
@@ -33,11 +33,13 @@ describe("lazy toast", () => {
 					!path.endsWith(join("lib", "toast.ts")) &&
 					SONNER_IMPORT_RE.test(readFileSync(path, "utf8"))
 				) {
-					offenders.push(path.slice(src.length));
+					offenders.push(path);
 				}
 			}
 		};
 		walk(src);
+		// The pages the site shares with Titan Desktop (#677).
+		walk(join(src, "../../../packages/site/src"));
 		expect(offenders).toEqual([]);
 	});
 });

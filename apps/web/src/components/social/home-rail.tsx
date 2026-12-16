@@ -14,15 +14,15 @@ import type { HomeResponse } from "@/components/core/types";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
+import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
+import type { HomePanel } from "@/components/social/types";
 import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { formatNumberFull } from "@/lib/format";
 import { validDate } from "@/lib/utc";
-import { AuthorAvatar } from "./author";
 import { CommunityStats } from "./community-stats";
 import { DailyCard } from "./daily-card";
 import { PlusUpsell } from "./plus-upsell";
-import type { HomePanel } from "./types";
 
 const NEWS_DAY = new Intl.DateTimeFormat("en-US", {
 	day: "numeric",

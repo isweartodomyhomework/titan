@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-import { LoadingPart, SKULLET_BLOCK } from "./skullet";
+import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
 const ROWS = ["a", "b", "c", "d", "e"];
 

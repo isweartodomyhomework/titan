@@ -4,9 +4,8 @@ import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-
-import { PlayerAvatar } from "./player-avatar";
 
 /**
  * "Happy birthday, here's your hat": the year's birthday hat drawn on the

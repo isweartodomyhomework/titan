@@ -10,11 +10,9 @@ import {
 	type DragEvent,
 	useState,
 } from "react";
-
+import { PictureUploadButton } from "@/components/core/picture-upload-button";
 import { usePictureUpload } from "@/hooks/use-picture-upload";
 import { picturesOf } from "@/lib/media-upload";
-
-import { PictureUploadButton } from "./picture-upload-button";
 
 const SHOWABLE_RE = /^(?:https?:\/\/|\/(?!\/))\S+$/u;
 

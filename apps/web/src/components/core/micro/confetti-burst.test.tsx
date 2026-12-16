@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 
-import { ConfettiBurst } from "./confetti-burst";
+import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 
 describe("ConfettiBurst on the server", () => {
 	test("renders no random pieces, so hydration has nothing to mismatch", () => {

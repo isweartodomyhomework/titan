@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 import { getCookies } from "better-auth/cookies";
 
-import type { Me } from "./types";
+import type { Me } from "@/lib/types";
 
 const AUTH_SOURCE = readFileSync(
 	join(import.meta.dir, "../../../../packages/auth/src/index.ts"),

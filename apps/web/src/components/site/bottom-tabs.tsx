@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 
 import { ClassSilhouette } from "@/components/core/class-avatar";
 import { RingingBell, useRises } from "@/components/core/micro/ringing-bell";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
 import type { NavItem } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
@@ -25,7 +26,6 @@ import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
-import { SteamSignInButton } from "./steam-sign-in-button";
 
 interface Tab {
 	href: Route;

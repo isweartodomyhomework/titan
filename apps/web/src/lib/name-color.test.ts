@@ -9,7 +9,7 @@ import {
 	normalizeHex,
 	readableColor,
 	readablePair,
-} from "./name-color";
+} from "@/lib/name-color";
 
 const WHITE = "#ffffff";
 const LIGHT_MUTED = "#f5f5f5";

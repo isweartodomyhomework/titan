@@ -4,9 +4,8 @@ import Link from "next/link";
 
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { Highlight } from "@/components/site/highlight";
+import type { BlogCard, PatchCard } from "@/components/social/types";
 import { formatDayUtc } from "@/lib/format";
-
-import type { BlogCard, PatchCard } from "./types";
 
 /** Cards in the first grid row at the widest breakpoint (lg:grid-cols-3). */
 const FIRST_ROW = 3;

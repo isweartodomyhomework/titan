@@ -7,9 +7,9 @@ import Link from "next/link";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 
-import { BotAvatar } from "./bot-mark";
-import { useNewsLinks } from "./news-links";
-import type { NewsBotSummary, NewsPrefs } from "./types";
+import { BotAvatar } from "@/components/social/news/bot-mark";
+import { useNewsLinks } from "@/components/social/news/news-links";
+import type { NewsBotSummary, NewsPrefs } from "@/components/social/news/types";
 
 /**
  * The player's news choices as one settings card: a switch that hides every

@@ -22,7 +22,7 @@ const staticImports = staticImportsOf(source);
 describe("providers first-load imports", () => {
 	for (const lazy of [
 		"./items/preview/item-preview-host",
-		"./social/profile-hover",
+		"@/components/social/profile-hover",
 		"@hype/ui/components/sonner",
 	]) {
 		test(`${lazy} loads with next/dynamic only`, () => {

@@ -19,10 +19,9 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { SAMPLE_PROFILE_SESSIONS } from "@/components/social/social-samples";
+import type { ProfileSession } from "@/components/social/types";
 import { api } from "@/lib/api-client";
-
-import { SAMPLE_PROFILE_SESSIONS } from "./social-samples";
-import type { ProfileSession } from "./types";
 
 /** "1h 05m" / "12m" / "40s". */
 export function formatSessionLength(seconds: number): string {

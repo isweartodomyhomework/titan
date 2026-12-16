@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { avatarAt, avatarPx, smallAvatar } from "./avatar";
+import { avatarAt, avatarPx, smallAvatar } from "@/lib/avatar";
 
 describe("avatarAt", () => {
 	const full = "https://avatars.steamstatic.com/abc123_full.jpg";

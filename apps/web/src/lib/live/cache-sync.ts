@@ -7,10 +7,14 @@
  * as polling did (TanStack does not poll hidden tabs).
  */
 import { hashKey, type Query, type QueryClient } from "@tanstack/react-query";
-
+import type { LiveState } from "@/lib/live/status-store";
+import {
+	isLiveKey,
+	isLivePaused,
+	keysForHint,
+	liveCoversKey,
+} from "@/lib/live/topics";
 import type { LiveStreamSink } from "./connection";
-import type { LiveState } from "./status-store";
-import { isLiveKey, isLivePaused, keysForHint, liveCoversKey } from "./topics";
 
 export interface LiveCacheSync extends LiveStreamSink {
 	/** The tab was shown again: fetch what hints marked stale meanwhile. */

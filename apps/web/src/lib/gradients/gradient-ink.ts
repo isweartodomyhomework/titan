@@ -6,7 +6,7 @@
 // WCAG AA, a veil of the opposite colour goes behind the text, just thick
 // enough that it does.
 
-import { contrastRatio, MIN_CONTRAST, normalizeHex } from "../name-color";
+import { contrastRatio, MIN_CONTRAST, normalizeHex } from "@/lib/name-color";
 
 type Rgb = [number, number, number];
 

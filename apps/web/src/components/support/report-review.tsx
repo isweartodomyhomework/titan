@@ -9,10 +9,9 @@ import { Button } from "@hype/ui/components/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
-
-import { useSubmit } from "./use-submit";
 
 const reviewKey = (n: number) => ["support", "report-review", n] as const;
 const tickets = (n: number) => countLabel(n, "ticket");

@@ -2,9 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { FLAIR, type FlairItem } from "@hype/contracts/flair-catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { BackdropArt, BannerArt, EffectArt, FrameArt } from "./art";
-import { nameplateClass, nameStyleClass } from "./flair-model";
-import { HatArt } from "./hat-art";
+import {
+	BackdropArt,
+	BannerArt,
+	EffectArt,
+	FrameArt,
+} from "@/components/flair/art";
+import { nameplateClass, nameStyleClass } from "@/components/flair/flair-model";
+import { HatArt } from "@/components/flair/hat-art";
 
 /** The markup or class an item is drawn with, wherever it shows. */
 function drawn(item: FlairItem): string {

@@ -8,7 +8,7 @@ import {
 	initialComposer,
 	replyCheck,
 	searchPageHref,
-} from "./composer-state";
+} from "@/components/composer/composer-state";
 
 const run = (state: ComposerState, ...actions: ComposerAction[]) =>
 	actions.reduce(composerReducer, state);

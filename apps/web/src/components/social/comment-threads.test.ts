@@ -8,9 +8,9 @@ import {
 	replyLabel,
 	startReply,
 	stopReply,
-} from "./comment-threads";
-import { SAMPLE_FEED_COMMENTS } from "./social-samples";
-import type { FeedComment } from "./types";
+} from "@/components/social/comment-threads";
+import { SAMPLE_FEED_COMMENTS } from "@/components/social/social-samples";
+import type { FeedComment } from "@/components/social/types";
 
 const base = SAMPLE_FEED_COMMENTS[0] as FeedComment;
 const c = (id: string, replyTo: string | null = null): FeedComment => ({

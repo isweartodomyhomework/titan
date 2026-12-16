@@ -1,9 +1,18 @@
 // Sample data for the news bots preview (/rss-bots-preview). Made-up bots,
 // sources, headlines and players: nothing here comes from a real publisher.
-import type { Me } from "@/lib/types";
 
-import type { AuthorSummary, FeedComment, FeedPost } from "../types";
-import type { BotProfile, NewsBotSummary, NewsItem } from "./types";
+import type {
+	BotProfile,
+	NewsBotSummary,
+	NewsItem,
+} from "@/components/social/news/types";
+
+import type {
+	AuthorSummary,
+	FeedComment,
+	FeedPost,
+} from "@/components/social/types";
+import type { Me } from "@/lib/types";
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;

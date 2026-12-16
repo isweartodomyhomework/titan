@@ -20,7 +20,7 @@ import { chromium, type Page } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { HatArt } from "../../src/components/flair/hat-art";
+import { HatArt } from "../../../../packages/site/src/components/flair/hat-art";
 
 const at = process.argv.indexOf("--out");
 const out =

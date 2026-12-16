@@ -1,5 +1,5 @@
 import { cn } from "@hype/ui/lib/utils";
-import { SPOILER_CLASSES, SpoilerHtml } from "../site/spoiler-html";
+import { SPOILER_CLASSES, SpoilerHtml } from "@/components/site/spoiler-html";
 
 /**
  * Renders HTML produced by the server formatter (`/api/core/format/preview`,

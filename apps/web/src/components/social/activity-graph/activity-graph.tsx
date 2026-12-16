@@ -10,11 +10,9 @@ import {
 	useRef,
 	useState,
 } from "react";
-
+import type { ProfileActivity } from "@/components/social/types";
 import { StreakChip } from "@/components/streaks/streak-fire";
 import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
-
-import type { ProfileActivity } from "../types";
 import {
 	buildGraph,
 	cellLabel,

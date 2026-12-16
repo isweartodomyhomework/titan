@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
-
+import type {
+	CoreNotification,
+	NotificationActor,
+} from "@/components/core/types";
 import { groupNotifications, messageRest } from "./notification-groups";
-import type { CoreNotification, NotificationActor } from "./types";
 
 const actor = (
 	name: string,

@@ -5,15 +5,14 @@ import {
 	type QueryKey,
 	QueryObserver,
 } from "@tanstack/react-query";
-
-import { createLiveCacheSync } from "./cache-sync";
 import {
 	COINFLIP_LOBBY_KEY,
 	challengeBoardKey,
 	coinflipDetailKey,
 	ME_QUERY_KEY,
-} from "./query-keys";
-import { LIVE_PAUSED_META } from "./topics";
+} from "@/lib/live/query-keys";
+import { LIVE_PAUSED_META } from "@/lib/live/topics";
+import { createLiveCacheSync } from "./cache-sync";
 
 /** Lets invalidations, fetches and TanStack's batched notifications finish. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));

@@ -2,8 +2,12 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { SEARCH_MIN, searchReady, searchResults } from "./site-search";
-import type { SearchSection } from "./types";
+import {
+	SEARCH_MIN,
+	searchReady,
+	searchResults,
+} from "@/components/core/site-search";
+import type { SearchSection } from "@/components/core/types";
 
 const hit = (id: string) => ({ href: `/u/${id}`, id, title: id });
 const section = (key: string, ids: string[]): SearchSection => ({

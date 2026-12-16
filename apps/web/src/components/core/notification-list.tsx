@@ -23,11 +23,11 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
+import type { CoreNotification } from "@/components/core/types";
 import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import type { CursorPage } from "@/lib/types";
-
 import { ActorFace, NotificationBody } from "./notification-actor";
 import { categoryOf, TILE, tileStyle } from "./notification-categories";
 import {
@@ -36,7 +36,6 @@ import {
 } from "./notification-groups";
 import { notificationText } from "./notification-text";
 import { groupByDay, type NotificationView } from "./notification-view";
-import type { CoreNotification } from "./types";
 
 export function NotificationList({
 	list,

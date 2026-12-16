@@ -1,7 +1,8 @@
 // The notifications page's view (category, unread, year, sort, search): its
 // URL parameters, its API queries, the category tabs and the day groups.
+
+import type { CoreNotification } from "@/components/core/types";
 import { CATEGORY_ORDER } from "./notification-categories";
-import type { CoreNotification } from "./types";
 
 /** What the page shows; every field maps to a URL parameter. */
 export interface NotificationView {

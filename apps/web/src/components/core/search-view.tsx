@@ -19,9 +19,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-
+import { SEARCH_MAX, SEARCH_MIN } from "@/components/core/site-search";
 import { SearchResultBody } from "./search-result";
-import { SEARCH_MAX, SEARCH_MIN } from "./site-search";
 import { useDebouncedQuery, useSiteSearch } from "./use-site-search";
 
 export function SearchView({ initialQuery }: { initialQuery: string }) {

@@ -15,13 +15,13 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
 import {
 	formatUtcDateTime,
 	fromUtcInputValue,
 	toUtcInputValue,
 } from "@/lib/utc";
-import { useSubmit } from "./use-submit";
 
 const STATUSES: [ServerStatus, string][] = [
 	["active", "Active"],

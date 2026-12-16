@@ -1,14 +1,14 @@
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
+import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { LevelNum } from "@/components/core/num";
+import type { UserHit } from "@/components/core/types";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
-import { ClassAvatarFallback } from "./class-avatar";
-import type { UserHit } from "./types";
 
 export const profileHref = (steamId: string) => `/u/${steamId}` as Route;
 

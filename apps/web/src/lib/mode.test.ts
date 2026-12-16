@@ -8,7 +8,7 @@ import {
 	lookAttributes,
 	parseLook,
 	serializeLook,
-} from "./accent";
+} from "@/lib/accent";
 import { MODES, modeFromAccount, modeOf, settle } from "./mode";
 
 describe("appearance modes", () => {

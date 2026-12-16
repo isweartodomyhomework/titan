@@ -14,16 +14,16 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AuthorAvatar } from "@/components/social/author";
+import { Comments } from "@/components/social/comments";
+import { POST_MAX_LENGTH } from "@/components/social/composer";
+import { errorToast } from "@/components/social/feedback";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { PostCard, postHref } from "@/components/social/post-card";
 import { PlayerLink } from "@/components/social/profile-hover";
+import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { AuthorAvatar } from "./author";
-import { Comments } from "./comments";
-import { POST_MAX_LENGTH } from "./composer";
-import { errorToast } from "./feedback";
-import { MarkdownEditor } from "./markdown-editor";
-import { PostCard, postHref } from "./post-card";
-import type { FeedPost, PostDetailResponse } from "./types";
 
 function EditPost({ post }: { post: FeedPost }) {
 	const router = useRouter();

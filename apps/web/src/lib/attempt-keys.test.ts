@@ -4,8 +4,8 @@ import { describe, expect, test } from "bun:test";
 import { cartAttempt } from "@/components/commerce/hooks";
 import type { Cart } from "@/components/commerce/types";
 
-import { ApiError } from "./api-client";
-import { createAttemptKeys } from "./attempt-keys";
+import { ApiError } from "@/lib/api-client";
+import { createAttemptKeys } from "@/lib/attempt-keys";
 
 let n = 0;
 const keys = () =>

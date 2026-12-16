@@ -9,7 +9,7 @@ import { useState } from "react";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 
-import { useFollowCounts } from "./follow-queries";
+import { useFollowCounts } from "@/components/social/follow-queries";
 
 // The lists open on a tap, so the dialog loads as its own chunk, and only
 // once a list is first opened: a closed dialog rendered on the server would

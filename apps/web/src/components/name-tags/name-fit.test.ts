@@ -14,8 +14,8 @@ import {
 	siteListFit,
 	tagFromItem,
 	tagsOfSlots,
-} from "./name-fit";
-import type { NameSlots, TagItem } from "./types";
+} from "@/components/name-tags/name-fit";
+import type { NameSlots, TagItem } from "@/components/name-tags/types";
 
 const item = (itemId: string, name: string, fn = ""): TagItem => ({
 	function: fn,

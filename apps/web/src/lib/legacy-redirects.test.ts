@@ -189,6 +189,7 @@ describe("legacy redirects", () => {
 		const dead: string[] = [];
 		for (const file of [
 			...sourceFiles(join(WEB, "src")),
+			...sourceFiles(join(WEB, "../../packages/site/src")),
 			...sourceFiles(DOCS_CONTENT),
 		]) {
 			for (const match of readFileSync(file, "utf8").matchAll(TITAN_LINK)) {

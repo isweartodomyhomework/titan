@@ -20,9 +20,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { InviteMenuItem } from "@/components/guilds/invite-menu-item";
+import {
+	onPlayerMenu,
+	type PlayerMenuTarget,
+} from "@/components/social/player-menu-store";
 import { toast } from "@/lib/toast";
-
-import { onPlayerMenu, type PlayerMenuTarget } from "./player-menu-store";
 
 async function copyProfileLink(steamId: string) {
 	try {

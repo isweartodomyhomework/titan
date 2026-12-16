@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 // The notifications page's filters: the toolbar (unread, search, year,
 // sort), the result count, and the category rail (desktop) and chips (phone).
 import { Num } from "@/components/core/num";
-
+import type { NotificationSummary } from "@/components/core/types";
 import {
 	categoryOf,
 	formatCount,
@@ -21,7 +21,6 @@ import {
 	tileStyle,
 } from "./notification-categories";
 import type { NotificationView } from "./notification-view";
-import type { NotificationSummary } from "./types";
 
 /** Label, icon and hue of a tab: a category, or "All" without one. */
 const tabMeta = (category?: string) =>

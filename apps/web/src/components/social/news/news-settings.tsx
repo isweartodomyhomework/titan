@@ -1,9 +1,12 @@
 "use client";
 
 import { QueryView } from "@/components/site/query-state";
-
+import {
+	useHideAllNews,
+	useMuteBot,
+	useNewsPrefs,
+} from "@/components/social/news/news-data";
 import { SAMPLE_NEWS_PREFS } from "./bot-samples";
-import { useHideAllNews, useMuteBot, useNewsPrefs } from "./news-data";
 import { NewsSettingsCard } from "./news-settings-card";
 
 /** The news card of the settings page: loads the choices, saves on change. */

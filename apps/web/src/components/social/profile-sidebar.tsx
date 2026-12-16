@@ -11,9 +11,9 @@ import Link from "next/link";
 
 import { ItemTile } from "@/components/inventory/item-tile";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
+import { TimeAgo } from "@/components/social/time-ago";
+import type { Presence, ProfileView } from "@/components/social/types";
 import { steamProfileUrl } from "./profile-links";
-import { TimeAgo } from "./time-ago";
-import type { Presence, ProfileView } from "./types";
 
 function PresenceText({ presence }: { presence: Presence }) {
 	if (presence.state === "playing") {

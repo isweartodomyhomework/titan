@@ -7,11 +7,9 @@ import {
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
 import { useQuery } from "@tanstack/react-query";
-
+import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-
 import { useFeatureSwitches } from "./use-feature-switches";
-import { useMe } from "./use-me";
 
 export const FLAGS_QUERY_KEY = ["core", "flags"] as const;
 

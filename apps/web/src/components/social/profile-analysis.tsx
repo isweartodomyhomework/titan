@@ -19,11 +19,14 @@ import { useState } from "react";
 
 import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
+import { SAMPLE_ANALYSIS } from "@/components/social/social-samples";
+import type {
+	AnalysisBucket,
+	AnalysisRange,
+	ProfileAnalysis,
+} from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
-
-import { SAMPLE_ANALYSIS } from "./social-samples";
-import type { AnalysisBucket, AnalysisRange, ProfileAnalysis } from "./types";
 
 const RANGES: { label: string; value: AnalysisRange }[] = [
 	{ label: "24 hours", value: "day" },

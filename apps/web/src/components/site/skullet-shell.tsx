@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
-import { SiteSkullet } from "./skullet";
+import { SiteSkullet } from "@/components/site/skullet";
 
 /**
  * Skullet's settings (components/site/skullet.tsx) for the two shells whose

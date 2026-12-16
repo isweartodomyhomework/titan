@@ -1,15 +1,13 @@
 /// <reference types="bun" />
 import { afterEach, describe, expect, test } from "bun:test";
 import { LIVE_SAFETY_POLL_MS } from "@hype/contracts/live";
-
+import { ApiError, RequestTimeoutError } from "@/lib/api-client";
 import {
 	COINFLIP_LOBBY_KEY,
 	coinflipDetailKey,
 	ME_QUERY_KEY,
 } from "@/lib/live/query-keys";
 import { INITIAL_LIVE_STATE, setLiveState } from "@/lib/live/status-store";
-
-import { ApiError, RequestTimeoutError } from "./api-client";
 import {
 	ECONOMY_QUERY_KEYS,
 	livePoll,
@@ -18,7 +16,7 @@ import {
 	pollInterval,
 	queryRetryDelay,
 	shouldRetryQuery,
-} from "./query-policy";
+} from "@/lib/query-policy";
 
 const api = (status: number, code: string, retryAfterMs?: number) =>
 	new ApiError(status, code, "m", undefined, undefined, retryAfterMs);

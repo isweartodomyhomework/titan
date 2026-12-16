@@ -6,10 +6,11 @@ import type { ReactNode } from "react";
 import { SlotTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
 import { ItemImg } from "@/components/items/item-image";
-import { nameColorStyle } from "@/lib/name-color";
-
-import { isTagItem, tagFromItem, tagsOfSlots } from "./name-fit";
-import { NamePreview } from "./name-preview";
+import {
+	isTagItem,
+	tagFromItem,
+	tagsOfSlots,
+} from "@/components/name-tags/name-fit";
 import {
 	type ChatPrefix,
 	type NameDyes,
@@ -19,7 +20,9 @@ import {
 	type SlotValue,
 	slotLabel,
 	slotShortLabel,
-} from "./types";
+} from "@/components/name-tags/types";
+import { nameColorStyle } from "@/lib/name-color";
+import { NamePreview } from "./name-preview";
 
 /** The picture of what a slot holds: the tag in its own colour, or a mark. */
 export function TagPicture({ value }: { value: SlotValue }) {

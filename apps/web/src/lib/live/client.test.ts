@@ -1,11 +1,10 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import type { LiveHint } from "@hype/contracts/live";
-
+import type { LiveState } from "@/lib/live/status-store";
 import { type LiveClientOptions, startLiveClient } from "./client";
 import { electLeader } from "./leader";
 import { readRelayMessage } from "./relay";
-import type { LiveState } from "./status-store";
 import {
 	fakeChannels,
 	fakeClock,

@@ -7,7 +7,7 @@ import {
 	fromUtcInputValue,
 	startOfUtcDay,
 	toUtcInputValue,
-} from "./utc";
+} from "@/lib/utc";
 
 describe("UTC formatting", () => {
 	// 1 Dec 2026 07:59 in Singapore is still 30 Nov in UTC.

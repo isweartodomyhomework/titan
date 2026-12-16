@@ -9,10 +9,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import type { ProfileView } from "@/components/social/types";
 import { boardHref } from "@/components/stats/board-scope";
 import { formatNumberFull } from "@/lib/format";
-
-import type { ProfileView } from "./types";
 
 const TILE = "rounded-md bg-tint px-3 py-2";
 

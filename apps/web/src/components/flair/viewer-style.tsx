@@ -1,8 +1,7 @@
 "use client";
 
+import { othersOffRule } from "@/components/flair/flair-owner";
 import { useMe } from "@/hooks/use-me";
-
-import { othersOffRule } from "./flair-owner";
 
 /**
  * The rule behind "Show other players' flair" (Settings, Profile flair). It

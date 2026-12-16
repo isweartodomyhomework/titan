@@ -6,11 +6,14 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import type { SampleFeedsState } from "@/components/admin/feeds/sample-feeds-source";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { ActivityFeed } from "@/components/social/feed";
+import {
+	type NewsLinks,
+	NewsLinksProvider,
+} from "@/components/social/news/news-links";
+import type { BotProfile } from "@/components/social/news/types";
+import type { FeedPage } from "@/components/social/types";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
-
-import { ActivityFeed } from "../feed";
-import type { FeedPage } from "../types";
-import { type NewsLinks, NewsLinksProvider } from "./news-links";
 import { PreviewNav, type PreviewView, previewHref } from "./preview-nav";
 import {
 	createSampleApi,
@@ -18,7 +21,6 @@ import {
 	type SampleOptions,
 } from "./sample-api";
 import { SAMPLE_VIEWER, TF2_BOT } from "./sample-news";
-import type { BotProfile } from "./types";
 import { useSampleApi } from "./use-sample-api";
 
 /*

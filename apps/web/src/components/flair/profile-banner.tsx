@@ -1,8 +1,8 @@
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 
-import { BannerArt } from "./art";
-import { ownerAttr, wornId } from "./flair-model";
+import { BannerArt } from "@/components/flair/art";
+import { ownerAttr, wornId } from "@/components/flair/flair-model";
 import { ProfileEffect } from "./profile-effect";
 
 /**

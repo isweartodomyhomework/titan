@@ -20,6 +20,10 @@ import { CheckCheckIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type {
+	CoreNotification,
+	NotificationSummary,
+} from "@/components/core/types";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -27,7 +31,6 @@ import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
 import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
 import { toast } from "@/lib/toast";
 import type { CursorPage } from "@/lib/types";
-
 import {
 	Chip,
 	NotificationToolbar,
@@ -43,7 +46,6 @@ import {
 	viewToParams,
 } from "./notification-view";
 import { NOTIFICATIONS_PAGE_SIZE } from "./options";
-import type { CoreNotification, NotificationSummary } from "./types";
 import { errorMessage } from "./use-settings";
 
 export { type NotificationView, viewToParams } from "./notification-view";

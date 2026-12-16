@@ -13,7 +13,11 @@ const COMMENT = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
 
 describe("native selects", () => {
 	test("nothing on the site opens the browser's own menu", () => {
-		const files = ["apps/web/src", "packages/ui/src"].flatMap((dir) =>
+		const files = [
+			"apps/web/src",
+			"packages/site/src",
+			"packages/ui/src",
+		].flatMap((dir) =>
 			readdirSync(join(ROOT, dir), { recursive: true })
 				.map((file) => join(dir, String(file)))
 				.filter((file) => file.endsWith(".tsx"))

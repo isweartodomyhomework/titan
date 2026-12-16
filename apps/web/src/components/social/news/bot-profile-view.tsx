@@ -17,12 +17,12 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
+import { BotAvatar, BotTag } from "@/components/social/news/bot-mark";
+import { OUTSIDE_LINK } from "@/components/social/news/news-clipping";
+import { useNewsLinks } from "@/components/social/news/news-links";
+import { displayHost, externalHref } from "@/components/social/news/news-logic";
+import type { BotProfile, NewsPost } from "@/components/social/news/types";
 import { countLabel, formatDate } from "@/lib/format";
-import { BotAvatar, BotTag } from "./bot-mark";
-import { OUTSIDE_LINK } from "./news-clipping";
-import { useNewsLinks } from "./news-links";
-import { displayHost, externalHref } from "./news-logic";
-import type { BotProfile, NewsPost } from "./types";
 
 function Fact({ label, value }: { label: string; value: ReactNode }) {
 	return (

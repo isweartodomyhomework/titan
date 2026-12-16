@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { FLAIR_KINDS, flairOfKind } from "@hype/contracts/flair-catalog";
 
-import { bannerClass, flairSlug, nameStyleClass } from "./flair-model";
+import {
+	bannerClass,
+	flairSlug,
+	nameStyleClass,
+} from "@/components/flair/flair-model";
 
 const NETWORK_URL_RE = /url\(["']?https?:/;
 

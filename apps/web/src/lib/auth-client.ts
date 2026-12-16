@@ -27,4 +27,4 @@ export const authClient = createAuthClient({
 	],
 });
 
-export { steamSignInUrl } from "./steam-sign-in";
+export { steamSignInUrl } from "@/lib/steam-sign-in";

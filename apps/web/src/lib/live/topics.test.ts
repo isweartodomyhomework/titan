@@ -1,18 +1,18 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { LIVE_TOPICS } from "@hype/contracts/live";
 import { partialMatchKey } from "@tanstack/react-query";
 
 // biome-ignore lint/performance/noNamespaceImport: the test walks every exported key
-import * as queryKeys from "./query-keys";
+import * as queryKeys from "@/lib/live/query-keys";
 import {
 	isLiveKey,
 	keysForHint,
 	LIVE_TOPIC_KEYS,
 	liveScopesOfKey,
 	liveTopicsOfKey,
-} from "./topics";
+} from "@/lib/live/topics";
 
 const SRC = new URL("../../", import.meta.url);
 
@@ -93,12 +93,20 @@ const POLL_LINE = /^\s*refetchInterval:/;
 /** `livePoll(` or `livePoll<Data>(`. */
 const LIVE_POLL_CALL = /livePoll(<[^>]*>)?\(/;
 
-const read = (file: string) => readFileSync(new URL(file, SRC), "utf8");
+/** The site's own `src`, then the pages it shares with Titan Desktop (#677). */
+const ROOTS = [SRC, new URL("../../../packages/site/src/", SRC)];
+
+const read = (file: string) => {
+	const url = ROOTS.map((root) => new URL(file, root)).find(existsSync);
+	return readFileSync(url ?? new URL(file, SRC), "utf8");
+};
 
 const sourceFiles = (dir: string): string[] =>
-	(readdirSync(new URL(dir, SRC), { recursive: true }) as string[])
-		.map((f) => `${dir}/${f.replaceAll("\\", "/")}`)
-		.filter((f) => SOURCE_FILE.test(f) && !f.includes(".test."));
+	ROOTS.filter((root) => existsSync(new URL(dir, root))).flatMap((root) =>
+		(readdirSync(new URL(dir, root), { recursive: true }) as string[])
+			.map((f) => `${dir}/${f.replaceAll("\\", "/")}`)
+			.filter((f) => SOURCE_FILE.test(f) && !f.includes(".test."))
+	);
 
 /** Keys of every topic rule. */
 const TOPIC_KEYS = Object.values(LIVE_TOPIC_KEYS).flatMap((rules) =>

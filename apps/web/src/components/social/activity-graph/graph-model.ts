@@ -3,9 +3,9 @@
  * 53-week grid, the shade of each day, streaks and totals. Days are UTC days,
  * as the API sends them.
  */
-import { formatNumber } from "@/lib/format";
 
-import type { ActivityDay, ProfileActivity } from "../types";
+import type { ActivityDay, ProfileActivity } from "@/components/social/types";
+import { formatNumber } from "@/lib/format";
 
 export type Metric = "hours" | "xp";
 export type Level = 0 | 1 | 2 | 3 | 4;

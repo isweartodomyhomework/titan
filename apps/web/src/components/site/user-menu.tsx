@@ -39,6 +39,7 @@ import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { LevelNum } from "@/components/core/num";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { SantaHat } from "@/components/seasonal/santa-hat";
+import { profileHref } from "@/components/site/user-chip";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { smallAvatar } from "@/lib/avatar";
@@ -55,7 +56,6 @@ import { BalanceTiles } from "./balances";
 import { useSetAccent } from "./look-sync";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
 import { ThemePill, ThemeSubmenu } from "./theme-options";
-import { profileHref } from "./user-chip";
 
 /** A gap between the menu's groups: space, not a rule. */
 const GAP = "mx-2 my-1 bg-transparent";

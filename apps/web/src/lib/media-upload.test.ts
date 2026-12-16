@@ -3,13 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { RequestTimeoutError } from "@hype/contracts/http-client";
 import { MEDIA_UPLOAD_LIMITS } from "@hype/contracts/media-uploads";
 
-import { ApiError } from "./api-client";
+import { ApiError } from "@/lib/api-client";
 import {
 	PictureError,
 	pictureProblem,
 	picturesOf,
 	uploadErrorText,
-} from "./media-upload";
+} from "@/lib/media-upload";
 
 const file = (type: string, name = "a") => new File(["x"], name, { type });
 const transfer = (files: File[], text = "") => ({

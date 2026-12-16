@@ -20,15 +20,21 @@ import { GuildTag } from "@/components/guilds/guild-tag";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { Prose } from "@/components/site/prose";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
+import { AuthorAvatar, RoleBadge } from "@/components/social/author";
+import {
+	FollowButton,
+	FollowsYouBadge,
+} from "@/components/social/follow-button";
+import type {
+	Presence,
+	PrivateProfile,
+	ProfileView,
+} from "@/components/social/types";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
-
-import { AuthorAvatar, RoleBadge } from "./author";
 import { fmtDate } from "./content-cards";
-import { FollowButton, FollowsYouBadge } from "./follow-button";
 import { FollowCountsLine } from "./follow-counts";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
-import type { Presence, PrivateProfile, ProfileView } from "./types";
 
 /**
  * The page's own fill, for rings cut out of the banner. The profile sits

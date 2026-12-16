@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { CLASS_PAINTS, classAvatar, TF_CLASSES } from "./class-avatar";
+import { CLASS_PAINTS, classAvatar, TF_CLASSES } from "@/lib/class-avatar";
 
 describe("classAvatar", () => {
 	test("gives the same player the same class and paint", () => {

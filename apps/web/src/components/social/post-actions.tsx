@@ -5,8 +5,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { MessageCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
-import { LikeButton } from "./like-button";
-import type { FeedPost } from "./types";
+import { LikeButton } from "@/components/social/like-button";
+import type { FeedPost } from "@/components/social/types";
 
 /** Accessible name of the comments toggle (the icon-only button at 0). */
 export const commentsLabel = (count: number) => {

@@ -5,7 +5,7 @@ import {
 	pullDistance,
 	pullIntent,
 	pullReady,
-} from "./pull-refresh";
+} from "@/components/social/pull-refresh";
 
 describe("pull to refresh", () => {
 	test("the spinner follows at half the pace, up to a limit", () => {

@@ -13,7 +13,7 @@ import {
 	tryOn,
 	wornFlair,
 	wornId,
-} from "./flair-model";
+} from "@/components/flair/flair-model";
 
 const ME = "76561198000000001";
 const OTHER = "76561198000000002";

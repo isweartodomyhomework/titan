@@ -12,10 +12,8 @@ import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
-
-import { useSubmit } from "./use-submit";
 
 const THANKS =
 	"Thank you for making the servers a better place to play. We will get back to you as soon as we review the report.";

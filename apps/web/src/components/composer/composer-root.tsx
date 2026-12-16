@@ -10,8 +10,15 @@ import {
 	useState,
 } from "react";
 
-import { BAR_POSITION, BAR_SURFACE, ComposerContext } from "./composer-context";
-import { composerReducer, initialComposer } from "./composer-state";
+import {
+	BAR_POSITION,
+	BAR_SURFACE,
+	ComposerContext,
+} from "@/components/composer/composer-context";
+import {
+	composerReducer,
+	initialComposer,
+} from "@/components/composer/composer-state";
 
 // The bar is its own chunk, out of the page's first-load JS. Until it is
 // there, an empty bar of the same size holds its place, so nothing moves.

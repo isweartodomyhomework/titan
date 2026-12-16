@@ -10,7 +10,7 @@ import {
 	collectorProgress,
 	seasonLabel,
 	seasonRank,
-} from "./level-badge-model";
+} from "@/components/progression/level-badge-model";
 
 const name = (level: number) => careerRankName(careerRank(level));
 

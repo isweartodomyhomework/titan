@@ -8,15 +8,13 @@ import {
 } from "@hype/ui/components/empty";
 import type { Route } from "next";
 import Link from "next/link";
-
+import { searchPageHref } from "@/components/composer/composer-state";
 import { SearchResultBody } from "@/components/core/search-result";
 import {
 	useDebouncedQuery,
 	useSiteSearch,
 } from "@/components/core/use-site-search";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
-
-import { searchPageHref } from "./composer-state";
 
 /**
  * The floating composer's search results (loaded the first time the bar

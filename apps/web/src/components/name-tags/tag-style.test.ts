@@ -1,15 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
 import { tagFromItem } from "@hype/contracts/name-tags";
-import { contrastRatio } from "@/lib/contrast";
-
 import {
 	TAG_FILL_CREAM,
 	TAG_FILL_DARK,
 	TAG_MIN_CONTRAST,
 	tagStyle,
 	themed,
-} from "./tag-style";
+} from "@/components/name-tags/tag-style";
+import { contrastRatio } from "@/lib/contrast";
 
 // Real legacy items (Website items table), as the API serves them.
 const BLACK_KNIGHT = tagFromItem({

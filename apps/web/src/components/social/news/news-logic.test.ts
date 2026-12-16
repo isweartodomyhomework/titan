@@ -9,8 +9,8 @@ import {
 	sourceCount,
 	storedPicture,
 	trimExcerpt,
-} from "./news-logic";
-import type { NewsPrefs } from "./types";
+} from "@/components/social/news/news-logic";
+import type { NewsPrefs } from "@/components/social/news/types";
 
 const isNews = (entry: string) => entry.startsWith("n");
 const shape = (entries: string[], min?: number) =>

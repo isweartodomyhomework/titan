@@ -1,7 +1,12 @@
 // Layout-only samples for the news bot skeletons (Skullet measures them while
 // the real data loads; they are never shown). No pictures, so nothing loads
 // an image: the drawn bot mark stands in.
-import type { BotProfile, NewsBotSummary, NewsPost, NewsPrefs } from "./types";
+import type {
+	BotProfile,
+	NewsBotSummary,
+	NewsPost,
+	NewsPrefs,
+} from "@/components/social/news/types";
 
 const bot = (slug: string, name: string): NewsBotSummary => ({
 	id: `sample-bot-${slug}`,

@@ -22,9 +22,7 @@
   "apps/trade-bot/src/processor.ts": 813,
   "apps/trade-bot/src/steam.ts": 692,
   "apps/web/e2e/a11y/a11y.spec.ts": 635,
-  "apps/web/src/components/flair/hats-rack.tsx": 566,
   "apps/web/src/components/landing/landing.tsx": 626,
-  "apps/web/src/components/progression/level-badge.tsx": 641,
   "apps/web/src/flair.css": 766,
   "apps/web/src/micro.css": 822,
   "docs/game/ARCHITECTURE.md": 2632,
@@ -35,6 +33,8 @@
   "packages/db/src/models/servers.ts": 521,
   "packages/db/src/models/workshop.ts": 608,
   "packages/game-contract/src/domains/casino.ts": 732,
+  "packages/site/src/components/flair/hats-rack.tsx": 566,
+  "packages/site/src/components/progression/level-badge.tsx": 641,
   "scripts/game/docs-gen.ts": 728,
   "scripts/game/plugin-deps.ts": 606
 }

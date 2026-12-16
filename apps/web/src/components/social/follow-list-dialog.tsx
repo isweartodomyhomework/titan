@@ -27,12 +27,18 @@ import { BirthdayFriendBadge } from "@/components/birthday/gifts/friend-badge";
 import { useBirthdayFriends } from "@/components/birthday/gifts/use-birthday-friends";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryView } from "@/components/site/query-state";
+import { AuthorAvatar, AuthorLine } from "@/components/social/author";
+import {
+	FollowButton,
+	FollowsYouBadge,
+} from "@/components/social/follow-button";
+import {
+	type FollowRow,
+	useFollowList,
+} from "@/components/social/follow-queries";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { SAMPLE_FOLLOWS } from "@/components/social/social-samples";
 import { useMe } from "@/hooks/use-me";
-import { AuthorAvatar, AuthorLine } from "./author";
-import { FollowButton, FollowsYouBadge } from "./follow-button";
-import { type FollowRow, useFollowList } from "./follow-queries";
-import { SAMPLE_FOLLOWS } from "./social-samples";
 
 const TABS: { label: string; value: FollowListKind }[] = [
 	{ label: "Followers", value: "followers" },

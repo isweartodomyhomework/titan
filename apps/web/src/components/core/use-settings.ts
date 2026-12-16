@@ -1,11 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SettingsResponse } from "@/components/core/types";
 import { ApiError, api } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
-
-import type { SettingsResponse } from "./types";
 
 export const SETTINGS_QUERY_KEY = ["core", "settings"] as const;
 

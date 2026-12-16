@@ -15,8 +15,8 @@ import { Button } from "@hype/ui/components/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
-import { useSubmit } from "./use-submit";
 
 /**
  * Reply / close controls. `mode="user"` hits /api/support/tickets/:n,
