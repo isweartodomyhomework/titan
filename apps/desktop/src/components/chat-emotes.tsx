@@ -39,7 +39,7 @@ function EmoteGrid({
 }) {
 	return (
 		<div className="space-y-1.5">
-			<p className="text-muted-foreground text-xs font-medium">{title}</p>
+			<p className="font-medium text-muted-foreground text-xs">{title}</p>
 			{items.length === 0 ? (
 				<p className="text-muted-foreground text-xs">None yet.</p>
 			) : (
@@ -49,7 +49,7 @@ function EmoteGrid({
 						return (
 							<button
 								aria-label={`:${emote.name}:`}
-								className="hover:bg-muted focus-visible:ring-ring flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-2"
+								className="flex size-8 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 								key={emote.id}
 								onClick={() => onPick(emote.name)}
 								title={`:${emote.name}:`}
@@ -68,7 +68,7 @@ function EmoteGrid({
 										width={24}
 									/>
 								) : (
-									<span className="text-muted-foreground truncate text-[10px]">
+									<span className="truncate text-[10px] text-muted-foreground">
 										{emote.name}
 									</span>
 								)}
@@ -91,7 +91,7 @@ function EmotesLoading() {
 		>
 			{["My Emotes", "My Favourites", "All Emotes"].map((title) => (
 				<div className="space-y-1.5" key={title}>
-					<p className="text-muted-foreground text-xs font-medium">{title}</p>
+					<p className="font-medium text-muted-foreground text-xs">{title}</p>
 					<div className="grid grid-cols-8 gap-1">
 						{Array.from({ length: 8 }, (_, i) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: fixed loading cells
@@ -147,7 +147,7 @@ export function EmotePicker({
 				<ScrollArea className="max-h-80">
 					<div className="space-y-3 p-3">
 						{emotes.isError ? (
-							<div className="text-muted-foreground space-y-2 text-center text-xs">
+							<div className="space-y-2 text-center text-muted-foreground text-xs">
 								<p>Couldn't load emotes.</p>
 								<Button
 									onClick={() => emotes.refetch()}
