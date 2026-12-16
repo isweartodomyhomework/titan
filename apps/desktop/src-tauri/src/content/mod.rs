@@ -12,10 +12,13 @@
 pub mod cancel;
 pub mod download;
 mod fetch;
+pub mod files;
 mod lanes;
 pub mod manifest;
+pub mod mods;
 mod moved;
 pub mod pictures;
+mod verify;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -26,6 +29,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
+pub use self::files::PackFile;
 use self::manifest::{
     is_valid_key, join_safe, pack_dir_name, InstallMode, LocalFile, LocalPack, Manifest, PackStatus, PackSummary,
     PackTarget, PACK_PREFIX, STATE_FILE,
@@ -288,7 +292,9 @@ pub async fn list_content_packs(state: State<'_, AppState>) -> AppResult<Content
 }
 
 async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
-    let (remote, offline_reason) = match api::get_json::<PacksResponse>(state, LIST_PATH).await {
+    // mysthud's release is asked for at the same time; `mods::views` uses it.
+    let (listed, _) = tokio::join!(api::get_json::<PacksResponse>(state, LIST_PATH), mods::release::latest(state));
+    let (remote, offline_reason) = match listed {
         Ok(r) => {
             log::info!("content packs: {} from {}", r.packs.len(), state.settings.read().await.site_origin());
             (r.packs, None)
@@ -299,14 +305,14 @@ async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
         }
     };
     let tf2 = state.tf2().await.ok();
-    let locals = match &tf2 {
-        Some(tf2) => local_packs(tf2).await,
-        None => Vec::new(),
+    let (mod_locals, locals): (Vec<_>, Vec<_>) = match &tf2 {
+        Some(tf2) => local_packs(tf2).await.into_iter().partition(|(l, _)| mods::find(&l.key).is_some()),
+        None => (Vec::new(), Vec::new()),
     };
     let running: HashSet<String> = state.running_jobs().into_iter().collect();
 
     let mut packs: Vec<PackView> = Vec::new();
-    for r in &remote {
+    for r in remote.iter().filter(|r| mods::find(&r.key).is_none()) {
         let busy = running.contains(&job_key(&r.key));
         if r.target == PackTarget::Pictures {
             packs.push(pictures::view(state, r, busy).await);
@@ -359,6 +365,7 @@ async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
         }
     }
     packs.extend(pictures::unlisted(state, &remote, offline_reason.is_some(), &running).await);
+    packs.extend(mods::views(state, &mod_locals, &running).await);
     let free_space = tf2.as_ref().and_then(|t| available_space(&t.tf_dir).ok());
     Ok(ContentOverview {
         packs,
@@ -392,6 +399,8 @@ pub struct InstallReport {
     pub up_to_date: bool,
     /// Packs that took over files this update drops (see [`moved`]).
     pub moved: Vec<moved::MovedPack>,
+    /// HUDs that a newly installed HUD took the place of (see [`mods`]).
+    pub turned_off: Vec<String>,
 }
 
 async fn fetch_manifest(state: &AppState, key: &str) -> AppResult<Manifest> {
@@ -520,6 +529,9 @@ async fn run_install<R: Runtime>(
     donor: Option<&moved::Donor>,
 ) -> AppResult<InstallReport> {
     emit(app, ProgressEvent::new(key, Phase::Fetching));
+    if let Some(m) = mods::find(key) {
+        return mods::install(app, state, m, mode, cancel).await;
+    }
     let manifest = fetch_manifest(state, key).await?;
     if manifest.summary.target == PackTarget::Pictures && donor.is_none() {
         return pictures::install(app, state, &manifest, mode, cancel).await;
@@ -571,11 +583,7 @@ async fn run_install<R: Runtime>(
             .is_some_and(|l| l.tree_hash == manifest.summary.tree_hash);
     if plan.is_noop() && target.is_dir() {
         // Files match; refresh the state file (version label may differ).
-        let files = manifest
-            .files
-            .iter()
-            .map(|f| LocalFile { path: f.path.clone(), size: f.size, sha256: f.sha256.clone() })
-            .collect();
+        let files = manifest.files.iter().cloned().map(LocalFile::from).collect();
         write_state(&target, &local_state(&manifest, files)).await?;
         return Ok(InstallReport {
             key: key.to_owned(),
@@ -586,6 +594,7 @@ async fn run_install<R: Runtime>(
             removed_files: 0,
             up_to_date,
             moved,
+            turned_off: Vec::new(),
         });
     }
 
@@ -638,11 +647,7 @@ async fn run_install<R: Runtime>(
     }
     let keep: HashSet<String> = manifest.files.iter().map(|f| f.path.clone()).collect();
     prune(paths.staging.clone(), keep).await?;
-    let files = manifest
-        .files
-        .iter()
-        .map(|f| LocalFile { path: f.path.clone(), size: f.size, sha256: f.sha256.clone() })
-        .collect();
+    let files = manifest.files.iter().cloned().map(LocalFile::from).collect();
     write_state(&paths.staging, &local_state(&manifest, files)).await?;
     if cancel.is_cancelled() {
         return Err(AppError::Cancelled);
@@ -664,6 +669,7 @@ async fn run_install<R: Runtime>(
         removed_files: plan.remove.len() as u64,
         up_to_date: false,
         moved,
+        turned_off: Vec::new(),
     })
 }
 
@@ -821,7 +827,7 @@ pub async fn verify_content_pack(
         return Err(AppError::invalid("invalid pack key"));
     }
     let guard = state.begin_job(&job_key(&key))?;
-    let result = run_verify(&app, &state, &key, &guard.token).await;
+    let result = verify::run_verify(&app, &state, &key, &guard.token).await;
     let mut last = ProgressEvent::new(&key, Phase::Done);
     match &result {
         Ok(_) => {}
@@ -834,84 +840,6 @@ pub async fn verify_content_pack(
     }
     emit(&app, last);
     result
-}
-
-async fn run_verify(app: &AppHandle, state: &AppState, key: &str, cancel: &CancellationToken) -> AppResult<VerifyReport> {
-    emit(app, ProgressEvent::new(key, Phase::Fetching));
-    let manifest = fetch_manifest(state, key).await?;
-    let pictures = manifest.summary.target == PackTarget::Pictures;
-    let target = if pictures {
-        pictures::installed_dir(state, key).await?
-    } else {
-        let paths = PackPaths::new(&state.tf2().await?, key);
-        paths.recover().await?;
-        paths.current().0.to_path_buf()
-    };
-    if !target.is_dir() {
-        return Err(AppError::NotFound(format!("pack {key} is not installed")));
-    }
-    let mut report = VerifyReport {
-        key: key.to_owned(),
-        ok: true,
-        checked: 0,
-        missing: Vec::new(),
-        corrupted: Vec::new(),
-        extra: Vec::new(),
-    };
-    let total = manifest.files.len() as u64;
-    let bytes_total: u64 = manifest.files.iter().map(|f| f.size).fold(0, u64::saturating_add);
-    let mut bytes_done = 0u64;
-    for file in &manifest.files {
-        if cancel.is_cancelled() {
-            return Err(AppError::Cancelled);
-        }
-        let path = join_safe(&target, &file.path)?;
-        match download::hash_file(path).await {
-            Ok((sha, size)) if sha == file.sha256 && size == file.size => {}
-            Ok(_) => report.corrupted.push(file.path.clone()),
-            Err(_) => report.missing.push(file.path.clone()),
-        }
-        report.checked += 1;
-        bytes_done = bytes_done.saturating_add(file.size);
-        emit(
-            app,
-            ProgressEvent {
-                bytes_done,
-                bytes_total,
-                files_done: report.checked,
-                files_total: total,
-                ..ProgressEvent::new(key, Phase::Verifying)
-            },
-        );
-    }
-    let wanted: HashSet<&str> = manifest.files.iter().map(|f| f.path.as_str()).collect();
-    // A Pictures folder may hold the player's own files: those aren't extra.
-    if !pictures {
-        report.extra = scan_paths(target).await?.into_iter().filter(|p| !wanted.contains(p.as_str())).collect();
-    }
-    report.ok = report.missing.is_empty() && report.corrupted.is_empty();
-    Ok(report)
-}
-
-async fn scan_paths(dir: PathBuf) -> AppResult<Vec<String>> {
-    tokio::task::spawn_blocking(move || {
-        walkdir::WalkDir::new(&dir)
-            .into_iter()
-            .filter_map(Result::ok)
-            .filter(|e| e.file_type().is_file())
-            .filter_map(|e| {
-                e.path().strip_prefix(&dir).ok().map(|rel| {
-                    rel.components()
-                        .map(|c| c.as_os_str().to_string_lossy())
-                        .collect::<Vec<_>>()
-                        .join("/")
-                })
-            })
-            .filter(|p| p != STATE_FILE)
-            .collect()
-    })
-    .await
-    .map_err(AppError::from)
 }
 
 #[tauri::command]

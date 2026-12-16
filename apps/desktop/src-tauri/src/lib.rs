@@ -178,6 +178,8 @@ pub fn run() {
             content::install_content_pack,
             content::verify_content_pack,
             content::uninstall_content_pack,
+            content::files::list_pack_files,
+            content::mods::list_mod_conflicts,
             content::cancel::cancel_content_operation,
             content::cancel::cancel_all_content_operations,
             custom::list_custom_entries,

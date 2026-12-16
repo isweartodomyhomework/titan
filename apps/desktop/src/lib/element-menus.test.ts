@@ -106,6 +106,7 @@ describe("packMenuItems", () => {
 		install: noop,
 		openFolder: noop,
 		repair: noop,
+		turnOn: noop,
 		uninstall: noop,
 		verify: noop,
 	};
@@ -155,6 +156,21 @@ describe("packMenuItems", () => {
 				packMenuItems({ local, remote, status: "installed" }, actions, idle)
 			)
 		).toEqual(["Verify files", "Repair", "Open folder", "---", "Uninstall"]);
+	});
+
+	test("turned off: Turn on first", () => {
+		expect(
+			labels(
+				packMenuItems({ local, remote, status: "disabled" }, actions, idle)
+			)
+		).toEqual([
+			"Turn on",
+			"Verify files",
+			"Repair",
+			"Open folder",
+			"---",
+			"Uninstall",
+		]);
 	});
 
 	test("offline or no TF2: nothing that needs the server", () => {

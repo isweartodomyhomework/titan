@@ -1,42 +1,32 @@
-// HUDs, mods and Titan art on the Downloads page (lib/extras.ts): not Titan
-// packs, so each opens its own page or download in the browser.
-import { ExternalLinkIcon } from "lucide-react";
+// The brand kit on the Downloads page (lib/extras.ts): a page of titan.tf,
+// opened inside the launcher.
+import { ArrowRightIcon } from "lucide-react";
 
-import { type Extra, extraKey } from "../lib/extras";
-import { useCommand } from "../lib/queries";
+import { BRAND_KIT } from "../lib/extras";
+import { openSitePage } from "../lib/site-pages";
 import type { ViewMode } from "../lib/view-mode";
 import { DlButton, DownloadItem } from "./download-item";
 
-export function ExtraItem({
-	extra,
-	onOpen,
-	view,
-}: {
-	extra: Extra;
-	onOpen: (key: string) => void;
-	view: ViewMode;
-}) {
-	const open = useCommand("open_link");
-	const [first] = extra.links;
+export function BrandKitItem({ view }: { view: ViewMode }) {
+	const { art, description, meta, name, path } = BRAND_KIT;
+	const open = () => openSitePage(path);
 	return (
 		<DownloadItem
 			action={
-				first ? (
-					<DlButton
-						icon={<ExternalLinkIcon />}
-						iconOnly={view === "compact"}
-						label={extra.verb}
-						name={`${extra.name}: ${extra.verb.toLowerCase()}`}
-						onClick={() => open.mutate({ url: first[1] })}
-					/>
-				) : null
+				<DlButton
+					icon={<ArrowRightIcon />}
+					iconOnly={view === "compact"}
+					label="Open"
+					name={`${name}: open`}
+					onClick={open}
+				/>
 			}
-			art={extra.art}
-			description={extra.description}
-			meta={extra.meta}
-			name={extra.name}
-			onOpen={() => onOpen(extraKey(extra))}
-			team={extra.team}
+			art={art}
+			description={description}
+			meta={meta}
+			name={name}
+			onOpen={open}
+			team="brand"
 			view={view}
 		/>
 	);

@@ -7,9 +7,10 @@ import type { ReactNode } from "react";
 
 import { formatNumber } from "../lib/format";
 import { diskShares } from "../lib/home";
-import { packArt } from "../lib/pack-art";
+import { isMod } from "../lib/mods";
 import { packSize, packTeam, runningSummary, sizeText } from "../lib/pack-look";
 import { canFetchPack } from "../lib/pack-target";
+import { cardArt } from "../lib/pictures-art";
 import { isActivePhase, useContent, useContentProgress } from "../lib/queries";
 import type { PackView, ProgressEvent } from "../lib/types";
 import { Figure, HomeCard, OpenPage } from "./home-card";
@@ -61,7 +62,7 @@ function PackLine({
 	line: string;
 	pack: PackView;
 }) {
-	const art = packArt(pack.key);
+	const art = cardArt(pack.key);
 	return (
 		<div className="flex min-w-0 items-center gap-3 rounded-2xl bg-tint px-3 py-2.5">
 			<span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl [&_svg]:size-7">
@@ -91,7 +92,8 @@ function useDownloadsSummary() {
 	const progress = useContentProgress();
 	const installs = useInstalls();
 	const { data } = content;
-	const packs = data?.packs ?? [];
+	// A HUD or mod counts once it is installed; nobody is missing the others.
+	const packs = (data?.packs ?? []).filter((p) => p.local || !isMod(p.key));
 	const tf2 = Boolean(data?.tf2Found);
 	const installed = packs.filter((p) => p.local);
 	const updates = packs.filter(

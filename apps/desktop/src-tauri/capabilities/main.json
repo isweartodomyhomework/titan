@@ -35,6 +35,8 @@
     "allow-install-content-pack",
     "allow-verify-content-pack",
     "allow-uninstall-content-pack",
+    "allow-list-pack-files",
+    "allow-list-mod-conflicts",
     "allow-cancel-content-operation",
     "allow-cancel-all-content-operations",
     "allow-list-custom-entries",

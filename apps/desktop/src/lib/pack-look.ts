@@ -1,6 +1,7 @@
 // How a download looks on the Downloads page (pure, unit tested): its team
 // colour, its figures in words and what it is doing right now.
 import { formatBytes, formatNumber } from "./format";
+import { MODS } from "./mods";
 import type { PackView, ProgressEvent } from "./types";
 
 export type Team = "blu" | "brand" | "grn" | "red";
@@ -28,29 +29,35 @@ const TEAMS: Record<string, Team> = {
 };
 
 /** The pack's team colour; Titan's own packs and new ones are Titan blue. */
-export const packTeam = (key: string): Team => TEAMS[key] ?? "brand";
+export const packTeam = (key: string): Team =>
+	MODS[key]?.team ?? TEAMS[key] ?? "brand";
 
-const MB = 1024 * 1024;
+const KB = 1024;
+const MB = 1024 * KB;
 const GB = 1024 * MB;
 
-/** "1.4 GB" or "248 MB": no decimals below a gigabyte. */
+/** "1.4 GB", "248 MB" or "45 KB": no decimals below a gigabyte. */
 export function sizeText(bytes: number): string {
 	if (bytes >= GB) {
 		return `${(bytes / GB).toFixed(1)} GB`;
 	}
-	return `${bytes > 0 ? Math.max(1, Math.round(bytes / MB)) : 0} MB`;
+	return bytes > 0 && bytes < MB
+		? `${Math.ceil(bytes / KB)} KB`
+		: `${Math.round(bytes / MB)} MB`;
 }
 
 const MAPS = /\bmaps\b/iu;
 const OTHER_FILES = /\b(?:icons|materials|missions|models|sounds|robots)\b/iu;
 
-/** "27 maps" when the pack says it is maps only, else "7,275 files". */
+/** "27 maps" when a pack says it is maps only, else "7,275 files". */
 export function packCount(
-	pack: Pick<PackView, "description" | "local" | "remote">
+	pack: Pick<PackView, "description" | "key" | "local" | "remote">
 ): string {
 	const count = pack.remote?.fileCount ?? pack.local?.fileCount ?? 0;
 	const maps =
-		MAPS.test(pack.description) && !OTHER_FILES.test(pack.description);
+		!MODS[pack.key] &&
+		MAPS.test(pack.description) &&
+		!OTHER_FILES.test(pack.description);
 	const noun = maps ? "map" : "file";
 	return `${formatNumber(count)} ${noun}${count === 1 ? "" : "s"}`;
 }
@@ -58,10 +65,10 @@ export function packCount(
 export const packSize = (pack: Pick<PackView, "local" | "remote">) =>
 	pack.remote?.totalSize ?? pack.local?.size ?? 0;
 
-/** The line under the pack's name: "27 maps · 1.1 GB". */
+/** The line under the pack's name: "27 maps · 1.1 GB", "HUD · 12 MB". */
 export const packFigures = (
-	pack: Pick<PackView, "description" | "local" | "remote">
-) => `${packCount(pack)} · ${sizeText(packSize(pack))}`;
+	pack: Pick<PackView, "description" | "key" | "local" | "remote">
+) => `${MODS[pack.key]?.kind ?? packCount(pack)} · ${sizeText(packSize(pack))}`;
 
 export type StateKind =
 	| "failed"

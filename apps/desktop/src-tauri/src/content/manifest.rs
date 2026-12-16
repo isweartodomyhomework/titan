@@ -86,6 +86,12 @@ pub struct LocalFile {
     pub sha256: String,
 }
 
+impl From<ManifestFile> for LocalFile {
+    fn from(file: ManifestFile) -> Self {
+        Self { path: file.path, size: file.size, sha256: file.sha256 }
+    }
+}
+
 /// Contents of `.titan-pack.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]

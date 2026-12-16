@@ -10,6 +10,7 @@ import type {
 } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
+import type { PackFile } from "./files-tree";
 import type { NavLayout } from "./nav-layout";
 
 export interface AppError {
@@ -152,6 +153,8 @@ export interface InstallReport {
 	moved: { key: string; name: string }[];
 	removedFiles: number;
 	reusedFiles: number;
+	/** `tf/custom` entries that clashed with this HUD, now turned off. */
+	turnedOff: string[];
 	upToDate: boolean;
 	version: string;
 }
@@ -381,6 +384,8 @@ export interface Commands {
 	list_backups: { args: undefined; result: BackupInfo[] };
 	list_content_packs: { args: undefined; result: ContentOverview };
 	list_custom_entries: { args: undefined; result: CustomOverview };
+	list_mod_conflicts: { args: { key: string }; result: string[] };
+	list_pack_files: { args: { key: string }; result: PackFile[] };
 	list_servers: { args: undefined; result: Server[] };
 	list_sessions: { args: undefined; result: SessionList };
 	mark_notifications_read: {

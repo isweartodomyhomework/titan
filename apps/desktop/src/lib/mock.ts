@@ -8,6 +8,7 @@ import { createFavoritesMock } from "./mock-favorites";
 import { hasTf2, mockGame } from "./mock-game";
 import { createLegacyMock } from "./mock-legacy";
 import { createMockMe } from "./mock-me";
+import { createModsMock } from "./mock-mods";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
 import { createShellMock } from "./mock-shell";
 import { createSiteMock } from "./mock-site";
@@ -55,6 +56,7 @@ export function mockListen<E extends keyof Events>(
  * - `account-offline`: a session exists but the API is unreachable;
  * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
  * - `split-pack`, `catalog`, `pictures`, `nothing-installed`: see mock-packs.ts;
+ * - `old-mysthud`: see mock-mods.ts;
  * - `no-packs`, `no-servers`: the API answers with an empty pack / server list;
  * - `notifications-error`: the notifications fail to load (bad response);
  * - `chat-error`, `chat-send-fails`, `chat-offline`: the channels fail to
@@ -183,6 +185,7 @@ async function simulateInstall(
 			moved: [],
 			removedFiles: 0,
 			reusedFiles: pack.remote.fileCount,
+			turnedOff: [],
 			upToDate: true,
 			version: pack.remote.version,
 		};
@@ -210,6 +213,7 @@ async function simulateInstall(
 	await sleep(300);
 	emit("content://progress", { ...base, phase: "installing" });
 	await sleep(200);
+	const turnedOff = mods.turnOff(key);
 	pack.busy = false;
 	pack.status = "installed";
 	pack.local = {
@@ -232,6 +236,7 @@ async function simulateInstall(
 		moved: [],
 		removedFiles: 0,
 		reusedFiles: pack.remote.fileCount - files,
+		turnedOff,
 		upToDate: false,
 		version: pack.remote.version,
 	};
@@ -245,13 +250,15 @@ type Impl = {
 
 const updater = createUpdaterMock(scenarios, emit, mockError);
 const shell = createShellMock(scenarios);
-const legacy = createLegacyMock({
-	custom: {
-		get: () => custom,
-		set: (next) => {
-			custom = next;
-		},
+const customEntries = {
+	get: () => custom,
+	set: (next: CustomEntry[]) => {
+		custom = next;
 	},
+};
+const mods = createModsMock({ custom: customEntries, fail: mockError, packs });
+const legacy = createLegacyMock({
+	custom: customEntries,
 	fail: mockError,
 	now: NOW,
 	packs,
@@ -276,6 +283,7 @@ const impl: Impl = {
 	...servers.commands,
 	...updater.commands,
 	...legacy.commands,
+	...mods.commands,
 	...signedIn.commands,
 	...shell.commands,
 	...createSiteMock(scenarios, emit).commands,
@@ -395,12 +403,6 @@ const impl: Impl = {
 		files: 500,
 		previous: "tf/titan_staging/pre-restore/1729000000",
 	}),
-	set_custom_entry_enabled: ({ enabled, name }) => {
-		custom = custom.map((e) =>
-			e.name === name ? { ...e, conflicts: 0, enabled } : e
-		);
-		return null;
-	},
 	uninstall_content_pack: ({ key }) => {
 		const pack = packs.find((p) => p.key === key);
 		if (pack) {

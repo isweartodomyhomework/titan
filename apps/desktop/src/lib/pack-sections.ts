@@ -1,13 +1,19 @@
 /** Downloads page sections, from each pack's key (pure, unit tested). */
+import { isMod } from "./mods";
 
 const SPACES = /\s+/u;
 
-export type SectionId = "titan" | "modes" | "maps" | "pictures";
+export type SectionId = "titan" | "modes" | "maps" | "mods" | "pictures";
 
 export const SECTIONS: { blurb: string; id: SectionId; title: string }[] = [
 	{ blurb: "Needed on every Titan server", id: "titan", title: "Titan" },
 	{ blurb: "Maps and files for each mode", id: "modes", title: "Game modes" },
 	{ blurb: "Custom maps by type", id: "maps", title: "Maps" },
+	{
+		blurb: "Installed and updated here",
+		id: "mods",
+		title: "HUDs and mods",
+	},
 	{
 		blurb: "Saved to your Pictures folder, never into TF2",
 		id: "pictures",
@@ -16,13 +22,16 @@ export const SECTIONS: { blurb: string; id: SectionId; title: string }[] = [
 ];
 
 /**
- * Pictures packs have their own section; of the rest, `mode-*` packs are game
+ * Pictures packs, and HUDs and mods, have their own sections; of the rest, `mode-*` packs are game
  * modes, `maps-*` packs are maps and the others are Titan. Titan's own maps
  * (`maps-titan`) sit with Titan Core: every server needs both.
  */
 export function packSection(key: string, target?: string): SectionId {
 	if (target === "pictures") {
 		return "pictures";
+	}
+	if (isMod(key)) {
+		return "mods";
 	}
 	if (key.startsWith("mode-")) {
 		return "modes";

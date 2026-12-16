@@ -4,7 +4,9 @@
 //   yet installed pack now holds;
 // - `catalog`: every live pack, instead of the three short examples;
 // - `pictures`: the We Are Titan pack, which goes to the Pictures folder.
+// The HUDs and mods of mock-mods.ts are always there, like in the launcher.
 import { catalogPacks } from "./mock-catalog";
+import { modPacks } from "./mock-mods";
 import type { Events, InstallReport, PackTarget, PackView } from "./types";
 
 const MB = 1024 * 1024;
@@ -155,6 +157,7 @@ export function createMockPacks(scenarios: ReadonlySet<string>): PackView[] {
 		...(scenarios.has("catalog") ? catalogPacks() : createPacks()),
 		...(scenarios.has("split-pack") ? [splitPack()] : []),
 		...(scenarios.has("pictures") ? [picturesPack()] : []),
+		...modPacks(scenarios),
 	];
 	return scenarios.has("nothing-installed") ? packs.map(notInstalled) : packs;
 }

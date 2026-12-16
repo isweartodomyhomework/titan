@@ -39,6 +39,8 @@ interface BranchedMenuProps {
 	defaultOpen?: number[];
 	/** Where child rows start, in px. Branches end just before it. */
 	indent?: number;
+	/** Draws a section's rows only once it was opened: for long trees. */
+	lazy?: boolean;
 	onSelect?: (section: BranchedMenuSection, child: BranchedMenuChild) => void;
 	/** The curve of each branch, in px. */
 	radius?: number;
@@ -50,12 +52,14 @@ interface BranchedMenuProps {
 }
 
 const PAD = 6;
+const NO_ROWS: BranchedMenuChild[] = [];
 
 export function BranchedMenu({
 	"aria-label": ariaLabel,
 	className,
 	defaultOpen = [0],
 	indent = 40,
+	lazy = false,
 	onSelect,
 	radius = 10,
 	rowHeight = 32,
@@ -70,7 +74,10 @@ export function BranchedMenu({
 					.filter((key): key is string => key !== undefined)
 			)
 	);
-	const toggle = (key: string) =>
+	// Kept after a section folds, so its rows are there while it closes.
+	const [drawn, setDrawn] = useState(open);
+	const toggle = (key: string) => {
+		setDrawn((prev) => new Set(prev).add(key));
 		setOpen((prev) => {
 			const next = new Set(prev);
 			if (next.has(key)) {
@@ -80,6 +87,7 @@ export function BranchedMenu({
 			}
 			return next;
 		});
+	};
 
 	const r = Math.min(radius, rowHeight / 2 - 2);
 	const endX = indent - 8;
@@ -103,8 +111,9 @@ export function BranchedMenu({
 			}
 		>
 			{sections.map((section) => {
-				const kids = section.children;
 				const isOpen = open.has(section.key);
+				const kids =
+					lazy && !drawn.has(section.key) ? NO_ROWS : section.children;
 				const bodyH = PAD * 2 + kids.length * rowHeight;
 				return (
 					<div
@@ -138,10 +147,12 @@ export function BranchedMenu({
 										height={bodyH}
 										width={indent}
 									>
-										<path
-											className="branched-menu__base"
-											d={`M ${trunk} 0 V ${rowY(kids.length - 1) - r}`}
-										/>
+										{kids.length > 0 ? (
+											<path
+												className="branched-menu__base"
+												d={`M ${trunk} 0 V ${rowY(kids.length - 1) - r}`}
+											/>
+										) : null}
 										{kids.map((kid, k) => (
 											<path
 												className="branched-menu__base"

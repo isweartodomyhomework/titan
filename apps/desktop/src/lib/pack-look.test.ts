@@ -28,7 +28,8 @@ const event = (over: Partial<ProgressEvent>): ProgressEvent => ({
 describe("pack figures", () => {
 	test("sizes are short", () => {
 		expect(sizeText(0)).toBe("0 MB");
-		expect(sizeText(300)).toBe("1 MB");
+		expect(sizeText(300)).toBe("1 KB");
+		expect(sizeText(46_114)).toBe("46 KB");
 		expect(sizeText(88 * MB)).toBe("88 MB");
 		expect(sizeText(1.4 * 1024 * MB)).toBe("1.4 GB");
 	});
@@ -36,6 +37,7 @@ describe("pack figures", () => {
 	test("map packs count maps, the rest count files", () => {
 		const maps = {
 			description: "Custom maps played on Titan servers.",
+			key: "maps",
 			local: null,
 			remote: remote(27, 100 * MB),
 		};
@@ -48,6 +50,19 @@ describe("pack figures", () => {
 				remote: remote(7275, MB),
 			})
 		).toBe("7,275 files");
+		// A mod for maps holds no maps itself.
+		expect(packCount({ ...maps, key: "mvm-upgrades" })).toBe("27 files");
+	});
+
+	test("a HUD or mod says what it is", () => {
+		expect(
+			packFigures({
+				description: "A clean, minimal TF2 HUD.",
+				key: "mysthud",
+				local: null,
+				remote: remote(0, 12 * MB),
+			})
+		).toBe("HUD · 12 MB");
 	});
 });
 

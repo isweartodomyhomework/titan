@@ -15,6 +15,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { packMenuItems } from "../lib/element-menus";
+import { entryName, isMod } from "../lib/mods";
 import { movedNote } from "../lib/moved-packs";
 import { packState } from "../lib/pack-look";
 import { canFetchPack, isPicturesPack } from "../lib/pack-target";
@@ -23,11 +24,13 @@ import {
 	isActivePhase,
 	keys,
 	useCommand,
+	useContent,
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
 import type { PackView, ProgressEvent } from "../lib/types";
 import { ConfirmAction } from "./confirm-action";
 import { useInstalls } from "./install-provider";
+import { useOneHud } from "./one-hud";
 
 /** A pack the backend reports busy or whose last progress event is running. */
 export const isPackRunning = (pack: PackView, progress?: ProgressEvent) =>
@@ -53,6 +56,9 @@ export function usePackControls(
 ) {
 	const { key, name } = pack;
 	const queue = useInstalls();
+	const { data: content } = useContent();
+	const named = (entries: string[]) =>
+		entries.map((entry) => entryName(entry, content?.packs ?? [])).join(", ");
 	const invalidate = [keys.content, keys.custom];
 	// A failed command must never leave the pack locked on stale progress
 	// (BUSY means another operation on this pack owns the progress).
@@ -66,7 +72,13 @@ export function usePackControls(
 		success: (r) =>
 			r.upToDate
 				? `${name} is already up to date`
-				: [`${name} is installed.`, movedNote(r.moved)]
+				: [
+						`${name} is installed.`,
+						r.turnedOff.length > 0
+							? `Turned off: ${named(r.turnedOff)}.`
+							: undefined,
+						movedNote(r.moved),
+					]
 						.filter(Boolean)
 						.join(" "),
 	});
@@ -90,9 +102,14 @@ export function usePackControls(
 	const openPictures = useCommand("open_pictures_folder");
 	// Asked from the menu and from the pack's page.
 	const [confirming, setConfirming] = useState(false);
+	// One HUD at a time: asks before another one goes off for this one.
+	const hud = useOneHud(pack, named);
 
 	const running =
-		isPackRunning(pack, progress) || install.isPending || verify.isPending;
+		isPackRunning(pack, progress) ||
+		install.isPending ||
+		verify.isPending ||
+		hud.turningOn;
 	const queued = !running && queue.queued.includes(key);
 	const on = {
 		cancel: () => {
@@ -101,7 +118,7 @@ export function usePackControls(
 				cancel.mutate({ key });
 			}
 		},
-		install: () => install.mutate({ key }),
+		install: () => hud.ask("install", () => install.mutate({ key })),
 		openFolder: () =>
 			isPicturesPack(pack)
 				? openPictures.mutate({ key })
@@ -110,6 +127,7 @@ export function usePackControls(
 						name: `titan-${key}`,
 					}),
 		repair: () => install.mutate({ key, mode: "repair" }),
+		turnOn: hud.turnOn,
 		uninstall: () => setConfirming(true),
 		verify: () =>
 			verify.mutate(
@@ -118,7 +136,9 @@ export function usePackControls(
 					onSuccess: (r) => {
 						if (!r.ok) {
 							toast.warning(
-								`${name}: ${r.missing.length} missing, ${r.corrupted.length} corrupted. Run Repair.`
+								isMod(key)
+									? `${name}: ${r.missing.length} missing, ${r.corrupted.length} changed. Repair puts the original files back and saves yours in #your-edits.`
+									: `${name}: ${r.missing.length} missing, ${r.corrupted.length} corrupted. Run Repair.`
 							);
 						}
 					},
@@ -129,12 +149,15 @@ export function usePackControls(
 	return {
 		canFetch: canFetchPack(pack, tf2Found),
 		dialog: (
-			<UninstallDialog
-				onConfirm={() => uninstall.mutate({ key })}
-				onOpenChange={setConfirming}
-				open={confirming}
-				pack={pack}
-			/>
+			<>
+				<UninstallDialog
+					onConfirm={() => uninstall.mutate({ key })}
+					onOpenChange={setConfirming}
+					open={confirming}
+					pack={pack}
+				/>
+				{hud.dialog}
+			</>
 		),
 		menu: () =>
 			packMenuItems(pack, on, { running: running || queued, tf2Found }),
@@ -144,6 +167,15 @@ export function usePackControls(
 }
 
 export type PackControls = ReturnType<typeof usePackControls>;
+
+function uninstallText(pack: PackView): string {
+	if (isPicturesPack(pack)) {
+		return `Removes the pack's pictures from ${pack.folder ?? "your Pictures folder"}. Pictures you added there stay.`;
+	}
+	return isMod(pack.key)
+		? `Removes tf/custom/titan-${pack.key}, with anything you changed or added in it.`
+		: `Removes tf/custom/titan-${pack.key}. You'll download it again when joining a Titan server.`;
+}
 
 function UninstallDialog({
 	onConfirm,
@@ -161,11 +193,7 @@ function UninstallDialog({
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>Uninstall {pack.name}?</AlertDialogTitle>
-					<AlertDialogDescription>
-						{isPicturesPack(pack)
-							? `Removes the pack's pictures from ${pack.folder ?? "your Pictures folder"}. Pictures you added there stay.`
-							: `Removes tf/custom/titan-${pack.key}. You'll download it again when joining a Titan server.`}
-					</AlertDialogDescription>
+					<AlertDialogDescription>{uninstallText(pack)}</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel>Keep</AlertDialogCancel>

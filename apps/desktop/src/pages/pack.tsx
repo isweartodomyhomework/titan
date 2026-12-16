@@ -9,6 +9,7 @@ import {
 	DownloadIcon,
 	ExternalLinkIcon,
 	FolderOpenIcon,
+	PowerIcon,
 	RefreshCwIcon,
 	ShieldCheckIcon,
 	Trash2Icon,
@@ -22,10 +23,11 @@ import {
 	type PackControls,
 	usePackControls,
 } from "../components/pack-controls";
+import { PackFiles } from "../components/pack-files";
 import { PageBody } from "../components/page";
 import { Picture } from "../components/picture";
-import { type Extra, extraByKey } from "../lib/extras";
 import { formatNumber, timeAgo } from "../lib/format";
+import { MODS, type ModInfo } from "../lib/mods";
 import type { Art } from "../lib/pack-art";
 import {
 	packCount,
@@ -50,12 +52,13 @@ function Panel({ children, title }: { children: ReactNode; title: string }) {
 	);
 }
 
-/** The frame both kinds of page share: hero, screenshots, side panels. */
+/** Hero, screenshots, side panels and the files. */
 function Frame({
 	actions,
 	art,
 	children,
 	description,
+	files,
 	icon,
 	live,
 	name,
@@ -66,6 +69,7 @@ function Frame({
 	art: Art | null;
 	children: ReactNode;
 	description: string;
+	files: ReactNode;
 	icon?: ReactNode;
 	live?: ReactNode;
 	name: string;
@@ -107,6 +111,7 @@ function Frame({
 					) : null}
 					<div className="dl-side">{children}</div>
 				</div>
+				{files}
 			</div>
 		</PageBody>
 	);
@@ -183,6 +188,15 @@ function PackActions({
 			) : (
 				<StateChip state={state} />
 			)}
+			{pack.status === "disabled" ? (
+				<DlButton
+					big
+					icon={<PowerIcon />}
+					label="Turn on"
+					look="brand"
+					onClick={on.turnOn}
+				/>
+			) : null}
 		</>
 	);
 }
@@ -249,20 +263,23 @@ const DAY = new Intl.DateTimeFormat("en-GB", {
 
 function PackFacts({ pack }: { pack: PackView }) {
 	const [count, ...noun] = packCount(pack).split(" ");
+	const mod = Boolean(MODS[pack.key]);
 	const published = pack.remote?.publishedAt
 		? new Date(pack.remote.publishedAt)
 		: null;
 	return (
-		<Panel title="About this pack">
+		<Panel title={mod ? "About this download" : "About this pack"}>
 			<dl className="dl-facts">
 				<div>
 					<dt>{pack.remote ? "Download size" : "Size"}</dt>
 					<dd>{sizeText(packSize(pack))}</dd>
 				</div>
-				<div>
-					<dt className="capitalize">{noun.join(" ")}</dt>
-					<dd>{count}</dd>
-				</div>
+				{count === "0" ? null : (
+					<div>
+						<dt className="capitalize">{noun.join(" ")}</dt>
+						<dd>{count}</dd>
+					</div>
+				)}
 				{published && !Number.isNaN(published.getTime()) ? (
 					<div data-words="">
 						<dt>Last changed</dt>
@@ -276,6 +293,42 @@ function PackFacts({ pack }: { pack: PackView }) {
 					</div>
 				) : null}
 			</dl>
+		</Panel>
+	);
+}
+
+/** Who made a HUD or mod, with its own page, and what to know about it. */
+function ModPanels({ mod }: { mod: ModInfo }) {
+	const open = useCommand("open_link");
+	return (
+		<>
+			<Panel title="Good to know">
+				<p>{mod.note}</p>
+			</Panel>
+			<Panel title="Made by">
+				<p>{mod.by}.</p>
+				{mod.links.map(([label, url]) => (
+					<DlButton
+						icon={<ExternalLinkIcon />}
+						key={url}
+						label={label}
+						onClick={() => open.mutate({ url })}
+					/>
+				))}
+			</Panel>
+		</>
+	);
+}
+
+/** Whose pictures a Titan pack's page shows. */
+function PictureCredits({ pack }: { pack: PackView }) {
+	return (
+		<Panel title="Picture credits">
+			<p>
+				{pack.key === WE_ARE_TITAN
+					? "Titan players, from the We Are Titan site."
+					: "Team Fortress 2 wiki, Machine Attacks, the maps' makers and Titan's own map pictures."}
+			</p>
 		</Panel>
 	);
 }
@@ -297,6 +350,7 @@ function PackPage({
 }) {
 	const controls = usePackControls(pack, progress, tf2Found);
 	const art = cardArt(pack.key);
+	const mod = MODS[pack.key];
 	const related = relatedPacks(pack.key, packs);
 	return (
 		<>
@@ -304,6 +358,7 @@ function PackPage({
 				actions={<PackActions controls={controls} pack={pack} />}
 				art={art}
 				description={pack.description}
+				files={<PackFiles pack={pack} />}
 				icon={<PackIcon name={pack.name} pack={pack.key} />}
 				live={<Live pack={pack} progress={progress} state={controls.state} />}
 				name={pack.name}
@@ -336,66 +391,14 @@ function PackPage({
 					<p>
 						{isPicturesPack(pack)
 							? savedToNote(pack.folder ?? "your Pictures folder")
-							: "Into TF2's custom folder, in a folder of its own. Uninstall removes only this pack."}
+							: "Into TF2's custom folder, in a folder of its own. Uninstall removes only that folder."}
 					</p>
 				</Panel>
-				{art ? (
-					<Panel title="Picture credits">
-						<p>
-							{pack.key === WE_ARE_TITAN
-								? "Titan players, from the We Are Titan site."
-								: "Team Fortress 2 wiki, Machine Attacks, the maps' makers and Titan's own map pictures."}
-						</p>
-					</Panel>
-				) : null}
+				{mod ? <ModPanels mod={mod} /> : null}
+				{art && !mod ? <PictureCredits pack={pack} /> : null}
 			</Frame>
 			{controls.dialog}
 		</>
-	);
-}
-
-function ExtraPage({ extra, onBack }: { extra: Extra; onBack: () => void }) {
-	const open = useCommand("open_link");
-	const credit = [
-		extra.by,
-		extra.released ? `released ${extra.released}` : null,
-	].filter(Boolean);
-	return (
-		<Frame
-			actions={[...extra.links].reverse().map(([label, url]) => {
-				const main = url === extra.links[0]?.[1];
-				return (
-					<DlButton
-						big
-						icon={<ExternalLinkIcon />}
-						key={url}
-						label={label}
-						look={main ? "brand" : "ghost"}
-						name={`${extra.name}: ${label}`}
-						onClick={() => open.mutate({ url })}
-					/>
-				);
-			})}
-			art={extra.art}
-			description={extra.description}
-			name={extra.name}
-			onBack={onBack}
-			team={extra.team}
-		>
-			<Panel title="Where it goes">
-				<p>{extra.use}</p>
-			</Panel>
-			<Panel title="How to get it">
-				<p>
-					It opens in your browser. Titan Desktop does not install or update it.
-				</p>
-			</Panel>
-			{credit.length > 0 ? (
-				<Panel title={extra.by ? "Made by" : "Released"}>
-					<p>{extra.by ? `${credit.join(", ")}.` : `${extra.released}.`}</p>
-				</Panel>
-			) : null}
-		</Frame>
 	);
 }
 
@@ -416,10 +419,6 @@ export function DownloadPage({
 	progress: Partial<Record<string, ProgressEvent>>;
 	tf2Found: boolean;
 }) {
-	const extra = extraByKey(item);
-	if (extra) {
-		return <ExtraPage extra={extra} key={item} onBack={onBack} />;
-	}
 	const pack = packs.find((p) => p.key === item);
 	if (pack) {
 		return (

@@ -316,6 +316,7 @@ pub async fn install<R: Runtime>(
         removed_files,
         up_to_date,
         moved: Vec::new(),
+        turned_off: Vec::new(),
     })
 }
 

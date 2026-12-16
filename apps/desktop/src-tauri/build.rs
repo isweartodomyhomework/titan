@@ -13,6 +13,8 @@ const COMMANDS: &[&str] = &[
     "install_content_pack",
     "verify_content_pack",
     "uninstall_content_pack",
+    "list_pack_files",
+    "list_mod_conflicts",
     "cancel_content_operation",
     "cancel_all_content_operations",
     "list_custom_entries",

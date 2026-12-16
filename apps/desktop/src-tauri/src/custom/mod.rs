@@ -4,6 +4,7 @@
 pub mod backup;
 pub mod detect;
 pub mod legacy;
+pub mod park;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -318,20 +319,7 @@ pub async fn set_custom_entry_enabled(state: State<'_, AppState>, name: String, 
     // Currently in the opposite state.
     let (from, to) = dirs_for(&tf2, !enabled);
     tokio::task::spawn_blocking(move || -> AppResult<()> {
-        let files = entry_files(&from, &name)?;
-        std::fs::create_dir_all(&to)?;
-        for file in &files {
-            if let Some(file_name) = file.file_name() {
-                if to.join(file_name).exists() {
-                    return Err(AppError::AlreadyExists(file_name.to_string_lossy().into_owned()));
-                }
-            }
-        }
-        for file in files {
-            if let Some(file_name) = file.file_name() {
-                crate::fsutil::rename_retry(&file, &to.join(file_name))?;
-            }
-        }
+        park::move_entry(&from, &to, &name, false)?;
         log::info!("custom: {name} {}", if enabled { "enabled" } else { "disabled" });
         Ok(())
     })

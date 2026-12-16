@@ -153,6 +153,7 @@ export interface PackMenuActions {
 	openFolder: () => void;
 	/** Downloads the files that are missing or damaged. */
 	repair: () => void;
+	turnOn: () => void;
 	/** Asks first, like the pack's uninstall button. */
 	uninstall: () => void;
 	verify: () => void;
@@ -166,7 +167,8 @@ export interface PackMenuState {
 
 /**
  * A content pack (components/pack-row.tsx). Running: only Cancel. Otherwise
- * Install or Update when the server has a newer build, Verify files when it
+ * Install or Update when the server has a newer build, Turn on when it is
+ * turned off, Verify files when it
  * is installed and the server can be reached, Open folder, Uninstall.
  */
 export function packMenuItems(
@@ -190,6 +192,14 @@ export function packMenuItems(
 			id: "install",
 			label: outdated ? "Update" : "Install",
 			run: actions.install,
+		});
+	}
+	if (pack.status === "disabled") {
+		entries.push({
+			icon: PowerIcon,
+			id: "turn-on",
+			label: "Turn on",
+			run: actions.turnOn,
 		});
 	}
 	if (installed) {

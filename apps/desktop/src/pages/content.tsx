@@ -1,5 +1,5 @@
-// Downloads: every Titan pack by section, then the HUDs, mods and pictures
-// that open in the browser. One download's own page is pages/pack.tsx, at
+// Downloads: every Titan pack, HUD and mod by section, and the pictures and
+// brand kit. One download's own page is pages/pack.tsx, at
 // #downloads/<key>; this list stays mounted behind it, so the search and the
 // scroll position are still there on the way back.
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
@@ -15,19 +15,18 @@ import {
 	DownloadsSection,
 	DownloadsTop,
 } from "../components/downloads-head";
-import { ExtraItem } from "../components/extras-section";
+import { BrandKitItem } from "../components/extras-section";
 import { useInstalls } from "../components/install-provider";
 import { isPackRunning } from "../components/pack-controls";
 import { PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
 import { NO_PACKS } from "../lib/empty-states";
-import { EXTRAS, type Extra } from "../lib/extras";
+import { BRAND_KIT } from "../lib/extras";
 import { formatNumber } from "../lib/format";
 import { goBack } from "../lib/nav-history";
 import { packSize, sizeText } from "../lib/pack-look";
 import { bulkLabel, groupPacks, matchesSearch } from "../lib/pack-sections";
 import { canFetchPack } from "../lib/pack-target";
-import { WE_ARE_TITAN } from "../lib/pictures-art";
 import {
 	keys,
 	useCommand,
@@ -35,7 +34,7 @@ import {
 	useContentProgress,
 } from "../lib/queries";
 import type { PackView } from "../lib/types";
-import { useViewMode, type ViewMode } from "../lib/view-mode";
+import { useViewMode } from "../lib/view-mode";
 import { DownloadPage } from "./pack";
 import "../components/downloads.css";
 import "../components/downloads-items.css";
@@ -83,35 +82,10 @@ function BulkAction({
 	);
 }
 
-const figures = (packs: PackView[]) =>
-	`${formatNumber(packs.length)} pack${packs.length === 1 ? "" : "s"} · ${sizeText(
+const figures = (packs: PackView[], noun: "item" | "pack") =>
+	`${formatNumber(packs.length)} ${noun}${packs.length === 1 ? "" : "s"} · ${sizeText(
 		packs.reduce((sum, p) => sum + packSize(p), 0)
 	)}`;
-
-/** HUDs and mods, then pictures: the items that open in the browser. */
-function ExtraSection({
-	extras,
-	onOpen,
-	title,
-	view,
-}: {
-	extras: Extra[];
-	onOpen: (key: string) => void;
-	title: string;
-	view: ViewMode;
-}) {
-	return extras.length > 0 ? (
-		<DownloadsSection
-			blurb={`${extras.length === 1 ? "It opens" : "They open"} in your browser · ${extras.length} item${extras.length === 1 ? "" : "s"}`}
-			title={title}
-			view={view}
-		>
-			{extras.map((extra) => (
-				<ExtraItem extra={extra} key={extra.id} onOpen={onOpen} view={view} />
-			))}
-		</DownloadsSection>
-	) : null;
-}
 
 function Notices({
 	offlineReason,
@@ -193,17 +167,10 @@ export function ContentPage({
 	};
 
 	const found = packs.filter((p) => matchesSearch(p, search));
-	const extras = EXTRAS.filter(
-		(extra) =>
-			matchesSearch(extra, search) &&
-			// The same pictures, as a pack the launcher installs itself.
-			!(extra.id === "image-pack" && packs.some((p) => p.key === WE_ARE_TITAN))
-	);
-	const mods = extras.filter((extra) => extra.kind === "mods");
-	const pictures = extras.filter((extra) => extra.kind === "pictures");
 	const sections = groupPacks(found);
 	const picturePacks = sections.some((s) => s.id === "pictures");
-	const nothing = search.trim() && found.length + extras.length === 0;
+	const brandKit = matchesSearch(BRAND_KIT, search);
+	const nothing = search.trim() && found.length === 0 && !brandKit;
 
 	const packSections = (pictureOnes: boolean) =>
 		sections
@@ -211,16 +178,19 @@ export function ContentPage({
 			.map((section) => (
 				<DownloadsSection
 					action={
-						<BulkAction
-							onGet={queue.enqueue}
-							packs={section.packs}
-							taken={taken.map((p) => p.key)}
-							tf2Found={tf2Found}
-							title={section.title}
-						/>
+						// HUDs replace each other, so they are picked one by one.
+						section.id === "mods" ? null : (
+							<BulkAction
+								onGet={queue.enqueue}
+								packs={section.packs}
+								taken={taken.map((p) => p.key)}
+								tf2Found={tf2Found}
+								title={section.title}
+							/>
+						)
 					}
 					big={section.id === "titan"}
-					blurb={`${section.blurb} · ${figures(section.packs)}`}
+					blurb={`${section.blurb} · ${figures(section.packs, section.id === "mods" ? "item" : "pack")}`}
 					key={section.id}
 					title={section.title}
 					view={view}
@@ -236,16 +206,7 @@ export function ContentPage({
 							view={view}
 						/>
 					))}
-					{pictureOnes
-						? pictures.map((extra) => (
-								<ExtraItem
-									extra={extra}
-									key={extra.id}
-									onOpen={open}
-									view={view}
-								/>
-							))
-						: null}
+					{pictureOnes && brandKit ? <BrandKitItem view={view} /> : null}
 				</DownloadsSection>
 			));
 
@@ -295,20 +256,11 @@ export function ContentPage({
 				{data && packs.length === 0 && !data.offlineReason ? (
 					<p className="dl-empty mb-10">{NO_PACKS}</p>
 				) : null}
-				<ExtraSection
-					extras={mods}
-					onOpen={open}
-					title="HUDs and mods"
-					view={view}
-				/>
 				{packSections(true)}
-				{picturePacks ? null : (
-					<ExtraSection
-						extras={pictures}
-						onOpen={open}
-						title={PICTURES}
-						view={view}
-					/>
+				{picturePacks || !brandKit ? null : (
+					<DownloadsSection blurb="From titan.tf" title={PICTURES} view={view}>
+						<BrandKitItem view={view} />
+					</DownloadsSection>
 				)}
 				{nothing ? (
 					<p className="dl-empty">Nothing here is called "{search.trim()}".</p>

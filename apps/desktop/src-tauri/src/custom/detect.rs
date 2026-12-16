@@ -2,6 +2,7 @@
 //! (pure logic, unit-tested).
 
 use std::io::Read;
+use std::ops::Range;
 use std::path::Path;
 
 use serde::Serialize;
@@ -110,8 +111,25 @@ fn u32_at(buf: &[u8], at: usize) -> Option<u32> {
         .map(u32::from_le_bytes)
 }
 
+/// One file in a VPK (lowercase path) and where its bytes are.
+pub struct VpkEntry {
+    pub path: String,
+    /// The first bytes, kept inside the directory tree.
+    pub preload: Range<usize>,
+    /// The rest; `None` when it is in a separate `_NNN.vpk` file.
+    pub data: Option<Range<usize>>,
+}
+
+/// Archive number of files stored behind the directory tree itself.
+const IN_THIS_FILE: u16 = 0x7fff;
+
 /// Lists the files in a VPK (v1/v2) from its directory tree, lowercased.
 pub fn vpk_paths_from_bytes(header_and_tree: &[u8]) -> Result<Vec<String>, VpkError> {
+    Ok(vpk_entries(header_and_tree)?.into_iter().map(|entry| entry.path).collect())
+}
+
+/// Reads a VPK's directory tree.
+pub fn vpk_entries(header_and_tree: &[u8]) -> Result<Vec<VpkEntry>, VpkError> {
     if u32_at(header_and_tree, 0) != Some(VPK_SIGNATURE) {
         return Err(VpkError::NotVpk);
     }
@@ -152,8 +170,12 @@ pub fn vpk_paths_from_bytes(header_and_tree: &[u8]) -> Result<Vec<String>, VpkEr
                 }
                 // crc(4) preload(2) archive(2) offset(4) length(4) terminator(2)
                 let meta = tree.get(pos..pos + 18).ok_or(VpkError::Corrupt)?;
-                let preload = u16::from_le_bytes([meta[4], meta[5]]) as usize;
-                pos += 18 + preload;
+                let preload_len = u16::from_le_bytes([meta[4], meta[5]]) as usize;
+                let preload_at = header_len + pos + 18;
+                let data_at = header_len + tree.len() + u32_at(meta, 8).unwrap_or(0) as usize;
+                let data_len = u32_at(meta, 12).unwrap_or(0) as usize;
+                let here = u16::from_le_bytes([meta[6], meta[7]]) == IN_THIS_FILE;
+                pos += 18 + preload_len;
                 let mut path = String::new();
                 if dir != " " {
                     path.push_str(dir.trim_matches('/'));
@@ -164,7 +186,11 @@ pub fn vpk_paths_from_bytes(header_and_tree: &[u8]) -> Result<Vec<String>, VpkEr
                     path.push('.');
                     path.push_str(&ext);
                 }
-                out.push(path.to_ascii_lowercase());
+                out.push(VpkEntry {
+                    path: path.to_ascii_lowercase(),
+                    preload: preload_at..preload_at + preload_len,
+                    data: (here || data_len == 0).then_some(if here { data_at..data_at + data_len } else { 0..0 }),
+                });
             }
         }
     }

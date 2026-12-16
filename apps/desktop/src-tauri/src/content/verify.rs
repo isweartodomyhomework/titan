@@ -1,0 +1,121 @@
+//! Compares an installed pack or mod with what it should hold.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+use tauri::AppHandle;
+use tokio_util::sync::CancellationToken;
+
+use super::manifest::{join_safe, LocalFile, PackTarget, STATE_FILE};
+use super::{download, emit, fetch_manifest, mods, pictures, read_local, PackPaths, Phase, ProgressEvent, VerifyReport};
+use crate::error::{AppError, AppResult};
+use crate::state::AppState;
+
+pub async fn run_verify(
+    app: &AppHandle,
+    state: &AppState,
+    key: &str,
+    cancel: &CancellationToken,
+) -> AppResult<VerifyReport> {
+    emit(app, ProgressEvent::new(key, Phase::Fetching));
+    let is_mod = mods::find(key).is_some();
+    let manifest = if is_mod {
+        None
+    } else {
+        Some(fetch_manifest(state, key).await?)
+    };
+    let pictures = manifest
+        .as_ref()
+        .is_some_and(|m| m.summary.target == PackTarget::Pictures);
+    let target = if pictures {
+        pictures::installed_dir(state, key).await?
+    } else {
+        let paths = PackPaths::new(&state.tf2().await?, key);
+        paths.recover().await?;
+        paths.current().0.to_path_buf()
+    };
+    if !target.is_dir() {
+        return Err(AppError::NotFound(format!("pack {key} is not installed")));
+    }
+    let files: Vec<LocalFile> = match manifest {
+        Some(manifest) => manifest.files.into_iter().map(LocalFile::from).collect(),
+        // A mod is checked against what its verified archive held.
+        None => {
+            read_local(&target)
+                .await
+                .ok_or_else(|| AppError::NotFound(format!("pack {key} is not installed")))?
+                .files
+        }
+    };
+    let mut report = VerifyReport {
+        key: key.to_owned(),
+        ok: true,
+        checked: 0,
+        missing: Vec::new(),
+        corrupted: Vec::new(),
+        extra: Vec::new(),
+    };
+    let total = files.len() as u64;
+    let bytes_total: u64 = files.iter().map(|f| f.size).fold(0, u64::saturating_add);
+    let mut bytes_done = 0u64;
+    for file in &files {
+        if cancel.is_cancelled() {
+            return Err(AppError::Cancelled);
+        }
+        let path = if is_mod {
+            mods::join(&target, &file.path)?
+        } else {
+            join_safe(&target, &file.path)?
+        };
+        match download::hash_file(path).await {
+            Ok((sha, size)) if sha == file.sha256 && size == file.size => {}
+            Ok(_) => report.corrupted.push(file.path.clone()),
+            Err(_) => report.missing.push(file.path.clone()),
+        }
+        report.checked += 1;
+        bytes_done = bytes_done.saturating_add(file.size);
+        emit(
+            app,
+            ProgressEvent {
+                bytes_done,
+                bytes_total,
+                files_done: report.checked,
+                files_total: total,
+                ..ProgressEvent::new(key, Phase::Verifying)
+            },
+        );
+    }
+    let wanted: HashSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
+    // A Pictures folder or a HUD may hold the player's own files: those
+    // aren't extra.
+    if !pictures && !is_mod {
+        report.extra = scan_paths(target)
+            .await?
+            .into_iter()
+            .filter(|p| !wanted.contains(p.as_str()))
+            .collect();
+    }
+    report.ok = report.missing.is_empty() && report.corrupted.is_empty();
+    Ok(report)
+}
+
+async fn scan_paths(dir: PathBuf) -> AppResult<Vec<String>> {
+    tokio::task::spawn_blocking(move || {
+        walkdir::WalkDir::new(&dir)
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|e| e.file_type().is_file())
+            .filter_map(|e| {
+                e.path().strip_prefix(&dir).ok().map(|rel| {
+                    rel.components()
+                        .map(|c| c.as_os_str().to_string_lossy())
+                        .collect::<Vec<_>>()
+                        .join("/")
+                })
+            })
+            .filter(|p| p != STATE_FILE)
+            .collect()
+    })
+    .await
+    .map_err(AppError::from)
+}

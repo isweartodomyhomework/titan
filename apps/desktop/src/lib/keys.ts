@@ -7,6 +7,7 @@ export const keys = {
 	chatChannels: ["chat", "channels"],
 	content: ["content"],
 	custom: ["custom"],
+	files: ["pack-files"],
 	game: ["game"],
 	info: ["info"],
 	legacy: ["legacy"],

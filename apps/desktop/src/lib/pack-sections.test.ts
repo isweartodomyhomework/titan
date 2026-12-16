@@ -16,6 +16,8 @@ describe("pack sections", () => {
 		expect(packSection("mapsfoo")).toBe("titan");
 		expect(packSection("maps-titan")).toBe("titan");
 		expect(packSection("weare-titan", "pictures")).toBe("pictures");
+		expect(packSection("mysthud")).toBe("mods");
+		expect(packSection("mvm-upgrades-premium")).toBe("mods");
 	});
 
 	test("groups keep section order and drop empty sections", () => {

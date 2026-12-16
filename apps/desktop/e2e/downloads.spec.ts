@@ -154,7 +154,9 @@ test.describe("downloads", () => {
 		await open(page, "content", ["no-auto-update"]);
 		const search = page.getByRole("searchbox", { name: "Search packs" });
 		await search.fill("hud");
-		await expect(page.getByText("Enhanced MvM Upgrade HUD")).toBeVisible();
+		await expect(
+			page.getByText("Enhanced MvM Upgrade HUD", { exact: true })
+		).toBeVisible();
 		await expect(page.getByText("Titan Core")).toHaveCount(0);
 		await search.fill("zzz");
 		await expect(page.getByText('Nothing here is called "zzz".')).toBeVisible();
@@ -191,10 +193,10 @@ test.describe("downloads", () => {
 		expect(await list.evaluate((el) => el.scrollTop)).toBe(scrolled);
 	});
 
-	test("HUDs and mods open their links in the browser", async ({ page }) => {
+	test("a HUD installs inside the launcher, once the other HUD may go off", async ({
+		page,
+	}) => {
 		await open(page, "content", ["no-auto-update"]);
-		const extras = page.getByRole("region", { name: "HUDs and mods" });
-		await expect(extras.getByText("Enhanced MvM Upgrade HUD")).toBeVisible();
 		await page.evaluate(() => {
 			const opened: string[] = [];
 			Object.assign(window, { opened });
@@ -203,12 +205,106 @@ test.describe("downloads", () => {
 				return null;
 			};
 		});
-		await extras.getByRole("button", { name: "mysthud2: details" }).click();
-		await page.getByRole("button", { name: "mysthud2: Website" }).click();
-		await expect
-			.poll(() =>
-				page.evaluate(() => (window as unknown as { opened: string[] }).opened)
+		const mods = page.getByRole("region", { name: "HUDs and mods" });
+		const install = mods.getByRole("button", { name: "mysthud: install" });
+		await install.click();
+		const question = page.getByRole("alertdialog");
+		await expect(question).toContainText("Turn off toonhud?");
+		expect(await seriousViolations(page)).toEqual([]);
+		await question.getByRole("button", { name: "Cancel" }).click();
+		await expect(question).toHaveCount(0);
+		await install.click();
+		await question
+			.getByRole("button", { name: "Turn off and install" })
+			.click();
+		await expect(
+			page.getByRole("progressbar", { name: /mysthud/u })
+		).toBeVisible();
+		await expect(
+			page.getByText("mysthud is installed. Turned off: toonhud.")
+		).toBeVisible({ timeout: 20_000 });
+		await expect(
+			mods.getByRole("button", { name: "mysthud: more" })
+		).toBeVisible();
+		expect(
+			await page.evaluate(
+				() => (window as unknown as { opened: string[] }).opened
 			)
-			.toEqual(["https://mysthud2.titan.tf"]);
+		).toEqual([]);
+	});
+
+	test("one upgrade station at a time, and the one turned off can come back", async ({
+		page,
+	}) => {
+		await open(page, "downloads/mvm-upgrades", ["no-auto-update"]);
+		const button = (name: string) =>
+			page.getByRole("button", { exact: true, name });
+		await button("Install").click();
+		await expect(button("Uninstall")).toBeVisible({ timeout: 20_000 });
+		const goTo = (id: string) =>
+			page.evaluate((hash) => {
+				window.location.hash = hash;
+			}, id);
+		await goTo("downloads/mvm-upgrades-premium");
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"Premium Upgrades HUD"
+		);
+		await button("Install").click();
+		const question = page.getByRole("alertdialog");
+		await expect(question).toContainText("Turn off Enhanced MvM Upgrade HUD?");
+		await question
+			.getByRole("button", { name: "Turn off and install" })
+			.click();
+		await expect(button("Uninstall")).toBeVisible({ timeout: 20_000 });
+
+		await goTo("downloads/mvm-upgrades");
+		await button("Turn on").click();
+		await expect(question).toContainText("Turn off Premium Upgrades HUD?");
+		await question
+			.getByRole("button", { name: "Turn off and turn on" })
+			.click();
+		await expect(
+			page.getByText(
+				"Enhanced MvM Upgrade HUD is on. Turned off: Premium Upgrades HUD."
+			)
+		).toBeVisible();
+		await expect(button("Turn on")).toHaveCount(0);
+	});
+
+	test("a HUD with an update gets it on its own", async ({ page }) => {
+		await open(page, "downloads/mysthud", ["old-mysthud"]);
+		await expect(
+			page.getByRole("progressbar", { name: /mysthud/u })
+		).toBeVisible({ timeout: 20_000 });
+		await expect(
+			page.getByRole("button", { exact: true, name: "Uninstall" })
+		).toBeVisible({ timeout: 20_000 });
+		await expect(
+			page.getByRole("button", { exact: true, name: "Update" })
+		).toHaveCount(0);
+	});
+
+	test("every download's page lists its files as a tree", async ({ page }) => {
+		await open(page, "downloads/mvm-upgrades", ["no-auto-update"]);
+		const files = page.getByRole("region", { name: "Files" });
+		await expect(files).toContainText(
+			"17 files that go in tf/custom/titan-mvm-upgrades"
+		);
+		await expect(files.getByText("hudupgradepanel.res")).toBeVisible();
+		const folder = files.getByRole("button", { name: /^scripts\/ma_pu/u });
+		await expect(folder).toHaveAttribute("aria-expanded", "false");
+		await folder.click();
+		await expect(files.getByText("mvm_pu_spy.txt")).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
+		const search = files.getByRole("searchbox", { name: "Search files" });
+		await search.fill("medic");
+		await expect(files.getByText("mvm_pu_medic.txt")).toBeVisible();
+		await expect(files.getByText("hudupgradepanel.res")).toHaveCount(0);
+		await search.fill("zzz");
+		await expect(files.getByText('No file matches "zzz".')).toBeVisible();
+
+		// A Titan pack has the same section.
+		await open(page, "downloads/core", ["no-auto-update"]);
+		await expect(files).toContainText("827 files in tf/custom/titan-core");
 	});
 });

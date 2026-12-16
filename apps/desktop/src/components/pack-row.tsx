@@ -6,6 +6,7 @@ import {
 	CheckIcon,
 	DownloadIcon,
 	EllipsisIcon,
+	PowerIcon,
 	RefreshCwIcon,
 	XIcon,
 } from "lucide-react";
@@ -22,6 +23,60 @@ import {
 	usePackControls,
 } from "./pack-controls";
 
+/** What a pack that is neither running nor waiting offers. */
+function IdleAction({
+	controls: { canFetch, on },
+	compact,
+	pack,
+}: {
+	controls: PackControls;
+	compact: boolean;
+	pack: PackView;
+}) {
+	if (pack.status === "outdated" || pack.status === "not_installed") {
+		const update = pack.status === "outdated";
+		return (
+			<DlButton
+				disabled={!canFetch}
+				icon={update ? <RefreshCwIcon /> : <DownloadIcon />}
+				iconOnly={compact}
+				label={update ? "Update" : "Install"}
+				look={update ? "brand" : "soft"}
+				name={`${pack.name}: ${update ? "update" : "install"}`}
+				onClick={on.install}
+			/>
+		);
+	}
+	if (pack.status === "disabled") {
+		return (
+			<DlButton
+				icon={<PowerIcon />}
+				iconOnly={compact}
+				label="Turn on"
+				name={`${pack.name}: turn on`}
+				onClick={on.turnOn}
+			/>
+		);
+	}
+	if (compact && pack.status === "installed") {
+		return (
+			<span className="dl-tick">
+				<CheckIcon aria-label="Installed" role="img" />
+			</span>
+		);
+	}
+	return (
+		<DlButton
+			icon={<EllipsisIcon />}
+			iconOnly
+			label="More"
+			look="ghost"
+			name={`${pack.name}: more`}
+			onClick={openMenuFrom}
+		/>
+	);
+}
+
 function PackAction({
 	controls,
 	pack,
@@ -31,7 +86,7 @@ function PackAction({
 	pack: PackView;
 	view: ViewMode;
 }) {
-	const { canFetch, on, state } = controls;
+	const { on, state } = controls;
 	const compact = view === "compact";
 	if (state.kind === "running" || state.kind === "waiting") {
 		return (
@@ -53,37 +108,7 @@ function PackAction({
 			</>
 		);
 	}
-	if (pack.status === "outdated" || pack.status === "not_installed") {
-		const update = pack.status === "outdated";
-		return (
-			<DlButton
-				disabled={!canFetch}
-				icon={update ? <RefreshCwIcon /> : <DownloadIcon />}
-				iconOnly={compact}
-				label={update ? "Update" : "Install"}
-				look={update ? "brand" : "soft"}
-				name={`${pack.name}: ${update ? "update" : "install"}`}
-				onClick={on.install}
-			/>
-		);
-	}
-	if (compact && pack.status === "installed") {
-		return (
-			<span className="dl-tick">
-				<CheckIcon aria-label="Installed" role="img" />
-			</span>
-		);
-	}
-	return (
-		<DlButton
-			icon={<EllipsisIcon />}
-			iconOnly
-			label="More"
-			look="ghost"
-			name={`${pack.name}: more`}
-			onClick={openMenuFrom}
-		/>
-	);
+	return <IdleAction compact={compact} controls={controls} pack={pack} />;
 }
 
 export function PackRow({

@@ -2,6 +2,7 @@
 // ones the Home page bundles from the website's reel (home-assets.ts). Kept
 // apart from pack-art.ts, which unit tests load without Vite.
 import { SCENES } from "./home-assets";
+import { MODS } from "./mods";
 import type { Art } from "./pack-art";
 import { packArt } from "./pack-art";
 
@@ -15,6 +16,6 @@ const weAreTitan: Art | null =
 		? null
 		: { cover, logo: "/packs/images.webp", shots: rest.slice(0, MAX_SHOTS) };
 
-/** The pack's pictures: We Are Titan's own, else its bundled art. */
+/** The pack's pictures: We Are Titan's or the mod's own, else bundled art. */
 export const cardArt = (key: string): Art | null =>
-	key === WE_ARE_TITAN ? weAreTitan : packArt(key);
+	key === WE_ARE_TITAN ? weAreTitan : (MODS[key]?.art ?? packArt(key));

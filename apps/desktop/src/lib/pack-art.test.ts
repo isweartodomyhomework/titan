@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { EXTRAS } from "./extras";
+import { BRAND_KIT } from "./extras";
+import { MODS } from "./mods";
 import { PACK_SHOTS, packArt, pictureCount } from "./pack-art";
 
 const PUBLIC = join(import.meta.dir, "../../public");
@@ -21,8 +22,8 @@ describe("pack art", () => {
 				expect(onDisk(url)).toBe(true);
 			}
 		}
-		for (const extra of EXTRAS) {
-			for (const url of [extra.art.cover, extra.art.logo, ...extra.art.shots]) {
+		for (const { art } of [...Object.values(MODS), BRAND_KIT]) {
+			for (const url of [art.cover, art.logo, ...art.shots]) {
 				expect(onDisk(url)).toBe(true);
 			}
 		}
@@ -51,10 +52,9 @@ describe("pack art", () => {
 		expect(pictureCount(null)).toBe(0);
 	});
 
-	test("extras link to the web only", () => {
-		for (const extra of EXTRAS) {
-			expect(extra.links.length).toBeGreaterThan(0);
-			for (const [, url] of extra.links) {
+	test("mods link to the web only", () => {
+		for (const mod of Object.values(MODS)) {
+			for (const [, url] of mod.links) {
 				expect(url.startsWith("https://")).toBe(true);
 			}
 		}
