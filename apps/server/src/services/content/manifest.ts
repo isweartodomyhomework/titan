@@ -2,9 +2,44 @@
 // tests. No database access here.
 
 import { createHash } from "node:crypto";
-import { CONTENT_PACK_KEY_RE } from "@hype/db";
+import {
+	CONTENT_PACK_KEY_RE,
+	CONTENT_PACK_TARGETS,
+	type ContentPackTarget,
+} from "@hype/db";
 import { z } from "zod";
 import { ENV } from "../../env.server";
+
+/**
+ * Where Titan Desktop installs a pack: `tf` (`tf/custom/titan-<key>/`) or
+ * `pictures` (the player's Pictures folder, never TF2).
+ */
+export const CONTENT_TARGETS = CONTENT_PACK_TARGETS;
+export type ContentTarget = ContentPackTarget;
+export const contentTargetSchema = z.enum(CONTENT_TARGETS);
+const isContentTarget = (value: unknown): value is ContentTarget =>
+	(CONTENT_TARGETS as readonly unknown[]).includes(value);
+
+/**
+ * `GET /packs?targets=tf,pictures`. Without `targets` only `tf` packs are
+ * listed: launchers released before targets existed would install any pack
+ * into TF2, so they must never see a `pictures` pack.
+ */
+export const packListQuery = z.object({
+	targets: z
+		.string()
+		.max(100)
+		.optional()
+		.transform((raw) =>
+			raw === undefined
+				? ["tf"]
+				: [...new Set(raw.split(",").map((t) => t.trim()))].filter(Boolean)
+		)
+		.pipe(z.array(contentTargetSchema).min(1))
+		.describe(
+			"Install targets to list, comma-separated (tf, pictures); default tf"
+		),
+});
 
 /** Hard cap on files per pack (the desktop client enforces the same). */
 export const MAX_PACK_FILES = 20_000;
@@ -178,6 +213,7 @@ export const publishPackInput = z.object({
 	name: z.string().trim().min(1).max(80),
 	published: z.boolean().default(true),
 	sort: z.number().int().default(0),
+	target: contentTargetSchema.default("tf"),
 	/** Optional explicit version; defaults to `YYYY.MM.DD-<treeHash[0:8]>`. */
 	version: z.string().trim().regex(VERSION_RE).optional(),
 });
@@ -248,6 +284,8 @@ export interface ContentPackSummary {
 	key: string;
 	name: string;
 	publishedAt: string;
+	/** Install location; old launchers never see non-`tf` packs. */
+	target: ContentTarget;
 	totalSize: number;
 	treeHash: string;
 	version: string;
@@ -266,6 +304,8 @@ interface PackLike {
 	manifestHash?: string | null;
 	name: string;
 	publishedAt?: Date | null;
+	/** Missing on documents written before targets existed (= `tf`). */
+	target?: string | null;
 	totalSize?: number | null;
 	treeHash: string;
 	version: string;
@@ -278,6 +318,7 @@ export function toSummary(pack: PackLike): ContentPackSummary {
 		key: pack.key,
 		name: pack.name,
 		publishedAt: (pack.publishedAt ?? new Date(0)).toISOString(),
+		target: isContentTarget(pack.target) ? pack.target : "tf",
 		totalSize: pack.totalSize ?? 0,
 		treeHash: pack.treeHash,
 		version: pack.version,

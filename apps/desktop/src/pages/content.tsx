@@ -18,6 +18,7 @@ import { PageBody } from "../components/page";
 import { contentHeroCopy, NO_PACKS } from "../lib/empty-states";
 import { formatBytes, formatNumber } from "../lib/format";
 import { bulkLabel, groupPacks } from "../lib/pack-sections";
+import { canFetchPack } from "../lib/pack-target";
 import {
 	isActivePhase,
 	keys,
@@ -100,6 +101,7 @@ function PackSection({
 	view: ViewMode;
 }) {
 	const toGet = packsToGet(packs, progress);
+	const fetchable = toGet.filter((p) => canFetchPack(p, tf2Found));
 	const packKeys = packs.map((p) => p.key);
 	const running = packs.some(
 		(p) => isPackRunning(p, progress[p.key]) || queued.includes(p.key)
@@ -130,8 +132,8 @@ function PackSection({
 						<Button
 							aria-label={`${title}: ${label}`}
 							className="rounded-full"
-							disabled={!tf2Found || busy}
-							onClick={() => onGetAll(toGet.map((p) => p.key))}
+							disabled={fetchable.length === 0 || busy}
+							onClick={() => onGetAll(fetchable.map((p) => p.key))}
 							size="sm"
 							variant="secondary"
 						>
@@ -189,9 +191,11 @@ export function ContentPage() {
 		queue.queued.length > 0 ||
 		packs.some((p) => isPackRunning(p, progress[p.key]));
 	const outdated = packsToGet(packs, progress);
+	// Without TF2, only Pictures packs can be installed.
+	const fetchable = outdated.filter((p) => canFetchPack(p, tf2Found));
 	const installedSize = packs.reduce((s, p) => s + (p.local?.size ?? 0), 0);
 
-	const updateAll = () => queue.enqueue(outdated.map((p) => p.key));
+	const updateAll = () => queue.enqueue(fetchable.map((p) => p.key));
 	// The queue first, so nothing new starts, then whatever is running.
 	const stopAll = () => {
 		queue.drop();
@@ -254,11 +258,11 @@ export function ContentPage() {
 				<div className="mt-6 flex flex-wrap items-center gap-2">
 					<Button
 						className="h-10 rounded-full bg-brand-foreground px-5 text-brand hover:bg-brand-foreground/90"
-						disabled={!tf2Found || outdated.length === 0 || anyRunning}
+						disabled={fetchable.length === 0 || anyRunning}
 						onClick={updateAll}
 					>
 						<DownloadIcon data-icon="inline-start" />
-						Install all ({outdated.length})
+						Install all ({fetchable.length})
 					</Button>
 					{anyRunning ? (
 						<Button

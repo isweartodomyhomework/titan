@@ -19,6 +19,7 @@ const COMMANDS: &[&str] = &[
     "set_custom_entry_enabled",
     "delete_custom_entry",
     "open_custom_folder",
+    "open_pictures_folder",
     "backup_custom_folder",
     "restore_custom_backup",
     "list_backups",

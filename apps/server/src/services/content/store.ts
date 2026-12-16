@@ -4,6 +4,7 @@ import { ContentPackModel } from "@hype/db";
 import {
 	type ContentPackManifest,
 	type ContentPackSummary,
+	type ContentTarget,
 	computeManifestHash,
 	computeTreeHash,
 	defaultVersion,
@@ -50,6 +51,7 @@ export async function publishPack(
 		key: data.key,
 		name: data.name,
 		publishedAt,
+		target: data.target,
 		totalSize: totalSize(files),
 		treeHash,
 		version,
@@ -75,9 +77,21 @@ export async function publishPack(
 	return { changed, pack: toManifest(doc) };
 }
 
-/** Published packs, without file lists. */
-export async function listPacks(): Promise<ContentPackSummary[]> {
-	const docs = await ContentPackModel.find({ published: true })
+/**
+ * Published packs with one of `targets`, without file lists. A document
+ * without a target (written before targets existed) counts as `tf`.
+ */
+export async function listPacks(
+	targets: readonly ContentTarget[] = ["tf"]
+): Promise<ContentPackSummary[]> {
+	// `$in: [null]` also matches a missing field.
+	const allowed: (ContentTarget | null)[] = targets.includes("tf")
+		? [...targets, null]
+		: [...targets];
+	const docs = await ContentPackModel.find({
+		published: true,
+		target: { $in: allowed },
+	})
 		.select("-files")
 		.sort({ key: 1, sort: 1 })
 		.lean();

@@ -5,6 +5,7 @@ import { packTeam } from "@hype/ui/components/pack-icon";
 import { Progress } from "@hype/ui/components/progress";
 import {
 	DownloadIcon,
+	FolderOpenIcon,
 	RefreshCwIcon,
 	ShieldCheckIcon,
 	Trash2Icon,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { formatBytes, formatNumber, timeAgo } from "../lib/format";
+import { isPicturesPack, savedToNote } from "../lib/pack-target";
 import type { PackStatus, PackView, ProgressEvent } from "../lib/types";
 
 const STATUS: Record<PackStatus, { className: string; label: string }> = {
@@ -115,24 +117,26 @@ export function LiveStatus({
 export interface PackHandlers {
 	cancel: () => void;
 	install: () => void;
+	openFolder: () => void;
 	repair: () => void;
 	uninstall: () => void;
 	verify: () => void;
 }
 
-/** Cancel while running; else verify, repair, uninstall and install/update. */
+/**
+ * Cancel while running; else verify, repair, uninstall and install/update,
+ * and Open folder for an installed Pictures pack.
+ */
 export function PackActions({
 	canFetch,
 	on,
 	pack,
 	running,
-	tf2Found,
 }: {
 	canFetch: boolean;
 	on: PackHandlers;
 	pack: PackView;
 	running: boolean;
-	tf2Found: boolean;
 }) {
 	if (running) {
 		return (
@@ -149,6 +153,12 @@ export function PackActions({
 		pack.status !== "disabled";
 	return (
 		<>
+			{pack.local && isPicturesPack(pack) ? (
+				<Button onClick={on.openFolder} variant="outline">
+					<FolderOpenIcon data-icon="inline-start" />
+					Open folder
+				</Button>
+			) : null}
 			{pack.local ? (
 				<>
 					<Button
@@ -185,7 +195,7 @@ export function PackActions({
 			{offered ? (
 				<Button
 					className="rounded-full"
-					disabled={!tf2Found}
+					disabled={!canFetch}
 					onClick={on.install}
 				>
 					{outdated ? (
@@ -200,7 +210,21 @@ export function PackActions({
 	);
 }
 
+/** Figures, and where a Pictures pack's files are saved. */
 export function PackMeta({ pack }: { pack: PackView }) {
+	return (
+		<>
+			<PackFigures pack={pack} />
+			{isPicturesPack(pack) && pack.folder ? (
+				<p className="mt-1.5 break-words text-muted-foreground text-xs">
+					{savedToNote(pack.folder)}
+				</p>
+			) : null}
+		</>
+	);
+}
+
+function PackFigures({ pack }: { pack: PackView }) {
 	const { local, remote } = pack;
 	return (
 		<dl className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 font-mono text-muted-foreground text-xs tabular-nums">

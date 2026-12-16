@@ -1,5 +1,6 @@
 //! Persistent user settings (`<app config dir>/settings.json`).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -48,6 +49,9 @@ pub struct Settings {
     /// Content packs the player uninstalled (see `content::moved`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub uninstalled_packs: Vec<String>,
+    /// Installed Pictures packs and their folders (see `content::pictures`).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub picture_packs: BTreeMap<String, PathBuf>,
 }
 
 impl Default for Settings {
@@ -63,6 +67,7 @@ impl Default for Settings {
             favorites_account: None,
             favorites_pending: Vec::new(),
             uninstalled_packs: Vec::new(),
+            picture_packs: BTreeMap::new(),
         }
     }
 }

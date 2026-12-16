@@ -6,7 +6,7 @@ import { createAccountMock, mockBalances } from "./mock-account";
 import { seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
 import { createLegacyMock } from "./mock-legacy";
-import { createMockPacks, moveSplitPack } from "./mock-packs";
+import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
 import { createShellMock } from "./mock-shell";
 import { createUpdaterMock } from "./mock-updates";
 import type {
@@ -370,7 +370,7 @@ const impl: Impl = {
 	},
 	get_settings: () => settings,
 	install_content_pack: ({ key, mode }) => {
-		if (scenarios.has("no-tf2")) {
+		if (scenarios.has("no-tf2") && needsTf2(packs, key)) {
 			throw mockError("TF2_NOT_FOUND", TF2_NOT_FOUND);
 		}
 		return withJob(key, async () => {

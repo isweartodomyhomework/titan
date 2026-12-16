@@ -1,5 +1,6 @@
 //! Titan content packs: list / install / update / verify / repair / uninstall
-//! into `tf/custom/titan-<key>/`.
+//! into `tf/custom/titan-<key>/`, or into the Pictures folder for packs whose
+//! target is `pictures` (see [`pictures`]).
 //!
 //! Install pipeline: fetch manifest → validate → delta plan against the
 //! installed state → disk-space check → stage into
@@ -10,14 +11,14 @@
 
 pub mod cancel;
 pub mod download;
+mod fetch;
 mod lanes;
 pub mod manifest;
 mod moved;
+pub mod pictures;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
-use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use futures_util::{stream, StreamExt};
@@ -25,10 +26,9 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
-use self::download::Counters;
 use self::manifest::{
     is_valid_key, join_safe, pack_dir_name, InstallMode, LocalFile, LocalPack, Manifest, PackStatus, PackSummary,
-    PACK_PREFIX, STATE_FILE,
+    PackTarget, PACK_PREFIX, STATE_FILE,
 };
 use crate::api;
 use crate::error::{AppError, AppResult};
@@ -239,6 +239,9 @@ pub struct PackView {
     pub local: Option<LocalInfo>,
     pub status: PackStatus,
     pub busy: bool,
+    pub target: PackTarget,
+    /// Pictures packs: the folder they are in, or would go to.
+    pub folder: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -250,6 +253,9 @@ pub struct ContentOverview {
     pub offline_reason: Option<String>,
     pub free_space: Option<u64>,
 }
+
+/// Asks for Pictures packs too: launchers that predate them get TF2 packs only.
+const LIST_PATH: &str = "/content/packs?targets=tf,pictures";
 
 #[derive(Deserialize)]
 struct PacksResponse {
@@ -278,7 +284,11 @@ async fn local_packs(tf2: &Tf2Install) -> Vec<(LocalPack, bool)> {
 
 #[tauri::command]
 pub async fn list_content_packs(state: State<'_, AppState>) -> AppResult<ContentOverview> {
-    let (remote, offline_reason) = match api::get_json::<PacksResponse>(&state, "/content/packs").await {
+    list_content_packs_in(&state).await
+}
+
+async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
+    let (remote, offline_reason) = match api::get_json::<PacksResponse>(state, LIST_PATH).await {
         Ok(r) => {
             log::info!("content packs: {} from {}", r.packs.len(), state.settings.read().await.site_origin());
             (r.packs, None)
@@ -295,21 +305,26 @@ pub async fn list_content_packs(state: State<'_, AppState>) -> AppResult<Content
     };
     let running: HashSet<String> = state.running_jobs().into_iter().collect();
 
-    let mut packs: Vec<PackView> = remote
-        .iter()
-        .map(|r| {
-            let local = locals.iter().find(|(l, _)| l.key == r.key);
-            PackView {
-                key: r.key.clone(),
-                name: r.name.clone(),
-                description: r.description.clone(),
-                remote: Some(r.clone()),
-                local: local.map(|(l, _)| local_info(l)),
-                status: manifest::status(Some(r), local.map(|(l, _)| l), local.is_some_and(|(_, d)| *d)),
-                busy: running.contains(&job_key(&r.key)),
-            }
-        })
-        .collect();
+    let mut packs: Vec<PackView> = Vec::new();
+    for r in &remote {
+        let busy = running.contains(&job_key(&r.key));
+        if r.target == PackTarget::Pictures {
+            packs.push(pictures::view(state, r, busy).await);
+            continue;
+        }
+        let local = locals.iter().find(|(l, _)| l.key == r.key);
+        packs.push(PackView {
+            key: r.key.clone(),
+            name: r.name.clone(),
+            description: r.description.clone(),
+            remote: Some(r.clone()),
+            local: local.map(|(l, _)| local_info(l)),
+            status: manifest::status(Some(r), local.map(|(l, _)| l), local.is_some_and(|(_, d)| *d)),
+            busy,
+            target: PackTarget::Tf,
+            folder: None,
+        });
+    }
     // Installed packs the server no longer offers (only when online, so an
     // outage doesn't mark everything as removed).
     if offline_reason.is_none() {
@@ -323,6 +338,8 @@ pub async fn list_content_packs(state: State<'_, AppState>) -> AppResult<Content
                     local: Some(local_info(local)),
                     status: manifest::status(None, Some(local), *disabled),
                     busy: running.contains(&job_key(&local.key)),
+                    target: PackTarget::Tf,
+                    folder: None,
                 });
             }
         }
@@ -336,9 +353,12 @@ pub async fn list_content_packs(state: State<'_, AppState>) -> AppResult<Content
                 local: Some(local_info(local)),
                 status: if *disabled { PackStatus::Disabled } else { PackStatus::Installed },
                 busy: running.contains(&job_key(&local.key)),
+                target: PackTarget::Tf,
+                folder: None,
             });
         }
     }
+    packs.extend(pictures::unlisted(state, &remote, offline_reason.is_some(), &running).await);
     let free_space = tf2.as_ref().and_then(|t| available_space(&t.tf_dir).ok());
     Ok(ContentOverview {
         packs,
@@ -501,6 +521,9 @@ async fn run_install<R: Runtime>(
 ) -> AppResult<InstallReport> {
     emit(app, ProgressEvent::new(key, Phase::Fetching));
     let manifest = fetch_manifest(state, key).await?;
+    if manifest.summary.target == PackTarget::Pictures && donor.is_none() {
+        return pictures::install(app, state, &manifest, mode, cancel).await;
+    }
     let tf2 = state.tf2().await?;
     let paths = PackPaths::new(&tf2, key);
     paths.recover().await?;
@@ -599,63 +622,7 @@ async fn run_install<R: Runtime>(
     let bytes_total: u64 = pending.iter().map(|f| f.size).fold(0, u64::saturating_add);
     let files_total = pending.len() as u64;
 
-    // Parallel downloads + progress ticker.
-    let counters = Arc::new(Counters::default());
-    let ticker_stop = CancellationToken::new();
-    let ticker = {
-        let app = app.clone();
-        let key = key.to_owned();
-        let counters = Arc::clone(&counters);
-        let stop = ticker_stop.clone();
-        tauri::async_runtime::spawn(async move {
-            // Speed over a sliding window of what this run downloaded
-            // (resumed `.part` bytes excluded).
-            let mut samples: std::collections::VecDeque<(Instant, u64)> = std::collections::VecDeque::new();
-            loop {
-                let now = Instant::now();
-                let fetched = counters.fetched();
-                samples.push_back((now, fetched));
-                if samples.len() > SPEED_WINDOW {
-                    samples.pop_front();
-                }
-                let bytes_per_sec = samples.front().map_or(0, |(t, b)| {
-                    let secs = now.duration_since(*t).as_secs_f64();
-                    if secs > 0.0 {
-                        (fetched.saturating_sub(*b) as f64 / secs) as u64
-                    } else {
-                        0
-                    }
-                });
-                emit(
-                    &app,
-                    ProgressEvent {
-                        bytes_done: counters.bytes.load(Ordering::Relaxed),
-                        bytes_total,
-                        files_done: counters.files.load(Ordering::Relaxed),
-                        files_total,
-                        bytes_per_sec,
-                        ..ProgressEvent::new(&key, Phase::Downloading)
-                    },
-                );
-                tokio::select! {
-                    () = tokio::time::sleep(TICK) => {}
-                    () = stop.cancelled() => break,
-                }
-            }
-        })
-    };
-    let concurrency = usize::from(state.settings.read().await.concurrency.max(1));
-    let client = state.download_http.clone();
-    let (small, large) = lanes::split_by_size(&pending);
-    let staging = &paths.staging;
-    let result = tokio::try_join!(
-        lanes::fetch_files(&client, large, concurrency, staging, &counters, cancel),
-        lanes::fetch_files(&client, small, lanes::SMALL_CONCURRENCY.max(concurrency), staging, &counters, cancel),
-    )
-    .map(|_| ());
-    ticker_stop.cancel();
-    let _ = ticker.await;
-    result?;
+    fetch::download_pending(app, state, key, &pending, &paths.staging, cancel).await?;
 
     // Final layout check: every manifest file present with the right size
     // (contents were hashed while downloading / staging).
@@ -872,10 +839,14 @@ pub async fn verify_content_pack(
 async fn run_verify(app: &AppHandle, state: &AppState, key: &str, cancel: &CancellationToken) -> AppResult<VerifyReport> {
     emit(app, ProgressEvent::new(key, Phase::Fetching));
     let manifest = fetch_manifest(state, key).await?;
-    let tf2 = state.tf2().await?;
-    let paths = PackPaths::new(&tf2, key);
-    paths.recover().await?;
-    let (target, _) = paths.current();
+    let pictures = manifest.summary.target == PackTarget::Pictures;
+    let target = if pictures {
+        pictures::installed_dir(state, key).await?
+    } else {
+        let paths = PackPaths::new(&state.tf2().await?, key);
+        paths.recover().await?;
+        paths.current().0.to_path_buf()
+    };
     if !target.is_dir() {
         return Err(AppError::NotFound(format!("pack {key} is not installed")));
     }
@@ -894,7 +865,7 @@ async fn run_verify(app: &AppHandle, state: &AppState, key: &str, cancel: &Cance
         if cancel.is_cancelled() {
             return Err(AppError::Cancelled);
         }
-        let path = join_safe(target, &file.path)?;
+        let path = join_safe(&target, &file.path)?;
         match download::hash_file(path).await {
             Ok((sha, size)) if sha == file.sha256 && size == file.size => {}
             Ok(_) => report.corrupted.push(file.path.clone()),
@@ -914,11 +885,10 @@ async fn run_verify(app: &AppHandle, state: &AppState, key: &str, cancel: &Cance
         );
     }
     let wanted: HashSet<&str> = manifest.files.iter().map(|f| f.path.as_str()).collect();
-    report.extra = scan_paths(target.to_path_buf())
-        .await?
-        .into_iter()
-        .filter(|p| !wanted.contains(p.as_str()))
-        .collect();
+    // A Pictures folder may hold the player's own files: those aren't extra.
+    if !pictures {
+        report.extra = scan_paths(target).await?.into_iter().filter(|p| !wanted.contains(p.as_str())).collect();
+    }
     report.ok = report.missing.is_empty() && report.corrupted.is_empty();
     Ok(report)
 }
@@ -950,6 +920,9 @@ pub async fn uninstall_content_pack(state: State<'_, AppState>, key: String) -> 
         return Err(AppError::invalid("invalid pack key"));
     }
     let _guard = state.begin_job(&job_key(&key))?;
+    if pictures::is_recorded(&state, &key).await {
+        return pictures::uninstall(&state, &key).await;
+    }
     let tf2 = state.tf2().await?;
     let paths = PackPaths::new(&tf2, &key);
     for dir in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {

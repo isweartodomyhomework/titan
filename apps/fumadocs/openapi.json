@@ -42337,6 +42337,18 @@
 				},
 				"tags": [
 					"content"
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "targets",
+						"required": false,
+						"schema": {
+							"description": "Install targets to list, comma-separated (tf, pictures); default tf",
+							"type": "string",
+							"maxLength": 100
+						}
+					}
 				]
 			},
 			"post": {
@@ -42456,6 +42468,14 @@
 										"type": "integer",
 										"minimum": -9007199254740991,
 										"maximum": 9007199254740991
+									},
+									"target": {
+										"default": "tf",
+										"type": "string",
+										"enum": [
+											"tf",
+											"pictures"
+										]
 									},
 									"version": {
 										"type": "string",

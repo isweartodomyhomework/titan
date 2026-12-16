@@ -1,7 +1,9 @@
 // Browser mock of the content packs (src-tauri/src/content/), split out of
-// mock.ts. Scenario `split-pack`: the waiting Titan Core update drops files
-// that a new, not yet installed pack now holds.
-import type { Events, InstallReport, PackView } from "./types";
+// mock.ts. Scenarios:
+// - `split-pack`: the waiting Titan Core update drops files that a new, not
+//   yet installed pack now holds;
+// - `pictures`: the We Are Titan pack, which goes to the Pictures folder.
+import type { Events, InstallReport, PackTarget, PackView } from "./types";
 
 const MB = 1024 * 1024;
 const NOW = Math.floor(Date.now() / 1000);
@@ -13,13 +15,15 @@ const remote = (
 	description: string,
 	version: string,
 	totalSize: number,
-	fileCount: number
+	fileCount: number,
+	target: PackTarget = "tf"
 ) => ({
 	description,
 	fileCount,
 	key,
 	name,
 	publishedAt: "2026-10-20T12:00:00.000Z",
+	target,
 	totalSize,
 	treeHash: `${key}-${version}`,
 	version,
@@ -29,6 +33,7 @@ const createPacks = (): PackView[] => [
 	{
 		busy: false,
 		description: "Materials, models and sounds used on every Titan server.",
+		folder: null,
 		key: "core",
 		local: {
 			fileCount: 812,
@@ -47,10 +52,12 @@ const createPacks = (): PackView[] => [
 			827
 		),
 		status: "outdated",
+		target: "tf",
 	},
 	{
 		busy: false,
 		description: "Custom maps played on Titan servers.",
+		folder: null,
 		key: "maps",
 		local: null,
 		name: "Titan Maps",
@@ -63,10 +70,12 @@ const createPacks = (): PackView[] => [
 			46
 		),
 		status: "not_installed",
+		target: "tf",
 	},
 	{
 		busy: false,
 		description: "Mann vs. Machine robots, missions and upgrades.",
+		folder: null,
 		key: "mode-mvm",
 		local: {
 			fileCount: 120,
@@ -85,12 +94,14 @@ const createPacks = (): PackView[] => [
 			120
 		),
 		status: "installed",
+		target: "tf",
 	},
 ];
 
 const splitPack = (): PackView => ({
 	busy: false,
 	description: "Bosses, music and models for Freak Fortress.",
+	folder: null,
 	key: SPLIT_KEY,
 	local: null,
 	name: "Freak Fortress",
@@ -103,10 +114,42 @@ const splitPack = (): PackView => ({
 		331
 	),
 	status: "not_installed",
+	target: "tf",
 });
 
-export const createMockPacks = (scenarios: ReadonlySet<string>): PackView[] =>
-	scenarios.has("split-pack") ? [...createPacks(), splitPack()] : createPacks();
+const WE_ARE_TITAN = "We Are Titan";
+const WE_ARE_TITAN_ABOUT =
+	"Pictures from the Titan community, saved to your Pictures folder.";
+
+const picturesPack = (): PackView => ({
+	busy: false,
+	description: WE_ARE_TITAN_ABOUT,
+	folder: `/home/player/Pictures/${WE_ARE_TITAN}`,
+	key: "weare-titan",
+	local: null,
+	name: WE_ARE_TITAN,
+	remote: remote(
+		"weare-titan",
+		WE_ARE_TITAN,
+		WE_ARE_TITAN_ABOUT,
+		"2026.12.16-a41c07e2",
+		1.7 * 1024 * MB,
+		4271,
+		"pictures"
+	),
+	status: "not_installed",
+	target: "pictures",
+});
+
+export const createMockPacks = (scenarios: ReadonlySet<string>): PackView[] => [
+	...createPacks(),
+	...(scenarios.has("split-pack") ? [splitPack()] : []),
+	...(scenarios.has("pictures") ? [picturesPack()] : []),
+];
+
+/** Like Rust: only Pictures packs install without TF2. */
+export const needsTf2 = (packs: PackView[], key: string) =>
+	packs.find((p) => p.key === key)?.target !== "pictures";
 
 /** `content/moved.rs`: the new pack is installed from the files on disk. */
 export async function moveSplitPack(

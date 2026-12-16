@@ -2,15 +2,23 @@
 //
 // Custom content packs (materials, models, sounds, maps) that the game
 // servers serve via FastDL. Titan Desktop downloads them ahead of time into
-// `tf/custom/titan-<key>/`. One document per pack holds the *current*
-// manifest; publishing replaces it (the desktop client diffs by sha256, so
-// only changed files are re-downloaded).
+// `tf/custom/titan-<key>/` (`pictures` packs, such as the We Are Titan
+// wall, go to the player's Pictures folder instead). One document per pack
+// holds the *current* manifest; publishing replaces it (the desktop client
+// diffs by sha256, so only changed files are re-downloaded).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
 /** Pack keys become folder names (`titan-<key>`): lowercase slug only. */
 export const CONTENT_PACK_KEY_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
+
+/**
+ * Where Titan Desktop installs a pack: `tf` into `tf/custom/titan-<key>/`,
+ * `pictures` into the player's Pictures folder (never into TF2).
+ */
+export const CONTENT_PACK_TARGETS = ["tf", "pictures"] as const;
+export type ContentPackTarget = (typeof CONTENT_PACK_TARGETS)[number];
 
 const contentFileSchema = new Schema(
 	{
@@ -42,6 +50,11 @@ const contentPackSchema = new Schema(
 		publishedAt: { default: Date.now, type: Date },
 		/** Optional ordering in the client (ascending). */
 		sort: { default: 0, type: Number },
+		/**
+		 * Install location (`CONTENT_PACK_TARGETS`). Documents written before
+		 * this field existed have none and count as `tf`.
+		 */
+		target: { default: "tf", enum: CONTENT_PACK_TARGETS, type: String },
 		totalSize: { default: 0, min: 0, type: Number },
 		/** sha256 of the served manifest JSON — the manifest's strong ETag. */
 		manifestHash: { type: String },

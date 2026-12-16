@@ -1,0 +1,355 @@
+//! Pictures packs (`target: pictures`, such as We Are Titan): installed into
+//! a folder in the player's Pictures, never into TF2.
+//!
+//! That folder belongs to the player, so installs work in place. New files
+//! are downloaded into `<folder>/.titan-download` and then moved into place
+//! one by one. Only files listed in the pack's `.titan-pack.json` are ever
+//! removed, and only while their size is unchanged: pictures the player adds
+//! or edits stay. The folder is remembered in `settings.picture_packs`.
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use tauri::{AppHandle, Runtime, State};
+use tauri_plugin_opener::OpenerExt;
+use tokio_util::sync::CancellationToken;
+
+use super::manifest::{
+    self, is_valid_key, join_safe, InstallMode, LocalFile, LocalPack, Manifest, ManifestFile, PackStatus, PackSummary,
+    PackTarget, STATE_FILE,
+};
+use super::{
+    available_space, download, emit, fetch, is_staged, job_key, local_info, local_state, read_local,
+    remove_dir_if_exists, write_state, InstallReport, PackView, Phase, ProgressEvent, DISK_MARGIN, TICK,
+};
+use crate::error::{AppError, AppResult};
+use crate::fsutil;
+use crate::state::AppState;
+
+/// Downloads wait here: inside the pack folder, so moving them into place is
+/// a rename on the same drive.
+const STAGING: &str = ".titan-download";
+const FALLBACK_NAME: &str = "Titan pictures";
+const MAX_NAME_CHARS: usize = 64;
+
+fn pictures_root() -> AppResult<PathBuf> {
+    dirs::picture_dir()
+        .or_else(|| dirs::home_dir().map(|home| home.join("Pictures")))
+        .ok_or_else(|| AppError::NotFound("Pictures folder".to_owned()))
+}
+
+/// The pack's name as a folder name: letters, digits, spaces, `-` and `_`.
+pub fn folder_name(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| if c.is_alphanumeric() || matches!(c, '-' | '_') { c } else { ' ' })
+        .collect();
+    let words: Vec<&str> = cleaned.split_whitespace().collect();
+    let joined: String = words.join(" ").chars().take(MAX_NAME_CHARS).collect();
+    let joined = joined.trim_end().to_owned();
+    if joined.is_empty() || crate::tf2::is_reserved_device_name(&joined) {
+        FALLBACK_NAME.to_owned()
+    } else {
+        joined
+    }
+}
+
+async fn recorded(state: &AppState, key: &str) -> Option<PathBuf> {
+    state.settings.read().await.picture_packs.get(key).cloned()
+}
+
+/// Whether `key` is a Pictures pack this PC installed (its folder is known).
+pub async fn is_recorded(state: &AppState, key: &str) -> bool {
+    recorded(state, key).await.is_some()
+}
+
+async fn folder_for(state: &AppState, key: &str, name: &str) -> AppResult<PathBuf> {
+    match recorded(state, key).await {
+        Some(dir) => Ok(dir),
+        None => Ok(pictures_root()?.join(folder_name(name))),
+    }
+}
+
+async fn remember(state: &AppState, key: &str, dir: Option<&Path>) -> AppResult<()> {
+    let mut settings = state.settings.write().await;
+    if settings.picture_packs.get(key).map(PathBuf::as_path) == dir {
+        return Ok(());
+    }
+    let mut next = settings.clone();
+    match dir {
+        Some(dir) => next.picture_packs.insert(key.to_owned(), dir.to_path_buf()),
+        None => next.picture_packs.remove(key),
+    };
+    next.save(&state.settings_path).await?;
+    *settings = next;
+    Ok(())
+}
+
+async fn installed(state: &AppState, key: &str) -> Option<(PathBuf, LocalPack)> {
+    let dir = recorded(state, key).await?;
+    let local = read_local(&dir).await?;
+    (local.key == key).then_some((dir, local))
+}
+
+/// The folder of an installed Pictures pack.
+pub async fn installed_dir(state: &AppState, key: &str) -> AppResult<PathBuf> {
+    installed(state, key)
+        .await
+        .map(|(dir, _)| dir)
+        .ok_or_else(|| AppError::NotFound(format!("pack {key} is not installed")))
+}
+
+fn display(dir: &Path) -> String {
+    dir.to_string_lossy().into_owned()
+}
+
+/// A Pictures pack the server offers, with where it is or would go.
+pub async fn view(state: &AppState, remote: &PackSummary, busy: bool) -> PackView {
+    let local = installed(state, &remote.key).await;
+    let folder = match &local {
+        Some((dir, _)) => Some(dir.clone()),
+        None => folder_for(state, &remote.key, &remote.name).await.ok(),
+    };
+    PackView {
+        key: remote.key.clone(),
+        name: remote.name.clone(),
+        description: remote.description.clone(),
+        remote: Some(remote.clone()),
+        local: local.as_ref().map(|(_, l)| local_info(l)),
+        status: manifest::status(Some(remote), local.as_ref().map(|(_, l)| l), false),
+        busy,
+        target: PackTarget::Pictures,
+        folder: folder.as_deref().map(display),
+    }
+}
+
+/// Installed Pictures packs the list from the server does not include: still
+/// installed while offline, removed when the server no longer offers them.
+pub async fn unlisted(
+    state: &AppState,
+    remote: &[PackSummary],
+    offline: bool,
+    running: &HashSet<String>,
+) -> Vec<PackView> {
+    let keys: Vec<String> = state.settings.read().await.picture_packs.keys().cloned().collect();
+    let mut out = Vec::new();
+    for key in keys {
+        if remote.iter().any(|r| r.key == key) {
+            continue;
+        }
+        let Some((dir, local)) = installed(state, &key).await else { continue };
+        out.push(PackView {
+            key: key.clone(),
+            name: local.name.clone(),
+            description: String::new(),
+            remote: None,
+            local: Some(local_info(&local)),
+            status: if offline { PackStatus::Installed } else { PackStatus::Removed },
+            busy: running.contains(&job_key(&key)),
+            target: PackTarget::Pictures,
+            folder: Some(display(&dir)),
+        });
+    }
+    out
+}
+
+/// Recorded files that are still there with their recorded size.
+async fn still_there(dir: &Path, files: &[LocalFile]) -> AppResult<Vec<LocalFile>> {
+    let (dir, files) = (dir.to_path_buf(), files.to_vec());
+    let kept = tokio::task::spawn_blocking(move || {
+        files
+            .into_iter()
+            .filter(|f| {
+                join_safe(&dir, &f.path)
+                    .ok()
+                    .and_then(|p| std::fs::metadata(p).ok())
+                    .is_some_and(|m| m.is_file() && m.len() == f.size)
+            })
+            .collect()
+    })
+    .await?;
+    Ok(kept)
+}
+
+/// Hashes the manifest's files that are on disk (repair, or no recorded
+/// state). Other files in the folder are never read.
+async fn hash_present<R: Runtime>(
+    app: &AppHandle<R>,
+    key: &str,
+    dir: &Path,
+    files: &[ManifestFile],
+    cancel: &CancellationToken,
+) -> AppResult<Vec<LocalFile>> {
+    let files_total = files.len() as u64;
+    let mut out = Vec::new();
+    let mut last = Instant::now();
+    for (i, file) in files.iter().enumerate() {
+        if cancel.is_cancelled() {
+            return Err(AppError::Cancelled);
+        }
+        let path = join_safe(dir, &file.path)?;
+        let same_size = tokio::fs::metadata(&path).await.is_ok_and(|m| m.is_file() && m.len() == file.size);
+        if same_size {
+            if let Ok((sha256, size)) = download::hash_file(path).await {
+                out.push(LocalFile { path: file.path.clone(), size, sha256 });
+            }
+        }
+        let files_done = i as u64 + 1;
+        if last.elapsed() >= TICK || files_done == files_total {
+            emit(app, ProgressEvent { files_done, files_total, ..ProgressEvent::new(key, Phase::Planning) });
+            last = Instant::now();
+        }
+    }
+    Ok(out)
+}
+
+/// Moves downloaded files from staging into the pack folder.
+fn place(staging: &Path, dir: &Path, files: &[ManifestFile]) -> AppResult<()> {
+    for file in files {
+        let from = join_safe(staging, &file.path)?;
+        let to = join_safe(dir, &file.path)?;
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        fsutil::rename_retry(&from, &to)?;
+    }
+    Ok(())
+}
+
+/// Removes these recorded files while their size is unchanged, and folders
+/// they leave empty. Returns how many were removed.
+fn remove_recorded(dir: &Path, files: &[LocalFile]) -> u64 {
+    let mut removed = 0;
+    for file in files {
+        let Ok(path) = join_safe(dir, &file.path) else { continue };
+        let unchanged = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() == file.size);
+        if unchanged && std::fs::remove_file(&path).is_ok() {
+            removed += 1;
+            let mut parent = path.parent();
+            // Only succeeds while empty; stops at the pack folder.
+            while let Some(p) = parent.filter(|p| *p != dir && p.starts_with(dir)) {
+                if std::fs::remove_dir(p).is_err() {
+                    break;
+                }
+                parent = p.parent();
+            }
+        }
+    }
+    removed
+}
+
+/// Install, update or repair a Pictures pack in place.
+pub async fn install<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    manifest: &Manifest,
+    mode: InstallMode,
+    cancel: &CancellationToken,
+) -> AppResult<InstallReport> {
+    let key = manifest.summary.key.as_str();
+    let dir = folder_for(state, key, &manifest.summary.name).await?;
+    let staging = dir.join(STAGING);
+    emit(app, ProgressEvent::new(key, Phase::Planning));
+    tokio::fs::create_dir_all(&dir).await?;
+
+    let recorded = read_local(&dir).await.filter(|l| l.key == key);
+    let on_disk = match (&recorded, mode) {
+        (_, InstallMode::Fresh) => Vec::new(),
+        (Some(local), InstallMode::Install) => still_there(&dir, &local.files).await?,
+        _ => hash_present(app, key, &dir, &manifest.files, cancel).await?,
+    };
+    let plan = manifest::plan(manifest, &on_disk);
+    let wanted: HashSet<&str> = manifest.files.iter().map(|f| f.path.as_str()).collect();
+    let leaving: Vec<LocalFile> = recorded
+        .iter()
+        .flat_map(|l| l.files.iter())
+        .filter(|f| !wanted.contains(f.path.as_str()))
+        .cloned()
+        .collect();
+    let up_to_date = plan.download.is_empty()
+        && leaving.is_empty()
+        && recorded.as_ref().is_some_and(|l| l.tree_hash == manifest.summary.tree_hash);
+
+    // Files already fully downloaded by an interrupted run are reused.
+    let mut pending = Vec::new();
+    for file in &plan.download {
+        if !is_staged(&join_safe(&staging, &file.path)?, file).await {
+            pending.push(file.clone());
+        }
+    }
+    let bytes_total: u64 = pending.iter().map(|f| f.size).fold(0, u64::saturating_add);
+    if !pending.is_empty() {
+        tokio::fs::create_dir_all(&staging).await?;
+        let needed = bytes_total.saturating_add(DISK_MARGIN);
+        let available = available_space(&staging)?;
+        if available < needed {
+            return Err(AppError::DiskSpace { needed, available });
+        }
+        fetch::download_pending(app, state, key, &pending, &staging, cancel).await?;
+    }
+    if cancel.is_cancelled() {
+        return Err(AppError::Cancelled);
+    }
+
+    emit(app, ProgressEvent::new(key, Phase::Installing));
+    let (from, to, files) = (staging.clone(), dir.clone(), plan.download.clone());
+    tokio::task::spawn_blocking(move || place(&from, &to, &files)).await??;
+    let to = dir.clone();
+    let removed_files = tokio::task::spawn_blocking(move || remove_recorded(&to, &leaving)).await?;
+    let files = manifest
+        .files
+        .iter()
+        .map(|f| LocalFile { path: f.path.clone(), size: f.size, sha256: f.sha256.clone() })
+        .collect();
+    write_state(&dir, &local_state(manifest, files)).await?;
+    remove_dir_if_exists(&staging).await?;
+    remember(state, key, Some(&dir)).await?;
+    log::info!("content {key}: pictures in {}", dir.display());
+
+    Ok(InstallReport {
+        key: key.to_owned(),
+        version: manifest.summary.version.clone(),
+        downloaded_files: pending.len() as u64,
+        downloaded_bytes: bytes_total,
+        reused_files: plan.keep.len() as u64,
+        removed_files,
+        up_to_date,
+        moved: Vec::new(),
+    })
+}
+
+/// Removes the pack's own files; the folder goes too when nothing else is in it.
+pub async fn uninstall(state: &AppState, key: &str) -> AppResult<()> {
+    let Some(dir) = recorded(state, key).await else { return Ok(()) };
+    if let Some(local) = read_local(&dir).await.filter(|l| l.key == key) {
+        let from = dir.clone();
+        tokio::task::spawn_blocking(move || remove_recorded(&from, &local.files)).await?;
+    }
+    remove_dir_if_exists(&dir.join(STAGING)).await?;
+    match tokio::fs::remove_file(dir.join(STATE_FILE)).await {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    // Only succeeds when the folder is empty.
+    let _ = tokio::fs::remove_dir(&dir).await;
+    remember(state, key, None).await?;
+    log::info!("content {key}: pictures removed from {}", dir.display());
+    Ok(())
+}
+
+/// Opens an installed Pictures pack's folder.
+#[tauri::command]
+pub async fn open_pictures_folder(app: AppHandle, state: State<'_, AppState>, key: String) -> AppResult<()> {
+    if !is_valid_key(&key) {
+        return Err(AppError::invalid("invalid pack key"));
+    }
+    let dir = installed_dir(&state, &key).await?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| AppError::invalid(e.to_string()))
+}
+
+#[cfg(test)]
+mod tests;

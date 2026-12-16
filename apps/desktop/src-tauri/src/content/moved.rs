@@ -127,4 +127,4 @@ pub async fn install_moved_packs<R: Runtime>(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

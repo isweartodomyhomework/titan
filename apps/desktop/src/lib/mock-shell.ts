@@ -11,6 +11,7 @@ type ShellCommand =
 	| "get_nav_layout"
 	| "open_devtools"
 	| "open_custom_folder"
+	| "open_pictures_folder"
 	| "open_link"
 	| "open_logs_dir"
 	| "quit_app"
@@ -47,6 +48,7 @@ export function createShellMock(scenarios: ReadonlySet<string>) {
 	const commands: ShellCommands = {
 		get_nav_layout: answer,
 		open_custom_folder: () => null,
+		open_pictures_folder: () => null,
 		open_devtools: () => null,
 		open_link: ({ url }) => {
 			window.open(url, "_blank", "noopener");

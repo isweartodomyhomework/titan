@@ -36,6 +36,16 @@ pub const MAX_MANIFEST_BYTES: u64 = 48 * 1024 * 1024;
 /// Suffixes the installer uses for its own temporary files.
 const RESERVED_SUFFIXES: [&str; 2] = [".part", ".tmp"];
 
+/// Where a pack installs: TF2's custom folder, or the player's Pictures
+/// folder (never into TF2). Servers that predate it send none: TF2.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum PackTarget {
+    #[default]
+    Tf,
+    Pictures,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PackSummary {
@@ -48,6 +58,8 @@ pub struct PackSummary {
     pub total_size: u64,
     pub file_count: u64,
     pub published_at: String,
+    #[serde(default)]
+    pub target: PackTarget,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -318,6 +330,7 @@ mod tests {
                 total_size: files.iter().map(|f| f.size).sum(),
                 file_count: files.len() as u64,
                 published_at: String::new(),
+                target: PackTarget::Tf,
             },
             files,
         }

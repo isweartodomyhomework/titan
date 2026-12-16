@@ -20,7 +20,8 @@ import { toast } from "sonner";
 import { packMenuItems } from "../lib/element-menus";
 import { formatBytes } from "../lib/format";
 import { movedNote } from "../lib/moved-packs";
-import { packArt } from "../lib/pack-art";
+import { canFetchPack, isPicturesPack } from "../lib/pack-target";
+import { cardArt } from "../lib/pictures-art";
 import {
 	clearContentProgress,
 	isActivePhase,
@@ -93,7 +94,16 @@ export function PackRow({
 		},
 	});
 
-	const openFolder = useCommand("open_custom_folder");
+	const openCustom = useCommand("open_custom_folder");
+	const openPictures = useCommand("open_pictures_folder");
+	const pictures = isPicturesPack(pack);
+	const openFolder = () =>
+		pictures
+			? openPictures.mutate({ key: pack.key })
+			: openCustom.mutate({
+					enabled: pack.status !== "disabled",
+					name: `titan-${pack.key}`,
+				});
 	const menuFor = useContextMenu();
 	// Controlled so the right-click menu's Uninstall asks the same question.
 	const [confirming, setConfirming] = useState(false);
@@ -101,8 +111,8 @@ export function PackRow({
 
 	const running =
 		isPackRunning(pack, progress) || install.isPending || verify.isPending;
-	const canFetch = Boolean(pack.remote) && tf2Found;
-	const art = packArt(pack.key);
+	const canFetch = canFetchPack(pack, tf2Found);
+	const art = cardArt(pack.key);
 
 	const onVerify = () =>
 		verify.mutate(
@@ -124,11 +134,7 @@ export function PackRow({
 			{
 				cancel: () => cancel.mutate({ key: pack.key }),
 				install: () => install.mutate({ key: pack.key }),
-				openFolder: () =>
-					openFolder.mutate({
-						enabled: pack.status !== "disabled",
-						name: `titan-${pack.key}`,
-					}),
+				openFolder,
 				uninstall: () => setConfirming(true),
 				verify: onVerify,
 			},
@@ -141,13 +147,13 @@ export function PackRow({
 			on={{
 				cancel: () => cancel.mutate({ key: pack.key }),
 				install: () => install.mutate({ key: pack.key }),
+				openFolder,
 				repair: () => install.mutate({ key: pack.key, mode: "repair" }),
 				uninstall: () => setConfirming(true),
 				verify: onVerify,
 			}}
 			pack={pack}
 			running={running}
-			tf2Found={tf2Found}
 		/>
 	);
 	const showLive = running || progress?.phase === "failed";
@@ -227,8 +233,9 @@ export function PackRow({
 					<AlertDialogHeader>
 						<AlertDialogTitle>Uninstall {pack.name}?</AlertDialogTitle>
 						<AlertDialogDescription>
-							Removes tf/custom/titan-{pack.key}. You'll download it again when
-							joining a Titan server.
+							{pictures
+								? `Removes the pack's pictures from ${pack.folder ?? "your Pictures folder"}. Pictures you added there stay.`
+								: `Removes tf/custom/titan-${pack.key}. You'll download it again when joining a Titan server.`}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

@@ -22,6 +22,7 @@ import {
 
 import type { MenuEntry } from "./context-menu";
 import { separator } from "./context-menu";
+import { canFetchPack } from "./pack-target";
 import type { PackView } from "./types";
 
 export interface ServerMenuActions {
@@ -166,7 +167,8 @@ export interface PackMenuState {
  * is installed and the server can be reached, Open folder, Uninstall.
  */
 export function packMenuItems(
-	pack: Pick<PackView, "local" | "remote" | "status">,
+	pack: Pick<PackView, "local" | "remote" | "status"> &
+		Partial<Pick<PackView, "target">>,
 	actions: PackMenuActions,
 	state: PackMenuState
 ): MenuEntry[] {
@@ -176,7 +178,7 @@ export function packMenuItems(
 		];
 	}
 	const installed = pack.local !== null;
-	const canFetch = pack.remote !== null && state.tf2Found;
+	const canFetch = canFetchPack(pack, state.tf2Found);
 	const outdated = pack.status === "outdated";
 	const entries: MenuEntry[] = [];
 	if (canFetch && pack.status !== "installed" && pack.status !== "disabled") {

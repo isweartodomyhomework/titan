@@ -1,7 +1,11 @@
 // Work package: content — Titan custom content packs for Titan Desktop.
 // Mounted at /api/content by ./index.ts.
 //
-//   GET    /packs                  published packs (no file lists)
+//   GET    /packs                  published packs (no file lists);
+//                                  `?targets=tf,pictures` picks install
+//                                  targets — default `tf` only, so launchers
+//                                  that predate targets never see a
+//                                  `pictures` pack (they'd put it in TF2)
 //   GET    /packs/:key/manifest    full manifest {files: [{path,size,sha256,url}]}
 //                                  — strong ETag (hash of the exact body),
 //                                  honours If-None-Match (304) before loading
@@ -27,6 +31,7 @@ import { describe } from "../lib/route-meta";
 import {
 	etagMatches,
 	packKeySchema,
+	packListQuery,
 	publishPackInput,
 } from "../services/content/manifest";
 import {
@@ -44,8 +49,8 @@ const MANIFEST_CACHE = "no-cache";
 const MAX_PUBLISH_BYTES = 16 * 1024 * 1024;
 
 export const contentRoutes = new Hono<AppEnv>()
-	.get("/packs", async (c) => {
-		const packs = await listPacks();
+	.get("/packs", validate("query", packListQuery), async (c) => {
+		const packs = await listPacks(c.req.valid("query").targets);
 		c.header("Cache-Control", LIST_CACHE);
 		return c.json({ packs });
 	})

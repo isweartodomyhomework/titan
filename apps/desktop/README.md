@@ -239,6 +239,18 @@ must be https on a DNS host (no IP, port or credentials); set
 A pack whose folders are empty fails the run (`--allow-empty` unpublishes it
 instead); symlinks are reported, not followed.
 
+Every pack has a `target`: `tf` (default, `tf/custom/titan-<key>/`) or
+`pictures` (the player's Pictures folder, never TF2). `GET /api/content/packs`
+lists only `tf` packs unless asked with `?targets=tf,pictures`, so launchers
+that predate targets never install a `pictures` pack into TF2. The We Are
+Titan pack (`weare-titan`, every visible picture of the /weare wall) is built
+from the gallery database with:
+
+```sh
+bun apps/server/scripts/build-weare-pack.ts [--dry-run] [--out pack.json] \
+  [--limit n] [--concurrency 1-32] [--cache file] [--allow-missing]
+```
+
 The manifest endpoint answers `If-None-Match` from a small projection (the
 ETag is the hash of the exact JSON body), caches serialized manifests in
 memory, sends `Cache-Control: no-cache` and is rate limited per IP.

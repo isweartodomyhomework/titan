@@ -180,6 +180,7 @@ pub fn run() {
             custom::set_custom_entry_enabled,
             custom::delete_custom_entry,
             custom::open_custom_folder,
+            content::pictures::open_pictures_folder,
             custom::backup::backup_custom_folder,
             custom::backup::restore_custom_backup,
             custom::backup::list_backups,

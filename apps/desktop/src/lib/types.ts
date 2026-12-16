@@ -75,10 +75,14 @@ export interface PackSummary {
 	key: string;
 	name: string;
 	publishedAt: string;
+	/** `pictures`: goes to a folder in the player's Pictures, not into TF2. */
+	target: PackTarget;
 	totalSize: number;
 	treeHash: string;
 	version: string;
 }
+
+export type PackTarget = "tf" | "pictures";
 
 export type PackStatus =
 	| "not_installed"
@@ -90,6 +94,8 @@ export type PackStatus =
 export interface PackView {
 	busy: boolean;
 	description: string;
+	/** Pictures packs: the folder they are in, or would go to. */
+	folder: string | null;
 	key: string;
 	local: {
 		fileCount: number;
@@ -101,6 +107,7 @@ export interface PackView {
 	name: string;
 	remote: PackSummary | null;
 	status: PackStatus;
+	target: PackTarget;
 }
 
 export interface ContentOverview {
@@ -382,6 +389,8 @@ export interface Commands {
 	/** An http(s) link in the system browser. */
 	open_link: { args: { url: string }; result: null };
 	open_logs_dir: { args: undefined; result: null };
+	/** An installed Pictures pack's folder. */
+	open_pictures_folder: { args: { key: string }; result: null };
 	/** Opens a titan.tf page (`/notifications`) in the system browser. */
 	open_site: { args: { path: string }; result: null };
 	quit_app: { args: undefined; result: null };

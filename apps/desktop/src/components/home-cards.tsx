@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { useFavorites } from "../lib/favorites";
 import { formatBytes, formatNumber } from "../lib/format";
 import { topServers } from "../lib/home";
+import { canFetchPack } from "../lib/pack-target";
 import {
 	isActivePhase,
 	useCommand,
@@ -222,6 +223,10 @@ export function DownloadsCard({ onGo }: { onGo: (page: string) => void }) {
 		(p) =>
 			p.remote && p.status === "outdated" && !isPackRunning(p, progress[p.key])
 	);
+	// Without TF2, only Pictures packs can be updated.
+	const toUpdate = updates.filter((p) =>
+		canFetchPack(p, Boolean(data?.tf2Found))
+	);
 	const running =
 		installs.busy ||
 		installs.queued.length > 0 ||
@@ -279,14 +284,12 @@ export function DownloadsCard({ onGo }: { onGo: (page: string) => void }) {
 			<div>
 				<Button
 					className="rounded-full"
-					disabled={
-						!data?.tf2Found || updates.length === 0 || running || installs.busy
-					}
-					onClick={() => installs.enqueue(updates.map((p) => p.key))}
+					disabled={toUpdate.length === 0 || running || installs.busy}
+					onClick={() => installs.enqueue(toUpdate.map((p) => p.key))}
 					variant="secondary"
 				>
 					<DownloadIcon data-icon="inline-start" />
-					Update all ({formatNumber(updates.length)})
+					Update all ({formatNumber(toUpdate.length)})
 				</Button>
 			</div>
 		</HomeCard>

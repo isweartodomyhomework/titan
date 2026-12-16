@@ -25,6 +25,7 @@ fn manifest(key: &str, paths: &[&str]) -> Manifest {
             total_size: paths.len() as u64,
             file_count: paths.len() as u64,
             published_at: String::new(),
+            target: Default::default(),
         },
         files: paths
             .iter()
@@ -86,18 +87,18 @@ async fn remembers_uninstalled_packs() {
 }
 
 /// `(key, version, [(path, contents)])`
-type Published<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
+pub(crate) type Published<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
 
 /// A local titan.tf: pack list, manifests and files. `requests` records every
 /// path that was asked for.
-struct Site {
-    url: String,
+pub(crate) struct Site {
+    pub(crate) url: String,
     routes: Arc<Mutex<HashMap<String, Vec<u8>>>>,
     requests: Arc<Mutex<Vec<String>>>,
 }
 
 impl Site {
-    async fn start() -> Self {
+    pub(crate) async fn start() -> Self {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let url = format!("http://{}", listener.local_addr().expect("addr"));
         let site = Self { url, routes: Arc::default(), requests: Arc::default() };
@@ -108,7 +109,9 @@ impl Site {
                 let read = socket.read(&mut buf).await.unwrap_or(0);
                 let request = String::from_utf8_lossy(&buf[..read]).into_owned();
                 let path = request.split(' ').nth(1).unwrap_or_default().to_owned();
-                let body = routes.lock().expect("lock").get(&path).cloned();
+                // The query (`?targets=`) is not part of the route.
+                let route = path.split('?').next().unwrap_or_default();
+                let body = routes.lock().expect("lock").get(route).cloned();
                 requests.lock().expect("lock").push(path);
                 let status = if body.is_some() { "200 OK" } else { "404 Not Found" };
                 let body = body.unwrap_or_default();
@@ -122,6 +125,11 @@ impl Site {
 
     /// Publishes exactly these packs.
     fn publish(&self, packs: &[Published<'_>]) {
+        self.publish_as(packs, "tf");
+    }
+
+    /// Publishes exactly these packs, all with this `target`.
+    pub(crate) fn publish_as(&self, packs: &[Published<'_>], target: &str) {
         let mut routes = self.routes.lock().expect("lock");
         let mut list = Vec::new();
         for (key, version, files) in packs {
@@ -137,7 +145,7 @@ impl Site {
                 "key": key, "name": format!("{key} pack"), "version": version,
                 "treeHash": hex::encode(Sha256::digest(Value::from(entries.clone()).to_string())),
                 "totalSize": files.iter().map(|(_, c)| c.len()).sum::<usize>(),
-                "fileCount": files.len(), "publishedAt": "2026-12-16T00:00:00.000Z",
+                "fileCount": files.len(), "publishedAt": "2026-12-16T00:00:00.000Z", "target": target,
             });
             list.push(summary.clone());
             summary["files"] = Value::from(entries);
@@ -146,7 +154,7 @@ impl Site {
         routes.insert("/api/content/packs".to_owned(), json!({ "packs": list }).to_string().into_bytes());
     }
 
-    fn downloads(&self) -> usize {
+    pub(crate) fn downloads(&self) -> usize {
         self.requests.lock().expect("lock").iter().filter(|p| p.starts_with("/blob/")).count()
     }
 }
