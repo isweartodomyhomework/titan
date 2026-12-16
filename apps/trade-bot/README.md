@@ -1,46 +1,75 @@
-# Hype trade bot
+# Titan trade bot
 
-Steam bot that accepts **TF2 Mann Co. Supply Crate Keys** as payment for
-**Titan+**, or (donations mode) every item anyone gives it. It only ever
-*receives* items: it never gives items, never sends offers, and in payments
-mode declines anything it can't fully check.
+The one Steam bot of titan.tf. It takes **TF2 Mann Co. Supply Crate Keys** and
+**Refined Metal** for orders of the Gems exchange, and it takes **donations**.
+It never gives items to anyone, with one exception that is **switched off**:
+sending a gem withdrawal that staff approved (see [Withdrawals](#withdrawals)).
+It declines every order offer it can't fully check.
 
 ```
-user ──/plus → Keys tab──► POST /api/tradebot/orders  → order {code HYPE-XXXX-XXXX, keysRequired, expiresAt}
-user ──Steam trade offer (keys + code in message)──► bot account
+user ──/gems──► POST /api/tradebot/orders  → order {code TITAN-XXXX-XXXX, give, count, expiresAt}
+user ──Steam trade offer (items + code in message)──► bot account
 bot  ──newOffer / 30 s poll──► validate ─► backend match/claim ─► accept ─► Accepted + trade Complete ─► backend fulfil
-backend (one transaction): order fulfilled + KeyPayment ledger + PaymentOrder + Titan+ grant + notification
+backend (one transaction): order fulfilled + payment ledger + gems, credits or Titan+ + notification
 bot  ──daily for 30 days──► trade status re-check ─► rollback? backend reverses the payment
 ```
 
 | Part | Where |
 |---|---|
 | Bot service | `apps/trade-bot` (this folder) |
-| Backend API | `apps/server/src/routes/tradebot.ts`, `apps/server/src/services/tradebot/*` |
-| Models | `packages/db/src/models/tradebot.ts` (`KeyPaymentOrder`, `KeyPayment`, `KeyTradeOffer`, `TradeBotNonce`) |
-| Titan+ grant | `grantPlusPurchase` in `apps/server/src/services/commerce/polar.ts` (same function as Polar) |
-| Web | `/plus` → Keys tab (`apps/web/src/components/tradebot/key-payment/`), admin `/admin/commerce/key-payments` (`apps/web/src/components/tradebot/admin/`) |
-| Expiry job | `tradebot-expire-orders` (every 5 min, `apps/server/src/jobs/pkg-tradebot.ts`; also warns about stuck accepted orders) |
+| Backend API | `apps/server/src/routes/tradebot*.ts`, `apps/server/src/services/tradebot/*` |
+| Models | `packages/db/src/models/tradebot.ts` (orders, payments, offers, donations), `commerce-payout.ts` (withdrawals) |
+| Web | `/gems` (`apps/web/src/components/commerce/exchange/`), admin `/admin/commerce/key-payments` (`apps/web/src/components/tradebot/admin/`) |
+| Jobs | `apps/server/src/jobs/pkg-tradebot.ts` (expires orders every 5 min, warns about stuck ones) |
 
-## Modes
+## Orders and donations
 
-| `TRADEBOT_MODE` | What it does | Backend |
+Both run at the same time; there is no mode to choose. (`TRADEBOT_MODE` is no
+longer used, a leftover value only gives a warning.)
+
+- **An offer with an order code** is an order and is checked as below. Codes
+  look like `TITAN-XXXX-XXXX`; open orders with an older `HYPE-` code still work.
+- **An offer without a code** that gives items and asks for nothing goes to the
+  backend (`POST /bot/donations/decide`). It says *gift* when the sender has no
+  open order and the message is not a mistyped code: the bot accepts it and the
+  backend records it for that Steam account. Otherwise the offer is declined
+  with the reason, so nobody gives away a payment by mistake. Any items from any
+  game are welcome.
+- An offer that asks the bot for an item is always **declined**
+  (`SteamBot.accept` refuses it as a last line of defence), like an empty one.
+
+A gift is recorded before it is accepted and completed once its trade is
+Complete, so a restart or a backend outage loses and doubles nothing. A
+confirmation request is never confirmed (alert
+`offer.donation_needs_confirmation`, offer declined). A gift never pays for an
+order. Audit lines: `offer.donation_accepted`, `offer.donation_received`,
+`offer.donation_released`.
+
+## Withdrawals
+
+Gem withdrawals as Refined Metal are delivered **by staff, by hand**. The bot
+can send them, but that is **off** and has three locks, all needed:
+
+| Lock | Where | Default |
 |---|---|---|
-| `payments` (default) | Titan+ key payments, checked as below | required (lease, match, fulfil) |
-| `donations` | accepts **every** received offer in which the bot gives nothing and gets at least one item: from anyone, any items, any game, no code needed | none |
+| `PAYOUTS_ENABLED` | bot | `false` |
+| `TRADEBOT_PAYOUTS_ENABLED` | server | `false` |
+| start date, 23 Dec 2026 15:35 SGT | server code (`services/tradebot/config.ts`) | fixed |
 
-In `donations` mode an offer that asks the bot for any item is **declined**
-(and `SteamBot.accept` refuses it as a last line of defence), an empty offer is
-declined, offers sent from the bot account are a compromise signal (see the
-runbook), and a confirmation request is never confirmed (alert
-`offer.donation_needs_confirmation`). Each accepted donation is an audit line
-`offer.donation_accepted` with the partner, the item count and up to 20 item
-names. A failed accept is retried on a later poll (after a minute); Steam's
-"error but it went through" responses count as accepted.
+**Do not switch it on before the Security review.** While the bot's switch is
+off, `SteamPayouts.sendRefined` throws before it creates an offer, and any offer
+sent from the account is a compromise signal (see the runbook).
+
+With all three on: staff approve a withdrawal, the backend hands it out **once**,
+the bot sends exactly that much metal to the trade link of the order, and staff
+**confirm the offer in the Steam mobile app** (the bot has no `identity_secret`).
+Only then is the player told. The withdrawal is paid when the trade is Complete.
+Declined, expired, countered, cancelled or not confirmed (3 days) gives the gems
+back. Everything unclear goes to staff (`review`): the bot never sends twice.
 
 ### Playing status
 
-In both modes the bot goes Online and shows as playing `PLAYING_APP_ID` (440,
+The bot goes Online and shows as playing `PLAYING_APP_ID` (440,
 Team Fortress 2) after every logon (restart, reconnect, Steam update), and
 re-sends it every 10 minutes. It never kicks another session: while the same
 account plays a game elsewhere (e.g. a desktop client), Steam blocks the bot's
@@ -48,7 +77,7 @@ game and the profile shows the other session; the bot takes over as soon as
 that session stops playing. Starting a game on the desktop client while the
 bot plays makes Steam ask that client whether to take over.
 
-## How an offer is checked (payments mode)
+## How an order offer is checked
 
 For every incoming offer (`newOffer` event plus the poll sweep of active offers), in order:
 
@@ -61,17 +90,20 @@ For every incoming offer (`newOffer` event plus the poll sweep of active offers)
    or any item is outside appid `440` / contextid `2` (known from the offer
    itself, no descriptions needed).
 4. Item identity comes **only from Steam's asset descriptions** loaded by
-   `steam-tradeoffer-manager` (`language: "en"`), never from the message:
-   every item must have `market_hash_name` exactly `Mann Co. Supply Crate Key`,
-   amount 1, `tradable` and `marketable`, **no "( Not Usable in Crafting )"
-   line** (uncraftable keys share the name and are worth less) and, when Steam
-   sends `app_data`, def_index `5021` / quality `6`. Missing descriptions or a
-   glitched offer → **retry later** (never accept); still missing 30 minutes
-   after the offer was created → declined `DESCRIPTIONS_UNAVAILABLE`.
-5. The message must contain an order code (`HYPE-XXXX-XXXX`, case/spaces tolerated).
+   `steam-tradeoffer-manager` (`language: "en"`), never from the message. A key
+   has `market_hash_name` exactly `Mann Co. Supply Crate Key`, amount 1, is
+   `tradable` and `marketable`, has **no "( Not Usable in Crafting )" line**
+   (uncraftable keys share the name and are worth less) and, when Steam sends
+   `app_data`, def_index `5021` / quality `6`. Metal is `Refined Metal`, amount
+   1, tradable, def_index `5002` / quality `6`; scrap and reclaimed are not
+   taken. An offer holds one kind only. Missing descriptions or a glitched offer
+   → **retry later** (never accept); still missing 30 minutes after the offer
+   was created → declined `DESCRIPTIONS_UNAVAILABLE`.
+5. The message must contain an order code (`TITAN-XXXX-XXXX`, case/spaces
+   tolerated). No code → [donation or decline](#orders-and-donations).
 6. **Backend match** (`partner` SteamID64 + code): order must be pending,
    unexpired (2 min grace) and belong to the offer's partner.
-7. **Exact count** — over- and under-payment are declined (no partial
+7. **Exact item and count** — the wrong item, over- and under-payment are declined (no partial
    refunds, no disputes).
 8. **Escrow** — `getUserDetails()`: if either side has `escrowDays > 0`, decline
    (or `ESCROW_POLICY=hold`: the order is **held** for this offer, the offer is
@@ -87,7 +119,7 @@ For every incoming offer (`newOffer` event plus the poll sweep of active offers)
     keep waiting (reconcile later); `Failed`, `Rollback*`, `EscrowRollback`,
     support rollbacks, offer `Invalid*/Canceled*/Declined` → order **released**.
 12. **Fulfil** (`POST /bot/fulfil`) with the **received** items' new asset ids,
-    which must be exactly `keysRequired` keys (same checks as step 4), plus the
+    which must be exactly the order's items (same checks as step 4), plus the
     trade id and status. The backend only accepts status `Complete`, never an
     asset id that already paid, and at most `TRADEBOT_MAX_FULFILS_PER_HOUR`
     bot fulfils per hour. Retried with exponential backoff + jitter; if the
@@ -95,8 +127,8 @@ For every incoming offer (`newOffer` event plus the poll sweep of active offers)
     `RECONCILE_INTERVAL_MS`) finishes it later.
 13. **Verify** (`GET/POST /bot/payments/verify`): every fulfilled trade is
     re-checked about daily for 30 days. A rollback (Steam Support, failed
-    commit) makes the backend reverse the payment: refund flag, Titan+
-    removed, donation removed, payer notified and blocked from key payments.
+    commit) makes the backend reverse the payment: refund flag, what was
+    credited is taken back, payer notified and blocked from bot payments.
 
 Declines are recorded at the backend first (audit + user notification with the
 reason: the backend finds the payer's order by the matched order, the code in
@@ -180,10 +212,10 @@ Bot (`apps/trade-bot/.env`, see `.env.example`):
 |---|---|---|
 | `STEAM_ACCOUNT_NAME`, `BOT_STEAM_ID` | – | required; the bot stops if logged into another account |
 | `STEAM_PASSWORD`, `STEAM_SHARED_SECRET` | – | optional legacy fallback (both or neither); prefer `bun run login` |
-| `TRADEBOT_MODE` | `payments` | or `donations` (see [Modes](#modes)) |
+| `PAYOUTS_ENABLED` | `false` | sends approved withdrawals (see [Withdrawals](#withdrawals)); keep it off |
 | `PLAYING_APP_ID` | `440` | game shown as playing; `0` = none |
-| `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | ≥ 32 chars; payments mode only |
-| `BACKEND_URL` | – | https (http only for localhost/`server`; no `user:pass@`); payments mode only |
+| `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | required, ≥ 32 chars |
+| `BACKEND_URL` | – | required; https (http only for localhost/`server`; no `user:pass@`) |
 | `ALERT_WEBHOOK_URL` | – | https webhook for page-worthy events (`{ text }`) |
 | `INVENTORY_SOFT_CAP` / `INVENTORY_HARD_CAP` | `50` / `200` | keys held: alert / pause new orders until swept |
 | `DATA_DIR` | `./data` | refresh token (0600), poll data, instance lock; `none` = keep nothing |
@@ -201,7 +233,10 @@ Server (`apps/server/.env.schema`): `TRADEBOT_ENABLED=true`,
 `TITAN_PLUS_KEYS_PER_MONTH` (1), `TITAN_PLUS_KEYS_PER_YEAR` (10),
 `TRADEBOT_MAX_MONTHS` (12), `TRADEBOT_ORDER_TTL_MINUTES` (30),
 `TRADEBOT_KEY_VALUE_CENTS` (180, USD value per key written to the donation
-ledger), `TRADEBOT_MAX_FULFILS_PER_HOUR` (30). Prices: every full year at the
+ledger), `TRADEBOT_MAX_FULFILS_PER_HOUR` (30), and for withdrawals
+`TRADEBOT_PAYOUTS_ENABLED` (false), `TRADEBOT_PAYOUT_MAX_REFINED` (50 for one
+withdrawal) and `TRADEBOT_PAYOUT_DAILY_REFINED` (200 a day). Keys and refined
+are credited at the rates of the Gems exchange. Titan+ prices: every full year at the
 yearly price, remaining months at the monthly price but never more than one
 more year (a longer order never costs less than a shorter one; a yearly price
 that is not cheaper than 12 months is ignored). Until the bot is configured
@@ -264,7 +299,9 @@ instead of flapping.
   (keys received but not exactly the paid keys), `offer.confirmation_required`,
   `offer.held`, `payment.reversed`, `inventory.soft_cap`,
   `inventory.hard_cap`, `security.sent_offer`, `bot.lease_lost`,
-  `bot.fatal`. Page on all of them.
+  `bot.fatal`, and with withdrawals on `payout.needs_confirmation` (confirm it
+  in the Steam app), `payout.send_unclear`, `payout.offer_mismatch`,
+  `payout.refused`, `payout.released`. Page on all of them.
 - **Logs**: `event` field on audit lines (`audit: true`): `offer.claimed`,
   `offer.accept_sent`, `offer.fulfilled`, `offer.declined` (with `reason`),
   `offer.held`, `offer.released`, `offer.in_escrow`, `offer.trade_failed`,
@@ -304,8 +341,8 @@ instead of flapping.
 - **Key inventory sweeping**: the bot account should hold as little value as
   possible. Regularly (e.g. daily) move received keys to the cold-storage
   account **manually from a trusted device** (Steam client + mobile app).
-  Never add item-giving code to this bot, and never give it the cold
-  account's credentials. Cold account: separate email, Mobile Authenticator,
+  Never add other item-giving code to this bot (withdrawals are the only one),
+  and never give it the cold account's credentials. Cold account: separate email, Mobile Authenticator,
   no API key, trade URL not published. Consider a 2nd admin reviewing sweeps
   against `/admin/commerce/key-payments` totals.
 - **Compromise response** (in this order): set `TRADEBOT_ENABLED=false`
@@ -316,7 +353,7 @@ instead of flapping.
   remaining items from a trusted device; rotate `BOT_API_TOKEN` /
   `BOT_HMAC_SECRET`; run `bun run login`; review `key_trade_offers` and
   `/admin/commerce/key-payments`. A bot that sees an offer *sent* from its
-  account (it never sends any) cancels it, alerts `security.sent_offer` and
+  account (it sends none but its own withdrawals) cancels it, alerts `security.sent_offer` and
   stops.
 
 ## Security notes
@@ -325,6 +362,8 @@ instead of flapping.
   session / access token); don't add one.
 - `accept()` re-fetches the offer and refuses anything with `itemsToGive` or
   `isOurOffer` (last line of defence); there is no confirmation code path.
+- `src/steam-payouts.ts` is the only file that can create an offer: Refined
+  Metal only, nothing asked back, and it throws unless `PAYOUTS_ENABLED` is set.
 - Dependencies of the credential-handling Steam libraries and `pino` are
   pinned exactly; the image installs with `--frozen-lockfile --ignore-scripts`.
   Review diffs before bumping them.

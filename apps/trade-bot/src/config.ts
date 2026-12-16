@@ -3,8 +3,9 @@
 // are never logged — `loadConfig` returns them separately so the logger can
 // scrub them from any output.
 //
-// The bot only RECEIVES items, so it holds no identity_secret (it never
-// confirms anything). In the recommended token-only mode it holds no
+// The bot holds no identity_secret: it never confirms anything, so an offer
+// that gives items away (PAYOUTS_ENABLED, off by default) does nothing until
+// staff confirm it on the phone. In the recommended token-only mode it holds no
 // password or shared_secret either: `bun run login` bootstraps the refresh
 // token once, from a trusted machine.
 import { readFileSync, statSync } from "node:fs";
@@ -41,13 +42,6 @@ export function isSafeBackendUrl(raw: string): boolean {
 	);
 }
 
-/** Needed only in payments mode. */
-const BACKEND_KEYS = [
-	"BACKEND_URL",
-	"BOT_API_TOKEN",
-	"BOT_HMAC_SECRET",
-] as const;
-
 const bool = z
 	.enum(["true", "false", "1", "0"])
 	.transform((v) => v === "true" || v === "1");
@@ -62,22 +56,19 @@ const envSchema = z
 				"ALERT_WEBHOOK_URL must use https"
 			)
 			.optional(),
-		/** Required in payments mode (the hype API the bot leases from and reports to). */
+		/** The titan API the bot leases from and reports to. */
 		BACKEND_URL: z
 			.url()
 			.refine(
 				isSafeBackendUrl,
 				"BACKEND_URL must use https (http only for localhost) and contain no credentials"
-			)
-			.optional(),
+			),
 		BOT_API_TOKEN: z
 			.string()
-			.min(32, "BOT_API_TOKEN must be at least 32 characters")
-			.optional(),
+			.min(32, "BOT_API_TOKEN must be at least 32 characters"),
 		BOT_HMAC_SECRET: z
 			.string()
-			.min(32, "BOT_HMAC_SECRET must be at least 32 characters")
-			.optional(),
+			.min(32, "BOT_HMAC_SECRET must be at least 32 characters"),
 		/** Expected SteamID64 of the bot account: the bot stops if it logs into another one. */
 		BOT_STEAM_ID: z.string().regex(STEAMID64, "Invalid SteamID64"),
 		/** Directory for the refresh token + poll data (0700/0600). "none" disables persistence. */
@@ -95,6 +86,12 @@ const envSchema = z
 		LOG_LEVEL: z
 			.enum(["trace", "debug", "info", "warn", "error", "fatal"])
 			.default("info"),
+		/**
+		 * The bot sends approved gem withdrawals as Refined Metal. Off unless it
+		 * is set: the bot then never creates an offer, and any offer sent from
+		 * its account is treated as an intruder's. The server has its own switch.
+		 */
+		PAYOUTS_ENABLED: bool.default(false),
 		/** Trade offer poll interval (Steam rate limits: never below 30 s). */
 		POLL_INTERVAL_MS: z.coerce.number().int().min(30_000).default(30_000),
 		/** Steam app the bot shows as playing (440 = Team Fortress 2); 0 shows no game. */
@@ -114,12 +111,6 @@ const envSchema = z
 				"STEAM_SHARED_SECRET must be the base64 shared_secret"
 			)
 			.optional(),
-		/**
-		 * payments: Titan+ key payments matched to backend orders (needs the
-		 * backend). donations: accept every offer that only gives the bot items,
-		 * from anyone; no backend.
-		 */
-		TRADEBOT_MODE: z.enum(["payments", "donations"]).default("payments"),
 		/** Refresh the Steam web session every N ms even if it did not expire. */
 		WEB_SESSION_REFRESH_MS: z.coerce
 			.number()
@@ -135,20 +126,6 @@ const envSchema = z
 	.refine((c) => c.INVENTORY_SOFT_CAP <= c.INVENTORY_HARD_CAP, {
 		message: "INVENTORY_SOFT_CAP must not exceed INVENTORY_HARD_CAP",
 		path: ["INVENTORY_SOFT_CAP"],
-	})
-	.superRefine((c, ctx) => {
-		if (c.TRADEBOT_MODE !== "payments") {
-			return;
-		}
-		for (const key of BACKEND_KEYS) {
-			if (!c[key]) {
-				ctx.addIssue({
-					code: "custom",
-					message: `${key} is required in payments mode`,
-					path: [key],
-				});
-			}
-		}
 	});
 
 export type BotConfig = z.infer<typeof envSchema>;
@@ -168,24 +145,16 @@ export class ConfigError extends Error {
 	}
 }
 
-/** Backend connection (payments mode; loadConfig guarantees all three there). */
+/** Backend connection. */
 export function backendSettings(config: BotConfig): {
 	baseUrl: string;
 	hmacSecret: string;
 	token: string;
 } {
-	const { BACKEND_URL, BOT_API_TOKEN, BOT_HMAC_SECRET } = config;
-	if (!(BACKEND_URL && BOT_API_TOKEN && BOT_HMAC_SECRET)) {
-		throw new ConfigError(
-			BACKEND_KEYS.filter((k) => !config[k]).map(
-				(k) => `${k}: required in payments mode`
-			)
-		);
-	}
 	return {
-		baseUrl: BACKEND_URL,
-		hmacSecret: BOT_HMAC_SECRET,
-		token: BOT_API_TOKEN,
+		baseUrl: config.BACKEND_URL,
+		hmacSecret: config.BOT_HMAC_SECRET,
+		token: config.BOT_API_TOKEN,
 	};
 }
 
@@ -254,6 +223,11 @@ export function loadConfig(
 			"STEAM_IDENTITY_SECRET is no longer used (the bot never confirms trades): remove it from the bot host"
 		);
 	}
+	if (env.TRADEBOT_MODE) {
+		warnings.push(
+			"TRADEBOT_MODE is no longer used (one bot takes orders and donations): remove it"
+		);
+	}
 	// Empty strings count as unset (docker-compose `FOO=`).
 	const cleaned = Object.fromEntries(
 		Object.entries(resolved).filter(([, v]) => v !== undefined && v !== "")
@@ -268,6 +242,11 @@ export function loadConfig(
 		);
 	}
 	const config = parsed.data;
+	if (config.PAYOUTS_ENABLED) {
+		warnings.push(
+			"PAYOUTS_ENABLED is on: the bot sends approved withdrawals as trade offers"
+		);
+	}
 	if (hasPasswordLogin(config)) {
 		warnings.push(
 			"password + shared_secret are configured: prefer token-only mode (`bun run login`, then remove them)"

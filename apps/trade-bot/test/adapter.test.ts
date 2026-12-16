@@ -401,25 +401,45 @@ describe("SteamBot shows as playing TF2", () => {
 	});
 });
 
-describe("donations mode config", () => {
-	test("runs without the backend; payments mode still requires it", () => {
-		const { config } = loadConfig({
-			BOT_STEAM_ID: BOT,
-			STEAM_ACCOUNT_NAME: "hypebot",
+describe("one bot, one config", () => {
+	const base = { BOT_STEAM_ID: BOT, STEAM_ACCOUNT_NAME: "titanbot" };
+	const backend = {
+		BACKEND_URL: "https://titan.example.com",
+		BOT_API_TOKEN: "tok_0123456789abcdef0123456789abcdef",
+		BOT_HMAC_SECRET: "hmac_0123456789abcdef0123456789abcdef",
+	};
+
+	test("the backend is always required; an old TRADEBOT_MODE only warns", () => {
+		for (const extra of [{}, { TRADEBOT_MODE: "donations" }]) {
+			try {
+				loadConfig({ ...base, ...extra });
+				throw new Error("should fail");
+			} catch (error) {
+				expect(error).toBeInstanceOf(ConfigError);
+				const issues = (error as ConfigError).issues.join(" ");
+				for (const key of Object.keys(backend)) {
+					expect(issues).toContain(key);
+				}
+			}
+		}
+		const { config, warnings } = loadConfig({
+			...base,
+			...backend,
 			TRADEBOT_MODE: "donations",
 		});
-		expect(config.TRADEBOT_MODE).toBe("donations");
 		expect(config.PLAYING_APP_ID).toBe(440);
-		expect(() => backendSettings(config)).toThrow(ConfigError);
-		try {
-			loadConfig({ BOT_STEAM_ID: BOT, STEAM_ACCOUNT_NAME: "hypebot" });
-			throw new Error("should fail");
-		} catch (error) {
-			expect(error).toBeInstanceOf(ConfigError);
-			const issues = (error as ConfigError).issues.join(" ");
-			expect(issues).toContain("BACKEND_URL is required in payments mode");
-			expect(issues).toContain("BOT_API_TOKEN is required in payments mode");
-			expect(issues).toContain("BOT_HMAC_SECRET is required in payments mode");
-		}
+		expect(backendSettings(config).baseUrl).toBe(backend.BACKEND_URL);
+		expect(warnings.join(" ")).toContain("TRADEBOT_MODE is no longer used");
+	});
+
+	test("sending items is off unless PAYOUTS_ENABLED is set to true", () => {
+		const read = (value?: string) =>
+			loadConfig({ ...base, ...backend, PAYOUTS_ENABLED: value }).config
+				.PAYOUTS_ENABLED;
+		expect(read()).toBe(false);
+		expect(read("")).toBe(false);
+		expect(read("false")).toBe(false);
+		expect(read("true")).toBe(true);
+		expect(() => read("yes")).toThrow(ConfigError);
 	});
 });

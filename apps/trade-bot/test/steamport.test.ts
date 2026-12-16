@@ -1,11 +1,13 @@
 // SteamBot's SteamPort methods against a fake TradeOfferManager / TradeOffer:
 // the last-line accept guard, the exchange check (nothing given, received
-// asset ids remapped to new_assetid), cancelSentOffer and the call timeout.
+// asset ids remapped to new_assetid), cancelSentOffer, the call timeout and the
+// one place that can create an offer (withdrawals, off by default).
 import { afterEach, describe, expect, jest, test } from "bun:test";
 import { EventEmitter } from "node:events";
 
 import { loadConfig } from "../src/config";
 import { SteamBot, type SteamFactories } from "../src/steam";
+import { OfferState } from "../src/validator";
 import { captureLogger } from "./fixtures";
 
 const KEY = {
@@ -30,6 +32,39 @@ interface FakeOffer {
 	tradeID?: string | null;
 }
 
+const METAL = {
+	...KEY,
+	app_data: { def_index: "5002", quality: "6" },
+	market_hash_name: "Refined Metal",
+	marketable: false,
+};
+
+/** What manager.createOffer hands out: an empty offer that takes items. */
+function newOffer(partner: string, inventory: { assetid: string }[]) {
+	const itemsToGive: unknown[] = [];
+	return {
+		addMyItems: jest.fn((items: { assetid: string }[]) => {
+			const found = items.filter((i) =>
+				inventory.some((own) => own.assetid === i.assetid)
+			);
+			itemsToGive.push(...found);
+			return found.length;
+		}),
+		id: null as string | null,
+		itemsToGive,
+		itemsToReceive: [],
+		partner,
+		send: jest.fn(function send(
+			this: { id: string | null },
+			cb: (e: null, s: string) => void
+		) {
+			this.id = "5001";
+			cb(null, "pending");
+		}),
+		setMessage: jest.fn(),
+	};
+}
+
 function fakeOffer(overrides: Partial<FakeOffer> = {}): FakeOffer {
 	return {
 		accept: jest.fn((_auto: boolean, cb: (e: null, s: string) => void) =>
@@ -51,6 +86,34 @@ class FakeManager extends EventEmitter {
 	offers = new Map<string, FakeOffer>();
 	/** Offer ids whose getOffer never calls back (hung Steam call). */
 	readonly hung = new Set<string>();
+	readonly created: ReturnType<typeof newOffer>[] = [];
+	inventory = [
+		{ ...METAL, assetid: "1" },
+		{ ...METAL, assetid: "2" },
+		{ ...METAL, assetid: "3" },
+		{ ...KEY, assetid: "4" },
+	];
+	sent: unknown[] = [];
+	createOffer(partner: string) {
+		const offer = newOffer(partner, this.inventory);
+		this.created.push(offer);
+		return offer;
+	}
+	getInventoryContents(
+		_appid: number,
+		_contextid: number,
+		_tradableOnly: boolean,
+		cb: (err: null, items: unknown[]) => void
+	) {
+		cb(null, this.inventory);
+	}
+	getOffers(
+		_filter: number,
+		_since: Date,
+		cb: (err: null, sent: unknown[], received: unknown[]) => void
+	) {
+		cb(null, this.sent, []);
+	}
 	getOffer(id: string, cb: (err: Error | null, offer?: FakeOffer) => void) {
 		if (this.hung.has(id)) {
 			return;
@@ -70,7 +133,7 @@ class FakeManager extends EventEmitter {
 	}
 }
 
-function makeBot() {
+function makeBot(env: Record<string, string> = {}) {
 	const { config } = loadConfig({
 		BACKEND_URL: "https://hype.example.com",
 		BOT_API_TOKEN: "tok_0123456789abcdef0123456789abcdef",
@@ -78,6 +141,7 @@ function makeBot() {
 		BOT_STEAM_ID: "76561198000000001",
 		DATA_DIR: "none",
 		STEAM_ACCOUNT_NAME: "hypebot",
+		...env,
 	});
 	const manager = new FakeManager();
 	const factories: SteamFactories = {
@@ -211,5 +275,63 @@ describe("Steam call timeout", () => {
 		expect(settled).toBe(false);
 		jest.advanceTimersByTime(1500);
 		await expect(pending).rejects.toThrow("getOffer timed out");
+	});
+});
+
+describe("sending items", () => {
+	const withdrawal = {
+		assetIds: ["1", "2"],
+		message: "titan.tf withdrawal 1",
+		steamId: "76561198012345678",
+		token: "tok_1234",
+	};
+
+	test("off with no env value set: no offer is ever created", async () => {
+		const { bot, manager } = makeBot();
+		await expect(bot.payouts.sendRefined(withdrawal)).rejects.toThrow(
+			"sending items is switched off"
+		);
+		expect(manager.created).toHaveLength(0);
+	});
+
+	test("on: one offer with exactly the chosen metal, asking for nothing", async () => {
+		const { bot, manager } = makeBot({ PAYOUTS_ENABLED: "true" });
+		expect(await bot.payouts.sendRefined(withdrawal)).toEqual({
+			offerId: "5001",
+			status: "pending",
+		});
+		expect(manager.created).toHaveLength(1);
+		const [offer] = manager.created;
+		expect(offer?.partner).toBe(withdrawal.steamId);
+		expect(offer?.setMessage).toHaveBeenCalledWith(withdrawal.message);
+		expect(offer?.send).toHaveBeenCalledTimes(1);
+	});
+
+	test("an item that is gone, or no item at all, is never sent", async () => {
+		const { bot, manager } = makeBot({ PAYOUTS_ENABLED: "true" });
+		for (const assetIds of [["1", "99"], []]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one case after the other
+			await expect(
+				bot.payouts.sendRefined({ ...withdrawal, assetIds })
+			).rejects.toThrow("exactly the chosen items");
+		}
+		for (const offer of manager.created) {
+			expect(offer.send).not.toHaveBeenCalled();
+		}
+	});
+
+	test("metal in an open offer is not free, keys are never offered", async () => {
+		const { bot, manager } = makeBot();
+		manager.sent = [
+			{
+				itemsToGive: [{ ...METAL, assetid: "2" }],
+				state: OfferState.CreatedNeedsConfirmation,
+			},
+			{
+				itemsToGive: [{ ...METAL, assetid: "3" }],
+				state: OfferState.Declined,
+			},
+		];
+		expect(await bot.payouts.freeRefined()).toEqual(["1", "3"]);
 	});
 });

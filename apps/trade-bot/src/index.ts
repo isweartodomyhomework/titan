@@ -1,21 +1,22 @@
-// Hype trade bot: receives TF2 Mann Co. Supply Crate Keys as payment for
-// Titan+ (payments mode) or accepts every donation (donations mode). See
-// README.md for setup, secrets and the operational runbook.
+// Titan trade bot: takes keys and Refined Metal for the orders of the Gems
+// exchange, accepts donations, and (switched off by default) sends approved gem
+// withdrawals. See README.md for setup, secrets and the operational runbook.
 import { createAlerter } from "./alert";
 import { BackendClient, BackendError } from "./backend";
 import { backoffDelay, sleep } from "./backoff";
 import { backendSettings, ConfigError, loadConfig } from "./config";
-import { DonationProcessor } from "./donations";
 import { evaluateHealth, startHealthServer } from "./health";
 import { acquireInstanceLock, InstanceLockError } from "./instance-lock";
 import { createLifecycle, ExitCode } from "./lifecycle";
 import { createLogger } from "./logger";
 import { BotMonitor, LeaseHeldError } from "./monitor";
+import { PayoutSender } from "./payouts";
 import { OfferProcessor } from "./processor";
 import { SteamBot } from "./steam";
 import { createTokenStore } from "./token-store";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
+const PAYOUT_INTERVAL_MS = 60_000;
 /** A crashed predecessor's lease expires after LEASE_TTL (90 s): wait that long before giving up. */
 const LEASE_WAIT_MS = 2 * 60_000;
 
@@ -69,15 +70,12 @@ async function main() {
 	// The refresh token is a credential too: scrub it from logs once known.
 	scrubber.add(tokens.read());
 
-	const donations = config.TRADEBOT_MODE === "donations";
-	let processor: OfferProcessor | DonationProcessor | null = null;
+	let processor: OfferProcessor | null = null;
+	let payouts: PayoutSender | null = null;
 	const timers: ReturnType<typeof setInterval>[] = [];
 
 	const reconcile = () => {
-		if (!(processor instanceof OfferProcessor)) {
-			return;
-		}
-		processor.reconcile().catch((err: unknown) => {
+		processor?.reconcile().catch((err: unknown) => {
 			logger.warn({ err }, "reconciliation failed");
 		});
 	};
@@ -98,8 +96,11 @@ async function main() {
 			},
 			onReady: reconcile,
 			onSecret: (value) => scrubber.add(value),
-			onSecurityEvent: (event) => {
-				// The bot never sends offers: someone else controls the account.
+			onSecurityEvent: async (event) => {
+				if (await payouts?.owns(event.offerId)) {
+					return; // a withdrawal this bot sent (never while the switch is off)
+				}
+				// Not ours: someone else controls the account.
 				alert("security.sent_offer", { ...event });
 				steam
 					.cancelSentOffer(event.offerId)
@@ -138,39 +139,26 @@ async function main() {
 		steam.status.shuttingDown = true;
 	});
 	life.onStop("processor", () => processor?.stop(20_000));
+	life.onStop("payouts", () => payouts?.stop(20_000));
 	life.onStop("steam", () => steam.shutdown());
 
-	if (donations) {
-		// No backend: accept every receive-only offer (see donations.ts).
-		processor = new DonationProcessor({
-			alert: (event, fields) => alert(event, fields),
-			logger,
-			steam,
-		});
-		life.onStop("health", () => health.stop());
-		life.onStop("lock", () => lock.release());
-		steam.start();
-		logger.info(
-			{
-				healthPort: health.port,
-				mode: config.TRADEBOT_MODE,
-				playingAppId: config.PLAYING_APP_ID,
-				pollIntervalMs: config.POLL_INTERVAL_MS,
-			},
-			"trade bot started"
-		);
-		return;
-	}
-
 	const backend = new BackendClient(backendSettings(config));
-	const payments = new OfferProcessor({
+	const orders = new OfferProcessor({
 		alert: (event, fields) => alert(event, fields),
 		backend,
 		escrowPolicy: config.ESCROW_POLICY,
 		logger,
 		steam,
 	});
-	processor = payments;
+	processor = orders;
+	const sender = new PayoutSender({
+		alert: (event, fields) => alert(event, fields),
+		backend,
+		enabled: config.PAYOUTS_ENABLED,
+		logger,
+		steam: steam.payouts,
+	});
+	payouts = sender;
 
 	const monitor = new BotMonitor({
 		alert: (event, fields) => alert(event, fields),
@@ -223,10 +211,17 @@ async function main() {
 	timers.push(
 		setInterval(() => {
 			reconcile();
-			payments.verifyPayments().catch((err: unknown) => {
+			orders.verifyPayments().catch((err: unknown) => {
 				logger.warn({ err }, "payment verification failed");
 			});
 		}, config.RECONCILE_INTERVAL_MS),
+		// Off: only finishes what is open, so it can look as rarely as the rest.
+		setInterval(
+			() => {
+				sender.tick();
+			},
+			config.PAYOUTS_ENABLED ? PAYOUT_INTERVAL_MS : config.RECONCILE_INTERVAL_MS
+		),
 		setInterval(() => {
 			monitor.tick();
 		}, HEARTBEAT_INTERVAL_MS)
@@ -236,7 +231,7 @@ async function main() {
 			escrowPolicy: config.ESCROW_POLICY,
 			healthPort: health.port,
 			instanceId: monitor.instanceId,
-			mode: config.TRADEBOT_MODE,
+			payouts: config.PAYOUTS_ENABLED,
 			playingAppId: config.PLAYING_APP_ID,
 			pollIntervalMs: config.POLL_INTERVAL_MS,
 		},

@@ -1,172 +1,232 @@
-// Donations mode (TRADEBOT_MODE=donations): every received offer in which the
-// bot gives nothing and gets at least one item is accepted, from anyone, with
-// any items. No backend, no order codes. Offers that ask the bot for items are
-// declined, never accepted (SteamBot.accept refuses them as well), and the bot
-// never confirms anything: a confirmation request is left alone and alerted.
+// Donations: an offer that gives the bot items and names no order. The backend
+// decides (a mistyped code or an unpaid order is no gift) and records the gift
+// before the bot accepts, so a bot that stops halfway finds it again:
+//
+//   decide ─► accept ─► Accepted AND exchange Complete ─► complete
+//                                   └─ failed on Steam ─► release
+//
+// A gift never pays for anything. Offers that ask the bot for an item never get
+// here, and SteamBot.accept refuses them as well.
 import type { Logger } from "pino";
 
-import { sleep as realSleep } from "./backoff";
+import {
+	BackendError,
+	type DonationBackend,
+	type DonationDecision,
+	type DonationOffer,
+	isRetryable,
+} from "./backend";
+import { retry } from "./backoff";
 import { audit } from "./logger";
-import type { AlertFn, SteamPort } from "./processor";
-import { type OfferItem, type OfferSnapshot, OfferState } from "./validator";
+import {
+	FAILED_STATES,
+	type SteamPort,
+	stateName,
+	type TradeExchange,
+	type TradeWaitDeps,
+	waitForTrade,
+} from "./trade-wait";
+import {
+	botItemOf,
+	type OfferItem,
+	type OfferSnapshot,
+	OfferState,
+} from "./validator";
 
 export type DonationOutcome =
-	| "accepted"
-	| "declined"
+	| "donated"
 	| "error"
 	| "ignored"
-	| "pending";
+	| "pending"
+	| "released";
 
+/** Most items the backend takes for one offer. */
+const MAX_ITEMS = 1000;
 /** Item names in audit lines (the count is always logged). */
 const MAX_LOGGED_ITEMS = 20;
-const RETRY_MS = 60_000;
 
 const itemName = (i: OfferItem): string =>
-	`${i.appid}/${i.contextid} ${i.market_hash_name ?? `asset ${i.assetid}`}`;
+	i.market_hash_name?.trim().slice(0, 200) || `asset ${i.assetid}`;
 
-export class DonationProcessor {
-	private readonly steam: Pick<SteamPort, "accept" | "decline" | "getOffer">;
-	private readonly log: Logger;
-	private readonly alertFn: AlertFn;
-	private readonly now: () => number;
-	private readonly inflight = new Map<string, Promise<DonationOutcome>>();
-	/** Offers to skip until the given time (finished offers: forever). */
-	private readonly cooldown = new Map<string, number>();
-	private stopped = false;
+const toDonation = (offer: OfferSnapshot): DonationOffer => ({
+	items: offer.itemsToReceive.slice(0, MAX_ITEMS).map((i) => ({
+		assetId: String(i.assetid),
+		kind: botItemOf(i) ?? "other",
+		name: itemName(i),
+	})),
+	message: offer.message.slice(0, 1000),
+	partner: offer.partner,
+	tradeOfferId: offer.id,
+});
 
-	constructor(options: {
-		alert?: AlertFn;
-		logger: Logger;
-		now?: () => number;
-		steam: Pick<SteamPort, "accept" | "decline" | "getOffer">;
-	}) {
-		this.steam = options.steam;
-		this.log = options.logger;
-		this.now = options.now ?? Date.now;
-		this.alertFn =
-			options.alert ??
-			(() => {
-				// no alert sink configured: audit log only
-			});
+export interface DonationDeps extends TradeWaitDeps {
+	acceptWaitMs: number;
+	alarm: (event: string, fields: Record<string, unknown>) => void;
+	attempts: number;
+	backend: DonationBackend;
+	log: Logger;
+	retryMaxMs: number;
+	steam: SteamPort;
+}
+
+export class Donations {
+	private readonly deps: DonationDeps;
+
+	constructor(deps: DonationDeps) {
+		this.deps = deps;
 	}
 
-	private isStopped(): boolean {
-		return this.stopped;
-	}
-
-	get busy(): number {
-		return this.inflight.size;
-	}
-
-	async stop(timeoutMs = 20_000): Promise<void> {
-		this.stopped = true;
-		await Promise.race([
-			Promise.allSettled([...this.inflight.values()]),
-			realSleep(timeoutMs),
-		]);
-	}
-
-	/** Entry point for newOffer events and poll sweeps. Never throws. */
-	handle(offer: OfferSnapshot): Promise<DonationOutcome> {
-		const existing = this.inflight.get(offer.id);
-		if (existing) {
-			return existing;
-		}
-		const until = this.cooldown.get(offer.id);
-		if (this.isStopped() || (until && until > this.now())) {
-			return Promise.resolve("ignored");
-		}
-		const run = this.process(offer)
-			.catch((error: unknown) => {
-				this.log.error(
-					{ err: error, tradeOfferId: offer.id },
-					"donation processing failed"
-				);
-				this.cooldown.set(offer.id, this.now() + RETRY_MS);
-				return "error" as const;
-			})
-			.finally(() => this.inflight.delete(offer.id));
-		this.inflight.set(offer.id, run);
-		return run;
-	}
-
-	/** Poll sweep over received offers (catches offers whose newOffer was missed). */
-	async sweep(offers: OfferSnapshot[]): Promise<void> {
-		for (const offer of offers) {
-			if (offer.state === OfferState.Active && !offer.isOurOffer) {
-				// biome-ignore lint/performance/noAwaitInLoops: one offer at a time (Steam rate limits)
-				await this.handle(offer);
+	/** The backend's word on an offer; "done" when the offer is somebody's order. */
+	async decide(offer: OfferSnapshot): Promise<DonationDecision> {
+		try {
+			return await this.deps.backend.decideDonation(toDonation(offer));
+		} catch (error) {
+			if (
+				error instanceof BackendError &&
+				error.code === "OFFER_ALREADY_PROCESSED"
+			) {
+				return { action: "done" };
 			}
+			throw error;
 		}
 	}
 
-	private finish(offerId: string): void {
-		this.cooldown.set(offerId, Number.POSITIVE_INFINITY);
-	}
-
-	private async process(offer: OfferSnapshot): Promise<DonationOutcome> {
+	/** Accept a gift the backend said yes to, and follow it to the end. */
+	async accept(offer: OfferSnapshot): Promise<DonationOutcome> {
+		const { alarm, log, steam } = this.deps;
 		const ctx = { partner: offer.partner, tradeOfferId: offer.id };
-		if (offer.isOurOffer || offer.state !== OfferState.Active) {
-			return "ignored";
-		}
-		if (offer.itemsToGive.length > 0 || offer.itemsToReceive.length === 0) {
-			const reason = offer.itemsToGive.length > 0 ? "GIVES_ITEMS" : "NO_ITEMS";
-			await this.steam.decline(offer.id);
-			this.finish(offer.id);
-			audit(this.log, "offer.declined", {
-				...ctx,
-				detail:
-					reason === "GIVES_ITEMS"
-						? `${offer.itemsToGive.length} item(s) requested`
-						: undefined,
-				reason,
-			});
-			return "declined";
-		}
 		const items = offer.itemsToReceive;
-		const fields = {
+		let status: "accepted" | "escrow" | "pending" | "unknown";
+		try {
+			status = await steam.accept(offer.id);
+		} catch (error) {
+			// Steam often errors although the accept went through: trust the offer state.
+			const fresh = await steam.getOffer(offer.id).catch(() => null);
+			if (!fresh || fresh.state === OfferState.Active) {
+				throw error; // not accepted: the caller tries again on a later poll
+			}
+			status = "unknown";
+		}
+		if (status === "pending") {
+			// Receiving needs no confirmation and the bot never gives one.
+			alarm("offer.donation_needs_confirmation", ctx);
+			await steam.decline(offer.id).catch((error: unknown) => {
+				log.warn({ ...ctx, err: error }, "cancel after confirmation failed");
+			});
+			return this.release(offer.id, "CONFIRMATION_REQUIRED", "confirmation");
+		}
+		audit(log, "offer.donation_accepted", {
 			...ctx,
 			itemCount: items.length,
-			items: items.slice(0, MAX_LOGGED_ITEMS).map(itemName),
-		};
-		let result: "accepted" | "pending" | "escrow";
+			items: items
+				.slice(0, MAX_LOGGED_ITEMS)
+				.map((i) => `${i.appid}/${i.contextid} ${itemName(i)}`),
+			status,
+		});
+		return this.finish(offer.id, this.deps.acceptWaitMs);
+	}
+
+	/** Report the trade behind an accepted gift. */
+	async finish(tradeOfferId: string, waitMs: number): Promise<DonationOutcome> {
+		const trade = await waitForTrade(this.deps, tradeOfferId, waitMs);
+		if (trade.result === "pending") {
+			return "pending"; // reconcile() follows it
+		}
+		if (trade.result === "failed") {
+			return this.release(tradeOfferId, "STEAM_FAILED", trade.why);
+		}
+		return this.complete(tradeOfferId, trade.exchange);
+	}
+
+	private async complete(
+		tradeOfferId: string,
+		exchange: TradeExchange
+	): Promise<DonationOutcome> {
+		const { alarm, attempts, backend, log } = this.deps;
+		const ctx = { tradeId: exchange.tradeId, tradeOfferId };
 		try {
-			result = await this.steam.accept(offer.id);
+			const { duplicate } = await retry(
+				() =>
+					backend.completeDonation({
+						receivedAt: new Date(this.deps.now()).toISOString(),
+						tradeId: exchange.tradeId,
+						tradeOfferId,
+						tradeStatus: exchange.status,
+					}),
+				{
+					attempts,
+					baseMs: this.deps.retryBaseMs,
+					maxMs: this.deps.retryMaxMs,
+					shouldRetry: isRetryable,
+					sleep: this.deps.sleep,
+				}
+			);
+			audit(log, "offer.donation_received", {
+				...ctx,
+				duplicate,
+				itemCount: exchange.received.length,
+			});
+			return "donated";
 		} catch (error) {
-			// Steam often reports an error for an accept that went through.
-			const fresh = await this.steam.getOffer(offer.id).catch(() => null);
-			if (fresh?.state === OfferState.Accepted) {
-				result = "accepted";
-			} else if (fresh && fresh.state !== OfferState.Active) {
-				this.finish(offer.id);
-				this.log.info(
-					{ ...ctx, state: fresh.state },
-					"donation offer is no longer active"
-				);
-				return "ignored";
-			} else {
-				this.cooldown.set(offer.id, this.now() + RETRY_MS);
-				this.log.warn(
-					{ ...ctx, err: error },
-					"accepting the donation failed; retrying on a later poll"
-				);
-				return "error";
+			if (isRetryable(error)) {
+				log.error({ ...ctx, err: error }, "donation not recorded yet");
+				return "pending";
+			}
+			alarm("offer.donation_rejected", {
+				...ctx,
+				code: (error as BackendError).code,
+			});
+			return "error";
+		}
+	}
+
+	private async release(
+		tradeOfferId: string,
+		reason: string,
+		why: string
+	): Promise<DonationOutcome> {
+		await this.deps.backend.releaseDonation({ reason, tradeOfferId });
+		audit(this.deps.log, "offer.donation_released", {
+			reason,
+			state: why,
+			tradeOfferId,
+		});
+		return "released";
+	}
+
+	/**
+	 * Gifts the backend still waits for (after a restart, a trade hold or an
+	 * outage). `active` handles an offer that was never accepted.
+	 */
+	async reconcile(hooks: {
+		active: (offer: OfferSnapshot) => Promise<unknown>;
+		isBusy: (tradeOfferId: string) => boolean;
+	}): Promise<void> {
+		const { backend, isStopped, log, steam } = this.deps;
+		for (const { tradeOfferId } of await backend.pendingDonations()) {
+			if (isStopped()) {
+				return;
+			}
+			if (hooks.isBusy(tradeOfferId)) {
+				continue;
+			}
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one offer at a time (Steam rate limits)
+				const offer = await steam.getOffer(tradeOfferId);
+				if (offer.state === OfferState.Accepted) {
+					await this.finish(tradeOfferId, 0);
+				} else if (offer.state === OfferState.Active) {
+					await hooks.active(offer);
+				} else if (FAILED_STATES.has(offer.state)) {
+					await this.release(
+						tradeOfferId,
+						"STEAM_FAILED",
+						stateName(offer.state)
+					);
+				}
+			} catch (error) {
+				log.warn({ err: error, tradeOfferId }, "donation check failed");
 			}
 		}
-		this.finish(offer.id);
-		if (result === "pending") {
-			// Receiving needs no confirmation: Steam asking for one is an anomaly.
-			audit(this.log, "offer.donation_needs_confirmation", {
-				...fields,
-				alert: true,
-			});
-			this.alertFn("offer.donation_needs_confirmation", fields);
-			return "pending";
-		}
-		audit(this.log, "offer.donation_accepted", {
-			...fields,
-			escrow: result === "escrow",
-		});
-		return "accepted";
 	}
 }

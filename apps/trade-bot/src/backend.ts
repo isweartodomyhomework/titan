@@ -1,15 +1,17 @@
 // Signed client for the backend bot API (/api/tradebot/bot/*).
 import { signedHeaders } from "./signing";
+import type { BotItem } from "./validator";
 
 export type MatchResult =
 	| {
 			ok: true;
 			order: {
 				code: string;
+				/** How many of `give` pay the order. */
+				count: number;
 				expiresAt: string;
+				give: BotItem;
 				id: string;
-				keysRequired: number;
-				months: number;
 				status: string;
 				steamId: string;
 				tradeOfferId: string | null;
@@ -35,8 +37,9 @@ export interface OfferRecord {
 
 export interface UnfulfilledOrder {
 	acceptedAt: string | null;
+	count: number;
+	give: BotItem;
 	id: string;
-	keysRequired: number;
 	/** held = offer held for manual review; staff may accept it on Steam. */
 	status: "accepted" | "held";
 	steamId: string;
@@ -62,8 +65,10 @@ export interface DeclineResult {
 }
 
 export interface FulfilPayload {
-	/** New (post-trade) asset ids of the received keys. */
-	keys: string[];
+	/** New (post-trade) asset ids of the received items. */
+	assetIds: string[];
+	/** What every one of them is. */
+	item: BotItem;
 	orderId: string;
 	receivedAt: string;
 	tradeId: string;
@@ -73,18 +78,96 @@ export interface FulfilPayload {
 }
 
 export interface PaymentToVerify {
-	orderId: string;
+	/** null = a donation. */
+	orderId: string | null;
 	receivedAt: string;
 	tradeOfferId: string;
 }
 
+/** An offer that names no order, as the backend wants to see it. */
+export interface DonationOffer {
+	items: { assetId: string; kind: BotItem | "other"; name: string }[];
+	message: string;
+	partner: string;
+	tradeOfferId: string;
+}
+
+export interface DonationDecision {
+	/** "done" = recorded earlier, nothing left to do. */
+	action: "accept" | "decline" | "done";
+	reason?: string;
+}
+
+export interface PendingDonation {
+	createdAt: string;
+	partner: string;
+	tradeOfferId: string;
+}
+
+/** Gifts: the backend decides and keeps the record. */
+export interface DonationBackend {
+	completeDonation: (input: {
+		receivedAt: string;
+		tradeId: string;
+		tradeOfferId: string;
+		tradeStatus: number;
+	}) => Promise<{ duplicate: boolean }>;
+	decideDonation: (input: DonationOffer) => Promise<DonationDecision>;
+	pendingDonations: () => Promise<PendingDonation[]>;
+	releaseDonation: (input: {
+		reason: string;
+		tradeOfferId: string;
+	}) => Promise<{ released: boolean }>;
+}
+
+/** One approved gem withdrawal: this much Refined Metal, to this account. */
+export interface PayoutOrder {
+	/** Text of the offer; also how it is found again after a crash. */
+	message: string;
+	orderId: string;
+	refined: number;
+	steamId: string;
+	/** Access token of the player's trade link (empty for an open payout). */
+	token: string;
+}
+
+export interface OpenPayout extends PayoutOrder {
+	/** The player was told that the offer waits for them. */
+	active: boolean;
+	claimedAt: string | null;
+	state: "sending" | "sent";
+	tradeOfferId: string | null;
+}
+
+/** Withdrawals the bot sends (nothing is handed out while the server's switch is off). */
+export interface PayoutBackend {
+	claimPayout: () => Promise<PayoutOrder | null>;
+	openPayouts: () => Promise<OpenPayout[]>;
+	payoutActive: (input: {
+		orderId: string;
+		tradeOfferId: string;
+	}) => Promise<void>;
+	payoutSent: (input: {
+		assetIds: string[];
+		orderId: string;
+		tradeOfferId: string;
+	}) => Promise<void>;
+	releasePayout: (input: { orderId: string; reason: string }) => Promise<void>;
+	settlePayout: (
+		input: { orderId: string; tradeOfferId: string } & (
+			| { result: "delivered"; tradeId: string; tradeStatus: number }
+			| { reason: string; result: "failed" }
+		)
+	) => Promise<void>;
+}
+
 /** What the offer processor needs from the backend (faked in tests). */
-export interface Backend {
+export interface Backend extends DonationBackend {
 	claim: (input: {
 		orderId: string;
 		partner: string;
 		tradeOfferId: string;
-	}) => Promise<{ keysRequired: number; status: string }>;
+	}) => Promise<{ status: string }>;
 	declined: (input: DeclinePayload) => Promise<DeclineResult>;
 	fulfil: (input: FulfilPayload) => Promise<{ duplicate: boolean }>;
 	match: (partner: string, code: string) => Promise<MatchResult>;
@@ -159,7 +242,7 @@ export interface BackendClientOptions {
 const PREFIX = "/api/tradebot/bot";
 const TRAILING_SLASHES = /\/+$/;
 
-export class BackendClient implements Backend, LeaseBackend {
+export class BackendClient implements Backend, LeaseBackend, PayoutBackend {
 	private readonly baseUrl: string;
 	private readonly fetchImpl: typeof fetch;
 	private readonly now: () => number;
@@ -233,11 +316,7 @@ export class BackendClient implements Backend, LeaseBackend {
 	}
 
 	claim(input: { orderId: string; partner: string; tradeOfferId: string }) {
-		return this.request<{ keysRequired: number; status: string }>(
-			"POST",
-			"/orders/claim",
-			input
-		);
+		return this.request<{ status: string }>("POST", "/orders/claim", input);
 	}
 
 	async release(input: {
@@ -294,5 +373,86 @@ export class BackendClient implements Backend, LeaseBackend {
 			"/orders/unfulfilled"
 		);
 		return res.orders;
+	}
+
+	/* ------------------------------ donations ------------------------------ */
+
+	decideDonation(input: DonationOffer): Promise<DonationDecision> {
+		return this.request("POST", "/donations/decide", input);
+	}
+
+	completeDonation(input: {
+		receivedAt: string;
+		tradeId: string;
+		tradeOfferId: string;
+		tradeStatus: number;
+	}) {
+		return this.request<{ duplicate: boolean }>(
+			"POST",
+			"/donations/complete",
+			input
+		);
+	}
+
+	releaseDonation(input: { reason: string; tradeOfferId: string }) {
+		return this.request<{ released: boolean }>(
+			"POST",
+			"/donations/release",
+			input
+		);
+	}
+
+	async pendingDonations(): Promise<PendingDonation[]> {
+		const res = await this.request<{ donations: PendingDonation[] }>(
+			"GET",
+			"/donations/pending"
+		);
+		return res.donations;
+	}
+
+	/* ----------------------------- withdrawals ----------------------------- */
+
+	async openPayouts(): Promise<OpenPayout[]> {
+		const res = await this.request<{ payouts: OpenPayout[] }>(
+			"GET",
+			"/payouts/open"
+		);
+		return res.payouts;
+	}
+
+	async claimPayout(): Promise<PayoutOrder | null> {
+		const res = await this.request<{ payout: PayoutOrder | null }>(
+			"POST",
+			"/payouts/claim"
+		);
+		return res.payout;
+	}
+
+	async payoutSent(input: {
+		assetIds: string[];
+		orderId: string;
+		tradeOfferId: string;
+	}): Promise<void> {
+		await this.request("POST", "/payouts/sent", input);
+	}
+
+	async payoutActive(input: {
+		orderId: string;
+		tradeOfferId: string;
+	}): Promise<void> {
+		await this.request("POST", "/payouts/active", input);
+	}
+
+	async settlePayout(
+		input: Parameters<PayoutBackend["settlePayout"]>[0]
+	): Promise<void> {
+		await this.request("POST", "/payouts/settle", input);
+	}
+
+	async releasePayout(input: {
+		orderId: string;
+		reason: string;
+	}): Promise<void> {
+		await this.request("POST", "/payouts/release", input);
 	}
 }

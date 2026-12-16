@@ -2,8 +2,9 @@
 // Steam adapter in production and by a fake in tests):
 //
 //   newOffer / poll sweep ─► backend processed-record check (idempotency)
-//     ─► precheck (gives nothing, only tradable craftable TF2 keys, code in message)
-//     ─► backend match (partner + code) ─► exact count ─► escrow check
+//     ─► precheck (gives nothing, only tradable keys or refined, code in message)
+//        └─ no code ─► donations.ts (the backend decides: gift or decline)
+//     ─► backend match (partner + code) ─► exact item and count ─► escrow check
 //     ─► backend claim (persists the offer id before accepting)
 //     ─► accept (never confirmed: a confirmation request is an anomaly → cancel)
 //     ─► wait for Accepted AND the exchange (GetTradeStatus) to be Complete
@@ -20,42 +21,37 @@ import {
 	isRetryable,
 	type MatchResult,
 } from "./backend";
-import { backoffDelay, sleep as realSleep, retry } from "./backoff";
+import { sleep as realSleep, retry } from "./backoff";
+import { type DonationOutcome, Donations } from "./donations";
 import { audit } from "./logger";
 import {
+	FAILED_STATES,
+	type SteamPort,
+	stateName,
+	type TradeExchange,
+	type TradeWaitDeps,
+	tradeStatusName,
+	waitForTrade,
+} from "./trade-wait";
+import {
+	type BotItem,
+	botItemOf,
 	checkEscrow,
 	checkOrder,
 	type Decision,
 	type EscrowPolicy,
-	isKeyItem,
 	type OfferItem,
 	type OfferSnapshot,
 	OfferState,
 	precheckOffer,
-	TRADE_IN_PROGRESS,
-	TRADE_ROLLED_BACK,
-	TradeStatus,
 } from "./validator";
 
-/** The Steam exchange behind an accepted offer (GetTradeStatus). */
-export interface TradeExchange {
-	/** Received items with their NEW (post-trade) asset ids and descriptions. */
-	received: OfferItem[];
-	/** ETradeStatus. */
-	status: number;
-	tradeId: string;
-}
+export type { SteamPort, TradeExchange } from "./trade-wait";
 
-/** Steam operations the processor needs (implemented by SteamBot, faked in tests). */
-export interface SteamPort {
-	/** Accept a received offer. "pending" = Steam wants a mobile confirmation (never given). */
-	accept: (offerId: string) => Promise<"accepted" | "pending" | "escrow">;
-	decline: (offerId: string) => Promise<void>;
-	getEscrowDays: (offerId: string) => Promise<{ me: number; them: number }>;
-	/** Trade status + received items of an accepted offer; throws while Steam has no data yet. */
-	getExchange: (offerId: string) => Promise<TradeExchange>;
-	/** Fresh state from Steam. */
-	getOffer: (offerId: string) => Promise<OfferSnapshot>;
+/** What an order must be paid with. */
+interface Want {
+	count: number;
+	item: BotItem;
 }
 
 /** Page-worthy events (also logged as audit lines). */
@@ -78,32 +74,11 @@ export interface ProcessorOptions {
 }
 
 export type Outcome =
-	| "accepted"
+	| DonationOutcome
 	| "declined"
 	| "held"
-	| "ignored"
 	| "retry"
-	| "fulfilled"
-	| "pending"
-	| "released"
-	| "error";
-
-const FAILED_STATES = new Set<number>([
-	OfferState.Invalid,
-	OfferState.Countered,
-	OfferState.Expired,
-	OfferState.Canceled,
-	OfferState.Declined,
-	OfferState.InvalidItems,
-	OfferState.CanceledBySecondFactor,
-]);
-
-const nameOf =
-	(table: Record<string, number>) =>
-	(value: number): string =>
-		Object.entries(table).find(([, v]) => v === value)?.[0] ?? String(value);
-const stateName = nameOf(OfferState);
-const tradeStatusName = nameOf(TradeStatus);
+	| "fulfilled";
 
 const describeItem = (i: OfferItem): string =>
 	`${i.appid}/${i.contextid} ${i.market_hash_name ?? "?"}`;
@@ -120,6 +95,8 @@ export class OfferProcessor {
 	private readonly retryBaseMs: number;
 	private readonly retryMaxMs: number;
 	private readonly alertFn: AlertFn;
+	private readonly donations: Donations;
+	private readonly tradeWait: TradeWaitDeps;
 	/** Offers currently being processed (newOffer + poll sweep can race). */
 	private readonly inflight = new Map<string, Promise<Outcome>>();
 	/** Offers to skip until the given time (retry-later decisions, finished offers). */
@@ -148,6 +125,23 @@ export class OfferProcessor {
 			(() => {
 				// no alert sink configured: audit log only
 			});
+		this.tradeWait = {
+			isStopped: () => this.stopped,
+			log: this.log,
+			now: this.now,
+			retryBaseMs: this.retryBaseMs,
+			sleep: this.sleep,
+			steam: this.steam,
+		};
+		this.donations = new Donations({
+			...this.tradeWait,
+			acceptWaitMs: this.acceptWaitMs,
+			alarm: (event, fields) => this.alarm(event, fields),
+			attempts: this.fulfilAttempts,
+			backend: this.backend,
+			retryMaxMs: this.retryMaxMs,
+			steam: this.steam,
+		});
 	}
 
 	/** Audit line + alert sink (page a human). */
@@ -223,6 +217,9 @@ export class OfferProcessor {
 		}
 
 		const pre = precheckOffer(offer, this.now());
+		if (!pre.ok && pre.decision.action === "donation") {
+			return this.donation(offer);
+		}
 		if (!pre.ok) {
 			// No order id yet: the backend finds the payer's order by code / open order.
 			return this.apply(offer, pre.decision, undefined, pre.codes[0]);
@@ -284,10 +281,31 @@ export class OfferProcessor {
 		}
 		audit(this.log, "offer.claimed", {
 			...ctx,
-			keys: pre.assetIds.length,
+			count: pre.assetIds.length,
+			item: pre.item,
 			orderId,
 		});
-		return this.acceptAndComplete(offer, orderId, pre.assetIds.length);
+		return this.acceptAndComplete(offer, orderId, {
+			count: pre.assetIds.length,
+			item: pre.item,
+		});
+	}
+
+	/** An offer that names no order: a gift, or a decline with the reason. */
+	private async donation(offer: OfferSnapshot): Promise<Outcome> {
+		const answer = await this.donations.decide(offer);
+		if (answer.action === "decline") {
+			return this.apply(offer, {
+				action: "decline",
+				reason: answer.reason ?? "ORDER_NOT_FOUND",
+			});
+		}
+		const outcome =
+			answer.action === "accept"
+				? await this.donations.accept(offer)
+				: "ignored";
+		this.cooldown.set(offer.id, Number.POSITIVE_INFINITY);
+		return outcome;
 	}
 
 	/** Offer already known to the backend (restart, duplicate event). */
@@ -309,7 +327,7 @@ export class OfferProcessor {
 				return "declined";
 			case "claimed": {
 				if (!orderId) {
-					return "ignored";
+					return this.donation(offer); // a gift, recorded before it was accepted
 				}
 				// Re-validate before accepting after a restart (nothing must have changed).
 				const pre = precheckOffer(offer, this.now());
@@ -329,7 +347,10 @@ export class OfferProcessor {
 					}
 					return "retry";
 				}
-				return this.acceptAndComplete(offer, orderId, pre.assetIds.length);
+				return this.acceptAndComplete(offer, orderId, {
+					count: pre.assetIds.length,
+					item: pre.item,
+				});
 			}
 			default:
 				// held → staff review (reconcile follows it); fulfilled → done
@@ -353,7 +374,8 @@ export class OfferProcessor {
 				this.cooldown.set(offer.id, this.now() + 60_000);
 				return "retry";
 			case "accept":
-				// accept decisions go through claim in process(); never here
+			case "donation":
+				// both are handled in process(); never here
 				return "ignored";
 			case "hold":
 				return this.hold(offer, decision, orderId, code);
@@ -490,7 +512,7 @@ export class OfferProcessor {
 	private async acceptAndComplete(
 		offer: OfferSnapshot,
 		orderId: string,
-		keysRequired: number
+		want: Want
 	): Promise<Outcome> {
 		const ctx = { orderId, tradeOfferId: offer.id };
 		let status: "accepted" | "pending" | "escrow" | "unknown";
@@ -522,7 +544,7 @@ export class OfferProcessor {
 			);
 		}
 		audit(this.log, "offer.accept_sent", { ...ctx, status });
-		return this.awaitAndFulfil(offer.id, orderId, keysRequired);
+		return this.awaitAndFulfil(offer.id, orderId, want);
 	}
 
 	private async release(
@@ -550,94 +572,26 @@ export class OfferProcessor {
 	private async awaitAndFulfil(
 		offerId: string,
 		orderId: string,
-		keysRequired: number,
+		want: Want,
 		waitMs = this.acceptWaitMs
 	): Promise<Outcome> {
-		const ctx = { orderId, tradeOfferId: offerId };
-		const deadline = this.now() + waitMs;
-		let attempt = 0;
-		let state: number = OfferState.Active;
-		for (;;) {
-			// biome-ignore lint/performance/noAwaitInLoops: polling Steam for the final state
-			const fresh = await this.steam
-				.getOffer(offerId)
-				.catch((error: unknown) => {
-					this.log.warn({ ...ctx, err: error }, "getOffer failed");
-					return null;
-				});
-			state = fresh?.state ?? state;
-			if (state === OfferState.Accepted) {
-				const settled = await this.settleExchange(
-					offerId,
-					orderId,
-					keysRequired
-				);
-				if (settled) {
-					return settled;
-				}
-			} else if (state === OfferState.InEscrow) {
-				audit(this.log, "offer.in_escrow", ctx);
-				return "pending"; // reconcile once escrow ends
-			} else if (FAILED_STATES.has(state)) {
-				return this.release(offerId, orderId, "STEAM_FAILED", stateName(state));
+		const trade = await waitForTrade(this.tradeWait, offerId, waitMs);
+		if (trade.result === "pending") {
+			if (trade.escrow) {
+				audit(this.log, "offer.in_escrow", { orderId, tradeOfferId: offerId });
 			}
-			if (this.now() >= deadline || this.isStopped()) {
-				this.log.warn(
-					{ ...ctx, state: stateName(state) },
-					"trade not settled yet; reconciliation will pick it up"
-				);
-				return "pending";
-			}
-			await this.sleep(
-				backoffDelay(attempt, { baseMs: this.retryBaseMs, maxMs: 30_000 })
-			);
-			attempt += 1;
+			return "pending"; // reconcile picks it up
 		}
-	}
-
-	/** null = Steam is still committing the trade (keep waiting). */
-	private async settleExchange(
-		offerId: string,
-		orderId: string,
-		keysRequired: number
-	): Promise<Outcome | null> {
-		const ctx = { orderId, tradeOfferId: offerId };
-		const exchange = await this.steam
-			.getExchange(offerId)
-			.catch((error: unknown) => {
-				// "no trade ID" / "Data temporarily unavailable": not committed yet
-				this.log.debug({ ...ctx, err: error }, "exchange not available yet");
-				return null;
-			});
-		if (!exchange || TRADE_IN_PROGRESS.has(exchange.status)) {
-			return null;
+		if (trade.result === "failed") {
+			return this.release(offerId, orderId, "STEAM_FAILED", trade.why);
 		}
-		if (exchange.status === TradeStatus.Complete) {
-			return this.fulfil(offerId, orderId, keysRequired, exchange);
-		}
-		if (exchange.status === TradeStatus.InEscrow) {
-			audit(this.log, "offer.in_escrow", ctx);
-			return "pending";
-		}
-		if (TRADE_ROLLED_BACK.has(exchange.status)) {
-			audit(this.log, "offer.trade_failed", {
-				...ctx,
-				tradeStatus: tradeStatusName(exchange.status),
-			});
-			return this.release(
-				offerId,
-				orderId,
-				"STEAM_FAILED",
-				`trade ${tradeStatusName(exchange.status)}`
-			);
-		}
-		return null;
+		return this.fulfil(offerId, orderId, want, trade.exchange);
 	}
 
 	private async fulfil(
 		offerId: string,
 		orderId: string,
-		keysRequired: number,
+		want: Want,
 		exchange: TradeExchange
 	): Promise<Outcome> {
 		const ctx = { orderId, tradeOfferId: offerId };
@@ -646,23 +600,24 @@ export class OfferProcessor {
 			this.log.warn(ctx, "received item descriptions missing; retry later");
 			return "pending";
 		}
-		const notKeys = received.filter((i) => !isKeyItem(i));
-		if (received.length !== keysRequired || notKeys.length > 0) {
+		const wrong = received.filter((i) => botItemOf(i) !== want.item);
+		if (received.length !== want.count || wrong.length > 0) {
 			// Never report ids the bot did not verifiably receive.
 			this.alarm("offer.receipt_mismatch", {
 				...ctx,
-				expected: keysRequired,
-				notKeys: notKeys.map(describeItem),
+				expected: `${want.count} ${want.item}`,
 				received: received.length,
+				wrong: wrong.map(describeItem),
 			});
 			return "error";
 		}
-		const keys = received.map((i) => String(i.assetid));
+		const assetIds = received.map((i) => String(i.assetid));
 		try {
 			const res = await retry(
 				() =>
 					this.backend.fulfil({
-						keys,
+						assetIds,
+						item: want.item,
 						orderId,
 						receivedAt: new Date(this.now()).toISOString(),
 						tradeId: exchange.tradeId,
@@ -684,8 +639,9 @@ export class OfferProcessor {
 			);
 			audit(this.log, "offer.fulfilled", {
 				...ctx,
+				count: assetIds.length,
 				duplicate: res.duplicate,
-				keys: keys.length,
+				item: want.item,
 				tradeId: exchange.tradeId,
 			});
 			this.cooldown.set(offerId, Number.POSITIVE_INFINITY);
@@ -698,7 +654,7 @@ export class OfferProcessor {
 				);
 				return "pending";
 			}
-			// 4xx: needs a human (keys received but order not fulfillable).
+			// 4xx: needs a human (items received but order not fulfillable).
 			this.alarm("offer.fulfil_rejected", {
 				...ctx,
 				code: (error as BackendError).code,
@@ -719,6 +675,17 @@ export class OfferProcessor {
 	}
 
 	private async runReconcile(): Promise<void> {
+		await this.reconcileOrders();
+		await this.donations.reconcile({
+			active: (offer) => {
+				this.cooldown.delete(offer.id); // stopped between the record and the accept
+				return this.handle(offer);
+			},
+			isBusy: (id) => this.inflight.has(id),
+		});
+	}
+
+	private async reconcileOrders(): Promise<void> {
 		const orders = await this.backend.unfulfilled();
 		if (orders.length) {
 			this.log.info({ count: orders.length }, "reconciling unfulfilled orders");
@@ -744,7 +711,7 @@ export class OfferProcessor {
 						this.awaitAndFulfil(
 							order.tradeOfferId,
 							order.id,
-							order.keysRequired,
+							{ count: order.count, item: order.give },
 							0
 						)
 					);

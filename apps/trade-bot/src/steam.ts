@@ -20,7 +20,7 @@ import { backoffDelay } from "./backoff";
 import { type BotConfig, hasPasswordLogin } from "./config";
 import type { HealthStatus } from "./health";
 import { PlayingStatus } from "./playing";
-import type { SteamPort, TradeExchange } from "./processor";
+import { withTimeout } from "./steam-call";
 import {
 	type EconItemLike,
 	mapItem,
@@ -29,12 +29,14 @@ import {
 	type TradeOffer,
 } from "./steam-mapping";
 import { STEAM_USER_OPTIONS } from "./steam-options";
-import type { TokenStore } from "./token-store";
 import {
-	KEY_MARKET_HASH_NAME,
-	type OfferSnapshot,
-	OfferState,
-} from "./validator";
+	LIVE_SENT_STATES,
+	type PayoutManager,
+	SteamPayouts,
+} from "./steam-payouts";
+import type { TokenStore } from "./token-store";
+import type { SteamPort, TradeExchange } from "./trade-wait";
+import { KEY_MARKET_HASH_NAME, type OfferSnapshot } from "./validator";
 
 export { mapItem, sessionSecrets, snapshotOffer } from "./steam-mapping";
 
@@ -65,30 +67,6 @@ const THROTTLED = new Set<number>([
 const ELSEWHERE_MAX = 3;
 const ELSEWHERE_WINDOW_MS = 10 * 60_000;
 
-const STEAM_CALL_TIMEOUT_MS = 30_000;
-
-function withTimeout<T>(
-	label: string,
-	run: (resolve: (v: T) => void, reject: (e: unknown) => void) => void
-): Promise<T> {
-	return new Promise<T>((resolve, reject) => {
-		const timer = setTimeout(
-			() => reject(new Error(`${label} timed out`)),
-			STEAM_CALL_TIMEOUT_MS
-		);
-		run(
-			(v) => {
-				clearTimeout(timer);
-				resolve(v);
-			},
-			(e) => {
-				clearTimeout(timer);
-				reject(e);
-			}
-		);
-	});
-}
-
 export interface SecurityEvent {
 	kind: "sent-offer";
 	offerId: string;
@@ -103,7 +81,7 @@ export interface SteamBotHandlers {
 	onReady: () => void;
 	/** A runtime credential (web session cookie, access token) to scrub from logs. */
 	onSecret: (value: string) => void;
-	/** Compromise signal: the bot never sends offers, so any sent offer is an intruder's. */
+	/** An offer sent from the bot's account: an intruder's, unless it is a withdrawal. */
 	onSecurityEvent: (event: SecurityEvent) => void;
 }
 
@@ -136,17 +114,12 @@ const realFactories: SteamFactories = {
 	totp: (secret) => SteamTotp.generateAuthCode(secret),
 };
 
-/** Sent offers still able to move items. */
-const LIVE_SENT_STATES = new Set<number>([
-	OfferState.Active,
-	OfferState.CreatedNeedsConfirmation,
-	OfferState.InEscrow,
-]);
-
 export class SteamBot implements SteamPort {
 	private readonly client: SteamUser;
 	private readonly community: SteamCommunity;
 	private readonly manager: TradeOfferManager;
+	/** The only way to create an offer; refuses while PAYOUTS_ENABLED is off. */
+	readonly payouts: SteamPayouts;
 	private readonly config: BotConfig;
 	private readonly log: Logger;
 	private readonly tokens: TokenStore;
@@ -206,6 +179,11 @@ export class SteamBot implements SteamPort {
 			pollData: this.loadPollData(),
 			pollInterval: this.config.POLL_INTERVAL_MS,
 			steam: this.client,
+		});
+		this.payouts = new SteamPayouts({
+			enabled: this.config.PAYOUTS_ENABLED,
+			isStopped: () => this.isStopped(),
+			manager: this.manager as unknown as PayoutManager,
 		});
 		this.playing = new PlayingStatus({
 			appId: this.config.PLAYING_APP_ID,

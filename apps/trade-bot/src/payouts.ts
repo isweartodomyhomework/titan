@@ -1,0 +1,377 @@
+// Gem withdrawals as Refined Metal. OFF unless PAYOUTS_ENABLED is set, and the
+// backend has a switch and a start date of its own; with either one off nothing
+// is claimed and no offer is ever created.
+//
+//   claim (one approved withdrawal) ─► send ─► record the offer id
+//     ─► confirmed on the phone by staff ─► player told ─► accepted
+//     ─► exchange Complete ─► settle
+//
+// Nothing is sent twice. The backend hands a withdrawal out once. When a send
+// ends unclear, the bot looks for the offer by its text and otherwise leaves the
+// withdrawal to staff; it never tries a second send. Gems go back only when
+// Steam shows a final state in which the metal never left.
+import type { Logger } from "pino";
+
+import {
+	BackendError,
+	isRetryable,
+	type OpenPayout,
+	type PayoutBackend,
+	type PayoutOrder,
+} from "./backend";
+import { sleep as realSleep, retry } from "./backoff";
+import { audit } from "./logger";
+import type { AlertFn } from "./processor";
+import type { PayoutSteam, SentOffer } from "./steam-payouts";
+import { FAILED_STATES, stateName, tradeStatusName } from "./trade-wait";
+import {
+	isRefinedItem,
+	OfferState,
+	TRADE_ROLLED_BACK,
+	TradeStatus,
+} from "./validator";
+
+/** An unrecorded offer not found on Steam after this long does not exist. */
+const UNCLEAR_AFTER_MS = 10 * 60_000;
+/** Offers nobody confirmed or accepted are taken back after this long. */
+const OFFER_MAX_AGE_MS = 3 * 24 * 60 * 60_000;
+/** Steam's clock and ours may differ by this much when looking for an offer. */
+const CLOCK_SLACK_MS = 10 * 60_000;
+
+/** Steam offer state → reason the backend keeps for a withdrawal that came back. */
+const FAILED_REASON: Record<number, string> = {
+	[OfferState.Canceled]: "CANCELED",
+	[OfferState.CanceledBySecondFactor]: "NOT_CONFIRMED",
+	[OfferState.Countered]: "COUNTERED",
+	[OfferState.Declined]: "DECLINED",
+	[OfferState.Expired]: "EXPIRED",
+	[OfferState.InvalidItems]: "ITEMS_GONE",
+};
+
+export interface PayoutSenderOptions {
+	alert: AlertFn;
+	backend: PayoutBackend;
+	enabled: boolean;
+	logger: Logger;
+	now?: () => number;
+	retryBaseMs?: number;
+	sleep?: (ms: number) => Promise<void>;
+	steam: PayoutSteam;
+}
+
+export class PayoutSender {
+	private readonly options: PayoutSenderOptions;
+	private readonly log: Logger;
+	private readonly now: () => number;
+	private readonly steam: PayoutSteam;
+	private readonly backend: PayoutBackend;
+	/** Offers this bot sent for a withdrawal. */
+	private readonly known = new Set<string>();
+	private running: Promise<void> | null = null;
+	private stopped = false;
+
+	constructor(options: PayoutSenderOptions) {
+		this.options = options;
+		this.log = options.logger;
+		this.now = options.now ?? Date.now;
+		this.steam = options.steam;
+		this.backend = options.backend;
+	}
+
+	private alarm(event: string, fields: Record<string, unknown>): void {
+		audit(this.log, event, { ...fields, alert: true });
+		this.options.alert(event, fields);
+	}
+
+	private isStopped(): boolean {
+		return this.stopped;
+	}
+
+	private withRetry<T>(fn: () => Promise<T>): Promise<T> {
+		return retry(fn, {
+			attempts: 4,
+			baseMs: this.options.retryBaseMs ?? 2000,
+			maxMs: 15_000,
+			shouldRetry: isRetryable,
+			...(this.options.sleep ? { sleep: this.options.sleep } : {}),
+		});
+	}
+
+	async stop(timeoutMs = 20_000): Promise<void> {
+		this.stopped = true;
+		await Promise.race([this.running, realSleep(timeoutMs)]);
+	}
+
+	/** Finish what is open, then send at most one new withdrawal. Never throws. */
+	tick(): Promise<void> {
+		if (this.isStopped()) {
+			return Promise.resolve();
+		}
+		this.running ??= this.run()
+			.catch((error: unknown) => {
+				this.log.warn({ err: error }, "withdrawals not checked");
+			})
+			.finally(() => {
+				this.running = null;
+			});
+		return this.running;
+	}
+
+	/**
+	 * Whether an offer sent from the bot's account belongs to a withdrawal. While
+	 * the switch is off none does: every sent offer is then an intruder's.
+	 */
+	async owns(offerId: string): Promise<boolean> {
+		if (!this.options.enabled) {
+			return false;
+		}
+		await this.running; // it may be the offer that is being sent right now
+		if (this.known.has(offerId)) {
+			return true;
+		}
+		try {
+			const open = await this.withRetry(() => this.backend.openPayouts());
+			if (open.some((p) => p.tradeOfferId === offerId)) {
+				this.known.add(offerId);
+				return true;
+			}
+			// Sent right before a crash, so never recorded: the offer says which one.
+			const offer = await this.steam.sentOffer(offerId);
+			return open.some(
+				(p) => p.state === "sending" && this.isOfferOf(offer, p)
+			);
+		} catch (error) {
+			this.log.error({ err: error, offerId }, "sent offer not verified");
+			return false;
+		}
+	}
+
+	private async run(): Promise<void> {
+		const open = await this.backend.openPayouts();
+		for (const payout of open) {
+			if (this.isStopped()) {
+				return;
+			}
+			const ctx = {
+				orderId: payout.orderId,
+				tradeOfferId: payout.tradeOfferId,
+			};
+			try {
+				if (payout.tradeOfferId) {
+					// biome-ignore lint/performance/noAwaitInLoops: one offer at a time (Steam rate limits)
+					await this.follow(payout, payout.tradeOfferId);
+				} else {
+					await this.recover(payout);
+				}
+			} catch (error) {
+				this.log.warn({ ...ctx, err: error }, "withdrawal check failed");
+			}
+		}
+		const sending = open.some((p) => p.state === "sending");
+		if (this.options.enabled && !sending && !this.isStopped()) {
+			// Read the metal first: while Steam is down nothing is claimed.
+			const free = await this.steam.freeRefined();
+			const payout = await this.backend.claimPayout();
+			if (payout) {
+				await this.send(payout, free);
+			}
+		}
+	}
+
+	/* --------------------------------- send -------------------------------- */
+
+	private async release(orderId: string, reason: string): Promise<void> {
+		await this.withRetry(() => this.backend.releasePayout({ orderId, reason }));
+		this.alarm("payout.released", { orderId, reason });
+	}
+
+	private async send(payout: PayoutOrder, free: string[]): Promise<void> {
+		const { orderId, refined, steamId, token } = payout;
+		try {
+			const escrow = await this.steam.escrowDays({ steamId, token });
+			if (escrow.them > 0 || escrow.me > 0) {
+				// The player's own trade hold gives the gems back; the bot's is for staff.
+				await this.release(orderId, escrow.them > 0 ? "ESCROW" : "BOT_ESCROW");
+				return;
+			}
+		} catch (error) {
+			// No offer exists yet, but why Steam refused is for staff to see.
+			this.log.warn({ err: error, orderId }, "withdrawal not prepared");
+			await this.release(orderId, "NOT_PREPARED");
+			return;
+		}
+		const assetIds = free.slice(0, refined);
+		if (assetIds.length < refined) {
+			await this.release(orderId, "NO_METAL");
+			return;
+		}
+		let sent: { offerId: string; status: "pending" | "sent" };
+		try {
+			sent = await this.steam.sendRefined({
+				assetIds,
+				message: payout.message,
+				steamId,
+				token,
+			});
+		} catch (error) {
+			// It may exist all the same: recover() looks for it, nothing is resent.
+			this.alarm("payout.send_unclear", {
+				message: (error as Error).message,
+				orderId,
+			});
+			return;
+		}
+		audit(this.log, "payout.sent", {
+			orderId,
+			refined,
+			status: sent.status,
+			tradeOfferId: sent.offerId,
+		});
+		await this.record(orderId, sent.offerId, assetIds);
+		if (sent.status === "pending") {
+			this.alarm("payout.needs_confirmation", {
+				orderId,
+				refined,
+				tradeOfferId: sent.offerId,
+			});
+		}
+	}
+
+	/** Tell the backend which offer pays the withdrawal; an offer it refuses is cancelled. */
+	private async record(
+		orderId: string,
+		tradeOfferId: string,
+		assetIds: string[]
+	): Promise<void> {
+		this.known.add(tradeOfferId);
+		try {
+			await this.withRetry(() =>
+				this.backend.payoutSent({ assetIds, orderId, tradeOfferId })
+			);
+		} catch (error) {
+			if (isRetryable(error)) {
+				throw error; // recover() records it once the backend is back
+			}
+			this.alarm("payout.refused", {
+				code: error instanceof BackendError ? error.code : undefined,
+				orderId,
+				tradeOfferId,
+			});
+			await this.steam.cancelSentOffer(tradeOfferId);
+		}
+	}
+
+	/* -------------------------------- finish ------------------------------- */
+
+	private isOfferOf(offer: SentOffer, payout: PayoutOrder): boolean {
+		return (
+			offer.message === payout.message &&
+			offer.partner === payout.steamId &&
+			offer.itemsToReceive === 0 &&
+			offer.itemsToGive.length === payout.refined &&
+			offer.itemsToGive.every(isRefinedItem)
+		);
+	}
+
+	/** Claimed, but no offer id was recorded: did the send go through? */
+	private async recover(payout: OpenPayout): Promise<void> {
+		const { orderId } = payout;
+		const claimedAt = payout.claimedAt ? Date.parse(payout.claimedAt) : 0;
+		const found = await this.steam.findSent(
+			payout.message,
+			claimedAt - CLOCK_SLACK_MS
+		);
+		const [offer] = found;
+		if (offer && found.length === 1 && this.isOfferOf(offer, payout)) {
+			await this.record(
+				orderId,
+				offer.id,
+				offer.itemsToGive.map((i) => i.assetid)
+			);
+			return;
+		}
+		if (offer) {
+			this.alarm("payout.offer_mismatch", {
+				offers: found.map((o) => o.id),
+				orderId,
+			});
+			await this.release(orderId, "OFFER_MISMATCH");
+			return;
+		}
+		if (this.now() - claimedAt > UNCLEAR_AFTER_MS) {
+			await this.release(orderId, "SEND_UNCLEAR");
+		}
+	}
+
+	private async follow(
+		payout: OpenPayout,
+		tradeOfferId: string
+	): Promise<void> {
+		const { orderId } = payout;
+		this.known.add(tradeOfferId);
+		const offer = await this.steam.sentOffer(tradeOfferId);
+		if (offer.state === OfferState.Accepted) {
+			await this.settleTrade(orderId, tradeOfferId);
+			return;
+		}
+		const reason = FAILED_REASON[offer.state];
+		if (reason) {
+			await this.backend.settlePayout({
+				orderId,
+				reason,
+				result: "failed",
+				tradeOfferId,
+			});
+			audit(this.log, "payout.returned", { orderId, reason, tradeOfferId });
+			return;
+		}
+		if (FAILED_STATES.has(offer.state)) {
+			this.log.warn(
+				{ orderId, state: stateName(offer.state) },
+				"withdrawal offer has no clear end"
+			);
+			await this.release(orderId, "OFFER_INVALID");
+			return;
+		}
+		if (offer.state === OfferState.InEscrow) {
+			return; // the metal is on its way, Steam holds it
+		}
+		if (
+			offer.createdAt !== null &&
+			this.now() - offer.createdAt > OFFER_MAX_AGE_MS
+		) {
+			// Settled on a later look, once Steam shows the cancelled state.
+			await this.steam.cancelSentOffer(tradeOfferId);
+			audit(this.log, "payout.cancelled", { orderId, tradeOfferId });
+			return;
+		}
+		if (offer.state === OfferState.Active && !payout.active) {
+			await this.backend.payoutActive({ orderId, tradeOfferId });
+		}
+	}
+
+	private async settleTrade(
+		orderId: string,
+		tradeOfferId: string
+	): Promise<void> {
+		const { status, tradeId } = await this.steam.sentExchange(tradeOfferId);
+		if (status === TradeStatus.Complete) {
+			await this.backend.settlePayout({
+				orderId,
+				result: "delivered",
+				tradeId,
+				tradeOfferId,
+				tradeStatus: status,
+			});
+			audit(this.log, "payout.delivered", { orderId, tradeId, tradeOfferId });
+			return;
+		}
+		if (TRADE_ROLLED_BACK.has(status)) {
+			this.log.warn(
+				{ orderId, tradeStatus: tradeStatusName(status) },
+				"withdrawal trade failed"
+			);
+			await this.release(orderId, "TRADE_FAILED");
+		}
+	}
+}

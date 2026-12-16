@@ -1,127 +1,200 @@
-// Donations mode: every receive-only offer is accepted from anyone; offers that
-// ask the bot for items are declined and never accepted.
+// Donations run in the same bot as orders: an offer without a code goes to the
+// backend, which says gift or no gift. A gift is recorded before it is accepted.
 import { describe, expect, test } from "bun:test";
 
-import { DonationProcessor } from "../src/donations";
-import { OfferState } from "../src/validator";
-import { captureLogger, FakeSteam, key, OTHER, offer } from "./fixtures";
+import { OfferProcessor } from "../src/processor";
+import { OfferState, TradeStatus } from "../src/validator";
+import { FakeBackend } from "./fake-backend";
+import {
+	CODE,
+	captureLogger,
+	FakeSteam,
+	key,
+	metal,
+	OTHER,
+	offer,
+} from "./fixtures";
 
-const hat = {
-	amount: 1,
-	appid: 440,
-	assetid: "42",
-	contextid: "2",
-	craftable: true,
-	market_hash_name: "Team Captain",
-	marketable: true,
-	tradable: true,
-};
+const hat = () => key({ market_hash_name: "Team Captain" });
 
 function setup() {
+	const backend = new FakeBackend();
 	const steam = new FakeSteam();
 	const { lines, logger } = captureLogger();
-	const alerts: { event: string; fields: Record<string, unknown> }[] = [];
-	let now = 1_000_000;
-	const processor = new DonationProcessor({
-		alert: (event, fields) => alerts.push({ event, fields }),
-		logger,
-		now: () => now,
-		steam,
-	});
-	const audits = (event: string) =>
-		lines.filter((l) => l.audit && l.event === event);
+	const alerts: string[] = [];
+	let now = Date.now();
+	const start = () =>
+		new OfferProcessor({
+			acceptWaitMs: 10_000,
+			alert: (event) => alerts.push(event),
+			backend,
+			escrowPolicy: "decline",
+			logger,
+			now: () => now,
+			retryBaseMs: 1,
+			retryMaxMs: 5,
+			sleep: () => Promise.resolve(),
+			steam,
+		});
 	return {
 		advance: (ms: number) => {
 			now += ms;
 		},
 		alerts,
-		audits,
-		processor,
+		audits: (event: string) =>
+			lines.filter((l) => l.audit === true && l.event === event),
+		backend,
+		processor: start(),
+		restart: start,
 		steam,
 	};
 }
 
-describe("donations mode", () => {
-	test("any receive-only offer is accepted: no code, any items, any partner", async () => {
-		const { audits, processor, steam } = setup();
+describe("donations", () => {
+	test("an offer that gives items and names no order is accepted and recorded for the sender", async () => {
+		const { audits, backend, processor, steam } = setup();
 		const o = steam.add(
 			offer({
 				itemsToReceive: [
-					hat,
+					hat(),
+					metal(),
 					key(),
-					{ ...hat, assetid: "43", tradable: false },
+					key({ appid: 730, market_hash_name: "Glove Case" }),
 				],
-				message: "",
+				message: "for the servers",
 				partner: OTHER,
 			})
 		);
-		expect(await processor.handle(o)).toBe("accepted");
+		expect(await processor.handle(o)).toBe("donated");
 		expect(steam.callsOf("accept")).toHaveLength(1);
 		expect(steam.callsOf("decline")).toHaveLength(0);
-		const [line] = audits("offer.donation_accepted");
-		expect(line).toMatchObject({
-			itemCount: 3,
+		expect(backend.callsOf("decideDonation")[0]?.args).toMatchObject({
+			items: [
+				{ kind: "other", name: "Team Captain" },
+				{ kind: "refined" },
+				{ kind: "keys" },
+				{ kind: "other", name: "Glove Case" },
+			],
+			message: "for the servers",
 			partner: OTHER,
 			tradeOfferId: o.id,
 		});
-		expect(line?.items).toContain("440/2 Team Captain");
+		expect(backend.callsOf("completeDonation")[0]?.args).toMatchObject({
+			tradeId: `7${o.id}`,
+			tradeStatus: TradeStatus.Complete,
+		});
+		expect(backend.donations.get(o.id)?.state).toBe("received");
+		// a gift never pays for an order
+		expect(backend.callsOf("claim")).toHaveLength(0);
+		expect(backend.callsOf("fulfil")).toHaveLength(0);
+		expect(audits("offer.donation_received")).toHaveLength(1);
 	});
 
-	test("items from other games and items without descriptions are accepted too", async () => {
-		const { processor, steam } = setup();
-		const o = steam.add(
-			offer({
-				glitched: true,
-				itemsToReceive: [
-					{ appid: 730, assetid: "9", contextid: "2" },
-					{ appid: 440, assetid: "10", contextid: "2" },
-				],
-			})
-		);
-		expect(await processor.handle(o)).toBe("accepted");
-	});
-
-	test("an offer that asks for any bot item is declined, never accepted", async () => {
-		const { audits, processor, steam } = setup();
-		const o = steam.add(offer({ itemsToGive: [key()], itemsToReceive: [hat] }));
+	test("an offer the backend calls a failed order is declined with that reason", async () => {
+		const { backend, processor, steam } = setup();
+		backend.donationRefusal = "MISSING_CODE";
+		const o = steam.add(offer({ message: "" }));
 		expect(await processor.handle(o)).toBe("declined");
 		expect(steam.callsOf("accept")).toHaveLength(0);
 		expect(steam.offers.get(o.id)?.state).toBe(OfferState.Declined);
-		expect(audits("offer.declined")[0]).toMatchObject({
-			reason: "GIVES_ITEMS",
+		expect(backend.declines[0]).toMatchObject({
+			partner: o.partner,
+			reason: "MISSING_CODE",
+			tradeOfferId: o.id,
 		});
 	});
 
-	test("an empty offer is declined", async () => {
-		const { processor, steam } = setup();
-		const o = steam.add(offer({ itemsToReceive: [] }));
+	test("an offer with a code is never a donation, even when the code is wrong", async () => {
+		const { backend, processor, steam } = setup();
+		const o = steam.add(offer({ message: CODE }));
 		expect(await processor.handle(o)).toBe("declined");
-		expect(steam.callsOf("accept")).toHaveLength(0);
+		expect(backend.declines[0]?.reason).toBe("ORDER_NOT_FOUND");
+		expect(backend.callsOf("decideDonation")).toHaveLength(0);
 	});
 
-	test("sent, finished and already-handled offers are left alone", async () => {
-		const { processor, steam } = setup();
-		const ours = steam.add(offer({ isOurOffer: true }));
-		const gone = steam.add(offer({ state: OfferState.Canceled }));
-		expect(await processor.handle(ours)).toBe("ignored");
-		expect(await processor.handle(gone)).toBe("ignored");
-		const o = steam.add(offer());
-		await processor.handle(o);
-		expect(await processor.handle(o)).toBe("ignored");
+	test("an offer that asks for a bot item is declined, whatever it gives", async () => {
+		const { backend, processor, steam } = setup();
+		const o = steam.add(offer({ itemsToGive: [key()], message: "" }));
+		expect(await processor.handle(o)).toBe("declined");
+		expect(steam.callsOf("accept")).toHaveLength(0);
+		expect(backend.callsOf("decideDonation")).toHaveLength(0);
+		expect(backend.declines[0]?.reason).toBe("GIVES_ITEMS");
+	});
+
+	test("Steam reports an error but the accept went through: still recorded", async () => {
+		const { backend, processor, steam } = setup();
+		steam.acceptMode = "error-but-accepted";
+		const o = steam.add(offer({ message: "" }));
+		expect(await processor.handle(o)).toBe("donated");
+		expect(backend.donations.get(o.id)?.state).toBe("received");
+	});
+
+	test("a confirmation request is never confirmed: alert, decline, released", async () => {
+		const { alerts, backend, processor, steam } = setup();
+		steam.acceptMode = "pending";
+		const o = steam.add(offer({ message: "" }));
+		expect(await processor.handle(o)).toBe("released");
+		expect(alerts).toEqual(["offer.donation_needs_confirmation"]);
+		expect(steam.callsOf("decline")).toHaveLength(1);
+		expect(backend.donations.get(o.id)?.state).toBe("released");
+	});
+
+	test("a trade that fails on Steam releases the gift", async () => {
+		const { backend, processor, steam } = setup();
+		steam.finalTradeStatus = TradeStatus.Failed;
+		const o = steam.add(offer({ message: "" }));
+		expect(await processor.handle(o)).toBe("released");
+		expect(backend.donations.get(o.id)?.state).toBe("released");
+		expect(backend.callsOf("completeDonation")).toHaveLength(0);
+	});
+});
+
+describe("donations after a restart or an outage", () => {
+	test("recorded but not accepted: the next bot accepts it once", async () => {
+		const { backend, restart, steam } = setup();
+		const o = steam.add(offer({ message: "" }));
+		await backend.decideDonation({
+			items: [],
+			message: "",
+			partner: o.partner,
+			tradeOfferId: o.id,
+		});
+		await restart().reconcile();
+		expect(steam.callsOf("accept")).toHaveLength(1);
+		expect(backend.donations.get(o.id)?.state).toBe("received");
+	});
+
+	test("accepted while the backend was down: recorded later, never twice", async () => {
+		const { backend, processor, restart, steam } = setup();
+		backend.completeFailures = 1000;
+		const o = steam.add(offer({ message: "" }));
+		expect(await processor.handle(o)).toBe("pending");
+		backend.completeFailures = 0;
+		const next = restart();
+		await next.reconcile();
+		await next.reconcile();
+		expect(steam.callsOf("accept")).toHaveLength(1);
+		expect(backend.donations.get(o.id)?.state).toBe("received");
+		expect(await next.handle(o)).not.toBe("donated");
 		expect(steam.callsOf("accept")).toHaveLength(1);
 	});
 
-	test("Steam reports an error but the accept went through → counted as accepted", async () => {
-		const { audits, processor, steam } = setup();
-		steam.acceptMode = "error-but-accepted";
-		const o = steam.add(offer({ itemsToReceive: [hat] }));
-		expect(await processor.handle(o)).toBe("accepted");
-		expect(audits("offer.donation_accepted")).toHaveLength(1);
+	test("taken back by the sender before the bot accepted: released", async () => {
+		const { backend, restart, steam } = setup();
+		const o = steam.add(offer({ message: "", state: OfferState.Canceled }));
+		await backend.decideDonation({
+			items: [],
+			message: "",
+			partner: o.partner,
+			tradeOfferId: o.id,
+		});
+		await restart().reconcile();
+		expect(steam.callsOf("accept")).toHaveLength(0);
+		expect(backend.donations.get(o.id)?.state).toBe("released");
 	});
 
-	test("a failed accept is retried on a later poll (after a minute)", async () => {
-		const { advance, processor, steam } = setup();
-		const o = steam.add(offer({ itemsToReceive: [hat] }));
+	test("a failed accept is tried again on a later poll", async () => {
+		const { advance, backend, processor, steam } = setup();
 		const accept = steam.accept.bind(steam);
 		let failures = 1;
 		steam.accept = (id) => {
@@ -131,27 +204,10 @@ describe("donations mode", () => {
 			}
 			return accept(id);
 		};
+		const o = steam.add(offer({ message: "" }));
 		expect(await processor.handle(o)).toBe("error");
-		expect(await processor.handle(o)).toBe("ignored");
-		advance(61_000);
-		expect(await processor.handle(o)).toBe("accepted");
-	});
-
-	test("a confirmation request is never confirmed: alert, leave it", async () => {
-		const { alerts, processor, steam } = setup();
-		steam.acceptMode = "pending";
-		const o = steam.add(offer({ itemsToReceive: [hat] }));
-		expect(await processor.handle(o)).toBe("pending");
-		expect(alerts.map((a) => a.event)).toEqual([
-			"offer.donation_needs_confirmation",
-		]);
-	});
-
-	test("the poll sweep handles active received offers only", async () => {
-		const { processor, steam } = setup();
-		const a = steam.add(offer({ itemsToReceive: [hat] }));
-		const b = steam.add(offer({ state: OfferState.Accepted }));
-		await processor.sweep([a, b]);
-		expect(steam.callsOf("accept").map((c) => c.id)).toEqual([a.id]);
+		expect(backend.donations.get(o.id)?.state).toBe("accepting");
+		advance(10 * 60_000);
+		expect(await processor.handle(o)).toBe("donated");
 	});
 });

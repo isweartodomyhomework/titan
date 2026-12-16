@@ -8,12 +8,25 @@ import {
 	OfferState,
 	precheckOffer,
 } from "../src/validator";
-import { CODE, key, keys, OTHER, offer, PARTNER } from "./fixtures";
+import {
+	CODE,
+	key,
+	keys,
+	metal,
+	metals,
+	OTHER,
+	offer,
+	PARTNER,
+} from "./fixtures";
 
-const matched = (keysRequired = 2, steamId = PARTNER) =>
+const matched = (
+	count = 2,
+	steamId = PARTNER,
+	give: "keys" | "refined" = "keys"
+) =>
 	({
 		ok: true,
-		order: { id: "o1", keysRequired, steamId },
+		order: { count, give, id: "o1", steamId },
 	}) as const;
 const noEscrow = { me: 0, them: 0 };
 
@@ -53,7 +66,7 @@ describe("offer validator", () => {
 	test("wrong items → decline", () => {
 		const cases = [
 			key({ market_hash_name: "Mann Co. Supply Crate Key " }),
-			key({ market_hash_name: "Refined Metal" }),
+			metal(),
 			key({ market_hash_name: "Mann Co. Supply Munition Key" }),
 			key({ appid: 730 }), // CS key with the TF2 name
 			key({ contextid: "6" }),
@@ -109,11 +122,71 @@ describe("offer validator", () => {
 		);
 	});
 
-	test("missing code → decline; unknown/expired order → decline", () => {
-		expect(reasonOf(decide(offer({ message: "" })))).toBe("MISSING_CODE");
-		expect(reasonOf(decide(offer({ message: "HYPE-0000-0000 hi" })))).toBe(
-			"MISSING_CODE"
+	test("no code → the backend decides (whatever is given); asking for items never gets there", () => {
+		for (const o of [
+			offer({ message: "" }),
+			offer({ message: "TITAN-0000-0000 hi" }),
+			offer({
+				itemsToReceive: [
+					metal(),
+					key({ appid: 730, market_hash_name: "Glove Case" }),
+					key({ tradable: false }),
+				],
+				message: "for you",
+			}),
+		]) {
+			expect(decide(o).action).toBe("donation");
+		}
+		for (const [o, reason] of [
+			[offer({ itemsToGive: [key()], message: "" }), "GIVES_ITEMS"],
+			[offer({ itemsToReceive: [], message: "" }), "NO_ITEMS"],
+			[offer({ fromRealTimeTrade: true, message: "" }), "REAL_TIME_TRADE"],
+		] as const) {
+			expect(reasonOf(decide(o))).toBe(reason);
+		}
+	});
+
+	test("no code and no descriptions → waits for them, then asks the backend", () => {
+		const items = [key({ market_hash_name: undefined })];
+		const fresh = offer({
+			createdAt: Date.now(),
+			itemsToReceive: items,
+			message: "",
+		});
+		expect(decide(fresh).action).toBe("retry");
+		const old = { ...fresh, createdAt: Date.now() - 31 * 60_000 };
+		expect(decide(old).action).toBe("donation");
+	});
+
+	test("refined pays a refined order only, and only as plain Refined Metal", () => {
+		const match = matched(3, PARTNER, "refined");
+		expect(decide(offer({ itemsToReceive: metals(3) }), { match }).action).toBe(
+			"accept"
 		);
+		expect(
+			reasonOf(decide(offer({ itemsToReceive: metals(2) }), { match }))
+		).toBe("WRONG_COUNT");
+		expect(
+			reasonOf(decide(offer({ itemsToReceive: keys(3) }), { match }))
+		).toBe("INVALID_ITEM");
+		expect(reasonOf(decide(offer({ itemsToReceive: metals(2) })))).toBe(
+			"INVALID_ITEM"
+		);
+		for (const bad of [
+			metal({ market_hash_name: "Reclaimed Metal" }),
+			metal({ defIndex: "5001" }),
+			metal({ craftable: false }),
+			metal({ amount: 2 }),
+			metal({ appid: 730 }),
+		]) {
+			const d = decide(offer({ itemsToReceive: [metal(), metal(), bad] }), {
+				match,
+			});
+			expect(reasonOf(d)).toBe("INVALID_ITEM");
+		}
+	});
+
+	test("unknown/expired order → decline", () => {
 		expect(
 			reasonOf(
 				decide(offer(), { match: { ok: false, reason: "ORDER_EXPIRED" } })
@@ -215,11 +288,13 @@ describe("offer validator", () => {
 	});
 
 	test("code extraction tolerates case/spacing and caps the number of codes", () => {
-		expect(extractOrderCodes("pay hype k7q2 m9xa")).toEqual([CODE]);
-		expect(extractOrderCodes("HYPEK7Q2M9XA")).toEqual([CODE]);
+		expect(extractOrderCodes("pay titan k7q2 m9xa")).toEqual([CODE]);
+		expect(extractOrderCodes("TITANK7Q2M9XA")).toEqual([CODE]);
+		// orders made before the rename
+		expect(extractOrderCodes("hype k7q2-m9xa")).toEqual(["HYPE-K7Q2-M9XA"]);
 		expect(
 			extractOrderCodes(
-				"HYPE-2222-2222 HYPE-3333-3333 HYPE-4444-4444 HYPE-5555-5555"
+				"TITAN-2222-2222 TITAN-3333-3333 HYPE-4444-4444 TITAN-5555-5555"
 			)
 		).toHaveLength(3);
 		const pre = precheckOffer(offer({ message: `x ${CODE} y` }));

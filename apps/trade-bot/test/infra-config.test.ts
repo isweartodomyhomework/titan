@@ -225,7 +225,8 @@ describe("backend client signing", () => {
 			token: SECRETS.BOT_API_TOKEN,
 		});
 		await client.fulfil({
-			keys: ["1", "2"],
+			assetIds: ["1", "2"],
+			item: "keys",
 			orderId: "a".repeat(24),
 			receivedAt: "2026-01-01T00:00:00.000Z",
 			tradeId: "456",

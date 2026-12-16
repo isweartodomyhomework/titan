@@ -5,13 +5,15 @@ import { describe, expect, test } from "bun:test";
 
 import { OfferProcessor } from "../src/processor";
 import { OfferState, TradeStatus } from "../src/validator";
+import { FakeBackend } from "./fake-backend";
 import {
 	CODE,
 	captureLogger,
-	FakeBackend,
 	FakeSteam,
 	key,
 	keys,
+	metal,
+	metals,
 	OTHER,
 	offer,
 } from "./fixtures";
@@ -55,7 +57,8 @@ describe("offer processor", () => {
 		expect(backend.fulfilled).toHaveLength(1);
 		// post-trade asset ids + the Complete trade are reported
 		expect(backend.fulfilled[0]).toMatchObject({
-			keys: o.itemsToReceive.map((i) => `9${i.assetid}`),
+			assetIds: o.itemsToReceive.map((i) => `9${i.assetid}`),
+			item: "keys",
 			tradeId: `7${o.id}`,
 			tradeStatus: TradeStatus.Complete,
 		});
@@ -83,10 +86,9 @@ describe("offer processor", () => {
 		const cases = [
 			offer({ itemsToGive: [key()] }),
 			offer({ itemsToReceive: keys(3) }),
-			offer({ message: "no code" }),
 			offer({ partner: OTHER }),
 			offer({
-				itemsToReceive: [key(), key({ market_hash_name: "Refined Metal" })],
+				itemsToReceive: [key(), metal()],
 			}),
 		];
 		for (const o of cases) {
@@ -97,33 +99,60 @@ describe("offer processor", () => {
 		expect(backend.declines.map((d) => d.reason)).toEqual([
 			"GIVES_ITEMS",
 			"WRONG_COUNT",
-			"MISSING_CODE",
 			"PARTNER_MISMATCH",
 			"INVALID_ITEM",
 		]);
 		// the payer can be told: matched → orderId, structural decline → the code
 		expect(backend.declines[0]?.code).toBe(CODE);
 		expect(backend.declines[1]?.orderId).toBe(order.id);
-		expect(backend.declines[4]?.code).toBe(CODE);
-		expect(steam.callsOf("decline")).toHaveLength(5);
+		expect(backend.declines[3]?.code).toBe(CODE);
+		expect(steam.callsOf("decline")).toHaveLength(4);
 		expect(steam.callsOf("accept")).toHaveLength(0);
 		expect(backend.callsOf("claim")).toHaveLength(0);
-		expect(audits("offer.declined")).toHaveLength(5);
+		expect(audits("offer.declined")).toHaveLength(4);
+	});
+
+	test("a refined order is paid with exactly that much Refined Metal", async () => {
+		const { backend, processor, steam } = setup();
+		const order = backend.addOrder({ count: 3, give: "refined" });
+		const wrongItem = steam.add(offer({ itemsToReceive: keys(3) }));
+		expect(await processor.handle(wrongItem)).toBe("declined");
+		const wrongCount = steam.add(offer({ itemsToReceive: metals(2) }));
+		expect(await processor.handle(wrongCount)).toBe("declined");
+		expect(backend.declines.map((d) => [d.reason, d.orderId])).toEqual([
+			["INVALID_ITEM", order.id],
+			["WRONG_COUNT", order.id],
+		]);
+
+		const right = steam.add(offer({ itemsToReceive: metals(3) }));
+		expect(await processor.handle(right)).toBe("fulfilled");
+		expect(backend.fulfilled).toHaveLength(1);
+		expect(backend.fulfilled[0]).toMatchObject({
+			assetIds: right.itemsToReceive.map((i) => `9${i.assetid}`),
+			item: "refined",
+		});
+	});
+
+	test("an order from before the rename is still paid with its HYPE code", async () => {
+		const { backend, processor, steam } = setup();
+		backend.addOrder({ code: "HYPE-K7Q2-M9XA" });
+		const o = steam.add(offer({ message: "HYPE-K7Q2-M9XA" }));
+		expect(await processor.handle(o)).toBe("fulfilled");
 	});
 
 	test("offers for expired/cancelled/paid orders are declined with the order id and the precise reason", async () => {
 		const { backend, processor, steam } = setup();
 		const now = Date.now();
 		const expired = backend.addOrder({
-			code: "HYPE-2222-2222",
+			code: "TITAN-2222-2222",
 			expiresAt: now - 10 * 60_000,
 		});
 		const cancelled = backend.addOrder({
-			code: "HYPE-3333-3333",
+			code: "TITAN-3333-3333",
 			status: "cancelled",
 		});
 		const paid = backend.addOrder({
-			code: "HYPE-4444-4444",
+			code: "TITAN-4444-4444",
 			status: "fulfilled",
 		});
 		for (const o of [expired, cancelled, paid]) {
@@ -276,12 +305,12 @@ describe("trade completion (offer-1)", () => {
 		expect(backend.fulfilled).toHaveLength(0);
 		await processor.reconcile();
 		expect(backend.fulfilled).toHaveLength(1);
-		expect(backend.fulfilled[0]?.keys).toEqual(
+		expect(backend.fulfilled[0]?.assetIds).toEqual(
 			o.itemsToReceive.map((i) => `9${i.assetid}`)
 		);
 	});
 
-	test("received items that are not exactly the required keys → no fulfil, alert", async () => {
+	test("received items that are not exactly what the order asks for → no fulfil, alert", async () => {
 		const { alerts, backend, processor, steam } = setup();
 		backend.addOrder();
 		const o = steam.add(offer());

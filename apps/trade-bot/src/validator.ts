@@ -1,5 +1,7 @@
-// Pure trade offer validation. The bot only ever RECEIVES keys: anything else
-// is declined (or ignored when it is not ours to decide). Item identity comes
+// Pure trade offer validation. An offer with an order code pays that order with
+// keys or refined, nothing else; an offer without one may be a donation, which
+// the backend decides. Anything that asks the bot for an item is declined. Item
+// identity comes
 // from Steam's asset descriptions attached to the offer (market_hash_name,
 // tradable, marketable, craftability, def_index) — never from the free-text
 // message.
@@ -57,10 +59,16 @@ export const KEY_MARKET_HASH_NAME = "Mann Co. Supply Crate Key";
 /** TF2 schema: Mann Co. Supply Crate Key, Unique quality. */
 export const KEY_DEF_INDEX = "5021";
 export const KEY_QUALITY = "6";
+export const REFINED_MARKET_HASH_NAME = "Refined Metal";
+/** TF2 schema: Refined Metal. */
+export const REFINED_DEF_INDEX = "5002";
 /** Give up waiting for Steam's item descriptions after this long (offer age). */
 export const DESCRIPTIONS_MAX_WAIT_MS = 30 * 60_000;
 /** Never ask the backend about more than this many codes per message. */
 export const MAX_CODES_PER_OFFER = 3;
+
+/** The two items an order can ask for (same words as the backend). */
+export type BotItem = "keys" | "refined";
 
 export interface OfferItem {
 	amount?: number;
@@ -100,7 +108,6 @@ export type DeclineReason =
 	| "NO_ITEMS"
 	| "INVALID_ITEM"
 	| "NOT_TRADABLE"
-	| "MISSING_CODE"
 	| "ORDER_NOT_FOUND"
 	| "PARTNER_MISMATCH"
 	| "ORDER_EXPIRED"
@@ -115,31 +122,40 @@ export type DeclineReason =
 
 export type Decision =
 	| { action: "accept"; assetIds: string[]; orderId: string }
-	| { action: "decline"; detail?: string; reason: DeclineReason }
+	/** `reason` is one of ours, or the backend's word about a donation. */
+	| { action: "decline"; detail?: string; reason: string }
+	/** Names no order: the backend says whether it is a gift. */
+	| { action: "donation" }
 	| { action: "hold"; detail?: string; reason: DeclineReason }
 	| { action: "ignore"; reason: string }
 	/** Transient problem (e.g. descriptions not loaded): try again on the next poll. */
 	| { action: "retry"; reason: string };
 
 export type Precheck =
-	| { ok: true; assetIds: string[]; codes: string[] }
+	| { ok: true; assetIds: string[]; codes: string[]; item: BotItem }
 	/** `codes` are kept on failure so the payer can still be told why. */
 	| { ok: false; codes: string[]; decision: Decision };
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const GROUP = `[${CODE_ALPHABET}]{4}`;
-const CODE_IN_TEXT = new RegExp(`HYPE[\\s-]?(${GROUP})[\\s-]?(${GROUP})`, "g");
+const CODE_IN_TEXT = new RegExp(
+	`(TITAN|HYPE)[\\s-]?(${GROUP})[\\s-]?(${GROUP})`,
+	"g"
+);
 
-/** Order codes in a message, canonical "HYPE-XXXX-XXXX" (same grammar as the backend). */
+/**
+ * Order codes in a message, canonical "TITAN-XXXX-XXXX" (same grammar as the
+ * backend; orders made before the rename keep their "HYPE-" code).
+ */
 export function extractOrderCodes(text: string): string[] {
 	const found = new Set<string>();
 	for (const m of text.toUpperCase().matchAll(CODE_IN_TEXT)) {
-		found.add(`HYPE-${m[1]}-${m[2]}`);
+		found.add(`${m[1]}-${m[2]}-${m[3]}`);
 	}
 	return [...found].slice(0, MAX_CODES_PER_OFFER);
 }
 
-const inKeyContext = (item: OfferItem): boolean =>
+const inTf2Context = (item: OfferItem): boolean =>
 	Number(item.appid) === KEY_APPID && String(item.contextid) === KEY_CONTEXTID;
 
 /**
@@ -149,7 +165,7 @@ const inKeyContext = (item: OfferItem): boolean =>
  * 5021 of Unique quality.
  */
 export const isKeyItem = (item: OfferItem): boolean =>
-	inKeyContext(item) &&
+	inTf2Context(item) &&
 	item.market_hash_name === KEY_MARKET_HASH_NAME &&
 	(item.amount ?? 1) === 1 &&
 	item.marketable === true &&
@@ -157,15 +173,77 @@ export const isKeyItem = (item: OfferItem): boolean =>
 	(item.defIndex === undefined || item.defIndex === KEY_DEF_INDEX) &&
 	(item.quality === undefined || item.quality === KEY_QUALITY);
 
+/**
+ * One Refined Metal. Steam never lists metal on the market, so unlike a key it
+ * is not marketable.
+ */
+export const isRefinedItem = (item: OfferItem): boolean =>
+	inTf2Context(item) &&
+	item.market_hash_name === REFINED_MARKET_HASH_NAME &&
+	(item.amount ?? 1) === 1 &&
+	item.craftable !== false &&
+	(item.defIndex === undefined || item.defIndex === REFINED_DEF_INDEX) &&
+	(item.quality === undefined || item.quality === KEY_QUALITY);
+
+/** What the bot recognises an item as; null = nothing an order can ask for. */
+export function botItemOf(item: OfferItem): BotItem | null {
+	if (isKeyItem(item)) {
+		return "keys";
+	}
+	return isRefinedItem(item) ? "refined" : null;
+}
+
 const describe = (i: OfferItem): string =>
-	`${i.appid}/${i.contextid} ${i.market_hash_name ?? "?"}${i.craftable === false ? " (uncraftable)" : ""}${i.marketable === false ? " (not marketable)" : ""}`;
+	`${i.appid}/${i.contextid} ${i.market_hash_name ?? "?"}${i.craftable === false ? " (uncraftable)" : ""}${i.marketable === false && i.market_hash_name === KEY_MARKET_HASH_NAME ? " (not marketable)" : ""}`;
+
+/** Item names are not here yet; "late" = they were waited for long enough. */
+function missingDescriptions(
+	offer: OfferSnapshot,
+	now: number
+): "late" | "wait" | null {
+	const complete =
+		!offer.glitched &&
+		offer.itemsToReceive.every((i) => i.market_hash_name !== undefined);
+	if (complete) {
+		return null;
+	}
+	const age = now - (offer.createdAt ?? now);
+	return age <= DESCRIPTIONS_MAX_WAIT_MS ? "wait" : "late";
+}
+
+type PaidItems =
+	| { assetIds: string[]; item: BotItem; ok: true }
+	| { detail?: string; ok: false; reason: DeclineReason };
+
+/** An order is paid with one kind of item, all of it tradable. */
+function paidItems(items: OfferItem[]): PaidItems {
+	const [first] = items;
+	const item = first ? botItemOf(first) : null;
+	const wrong = items.find((i) => item === null || botItemOf(i) !== item);
+	if (wrong || item === null) {
+		return {
+			detail: wrong && describe(wrong),
+			ok: false,
+			reason: "INVALID_ITEM",
+		};
+	}
+	if (items.some((i) => i.tradable !== true)) {
+		return { ok: false, reason: "NOT_TRADABLE" };
+	}
+	const assetIds = items.map((i) => String(i.assetid));
+	if (new Set(assetIds).size !== assetIds.length) {
+		return { detail: "duplicate asset ids", ok: false, reason: "INVALID_ITEM" };
+	}
+	return { assetIds, item, ok: true };
+}
 
 /**
  * Structural checks that need no backend/Steam calls. Order matters:
  * not-ours/not-active → ignore; anything asked from the bot → decline first;
  * items outside TF2 (appid/contextid come from the offer itself) → decline
  * before waiting for descriptions. `now` bounds how long missing
- * descriptions are retried (by offer age, so it survives restarts).
+ * descriptions are retried (by offer age, so it survives restarts). An offer
+ * without a code goes to the backend as a possible donation, whatever it gives.
  */
 export function precheckOffer(
 	offer: OfferSnapshot,
@@ -201,37 +279,25 @@ export function precheckOffer(
 	if (offer.itemsToReceive.length === 0) {
 		return decline("NO_ITEMS");
 	}
-	const foreign = offer.itemsToReceive.find((i) => !inKeyContext(i));
-	if (foreign) {
+	const gift = codes.length === 0;
+	const foreign = offer.itemsToReceive.find((i) => !inTf2Context(i));
+	if (foreign && !gift) {
 		return decline("INVALID_ITEM", describe(foreign));
 	}
-	if (
-		offer.glitched ||
-		offer.itemsToReceive.some((i) => i.market_hash_name === undefined)
-	) {
-		const age =
-			offer.createdAt === null || offer.createdAt === undefined
-				? 0
-				: now - offer.createdAt;
-		return age > DESCRIPTIONS_MAX_WAIT_MS
-			? decline("DESCRIPTIONS_UNAVAILABLE")
-			: fail({ action: "retry", reason: "DESCRIPTIONS_MISSING" });
+	const missing = missingDescriptions(offer, now);
+	if (missing === "wait") {
+		return fail({ action: "retry", reason: "DESCRIPTIONS_MISSING" });
 	}
-	const wrong = offer.itemsToReceive.find((i) => !isKeyItem(i));
-	if (wrong) {
-		return decline("INVALID_ITEM", describe(wrong));
+	if (gift) {
+		return fail({ action: "donation" });
 	}
-	if (offer.itemsToReceive.some((i) => i.tradable !== true)) {
-		return decline("NOT_TRADABLE");
+	if (missing) {
+		return decline("DESCRIPTIONS_UNAVAILABLE");
 	}
-	const assetIds = offer.itemsToReceive.map((i) => String(i.assetid));
-	if (new Set(assetIds).size !== assetIds.length) {
-		return decline("INVALID_ITEM", "duplicate asset ids");
-	}
-	if (codes.length === 0) {
-		return decline("MISSING_CODE");
-	}
-	return { assetIds, codes, ok: true };
+	const paid = paidItems(offer.itemsToReceive);
+	return paid.ok
+		? { assetIds: paid.assetIds, codes, item: paid.item, ok: true }
+		: decline(paid.reason, paid.detail);
 }
 
 export interface OrderContext {
@@ -239,7 +305,7 @@ export interface OrderContext {
 	match:
 		| {
 				ok: true;
-				order: { id: string; keysRequired: number; steamId: string };
+				order: { count: number; give: BotItem; id: string; steamId: string };
 		  }
 		| { ok: false; reason: string };
 }
@@ -254,7 +320,7 @@ const MATCH_REASONS = new Set<DeclineReason>([
 	"ORDER_ALREADY_PAID",
 ]);
 
-/** Order checks (after the backend lookup): right partner, exact key count. */
+/** Order checks (after the backend lookup): right partner, right item, exact count. */
 export function checkOrder(
 	offer: OfferSnapshot,
 	pre: Extract<Precheck, { ok: true }>,
@@ -270,10 +336,18 @@ export function checkOrder(
 	if (ctx.match.order.steamId !== offer.partner) {
 		return { action: "decline", reason: "PARTNER_MISMATCH" };
 	}
-	if (pre.assetIds.length !== ctx.match.order.keysRequired) {
+	const { count, give } = ctx.match.order;
+	if (pre.item !== give) {
 		return {
 			action: "decline",
-			detail: `got ${pre.assetIds.length}, need ${ctx.match.order.keysRequired}`,
+			detail: `got ${pre.item}, need ${give}`,
+			reason: "INVALID_ITEM",
+		};
+	}
+	if (pre.assetIds.length !== count) {
+		return {
+			action: "decline",
+			detail: `got ${pre.assetIds.length}, need ${count}`,
 			reason: "WRONG_COUNT",
 		};
 	}

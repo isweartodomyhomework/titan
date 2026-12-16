@@ -43,7 +43,7 @@ export function createAlerter(options: AlerterOptions): Alerter {
 		try {
 			const res = await fetchImpl(options.url, {
 				body: JSON.stringify({
-					text: `[hype-trade-bot] ${event} ${fieldText(fields)}`.trim(),
+					text: `[titan-trade-bot] ${event} ${fieldText(fields)}`.trim(),
 				}),
 				headers: { "content-type": "application/json" },
 				method: "POST",
