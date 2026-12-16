@@ -82,7 +82,7 @@ const SAMPLE_NOTIFICATIONS: NotificationItem[] = [
 		2,
 		"activity",
 		"Someone liked your post",
-		"Your post on the activity feed got a new like."
+		"Your post got a new like."
 	),
 	sampleNotification(
 		3,

@@ -40,7 +40,7 @@ describe("blog and patch note wording", () => {
 
 	test("the publish confirm says what players will see", () => {
 		expect(publishEffect({ announced: false, publishedBefore: false })).toBe(
-			"Publishing posts it to the activity feed and announces it. Players can read it right away."
+			"Publishing posts it to the feed and announces it. Players can read it right away."
 		);
 		const again = publishEffect({ announced: true, publishedBefore: true });
 		expect(again).toContain("nothing new is posted there");

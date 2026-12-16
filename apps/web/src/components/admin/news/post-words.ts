@@ -40,10 +40,10 @@ export function publishEffect(
 	row: Pick<StaffPostRow, "announced" | "publishedBefore">
 ): string {
 	if (!row.publishedBefore) {
-		return "Publishing posts it to the activity feed and announces it. Players can read it right away.";
+		return "Publishing posts it to the feed and announces it. Players can read it right away.";
 	}
 	const again =
-		"Players can read it again and its date becomes today. It is already in the activity feed, so nothing new is posted there.";
+		"Players can read it again and its date becomes today. It is already in the feed, so nothing new is posted there.";
 	return row.announced
 		? `${again} It was announced before and is not announced again.`
 		: again;

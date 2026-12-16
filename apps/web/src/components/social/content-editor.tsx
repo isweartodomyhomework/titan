@@ -165,7 +165,7 @@ export function BlogEditor({
 					<Toggles onChange={set} values={values} />
 					<FieldDescription>
 						Publishing (Private → Public) resets the date and announces the post
-						in the activity feed.
+						in the feed.
 					</FieldDescription>
 					<div className="flex justify-end gap-2">
 						<Button onClick={() => router.back()} type="button" variant="ghost">
@@ -282,7 +282,7 @@ export function PatchEditor({
 					<Toggles onChange={set} values={values} />
 					<FieldDescription>
 						Publishing (Private → Public) resets the date and announces the
-						patch in the activity feed.
+						patch in the feed.
 					</FieldDescription>
 					<div className="flex justify-end gap-2">
 						<Button onClick={() => router.back()} type="button" variant="ghost">

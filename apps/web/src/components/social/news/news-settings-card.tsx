@@ -30,7 +30,7 @@ export function NewsSettingsCard({
 	const links = useNewsLinks();
 	return (
 		<SettingsCard
-			description="News bots post headlines from outside sites to the Activity feed. They are marked News bot."
+			description="News bots post headlines from outside sites to the feed. They are marked News bot."
 			id="news"
 			title="News in the feed"
 		>

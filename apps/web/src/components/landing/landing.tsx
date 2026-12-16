@@ -309,7 +309,7 @@ const VOICES = [
 
 const PLACES = [
 	"Forum",
-	"Activity feed",
+	"Posts",
 	"Chat on every server",
 	"Events and daily raids",
 	"Workshop",

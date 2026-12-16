@@ -69,7 +69,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 	if (!me.data) {
 		return (
 			<div className="px-4 py-3">
-				<SignInPrompt action="post on the activity feed" />
+				<SignInPrompt action="post" />
 			</div>
 		);
 	}

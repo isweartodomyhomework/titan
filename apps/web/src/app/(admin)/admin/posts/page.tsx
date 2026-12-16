@@ -16,7 +16,7 @@ export default async function AdminPostsPage() {
 	const me = await requireAdminRole("mod", "/admin/posts");
 	return (
 		<StaffPage
-			description="What players write in the activity feed and on profiles. Remove what breaks the rules, restore what staff removed by mistake."
+			description="What players post and write on profiles. Remove what breaks the rules, restore what staff removed by mistake."
 			title="Posts"
 		>
 			<PostsManager viewerId={me.user.id} />

@@ -100,7 +100,7 @@ Only posts you wrote yourself can be edited. Posts the site makes for you, such 
 
 1. Click the menu on your post.
 2. Choose **Delete**.
-3. The site warns: "Your post will be permanently wiped from the activity feed."
+3. The site warns: "Your post will be permanently wiped from the feed."
 4. Press and hold **Hold to delete** until it fills up.
 
 Deleting is permanent. Neither you nor our staff can bring the post back, so use **Edit** if you only want to fix something.
@@ -272,7 +272,7 @@ Related: [Activity feed](/) · [Commands](/commands)
 
 ## Why there is no undo
 
-When you choose **Delete** in a post's menu, the site asks you to confirm with "Your post will be permanently wiped from the activity feed." You have to press and hold **Hold to delete** to go ahead, so a single slip of the mouse cannot remove a post.
+When you choose **Delete** in a post's menu, the site asks you to confirm with "Your post will be permanently wiped from the feed." You have to press and hold **Hold to delete** to go ahead, so a single slip of the mouse cannot remove a post.
 
 If you deleted a post by mistake, the only option is to write it again as a new post.
 

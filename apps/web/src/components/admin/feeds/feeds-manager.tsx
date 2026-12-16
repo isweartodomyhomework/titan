@@ -160,7 +160,7 @@ export function FeedsManager({
 							<EmptyTitle>No feeds yet</EmptyTitle>
 							<EmptyDescription>
 								Add an RSS or Atom feed and a bot posts its new items to the
-								Activity feed.
+								feed.
 							</EmptyDescription>
 						</EmptyHeader>
 						<EmptyContent>{addButton}</EmptyContent>

@@ -437,7 +437,7 @@ export function ActivityFeed({
 			<QueryState
 				empty={emptyFor(scope, Boolean(author))}
 				error={data ? null : feed.error}
-				errorTitle="Couldn't load the activity feed"
+				errorTitle="Couldn't load posts"
 				isEmpty={items.length === 0}
 				loading={!(data || feed.error)}
 				onRetry={() => feed.refetch()}

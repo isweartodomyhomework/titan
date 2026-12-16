@@ -234,7 +234,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Discord",
 			},
 			{
-				description: "RSS feeds that news bots post to the Activity feed",
+				description: "RSS feeds that news bots post to the feed",
 				href: "/admin/feeds",
 				icon: RssIcon,
 				minRole: "admin",

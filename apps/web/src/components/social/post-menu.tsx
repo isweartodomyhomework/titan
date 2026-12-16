@@ -132,8 +132,8 @@ export function PostMenu({
 				confirmLabel={asStaff ? "Remove" : "Delete"}
 				description={
 					asStaff
-						? `Hides ${post.author?.name ?? "this player"}'s post from the activity feed. Everyone sees "deleted by an administrator" in its place. To give a reason or warn the author, use Moderation in the admin panel.`
-						: "Your post will be permanently wiped from the activity feed."
+						? `Hides ${post.author?.name ?? "this player"}'s post from the feed. Everyone sees "deleted by an administrator" in its place. To give a reason or warn the author, use Moderation in the admin panel.`
+						: "Your post will be permanently wiped from the feed."
 				}
 				destructive
 				hold

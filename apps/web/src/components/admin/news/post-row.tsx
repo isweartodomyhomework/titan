@@ -70,7 +70,7 @@ function PostActions({
 			if (input.visible === true) {
 				toast.success(
 					result.firstPublish
-						? `${name} is published and in the activity feed`
+						? `${name} is published and in the feed`
 						: `${name} is published again`
 				);
 			} else if (input.visible === false) {
