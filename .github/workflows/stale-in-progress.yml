@@ -1,0 +1,73 @@
+# Takes `status:in-progress` off an open issue after 24 hours with no activity
+# on it: no comment, no commit or pull request that names it, no label change.
+# The label means somebody is working on the issue right now (CONTRIBUTING.md).
+name: Stale in-progress label
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: stale-in-progress
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const LABEL = "status:in-progress";
+            const HOURS = 24;
+            const { owner, repo } = context.repo;
+            const cutoff = Date.now() - HOURS * 60 * 60 * 1000;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "open", labels: LABEL, per_page: 100,
+            });
+
+            // Latest timestamp on an issue: comments, label changes, commit
+            // references (`referenced`), PRs or issues that name it
+            // (`cross-referenced`) and every other timeline event.
+            const lastActivity = async (issue) => {
+              let latest = Date.parse(issue.created_at);
+              const events = await github.paginate(github.rest.issues.listEventsForTimeline, {
+                owner, repo, issue_number: issue.number, per_page: 100,
+              });
+              for (const e of events) {
+                for (const t of [e.created_at, e.updated_at, e.submitted_at, e.committer?.date, e.author?.date]) {
+                  const ms = t ? Date.parse(t) : NaN;
+                  if (!Number.isNaN(ms) && ms > latest) latest = ms;
+                }
+              }
+              return latest;
+            };
+
+            let removed = 0;
+            for (const issue of issues) {
+              if (issue.pull_request) continue;
+              const last = await lastActivity(issue);
+              if (last >= cutoff) {
+                core.info(`#${issue.number}: active ${new Date(last).toISOString()}, kept`);
+                continue;
+              }
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: issue.number, name: LABEL });
+              } catch (err) {
+                if (err.status === 404) continue;
+                throw err;
+              }
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body: `Removed \`${LABEL}\`: no comment, commit or label change here for ${HOURS} hours. Put it back when work starts again.`,
+              });
+              removed++;
+              core.info(`#${issue.number}: last activity ${new Date(last).toISOString()}, label removed`);
+            }
+            core.info(`${issues.length} labelled, ${removed} removed`);
