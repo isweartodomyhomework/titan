@@ -18,6 +18,9 @@ const BRAND_KIT = "apps/web/public/brand/kit/titan-brand-kit.zip";
  * or a test of such code. Counts may shrink, never grow.
  */
 const ALLOWED: Record<string, number> = {
+	// The launcher moves a saved old address to titan.tf (#677), and its tests.
+	"apps/desktop/src-tauri/src/auth/tests.rs": 1,
+	"apps/desktop/src-tauri/src/settings.rs": 2,
 	// Host names used as plain input values.
 	"apps/discord-bot/test/card-fixtures.ts": 1,
 	"apps/discord-bot/test/infra.test.ts": 7,

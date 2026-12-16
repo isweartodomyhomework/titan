@@ -20,8 +20,7 @@ export interface AppError {
 
 /**
  * `get_nav_layout` / `save_nav_layout` (src-tauri/src/nav_layout.rs): `deployed` false while the API has no
- * `/me/nav-layout` route; `launcher` is the layout saved on the account, read
- * again with `parseNavLayout`.
+ * `/me/nav-layout` route; `launcher` is the layout saved on the account, read again with `parseNavLayout`.
  */
 export interface NavLayoutSync {
 	deployed: boolean;
