@@ -28,6 +28,7 @@ describe("taking a contract", () => {
 	test("the confirm names the limit and what dropping costs", () => {
 		const job = {
 			...sample("job-night"),
+			dropFees: { overdueCents: 19_500, startCents: 11_232 },
 			lateFeeCents: 1950,
 			timeLimitSeconds: 86_400,
 		};
@@ -36,6 +37,9 @@ describe("taking a contract", () => {
 		expect(words.title).toBe(`Take ${job.name}?`);
 		expect(words.description).toContain("The time limit of 1 d starts now.");
 		expect(words.description).toContain("late fee of $19.50 credits");
+		expect(words.description).toContain(
+			"Dropping it costs $112.32 credits at the start, less as the timer runs down, and $195.00 credits once the time is up."
+		);
 		const side = takeWords({ ...job, kind: "side", lateFeeCents: 0 });
 		expect(side.button).toBe("Take side contract");
 		expect(side.description).toContain("Dropping it is free.");

@@ -237,6 +237,17 @@ export const HubContractSchema = z.object({
 	/** Credits taken when dropped now, in cents. Null: cannot be dropped here. */
 	dropFeeCents: z.number().int().min(0).nullable(),
 	/**
+	 * What dropping will cost once it is taken, in cents: right at the start
+	 * (it falls as the timer runs down) and after the time limit. Only on board
+	 * contracts with a fee.
+	 */
+	dropFees: z
+		.object({
+			overdueCents: z.number().int().min(0),
+			startCents: z.number().int().min(0),
+		})
+		.optional(),
+	/**
 	 * After the deadline an unfinished run stays open until here, then the late
 	 * fee is charged and the run ends. Null: no late fee (side contracts,
 	 * quests, finished runs).

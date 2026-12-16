@@ -134,6 +134,23 @@ function fromInfo(
 	};
 }
 
+/** What dropping it will cost: at the start, and once the time limit is over. */
+function dropFeesOf(info: ContractInfo): HubContract["dropFees"] {
+	if (!contractHasFees(info.category)) {
+		return;
+	}
+	const taken = new Date(0);
+	const { deadline } = runClock(taken, info);
+	return {
+		overdueCents: dropFeeCents(
+			taken,
+			info,
+			new Date(deadline.getTime() + 1000)
+		),
+		startCents: dropFeeCents(taken, info, taken),
+	};
+}
+
 const lateFeeOf = (info: ContractInfo) =>
 	contractHasFees(info.category) ? contractOverdueFeeCents(info.level) : 0;
 
@@ -319,6 +336,7 @@ export async function boardContracts(
 				completedAt: null,
 				deadline: null,
 				dropFeeCents: null,
+				dropFees: dropFeesOf(info),
 				graceEndsAt: null,
 				id: String(info.id),
 				lastProgressAt: null,

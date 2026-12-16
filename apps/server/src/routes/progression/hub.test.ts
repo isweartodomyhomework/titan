@@ -80,6 +80,8 @@ describe("GET /hub", () => {
 		expect(hub.contracts.map((c) => c.status)).toEqual(["offered", "offered"]);
 		const street = hub.contracts.find((c) => c.name === "Street Sweeper");
 		expect(street).toMatchObject({
+			dropFeeCents: null,
+			dropFees: { overdueCents: 19_500, startCents: 11_232 },
 			kind: "job",
 			lateFeeCents: 1950,
 			timeLimitSeconds: 86_400,

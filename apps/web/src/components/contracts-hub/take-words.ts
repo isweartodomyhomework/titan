@@ -32,7 +32,10 @@ export function takeWords(c: HubContract): TakeWords {
 		fees =
 			"Dropping it is free. It counts toward today's side contracts even if you drop it.";
 	} else if (c.lateFeeCents > 0) {
-		fees = `Dropping it costs credits, less as the timer runs down. Finishing after the time limit costs a late fee of ${formatCredits(c.lateFeeCents, { unit: true })}.`;
+		const drop = c.dropFees
+			? `Dropping it costs ${formatCredits(c.dropFees.startCents, { unit: true })} at the start, less as the timer runs down, and ${formatCredits(c.dropFees.overdueCents, { unit: true })} once the time is up.`
+			: "Dropping it costs credits, less as the timer runs down.";
+		fees = `${drop} Finishing after the time limit costs a late fee of ${formatCredits(c.lateFeeCents, { unit: true })}.`;
 	} else {
 		fees = "Dropping it is free.";
 	}
