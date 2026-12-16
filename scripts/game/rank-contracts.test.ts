@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { RANK_CONTRACTS } from "../../apps/server/src/services/game/challenges-contracts/rank-contracts-data";
+import { SIDE_CONTRACTS } from "../../apps/server/src/services/game/challenges-contracts/side-contracts-data";
 
 const SCRIPTING = join(
 	import.meta.dir,
@@ -42,8 +43,8 @@ const fired = new Set(
 		)
 );
 
-test("every seeded rank contract objective is fired on Titan's servers", () => {
-	const dead = RANK_CONTRACTS.flatMap((contract) =>
+test("every seeded rank and side contract objective is fired on Titan's servers", () => {
+	const dead = [...RANK_CONTRACTS, ...SIDE_CONTRACTS].flatMap((contract) =>
 		contract.tasks
 			.filter((task) => {
 				const constant = constants.get(task.module);

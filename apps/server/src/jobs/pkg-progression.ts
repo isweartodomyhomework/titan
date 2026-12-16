@@ -1,5 +1,6 @@
 // Work package: progression — extra scheduled jobs owned by this package (append here).
 import { seedRankContractsOnce } from "../services/game/challenges-contracts/rank-contracts-seed";
+import { seedSideContractsOnce } from "../services/game/challenges-contracts/side-contracts-seed";
 import { playerContractsLifecycleJob } from "../services/player-contracts/jobs";
 import {
 	broadcastRestock,
@@ -69,6 +70,43 @@ export const seedRankContractsJob = defineJob({
 });
 
 /**
+ * The starting side contracts (one per class, plus Orange and MvM) are
+ * written once per database and stocked at once, the same way as the class
+ * ladder. Contracts that already exist are left as staff left them; a run
+ * that had to skip one logs what is missing and the next run tries again.
+ */
+export const seedSideContractsJob = defineJob({
+	name: "seed-side-contracts",
+	async run(ctx) {
+		const now = ctx.startedAt;
+		const seed = await seedSideContractsOnce();
+		if (!seed) {
+			return { done: true, stocked: 0 };
+		}
+		const stocked =
+			seed.createdIds.length > 0
+				? (
+						await restockContracts({
+							contractIds: seed.createdIds,
+							now,
+							runKey: `side-seed:${now.toISOString().slice(0, 13)}`,
+						})
+					).stocked
+				: 0;
+		const result = {
+			created: seed.created,
+			done: seed.skipped.length === 0,
+			existing: seed.existing.length,
+			skipped: seed.skipped,
+			stocked,
+		};
+		ctx.log("side contracts seeded", result);
+		return result;
+	},
+	schedule: "9 * * * *", // hourly until every contract exists
+});
+
+/**
  * Seasons (UTC calendar months): opens the current month's season (Season
  * 1 at once when none exists) and freezes every season that ended 10 minutes
  * ago: final standings, then the season badges. Idempotent; a run that stopped
@@ -93,6 +131,7 @@ export const seasonRolloverJob = defineJob({
 export const progressionJobs: Job[] = [
 	restockContractsJob,
 	seedRankContractsJob,
+	seedSideContractsJob,
 	playerContractsLifecycleJob,
 	seasonRolloverJob,
 ];
