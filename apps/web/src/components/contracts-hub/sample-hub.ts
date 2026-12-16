@@ -130,7 +130,8 @@ export function sampleHub(now: number, state: SampleState): ContractsHub {
 			...finished(at),
 		];
 	} else if (state === "empty") {
-		contracts = [smissmasPack(at, false)];
+		// Nothing taken yet: the job board and the pack to start.
+		contracts = [...board(at), smissmasPack(at, false)];
 	} else if (state === "signed-out") {
 		contracts = board(at);
 	}

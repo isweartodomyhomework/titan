@@ -33,6 +33,12 @@ import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers
 import { dropFeeCents } from "../../game/challenges-contracts/contracts";
 import { filterOf } from "../../game/challenges-contracts/law";
 import {
+	type RankViewer,
+	rankClears,
+	rankLockFor,
+	rankRules,
+} from "../../game/challenges-contracts/ranks";
+import {
 	hubRewardsOf,
 	itemImages,
 	moduleDescriptions,
@@ -241,11 +247,15 @@ export interface Board {
 	side: { perDay: number; today: number };
 }
 
-/** Why `viewer` may not take `info` now (null: it may). */
+/**
+ * Why `viewer` may not take `info` now (null: it may): the same gates
+ * `contracts.accept` applies (./contract-gates.ts), in words.
+ */
 function lockOf(
 	info: ContractInfo,
 	viewer: BoardViewer | null,
-	side: Board["side"]
+	side: Board["side"],
+	rank: RankViewer | null
 ): string | null {
 	if (!viewer) {
 		return null;
@@ -253,10 +263,23 @@ function lockOf(
 	if (info.minLevel > viewer.level) {
 		return `Needs level ${info.minLevel}. You are level ${viewer.level}.`;
 	}
+	const rankLock = rank ? rankLockFor(info, rank) : null;
+	if (rankLock) {
+		return rankLock;
+	}
 	if (info.category === "side" && side.today >= side.perDay) {
 		return `You have started ${side.today} of ${side.perDay} side contracts today. The count starts again at 00:00 UTC.`;
 	}
 	return null;
+}
+
+/** The rank ladder and the viewer's clears, for class contract locks. */
+async function boardRankViewer(viewer: BoardViewer): Promise<RankViewer> {
+	const [rules, clears] = await Promise.all([
+		rankRules(),
+		rankClears(viewer.userId),
+	]);
+	return { clears, level: viewer.level, rules };
 }
 
 /** The board: every live offer, one card per contract. */
@@ -275,14 +298,20 @@ export async function boardContracts(
 		contractInfos(ids, undefined, true),
 		tasksByOwner({ contractId: { $in: ids }, runId: null }),
 	]);
-	const look = await lookups(ids, [...templates.values()].flat());
+	const ranked = [...infos.values()].some(
+		(info) => info.category === "class" && info.tier
+	);
+	const [look, rank] = await Promise.all([
+		lookups(ids, [...templates.values()].flat()),
+		viewer && ranked ? boardRankViewer(viewer) : Promise.resolve(null),
+	]);
 	const cards = [...groups.values()].flatMap((group): HubContract[] => {
 		const info = infos.get(String(group.contractId));
 		const rows = templates.get(String(group.contractId)) ?? [];
 		if (!info || rows.length === 0) {
 			return [];
 		}
-		const lockedReason = lockOf(info, viewer, side);
+		const lockedReason = lockOf(info, viewer, side, rank);
 		return [
 			{
 				...fromInfo(info, rows, look),

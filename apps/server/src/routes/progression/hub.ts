@@ -4,6 +4,7 @@
 // the hub after the change, so the page never shows a guess.
 //
 //   GET  /                         the hub (visitors: the job board only)
+//   POST /contracts/:id/take       take a contract off the board (`contracts.accept`)
 //   POST /contracts/:id/claim      claim a finished run (`contracts.turnIn`)
 //   POST /contracts/:id/drop       drop the running contract (`contracts.abandon`)
 //   PUT  /quests/:id/pin           pin or unpin an active quest (`quests.pin`)
@@ -19,6 +20,7 @@ import {
 	HubDropResultSchema,
 	HubPackResultSchema,
 	HubResultSchema,
+	HubTakeResultSchema,
 	questPinBodySchema,
 	questReportBodySchema,
 } from "@hype/contracts/contracts-hub";
@@ -41,6 +43,7 @@ import {
 	dropContract,
 	pinHubQuest,
 	reportHubQuest,
+	takeContract,
 } from "../../services/progression/hub/hub-actions";
 import { dropPack, startPack } from "../../services/progression/hub/hub-packs";
 
@@ -61,6 +64,40 @@ export const hubRoutes = new Hono<AppEnv>()
 			tags: TAGS,
 		}),
 		async (c) => c.json(await buildHub(c.get("user")?.id ?? null))
+	)
+	.post(
+		"/contracts/:id/take",
+		describe({
+			description:
+				"Take a job, side contract or class contract off the board (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the board goes to one player.",
+			errors: errors(
+				[409, "ALREADY_ACTIVE", "You already have an open contract"],
+				[409, "OFFER_GONE", "No copy of this contract is left on the board"],
+				[409, "CONTRACT_DISABLED", "The contract was taken off the board"],
+				[409, "LEVEL_REQUIRED", "The contract needs a higher level"],
+				[409, "RANK_LOCKED", "The class rank is not unlocked yet"],
+				[409, "SIDE_LIMIT", "The side contracts of today are used up"],
+				[409, "NO_TASKS", "The contract has no tasks"],
+				[404, "PROFILE_NOT_FOUND", "No game profile"]
+			),
+			response: HubTakeResultSchema,
+			summary: "Take a contract from the job board",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "progression.hub.take", max: 10, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		async (c) => {
+			const user = currentUser(c);
+			const result = await takeContract(user.id, c.req.valid("param").id);
+			return c.json({
+				deadline: result.deadline.toISOString(),
+				hub: await buildHub(user.id),
+				name: result.name,
+				runId: result.runId,
+			});
+		}
 	)
 	.post(
 		"/contracts/:id/claim",

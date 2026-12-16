@@ -29,6 +29,11 @@ export interface HubActions {
 	onReport: (id: string, body: { message: string; reason: string }) => void;
 	/** Start a challenge pack (or resume a dropped one). */
 	onStart: (id: string) => void;
+	/**
+	 * Take a job, side or class contract off the board (`id`: the board
+	 * card's). Resolves to the refusal in plain words, or null once taken.
+	 */
+	onTake: (id: string) => Promise<string | null>;
 	/** Ids with a request in flight. */
 	pending: string[];
 }

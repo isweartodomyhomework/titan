@@ -113017,6 +113017,620 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/progression/hub/contracts/{id}/take": {
+			"post": {
+				"operationId": "post_api_progression_hub_contracts_id_take",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"deadline": {
+											"type": "string"
+										},
+										"hub": {
+											"type": "object",
+											"properties": {
+												"contracts": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"author": {
+																"type": "string"
+															},
+															"claimedAt": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"completedAt": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"deadline": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"description": {
+																"type": "string"
+															},
+															"dropFeeCents": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"graceEndsAt": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"hard": {
+																"type": "boolean"
+															},
+															"id": {
+																"type": "string"
+															},
+															"kind": {
+																"type": "string",
+																"enum": [
+																	"job",
+																	"side",
+																	"class",
+																	"quest",
+																	"challenge"
+																]
+															},
+															"lastProgressAt": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"lateFeeCents": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"level": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"lockedReason": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"mode": {
+																"type": "string",
+																"enum": [
+																	"tasks",
+																	"score"
+																]
+															},
+															"name": {
+																"type": "string"
+															},
+															"offerEndsAt": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"pinned": {
+																"type": "boolean"
+															},
+															"playedSeconds": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"reportedByMe": {
+																"type": "boolean"
+															},
+															"reports": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"rewards": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"amount": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		},
+																		"item": {
+																			"type": "object",
+																			"properties": {
+																				"image": {
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": "string"
+																				},
+																				"quality": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"image",
+																				"name",
+																				"quality"
+																			],
+																			"additionalProperties": false
+																		},
+																		"kind": {
+																			"type": "string",
+																			"enum": [
+																				"credits",
+																				"xp",
+																				"gems",
+																				"battlepassXp",
+																				"luckycoins",
+																				"item",
+																				"plus"
+																			]
+																		}
+																	},
+																	"required": [
+																		"amount",
+																		"kind"
+																	],
+																	"additionalProperties": false
+																}
+															},
+															"score": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"scoreGoal": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"startedAt": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"status": {
+																"type": "string",
+																"enum": [
+																	"offered",
+																	"locked",
+																	"active",
+																	"complete",
+																	"rewarded",
+																	"abandoned",
+																	"overdue",
+																	"expired"
+																]
+															},
+															"tasks": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"goal": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		},
+																		"id": {
+																			"type": "string"
+																		},
+																		"label": {
+																			"type": [
+																				"string",
+																				"null"
+																			]
+																		},
+																		"progress": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		},
+																		"rule": {
+																			"type": "object",
+																			"properties": {
+																				"filter": {
+																					"anyOf": [
+																						{},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				},
+																				"module": {
+																					"type": "string"
+																				},
+																				"moduleClass": {
+																					"type": "string",
+																					"enum": [
+																						"amount",
+																						"count"
+																					]
+																				},
+																				"moduleDescription": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"filter",
+																				"module",
+																				"moduleClass",
+																				"moduleDescription"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"required": [
+																		"goal",
+																		"id",
+																		"label",
+																		"progress",
+																		"rule"
+																	],
+																	"additionalProperties": false
+																}
+															},
+															"tier": {
+																"anyOf": [
+																	{
+																		"type": "string",
+																		"enum": [
+																			"s",
+																			"ss",
+																			"sss",
+																			"grand",
+																			"year10",
+																			"year100"
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"timeLimitSeconds": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															}
+														},
+														"required": [
+															"author",
+															"claimedAt",
+															"completedAt",
+															"deadline",
+															"description",
+															"dropFeeCents",
+															"graceEndsAt",
+															"hard",
+															"id",
+															"kind",
+															"lastProgressAt",
+															"lateFeeCents",
+															"level",
+															"lockedReason",
+															"mode",
+															"name",
+															"offerEndsAt",
+															"pinned",
+															"playedSeconds",
+															"reportedByMe",
+															"reports",
+															"rewards",
+															"score",
+															"scoreGoal",
+															"startedAt",
+															"status",
+															"tasks",
+															"tier",
+															"timeLimitSeconds"
+														],
+														"additionalProperties": false
+													}
+												},
+												"jobs": {
+													"type": "object",
+													"properties": {
+														"nextRestockAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"nextRestockAt"
+													],
+													"additionalProperties": false
+												},
+												"now": {
+													"type": "string"
+												},
+												"quests": {
+													"type": "object",
+													"properties": {
+														"max": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"nextDropAt": {
+															"type": [
+																"string",
+																"null"
+															]
+														}
+													},
+													"required": [
+														"max",
+														"nextDropAt"
+													],
+													"additionalProperties": false
+												},
+												"side": {
+													"type": "object",
+													"properties": {
+														"perDay": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"today": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"perDay",
+														"today"
+													],
+													"additionalProperties": false
+												},
+												"syncedAt": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"viewer": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"credits": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"name": {
+																	"type": "string"
+																},
+																"userId": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"credits",
+																"name",
+																"userId"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"contracts",
+												"jobs",
+												"now",
+												"quests",
+												"side",
+												"syncedAt",
+												"viewer"
+											],
+											"additionalProperties": false
+										},
+										"name": {
+											"type": "string"
+										},
+										"runId": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"deadline",
+										"hub",
+										"name",
+										"runId"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PROFILE_NOT_FOUND`: No game profile",
+						"x-error-codes": [
+							"PROFILE_NOT_FOUND"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_ACTIVE`: You already have an open contract; `OFFER_GONE`: No copy of this contract is left on the board; `CONTRACT_DISABLED`: The contract was taken off the board; `LEVEL_REQUIRED`: The contract needs a higher level; `RANK_LOCKED`: The class rank is not unlocked yet; `SIDE_LIMIT`: The side contracts of today are used up; `NO_TASKS`: The contract has no tasks",
+						"x-error-codes": [
+							"ALREADY_ACTIVE",
+							"OFFER_GONE",
+							"CONTRACT_DISABLED",
+							"LEVEL_REQUIRED",
+							"RANK_LOCKED",
+							"SIDE_LIMIT",
+							"NO_TASKS"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"progression"
+				],
+				"summary": "Take a contract from the job board",
+				"description": "Take a job, side contract or class contract off the board (`:id` is the contract id of an offered card), with the gates of the in-game accept: one open contract at a time, level, rank and the side contract cap. First come, first served: each copy on the board goes to one player.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/progression/hub/quests/{id}/pin": {
 			"put": {
 				"operationId": "put_api_progression_hub_quests_id_pin",

@@ -1,10 +1,14 @@
 // What a player can do from the contracts hub. Each action runs the SAME
-// game handler the in-game menu uses (`contracts.turnIn`, `contracts.abandon`,
-// `quests.pin`, `quests.report`) through `runSiteAction`: one transaction, the
+// game handler the in-game menu uses (`contracts.accept`, `contracts.turnIn`,
+// `contracts.abandon`, `quests.pin`, `quests.report`) through `runSiteAction`:
+// one transaction, the
 // server decides everything from its own data, nothing from the request but
-// the id. Claiming pays exactly once (the run moves `complete` to `rewarded`
-// with a conditional update); dropping charges the fee once (`active` to
-// `abandoned`); both only ever match a run of the signed-in player.
+// the id. Taking a contract deletes one live offer (first come, first served)
+// and opens the run, behind the game's gates (one contract at a time, level,
+// rank, the side contract cap). Claiming pays exactly once (the run moves
+// `complete` to `rewarded` with a conditional update); dropping charges the
+// fee once (`active` to `abandoned`); both only ever match a run of the
+// signed-in player.
 import {
 	QUEST_REPORT_LABELS,
 	QUEST_REPORT_MAX,
@@ -15,11 +19,13 @@ import { mongoose, PlayerQuestModel, QuestReportModel } from "@hype/db";
 import { InsufficientFunds } from "@hype/db/lib/wallet";
 import { cleanString } from "@hype/game-contract";
 
+import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
 import {
 	applyAbandon,
+	applyAccept,
 	applyTurnIn,
 } from "../../game/challenges-contracts/contracts";
-import { runSiteAction } from "../../game/core/site-ctx";
+import { runSiteAction, SiteActionError } from "../../game/core/site-ctx";
 import {
 	pinQuest,
 	QUEST_STATUS,
@@ -28,6 +34,68 @@ import {
 import { hubRewardsOf, itemImages } from "./hub-parts";
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
+
+/**
+ * What the site says for a refused take, by code. The game's own words stay
+ * for the gates that already explain themselves (level, rank, player jobs).
+ */
+const TAKE_REFUSALS: Record<string, string> = {
+	ALREADY_ACTIVE:
+		"You already have a contract running or waiting to be claimed. Finish, claim or drop it first.",
+	CONTRACT_DISABLED: "This contract is no longer on the board.",
+	NO_TASKS: "This contract has no tasks yet, so it cannot be taken.",
+	OFFER_GONE:
+		"Every copy of this contract has been taken. The board restocks at 00:00 UTC.",
+	PROFILE_NOT_FOUND:
+		"Join a Titan server once to set up your profile, then take contracts here.",
+	SIDE_LIMIT:
+		"You have used all of today's side contracts. The count starts again at 00:00 UTC.",
+};
+
+/**
+ * Take a contract off the board: the soonest live offer of `contractId`, or
+ * another one when someone took it first. Answers the run that started.
+ */
+export async function takeContract(
+	userId: string,
+	contractId: string,
+	now = new Date()
+): Promise<{ deadline: Date; name: string; runId: string }> {
+	try {
+		const group = (await liveOfferGroups(now, oid(contractId))).get(contractId);
+		if (!group) {
+			throw new SiteActionError(409, "OFFER_GONE");
+		}
+		const result = await runSiteAction(
+			{
+				ledgerRef: { id: oid(contractId), type: "Contract" },
+				now,
+				type: "site.contracts.accept",
+				userId,
+			},
+			(ctx) =>
+				applyAccept(ctx, {
+					contractId,
+					offerId: String(group.offerId),
+				})
+		);
+		return {
+			deadline: new Date(result.deadline * 1000),
+			name: result.name,
+			runId: result.runId,
+		};
+	} catch (error) {
+		const words =
+			error instanceof SiteActionError ? TAKE_REFUSALS[error.code] : undefined;
+		if (error instanceof SiteActionError && words) {
+			// biome-ignore lint/style/useErrorCause: `cause` is passed in the options argument
+			throw new DomainError(error.status, error.code, words, undefined, {
+				cause: error,
+			});
+		}
+		throw error;
+	}
+}
 
 /** Claim the rewards of a finished contract run. */
 export async function claimContract(

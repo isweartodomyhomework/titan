@@ -28,6 +28,8 @@ export const RESTOCK_MESSAGES = [
 ] as const;
 
 export interface RestockOptions {
+	/** Only these contracts (default: every enabled staff contract). */
+	contractIds?: readonly mongoose.Types.ObjectId[];
 	now?: Date;
 	/** Legacy `?new`: only restock contracts that currently have no offers. */
 	onlyEmpty?: boolean;
@@ -124,6 +126,7 @@ export async function restockContracts(
 	const contracts = await ContractModel.find({
 		enabled: true,
 		...STAFF_CONTRACT_FILTER,
+		...(options.contractIds ? { _id: { $in: options.contractIds } } : {}),
 	}).lean();
 	for (const contract of contracts) {
 		// biome-ignore lint/performance/noAwaitInLoops: small table; sequential keeps per-contract counts consistent

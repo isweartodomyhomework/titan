@@ -6,6 +6,7 @@ import type {
 	HubDropResult,
 	HubPackResult,
 	HubResult,
+	HubTakeResult,
 } from "@hype/contracts/contracts-hub";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -76,6 +77,35 @@ export function ContractsHubPage({
 			if (results.length > 0) {
 				done(results);
 			}
+		}
+	}
+
+	/**
+	 * Take a contract off the board. The answer is the hub with the run on the
+	 * clock. A refusal refetches the hub (the card may be gone or locked now)
+	 * and is said on the card; when the card left the board, in a toast.
+	 */
+	async function take(id: string): Promise<string | null> {
+		setPending((list) => [...list, id]);
+		try {
+			const result = await api.post<HubTakeResult>(
+				`${HUB}/contracts/${id}/take`
+			);
+			queryClient.setQueryData(QUERY_KEY, result.hub);
+			toast.success(`${result.name} taken`, {
+				description: "It is on the clock. Its tasks count while you play.",
+			});
+			return null;
+		} catch (error) {
+			const message = errorMessage(error);
+			await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+			const after = queryClient.getQueryData<ContractsHub>(QUERY_KEY);
+			if (!after?.contracts.some((c) => c.id === id)) {
+				toast.error(message);
+			}
+			return message;
+		} finally {
+			setPending((list) => list.filter((one) => one !== id));
 		}
 	}
 
@@ -158,6 +188,7 @@ export function ContractsHubPage({
 						description: "Staff see it in the reported quests list.",
 					})
 			),
+		onTake: take,
 		pending,
 	};
 

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ContractsHubView } from "./contracts-hub-view";
 import { rewardsLine } from "./hub-words";
-import { claim, drop, pin, play, report, start } from "./sample-actions";
+import { claim, drop, pin, play, report, start, take } from "./sample-actions";
 import { type SampleState, sampleHub } from "./sample-hub";
 import type { ContractsHub, HubActions, HubFilter } from "./types";
 
@@ -19,8 +19,8 @@ const STATES: { id: SampleState; label: string }[] = [
 ];
 
 /**
- * The hub on sample data (dev preview, no API call). Claiming, pinning,
- * dropping and reporting change the sample the way the server would;
+ * The hub on sample data (dev preview, no API call). Taking, claiming,
+ * pinning, dropping and reporting change the sample the way the server would;
  * "Play 30 min" moves every running contract on, "Skip 1 hour" moves the
  * clock, so timers, estimates and late states can be tried by hand.
  */
@@ -74,6 +74,16 @@ export function ContractsHubPreview({
 		},
 		onPin: (id, pinned) => setHub((h) => pin(h, id, pinned)),
 		onStart: (id) => setHub((h) => start(h, id)),
+		onTake: (id) => {
+			const result = take(hub, id, serverNow());
+			if (result.error === null) {
+				setHub(result.hub);
+				toast.success(`${hub.contracts.find((c) => c.id === id)?.name} taken`, {
+					description: "It is on the clock. Its tasks count while you play.",
+				});
+			}
+			return Promise.resolve(result.error);
+		},
 		onReport: (id) => {
 			setHub((h) => report(h, id));
 			toast.success("Report sent", {

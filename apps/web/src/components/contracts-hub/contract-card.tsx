@@ -16,6 +16,8 @@ import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
 import { RewardRow } from "./reward-row";
 import { RuleDisclosure } from "./rule-disclosure";
+import { TakeAction } from "./take-action";
+import { takesFromBoard } from "./take-words";
 import { Count, FillBar, TaskBar } from "./task-bar";
 import { TimeStrip } from "./time-strip";
 import type { ContractsHub, HubActions, HubContract } from "./types";
@@ -102,18 +104,40 @@ function ScoreBody({ contract }: { contract: HubContract }) {
 	);
 }
 
-/** The one big button a card may carry: claim when ready, start a pack. */
+/**
+ * The one big button a card may carry: take a contract off the board (a
+ * visitor gets the sign-in link), claim when ready, start a pack.
+ */
 function MainAction({
 	contract,
 	state,
 	pending,
 	actions,
+	signedIn,
+	holding,
 }: {
 	contract: HubContract;
 	state: ReturnType<typeof displayState>;
 	pending: boolean;
 	actions: HubActions;
+	signedIn: boolean;
+	holding: string | null;
 }) {
+	if ((state === "offered" || state === "locked") && takesFromBoard(contract)) {
+		return (
+			<TakeAction
+				contract={contract}
+				holding={holding}
+				onTake={actions.onTake}
+				pending={pending}
+				signedIn={signedIn}
+				state={state}
+			/>
+		);
+	}
+	if (!signedIn) {
+		return null;
+	}
 	if (state === "ready") {
 		return (
 			<Button
@@ -152,11 +176,14 @@ export function ContractCard({
 	nowMs,
 	viewer,
 	actions,
+	holding = null,
 }: {
 	contract: HubContract;
 	nowMs: number;
 	viewer: ContractsHub["viewer"];
 	actions: HubActions;
+	/** Name of the player's open contract (one at a time), or null. */
+	holding?: string | null;
 }) {
 	const state = displayState(contract, nowMs);
 	const open = isOpen(state);
@@ -226,14 +253,14 @@ export function ContractCard({
 				</div>
 				{body}
 				<RewardRow className="mt-auto pt-1" rewards={contract.rewards} />
-				{viewer ? (
-					<MainAction
-						actions={actions}
-						contract={contract}
-						pending={pending}
-						state={state}
-					/>
-				) : null}
+				<MainAction
+					actions={actions}
+					contract={contract}
+					holding={holding}
+					pending={pending}
+					signedIn={viewer !== null}
+					state={state}
+				/>
 			</div>
 
 			<div className="border-t px-4 py-3">

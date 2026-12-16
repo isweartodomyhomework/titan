@@ -26,6 +26,7 @@ import {
 	ZoneHeading,
 } from "./hub-states";
 import { HubSummary } from "./hub-summary";
+import { heldContract } from "./take-words";
 import type { ContractsHub, HubActions, HubContract, HubFilter } from "./types";
 
 interface BoardProps {
@@ -49,6 +50,7 @@ function Cards({
 	/** A last tile after the cards (the next restock). */
 	tail?: ReactNode;
 }) {
+	const holding = heldContract(hub.contracts);
 	return (
 		<ul className={className}>
 			{list.map((contract) => (
@@ -56,6 +58,7 @@ function Cards({
 					<ContractCard
 						actions={actions}
 						contract={contract}
+						holding={holding}
 						nowMs={nowMs}
 						viewer={hub.viewer}
 					/>
@@ -262,14 +265,14 @@ export function ContractsHubView({
 			<div className="space-y-8">
 				<SignInRequired
 					callbackURL="/contracts"
-					description="Your jobs, side contracts and quests are tracked while you play. Sign in to see your progress and claim rewards here."
+					description="Your jobs, side contracts and quests are tracked while you play. Sign in to take contracts, see your progress and claim rewards here."
 					title="Sign in to see your contracts"
 				/>
 				{hub.contracts.length > 0 ? (
 					<section aria-labelledby="zone-board">
 						<ZoneHeading
 							id="zone-board"
-							note="Anyone can take these on a Titan server"
+							note="Take one here once you sign in, or on a Titan server"
 							title="On the job board today"
 						/>
 						<Cards

@@ -3,14 +3,15 @@
 // limit), task templates and rewards. Idempotent by name and rank: a contract
 // that exists is left as staff left it. A contract whose objective module or
 // reward item is missing from this database is skipped and reported, never
-// half written.
+// half written. `seedRankContractsOnce` (job `seed-rank-contracts`) runs it
+// once per database, so the ladder needs no manual deploy step.
 import {
 	ContractModel,
 	ContractTaskModel,
 	GameContractMetaModel,
 	GameContractRewardModel,
 	LawModuleModel,
-	type mongoose,
+	mongoose,
 	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -27,6 +28,8 @@ type Id = mongoose.Types.ObjectId;
 
 export interface RankSeedReport {
 	created: string[];
+	/** Contract ids of `created`, in the same order. */
+	createdIds: Id[];
 	existing: string[];
 	/** Name and what this database lacks for it. */
 	skipped: { missing: string[]; name: string }[];
@@ -101,7 +104,7 @@ async function create(
 	seed: RankContractSeed,
 	found: Lookups,
 	enabled: boolean
-): Promise<void> {
+): Promise<Id> {
 	const tasks = seed.tasks.map((t) => {
 		const input = {
 			description: t.description,
@@ -113,7 +116,7 @@ async function create(
 		};
 		return { filter: taskFilter(input), input };
 	});
-	await withTransaction(async (session) => {
+	return await withTransaction(async (session) => {
 		const [contract] = await ContractModel.create(
 			[
 				{
@@ -170,6 +173,7 @@ async function create(
 			})),
 			{ session }
 		);
+		return contractId;
 	});
 }
 
@@ -178,7 +182,12 @@ export async function seedRankContracts(
 	options: { enabled?: boolean } = {}
 ): Promise<RankSeedReport> {
 	const found = await lookups();
-	const report: RankSeedReport = { created: [], existing: [], skipped: [] };
+	const report: RankSeedReport = {
+		created: [],
+		createdIds: [],
+		existing: [],
+		skipped: [],
+	};
 	for (const seed of RANK_CONTRACTS) {
 		// biome-ignore lint/performance/noAwaitInLoops: 12 contracts, one transaction each, in ladder order
 		if (await exists(seed)) {
@@ -190,8 +199,42 @@ export async function seedRankContracts(
 			report.skipped.push({ missing, name: seed.name });
 			continue;
 		}
-		await create(seed, found, options.enabled ?? true);
+		report.createdIds.push(await create(seed, found, options.enabled ?? true));
 		report.created.push(seed.name);
+	}
+	return report;
+}
+
+/** `data_migrations` marker of the ladder seed. */
+export const RANK_SEED_MIGRATION_ID = "rank-contracts-ladder";
+
+interface MigrationMarker {
+	_id: string;
+	at: Date;
+	changed: number;
+}
+
+const markers = () =>
+	mongoose.connection.collection<MigrationMarker>("data_migrations");
+
+/**
+ * The ladder seed as a one-time data migration: enabled contracts, then a
+ * marker once every contract exists, so a contract staff delete later is
+ * never written again. A run that had to skip a contract (this database lacks
+ * its module or reward item) leaves no marker and the next run tries again.
+ * Null: the marker says it is done.
+ */
+export async function seedRankContractsOnce(): Promise<RankSeedReport | null> {
+	if (await markers().findOne({ _id: RANK_SEED_MIGRATION_ID })) {
+		return null;
+	}
+	const report = await seedRankContracts();
+	if (report.skipped.length === 0) {
+		await markers().updateOne(
+			{ _id: RANK_SEED_MIGRATION_ID },
+			{ $setOnInsert: { at: new Date(), changed: report.created.length } },
+			{ upsert: true }
+		);
 	}
 	return report;
 }

@@ -1,7 +1,9 @@
-// What the server would do to the sample hub: claim, pin, drop, report,
-// start a challenge pack, and
+// What the server would do to the sample hub: take a contract off the board,
+// claim, pin, drop, report, start a challenge pack, and
 // a slice of play so progress, estimates and timers can be tried by hand.
+import { DAY } from "@hype/contracts/contract-time";
 import { displayState, fractionDone } from "./hub-model";
+import { heldContract, holdingWords } from "./take-words";
 import type { ContractsHub, HubContract } from "./types";
 
 const patch = (
@@ -24,6 +26,47 @@ export const claim = (
 			? { ...c, claimedAt: nowIso, pinned: false, status: "rewarded" }
 			: c
 	);
+
+/**
+ * An offered job, side or class contract starts running now, one at a time
+ * (the server keeps the board card while copies are left; the sample uses
+ * its only copy).
+ */
+export function take(
+	hub: ContractsHub,
+	id: string,
+	nowMs: number
+): { error: string | null; hub: ContractsHub } {
+	const holding = heldContract(hub.contracts);
+	if (holding) {
+		return { error: holdingWords(holding), hub };
+	}
+	const card = hub.contracts.find((c) => c.id === id);
+	if (card?.status !== "offered") {
+		return { error: "This contract is no longer on the board.", hub };
+	}
+	const deadline =
+		nowMs +
+		(card.timeLimitSeconds === null ? DAY : card.timeLimitSeconds * 1000);
+	const next = patch(hub, [id], (c) => ({
+		...c,
+		deadline: new Date(deadline).toISOString(),
+		dropFeeCents: c.kind === "side" ? 0 : c.lateFeeCents,
+		graceEndsAt: new Date(deadline + 2 * DAY).toISOString(),
+		lockedReason: null,
+		offerEndsAt: null,
+		playedSeconds: 0,
+		startedAt: new Date(nowMs).toISOString(),
+		status: "active",
+	}));
+	return {
+		error: null,
+		hub:
+			card.kind === "side"
+				? { ...next, side: { ...next.side, today: next.side.today + 1 } }
+				: next,
+	};
+}
 
 export const pin = (
 	hub: ContractsHub,

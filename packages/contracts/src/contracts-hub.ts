@@ -295,6 +295,18 @@ export type QuestReportBody = z.infer<typeof questReportBodySchema>;
 /** `PUT /api/progression/hub/quests/:id/pin`. */
 export const questPinBodySchema = z.object({ pinned: z.boolean() });
 
+/**
+ * `POST /api/progression/hub/contracts/:id/take` (`:id` is the contract id of
+ * a board card): the run that started and the hub with it on the clock.
+ */
+export const HubTakeResultSchema = z.object({
+	deadline: iso,
+	hub: ContractsHubSchema,
+	name: z.string(),
+	runId: z.string(),
+});
+export type HubTakeResult = z.infer<typeof HubTakeResultSchema>;
+
 /** `POST /api/progression/hub/contracts/:id/claim` */
 export const HubClaimResultSchema = z.object({
 	hub: ContractsHubSchema,
