@@ -271,7 +271,15 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	{
 		return;
 	}
-	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
+	bool applied = status == TitanEvent_Applied || status == TitanEvent_Duplicate;
+	// A new preset or an emptied loadout waits on for the loadout section; a reroll shows no panel.
+	if (!StrEqual(type, TITAN_EV_ITEMS_LOADOUT_REROLL)
+		&& !(applied && (StrEqual(type, TITAN_EV_ITEMS_PRESET_SET) || StrEqual(type, TITAN_EV_ITEMS_UNEQUIP_ALL))))
+	{
+		Titan_HideLoading(client);
+		g_Menu[client].awaitLoadout = false; // refused: no loadout menu follows
+	}
+	if (applied)
 	{
 		Actions_OnSuccess(client, type, result);
 		return;

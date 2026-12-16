@@ -11,6 +11,7 @@
 enum struct CommandsView
 {
 	int userId;
+	int serial;
 	int page;
 	char category[64];
 	ArrayList labels;        // "<command>\nAlias: <alias>\n \n"
@@ -19,6 +20,7 @@ enum struct CommandsView
 
 CommandsView g_CommandsView[MAXPLAYERS + 1];
 int g_iCommandsPosition[MAXPLAYERS + 1];
+int g_iCommandsSerial; // pages of an older load are dropped
 
 void Commands_Init()
 {
@@ -47,6 +49,7 @@ public Action Command_CommandsMenu(int client, int args)
 		Server_OpenWeb(client, "/commands");
 		return Plugin_Handled;
 	}
+	Titan_ShowLoading(client);
 	TitanAPI_Get("/server/commands", null, Commands_OnCategories, GetClientUserId(client), COMMANDS_CACHE_SECONDS, 0, COMMANDS_FRESH_SECONDS);
 	return Plugin_Handled;
 }
@@ -54,7 +57,7 @@ public Action Command_CommandsMenu(int client, int args)
 public void Commands_OnCategories(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}
@@ -117,10 +120,12 @@ static void Commands_Load(int client, const char[] category)
 {
 	Commands_ResetView(client);
 	g_CommandsView[client].userId = GetClientUserId(client);
+	g_CommandsView[client].serial = ++g_iCommandsSerial;
 	g_CommandsView[client].page = 1;
 	strcopy(g_CommandsView[client].category, sizeof(CommandsView::category), category);
 	g_CommandsView[client].labels = new ArrayList(ByteCountToCells(448));
 	g_CommandsView[client].descriptions = new ArrayList(ByteCountToCells(256));
+	Titan_ShowLoading(client);
 	Commands_FetchPage(client);
 }
 
@@ -131,14 +136,22 @@ static void Commands_FetchPage(int client)
 	StringMap query = new StringMap();
 	query.SetString("category", g_CommandsView[client].category);
 	query.SetString("page", page);
-	TitanAPI_Get("/server/commands", query, Commands_OnPage, g_CommandsView[client].userId, COMMANDS_CACHE_SECONDS, 0, COMMANDS_FRESH_SECONDS);
+	DataPack pack = new DataPack();
+	pack.WriteCell(g_CommandsView[client].userId);
+	pack.WriteCell(g_CommandsView[client].serial);
+	TitanAPI_Get("/server/commands", query, Commands_OnPage, pack, COMMANDS_CACHE_SECONDS, 0, COMMANDS_FRESH_SECONDS);
 	delete query;
 }
 
-public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any userId)
+public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any data)
 {
+	DataPack pack = view_as<DataPack>(data);
+	pack.Reset();
+	int userId = pack.ReadCell();
+	int serial = pack.ReadCell();
+	delete pack;
 	int client = GetClientOfUserId(userId);
-	if (client == 0 || g_CommandsView[client].userId != userId || g_CommandsView[client].labels == null)
+	if (client == 0 || g_CommandsView[client].userId != userId || g_CommandsView[client].serial != serial || g_CommandsView[client].labels == null)
 	{
 		return;
 	}
@@ -179,7 +192,10 @@ public void Commands_OnPage(int httpStatus, JSON body, const char[] error, any u
 		Commands_FetchPage(client);
 		return;
 	}
-	Commands_Show(client);
+	if (Titan_HideLoading(client))
+	{
+		Commands_Show(client);
+	}
 }
 
 static void Commands_Show(int client)

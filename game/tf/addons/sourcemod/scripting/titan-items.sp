@@ -26,6 +26,7 @@
 #include <titan/common/number>
 #include <titan/common/format>
 #include <titan/common/motd>
+#include <titan/loading>
 #include <titan/items>
 #include <titan/arcade>
 

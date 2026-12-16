@@ -214,15 +214,15 @@ static bool Slots_ModeAllows(const char[] fn)
 	if (StrEqual(fn, "Item_Slender_SpecialRound") || StrEqual(fn, "Item_DrTrager")
 		|| StrEqual(fn, "Item_EscapeTicket") || StrEqual(fn, "Item_EntryTicket"))
 	{
-		return Gamemode_IsSF2();
+		return Gamemode_IsSF2() && Bridge_Available(fn);
 	}
 	if (StrEqual(fn, "Item_QueueCutter"))
 	{
-		return Gamemode_IsVSH() || Gamemode_IsFF2() || Gamemode_IsDeathrun();
+		return (Gamemode_IsVSH() || Gamemode_IsFF2()) && Bridge_Available(fn);
 	}
 	if (StrEqual(fn, "Item_JuggernautDisc"))
 	{
-		return Gamemode_IsDodgeball();
+		return Gamemode_IsDodgeball() && Bridge_Available(fn);
 	}
 	if (StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_MerasmusEgg") || StrEqual(fn, "Item_MonoculusEgg")
 		|| StrEqual(fn, "Item_SkeletonHordeEgg"))
@@ -233,11 +233,17 @@ static bool Slots_ModeAllows(const char[] fn)
 	{
 		return Gamemode_IsNormalMode() && !Gamemode_IsMvM();
 	}
-	if (StrEqual(fn, "Item_SSfSS"))
+	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
 	{
-		char command[64];
-		g_cvSsfssCommand.GetString(command, sizeof(command));
-		return command[0] != '\0';
+		return Bridge_Available(fn);
+	}
+	if (StrEqual(fn, "Item_AbyssBreak"))
+	{
+		return Gamemode_IsMvM(); // it stuns robots only
+	}
+	if (StrEqual(fn, "Item_Saxxy"))
+	{
+		return g_bAttrib;
 	}
 	if (StrEqual(fn, "Item_TheDesigner"))
 	{

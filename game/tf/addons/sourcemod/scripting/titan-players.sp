@@ -24,6 +24,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/utc>
+#include <titan/loading>
 #include <titan/events/players-chat>
 #include <titan/events/items>
 #include <geoip>

@@ -27,7 +27,7 @@ public Action Timer_SpawnSupplyChest(Handle timer, any ignorePlayers)
 	{
 		return Plugin_Continue;
 	}
-	if (!Util_IsRoundActive())
+	if (!Util_IsRoundActive() || !Util_IsSpot(g_flPosSupplyChest[0]))
 	{
 		CreateTimer(15.0, Timer_SpawnSupplyChest, ignorePlayers, TIMER_FLAG_NO_MAPCHANGE);
 		return Plugin_Continue;
@@ -48,7 +48,7 @@ public Action Timer_SpawnSupplyChest(Handle timer, any ignorePlayers)
 /** Push players away, then drop the chest 2.1 s later (legacy Create_SupplyChest). */
 void SupplyChest_Create(const float origin[3])
 {
-	if (!Titan_CanSpawnEntity())
+	if (!Titan_CanSpawnEntity() || !Util_IsSpot(origin))
 	{
 		return;
 	}
@@ -143,17 +143,8 @@ public Action Timer_SupplyChestDrop(Handle timer, DataPack pack)
 	}
 	DispatchSpawn(chest);
 	g_iSupplyChestParent[chest] = EntIndexToEntRef(parent);
-	int upright = CreateEntityByName("phys_keepupright");
-	if (Titan_IsValidEnt(upright))
-	{
-		DispatchKeyValueVector(upright, "origin", pos);
-		DispatchKeyValueVector(upright, "angles", ang);
-		DispatchKeyValue(upright, "attach1", name);
-		DispatchKeyValue(upright, "angularlimit", "45");
-		DispatchSpawn(upright);
-		Titan_SetParent(parent, upright);
-		ActivateEntity(upright);
-	}
+	Util_KeepUpright(parent, name, pos, ang);
+	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", chest);
 	Titan_SetParent(parent, chest);
 	Util_CreateOutline(chest, model, g_sSupplyChestScale[holiday], pos, ang, Hook_OutlineTransmit, 1);
@@ -163,17 +154,12 @@ public Action Timer_SupplyChestDrop(Handle timer, DataPack pack)
 
 public void Hook_SupplyChestLanded(int parent)
 {
-	float mins[3], maxs[3], end[3], pos[3];
-	GetEntPropVector(parent, Prop_Send, "m_vecMins", mins);
-	GetEntPropVector(parent, Prop_Send, "m_vecMaxs", maxs);
-	maxs[2] += 5.0;
-	GetEntPropVector(parent, Prop_Send, "m_vecOrigin", pos);
-	TR_TraceHullFilter(end, pos, mins, maxs, MASK_SOLID, Trace_WorldOnly, parent);
-	if (!TR_DidHit())
+	if (!Util_HasLanded(parent))
 	{
 		return;
 	}
-	float dir[3];
+	float pos[3], dir[3];
+	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
 	TE_SetupSparks(pos, dir, 8, 3);
 	TE_SendToAll();
 	SDKUnhook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyChestLanded);

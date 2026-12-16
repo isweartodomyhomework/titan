@@ -55,6 +55,7 @@ public int Sell_PanelHandler(Menu menu, MenuAction action, int client, int key)
 		}
 		else
 		{
+			Items_Loading(client);
 			Actions_Sell(client);
 		}
 	}

@@ -35,7 +35,7 @@ void ConTracker_Open(int client)
 		Titan_PrintToChat(client, "The ConTracker is temporarily unavailable.");
 		return;
 	}
-	PrintHintText(client, "Powering on ConTracker..");
+	Titan_ShowLoading(client, "Powering on ConTracker");
 	TitanAPI_Get("/contracts/offers", null, ConTracker_OnOffers, GetClientUserId(client), CONTRACT_OFFERS_CACHE, 0, CONTRACT_OFFERS_FRESH);
 }
 
@@ -52,7 +52,7 @@ public Action ConTracker_Timer_Open(Handle timer, any userid)
 public void ConTracker_OnOffers(int httpStatus, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client <= 0)
+	if (client <= 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

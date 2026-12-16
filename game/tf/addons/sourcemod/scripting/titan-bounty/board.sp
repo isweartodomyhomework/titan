@@ -43,6 +43,7 @@ static void Board_Load(int client)
 	query.SetString("page", value);
 	IntToString(BOARD_PAGE_SIZE, value, sizeof(value));
 	query.SetString("limit", value);
+	Titan_ShowLoading(client);
 	TitanAPI_Get("/bounties/top", query, Board_OnLoaded, GetClientUserId(client), 15, 0, 10);
 	delete query;
 }
@@ -50,7 +51,7 @@ static void Board_Load(int client)
 public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

@@ -58,13 +58,14 @@ void Favorites_Open(int client)
 	}
 	char path[96];
 	Format(path, sizeof(path), "/players/%s/favorite-servers", steamId);
+	Titan_ShowLoading(client);
 	TitanAPI_Get(path, null, Favorites_OnList, GetClientUserId(client));
 }
 
 public void Favorites_OnList(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (!Hop_IsHuman(client))
+	if (!Hop_IsHuman(client) || !Titan_HideLoading(client))
 	{
 		return;
 	}

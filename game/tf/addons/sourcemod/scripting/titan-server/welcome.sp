@@ -31,6 +31,7 @@ public Action Command_Welcome(int client, int args)
 	Server_GetType(type, sizeof(type));
 	StringMap query = new StringMap();
 	query.SetString("gamemode", type);
+	Titan_ShowLoading(client);
 	TitanAPI_Get("/server/welcome", query, Welcome_OnLoaded, GetClientUserId(client), WELCOME_CACHE_SECONDS, 0, WELCOME_FRESH_SECONDS);
 	delete query;
 	return Plugin_Handled;
@@ -39,7 +40,7 @@ public Action Command_Welcome(int client, int args)
 public void Welcome_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

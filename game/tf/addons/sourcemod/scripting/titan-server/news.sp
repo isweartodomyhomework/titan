@@ -28,6 +28,7 @@ public Action Command_News(int client, int args)
 		Titan_PrintToChat(client, "There is no news right now.");
 		return Plugin_Handled;
 	}
+	Titan_ShowLoading(client);
 	TitanAPI_Get("/news", null, News_OnLoaded, GetClientUserId(client), NEWS_CACHE_SECONDS, 0, NEWS_FRESH_SECONDS);
 	return Plugin_Handled;
 }
@@ -58,7 +59,7 @@ static bool News_IsAllowedCommand(const char[] link)
 public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

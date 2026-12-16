@@ -42,6 +42,7 @@ void Purchase_Start(int client, const char[] id, int quantity)
 		return;
 	}
 	g_PendingPurchases.SetValue(eventId, GetClientUserId(client));
+	Titan_ShowLoading(client);
 	Store_Hud(client, 2.0, "Processing purchase…");
 }
 
@@ -59,6 +60,10 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 	if (status == TitanEvent_Duplicate && !pending)
 	{
 		return;
+	}
+	if (status != TitanEvent_Retry)
+	{
+		Titan_HideLoading(client);
 	}
 	switch (status)
 	{

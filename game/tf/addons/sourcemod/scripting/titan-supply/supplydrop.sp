@@ -78,7 +78,7 @@ public Action Timer_SpawnSupplyDrop(Handle timer, any ignorePlayers)
 	{
 		return Plugin_Continue;
 	}
-	if (!Util_IsRoundActive())
+	if (!Util_IsRoundActive() || !Util_IsSpot(g_flPosSupplyDrop))
 	{
 		CreateTimer(15.0, Timer_SpawnSupplyDrop, ignorePlayers, TIMER_FLAG_NO_MAPCHANGE);
 		return Plugin_Continue;
@@ -166,17 +166,8 @@ void SupplyDrop_Create(const float origin[3], const float ang[3])
 	{
 		Titan_SetParent(parent, smoke);
 	}
-	int upright = CreateEntityByName("phys_keepupright");
-	if (Titan_IsValidEnt(upright))
-	{
-		DispatchKeyValueVector(upright, "origin", pos);
-		DispatchKeyValueVector(upright, "angles", ang);
-		DispatchKeyValue(upright, "attach1", name);
-		DispatchKeyValue(upright, "angularlimit", "45");
-		DispatchSpawn(upright);
-		Titan_SetParent(parent, upright);
-		ActivateEntity(upright);
-	}
+	Util_KeepUpright(parent, name, pos, ang);
+	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", drop);
 	Util_CreateOutline(drop, g_sSupplyDropModel[holiday], g_sSupplyDropScale[holiday], pos, ang, Hook_SupplyDropOutline, holiday == HOLIDAY_NONE ? 1 : -1);
 	g_hSupplyDrops.Push(EntIndexToEntRef(parent));
@@ -314,23 +305,18 @@ public Action Hook_SupplyDropDamage(int victim, int &attacker, int &inflictor, f
 /** Landing: scatter loot and unstick players (legacy Hook_OnSupplyDropLanded). */
 public void Hook_SupplyDropLanded(int parent)
 {
-	float mins[3], maxs[3], end[3], pos[3];
-	GetEntPropVector(parent, Prop_Send, "m_vecMins", mins);
-	GetEntPropVector(parent, Prop_Send, "m_vecMaxs", maxs);
-	maxs[2] += 5.0;
-	GetEntPropVector(parent, Prop_Send, "m_vecOrigin", pos);
-	TR_TraceHullFilter(end, pos, mins, maxs, MASK_SOLID, Trace_WorldOnly, parent);
-	if (!TR_DidHit())
+	if (!Util_HasLanded(parent))
 	{
 		return;
 	}
-	float dir[3];
+	float pos[3], dir[3];
+	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
 	TE_SetupSparks(pos, dir, 8, 3);
 	TE_SendToAll();
 	SDKUnhook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyDropLanded);
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
 	float loot[3];
-	loot = g_flPosSupplyDrop;
+	loot = pos;
 	loot[2] += 30.0;
 	Floor_SpawnGems(loot, GetRandomInt(10, 25), SOURCE_SUPPLYDROP);
 	Floor_SpawnGold(loot, GetRandomInt(5, 15));

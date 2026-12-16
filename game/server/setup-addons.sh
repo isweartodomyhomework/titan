@@ -4,6 +4,18 @@
 # its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
 # as_tf2 helpers that setup.sh defines.
 
+# Supply drops, vaults, chests, faucets and oddities go with the item plugins (titantf/titan#39), also on a
+# server whose settings file is older than them. TITAN_SUPPLY=0 in that file keeps them off.
+addons_supply() {
+	local all=" $TITAN_PLUGINS "
+	[[ ${TITAN_SUPPLY:-1} == [01] ]] || { say "bad TITAN_SUPPLY in $ENV (0 or 1)"; exit 2; }
+	if [[ ${TITAN_SUPPLY:-1} == 0 ]]; then
+		TITAN_PLUGINS=${all// titan-supply / }
+	elif [[ $all != *" titan-supply "* && ( $all == *" titan-economy "* || $all == *" titan-consumables "* ) ]]; then
+		TITAN_PLUGINS+=" titan-supply"
+	fi
+}
+
 addons_fetch() {
 	local u
 	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).

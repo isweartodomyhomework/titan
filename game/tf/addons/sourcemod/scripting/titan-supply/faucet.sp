@@ -40,7 +40,7 @@ public Action Timer_SpawnFaucet(Handle timer, any forced)
 	{
 		return Plugin_Continue;
 	}
-	if (!Util_IsRoundActive())
+	if (!Util_IsRoundActive() || !Util_IsSpot(g_flPosFaucet))
 	{
 		CreateTimer(15.0, Timer_SpawnFaucet, forced, TIMER_FLAG_NO_MAPCHANGE);
 		return Plugin_Continue;
@@ -106,7 +106,7 @@ public void OnFaucetRoll(int status, JSON body, const char[] error, DataPack pac
 
 void Faucet_Create(const float origin[3], int tier, const char[] rollId, const char[] tierName, float lootSeconds, bool special)
 {
-	if (!Titan_CanSpawnEntity())
+	if (!Titan_CanSpawnEntity() || !Util_IsSpot(origin))
 	{
 		return;
 	}
@@ -154,17 +154,8 @@ void Faucet_Create(const float origin[3], int tier, const char[] rollId, const c
 	SetEntProp(faucet, Prop_Send, "m_nSkin", 1);
 	DispatchSpawn(faucet);
 	g_iSupplyFaucetParent[faucet] = EntIndexToEntRef(parent);
-	int upright = CreateEntityByName("phys_keepupright");
-	if (Titan_IsValidEnt(upright))
-	{
-		DispatchKeyValueVector(upright, "origin", pos);
-		DispatchKeyValueVector(upright, "angles", ang);
-		DispatchKeyValue(upright, "attach1", name);
-		DispatchKeyValue(upright, "angularlimit", "45");
-		DispatchSpawn(upright);
-		Titan_SetParent(parent, upright);
-		ActivateEntity(upright);
-	}
+	Util_KeepUpright(parent, name, pos, ang);
+	Util_WatchFall(parent);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", faucet);
 	Titan_SetParent(parent, faucet);
 	Util_CreateOutline(faucet, g_sFaucetModel[tier], g_sFaucetScale[tier], pos, ang, Hook_OutlineTransmit, 1);

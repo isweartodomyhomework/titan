@@ -72,7 +72,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending)
 	}
 	if (StrEqual(fn, "Item_ThanosSnap"))
 	{
-		return World_ThanosSnap();
+		return World_ThanosSnap(client);
 	}
 	if (StrEqual(fn, "Item_MerasmusEgg"))
 	{

@@ -131,6 +131,7 @@ void Backpack_Open(int client, BackpackView view, const char[] filter, int page 
 	g_Menu[client].view = view;
 	strcopy(g_Menu[client].filter, sizeof(g_Menu[].filter), filter);
 	g_Menu[client].page = page;
+	Titan_ResetLoading(client); // an older wait is over
 
 	char path[96];
 	if (!Items_PlayerPath(client, "/inventory", path, sizeof(path)))
@@ -152,7 +153,7 @@ void Backpack_Open(int client, BackpackView view, const char[] filter, int page 
 public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

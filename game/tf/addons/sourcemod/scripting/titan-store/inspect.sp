@@ -27,6 +27,7 @@ void Inspect_Show(int client, const char[] id)
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(++g_iInspectSerial[client]);
 	pack.WriteString(id);
+	Titan_ShowLoading(client);
 	TitanAPI_Get(path, null, Inspect_OnDetail, pack, INSPECT_CACHE_SECONDS, 0, INSPECT_FRESH_SECONDS);
 }
 
@@ -39,7 +40,7 @@ public void Inspect_OnDetail(int httpStatus, JSON body, const char[] error, any 
 	char id[STORE_ID_LEN];
 	pack.ReadString(id, sizeof(id));
 	delete pack;
-	if (client == 0 || serial != g_iInspectSerial[client])
+	if (client == 0 || serial != g_iInspectSerial[client] || !Titan_HideLoading(client))
 	{
 		return;
 	}

@@ -72,6 +72,10 @@ void Oddity_SpawnRandom()
 	int count = GetRandomInt(1, 5);
 	for (int i = 0; i < count; i++)
 	{
+		if (!Util_IsSpot(g_flPosOddity[i]))
+		{
+			continue;
+		}
 		Oddity_Spawn(g_sOddityModels[GetRandomInt(0, sizeof(g_sOddityModels) - 1)], "", g_flPosOddity[i], 2.0, true, false);
 	}
 }
@@ -83,16 +87,12 @@ void Oddity_Spawn(const char[] model, const char[] particle, const float origin[
 		return;
 	}
 	float pos[3], vel[3], ang[3];
-	pos = origin;
+	Util_ScatterPoint(origin, pos);
 	ang[0] = 90.0;
 	ang[1] = GetRandomFloat(0.0, 360.0);
-	pos[2] += 30.0;
 	vel[0] = GetRandomFloat(-200.0, 200.0);
 	vel[1] = GetRandomFloat(-200.0, 200.0);
 	vel[2] = GetRandomFloat(300.0, 500.0);
-	pos[0] += GetRandomFloat(-100.0, 100.0);
-	pos[1] += GetRandomFloat(-100.0, 100.0);
-	pos[2] += GetRandomFloat(10.0, 50.0);
 	int entity = CreateEntityByName("prop_physics_override");
 	if (!Titan_IsValidEnt(entity))
 	{
@@ -109,6 +109,7 @@ void Oddity_Spawn(const char[] model, const char[] particle, const float origin[
 	DispatchKeyValue(entity, "massScale", "100.0");
 	DispatchKeyValue(entity, "model", model);
 	DispatchSpawn(entity);
+	Util_WatchFall(entity);
 	SetEntityGravity(entity, 0.5);
 	SetEntPropFloat(entity, Prop_Data, "m_flFriction", 0.8);
 	SetEntPropFloat(entity, Prop_Send, "m_flElasticity", 0.45);

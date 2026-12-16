@@ -12,6 +12,7 @@ void Menu_Load(int client)
 	}
 	Format(path, sizeof(path), "/players/%s/farm", steamId);
 	StringMap query = new StringMap();
+	Titan_ShowLoading(client);
 	TitanAPI_Get(path, query, Menu_OnLoaded, GetClientUserId(client));
 	delete query;
 }
@@ -19,7 +20,7 @@ void Menu_Load(int client)
 public void Menu_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (!Farm_IsHuman(client))
+	if (!Farm_IsHuman(client) || !Titan_HideLoading(client))
 	{
 		return;
 	}

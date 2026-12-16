@@ -65,6 +65,7 @@ public int Menu_BattlePassHandler(Menu menu, MenuAction action, int client, int 
 		}
 		else if (StrEqual(info, "track"))
 		{
+			Titan_ShowLoading(client);
 			TitanAPI_Get("/battlepass/current", null, Menu_OnTrack, GetClientUserId(client), BATTLEPASS_TRACK_CACHE, 0, BATTLEPASS_TRACK_CACHE);
 		}
 	}
@@ -78,7 +79,7 @@ public int Menu_BattlePassHandler(Menu menu, MenuAction action, int client, int 
 public void Menu_OnTrack(int status, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client <= 0 || !IsClientInGame(client))
+	if (client <= 0 || !IsClientInGame(client) || !Titan_HideLoading(client))
 	{
 		return;
 	}

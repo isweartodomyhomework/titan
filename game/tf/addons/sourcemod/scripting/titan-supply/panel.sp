@@ -45,7 +45,8 @@ static void Panel_BombText(char[] text, int maxlen)
 	}
 	for (int i = g_hSupplyDrops.Length - 1; i >= 0; i--)
 	{
-		int drop = EntRefToEntIndex(g_hSupplyDrops.Get(i));
+		int parent = EntRefToEntIndex(g_hSupplyDrops.Get(i));
+		int drop = parent > 0 ? GetEntPropEnt(parent, Prop_Send, "m_hEffectEntity") : -1;
 		if (drop > 0 && g_iSupplyDropTimeleft[drop] > 0)
 		{
 			int left = g_iSupplyDropTimeleft[drop];

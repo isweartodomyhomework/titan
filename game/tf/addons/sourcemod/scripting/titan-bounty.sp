@@ -25,6 +25,7 @@
 #include <titan/common/number>
 #include <titan/common/time>
 #include <titan/common/format>
+#include <titan/loading>
 #include <titan/casino>
 #include <titan/arcade>
 #include <titan/events/casino>

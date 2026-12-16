@@ -161,6 +161,7 @@ static void Leaderboards_Fetch(int client)
 	{
 		query.SetString("country", g_sCountry[client]);
 	}
+	Titan_ShowLoading(client);
 	TitanAPI_Get("/leaderboards/players", query, OnLeaderboards, GetClientUserId(client), 30, 0, 30);
 	delete query;
 }
@@ -168,7 +169,7 @@ static void Leaderboards_Fetch(int client)
 public void OnLeaderboards(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}
@@ -273,6 +274,7 @@ public Action Command_TopNations(int client, int args)
 		return Plugin_Handled;
 	}
 	g_fLastFunCommand[client] = GetEngineTime();
+	Titan_ShowLoading(client);
 	TitanAPI_Get("/leaderboards/nations", null, OnTopNations, GetClientUserId(client), 300, 0, 300);
 	return Plugin_Handled;
 }
@@ -280,7 +282,7 @@ public Action Command_TopNations(int client, int args)
 public void OnTopNations(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

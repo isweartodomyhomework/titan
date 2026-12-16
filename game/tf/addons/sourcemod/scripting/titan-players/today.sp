@@ -50,13 +50,14 @@ void Today_Show(int client)
 	}
 	PrintHintText(client, "Hey %N!\n%s", client, g_sTodayMessages[GetRandomInt(0, sizeof(g_sTodayMessages) - 1)]);
 	Format(path, sizeof(path), "/players/%s/today", steamId);
+	Titan_ShowLoading(client);
 	TitanAPI_Get(path, null, OnToday, GetClientUserId(client), 30);
 }
 
 public void OnToday(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

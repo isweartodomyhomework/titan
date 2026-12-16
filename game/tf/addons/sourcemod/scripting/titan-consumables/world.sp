@@ -3,6 +3,10 @@
 // SpawnBoss and titan/event/event.sp SpawnSkeleton). The nuke is in nuke.sp.
 
 #define SOUND_SNAP "items/powerup_pickup_supernova_activate.wav"
+#define SOUND_LIGHTNING "ambient/explosions/explode_9.wav"
+#define SNAP_DAMAGE 1000000.0
+#define SNAP_KILLICON "spellbook_lightning"
+#define SNAP_LOG_NAME "thanos_snap"
 #define MONOCULUS_BASEHEALTH 8000
 #define MONOCULUS_HEALTH_PER_PLAYER 200
 #define MERASMUS_BASEHEALTH 33750
@@ -11,11 +15,18 @@
 #define SKELETON_LIFETIME 60.0
 
 static Handle s_hBossHud;
+static bool s_bSnapping;
+
+void World_Init()
+{
+	HookEvent("player_death", World_OnPlayerDeathPre, EventHookMode_Pre);
+}
 
 void World_Precache()
 {
 	Nuke_Precache();
 	PrecacheSound(SOUND_SNAP, true);
+	PrecacheSound(SOUND_LIGHTNING, true);
 	if (s_hBossHud == null)
 	{
 		s_hBossHud = CreateHudSynchronizer();
@@ -43,19 +54,67 @@ int World_Shaker(const float pos[3], const char[] amplitude, const char[] freque
 
 /* ------------------------------- Thanos snap ------------------------------ */
 
-bool World_ThanosSnap()
+bool World_ThanosSnap(int client)
 {
 	EmitSoundToAll(SOUND_SNAP);
 	EmitSoundToAll(SOUND_SNAP);
 	PrintCenterTextAll("Thanos fingers has snapped!");
-	CreateTimer(0.7, Timer_ThanosSnap, _, TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(0.7, Timer_ThanosSnap, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	return true;
 }
 
-public Action Timer_ThanosSnap(Handle timer)
+/**
+ * Lightning strikes everyone, the user included (legacy `sm_smite @all`, a
+ * command of a plugin that is not on every server). Enemies are kills of the user.
+ */
+public Action Timer_ThanosSnap(Handle timer, int userid)
 {
-	ServerCommand("sm_smite @all");
+	int user = GetClientOfUserId(userid); // 0 when the user left
+	int team = user != 0 ? GetClientTeam(user) : 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!Cons_IsValid(i) || !IsPlayerAlive(i))
+		{
+			continue;
+		}
+		World_Lightning(i);
+		if (user != 0 && GetClientTeam(i) != team)
+		{
+			s_bSnapping = true;
+			SDKHooks_TakeDamage(i, user, user, SNAP_DAMAGE, DMG_GENERIC | DMG_ALWAYSGIB | DMG_PREVENT_PHYSICS_FORCE);
+			s_bSnapping = false;
+		}
+		if (IsPlayerAlive(i))
+		{
+			ForcePlayerSuicide(i); // team mates, the user, and enemies that cannot be hurt
+		}
+	}
 	return Plugin_Stop;
+}
+
+static void World_Lightning(int client)
+{
+	float ground[3], sky[3];
+	GetClientAbsOrigin(client, ground);
+	sky = ground;
+	sky[0] += GetRandomFloat(-500.0, 500.0);
+	sky[1] += GetRandomFloat(-500.0, 500.0);
+	sky[2] += 800.0;
+	TE_SetupBeamPoints(sky, ground, g_iBeamSprite, g_iHaloSprite, 0, 0, 0.3, 20.0, 10.0, 0, 1.0, { 255, 255, 255, 255 }, 3);
+	TE_SendToAll();
+	EmitAmbientSound(SOUND_LIGHTNING, ground, client, SNDLEVEL_RAIDSIREN);
+}
+
+/** Kill feed of the snap: the lightning icon, logged as "thanos_snap". */
+public Action World_OnPlayerDeathPre(Event event, const char[] name, bool dontBroadcast)
+{
+	if (!s_bSnapping)
+	{
+		return Plugin_Continue;
+	}
+	event.SetString("weapon", SNAP_KILLICON);
+	event.SetString("weapon_logclassname", SNAP_LOG_NAME);
+	return Plugin_Changed;
 }
 
 /* ---------------------------------- eggs ---------------------------------- */
@@ -81,19 +140,20 @@ bool World_MonoculusEgg(int client)
 	}
 	World_PushAway(pos, 3.0);
 	Cons_Particle(pos, "eyeboss_tp_vortex", 5.0);
-	float target[3], angles[3];
+	float target[3], angles[3], aside[3];
+	aside = pos; // the boss still comes where the player aimed
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!Cons_IsValid(i) || !IsPlayerAlive(i))
 		{
 			continue;
 		}
-		GetEntPropVector(i, Prop_Send, "m_vecOrigin", target);
+		GetClientAbsOrigin(i, target);
 		if (GetVectorDistance(pos, target) / 50.0 <= 5.0)
 		{
 			GetClientEyeAngles(i, angles);
-			pos[1] += 30.0;
-			TeleportEntity(i, pos, angles, NULL_VECTOR);
+			aside[1] += 30.0;
+			TeleportEntity(i, aside, angles, NULL_VECTOR);
 			PrintToChat(i, "\x07FF4040You were pushed away due to a MONOCULUS spawn. Please type /stuck if you are stuck in a wall or object.");
 		}
 	}

@@ -83,11 +83,6 @@ bool Gamemode_IsDodgeball()
 	return Gamemode_TypeContains("Dodgeball");
 }
 
-bool Gamemode_IsDeathrun()
-{
-	return Gamemode_TypeContains("Deathrun");
-}
-
 bool Gamemode_IsJailbreak()
 {
 	return Gamemode_TypeContains("Jailbreak");

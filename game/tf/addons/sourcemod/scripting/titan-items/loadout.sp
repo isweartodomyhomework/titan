@@ -311,6 +311,9 @@ void Loadout_OnSectionUpdated(int client)
 	if (g_Menu[client].awaitLoadout)
 	{
 		g_Menu[client].awaitLoadout = false;
-		Loadout_Menu(client);
+		if (Titan_HideLoading(client))
+		{
+			Loadout_Menu(client);
+		}
 	}
 }

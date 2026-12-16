@@ -87,6 +87,7 @@ static void Events_FetchList(int client)
 {
 	if (g_bApi && (g_eCategory[client] == Category_HappeningNow || g_eCategory[client] == Category_Upcoming))
 	{
+		Titan_ShowLoading(client);
 		TitanAPI_Get("/events/upcoming", null, OnEventsList, GetClientUserId(client), 60, 0, 60);
 		return;
 	}
@@ -96,7 +97,7 @@ static void Events_FetchList(int client)
 public void OnEventsList(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}

@@ -68,6 +68,7 @@ public void OnPluginStart()
 	Reanimate_Init();
 	Events_Init();
 	Nuke_Init();
+	World_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");

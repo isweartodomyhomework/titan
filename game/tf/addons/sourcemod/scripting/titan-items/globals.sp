@@ -128,11 +128,12 @@ stock void Items_Hud(int client, bool error, const char[] text)
 /** Legacy Client_LoadingAnimation. */
 stock void Items_Loading(int client)
 {
-	PrintHintText(client, "Loading...");
+	Titan_ShowLoading(client);
 }
 
 stock void Items_Unavailable(int client)
 {
+	Titan_HideLoading(client);
 	PrintToChat(client, "%s Service temporarily unavailable. Please try again later.", CHAT_TAG);
 }
 

@@ -1,78 +1,98 @@
 // titan-consumables: consumables whose effect is a command of another game
 // mode plugin (legacy consumable/{pocketrtd,escapeticket,entryticket,
 // juggernautdisc,drtrager,queuecutter,ssfss,slenderspecial,kickyourself}.sp).
+// The other plugin may be missing on this server: Bridge_Available is checked
+// before the consume, so the item is refused instead of used up for nothing.
 
 #define SOUND_TICKET "Titan2.1/Content/Items/1/4.mp3"
+#define QUEUE_POINTS 25
+
+static const char s_sBridges[][][] = {
+	{ "Item_PocketRTD", "sm_forcertd" },
+	{ "Item_EscapeTicket", "sm_sf2_force_escape" },
+	{ "Item_EntryTicket", "sm_sf2_setplaystate" },
+	{ "Item_JuggernautDisc", "sm_juggernaut" },
+	{ "Item_DrTrager", "sf2_boss_profile_override" },
+	{ "Item_Slender_SpecialRound", "sf2_specialround_forceenable" }
+};
 
 void Bridge_Precache()
 {
 	PrecacheSound(SOUND_TICKET, true);
 }
 
-/** Run the bridge command of `fn`. False when the item has no bridge here. */
-bool Bridge_Apply(int client, const char[] fn)
+/** The command (or cvar) an item runs. False when `fn` is not a bridge item or has none here. */
+static bool Bridge_Command(const char[] fn, char[] command, int maxlen)
 {
-	int userid = GetClientUserId(client);
-	char steam3[32];
-	GetClientAuthId(client, AuthId_Steam3, steam3, sizeof(steam3));
-	if (StrEqual(fn, "Item_PocketRTD"))
+	command[0] = '\0';
+	if (StrEqual(fn, "Item_QueueCutter"))
 	{
-		ServerCommand("sm_forcertd #%d", userid);
-	}
-	else if (StrEqual(fn, "Item_EscapeTicket"))
-	{
-		ServerCommand("sm_sf2_force_escape #%d", userid);
-		EmitSoundToAll(SOUND_TICKET, client, SNDCHAN_BODY, _, _, 1.0, 100);
-	}
-	else if (StrEqual(fn, "Item_EntryTicket"))
-	{
-		ServerCommand("sm_sf2_setplaystate #%d 1", userid);
-		EmitSoundToAll(SOUND_TICKET, client, SNDCHAN_BODY, _, _, 1.0, 100);
-	}
-	else if (StrEqual(fn, "Item_JuggernautDisc"))
-	{
-		ServerCommand("sm_juggernaut \"%s\"", steam3);
-	}
-	else if (StrEqual(fn, "Item_DrTrager"))
-	{
-		ServerCommand("sf2_boss_profile_override drtrager");
-	}
-	else if (StrEqual(fn, "Item_QueueCutter"))
-	{
-		if (Gamemode_IsFF2())
-		{
-			ServerCommand("ff2_addpoints #%d 25", userid);
-		}
-		else if (Gamemode_IsVSH())
-		{
-			ServerCommand("hale_addpoints #%d 25", userid);
-		}
-		else
-		{
-			return false;
-		}
+		strcopy(command, maxlen, Gamemode_IsFF2() ? "ff2_addpoints" : Gamemode_IsVSH() ? "hale_addpoints" : "");
 	}
 	else if (StrEqual(fn, "Item_SSfSS"))
 	{
-		char command[64];
-		g_cvSsfssCommand.GetString(command, sizeof(command));
-		if (command[0] == '\0')
+		g_cvSsfssCommand.GetString(command, maxlen);
+	}
+	for (int i = 0; i < sizeof(s_sBridges); i++)
+	{
+		if (StrEqual(fn, s_sBridges[i][0]))
 		{
-			return false;
+			strcopy(command, maxlen, s_sBridges[i][1]);
 		}
+	}
+	return command[0] != '\0';
+}
+
+/** True when the plugin that delivers `fn` is loaded. */
+bool Bridge_Available(const char[] fn)
+{
+	char command[64];
+	return Bridge_Command(fn, command, sizeof(command)) && (CommandExists(command) || FindConVar(command) != null);
+}
+
+/** Run the bridge command of `fn`. False when the item has no bridge here. */
+bool Bridge_Apply(int client, const char[] fn)
+{
+	if (StrEqual(fn, "Item_KickYourself"))
+	{
+		KickClient(client, "You kicked yourself");
+		return true;
+	}
+	char command[64];
+	if (!Bridge_Available(fn) || !Bridge_Command(fn, command, sizeof(command)))
+	{
+		return false;
+	}
+	int userid = GetClientUserId(client);
+	if (StrEqual(fn, "Item_JuggernautDisc") || StrEqual(fn, "Item_SSfSS"))
+	{
+		char steam3[32];
+		GetClientAuthId(client, AuthId_Steam3, steam3, sizeof(steam3));
 		ServerCommand("%s \"%s\"", command, steam3);
+	}
+	else if (StrEqual(fn, "Item_DrTrager"))
+	{
+		ServerCommand("%s drtrager", command);
 	}
 	else if (StrEqual(fn, "Item_Slender_SpecialRound"))
 	{
-		ServerCommand("sf2_specialround_forceenable 1");
+		ServerCommand("%s 1", command);
 	}
-	else if (StrEqual(fn, "Item_KickYourself"))
+	else if (StrEqual(fn, "Item_QueueCutter"))
 	{
-		ServerCommand("sm_kick #%d \"You kicked yourself\"", userid);
+		ServerCommand("%s #%d %d", command, userid, QUEUE_POINTS);
+	}
+	else if (StrEqual(fn, "Item_EntryTicket"))
+	{
+		ServerCommand("%s #%d 1", command, userid);
 	}
 	else
 	{
-		return false;
+		ServerCommand("%s #%d", command, userid);
+	}
+	if (StrEqual(fn, "Item_EscapeTicket") || StrEqual(fn, "Item_EntryTicket"))
+	{
+		EmitSoundToAll(SOUND_TICKET, client, SNDCHAN_BODY, _, _, 1.0, 100);
 	}
 	return true;
 }

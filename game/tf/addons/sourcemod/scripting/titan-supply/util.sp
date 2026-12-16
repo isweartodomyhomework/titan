@@ -143,7 +143,7 @@ void Util_CreatePushAway(const float pos[3], float seconds)
 		return;
 	}
 	int entity = CreateEntityByName("point_push");
-	if (!Titan_IsValidEnt(entity))
+	if (!Titan_IsValidServerEnt(entity))
 	{
 		return;
 	}

@@ -61,7 +61,7 @@ void Inspect_OpenByRef(int client, const char[] itemRef)
 public void Inspect_OnFirstCopy(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}
@@ -89,7 +89,7 @@ public void Inspect_OnFirstCopy(int status, JSON body, const char[] error, any d
 public void Inspect_OnDetail(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
-	if (client == 0)
+	if (client == 0 || !Titan_HideLoading(client))
 	{
 		return;
 	}
@@ -269,15 +269,18 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		}
 		case Action_Equip:
 		{
+			Items_Loading(client);
 			Actions_Equip(client);
 		}
 		case Action_Unequip:
 		{
+			Items_Loading(client);
 			Actions_Unequip(client, g_Menu[client].fromLoadout && g_Menu[client].region[0] != '\0'
 				? g_Menu[client].region : g_Selected[client].equippedSlot);
 		}
 		case Action_Favourite:
 		{
+			Items_Loading(client);
 			Actions_Favourite(client);
 		}
 		case Action_Delete:
@@ -290,6 +293,7 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 			}
 			else
 			{
+				Items_Loading(client);
 				Actions_Delete(client);
 			}
 		}

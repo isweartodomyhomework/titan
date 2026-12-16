@@ -62,17 +62,8 @@ void Vault_Create(const float origin[3])
 	SetEntProp(vault, Prop_Data, "m_iHealth", HEALTH_VAULT * Util_HealthScale(), 1);
 	SDKHook(vault, SDKHook_OnTakeDamage, Hook_VaultDamage);
 	Titan_SetParent(parent, vault);
-	int upright = CreateEntityByName("phys_keepupright");
-	if (Titan_IsValidEnt(upright))
-	{
-		DispatchKeyValueVector(upright, "origin", pos);
-		DispatchKeyValueVector(upright, "angles", ang);
-		DispatchKeyValue(upright, "attach1", name);
-		DispatchKeyValue(upright, "angularlimit", "45");
-		DispatchSpawn(upright);
-		Titan_SetParent(parent, upright);
-		ActivateEntity(upright);
-	}
+	Util_KeepUpright(parent, name, pos, ang);
+	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", vault);
 	Util_CreateOutline(vault, MDL_VAULT, MDLSIZE_VAULT, pos, ang, Hook_SupplyDropOutline);
 
@@ -128,23 +119,18 @@ public Action Hook_VaultDamage(int victim, int &attacker, int &inflictor, float 
 
 public void Hook_VaultLanded(int parent)
 {
-	float mins[3], maxs[3], end[3], pos[3];
-	GetEntPropVector(parent, Prop_Send, "m_vecMins", mins);
-	GetEntPropVector(parent, Prop_Send, "m_vecMaxs", maxs);
-	maxs[2] += 5.0;
-	GetEntPropVector(parent, Prop_Send, "m_vecOrigin", pos);
-	TR_TraceHullFilter(end, pos, mins, maxs, MASK_SOLID, Trace_WorldOnly, parent);
-	if (!TR_DidHit())
+	if (!Util_HasLanded(parent))
 	{
 		return;
 	}
-	float dir[3];
+	float pos[3], dir[3];
+	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
 	TE_SetupSparks(pos, dir, 8, 3);
 	TE_SendToAll();
 	SDKUnhook(parent, SDKHook_VPhysicsUpdatePost, Hook_VaultLanded);
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
 	float loot[3];
-	loot = g_flPosVault;
+	loot = pos;
 	loot[2] += 150.0;
 	Floor_SpawnGems(loot, GetRandomInt(10, 25), SOURCE_VAULT);
 	Floor_SpawnGold(loot, GetRandomInt(1, 5));

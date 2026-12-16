@@ -23,20 +23,18 @@ void Fragments_Precache()
 }
 
 /** A physics prop that can be looted with [RELOAD], with a glow outline. */
-static int Fragments_SpawnProp(const char[] model, const char[] prefix, float pos[3], float size)
+static int Fragments_SpawnProp(const char[] model, const char[] prefix, const float origin[3], float size)
 {
 	if (!Titan_CanSpawnEntity())
 	{
 		return -1;
 	}
-	float vel[3], ang[3];
+	float pos[3], vel[3], ang[3];
+	Util_ScatterPoint(origin, pos);
 	ang[0] = 90.0;
 	vel[0] = GetRandomFloat(-200.0, 200.0);
 	vel[1] = GetRandomFloat(-200.0, 200.0);
 	vel[2] = GetRandomFloat(300.0, 500.0);
-	pos[0] += GetRandomFloat(-100.0, 100.0);
-	pos[1] += GetRandomFloat(-100.0, 100.0);
-	pos[2] += GetRandomFloat(10.0, 50.0);
 	int entity = CreateEntityByName("prop_physics_override");
 	if (!Titan_IsValidEnt(entity))
 	{
@@ -52,6 +50,7 @@ static int Fragments_SpawnProp(const char[] model, const char[] prefix, float po
 	DispatchKeyValue(entity, "massScale", "100.0");
 	DispatchKeyValue(entity, "model", model);
 	DispatchSpawn(entity);
+	Util_WatchFall(entity);
 	SetEntityGravity(entity, 0.5);
 	SetEntPropFloat(entity, Prop_Data, "m_flFriction", 0.8);
 	SetEntPropFloat(entity, Prop_Send, "m_flElasticity", 0.45);
@@ -74,9 +73,6 @@ static int Fragments_SpawnProp(const char[] model, const char[] prefix, float po
 /** Legacy SpawnLoot: fragments thrown out of a destroyed supply drop. */
 void Fragments_Spawn(const float origin[3], int count)
 {
-	float pos[3];
-	pos = origin;
-	pos[2] += 30.0;
 	int holiday = Util_Holiday();
 	for (int i = 0; i < count; i++)
 	{
@@ -93,7 +89,7 @@ void Fragments_Spawn(const float origin[3], int count)
 		{
 			strcopy(model, sizeof(model), g_sLootModels[GetRandomInt(0, sizeof(g_sLootModels) - 1)]);
 		}
-		int entity = Fragments_SpawnProp(model, "FloorLoot_SupplyDrop_Fragment", pos, 1.0);
+		int entity = Fragments_SpawnProp(model, "FloorLoot_SupplyDrop_Fragment", origin, 1.0);
 		if (entity != -1)
 		{
 			Titan_KillEntityIn(entity, DESPAWNTIME_SUPPLYDROPLOOT);
@@ -123,10 +119,11 @@ void Fragments_Collect(int client, int pickup)
 /** Legacy Spawn_ItemDrop: a cardboard box with a golden light. */
 void ItemDrop_Spawn(const float origin[3])
 {
-	float pos[3];
-	pos = origin;
-	pos[2] += 30.0;
-	int entity = Fragments_SpawnProp(g_sItemDropModels[GetRandomInt(0, sizeof(g_sItemDropModels) - 1)], "FloorLoot_ItemDrop", pos, 0.0);
+	if (!Util_IsSpot(origin))
+	{
+		return;
+	}
+	int entity = Fragments_SpawnProp(g_sItemDropModels[GetRandomInt(0, sizeof(g_sItemDropModels) - 1)], "FloorLoot_ItemDrop", origin, 0.0);
 	if (entity == -1)
 	{
 		return;
@@ -137,6 +134,8 @@ void ItemDrop_Spawn(const float origin[3])
 		DispatchKeyValue(light, "_light", "255 215 0");
 		SetEntProp(light, Prop_Send, "m_Exponent", 5);
 		SetEntPropFloat(light, Prop_Send, "m_Radius", 150.0);
+		float pos[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 		DispatchSpawn(light);
 		TeleportEntity(light, pos, NULL_VECTOR, NULL_VECTOR);
 		Titan_SetParent(entity, light);

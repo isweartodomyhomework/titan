@@ -26,6 +26,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
+#include <titan/loading>
 #include <titan/common/string>
 
 #include "titan-hop/globals.sp"

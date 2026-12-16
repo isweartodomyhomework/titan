@@ -43,6 +43,7 @@
 
 #include "titan-supply/globals.sp"
 #include "titan-supply/util.sp"
+#include "titan-supply/physics.sp"
 #include "titan-supply/loot.sp"
 #include "titan-supply/floor.sp"
 #include "titan-supply/fragments.sp"
@@ -153,6 +154,8 @@ public void OnMapStart()
 	Vault_Precache();
 	Oddity_Precache();
 	Runes_Precache();
+	Util_WatchFalls();
+	Supply_ClearPositions();
 
 	SupplyDrop_Schedule();
 	SupplyChest_Schedule();
@@ -208,6 +211,24 @@ public void Event_SupplyRoundEnd(Event event, const char[] name, bool dontBroadc
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Oddity_ClearPicked(client);
+	}
+}
+
+/** The saved spawn points belong to one map. */
+void Supply_ClearPositions()
+{
+	static const float none[3] = { 0.0, 0.0, 0.0 };
+	g_flPosSupplyDrop = none;
+	g_flPosVault = none;
+	g_flPosFaucet = none;
+	for (int i = 0; i < 3; i++)
+	{
+		g_flPosSupplyChest[i] = none;
+		g_flPosItemDrop[i] = none;
+	}
+	for (int i = 0; i < sizeof(g_flPosOddity); i++)
+	{
+		g_flPosOddity[i] = none;
 	}
 }
 
@@ -305,6 +326,24 @@ public void OnEntityDestroyed(int entity)
 	}
 	g_iSupplyChestParent[entity] = INVALID_ENT_REFERENCE;
 	g_iOutline[entity] = 0;
+}
+
+/** Remove one physics prop and what hangs on it, without rewards or messages. */
+void Supply_Remove(int parent)
+{
+	int inner = GetEntPropEnt(parent, Prop_Data, "m_hEffectEntity");
+	if (Titan_EntSlot(inner))
+	{
+		g_iSupplyDropParent[inner] = INVALID_ENT_REFERENCE;
+		g_iVaultParent[inner] = INVALID_ENT_REFERENCE;
+		g_iSupplyChestParent[inner] = INVALID_ENT_REFERENCE;
+		if (g_iSupplyFaucetParent[inner] != INVALID_ENT_REFERENCE)
+		{
+			Faucet_Destroy(inner);
+			return;
+		}
+	}
+	AcceptEntityInput(parent, "KillHierarchy");
 }
 
 /** Legacy RemoveSupplies: kill every supply entity without rewards (map end / unload). */

@@ -253,7 +253,7 @@ fi
 # RTD 2.5.5 and WarioWare v6 (game/server/setup-addons.sh): downloads here, installs in step 4.
 # shellcheck source=game/server/setup-addons.sh
 . "$G/server/setup-addons.sh"
-addons_fetch
+addons_supply; addons_fetch
 
 # ------------------------------------------------------------------ 4. plugins
 BUILD=$R/build

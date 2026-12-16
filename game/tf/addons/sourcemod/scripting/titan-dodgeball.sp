@@ -26,6 +26,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/version>
+#include <titan/loading>
 #include <titan/events/presentation-gamemodes>
 
 #include "titan-dodgeball/globals.sp"

@@ -25,12 +25,13 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 		Titan_PrintToChat(client, "Unable to accept contract as you are currently on another one.");
 		return;
 	}
-	PrintHintText(client, "Accepting Contract..");
+	Titan_ShowLoading(client, "Accepting Contract");
 	JSONObject payload = new JSONObject();
 	payload.SetString("offerId", offerId);
 	payload.SetString("contractId", contractId);
 	if (!TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ACCEPT, payload, TITAN_EV_CONTRACTS_ACCEPT_FLAGS))
 	{
+		Titan_HideLoading(client);
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
 	}
 	delete payload;
@@ -43,6 +44,7 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	{
 		return;
 	}
+	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		if (StrEqual(code, "ALREADY_ACTIVE"))
@@ -144,11 +146,12 @@ void Actions_Abandon(int client, const char[] runId)
 		Titan_PrintToChat(client, "Unable to abandon contract as you are not on one.");
 		return;
 	}
-	PrintHintText(client, "Abandoning Job..");
+	Titan_ShowLoading(client, "Abandoning Job");
 	JSONObject payload = new JSONObject();
 	payload.SetString("runId", runId);
 	if (!TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ABANDON, payload, TITAN_EV_CONTRACTS_ABANDON_FLAGS))
 	{
+		Titan_HideLoading(client);
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
 	}
 	delete payload;
@@ -161,6 +164,7 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 	{
 		return;
 	}
+	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		if (StrEqual(code, "INSUFFICIENT_FUNDS"))
@@ -204,7 +208,7 @@ void Actions_TurnIn(int client)
 	{
 		return;
 	}
-	PrintHintText(client, "Transmitting Results..");
+	Titan_ShowLoading(client, "Transmitting Results..", TitanLoading_Slash);
 	JSONObject payload = new JSONObject();
 	payload.SetString("runId", g_Contract[client].runId);
 	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_TURN_IN, payload, TITAN_EV_CONTRACTS_TURN_IN_FLAGS))
@@ -214,6 +218,7 @@ void Actions_TurnIn(int client)
 	}
 	else
 	{
+		Titan_HideLoading(client);
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
 	}
 	delete payload;
@@ -226,6 +231,7 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 	{
 		return;
 	}
+	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		if (g_Contract[client].status == CONTRACT_STATUS_TURNING_IN)
