@@ -490,6 +490,8 @@ export interface Events {
 	"favorites://changed": FavoriteServer[];
 	/** A page inside the launcher wants to join this server. */
 	"site://connect": string;
+	/** The page went to this other host before it showed (a redirect). */
+	"site://failed": string;
 	"site://loading": boolean;
 	/** The page inside the launcher asked to sign in. */
 	"site://sign-in": null;

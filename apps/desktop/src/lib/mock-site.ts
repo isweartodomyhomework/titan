@@ -1,6 +1,7 @@
 // Browser mock of the titan.tf page inside the window (src-tauri/src/
 // site_view.rs): a plain box where the native view would be. Scenarios:
 // - `site-offline`: titan.tf can't be reached;
+// - `site-redirect`: the page goes to another site before it shows;
 // - `site-sign-in`: the page asks to sign in;
 // - `site-join`, `site-join-other`: it asks to join a listed server, or one
 //   that isn't in the list. Joined addresses are kept in `data-mock-joined`.
@@ -35,6 +36,10 @@ export function createSiteMock(
 		emit("site://loading", true);
 		setTimeout(() => {
 			if (!box) {
+				return;
+			}
+			if (scenarios.has("site-redirect")) {
+				emit("site://failed", "example.com");
 				return;
 			}
 			emit("site://title", TITLES[path] ?? "Scrap Baron's Profile · Titan");

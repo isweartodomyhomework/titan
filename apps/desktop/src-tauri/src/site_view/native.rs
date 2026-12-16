@@ -1,5 +1,6 @@
 //! The webview itself (Windows and macOS); the rules are in `site_view.rs`.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -8,10 +9,31 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Web
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-use super::{step, theme_pair, Area, Step, EVENT_CONNECT, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE};
+use super::{step, theme_pair, Area, Step, EVENT_CONNECT, EVENT_FAILED, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE};
 use crate::error::{AppError, AppResult};
 
 const LABEL: &str = "site";
+
+/// The launcher asked for a page and it has not finished loading. A move to
+/// another site now is a redirect, not the player's click, so it never opens
+/// the browser by itself (#677).
+static OPENING: AtomicBool = AtomicBool::new(false);
+
+/// A page the launcher opened went elsewhere before it showed. On Windows only
+/// the page itself asks, so the page has failed; on macOS a frame inside it
+/// may be what asks, so it is only not followed.
+fn left_while_opening(app: &AppHandle, target: &Url) {
+    let host = target.host_str().unwrap_or_default().to_owned();
+    if cfg!(target_os = "macos") {
+        log::info!("not following {host} while a titan.tf page opens");
+        return;
+    }
+    OPENING.store(false, Ordering::SeqCst);
+    log::warn!("a titan.tf page went to {host} while it opened; not shown");
+    if let Err(e) = app.emit(EVENT_FAILED, host) {
+        log::warn!("cannot tell the launcher a page failed: {e}");
+    }
+}
 
 /// The site's theme follows the launcher's: before each page reads its
 /// saved theme, the launcher's choice is put there.
@@ -115,6 +137,10 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
         .initialization_script(THEME_SCRIPT)
         .on_navigation(move |url| match step(&nav_origin, url, cfg!(target_os = "macos")) {
             Step::Stay => true,
+            Step::Outside(target) if OPENING.load(Ordering::SeqCst) => {
+                left_while_opening(&nav_app, &target);
+                false
+            }
             next @ Step::Outside(_) if cfg!(target_os = "macos") => {
                 act_if_clicked(&nav_app, next);
                 false
@@ -149,10 +175,19 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
         })
         .on_page_load(|webview, page| {
             if page.url().scheme() != "about" {
-                let _ = webview.app_handle().emit(EVENT_LOADING, page.event() == PageLoadEvent::Started);
+                let started = page.event() == PageLoadEvent::Started;
+                if !started {
+                    OPENING.store(false, Ordering::SeqCst);
+                }
+                let _ = webview.app_handle().emit(EVENT_LOADING, started);
             }
         })
         .on_document_title_changed(|webview, title| {
+            // A titled site page is up: clicks on it may open the browser
+            // before its last picture has loaded.
+            if webview.url().is_ok_and(|url| url.scheme() != "about") {
+                OPENING.store(false, Ordering::SeqCst);
+            }
             let _ = webview.app_handle().emit(EVENT_TITLE, title);
         });
     let at = rect(area);
@@ -180,6 +215,7 @@ pub fn open(app: &AppHandle, origin: &Url, page: Url, cookies: &[String], area: 
     for line in cookies {
         view.set_cookie(cookie(line)?)?;
     }
+    OPENING.store(true, Ordering::SeqCst);
     view.navigate(page)?;
     Ok(())
 }

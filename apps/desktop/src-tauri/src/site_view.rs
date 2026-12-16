@@ -33,6 +33,9 @@ pub const EVENT_SIGN_IN: &str = "site://sign-in";
 /// The page wants to join a server: the launcher joins a listed one and asks
 /// about any other (`src/components/site-connect.tsx`).
 pub const EVENT_CONNECT: &str = "site://connect";
+/// The page the launcher opened went to another site before it showed
+/// (a redirect), so it is not shown; the UI offers to try again (#677).
+pub const EVENT_FAILED: &str = "site://failed";
 
 /// Where the site starts its Steam sign-in (`apps/web/src/lib/steam-sign-in.ts`).
 const SIGN_IN_PATH: &str = "/api/auth/steam/sign-in";

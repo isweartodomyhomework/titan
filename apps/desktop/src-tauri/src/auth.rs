@@ -24,6 +24,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::api;
 use crate::error::{AppError, AppResult};
+use crate::settings::moved_site;
 use crate::state::{AppState, PendingSignIn, Session};
 
 pub const DEEP_LINK_SCHEME: &str = "titan-desktop";
@@ -175,7 +176,7 @@ async fn keyring_delete() -> AppResult<()> {
 pub async fn restore_session(state: &AppState) {
     let restored = match keyring_get().await {
         Ok(Some(raw)) => match serde_json::from_str::<Session>(&raw) {
-            Ok(session) => Some(session),
+            Ok(session) => Some(moved_session(session).await),
             Err(_) => {
                 log::info!("discarding a stored session without origin binding");
                 None
@@ -191,6 +192,30 @@ pub async fn restore_session(state: &AppState) {
     if current.is_none() {
         *current = restored;
     }
+}
+
+/// A session from a site address that moved belongs to the new address: the
+/// same site issued it (#677). Saved again so this happens once.
+async fn moved_session(session: Session) -> Session {
+    let session = match rebind_moved(&session) {
+        Some(moved) => moved,
+        None => return session,
+    };
+    match serde_json::to_string(&session) {
+        Ok(json) => {
+            if let Err(e) = keyring_set(json).await {
+                log::warn!("cannot save the session for the new site address: {e}");
+            }
+        }
+        Err(e) => log::warn!("cannot save the session for the new site address: {e}"),
+    }
+    log::info!("the saved session moved to {}", session.origin);
+    session
+}
+
+fn rebind_moved(session: &Session) -> Option<Session> {
+    let origin = moved_site(&session.origin)?.to_owned();
+    Some(Session { origin, cookie: session.cookie.clone() })
 }
 
 /// True when the stored session belongs to the configured site.
@@ -446,6 +471,20 @@ mod tests {
         assert_eq!(parse_auth_deep_link(&format!("titan-desktop://auth?code={CODE}")), DeepLinkAuth::Ignored);
         assert_eq!(parse_auth_deep_link("https://evil/auth?state=x&code=y"), DeepLinkAuth::Ignored);
         assert_eq!(parse_auth_deep_link("titan-desktop://other"), DeepLinkAuth::Ignored);
+    }
+
+    #[test]
+    fn a_session_from_the_old_site_address_moves_with_it() {
+        let old = Session {
+            origin: "https://hype.titan.tf".into(),
+            cookie: "__Secure-hype.session_token=abc".into(),
+        };
+        let moved = rebind_moved(&old).expect("moved");
+        assert_eq!(moved.origin, "https://titan.tf");
+        assert_eq!(moved.cookie, old.cookie);
+        assert!(rebind_moved(&moved).is_none(), "already on titan.tf");
+        let local = Session { origin: "http://localhost:3001".into(), ..old };
+        assert!(rebind_moved(&local).is_none());
     }
 
     #[test]

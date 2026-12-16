@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
 	ArrowLeftIcon,
+	CircleAlertIcon,
 	CloudOffIcon,
 	ExternalLinkIcon,
 	LoaderCircleIcon,
@@ -52,7 +53,10 @@ const boxesOf = (selector: string) =>
 		.map(boxOf)
 		.filter((box) => box.width > 0 && box.height > 0);
 
-type Phase = "loading" | "offline" | "ready";
+type Phase = "failed" | "loading" | "offline" | "ready";
+
+/** A page still loading after this long has failed: never endless loading. */
+const OPEN_LIMIT_MS = 30_000;
 
 /** Keeps the native view on `slot` while `shown`, clear of menus and cards. */
 function usePlacement(
@@ -231,6 +235,16 @@ export function SitePage({
 		[ready]
 	);
 	useEvent("site://title", onTitle);
+	// It went to another site before it showed (#677): not followed.
+	const onFailed = useCallback(() => setPhase("failed"), []);
+	useEvent("site://failed", onFailed);
+	useEffect(() => {
+		if (phase !== "loading") {
+			return;
+		}
+		const limit = setTimeout(() => setPhase("failed"), OPEN_LIMIT_MS);
+		return () => clearTimeout(limit);
+	}, [phase]);
 	useEvent("auth://changed", again);
 
 	usePlacement(slot, phase === "ready" && !customising);
@@ -264,7 +278,7 @@ export function SitePage({
 					size="icon-sm"
 					variant="ghost"
 				>
-					{busy && phase !== "offline" ? (
+					{busy && (phase === "loading" || phase === "ready") ? (
 						<LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
 					) : (
 						<RotateCwIcon />
@@ -301,6 +315,22 @@ export function SitePage({
 							<p className="mt-4 font-semibold">Can't reach titan.tf</p>
 							<p className="mt-1 text-muted-foreground text-sm">
 								Check your connection, then try again.
+							</p>
+							<Button
+								className="mt-5 rounded-full"
+								onClick={again}
+								variant="secondary"
+							>
+								Try again
+							</Button>
+						</div>
+					) : null}
+					{phase === "failed" ? (
+						<div className="max-w-sm px-8 text-center" role="alert">
+							<CircleAlertIcon className="mx-auto size-8 text-muted-foreground" />
+							<p className="mt-4 font-semibold">This page didn't open</p>
+							<p className="mt-1 text-muted-foreground text-sm">
+								titan.tf took too long or sent it somewhere else.
 							</p>
 							<Button
 								className="mt-5 rounded-full"

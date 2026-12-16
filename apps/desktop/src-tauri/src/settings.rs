@@ -79,6 +79,15 @@ pub fn default_site_url() -> String {
     site_url_or_default(option_env!("TITAN_SITE_URL"))
 }
 
+/// Addresses the site had before; they answer every page with a redirect to
+/// titan.tf, which the launcher's pages would treat as another site (#677).
+const MOVED_SITES: [&str; 1] = ["https://hype.titan.tf"];
+
+/// Where a moved site lives now, when `origin` is one of its old addresses.
+pub fn moved_site(origin: &str) -> Option<&'static str> {
+    MOVED_SITES.contains(&origin).then_some(DEFAULT_SITE_URL)
+}
+
 fn site_url_or_default(raw: Option<&str>) -> String {
     raw.filter(|v| !v.trim().is_empty())
         .and_then(|v| validate_site_url(v).ok())
@@ -169,6 +178,13 @@ impl Settings {
                 Ok(mut settings) => {
                     settings.concurrency = settings.concurrency.clamp(1, MAX_CONCURRENCY);
                     settings.site_url = validate_site_url(&settings.site_url).unwrap_or_else(|_| default_site_url());
+                    if let Some(now) = moved_site(&settings.site_url) {
+                        log::info!("site moved from {} to {now}", settings.site_url);
+                        settings.site_url = now.to_owned();
+                        if let Err(e) = settings.save(path).await {
+                            log::warn!("cannot save the new site address: {e}");
+                        }
+                    }
                     settings
                 }
                 Err(e) => {
@@ -265,6 +281,22 @@ mod tests {
         assert_eq!(Settings::load(&path).await.site_url, default_site_url());
         tokio::fs::write(&path, br#"{"siteUrl": "http://localhost:3001/"}"#).await.expect("write");
         assert_eq!(Settings::load(&path).await.site_url, "http://localhost:3001");
+    }
+
+    #[tokio::test]
+    async fn the_old_site_address_moves_to_titan_tf_and_is_saved() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("settings.json");
+        tokio::fs::write(&path, br#"{"siteUrl": "https://hype.titan.tf", "launchOptions": "-novid"}"#)
+            .await
+            .expect("write");
+        let s = Settings::load(&path).await;
+        assert_eq!(s.site_url, "https://titan.tf");
+        assert_eq!(s.launch_options, "-novid", "the rest stays");
+        let saved: serde_json::Value = serde_json::from_slice(&tokio::fs::read(&path).await.expect("read")).expect("json");
+        assert_eq!(saved["siteUrl"], "https://titan.tf");
+        assert_eq!(moved_site("https://titan.tf"), None);
+        assert_eq!(moved_site("https://beta.titan.tf"), None);
     }
 
     #[tokio::test]

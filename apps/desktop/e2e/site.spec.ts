@@ -81,6 +81,18 @@ test("offline: the launcher says so and tries again", async ({ page }) => {
 	expect(await seriousViolations(page)).toEqual([]);
 });
 
+test("a page sent elsewhere ends with Try again", async ({ page }) => {
+	await open(page, "feed", ["no-auto-update", "site-redirect"]);
+	await expect(page.getByRole("alert")).toContainText("This page didn't open");
+	await expect(view(page)).toBeHidden();
+	await expect(
+		page.getByRole("button", { name: "Open in browser" })
+	).toBeDisabled();
+	await page.getByRole("button", { name: "Try again" }).click();
+	await expect(page.getByRole("alert")).toContainText("This page didn't open");
+	expect(await seriousViolations(page)).toEqual([]);
+});
+
 test("Sign in on the page starts the launcher's own sign-in", async ({
 	page,
 }) => {
