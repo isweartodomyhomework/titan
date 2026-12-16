@@ -15,7 +15,7 @@ const TEAMS: { dot: string; id: Team; label: string }[] = [
 	{ dot: "bg-[#5885a2]", id: "blu", label: "BLU" },
 ];
 
-function Label({ children }: { children: ReactNode }) {
+function PreviewLabel({ children }: { children: ReactNode }) {
 	return (
 		<h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 			{children}
@@ -67,7 +67,7 @@ export function NamePreview({
 			>
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex items-center justify-between gap-2">
-						<Label>In game chat</Label>
+						<PreviewLabel>In game chat</PreviewLabel>
 						{/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a form field */}
 						<div
 							aria-label="Team shown in the preview"
@@ -116,7 +116,7 @@ export function NamePreview({
 				</div>
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex h-6 items-center">
-						<Label>On the site</Label>
+						<PreviewLabel>On the site</PreviewLabel>
 					</div>
 					<div className="space-y-1">
 						<SiteRow place="Profile">

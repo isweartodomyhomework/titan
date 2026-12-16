@@ -16,7 +16,7 @@ export function PlusSupport() {
 	if (account.data?.plus) {
 		return (
 			<p
-				className="text-muted-foreground px-1 text-xs"
+				className="px-1 text-muted-foreground text-xs"
 				data-plus-support="thanks"
 			>
 				{PLUS_SUPPORT.thanks}
@@ -25,12 +25,12 @@ export function PlusSupport() {
 	}
 	return (
 		<p
-			className="text-muted-foreground px-1 text-xs"
+			className="px-1 text-muted-foreground text-xs"
 			data-plus-support="upsell"
 		>
 			{PLUS_SUPPORT.lead}{" "}
 			<button
-				className="text-foreground hover:text-brand-text focus-visible:ring-ring rounded-sm font-semibold underline underline-offset-2 transition-colors outline-none focus-visible:ring-2"
+				className="rounded-sm font-semibold text-foreground underline underline-offset-2 outline-none transition-colors hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => openSite.mutate({ path: PLUS_SUPPORT.href })}
 				type="button"
 			>

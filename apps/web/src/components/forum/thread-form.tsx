@@ -280,12 +280,12 @@ export function ThreadForm({
 				{form.error("thread-content")}
 			</div>
 			<div className="space-y-1.5">
-				<Label>
+				<p className="flex items-center gap-2 font-medium text-sm leading-none">
 					Tags{" "}
 					<span className="font-normal text-muted-foreground">
 						({tagIds.length}/{MAX_TAGS})
 					</span>
-				</Label>
+				</p>
 				<TagSelect
 					categories={categories}
 					onChange={setTagIds}

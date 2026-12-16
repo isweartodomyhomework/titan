@@ -68,7 +68,7 @@ export function ChannelAvatar({
 	const mark = channelMark(channel);
 	const s = SIZES[size];
 	const base = cn(
-		"font-display grid shrink-0 place-items-center overflow-hidden rounded-full leading-none font-bold",
+		"grid shrink-0 place-items-center overflow-hidden rounded-full font-bold font-display leading-none",
 		s.circle,
 		className
 	);
@@ -125,7 +125,7 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 				render={
 					<Button
 						aria-label={`Players in this channel: ${players.length}`}
-						className="text-foreground h-9 gap-1.5 rounded-full px-3 tabular-nums"
+						className="h-9 gap-1.5 rounded-full px-3 text-foreground tabular-nums"
 						variant="ghost"
 					/>
 				}
@@ -134,7 +134,7 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 				{formatNumber(players.length)}
 			</PopoverTrigger>
 			<PopoverContent align="end" className="w-72 rounded-xl p-3">
-				<p className="text-sm font-bold">In this channel</p>
+				<p className="font-bold text-sm">In this channel</p>
 				{players.length === 0 ? (
 					<p className="text-muted-foreground text-sm">
 						Nobody is playing here right now.
@@ -149,7 +149,7 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 								<span aria-hidden="true">
 									<AuthorAvatar author={player} className="size-6" />
 								</span>
-								<span className="min-w-0 truncate text-sm font-medium">
+								<span className="min-w-0 truncate font-medium text-sm">
 									{player.name}
 								</span>
 							</li>
@@ -235,14 +235,14 @@ export function Composer({
 			}}
 		>
 			<EmotePicker
-				className="bg-tint hover:bg-tint-strong size-10 rounded-full"
+				className="size-10 rounded-full bg-tint hover:bg-tint-strong"
 				onPick={insertEmote}
 			/>
-			<div className="bg-input focus-within:ring-ring flex min-w-0 flex-1 items-end rounded-[22px] transition-shadow focus-within:ring-2">
+			<div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-input transition-shadow focus-within:ring-2 focus-within:ring-ring">
 				<textarea
 					aria-invalid={tooLong || undefined}
 					aria-label="Message"
-					className="placeholder:text-muted-foreground field-sizing-content max-h-[8.5rem] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-4 py-2 text-[15px] leading-6 outline-none"
+					className="field-sizing-content max-h-[8.5rem] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-4 py-2 text-[15px] leading-6 outline-none placeholder:text-muted-foreground"
 					onChange={(event) => {
 						setText(event.target.value);
 						key.current = uuidV4();
@@ -267,7 +267,7 @@ export function Composer({
 				{showSend ? (
 					<Button
 						aria-label="Send message"
-						className="bg-brand text-brand-foreground hover:bg-brand/85 m-1 size-8 shrink-0 rounded-full"
+						className="m-1 size-8 shrink-0 rounded-full bg-brand text-brand-foreground hover:bg-brand/85"
 						disabled={!trimmed || tooLong}
 						size="icon"
 						type="submit"

@@ -100,7 +100,7 @@
     "cheerio": "1.2.0",
     "cross-spawn": "7.1.2",
     "dompurify": "3.5.0",
-    "playwright-core": "1.65.1",
+    "playwright-core": "1.65.2",
     "request": "npm:@cypress/request@4.0.1",
     "steam-appticket": "2.0.1"
   },
@@ -111,7 +111,7 @@
     "husky": "9.1.7",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2",
-    "ultracite": "8.0.0",
+    "ultracite": "8.0.2",
     "varlock": "catalog:"
   },
   "packageManager": "bun@1.4.5",

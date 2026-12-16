@@ -72,6 +72,23 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": [
+              "Input",
+              "Select",
+              "Textarea",
+              "Checkbox",
+              "Radio",
+              "RadioGroupItem",
+              "Switch"
+            ],
+            "labelComponents": ["Label"]
+          }
+        }
+      },
       "correctness": {
         "useExhaustiveDependencies": "info"
       },
@@ -160,6 +177,7 @@
       "includes": ["apps/native/**"],
       "linter": {
         "rules": {
+          "a11y": { "noLabelWithoutControl": "off" },
           "performance": {
             "noNamespaceImport": "off"
           }

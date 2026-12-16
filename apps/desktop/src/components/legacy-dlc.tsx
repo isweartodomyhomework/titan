@@ -91,7 +91,7 @@ function Notice({ actions, text }: { actions: ReactNode; text: string }) {
 			<Alert role="status">
 				<div className="flex min-w-0 items-center gap-3">
 					<ArchiveIcon aria-hidden className="size-4 shrink-0" />
-					<p className="text-foreground min-w-0 flex-1 truncate" title={text}>
+					<p className="min-w-0 flex-1 truncate text-foreground" title={text}>
 						{text}
 					</p>
 					<div className="flex shrink-0 gap-2">{actions}</div>

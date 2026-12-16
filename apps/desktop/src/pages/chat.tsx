@@ -35,8 +35,8 @@ function ChatSkeleton() {
 			className="flex h-full min-h-0 gap-3"
 			role="status"
 		>
-			<Skeleton className="h-full w-full shrink-0 rounded-3xl @min-[560px]:w-[260px] @min-[760px]:w-[300px] @min-[860px]:w-[340px] @min-[1100px]:w-[372px]" />
-			<div className="hidden flex-1 flex-col justify-end gap-3 p-4 @min-[560px]:flex">
+			<Skeleton className="h-full @min-[1100px]:w-[372px] @min-[560px]:w-[260px] @min-[760px]:w-[300px] @min-[860px]:w-[340px] w-full shrink-0 rounded-3xl" />
+			<div className="@min-[560px]:flex hidden flex-1 flex-col justify-end gap-3 p-4">
 				<Skeleton className="h-10 w-1/2 rounded-[20px]" />
 				<Skeleton className="h-10 w-2/5 rounded-[20px]" />
 				<Skeleton className="ml-auto h-10 w-1/3 rounded-[20px]" />
@@ -49,15 +49,15 @@ function ChatSkeleton() {
 function Welcome({ onStart }: { onStart: () => void }) {
 	return (
 		<div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-			<h2 className="font-display max-w-md text-[clamp(2rem,4vw,3rem)] leading-[0.95] font-extrabold uppercase">
+			<h2 className="max-w-md font-display font-extrabold text-[clamp(2rem,4vw,3rem)] uppercase leading-[0.95]">
 				Chat with every server
 			</h2>
-			<p className="text-muted-foreground max-w-sm">
+			<p className="max-w-sm text-muted-foreground">
 				Global reaches players on all servers. Pick a server on the left to talk
 				to just its players.
 			</p>
 			<Button
-				className="bg-brand text-brand-foreground hover:bg-brand/85 mt-2 h-11 rounded-full px-6 text-[15px] font-bold"
+				className="mt-2 h-11 rounded-full bg-brand px-6 font-bold text-[15px] text-brand-foreground hover:bg-brand/85"
 				onClick={onStart}
 			>
 				Start chatting
@@ -153,7 +153,7 @@ export function ChatPage() {
 				<section
 					aria-label="Conversation"
 					className={cn(
-						"min-h-0 min-w-0 flex-1 flex-col @min-[560px]:flex",
+						"@min-[560px]:flex min-h-0 min-w-0 flex-1 flex-col",
 						current ? "flex" : "hidden"
 					)}
 				>

@@ -204,7 +204,7 @@ export function TitleTooltips() {
 	}
 	return createPortal(
 		<div
-			className="bg-foreground text-background pointer-events-none fixed z-50 inline-flex w-fit max-w-xs items-center rounded-md px-3 py-1.5 text-xs break-words transition-opacity duration-100 motion-reduce:transition-none"
+			className="pointer-events-none fixed z-50 inline-flex w-fit max-w-xs items-center break-words rounded-md bg-foreground px-3 py-1.5 text-background text-xs transition-opacity duration-100 motion-reduce:transition-none"
 			data-side={place?.side}
 			data-slot="tooltip-content"
 			ref={bubble}

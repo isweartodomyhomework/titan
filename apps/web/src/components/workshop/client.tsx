@@ -327,9 +327,11 @@ export function StringListInput({
 
 /** Comma/enter separated tag editor. */
 export function TagsInput({
+	id,
 	value,
 	onChange,
 }: {
+	id?: string;
 	value: string[];
 	onChange: (tags: string[]) => void;
 }) {
@@ -359,6 +361,7 @@ export function TagsInput({
 			<input
 				aria-label="Add tag"
 				className="h-6 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none"
+				id={id}
 				onBlur={commit}
 				onChange={(e) => setDraft(e.target.value)}
 				onKeyDown={(e) => {

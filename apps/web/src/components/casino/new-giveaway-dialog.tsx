@@ -125,12 +125,16 @@ export function NewGiveawayDialog({
 							/>
 						</div>
 						<div className="space-y-1.5">
-							<Label>Length</Label>
+							<Label htmlFor="ga-length">Length</Label>
 							<Select
 								onValueChange={(v) => setLength(String(v))}
 								value={length}
 							>
-								<SelectTrigger aria-label="Length" className="w-full">
+								<SelectTrigger
+									aria-label="Length"
+									className="w-full"
+									id="ga-length"
+								>
 									<SelectValue>{formatLength(Number(length))}</SelectValue>
 								</SelectTrigger>
 								<SelectContent>

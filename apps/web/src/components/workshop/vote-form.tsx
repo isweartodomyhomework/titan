@@ -301,8 +301,8 @@ export function VoteForm({
 					</div>
 				) : null}
 				<div className="grid gap-2">
-					<Label>Tags</Label>
-					<TagsInput onChange={setTags} value={tags} />
+					<Label htmlFor="vote-tags">Tags</Label>
+					<TagsInput id="vote-tags" onChange={setTags} value={tags} />
 				</div>
 				<SwitchRow
 					checked={allowMultiple}

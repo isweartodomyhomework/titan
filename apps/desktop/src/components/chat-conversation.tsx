@@ -89,11 +89,11 @@ function ConversationHeader({
 	players: ChatAuthor[] | null;
 }) {
 	return (
-		<header className="flex shrink-0 items-center gap-3 px-3 py-3 @min-[560px]:px-5">
+		<header className="flex shrink-0 items-center gap-3 @min-[560px]:px-5 px-3 py-3">
 			{onBack ? (
 				<Button
 					aria-label="Back to channels"
-					className="rounded-full @min-[560px]:hidden"
+					className="@min-[560px]:hidden rounded-full"
 					onClick={onBack}
 					size="icon-lg"
 					variant="ghost"
@@ -103,10 +103,10 @@ function ConversationHeader({
 			) : null}
 			<ChannelAvatar channel={channel} size="md" />
 			<div className="min-w-0 flex-1">
-				<h2 className="truncate text-[17px] leading-tight font-bold">
+				<h2 className="truncate font-bold text-[17px] leading-tight">
 					{channelName(channel)}
 				</h2>
-				<p className="text-muted-foreground truncate text-sm">
+				<p className="truncate text-muted-foreground text-sm">
 					{channelSubline(channel)}
 				</p>
 			</div>
@@ -267,7 +267,7 @@ export function Conversation({
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				<div
 					aria-label={`${name} messages`}
-					className="flex min-h-0 flex-1 flex-col overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,black_24px)] px-4 pt-6 pb-2"
+					className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-6 pb-2 [mask-image:linear-gradient(to_bottom,transparent,black_24px)]"
 					onScroll={(event) => {
 						const el = event.currentTarget;
 						const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
@@ -298,7 +298,7 @@ export function Conversation({
 							</div>
 						) : null}
 						{rows.length === 0 && failed.length === 0 ? (
-							<p className="text-muted-foreground my-auto py-10 text-center text-sm">
+							<p className="my-auto py-10 text-center text-muted-foreground text-sm">
 								No messages yet. Say hi!
 							</p>
 						) : (
@@ -335,7 +335,7 @@ export function Conversation({
 				</div>
 				{farFromBottom ? (
 					<Button
-						className="bg-card text-foreground hover:bg-tint absolute bottom-3 left-1/2 h-9 -translate-x-1/2 gap-1.5 rounded-full px-4 shadow-md"
+						className="absolute bottom-3 left-1/2 h-9 -translate-x-1/2 gap-1.5 rounded-full bg-card px-4 text-foreground shadow-md hover:bg-tint"
 						onClick={toBottom}
 						size="sm"
 						variant="ghost"
@@ -363,7 +363,7 @@ export function Conversation({
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				{feed.reconnecting ? (
 					<p
-						className="bg-card text-foreground ring-border absolute top-1 left-1/2 z-10 -translate-x-1/2 rounded-full px-3 py-1 text-xs font-medium shadow-md ring-1"
+						className="absolute top-1 left-1/2 z-10 -translate-x-1/2 rounded-full bg-card px-3 py-1 font-medium text-foreground text-xs shadow-md ring-1 ring-border"
 						role="status"
 					>
 						Reconnecting…
