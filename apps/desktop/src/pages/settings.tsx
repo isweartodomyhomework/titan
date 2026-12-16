@@ -2,6 +2,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
+import { Progress } from "@hype/ui/components/progress";
 import { Separator } from "@hype/ui/components/separator";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "cn";
@@ -27,7 +28,11 @@ import {
 	useSettings,
 } from "../lib/queries";
 import { pickFolder } from "../lib/tauri";
-import { updateDescription, useUpdateStatus } from "../lib/updates";
+import {
+	downloadPercent,
+	updateDescription,
+	useUpdateStatus,
+} from "../lib/updates";
 
 const MAX_CONCURRENCY = 16;
 
@@ -97,6 +102,44 @@ function SectionTitle({
 	);
 }
 
+/** The Updates row's control: check, how far the download is, or restart. */
+function UpdateAction() {
+	const status = useUpdateStatus().data;
+	const restart = useRestartToUpdate();
+	const check = useCommand("check_for_update");
+	if (status?.phase === "ready") {
+		return (
+			<Button
+				disabled={restart.isPending}
+				onClick={() => restart.mutate(undefined)}
+			>
+				<RotateCcwIcon data-icon="inline-start" />
+				Restart to update
+			</Button>
+		);
+	}
+	if (status?.phase === "downloading") {
+		return (
+			<Progress
+				aria-label="Update download"
+				className="w-40"
+				value={downloadPercent(status.downloaded, status.total)}
+			/>
+		);
+	}
+	return (
+		<Button
+			disabled={
+				!status?.configured || check.isPending || status.phase === "checking"
+			}
+			onClick={() => check.mutate(undefined)}
+			variant="outline"
+		>
+			Check for updates
+		</Button>
+	);
+}
+
 /**
  * One column up to 64rem of page width; beyond it Game and Content sit on
  * the left and App on the right, so rows never stretch across the window.
@@ -114,9 +157,7 @@ export function SettingsPage() {
 	);
 	const openLogs = useCommand("open_logs_dir");
 	const quit = useCommand("quit_app");
-	const restart = useRestartToUpdate();
 	const updates = useUpdateStatus();
-	const checkUpdates = useCommand("check_for_update");
 	const [launchOptions, setLaunchOptions] = useState("");
 	// Typed text; committed (clamped) on blur / Enter, never per keystroke.
 	const [concurrency, setConcurrency] = useState("");
@@ -295,28 +336,7 @@ export function SettingsPage() {
 						description={updateDescription(updates.data, info.data)}
 						label="Updates"
 					>
-						{updates.data?.phase === "ready" ? (
-							<Button
-								disabled={restart.isPending}
-								onClick={() => restart.mutate(undefined)}
-							>
-								<RotateCcwIcon data-icon="inline-start" />
-								Restart to update
-							</Button>
-						) : (
-							<Button
-								disabled={
-									!updates.data?.configured ||
-									checkUpdates.isPending ||
-									updates.data.phase === "checking" ||
-									updates.data.phase === "downloading"
-								}
-								onClick={() => checkUpdates.mutate(undefined)}
-								variant="outline"
-							>
-								Check for updates
-							</Button>
-						)}
+						<UpdateAction />
 					</Row>
 					<Separator />
 					<Row

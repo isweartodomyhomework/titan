@@ -143,11 +143,21 @@ const picturesPack = (): PackView => ({
 	target: "pictures",
 });
 
-export const createMockPacks = (scenarios: ReadonlySet<string>): PackView[] => [
-	...(scenarios.has("catalog") ? catalogPacks() : createPacks()),
-	...(scenarios.has("split-pack") ? [splitPack()] : []),
-	...(scenarios.has("pictures") ? [picturesPack()] : []),
-];
+/** `nothing-installed`: a new player's PC, with every pack still to get. */
+const notInstalled = (pack: PackView): PackView => ({
+	...pack,
+	local: null,
+	status: "not_installed",
+});
+
+export function createMockPacks(scenarios: ReadonlySet<string>): PackView[] {
+	const packs = [
+		...(scenarios.has("catalog") ? catalogPacks() : createPacks()),
+		...(scenarios.has("split-pack") ? [splitPack()] : []),
+		...(scenarios.has("pictures") ? [picturesPack()] : []),
+	];
+	return scenarios.has("nothing-installed") ? packs.map(notInstalled) : packs;
+}
 
 /** Like Rust: only Pictures packs install without TF2. */
 export const needsTf2 = (packs: PackView[], key: string) =>

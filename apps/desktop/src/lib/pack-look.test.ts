@@ -1,7 +1,13 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { packCount, packFigures, packState, sizeText } from "./pack-look";
+import {
+	packCount,
+	packFigures,
+	packState,
+	runningSummary,
+	sizeText,
+} from "./pack-look";
 import type { PackSummary, ProgressEvent } from "./types";
 
 const MB = 1024 * 1024;
@@ -93,5 +99,43 @@ describe("pack state", () => {
 				{ progress, queued: false, running: true }
 			).label
 		).toBe("Starting");
+	});
+});
+
+describe("what runs, in one line", () => {
+	const core = { name: "Titan Core" };
+
+	test("names the pack, the step and the bytes", () => {
+		expect(
+			runningSummary(
+				[core],
+				[event({ bytesDone: 25 * MB, bytesTotal: 100 * MB })]
+			)
+		).toEqual({
+			line: "Titan Core · Downloading · 25.0 MB of 100 MB",
+			percent: 25,
+		});
+	});
+
+	test("never claims a figure it does not know", () => {
+		expect(runningSummary([], [])).toEqual({ line: "Starting", percent: null });
+		expect(
+			runningSummary(
+				[core],
+				[event({ filesDone: 1, filesTotal: 4, phase: "verifying" })]
+			)
+		).toEqual({ line: "Titan Core · Checking", percent: 25 });
+	});
+
+	test("adds up packs that run together", () => {
+		const { line, percent } = runningSummary(
+			[core, { name: "Titan Maps" }],
+			[
+				event({ bytesDone: 10 * MB, bytesTotal: 100 * MB }),
+				event({ bytesDone: 90 * MB, bytesTotal: 100 * MB }),
+			]
+		);
+		expect(line).toStartWith("2 packs · Downloading · ");
+		expect(percent).toBe(50);
 	});
 });

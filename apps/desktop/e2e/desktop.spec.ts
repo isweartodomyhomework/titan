@@ -342,6 +342,16 @@ test.describe("settings", () => {
 		await expect(autoUpdate).toBeChecked();
 	});
 
+	test("a launcher update on its way shows how far it is", async ({ page }) => {
+		await open(page, "settings", ["no-auto-update", "update-downloading"]);
+		await expect(
+			page.getByRole("progressbar", { name: "Update download" })
+		).toHaveAttribute("aria-valuenow", "42");
+		await expect(
+			page.getByRole("button", { name: "Check for updates" })
+		).toHaveCount(0);
+	});
+
 	test("download concurrency can be typed and is saved once", async ({
 		page,
 	}) => {

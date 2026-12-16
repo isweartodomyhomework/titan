@@ -97,6 +97,24 @@ test.describe("home", () => {
 		).toBeVisible();
 	});
 
+	test("a first install shows how far it is", async ({ page }) => {
+		await open(page, "home", ["no-auto-update", "nothing-installed"]);
+		const downloads = page.getByRole("region", { name: "Downloads" });
+		const bar = downloads.getByRole("progressbar", { name: "All downloads" });
+		await expect(bar).toHaveCount(0);
+		await downloads.getByRole("button", { name: "Install" }).click();
+		await expect(
+			downloads.getByText(/ · Downloading · .+ of .+/u)
+		).toBeVisible();
+		const now = async () => Number(await bar.getAttribute("aria-valuenow"));
+		const before = await now();
+		await expect.poll(now).toBeGreaterThan(before);
+		await expect(downloads.getByText("pack installed")).toBeVisible({
+			timeout: 15_000,
+		});
+		await expect(bar).toHaveCount(0);
+	});
+
 	test("the account card: sign in, or level, credits and notifications", async ({
 		page,
 	}) => {

@@ -1,6 +1,6 @@
 // How a download looks on the Downloads page (pure, unit tested): its team
 // colour, its figures in words and what it is doing right now.
-import { formatNumber } from "./format";
+import { formatBytes, formatNumber } from "./format";
 import type { PackView, ProgressEvent } from "./types";
 
 export type Team = "blu" | "brand" | "grn" | "red";
@@ -110,6 +110,27 @@ export function percentOf(event: ProgressEvent | undefined): number | null {
 			? [event.bytesDone, event.bytesTotal]
 			: [event.filesDone, event.filesTotal];
 	return total > 0 ? Math.min(100, Math.round((done / total) * 100)) : null;
+}
+
+/** What the running packs do together, for Home: one line and one bar. */
+export function runningSummary(
+	packs: readonly Pick<PackView, "name">[],
+	events: readonly ProgressEvent[]
+): { line: string; percent: number | null } {
+	const done = events.reduce((sum, e) => sum + e.bytesDone, 0);
+	const total = events.reduce((sum, e) => sum + e.bytesTotal, 0);
+	const [first] = events;
+	const who = packs.length === 1 ? packs[0]?.name : `${packs.length} packs`;
+	return {
+		line: [
+			packs.length > 0 ? who : null,
+			first ? PHASE[first.phase] : "Starting",
+			total > 0 ? `${formatBytes(done)} of ${formatBytes(total)}` : null,
+		]
+			.filter(Boolean)
+			.join(" · "),
+		percent: total > 0 ? Math.min(100, (done / total) * 100) : percentOf(first),
+	};
 }
 
 export function packState(

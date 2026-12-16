@@ -5,10 +5,10 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { DownloadIcon, RefreshCwIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { formatBytes, formatNumber } from "../lib/format";
+import { formatNumber } from "../lib/format";
 import { diskShares } from "../lib/home";
 import { packArt } from "../lib/pack-art";
-import { packSize, packTeam, sizeText } from "../lib/pack-look";
+import { packSize, packTeam, runningSummary, sizeText } from "../lib/pack-look";
 import { canFetchPack } from "../lib/pack-target";
 import { isActivePhase, useContent, useContentProgress } from "../lib/queries";
 import type { PackView, ProgressEvent } from "../lib/types";
@@ -114,11 +114,14 @@ function useDownloadsSummary() {
 
 	return {
 		core: packs.find((p) => p.key === "core" && p.remote),
-		done: active.reduce((sum, e) => sum + e.bytesDone, 0),
 		enqueue: installs.enqueue,
 		installed,
 		next: toUpdate[0] ?? updates[0],
 		note,
+		now: runningSummary(
+			packs.filter((p) => isPackRunning(p, progress[p.key])),
+			active
+		),
 		packs,
 		pending: content.isPending,
 		running:
@@ -128,12 +131,23 @@ function useDownloadsSummary() {
 		size: installed.reduce((sum, p) => sum + (p.local?.size ?? 0), 0),
 		tf2,
 		toUpdate,
-		total: active.reduce((sum, e) => sum + e.bytesTotal, 0),
 		updates,
 	};
 }
 
 type DownloadsSummary = ReturnType<typeof useDownloadsSummary>;
+
+/** What is being downloaded right now and how far it is. */
+function Running({ s }: { s: DownloadsSummary }) {
+	return (
+		<div className="space-y-1.5">
+			<Progress aria-label="All downloads" value={s.now.percent} />
+			<p className="truncate font-mono font-semibold text-xs tabular-nums">
+				{s.now.line}
+			</p>
+		</div>
+	);
+}
 
 /** Nothing installed: the pack every Titan server needs, to install. */
 function FirstRun({ s }: { s: DownloadsSummary }) {
@@ -160,6 +174,7 @@ function FirstRun({ s }: { s: DownloadsSummary }) {
 					pack={core}
 				/>
 			) : null}
+			{s.running ? <Running s={s} /> : null}
 		</>
 	);
 }
@@ -168,14 +183,7 @@ function FirstRun({ s }: { s: DownloadsSummary }) {
 function DownloadsStatus({ s }: { s: DownloadsSummary }) {
 	const { next } = s;
 	if (s.running) {
-		return s.total > 0 ? (
-			<div className="space-y-1.5">
-				<Progress aria-label="All downloads" value={(s.done / s.total) * 100} />
-				<p className="font-mono font-semibold text-xs tabular-nums">
-					Downloading · {formatBytes(s.done)} of {formatBytes(s.total)}
-				</p>
-			</div>
-		) : null;
+		return <Running s={s} />;
 	}
 	if (next) {
 		return (
