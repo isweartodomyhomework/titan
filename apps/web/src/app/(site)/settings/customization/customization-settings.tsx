@@ -1,27 +1,64 @@
 "use client";
 
+import type { PlayerSettingKey } from "@hype/contracts/player-settings";
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 
 import {
+	PlayerSettingRow,
+	SaveNote,
+} from "@/components/core/player-setting-rows";
+import {
 	SettingRow,
 	SettingsCard,
 	SettingsSkeleton,
 } from "@/components/core/setting-controls";
-import { useSaveSettings, useSettings } from "@/components/core/use-settings";
+import {
+	usePlayerSettings,
+	useSavePlayerSettings,
+} from "@/components/core/use-player-settings";
 import { FlairSettings } from "@/components/flair/flair-settings";
 import { SnowSettingRow } from "@/components/seasonal/snow-toggle";
 import { LogoMark } from "@/components/site/logo";
 import { NavbarPicker } from "@/components/site/navbar-picker";
+import { QueryError } from "@/components/site/query-state";
 import { TeamPicker } from "@/components/site/team-picker";
 import { PageBackgroundRow } from "@/components/tf2/backdrop/page-background-row";
 import { useLook } from "@/hooks/use-look";
 import { useMode } from "@/hooks/use-mode";
 import { openCustomise } from "@/hooks/use-nav-layout";
-import { ACCENTS, DEFAULT_ACCENT } from "@/lib/accent";
+import { type Accent, accentToAccount, DEFAULT_ACCENT } from "@/lib/accent";
 import { MODES, type Mode } from "@/lib/mode";
+import {
+	optionLabel,
+	patchOf,
+	sentenceLabel,
+	settingOf,
+	settingsIn,
+} from "@/lib/player-settings";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
+
+const LOOK_SETTINGS = settingsIn("look", "site");
+const LOOK_KEYS = LOOK_SETTINGS.map(({ key }) => key);
+/** Drawn by a picker of their own; every other look setting is a plain row. */
+const PICKED: readonly PlayerSettingKey[] = [
+	"accent",
+	"appearance",
+	"navbar",
+	"navbarIntensity",
+	"navbarInverse",
+];
+
+/** What a switch does, where the shared list says only its name. */
+const NOTES: Partial<Record<PlayerSettingKey, string>> = {
+	fullWidth:
+		"Pages use the whole width of the window instead of a centred column.",
+};
+
+const nameOf = (key: PlayerSettingKey) => sentenceLabel(settingOf(key).label);
+const accentName = (accent: Accent) =>
+	optionLabel("accent", accentToAccount(accent));
 
 /** The page and card colours each tile shows, fixed, whatever the theme is. */
 const TILE: Record<number, { page: string; card: string; line: string }> = {
@@ -114,7 +151,9 @@ function ModeTile({
 					</span>
 				)}
 			</span>
-			<span className="px-1 pb-0.5 font-semibold text-sm">{mode.label}</span>
+			<span className="px-1 pb-0.5 font-semibold text-sm">
+				{optionLabel("appearance", mode.id)}
+			</span>
 		</button>
 	);
 }
@@ -122,7 +161,6 @@ function ModeTile({
 /** A small slice of the site in the current look: it changes as you pick. */
 function Preview() {
 	const { look } = useLook();
-	const accent = ACCENTS.find((option) => option.id === look.accent);
 	return (
 		<div
 			aria-label="Preview"
@@ -143,7 +181,7 @@ function Preview() {
 						Payload race
 					</p>
 					<span className="font-semibold text-brand-text text-sm">
-						{accent?.name}
+						{accentName(look.accent)}
 					</span>
 				</div>
 				<div className="rounded-xl bg-card p-3">
@@ -171,17 +209,29 @@ function Preview() {
 }
 
 export function CustomizationSettings() {
-	const { data, isPending } = useSettings();
+	const { data, error, isPending, refetch } = usePlayerSettings({
+		onFocus: true,
+	});
 	const { look, setLook } = useLook();
 	const { current, pick } = useMode();
 	const [sfxMuted, setSfxMuted] = useSfxMuted();
-	const save = useSaveSettings("customization", { silent: true });
-	if (isPending || !data) {
+	const save = useSavePlayerSettings();
+	if (isPending) {
 		return <SettingsSkeleton rows={4} />;
+	}
+	if (!data) {
+		return (
+			<QueryError
+				error={error}
+				onRetry={refetch}
+				title="Couldn't load your settings"
+			/>
+		);
 	}
 	return (
 		<>
 			<SettingsCard
+				action={<SaveNote keys={LOOK_KEYS} />}
 				description="Make the site yours. Changes show at once and follow you to every device you sign in on."
 				title="Theme"
 			>
@@ -190,17 +240,17 @@ export function CustomizationSettings() {
 				</div>
 				<div className="space-y-3 py-4">
 					<div className="space-y-0.5">
-						<p className="font-medium text-sm">Accent colour</p>
+						<p className="font-medium text-sm">{nameOf("accent")}</p>
 						<p className="text-muted-foreground text-xs">
 							Buttons, links, badges and highlights. The first four are the TF2
 							team colours.
 						</p>
 					</div>
-					<TeamPicker className="-mx-1.5" set="all" />
+					<TeamPicker className="-mx-1.5" nameOf={accentName} set="all" />
 				</div>
 				<div className="space-y-3 py-4">
 					<div className="space-y-0.5">
-						<p className="font-medium text-sm">Appearance</p>
+						<p className="font-medium text-sm">{nameOf("appearance")}</p>
 						<p className="text-muted-foreground text-xs">
 							Dark is a soft graphite. Lights out is pure black, best on OLED
 							screens. Classic Titan is the blue slate of the old site.
@@ -243,19 +293,27 @@ export function CustomizationSettings() {
 						onCheckedChange={(navDock) => setLook({ navDock })}
 					/>
 				</SettingRow>
-				<SettingRow
-					description="Pages use the whole width of the window instead of a centred column."
-					label="Full width"
-				>
-					<Switch
-						aria-label="Full width"
-						checked={look.fullWidth}
-						onCheckedChange={(fullWidth) => {
-							setLook({ fullWidth });
-							save.mutate({ fullWidth });
-						}}
-					/>
-				</SettingRow>
+				{LOOK_SETTINGS.filter(({ key }) => !PICKED.includes(key)).map(
+					(setting) => (
+						<PlayerSettingRow
+							description={NOTES[setting.key]}
+							key={setting.key}
+							label={sentenceLabel(setting.label)}
+							locked={data.lockedSettings.includes(setting.key)}
+							lockedOptions={data.lockedOptions[setting.key]}
+							onChange={(value, onSaved) => {
+								if (setting.key === "fullWidth") {
+									setLook({ fullWidth: value === true });
+								}
+								save.mutate(patchOf(setting.key, value), {
+									onSuccess: onSaved,
+								});
+							}}
+							setting={setting}
+							value={data.values[setting.key]}
+						/>
+					)
+				)}
 				<SettingRow
 					description="One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Saved on this device."
 					label="Quiet look"

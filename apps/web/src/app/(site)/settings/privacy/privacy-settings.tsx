@@ -1,8 +1,8 @@
 "use client";
 
+import type { PlayerSettingKey } from "@hype/contracts/player-settings";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
@@ -11,32 +11,61 @@ import { OpenGiftsSetting } from "@/components/commerce/exchange/open-gifts-sett
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CopyButton } from "@/components/core/copy-button";
 import {
+	PlayerSettingRow,
+	SaveNote,
+} from "@/components/core/player-setting-rows";
+import {
 	SettingRow,
 	SettingsCard,
 	SettingsSkeleton,
 } from "@/components/core/setting-controls";
 import type { SettingsResponse } from "@/components/core/types";
 import {
+	usePlayerSettings,
+	useSavePlayerSettings,
+} from "@/components/core/use-player-settings";
+import {
 	errorMessage,
 	SETTINGS_QUERY_KEY,
 	useSaveSettings,
 	useSettings,
 } from "@/components/core/use-settings";
+import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
 import { toast } from "@/lib/toast";
 
 const TRADE_URL_RE =
 	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
 
+const PRIVACY_SETTINGS = settingsIn("privacy");
+const PRIVACY_KEYS = PRIVACY_SETTINGS.map(({ key }) => key);
+
+/** What each switch does, where the shared list says only its name. */
+const NOTES: Partial<Record<PlayerSettingKey, string>> = {
+	privateInventory:
+		"Only you and moderators can see your inventory. Item history and the drops feed show you as a private player, and you cannot receive trade offers.",
+	privateProfile: "Only you and moderators can see your profile.",
+};
+
 export function PrivacySettings() {
-	const { data, isPending } = useSettings();
-	if (isPending || !data) {
+	const { data, error, isPending, refetch } = useSettings();
+	if (isPending) {
 		return <SettingsSkeleton rows={2} />;
+	}
+	if (!data) {
+		return (
+			<QueryError
+				error={error}
+				onRetry={refetch}
+				title="Couldn't load your settings"
+			/>
+		);
 	}
 	return (
 		<>
 			<TradingCard data={data} />
-			<WebsiteCard data={data} />
+			<WebsiteCard />
 		</>
 	);
 }
@@ -149,34 +178,39 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 	);
 }
 
-function WebsiteCard({ data }: { data: SettingsResponse }) {
-	const save = useSaveSettings("privacy", { silent: true });
+function WebsiteCard() {
+	const { data, error, isPending, refetch } = usePlayerSettings({
+		onFocus: true,
+	});
+	const save = useSavePlayerSettings();
+	if (isPending) {
+		return <SettingsSkeleton rows={1} />;
+	}
+	if (!data) {
+		return (
+			<QueryError
+				error={error}
+				onRetry={refetch}
+				title="Couldn't load your privacy settings"
+			/>
+		);
+	}
 	return (
-		<SettingsCard title="Website">
-			<SettingRow
-				description="Only you and moderators can see your profile."
-				label="Private profile"
-			>
-				<Switch
-					aria-label="Private profile"
-					checked={data.privacy.privateProfile}
-					disabled={save.isPending}
-					onCheckedChange={(privateProfile) => save.mutate({ privateProfile })}
-				/>
-			</SettingRow>
-			<SettingRow
-				description="Only you and moderators can see your inventory. Item history and the drops feed show you as a private player, and you cannot receive trade offers."
-				label="Private inventory"
-			>
-				<Switch
-					aria-label="Private inventory"
-					checked={data.privacy.privateInventory}
-					disabled={save.isPending}
-					onCheckedChange={(privateInventory) =>
-						save.mutate({ privateInventory })
+		<SettingsCard action={<SaveNote keys={PRIVACY_KEYS} />} title="Website">
+			{PRIVACY_SETTINGS.map((setting) => (
+				<PlayerSettingRow
+					description={NOTES[setting.key]}
+					key={setting.key}
+					label={sentenceLabel(setting.label)}
+					locked={data.lockedSettings.includes(setting.key)}
+					lockedOptions={data.lockedOptions[setting.key]}
+					onChange={(value, onSaved) =>
+						save.mutate(patchOf(setting.key, value), { onSuccess: onSaved })
 					}
+					setting={setting}
+					value={data.values[setting.key]}
 				/>
-			</SettingRow>
+			))}
 			<SettingRow
 				description="Devices that are signed in to your account."
 				label="Sessions"

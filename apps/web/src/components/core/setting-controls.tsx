@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@hype/ui/components/badge";
 import {
 	Card,
 	CardContent,
@@ -16,11 +15,10 @@ import {
 	SelectValue,
 } from "@hype/ui/components/select";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import type { Option, SettingSection } from "./options";
+import type { Option } from "./options";
 
 /** One settings line: label + description on the left, control on the right. */
 export function SettingRow({
@@ -91,10 +89,21 @@ export function OptionSelect({
 			>
 				<SelectValue />
 			</SelectTrigger>
-			<SelectContent>
+			<SelectContent
+				className={
+					options.some((o) => o.note)
+						? "w-max min-w-(--anchor-width) max-w-(--available-width)"
+						: undefined
+				}
+			>
 				{options.map((o) => (
-					<SelectItem key={String(o.value)} value={String(o.value)}>
+					<SelectItem
+						disabled={o.disabled}
+						key={String(o.value)}
+						value={String(o.value)}
+					>
 						{o.label}
+						{o.note ? <span className="text-xs">{o.note}</span> : null}
 					</SelectItem>
 				))}
 			</SelectContent>
@@ -130,77 +139,6 @@ export function SettingsCard({
 			</CardHeader>
 			<CardContent className="divide-y">{children}</CardContent>
 		</Card>
-	);
-}
-
-/** A data-driven section of switches/selects that save on change. */
-export function AutoSaveSection({
-	section,
-	values,
-	onChange,
-	disabled,
-	isOptionDisabled,
-}: {
-	section: SettingSection;
-	values: Record<string, unknown>;
-	onChange: (key: string, value: boolean | number | string) => void;
-	disabled?: boolean;
-	isOptionDisabled?: (key: string, value: number | string) => boolean;
-}) {
-	return (
-		<SettingsCard
-			description={section.description}
-			id={section.id}
-			title={section.title}
-		>
-			{section.items.map((item) => {
-				const raw = values[item.key];
-				if (item.type === "switch") {
-					const checked = item.inverted ? !raw : Boolean(raw);
-					return (
-						<SettingRow
-							badge={
-								item.seasonal ? (
-									<Badge variant="secondary">Seasonal</Badge>
-								) : undefined
-							}
-							description={item.description}
-							key={item.key}
-							label={item.label}
-						>
-							<Switch
-								aria-label={item.label}
-								checked={checked}
-								disabled={disabled}
-								onCheckedChange={(next) =>
-									onChange(item.key, item.inverted ? !next : next)
-								}
-							/>
-						</SettingRow>
-					);
-				}
-				const options = (item.options ?? []).filter(
-					(o) => !isOptionDisabled?.(item.key, o.value) || o.value === raw
-				);
-				return (
-					<SettingRow
-						description={item.description}
-						key={item.key}
-						label={item.label}
-					>
-						<OptionSelect
-							aria-label={item.label}
-							disabled={disabled}
-							onChange={(v) => onChange(item.key, v)}
-							options={options}
-							value={
-								(raw as number | string | undefined) ?? options[0]?.value ?? ""
-							}
-						/>
-					</SettingRow>
-				);
-			})}
-		</SettingsCard>
 	);
 }
 

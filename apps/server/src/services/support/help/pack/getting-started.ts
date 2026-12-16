@@ -136,11 +136,11 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 | **General** | Third person, Pyrovision, particle effects, seasonal snow and fog |
 | **Hud** | Target HUD, level HUD style and animation |
 | **Center Panel** | How XP, gems and lucky coins you earn are shown: Off, All, Summary or Total |
-| **Right Panel** | Spectators, supply faucets, reanimators, mission and job progress |
+| **Right Panel** | Spectators, supply faucets, reanimators, mission and ConTracker progress |
 | **Chat** | Global chat, server chat, chat bubbles, tips, your chat prefix and short prefixes |
 | **Notifications** | Items, players connecting, unread inbox, level ups, tank health |
 | **Items** | Loadout preset, auto convert gems |
-| **Sounds** | Custom item sounds and their volume |
+| **Sounds** | Custom item sounds, their volume and the radio volume |
 
 ## Things to watch out for
 

@@ -3,7 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { useLook } from "@/hooks/use-look";
-import { ACCENTS, TEAM_ACCENTS } from "@/lib/accent";
+import { ACCENTS, type Accent, TEAM_ACCENTS } from "@/lib/accent";
 
 import { useSetAccent } from "./look-sync";
 
@@ -15,9 +15,12 @@ import { useSetAccent } from "./look-sync";
  */
 export function TeamPicker({
 	className,
+	nameOf,
 	set = "teams",
 }: {
 	className?: string;
+	/** The names to show, in place of ours. */
+	nameOf?: (accent: Accent) => string;
 	set?: "teams" | "all";
 }) {
 	const { look } = useLook();
@@ -38,9 +41,10 @@ export function TeamPicker({
 		>
 			{options.map((option) => {
 				const active = option.id === look.accent;
+				const name = nameOf?.(option.id) ?? option.name;
 				return (
 					<button
-						aria-label={option.name}
+						aria-label={name}
 						aria-pressed={active}
 						className={cn(
 							"group/accent flex items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -50,9 +54,7 @@ export function TeamPicker({
 						)}
 						key={option.id}
 						onClick={() => setAccent(option.id)}
-						title={
-							option.team ? `${option.name} (${option.team})` : option.name
-						}
+						title={option.team ? `${name} (${option.team})` : name}
 						type="button"
 					>
 						<span
@@ -68,7 +70,7 @@ export function TeamPicker({
 						/>
 						{all ? (
 							<span className="min-w-0 truncate">
-								{option.name}
+								{name}
 								{option.team ? (
 									<span className="ml-1.5 font-bold text-[10px] text-muted-foreground tracking-wider">
 										{option.team}

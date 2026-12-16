@@ -16,7 +16,7 @@ describe("appearance modes", () => {
 		for (const mode of MODES) {
 			const theme = mode.theme === "system" ? undefined : mode.theme;
 			expect(modeOf(theme, mode.depth)).toBe(mode.id);
-			expect(modeFromAccount(mode.dark)).toBe(mode);
+			expect(modeFromAccount(mode.id)).toBe(mode);
 		}
 	});
 
@@ -25,7 +25,14 @@ describe("appearance modes", () => {
 		expect(modeOf("system", "classic")).toBe("system");
 		expect(modeOf("light", "classic")).toBe("light");
 		expect(depthFromAccount(4)).toBe("classic");
-		expect(modeFromAccount(9)).toBeNull();
+		expect(modeFromAccount("nope")).toBeNull();
+	});
+
+	test("Lights out stays the full-black page", () => {
+		expect(modeOf("dark", "black")).toBe("lightsout");
+		expect(
+			lookAttributes({ ...DEFAULT_LOOK, depth: "black" })["data-depth"]
+		).toBeUndefined();
 	});
 
 	test("the classic depth survives the look cookie", () => {

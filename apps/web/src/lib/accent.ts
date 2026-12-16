@@ -3,7 +3,7 @@
  * navigation bar colour (lib/navbar.ts).
  *
  * Accents are the twelve themes of the old titan.tf site (same names, so the
- * account's `customization.theme` carries over). The old default, "grey",
+ * account's setting `accent` carries over). The old default, "grey",
  * is Titan blue here, hype's default, and the team colours lead the list.
  * Each accent recolours the brand tokens only (`[data-accent]` in
  * @hype/ui globals.css, AA-checked in globals.contrast.test.ts).
@@ -107,19 +107,19 @@ export function parseAccent(value: string | null | undefined): Accent {
 	return ACCENTS.find((accent) => accent.id === value)?.id ?? DEFAULT_ACCENT;
 }
 
-/** The account's `customization.theme` (old site names) to an accent. */
+/** The account's `accent` (old site names) to an accent. */
 export function accentFromAccount(theme: string | null | undefined): Accent {
 	return theme === "grey" ? DEFAULT_ACCENT : parseAccent(theme);
 }
 
-/** An accent to the account's `customization.theme`. */
+/** An accent to the account's `accent`. */
 export function accentToAccount(accent: Accent): string {
 	return accent === DEFAULT_ACCENT ? "grey" : accent;
 }
 
 /**
- * The account's `customization.dark` (0 system, 1 dark, 2 light, 3 lights
- * out, 4 Classic Titan).
+ * The depth of an Appearance mode by its number (`dark` in lib/mode.ts: 0
+ * system, 1 dark, 2 light, 3 lights out, 4 Classic Titan).
  */
 export function depthFromAccount(dark: number): Depth | null {
 	if (dark === 1) {

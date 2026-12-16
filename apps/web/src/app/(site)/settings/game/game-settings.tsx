@@ -1,52 +1,48 @@
 "use client";
 
-import { hasRole } from "@hype/auth/role-rank";
-
-import { useQueryClient } from "@tanstack/react-query";
-
-import { GAME_SECTIONS } from "@/components/core/options";
 import {
-	AutoSaveSection,
+	PlayerSettingRow,
+	SaveNote,
+} from "@/components/core/player-setting-rows";
+import {
+	SettingsCard,
 	SettingsSkeleton,
 } from "@/components/core/setting-controls";
-import type { SettingsResponse } from "@/components/core/types";
 import {
-	SETTINGS_QUERY_KEY,
-	useSaveSettings,
-	useSettings,
-} from "@/components/core/use-settings";
+	usePlayerSettings,
+	useSavePlayerSettings,
+} from "@/components/core/use-player-settings";
+import { QueryError } from "@/components/site/query-state";
+import { gameSections, patchOf, settingsIn } from "@/lib/player-settings";
 
-/** Chat prefixes 21–25 are role-gated (legacy let anyone pick them). */
-function prefixAllowed(value: number, data: SettingsResponse): boolean {
-	switch (value) {
-		case 21:
-			return data.plus.active;
-		case 22:
-		case 23:
-			return hasRole(data.role, "mod");
-		case 24:
-			return hasRole(data.role, "admin");
-		case 25:
-			return hasRole(data.role, "root");
-		default:
-			return true;
-	}
-}
+const CARDS = [
+	...gameSections(),
+	{
+		description:
+			"Saved to your account for Titan Desktop. A later version of the app will use them. For now, set them in the app too.",
+		id: "launcher",
+		settings: settingsIn("launcher"),
+		title: "Launcher",
+	},
+].map((card) => ({ ...card, keys: card.settings.map(({ key }) => key) }));
 
 export function GameSettings() {
-	const { data, isPending } = useSettings();
-	const queryClient = useQueryClient();
-	const save = useSaveSettings("game", { silent: true });
-	if (isPending || !data) {
+	const { data, error, isPending, refetch } = usePlayerSettings({
+		onFocus: true,
+	});
+	const save = useSavePlayerSettings();
+	if (isPending) {
 		return <SettingsSkeleton rows={6} />;
 	}
-	const onChange = (key: string, value: boolean | number | string) => {
-		// optimistic: reflect the change immediately, the mutation refetches after
-		queryClient.setQueryData<SettingsResponse>(SETTINGS_QUERY_KEY, (prev) =>
-			prev ? { ...prev, game: { ...prev.game, [key]: value } } : prev
+	if (!data) {
+		return (
+			<QueryError
+				error={error}
+				onRetry={refetch}
+				title="Couldn't load your settings"
+			/>
 		);
-		save.mutate({ [key]: value });
-	};
+	}
 	return (
 		<>
 			<p className="text-muted-foreground text-sm">
@@ -57,16 +53,29 @@ export function GameSettings() {
 				</code>{" "}
 				in chat. Changes apply after reconnecting.
 			</p>
-			{GAME_SECTIONS.map((section) => (
-				<AutoSaveSection
-					isOptionDisabled={(key, value) =>
-						key === "levelTiers" && !prefixAllowed(Number(value), data)
-					}
-					key={section.id}
-					onChange={onChange}
-					section={section}
-					values={data.game}
-				/>
+			{CARDS.map((card) => (
+				<SettingsCard
+					action={<SaveNote keys={card.keys} />}
+					description={"description" in card ? card.description : undefined}
+					id={card.id}
+					key={card.id}
+					title={card.title}
+				>
+					{card.settings.map((setting) => (
+						<PlayerSettingRow
+							key={setting.key}
+							locked={data.lockedSettings.includes(setting.key)}
+							lockedOptions={data.lockedOptions[setting.key]}
+							onChange={(value, onSaved) =>
+								save.mutate(patchOf(setting.key, value), {
+									onSuccess: onSaved,
+								})
+							}
+							setting={setting}
+							value={data.values[setting.key]}
+						/>
+					))}
+				</SettingsCard>
 			))}
 		</>
 	);

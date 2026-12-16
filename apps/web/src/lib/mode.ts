@@ -2,7 +2,7 @@
  * The five Appearance modes and the one rule every theme picker follows
  * (Settings tiles, the account menu, the phone account sheet, the signed-out
  * Explore menu). A mode is a next-themes theme plus a depth on <html>
- * (lib/accent.ts), saved on the account as `customization.dark`.
+ * (lib/accent.ts), saved on the account as the setting `appearance`.
  *
  * Active mode: theme `light` is Light; theme `dark` is Classic Titan when the
  * depth is `classic`, Dark when it is `dim`, else Lights out; anything else
@@ -59,9 +59,9 @@ export function modeOf(theme: string | undefined, depth: Depth): ModeId {
 	return "system";
 }
 
-/** The account's `customization.dark` number to its mode (null: unknown). */
-export function modeFromAccount(dark: number): Mode | null {
-	return MODES.find((mode) => mode.dark === dark) ?? null;
+/** The account's `appearance` to its mode (null: unknown). */
+export function modeFromAccount(appearance: string): Mode | null {
+	return MODES.find((mode) => mode.id === appearance) ?? null;
 }
 
 /**

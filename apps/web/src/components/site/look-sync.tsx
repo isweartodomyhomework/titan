@@ -3,7 +3,10 @@
 import { useTheme } from "next-themes";
 import { useCallback, useEffect } from "react";
 
-import { useSaveSettings, useSettings } from "@/components/core/use-settings";
+import {
+	usePlayerSettings,
+	useSavePlayerSettings,
+} from "@/components/core/use-player-settings";
 import { applyLook, readLook, useLook } from "@/hooks/use-look";
 import { useMe } from "@/hooks/use-me";
 import {
@@ -35,14 +38,14 @@ import {
 export function useSetAccent() {
 	const { data: me } = useMe();
 	const { setLook } = useLook();
-	const save = useSaveSettings("customization", { silent: true });
+	const save = useSavePlayerSettings();
 	const { mutate } = save;
 	const signedIn = Boolean(me);
 	const setAccent = useCallback(
 		(accent: Accent) => {
 			setLook({ accent });
 			if (signedIn) {
-				mutate({ theme: accentToAccount(accent) });
+				mutate({ accent: accentToAccount(accent) });
 			}
 		},
 		[mutate, setLook, signedIn]
@@ -57,7 +60,7 @@ export function useSetAccent() {
 export function useSetNavbar() {
 	const { data: me } = useMe();
 	const { setLook } = useLook();
-	const save = useSaveSettings("customization", { silent: true });
+	const save = useSavePlayerSettings();
 	const { mutate } = save;
 	const signedIn = Boolean(me);
 	const setNavbar = useCallback(
@@ -74,15 +77,16 @@ export function useSetNavbar() {
 
 /** Signed in only: brings the account's look into this browser. */
 function AccountLook() {
-	const { data } = useSettings();
+	const { data } = usePlayerSettings();
 	const { setTheme } = useTheme();
-	const c = data?.customization;
-	const theme = c?.theme;
-	const dark = c?.dark;
-	const fullWidth = c?.fullWidth;
-	const navbar = c?.navbar;
-	const intensity = c?.intensity;
-	const inverseNavbar = c?.inverseNavbar;
+	const {
+		accent,
+		appearance,
+		fullWidth,
+		navbar,
+		navbarIntensity,
+		navbarInverse,
+	} = data?.values ?? {};
 	// The Appearance mode (theme and depth) follows the account when it was
 	// changed on another device. A pick made here is remembered first
 	// (hooks/use-mode.ts), so its own save never comes back over this
@@ -90,16 +94,16 @@ function AccountLook() {
 	// account, only Classic Titan is brought in: it needs the dark theme to
 	// show at all, and every older mode keeps working as it did.
 	useEffect(() => {
-		if (dark === undefined) {
+		const mode = modeFromAccount(appearance ?? "");
+		if (!mode) {
 			return;
 		}
 		const seen = readAccountMode();
-		if (seen === dark) {
+		if (seen === mode.dark) {
 			return;
 		}
-		rememberAccountMode(dark);
-		const mode = modeFromAccount(dark);
-		if (!mode || (seen === null && mode.id !== "classic")) {
+		rememberAccountMode(mode.dark);
+		if (seen === null && mode.id !== "classic") {
 			return;
 		}
 		setTheme(mode.theme);
@@ -107,9 +111,16 @@ function AccountLook() {
 		if (current.depth !== mode.depth) {
 			applyLook({ ...current, depth: mode.depth });
 		}
-	}, [dark, setTheme]);
+	}, [appearance, setTheme]);
 	useEffect(() => {
-		if (theme === undefined || dark === undefined || fullWidth === undefined) {
+		if (
+			accent === undefined ||
+			appearance === undefined ||
+			fullWidth === undefined ||
+			navbar === undefined ||
+			navbarIntensity === undefined ||
+			navbarInverse === undefined
+		) {
 			return;
 		}
 		const { dataset } = document.documentElement;
@@ -125,19 +136,14 @@ function AccountLook() {
 		// Quiet, the docked menu and the flair switch are not on the account
 		// yet: this browser's choice stays.
 		const next: Look = {
-			accent: accentFromAccount(theme),
-			depth: depthFromAccount(dark) ?? current.depth,
+			accent: accentFromAccount(accent),
+			depth:
+				depthFromAccount(modeFromAccount(appearance)?.dark ?? 0) ??
+				current.depth,
 			flairOthers: current.flairOthers,
 			fullWidth,
 			navDock: current.navDock,
-			navbar:
-				navbar === undefined
-					? current.navbar
-					: navbarFromAccount({
-							intensity: intensity ?? 0,
-							inverseNavbar: inverseNavbar ?? false,
-							navbar,
-						}),
+			navbar: navbarFromAccount({ navbar, navbarIntensity, navbarInverse }),
 			quiet: current.quiet,
 		};
 		if (
@@ -148,14 +154,14 @@ function AccountLook() {
 		) {
 			applyLook(next);
 		}
-	}, [theme, dark, fullWidth, navbar, intensity, inverseNavbar]);
+	}, [accent, appearance, fullWidth, navbar, navbarIntensity, navbarInverse]);
 	return null;
 }
 
 /**
  * Keeps this browser's look in step with the account. It runs when the
- * account's values arrive or change, not on every local pick, so a pick made
- * here is never undone while its save is in flight.
+ * account's values arrive or change, with the saves still in flight counted
+ * in, so a pick made here stays, and goes back when its save is refused.
  */
 export function LookSync() {
 	const { data: me } = useMe();

@@ -6,12 +6,14 @@ import { cn } from "@hype/ui/lib/utils";
 import { SettingRow } from "@/components/core/setting-controls";
 import { useLook } from "@/hooks/use-look";
 import {
+	DEFAULT_NAVBAR_NAME,
 	DEFAULT_NAVBAR_SHADE,
 	NAVBAR_COLOURS,
 	NAVBAR_SHADES,
 	type NavbarChoice,
 	navbarHex,
 } from "@/lib/navbar";
+import { optionLabel } from "@/lib/player-settings";
 
 import { useSetNavbar } from "./look-sync";
 
@@ -68,7 +70,9 @@ export function NavbarPicker() {
 							current === null && ACTIVE_SWATCH
 						)}
 					/>
-					<span className="min-w-0 truncate">Default</span>
+					<span className="min-w-0 truncate">
+						{optionLabel("navbar", DEFAULT_NAVBAR_NAME)}
+					</span>
 				</button>
 				{NAVBAR_COLOURS.map((colour) => {
 					const active = current?.colour === colour.id;
@@ -91,7 +95,9 @@ export function NavbarPicker() {
 								className={cn(SWATCH, active && ACTIVE_SWATCH)}
 								style={{ backgroundColor: navbarHex(colour.id, shade) }}
 							/>
-							<span className="min-w-0 truncate">{colour.name}</span>
+							<span className="min-w-0 truncate">
+								{optionLabel("navbar", colour.id)}
+							</span>
 						</button>
 					);
 				})}

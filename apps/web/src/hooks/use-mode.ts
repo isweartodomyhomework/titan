@@ -3,7 +3,7 @@
 import { useTheme } from "next-themes";
 import { useCallback, useSyncExternalStore } from "react";
 
-import { useSaveSettings } from "@/components/core/use-settings";
+import { useSavePlayerSettings } from "@/components/core/use-player-settings";
 import { applyLook, readLook, useLook } from "@/hooks/use-look";
 import { useMe } from "@/hooks/use-me";
 import { type ModeId, modeOf, rememberAccountMode, settle } from "@/lib/mode";
@@ -22,7 +22,7 @@ export function useMode() {
 	const { theme, setTheme } = useTheme();
 	const { look } = useLook();
 	const { data: me } = useMe();
-	const save = useSaveSettings("customization", { silent: true });
+	const save = useSavePlayerSettings();
 	const { mutate } = save;
 	const signedIn = Boolean(me);
 	const mounted = useSyncExternalStore<boolean>(
@@ -40,7 +40,7 @@ export function useMode() {
 			}
 			if (signedIn) {
 				rememberAccountMode(next.dark);
-				mutate({ dark: next.dark });
+				mutate({ appearance: id });
 			}
 		},
 		[mutate, setTheme, signedIn]

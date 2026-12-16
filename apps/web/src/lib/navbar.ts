@@ -1,9 +1,10 @@
 /**
  * The navigation bar colour (Settings, Look and feel): the old site's
- * "Navigation Bar Color" and "Intensity" (settings.php, colors.php). The
- * account keeps the old fields: `customization.navbar` (a colour name),
- * `customization.intensity` (the shade, 100 to 800) and
- * `customization.inverseNavbar`.
+ * "Navigation Bar Color" and "Intensity" (settings.php, colors.php). On the
+ * account it is three settings of the shared list
+ * (`@hype/contracts/player-settings`, which also names the colours):
+ * `navbar` (a colour name), `navbarIntensity` (the shade, 100 to 800) and
+ * `navbarInverse`.
  *
  * "grey" was "Black (Default)" on the old site and is not on its colour page,
  * so grey, or any name not in the palette, is the default: the nav exactly as
@@ -51,7 +52,6 @@ export const DEFAULT_NAVBAR_NAME = "grey";
 export const NAVBAR_COLOURS = [
 	{
 		id: "red",
-		name: "Red",
 		shades: [
 			"#ffdbdc",
 			"#ffbfc1",
@@ -65,7 +65,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "pink",
-		name: "Pink",
 		shades: [
 			"#ffd9e6",
 			"#ffbad2",
@@ -79,7 +78,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "purple",
-		name: "Purple",
 		shades: [
 			"#eae1fc",
 			"#d9c7fc",
@@ -93,7 +91,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "indigo",
-		name: "Indigo",
 		shades: [
 			"#e1e4fc",
 			"#c7cffc",
@@ -107,7 +104,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "blue",
-		name: "Blue",
 		shades: [
 			"#d9e9ff",
 			"#b8d7ff",
@@ -121,7 +117,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "cyan",
-		name: "Cyan",
 		shades: [
 			"#c2f5ff",
 			"#9de6f5",
@@ -135,7 +130,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "teal",
-		name: "Teal",
 		shades: [
 			"#c3f7f2",
 			"#92f0e6",
@@ -149,7 +143,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "green",
-		name: "Green",
 		shades: [
 			"#c2fadc",
 			"#99f2c2",
@@ -163,7 +156,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "yellow",
-		name: "Yellow",
 		shades: [
 			"#fff6b5",
 			"#fff39c",
@@ -177,7 +169,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "orange",
-		name: "Orange",
 		shades: [
 			"#ffe1c4",
 			"#ffc894",
@@ -191,7 +182,6 @@ export const NAVBAR_COLOURS = [
 	},
 	{
 		id: "brown",
-		name: "Brown",
 		shades: [
 			"#f5e2da",
 			"#e0cdc5",
@@ -231,11 +221,11 @@ export function navbarHex(colour: NavbarColour, shade: NavbarShade): string {
 
 /* ------------------------------ account / cookie ----------------------------- */
 
-/** The account's `customization` fields to a choice (null: the default nav). */
+/** The account's settings to a choice (null: the default nav). */
 export function navbarFromAccount(fields: {
-	intensity: number;
-	inverseNavbar: boolean;
 	navbar: string;
+	navbarIntensity: number;
+	navbarInverse: boolean;
 }): NavbarChoice | null {
 	const colour = parseColour(fields.navbar);
 	if (!colour) {
@@ -243,24 +233,24 @@ export function navbarFromAccount(fields: {
 	}
 	return {
 		colour,
-		inverse: fields.inverseNavbar,
-		shade: parseShade(fields.intensity),
+		inverse: fields.navbarInverse,
+		shade: parseShade(fields.navbarIntensity),
 	};
 }
 
-/** A choice to the account's fields; the default is the old site's grey 600. */
+/** A choice to the account's settings; the default is the old site's grey 600. */
 export function navbarToAccount(choice: NavbarChoice | null) {
 	if (!choice) {
 		return {
-			intensity: DEFAULT_NAVBAR_SHADE,
-			inverseNavbar: false,
 			navbar: DEFAULT_NAVBAR_NAME,
+			navbarIntensity: DEFAULT_NAVBAR_SHADE,
+			navbarInverse: false,
 		};
 	}
 	return {
-		intensity: choice.shade,
-		inverseNavbar: choice.inverse,
 		navbar: choice.colour,
+		navbarIntensity: choice.shade,
+		navbarInverse: choice.inverse,
 	};
 }
 

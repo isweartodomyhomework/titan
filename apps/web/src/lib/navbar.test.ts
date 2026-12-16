@@ -109,28 +109,44 @@ describe("account fields", () => {
 	test("grey, the old Black (Default), and unknown names are the default nav", () => {
 		for (const navbar of ["grey", "", "magenta"]) {
 			expect(
-				navbarFromAccount({ intensity: 600, inverseNavbar: false, navbar })
+				navbarFromAccount({
+					navbar,
+					navbarIntensity: 600,
+					navbarInverse: false,
+				})
 			).toBeNull();
 		}
 		expect(
-			navbarFromAccount({ intensity: 300, inverseNavbar: true, navbar: "grey" })
+			navbarFromAccount({
+				navbar: "grey",
+				navbarIntensity: 300,
+				navbarInverse: true,
+			})
 		).toBeNull();
 	});
 
 	test("a colour keeps its shade and inverse; a bad shade is 600", () => {
 		expect(
-			navbarFromAccount({ intensity: 200, inverseNavbar: true, navbar: "teal" })
+			navbarFromAccount({
+				navbar: "teal",
+				navbarIntensity: 200,
+				navbarInverse: true,
+			})
 		).toEqual({ colour: "teal", inverse: true, shade: 200 });
 		expect(
-			navbarFromAccount({ intensity: 650, inverseNavbar: false, navbar: "red" })
+			navbarFromAccount({
+				navbar: "red",
+				navbarIntensity: 650,
+				navbarInverse: false,
+			})
 		).toEqual({ colour: "red", inverse: false, shade: 600 });
 	});
 
 	test("the default saves as the old site's grey 600, not inverse", () => {
 		expect(navbarToAccount(null)).toEqual({
-			intensity: 600,
-			inverseNavbar: false,
 			navbar: "grey",
+			navbarIntensity: 600,
+			navbarInverse: false,
 		});
 		const choice = { colour: "pink", inverse: true, shade: 100 } as const;
 		expect(navbarFromAccount(navbarToAccount(choice))).toEqual(choice);

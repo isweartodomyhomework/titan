@@ -96,7 +96,7 @@ These show when you play on a Titan server.
 | Setting | Rules |
 | --- | --- |
 | **Custom title** | Your chat tag, up to 32 characters |
-| **Title colour** | A 6-digit hex colour |
+| **Custom title colour** | A 6-digit hex colour |
 | **Trail colour** | A 6-digit hex colour |
 | **Target HUD colour** | A 6-digit hex colour |
 | **Trail** | **Disabled**, **Solid**, **Thick Outline** or **Thin Outline** |
@@ -140,7 +140,7 @@ If you do not have Titan+, these commands reply "You must be a Titan Plus subscr
 ## On the site
 
 1. Open [Titan+ settings](/settings/plus).
-2. Under the in-game section, fill in **Custom title** (up to 32 characters) and **Title colour**.
+2. Under the in-game section, fill in **Custom title** (up to 32 characters) and **Custom title colour**.
 3. Press **Save Titan+ settings**.
 
 To remove your tag, clear **Custom title** and save.
