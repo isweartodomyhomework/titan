@@ -22,6 +22,9 @@ describe("generated files", () => {
 	}
 });
 
+const LAW_CODE_RE =
+	/^#define LAW_\w+ "([^"]+)"|^\/\/ law-(?:dynamic|dead): (.+)$/gm;
+
 describe("mode files", () => {
 	test("the modes contracts need are there, with their own objectives", () => {
 		const byId = new Map(all.modes.map((m) => [m.id, m]));
@@ -53,6 +56,18 @@ describe("mode files", () => {
 			const text = readFileSync(join(dir, file), "utf8");
 			expect(own.filter((code) => text.includes(`"${code}"`))).toEqual([]);
 		}
+		// The standard codes are constants (LAW_*), or built from a prefix.
+		const standard = readFileSync(
+			join(dir, "include/titan/law/codes.inc"),
+			"utf8"
+		);
+		const taken = new Set(
+			[...standard.matchAll(LAW_CODE_RE)].flatMap((m) =>
+				(m[1] ?? m[2] ?? "").split(" ")
+			)
+		);
+		expect(taken.size).toBeGreaterThan(150);
+		expect(own.filter((code) => taken.has(code))).toEqual([]);
 	});
 
 	test("a code must start with a letter", () => {

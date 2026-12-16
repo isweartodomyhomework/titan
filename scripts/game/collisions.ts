@@ -136,7 +136,11 @@ function titanRegs(pluginSource: string): Reg[] {
 					// Default name is "plugin.<filename>".
 					name = name || `plugin.${plugin}`;
 				}
-				if (name === null && onlyWhenFree(file.code, call.index ?? 0, arg)) {
+				if (
+					name === null &&
+					fn === "RegServerCmd" &&
+					onlyWhenFree(file.code, call.index ?? 0, arg)
+				) {
 					continue;
 				}
 				if (name === null) {
