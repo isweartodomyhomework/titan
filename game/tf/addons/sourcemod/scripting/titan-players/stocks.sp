@@ -142,12 +142,7 @@ stock int Players_CountHumans()
 /** Hidden MOTD (loads the page without showing it, legacy Client_HiddenUrl). */
 stock void Players_HiddenUrl(int client, const char[] url)
 {
-	KeyValues kv = new KeyValues("data");
-	kv.SetString("title", "");
-	kv.SetNum("type", MOTDPANEL_TYPE_URL);
-	kv.SetString("msg", url);
-	ShowVGUIPanel(client, "info", kv, false);
-	delete kv;
+	Titan_HiddenMOTD(client, url);
 }
 
 /** "[#1] Name" style 5-segment progress bar used by rank broadcasts (legacy T_RankCount). */

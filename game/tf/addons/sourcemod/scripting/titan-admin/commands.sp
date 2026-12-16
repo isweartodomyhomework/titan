@@ -75,12 +75,7 @@ public Action Root_HiddenUrl(int client, int args)
 	int count = AdminCommands_Targets(client, pattern, COMMAND_FILTER_NO_BOTS, targets, sizeof(targets));
 	for (int i = 0; i < count; i++)
 	{
-		KeyValues kv = new KeyValues("data");
-		kv.SetString("title", "");
-		kv.SetNum("type", MOTDPANEL_TYPE_URL);
-		kv.SetString("msg", url);
-		ShowVGUIPanel(targets[i], "info", kv, false);
-		delete kv;
+		Titan_HiddenMOTD(targets[i], url);
 		LogAction(client, targets[i], "\"%L\" opened a hidden URL for \"%L\": %s", client, targets[i], url);
 	}
 	return Plugin_Handled;

@@ -30,6 +30,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/motd>
 #include <titan/common/particle>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN

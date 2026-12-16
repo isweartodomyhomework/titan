@@ -50,11 +50,5 @@ public Action Command_KickAdmins(int client, int args)
 
 void Fools_RickRoll(int client)
 {
-	KeyValues kv = new KeyValues("data");
-	kv.SetString("title", "titan.tf");
-	kv.SetNum("type", MOTDPANEL_TYPE_URL);
-	kv.SetString("msg", RICKROLL_URL);
-	kv.SetNum("customsvr", 1);
-	ShowVGUIPanel(client, "info", kv);
-	delete kv;
+	Titan_ShowMOTD(client, "titan.tf", RICKROLL_URL, true);
 }

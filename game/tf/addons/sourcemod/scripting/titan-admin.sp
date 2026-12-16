@@ -31,6 +31,7 @@
 #include <titan/events/server-admin>
 #include <titan/common/chat>
 #include <titan/common/entity>
+#include <titan/common/motd>
 
 #undef REQUIRE_PLUGIN
 #include <sourcebanspp>
