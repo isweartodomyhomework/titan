@@ -2,7 +2,9 @@
 // mock.ts. Scenarios:
 // - `split-pack`: the waiting Titan Core update drops files that a new, not
 //   yet installed pack now holds;
+// - `catalog`: every live pack, instead of the three short examples;
 // - `pictures`: the We Are Titan pack, which goes to the Pictures folder.
+import { catalogPacks } from "./mock-catalog";
 import type { Events, InstallReport, PackTarget, PackView } from "./types";
 
 const MB = 1024 * 1024;
@@ -142,7 +144,7 @@ const picturesPack = (): PackView => ({
 });
 
 export const createMockPacks = (scenarios: ReadonlySet<string>): PackView[] => [
-	...createPacks(),
+	...(scenarios.has("catalog") ? catalogPacks() : createPacks()),
 	...(scenarios.has("split-pack") ? [splitPack()] : []),
 	...(scenarios.has("pictures") ? [picturesPack()] : []),
 ];

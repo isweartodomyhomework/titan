@@ -1,0 +1,325 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part (card, row, tile, page) with the view and team variants after the base; specificity, not order, decides them. */
+/*
+ * The Downloads page and a download's own page (pages/content.tsx,
+ * pages/pack.tsx), ported from Designer 2's mock-up. Every picture card, list
+ * row and compact tile shares one team colour, `--dl-team`. This file is not
+ * in a cascade layer, so it wins over the utilities inside @hype/ui's Button
+ * and Progress.
+ */
+.dl-page {
+	--dl-shadow: 0 10px 30px -18px rgb(20 30 50 / 0.35);
+}
+.dark .dl-page {
+	--dl-shadow: none;
+}
+.dl-page [data-team="brand"] {
+	--dl-team: var(--brand);
+	--dl-on-team: var(--brand-foreground);
+}
+.dl-page [data-team="blu"] {
+	--dl-team: var(--ln-blu);
+	--dl-on-team: #fff;
+}
+.dl-page [data-team="red"] {
+	--dl-team: var(--ln-red);
+	--dl-on-team: #fff;
+}
+.dl-page [data-team="grn"] {
+	--dl-team: var(--ln-grn);
+	--dl-on-team: #0d1604;
+}
+
+.dl-title,
+.dl-sec h2,
+.dl-name,
+.dl-panel h2,
+.dl-facts dd {
+	font-family: var(--font-mona-sans), var(--font-hanken), sans-serif;
+	font-weight: 800;
+	font-stretch: 118%;
+	text-transform: uppercase;
+}
+
+/* Top bar: title, search and the three views. */
+.dl-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+	margin-bottom: 26px;
+}
+.dl-title {
+	flex: 1;
+	font-size: 30px;
+	font-stretch: 120%;
+	line-height: 1.2;
+	letter-spacing: -0.02em;
+}
+.dl-search {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	width: 220px;
+	padding: 9px 16px;
+	color: var(--muted-foreground);
+	cursor: text;
+	background: var(--card);
+	border-radius: 999px;
+}
+.dl-search svg {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}
+.dl-search input {
+	flex: 1;
+	min-width: 0;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--foreground);
+	outline: none;
+	background: none;
+}
+.dl-search input::placeholder {
+	color: var(--muted-foreground);
+	opacity: 1;
+}
+.dl-search input::-webkit-search-cancel-button {
+	display: none;
+}
+.dl-search:focus-within {
+	outline: 2px solid var(--ring);
+}
+.dl-views {
+	display: flex;
+	padding: 3px;
+	background: var(--card);
+	border-radius: 999px;
+}
+.dl-views button {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	padding: 6px 13px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--muted-foreground);
+	cursor: pointer;
+	border-radius: 999px;
+	transition: color 120ms ease-out;
+}
+.dl-views button:hover {
+	color: var(--foreground);
+}
+.dl-views button[aria-pressed="true"] {
+	color: var(--background);
+	background: var(--foreground);
+}
+.dl-views button:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 1px;
+}
+.dl-views svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* Buttons: round, no outline, one weight. */
+.dl-btn[data-slot="button"] {
+	position: relative;
+	z-index: 2;
+	gap: 6px;
+	width: auto;
+	height: auto;
+	padding: 8px 15px;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.4;
+	border: 0;
+	border-radius: 999px;
+}
+.dl-btn[data-slot="button"] svg {
+	width: 14px;
+	height: 14px;
+}
+.dl-btn[data-slot="button"][data-look="soft"] {
+	color: var(--foreground);
+	background: var(--accent);
+}
+.dl-btn[data-slot="button"][data-look="brand"] {
+	color: var(--brand-foreground);
+	background: var(--brand);
+}
+.dl-btn[data-slot="button"][data-look="ghost"] {
+	color: var(--muted-foreground);
+	background: transparent;
+}
+.dl-btn[data-slot="button"][data-look="danger"] {
+	color: var(--destructive);
+	background: color-mix(in oklab, var(--destructive) 18%, transparent);
+}
+.dl-btn[data-slot="button"]:hover:not(:disabled) {
+	filter: brightness(1.08);
+}
+.dl-btn[data-slot="button"][data-look="ghost"]:hover:not(:disabled) {
+	color: var(--foreground);
+	background: var(--accent);
+}
+html:not(.dark) .dl-btn[data-slot="button"]:hover:not(:disabled) {
+	filter: brightness(0.96);
+}
+.dl-btn[data-slot="button"][data-icon-only] {
+	padding: 8px;
+}
+.dl-btn[data-slot="button"][data-icon-only] svg {
+	width: 16px;
+	height: 16px;
+}
+.dl-btn[data-slot="button"][data-big] {
+	padding: 12px 22px;
+	font-size: 15px;
+}
+.dl-btn[data-slot="button"][data-big] svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* Progress bars: a plain strip in the team colour. */
+.dl-bar[data-slot="progress"] {
+	display: block;
+	width: 100%;
+}
+.dl-bar [data-slot="progress-track"] {
+	height: 5px;
+	background: color-mix(in oklab, var(--foreground) 16%, transparent);
+	border-radius: 99px;
+}
+.dl-bar [data-slot="progress-indicator"] {
+	height: 100%;
+	background: var(--dl-team, var(--brand));
+	border-radius: 99px;
+}
+.dl-bar [data-slot="progress-indicator"][data-indeterminate] {
+	width: 30%;
+	animation: dl-seek 1.4s ease-in-out infinite;
+}
+@keyframes dl-seek {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(340%);
+	}
+}
+
+/* What is running right now, above the sections. */
+.dl-activity {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	padding: 14px 16px 14px 18px;
+	margin-bottom: 26px;
+	background: linear-gradient(
+		100deg,
+		color-mix(in oklab, var(--dl-team, var(--brand)) 26%, var(--card)),
+		color-mix(in oklab, var(--ln-blu) 22%, var(--card)) 60%,
+		var(--card)
+	);
+	border-radius: 20px;
+}
+.dl-stack {
+	display: flex;
+	flex: none;
+}
+.dl-stack > * {
+	width: 40px;
+	height: 40px;
+	margin-left: -10px;
+	object-fit: contain;
+	filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.45));
+}
+.dl-stack > :first-child {
+	margin-left: 0;
+}
+.dl-grow {
+	flex: 1;
+	min-width: 0;
+}
+.dl-line {
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	margin-bottom: 7px;
+	font-variant-numeric: tabular-nums;
+}
+.dl-line span {
+	color: var(--muted-foreground);
+}
+.dl-activity .dl-bar [data-slot="progress-track"] {
+	height: 8px;
+}
+.dl-activity[data-failed] {
+	background: color-mix(in oklab, var(--destructive) 14%, var(--card));
+}
+
+/* Section heads. */
+.dl-section {
+	margin-bottom: 38px;
+}
+.dl-section[data-view="compact"] {
+	margin-bottom: 24px;
+}
+.dl-sec {
+	display: flex;
+	gap: 16px;
+	align-items: flex-end;
+	justify-content: space-between;
+	margin-bottom: 14px;
+}
+.dl-section[data-view="compact"] .dl-sec {
+	margin-bottom: 10px;
+}
+.dl-sec h2 {
+	font-size: 20px;
+	font-stretch: 120%;
+	line-height: 1.4;
+	letter-spacing: -0.01em;
+}
+.dl-sec p {
+	margin-top: 2px;
+	font-size: 13px;
+	color: var(--muted-foreground);
+}
+.dl-done {
+	display: inline-flex;
+	flex: none;
+	gap: 6px;
+	align-items: center;
+	padding: 8px 0;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--success);
+}
+.dl-done svg {
+	width: 14px;
+	height: 14px;
+}
+
+.dl-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(max(240px, 18%), 1fr));
+	gap: 16px;
+}
+.dl-grid[data-big] {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dl-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.dl-tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(max(290px, 24%), 1fr));
+	gap: 8px;
+}

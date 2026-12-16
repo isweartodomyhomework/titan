@@ -36,11 +36,11 @@ test("a hint below the fold still shows after the list scrolls to it", async ({
 }) => {
 	// No auto-update, so the rows don't move while the pointer rests.
 	await open(page, "content", ["no-auto-update"]);
-	// The last pack's Verify sits below the fold; hovering scrolls the list first.
-	const verify = page.locator('main button[title="Verify"]').last();
-	await expect(verify).toBeAttached();
-	await verify.hover();
+	// The last installed pack's More sits below the fold; hovering scrolls the list first.
+	const more = page.locator('main button[title="More"]').last();
+	await expect(more).toBeAttached();
+	await more.hover();
 	const tooltip = page.getByRole("tooltip");
-	await expect(tooltip).toHaveText("Verify");
+	await expect(tooltip).toHaveText("More");
 	await expect(tooltip).toHaveCSS("opacity", "1");
 });

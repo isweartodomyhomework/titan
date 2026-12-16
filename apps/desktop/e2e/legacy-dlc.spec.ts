@@ -64,7 +64,7 @@ test.describe("old Titan 2 DLC", () => {
 
 		// Every pack, the one that was current included, came down again.
 		await page.getByRole("button", { exact: true, name: "Downloads" }).click();
-		await expect(page.getByText("Up to date", { exact: true })).toHaveCount(3);
+		await expect(page.getByText("Installed", { exact: true })).toHaveCount(3);
 		expect(problems).toEqual([]);
 	});
 

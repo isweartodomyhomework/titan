@@ -68,7 +68,7 @@ textarea,
 }
 
 /*
- * The content hero: Titan blue (or the accent the player picked on the site),
+ * The sign-in hero: Titan blue (or the accent the player picked on the site),
  * a big sword mark cut off at the right edge, like the website's front page.
  */
 .ln-hero {
@@ -88,16 +88,6 @@ textarea,
 	color: color-mix(in oklab, var(--brand) 55%, white);
 	opacity: 0.75;
 	transform: rotate(12deg);
-}
-/* Progress on the hero and the pack cards in the brand colour. */
-.ln-hero [data-slot="progress-track"] {
-	background: color-mix(in oklab, var(--brand-foreground) 18%, transparent);
-}
-.ln-hero [data-slot="progress-indicator"] {
-	background: var(--brand-foreground);
-}
-.ln-pack [data-slot="progress-indicator"] {
-	background: var(--ln-team-fill, var(--brand));
 }
 
 /* Navigation rows: the website rail's round pill. */

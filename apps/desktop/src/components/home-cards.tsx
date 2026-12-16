@@ -26,7 +26,7 @@ import { connectTarget, serverName } from "../lib/servers";
 import { errorMessage } from "../lib/tauri";
 import type { ProgressEvent, Server } from "../lib/types";
 import { useInstalls } from "./install-provider";
-import { isPackRunning } from "./pack-row";
+import { isPackRunning } from "./pack-controls";
 
 /** One Home card: a small capital title, an optional link, its content. */
 export function HomeCard({

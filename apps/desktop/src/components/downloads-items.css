@@ -1,0 +1,355 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part (card, row, tile, page) with the view and team variants after the base; specificity, not order, decides them. */
+/* Downloads: card, list row and compact tile. Loaded after downloads.css. */
+/* Shared by card, row and tile. */
+.dl-item {
+	position: relative;
+	background: var(--card);
+	box-shadow: var(--dl-shadow);
+}
+/* The whole item opens its page; its own buttons sit above this one. */
+.dl-open {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	cursor: pointer;
+	outline: none;
+	border-radius: inherit;
+}
+.dl-item:has(.dl-open:focus-visible) {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+.dl-name {
+	font-size: 13.5px;
+	line-height: 1.15;
+	letter-spacing: -0.005em;
+	overflow-wrap: anywhere;
+}
+.dl-meta {
+	margin-top: 3px;
+	font-size: 12.5px;
+	font-variant-numeric: tabular-nums;
+	color: var(--muted-foreground);
+}
+.dl-desc {
+	margin-top: 6px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--muted-foreground);
+}
+.dl-note {
+	margin-top: 4px;
+	font-size: 12.5px;
+	color: var(--destructive);
+}
+.dl-logo {
+	position: relative;
+	flex: none;
+	object-fit: contain;
+	filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.5));
+}
+
+.dl-cover,
+.dl-thumb {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	background: color-mix(in oklab, var(--dl-team) 45%, var(--muted));
+}
+.dl-cover > img,
+.dl-thumb > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 220ms ease-out;
+}
+.dl-item:hover .dl-cover:not([data-fit]) > img {
+	transform: scale(1.03);
+}
+/* A pack with no picture yet: its icon, large and faded, on its team colour. */
+.dl-blank {
+	position: absolute;
+	inset: -10% -4% auto auto;
+	width: 62%;
+	opacity: 0.38;
+	transform: rotate(8deg);
+}
+.dl-thumb .dl-blank {
+	inset: -20% -8% auto auto;
+}
+.dl-scrim {
+	position: absolute;
+	inset: auto 0 0;
+	height: 45%;
+	background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent);
+}
+.dl-cover[data-fit],
+.dl-thumb[data-fit] {
+	background: var(--brand);
+}
+.dl-cover[data-fit] > img {
+	padding: 8%;
+	object-fit: contain;
+}
+.dl-thumb[data-fit] > img {
+	padding: 4%;
+	object-fit: contain;
+}
+.dl-cover[data-fit] .dl-scrim {
+	display: none;
+}
+.dl-count {
+	position: absolute;
+	right: 12px;
+	bottom: 9px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fff;
+	opacity: 0.9;
+}
+.dl-cover .dl-bar,
+.dl-thumb .dl-bar,
+.dl-tile .dl-bar {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+}
+.dl-cover .dl-bar [data-slot="progress-track"],
+.dl-thumb .dl-bar [data-slot="progress-track"] {
+	background: rgb(0 0 0 / 0.5);
+	border-radius: 0;
+}
+.dl-thumb .dl-bar [data-slot="progress-track"] {
+	height: 4px;
+}
+
+.dl-chip {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	padding: 4px 10px;
+	font-size: 12px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+	color: #fff;
+	background: rgb(0 0 0 / 0.72);
+	border-radius: 999px;
+}
+.dl-chip svg {
+	width: 12px;
+	height: 12px;
+	stroke-width: 3;
+}
+.dl-chip[data-kind="installed"] {
+	background: color-mix(in oklab, var(--success) 88%, black);
+}
+.dark .dl-chip[data-kind="installed"] {
+	color: #04140a;
+	background: var(--success);
+}
+.dl-chip[data-kind="update"] {
+	color: var(--brand-foreground);
+	background: var(--brand);
+}
+.dl-chip[data-kind="running"] {
+	color: var(--dl-on-team);
+	background: var(--dl-team);
+}
+.dl-chip[data-kind="failed"] {
+	color: #fff;
+	background: var(--ln-red);
+}
+.dl-cover .dl-chip {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+}
+
+/* Picture card. */
+.dl-card {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border-radius: 20px;
+}
+.dl-body {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	gap: 10px;
+	align-content: flex-start;
+	align-items: center;
+	padding: 0 12px 13px 14px;
+}
+.dl-card .dl-logo {
+	width: 52px;
+	height: 52px;
+	margin-top: -22px;
+}
+.dl-card .dl-txt {
+	flex: 1;
+	flex-basis: calc(100% - 62px);
+	min-width: 0;
+	padding-top: 10px;
+}
+.dl-card .dl-btn[data-slot="button"] {
+	flex: none;
+	align-self: flex-end;
+	margin-top: auto;
+	margin-left: auto;
+}
+.dl-card .dl-btn[data-slot="button"][data-icon-only] {
+	position: absolute;
+	top: 6px;
+	right: 8px;
+	margin: 0;
+}
+.dl-card:not([data-big]):has([data-icon-only]) .dl-txt {
+	padding-right: 30px;
+}
+.dl-card[data-big] .dl-logo {
+	width: 76px;
+	height: 76px;
+	margin-top: -34px;
+}
+.dl-card[data-big] .dl-name {
+	font-size: 19px;
+}
+.dl-card[data-big] .dl-body {
+	flex-wrap: nowrap;
+	gap: 16px;
+	align-items: flex-start;
+	padding: 0 18px 18px;
+}
+.dl-card[data-big] .dl-txt {
+	flex-basis: 0;
+}
+.dl-card[data-big] .dl-btn[data-slot="button"] {
+	position: relative;
+	top: auto;
+	right: auto;
+	align-self: flex-start;
+	margin-top: 14px;
+}
+
+/* List row. */
+.dl-row {
+	display: grid;
+	grid-template-columns: 112px 40px minmax(0, 1fr) 150px 130px 112px;
+	gap: 14px;
+	align-items: center;
+	padding: 8px 14px 8px 8px;
+	border-radius: 16px;
+}
+.dl-thumb {
+	border-radius: 10px;
+}
+.dl-row .dl-logo {
+	width: 40px;
+	height: 40px;
+	filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.4));
+}
+.dl-row .dl-desc {
+	margin-top: 2px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.dl-row .dl-meta {
+	margin: 0;
+}
+.dl-row .dl-txt .dl-meta {
+	display: none;
+	margin-top: 2px;
+}
+.dl-row .dl-btn[data-slot="button"] {
+	justify-self: end;
+}
+.dl-row .dl-chip[data-kind] {
+	padding: 0;
+	color: var(--muted-foreground);
+	background: none;
+}
+.dark .dl-row .dl-chip[data-kind="installed"],
+.dl-row .dl-chip[data-kind="installed"] {
+	color: var(--success);
+}
+.dl-row .dl-chip[data-kind="update"] {
+	color: var(--brand-text);
+}
+.dl-row .dl-chip[data-kind="running"] {
+	color: var(--foreground);
+}
+.dl-row .dl-chip[data-kind="failed"] {
+	color: var(--destructive);
+}
+
+/* Compact tile. */
+.dl-tile {
+	display: grid;
+	grid-template-columns: 38px minmax(0, 1fr) auto;
+	gap: 11px;
+	align-items: center;
+	padding: 8px 10px 8px 12px;
+	overflow: hidden;
+	background: linear-gradient(
+		100deg,
+		color-mix(in oklab, var(--dl-team) 20%, var(--card)),
+		var(--card) 46%
+	);
+	border-radius: 14px;
+}
+.dl-tile .dl-logo {
+	width: 38px;
+	height: 38px;
+	filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.4));
+}
+.dl-tile .dl-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 12.5px;
+	white-space: nowrap;
+}
+.dl-tile .dl-meta {
+	margin-top: 2px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 12px;
+	white-space: nowrap;
+}
+.dl-tact {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	font-size: 12.5px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.dl-tick {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	color: var(--success);
+}
+.dl-tick svg {
+	width: 16px;
+	height: 16px;
+}
+.dl-tile .dl-bar [data-slot="progress-track"] {
+	height: 3px;
+	background: transparent;
+	border-radius: 0;
+}
+
+.dl-empty {
+	padding: 40px 20px;
+	color: var(--muted-foreground);
+	text-align: center;
+	background: var(--card);
+	border-radius: 20px;
+}

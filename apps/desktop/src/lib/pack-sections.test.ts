@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { bulkLabel, groupPacks, packSection } from "./pack-sections";
+import {
+	bulkLabel,
+	groupPacks,
+	matchesSearch,
+	packSection,
+} from "./pack-sections";
 
 describe("pack sections", () => {
 	test("keys pick the section", () => {
@@ -9,6 +14,8 @@ describe("pack sections", () => {
 		expect(packSection("maps-cp")).toBe("maps");
 		expect(packSection("maps")).toBe("maps");
 		expect(packSection("mapsfoo")).toBe("titan");
+		expect(packSection("maps-titan")).toBe("titan");
+		expect(packSection("weare-titan", "pictures")).toBe("pictures");
 	});
 
 	test("groups keep section order and drop empty sections", () => {
@@ -32,5 +39,15 @@ describe("pack sections", () => {
 			bulkLabel([{ status: "outdated" }, { status: "not_installed" }])
 		).toBe("Install all (2)");
 		expect(bulkLabel([])).toBe("Install all (0)");
+	});
+
+	test("search takes words in any order, from the name or description", () => {
+		const surf = {
+			description: "Surf maps from Titan's library.",
+			name: "Surf",
+		};
+		expect(matchesSearch(surf, "")).toBe(true);
+		expect(matchesSearch(surf, " MAPS surf ")).toBe(true);
+		expect(matchesSearch(surf, "surf jump")).toBe(false);
 	});
 });

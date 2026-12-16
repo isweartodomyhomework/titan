@@ -1,0 +1,135 @@
+Pack art sources. Every picture is a real asset: nothing here is AI-generated.
+
+core
+  cover.webp: Titan site art, downloads_art_titan-content_glow.webp
+  logo.webp: Titan site art, titan-badge-blue.png
+  shots/1.webp: Titan site art, downloads_art_titan-content_crowd.webp
+  shots/2.webp: Titan site art, downloads_art_titan-content_fire.webp
+  shots/3.webp: Titan site art, downloads_art_titan-content_ice.webp
+  shots/4.webp: Titan site art, downloads_art_titan-content_village.webp
+
+maps-titan
+  cover.webp: Titan map library picture, cp_orange_transport_alpha3.webp
+  logo.webp: Titan site art, titan-badge-black.png
+
+maps-cp
+  cover.webp: TF2 Wiki, File:Snakewater_mid.jpg (wiki.teamfortress.com/wiki/File:Snakewater_mid.jpg)
+  logo.webp: TF2 Wiki, File:Gamemode_cp.png (wiki.teamfortress.com/wiki/File:Gamemode_cp.png)
+  shots/1.webp: TF2 Wiki, File:Cp_Hadal_control_point.png (wiki.teamfortress.com/wiki/File:Cp_Hadal_control_point.png)
+  shots/2.webp: TF2 Wiki, File:Overgrown_belltower.png (wiki.teamfortress.com/wiki/File:Overgrown_belltower.png)
+  shots/3.webp: TF2 Wiki, File:Furnace_Creek_01.png (wiki.teamfortress.com/wiki/File:Furnace_Creek_01.png)
+  shots/4.webp: TF2 Wiki, File:Snakewater_last.jpg (wiki.teamfortress.com/wiki/File:Snakewater_last.jpg); Map's own menu photo, cp_furnace_rc; Map's own menu photo, cp_tidal_v4; Map's own menu photo, cp_hadal_b13a
+
+maps-koth
+  cover.webp: TF2 Wiki, File:Cascade_Point.png (wiki.teamfortress.com/wiki/File:Cascade_Point.png)
+  logo.webp: TF2 Wiki, File:Gamemode_koth.png (wiki.teamfortress.com/wiki/File:Gamemode_koth.png)
+  shots/1.webp: TF2 Wiki, File:Cascade_Outside_1.png (wiki.teamfortress.com/wiki/File:Cascade_Outside_1.png)
+  shots/2.webp: TF2 Wiki, File:Cascade_Outside_2.png (wiki.teamfortress.com/wiki/File:Cascade_Outside_2.png); Map's own menu photo, koth_ahau_rc2; Map's own menu photo, koth_spillway_rc3a; Map's own menu photo, koth_luftangriff_b5a
+  shots/3.webp: TF2 Wiki, File:Cascade_Point.png (wiki.teamfortress.com/wiki/File:Cascade_Point.png); Map's own menu photo, koth_dewm_rc1; Map's own menu photo, koth_087b_v2; Map's own menu photo, koth_cascade_rc1a
+
+maps-payload
+  cover.webp: TF2 Wiki, File:PL_Pier_2_Updated1.png (wiki.teamfortress.com/wiki/File:PL_Pier_2_Updated1.png)
+  logo.webp: TF2 Wiki, File:Gamemode_payload.png (wiki.teamfortress.com/wiki/File:Gamemode_payload.png)
+  shots/1.webp: TF2 Wiki, File:PL_Pier_C_Updated1.png (wiki.teamfortress.com/wiki/File:PL_Pier_C_Updated1.png)
+  shots/2.webp: TF2 Wiki, File:Pier_Dance_Floor.png (wiki.teamfortress.com/wiki/File:Pier_Dance_Floor.png)
+  shots/3.webp: TF2 Wiki, File:PL_Pier_C_Updated1.png (wiki.teamfortress.com/wiki/File:PL_Pier_C_Updated1.png); Map's own menu photo, pl_vigil_rc7; Map's own menu photo, pl_pier_b23; Map's own menu photo, pl_mesaworks_rc3
+
+maps-ctf
+  cover.webp: TF2 Wiki, File:Frosty_Mid_1.png (wiki.teamfortress.com/wiki/File:Frosty_Mid_1.png)
+  logo.webp: TF2 Wiki, File:Gamemode_ctf.png (wiki.teamfortress.com/wiki/File:Gamemode_ctf.png)
+  shots/1.webp: TF2 Wiki, File:Frosty_Base_1.png (wiki.teamfortress.com/wiki/File:Frosty_Base_1.png)
+  shots/2.webp: TF2 Wiki, File:Haarp_capture_zone_1.png (wiki.teamfortress.com/wiki/File:Haarp_capture_zone_1.png)
+
+maps-arena
+  cover.webp: Titan map library picture, arena_yunshu_rc1.webp; Map's own menu photo, arena_concord_b3; Map's own menu photo, arena_discovery_rc2; Map's own menu photo, arena_draft_b1
+  logo.webp: TF2 Wiki, File:Achieved.png (wiki.teamfortress.com/wiki/File:Achieved.png)
+  shots/1.webp: Titan map library picture, arena_chounai_b2.webp
+  shots/2.webp: Titan map library picture, arena_yunshu_rc1.webp
+  shots/3.webp: Titan map library picture, arena_chounai_b2.webp; Map's own menu photo, arena_harvest_v2; Map's own menu photo, arena_draft_b1
+
+maps-mvm
+  cover.webp: Titan site art, cover-mvm.webp; Map's own menu photo, mvm_hoovydam_b10; Map's own menu photo, mvm_coldenburg; Map's own menu photo, mvm_downtown_final4b
+  logo.webp: TF2 Wiki, File:Gamemode_mvm.png (wiki.teamfortress.com/wiki/File:Gamemode_mvm.png)
+  shots/1.webp: Titan site art, servers_menu_mvm-1280.webp; Map's own menu photo, mvm_area_52_rc3; Map's own menu photo, mvm_havana_b3; Map's own menu photo, mvm_dockyard_rc7
+  shots/2.webp: Titan site art, cover-machineattacks.webp; Map's own menu photo, mvm_ma_ep1_3_v3; Map's own menu photo, mvm_ma_ep7_3_v3; Map's own menu photo, mvm_ma_ep12_3_v6
+  shots/3.webp: Titan site art, cover-mvm.webp; Map's own menu photo, mvm_bigsnow; Map's own menu photo, mvm_isolation_rc3; Map's own menu photo, mvm_estate_rc1; Map's own menu photo, mvm_kelly_rc1b
+
+maps-winter
+  cover.webp: TF2 Wiki, File:Pd_snowville_event.png (wiki.teamfortress.com/wiki/File:Pd_snowville_event.png)
+  logo.webp: TF2 Wiki, File:Backpack_Smissmas_Wreath.png (wiki.teamfortress.com/wiki/File:Backpack_Smissmas_Wreath.png)
+  shots/1.webp: TF2 Wiki, File:Ctf_snowfall_final.png (wiki.teamfortress.com/wiki/File:Ctf_snowfall_final.png)
+  shots/2.webp: TF2 Wiki, File:Pd_SnowVille_Event_Center_Tree.png (wiki.teamfortress.com/wiki/File:Pd_SnowVille_Event_Center_Tree.png)
+  shots/3.webp: TF2 Wiki, File:Frosty_Base_1.png (wiki.teamfortress.com/wiki/File:Frosty_Base_1.png)
+  shots/4.webp: Titan site art, servers_menu_xmas2023-1280.webp; Map's own menu photo, koth_frostmoon_event_rc2b; Map's own menu photo, pl_coldrush_rc1; Map's own menu photo, ctf_snowfall_rc1
+
+mode-mvm
+  cover.webp: Titan site art, cover-machineattacks.webp
+  logo.webp: Machine Attacks site art, reapers/tank.webp; Machine Attacks site art, logo.webp
+  shots/1.webp: Titan site art, cover-mvm.webp; Machine Attacks site art, reapers/titan.webp; Machine Attacks site art, reapers/keeper.webp; Machine Attacks site art, reapers/champion.webp; Machine Attacks site art, reapers/tank.webp
+  shots/2.webp: Machine Attacks site art, ep8.webp; Machine Attacks site art, ep7.webp; Machine Attacks site art, ep12.webp; Machine Attacks site art, ep3.webp
+  shots/3.webp: Machine Attacks site art, ep2.webp; Machine Attacks site art, ep1.webp; Machine Attacks site art, ep10b.webp; Machine Attacks site art, ep13.webp
+
+mode-vsh
+  cover.webp: TF2 Wiki, File:Vsh_tinyrock.png (wiki.teamfortress.com/wiki/File:Vsh_tinyrock.png); Map's own menu photo, vsh_arakawa_b1a; Map's own menu photo, vsh_oilrig_v18; TF2 Wiki, File:VSH_Saxton_Hale_Model.png (wiki.teamfortress.com/wiki/File:VSH_Saxton_Hale_Model.png)
+  logo.webp: TF2 Wiki, File:Saxton_Hale_HUD_Icon.png (wiki.teamfortress.com/wiki/File:Saxton_Hale_HUD_Icon.png)
+  shots/1.webp: TF2 Wiki, File:Vsh_distillery.png (wiki.teamfortress.com/wiki/File:Vsh_distillery.png); Map's own menu photo, vsh_hakurei_shrine_v3; Map's own menu photo, vsh_manncohq_v14; Map's own menu photo, vsh_pineyard_final
+  shots/2.webp: TF2 Wiki, File:Vsh_skirmish.png (wiki.teamfortress.com/wiki/File:Vsh_skirmish.png); Map's own menu photo, vsh_traincross_b2; Map's own menu photo, vsh_below_zero; Map's own menu photo, vsh_citypeak_v1
+  shots/3.webp: TF2 Wiki, File:Vsh_nucleus.png (wiki.teamfortress.com/wiki/File:Vsh_nucleus.png); Map's own menu photo, vsh_sunsetvalley_a1; Map's own menu photo, vsh_teul_rc3; Map's own menu photo, vsh_coldvine_b1; Map's own menu photo, vsh_detra_v3
+
+mode-deathrun
+  cover.webp: Titan site art, cover-deathrun.webp
+  logo.webp: TF2 Wiki, File:Skeleton_Plain.png (wiki.teamfortress.com/wiki/File:Skeleton_Plain.png)
+  shots/1.webp: Titan site art, cover-deathrun.webp; Map's own menu photo, dr_wintervalley_final; Map's own menu photo, dr_dungeon_beta; Map's own menu photo, dr_winterhill_beta2
+  shots/2.webp: Titan site art, cover-deathrun.webp; Map's own menu photo, dr_psykopat2_v2; Map's own menu photo, dr_backrooms_v2a
+  shots/3.webp: Titan map library picture, dr_dangerzone_fin4l.webp
+
+mode-surf
+  cover.webp: TF2 Wiki, File:Surf_air_arena_v3.jpeg (wiki.teamfortress.com/wiki/File:Surf_air_arena_v3.jpeg)
+  logo.webp: Map's own menu photo, surf_cyberwave
+  shots/1.webp: Titan map library picture, surf_gleam.webp; Map's own menu photo, surf_garden; Map's own menu photo, surf_rainbow_v1; Map's own menu photo, surf_cyberwave
+  shots/2.webp: TF2 Wiki, File:Surf_air_arena_v3.jpeg (wiki.teamfortress.com/wiki/File:Surf_air_arena_v3.jpeg); Map's own menu photo, surf_interference; Map's own menu photo, surf_zoomboys
+  shots/3.webp: Titan map library picture, surf_gleam.webp
+
+mode-jump
+  cover.webp: Titan map library picture, jump_neptune_rc1.webp
+  logo.webp: TF2 Wiki, File:Backpack_Rocket_Jumper.png (wiki.teamfortress.com/wiki/File:Backpack_Rocket_Jumper.png)
+  shots/1.webp: Titan map library picture, jump_twist_beta.webp
+  shots/2.webp: Titan map library picture, jump_elephant_a2.webp
+  shots/3.webp: Titan map library picture, jump_neptune_rc1.webp; Map's own menu photo, bhop_space
+
+mode-prophunt
+  cover.webp: Map's own menu photo, ph_cchotel_b3; TF2 Wiki, File:Backpack_Disguise_Kit.png (wiki.teamfortress.com/wiki/File:Backpack_Disguise_Kit.png)
+  logo.webp: TF2 Wiki, File:Backpack_Disguise_Kit.png (wiki.teamfortress.com/wiki/File:Backpack_Disguise_Kit.png)
+
+mode-szf
+  cover.webp: Titan site art, cover-slender.webp; Map's own menu photo, szf_black_lagoon_v3; Map's own menu photo, szf_city_escape_b5_jugfix; Map's own menu photo, szf_volcanoevac_v7_jugfix4
+  logo.webp: TF2 Wiki, File:Zombie_Fortress_Logo.png (wiki.teamfortress.com/wiki/File:Zombie_Fortress_Logo.png)
+  shots/1.webp: Titan site art, cover-slender.webp; Map's own menu photo, szf_labs_remake_b4_jugfix1; Map's own menu photo, szf_shoplift_v1c; Map's own menu photo, szf_dustbowl_b2
+  shots/2.webp: Titan site art, cover-slender.webp; Map's own menu photo, szf_manncoscience_neverendingride; Map's own menu photo, szf_black_lagoon_v3
+
+mode-zombie
+  cover.webp: Titan site art, cover-zombie.webp
+  logo.webp: TF2 Wiki, File:Main_menu_zombie_soldier.png (wiki.teamfortress.com/wiki/File:Main_menu_zombie_soldier.png)
+  shots/1.webp: Titan site art, cover-zombie.webp; Map's own menu photo, ze_jungle_lab_rc6; Map's own menu photo, ze_shoplift_b4
+  shots/2.webp: Titan site art, cover-zombie.webp; Map's own menu photo, zm_moonshine; Map's own menu photo, zm_nomercy
+
+mode-dodgeball
+  cover.webp: Titan site art, cover-dodgeball.webp
+  logo.webp: TF2 Wiki, File:Item_icon_Flame_Thrower.png (wiki.teamfortress.com/wiki/File:Item_icon_Flame_Thrower.png)
+  shots/1.webp: Titan map library picture, tfdb_bustle_v3.webp
+  shots/2.webp: Titan map library picture, tfdb_teambox_final.webp
+  shots/3.webp: Titan map library picture, tfdb_bustle_v3.webp; Map's own menu photo, tfdb_citystreets; Map's own menu photo, tfdb_groove_v2
+
+maps-ma
+  cover.webp: Machine Attacks site art, ep8.webp; Machine Attacks site art, ep3.webp; Machine Attacks site art, ep12.webp; Machine Attacks site art, ep7.webp
+  logo.webp: Machine Attacks site art, logo.webp
+  shots/1.webp: Machine Attacks site art, ep2.webp; Machine Attacks site art, ep5.webp; Machine Attacks site art, ep9.webp; Machine Attacks site art, ep13.webp; Machine Attacks site art, ep14.webp
+  shots/2.webp: Machine Attacks site art, ep11.webp; Machine Attacks site art, ep4.webp; Machine Attacks site art, ep15.webp; Machine Attacks site art, ep6.webp
+
+mode-ff2
+  cover.webp: Titan site art, cover-freak.webp
+  logo.webp: TF2 Wiki, File:FF2_GROUP_PHOTO.png (wiki.teamfortress.com/wiki/File:FF2_GROUP_PHOTO.png)
+
+extras/mvm-hud/logo.webp: Machine Attacks site art, logo.webp
+
+Team Fortress 2 pictures and icons are property of Valve. Map menu photos belong to each map's authors.

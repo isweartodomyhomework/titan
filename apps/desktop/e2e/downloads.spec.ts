@@ -23,37 +23,24 @@ test.describe("downloads", () => {
 		).toBeVisible();
 	});
 
-	test("Install all is disabled while auto-update runs and never toasts BUSY", async ({
+	test("a section can be installed while auto-update runs, with no BUSY toast", async ({
 		page,
 	}) => {
 		// Default mock: auto-update starts installing `core` on launch.
 		await open(page, "content");
-		const installAll = page.getByRole("button", { name: /^Install all/u });
 		const core = page.getByRole("progressbar", { name: /Titan Core/u });
 		await expect(core).toBeVisible();
-		await expect(installAll).toBeDisabled();
-		// The running pack is not counted (only `maps` is left to install).
-		await expect(installAll).toHaveText(/Install all \(1\)/u);
+		// The running pack is not offered again.
+		await expect(page.getByRole("button", { name: /^Titan: /u })).toHaveCount(
+			0
+		);
 		// Progress bars are named (axe aria-progressbar-name).
 		expect(await seriousViolations(page)).toEqual([]);
-
-		// Once core is done, Install all starts maps; no "already in progress".
-		await expect(core).toBeHidden({ timeout: 20_000 });
-		await expect(installAll).toBeEnabled();
-		await installAll.click();
+		await page.getByRole("button", { name: "Maps: Install all (1)" }).click();
 		await expect(
 			page.getByRole("progressbar", { name: /Titan Maps/u })
 		).toBeVisible();
-		await expect(installAll).toBeDisabled();
-		await expect(page.getByText(/already in progress/u)).toHaveCount(0);
-	});
-
-	test("starting a row install disables Install all", async ({ page }) => {
-		await open(page, "content", ["no-auto-update"]);
-		const installAll = page.getByRole("button", { name: /^Install all/u });
-		await expect(installAll).toHaveText(/Install all \(2\)/u);
-		await page.getByRole("button", { exact: true, name: "Update" }).click();
-		await expect(installAll).toBeDisabled();
+		await expect(page.getByText("Installing 2 packs")).toBeVisible();
 		await expect(page.getByText(/already in progress/u)).toHaveCount(0);
 	});
 
@@ -61,11 +48,13 @@ test.describe("downloads", () => {
 		page,
 	}) => {
 		await open(page, "content", ["no-auto-update"]);
-		const installAll = page.getByRole("button", { name: /^Install all/u });
-		await expect(installAll).toHaveText(/Install all \(2\)/u);
-		await installAll.click();
+		await page.getByRole("button", { name: "Titan: Update all (1)" }).click();
+		await page.getByRole("button", { name: "Maps: Install all (1)" }).click();
 		await expect(
 			page.getByRole("progressbar", { name: /Titan Core/u })
+		).toBeVisible();
+		await expect(
+			page.getByRole("progressbar", { name: "Titan Maps: Waiting" })
 		).toBeVisible();
 		const cancelAll = page.getByRole("button", {
 			exact: true,
@@ -77,26 +66,42 @@ test.describe("downloads", () => {
 		await expect(
 			page.getByRole("progressbar", { name: /Titan Maps/u })
 		).toHaveCount(0);
-		await expect(installAll).toBeEnabled();
-		await expect(installAll).toHaveText(/Install all \(2\)/u);
+		await expect(
+			page.getByRole("button", { name: "Titan: Update all (1)" })
+		).toBeEnabled();
+		await expect(
+			page.getByRole("button", { name: "Maps: Install all (1)" })
+		).toBeEnabled();
+	});
+
+	test("a waiting pack leaves the queue by its own Cancel", async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update"]);
+		await page.getByRole("button", { name: "Titan: Update all (1)" }).click();
+		await page.getByRole("button", { name: "Maps: Install all (1)" }).click();
+		await page.getByRole("button", { name: "Titan Maps: cancel" }).click();
+		await expect(
+			page.getByRole("button", { name: "Titan Maps: install" })
+		).toBeVisible();
+		await expect(
+			page.getByRole("progressbar", { name: /Titan Core/u })
+		).toBeVisible();
 	});
 
 	test("packs are grouped in sections, each with its own bulk action", async ({
 		page,
 	}) => {
 		await open(page, "content", ["no-auto-update"]);
-		const titan = page.getByRole("region", { name: "Titan" });
-		const maps = page.getByRole("region", { name: "Maps" });
+		const titan = page.getByRole("region", { exact: true, name: "Titan" });
+		const maps = page.getByRole("region", { exact: true, name: "Maps" });
+		const modes = page.getByRole("region", { name: "Game modes" });
 		await expect(titan.getByText("Titan Core")).toBeVisible();
 		await expect(maps.getByText("Titan Maps")).toBeVisible();
-		await maps
-			.getByRole("button", { name: /^Maps: Install all \(1\)$/u })
-			.click();
+		await expect(modes.getByText("All installed")).toBeVisible();
+		await maps.getByRole("button", { name: "Maps: Install all (1)" }).click();
 		await expect(
 			page.getByRole("progressbar", { name: /Titan Maps/u })
-		).toBeVisible();
-		await expect(
-			maps.getByRole("button", { name: "Maps: cancel all" })
 		).toBeVisible();
 		// Titan Core was not part of the Maps bulk install.
 		await expect(
@@ -107,19 +112,16 @@ test.describe("downloads", () => {
 	test("TF2 not found: install actions are disabled", async ({ page }) => {
 		await open(page, "content", ["no-tf2", "no-auto-update"]);
 		await expect(page.getByRole("alert")).toContainText("TF2 not found");
-		await expect(
-			page.getByRole("button", { name: /^Install all/u })
-		).toBeDisabled();
-		await expect(
-			page.getByRole("button", { exact: true, name: "Update" })
-		).toBeDisabled();
-		await expect(
-			page.getByRole("button", { exact: true, name: "Install" })
-		).toBeDisabled();
-		for (const verify of await page
-			.getByRole("button", { name: "Verify files" })
-			.all()) {
-			await expect(verify).toBeDisabled();
+		for (const name of [
+			"Maps: Install all (1)",
+			"Titan Core: update",
+			"Titan Maps: install",
+		]) {
+			await expect(page.getByRole("button", { name })).toBeDisabled();
+		}
+		await page.getByRole("button", { name: "Titan Core: details" }).click();
+		for (const name of ["Verify files", "Repair", "Update"]) {
+			await expect(page.getByRole("button", { name })).toBeDisabled();
 		}
 	});
 
@@ -128,52 +130,70 @@ test.describe("downloads", () => {
 		await expect(page.getByText(/^No content packs yet\./u)).toBeVisible({
 			timeout: 15_000,
 		});
-		await expect(page.getByText("No packs yet")).toBeVisible();
 		await expect(page.getByRole("alert")).toHaveCount(0);
 	});
 
-	test("grid is the default and list view is kept after a reload", async ({
+	test("grid is the default; list and compact are kept after a reload", async ({
 		page,
 	}) => {
 		await open(page, "content", ["no-auto-update"]);
 		const card = page.locator(".ln-pack").first();
 		await expect(card).toHaveAttribute("data-view", "grid");
-		const list = page.getByRole("button", { name: "List view" });
-		await list.click();
-		await expect(list).toHaveAttribute("aria-pressed", "true");
-		await expect(card).toHaveAttribute("data-view", "list");
-		await page.reload();
-		await expect(page.locator(".ln-pack").first()).toHaveAttribute(
-			"data-view",
-			"list"
-		);
+		for (const view of ["List", "Compact"]) {
+			const button = page.getByRole("button", { name: `${view} view` });
+			await button.click();
+			await expect(button).toHaveAttribute("aria-pressed", "true");
+			await expect(card).toHaveAttribute("data-view", view.toLowerCase());
+			expect(await seriousViolations(page)).toEqual([]);
+			await page.reload();
+			await expect(card).toHaveAttribute("data-view", view.toLowerCase());
+		}
 	});
 
-	test("a pack's details show its pictures, figures and actions", async ({
+	test("search keeps the packs and extras that match", async ({ page }) => {
+		await open(page, "content", ["no-auto-update"]);
+		const search = page.getByRole("searchbox", { name: "Search packs" });
+		await search.fill("hud");
+		await expect(page.getByText("Enhanced MvM Upgrade HUD")).toBeVisible();
+		await expect(page.getByText("Titan Core")).toHaveCount(0);
+		await search.fill("zzz");
+		await expect(page.getByText('Nothing here is called "zzz".')).toBeVisible();
+	});
+
+	test("a pack's page shows its pictures, figures and actions, and Back returns to the same place", async ({
 		page,
 	}) => {
 		await open(page, "content", ["no-auto-update"]);
+		const list = page.locator("[data-slot='page-body']");
+		const search = page.getByRole("searchbox", { name: "Search packs" });
+		await search.fill("titan");
+		await list.evaluate((el) => el.scrollTo(0, 120));
+		await page.getByRole("button", { name: "Titan Core: update" }).hover();
+		const scrolled = await list.evaluate((el) => el.scrollTop);
+		expect(scrolled).toBeGreaterThan(0);
 		await page.getByRole("button", { name: "Titan Core: details" }).click();
-		const dialog = page.getByRole("dialog", { name: "Titan Core" });
-		await expect(dialog).toBeVisible();
+		const title = page.getByRole("heading", { level: 1 });
+		await expect(title).toHaveText("Titan Core");
 		await expect(
-			dialog.getByRole("img", { name: "Titan Core, screenshot 1 of 4" })
+			page.getByRole("img", { name: "Titan Core, 1 of 4" })
 		).toBeVisible();
-		await dialog.getByRole("button", { name: "Screenshot 3" }).click();
+		await expect(page.getByText("827", { exact: true })).toBeVisible();
 		await expect(
-			dialog.getByRole("img", { name: "Titan Core, screenshot 3 of 4" })
-		).toBeVisible();
-		await expect(dialog.getByText(/827 files/u)).toBeVisible();
-		await expect(
-			dialog.getByRole("button", { exact: true, name: "Update" })
+			page.getByRole("button", { exact: true, name: "Update" })
 		).toBeEnabled();
-		await page.keyboard.press("Escape");
-		await expect(dialog).toBeHidden();
+		expect(await seriousViolations(page)).toEqual([]);
+		await page
+			.getByRole("main")
+			.getByRole("button", { exact: true, name: "Downloads" })
+			.click();
+		await expect(title).toHaveText("Downloads");
+		await expect(search).toHaveValue("titan");
+		expect(await list.evaluate((el) => el.scrollTop)).toBe(scrolled);
 	});
 
-	test("HUDs and extras open their links in the browser", async ({ page }) => {
+	test("HUDs and mods open their links in the browser", async ({ page }) => {
 		await open(page, "content", ["no-auto-update"]);
-		const extras = page.getByRole("region", { name: "HUDs and extras" });
+		const extras = page.getByRole("region", { name: "HUDs and mods" });
 		await expect(extras.getByText("Enhanced MvM Upgrade HUD")).toBeVisible();
 		await page.evaluate(() => {
 			const opened: string[] = [];
@@ -183,7 +203,8 @@ test.describe("downloads", () => {
 				return null;
 			};
 		});
-		await extras.getByRole("button", { name: "mysthud2: Website" }).click();
+		await extras.getByRole("button", { name: "mysthud2: details" }).click();
+		await page.getByRole("button", { name: "mysthud2: Website" }).click();
 		await expect
 			.poll(() =>
 				page.evaluate(() => (window as unknown as { opened: string[] }).opened)

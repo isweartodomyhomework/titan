@@ -105,6 +105,7 @@ describe("packMenuItems", () => {
 		cancel: noop,
 		install: noop,
 		openFolder: noop,
+		repair: noop,
 		uninstall: noop,
 		verify: noop,
 	};
@@ -133,12 +134,19 @@ describe("packMenuItems", () => {
 		).toEqual(["Install"]);
 	});
 
-	test("outdated: Update, Verify files, Open folder, Uninstall", () => {
+	test("outdated: Update, Verify files, Repair, Open folder, Uninstall", () => {
 		expect(
 			labels(
 				packMenuItems({ local, remote, status: "outdated" }, actions, idle)
 			)
-		).toEqual(["Update", "Verify files", "Open folder", "---", "Uninstall"]);
+		).toEqual([
+			"Update",
+			"Verify files",
+			"Repair",
+			"Open folder",
+			"---",
+			"Uninstall",
+		]);
 	});
 
 	test("installed and current: no Update", () => {
@@ -146,7 +154,7 @@ describe("packMenuItems", () => {
 			labels(
 				packMenuItems({ local, remote, status: "installed" }, actions, idle)
 			)
-		).toEqual(["Verify files", "Open folder", "---", "Uninstall"]);
+		).toEqual(["Verify files", "Repair", "Open folder", "---", "Uninstall"]);
 	});
 
 	test("offline or no TF2: nothing that needs the server", () => {

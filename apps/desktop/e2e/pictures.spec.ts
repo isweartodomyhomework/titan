@@ -11,45 +11,42 @@ const SAVED_TO =
 test.describe("We Are Titan pictures", () => {
 	test("installs without TF2 and opens its folder", async ({ page }) => {
 		await open(page, "content", ["pictures", "no-tf2", "no-auto-update"]);
-		const section = page.getByRole("region", { name: "Pictures" });
-		await expect(section.getByText(SAVED_TO)).toBeVisible();
+		const section = page.getByRole("region", { name: "Pictures and brand" });
 		// TF2 packs wait for TF2; the picture pack does not.
 		await expect(
-			page.getByRole("region", { name: "Maps" }).getByRole("button", {
-				exact: true,
-				name: "Install",
-			})
+			page.getByRole("button", { name: "Titan Maps: install" })
 		).toBeDisabled();
-		await expect(
-			page.getByRole("button", { name: /^Install all/u })
-		).toHaveText(/Install all \(1\)/u);
-		await section.getByRole("button", { exact: true, name: "Install" }).click();
-		await expect(section.getByText("Up to date")).toBeVisible({
+		await section
+			.getByRole("button", { name: "We Are Titan: install" })
+			.click();
+		await expect(section.getByText("Installed", { exact: true })).toBeVisible({
 			timeout: 20_000,
 		});
-		await expect(
-			section.getByRole("button", { name: "Open folder" })
-		).toBeEnabled();
 		expect(await seriousViolations(page)).toEqual([]);
+		await section
+			.getByRole("button", { name: "We Are Titan: details" })
+			.click();
+		await expect(page.getByText(SAVED_TO)).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Open folder" })
+		).toBeEnabled();
 	});
 
-	test("its card shows the community's pictures", async ({ page }) => {
-		await open(page, "content", ["pictures", "no-auto-update"]);
-		await page.getByRole("button", { name: "We Are Titan: details" }).click();
-		const dialog = page.getByRole("dialog");
+	test("its page shows the community's pictures", async ({ page }) => {
+		await open(page, "downloads/weare-titan", ["pictures", "no-auto-update"]);
 		await expect(
-			dialog.getByRole("img", { name: /^We Are Titan, screenshot 1 of \d+$/u })
+			page.getByRole("img", { name: /^We Are Titan, 1 of \d+$/u })
 		).toBeVisible();
-		await expect(dialog.getByText(SAVED_TO)).toBeVisible();
+		await expect(page.getByText(SAVED_TO)).toBeVisible();
 	});
 
 	test("uninstalling keeps the player's own pictures", async ({ page }) => {
 		await open(page, "content", ["pictures", "no-auto-update"]);
-		const section = page.getByRole("region", { name: "Pictures" });
-		await section.getByRole("button", { exact: true, name: "Install" }).click();
-		await section.getByRole("button", { name: "Uninstall" }).click({
-			timeout: 20_000,
-		});
+		await page.getByRole("button", { name: "We Are Titan: install" }).click();
+		await page
+			.getByRole("button", { name: "We Are Titan: more" })
+			.click({ timeout: 20_000 });
+		await page.getByRole("menuitem", { name: "Uninstall" }).click();
 		await expect(page.getByRole("alertdialog")).toContainText(
 			"Removes the pack's pictures from /home/player/Pictures/We Are Titan. Pictures you added there stay."
 		);

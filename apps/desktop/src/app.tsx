@@ -36,13 +36,25 @@ import { HomePage } from "./pages/home";
 import { ServersPage } from "./pages/servers";
 import { SettingsPage } from "./pages/settings";
 
-function initialPage(): PageId {
-	const hash = window.location.hash.slice(1);
-	if (hash === "content") {
-		return "downloads";
-	}
-	return isPage(hash) ? hash : "home";
+/** What the address shows: a page, or one download (`downloads/<key>`). */
+interface Place {
+	item: string | null;
+	page: PageId;
 }
+
+function placeOf(hash: string): Place | null {
+	const [head = "", ...rest] = hash.split("/");
+	const page = head === "content" ? "downloads" : head;
+	if (!isPage(page)) {
+		return null;
+	}
+	const item = page === "downloads" ? rest.join("/") || null : null;
+	return { item, page };
+}
+
+const HOME: Place = { item: null, page: "home" };
+const currentPlace = () => placeOf(window.location.hash.slice(1)) ?? HOME;
+const hashOf = ({ item, page }: Place) => (item ? `${page}/${item}` : page);
 
 /**
  * Updates outdated packs once per session when enabled in settings — as soon
@@ -88,7 +100,7 @@ function useAutoUpdate() {
 }
 
 export function App() {
-	const [page, setPage] = useState<PageId>(initialPage);
+	const [{ item, page }, setPlace] = useState<Place>(currentPlace);
 	const caption = useCaptionMode();
 	useWindowChromeSync();
 	useContentProgressListener();
@@ -100,9 +112,10 @@ export function App() {
 
 	// Each page change is a history entry, so Back and Forward work.
 	const go = useCallback((id: string) => {
-		if (isPage(id)) {
-			setPage(id);
-			pushPage(id);
+		const place = placeOf(id);
+		if (place) {
+			setPlace(place);
+			pushPage(hashOf(place));
 		}
 	}, []);
 
@@ -112,8 +125,8 @@ export function App() {
 	}, []);
 
 	useEffect(() => {
-		startHistory(initialPage());
-		const onHash = () => setPage(initialPage());
+		startHistory(hashOf(currentPlace()));
+		const onHash = () => setPlace(currentPlace());
 		window.addEventListener("hashchange", onHash);
 		return () => window.removeEventListener("hashchange", onHash);
 	}, []);
@@ -174,7 +187,7 @@ export function App() {
 							>
 								<LegacyDlc />
 								{page === "home" && <HomePage onGo={go} />}
-								{page === "downloads" && <ContentPage />}
+								{page === "downloads" && <ContentPage item={item} onGo={go} />}
 								{page === "custom" && <CustomPage />}
 								{page === "servers" && <ServersPage />}
 								{page === "chat" && <ChatPage />}

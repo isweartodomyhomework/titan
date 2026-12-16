@@ -6,12 +6,14 @@ import type { Art } from "./pack-art";
 import { packArt } from "./pack-art";
 
 export const WE_ARE_TITAN = "weare-titan";
-/** As many as fit under the details dialog's main picture. */
-const MAX_SHOTS = 6;
+/** The pack's page shows this many, the first across its full width. */
+const MAX_SHOTS = 5;
 
-const shots = SCENES.slice(0, MAX_SHOTS).map((scene) => scene.src);
+const [cover, ...rest] = SCENES.map((scene) => scene.src);
 const weAreTitan: Art | null =
-	shots[0] === undefined ? null : { cover: shots[0], shots };
+	cover === undefined
+		? null
+		: { cover, logo: "/packs/images.webp", shots: rest.slice(0, MAX_SHOTS) };
 
 /** The pack's pictures: We Are Titan's own, else its bundled art. */
 export const cardArt = (key: string): Art | null =>

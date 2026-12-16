@@ -1,0 +1,97 @@
+/// <reference types="bun" />
+import { describe, expect, test } from "bun:test";
+
+import { packCount, packFigures, packState, sizeText } from "./pack-look";
+import type { PackSummary, ProgressEvent } from "./types";
+
+const MB = 1024 * 1024;
+const remote = (fileCount: number, totalSize: number) =>
+	({ fileCount, totalSize }) as PackSummary;
+const event = (over: Partial<ProgressEvent>): ProgressEvent => ({
+	bytesDone: 0,
+	bytesPerSec: 0,
+	bytesTotal: 0,
+	filesDone: 0,
+	filesTotal: 0,
+	key: "core",
+	message: null,
+	phase: "downloading",
+	...over,
+});
+
+describe("pack figures", () => {
+	test("sizes are short", () => {
+		expect(sizeText(0)).toBe("0 MB");
+		expect(sizeText(300)).toBe("1 MB");
+		expect(sizeText(88 * MB)).toBe("88 MB");
+		expect(sizeText(1.4 * 1024 * MB)).toBe("1.4 GB");
+	});
+
+	test("map packs count maps, the rest count files", () => {
+		const maps = {
+			description: "Custom maps played on Titan servers.",
+			local: null,
+			remote: remote(27, 100 * MB),
+		};
+		expect(packFigures(maps)).toBe("27 maps · 100 MB");
+		expect(packCount({ ...maps, remote: remote(1, MB) })).toBe("1 map");
+		expect(
+			packCount({
+				...maps,
+				description: "Maps, models and sounds.",
+				remote: remote(7275, MB),
+			})
+		).toBe("7,275 files");
+	});
+});
+
+describe("pack state", () => {
+	const still = { queued: false, running: false };
+
+	test("what is installed, waiting or running", () => {
+		expect(packState({ status: "installed" }, still).label).toBe("Installed");
+		expect(packState({ status: "not_installed" }, still).label).toBe("");
+		expect(
+			packState({ status: "not_installed" }, { queued: true, running: false })
+		).toEqual({ kind: "waiting", label: "Waiting", percent: 0 });
+		expect(
+			packState(
+				{ status: "outdated" },
+				{
+					progress: event({ bytesDone: 62, bytesTotal: 100 }),
+					queued: false,
+					running: true,
+				}
+			)
+		).toEqual({ kind: "running", label: "Downloading", percent: 62 });
+	});
+
+	test("counts files when no bytes are known, and starts without either", () => {
+		expect(
+			packState(
+				{ status: "installed" },
+				{
+					progress: event({ filesDone: 1, filesTotal: 4, phase: "verifying" }),
+					queued: false,
+					running: true,
+				}
+			)
+		).toEqual({ kind: "running", label: "Checking", percent: 25 });
+		expect(
+			packState({ status: "outdated" }, { queued: false, running: true })
+		).toEqual({ kind: "running", label: "Starting", percent: null });
+	});
+
+	test("an old failure is not the new run", () => {
+		const progress = event({ phase: "failed" });
+		expect(packState({ status: "outdated" }, { ...still, progress }).kind).toBe(
+			"failed"
+		);
+		expect(
+			packState(
+				{ status: "outdated" },
+				{ progress, queued: false, running: true }
+			).label
+		).toBe("Starting");
+	});
+});

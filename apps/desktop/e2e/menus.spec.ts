@@ -111,19 +111,22 @@ test.describe("right-click menus", () => {
 		).toHaveCount(1);
 	});
 
-	test("a pack: Verify files, Open folder and Uninstall, which asks first", async ({
+	test("a pack: Verify files, Repair, Open folder and Uninstall, which asks first", async ({
 		page,
 	}) => {
 		await open(page, "downloads", ["no-auto-update"]);
 		const pack = page
 			.locator(".ln-pack")
-			.filter({ has: page.getByRole("button", { name: /^Uninstall/u }) })
+			.filter({ has: page.getByRole("button", { name: /: more$/u }) })
 			.first();
+		// Scrolling closes the menu, so the pack is brought into view first.
+		await pack.hover();
 		await pack.click({ button: "right", position: { x: 120, y: 12 } });
 		await expect(menuOf(page)).toBeVisible();
 		const labels = await labelsOf(page);
-		expect(labels.slice(-3)).toEqual([
+		expect(labels.slice(-4)).toEqual([
 			"Verify files",
+			"Repair",
 			"Open folder",
 			"Uninstall",
 		]);

@@ -17,6 +17,7 @@ import {
 	StarOffIcon,
 	Trash2Icon,
 	UserIcon,
+	WrenchIcon,
 	XIcon,
 } from "lucide-react";
 
@@ -150,6 +151,8 @@ export interface PackMenuActions {
 	cancel: () => void;
 	install: () => void;
 	openFolder: () => void;
+	/** Downloads the files that are missing or damaged. */
+	repair: () => void;
 	/** Asks first, like the pack's uninstall button. */
 	uninstall: () => void;
 	verify: () => void;
@@ -196,6 +199,12 @@ export function packMenuItems(
 				id: "verify",
 				label: "Verify files",
 				run: actions.verify,
+			});
+			entries.push({
+				icon: WrenchIcon,
+				id: "repair",
+				label: "Repair",
+				run: actions.repair,
 			});
 		}
 		entries.push(

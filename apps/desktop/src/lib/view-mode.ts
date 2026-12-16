@@ -1,13 +1,14 @@
-// Grid or list on the Downloads page, kept on this PC (localStorage).
+// Grid, list or compact on the Downloads page, kept on this PC (localStorage).
 import { useCallback, useState } from "react";
 
-export type ViewMode = "grid" | "list";
+export type ViewMode = "compact" | "grid" | "list";
 
 export const VIEW_MODE_KEY = "titan.downloads.view";
 
 export function readViewMode(): ViewMode {
 	try {
-		return localStorage.getItem(VIEW_MODE_KEY) === "list" ? "list" : "grid";
+		const saved = localStorage.getItem(VIEW_MODE_KEY);
+		return saved === "list" || saved === "compact" ? saved : "grid";
 	} catch {
 		// Storage blocked: the default.
 		return "grid";

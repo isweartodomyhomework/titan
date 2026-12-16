@@ -14,7 +14,7 @@ test("a split pack keeps its files without an Install press", async ({
 		)
 	).toBeVisible({ timeout: 20_000 });
 	// Only `maps` is left to install.
-	await expect(page.getByRole("button", { name: /^Install all/u })).toHaveText(
-		/Install all \(1\)/u
-	);
+	await expect(
+		page.getByRole("button", { name: "Maps: Install all (1)" })
+	).toBeVisible();
 });
