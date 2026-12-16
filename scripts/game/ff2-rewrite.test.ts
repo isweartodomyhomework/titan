@@ -34,6 +34,72 @@ const TITAN_BOSSES = [
 	"vagineer_hale",
 ];
 const PACK_BOSSES = ["blitzkrieg", "epicscout", "graymann"];
+// the release's values for the three packs and for its standard boss, which titan's curves replace
+const PACK_UPSTREAM: Record<string, Record<string, string>> = {
+	blitzkrieg: {
+		health_formula: "(((800*n)^1.035)+4000)/5",
+		ragedamage: "(50*n)+2000",
+	},
+	epicscout: { health_formula: "(800*n)^1.035", ragedamage: "4000-(30*n)" },
+	graymann: { health_formula: "(800*n)^1.035", ragedamage: "-1" },
+};
+const STANDARD: Record<string, string> = {
+	health_formula: "((800*n)^1.035)+1000",
+	ragedamage: "(40*n)+1800",
+};
+const topValue = (cfg: string, key: string) =>
+	new RegExp(`^\\t"${key}"\\s+"([^"]+)"`, "mu").exec(cfg)?.[1] ?? "";
+
+const TOKEN = /\d+(?:\.\d+)?|[n()+\-*/^]/gu;
+
+// FF2 Rewrite's formula grammar (formula_parser.sp): + - below * / below a left-to-right ^, n = players
+function formula(src: string, n: number): number {
+	const tokens = src.match(TOKEN) ?? [];
+	expect(tokens.join("")).toBe(src.replaceAll(" ", ""));
+	let i = 0;
+	const factor = (): number => {
+		const tok = tokens[i];
+		i += 1;
+		if (tok === "n") {
+			return n;
+		}
+		if (tok === "(") {
+			const value = sum();
+			i += 1;
+			return value;
+		}
+		return Number(tok);
+	};
+	const power = (): number => {
+		let value = factor();
+		while (tokens[i] === "^") {
+			i += 1;
+			value **= factor();
+		}
+		return value;
+	};
+	const product = (): number => {
+		let value = power();
+		while (tokens[i] === "*" || tokens[i] === "/") {
+			const op = tokens[i];
+			i += 1;
+			value = op === "*" ? value * power() : value / power();
+		}
+		return value;
+	};
+	function sum(): number {
+		let value = product();
+		while (tokens[i] === "+" || tokens[i] === "-") {
+			const op = tokens[i];
+			i += 1;
+			value = op === "+" ? value + product() : value - product();
+		}
+		return value;
+	}
+	const value = sum();
+	expect(i).toBe(tokens.length);
+	return value;
+}
 const FF2_PLUGINS = [
 	"freak_fortress_2",
 	"ff2r_default_abilities",
@@ -63,7 +129,9 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		expect(addons).not.toMatch(/loadout\.cfg"|weapons_\w+\.cfg"/u);
 		expect(addons).toContain("configs/x10.{default,vshff2}.txt");
 		// tf2x10 checks each file's first key: tf2x10_base_items, then the mod's own name
-		expect(read(`${SM}/configs/x10.default.txt`)).toStartWith('"tf2x10_base_items"');
+		expect(read(`${SM}/configs/x10.default.txt`)).toStartWith(
+			'"tf2x10_base_items"'
+		);
 		expect(read(`${SM}/configs/x10.vshff2.txt`)).toStartWith('"vshff2"');
 	});
 
@@ -86,7 +154,32 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		const configs = readdirSync(join(GAME, SM, "configs/freak_fortress_2"))
 			.map((f) => f.replace(/\.cfg$/u, ""))
 			.sort();
-		expect(configs).toEqual(TITAN_BOSSES);
+		expect(configs).toEqual([...TITAN_BOSSES, ...PACK_BOSSES].sort());
+	});
+
+	test("the three packs run on titan's health and rage curves, at their own ratio to the release's standard boss", () => {
+		const standard = read(
+			`${SM}/configs/freak_fortress_2/brutal_sniper_hale.cfg`
+		);
+		for (const [boss, upstream] of Object.entries(PACK_UPSTREAM)) {
+			const cfg = read(`${SM}/configs/freak_fortress_2/${boss}.cfg`);
+			expect(cfg).toStartWith("// titan.tf balance (titantf/titan#626)");
+			for (const [key, old] of Object.entries(upstream)) {
+				const titan = topValue(cfg, key);
+				if (old === "-1") {
+					expect(titan).toBe("-1");
+					continue;
+				}
+				expect(cfg).toContain(`// titan, upstream "${old}"`);
+				for (let n = 1; n <= 32; n += 1) {
+					const want =
+						(formula(topValue(standard, key), n) * formula(old, n)) /
+						formula(STANDARD[key] ?? "", n);
+					expect(formula(titan, n)).toBeCloseTo(want, 6);
+					expect(formula(titan, n) / formula(old, n)).toBeWithin(0.5, 1.5);
+				}
+			}
+		}
 	});
 
 	test("titan's boss configs are the Rewrite format with titan's values", () => {
@@ -111,9 +204,15 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 			const name = `disabled/freakfortress/${plugin}`;
 			expect(loads.indexOf(name)).toBeGreaterThanOrEqual(ff2);
 			expect(unload).toContain(`sm plugins unload ${name}\n`);
-			expect(addons).toContain('tf2_install "$p"/plugins/*.smx "$d/freakfortress/"');
+			expect(addons).toContain(
+				'tf2_install "$p"/plugins/*.smx "$d/freakfortress/"'
+			);
 		}
-		for (const plugin of ["afkff2bossslayer", "vshbots_logic", "vshbots_move"]) {
+		for (const plugin of [
+			"afkff2bossslayer",
+			"vshbots_logic",
+			"vshbots_move",
+		]) {
 			expect(loads.indexOf(`disabled/freakfortress/${plugin}`)).toBeGreaterThan(
 				ff2
 			);
@@ -139,7 +238,9 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		expect(move).not.toContain("FindPluginByFile");
 		expect(move).toContain("GetPluginIterator()");
 		expect(addons).toContain('"$G/server/plugins/vshbots_move.sp"');
-		expect(addons).toContain('"$d/freakfortress/"; tf2_install "$f/vshbots_move.smx" "$d/deathrun/"');
+		expect(addons).toContain(
+			'"$d/freakfortress/"; tf2_install "$f/vshbots_move.smx" "$d/deathrun/"'
+		);
 	});
 
 	test("tf2x10 builds its FF2 code: the include gives the old natives FF2 Rewrite still registers", () => {
