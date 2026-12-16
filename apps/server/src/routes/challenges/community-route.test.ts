@@ -126,7 +126,7 @@ describe("GET /community", () => {
 		expect(out.you).toBeNull();
 
 		// Third from the top: 100 points, two players ahead.
-		const third = players[9];
+		const third = players.at(9);
 		if (!third) {
 			throw new Error("no player");
 		}
