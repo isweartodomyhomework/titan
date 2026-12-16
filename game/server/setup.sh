@@ -269,7 +269,7 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
 # titantf/titan#593: MvM headshots and Machine Attacks subtitles; !fov; x10 for the Hub's vsh_ maps.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook)
-[[ " $TITAN_HUB_PLUGINS " == *" unrestricted_fov "* ]] && own+=(unrestricted_fov)
+for p in unrestricted_fov addcond; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware)   # TF2Ware Ultimate without sv_cheats (titantf/titan#636)
 for p in "${own[@]}"; do
