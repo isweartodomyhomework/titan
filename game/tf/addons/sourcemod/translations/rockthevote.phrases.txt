@@ -1,0 +1,73 @@
+// titan.tf wording of SourceMod 1.12's rockthevote.phrases.txt (titantf/titan#682). setup.sh installs it over the stock file.
+// {titan...} colours: plugins/titan-chattag.sp. They only work in chat, so menu and console text has none.
+"Phrases"
+{
+	"Rock The Vote"
+	{
+		"en"			"Rock The Vote:"
+	}
+
+	"RTV Not Allowed"
+	{
+		"en"			"You are not allowed to rock the vote yet."
+	}
+
+	"RTV Started"
+	{
+		"en"			"Rock the vote has already started."
+	}
+
+	"RTV Ended"
+	{
+		"en"			"Rock the vote has already ended."
+	}
+
+	"Already Voted"
+	{
+		"#format"		"{1:d},{2:d}"
+		"en"			"You have already voted. ({1}/{2})"
+	}
+
+	"Minimal Players Not Met"
+	{
+		"en"			"More players are required to rock the vote."
+	}
+
+	"RTV Requested"
+	{
+		"#format"		"{1:s},{2:d},{3:d}"
+		"en"			"{titangreen}{1} {titanwhite}wants to rock the vote ({2}/{3})"
+	}
+
+	"RTV Vote Ready"
+	{
+		"en"			"{titangreen}Rocking the Vote!"
+	}
+
+	"Don't Change"
+	{
+		"en"			"Don't Change"
+	}
+
+	"Selected Map"
+	{
+		"#format"		"{1:s},{2:s}"
+		"en"			"{titangreen}{1} {titanwhite}has selected {titanblue}{2}{titanwhite}."
+	}
+
+	"No Votes"
+	{
+		"en"			"No votes received for rock the vote, current map is kept."
+	}
+
+	"Current Map Stays"
+	{
+		"en"			"Current map will be kept."
+	}
+
+	"Changing Maps"
+	{
+		"#format"		"{1:s}"
+		"en"			"{titangrey}***[{titanblue}Changing to {1}...{titangrey}]***"
+	}
+}

@@ -56,6 +56,6 @@ void Join_ConnectTo(int client, const char[] name, const char[] address)
 		Titan_PrintToChat(client, "You joined from the Internet tab, so your game may not let us move you.");
 	}
 	Titan_PrintToChat(client, "If nothing happens, open the console and type: %sconnect %s", TITAN_COLOR_TAG, address);
-	PrintToConsole(client, "[Titan] Server hop: connect %s", address);
+	PrintToConsole(client, "%sServer hop: connect %s", TITAN_TAG_PLAIN, address);
 	ClientCommand(client, "redirect %s", address);
 }

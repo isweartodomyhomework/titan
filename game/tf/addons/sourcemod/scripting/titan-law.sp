@@ -30,6 +30,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
+#include <titan/common/tag>
 
 #undef REQUIRE_PLUGIN
 #include <titan/lawextra>

@@ -306,7 +306,7 @@ public Action Command_Boosts(int client, int args)
 {
 	if (client == 0)
 	{
-		ReplyToCommand(client, "[Titan] In-game only.");
+		ReplyToCommand(client, "%sIn-game only.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	Boosts_ShowHint(client);

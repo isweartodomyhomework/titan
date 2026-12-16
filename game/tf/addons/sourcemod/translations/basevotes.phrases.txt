@@ -1,0 +1,97 @@
+// titan.tf wording of SourceMod 1.12's basevotes.phrases.txt (titantf/titan#682). setup.sh installs it over the stock file.
+"Phrases"
+{
+	"Initiate Vote"
+	{
+		"#format"		"{1:s}"
+		"en"			"Initiated a vote: {1}"
+	}
+
+	"Initiated Vote Map"
+	{
+		"en"			"Initiated a map vote."
+	}
+
+	"Initiated Vote Kick"
+	{
+		"#format"		"{1:s}"
+		"en"			"Initiated a kick vote against {1}."
+	}
+
+	"Initiated Vote Ban"
+	{
+		"#format"		"{1:s}"
+		"en"			"Initiated a ban vote against {1}."
+	}
+
+	"Map Vote"
+	{
+		"#format"		"{1:s}"
+		"en"			"Map Vote: {1}"
+	}
+
+	"Map Vote In Use"
+	{
+		"en"			"Another admin is currently using the map vote menu."
+	}
+
+	"Change Map To"
+	{
+		"#format"		"{1:s}"
+		"en"			"Change map to {1}?"
+	}
+
+	"Votekick Player"
+	{
+		"#format"		"{1:s}"
+		"en"			"Kick {1}?"
+	}
+
+	"Voteban Player"
+	{
+		"#format"		"{1:s}"
+		"en"			"Ban {1}?"
+	}
+
+	"Vote Successful"
+	{
+		"#format"		"{1:d},{2:d}"
+		"en"			"Vote passed. (Received {1}%% of {2} votes)"
+	}
+
+	"Vote Failed"
+	{
+		"#format"		"{1:d},{2:d},{3:d}"
+		"en"			"Vote failed. {1}%% vote required. (Received {2}%% of {3} votes)"
+	}
+
+	"Vote End"
+	{
+		"#format"		"{1:s},{2:s}"
+		"en"			"{2} won the vote to {1}."
+	}
+	"Kick vote"
+	{
+		"en"			"Kick Vote"
+	}
+
+	"Ban vote"
+	{
+		"en"			"Ban Vote"
+	}
+
+	"Map vote"
+	{
+		"en"			"Map Vote"
+	}
+
+	"Confirm Vote"
+	{
+		"en"			"Confirm Vote"
+	}
+
+	"Start the Vote"
+	{
+		"en"			"Start the Vote"
+	}
+}

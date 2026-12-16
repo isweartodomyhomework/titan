@@ -65,7 +65,7 @@ public Action Root_HiddenUrl(int client, int args)
 {
 	if (args != 2)
 	{
-		ReplyToCommand(client, "[SM] Usage: !hiddenurl <target> <url>");
+		ReplyToCommand(client, "%sUsage: !hiddenurl <target> <url>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char pattern[MAX_NAME_LENGTH], url[256];

@@ -10,6 +10,7 @@
 #include <clientprefs>
 #include <tf2>
 #include <tf2_stocks>
+#include <titan/common/tag>
 
 #define PLUGIN_VERSION "1.3.0"
 
@@ -41,7 +42,7 @@ public Action Command_Fov(int client, int args)
 {
 	if (client == 0)
 	{
-		ReplyToCommand(client, "[SM] %t", "Command is in-game only");
+		ReplyToCommand(client, "%s%t", TITAN_TAG_PLAIN, "Command is in-game only");
 		return Plugin_Handled;
 	}
 
@@ -49,12 +50,12 @@ public Action Command_Fov(int client, int args)
 	int fov;
 	if (args != 1 || !GetCmdArg(1, arg, sizeof(arg)) || StringToIntEx(arg, fov) != strlen(arg))
 	{
-		ReplyToCommand(client, "[SM] Usage: !fov <%d-%d>, or !fov 0 to reset it.", g_cvMin.IntValue, g_cvMax.IntValue);
+		ReplyToCommand(client, "%sUsage: !fov <%d-%d>, or !fov 0 to reset it.", TITAN_TAG_PLAIN, g_cvMin.IntValue, g_cvMax.IntValue);
 		return Plugin_Handled;
 	}
 	if (!AreClientCookiesCached(client))
 	{
-		ReplyToCommand(client, "[SM] This command is currently unavailable. Please try again later.");
+		ReplyToCommand(client, "%sThis command is currently unavailable. Please try again later.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 
@@ -62,19 +63,19 @@ public Action Command_Fov(int client, int args)
 	{
 		g_hCookie.Set(client, "");
 		QueryClientConVar(client, "fov_desired", OnFovQueried);
-		ReplyToCommand(client, "[SM] Your FOV has been reset.");
+		ReplyToCommand(client, "%sYour FOV has been reset.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (fov < g_cvMin.IntValue || fov > g_cvMax.IntValue)
 	{
-		ReplyToCommand(client, "[SM] You can set an FOV from %d to %d.", g_cvMin.IntValue, g_cvMax.IntValue);
+		ReplyToCommand(client, "%sYou can set an FOV from %d to %d.", TITAN_TAG_PLAIN, g_cvMin.IntValue, g_cvMax.IntValue);
 		return Plugin_Handled;
 	}
 
 	IntToString(fov, arg, sizeof(arg));
 	g_hCookie.Set(client, arg);
 	SetFov(client, fov);
-	ReplyToCommand(client, "[SM] Your FOV has been set to %d on this server.", fov);
+	ReplyToCommand(client, "%sYour FOV has been set to %d on this server.", TITAN_TAG_PLAIN, fov);
 	return Plugin_Handled;
 }
 

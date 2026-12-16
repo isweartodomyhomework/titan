@@ -30,6 +30,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/stocks>
+#include <titan/common/tag>
 #include <titan/events/economy>
 
 #undef REQUIRE_PLUGIN

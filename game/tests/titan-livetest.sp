@@ -192,9 +192,9 @@ public Action Command_Arcade(int args)
 	Arcade_Case("", true, TitanArcade_Refused, "status unknown (cache or no session)");
 	char plain[128];
 	int visible = TitanArcade_PlainRefusal(plain, sizeof(plain));
-	PrintToServer("[TITAN ARCADE] refusal line: [Titan] %s", plain);
+	PrintToServer("[TITAN ARCADE] refusal line: titan.tf | %s", plain);
 	TitanTest_Check(StrEqual(plain, "Confirm you're 18+ at titan.tf/arcade, then try again."), "refusal text is \"%s\"", plain);
-	TitanTest_Check(visible <= 56, "refusal is %d visible characters after the [Titan] tag (at most 56)", visible);
+	TitanTest_Check(visible <= 56, "refusal is %d visible characters after the titan.tf tag (at most 56)", visible);
 	TitanTest_Check(StrContains(plain, "titan.tf/arcade") != -1, "refusal points to the confirm page titan.tf/arcade");
 	TitanTest_Check(StrContains(plain, "hype.") == -1, "refusal names titan.tf, not hype.titan.tf");
 	// The refetch after a refusal: a new player in the slot at once, then at most every 10 s.

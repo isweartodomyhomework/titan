@@ -37,7 +37,7 @@ void Tell(int userid, const char[] text)
 	int client = userid ? GetClientOfUserId(userid) : 0;
 	if (client > 0 && IsClientInGame(client))
 	{
-		PrintToChat(client, "[titan] %s", text);
+		PrintToChat(client, "%s%s", TITAN_TAG, text);
 	}
 	PrintToServer("[titan-mapfetch] %s", text);
 }
@@ -110,7 +110,7 @@ static void Pump()
 			FormatEx(text, sizeof(text), "Downloading map %s, one moment...", maps[g_iPos]);
 			if (job.announceAll)
 			{
-				PrintToChatAll("[titan] %s", text);
+				PrintToChatAll("%s%s", TITAN_TAG, text);
 			}
 			else
 			{
@@ -240,12 +240,12 @@ static void VotedDone(const char[] map, bool ok, const char[] reason)
 	if (ok)
 	{
 		strcopy(next, sizeof(next), map);
-		PrintToChatAll("[titan] %s is ready.", map);
+		PrintToChatAll("%s%s is ready.", TITAN_TAG, map);
 	}
 	else
 	{
 		strcopy(next, sizeof(next), g_sCurrent);
-		PrintToChatAll("[titan] Could not download %s: %s. Staying on %s.", map, reason, g_sCurrent);
+		PrintToChatAll("%sCould not download %s: %s. Staying on %s.", TITAN_TAG, map, reason, g_sCurrent);
 	}
 	if (!SetNextMap(next))
 	{
@@ -266,7 +266,7 @@ void HoldChange()
 		return;
 	}
 	g_bHeld = true;
-	PrintToChatAll("[titan] The map changes to %s as soon as its download is done.", g_sVoted);
+	PrintToChatAll("%sThe map changes to %s as soon as its download is done.", TITAN_TAG, g_sVoted);
 	PrintToServer("[titan-mapfetch] map change held for %s", g_sVoted);
 	CreateTimer(10.0, Timer_Waiting, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -277,6 +277,6 @@ public Action Timer_Waiting(Handle timer)
 	{
 		return Plugin_Stop;
 	}
-	PrintToChatAll("[titan] Still downloading %s (%d s)...", g_sVoted, RoundToFloor(GetEngineTime() - g_fVotedSince));
+	PrintToChatAll("%sStill downloading %s (%d s)...", TITAN_TAG, g_sVoted, RoundToFloor(GetEngineTime() - g_fVotedSince));
 	return Plugin_Continue;
 }

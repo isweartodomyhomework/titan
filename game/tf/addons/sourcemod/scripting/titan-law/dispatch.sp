@@ -16,11 +16,11 @@ public Action Command_LawDebug(int client, int args)
 {
 	if (client <= 0)
 	{
-		ReplyToCommand(client, "[Titan] In game only.");
+		ReplyToCommand(client, "%sIn game only.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	g_bDebug[client] = !g_bDebug[client];
-	ReplyToCommand(client, "[Titan] Law debug %s.", g_bDebug[client] ? "enabled" : "disabled");
+	ReplyToCommand(client, "%sLaw debug %s.", TITAN_TAG_PLAIN, g_bDebug[client] ? "enabled" : "disabled");
 	return Plugin_Handled;
 }
 

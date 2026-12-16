@@ -9,6 +9,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <titan/api>
+#include <titan/common/tag>
 
 /* Legacy morecolors palette (include/morecolors.inc "titan*" entries) as TF2 \x07 escapes. */
 #define CASINO_WHITE        "\x07FFFFFF"
@@ -21,7 +22,7 @@
 #define CASINO_THISTLE      "\x07D8BFD8"
 #define CASINO_DEEPPINK     "\x07FF1493"
 #define CASINO_MYTHIC       "\x07FFD700"
-#define CASINO_TAG          "\x074BDEFF[Titan]\x07FFFFFF "
+#define CASINO_TAG          TITAN_TAG
 
 #define CASINO_SND_CHEER    "passtime/crowd_cheer.wav"
 #define CASINO_SND_BOO      "passtime/crowd_boo.wav"

@@ -137,7 +137,7 @@ public Action Command_TriviaCategory(int client, int args)
 	GetCmdArgString(arg, sizeof(arg));
 	StripQuotes(arg);
 	Trivia_Fetch(StringToInt(arg));
-	ReplyToCommand(client, "[Titan] Trivia category has been updated.");
+	ReplyToCommand(client, "%sTrivia category has been updated.", TITAN_TAG_PLAIN);
 	return Plugin_Handled;
 }
 

@@ -130,7 +130,7 @@ public Action Command_Balance(int client, int args)
 {
 	if (!Economy_IsHuman(client))
 	{
-		ReplyToCommand(client, "[Titan] In-game only.");
+		ReplyToCommand(client, "%sIn-game only.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	if (!g_bWalletKnown[client])

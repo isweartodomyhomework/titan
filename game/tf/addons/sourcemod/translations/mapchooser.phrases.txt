@@ -1,0 +1,54 @@
+// titan.tf wording of SourceMod 1.12's mapchooser.phrases.txt (titantf/titan#682). setup.sh installs it over the stock file.
+// {titan...} colours: plugins/titan-chattag.sp. They only work in chat, so menu and console text has none.
+"Phrases"
+{
+	"Vote Nextmap"
+	{
+		"en"			"Vote for the next map!\n \n"
+	}
+
+	"Nextmap Voting Started"
+	{
+		"en"			"Vote for the next map!"
+	}
+
+	"Nextmap Voting Finished"
+	{
+		"#format"		"{1:s},{2:i},{3:i}"
+		"en"			"{titanblue}{1} {titanwhite}won the vote with {2}%% of {3} votes"
+	}
+
+	"Current Map Extended"
+	{
+		"#format"		"{1:i},{2:i}"
+		"en"			"{titanblue}Extend Map {titanwhite}won the vote with {1}%% of {2} votes"
+	}
+
+	"Extend Map"
+	{
+		"en"			"Extend Map"
+	}
+
+	"Dont Change"
+	{
+		"en"			"Don't Change"
+	}
+
+	"Current Map Stays"
+	{
+		"#format"		"{1:i},{2:i}"
+		"en"			"{titanblue}Don't Change {titanwhite}won the vote with {1}%% of {2} votes"
+	}
+
+	"Changed Next Map"
+	{
+		"#format"		"{1:s}"
+		"en"			"Nextmap changed to \"{1}\"."
+	}
+
+	"Starting Runoff"
+	{
+		"#format"		"{1:.0f},{2:s},{3:.0f},{4:s},{5:.0f}"
+		"en"			"No map got over {1}%% votes ({2} [{3}%%] & {4} [{5}%%]), starting runoff vote"
+	}
+}

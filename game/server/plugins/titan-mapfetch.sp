@@ -33,6 +33,7 @@
 #include <sourcemod>
 #include <sdktools>
 #include <ripext>
+#include <titan/common/tag>
 
 public Plugin myinfo =
 {
@@ -240,7 +241,7 @@ static void Submit(Job job, int client)
 	{
 		if (client > 0)
 		{
-			PrintToChat(client, "[titan] Too many map downloads are waiting, try again in a minute.");
+			PrintToChat(client, "%sToo many map downloads are waiting, try again in a minute.", TITAN_TAG);
 		}
 		PrintToServer("[titan-mapfetch] queue full, refused: %s", job.command[0] != '\0' ? job.command : job.maps);
 		return;
@@ -270,7 +271,7 @@ public void UMC_OnNextmapSet(Handle kv, const char[] map, const char[] group, co
 	strcopy(job.maps, sizeof(job.maps), map);
 	job.announceAll = true;
 	job.kind = Job_Voted;
-	PrintToChatAll("[titan] %s won the vote. It is downloading now; the map change waits for it.", map);
+	PrintToChatAll("%s%s won the vote. It is downloading now; the map change waits for it.", TITAN_TAG, map);
 	PrintToServer("[titan-mapfetch] vote winner %s is not on disk: fetching", map);
 	Enqueue(job, true);
 }
@@ -365,7 +366,7 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 		float now = GetEngineTime();
 		if (now < g_fNextPlayerFetch[client])
 		{
-			PrintToChat(client, "[titan] Please wait %d seconds before asking for another map.", RoundToCeil(g_fNextPlayerFetch[client] - now));
+			PrintToChat(client, "%sPlease wait %d seconds before asking for another map.", TITAN_TAG, RoundToCeil(g_fNextPlayerFetch[client] - now));
 			return Plugin_Stop;
 		}
 		g_fNextPlayerFetch[client] = now + g_cvCooldown.FloatValue;
@@ -391,21 +392,21 @@ public Action Command_FetchMap(int client, int args)
 {
 	if (args < 1)
 	{
-		ReplyToCommand(client, "[titan] Usage: sm_fetchmap <map>");
+		ReplyToCommand(client, "%sUsage: sm_fetchmap <map>", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	char map[MAP_LEN];
 	GetCmdArg(1, map, sizeof(map));
 	if (!NeedsFetch(map))
 	{
-		ReplyToCommand(client, "[titan] %s is already on the server (or not a valid map name).", map);
+		ReplyToCommand(client, "%s%s is already on the server (or not a valid map name).", TITAN_TAG_PLAIN, map);
 		return Plugin_Handled;
 	}
 	Job job;
 	strcopy(job.maps, sizeof(job.maps), map);
 	job.userid = client > 0 ? GetClientUserId(client) : 0;
 	job.kind = Job_Prefetch;
-	ReplyToCommand(client, "[titan] Fetching %s...", map);
+	ReplyToCommand(client, "%sFetching %s...", TITAN_TAG_PLAIN, map);
 	Submit(job, client);
 	return Plugin_Handled;
 }

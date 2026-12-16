@@ -1,0 +1,109 @@
+// titan.tf wording of SourceMod 1.12's funvotes.phrases.txt (titantf/titan#682). setup.sh installs it over the stock file.
+"Phrases"
+{
+	"Initiated Vote Gravity"
+	{
+		"en"			"Initiated a gravity vote."
+	}
+
+	"Initiated Vote Burn"
+	{
+		"#format"		"{1:s}"
+		"en"			"Initiated a burn vote against {1}."
+	}
+
+	"Initiated Vote Slay"
+	{
+		"#format"		"{1:s}"
+		"en"			"Initiated a slay vote against {1}."
+	}
+
+	"Initiated Vote Alltalk"
+	{
+		"en"			"Initiated an alltalk vote."
+	}
+
+	"Initiated Vote FF"
+	{
+		"en"			"Initiated a friendly fire vote."
+	}
+
+	"Gravity Vote"
+	{
+		"#format"		"{1:s}"
+		"en"			"Gravity Vote: {1}"
+	}
+
+	"Change Gravity To"
+	{
+		"#format"		"{1:s}"
+		"en"			"Change gravity to {1}?"
+	}
+
+	"Voteburn player"
+	{
+		"#format"		"{1:s}"
+		"en"			"Burn {1}?"
+	}
+
+	"Voteslay Player"
+	{
+		"#format"		"{1:s}"
+		"en"			"Slay {1}?"
+	}
+
+	"Votealltalk Off"
+	{
+		"#format"		"{1:s}"
+		"en"			"Turn alltalk off? {1}"
+	}
+
+	"Votealltalk On"
+	{
+		"#format"		"{1:s}"
+		"en"			"Turn alltalk on? {1}"
+	}
+
+	"Voteff Off"
+	{
+		"#format"		"{1:s}"
+		"en"			"Turn friendly fire off? {1}"
+	}
+
+	"Voteff On"
+	{
+		"#format"		"{1:s}"
+		"en"			"Turn friendly fire on? {1}"
+	}
+
+	"Gravity vote"
+	{
+		"en"			"Gravity"
+	}
+
+	"Vote FF"
+	{
+		"en"			"Friendly Fire"
+	}
+
+	"Burn vote"
+	{
+		"en"			"Burn"
+	}
+
+	"Alltalk vote"
+	{
+		"en"			"Alltalk"
+	}
+
+	"Slay vote"
+	{
+		"en"			"Slay"
+	}
+
+	"Slayed player"
+	{
+		"#format"		"{1:s}"
+		"en"			"Slayed player '{1}'."
+	}
+}

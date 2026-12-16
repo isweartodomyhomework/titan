@@ -1,0 +1,79 @@
+// titan.tf wording of SourceMod 1.12's nominations.phrases.txt (titantf/titan#682). setup.sh installs it over the stock file.
+// {titan...} colours: plugins/titan-chattag.sp. They only work in chat, so menu and console text has none.
+"Phrases"
+{
+	"Already Nominated"
+	{
+		"en"			"You have already nominated a map."
+	}
+
+	"Max Nominations"
+	{
+		"en"			"The maximum allowed nominations has been reached."
+	}
+
+	"Map Already In Vote"
+	{
+		"#format"		"{1:s}"
+		"en"			"titan.tf | Map '{1}' already in the nominations list."
+	}
+
+	"Map Inserted"
+	{
+		"#format"		"{1:s}"
+		"en"			"titan.tf | Map '{1}' added to the nominations list."
+	}
+
+	"Map Already Nominated"
+	{
+		"en"			"The map you chose has already been nominated."
+	}
+
+	"Map Nominated"
+	{
+		"#format"		"{1:s},{2:s}"
+		"en"			"{titangreen}{1} {titanwhite}nominated {titanblue}{2}{titanwhite}."
+	}
+
+	"Map Nomination Changed"
+	{
+		"#format"		"{1:s},{2:s}"
+		"en"			"{titangreen}{1} {titanwhite}has changed their nomination to {titanblue}{2}{titanwhite}."
+	}
+
+	"Nominate Title"
+	{
+		"en"			"Nominate Map:\n \n"
+	}
+
+	"Can't Nominate Current Map"
+	{
+		"en"			"You cannot nominate the current map."
+	}
+
+	"Map in Exclude List"
+	{
+		"en"			"You cannot nominate a recently played map."
+	}
+
+	"Current Map"
+	{
+		"en"			"Current Map"
+	}
+
+	"Recently Played"
+	{
+		"en"			"Recently Played"
+	}
+
+	"Nominated"
+	{
+		"en"			"Nominated"
+	}
+
+	"Map Not In Pool"
+	{
+		"#format"		"{1:s}"
+		"en"			"titan.tf | Map '{1}' is not in the nominations pool."
+	}
+}

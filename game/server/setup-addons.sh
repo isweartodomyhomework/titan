@@ -138,4 +138,8 @@ addons_install() {
 		rm -rf "$BUILD/vphysics"; mkdir -p "$BUILD/vphysics"; tar -xzf "$V_TGZ" -C "$BUILD/vphysics"; chmod -R a+rX "$BUILD/vphysics"
 		tf2_install "$BUILD/vphysics/addons/sourcemod/extensions/vphysics.ext.2.tf2.so" "$SM/extensions/"
 	fi
+	# titan's wording and colours for votes, nominate, rtv and menus (titantf/titan#682), over the stock phrase
+	# files on every run. setup.sh copies SourceMod's own translations after this, only where a file is missing.
+	as_tf2 mkdir -p "$SM/translations"
+	tf2_install "$G"/tf/addons/sourcemod/translations/{basevotes,common,core,funvotes,mapchooser,nativevotes,nominations,rockthevote,ultimate-mapchooser}.phrases.txt "$SM/translations/"
 }

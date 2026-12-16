@@ -70,7 +70,7 @@ public Action Command_StartMission(int client, int args)
 {
 	if (Mission_IsActive() || g_bStarting)
 	{
-		ReplyToCommand(client, "[Titan] A team mission is already running.");
+		ReplyToCommand(client, "%sA team mission is already running.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
 	Run_Start(args >= 1);

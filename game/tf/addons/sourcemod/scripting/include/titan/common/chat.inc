@@ -7,6 +7,7 @@
 #define _titan_common_chat_included
 
 #include <titan/api>
+#include <titan/common/tag>
 
 /** "\x07RRGGBB" color escapes (TF2 SayText2). */
 #define TITAN_COLOR_TAG     "\x0700BFFF"
@@ -15,7 +16,8 @@
 #define TITAN_COLOR_BAD     "\x07FF4040"
 #define TITAN_COLOR_GOLD    "\x07FFD700"
 
-#define TITAN_CHAT_TAG TITAN_COLOR_TAG ... "[Titan] " ... TITAN_COLOR_DEFAULT
+/** "titan.tf | " (titantf/titan#664), the one chat tag: titan/common/tag.inc. */
+#define TITAN_CHAT_TAG TITAN_TAG
 
 /** Tagged chat message to one client (format is plugin-controlled text only). */
 stock void Titan_PrintToChat(int client, const char[] format, any ...)

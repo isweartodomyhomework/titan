@@ -1,0 +1,306 @@
+// titan-chattag: one chat tag for every plugin (titantf/titan#664).
+//
+// Stock and third-party plugins write "[SM] " (the old titan ones "[Titan] " or "Titan.TF | ") in their
+// own code, so the text is changed on its way to the players: a chat line that starts with one of those
+// tags starts with "titan.tf | " instead (TITAN_TAG). It also turns the {titan...} colour names of the
+// phrase files into colours (titantf/titan#682). Only chat messages change: server log, error log and
+// console keep "[SM]", scripts read it there. Player chat is left alone.
+//
+// A message cannot be changed in its hook, nor a new one sent from there. So the line is blocked and
+// sent again in the next frame; chat lines that follow in the same frame wait too, so the order stays.
+#pragma semicolon 1
+#pragma newdecls required
+#include <sourcemod>
+#include <titan/common/tag>
+
+#define MAX_DATA 255     // bytes of one user message (engine limit)
+#define TEXT_MAX 512
+#define HUD_PRINTTALK 3
+
+/** The titan.tf chat colours by their old names. */
+char g_sColours[][][] = {
+	{"titanblue", "4BDEFF"}, {"titanblue2", "26A5CF"}, {"titangreen", "CF7336"}, {"titangreen2", "64E765"},
+	{"titanlightgreen", "90BD90"}, {"titangrey", "C8CBC2"}, {"titanwhite", "FFFFFF"}, {"titanorange", "CF7336"},
+	{"titanlightyellow", "E0DA66"}, {"titanyellow", "FFA600"}, {"titanpurple", "A778EA"}, {"titanpink", "EF4293"},
+	{"titanred", "E76464"}, {"titanred2", "DF2E3E"}
+};
+
+/** The tags players must not see, and our own one (a phrase can have it behind a plugin's "[SM] "). */
+char g_sTags[][] = {"[SM]", "[titan]", "[titan.tf]", "titan.tf |"};
+
+enum struct Line
+{
+	UserMsg id;
+	int flags;
+	int count;
+	int users[MAXPLAYERS + 1];
+	int size;
+	char data[MAX_DATA + 1];
+}
+
+UserMsg g_TextMsg;
+UserMsg g_SayText2;
+ArrayList g_hQueue;
+bool g_bSending;
+
+public Plugin myinfo =
+{
+	name        = "Titan Chat Tag",
+	author      = "titan.tf",
+	description = "Every plugin's chat lines start with titan.tf |",
+	version     = "1.0.0",
+	url         = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	g_hQueue = new ArrayList(sizeof(Line));
+	g_TextMsg = GetUserMessageId("TextMsg");
+	g_SayText2 = GetUserMessageId("SayText2");
+	HookUserMessage(g_TextMsg, OnChatMessage, true);
+	HookUserMessage(g_SayText2, OnChatMessage, true);
+}
+
+public void OnMapEnd()
+{
+	g_hQueue.Clear();
+}
+
+/** TextMsg: byte place, string text, 4 strings. SayText2: byte author, byte chat, string text[, 4 strings]. */
+public Action OnChatMessage(UserMsg id, BfRead msg, const int[] players, int playersNum, bool reliable, bool init)
+{
+	if (g_bSending)
+	{
+		return Plugin_Continue;
+	}
+	Line line;
+	line.id = id;
+	while (msg.BytesLeft > 0 && line.size < MAX_DATA)
+	{
+		line.data[line.size++] = view_as<char>(msg.ReadByte());
+	}
+	int start = id == g_TextMsg ? 1 : 2;
+	if (id == g_TextMsg && line.data[0] != HUD_PRINTTALK)
+	{
+		return Plugin_Continue;
+	}
+	if (!Rewrite(line, start) && g_hQueue.Length == 0)
+	{
+		return Plugin_Continue;
+	}
+	line.flags = (reliable ? USERMSG_RELIABLE : 0) | (init ? USERMSG_INITMSG : 0);
+	for (int i = 0; i < playersNum; i++)
+	{
+		line.users[line.count++] = GetClientUserId(players[i]);
+	}
+	if (g_hQueue.Length == 0)
+	{
+		RequestFrame(Frame_Send);
+	}
+	g_hQueue.PushArray(line);
+	return Plugin_Handled;
+}
+
+void Frame_Send()
+{
+	Line line;
+	int players[MAXPLAYERS + 1];
+	g_bSending = true;
+	for (int i = 0; i < g_hQueue.Length; i++)
+	{
+		g_hQueue.GetArray(i, line);
+		int count;
+		for (int p = 0; p < line.count; p++)
+		{
+			int client = GetClientOfUserId(line.users[p]);
+			if (client && IsClientInGame(client))
+			{
+				players[count++] = client;
+			}
+		}
+		BfWrite msg = count ? view_as<BfWrite>(StartMessageEx(line.id, players, count, line.flags)) : null;
+		if (msg == null)
+		{
+			continue;
+		}
+		for (int b = 0; b < line.size; b++)
+		{
+			msg.WriteByte(line.data[b]);
+		}
+		EndMessage();
+	}
+	g_bSending = false;
+	g_hQueue.Clear();
+}
+
+/** Puts the tag and the colours in the text at `start`; false when the line is right as it is. */
+bool Rewrite(Line line, int start)
+{
+	char text[TEXT_MAX];
+	int length = strlen(line.data[start]);
+	// "#...": the game's own text, also the players' chat ("#TF_Chat_All").
+	if (start + length >= line.size || line.data[start] == '#')
+	{
+		return false;
+	}
+	bool coloured = AddColours(line.data[start], text, sizeof(text));
+	int body = SkipTags(text);
+	if (body == 0 && (!coloured || line.id == g_SayText2))
+	{
+		return false; // SayText2 without a tag can be a player's words
+	}
+
+	// What follows the text (the empty parameters of TextMsg) stays.
+	char tail[MAX_DATA + 1];
+	int rest = start + length + 1;
+	int tailSize = line.size - rest;
+	for (int i = 0; i < tailSize; i++)
+	{
+		tail[i] = line.data[rest + i];
+	}
+
+	char result[TEXT_MAX];
+	int room = MAX_DATA - start - 1 - tailSize;
+	if (body == 0)
+	{
+		strcopy(result, sizeof(result), text[0] < ' ' ? "" : "\x01");
+		StrCat(result, sizeof(result), text);
+	}
+	else
+	{
+		char colour[10];
+		body = LastColour(text, body, colour, sizeof(colour));
+		FormatEx(result, sizeof(result), "%s%s%s", TITAN_TAG, colour, text[body]);
+		if (strlen(result) > room)
+		{
+			FormatEx(result, sizeof(result), "\x01%s%s%s", TITAN_TAG_PLAIN, colour, text[body]);
+		}
+	}
+	Cut(result, room);
+	if (StrEqual(result, line.data[start]))
+	{
+		return false;
+	}
+
+	line.size = start + strcopy(line.data[start], MAX_DATA + 1 - start, result) + 1;
+	for (int i = 0; i < tailSize; i++)
+	{
+		line.data[line.size++] = tail[i];
+	}
+	return true;
+}
+
+/** Copies the text with "{titanblue}" and the like as "\x074BDEFF"; true when there was one. */
+bool AddColours(const char[] from, char[] to, int maxlength)
+{
+	strcopy(to, maxlength, from);
+	if (StrContains(from, "{titan", false) == -1)
+	{
+		return false;
+	}
+	char name[24], code[10];
+	int replaced;
+	for (int i = 0; i < sizeof(g_sColours); i++)
+	{
+		FormatEx(name, sizeof(name), "{%s}", g_sColours[i][0]);
+		FormatEx(code, sizeof(code), "\x07%s", g_sColours[i][1]);
+		replaced += ReplaceString(to, maxlength, name, code, false);
+	}
+	return replaced > 0;
+}
+
+/** Bytes of the colour code at the start of the text, 0 when there is none. */
+int ColourSize(const char[] text)
+{
+	switch (text[0])
+	{
+		case 0x01, 0x02, 0x03, 0x04, 0x05, 0x06: return 1;
+		case 0x07: return HexDigits(text[1], 6) ? 7 : 1;
+		case 0x08: return HexDigits(text[1], 8) ? 9 : 1;
+	}
+	return 0;
+}
+
+bool HexDigits(const char[] text, int count)
+{
+	for (int i = 0; i < count; i++)
+	{
+		if (!IsCharNumeric(text[i]) && !(text[i] >= 'a' && text[i] <= 'f') && !(text[i] >= 'A' && text[i] <= 'F'))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+/** Where the text goes on after its tag, or after several ("[SM] titan.tf | "); 0 when it has none. */
+int SkipTags(const char[] text)
+{
+	int end, at;
+	for (;;)
+	{
+		int size;
+		// "\x03" is a player's team colour: what follows is their name, not a tag.
+		while (text[at] != 0x03 && ((size = ColourSize(text[at])) > 0 || (end && text[at] == ' ')))
+		{
+			at += size ? size : 1;
+		}
+		int tag = -1;
+		for (int i = 0; i < sizeof(g_sTags) && tag == -1; i++)
+		{
+			if (strncmp(text[at], g_sTags[i], strlen(g_sTags[i]), false) == 0)
+			{
+				tag = i;
+			}
+		}
+		if (tag == -1)
+		{
+			return end;
+		}
+		at += strlen(g_sTags[tag]);
+		end = at;
+	}
+}
+
+/** Skips the spaces and colours after the tag; keeps the last colour unless it only resets or is white. */
+int LastColour(const char[] text, int at, char[] colour, int maxlength)
+{
+	int size;
+	while ((size = ColourSize(text[at])) > 0 || text[at] == ' ')
+	{
+		if (size)
+		{
+			strcopy(colour, size + 1 < maxlength ? size + 1 : maxlength, text[at]);
+		}
+		at += size ? size : 1;
+	}
+	if (colour[0] == 0x01 || StrEqual(colour, TITAN_TAG_TEXT_COLOR, false))
+	{
+		colour[0] = '\0';
+	}
+	return at;
+}
+
+/** Cuts the text to `room` bytes, not inside a colour code or a UTF-8 character. */
+void Cut(char[] text, int room)
+{
+	int at, size;
+	while (text[at] != '\0')
+	{
+		size = ColourSize(text[at]);
+		if (!size)
+		{
+			size = IsCharMB(text[at]);
+		}
+		if (!size)
+		{
+			size = 1;
+		}
+		if (at + size > room)
+		{
+			text[at] = '\0';
+			return;
+		}
+		at += size;
+	}
+}

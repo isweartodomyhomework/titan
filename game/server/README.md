@@ -20,7 +20,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | TF2 dedicated server (app 232250) | `/srv/tf2/server` | user `tf2`; updated before every start and by the hourly check when nobody is on |
 | This repo, sparse (`game/`, `packages/game-contract`) | `/srv/titan/src` | checked out at `--ref` (default `main`); the commit is in `/srv/titan/build/COMMIT` |
 | Metamod, SourceMod 1.12, REST in Pawn | `tf/addons` | from `game/vendor/lock.json`, sha256 checked (`game/scripts/vendor.sh install`) |
-| Plugins | `tf/addons/sourcemod/plugins` | compiled at setup with the pinned compiler (`vendor.sh fetch compiler`, `game/scripts/compile.sh`, warnings are errors): `titan-mapfetch` plus `TITAN_PLUGINS`; stock SourceMod plugins from `TITAN_SM_STOCK`; any other `.smx` is moved to `plugins/disabled` |
+| Plugins | `tf/addons/sourcemod/plugins` | compiled at setup with the pinned compiler (`vendor.sh fetch compiler`, `game/scripts/compile.sh`, warnings are errors): `titan-mapfetch` and `titan-chattag` ([Chat tag](#chat-tag-and-wording)) plus `TITAN_PLUGINS`; stock SourceMod plugins from `TITAN_SM_STOCK`; any other `.smx` is moved to `plugins/disabled` |
 | `server.cfg`, `mapcycle.txt` | `tf/cfg` | written from `/etc/titan/server.env` and `/etc/titan/mapcycle.txt`: cheats off, uploads and server downloads off, FastDL `https://zeus.titan.tf/tf/`. RCON listens on TCP on the game port and is protected by its generated password and the cloud firewall (no TCP rule for the game port); `sv_rcon_whitelist_address 127.0.0.1` only spares local scripts from failed-login bans. titan-server blanks `rcon_password` a minute after each map start (website RCON goes through the Game API), so rcon works only in that first minute; the scripts count players with `players.py` (the public server query, sent to the VM's own address because TF2 ignores it on 127.0.0.1) instead |
 | Secrets | `/srv/titan/secrets` (root, 600) | `rcon` (generated once), `join` (empty: no join password), optional `api-token` |
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (all flags except root `z` and rcon `m`, immunity 90), the same as the Renown servers |
@@ -72,6 +72,18 @@ titan-server sets `sv_allowupload 1`, `sv_allowdownload 1` and `sv_allow_point_s
 on every map. That fits production, not an open test server that loads community maps from FastDL.
 `titan-lock` (`plugins/titan-lock.sp`) hooks those cvars and `sv_cheats` and puts them straight back
 to `0`, `0`, `disallow` and `0`, logging once per map when something changed them.
+
+### Chat tag and wording
+
+Every chat line starts with `titan.tf | `. Our own plugins write it (`TITAN_TAG` in
+`include/titan/common/tag.inc`); stock and third-party plugins have `[SM]` in their code, so
+`titan-chattag` (`plugins/titan-chattag.sp`, always loaded) changes the tag on the way to the players.
+Server log, error log and console keep `[SM]`, scripts read it there.
+
+titan's own words for votes, nominate, rtv and menus are in `tf/addons/sourcemod/translations/`:
+setup.sh installs them over the stock files on every run, so edit them here, not on the server. The
+colour names in them (`{titanblue}`...) work in chat only. A player with another game language reads
+SourceMod's own translation, with the same tag.
 
 ### The Game API key
 

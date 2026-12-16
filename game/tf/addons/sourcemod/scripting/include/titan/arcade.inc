@@ -28,7 +28,7 @@
 #include <titan/common/chat>
 
 /**
- * After the [Titan] tag: 54 visible characters. titan.tf/arcade is the page with
+ * After the "titan.tf | " tag: 54 visible characters. titan.tf/arcade is the page with
  * the confirm step (sign in with Steam, answer once); the answer reaches this
  * server through the `arcade` rev within seconds, no reconnect needed.
  */
@@ -244,7 +244,7 @@ stock void TitanArcade_Refuse(int client)
 #if defined TITAN_LIVETEST
 	char plain[128];
 	TitanArcade_PlainRefusal(plain, sizeof(plain));
-	PrintToServer("[TITAN ARCADE] refusal to client=%d: [Titan] %s", client, plain);
+	PrintToServer("[TITAN ARCADE] refusal to client=%d: titan.tf | %s", client, plain);
 #endif
 }
 
