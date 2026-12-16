@@ -1,0 +1,1635 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+#base robot_sequoia.pop
+#base robot_exportdelay.pop
+
+//Made by Startacker!
+
+WaveSchedule
+{
+	StartingCurrency 600
+	CanBotsAttackWhileInSpawnRoom No
+	RespawnWaveTime 8
+	Advanced 1
+	
+	Mission
+	{
+		Objective DestroySentries
+		Where spawnbot
+		CooldownTime 60
+
+		TFBot
+		{
+			Template T_TFBot_SentryBuster
+			Tag bot_sentrybuster
+			Name "Buster Boy"
+		}
+	}
+	Mission //Snipers wave 2
+	{
+		Objective Sniper
+		InitialCooldown 30
+		Where spawnbot_mission_sniper
+		BeginAtWave 2
+		RunForThisManyWaves 1
+		CooldownTime 40
+		DesiredCount 2
+		
+		TFBot
+		{
+			Class Sniper
+			Skill Expert
+			MaxVisionRange 4000
+			Name "Sharpshooty Boy"
+		}
+	}
+	Mission //Snipers wave 3 and 4
+	{
+		Objective Sniper
+		InitialCooldown 30
+		Where spawnbot_mission_sniper
+		BeginAtWave 3
+		RunForThisManyWaves 2
+		CooldownTime 40
+		DesiredCount 2
+		
+		TFBot
+		{
+			Template T_TFBot_Sarah_Bot
+			Name "Sarah Girl"
+		}
+	}
+	Mission //Snipers wave 7
+	{
+		Objective Sniper
+		InitialCooldown 30
+		Where spawnbot_mission_sniper
+		BeginAtWave 7
+		RunForThisManyWaves 1
+		CooldownTime 40
+		DesiredCount 2
+		
+		TFBot
+		{
+			Template T_TFBot_Sarah_Bot
+			Name "Sarah Girl"
+		}
+	}
+	Mission //Spies wave 3 and 4
+	{
+		Objective Spy
+		InitialCooldown 30
+		Where spawnbot_mission_spy
+		BeginAtWave 3
+		RunForThisManyWaves 2
+		CooldownTime 40
+		DesiredCount 2
+		
+		TFBot
+		{
+			Class Spy
+			Skill Expert
+			Name "Stabby Boy"
+		}
+	}
+	Mission //Spies wave 6 and 7
+	{
+		Objective Spy
+		InitialCooldown 30
+		Where spawnbot_mission_spy
+		BeginAtWave 6
+		RunForThisManyWaves 2
+		CooldownTime 40
+		DesiredCount 2
+		
+		TFBot
+		{
+			Class Spy
+			Skill Expert
+			Name "Stabby Boy"
+		}
+	}
+	Mission //Engineer wave 5 and 6
+	{
+		Objective Engineer
+		InitialCooldown 90
+		Where spawnbot
+		BeginAtWave 5
+		RunForThisManyWaves 2
+		CooldownTime 40
+		DesiredCount 1
+		
+		TFBot
+		{
+			Template T_TFBot_Engineer_Sentry_Tele_Battle
+			Attributes IgnoreFlag
+			Name "Wrench Boy"
+			TeleportWhere spawnbot
+		}
+	}
+	
+	Wave
+	{
+		WaitWhenDone 60
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave01_a"
+			Where spawnbot
+			TotalCount 18
+			MaxActive 12
+			SpawnCount 6
+			WaitBetweenSpawns 5
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Class Demoman
+				Name "Boomy Boy"
+				Skill Normal
+			}
+		}
+		
+		WaveSpawn
+		{
+			Name "wave01_b"
+			Where spawnbot
+			TotalCount 30
+			MaxActive 10
+			SpawnCount 5
+			WaitBetweenSpawns 5
+			WaitBeforeStarting 15
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Class Scout
+				Name "Fast Boy"
+				Skill Hard
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave01_c"
+			Where spawnbot
+			TotalCount 3
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 5
+			WaitForAllDead "wave01_a"
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Maple_Bot_Gate
+				Name "Maple Boy"
+				Tag bot_giant
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave01_d"
+			Where spawnbot
+			TotalCount 20
+			SpawnCount 2
+			MaxActive 6
+			WaitForAllSpawned "wave01_c"
+			WaitBetweenSpawns 6
+			WaitBeforeStarting 2
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFGateBot_Pyro_AlwaysFireWeapon
+				Skill Normal
+				Name "Hot Boy"
+				Attributes AlwaysFireWeapon
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave01_e"
+			Where spawnbot
+			TotalCount 12
+			SpawnCount 4
+			MaxActive 8
+			WaitForAllDead "wave01_c"
+			WaitBetweenSpawns 30
+			WaitBeforeStarting 5
+			TotalCurrency 100
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons
+					Name "Big Shooty Boy"
+					Tag bot_giant
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+					Name "Healing Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+					Name "Healing Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+					Name "Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave01_f"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 8
+			SpawnCount 8
+			WaitForAllDead "wave01_c"
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 5
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Class Soldier
+				Skill Normal
+				Name "Rocket Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave01_support"
+			Where spawnbot
+			TotalCount 25
+			SpawnCount 2
+			MaxActive 6
+			WaitForAllDead "wave01_d"
+			TotalCurrency 50
+			Support 1
+			
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Heavyweight_Champ_Fast
+				Name "Speedy Glove Boy"
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 60
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave02_a"
+			Where spawnbot
+			TotalCount 4
+			SpawnCount 2
+			MaxActive 4
+			WaitBetweenSpawns 15
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_Spammer
+				Name "Big Spammy Boy"
+				Tag bot_giant
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_b"
+			Where spawnbot
+			TotalCount 15
+			SpawnCount 5
+			MaxActive 10
+			WaitBetweenSpawns 5
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFGateBot_Demo_Burst_Normal
+				Name "Boomy Spammy Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_c"
+			Where spawnbot
+			TotalCount 20
+			SpawnCount 4
+			MaxActive 8
+			TotalCurrency 100
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 5
+			WaitForAllDead "wave02_b"
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman
+					Name "Bow Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman
+					Name "Bow Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman
+					Name "Bow Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Bison_Soldier
+					Name "Bison Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_d"
+			Where spawnbot
+			TotalCount 20
+			SpawnCount 5
+			MaxActive 5
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			WaitForAllDead "wave02_c"
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Kubical_Afterburner
+				Name "Kube Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_e"
+			Where spawnbot
+			TotalCount 5
+			SpawnCount 1
+			MaxActive 3
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 20
+			WaitForAllDead "wave02_c"
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFGateBot_Giant_Pyro_AlwaysFire
+				Name "Big Hot Boy"
+				Tag bot_giant
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_f"
+			Where spawnbot
+			TotalCount 2
+			SpawnCount 1
+			MaxActive 2
+			WaitBetweenSpawns 5
+			WaitForAllDead "wave02_e"
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Demoman
+				Name "Big Boomy Boy"
+				Tag bot_giant
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_g"
+			Where spawnbot
+			TotalCount 40
+			SpawnCount 2
+			MaxActive 8
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 2
+			WaitForAllDead "wave02_e"
+			TotalCurrency 100
+			
+			Squad
+			{
+				TFBot
+				{
+					Class Pyro
+					Skill Normal
+					Name "Hot Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickFix
+					Name "Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_support"
+			Where spawnbot
+			TotalCount 20
+			SpawnCount 2
+			MaxActive 4
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 15
+			WaitForAllDead "wave02_e"
+			Support 1
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFBot_Scout_Melee
+				Name "Bat Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave02_h"
+			Where spawnbot
+			TotalCount 2
+			SpawnCount 2
+			MaxActive 2
+			WaitBeforeStarting 5
+			WaitForAllDead "wave02_f"
+			TotalCurrency 150
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons_Natascha
+					Name "Big Slowing Boy"
+					Tag bot_giant
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Shield_Medic
+					Name "Big Shield Boy"
+					Tag bot_giant
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 60
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		WaveSpawn
+		{
+			Name "wave03_a"
+			Where spawnbot
+			TotalCount 4
+			SpawnCount 2
+			MaxActive 4
+			WaitBetweenSpawns 15
+			TotalCurrency 100
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFGateBot_Giant_Demo_Burst
+					Tag robot_giant
+					Name "Big Boomy Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic
+					Tag robot_giant
+					Name "Big Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_b"
+			Where spawnbot
+			TotalCount 30
+			MaxActive 15
+			SpawnCount 1
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 0.5
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Egainer_Sniper
+				Name "Egan Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_c"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 2
+			WaitBeforeStarting 5
+			WaitForAllDead "wave03_a"
+			WaitBetweenSpawns 10
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFBot_Maple_Bot
+				Tag robot_giant
+				Name "Maple Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_tank1"
+			TotalCount 1
+			MaxActive 1
+			WaitBeforeStarting 5
+			TotalCurrency 100
+			WaitForAllDead "wave03_c"
+			
+			FirstSpawnOutput                                                                                                                                                            
+		{
+			 Target boss_spawn_relay                                            
+			 Action Trigger                         
+		}
+
+		Tank
+		{
+			Health 20000
+			Speed 75
+			Name "tankboss"
+			StartingPathTrackNode "boss_path_a1"
+
+			OnKilledOutput                                  
+			{
+				Target boss_dead_relay
+				Action Trigger                         
+			}
+			
+			OnBombDroppedOutput                             
+			{
+				Target boss_deploy_relay 
+				Action Trigger                         
+			}
+		}
+		}
+		WaveSpawn
+		{
+			Name "wave03_d"
+			TotalCount 4
+			SpawnCount 1
+			MaxActive 3
+			TotalCurrency 50
+			WaitForAllDead "wave03_c"
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 10
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFGateBot_Giant_Heavyweapons_Shotgun
+				Tag robot_giant
+				Name "Big Shotty Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_e"
+			TotalCount 40
+			SpawnCount 10
+			MaxActive 10
+			WaitForAllDead "wave03_c"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 2
+			TotalCurrency 100
+			Where spawnbot
+			
+			TFBot
+			{
+				Class Heavy
+				Skill Hard
+				Attributes AlwaysCrit
+				Name "Big Shooty Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_f"
+			TotalCount 24
+			SpawnCount 4
+			MaxActive 8
+			WaitForAllDead "wave03_e"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			TotalCurrency 50
+			Where spawnbot
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman_Spammer
+					ClassIcon sniper_bow_multi
+					Name "Spammy Bow Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Sniper_Huntsman_Spammer
+					ClassIcon sniper_bow_multi
+					Name "Spammy Bow Boy"
+				}
+				TFBot
+				{
+					Class Pyro
+					Skill Normal
+					Attributes AlwaysFireWeapon
+					Attributes AlwaysCrit
+					Name "Hot Boy"
+				}
+				TFBot
+				{
+					Class Pyro
+					Skill Normal
+					Attributes AlwaysFireWeapon
+					Attributes AlwaysCrit
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_g"
+			TotalCount 30
+			SpawnCount 5
+			MaxActive 10
+			WaitForAllDead "wave03_e"
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 5
+			TotalCurrency 100
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFGateBot_Scout_Hard
+				Name "Fast Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_h"
+			TotalCount 2
+			SpawnCount 2
+			MaxActive 2
+			WaitForAllDead "wave03_g"
+			WaitBeforeStarting 2
+			WaitBetweenSpawns 0
+			TotalCurrency 100
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_Crit
+				Tag robot_giant
+				Name "Big Charged Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave03_support"
+			SpawnCount 2
+			MaxActive 2
+			TotalCount 25
+			WaitBeforeStarting 30
+			WaitBetweenSpawns 10
+			TotalCurrency 50
+			Support 1
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFGateBot_Soldier_Normal
+				Name "Rocket Boy"
+			} 
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 60
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave04_a"
+			SpawnCount 3
+			MaxActive 3
+			TotalCount 9
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 0
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFGateBot_Sniper_Huntsman_Spammer_Crit
+				ClassIcon sniper_bow_multi
+				Name "Spammy Bow Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_tank1"
+			TotalCount 1
+			MaxActive 1
+			TotalCurrency 150
+			
+			FirstSpawnOutput                                                                                                                                                            
+		{
+			 Target boss_spawn_relay                                            
+			 Action Trigger                         
+		}
+
+		Tank
+		{
+			Health 20000
+			Speed 75
+			Name "tankboss"
+			StartingPathTrackNode "boss_path_a1"
+
+			OnKilledOutput                                  
+			{
+				Target boss_dead_relay
+				Action Trigger                         
+			}
+			
+			OnBombDroppedOutput                             
+			{
+				Target boss_deploy_relay 
+				Action Trigger                         
+			}
+		}
+		}
+		WaveSpawn
+		{
+			Name "wave04_b"
+			TotalCount 30
+			SpawnCount 6
+			MaxActive 12
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 6
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Class Soldier
+				Name "Rocket Boy"
+				Skill Hard
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_c"
+			TotalCount 6
+			SpawnCount 2
+			MaxActive 6
+			WaitBeforeStarting 10
+			WaitForAllDead "wave04_tank1"
+			WaitBetweenSpawns 20
+			TotalCurrency 100
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_DemoMan_PrinceTavish
+				Tag robot_giant
+				Name "Big Sword Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_d"
+			TotalCount 3
+			SpawnCount 1
+			MaxActive 3
+			WaitBeforeStarting 10
+			WaitForAllDead "wave04_tank1"
+			WaitBetweenSpawns 20
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier
+				Tag robot_giant
+				Name "Big Rocket Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_e"
+			TotalCount 35
+			SpawnCount 7
+			MaxActive 14
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			WaitForAllDead "wave04_d"
+			TotalCurrency 50
+			Where spawnbot
+			
+			Squad
+			{	
+				TFBot
+				{
+					Class Soldier
+					Skill Normal
+					Name "Rocket Boy"
+				}
+				TFBot
+				{
+					Class Soldier
+					Skill Normal
+					Name "Rocket Boy"
+				}
+				TFBot
+				{
+					Class Soldier
+					Skill Normal
+					Name "Rocket Boy"
+				}
+				TFBot
+				{
+					Class Soldier
+					Skill Normal
+					Name "Rocket Boy"
+				}
+				TFBot
+				{
+					Class Soldier
+					Skill Normal
+					Name "Rocket Boy"
+				}
+				TFBot
+				{
+					Class Soldier
+					Skill Normal
+					Name "Rocket Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_Extended_Concheror
+					Name "Conch Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_f"
+			TotalCount 4
+			SpawnCount 2
+			MaxActive 4
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 20
+			WaitForAllSpawned "wave04_d"
+			TotalCurrency 100
+			Where spawnbot
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFGateBot_Giant_Pyro_AlwaysFire
+					Tag robot_giant
+					Name "Big Hot Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic
+					Tag robot_giant
+					Name "Big Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_g"
+			TotalCount 20
+			SpawnCount 4
+			MaxActive 8
+			WaitForAllSpawned "wave04_e"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			TotalCurrency 50
+			Where spawnbot
+			Support 1
+			
+			TFBot
+			{
+				Class Demoman
+				Skill Hard
+				Name "Boomy Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_h"
+			TotalCount 5
+			SpawnCount 1
+			MaxActive 3
+			WaitForAllSpawned "wave04_e"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 20
+			TotalCurrency 100
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFGateBot_Giant_Heavyweapons_Heater
+				Tag robot_giant
+				Name "Big HOT Shooty Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_i"
+			TotalCount 10
+			SpawnCount 2
+			MaxActive 4
+			WaitForAllSpawned "wave04_e"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 5
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Heavy_IronFist_Airblast
+				Name "Fisty Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave04_j"
+			SpawnCount 5
+			MaxActive 10
+			WaitForAllDead "wave04_i"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			Where spawnbot
+			Support 1
+			
+			TFBot
+			{
+				Class Scout
+				Skill Expert
+				Name "Fast Boy"
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 60
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		WaveSpawn
+		{
+			Name "wave05_a"
+			SpawnCount 1
+			MaxActive 1
+			TotalCount 1
+			Where spawnbot
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Big_Fucking_Demo
+				Tag robot_giant
+				Name "The Big Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_b"
+			SpawnCount 18
+			MaxActive 18
+			TotalCount 18
+			WaitForAllDead "wave05_a"
+			Where spawnbot
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Class Scout
+				Skill Expert
+				Name "Fast Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_c"
+			SpawnCount 2
+			MaxActive 2
+			TotalCount 2
+			WaitForAllDead "wave05_a"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			Where spawnbot
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Pyro
+				Tag robot_giant
+				Name "Big Hot Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_d"
+			TotalCount 30
+			SpawnCount 2
+			MaxActive 10
+			WaitForAllDead "wave05_b"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 1
+			Where spawnbot
+			TotalCurrency 50
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Soldier_Extended_Buff_Banner
+					Name "Buffed Rocket Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+					Name "Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_e"
+			TotalCount 4
+			SpawnCount 1
+			MaxActive 4
+			WaitForAllDead "wave05_c"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			Where spawnbot
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Demo_RapidFire
+				Tag robot_giant
+				Name "Big Spammy Boomy Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_f"
+			TotalCount 16
+			MaxActive 8
+			SpawnCount 4
+			WaitForAllDead "wave05_c"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 15
+			Where spawnbot
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Fist
+				Name "Fisty Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_tank1"
+			TotalCount 1
+			MaxActive 1
+			WaitBeforeStarting 5
+			TotalCurrency 100
+			WaitForAllDead "wave05_c"
+			
+			FirstSpawnOutput                                                                                                                                                            
+		{
+			 Target boss_spawn_relay                                            
+			 Action Trigger                         
+		}
+
+		Tank
+		{
+			Health 20000
+			Speed 75
+			Name "tankboss"
+			StartingPathTrackNode "boss_path_a1"
+
+			OnKilledOutput                                  
+			{
+				Target boss_dead_relay
+				Action Trigger                         
+			}
+			
+			OnBombDroppedOutput                             
+			{
+				Target boss_deploy_relay 
+				Action Trigger                         
+			}
+		}
+		}
+		WaveSpawn
+		{
+			Name "wave05_g"
+			WaitForAllDead "wave05_tank1"
+			TotalCount 20
+			MaxActive 10
+			SpawnCount 5
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			Where spawnbot
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Shotgun
+				Name "Shotty Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_h"
+			WaitForAllDead "wave05_tank1"
+			TotalCount 4
+			SpawnCount 1
+			MaxActive 4
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			Where spawnbot
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFGateBot_Giant_Heavyweapons_Shotgun
+				Tag robot_giant
+				Name "Big Shotty Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_i"
+			WaitForAllDead "wave05_h"
+			SpawnCount 2
+			MaxActive 4
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 10
+			Where spawnbot
+			Support 1
+			
+			TFBot
+			{
+				Template T_TFBot_Scout_Fish
+				Name "Fishy Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05_j"
+			WaitForAllDead "wave05_h"
+			WaitBeforeStarting 15
+			SpawnCount 2
+			TotalCount 4
+			MaxActive 4
+			Where spawnbot
+			TotalCurrency 150
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_RocketPush
+					Tag robot_giant
+					Name "Big Burst Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Shield_Medic
+					Tag robot_giant
+					Name "Big Shield Boy"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 60
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave06_a"
+			TotalCount 100
+			SpawnCount 5
+			MaxActive 10
+			WaitBetweenSpawns 5
+			TotalCurrency 200
+			Where spawnbot
+			
+			TFBot
+			{
+				Class Soldier
+				Skill Normal
+				Attributes AlwaysCrit
+				Name "Rocket Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06_b"
+			TotalCount 4
+			SpawnCount 2
+			MaxActive 4
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 15
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Demoman
+				Tag robot_giant
+				Name "Big Boomy Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06_c"
+			TotalCount 40
+			MaxActive 5
+			SpawnCount 5
+			WaitBetweenSpawns 2
+			WaitBeforeStarting 5
+			WaitForAllSpawned "wave06_b"
+			Where spawnbot
+			TotalCurrency 50
+			
+			TFBot
+			{
+				Template T_TFBot_Steel_Sulfur
+				Name "Sulfur Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06_d"
+			TotalCount 10
+			MaxActive 2
+			SpawnCount 2
+			WaitForAllDead "wave06_b"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			Where spawnbot
+			TotalCurrency 100
+			
+			TFBot
+			{
+				Template T_TFBot_Maple_Bot_Gate
+				Name "Maple Boy"
+				Tag robot_giant
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06_e"
+			TotalCount 20
+			MaxActive 5
+			SpawnCount 5
+			WaitForAllDead "wave06_c"
+			WaitBeforeStarting 2
+			WaitBetweenSpawns 5
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFGateBot_Demo_Burst_Normal
+				Name "Big Boomy Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06_f"
+			TotalCount 6
+			SpawnCount 2
+			MaxActive 4
+			WaitForAllDead "wave06_d"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 15
+			TotalCurrency 150
+			Where spawnbot
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons
+					Tag robot_giant
+					Name "Big Shooty Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic
+					Name "Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06_g"
+			TotalCount 5
+			SpawnCount 5
+			MaxActive 5
+			WaitForAllDead "wave06_a"
+			WaitBeforeStarting 20
+			TotalCurrency 250
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_Crit
+				Tag robot_giant
+				Name "Big Charged Boy"
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone 60
+		Checkpoint Yes
+
+		StartWaveOutput
+		{
+			Target wave_start_relay
+			Action Trigger
+		}
+		DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+		
+		WaveSpawn
+		{
+			Name "wave07_a"
+			TotalCount 30
+			SpawnCount 10
+			MaxActive 10
+			WaitBetweenSpawns 10
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Kubical_Afterburner
+				Name "Kube Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_b"
+			TotalCount 21
+			SpawnCount 3
+			MaxActive 6
+			WaitBetweenSpawns 5
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Scout_Shortstop
+				Name "Fast Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_c"
+			TotalCount 1
+			SpawnCount 1
+			WaitBeforeStarting 10
+			WaitForAllDead "wave07_a"
+			TotalCurrency 200
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFGateBot_AntiMedic_Bison_Soldier
+				Name "Medic Busting Boy"
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_d"
+			TotalCount 4
+			SpawnCount 2
+			MaxActive 2
+			WaitForAllDead "wave07_c"
+			WaitBetweenSpawns 10
+			WaitBeforeStarting 5
+			TotalCurrency 100
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Scout
+				Name "Big Fast Boy"
+				Attributes AlwaysCrit
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_e"
+			TotalCount 4
+			SpawnCount 2
+			MaxActive 4
+			WaitForAllDead "wave07_d"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			TotalCurrency 50
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Pyro
+				Attributes AlwaysFireWeapon
+				Attributes AlwaysCrit
+				Name "Big Hot Boy"
+				Tag robot_giant
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_f"
+			TotalCount 4
+			WaitBetweenSpawns 10
+			SpawnCount 2
+			WaitForAllDead "wave07_d"
+			WaitBeforeStarting 10
+			TotalCurrency 50
+			Where spawnbot
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_RocketPush
+					Attributes AlwaysCrit
+					Name "Big Burst Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic
+					Name "Big Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_g"
+			TotalCount 4
+			SpawnCount 2
+			MaxActive 4
+			WaitBetweenSpawns 10
+			WaitForAllDead "wave07_f"
+			WaitBeforeStarting 10
+			TotalCurrency 50
+			Where spawnbot
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Demo_RapidFire
+					Attributes AlwaysCrit
+					Name "Big Spammy Boy"
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic
+					Name "Big Healing Boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_buff"
+			TotalCount 1
+			SpawnCount 1
+			WaitForAllDead "wave07_f"
+			WaitBeforeStarting 15
+			Where spawnbot
+			
+			TFBot
+			{
+				Template T_TFBot_Buff_Riku
+				Tag robot_giant
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave07_support"
+			SpawnCount 1
+			MaxActive 5
+			WaitForAllSpawned "wave07_buff"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			Where spawnbot
+			Support 1
+			
+			TFBot
+			{
+				Template T_TFBot_Medic_QuickFix
+				Name "Healing Boy"
+			}
+		}
+	}
+}

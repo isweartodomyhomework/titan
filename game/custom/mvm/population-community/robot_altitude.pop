@@ -1,0 +1,220 @@
+WaveSchedule
+{
+	Templates
+	{
+		// Scout Robots
+		
+		T_TFBot_Scout_Cola
+		{
+			Class Scout
+			Name "Hyper Scout"
+			Skill Hard
+			ClassIcon scout_cola
+			WeaponRestrictions PrimaryOnly
+			Item "Bonk Boy"
+			Item "The Caffeine Cooler"
+			Item "Crit-a-Cola"
+			Item "The Soda Popper"
+			ItemAttributes
+			{
+				ItemName "The Caffeine Cooler"
+				"item style override" 2
+			}
+		}
+		
+		// Giants
+		
+		T_TFBot_Giant_Scout_Cola
+		{
+			Class Scout
+			Name "Giant Hyper Scout"
+			Health 1200
+			Skill Expert
+			ClassIcon scout_cola_giant
+			WeaponRestrictions PrimaryOnly
+			Item "Bonk Boy"
+			Item "The Caffeine Cooler"
+			Item "Crit-a-Cola"
+			Item "The Soda Popper"
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Soda Popper"
+				"bullets per shot bonus" 2
+				"damage penalty" 0.5
+				"weapon spread bonus" 0.4
+			}
+			ItemAttributes
+			{
+				ItemName "Crit-a-Cola"
+				"effect bar recharge rate increased" 0.55
+			}
+			ItemAttributes
+			{
+				ItemName "The Caffeine Cooler"
+				"item style override" 2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	1.1
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.7
+				"override footstep sound set" 5
+			}
+		}
+		
+		// Soldier Robots
+		
+		// Giants
+		
+		T_TFBot_Giant_Soldier_Crit_Corrected
+		{
+			Class Soldier
+			Name "Giant Charged Soldier"
+			ClassIcon soldier_crit
+			Skill Normal
+			Health 3800
+			Item "The Original"
+			Attributes AlwaysCrit
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Original"
+				"faster reload rate" 0.2
+				"fire rate penalty" 2
+				"Projectile speed decreased" 0.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+			}
+		}
+		
+		T_TFBot_Giant_Soldier_Overclocked
+		{
+			Class Soldier
+			Name "Giant Overclocked Soldier"
+			ClassIcon soldier_cowmangler
+			Health 3800
+			Skill Expert
+			Item "The Cow Mangler 5000"
+			Item "The Cross-Comm Crash Helmet"
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Cow Mangler 5000"
+				"faster reload rate" -0.8
+				"fire rate bonus" 0.4
+				"fire rate bonus with reduced health" 0.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+				"Projectile speed increased" 0.65
+			}
+		}
+		
+		// Heavy Robots
+		
+		T_TFBot_Heavy_Deflector
+		{
+			Name "Deflector Heavy"
+			Class Heavyweapons
+			Skill Hard
+			ClassIcon heavy_deflector
+			WeaponRestrictions PrimaryOnly
+			Item "Deflector"
+			Item "The U-clank-a"
+			ItemAttributes
+			{
+				ItemName "Deflector"
+				"attack projectiles" 1
+			}
+		}
+		
+		// Medic Robots
+		
+		T_TFBot_Medic_Bullet_Vac
+		{
+			Name "Bullet Vaccinator Medic"
+			Class Medic
+			Skill Expert
+			ClassIcon medic_bullet
+			WeaponRestrictions SecondaryOnly
+			Item "The Vaccinator"
+			Attributes SpawnWithFullCharge
+			Attributes VaccinatorBullets
+			ItemAttributes
+			{
+				ItemName "The Vaccinator"
+				"medigun bullet resist deployed" 2
+				"medigun bullet resist passive" 2
+				"medigun charge is resists" 3
+			}
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 500
+				"uber duration bonus" 200
+				"ubercharge rate bonus" 200
+			}
+		}
+		
+		T_TFBot_Medic_Blast_Vac
+		{
+			Name "Blast Vaccinator Medic"
+			Class Medic
+			Skill Expert
+			ClassIcon medic_blast
+			WeaponRestrictions SecondaryOnly
+			Item "The Vaccinator"
+			Attributes SpawnWithFullCharge
+			Attributes VaccinatorBlast
+			ItemAttributes
+			{
+				ItemName "The Vaccinator"
+				"medigun blast resist deployed" 2
+				"medigun blast resist passive" 2
+				"medigun charge is resists" 4
+			}
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 500
+				"uber duration bonus" 200
+				"ubercharge rate bonus" 200
+			}
+		}
+		
+		T_TFBot_Medic_Fire_Vac
+		{
+			Name "Fire Vaccinator Medic"
+			Class Medic
+			Skill Expert
+			ClassIcon medic_fire
+			WeaponRestrictions SecondaryOnly
+			Item "The Vaccinator"
+			Attributes SpawnWithFullCharge
+			Attributes VaccinatorFire
+			ItemAttributes
+			{
+				ItemName "The Vaccinator"
+				"medigun fire resist deployed" 2
+				"medigun fire resist passive" 2
+				"medigun charge is resists" 5
+			}
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 500
+				"uber duration bonus" 200
+				"ubercharge rate bonus" 200
+			}
+		}
+	}
+}

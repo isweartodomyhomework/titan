@@ -1,0 +1,662 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+population
+{
+	StartingCurrency	7500
+	RespawnWaveTime	10
+	CanBotsAttackWhileInSpawnRoom	no
+	AddSentryBusterWhenDamageDealtExceeds	25000
+	AddSentryBusterWhenKillCountExceeds	25
+	Templates
+	{
+		Shotgun_Tank
+		{
+			ClassIcon	heavy_shotgun_tank
+			WeaponRestrictions	SecondaryOnly
+			Health	10000
+			Skill	Expert
+			Name	"Shotgun Tank"
+			Class	HeavyWeapons
+			ItemAttributes
+			{
+				"damage bonus"	2.0
+				ItemName	tf_weapon_shotgun_hwg
+				"reload time increased hidden"	1.5
+			}
+			CharacterAttributes
+			{
+				"move speed penalty"	0.6
+				"dmg taken from bullets reduced"	0.5
+				"dmg taken from blast increased"	2.0
+			}
+			Item	"war head"
+			Item	"die regime-panzerung"
+		}
+		Giant_Heavy_Terminator
+		{
+			ClassIcon	heavy_terminator
+			WeaponRestrictions	PrimaryOnly
+			Health	7500
+			Skill	Expert
+			Name	"Giant Heavy Terminator"
+			Class	HeavyWeapons
+			MaxVisionRange	1200
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				"damage bonus"	3.5
+				ItemName	tomislav
+				"bullets per shot bonus"	0.25
+				"attack projectiles"	1
+				"fire rate penalty"	2.0
+				"shot penetrate all players"	1
+				"accuracy scales damage"	1
+			}
+			CharacterAttributes
+			{
+				"override footstep sound set"	2
+				"airblast vulnerability multiplier"	0.3
+				"damage force reduction"	0.3
+				"move speed penalty"	0.4
+			}
+			Item	"tomislav"
+			Item	"spine-chilling skull 2011 style 1"
+			Item	"die regime-panzerung"
+		}
+		Brass_Tank
+		{
+			ClassIcon	heavy_brass_tank
+			WeaponRestrictions	PrimaryOnly
+			Health	10000
+			Skill	Expert
+			Name	"Brass Tank"
+			Class	HeavyWeapons
+			ItemAttributes
+			{
+				"damage bonus"	3.5
+				ItemName	"the brass beast"
+				"fire rate bonus"	0.8
+				"bullets per shot bonus"	0.25
+				"attack projectiles"	2
+				"minigun spinup time increased"	1.5
+			}
+			CharacterAttributes
+			{
+				"move speed penalty"	0.6
+				"dmg taken from bullets reduced"	0.5
+				"dmg taken from blast increased"	2.0
+			}
+			Item	"the brass beast"
+			Item	"die regime-panzerung"
+			Item	"the eliminators safeguard"
+		}
+		Armoured_FaN_Scout
+		{
+			ClassIcon	scout_fan_armoured
+			WeaponRestrictions	PrimaryOnly
+			Health	2500
+			Skill	Expert
+			Name	"Armoured FaN Scout"
+			Class	Scout
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				ItemName	"the force-a-nature"
+				"damage penalty"	0.5
+				"bullets per shot bonus"	4.75
+				"fire rate penalty"	2.25
+				"spread penalty"	1.5
+			}
+			CharacterAttributes
+			{
+				"override footstep sound set"	5
+				"airblast vulnerability multiplier"	0
+				"damage force reduction"	0
+				"move speed penalty"	0.5
+				"dmg from ranged reduced"	0.6
+			}
+			Item	"the force-a-nature"
+			Item	"bonk boy"
+			Item	"batter's helmet"
+		}
+		Gold_Elite__Deflector
+		{
+			ClassIcon	heavy_deflector
+			WeaponRestrictions	PrimaryOnly
+			Health	900
+			Skill	Expert
+			Name	"Gold Elite: Deflector"
+			Class	HeavyWeapons
+			ItemAttributes
+			{
+				ItemName	"gold botkiller minigun mk.i"
+				"fire rate bonus"	0.9
+				"attack projectiles"	2
+			}
+			Item	"gold botkiller minigun mk.i"
+			Item	"the u-clank-a"
+		}
+		Gold_Elite__Charger
+		{
+			ClassIcon	medic_kritz
+			WeaponRestrictions	SecondaryOnly
+			Health	650
+			Skill	Expert
+			Name	"Gold Elite: Charger"
+			Class	Medic
+			Attributes	"SpawnWithFullCharge"
+			ItemAttributes
+			{
+				ItemName	tf_weapon_syringegun_medic
+				"damage penalty"	0.1
+			}
+			ItemAttributes
+			{
+				ItemName	"gold botkiller medi gun mk.i"
+				"ubercharge rate bonus"	5
+				"uber duration bonus"	-3
+				"medigun charge is crit boost"	1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus"	0.1
+			}
+			Item	"gold botkiller medi gun mk.i"
+			Item	"the virus doctor"
+			Item	"the steam pipe"
+		}
+		Dumpster_Diver_
+		{
+			ClassIcon	soldier_dumpster
+			WeaponRestrictions	PrimaryOnly
+			Scale	1.25
+			Health	400
+			Skill	Expert
+			Name	"Dumpster Diver "
+			Class	Soldier
+			Attributes	"SpawnWithFullCharge"
+			ItemAttributes
+			{
+				"damage bonus"	0.66
+				ItemName	"the beggar's bazooka"
+				"fire rate bonus"	0.7
+				"faster reload rate"	0.8
+				"auto fires when full"	2
+			}
+			CharacterAttributes
+			{
+				"increase buff duration"	9.0
+			}
+			Item	"the beggar's bazooka"
+			Item	"the battalion's backup"
+			Item	"the helmet without a home"
+			Item	"the captain's cocktails"
+		}
+		Giant_Dumpster_Diver
+		{
+			ClassIcon	soldier_dumpster_giant
+			WeaponRestrictions	PrimaryOnly
+			Health	4000
+			Skill	Expert
+			Name	"Giant Dumpster Diver"
+			Class	Soldier
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				ItemName	"the beggar's bazooka"
+				"faster reload rate"	0.45
+				"damage penalty"	0.73
+				"clip size upgrade atomic"	13
+				"auto fires full clip"	1
+				"Projectile speed decreased"	0.7
+				"auto fires when full"	1
+			}
+			CharacterAttributes
+			{
+				"override footstep sound set"	3
+				"airblast vulnerability multiplier"	0
+				"damage force reduction"	0
+				"move speed penalty"	0.35
+			}
+			Item	"the beggar's bazooka"
+			Item	"stainless pot"
+			Item	"the captain's cocktails"
+		}
+		Loch_Demoman
+		{
+			ClassIcon	demo_loch
+			WeaponRestrictions	PrimaryOnly
+			Health	175
+			Skill	Expert
+			Name	"Loch Demoman"
+			Class	Demoman
+			ItemAttributes
+			{
+				ItemName	"the loch-n-load"
+				"fire rate bonus"	-1
+				"damage penalty"	0.66
+				"projectile spread angle penalty"	3
+				"health on radius damage"	60
+			}
+			Item	"the loch-n-load"
+		}
+		Giant_Loch_Demoman
+		{
+			ClassIcon	demo_loch_giant
+			WeaponRestrictions	PrimaryOnly
+			Health	3300
+			Skill	Expert
+			Name	"Giant Loch Demoman"
+			Class	Demoman
+			Attributes	"HoldFireUntilFullReload"
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				ItemName	"the loch-n-load"
+				"fire rate bonus"	-1
+				"projectile spread angle penalty"	3
+				"health on radius damage"	750
+			}
+			CharacterAttributes
+			{
+				"override footstep sound set"	4
+				"move speed bonus"	0.5
+				"airblast vulnerability multiplier"	0.5
+				"damage force reduction"	0.5
+			}
+			Item	"the loch-n-load"
+		}
+		Supergiant_Pyro
+		{
+			ClassIcon	pyro_giant
+			WeaponRestrictions	PrimaryOnly
+			Scale	2.5
+			Health	15000
+			Skill	Expert
+			Name	"Supergiant Pyro"
+			Class	Pyro
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				ItemName	tf_weapon_flamethrower
+				"airblast pushback scale"	2.5
+				"crit vs burning players"	2
+				"weapon burn time increased"	2.0
+				"weapon burn dmg increased"	6.0
+				"flame life bonus"	3.0
+			}
+			CharacterAttributes
+			{
+				"override footstep sound set"	6
+				"airblast vulnerability multiplier"	0
+				"damage force reduction"	0
+				"move speed penalty"	0.5
+			}
+		}
+	}
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	30
+		CooldownTime	30
+		DesiredCount	1
+		TFBot
+		{
+			Template	T_TFBot_SentryBuster
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	brasstank
+			TotalCurrency	100
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	Brass_Tank
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	fan
+			TotalCurrency	50
+			TotalCount	24
+			MaxActive	4
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllSpawned	brasstank
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Scout_FAN
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giantsoldiercrit
+			TotalCurrency	200
+			TotalCount	4
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	fan
+			Where	spawnbot
+			Where   spawnbot_side
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier
+					Attributes	"AlwaysCrit"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	bowpyro
+			TotalCurrency	100
+			TotalCount	24
+			MaxActive	4
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	brasstank
+			Where	spawnbot_side
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Sniper_Huntsman
+				}
+				TFBot
+				{
+					Template	T_TFBot_Pyro
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giantloch
+			TotalCurrency	200
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllSpawned	giantsoldiercrit
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	Giant_Loch_Demoman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	loch
+			TotalCurrency	100
+			TotalCount	35
+			MaxActive	5
+			SpawnCount	5
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	bowpyro
+			Where	spawnbot_side
+			Squad
+			{
+				TFBot
+				{
+					Template	Loch_Demoman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	goldelitedeflector
+			TotalCurrency	100
+			TotalCount	32
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	giantloch
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	Gold_Elite__Deflector
+				}
+				TFBot
+				{
+					Template	Gold_Elite__Charger
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	heavyterminator
+			TotalCurrency	200
+			TotalCount	4
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllSpawned	goldelitedeflector
+			Where	spawnbot_side
+			Squad
+			{
+				TFBot
+				{
+					Template	Giant_Heavy_Terminator
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giantbuffconch
+			TotalCurrency	200
+			TotalCount	6
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	goldelitedeflector
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Buff_Banner
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Concheror
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	shotguntank
+			TotalCurrency	100
+			TotalCount	6
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	heavyterminator
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	Shotgun_Tank
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_SlowRecharge
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_SlowRecharge
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	armouredfancrit
+			TotalCurrency	100
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	heavyterminator
+			Where	spawnbot_side
+			Squad
+			{
+				TFBot
+				{
+					Template	Armoured_FaN_Scout
+					Attributes	"AlwaysCrit"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	jumpingsandmancrit
+			TotalCurrency	50
+			TotalCount	12
+			MaxActive	4
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	shotguntank
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Scout_Jumping_Sandman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	supergiantpyro
+			TotalCurrency	200
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllSpawned	jumpingsandmancrit
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	Supergiant_Pyro
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giantbinbangercrit
+			TotalCurrency	200
+			TotalCount	9
+			MaxActive	9
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	supergiantpyro
+			Where	spawnbot_side
+			Squad
+			{
+				TFBot
+				{
+					Template	Giant_Dumpster_Diver
+					Attributes	"AlwaysCrit"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickFix
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickFix
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	binbangercrit
+			TotalCurrency	100
+			TotalCount	36
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			WaitForAllDead	supergiantpyro
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	Dumpster_Diver_
+					Attributes	"AlwaysCrit"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Soldier_RocketPush
+					Attributes	"AlwaysCrit"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Soldier_RocketShotgun
+					Attributes	"AlwaysCrit"
+				}
+			}
+		}
+	}
+}

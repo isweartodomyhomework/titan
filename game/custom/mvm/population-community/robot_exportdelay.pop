@@ -1,0 +1,298 @@
+#base robot_giant.pop
+#base robot_standard.pop
+
+WaveSchedule
+{
+	Templates
+	{
+	T_TFBot_Maple_Bot
+		{
+			Class Scout
+			Skill Expert
+			Health 1200
+			ClassIcon scout_fan_giant
+			Attributes MiniBoss
+			Attributes HoldFireUntilFullReload
+			Item "The Bolt Boy"
+			Item "The Force-a-Nature"
+			Item "The Caffeine Cooler"
+			MaxVisionRange 1500
+			
+			ItemAttributes
+			{
+				ItemName "The Force-a-Nature"
+				"clip size bonus" 2
+				"bullets per shot bonus" 1.5
+				"fire rate bonus" 0.25
+				"faster reload rate" 2
+				"scattergun knockback mult" 4
+				"damage penalty" .4
+				"weapon spread bonus" .6
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 1.1
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.7
+				"override footstep sound set" 5
+			}
+		}
+	T_TFBot_Maple_Bot_Gate
+		{
+			Class Scout
+			Skill Expert
+			Health 1200
+			ClassIcon scout_fan_giant
+			EventChangeAttributes
+			{
+				Default
+				{
+				BehaviorModifiers push			
+				Tag nav_prefer_gate1_flank 		
+				Tag bot_gatebot 
+				Attributes IgnoreFlag
+				Item "The Force-a-Nature"
+				Item "The Bolt Boy"
+				Item "The Caffeine Cooler"
+				MaxVisionRange 1500
+				Item "MvM GateBot Light Scout"
+				Tag bot_giant
+				Attributes MiniBoss
+				Attributes HoldFireUntilFullReload
+				ItemAttributes
+				{
+				ItemName "The Force-a-Nature"
+				"clip size bonus" 2
+				"bullets per shot bonus" 1.5
+				"fire rate bonus" 0.25
+				"faster reload rate" 2
+				"scattergun knockback mult" 4
+				"damage penalty" .4
+				"weapon spread bonus" .6
+				}
+				CharacterAttributes
+				{
+				"move speed bonus" 1.1
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.7
+				"override footstep sound set" 5
+				}
+				}
+				RevertGateBotsBehavior
+				{
+				Item "MvM GateBot Light Scout"
+					ItemAttributes
+					{
+						ItemName "MvM GateBot Light Scout"
+						"item style override" 1
+					}
+				Attributes MiniBoss
+				Attributes HoldFireUntilFullReload
+				Item "The Force-a-Nature"
+				Item "The Caffeine Cooler"
+				Item "The Bolt Boy"
+				MaxVisionRange 1500
+			
+				ItemAttributes
+				{
+				ItemName "The Force-a-Nature"
+				"clip size bonus" 2
+				"bullets per shot bonus" 1.5
+				"fire rate bonus" 0.25
+				"faster reload rate" 2
+				"scattergun knockback mult" 4
+				"damage penalty" .4
+				"weapon spread bonus" .6
+				}
+				CharacterAttributes
+				{
+				"move speed bonus" 1.1
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.7
+				"override footstep sound set" 5
+				}
+				}
+			}
+		}
+	T_TFBot_Bison_Soldier  //non-gatebot version of Freyja's Bison Soldier
+		{
+			Name "Bison Soldier"
+			Class Soldier
+			ClassIcon soldier_bison
+			Skill Expert
+			Item "The Righteous Bison"
+			Item "Lord Cockswain's Novelty Mutton Chops and Pipe"	
+			WeaponRestrictions SecondaryOnly
+		}
+	T_TFBot_Kubical_Afterburner
+		{
+			Class Soldier
+			Name "Kubical Afterburner"
+			Item "The Black Box"
+			ClassIcon soldier_stun_spammer
+			Item "Sergeant's Drill Hat"
+			Attributes HoldFireUntilFullReload
+			Skill Normal
+			ItemAttributes
+			{
+				ItemName "The Black Box"
+				"Projectile speed increased" 0.25
+				"fire rate bonus" 0.5
+				"clip size upgrade atomic" 2
+				"faster reload rate" 0.3
+			}
+		}
+	T_TFBot_Egainer_Sniper
+		{
+			Class Sniper
+			Name "Egainer Sniper"
+			Skill Hard
+			Item "The Cleaner's Carbine"
+			Item "Letch's LED"
+			WeaponRestrictions SecondaryOnly
+			ItemAttributes
+			{
+				ItemName "The Cleaner's Carbine"
+				"damage bonus" 0.8
+				"sniper fires tracer" 1
+			}
+		}
+	T_TFBot_Sarah_Bot
+		{
+			Template T_TFBot_Sniper_Sydney_Sleeper
+			Name "Sarish Sniper"
+			Item "The Razorback"
+			Item "Holy Hunter"
+		}
+	T_TFBot_Big_Fucking_Demo
+		{
+			Class Demoman
+			Skill Expert
+			ClassIcon demo_burst_giant
+			Health 33000
+			Name "Brigadier Spammish"
+			Scale 1.7
+			
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers Push
+					Attributes IgnoreFlag
+					Tag nav_prefer_gate1_flank
+					Tag bot_gatebot
+					
+					Item "MvM GateBot Light Demoman"
+					Attributes UseBossHealthBar
+					Attributes MiniBoss
+					Attributes AlwaysCrit
+					Attributes HoldFireUntilFullReload
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName "TF_WEAPON_GRENADELAUNCHER"
+						"faster reload rate" 0.05
+						"fire rate bonus" 0.1
+						"clip size bonus" 25
+						"projectile spread angle penalty" 15
+					}
+					CharacterAttributes
+					{
+						"damage force reduction" 0.4
+						"move speed bonus" 0.3
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 4
+						"projectile speed increased " 1.3
+					}
+				}
+				Item "Scotch Bonnet"
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Demoman"
+					ItemAttributes
+					{
+						ItemName "MvM GateBot Light Demoman"
+						"item style override" 1
+					}
+					
+					Attributes UseBossHealthBar
+					Attributes MiniBoss
+					Attributes AlwaysCrit
+					Attributes HoldFireUntilFullReload
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName "TF_WEAPON_GRENADELAUNCHER"
+						"faster reload rate" 0.05
+						"fire rate bonus" 0.1
+						"clip size bonus" 25
+						"projectile spread angle penalty" 15
+					}
+					CharacterAttributes
+					{
+						"damage force reduction" 0.4
+						"move speed bonus" 0.3
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 4
+						"projectile speed increased " 1.3
+					}
+				}
+				Item "Scotch Bonnet"
+			}
+		}
+	T_TFBot_Steel_Sulfur
+		{
+			Class Demoman
+			Name "Steel Sulfur"
+			Item "The Loose Cannon"
+			Item "The Splendid Screen"
+			Item "Broadband Bonnet"
+			ClassIcon demo_loosecannon
+			WeaponRestrictions PrimaryOnly
+			Skill Hard
+			Scale 1.3
+			Health 400
+			ItemAttributes
+			{
+				ItemName "The Loose Cannon"
+				"grenade launcher mortar mode" 0
+				"damage bonus" 1.5
+				"clip size penalty" 0.5
+				"faster reload rate" 1.2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" .9
+			}
+		}
+	T_TFBot_Buff_Riku
+		{
+			Class Heavyweapons
+			Skill Expert
+			WeaponRestrictions MeleeOnly
+			ClassIcon heavy_champ_giant
+			Name "Buff Riku"
+			Scale 1.9
+			Health 80000
+			Item "Pounding Father"
+			Item "Titanium Towel"
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_FISTS"
+				"fire rate bonus" 0.6
+				"damage bonus" 20
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.4
+				"damage force reduction" 0.3
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+				"airblast vertical vulnerability multiplier" 0.1
+				"rage giving scale" 0.1
+			}
+		}
+	}
+}

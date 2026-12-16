@@ -1,0 +1,690 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_affinity.pop
+
+/////////////////
+//WAVES
+//POPFILE PAYOUT
+//START $1100
+//DROP W1 $600 / W2 $500 / W3 $650 / W4 $400 / W5 $700 / W6 $750
+//START: $400 / DROP: $4000 / TOTAL: $4400 / TOTAL PLUS BONUS: $5000
+/////////////////	
+WaveSchedule
+{
+	StartingCurrency		1100
+	RespawnWaveTime 		2
+	CanBotsAttackWhileInSpawnRoom no
+//MISSIONS ////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// Wave 1 - n/a
+// Wave 2 - n/a
+// Wave 3 - Snipers
+// Wave 4 - Spies
+// Wave 5 - Spies, Snipers
+// Wave 6 - Snipers, Engineers
+///////////////////////////////////////////////////////////////////////////
+
+	Mission // sentry buster
+	{
+		Objective DestroySentries
+
+		InitialCooldown 5
+		Where botSpawn_buster
+		BeginAtWave 1
+		RunForThisManyWaves 6
+
+		CooldownTime 20            
+
+            TFBot
+			{
+				Template T_TFBot_SentryBuster
+            }
+	}
+//SNIPER MISSIONS ///////////////////////////////////////////////////////
+	Mission //Sniper - Wave 3
+	{
+		Objective Sniper
+		
+		InitialCooldown 30
+		Where botSpawn_upper
+		BeginAtWave 3
+		RunForThisManyWaves 1
+		CooldownTime 20
+		DesiredCount 4
+		TFBot
+		{
+			Class Sniper
+			Skill Normal
+			Name Sniper
+			MaxVisionRange 3000
+		}
+	}
+	Mission //Sniper - Wave 5 & 6
+	{
+		Objective Sniper
+		
+		InitialCooldown 30
+		Where botSpawn_upper
+		BeginAtWave 5
+		RunForThisManyWaves 2
+		CooldownTime 20
+		DesiredCount 4
+		TFBot
+		{
+			Class Sniper
+			Skill Hard
+			Name Sniper
+			MaxVisionRange 3000
+		}
+	}
+//SPY MISSIONS ///////////////////////////////////////////////////////
+	Mission //Spy - Wave 4 & 5
+	{
+		Objective Spy
+		
+		InitialCooldown 30
+		Where botSpawn_upper
+		BeginAtWave 4
+		RunForThisManyWaves 2
+		CooldownTime 20
+		DesiredCount 3
+		TFBot
+		{
+			Class Spy
+			Skill Normal
+			Name Spy
+		}
+	}
+	
+
+//WAVE 1  /////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// 1a: 20 shotgun soldiers - $160
+// 1b: 1st capper scouts - 20 - delay - $40
+// 1c: 40 meele heavies - after soldiers die - $80
+// 1d: miniboss - 3 giant pyros - after capper scouts die - $480
+// 1e: 2nd capper scouts - delay from 1c - $40
+//Note: wave should finish around when the last giant pyro is killed
+// 
+// TOTAL FOR WAVE: $800
+// RUNNING TOTAL: $1900 / $8000
+///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_next_routeLower
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+		WaveSpawn //WAVE 01a: 20 total, 5 active, shotgun soldiers
+		{
+			Name "wave01a"
+			Where botSpawn_main
+			TotalCount 20
+			MaxActive 10
+			SpawnCount 5
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 12
+			TotalCurrency 160		
+		
+			TFBot
+			{
+				Name "Shotgun Soldier"
+				ClassIcon shotgun
+				Skill Normal
+				Class Soldier
+				WeaponRestrictions SecondaryOnly
+			}
+		}
+		WaveSpawn //WAVE 01b: 20 total, 4 active, Capper Scouts
+		{
+			Name "wave01b"
+			Where botSpawn_upper
+			TotalCount 20
+			MaxActive 4
+			SpawnCount 4
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 40		
+		
+			TFBot
+			{
+				Template T_TFBot_Capper_Scout
+				ItemAttributes
+				{
+					ItemName "The C.A.P.P.E.R"
+					"fire rate penalty" 2
+				}
+			}
+		}
+		WaveSpawn //WAVE 01c: 40 total, 10 active, meele heavies
+		{
+			Name "wave01c"
+			Where botSpawn_main
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 5
+			WaitForAllDead "wave01a"
+			WaitBetweenSpawns 15
+			TotalCurrency 80
+			
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Heavyweight_Champ
+			}
+		}
+		WaveSpawn //WAVE 01d: 3 total, 2 active, giant pyros
+		{
+			Name "wave01d"
+			Where botSpawn_main
+			TotalCount 3
+			MaxActive 2
+			SpawnCount 1
+			WaitForAllDead "wave01b"
+			WaitBetweenSpawns 25
+			TotalCurrency 480
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Pyro
+			}		
+		}
+	}
+
+//WAVE 2  /////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// Iron Bomber Demomen - 35 ($300)
+// Welder pyros - 25 ($200)
+// Boxing Heavies - 25 ($0)
+// TOTAL FOR WAVE: $500
+// RUNNING TOTAL: $1500 / $4400
+///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_next_routeUpper
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+		WaveSpawn //WAVE 02a: 35 total, 15 active, Iron Bomber Demos
+		{
+			Name "wave02a"
+			Where botSpawn_main
+			TotalCount 35
+			MaxActive 15
+			SpawnCount 5
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 10
+			TotalCurrency 300		
+		
+			TFBot
+			{
+				Template T_TFBot_Demo_Mechanic
+			}
+		}
+		WaveSpawn //WAVE 02b: 25 total, 10 active, Welder Pyros
+		{
+			Name "wave02b"
+			Where botSpawn_main
+			TotalCount 25
+			MaxActive 10
+			SpawnCount 5
+			WaitBeforeStarting 15
+			WaitBetweenSpawns 10
+			TotalCurrency 300		
+		
+			TFBot
+			{
+				Template T_TFBot_Pyro_Welder
+			}
+		}
+		WaveSpawn //WAVE 02c: 25 total, 10 active, Boxing Heavies
+		{
+			Name "wave02c"
+			Where botSpawn_main
+			TotalCount 25
+			MaxActive 15
+			SpawnCount 5
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 20
+			TotalCurrency 0		
+			
+			Support 1
+			
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Heavyweight_Champ
+			}
+		}
+	}
+
+//WAVE 3  /////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// Crit Demomen -  ($200)
+// Black Box Soldier -  ($200)
+// Tomislav Heavies -  ($100)
+// Flanking Scouts - ($50)
+// SUPPORT: Sniper
+// TOTAL FOR WAVE: $650
+// RUNNING TOTAL: $2150 / $4400
+///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_next_routeLower
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes		
+		
+		WaveSpawn //WAVE 03a: tomislav heavies
+		{
+			Name "wave03a"
+			Where botSpawn_main
+			TotalCount 20
+			MaxActive 12
+			SpawnCount 4
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Class HeavyWeapons
+				Skill Normal
+				Item "The Tomislav"
+			}			
+		}
+		WaveSpawn //WAVE 03b: first flank scouts
+		{
+			Name "wave03b"
+			Where botSpawn_flank
+			TotalCount 25
+			MaxActive 15
+			SpawnCount 5
+			WaitBeforeStarting 8
+			WaitBetweenSpawns 10
+			TotalCurrency 50		
+		
+			TFBot
+			{
+				Class Scout
+				Skill Normal
+				Tag start_flank 
+				Tag start_flank_upper
+			}			
+		}
+		WaveSpawn //WAVE 03c: crit Demos 
+		{
+			Name "wave03c"
+			Where botSpawn_main
+			TotalCount 16
+			MaxActive 15
+			SpawnCount 4
+			WaitForAllSpawned "wave03a"
+			WaitBeforeStarting 4
+			WaitBetweenSpawns 20
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Class Demoman
+				Skill Hard
+				Attributes AlwaysCrit
+			}			
+		}
+		WaveSpawn //WAVE 03d: start soldiers
+		{
+			Name "wave03d"
+			Where botSpawn_upper
+			TotalCount 24
+			MaxActive 12
+			SpawnCount 6
+			WaitForAllSpawned "wave03c"
+			WaitBetweenSpawns 10
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Class Soldier
+				ClassIcon soldier_blackbox
+				Attributes HoldFireUntilFullReload
+				Skill Easy
+				Item "The Black Box"
+			}			
+		}
+	}
+
+//WAVE 4  /////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// Tank - 25k hp ($400)
+// Demoknights - 32 ($100)
+// SUPPORT: Spies
+// TOTAL FOR WAVE: $500
+// RUNNING TOTAL: $3050 / $4400
+///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_next_routeLower
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes		
+		
+		WaveSpawn //WAVE 04a: TANK 
+		{
+			Name "wave04a"
+			TotalCount 1
+			WaitBeforeStarting 2
+			TotalCurrency 400
+			
+			FirstSpawnOutput                                                                                                                                                            
+			{
+				 Target boss_spawn_relay                                            
+				 Action Trigger                         
+			}
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+				Name "tankboss"
+				StartingPathTrackNode "boss_path_a1"
+
+				OnKilledOutput                                  
+				{
+					Target boss_dead_relay
+					Action Trigger                         
+				}
+				
+				OnBombDroppedOutput                             
+				{
+					Target boss_deploy_relay 
+					Action Trigger                         
+				}
+			}			
+		}
+		WaveSpawn
+		{
+			Name "wave04b"
+			Where botSpawn_main
+			TotalCount 32
+			MaxActive 16
+			SpawnCount 8
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 12
+			TotalCurrency 100	
+		
+			TFBot
+			{
+				Template T_TFBot_Demoman_Knight
+			}		
+		}
+	}
+
+//WAVE 5  /////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// Speedy Soldier - 32($100)
+// Heavies as support - 64 ($100)
+// Demo Squad w/ med - 8 ($200)
+// Giant scorch Pyro - 2 ($300)
+// SUPPORT: Spies, Snipers
+// TOTAL FOR WAVE: $700
+// RUNNING TOTAL: $3750 / $4400
+///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_next_routeLower
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes		
+		
+		WaveSpawn //WAVE 05a:
+		{
+			Name "wave05a"
+			Where botSpawn_main
+			TotalCount 16
+			MaxActive 8
+			SpawnCount 4
+			WaitBeforeStarting 2
+			WaitBetweenSpawns 30
+			TotalCurrency 200	
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Pirate_Demo
+				}	
+				TFBot
+				{
+					Template T_TFBot_Medic
+				}
+			}	
+		}
+		WaveSpawn //WAVE 05c:
+		{
+			Name "wave05b"
+			Where botSpawn_Flank
+			TotalCount 32
+			MaxActive 8
+			WaitBeforeStarting 60
+			SpawnCount 2
+			WaitBetweenSpawns 5
+			TotalCurrency 0
+			
+			Support 1
+			
+			TFBot
+			{
+				Template T_TFBot_Sniper_Huntsman
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave05c"
+			Where botSpawn_Main
+			TotalCount 2
+			MaxActive 2
+			SpawnCount 1
+			WaitForAllDead "wave05a"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 20
+			TotalCurrency 300
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Pyro_Flare_Spammer_ScorchShot_Easy
+			}
+		}
+	}
+//WAVE 6  /////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////
+// Tank - 30k hp ($300)
+// Capper Scouts - 16 ($32)
+// Crit Soldiers - 8 ($64)
+// Deepsea Pyros - 24 ($72)
+// Capper Scouts - 16 ($32)
+// Giant Heavy w/ meds - 1 ($250)
+// TOTAL FOR WAVE: $750
+// RUNNING TOTAL: $4400 / $4400
+///////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_next_routeLower
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes	
+		
+		WaveSpawn //WAVE 06a: tank, 30k hp
+		{
+		Name "wave06a"
+			TotalCount 1
+			WaitBeforeStarting 2
+			TotalCurrency 300
+			
+			FirstSpawnOutput                                                                                                                                                            
+			{
+				 Target boss_spawn_relay                                            
+				 Action Trigger                         
+			}
+
+			Tank
+			{
+				Health 30000
+				Speed 75
+				Name "tankboss"
+				StartingPathTrackNode "boss_path_a1"
+
+				OnKilledOutput                                  
+				{
+					Target boss_dead_relay
+					Action Trigger                         
+				}
+				
+				OnBombDroppedOutput                             
+				{
+					Target boss_deploy_relay 
+					Action Trigger                         
+				}
+			}			
+		}
+		WaveSpawn //WAVE 06b: capper scouts
+		{
+			Name "wave06b"
+			Where botSpawn_Flank
+			TotalCount 16
+			MaxActive 8
+			SpawnCount 4
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			TotalCurrency 32	
+			
+			TFBot
+			{
+				Template T_TFBot_Capper_Scout
+				Tag start_flank 
+				Tag start_flank_upper
+				ItemAttributes
+				{
+					ItemName "The C.A.P.P.E.R"
+					"fire rate penalty" 5
+				}
+			}	
+		}
+		WaveSpawn //WAVE 06c: pyros with scorch
+		{
+			Name "wave06c"
+			Where botSpawn_Main
+			TotalCount 24
+			MaxActive 12
+			SpawnCount 6
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 8
+			TotalCurrency 72	
+			
+			TFBot
+			{
+				Template T_TFBot_Diver_Pyro
+			}	
+		}
+		WaveSpawn
+		{
+			Name "wave06d"
+			Name "wave06b"
+			Where botSpawn_Flank
+			TotalCount 16
+			MaxActive 8
+			SpawnCount 4
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			TotalCurrency 32	
+			
+			TFBot
+			{
+				Template T_TFBot_Capper_Scout
+				Tag start_flank 
+				Tag start_flank_upper
+				ItemAttributes
+				{
+					ItemName "The C.A.P.P.E.R"
+					"fire rate penalty" 5
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name "wave06e"
+			Where botSpawn_Main
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 4
+			WaitForAllDead "wave06a"
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 8
+			TotalCurrency 314
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Soldier_Exterminator
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_Backup
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_Backup
+				}
+			}
+			
+		}
+	}
+}

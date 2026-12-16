@@ -1,0 +1,1421 @@
+#base robot_giant.pop
+#base robot_standard.pop
+population
+{
+	StartingCurrency	1200
+	RespawnWaveTime	6
+	CanBotsAttackWhileInSpawnRoom	no
+	Templates
+	{
+	}
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	6
+		InitialCooldown	20
+		CooldownTime	50
+		DesiredCount	1
+		TFBot
+		{
+			Template	T_TFBot_SentryBuster
+		}
+	}
+	Mission
+	{
+		Objective	Engineer
+		Where	spawnbot_mission_sniper
+		BeginAtWave	3
+		RunForThisManyWaves	4
+		InitialCooldown	25
+		CooldownTime	65
+		DesiredCount	1
+		TFBot
+		{
+			Template	T_TFBot_Engineer_Sentry_Teleporter
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	pyro
+			TotalCurrency	100
+			TotalCount	30
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	Pyro
+					Class	Pyro
+					Skill	Normal
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	heavy
+			WaitForAllSpawned	flare
+			TotalCurrency	100
+			TotalCount	21
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy_heater
+					Health	300
+					Name	"Heater Heavy"
+					Class	HeavyWeapons
+					Skill	Normal
+					Item	"the huo long heatmaker"
+					Item	"the bunsen brave"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	flare
+			TotalCurrency	100
+			TotalCount	20
+			MaxActive	6
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_flare
+					Health	175
+					Name	"Fast Reload Flare Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					ItemAttributes
+					{
+						ItemName	"the flare gun"
+						"faster reload rate"	0.6
+					}
+					Item	"the flare gun"
+					Item	"old guadalajara"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giantpyro
+			WaitForAllDead	flare
+			TotalCurrency	300
+			TotalCount	12
+			MaxActive	6
+			SpawnCount	2
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Pyro
+					Item	"old guadalajara"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	support
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	3
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	12
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_fanowar
+					Health	125
+					Name	"Fan Scout"
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the fan o'war"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	support1
+			WaitForAllDead	flare
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	9
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_bat
+					Health	125
+					Name	Scout
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	tank
+			TotalCurrency	400
+			TotalCount	2
+			MaxActive	5
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	15
+			Where	spawnbot
+			Squad
+			{
+				Tank
+				{
+					Health	22000
+					Name	Tank
+					Speed	75
+					StartingPathTrackNode	boss_path_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyro
+			TotalCurrency	200
+			TotalCount	28
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	Pyro
+					Class	Pyro
+					Skill	Normal
+					Item	"old guadalajara"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Sniper_Huntsman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	superscout
+			WaitForAllDead	tank
+			TotalCurrency	100
+			TotalCount	3
+			MaxActive	5
+			SpawnCount	1
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Scout_Fast
+					CharacterAttributes
+					{
+						"SPELL: set Halloween footstep type"	13595446
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	soldier
+			WaitForAllDead	tank
+			TotalCurrency	100
+			TotalCount	8
+			MaxActive	20
+			SpawnCount	4
+			WaitBeforeStarting	8
+			WaitBetweenSpawns	12
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Battalion
+					Item	"tyrantium helmet"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	scout
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	12
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_fanowar
+					Health	125
+					Name	"Fan Scout"
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the fan o'war"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	heavy
+			WaitForAllDead	pyro
+			TotalCurrency	100
+			TotalCount	20
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	8
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy_heater
+					Health	300
+					Name	"Heater Heavy"
+					Class	HeavyWeapons
+					Skill	Normal
+					Item	"the huo long heatmaker"
+					Item	"the bunsen brave"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	soldier1
+			WaitForAllDead	soldier
+			TotalCurrency	100
+			TotalCount	8
+			MaxActive	20
+			SpawnCount	4
+			WaitBeforeStarting	6
+			WaitBetweenSpawns	12
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Extended_Concheror
+					Item	"tyrantium helmet"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	scout
+			TotalCurrency	200
+			TotalCount	30
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_giant_fast
+					Health	125
+					Name	"Super Fast Scout"
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					CharacterAttributes
+					{
+						"move speed bonus"	3
+						"SPELL: set Halloween footstep type"	13595446
+					}
+					Item	"the holy mackerel"
+					Item	"bonk boy"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyro
+			TotalCurrency	100
+			TotalCount	15
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	6
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	Pyro
+					Class	Pyro
+					Skill	Normal
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	flare
+			WaitForAllSpawned	pyro
+			TotalCurrency	100
+			TotalCount	6
+			MaxActive	6
+			SpawnCount	2
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	12
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_flare
+					Health	10000
+					Name	"Giant Flare Trail Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					Attributes	"MiniBoss"
+					Attributes	"UseBossHealthBar"
+					ItemAttributes
+					{
+						ItemName	"the flare gun"
+						"fire rate bonus"	0.2
+						"damage bonus"	0.05
+						"faster reload rate"	0.05
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"airblast vulnerability multiplier"	0.6
+						"damage force reduction"	0.6
+						"override footstep sound set"	6
+					}
+					Item	"the flare gun"
+					Item	"old guadalajara"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickFix
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	sniper
+			WaitForAllSpawned	pyro
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	7
+			WaitBetweenSpawns	15
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Sniper_Huntsman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyro1
+			WaitForAllDead	pyro
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	Pyro
+					Class	Pyro
+					Skill	Normal
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	soldier
+			WaitForAllDead	tank
+			TotalCurrency	200
+			TotalCount	36
+			MaxActive	27
+			SpawnCount	9
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier
+					Item	"tyrantium helmet"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Soldier_Extended_Buff_Banner
+				}
+				TFBot
+				{
+					Template	T_TFBot_Soldier_Extended_Buff_Banner
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	scout
+			WaitForAllSpawned	flare
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	9
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_fanowar
+					Health	125
+					Name	"Fan Scout"
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the fan o'war"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	tank
+			WaitForAllDead	flare
+			TotalCurrency	100
+			TotalCount	1
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	7
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				Tank
+				{
+					Health	30000
+					Name	Tank
+					Speed	75
+					StartingPathTrackNode	boss_path_1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	shotgun
+			TotalCurrency	100
+			TotalCount	24
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	4
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy_shotgun
+					Health	175
+					Name	"Fast Shotgun Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					CharacterAttributes
+					{
+						"move speed bonus"	2
+						"SPELL: set Halloween footstep type"	13595446
+					}
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	powerjack
+			TotalCurrency	100
+			TotalCount	34
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	4
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_powerjack_heal
+					Health	175
+					Name	"Heal-on-Kill Powerjack Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					CharacterAttributes
+					{
+						"move speed bonus"	2
+						"SPELL: set Halloween footstep type"	13595446
+						"heal on kill"	200
+					}
+					Item	"the powerjack"
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	caber
+			TotalCurrency	100
+			TotalCount	26
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	4
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo_caber
+					Health	175
+					Name	"Fast Caber Demoman"
+					Class	Demoman
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					CharacterAttributes
+					{
+						"move speed bonus"	2
+						"SPELL: set Halloween footstep type"	13595446
+					}
+					Item	"the ullapool caber"
+					Item	"scotch bonnet"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	steel
+			TotalCurrency	100
+			TotalCount	16
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	18
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Heavyweapons_Fist
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	heavy
+			TotalCurrency	200
+			TotalCount	10
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	16
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Boxing_Heavy
+				}
+				TFBot
+				{
+					Template	T_TFBot_Giant_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			WaitForAllDead	heavy
+			TotalCurrency	300
+			TotalCount	1
+			MaxActive	5
+			SpawnCount	1
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			FirstSpawnWarningSound    Pyro.M_MVM_LaughEvil01
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	35000
+					Name	"El Poncho Pyro"
+					Class	Pyro
+					Skill	Normal
+					Attributes	"MiniBoss"
+					Attributes	"UseBossHealthBar"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_flamethrower
+						"attach particle effect"	701
+					}
+					ItemAttributes
+					{
+						ItemName	"el muchacho"
+					}
+					CharacterAttributes
+					{
+						"damage force reduction"	0.6
+						"airblast vulnerability multiplier"	0.1
+						"override footstep sound set"	6
+						"SPELL: set Halloween footstep type"	13595446
+						"move speed bonus"	0.7
+						"attach particle effect"	13
+					}
+					Item	"el muchacho"
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	scout
+			WaitForAllDead	heavy
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	6
+			SpawnCount	1
+			WaitBeforeStarting	1
+			WaitBetweenSpawns	12
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_giant_fast
+					Health	125
+					Name	Scout
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					CharacterAttributes
+					{
+						"move speed bonus"	3
+						"SPELL: set Halloween footstep type"	13595446
+					}
+					Item	"the holy mackerel"
+					Item	"bonk boy"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	pyro
+			TotalCurrency	100
+			TotalCount	32
+			MaxActive	8
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_powerjack
+					Health	175
+					Name	"Powerjack Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the powerjack"
+					Item	"old guadalajara"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_QuickUber
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyro1
+			TotalCurrency	100
+			TotalCount	16
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	5
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_powerjack_heal
+					Health	175
+					Name	"Heal-on-Kill Powerjack Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					CharacterAttributes
+					{
+						"heal on kill"	200
+					}
+					Item	"the powerjack"
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giant
+			TotalCurrency	100
+			TotalCount	4
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	12
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_powerjack_giant
+					Health	3000
+					Name	"Giant Powerjack Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Attributes	"MiniBoss"
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"airblast vulnerability multiplier"	0.6
+						"damage force reduction"	0.6
+						"override footstep sound set"	6
+					}
+					Item	"the powerjack"
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyro2
+			WaitForAllDead	pyro
+			TotalCurrency	100
+			TotalCount	24
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	3
+			WaitBetweenSpawns	3
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	Pyro
+					Class	Pyro
+					Skill	Normal
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	neon
+			WaitForAllDead	pyro
+			TotalCurrency	100
+			TotalCount	14
+			MaxActive	4
+			SpawnCount	1
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	3
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_neon
+					Health	175
+					Name	"Neon Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the neon annihilator"
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giant1
+			WaitForAllDead	giant
+			TotalCurrency	200
+			TotalCount	8
+			MaxActive	4
+			SpawnCount	2
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	16
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_dragon_fury_swordstone
+					Health	3000
+					Name	"Dragon Fury Pyro"
+					Class	Pyro
+					Skill	Normal
+					Attributes	"MiniBoss"
+					CharacterAttributes
+					{
+						"override footstep sound set"	6
+						"move speed bonus"	0.5
+						"airblast vulnerability multiplier"	0.6
+						"damage force reduction"	0.6
+					}
+					Item	"pyromancer's mask"
+					Item    "the dragon's fury"
+				}
+				TFBot
+				{
+					ClassIcon	medic_shield_qf
+					Health	4500
+					Name	"Giant Shield Medic"
+					Class	Medic
+					Skill	Expert
+					WeaponRestrictions	SecondaryOnly
+					Attributes	"SpawnWithFullCharge"
+					Attributes	"MiniBoss"
+					Attributes	"ProjectileShield"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_syringegun_medic
+						"damage penalty"	0.1
+					}
+					ItemAttributes
+					{
+						ItemName	"the quick-fix"
+						"generate rage on heal"	1
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction"	0.6
+						"airblast vulnerability multiplier"	0.6
+						"heal rate bonus"	200
+					}
+					Item	"the quick-fix"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	milk
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	9
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_milk
+					Health	125
+					Name	"Milk Scout"
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					CharacterAttributes
+					{
+						"effect bar recharge rate increased"	-1
+					}
+					Item	"mad milk"
+					Item	"the milkman"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyro3
+			WaitForAllDead	giant
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_giant
+					Health	175
+					Name	Pyro
+					Class	Pyro
+					Skill	Normal
+					Item	"old guadalajara"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	shotgun
+			TotalCurrency	100
+			TotalCount	24
+			MaxActive	5
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	3
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy_shotgun
+					Health	500
+					Name	"Shotgun Soldier"
+					Scale	1.5
+					Class	Soldier
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyro
+			TotalCurrency	100
+			TotalCount	16
+			MaxActive	5
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	3
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	Pyro
+					Class	Pyro
+					Skill	Normal
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	heavy
+			TotalCurrency	100
+			TotalCount	9
+			MaxActive	6
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	14
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy_heater
+					Health	300
+					Name	"Heater Heavy"
+					Class	HeavyWeapons
+					Skill	Normal
+					Item	"the huo long heatmaker"
+					Item	"the bunsen brave"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giant
+			TotalCurrency	100
+			TotalCount	5
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	14
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy_heater_giant
+					Health	5000
+					Name	"Giant Heater Heavy"
+					Class	HeavyWeapons
+					Skill	Normal
+					Attributes	"MiniBoss"
+					CharacterAttributes
+					{
+						"override footstep sound set"	2
+						"airblast vulnerability multiplier"	0.3
+						"damage force reduction"	0.3
+						"move speed bonus"	0.5
+					}
+					Item	"the huo long heatmaker"
+					Item	"the bunsen brave"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	giant1
+			TotalCurrency	100
+			TotalCount	5
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	14
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy_shotgun_giant
+					Health	3000
+					Name	"Giant Shotgun Pyro"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					Attributes	"MiniBoss"
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"airblast vulnerability multiplier"	0.6
+						"damage force reduction"	0.6
+						"override footstep sound set"	6
+					}
+					Item	"old guadalajara"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	scout
+			TotalCurrency	100
+			TotalCount	6
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	4
+			WaitBetweenSpawns	13
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Scout_Fast
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	soldier
+			WaitForAllSpawned	heavy
+			TotalCurrency	100
+			TotalCount	6
+			MaxActive	2
+			SpawnCount	1
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	18
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Soldier_Extended_Battalion
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	fan
+			WaitForAllSpawned	scout
+			TotalCurrency	100
+			TotalCount	10
+			MaxActive	10
+			SpawnCount	5
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	8
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout_fanowar
+					Health	125
+					Name	"Fan Scout"
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the fan o'war"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	pyrochief
+			WaitForAllDead	giant
+			TotalCurrency	100
+			TotalCount	1
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			FirstSpawnWarningSound    Pyro.M_MVM_LaughEvil01
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro_giant
+					Health	50000
+					Name	"Havana's City Burner"
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Attributes	"MiniBoss"
+					Attributes	"UseBossHealthBar"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_flamethrower
+						"attach particle effect"	701
+					}
+					ItemAttributes
+					{
+						ItemName	"old guadalajara"
+					}
+					CharacterAttributes
+					{
+						"override footstep sound set"	6
+						"move speed bonus"	0.5
+						"damage force reduction"	0.001
+						"airblast vulnerability multiplier"	0.001
+						"SPELL: set Halloween footstep type"	13595446
+						"attach particle effect"	13
+					}
+					Item	"old guadalajara"
+					Item	"the scorched skirt"
+				}
+			}
+		}
+	}
+}

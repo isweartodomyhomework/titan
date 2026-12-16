@@ -375,6 +375,7 @@ fi
 # mission, its upgrade stations (Ep7, Ep8) and soundscapes. Its maps come from FastDL like any other.
 as_tf2 mkdir -p "$TF/scripts/population" "$TF/scripts/ma_pu"
 tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"
+tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"
 tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"
 tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"
 

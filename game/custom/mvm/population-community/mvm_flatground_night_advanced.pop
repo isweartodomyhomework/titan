@@ -1,0 +1,190 @@
+#base robot_standard.pop
+#base robot_giant.pop
+#base robot_zombie.pop
+population
+{
+	StartingCurrency	30000
+	RespawnWaveTime	6
+	CanBotsAttackWhileInSpawnRoom	No
+        FixedRespawnWaveTime    Yes
+	EventPopfile	Halloween
+        Advanced        1
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+                        Name	1A
+			TotalCurrency	5750
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	0
+			Where	spawnbot_boss
+			Squad
+			{
+				TFBot
+				{
+					Template        Zombot_9000
+                                        Attributes	"IgnoreFlag"
+				}
+			}
+		}
+                WaveSpawn
+		{
+                        Name	1SA
+                        WaitForAllSpawned	1A
+			TotalCurrency	0
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	15
+                        Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template        Basic_Zombie
+				}
+			}
+		}
+                WaveSpawn
+		{
+                        Name	1SB
+                        WaitForAllSpawned	1A
+			TotalCurrency	0
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	30
+			WaitBetweenSpawns	25
+                        Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template        Conehead_Zombie
+				}
+			}
+		}
+                WaveSpawn
+		{
+                        Name	1SC
+                        WaitForAllSpawned	1A
+			TotalCurrency	0
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	40
+			WaitBetweenSpawns	30
+                        Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template        Buckethead_Zombie
+				}
+			}
+		}
+                WaveSpawn
+		{
+                        Name	1SD
+                        WaitForAllSpawned	1A
+			TotalCurrency	0
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	90
+			WaitBetweenSpawns	45
+                        Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template        Football_Zombie
+				}
+			}
+		}
+                WaveSpawn
+		{
+                        Name	1SE
+                        WaitForAllSpawned	1A
+			TotalCurrency	0
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	120
+			WaitBetweenSpawns	60
+                        Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template        Gargantuar
+				}
+                                TFBot
+				{
+					Template        Imp
+				}
+			}
+		}
+                WaveSpawn
+		{
+                        Name	1SF
+                        WaitForAllSpawned	1A
+			TotalCurrency	0
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	240
+			WaitBetweenSpawns	120
+                        Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template        Zombie_Yeti
+				}
+			}
+		}
+                WaveSpawn
+		{
+                        Name	1SG
+                        WaitForAllSpawned	1A
+			TotalCurrency	0
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	300
+			WaitBetweenSpawns	150
+                        Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Template        Flag_Zombie
+				}
+			}
+		}
+        }
+}

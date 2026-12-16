@@ -1,0 +1,170 @@
+WaveSchedule
+{
+	Templates
+	{
+		// Standard		
+		// Scout
+		
+		Bot_Scout_Basher
+		{
+			Name "Basher Scout"
+			Class Scout
+			Skill Easy
+			WeaponRestrictions MeleeOnly
+			Item "The Boston Basher"
+			ItemAttributes
+			{
+				ItemName "The Boston Basher"
+				"hit self on miss" 0
+			}
+		}
+		
+		// Soldier
+		
+		Bot_Soldier_Samurai
+		{
+			Name "Samurai Soldier"
+			Class Soldier
+			WeaponRestrictions MeleeOnly
+			Item "Soldier Samurai Hat"
+			Item "The Shogun's Shoulder Guard"
+			Item "The Half-Zatoichi"
+			ItemAttributes
+			{
+				ItemName "The Half-Zatoichi"
+				"critboost on kill" 2
+			}
+		}
+		
+		// Demoman
+		
+		Bot_Demoman_Samurai
+		{
+			Name "Genji Main"
+			Class Demoman
+			WeaponRestrictions MeleeOnly
+			Item "Demo Kabuto"
+			Item "Bushi-Dou"
+			Item "The Splendid Screen"
+			Item "The Half-Zatoichi"
+			ItemAttributes
+			{
+				ItemName "The Splendid Screen"
+				"charge recharge rate increased" 2
+				"mult charge turn control" 0
+			}
+			ItemAttributes
+			{
+				ItemName "The Half-Zatoichi"
+				"critboost on kill" 2
+			}
+		}
+		
+		
+		// Heavy
+		
+		Bot_Heavy_Grapple
+		{
+			Name "Grapple Heavy"
+			Class Heavyweapons
+			Skill Hard
+			Health 150
+			Item "Football Helmet"
+			Item "Natascha"
+			ItemAttributes
+			{
+				ItemName "Natascha"
+				"damage bonus" 0.1
+				"apply look velocity on damage" -100
+				"apply z velocity on damage" -100
+			}
+		}
+		
+		// Engineer
+		
+		Bot_Engineer_Forward
+		{
+			Class Engineer
+			Health 250
+			Attributes TeleportToHint
+			TeleportWhere spawnbot
+		}
+		
+		// Spy
+		
+		Bot_Spy_Ninja
+		{
+			Class Spy
+			Name "Ninja Spy"
+			Item "Spy Oni Mask"
+			Item "Conniver's Kunai"
+		}
+		
+		// Giant		
+		// Soldier
+		
+		Bot_Giant_Soldier_Samurai
+		{
+			Class Soldier
+			ClassIcon soldier_giant
+			Name "Giant Samurai Soldier"
+			Health 3800
+			WeaponRestrictions MeleeOnly
+			Attributes AlwaysCrit
+			Attributes MiniBoss
+			Item "Soldier Samurai Hat"
+			Item "The Shogun's Shoulder Guard"
+			Item "The Half-Zatoichi"
+			ItemAttributes
+			{
+				ItemName "The Half-Zatoichi"
+				"restore health on kill" 15
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+				"dmg from melee increased" 0.05
+			}
+		}
+		
+		// Demoman
+		
+		Bot_Giant_Demoman_Samurai
+		{
+			Class Demoman
+			ClassIcon demo_giant
+			Name "Giant Samurai Demoman"
+			Health 3300
+			WeaponRestrictions MeleeOnly
+			Attributes AlwaysCrit
+			Attributes MiniBoss
+			Item "Demo Kabuto"
+			Item "Bushi-Dou"
+			Item "The Splendid Screen"
+			Item "The Half-Zatoichi" 
+			ItemAttributes
+			{
+				ItemName "The Splendid Screen"
+				"charge recharge rate increased" 2
+				"mult charge turn control" 0
+				"charge time increased" 1
+			}
+			ItemAttributes
+			{
+				ItemName "The Half-Zatoichi"
+				"restore health on kill" 15
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.5
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 4
+				"dmg from melee increased" 0.05
+			}
+		}
+	}
+}

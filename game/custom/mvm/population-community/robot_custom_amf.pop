@@ -1,0 +1,886 @@
+// -- These attributes must attached to a weapon using ItemAttributes and then ItemName --
+
+// "Blast radius decreased"
+// "Reload time decreased"
+// "airblast pushback scale"
+// "arrow mastery"
+// "attack projectiles"
+// "bullets per shot bonus"
+// "clip size bonus"
+// "clip size penalty"
+// "clip size upgrade atomic"
+// "cloak consume rate increased"
+// "critboost on kill"
+// "damage bonus"
+// "damage causes airblast"
+// "damage penalty"
+// "effect bar recharge rate increased"
+// "faster reload rate"
+// "fire rate bonus"
+// "fire rate penalty"
+// "flame life bonus"
+// (not sure about this one -- can't even find where it gets used at a glance) "multiple sentries"
+// "projectile penetration"
+// "projectile spread angle penalty"
+// "scattergun knockback mult"
+// "uber duration bonus"
+// "ubercharge rate bonus"
+// "use large smoke explosion"
+// ----------------------------------------------------
+WaveSchedule
+{
+	Templates
+	{
+	
+			//ClassIcon	
+			//Health	
+			//Name	
+			//Class	
+			//Skill	
+			//WeaponRestrictions	
+			//Attributes	
+			//Item	
+			//Item	
+	
+		// Sniper
+
+		// Scout
+		TFBot_custom_scout_fanowar_easy
+		{
+			ClassIcon	scout_fanowar
+			Health	175
+			Name	"Winds of Death Scout"
+			Class	Scout
+			Skill	Easy
+			WeaponRestrictions	MeleeOnly
+			Item	"The Fan O'War"
+		}
+		TFBot_custom_scout_fanowar_normal
+		{
+			ClassIcon	scout_fanowar
+			Health	200
+			Name	"Winds of Death Scout"
+			Class	Scout
+			Skill	Normal
+			WeaponRestrictions	MeleeOnly
+			Item	"The Fan O'War"
+		}
+		TFBot_custom_scout_fanowar_hard
+		{
+			ClassIcon	scout_fanowar
+			Health	225
+			Name	"Winds of Death Scout"
+			Class	Scout
+			Skill	Hard
+			WeaponRestrictions	MeleeOnly
+			Item	"The Fan O'War"
+		}
+		TFBot_custom_scout_fanowar_expert
+		{
+			ClassIcon	scout_fanowar
+			Health	250
+			Name	"Winds of Death Scout"
+			Class	Scout
+			Skill	Expert
+			WeaponRestrictions	MeleeOnly
+			Item	"The Fan O'War"
+		}
+		TFBot_custom_scout_pistol
+		{
+			ClassIcon	scout_pistol
+			Health	125
+			Name	"Pot Shot Scout"
+			Class	Scout
+			Skill	Normal
+			WeaponRestrictions	SecondaryOnly
+		}
+		TFBot_custom_Giant_scout
+		{
+			Class Scout
+			Name "Giant Scout"
+			ClassIcon scout_giant
+			Skill Normal
+			Health 1500
+			WeaponRestrictions PrimaryOnly
+			BehaviorModifiers	Mobber
+			Attributes	"IgnoreFlag"
+			Attributes MiniBoss
+			Tag "giant"
+			CharacterAttributes
+			{
+				"move speed bonus"	0.8
+				"damage force reduction" 0.8
+				"airblast vulnerability multiplier" 0.8
+				"override footstep sound set" 5
+			}
+		}
+		TFBot_custom_Giant_scout_speedypistol
+		{
+			Class Scout
+			Name "Giant Scout"
+			ClassIcon scout_pistol_giant
+			Skill Normal
+			Health 1500
+			WeaponRestrictions SecondaryOnly
+			BehaviorModifiers	Mobber
+			Attributes MiniBoss
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName	"TF_WEAPON_PISTOL_SCOUT"
+				"fire rate bonus"	0.7
+				"damage penalty" 0.7
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.8
+				"damage force reduction" 0.8
+				"airblast vulnerability multiplier" 0.8
+				"override footstep sound set" 5
+			}
+		}
+		TFBot_custom_Giant_Scout_Sun_stick
+		{
+			Class Scout
+			Name "Giant Sunny Days Scout"
+			ClassIcon scout_sunstick_giant
+			Skill Expert
+			Health 1600
+			Item "Scout Whoopee Cap"
+			Item "The Bolt Boy"
+			Item "Sun-on-a-Stick"
+			WeaponRestrictions MeleeOnly
+			Attributes MiniBoss
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "Sun-on-a-Stick"
+				"effect bar recharge rate increased" 0.1
+			}
+			ItemAttributes
+			{
+				ItemName "Scout Whoopee Cap"
+				"attach particle effect" "superrare_burning2"
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.7
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.7
+				"override footstep sound set" 5
+			}
+		}
+		TFBot_custom_Giant_scout_fish
+		{
+			Class Scout
+			Name "Giant Scout"
+			ClassIcon scout_fish_giant
+			Skill Expert
+			Health 1500
+			WeaponRestrictions MeleeOnly
+			Item "The Holy Mackerel"
+			Item "Loyalty Reward"
+			BehaviorModifiers	Mobber
+			Attributes	"IgnoreFlag"
+			Attributes MiniBoss
+			Tag "giant"
+			CharacterAttributes
+			{
+				"move speed bonus"	0.8
+				"damage force reduction" 0.8
+				"airblast vulnerability multiplier" 0.8
+				"override footstep sound set" 5
+			}
+		}
+		// Spy
+		
+		// Medic
+		TFBot_custom_medic_Uber_giant
+		{
+			Class Medic
+			Name "Giant Uber Medic"
+			ClassIcon medic_uber_giant
+			Skill Normal
+			Health 3000
+			Attributes MiniBoss
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_MEDIGUN"
+				"ubercharge rate bonus" 0.25
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus" 10
+			}
+		}
+		TFBot_custom_medic_Kirtz_giant
+		{
+			Class Medic
+			Name "Giant Kritz Medic"
+			ClassIcon medic_kritzkrieg_giant
+			Skill Normal
+			Health 3000
+			Attributes MiniBoss
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "The Kritzkrieg"
+				"ubercharge rate bonus" 0.25
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus" 10
+			}
+		}
+		TFBot_custom_medic_Quick_Fix_giant
+		{
+			Class Medic
+			Name "Giant Quick-Fix Medic"
+			ClassIcon medic_quickfix_giant
+			Skill Normal
+			Health 3000
+			Item "The Quick-Fix"
+			Attributes MiniBoss
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "The Quick-Fix"
+				"ubercharge rate bonus" 0.25
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus" 10
+			}
+		}
+		TFBot_custom_medic_Uber_Slow_Recharge
+		{
+			Class Medic
+			Name "Uber Medic"
+			ClassIcon medic_uber
+			Skill Normal
+			Health 175
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_MEDIGUN"
+				"ubercharge rate bonus" 0.25
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus" 10
+			}
+		}
+		TFBot_custom_medic_Kirtz_Slow_Recharge
+		{
+			Class Medic
+			Name "Kritz Medic"
+			ClassIcon medic_kritzkrieg
+			Skill Normal
+			Health 175
+			Item "The Kritzkrieg"
+			ItemAttributes
+			{
+				ItemName "The Kritzkrieg"
+				"ubercharge rate bonus" 0.25
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus" 10
+			}
+		}
+		TFBot_custom_medic_Quick_Fix_Slow_Recharge
+		{
+			Class Medic
+			Name "Quick-Fix Medic"
+			ClassIcon medic_quickfix
+			Skill Normal
+			Health 175
+			Item "The Quick-Fix"
+			ItemAttributes
+			{
+				ItemName "The Quick-Fix"
+				"ubercharge rate bonus" 0.25
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus" 10
+			}
+		}
+		TFBot_custom_medic_bigheal
+		{
+			Class Medic
+			Name "Mini Quick-Fix Medic"
+			Skill Normal
+			Item "The Quick-Fix"
+			ClassIcon medic_quickfix
+			ItemAttributes
+			{
+				ItemName "The Quick-Fix"
+				"ubercharge rate bonus" 0.01
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus" 10
+				"voice pitch scale"	2
+			}
+		}
+		// Heavyweapons
+		TFBot_custom_heavy_apocofist
+		{
+			ClassIcon heavy_apocofist
+			Health 300
+			Name "Apocofist Heavy"
+			Class Heavyweapons
+			Skill Normal
+			WeaponRestrictions MeleeOnly
+			Item "Apoco-Fists"
+			Attributes AlwaysCrit
+			ItemAttributes
+			{
+				ItemName "Apoco-Fists"
+				"critboost on kill" 5
+
+			}
+		}
+		TFBot_custom_heavy_evictionnotice
+		{
+			ClassIcon heavy_evictionnotice
+			Health 300
+			Name "Eviction Notice Heavy"
+			Class Heavyweapons
+			Skill Normal
+			WeaponRestrictions MeleeOnly
+			Item "The Eviction Notice"
+			Item "the U-clank-a"
+			ItemAttributes
+			{
+				ItemName "The Eviction Notice"
+				"critboost on kill" 5
+			}
+		}
+		TFBot_custom_heavy_evictionnotice_giant
+		{
+			ClassIcon heavy_evictionnotice_giant
+			Health 300
+			Name "Giant Eviction Notice Heavy"
+			Class Heavyweapons
+			Skill Normal
+			WeaponRestrictions MeleeOnly
+			Item "The Eviction Notice"
+			Item "the U-clank-a"
+			Tag "giant"
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Eviction Notice"
+				"critboost on kill" 5
+				"fire rate bonus" 1.4
+				"damage bonus" 1.2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.3
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+			}
+		}
+		TFBot_custom_heavy_apocofist_non_crit
+		{
+			ClassIcon heavy_apocofist
+			Health 300
+			Name "Apocofist Heavy"
+			Class Heavyweapons
+			Skill Normal
+			WeaponRestrictions MeleeOnly
+			Item "Apoco-Fists"
+			ItemAttributes
+			{
+				ItemName "Apoco-Fists"
+				"critboost on kill" 5
+
+			}
+		}
+		TFBot_custom_giant_heavy
+		{
+			Class Heavyweapons
+			Name "Knock-out Heavy"
+			ClassIcon heavy_giant
+			Skill Expert
+			Health 3000
+			Item "the U-clank-a"
+			WeaponRestrictions MeleeOnly
+			Attributes MiniBoss
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_FISTS"
+				"fire rate bonus" 1.4
+				"damage bonus" 1.2
+
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.3
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+			}
+		}
+		TFBot_custom_mini_giant_deflector
+		{
+			Class Heavyweapons
+			Name "Mini Giant Deflector Heavy"
+			ClassIcon heavy_deflector
+			Skill Hard
+			Health 2500
+			Item "The U-clank-a"
+			Item "Deflector"
+			WeaponRestrictions PrimaryOnly
+			MaxVisionRange 1200
+			Attributes MiniBoss
+			Scale	0.9
+			ItemAttributes
+			{
+				ItemName "Deflector"
+				"damage bonus"	1.2 // copied from base mighty heavy
+				"attack projectiles" 1	// force ability to shoot down projectiles
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.6
+				"damage force reduction" 0.2
+				"airblast vulnerability multiplier" 0.5
+				"override footstep sound set" 2
+				"voice pitch scale"	2
+			}
+		}
+		TFBot_Custom_Giant_Fist_Of_Steel_Heavy
+		{
+			Class heavyweapons
+			Name "Giant Tornado Heavy"
+			ClassIcon heavy_steelfist_giant
+			Skill Expert
+			Health 1500
+			Item "The Fists Of Steel"
+			Item "War Head"
+			WeaponRestrictions MeleeOnly
+			Attributes AlwaysCrit
+			Attributes MiniBoss
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "The Fists Of Steel"
+				"fire rate bonus" 0.6
+				"damage causes airblast" 1
+				"damage penalty" 0.4
+
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.4
+				"damage force reduction" 0.3
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+			}
+		}
+		TFBot_custom_Cheif_Gauntlet
+		{
+			Class Heavyweapons
+			Skill Expert
+			WeaponRestrictions MeleeOnly
+			Name "Goliath"
+			ClassIcon heavy_goliath
+			Health 50000
+			Scale 3
+			Item "Fists of Steel"
+			Item "The Bunsen Brave"
+			Item "The War Goggles"
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Tag "goliath"
+			ItemAttributes
+			{
+				ItemName "Fists of Steel"
+				"fire rate bonus" 1.5
+				"damage bonus" 4
+				"Heal on Kill" 1000
+			}
+			ItemAttributes
+			{
+				ItemName "The Bunsen Brave"
+				"attach particle effect" "unusual_orbit_nutsnbolts"
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.3
+				"health regen"	100
+				"damage force reduction" 0.1
+				"airblast vulnerability multiplier" 0.2
+				"override footstep sound set" 2
+				"airblast vertical vulnerability multiplier" 0.1
+				"rage giving scale" 0.1
+				"voice pitch scale"	0.5
+			}
+		}
+		TFBot_custom_Shotgunner_Heavy
+		{
+			Class Heavyweapons
+			ClassIcon heavy_shotgun
+			Name "Shotgun Heavy"
+			Skill Hard
+			WeaponRestrictions SecondaryOnly
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SHOTGUN_HWG"
+				"faster reload rate" 0.9
+				"fire rate bonus" 0.6
+				"bullets per shot bonus" 9
+				"damage bonus" 0.36
+			}
+		}
+		// Demoman
+		TFBot_custom_demoman_noobie
+		{
+			ClassIcon	demo
+			Health	175
+			Name	"XXxxM07h3r5h4g3rxxXX"
+			Class	Demoman
+			Skill	Easy
+			WeaponRestrictions	SecondaryOnly
+			BehaviorModifiers	Mobber
+			Attributes	"IgnoreFlag"
+			Item	"sticky jumper"
+			Item	"autogrant pyrovision goggles"
+			Item	"ghastly gibus 2010"
+			
+			ItemAttributes
+			{
+				ItemName	"sticky jumper"
+				"damage causes airblast" 1
+				"fire rate bonus" 0.5
+				"faster reload rate" 0.5
+				"Blast radius decreased" 1.2
+				"projectile spread angle penalty" 30
+			}
+		}
+		TFBot_custom_demoman_noobie_normal
+		{
+			ClassIcon	demo
+			Health	175
+			Name	"xxL0CHN355M0N573Rxx"
+			Class	Demoman
+			Skill	Normal
+			WeaponRestrictions	SecondaryOnly
+			BehaviorModifiers	Mobber
+			Item	"autogrant pyrovision goggles"
+			Item	"ghastly gibus 2010"
+			
+			ItemAttributes
+			{
+				ItemName	"tf_weapon_stickybomb_launcher"
+				"damage causes airblast" 1
+				"fire rate bonus" 0.3
+				"faster reload rate" 0.3
+				"Blast radius decreased" 1.2
+				"projectile spread angle penalty" 10
+			}
+		}
+		TFBot_custom_demoman_army
+		{
+			ClassIcon	demo_army
+			Health	375
+			Name	"xxL0CHN355M0N573Rxx"
+			Class	Demoman
+			Skill	Hard
+			WeaponRestrictions	SecondaryOnly
+			BehaviorModifiers	Mobber
+			Scale	1.2
+			Item	"autogrant pyrovision goggles"
+			Item	"ghastly gibus 2010"
+			CharacterAttributes
+			{
+				"move speed bonus"	0.8
+			}
+			ItemAttributes
+			{
+				ItemName	"The Quickiebomb Launcher"
+				"damage causes airblast" 1
+				"fire rate bonus" 0.3
+				"faster reload rate" 0.3
+				"Blast radius decreased" 1.2
+			}
+		}
+		// Soldier
+		TFBot_custom_basic_soldier
+		{
+			Class Soldier
+			Name Soldier
+			Skill Hard
+			ClassIcon soldier
+		}
+		TFBot_custom_soldier_noobie
+		{
+			ClassIcon	soldier_gibus_vision_jumper
+			Health	200
+			Name	"XXxxR0CK37CR0K37xxXX"
+			Class	Soldier
+			Skill	Easy
+			WeaponRestrictions	PrimaryOnly
+			BehaviorModifiers	Mobber
+			Attributes	"IgnoreFlag"
+			Item	"rocket jumper"
+			Item	"autogrant pyrovision goggles"
+			Item	"ghastly gibus 2010"
+			Item 	"The Merc Medal"
+			
+			ItemAttributes
+			{
+				ItemName	"rocket jumper"
+				"damage causes airblast" 1
+				"fire rate bonus" 0.5
+				"faster reload rate" 0.5
+				"Blast radius decreased" 1.2
+				"projectile spread angle penalty" 10
+			}
+		}
+		TFBot_custom_soldier_noobie_normal
+		{
+			ClassIcon	soldier_gibus_vision
+			Health	200
+			Name	"xxM4GG07M1NC3Rxx"
+			Class	Soldier
+			Skill	Normal
+			WeaponRestrictions	PrimaryOnly
+			BehaviorModifiers	Mobber
+			Item	"autogrant pyrovision goggles"
+			Item	"ghastly gibus 2010"
+			Item 	"The Merc Medal"
+			
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_ROCKETLAUNCHER"
+				"fire rate bonus" 1.5
+				"faster reload rate" 0.5
+			}
+		}
+		TFBot_custom_soldier_army
+		{
+			ClassIcon	soldier_specialist
+			Health	450
+			Name	"Pro Soldier"
+			Scale	1.2
+			Class	Soldier
+			Skill	Hard
+			WeaponRestrictions	PrimaryOnly
+			CharacterAttributes
+			{
+				"move speed bonus"	0.8
+			}
+			BehaviorModifiers	Mobber
+			Item	"The Direct Hit"
+			Item	"Soldier's Sparkplug"
+			Item	"The Cloud Crasher"
+			ItemAttributes
+			{
+				ItemName	"The Direct Hit"
+				"fire rate bonus" 0.9
+				"faster reload rate" 0.3
+				"Blast radius decreased" 1.2
+			}
+		}
+		TFBot_custom_Giant_soldier
+		{
+			Class Soldier
+			Name "Giant Blast Soldier"
+			ClassIcon soldier_libertylauncher_giant
+			Skill Expert
+			Health 3800
+			Item"The Liberty Launcher"
+			WeaponRestrictions PrimaryOnly
+			Attributes HoldFireUntilFullReload
+			Attributes MiniBoss
+			Tag "giant"
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+			}
+			ItemAttributes
+			{
+				ItemName "The Liberty Launcher"
+				"damage causes airblast" 0.5
+				"fire rate bonus" 0.7
+				"faster reload rate" 0.7
+				"Blast radius decreased" 1.2
+				"projectile spread angle penalty" 2
+				"Projectile speed increased" 0.5
+			}
+		}
+		TFBot_custom_soldier_giant_boss
+		{
+			ClassIcon beta_soldier
+			Health	30000
+			Name	"Beta Soldier"
+			Class	Soldier
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			Item	"Soldier's Stash"
+			WeaponRestrictions PrimaryOnly
+			Attributes HoldFireUntilFullReload
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Item "The Original"
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "The Original"
+				"fire rate bonus" 0.5
+				"faster reload rate" 0.5
+				"mod medic killed minicrit boost" 180
+				"reload time decreased while healed" 0.5
+				"Projectile speed increased" 0.5
+				"mod medic healed damage bonus" 1.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+			}
+		}
+		TFBot_custom_soldier_giant_boss_normal_mode
+		{
+			ClassIcon	beta_soldier
+			Health	20000
+			Name	"Beta Soldier"
+			Class	Soldier
+			Skill	Normal
+			WeaponRestrictions	PrimaryOnly
+			Item	"Soldier's Stash"
+			WeaponRestrictions PrimaryOnly
+			Attributes HoldFireUntilFullReload
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Item "The Original"
+			Tag "giant"
+			ItemAttributes
+			{
+				ItemName "The Original"
+				"fire rate bonus" 0.8
+				"faster reload rate" 0.8
+				"mod medic killed minicrit boost" 120
+				"reload time decreased while healed" 0.5
+				"Projectile speed increased" 0.8
+				"mod medic healed damage bonus" 1.2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+			}
+		}
+		// Pyro
+		TFBot_custom_pyro_shark
+		{
+			ClassIcon	pyro_neon
+			Health	175
+			Name	"Shark Pyro"
+			Class	Pyro
+			Skill	Expert
+			WeaponRestrictions	MeleeOnly
+			BehaviorModifiers	Mobber
+			CharacterAttributes
+			{
+				"medigun bullet resist passive"	25
+				"medigun blast resist passive"	25
+				"medigun fire resist passive"	50
+				"move speed bonus"	1.1
+			}
+			Item	"The Neon Annihilator"
+			Item	"loyalty reward"
+		}
+		//Engineer
+		//NOT TELEPORT INTO MAP ENGY
+		c
+		{
+			Class Engineer
+			ClassIcon engineer_jag
+			Name "Fast-Building Engineer"
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 275
+			Item "The Jag"
+		}
+		//NOT TELEPORT INTO MAP ENGY AND DOES NOT BUILD A TELEPORTER
+		TFBot_Custom_Engineer_Sentry_Battle_Jag
+		{
+			Class Engineer
+			ClassIcon engineer_jag
+			Name "Fast-Building Battle Engineer"
+			Skill Expert
+			Health 275
+			Item "The Jag"
+		}
+		//NOT TELEPORT INTO MAP ENGY AND DOES NOT BUILD A TELEPORTER
+		TFBot_Custom_Engineer_Sentry_Battle_Eureka
+		{
+			Class Engineer
+			Name "Slow-Building Battle Engineer"
+			Skill Expert
+			Health 500
+			Item "The Eureka Effect"
+		}
+		//NOT TELEPORT INTO MAP ENGY
+		TFBot_Custom_Engineer_bot_sentry_Teleporter_Eureka
+		{
+			Class Engineer
+			Name "Slow-Building Engineer"
+			Skill Expert
+			TeleportWhere spawnbot
+			Health 500
+			Item "The Eureka Effect"
+		}
+	}
+}

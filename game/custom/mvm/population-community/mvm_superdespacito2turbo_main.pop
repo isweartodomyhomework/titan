@@ -1,0 +1,3524 @@
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+population
+{
+	StartingCurrency	5000
+	RespawnWaveTime	5
+	CanBotsAttackWhileInSpawnRoom	No
+	FixedRespawnWaveTime	Yes
+	Advanced	1
+	Templates
+	{
+	}
+	Mission
+	{
+		Objective	Engineer
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	14
+		InitialCooldown		5
+		CooldownTime		15
+		DesiredCount 		1
+		TFBot	
+		{
+			Name 		"Nothing personnel, kiddo."
+			Template	T_TFBot_Engineer_Sentry_Teleporter
+		}
+	}
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	14
+		InitialCooldown	20
+		CooldownTime 	30
+		DesiredCount 	1
+		TFBot
+		{
+			Name		"Alta from Undertale"
+			Template	T_TFBot_SentryBuster
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Default (dance) Scout"
+			TotalCurrency	25
+			TotalCount	30
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Default (dance) Scout"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Canadian Rocket"
+			TotalCurrency	85
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	5
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	200
+					Name	"Canadian Rocket"
+					Class	Soldier
+					Skill	Normal
+					Item	"soldier's stash"
+					Item	"osx item"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"FU-Epsilon-9000"
+			TotalCurrency	0
+			TotalCount	50
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"FU-Epsilon-9000"
+					Class	Spy
+					Skill	Normal
+					Item	"point and shoot"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Mister Technadro Escobar"
+			TotalCurrency	250
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"Mister Technadro Escobar"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"pop-eyes"
+					Item	"the flamboyant flamenco"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Breadsticks is my city"
+			TotalCurrency	285
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"Breadsticks is my city"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Oats, the T-Posing Elon Musk"
+			TotalCurrency	200
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	medic
+					Health	2500
+					Name	"Oats, the T-Posing Elon Musk"
+					Scale	2.0
+					Class	Medic
+					Skill	Normal
+					ItemAttributes
+					{
+						ItemName	"the crusader's crossbow"
+						"damage bonus"	999
+					}
+					Item	"the crusader's crossbow"
+					Item	"grimm hatte"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Jewel, the F2P Malefemscout"
+			TotalCurrency	175
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2250
+					Name	"Jewel, the F2P Malefemscout"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"ghastly gibus"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Wise, the fanfiction director"
+			TotalCurrency	350
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	5000
+					Name	"Wise, the fanfiction director"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					Item	"the brass beast"
+					Item	"that '70s chapeau"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Grandpa, the 90-year-old gamer"
+			TotalCurrency	285
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"Grandpa, the 90-year-old gamer"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					Item	"the whirly warrior"
+					Item	"marshall's mutton chops"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Choko, the Weeb (Ugly) Pyro"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"Choko, the Weeb (Ugly) Pyro"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					Item	"duck billed hatypus"
+					Item	"sight for sore eyes"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Cap, Budget Mario-Luigi"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	medic
+					Health	2500
+					Name	"Cap, Budget Mario-Luigi"
+					Scale	2.0
+					Class	Medic
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Item	"the blutsauger"
+					Item	"the federal casemaker"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"SuperSevan, Mafia Normie 2.0"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	4000
+					Name	"SuperSevan, Mafia Normie 2.0"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					Item	"the family business"
+					Item	"capone's capper"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Honorable Soldier-Senpai"
+			TotalCurrency	75
+			TotalCount	60
+			MaxActive	9
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	200
+					Name	"Honorable Soldier-Senpai"
+					Class	Soldier
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the half-zatoichi"
+					Item	"worms gear"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Honorable Demo-kun"
+			TotalCurrency	65
+			TotalCount	40
+			MaxActive	8
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demoknight
+					Health	175
+					Name	"Honorable Demo-kun"
+					Class	Demoman
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the half-zatoichi"
+					Item	"demo kabuto"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Detective Spy-san"
+			TotalCurrency	0
+			TotalCount	45
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Detective Spy-san"
+					Class	Spy
+					Skill	Normal
+					Item	"detective noir"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Cowboy Texan"
+			TotalCurrency	0
+			TotalCount	35
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	engineer
+					Health	125
+					Name	"Cowboy Texan"
+					Class	Engineer
+					Skill	Normal
+					Item	"texas ten gallon"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	3
+			SpawnCount	1
+			WaitBeforeStarting	30
+			WaitBetweenSpawns	45
+			Support	1
+			Where	spawnbot_tankspawn
+			Squad
+			{
+				Tank
+				{
+					Health	10000
+					Name	Tank
+					Speed	200
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Wang, Raito's Yandere"
+			TotalCurrency	350
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health 	5000
+					Name	"Wang, Raito's Yandere"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"ellis hat"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Charles, Dio-Sama lover"
+			TotalCurrency	250
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health  4000
+					Name	"Charles, Dio-Sama lover"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"the lucky shot"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Stevie, budget Joestar"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	5000
+					Name	"Stevie, budget Joestar"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Tag	"bot_giant"
+					Item	"the eviction notice"
+					Item	"the crosslinker's coil"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Raito, Supreme Piss-Sniper"
+			TotalCurrency	250
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	sniper
+					Health	2250
+					Name	"Raito, Supreme Piss-Sniper"
+					Scale	2.0
+					Class	Sniper
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Item	"the sydney sleeper"
+					Item	"the swagman's swatter"
+					Item	"the bruiser's bandanna"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Cyanide, Japan's Namber Wang"
+			TotalCurrency	400
+			TotalCount	4
+			MaxActive	4
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"Cyanide, Japan's Namber Wang"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"soldier samurai hat"
+					Item	"exquisite rack"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_Vaccinator_Bullet
+					Name 	"Mori, the small Loli"
+					CharacterAttributes
+					{
+						"uber duration bonus"	15
+					}
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_Vaccinator_Blast
+					Name	"Gintiddy, latino lesbian"
+					CharacterAttributes
+					{
+						"uber duration bonus"	15
+					}
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic_Vaccinator_Fire
+					Name 	"BOT Ramen"
+					CharacterAttributes
+					{
+						"uber duration bonus"	15
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Versalife, the 1HP Scout"
+			TotalCurrency	1
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	1
+					Name	"Versalife, the 1HP Scout"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Flex-chan, Male 45HP Pyro main."
+			TotalCurrency	45
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	45
+					Name	"Flex-chan, Male 45HP Pyro main."
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"R0mic, the Irish Gremlin"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"R0mic, the Irish Gremlin"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					Item	"dec2014 2014_pyromancer_hood"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Le Croissant Banger"
+			TotalCurrency	0
+			TotalCount	45
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Le Croissant Banger"
+					Class	Spy
+					Skill	Normal
+					Item	"the ambassador"
+					Item	"the big earner"
+					Item	"the counterfeit billycock"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Au Naturel Croissant Soldier"
+			TotalCurrency	150
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	200
+					Name	"Au Naturel Croissant Soldier"
+					Class	Soldier
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Pedovi, le saucisson launcher"
+			TotalCurrency	350
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	6000
+					Name	"Pedovi, le saucisson launcher"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Item	"tomislav"
+					Item	"the ebenezer"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Shadow, the Alpha Snail"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"Shadow, the Alpha Snail"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Item	"the direct hit"
+					Item	"stainless pot"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"AD, the Honhon Scout"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"AD, the HonHon Scout"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Deer, the Alpha Docteur"
+			TotalCurrency	150
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	medic
+					Health	4000
+					Name	"Deer, the Alpha Docteur"
+					Scale	2.0
+					Class	Medic
+					Skill	Normal
+					Item	"antlers"
+				}
+				TFBot
+				{	
+					Name 		"Demesuraj, the Pharmacie"
+					Template	T_TFBot_Giant_Medic_Regen
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Normie Crit Autist"
+			TotalCurrency	150
+			TotalCount	35
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	200
+					Name	"Normie Crit Autist"
+					Class	Soldier
+					Skill	Normal
+					Tag	"bot_giant"
+					Attributes	"AlwaysCrit"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Weed Smoker"
+			TotalCurrency	165
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo_burst
+					Health	175
+					Name	"Weed Smoker"
+					Class	Demoman
+					Skill	Normal
+					Attributes	"AlwaysCrit"
+					Item	"reggaelator"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Bee-praiser"
+			TotalCurrency	150
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	1500
+					Name	"Bee-praiser"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Item	"phononaut"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Default Sandwich Heavy"
+			TotalCurrency	150
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	300
+					Name	"Default Sandwich Heavy"
+					Class	HeavyWeapons
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Narrator Kangaroo"
+			TotalCurrency	0
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	sniper
+					Health	125
+					Name	"Narrator Kangaroo"
+					Class	Sniper
+					Skill	Normal
+					Item	"the crosslinker's coil"
+					Item	"brim-full of bullets"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Edgy-Swiss-9000"
+			TotalCurrency	0
+			TotalCount	90
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Edgy-Swiss-9000"
+					Class	Spy
+					Skill	Normal
+					Item	"the harmburg"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Sniper_Huntsman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Landeyx"
+			TotalCurrency	0
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	engineer
+					Health	125
+					Name	"BOT Landeyx"
+					Class	Engineer
+					Skill	Normal
+					Item	"texas ten gallon"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Sentry, furry cunt"
+			TotalCurrency	200
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"Sentry, furry cunt"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					Item	"the beggar's bazooka"
+					Item	"exquisite rack"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	Soldier
+			TotalCurrency	400
+			TotalCount	4
+			MaxActive	4
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Name	"Morgan, an Ali-A fan"
+					Scale	2.0
+					Template	T_TFGateBot_Giant_Soldier_Extended_Concheror_Crit
+					EventChangeAttributes
+					{
+						Default
+						{
+						}
+						RevertGateBotsBehavior
+						{
+						}
+					}
+				}
+				TFBot
+				{
+					Name	"Shibe, an Ali-A fanboy"
+					Scale	2.0
+					Template	T_TFBot_Giant_Soldier_Extended_Battalion
+					Tag	"bot_giant"
+				}
+				TFBot
+				{
+					Name	"Ethel, an Ali-A fanboy"
+					Scale	2.0
+					Template	T_TFBot_Giant_Soldier_RocketShotgun
+					Tag	"bot_giant"
+				}
+				TFBot
+				{
+					Name	"Sandvich, an Ali-A fanboy."
+					Scale	2.0
+					Template	T_TFBot_Giant_Soldier_Extended_Battalion
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Queen Ashley, Bee Cult Leader"
+			TotalCurrency	150
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"Queen Ashley, Bee Cult Leader"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"the bot dogger"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"404: Chaotix not loaded"
+			TotalCurrency	404
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"404: Chaotix not loaded"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"ghastly gibus"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Hippi I, The Hot"
+			TotalCurrency	150
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo_burst
+					Health	4500
+					Name	"Hippi I, The Hot"
+					Scale	2.0
+					Class	Demoman
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"the loose cannon"
+					Item	"ttg glasses"
+					Item	"the king of scotland cape"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Maxwell, Alpha Aussie"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	sniper
+					Health	2250
+					Name	"Maxwell, Alpha Aussie"
+					Scale	2.0
+					Class	Sniper
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					Tag	"bot_giant"
+					Attributes	"AlwaysCrit"
+					Item	"sniper pith helmet"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Cactus, tryhardy fempyro"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"Cactus, tryhardy fempyro"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					Tag	"bot_giant"
+					Attributes	"AlwaysCrit"
+					Item	"the last breath"
+					Item	"dec2014 2014_pyromancer_hood"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"German Animen Scout vas un HP"
+			TotalCurrency	1
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"German Animen Scout vas un HP"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"ReSiiStAnCe ThE eDgY 1hP MemEr"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	"ReSiiStAnCe ThE eDgY 1hP MemEr"
+					Class	Pyro
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Ragox, The edgy Rowlett legend"
+			TotalCurrency	400
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo_bomber
+					Health	4500
+					Name	"Ragox, The edgy Rowlett legend"
+					Scale	2.0
+					Class	Demoman
+					Skill	Normal
+					ItemAttributes
+					{
+						ItemName	"the loch-n-load"
+						"damage bonus"	50
+					}
+					Item	"the loch-n-load"
+					Item	"the eyelander"
+					Item	"scotch bonnet"
+				}
+				TFBot
+				{
+					Name 		"Phuta, Kecking Medic"
+					Template	T_TFBot_Giant_Medic_Regen
+					Item		"point and shoot"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_tankspawn
+			Squad
+			{
+				Tank
+				{
+					Health	8500
+					Name	Tank
+					Speed	100
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"I DIDN'T READ RULES LMAO."
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"I DIDN'T READ RULES LMAO."
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"I DIDN'T READ RULES LMAO."
+			TotalCurrency	400
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	4
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	"I DIDN'T READ RULES LMAO."
+					Class	Pyro
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"I DIDN'T READ RULES LMAO."
+			TotalCurrency	400
+			TotalCount	35
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo
+					Health	175
+					Name	"I DIDN'T READ RULES LMAO."
+					Class	Demoman
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Tensil Tensil, yes papa?"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"Tensil Tensil, yes papa?"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Item	"the virtual viewfinder"
+					Item	"modest pile of hat"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Noovbl, Ging's mother"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"Noovbl, Ging's mother"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"dec2014 2014_pyromancer_hood"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Robo, 1HP Not-A-Spy"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	medic
+					Health	1
+					Name	"Robo, 1HP Not-A-Spy"
+					Scale	2.0
+					Class	Medic
+					Skill	Normal
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Terro, the small grammar copycat"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Terro, the small grammar copycat"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Penguin, the rebel slave Fempyro"
+			TotalCurrency	400
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"Penguin, the rebel slave Fempyro"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Item	"the phlogistinator"
+					Item	"dec2014 2014_pyromancer_hood"
+					Item	"the cauterizer's caudal appendage"
+				}
+				TFBot
+				{
+					Name 		"Xie, Stock Samba Medic"
+					Template	T_TFBot_Giant_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Tavish, the wanna-be Voldemort"
+			TotalCurrency	400
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"Tavish, the wanna-be Voldemort"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Item	"the crone's dome"
+				}
+				TFBot
+				{
+					Name	"Frekkish, Furry Twitch Thot"
+					Template	T_TFBot_Giant_Medic_Regen
+					Item	"spine-chilling skull 2011 style 2"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Johny Johny in Minecraft"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	engineer
+					Health	125
+					Name	"Johny Johny in Minecraft"
+					Class	Engineer
+					Skill	Normal
+					Item	"the top notch"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Biba, the Waifu enslaver"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4500
+					Name	"Biba, the Waifu enslaver"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Item	"the direct hit"
+					Item	"tipped lid"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"t-posing sequence epic user."
+			TotalCurrency	400
+			TotalCount	35
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"t-posing sequence epic user."
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"heavy x sandvich fanfic writer"
+			TotalCurrency	400
+			TotalCount	50
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	300
+					Name	"heavy x sandvich fanfic writer"
+					Class	HeavyWeapons
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Pannox, the TF2 Killer (OH NO)"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Pannox, the TF2 Killer (OH NO)"
+					Class	Spy
+					Skill	Normal
+					Item	"hat of cards"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Cool dog"
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"BOT Cool dog"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Flame"
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	200
+					Name	"BOT Flame"
+					Class	Soldier
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Camilo"
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	sniper
+					Health	125
+					Name	"BOT Camilo"
+					Class	Sniper
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Wanker"
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	300
+					Name	"BOT Wanker"
+					Class	HeavyWeapons
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Fluxe Pauler"
+			TotalCurrency	400
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"BOT Fluxe Pauler"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Monkey, Dio-Sama fucker"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	engineer
+					Health	125
+					Name	"BOT Monkey, Dio-Sama fucker"
+					Class	Engineer
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	400
+			TotalCount	30
+			MaxActive	15
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Name	"BOT Smirn"
+					Template	T_TFGateBot_Soldier_Extended_Battalion_Hard
+					EventChangeAttributes
+					{
+						Default
+						{
+						}
+						RevertGateBotsBehavior
+						{
+						}
+					}
+				}
+				TFBot
+				{
+					Name	"BOT Papyesh"
+					Template	T_TFBot_Soldier_Extended_Concheror
+				}
+				TFBot
+				{
+					Name	"BOT Dilly"
+					Template	T_TFBot_Soldier_Extended_Concheror
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT Bald Lego"
+			TotalCurrency	400
+			TotalCount	60
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	300
+					Name	"BOT Bald Lego"
+					Class	HeavyWeapons
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Sun, Lvl 999 Hacker of Maps"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4500
+					Name	"Sun, Lvl 999 Hacker of Maps"
+					Class	Soldier
+					Skill	Normal
+					Tag	"bot_giant"
+					Attributes	"AlwaysCrit"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Mr.Light, Archangel of Scorch Shot"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	3500
+					Name	"Mr.Light, Archangel of Scorch Shot"
+					Scale	2.0
+					Class	Pyro
+					Skill	Normal
+					WeaponRestrictions	SecondaryOnly
+					Attributes	"AlwaysCrit"
+					Item	"the scorch shot"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"hello, were game at?"
+			TotalCurrency	400
+			TotalCount	69
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"hello, were game at?"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Rocky Atheist"
+			TotalCurrency	400
+			TotalCount	50
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	"Rocky Atheist"
+					Class	Pyro
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"BOT WilsonBall"
+			TotalCurrency	400
+			TotalCount	30
+			MaxActive	5
+			SpawnCount	5
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo_burst
+					Health	175
+					Name	"BOT WilsonBall"
+					Class	Demoman
+					Skill	Normal
+					Item	"the loose cannon"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Follower of the Holy Bean Grenade"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"Follower of the Holy Bean Grenade"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"worms gear"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Kiasu, the Spherical Asian Guy"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	sniper
+					Health	2250
+					Name	"Kiasu, the Spherical Asian Guy"
+					Scale	2.0
+					Class	Sniper
+					Skill	Normal
+					Item	"hong kong cone"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Nilloc, head Rocky Priest"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	5000
+					Name	"Nilloc, head Rocky Priest"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Item	"the brass beast"
+					Item	"voodoo juju"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"3mpt, Smelly Autist"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"3mpt, Smelly Autist"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					WeaponRestrictions	MeleeOnly
+					Item	"the holy mackerel"
+					Item	"the finder's fee"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Sev, Ping Exterminator"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo
+					Health	3500
+					Name	"Sev, Ping Exterminator"
+					Scale	2.0
+					Class	Demoman
+					Skill	Normal
+					Item	"robot chicken hat"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Asho, the Elite from Brazzers"
+			TotalCurrency	400
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	4000
+					Name	"Asho, the Elite from Brazzers"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					Item	"copper's hard top"
+				}
+				TFBot
+				{
+					Name 	"Re'gish, Asho's only friend"
+					Template	T_TFBot_Medic
+					Item	"medic's mountain cap"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Ghost, the man of the Banning"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	4250
+					Name	"Ghost, the man of the Banning"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					Tag	"bot_giant"
+					Item	"duck billed hatypus"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"REAL WARM BEER NO JOKE"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"REAL WARM BEER NO JOKE"
+					Class	Spy
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Tiberius smells"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"Tiberius smells"
+					Class	Scout
+					Skill	Normal
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Hugo (Natsu) smells too"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"Hugo (Natsu) smells too"
+					Class	Scout
+					Skill	Normal
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Phlosio also smells"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"Phlosio also smells"
+					Class	Scout
+					Skill	Normal
+					Tag	"bot_giant"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"MiniXperts is poop"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"MiniXperts is poop"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Sleepy is also a poopie"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"Sleepy is also a poopie"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Tom is stupid"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"Tom is stupid"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Jaron is also stupid"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"Jaron is also stupid"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Skulldude loves Dave"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"Skulldude loves Dave"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Dave loves Skulldude"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"Dave loves Skulldude"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Th1mm1e is poop thot"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"Th1mm1e is poop thot"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Fgget fagot"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"Fgget fagot"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"TingBong is ghey"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"TingBong is ghey"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"LEMON IS BAD"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"LEMON IS BAD"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"masterrecon117, budget Warm Beer"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Scale	2.0
+					Name	"masterrecon117, budget Warm Beer"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Warm Beer, Heineken Overlord"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Health	4500
+					Scale	2.0
+					Name	"Warm Beer, Heineken Overlord"
+					Template	T_TFBot_Giant_Demoman
+					Tag	"bot_giant"
+					Item	"the buccaneer's bicorne"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Ali-A, God of UK"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					Health	20000
+					Scale	2.0
+					Name	"Ali-A, God of UK"
+					Template	T_TFBot_Giant_Heavyweapons_Deflector
+					Tag	"bot_giant"
+					Attributes	"UseBossHealthBar"
+					ItemAttributes
+					{
+						ItemName	deflector
+						"fire rate bonus"	999
+						"clip size bonus"	999
+						"move speed penalty"	-75
+					}
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Soviet War Machine"
+			TotalCurrency	400
+			TotalCount	30
+			MaxActive	10
+			SpawnCount	10
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	2500
+					Name	HeavyWeapons
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Attributes	"UseBossHealthBar"
+					ItemAttributes
+					{
+						ItemName	"iron curtain"
+						"clip size bonus"	999
+						"fire rate bonus"	999
+						"move speed penalty"	-75
+					}
+					Item	"iron curtain"
+					Item	"pilotka"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Sovietic Engineer"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	engineer
+					Health	125
+					Name	"Sovietic Engineer"
+					Class	Engineer
+					Skill	Normal
+					Item	"the patriot peak"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Sovieticski Spy"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Sovieticski Spy"
+					Class	Spy
+					Skill	Normal
+					Item	"the mk 50"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Badly-paid normie"
+			TotalCurrency	400
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Badly-paid normie"
+					Class	Scout
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_tankspawn
+			Squad
+			{
+				Tank
+				{
+					Health	20000
+					Name	Tank
+					Speed	75
+					Skin	1
+					OnKilledOutput
+					{
+						Target	boss_dead_relay
+						Action	Trigger
+					}
+					OnBombDroppedOutput
+					{
+						Target	boss_deploy_relay
+						Action	Trigger
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Badly-paid spy"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Badly-paid spy"
+					Class	Spy
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Captured Spanish Engineer"
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	engineer
+					Health	125
+					Name	"Captured Spanish Engineer"
+					Class	Engineer
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Badly-paid Soldier"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	9
+			SpawnCount	9
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	200
+					Name	"Badly-paid Soldier"
+					Class	Soldier
+					Skill	Normal
+					Item	"the beggar's bazooka"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Badly-paid Pyromaniac"
+			TotalCurrency	400
+			TotalCount	35
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	pyro
+					Health	175
+					Name	"Badly-paid Pyromaniac"
+					Class	Pyro
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Made in Portugal Elsirin"
+			TotalCurrency	400
+			TotalCount	35
+			MaxActive	6
+			SpawnCount	6
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	300
+					Name	"Made in Portugal Elsirin"
+					Class	HeavyWeapons
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Crow, Emperor of Snipers"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	sniper
+					Health	3750
+					Name	"Crow, Emperor of Snipers"
+					Scale	2.0
+					Class	Sniper
+					Skill	Expert
+					ItemAttributes
+					{
+						ItemName	"the machina"
+						"damage bonus"	999
+					}
+					ItemAttributes
+					{
+						ItemName	tf_weapon_smg
+						"damage bonus"	999
+					}
+					ItemAttributes
+					{
+						ItemName	"the bushwacka"
+						"damage bonus"	999
+					}
+					Item	"the machina"
+					Item	"the bushwacka"
+					Item	"the anger"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Dextrill, The other Dutch King."
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo_bomber
+					Health	4000
+					Name	"Dextrill, The other Dutch King."
+					Scale	2.0
+					Class	Demoman
+					Skill	Normal
+					Item	"the iron bomber"
+					Item	"conjurer's cowl"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"BOT ManNinjAhlesvaWhiskipsUnkno"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	2000
+					Name	"BOT ManNinjAhlesvaWhiskipsUnkno"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Spaniard Heavy Cavalry"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	300
+					Name	"Spaniard Heavy Cavalry"
+					Class	HeavyWeapons
+					Skill	Normal
+					Item	"the eliminators safeguard"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Spaniard Infantry"
+			TotalCurrency	400
+			TotalCount	25
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			RandomSpawn	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	125
+					Name	"Spaniard Infantry"
+					Class	Scout
+					Skill	Normal
+					Item	"the force-a-nature"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Metal Gear Elsirin 2.0"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	heavy
+					Health	20000
+					Name	"Metal Gear Elsirin 2.0"
+					Scale	2.0
+					Class	HeavyWeapons
+					Skill	Normal
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Attributes	"AlwaysCrit"
+					Attributes	"UseBossHealthBar"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_minigun
+						"damage bonus"	999
+						"fire rate bonus"	999
+						"move speed penalty"	-65
+					}
+					Item	"the team captain"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Paella Spy"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	3
+			SpawnCount	3
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Paella Spy"
+					Class	Spy
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Dr. Harry Versity"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"Dr. Harry Versity"
+					Scale	2.0
+					Class	Soldier
+					Skill	Normal
+					Item	"the black box"
+					Item	"eotl_soldier_garrison"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Cloaker, Edgy Scout"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"Cloaker, Edgy Scout"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Item	"the rotation sensation"
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Travingel, the Phone Choker"
+			TotalCurrency	400
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	demo_bomber
+					Health	3750
+					Name	"Travingel, the Phone Choker"
+					Scale	2.0
+					Class	Demoman
+					Skill	Normal
+					Item	"private eye"
+				}
+				TFBot
+				{
+					Scale		2.0
+					Template	T_TFBot_Giant_Medic_Regen
+					Name 		"Buttery, the Snowtrooper"
+					Item		"universal translator"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"LazyPurple, the Trolldier"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	soldier
+					Health	4000
+					Name	"LazyPurple, the Trolldier"
+					Scale	2.0
+					Class	Soldier
+					Skill	Expert
+					Tag	"bot_gatebot"
+					Item	"rocket jumper"
+					Item	"the buff banner"
+					Item	"the market gardener"
+					Item	"soldier's stash"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Blu, the Reddit Clipman"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	2500
+					Name	"Blu, the Reddit Clipman"
+					Scale	2.0
+					Class	Scout
+					Skill	Normal
+					Item	"the force-a-nature"
+					Item	"the flying guillotine"
+					Item	"batsaber"
+					Item	"ttg max hat"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Menozit, Medic Edgylord"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	medic
+					Health	3500
+					Name	"Menozit, Medic Edgylord"
+					Scale	2.0
+					Class	Medic
+					Skill	Normal
+					Item	"the crusader's crossbow"
+					Item	"captain cardbeard cutthroat"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"Demonetisation"
+			TotalCurrency	400
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot_spy
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	spy
+					Health	125
+					Name	"Demonetisation"
+					Class	Spy
+					Skill	Normal
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	"YouTube Algorithm Engineer"
+			TotalCurrency	400
+			TotalCount	45
+			MaxActive	5
+			SpawnCount	2
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Support	1
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	engineer
+					Health	125
+					Name	"YouTube Algorithm Engineer"
+					Class	Engineer
+					Skill	Normal
+				}
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	No
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	"Scout from Very Easy mode"
+			TotalCurrency	400
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Where	spawnbot
+			Squad
+			{
+				TFBot
+				{
+					ClassIcon	scout
+					Health	1
+					Name	"Scout from Very Easy mode"
+					Class	Scout
+					Skill	Normal
+					Tag 	"bot_giant"
+					Attributes	"UseBossHealthBar"
+				}
+			}
+		}
+	}
+}

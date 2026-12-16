@@ -1,0 +1,1150 @@
+//Mission made by Garry//
+//FIXED VERSION//
+#base robot_giant.pop
+#base robot_standard.pop
+#base robot_gatebot.pop
+population
+{
+	StartingCurrency	1800
+	RespawnWaveTime	4
+	CanBotsAttackWhileInSpawnRoom	no
+	FixedRespawnWaveTime	Yes
+	AddSentryBusterWhenDamageDealtExceeds	3900
+	AddSentryBusterWhenKillCountExceeds	15
+	Advanced	1
+	Mission
+	{
+		Objective	DestroySentries
+		Where	spawnbot_a_mission_sniper
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	5
+		CooldownTime	30
+		DesiredCount	1
+		TFBot
+		{
+			Health	2800
+			Template	T_TFBot_SentryBuster
+			Attributes	"DisableDodge"
+			Item	"carouser's capotain"
+		}
+	}
+	Mission
+	{
+		Objective	Sniper
+		Where	spawnbot_a_mission_sniper
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	90
+		CooldownTime	120
+		DesiredCount	2
+		TFBot
+		{
+			Health	250
+			MaxVisionRange	4500
+			Name	"HeadShot Sniper"
+			Scale	1.2
+			Skill	Expert
+			Template	T_TFBot_Sniper
+			Attributes	"AlwaysCrit"
+			Item	"gold botkiller sniper rifle mk.i"
+			Item	"the cozy camper"
+			Item	"frying pan"
+			Item	"the toy soldier"
+			Item	"the golden garment"
+			ItemAttributes
+			{
+				ItemName	"gold botkiller sniper rifle mk.i"
+				"sniper charge per sec"	1.33
+			}
+		}
+	}
+	Mission
+	{
+		Objective	Spy
+		Where	spawnbot_mission_spy
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	120
+		CooldownTime	70
+		DesiredCount	4
+		TFBot
+		{
+		    Health	190 //CHANGED FROM 250 TO 190//
+			Name	"Kunai Spy"
+			Classicon spy_kunai
+			Template	T_TFBot_Spy
+			Item	"the ambassador"
+			Item	"conniver's kunai"
+			CharacterAttributes
+			{
+				"health regen"	1
+			}
+			ItemAttributes
+			{
+				ItemName	"the ambassador"
+				"revolver use hit locations"	1
+			}
+			ItemAttributes
+			{
+				ItemName	"conniver's kunai"
+				"heal on kill"	550
+			}
+		}
+	}
+	Mission
+	{
+		Objective	Sniper
+		Where	spawnbot_mission_sniper
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	160
+		CooldownTime	45
+		DesiredCount	5
+		TFBot
+		{
+			Name	"Razorback Sniper"
+			Skill	Expert
+			Template	T_TFBot_Sniper
+			Item	"the razorback"
+			Item	"ghastly gibus"
+		}
+	}
+	Mission
+	{
+		Objective	Engineer
+		Where	spawnbot
+		BeginAtWave	1
+		RunForThisManyWaves	1
+		InitialCooldown	200
+		CooldownTime	200
+		DesiredCount	1
+		TFBot
+		{
+			Scale	1
+			Template	T_TFBot_Engineer_Sentry_Teleporter
+		}
+	}
+	Templates
+	{
+		T_TFBot_Micro_SentryBuster
+		{
+			Health	250
+			Name	"Micro Sentry Buster"
+			Scale	0.75
+			Class	Demoman
+			Skill	Expert
+			WeaponRestrictions	MeleeOnly
+			Item	"tf_weapon_grenadelauncher"
+			Item	"tf_weapon_pipebomblauncher"
+			Item	"the ullapool caber"
+			CharacterAttributes
+			{
+				"move speed bonus"	4
+				"override footstep sound set"	7
+				"cannot be backstabbed"	0
+				"Blast radius decreased"	0.25
+			}
+		}
+		T_TFBot_Mini_SentryBuster
+		{
+			Health	500
+			Name	"Mini Sentry Buster"
+			Class	Demoman
+			Skill	Expert
+			WeaponRestrictions	MeleeOnly
+			Item	"tf_weapon_grenadelauncher"
+			Item	"tf_weapon_pipebomblauncher"
+			Item	"the ullapool caber"
+			CharacterAttributes
+			{
+				"move speed bonus"	4
+				"damage force reduction"	0.75
+				"airblast vulnerability multiplier"	0.75
+				"override footstep sound set"	7
+				"cannot be backstabbed"	0
+				"Blast radius decreased"	0.5
+			}
+		}
+		T_TFGateBot_Scout_Normal
+		{
+			Health	125
+			Name	Scout
+			Class	Scout
+			Skill	Normal
+			Item	"tf_weapon_scattergun"
+			Item	"tf_weapon_pistol_scout"
+			Item	"tf_weapon_bat"
+		}
+		MVM_TF_Santa_Heavy
+		{
+			Health	300
+			Name	"Santa Heavy"
+			BehaviorModifiers	Mobber
+			Class	HeavyWeapons
+			Skill	Normal
+			WeaponRestrictions	MeleeOnly
+			Attributes	"AlwaysCrit"
+			Item	"tf_weapon_minigun"
+			Item	"tf_weapon_shotgun_hwg"
+			Item	"the holiday punch"
+			Item	"the b.m.o.c."
+			Item	"the all-father"
+			ItemAttributes
+			{
+				ItemName	"the b.m.o.c."
+				"attach particle effect"	30
+				"set item tint RGB"	12073019
+			}
+		}
+		MVM_TF_Moonraker
+		{
+			Health	175
+			Name	Moonraker
+			Class	Pyro
+			Skill	Normal
+			WeaponRestrictions	MeleeOnly
+			Item	"tf_weapon_flamethrower"
+			Item	"the manmelter"
+			Item	"the back scratcher"
+			Item	"the bubble pipe"
+			ItemAttributes
+			{
+				ItemName	"the manmelter"
+				"override projectile type"	13
+				"faster reload rate"	-1
+				"fire rate bonus"	0.3
+			}
+			ItemAttributes
+			{
+				ItemName	"the bubble pipe"
+				"attach particle effect"	32
+			}
+		}
+		MVM_TF_Moonman
+		{
+			Health	175
+			Name	Moonman
+			Class	Pyro
+			Skill	Normal
+			WeaponRestrictions	SecondaryOnly
+			Item	"tf_weapon_flamethrower"
+			Item	"the manmelter"
+			Item	"tf_weapon_fireaxe"
+			Item	"the bubble pipe"
+			ItemAttributes
+			{
+				ItemName	"the manmelter"
+				"override projectile type"	13
+				"faster reload rate"	-1
+				"fire rate bonus"	0.3
+				"SPELL: set item tint RGB"	4
+			}
+			ItemAttributes
+			{
+				ItemName	"the bubble pipe"
+				"attach particle effect"	17
+			}
+		}
+		MVM_TF_Pirate
+		{
+			Health	175
+			Name	Pirate
+			Class	Demoman
+			Skill	Expert
+			Item	"the loose cannon"
+			Item	"the splendid screen"
+			Item	"the scottish handshake"
+			Item	"the buccaneer's bicorne"
+			ItemAttributes
+			{
+				ItemName	"the buccaneer's bicorne"
+				"attach particle effect"	8
+			}
+		}
+		Explosive_Professional
+		{
+			Health	50000 //CHANGED FROM 69000 TO 50000//
+			AutoJumpMin	6
+			AutoJumpMax	9
+			Name	"Explosive Professional"
+			Scale	1.9
+			Class	Demoman
+			Classicon demo_undying
+			Skill	Expert
+			Attributes	"HoldFireUntilFullReload"
+			Attributes	"MiniBoss"
+			Attributes	"UseBossHealthBar"
+			Attributes	"AutoJump"
+			Item	"tf_weapon_grenadelauncher"
+			Item	"the chargin' targe"
+			Item	"tf_weapon_bottle"
+			Item	"scotch bonnet"
+			Item	"the hurt locher"
+			CharacterAttributes
+			{
+				"increase buff duration"	1.50
+				"move speed bonus"	0.5
+				"damage force reduction"	0.4
+				"airblast vulnerability multiplier"	0.4
+				"override footstep sound set"	6
+				"rage giving scale"	0.1
+				//"kill forces attacker to laugh"// DISABLED //
+				"health regen"	25
+				//"cannot be backstabbed"// DISABLED, CHANGED TO BACKSTAB SHIELD //
+			    //"backstab shield" // NOPE
+				"charge time increased"	2
+				"fire retardant"	1
+			}
+			ItemAttributes
+			{
+				ItemName	tf_weapon_grenadelauncher
+				"killstreak tier"	3
+				"faster reload rate"	0.65
+				"fire rate bonus"	0.1
+				"clip size upgrade atomic"	7.5
+				"Projectile speed increased"	1.1
+				"projectile spread angle penalty"	2.3
+				"Set DamageType Ignite"	1
+				"heal on kill"	2500
+				"critboost on kill"	3
+				"crit kill will gib"	1
+				"attach particle effect"	701
+			}
+			ItemAttributes
+			{
+				ItemName	"the chargin' targe"
+				"damage bonus"	2.50
+			}
+			ItemAttributes
+			{
+				ItemName	"scotch bonnet"
+				"attach particle effect"	80
+			}
+		}
+		KRIT_MEDIC
+		{
+			Health	150
+			Name	"KritzKrieg Medic"
+			Class	Medic
+			Classicon medic_kritz
+			Skill	Expert
+			WeaponRestrictions	SecondaryOnly
+			Attributes	"SpawnWithFullCharge"
+			Item	"tf_weapon_syringegun_medic"
+			Item	"the kritzkrieg"
+			Item	"tf_weapon_bonesaw"
+			Item	"the weather master"
+			CharacterAttributes
+			{
+				"bot medic uber health threshold"	4444
+			}
+			ItemAttributes
+			{
+				ItemName	"the kritzkrieg"
+				"ubercharge rate bonus"	222
+				"uber duration bonus"	222
+			}
+		}
+		Shield_medic
+		{
+			Health	150
+			Name	"Shield medic"
+			Class	Medic
+			Classicon medic_shield_qf
+			Skill	Expert
+			WeaponRestrictions	SecondaryOnly
+			Attributes	"SpawnWithFullCharge"
+			Attributes  "ProjectileShield" 
+            Attributes  "IgnoreEnemies"
+			Item	"tf_weapon_syringegun_medic"
+			Item	"tf_weapon_quickfix" //CHANGED FROM MEDIGUN TO QUICKFIX//
+			Item	"tf_weapon_bonesaw"
+			Item	"vintage tyrolean"
+			ItemAttributes
+			{
+				ItemName	tf_weapon_medigun
+				"increase buff duration"	2
+				"generate rage on heal"	1
+			}
+		}
+	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
+		WaveSpawn
+		{
+			Name	BOT01
+			TotalCurrency	250
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			Where	spawnbot_chief
+			FirstSpawnWarningSound "vo\mvm\mght\demoman_mvm_m_battlecry02.mp3"
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	1
+			Squad
+			{
+				TFBot
+				{
+                  Template Explosive_Professional
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT02
+			WaitForAllDead	BOT01
+			TotalCurrency	100
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	1
+			Where	spawnbot
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	30
+			Squad
+			{
+				TFBot
+				{
+					Health	4500
+					Name	"Giant Phlog Pyro"
+					Classicon pyro_phlog
+					Template	T_TFBot_Giant_Pyro
+					Attributes	"SpawnWithFullCharge"
+					Item	"the phlogistinator"
+					Item	"the centurion"
+					Item	"trickster's turnout gear"
+					ItemAttributes
+					{
+						ItemName	"the phlogistinator"
+						"airblast disabled"	0
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT03
+			WaitForAllDead	BOT01
+			TotalCurrency	50
+			TotalCount	30
+			MaxActive	5
+			SpawnCount	5
+			Where	spawnbot
+			WaitBeforeStarting	10.5
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Name	Penetra-Bowman
+					Template	T_TFBot_Sniper_Huntsman
+					Classicon sniper_bow_penetrator
+					Item	"modest metal pile of scrap"
+					ItemAttributes
+					{
+						ItemName	"the huntsman"
+						"projectile penetration"	1
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT04
+			WaitForAllDead	BOT01
+			TotalCurrency	25
+			TotalCount	5
+			MaxActive	2
+			SpawnCount	1
+			Where	spawnbot
+			WaitBeforeStarting	12.5
+			WaitBetweenSpawns	12.5
+			Squad
+			{
+				TFBot
+				{
+					Health	200
+					Name	"Burst Fire Soldier"
+					Class	Soldier
+					Classicon soldier_burstfire 
+					Skill	Normal
+					Attributes	"HoldFireUntilFullReload"
+					Item	"tf_weapon_rocketlauncher"
+					Item	"tf_weapon_shovel"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_rocketlauncher
+						"faster reload rate"	0.6
+						"fire rate bonus"	0.1
+						"Projectile speed increased"	0.65
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT05
+			WaitForAllSpawned	BOT02
+			TotalCurrency	25
+			TotalCount	3
+			MaxActive	3
+			SpawnCount	3
+			Where	spawnbot
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Health	200
+					Name	"Burst Fire Soldier"
+					Class	Soldier
+					Classicon soldier_burstfire 
+					Skill	Expert
+					WeaponRestrictions	PrimaryOnly
+					Attributes	"HoldFireUntilFullReload"
+					Item	"tf_weapon_rocketlauncher"
+					Item	"tf_weapon_shovel"
+					Item	"the team captain"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_rocketlauncher
+						"faster reload rate"	0.6
+						"fire rate bonus"	0.1
+						"Projectile speed increased"	0.65
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT06
+			WaitForAllDead	BOT02
+			TotalCurrency	250
+			TotalCount	8
+			MaxActive	2
+			SpawnCount	2
+			Where	spawnbot
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Heavyweapons_Shotgun
+				}
+				TFBot
+				{
+					Template	Shield_medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT07
+			WaitForAllDead	BOT03
+			TotalCurrency	100
+			TotalCount	24
+			MaxActive	6
+			SpawnCount	2
+			Where	spawnbot
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	5
+			Squad
+			{
+				TFBot
+				{
+					AutoJumpMin	0
+					AutoJumpMax	0
+					Name	"Bleed Demoknight"
+					Skill	Expert
+					Classicon demo
+					Template	T_TFBot_Demoman_Knight
+					Item	"spine-chilling skull"
+					CharacterAttributes
+					{
+						"health regen"	2
+					}
+					ItemAttributes
+					{
+						ItemName	"the eyelander"
+						"critboost on kill"	5
+						"bleeding duration"	5
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT08
+			WaitForAllDead	BOT05
+			TotalCurrency	50
+			TotalCount	15
+			MaxActive	4
+			SpawnCount	1
+			Where	spawnbot
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	5
+			Squad
+			{
+				TFBot
+				{
+					Name	"Heal-on-kill Heavy Shotgun"
+					Template	T_TFBot_Heavyweapons_Shotgun
+					Classicon heavy_shotgun_healonkill
+					Item	"voodoo juju"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_shotgun_hwg
+						"heal on kill"	350
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT09
+			WaitForAllSpawned	BOT08
+			TotalCurrency	50
+			TotalCount	24
+			MaxActive	6
+			SpawnCount	3
+			Where	spawnbot
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Health	600
+					AutoJumpMin	0
+					AutoJumpMax	0
+					Name	"Armored Fast Scorch Shot"
+					Scale	1.3
+					Template	T_TFBot_ScorchShot_FastShot
+					Classicon pyro
+					Item	"pyro helm"
+					Item	"trickster's turnout gear"
+					CharacterAttributes
+					{
+						"move speed bonus"	0.85
+					}
+				}
+				TFBot
+				{
+					Template	T_TFBot_Pyro
+					Attributes	"AlwaysFireWeapon"
+					Item	"the flamboyant flamenco"
+				}
+				TFBot
+				{
+					Template	T_TFBot_Pyro
+					Attributes	"AlwaysFireWeapon"
+					Item	"the flamboyant flamenco"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT10
+			WaitForAllDead	BOT07
+			TotalCurrency	50
+			TotalCount	17
+			MaxActive	6
+			SpawnCount	2
+			Where	spawnbot_left
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	8
+			Squad
+			{
+				TFBot
+				{
+					AutoJumpMin	2
+					AutoJumpMax	3
+					Template	T_TFBot_Scout_Sandman_FastCharge
+					Classicon scout
+					Attributes	"AutoJump"
+					Item	"spine-chilling skull 2011 style 2"
+					ItemAttributes
+					{
+						ItemName	"the sandman"
+						"bleeding duration"	7
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT11
+			WaitForAllDead	BOT06
+			TotalCurrency	50
+			TotalCount	2
+			MaxActive	2
+			SpawnCount	1
+			Where	spawnbot_right
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	8
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Demoman
+					Classicon demo_spammer
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT12
+			WaitForAllSpawned	BOT10
+			TotalCurrency	25
+			TotalCount	12
+			MaxActive	4
+			SpawnCount	2
+			Where	spawnbot_right
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	15
+			Squad
+			{
+				TFBot
+				{
+					Health	200
+					Name	"Crit Soldier"
+					Class	Soldier
+					Skill	Hard
+					WeaponRestrictions	PrimaryOnly
+					Attributes	"AlwaysCrit"
+					Item	"tf_weapon_rocketlauncher"
+					Item	"tf_weapon_shotgun_soldier"
+					Item	"tf_weapon_shovel"
+					Item	"the team captain"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT13
+			WaitForAllDead	BOT10
+			TotalCurrency	25
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	5
+			Where	spawnbot_left
+			WaitBeforeStarting	6
+			WaitBetweenSpawns	15
+			Squad
+			{
+				TFBot
+				{
+					Health	125
+					Name	Penetra-Bowman
+					Class	Sniper
+					Classicon sniper_bow_penetrator
+					Skill	Expert
+					WeaponRestrictions	PrimaryOnly
+					Item	"the huntsman"
+					Item	"tf_weapon_smg"
+					Item	"tf_weapon_club"
+					Item	"larrikin robin"
+					ItemAttributes
+					{
+						ItemName	"the huntsman"
+						"projectile penetration"	1
+						"damage bonus"	0.55
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	TIMER
+			WaitForAllDead	BOT11
+			TotalCurrency	100
+			TotalCount	4
+			MaxActive	1
+			SpawnCount	1
+			Where	spawnbot_a_mission_sniper
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	100
+			Squad
+			{
+				TFBot
+				{
+					Name	"I SEE YOU"
+					Template	T_TFBot_Giant_Scout_Bonk
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT14
+			WaitForAllDead	BOT11
+			TotalCurrency	200
+			TotalCount	24
+			MaxActive	8
+			SpawnCount	4
+			Where	spawnbot
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	20
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_Crit
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+				TFBot
+				{
+					Template	T_TFBot_Medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT15
+			WaitForAllDead	BOT14
+			TotalCurrency	100
+			TotalCount	12
+			MaxActive	8
+			SpawnCount	4
+			Where	spawnbot_left
+			WaitBeforeStarting	25
+			WaitBetweenSpawns	40
+			Squad
+			{
+				TFBot
+				{
+					Name	"Giant Phlog Pyro"
+					Classicon pyro_phlog
+					Template	T_TFBot_Giant_Pyro
+					Attributes	"SpawnWithFullCharge"
+					Item	"the phlogistinator"
+					Item	"the attendant"
+					Item	"trickster's turnout gear"
+					ItemAttributes
+					{
+						ItemName	"the phlogistinator"
+						"airblast disabled"	0
+					}
+				}
+				TFBot
+				{
+					Template	T_TFBot_Pyro
+				}
+				TFBot
+				{
+					Template	T_TFBot_Pyro
+				}
+				TFBot
+				{
+					Template	T_TFBot_Pyro
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT16
+			WaitForAllDead	BOT11
+			TotalCurrency	25
+			TotalCount	20
+			MaxActive	6
+			SpawnCount	3
+			Where	spawnbot
+			WaitBeforeStarting	15
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Health	125
+					Name	Scout
+					Class	Scout
+					Skill	Normal
+					Item	"tf_weapon_scattergun"
+					Item	"tf_weapon_pistol_scout"
+					Item	"tf_weapon_bat"
+					Item	"ghastly gibus 2011"
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT17
+			WaitForAllDead	BOT11
+			TotalCurrency	25
+			TotalCount	15
+			MaxActive	5
+			SpawnCount	2
+			Where	spawnbot
+			WaitBeforeStarting	18.5
+			WaitBetweenSpawns	10.2
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT18
+			WaitForAllDead	BOT11
+			TotalCurrency	25
+			TotalCount	10
+			MaxActive	5
+			SpawnCount	1
+			Where	spawnbot_left
+			WaitBeforeStarting	22
+			WaitBetweenSpawns	4
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Knight
+					Classicon demo
+					Attributes	"SpawnWithFullCharge"
+					Item	"spine-chilling skull 2011 style 2"
+					ItemAttributes
+					{
+						ItemName	"the eyelander"
+						"bleeding duration"	5
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	SUPPORT
+			WaitForAllDead	BOT11
+			TotalCurrency	0
+			TotalCount	22
+			MaxActive	6
+			SpawnCount	2
+			Where	spawnbot_a_mission_sniper
+			WaitBeforeStarting	31.64
+			WaitBetweenSpawns	24.51
+			Support	1
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Scout_FAN
+					ItemAttributes
+					{
+						ItemName	"the force-a-nature"
+						"critboost on kill"	15
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT19
+			WaitForAllDead	BOT17
+			TotalCurrency	50
+			TotalCount	9
+			MaxActive	2
+			SpawnCount	1
+			Where	spawnbot_a_mission_sniper
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	25
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Samurai
+					Classicon demo
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT20
+			WaitForAllSpawned	BOT16
+			TotalCurrency	25
+			TotalCount	20
+			MaxActive	5
+			SpawnCount	1
+			Where	spawnbot
+			WaitBeforeStarting	0
+			WaitBetweenSpawns	6.33
+			Squad
+			{
+				TFBot
+				{
+					Health	200
+					Name	"Burst Fire Soldier"
+					Class	Soldier
+					Classicon soldier_burstfire
+					Skill	Hard
+					Attributes	"HoldFireUntilFullReload"
+					Item	"tf_weapon_rocketlauncher"
+					Item	"tf_weapon_shotgun_soldier"
+					Item	"tf_weapon_shovel"
+					ItemAttributes
+					{
+						ItemName	tf_weapon_rocketlauncher
+						"critboost on kill"	6
+						"faster reload rate"	0.6
+						"fire rate bonus"	0.1
+						"Projectile speed increased"	0.65
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT21
+			WaitForAllSpawned	BOT20
+			TotalCurrency	200
+			TotalCount	6
+			MaxActive	6
+			SpawnCount	3
+			Where	spawnbot
+			FirstSpawnWarningSound "vo\mvm\mght\soldier_mvm_m_taunts18.mp3"
+			WaitBeforeStarting	5
+			WaitBetweenSpawns	15
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Giant_Soldier_SlowBarrage
+				}
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Samurai
+					Classicon demo
+				}
+				TFBot
+				{
+					Template	T_TFBot_Demoman_Samurai
+					Classicon demo
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT22
+			WaitForAllDead	BOT18
+			TotalCurrency	50
+			TotalCount	20
+			MaxActive	10
+			SpawnCount	5
+			Where	spawnbot
+			WaitBeforeStarting	10
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Health	195
+					Scale	1.1
+					Skill	Expert
+					Template	T_TFBot_Pyro_Flaregun
+					Classicon pyro
+					Attributes	"HoldFireUntilFullReload"
+					Item	"the centurion"
+					Item	"trickster's turnout gear"
+					ItemAttributes
+					{
+						ItemName	"the flare gun"
+						"critboost on kill"	25
+						"clip size bonus"	1.33
+					}
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT23
+			WaitForAllSpawned	BOT22
+			TotalCurrency	50
+			TotalCount	14
+			MaxActive	4
+			SpawnCount	2
+			Where	spawnbot
+			WaitBeforeStarting	2
+			WaitBetweenSpawns	11
+			Squad
+			{
+				TFBot
+				{
+					Template	T_TFBot_Heavyweapons_Fist
+				}
+				TFBot
+				{
+					Template	Shield_medic
+				}
+			}
+		}
+		WaveSpawn
+		{
+			Name	BOT24
+			WaitForAllDead	TIMER
+			WaitForAllSpawned BOT15
+			TotalCurrency	0
+			TotalCount	1
+			MaxActive	1
+			SpawnCount	1
+			Where	spawnbot
+			FirstSpawnWarningSound "vo\mvm\mght\heavy_mvm_m_battlecry04.mp3"
+			WaitBeforeStarting	20
+			WaitBetweenSpawns	10
+			Squad
+			{
+				TFBot
+				{
+					Health	77000
+					Name	Deflectory
+					Template	T_TFBot_Giant_Heavyweapons_Deflector
+					Attributes	"SpawnWithFullCharge"
+					Attributes	"UseBossHealthBar"
+					Item	"the team captain"
+					Item	"the borscht belt"
+					CharacterAttributes
+					{
+						"move speed bonus"	0.45
+						"override footstep sound set"	4
+						"increase buff duration"	1.55
+						 //"kill forces attacker to laugh"// DISABLED //
+						"health regen"	5
+						"generate rage on damage"	0.1
+					}
+					ItemAttributes
+					{
+						ItemName	deflector
+						"critboost on kill"	3
+						"killstreak tier"	3
+						"heal on kill"	1100
+						"attach particle effect"	701
+					}
+					ItemAttributes
+					{
+						ItemName	"the team captain"
+						"attach particle effect"	14
+					}
+				}
+			}
+		}
+	}
+}

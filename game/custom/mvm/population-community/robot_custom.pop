@@ -1,0 +1,189 @@
+// -- These attributes must attached to a weapon using ItemAttributes and then ItemName --
+
+// "Blast radius decreased"
+// "Reload time decreased"
+// "airblast pushback scale"
+// "arrow mastery"
+// "attack projectiles"
+// "bullets per shot bonus"
+// "clip size bonus"
+// "clip size penalty"
+// "clip size upgrade atomic"
+// "cloak consume rate increased"
+// "critboost on kill"
+// "damage bonus"
+// "damage causes airblast"
+// "damage penalty"
+// "effect bar recharge rate increased"
+// "faster reload rate"
+// "fire rate bonus"
+// "fire rate penalty"
+// "flame life bonus"
+// (not sure about this one -- can't even find where it gets used at a glance) "multiple sentries"
+// "projectile penetration"
+// "projectile spread angle penalty"
+// "scattergun knockback mult"
+// "uber duration bonus"
+// "ubercharge rate bonus"
+// "use large smoke explosion"
+// ----------------------------------------------------
+// This wave file contains custom robot templates.
+
+//Note: Inverted percentage and percentage display different things.
+//Inverted percentage displays (1.0 - x). e.g. damage penalty 0.9 = "10% damage penalty"
+//Percentage displays (x - 1.0). e.g. speed boost 1.10 = "10% speed boost"
+WaveSchedule
+{
+	Templates
+	{
+		T_TFBot_Shotgun_Pyro_Giant //A giant shiny boi that runs at full speed towards the hatch. Carries a special shotgun that fires Bison projectiles.
+		{
+			Class Pyro
+			Name "Shinegun Pyro"
+			Skill Expert
+			Health 3000
+			MaxVisionRange 2400
+			ClassIcon pyro
+			
+			WeaponRestrictions SecondaryOnly
+			Attributes MiniBoss
+			Tag "bot_giant"
+			
+			Item "The Filamental"
+			Item "The Electric Escorter"
+			
+			CharacterAttributes
+			{
+				"damage force reduction" 0.6 //40% less push force taken
+				"airblast vulnerability multiplier" 0.6 //Pushed 40% less by airblasts
+				"override footstep sound set" 6
+				"attach particle effect" 3044
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SHOTGUN_PYRO"
+				"killstreak idleeffect" 2
+				"damage bonus" 1.5 //50% damage bonus
+				"energy weapon no ammo"
+				"crit vs wet players"
+				"attach particle effect" 704
+				"energy weapon penetration"
+				"ragdolls plasma effect"
+				"override projectile type" 13
+				"faster reload rate" 10
+				"fire rate bonus" 1.2 //20% firing speed bonus
+				"clip size bonus" 100
+			}
+		}
+		
+		T_TFBot_Cryo //Does virtually no damage but slows down players with its """cryothrower.""" Best used in spy missions where it directly goes after players.
+		{
+			Class Pyro
+			Name "Cryo"
+			MaxVisionRange 1800
+			ClassIcon pyro
+			Item "The Moonman Backpack"
+			Item "The Head Warmer"
+			Item "The Last Breath"
+			Item "The Nostromo Napalmer"
+			Tag "bot_flanker"
+			CharacterAttributes
+			{
+				"airblast disabled"
+			}
+			ItemAttributes
+			{
+				ItemName "The Nostromo Napalmer"
+				"damage penalty" 0.2 //80% damage penalty
+				"slow enemy on hit" 1
+				"crit vs wet players"
+				"attach particle effect" 703
+				"airblast disabled"
+				"weapon burn time reduced" 0 //100% reduced burn time. Basically no afterburn at all.
+				"weapon burn dmg reduce" 0.1
+			}
+		}
+		
+		T_TFBot_Money_Heavy //A poor F2P Robot Hoovy who carries massive bundles of cash. Or at least he looks like he does.
+		{
+			Class Heavy
+			Name "Money Heavy"
+			Skill Easy
+			MaxVisionRange 2400
+			ClassIcon heavy_steelfist
+			WeaponRestrictions MeleeOnly
+			Item "The Galvanized Gibus"
+			Item "Pyrovision Goggles"
+			Item "The Commissar's Coat"
+			Item "The Razorback"
+			CharacterAttributes
+			{
+				"move speed penalty" 0.9 //This means 10% movement speed reduction
+				"damage force reduction" 0.6
+				"airblast vulnerability multiplier" 0.6
+				"override footstep sound set" 6
+				"attach particle effect" 3007
+				"backstab shield" 1
+			}
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_FISTS"
+				"damage bonus" 0
+				"turn to gold"
+			
+			}
+		}
+		
+		T_TFBot_Medic_Kritz //Kritzkrieg medic but it pumps out kritz forever. A more flexible way to give other robots infinicrits.
+		{
+			Class Medic
+			Skill Expert
+			Name "Kritzkrieg Medic"
+			ClassIcon medic
+			
+			Attributes AlwaysCrit
+			Attributes SpawnWithFullCharge
+			Tag "bot_squad_member"
+			
+			Item "The Kritzkrieg"
+			Item "Titanium Tyrolean"
+			
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 250
+			}
+			ItemAttributes
+			{
+				ItemName "The Kritzkrieg"
+				"ubercharge rate bonus" 100
+				"uber duration bonus" 200
+			}
+		}
+		
+			T_TFBot_Direct_Soldier //Soldier with the direct hit. 
+			//Has rocket specialist for max damage direct hits and sniper-like sight range, intended for being used in Sniper missions.
+		{
+			Class Soldier
+			Skill Expert
+			Name "Direct Hit Soldier"
+			ClassIcon soldier
+			MaxVisionRange 3000
+			
+			Item "The Direct Hit"
+			Item "The Cross-Comm Express"
+			Item "Duel Medal Plat"
+			Item "Gunboats"
+			
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 250
+			}
+			ItemAttributes
+			{
+				ItemName "The Direct Hit"
+				"ubercharge rate bonus" 100
+				"uber duration bonus" 200
+				"rocket specialist"
+			}
+		}
+}

@@ -1,0 +1,80 @@
+WaveSchedule
+{
+	Templates
+	{
+		T_TFBot_Medic_Bullet_Vac
+		{
+			Name "Bullet Vaccinator Medic"
+			Class Medic
+			Skill Expert
+			ClassIcon medic_bullet
+			WeaponRestrictions SecondaryOnly
+			Item "The Vaccinator"
+			Attributes SpawnWithFullCharge
+			Attributes VaccinatorBullets
+			ItemAttributes
+			{
+				ItemName "The Vaccinator"
+				"medigun bullet resist deployed" 1
+				"medigun bullet resist passive" 1
+				"medigun charge is resists" 3
+			}
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 500
+				"uber duration bonus" 200
+				"ubercharge rate bonus" 200
+			}
+		}
+		
+		T_TFBot_Medic_Blast_Vac
+		{
+			Name "Blast Vaccinator Medic"
+			Class Medic
+			Skill Expert
+			ClassIcon medic_blast
+			WeaponRestrictions SecondaryOnly
+			Item "The Vaccinator"
+			Attributes SpawnWithFullCharge
+			Attributes VaccinatorBlast
+			ItemAttributes
+			{
+				ItemName "The Vaccinator"
+				"medigun blast resist deployed" 1
+				"medigun blast resist passive" 1
+				"medigun charge is resists" 4
+			}
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 500
+				"uber duration bonus" 200
+				"ubercharge rate bonus" 200
+			}
+		}
+		
+		T_TFBot_Medic_Fire_Vac
+		{
+			Name "Fire Vaccinator Medic"
+			Class Medic
+			Skill Expert
+			ClassIcon medic_fire
+			WeaponRestrictions SecondaryOnly
+			Item "The Vaccinator"
+			Attributes SpawnWithFullCharge
+			Attributes VaccinatorFire
+			ItemAttributes
+			{
+				ItemName "The Vaccinator"
+				"medigun fire resist deployed" 1
+				"medigun fire resist passive" 1
+				"medigun charge is resists" 5
+			}
+			CharacterAttributes
+			{
+				"bot medic uber health threshold" 500
+				"uber duration bonus" 200
+				"ubercharge rate bonus" 200
+			}
+		}
+	}
+}

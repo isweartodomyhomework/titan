@@ -1,0 +1,1061 @@
+#base robot_giant.pop
+#base robot_standard.pop
+
+WaveSchedule
+{
+
+	StartingCurrency		1200
+	RespawnWaveTime 		2
+	CanBotsAttackWhileInSpawnRoom no
+
+	Mission // sentry buster
+	{
+		Objective DestroySentries
+
+		InitialCooldown 20
+		Where spawnbot
+		BeginAtWave 1
+		RunForThisManyWaves 9
+
+		CooldownTime 20            
+
+            		TFBot
+		{
+			Template T_TFBot_SentryBuster
+          		}
+	}
+	Mission // Spy - wave 3
+	{
+		Objective Spy  
+
+		InitialCooldown 90
+		Where spawnbot_mission_spy /// ?
+		BeginAtWave 4
+		RunForThisManyWaves 1
+		CooldownTime 60
+		DesiredCount 4
+
+		TFBot
+		{
+			Class Spy
+			Skill Expert
+			Name Spy
+		}
+	}	
+	Mission // Spy - wave 4
+	{
+		Objective Spy  
+
+		InitialCooldown 5
+		Where spawnbot_mission_spy
+		BeginAtWave 5
+		RunForThisManyWaves 1
+		CooldownTime 35
+		DesiredCount 5
+
+		TFBot
+		{
+			Class Spy
+			Skill Expert
+			Name Spy
+		}
+	}	
+	Mission // Sniper - wave 2
+	{
+		Objective Sniper
+
+		InitialCooldown 120
+		Where spawnbot_mission_sniper
+		BeginAtWave 3
+		RunForThisManyWaves 1
+		CooldownTime 60
+		DesiredCount 2
+
+		TFBot
+		{
+			Class Sniper
+			Skill Hard
+			Name Sniper
+			MaxVisionRange 3000
+		}
+	}
+	Mission // Sniper - wave 4
+	{
+		Objective Sniper
+
+		InitialCooldown 60
+		Where spawnbot_mission_sniper
+		BeginAtWave 5
+		RunForThisManyWaves 1
+		CooldownTime 10
+		DesiredCount 4
+
+		TFBot
+		{
+			Template T_TFBot_Sniper_Sydney_Sleeper
+			Item "The Razorback"
+			Name "Sydney sniper"
+			MaxVisionRange 3000
+		}
+	}
+	Mission // Sniper - wave 5
+	{
+	
+		Objective Sniper
+
+		InitialCooldown 60
+		Where spawnbot_mission_sniper
+		BeginAtWave 6
+		RunForThisManyWaves 1
+		CooldownTime 30
+		DesiredCount 2
+
+		TFBot
+		{
+			Class Sniper
+			Skill Hard
+			Name Sniper
+			MaxVisionRange 3000
+		}
+	}
+	Mission // Sniper - wave 6
+	{
+		Objective Sniper
+
+		InitialCooldown 20
+		Where spawnbot_mission_sniper
+		BeginAtWave 7
+		RunForThisManyWaves 1
+		CooldownTime 20
+		DesiredCount 6
+
+		TFBot
+		{
+			Template T_TFBot_Sniper
+		}
+	}
+	Mission // Engineer - wave 1-4
+	{
+		Objective Engineer  
+
+		InitialCooldown 60
+		Where spawnbot
+		BeginAtWave 1
+		RunForThisManyWaves 4
+		CooldownTime 60
+		DesiredCount 2
+
+		TFBot
+		{
+			Template T_TFBot_Engineer_Sentry_Teleporter
+		}
+	}	
+
+	//WAVE 0 //Currency 500 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes	
+
+		WaveSpawn //WAVE 00a: Heavy Giant Shotgun
+		{
+			Name "wave00a"
+			Where spawnbot
+			TotalCount 2
+			MaxActive 1
+			SpawnCount 1
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 45
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Heavyweapons_Shotgun
+			}
+		}
+		WaveSpawn //WAVE 00b: Scout Bonk
+		{
+			Name "wave00b"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 5
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Scout_Bonk
+			}
+		}
+		WaveSpawn //WAVE 00c: Spy
+		{
+			Name "wave00c"
+			Where spawnbot
+			TotalCount 100
+			MaxActive 20
+			SpawnCount 10
+			WaitForAllSpawned "wave00b"
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Spy
+			}
+		}
+		WaveSpawn //WAVE 00d: Heavy Gnome
+		{
+			Name "wave00d"
+			Where spawnbot
+			TotalCount 50
+			MaxActive 10
+			SpawnCount 5
+			WaitForAllSpawned "wave00b"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Gnome
+			}
+		}
+	}	
+	//WAVE 1 //Currency 600 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes	
+
+		WaveSpawn //WAVE 01a: Heavy Fist + UberMedic
+		{
+			Name "wave01a"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 20
+			SpawnCount 10
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Heavyweapons_Fist
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+			}
+		}
+		WaveSpawn //WAVE 01b: Soldier Giant
+		{
+			Name "wave01b"
+			Where spawnbot
+			TotalCount 10
+			MaxActive 4
+			SpawnCount 2
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 20
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier
+			}
+		}
+		WaveSpawn //WAVE 01c: Scout + UberMedic
+		{
+			Name "wave01c"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 20
+			SpawnCount 10
+			WaitForAllDead "wave01a"
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 5
+			TotalCurrency 100		
+		
+			Squad
+			{
+				TFBot
+				{
+					Class Scout
+					Skill Hard
+					WeaponRestrictions MeleeOnly
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+			}
+		}
+		WaveSpawn //WAVE 01d: Heavy Giant Shotgun
+		{
+			Name "wave01d"
+			Where spawnbot
+			TotalCount 10
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllSpawned "wave01b"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 30
+			TotalCurrency 200		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Heavyweapons_Shotgun
+			}
+		}
+	}	
+	//WAVE 2 //Currency 700 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+
+		WaveSpawn //WAVE 02a: Pyro Giant Backburner
+		{
+			Name "wave02a"
+			Where spawnbot
+			TotalCount 20
+			MaxActive 5
+			SpawnCount 1
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 20
+			TotalCurrency 200		
+		
+			TFBot
+			{
+			Class Pyro
+			Name "Giant Pyro"
+			ClassIcon pyro_giant
+			Skill Expert
+			Health 5000
+			Item	"the backburner"
+
+			Attributes AlwaysFireWeapon
+			Item "pyro helm"
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			CharacterAttributes
+				{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.6
+				"airblast vulnerability multiplier" 0.6
+				"override footstep sound set" 6
+				}
+			}
+		}
+		WaveSpawn //WAVE 02b: [TANK]  
+		{
+			Name "wave02b"
+			TotalCount 1
+			WaitBeforeStarting 10
+			TotalCurrency 100
+			
+			FirstSpawnOutput                                                                                                                                                            
+			{
+				 Target boss_spawn_relay                                            
+				 Action Trigger                         
+			}
+
+			Tank
+			{
+				Health 25000
+				Speed 75
+				Name "tankboss"
+				StartingPathTrackNode "boss_path_a1"
+
+				OnKilledOutput                                  
+				{
+					Target boss_dead_relay
+					Action Trigger                         
+				}
+				
+				OnBombDroppedOutput                             
+				{
+					Target boss_deploy_relay 
+					Action Trigger                         
+				}
+			}
+		}
+		WaveSpawn //WAVE 02c: Scout Crit
+		{
+			Name "wave02c"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 15
+			SpawnCount 5
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 5
+			TotalCurrency 100	
+			
+			TFBot
+			{
+				Class Scout
+				Skill Hard
+				////Attributes AlwaysCrit
+			}
+		}
+		WaveSpawn //WAVE 02d: Heavy + UberMedic
+		{
+			Name "wave02d"
+			Where spawnbot
+			TotalCount 80
+			MaxActive 20
+			SpawnCount 10
+			WaitForAllSpawned "Wave02c"
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 7
+			TotalCurrency 100		
+		
+			Squad
+			{
+				TFBot
+				{
+					Class Heavyweapons
+					////Skill Hard
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+			}
+		}
+		WaveSpawn //WAVE 02e: Demo Giant
+		{
+			Name "wave02ef"
+			Where spawnbot
+			TotalCount 6
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllDead "Wave02d"
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Demoman	
+			}
+		}
+		WaveSpawn //WAVE 02f: [TANK]  
+		{
+			Name "wave02f"
+			TotalCount 1
+			WaitForAllDead "Wave02d"
+			WaitBeforeStarting 0
+			TotalCurrency 100
+			
+			FirstSpawnOutput                                                                                                                                                            
+			{
+				 Target boss_spawn_relay                                            
+				 Action Trigger                         
+			}
+
+			Tank
+			{
+				Health 30000
+				Speed 75
+				Name "tankboss"
+				StartingPathTrackNode "boss_path_a1"
+
+				OnKilledOutput                                  
+				{
+					Target boss_dead_relay
+					Action Trigger                         
+				}
+				
+				OnBombDroppedOutput                             
+				{
+					Target boss_deploy_relay 
+					Action Trigger                         
+				}
+			}
+		}
+	}
+	//WAVE 3 //Currency 800 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+
+		WaveSpawn //WAVE 03a: Scout Giant
+		{
+			Name "wave03a"
+			Where spawnbot
+			TotalCount 10
+			MaxActive 10
+			SpawnCount 5
+			WaitBeforeStarting 5
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Scout_Fast	
+			}
+		}
+		WaveSpawn //WAVE 03b: Heavy Giant + UberMedic
+		{
+			Name "wave03b"
+			Where spawnbot
+			TotalCount 24
+			MaxActive 12
+			SpawnCount 6
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 15
+			TotalCurrency 100		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+			}
+		}
+		WaveSpawn //WAVE 03c: Soldier Buff Banner + Black Box
+		{
+			Name "wave03c"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 20
+			SpawnCount 10
+			WaitForAllDead "wave03a"
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 5
+			TotalCurrency 200		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Soldier_Extended_Buff_Banner
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_RocketShotgun	
+				}
+			}
+		}
+		WaveSpawn //WAVE 03d: Soldier Black Box + UberMedic
+		{
+			Name "wave03d"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 20
+			SpawnCount 10
+			WaitForAllDead "wave03c"
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 7
+			TotalCurrency 200		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_RocketShotgun	
+				}
+			}
+		}
+		WaveSpawn //WAVE 03e: Demoman Samurai
+		{
+			Name "wave03e"
+			Where spawnbot
+			TotalCount 20
+			MaxActive 10
+			SpawnCount 10
+			WaitForAllDead "wave03d"
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 7
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Demoman_Samurai
+			}
+		}
+		WaveSpawn //WAVE 03f: Demo Giant
+		{
+			Name "wave03f"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllSpawned "wave03d"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Demoman
+			}
+		}
+	}
+	//WAVE 4 //Currency 1000 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+
+		WaveSpawn //WAVE 04a: Soldier Spammer + Demo Giant Burst
+		{
+			Name "wave04a"
+			Where spawnbot
+			TotalCount 12
+			MaxActive 12
+			SpawnCount 6
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 7
+			TotalCurrency 200		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Spammer
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Demo_Burst		
+				}
+			}
+		}
+		WaveSpawn //WAVE 04b: Heavy Shotgun Crit
+		{
+			Name "wave04b"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 10
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			WaitForAllSpawned "wave04a"
+			TotalCurrency 100	
+		
+			TFBot
+			{
+				Template T_TFBot_Heavyweapons_Shotgun
+				Attributes AlwaysCrit
+			}
+		}
+		WaveSpawn //WAVE 04c: Soldier Giant Crit
+		{
+			Name "wave04c"
+			Where spawnbot
+			TotalCount 8
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllSpawned "wave04a"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+			
+			TFBot
+			{
+				Template T_TFBot_Giant_Soldier_Crit	
+			}
+		}
+		WaveSpawn //WAVE 04d: Heavy Crit + Scout FAN Crit
+		{
+			Name "wave04d"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 10
+			WaitForAllSpawned "wave04b"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 7
+			TotalCurrency 200		
+			
+			Squad
+			{
+				TFBot
+				{
+					Class Heavyweapons
+					Skill Hard
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Scout_FAN
+					Attributes AlwaysCrit
+				}
+			}
+		}
+		WaveSpawn //WAVE 04e: Pyro Always Fire + Solider Buff Banner
+		{
+			Name "wave04e"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 10
+			WaitForAllSpawned "wave04d"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 7
+			TotalCurrency 200		
+			
+			Squad
+			{
+				TFBot
+				{
+					Class Pyro
+					Skill Expert
+					Attributes AlwaysFireWeapon
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_Extended_Buff_Banner
+				}
+			}
+		}
+		WaveSpawn //WAVE 04f: Pyro Crit + Solider Concheror
+		{
+			Name "wave04f"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 10
+			SpawnCount 10
+			WaitForAllSpawned "wave04e"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 7
+			TotalCurrency 200		
+			
+			Squad
+			{
+				TFBot
+				{
+					Class Pyro
+					Skill Expert
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Soldier_Extended_Concheror
+				}
+			}
+		}
+	}
+	//WAVE 7 //Currency 700 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay
+				Action Trigger
+			}
+		DoneOutput					
+			{
+				Target wave_finished_relay
+				Action trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+		WaveSpawn //WAVE 05a: Pyro Giant + Medic Giant
+		{
+			Name "wave05a"
+			Where spawnbot
+			TotalCount 8
+			MaxActive 4
+			SpawnCount 2
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 20
+			TotalCurrency 100		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Pyro
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic	
+				}
+			}
+		}
+		WaveSpawn //WAVE 05b: Heavy Fist Crit + Uber Medic
+		{
+			Name "wave05b"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 20
+			SpawnCount 16
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Heavyweapons_Fist
+					Attributes AlwaysCrit
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+			}
+		}
+		WaveSpawn //WAVE 05c: Soldier Spammer + Medic Giant
+		{
+			Name "wave05c"
+			Where spawnbot
+			TotalCount 8
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllSpawned "wave05a"
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 20
+			TotalCurrency 100		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Soldier_Spammer
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic
+				}
+			}
+		}
+		WaveSpawn //WAVE 05d: Heavy Fist Crit + Uber Medic
+		{
+			Name "wave05d"
+			Where spawnbot
+			TotalCount 40
+			MaxActive 20
+			SpawnCount 16
+			WaitForAllSpawned "wave05b"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+			
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Demoman_Samurai
+				}
+				TFBot
+				{
+					Template T_TFBot_Medic_QuickUber	
+				}
+			}
+		}
+		WaveSpawn //WAVE 05e: Heavy Giant + Medic Giant
+		{
+			Name "wave05e"
+			Where spawnbot
+			TotalCount 8
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllSpawned "wave05c"
+			WaitBeforeStarting 20
+			WaitBetweenSpawns 20
+			TotalCurrency 100		
+		
+			Squad
+			{
+				TFBot
+				{
+					Template T_TFBot_Giant_Heavyweapons_Deflector
+				}
+				TFBot
+				{
+					Template T_TFBot_Giant_Medic
+				}
+			}
+		}
+		WaveSpawn //WAVE 05f: Scout Giant
+		{
+			Name "wave05f"
+			Where spawnbot
+			TotalCount 4
+			MaxActive 4
+			SpawnCount 2
+			WaitForAllSpawned "wave05d"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Giant_Scout_Fast	
+			}
+		}
+		WaveSpawn //WAVE 05f: Sniper Giant
+		{
+			Name "wave05f"
+			Where spawnbot
+			TotalCount 20
+			MaxActive 10
+			SpawnCount 10
+			WaitForAllSpawned "wave05d"
+			WaitBeforeStarting 10
+			WaitBetweenSpawns 10
+			TotalCurrency 100		
+		
+			TFBot
+			{
+				Template T_TFBot_Sniper_Huntsman_Spammer
+			}
+		}
+	}
+	//WAVE 6 //Currency 0 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+	Wave
+	{
+		StartWaveOutput
+			{
+				Target wave_start_relay_boss
+				Action Trigger
+			}
+		WaitWhenDone 65
+		Checkpoint Yes
+		
+		WaveSpawn //WAVE 06a: [CHIEF MEDIC]  
+		{
+			TotalCurrency 0
+			Name "wave06a"
+			Where spawnbot
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBeforeStarting 0
+
+			TFBot
+			{
+			Name	"Winterarzt"
+                        
+		Health 50000
+			//Scale 1.8 //Don't see players ///
+			Class	Medic
+
+			Skill	Expert
+
+			WeaponRestrictions	PrimaryOnly
+
+			Attributes "AlwaysCrit"
+
+			Attributes "MiniBoss"
+
+			Attributes "UseBossHealthBar"
+
+			Attributes "AlwaysFireWeapon"
+
+			Item	"the blutsauger"
+			Item	"the gentleman's ushanka"
+
+			Item	"der wintermantel"
+			ItemAttributes
+				{
+				ItemName "the blutsauger"
+				"fire rate bonus" 0.2
+				"Projectile speed increased" 1.3
+				"damage bonus" 1.5
+				"faster reload rate" 0.6
+				}
+			CharacterAttributes
+				{
+				"health regen"	100
+				"override footstep sound set" 2
+				"move speed bonus" 5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+				"airblast vertical vulnerability multiplier" 0.1
+				"rage giving scale" 0.1
+				}
+			}
+		}
+	}
+}

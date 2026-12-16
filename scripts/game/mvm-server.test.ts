@@ -71,6 +71,35 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 	});
 });
 
+// titantf/titan#59: the old titan MvM servers' community maps.
+describe("community MvM maps", () => {
+	const folder = "custom/mvm/population-community";
+	const files = readdirSync(join(GAME, folder));
+	const missions = files.filter((name) => name.startsWith("mvm_"));
+	const community = rotation.filter(
+		(map) =>
+			map.startsWith("mvm_") &&
+			!map.startsWith("mvm_ma_") &&
+			!STOCK_MVM.includes(map)
+	);
+
+	test("every community map has a mission, every mission a map", () => {
+		expect(community.length).toBeGreaterThan(150);
+		for (const map of community) {
+			expect(missions.some((name) => name.includes(map))).toBe(true);
+		}
+		for (const name of missions) {
+			expect(community.some((map) => name.includes(map))).toBe(true);
+		}
+	});
+
+	test("setup.sh installs them", () => {
+		expect(read("server/setup.sh")).toContain(
+			'tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"'
+		);
+	});
+});
+
 describe("setup.sh and titan-mvm", () => {
 	const setup = read("server/setup.sh");
 

@@ -1,0 +1,205 @@
+WaveSchedule
+{
+	Templates
+	{
+		T_TFBot_Dreadbolt
+		{
+			Class Demoman
+			ClassIcon soldier_nuke
+			Health 80000
+			Name "Dreadbolt the Almighty"
+			Skill Expert
+			Scale 2
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Item "The Loch-n-Load"
+			Item "Demo Kabuto"
+			Item "The Deus Specs"
+			Item "The Bolted Bombardier"
+			Item "The Dark Age Defender"
+			ItemAttributes
+			{
+				ItemName "The Loch-n-Load"
+				"dmg bonus vs buildings" 1
+				"Blast radius decreased" 1
+				"override projectile type" 2
+				"damage bonus" 6
+				"Blast radius increased" 2
+				"use large smoke explosion" 1
+				"faster reload rate" 0.01
+				"fire rate penalty" 2.5
+				"ragdolls plasma effect" 1
+				"no self blast dmg" 2
+			}
+			ItemAttributes
+			{
+				ItemName "Demo Kabuto"
+				"attach particle effect" 70
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.35
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 4
+				"airblast vertical vulnerability multiplier" 0.1
+				"rage giving scale" 0.1
+				"health regen" 300
+				"dmg taken from fire increased" 2
+			}
+		}
+		T_TFBot_Doomburner
+		{
+			Class Heavyweapons
+			ClassIcon pyro_flare
+			Health 20000
+			Name "Doomburner the Blazebringer"
+			Skill Expert
+			Scale 2
+			WeaponRestrictions SecondaryOnly
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Item "The Bunsen Brave"
+			Item "Large Luchadore"
+			Item "The Purity Fist"
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SHOTGUN_HWG"
+				"override projectile type" 6
+				"damage bonus" 18
+				"Projectile speed increased" 2.5
+				"weapon burn dmg increased" 5
+				"fire rate penalty" 2
+				"attach particle effect" 2
+			}
+			ItemAttributes
+			{
+				ItemName "The Bunsen Brave"
+				"attach particle effect" 13
+				"set item tint RGB" 3329330
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.5
+				"damage force reduction" 0.3
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+				"airblast vertical vulnerability multiplier" 0.1
+				"rage giving scale" 0.1
+				"health regen" 100
+			}
+		}
+		T_TFBot_Megastriker
+		{
+			Class Soldier
+			ClassIcon soldier_burstfire
+			Health 35000
+			Name "Megastriker the Malefic"
+			Skill Expert
+			Scale 2
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Attributes AlwaysCrit
+			Attributes AutoJump
+				AutoJumpMin 5
+				AutoJumpMax 6
+			Item "The Air Strike"
+			Item "The B.A.S.E. Jumper"
+			Item "The Whirly Warrior"
+			ItemAttributes
+			{
+				ItemName "The Air Strike"
+				"damage penalty" 1
+				"Blast radius decreased" 1
+				"auto fires full clip" 1
+				"auto fires when full" 1
+				"fire rate bonus" 0.001
+				"clip size bonus" 6.25
+				"faster reload rate" 0.25
+				"projectile spread angle penalty" 8
+				"Projectile speed decreased" 0.35
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+				"airblast vertical vulnerability multiplier" 0.1
+				"rage giving scale" 0.1
+				"health regen" 200
+				"increased jump height" 7
+			}
+		}
+		T_TFBot_Reactor
+		{
+			Class Pyro
+			ClassIcon pyro_phlog
+			Health 50000
+			Name "Reactor the Atom Annihalator"
+			Skill Expert
+			Scale 2
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Attributes AlwaysCrit
+			Item "The Phlogistinator"
+			Item "Area 451"
+			Item "The Filamental"
+			ItemAttributes
+			{
+				ItemName "The Phlogistinator"
+				"weapon burn dmg increased" 3
+				"weapon burn time increased" 10
+				"flame life bonus" 10
+			}
+			ItemAttributes
+			{
+				ItemName "Area 451"
+				"attach particle effect" 70
+			}
+			CharacterAttributes
+			{
+				"move speed bonus" 0.3
+				"damage force reduction" 0.6
+				"airblast vulnerability multiplier" 0.6
+				"override footstep sound set" 6
+				"airblast vertical vulnerability multiplier" 0.1
+				"rage giving scale" 0.1
+				"health regen" 250
+			}
+		}
+		T_TFBot_UEAKCrash
+		{
+			Class Sniper
+			ClassIcon boss_crash
+			Health 15000
+			Name "UEAKCrash"
+			Skill Expert
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			Attributes UseBossHealthBar
+			Item "The Huntsman"
+			Item "The Merc's Mohawk"
+			Item "The Outback Intellectual"
+			Item "The Map Maker's Medallion"
+			ItemAttributes
+			{
+				ItemName "The Huntsman"
+				"damage bonus" 2
+				"mark for death" 1
+				"bleeding duration" 5
+				"faster reload rate" 0.2
+				"cannot pick up intelligence" 1
+				"move speed penalty" 0.5
+			}
+			ItemAttributes
+			{
+				ItemName "The Merc's Mohawk"
+				"attach particle effect" 62
+			}
+		}
+	}
+}

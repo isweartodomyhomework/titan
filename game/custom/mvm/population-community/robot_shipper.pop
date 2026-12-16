@@ -1,0 +1,152 @@
+//TEMPLATE FILES YEAH. Wait you look at this? (Stares to you in Finnish)
+WaveSchedule
+{
+Templates
+	{
+	T_TFBot_Heavy_IronFist_Armored {
+	Health	2250
+	Name	"Armored Steel Gauntlet"
+	Scale	1.7
+	Skill	Expert
+	Template	T_TFBot_Heavyweapons_Fist
+	ClassIcon heavy_steelfist_armored
+	CharacterAttributes
+	{
+	"move speed bonus"	0.45
+	}
+	Item	"pugilist's protector"
+	}
+	T_TFBot_Giant_Pyro_Rapidburner
+				{
+					Name	"Giant Rapid-burner Pyro"
+					Template	T_TFBot_Giant_Pyro
+					ItemAttributes
+					{
+						ItemName	tf_weapon_flamethrower
+						"killstreak idleeffect"	3
+						"killstreak tier"	2
+						"crit vs burning players"	1
+						"weapon burn dmg increased"	10
+						"weapon burn time reduced"	0.1
+						"damage penalty"	0.6
+					}
+				}
+	T_TFBot_Giant_Medic_Holy_Bullet {
+	
+	Health	5000
+	Class Medic
+					Name	"Holy Giant Medic"
+					ClassIcon medic_giant_holy
+					Skill Expert
+					Tag holymedic
+					WeaponRestrictions SecondaryOnly
+			Attributes MiniBoss
+			Attributes SpawnWithFullCharge
+			Item "The Quick-Fix"
+			Item	"honest halo"
+					Item	"mecha-medes"
+					CharacterAttributes
+					{
+						"heal rate bonus"	500
+						"health regen"	25
+						"bot medic uber health threshold" 5500
+						"move speed bonus"	0.5
+				"damage force reduction" 0.6
+				"airblast vulnerability multiplier" 0.6
+					}
+					
+			Attributes	VaccinatorBullets
+					ItemAttributes
+					{
+						ItemName	"The Quick-Fix"
+						"ubercharge rate bonus"	10
+						"uber duration bonus"	10
+						"kill eater score type"  1
+				        "kill eater score type"   22
+						"heal rate bonus"	500
+						"medigun charge is resists" 3
+						"medigun bullet resist passive"	2
+						"medigun bullet resist deployed"	2
+						"lunchbox adds minicrits"  3
+					}		
+		}
+		T_TFBot_Giant_Medic_Holy_Blast {
+	
+	Health	5000
+	Class Medic
+					Name	"Holy Giant Medic"
+					ClassIcon medic_giant_holy
+					Skill Expert
+					Tag holymedic
+					WeaponRestrictions SecondaryOnly
+			Attributes MiniBoss
+			Attributes SpawnWithFullCharge
+			Item "The Quick-Fix"
+			Item	"honest halo"
+					Item	"mecha-medes"
+					CharacterAttributes
+					{
+						"heal rate bonus"	500
+						"health regen"	25
+						"bot medic uber health threshold" 5500
+						"move speed bonus"	0.5
+				"damage force reduction" 0.6
+				"airblast vulnerability multiplier" 0.6
+					}
+					
+			Attributes	VaccinatorBlast
+					ItemAttributes
+					{
+						ItemName	"The Quick-Fix"
+						"ubercharge rate bonus"	10
+						"uber duration bonus"	10
+						"kill eater score type"  1
+				        "kill eater score type"   22
+						"heal rate bonus"	500
+						"medigun charge is resists" 4
+						"medigun blast resist passive"	2
+						"medigun blast resist deployed"	2
+						"lunchbox adds minicrits"  3
+					}		
+		}
+		T_TFBot_Giant_Medic_Holy_Fire {
+	
+	Health	5000
+	Class Medic
+					Name	"Holy Giant Medic"
+					ClassIcon medic_giant_holy
+					Skill Expert
+					Tag holymedic
+					WeaponRestrictions SecondaryOnly
+			Attributes MiniBoss
+			Attributes SpawnWithFullCharge
+			Item "The Quick-Fix"
+			Item	"honest halo"
+					Item	"mecha-medes"
+					CharacterAttributes
+					{
+						"heal rate bonus"	500
+						"health regen"	25
+						"bot medic uber health threshold" 5500
+						"move speed bonus"	0.5
+				"damage force reduction" 0.6
+				"airblast vulnerability multiplier" 0.6
+					}
+					
+			Attributes	VaccinatorFire
+					ItemAttributes
+					{
+						ItemName	"The Quick-Fix"
+						"ubercharge rate bonus"	10
+						"uber duration bonus"	10
+						"kill eater score type"  1
+				        "kill eater score type"   22
+						"heal rate bonus"	500
+						"medigun charge is resists" 5
+						"medigun fire resist passive"	2
+						"medigun fire resist deployed"	2
+						"lunchbox adds minicrits"  3
+					}		
+		}
+	}
+}
