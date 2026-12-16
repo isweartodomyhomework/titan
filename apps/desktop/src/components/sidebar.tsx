@@ -112,8 +112,8 @@ export function Sidebar({
 			>
 				<TitanMark className="h-9" small />
 				<div className="leading-none">
-					<div className="font-display font-extrabold text-[15px] tracking-tight">
-						titan.tf
+					<div className="font-display font-extrabold text-[15px] uppercase tracking-tight">
+						titan
 					</div>
 					<div className="mt-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
 						Launcher

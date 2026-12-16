@@ -72,6 +72,12 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 				labelClassName="rail-label"
 				size="lg"
 			/>
+			<span
+				className="rail-label -mt-0.5 px-3.5 text-muted-foreground text-xs"
+				style={LATE}
+			>
+				Free. Uses your Steam account.
+			</span>
 			<div className="flex items-center">
 				<span className="grid size-12 shrink-0 place-items-center">
 					<ModeToggle />
@@ -172,9 +178,9 @@ export function AppSidebar() {
 						</span>
 						<span
 							aria-hidden="true"
-							className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground leading-none"
+							className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground uppercase leading-none"
 						>
-							titan.tf
+							titan
 						</span>
 					</IntentLink>
 				</div>

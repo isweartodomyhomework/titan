@@ -49249,6 +49249,29 @@
 																"overall": {
 																	"type": "number"
 																},
+																"region": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"name": {
+																					"type": "string"
+																				},
+																				"rank": {
+																					"type": "number"
+																				}
+																			},
+																			"required": [
+																				"name",
+																				"rank"
+																			],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
 																"total": {
 																	"type": "number"
 																}
@@ -49256,6 +49279,7 @@
 															"required": [
 																"country",
 																"overall",
+																"region",
 																"total"
 															],
 															"additionalProperties": false
@@ -49641,6 +49665,29 @@
 																"overall": {
 																	"type": "number"
 																},
+																"region": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"name": {
+																					"type": "string"
+																				},
+																				"rank": {
+																					"type": "number"
+																				}
+																			},
+																			"required": [
+																				"name",
+																				"rank"
+																			],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
 																"total": {
 																	"type": "number"
 																}
@@ -49648,6 +49695,7 @@
 															"required": [
 																"country",
 																"overall",
+																"region",
 																"total"
 															],
 															"additionalProperties": false
