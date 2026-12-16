@@ -53,7 +53,7 @@ static const char g_sHordeBosses[][] =
 static const char g_sHordeRobots[][] =
 {
 	"models/bots/scout/bot_scout.mdl", "models/bots/soldier/bot_soldier.mdl", "models/bots/pyro/bot_pyro.mdl",
-	"models/bots/demoman/bot_demo.mdl", "models/bots/heavy/bot_heavy.mdl", "models/bots/engineer/bot_engineer.mdl",
+	"models/bots/demo/bot_demo.mdl", "models/bots/heavy/bot_heavy.mdl", "models/bots/engineer/bot_engineer.mdl",
 	"models/bots/medic/bot_medic.mdl", "models/bots/sniper/bot_sniper.mdl", "models/bots/spy/bot_spy.mdl",
 	"models/bots/scout_boss/bot_scout_boss.mdl", "models/bots/soldier_boss/bot_soldier_boss.mdl",
 	"models/bots/pyro_boss/bot_pyro_boss.mdl", "models/bots/demo_boss/bot_demo_boss.mdl",
