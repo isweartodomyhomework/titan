@@ -94,8 +94,9 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 
 /**
  * Site navigation. From `md` up it is the rail: an icon column fixed to the
- * left edge that widens and fades its labels in on hover or keyboard focus,
- * over the page instead of pushing it (the `.rail` rules in src/rail.css).
+ * left edge that widens and fades its labels in on hover or keyboard focus.
+ * It has no fill of its own, so the page gives way to it: `rail-room` holds
+ * its place in the shell row and widens with it (src/rail.css).
  * Below `md` the same links, wallet and account open as a drawer from the
  * last button of the bottom bar (bottom-tabs.tsx), on that button's side.
  */
@@ -157,60 +158,61 @@ export function AppSidebar() {
 	}
 
 	return (
-		<div
-			className="rail fixed inset-y-0 left-0 z-30 hidden flex-col md:flex"
-			data-customise={customising || undefined}
-			// The nav colour from Settings paints this column (src/navbar.css).
-			data-navbar-surface="rail"
-			data-pinned={pinned}
-			ref={rail}
-		>
-			<div aria-hidden="true" className="rail-backdrop" />
-			<div className="flex h-20 shrink-0 items-center">
-				<IntentLink
-					aria-label="Titan home"
-					className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					href="/"
-				>
-					<span className="grid size-12 shrink-0 place-items-center">
-						<LogoMark className="size-11" small />
-					</span>
-					<span
-						aria-hidden="true"
-						className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground uppercase leading-none"
+		<div className="rail-room hidden md:block">
+			<div
+				className="rail fixed inset-y-0 left-0 z-30 flex flex-col"
+				data-customise={customising || undefined}
+				// The nav colour from Settings paints this column (src/navbar.css).
+				data-navbar-surface="rail"
+				data-pinned={pinned}
+				ref={rail}
+			>
+				<div className="flex h-20 shrink-0 items-center">
+					<IntentLink
+						aria-label="Titan home"
+						className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						href="/"
 					>
-						titan
-					</span>
-				</IntentLink>
-			</div>
-			{customising ? (
-				<CustomiseRail />
-			) : (
-				<>
-					{/* The menu sits in the middle of the rail; `my-auto` (not
-					    justify-center) keeps its top reachable when a short window makes
-					    it scroll. The Quiet look is a plain list and stays at the top.
-					    `rail-scroll` fades the edge that has more rows past it, so a cut
-					    row reads as "scroll". */}
-					<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
-						<div className="my-auto [[data-quiet]_&]:my-0">
-							<NavList
-								mode="rail"
-								onMoreChange={(open) =>
-									setPinnedOn(
-										open && !window.matchMedia("(hover: hover)").matches
-											? pathname
-											: null
-									)
-								}
-							/>
+						<span className="grid size-12 shrink-0 place-items-center">
+							<LogoMark className="size-11" small />
+						</span>
+						<span
+							aria-hidden="true"
+							className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground uppercase leading-none"
+						>
+							titan
+						</span>
+					</IntentLink>
+				</div>
+				{customising ? (
+					<CustomiseRail />
+				) : (
+					<>
+						{/* The menu sits in the middle of the rail; `my-auto` (not
+						    justify-center) keeps its top reachable when a short window makes
+						    it scroll. The Quiet look is a plain list and stays at the top.
+						    `rail-scroll` fades the edge that has more rows past it, so a cut
+						    row reads as "scroll". */}
+						<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
+							<div className="my-auto [[data-quiet]_&]:my-0">
+								<NavList
+									mode="rail"
+									onMoreChange={(open) =>
+										setPinnedOn(
+											open && !window.matchMedia("(hover: hover)").matches
+												? pathname
+												: null
+										)
+									}
+								/>
+							</div>
 						</div>
-					</div>
-					<div className="shrink-0 py-3">
-						<RailFooter />
-					</div>
-				</>
-			)}
+						<div className="shrink-0 py-3">
+							<RailFooter />
+						</div>
+					</>
+				)}
+			</div>
 		</div>
 	);
 }

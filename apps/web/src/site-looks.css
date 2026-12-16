@@ -3,9 +3,10 @@
 /*
  * "Full width" in Settings (`data-full-width` on <html>, lib/accent.ts): every
  * page takes the whole window, the way a page marked `data-shell-wide` does in
- * app/(site)/layout.tsx. The content column loses its max width and, from `xl`,
- * the right gutter that centres it; wide page containers (`data-page`, the
- * default `max-w-6xl` of PageContainer and the `7xl` grids) widen with it.
+ * app/(site)/layout.tsx. The content column loses its max width and the empty
+ * box on the right that centres it (`rail-balance`); wide page containers
+ * (`data-page`, the default `max-w-6xl` of PageContainer and the `7xl` grids)
+ * widen with it.
  * Narrower containers (forms and reading pages, `5xl` and less) keep their
  * line length. The quiet look keeps its own column (its rules are more
  * specific). Outside the layers, so it wins over `max-w-*`.
@@ -13,10 +14,8 @@
 [data-full-width] .shell-column {
 	max-width: none;
 }
-@media (min-width: 80rem) {
-	[data-full-width] [data-shell] {
-		padding-right: 0;
-	}
+[data-full-width] .rail-balance {
+	width: 0;
 }
 [data-full-width] [data-page]:is(.max-w-6xl, .max-w-7xl, .max-w-\[1720px\]) {
 	max-width: none;
@@ -82,29 +81,29 @@ html[data-quiet] {
 [data-quiet] .shell-column:has([data-quiet-narrow]) {
 	max-width: 40rem;
 }
-@media (min-width: 48rem) {
-	[data-quiet] [data-shell] {
-		padding-left: calc(var(--rail-pad) + var(--quiet-rail));
-	}
+/* The rail's place (`rail-room`, src/rail.css) is the open rail's width, and
+   from `xl` the box on the right matches it, as for the rail itself. */
+[data-quiet] .rail-room {
+	width: calc(var(--rail-pad) + var(--quiet-rail));
+	transition: none;
+}
+[data-quiet] .rail-balance {
+	width: 0;
+	transition: none;
 }
 @media (min-width: 80rem) {
-	[data-quiet] [data-shell]:not(:has([data-shell-wide])) {
-		padding-right: calc(var(--rail-pad) + var(--quiet-rail));
+	[data-quiet] [data-shell]:not(:has([data-shell-wide])) ~ .rail-balance {
+		width: calc(var(--rail-pad) + var(--quiet-rail));
 	}
 }
 
-/* The rail: always open, words only, the current page in the text colour. */
+/* The rail: always open, words only, the current page in the text colour,
+   on the page background like the rail of every look. */
 [data-quiet] .rail {
 	--rail-open: 1;
 	width: calc(var(--rail-pad) + var(--quiet-rail));
 	padding-right: 1rem;
 	transition: none;
-}
-[data-quiet] .rail-backdrop {
-	background: var(--background);
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
-	mask-image: none;
 }
 [data-quiet] .rail-label {
 	transition: none;

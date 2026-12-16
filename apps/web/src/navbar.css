@@ -26,15 +26,11 @@
 	background-color: var(--navbar-bg);
 }
 
-/* The rail: the open rail's backdrop is the fill, the pill one step off it. */
+/* The rail: the colour is its fill, open or closed, the pill one step off it.
+   The page gives way to the open rail (src/rail.css), so it casts no shadow. */
 [data-navbar]:not([data-navbar-inverse]) [data-navbar-surface="rail"] {
 	--background: var(--navbar-bg);
 	--muted: var(--navbar-pill);
-	box-shadow: 0 0 calc(var(--rail-open) * 2.5rem)
-		rgb(0 0 0 / calc(var(--rail-open) * 0.25));
-}
-[data-navbar]:not([data-navbar-inverse]) .rail-backdrop {
-	mask-image: none;
 }
 
 /* The phone bar: solid (no see-through blur under the words), the current

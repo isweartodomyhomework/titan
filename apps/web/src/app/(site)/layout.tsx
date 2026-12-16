@@ -32,9 +32,11 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
 /**
  * App shell, without a frame or rules: the content column sits in the middle
  * of the window and the navigation rail (nav from src/config/nav.ts) is an
- * icon column fixed to the left edge, which opens over the page on hover. The
- * column keeps the rail's closed width free on the left, and from `xl` on the
- * right too, so it is centred in the window, not in what the rail leaves.
+ * icon column fixed to the left edge, which opens on hover. The rail has no
+ * fill, so the page gives way to it: from `md` the row holds the rail's place
+ * (`rail-room`, in AppSidebar), the shell, and an empty box on the right
+ * (`rail-balance`) that keeps the column in the middle of a wide window
+ * (src/rail.css). The column is `--page-max` wide at most.
  * A page that wants the full width marks an element with `data-shell-wide`.
  * "Full width" in Settings (`data-full-width` on <html>, src/site-looks.css)
  * does the same for every page.
@@ -64,15 +66,15 @@ export default async function SiteLayout({
 	return (
 		<SkulletShell>
 			<NavLayoutProvider saved={savedNav}>
-				<SidebarProvider className="[--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]">
+				<SidebarProvider className="[--page-max:72rem] [--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]">
 					<SkipLink />
 					<PageBackgroundLayer />
 					<AppSidebar />
 					<div
-						className="group/shell relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0 md:pl-[calc(var(--rail-pad)+4rem)] xl:pr-[calc(var(--rail-pad)+4rem)] has-data-shell-wide:xl:pr-0"
+						className="group/shell relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
 						data-shell=""
 					>
-						<div className="shell-column mx-auto flex w-full max-w-6xl flex-1 flex-col has-data-shell-wide:max-w-none">
+						<div className="shell-column mx-auto flex w-full max-w-(--page-max) flex-1 flex-col has-data-shell-wide:max-w-none">
 							<SiteAlertFloat initial={alerts} />
 							<main
 								className="flex-1 pt-(--page-top) outline-none has-data-page-flush:pt-0"
@@ -89,6 +91,8 @@ export default async function SiteLayout({
 						<SeenBadges />
 						<SeasonalLayer />
 					</div>
+					{/* As wide as the rail while there is room for both. */}
+					<div aria-hidden="true" className="rail-balance hidden md:block" />
 					<BottomTabs />
 				</SidebarProvider>
 			</NavLayoutProvider>
