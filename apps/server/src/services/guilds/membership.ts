@@ -154,7 +154,7 @@ export async function updateGuild(
 /* ------------------------------ join / request ---------------------------- */
 
 /** 409 when the actor is in any guild (ALREADY_MEMBER when it is this one). */
-async function requireNoGuild(
+export async function requireNoGuild(
 	guild: GuildLean,
 	actor: GuildActor,
 	session: Session
@@ -266,7 +266,15 @@ export async function joinGuild(
 			opts(session)
 		).lean<PendingLean>();
 		if (pending?.kind === "invite" || guild.joinMode === "open") {
-			await addMember(guild, actor, "member", session);
+			await addMember(
+				guild,
+				actor,
+				"member",
+				session,
+				pending?.kind === "invite"
+					? { byId: pending.byId, via: "invite" }
+					: { via: "open" }
+			);
 			return { guild, status: "joined" as const };
 		}
 		if (guild.joinMode === "invite") {
@@ -343,7 +351,8 @@ export async function acceptRequest(
 			f,
 			{ id: request.userId, steamId: request.steamId ?? "" },
 			"member",
-			session
+			session,
+			{ byId: actor.id, via: "request" }
 		);
 		await notifyAll(
 			[

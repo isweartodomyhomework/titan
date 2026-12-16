@@ -20,6 +20,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 
+import { InviteMenuItem } from "@/components/guilds/invite-menu-item";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { toast } from "@/lib/toast";
 
@@ -88,6 +89,7 @@ export function ProfileMoreMenu({
 				>
 					<LibraryIcon /> Collection
 				</DropdownMenuItem>
+				<InviteMenuItem name={name} steamId={steamId} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

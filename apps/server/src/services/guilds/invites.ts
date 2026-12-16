@@ -186,7 +186,8 @@ async function acceptThroughInvite(
 		guild,
 		{ id: target.userId, steamId: target.steamId },
 		"member",
-		session
+		session,
+		{ byId: actor.id, via: "request" }
 	);
 	await notifyAll(
 		[

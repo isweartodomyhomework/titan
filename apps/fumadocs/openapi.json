@@ -74874,6 +74874,204 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/guilds/{tag}/invite-search": {
+			"get": {
+				"operationId": "get_api_guilds_tag_invite_search",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"avatar": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"free",
+															"invited",
+															"in_guild"
+														]
+													},
+													"steamId": {
+														"type": "string"
+													},
+													"userId": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"avatar",
+													"name",
+													"status",
+													"steamId",
+													"userId"
+												],
+												"additionalProperties": false
+											}
+										},
+										"source": {
+											"type": "string",
+											"enum": [
+												"search",
+												"following"
+											]
+										}
+									},
+									"required": [
+										"items",
+										"source"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`; `GUILD_RANK_TOO_LOW`",
+						"x-error-codes": [
+							"NOT_A_MEMBER",
+							"GUILD_RANK_TOO_LOW"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Find players to invite (officer, owner)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string",
+							"maxLength": 64
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/guilds/{tag}/invites": {
 			"post": {
 				"operationId": "post_api_guilds_tag_invites",
@@ -75452,6 +75650,680 @@
 						"schema": {
 							"type": "string",
 							"maxLength": 16
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/guilds/{tag}/links": {
+			"get": {
+				"operationId": "get_api_guilds_tag_links",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"by": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"steamId": {
+																		"type": "string"
+																	},
+																	"userId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"avatar",
+																	"name",
+																	"steamId",
+																	"userId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"code": {
+														"type": "string"
+													},
+													"createdAt": {
+														"type": "string"
+													},
+													"expiresAt": {
+														"type": "string"
+													},
+													"id": {
+														"type": "string"
+													},
+													"maxUses": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"uses": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"by",
+													"code",
+													"createdAt",
+													"expiresAt",
+													"id",
+													"maxUses",
+													"uses"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`; `GUILD_RANK_TOO_LOW`",
+						"x-error-codes": [
+							"NOT_A_MEMBER",
+							"GUILD_RANK_TOO_LOW"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Invite links that still work (officer, owner)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_guilds_tag_links",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"by": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"avatar": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"steamId": {
+															"type": "string"
+														},
+														"userId": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"avatar",
+														"name",
+														"steamId",
+														"userId"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"code": {
+											"type": "string"
+										},
+										"createdAt": {
+											"type": "string"
+										},
+										"expiresAt": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"maxUses": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"uses": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"by",
+										"code",
+										"createdAt",
+										"expiresAt",
+										"id",
+										"maxUses",
+										"uses"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`; `GUILD_RANK_TOO_LOW`",
+						"x-error-codes": [
+							"NOT_A_MEMBER",
+							"GUILD_RANK_TOO_LOW"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_LINK_LIMIT`",
+						"x-error-codes": [
+							"GUILD_LINK_LIMIT"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Make an invite link (officer, owner)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"days": {
+										"type": "integer",
+										"minimum": -9007199254740991,
+										"maximum": 9007199254740991
+									},
+									"maxUses": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"days",
+									"maxUses"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/guilds/{tag}/links/{linkId}": {
+			"delete": {
+				"operationId": "delete_api_guilds_tag_links_linkId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ok": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`; `GUILD_RANK_TOO_LOW`",
+						"x-error-codes": [
+							"NOT_A_MEMBER",
+							"GUILD_RANK_TOO_LOW"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Cancel an invite link (officer, owner)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"in": "path",
+						"name": "linkId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
 						}
 					},
 					{
@@ -76786,6 +77658,382 @@
 					}
 				],
 				"x-required-role": "mod"
+			}
+		},
+		"/api/guilds/invite-links/{code}": {
+			"get": {
+				"operationId": "get_api_guilds_invite_links_code",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"expiresAt": {
+											"type": "string"
+										},
+										"guild": {
+											"type": "object",
+											"properties": {
+												"color": {
+													"type": "string"
+												},
+												"createdAt": {
+													"type": "string"
+												},
+												"emblem": {
+													"type": "string"
+												},
+												"id": {
+													"type": "string"
+												},
+												"joinMode": {
+													"type": "string",
+													"enum": [
+														"open",
+														"request",
+														"invite"
+													]
+												},
+												"memberCap": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"memberCount": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"name": {
+													"type": "string"
+												},
+												"playtimeHours": {
+													"type": "number"
+												},
+												"position": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"score": {
+													"type": "number"
+												},
+												"tag": {
+													"type": "string"
+												},
+												"description": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"color",
+												"createdAt",
+												"emblem",
+												"id",
+												"joinMode",
+												"memberCap",
+												"memberCount",
+												"name",
+												"playtimeHours",
+												"position",
+												"score",
+												"tag",
+												"description"
+											],
+											"additionalProperties": false
+										},
+										"usesLeft": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"viewer": {
+											"type": "object",
+											"properties": {
+												"guildTag": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"signedIn": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"guildTag",
+												"signedIn"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"expiresAt",
+										"guild",
+										"usesLeft",
+										"viewer"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_LINK_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_LINK_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "The guild an invite link opens",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9]{8,16}$"
+						}
+					}
+				]
+			}
+		},
+		"/api/guilds/invite-links/{code}/join": {
+			"post": {
+				"operationId": "post_api_guilds_invite_links_code_join",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"tag": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"tag"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_LINK_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_LINK_NOT_FOUND"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ALREADY_MEMBER`; `ALREADY_IN_GUILD`; `GUILD_FULL`",
+						"x-error-codes": [
+							"ALREADY_MEMBER",
+							"ALREADY_IN_GUILD",
+							"GUILD_FULL"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Join a guild through an invite link",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9]{8,16}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
 			}
 		},
 		"/api/guilds/me": {

@@ -20,8 +20,9 @@ import { type ReactNode, useState } from "react";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
-import { InviteDialog, SettingsDialog } from "./guild-dialogs";
+import { SettingsDialog } from "./guild-dialogs";
 import { StaffDisband, StaffRename } from "./guild-staff-actions";
+import { InviteDialog } from "./invite-dialog";
 import { useGuildAction } from "./use-guild-action";
 
 type Detail = GuildDetail;

@@ -9,6 +9,7 @@
 import type { GuildContractLastWeek } from "@hype/contracts/guild-contracts";
 import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
 import { GuildContractWeekModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
 import {
 	type Bar,
@@ -19,12 +20,16 @@ import {
 	type WeekLean,
 	weekRow,
 } from "./contract-bars";
+import { logGuildEvent } from "./events";
 import { loadGuildByTag, requireMember } from "./guards";
 
 /** Ended weeks closed per job run. */
 const CLOSE_BATCH = 200;
 
-/** Freeze an ended week's bars once (guarded on `closedAt`). */
+/**
+ * Freeze an ended week's bars once (guarded on `closedAt`). The call that
+ * closes it also logs each picked contract that finished with a medal.
+ */
 async function closeWeek(week: WeekLean, nowMs: number): Promise<WeekLean> {
 	const end = week.weekStart.getTime() + WEEK_MS;
 	const bars = barsFrom(week, await pointsOf(week, end));
@@ -32,11 +37,29 @@ async function closeWeek(week: WeekLean, nowMs: number): Promise<WeekLean> {
 		const bar = bars.get(String(p.contractId));
 		return bar ? [{ ...bar, contractId: p.contractId }] : [];
 	});
-	const closed = await GuildContractWeekModel.findOneAndUpdate(
-		{ _id: week._id, closedAt: null },
-		{ $set: { closedAt: new Date(nowMs), results } },
-		{ returnDocument: "after" }
-	).lean<WeekLean>();
+	const closed = await withTransaction(async (session) => {
+		const row = await GuildContractWeekModel.findOneAndUpdate(
+			{ _id: week._id, closedAt: null },
+			{ $set: { closedAt: new Date(nowMs), results } },
+			{ returnDocument: "after", session }
+		).lean<WeekLean>();
+		if (!row) {
+			return null;
+		}
+		for (const pick of week.picks) {
+			const medal = bars.get(String(pick.contractId))?.medal;
+			if (medal) {
+				// biome-ignore lint/performance/noAwaitInLoops: a transaction runs one operation at a time
+				await logGuildEvent(
+					week.guildId,
+					"contract_done",
+					{ contract: pick.name, medal },
+					session
+				);
+			}
+		}
+		return row;
+	});
 	// Someone else closed it first: theirs is the frozen one.
 	return (
 		closed ??

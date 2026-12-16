@@ -46,6 +46,7 @@ import {
 	notAMember,
 	rankTooLow,
 } from "./errors";
+import { type JoinedVia, logGuildEvent } from "./events";
 
 export type ObjectId = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;
@@ -263,12 +264,17 @@ const SEATS_EXPR = {
 	$min: [{ $ifNull: ["$seats", GUILD_BASE_SEATS] }, GUILD_MAX_SEATS],
 };
 
-/** Seat-guarded member insert (same transaction as the caller's other writes). */
+/**
+ * Seat-guarded member insert (same transaction as the caller's other writes).
+ * Logs "founded" for the owner of a new guild, else "joined" with `joined`
+ * (how the player came in; an open guild when left out).
+ */
 export async function addMember(
 	guild: GuildLean,
 	player: { id: string | ObjectId; steamId: string },
 	rank: GuildRank,
-	session: Session
+	session: Session,
+	joined: JoinedVia = { via: "open" }
 ): Promise<void> {
 	const bumped = await GuildModel.updateOne(
 		{ _id: guild._id, $expr: { $lt: ["$memberCount", SEATS_EXPR] } },
@@ -298,6 +304,14 @@ export async function addMember(
 	}
 	// A player in a guild has no use for other invites or requests.
 	await GuildPendingModel.deleteMany({ userId: oid(player.id) }, opts(session));
+	await logGuildEvent(
+		guild._id,
+		rank === "owner" ? "founded" : "joined",
+		rank === "owner"
+			? { userId: player.id }
+			: { byId: joined.byId, userId: player.id, via: joined.via },
+		session
+	);
 }
 
 /** Remove a member row (guarded on its rank) and give the seat back. */

@@ -34,6 +34,7 @@ import {
 	type NotificationEntry,
 } from "@/components/core/notification-groups";
 import { notificationText } from "@/components/core/notification-text";
+import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { useInvalidateMe } from "@/hooks/use-me";
@@ -355,13 +356,16 @@ function NotificationRow({
 			)}
 			<div className="pointer-events-none flex min-w-0 flex-1 gap-3">
 				{lead}
-				<NotificationBody
-					entry={entry}
-					onFollow={onNavigate}
-					ringClassName="ring-popover"
-					sentence={sentence}
-					size="popover"
-				/>
+				<div className="min-w-0 flex-1">
+					<NotificationBody
+						entry={entry}
+						onFollow={onNavigate}
+						ringClassName="ring-popover"
+						sentence={sentence}
+						size="popover"
+					/>
+					<GuildInviteAnswer notice={n} onAnswered={onOpen} />
+				</div>
 				{entry.read ? null : (
 					<span
 						aria-hidden="true"

@@ -22,6 +22,8 @@ import {
 	useRef,
 } from "react";
 
+import { openPlayerMenu } from "./player-menu-store";
+
 /** Hover this long before the card opens. */
 const OPEN_DELAY_MS = 400;
 /** Grace to move the pointer from the trigger onto the card. */
@@ -54,8 +56,11 @@ export function ProfileHoverCard() {
 	);
 }
 
-/** Long-press on touch opens the card; the tap that ends it does not navigate. */
-function useLongPress(triggerId: string) {
+/**
+ * Long-press on touch opens the card; the tap that ends it does not navigate.
+ * A right-click opens the player menu (Shift keeps the browser's own menu).
+ */
+function usePlayerPress(triggerId: string, steamId: string, href: string) {
 	const timer = useRef<number | null>(null);
 	const opened = useRef<boolean>(false);
 	const cancel = () => {
@@ -74,6 +79,15 @@ function useLongPress(triggerId: string) {
 		onContextMenu: (event: MouseEvent) => {
 			if (opened.current || timer.current !== null) {
 				event.preventDefault();
+				return;
+			}
+			if (event.shiftKey || event.defaultPrevented) {
+				return;
+			}
+			const at = { href, steamId, x: event.clientX, y: event.clientY };
+			if (openPlayerMenu(at)) {
+				event.preventDefault();
+				profileHoverHandle.close();
 			}
 		},
 		onTouchCancel: cancel,
@@ -100,7 +114,8 @@ type PlayerLinkProps = Omit<ComponentProps<typeof Link>, "href"> & {
 
 /**
  * A link to a player (avatar, name or both) that opens their profile card on
- * hover, keyboard focus or long-press. Use it wherever a player links to
+ * hover, keyboard focus or long-press, and the player menu (player-menu.tsx)
+ * on a right-click. Use it wherever a player links to
  * their profile, but not inside another card's link or the item hover card.
  */
 export function PlayerLink({
@@ -112,7 +127,8 @@ export function PlayerLink({
 	...props
 }: PlayerLinkProps) {
 	const id = useId();
-	const press = useLongPress(id);
+	const to = (href as string | undefined) ?? `/u/${steamId}`;
+	const press = usePlayerPress(id, steamId, to);
 	return (
 		<HoverCardTrigger
 			closeDelay={CLOSE_DELAY_MS}
@@ -127,7 +143,7 @@ export function PlayerLink({
 						"pointer-coarse:select-none [-webkit-touch-callout:none]",
 						className
 					)}
-					href={((href as string | undefined) ?? `/u/${steamId}`) as Route}
+					href={to as Route}
 					prefetch={prefetch}
 				/>
 			}

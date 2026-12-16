@@ -34,6 +34,7 @@ import {
 	weekRow,
 } from "./contract-bars";
 import { GuildError } from "./errors";
+import { logGuildEvent } from "./events";
 import {
 	type GuildActor,
 	loadGuildByTag,
@@ -233,6 +234,12 @@ export async function pickGuildContract(
 			const ids = week.picks.map((p) => String(p.contractId));
 			throw ids.includes(String(cid)) ? alreadyPicked() : picksFull();
 		}
+		await logGuildEvent(
+			guild._id,
+			"picked",
+			{ contract: entry.name, userId: actor.id },
+			session
+		);
 	});
 	return await guildContractWeek(tag, actor.id, nowMs);
 }

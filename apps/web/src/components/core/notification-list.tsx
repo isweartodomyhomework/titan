@@ -23,6 +23,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
+import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import type { CursorPage } from "@/lib/types";
@@ -248,13 +249,16 @@ function NotificationRow({
 				)}
 				<div className="pointer-events-none flex min-w-0 flex-1 gap-3.5">
 					{lead}
-					<NotificationBody
-						entry={entry}
-						ringClassName="ring-background"
-						sentence={sentence}
-						size="page"
-						text={(text) => <Highlight query={query} text={text} />}
-					/>
+					<div className="min-w-0 flex-1">
+						<NotificationBody
+							entry={entry}
+							ringClassName="ring-background"
+							sentence={sentence}
+							size="page"
+							text={(text) => <Highlight query={query} text={text} />}
+						/>
+						<GuildInviteAnswer notice={n} onAnswered={onOpen} />
+					</div>
 				</div>
 			</div>
 			<div className="flex shrink-0 items-center gap-1 py-3 pr-2 pl-1">

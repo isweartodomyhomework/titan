@@ -57,6 +57,11 @@ const ProfileHoverCard = dynamic(
 	() => import("./social/profile-hover").then((m) => m.ProfileHoverCard),
 	{ ssr: false }
 );
+/** The menu a right-click on a player opens; until it loads, the browser's. */
+const PlayerMenu = dynamic(
+	() => import("./social/player-menu").then((m) => m.PlayerMenu),
+	{ ssr: false }
+);
 
 /** Page-level side effects the query client triggers (router refresh). */
 export interface QueryClientHooks {
@@ -187,6 +192,7 @@ export default function Providers({
 					</LiveProvider>
 					<ItemPreviewHost />
 					<ProfileHoverCard />
+					<PlayerMenu />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>

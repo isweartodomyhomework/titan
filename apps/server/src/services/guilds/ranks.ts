@@ -17,6 +17,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { GuildError, guildChanged, rankTooLow } from "./errors";
+import { deleteGuildSocial, dropLinksOf, logGuildEvent } from "./events";
 import {
 	type GuildActor,
 	loadGuildByTag,
@@ -71,6 +72,15 @@ export async function setMemberRank(
 		if (result.matchedCount === 0) {
 			throw guildChanged();
 		}
+		await logGuildEvent(
+			guild._id,
+			rank === "officer" ? "promoted" : "demoted",
+			{ byId: actor.id, userId: target.userId },
+			session
+		);
+		if (rank === "member") {
+			await dropLinksOf(guild._id, target.userId, session);
+		}
 	});
 }
 
@@ -112,6 +122,12 @@ export async function transferOwnership(
 		) {
 			throw guildChanged();
 		}
+		await logGuildEvent(
+			guild._id,
+			"owner",
+			{ byId: actor.id, userId: target.userId },
+			session
+		);
 		await notifyAll(
 			[
 				{
@@ -151,6 +167,13 @@ export async function kickMember(
 			throw rankTooLow(KICK_TEXT[target.rank]);
 		}
 		await removeMember(f, target, session);
+		await logGuildEvent(
+			f._id,
+			"kicked",
+			{ byId: actor.id, userId: target.userId },
+			session
+		);
+		await dropLinksOf(f._id, target.userId, session);
 		await notifyAll(
 			[
 				{
@@ -184,6 +207,8 @@ export async function leaveGuild(
 			);
 		}
 		await removeMember(f, self, session);
+		await logGuildEvent(f._id, "left", { userId: self.userId }, session);
+		await dropLinksOf(f._id, self.userId, session);
 		return f;
 	});
 	await afterMembershipChange(guild._id);
@@ -192,8 +217,8 @@ export async function leaveGuild(
 /* --------------------------------- disband -------------------------------- */
 
 /**
- * Delete a guild with its members, pending rows and picked contract weeks,
- * and tell the members.
+ * Delete a guild with its members, pending rows, picked contract weeks and
+ * social rows (log, links), and tell the members.
  * Shared by the owner route and the staff route; the caller has checked the
  * right to do it (`ownerId` guards the owner path again inside).
  */
@@ -223,6 +248,7 @@ export async function deleteGuild(
 		{ guildId: guild._id },
 		opts(session)
 	);
+	await deleteGuildSocial(guild._id, session);
 	await notifyAll(
 		members
 			.filter((m) => String(m.userId) !== ownerId)

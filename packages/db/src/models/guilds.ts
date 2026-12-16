@@ -278,3 +278,6 @@ export const GuildContractWeekModel = defineModel(
 	guildContractWeekSchema
 );
 export type GuildContractWeek = InferSchemaType<typeof guildContractWeekSchema>;
+
+// The social side (log, invite links) lives in its own file.
+export * from "./guild-social";

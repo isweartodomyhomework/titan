@@ -98,7 +98,7 @@ export async function listGuilds(
 	};
 }
 
-const toPlayer = (
+export const toPlayer = (
 	userId: string,
 	card: UserCard | undefined,
 	steamId = ""

@@ -1,0 +1,92 @@
+"use client";
+
+// The menu on a right-click on any player (avatar or name): their profile,
+// its link, their inventory, and for guild officers an invite. One menu is
+// mounted for the whole site (in the providers); every `PlayerLink` opens it.
+// Shift and right-click keeps the browser's own menu.
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+} from "@hype/ui/components/dropdown-menu";
+import {
+	BackpackIcon,
+	ExternalLinkIcon,
+	LinkIcon,
+	UserRoundIcon,
+} from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+import { InviteMenuItem } from "@/components/guilds/invite-menu-item";
+import { toast } from "@/lib/toast";
+
+import { onPlayerMenu, type PlayerMenuTarget } from "./player-menu-store";
+
+async function copyProfileLink(steamId: string) {
+	try {
+		await navigator.clipboard.writeText(
+			`${window.location.origin}/u/${steamId}`
+		);
+		toast.success("Link copied");
+	} catch {
+		toast.error("Could not copy the link");
+	}
+}
+
+export function PlayerMenu() {
+	const [target, setTarget] = useState<PlayerMenuTarget | null>(null);
+	const anchor = useMemo(
+		() => ({
+			getBoundingClientRect: () =>
+				new DOMRect(target?.x ?? 0, target?.y ?? 0, 0, 0),
+		}),
+		[target]
+	);
+	const [open, setOpen] = useState(false);
+	useEffect(
+		() =>
+			onPlayerMenu((next) => {
+				setTarget(next);
+				setOpen(true);
+			}),
+		[]
+	);
+	if (!target) {
+		return null;
+	}
+	const { steamId } = target;
+	const profile = `/u/${steamId}` as Route;
+	return (
+		<DropdownMenu onOpenChange={setOpen} open={open}>
+			<DropdownMenuContent
+				align="start"
+				anchor={anchor}
+				aria-label="Player menu"
+				className="w-52"
+				sideOffset={2}
+			>
+				<DropdownMenuItem render={<Link href={profile} prefetch={false} />}>
+					<UserRoundIcon /> Open profile
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					render={<a href={target.href} rel="noopener" target="_blank" />}
+				>
+					<ExternalLinkIcon /> Open in new tab
+				</DropdownMenuItem>
+				<DropdownMenuItem onClick={() => copyProfileLink(steamId)}>
+					<LinkIcon /> Copy profile link
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					render={
+						<Link href={`/inventory/${steamId}` as Route} prefetch={false} />
+					}
+				>
+					<BackpackIcon /> Inventory
+				</DropdownMenuItem>
+				<InviteMenuItem steamId={steamId} />
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}

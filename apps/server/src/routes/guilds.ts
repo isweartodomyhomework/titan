@@ -11,6 +11,12 @@
 //   POST   /:tag/leave                        leave (officer, member)
 //   POST   /:tag/invites                      invite by SteamID64 (officer, owner)
 //   DELETE /:tag/invites/:userId              revoke invite (officer, owner)
+//   GET    /:tag/invite-search                find players to invite (officer, owner; ?q)
+//   GET    /:tag/links                        invite links that still work (officer, owner)
+//   POST   /:tag/links                        make an invite link (officer, owner)
+//   DELETE /:tag/links/:linkId                cancel an invite link (officer, owner)
+//   GET    /invite-links/:code                the guild a link opens (public)
+//   POST   /invite-links/:code/join           join through a link (user in no guild)
 //   POST   /:tag/requests/:userId/accept      accept request (officer, owner)
 //   POST   /:tag/requests/:userId/decline     decline request (officer, owner)
 //   PUT    /:tag/members/:userId/rank         promote / demote (owner)
@@ -26,7 +32,8 @@
 //
 // Rank checks happen in services/guilds (guards.ts, used by membership.ts and
 // ranks.ts) against the actor's member row inside each transaction; this file
-// only resolves who is asking. The contract routes live in ./guilds/contracts.ts.
+// only resolves who is asking. The contract routes live in ./guilds/contracts.ts,
+// the invite search and links in ./guilds/invites.ts.
 
 import {
 	createGuildSchema,
@@ -88,6 +95,7 @@ import { staffDisbandGuild, staffRenameGuild } from "../services/guilds/staff";
 import { GUILD_LIST_CACHE } from "../services/guilds/stats";
 import { cached } from "../services/stats/cache";
 import { guildContractRoutes } from "./guilds/contracts";
+import { guildInviteRoutes } from "./guilds/invites";
 import { actorOf, mutationLimit, tagParam } from "./guilds/shared";
 
 const memberParam = z.object({ tag: guildTagSchema, userId: objectId });
@@ -160,6 +168,7 @@ const staffRoutes = new Hono<AppEnv>()
 export const guildsRoutes = new Hono<AppEnv>()
 	.route("/admin", staffRoutes)
 	.route("/", guildContractRoutes)
+	.route("/", guildInviteRoutes)
 	.get(
 		"/",
 		describe({
