@@ -6,6 +6,7 @@ import {
 	ChevronDownIcon,
 	CircleEllipsisIcon,
 	ExternalLinkIcon,
+	HouseIcon,
 	SearchIcon,
 	SlidersHorizontalIcon,
 } from "lucide-react";
@@ -267,8 +268,11 @@ function Row({
 	);
 }
 
+/** Home's row: the feed signed in, the landing signed out. */
+const HOME: NavEntry = { href: "/", icon: HouseIcon, title: "Home" };
+
 /**
- * The site navigation: Search, the bell and the first-level sections. Every
+ * The site navigation: Home, Search, the bell and the first-level sections. Every
  * other page lives in the account menu ("Explore" signed out); "More" only
  * shows while the catalog still leaves pages for it. Its links are always in
  * the document (hidden while closed), so crawlers still reach every page.
@@ -308,21 +312,33 @@ export function NavList({
 			items: group.items.filter((item) => isNavVisible(item, viewer, flags)),
 		}))
 		.filter((group) => group.items.length > 0);
-	// Search comes first, so the rows after it move one on.
-	const place = (index: number) => index + 1;
+	// Home and Search come first, so the rows after them move two on.
+	const place = (index: number) => index + 2;
 	// "More" and what it holds come in after the first-level rows.
 	const after = place(primary.length);
 
-	// The rail's search is the ⌘K field; the drawer links to the search page,
+	// Home, then Search right under it, as on the phone bar (Jia Wei, 1 Dec
+	// 2026, titan#545). The logo leads home too.
+	const home = (
+		<Row
+			index={0}
+			item={HOME}
+			mode={mode}
+			onNavigate={onNavigate}
+			pathname={pathname}
+			viewer={viewer}
+		/>
+	);
+	// The rail's search is the ⌘K row; the drawer links to the search page,
 	// like the Search tab of the phone bar.
 	const search =
 		mode === "rail" ? (
-			<li style={order(0)}>
+			<li style={order(1)}>
 				<CommandMenu variant="rail" />
 			</li>
 		) : (
 			<Row
-				index={0}
+				index={1}
 				item={{ href: "/search", icon: SearchIcon, title: "Search" }}
 				mode={mode}
 				onNavigate={onNavigate}
@@ -334,6 +350,7 @@ export function NavList({
 	return (
 		<nav aria-label="Main" className="flex flex-col">
 			<ul className="space-y-0.5">
+				{home}
 				{search}
 				{primary.map((item, index) => (
 					<Fragment key={item.href}>

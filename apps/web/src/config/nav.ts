@@ -31,8 +31,8 @@ export const PLAY_HREF = "/servers";
  * The rail's first level, in this order: the bell, then the sections, Guilds
  * only while the API serves guilds. Forum (the community), Leaderboards,
  * Maps, Shop, Inventory and Arcade came back from the account menu as rows of
- * their own (Jia Wei, 12 Dec 2026), and Downloads followed (15 Dec 2026). Home is the logo, Search the field above
- * them, and every other page sits in the account menu ("Explore" signed out),
+ * their own (Jia Wei, 12 Dec 2026), and Downloads followed (15 Dec 2026). Home and Search are the two rows above
+ * them (nav-list.tsx), and every other page sits in the account menu ("Explore" signed out),
  * so "More" is empty and gone. Each href is an item of `navGroups`.
  */
 export const PRIMARY_NAV_HREFS: readonly string[] = [
@@ -59,7 +59,7 @@ export const PRIMARY_NAV_HREFS: readonly string[] = [
 	"/downloads",
 ];
 
-/** Search has its own place at the top of the rail and the drawer (nav-list.tsx); Home is the logo. */
+/** Home, then Search, have their own place at the top of the rail and the drawer (nav-list.tsx). */
 const isPrimary = (item: NavEntry) =>
 	PRIMARY_NAV_HREFS.includes(item.href) ||
 	item.href === "/search" ||
