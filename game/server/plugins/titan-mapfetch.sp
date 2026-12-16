@@ -8,6 +8,15 @@
 // again once the map is there. A map that is not on FastDL, too big or does not fit under the
 // disk cap is refused with a message; nothing changes.
 //
+// Map votes (Ultimate Mapchooser): UMC's SetNextMap is refused for a map that is not on disk, so
+// sm_nextmap stays empty and the game would fall back to its own mapcycle. UMC_OnNextmapSet, UMC's
+// own forward for the winner, starts the download at once; the map change waits for it (the
+// game's end-of-map changelevel is held), and the winner becomes the next map once it is there.
+// When the download fails, the server stays on the current map and says why.
+//
+// Downloads run one at a time; a request that comes while one runs waits in the queue
+// (titan-mapfetch/queue.sp). A map vote's winner goes first.
+//
 // Also: when the next map (sm_nextmap) is set to a missing map, it is fetched in the
 // background, and every map start tells the helper which maps are in use, so they are never
 // evicted.
@@ -15,13 +24,14 @@
 // Players (no change-map admin flag) can only trigger a fetch through sm_nominate, only for a
 // map of the server's mapcycle, and at most once per titan_mapfetch_player_cooldown seconds.
 // Any other name goes straight to nominations.smx, which refuses it. A player's fetch is
-// announced only to that player; admin and console fetches are announced to everyone.
+// announced only to that player; admin, console and vote fetches are announced to everyone.
 //
 // Standalone: needs only SourceMod 1.12 and REST in Pawn (game/vendor/lock.json).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
+#include <sdktools>
 #include <ripext>
 
 public Plugin myinfo =
@@ -29,7 +39,7 @@ public Plugin myinfo =
 	name = "Titan Map Fetch",
 	author = "Titan",
 	description = "Fetches a missing map from FastDL before a map change",
-	version = "1.1.1",
+	version = "1.2.0",
 	url = "https://titan.tf"
 };
 
@@ -40,20 +50,17 @@ ConVar g_cvPort;
 ConVar g_cvCooldown;
 ConVar g_cvNextmap;
 
-bool g_bBusy;
-ArrayList g_hQueue;          // maps still to fetch for the held command
 ArrayList g_hCycle;          // maps of the mapcycle: the only names a player may make us fetch
-char g_sCommand[CMD_LEN];    // command to run again after the fetch ("" = prefetch only)
-int g_iUserId;               // who sent it (0 = server console)
-bool g_bAnnounceAll;         // admin or console request: tell everyone about the download
 float g_fNextPlayerFetch[MAXPLAYERS + 1];
 char g_sCurrent[MAP_LEN];
+
+#include "titan-mapfetch/queue.sp"
 
 public void OnPluginStart()
 {
 	g_cvPort = CreateConVar("titan_mapfetch_port", "27080", "Port of the local map fetch helper (127.0.0.1)", FCVAR_PROTECTED, true, 1.0, true, 65535.0);
 	g_cvCooldown = CreateConVar("titan_mapfetch_player_cooldown", "60", "Seconds between map fetches one player (no change-map flag) can trigger", FCVAR_PROTECTED, true, 0.0);
-	g_hQueue = new ArrayList(ByteCountToCells(MAP_LEN));
+	g_hJobs = new ArrayList(sizeof(Job));
 	g_hCycle = new ArrayList(ByteCountToCells(MAP_LEN));
 	AddCommandListener(Listen_Changelevel, "changelevel");
 	AddCommandListener(Listen_Admin, "sm_map");
@@ -74,6 +81,9 @@ public void OnConfigsExecuted()
 		}
 	}
 	GetCurrentMap(g_sCurrent, sizeof(g_sCurrent));
+	// a new map: an older vote's download no longer decides anything
+	g_sVoted[0] = '\0';
+	g_bHeld = false;
 	LoadCycle();
 	ReportPlayed();
 }
@@ -143,7 +153,7 @@ static bool IsMapAdmin(int client)
 
 // ------------------------------------------------------------------ helpers
 
-static bool ValidName(const char[] map)
+bool ValidName(const char[] map)
 {
 	int len = strlen(map);
 	if (len == 0 || len >= MAP_LEN || StrContains(map, "..") != -1)
@@ -168,19 +178,9 @@ static bool MapOnDisk(const char[] map)
 	return FindMap(map, found, sizeof(found)) != FindMap_NotFound;
 }
 
-static bool NeedsFetch(const char[] map)
+bool NeedsFetch(const char[] map)
 {
 	return ValidName(map) && !MapOnDisk(map);
-}
-
-static void Tell(const char[] text)
-{
-	int client = g_iUserId ? GetClientOfUserId(g_iUserId) : 0;
-	if (client > 0 && IsClientInGame(client))
-	{
-		PrintToChat(client, "[titan] %s", text);
-	}
-	PrintToServer("[titan-mapfetch] %s", text);
 }
 
 static void ReportPlayed()
@@ -205,160 +205,111 @@ public void OnPlayedResponse(HTTPResponse response, any value, const char[] erro
 	// best effort: the helper keeps its old order when this is missed
 }
 
-// Hold a command whose maps are missing. Returns true when it was held.
+// Queue a command whose maps are missing. Returns true when it was held (queued or refused).
 static bool Hold(int client, const char[] command, const char[][] maps, int count)
 {
-	int missing = 0;
+	Job job;
 	for (int i = 0; i < count; i++)
 	{
 		if (NeedsFetch(maps[i]))
 		{
-			missing++;
+			if (job.maps[0] != '\0')
+			{
+				StrCat(job.maps, sizeof(job.maps), " ");
+			}
+			StrCat(job.maps, sizeof(job.maps), maps[i]);
 		}
 	}
-	if (missing == 0)
+	if (job.maps[0] == '\0')
 	{
 		return false;
 	}
-	if (g_bBusy)
-	{
-		if (client > 0)
-		{
-			PrintToChat(client, "[titan] Another map is downloading, try again in a moment.");
-		}
-		PrintToServer("[titan-mapfetch] busy, refused: %s", command);
-		return true;
-	}
-	g_bBusy = true;
-	g_hQueue.Clear();
-	for (int i = 0; i < count; i++)
-	{
-		if (NeedsFetch(maps[i]))
-		{
-			g_hQueue.PushString(maps[i]);
-		}
-	}
-	strcopy(g_sCommand, sizeof(g_sCommand), command);
-	g_iUserId = client > 0 ? GetClientUserId(client) : 0;
-	g_bAnnounceAll = IsMapAdmin(client);
-	FetchNext();
+	strcopy(job.command, sizeof(job.command), command);
+	job.userid = client > 0 ? GetClientUserId(client) : 0;
+	job.announceAll = IsMapAdmin(client);
+	job.kind = Job_Command;
+	Submit(job, client);
 	return true;
 }
 
-static void FetchNext()
+// Queue a job and tell the requester when it waits behind others.
+static void Submit(Job job, int client)
 {
-	if (g_hQueue.Length == 0)
+	int ahead = g_hJobs.Length;
+	if (!Enqueue(job, false))
 	{
-		Finish(true);
+		if (client > 0)
+		{
+			PrintToChat(client, "[titan] Too many map downloads are waiting, try again in a minute.");
+		}
+		PrintToServer("[titan-mapfetch] queue full, refused: %s", job.command[0] != '\0' ? job.command : job.maps);
 		return;
 	}
-	char map[MAP_LEN], url[256];
-	g_hQueue.GetString(0, map, sizeof(map));
-	if (g_sCommand[0] != '\0')
+	if (ahead > 0)
 	{
-		if (g_bAnnounceAll)
-		{
-			PrintToChatAll("[titan] Downloading map %s, one moment...", map);
-		}
-		else
-		{
-			FormatEx(url, sizeof(url), "Downloading map %s, one moment...", map);
-			Tell(url);
-		}
+		char text[192];
+		FormatEx(text, sizeof(text), "%s is queued: it downloads after %d other map request%s.", job.maps, ahead, ahead == 1 ? "" : "s");
+		Tell(job.userid, text);
 	}
-	PrintToServer("[titan-mapfetch] fetching %s", map);
-	FormatEx(url, sizeof(url), "http://127.0.0.1:%d/ensure?map=%s", g_cvPort.IntValue, map);
-	HTTPRequest req = new HTTPRequest(url);
-	req.Timeout = 600;
-	req.Get(OnEnsureResponse);
 }
 
-public void OnEnsureResponse(HTTPResponse response, any value, const char[] error)
+// ------------------------------------------------------------------ map votes (Ultimate Mapchooser)
+
+// UMC's forward, called right after its vote (or its random pick) set the next map. kv is UMC's and
+// closed after this call.
+public void UMC_OnNextmapSet(Handle kv, const char[] map, const char[] group, const char[] display)
 {
-	char map[MAP_LEN], text[256];
-	g_hQueue.GetString(0, map, sizeof(map));
-	if (response.Status != HTTPStatus_OK)
+	if (!NeedsFetch(map))
 	{
-		FormatEx(text, sizeof(text), "Could not fetch %s: the map helper did not answer.", map);
-		Tell(text);
-		Finish(false);
+		g_sVoted[0] = '\0'; // on disk: SetNextMap took it; an older winner's download no longer matters
 		return;
 	}
-	JSONObject data = view_as<JSONObject>(response.Data);
-	char status[32], detail[128];
-	data.GetString("status", status, sizeof(status));
-	data.GetString("detail", detail, sizeof(detail));
-	if (!data.GetBool("ok"))
-	{
-		if (StrEqual(status, "not_found"))
-		{
-			FormatEx(text, sizeof(text), "Map %s is not on the titan FastDL.", map);
-		}
-		else if (StrEqual(status, "no_space"))
-		{
-			FormatEx(text, sizeof(text), "Map %s does not fit on this server right now.", map);
-		}
-		else if (StrEqual(status, "too_big"))
-		{
-			FormatEx(text, sizeof(text), "Map %s is too big for this server.", map);
-		}
-		else
-		{
-			FormatEx(text, sizeof(text), "Could not fetch %s (%s).", map, status);
-		}
-		Tell(text);
-		PrintToServer("[titan-mapfetch] %s: %s %s", map, status, detail);
-		Finish(false);
-		return;
-	}
-	PrintToServer("[titan-mapfetch] %s: %s", map, status);
-	if (g_sCommand[0] == '\0' && g_iUserId != 0)
-	{
-		FormatEx(text, sizeof(text), "Map %s is ready.", map);
-		Tell(text);
-	}
-	g_hQueue.Erase(0);
-	FetchNext();
+	strcopy(g_sVoted, sizeof(g_sVoted), map);
+	g_fVotedSince = GetEngineTime();
+	Job job;
+	strcopy(job.maps, sizeof(job.maps), map);
+	job.announceAll = true;
+	job.kind = Job_Voted;
+	PrintToChatAll("[titan] %s won the vote. It is downloading now; the map change waits for it.", map);
+	PrintToServer("[titan-mapfetch] vote winner %s is not on disk: fetching", map);
+	Enqueue(job, true);
 }
 
-static void Finish(bool ok)
+static bool GameOver()
 {
-	g_bBusy = false;
-	g_hQueue.Clear();
-	if (!ok || g_sCommand[0] == '\0')
-	{
-		g_sCommand[0] = '\0';
-		return;
-	}
-	char command[CMD_LEN];
-	strcopy(command, sizeof(command), g_sCommand);
-	g_sCommand[0] = '\0';
-	int client = g_iUserId ? GetClientOfUserId(g_iUserId) : 0;
-	if (g_iUserId && client == 0)
-	{
-		return; // the player left; do not run their command as the server
-	}
-	// The maps are on disk now, so the listeners let the command through.
-	if (client > 0)
-	{
-		FakeClientCommand(client, "%s", command);
-	}
-	else
-	{
-		ServerCommand("%s", command);
-	}
+	return GameRules_GetRoundState() == RoundState_GameOver;
 }
 
 // ------------------------------------------------------------------ listeners
 
 public Action Listen_Changelevel(int client, const char[] command, int argc)
 {
-	if (client != 0 || argc < 1)
+	if (client != 0)
 	{
 		return Plugin_Continue;
 	}
 	char maps[1][MAP_LEN], line[CMD_LEN];
-	GetCmdArg(1, maps[0], sizeof(maps[]));
+	if (argc >= 1)
+	{
+		GetCmdArg(1, maps[0], sizeof(maps[]));
+	}
+	if (g_sVoted[0] != '\0')
+	{
+		// The vote's winner is still downloading. The game's own end-of-map change (to its mapcycle
+		// pick, as sm_nextmap is still empty) and UMC's change wait for it. An admin's changelevel
+		// to another map during the round wins over the vote.
+		if (argc < 1 || StrEqual(maps[0], g_sVoted, false) || GameOver())
+		{
+			HoldChange();
+			return Plugin_Stop;
+		}
+		PrintToServer("[titan-mapfetch] changelevel %s replaces the vote's %s", maps[0], g_sVoted);
+		g_sVoted[0] = '\0';
+	}
+	if (argc < 1)
+	{
+		return Plugin_Continue;
+	}
 	FormatEx(line, sizeof(line), "changelevel %s", maps[0]);
 	return Hold(0, line, maps, 1) ? Plugin_Stop : Plugin_Continue;
 }
@@ -370,8 +321,8 @@ public Action Listen_Admin(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
-	int count = argc > 5 ? 5 : argc;
-	char maps[5][MAP_LEN], line[CMD_LEN];
+	int count = argc > JOB_MAPS ? JOB_MAPS : argc;
+	char maps[JOB_MAPS][MAP_LEN], line[CMD_LEN];
 	strcopy(line, sizeof(line), command);
 	for (int i = 0; i < count; i++)
 	{
@@ -417,11 +368,6 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 			PrintToChat(client, "[titan] Please wait %d seconds before asking for another map.", RoundToCeil(g_fNextPlayerFetch[client] - now));
 			return Plugin_Stop;
 		}
-		if (g_bBusy)
-		{
-			PrintToChat(client, "[titan] Another map is downloading, try again in a moment.");
-			return Plugin_Stop;
-		}
 		g_fNextPlayerFetch[client] = now + g_cvCooldown.FloatValue;
 	}
 	FormatEx(line, sizeof(line), "sm_nominate %s", maps[0]);
@@ -431,16 +377,14 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 public void OnNextmapChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	ReportPlayed();
-	if (g_bBusy || !NeedsFetch(newValue))
+	if (!NeedsFetch(newValue) || Queued(newValue))
 	{
 		return;
 	}
-	g_bBusy = true;
-	g_hQueue.Clear();
-	g_hQueue.PushString(newValue);
-	g_sCommand[0] = '\0';
-	g_iUserId = 0;
-	FetchNext();
+	Job job;
+	strcopy(job.maps, sizeof(job.maps), newValue);
+	job.kind = Job_Prefetch;
+	Submit(job, 0);
 }
 
 public Action Command_FetchMap(int client, int args)
@@ -450,24 +394,18 @@ public Action Command_FetchMap(int client, int args)
 		ReplyToCommand(client, "[titan] Usage: sm_fetchmap <map>");
 		return Plugin_Handled;
 	}
-	char maps[1][MAP_LEN];
-	GetCmdArg(1, maps[0], sizeof(maps[]));
-	if (!NeedsFetch(maps[0]))
+	char map[MAP_LEN];
+	GetCmdArg(1, map, sizeof(map));
+	if (!NeedsFetch(map))
 	{
-		ReplyToCommand(client, "[titan] %s is already on the server (or not a valid map name).", maps[0]);
+		ReplyToCommand(client, "[titan] %s is already on the server (or not a valid map name).", map);
 		return Plugin_Handled;
 	}
-	if (g_bBusy)
-	{
-		ReplyToCommand(client, "[titan] Another map is downloading, try again in a moment.");
-		return Plugin_Handled;
-	}
-	g_bBusy = true;
-	g_hQueue.Clear();
-	g_hQueue.PushString(maps[0]);
-	strcopy(g_sCommand, sizeof(g_sCommand), "");
-	g_iUserId = client > 0 ? GetClientUserId(client) : 0;
-	FetchNext();
-	ReplyToCommand(client, "[titan] Fetching %s...", maps[0]);
+	Job job;
+	strcopy(job.maps, sizeof(job.maps), map);
+	job.userid = client > 0 ? GetClientUserId(client) : 0;
+	job.kind = Job_Prefetch;
+	ReplyToCommand(client, "[titan] Fetching %s...", map);
+	Submit(job, client);
 	return Plugin_Handled;
 }

@@ -829,7 +829,7 @@
         "jump_hobo" {}
         "jump_hobo2" {}
         "jump_pagoda" {}
-        "jump_QuBA" {}
+        "jump_quba" {}
         "jump_sketchy2_rc1" {}
     }
     
@@ -856,7 +856,7 @@
         "jump_littleman_v3" {}
         "jump_neptune_rc1" {}
         "jump_pagoda" {}
-        "jump_QuBA" {}
+        "jump_quba" {}
         "jump_redplanet_v2" {}
         "jump_sketchy2_rc1" {}
         "jump_speed" {}

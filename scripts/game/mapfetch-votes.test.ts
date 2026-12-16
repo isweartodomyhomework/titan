@@ -1,0 +1,98 @@
+// Map votes for maps that are not on disk (titantf/titan#628): titan-mapfetch takes UMC's winner
+// from UMC_OnNextmapSet (SourceMod refuses UMC's SetNextMap for such a map, so sm_nextmap never
+// changes), downloads it first, holds the map change until it is there, and on failure keeps the
+// current map. Requests queue instead of being refused. Static checks of the plugin source and
+// the Hub's UMC map cycle. `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const GAME = join(import.meta.dir, "..", "..", "game");
+const read = (rel: string) =>
+	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
+const PLUGIN = read("server/plugins/titan-mapfetch.sp");
+const QUEUE = read("server/plugins/titan-mapfetch/queue.sp");
+const fn = (src: string, head: string) => {
+	const at = src.indexOf(head);
+	expect(at).toBeGreaterThan(-1);
+	const end = src.indexOf("\n}\n", at);
+	return src.slice(at, end);
+};
+
+describe("titan-mapfetch and UMC votes", () => {
+	test("the queue is included from the plugin's own folder (setup.sh compiles only the .sp)", () => {
+		expect(PLUGIN).toContain('#include "titan-mapfetch/queue.sp"');
+		expect(existsSync(join(GAME, "server/plugins/titan-mapfetch/queue.sp"))).toBe(true);
+	});
+
+	test("UMC's winner starts a download at once, first in the queue", () => {
+		const forward = fn(
+			PLUGIN,
+			"public void UMC_OnNextmapSet(Handle kv, const char[] map, const char[] group, const char[] display)"
+		);
+		expect(forward).toContain("NeedsFetch(map)");
+		expect(forward).toContain("job.kind = Job_Voted");
+		expect(forward).toContain("Enqueue(job, true)");
+		expect(forward).toContain("PrintToChatAll");
+	});
+
+	test("a map change waits while the winner downloads", () => {
+		const listen = fn(PLUGIN, "public Action Listen_Changelevel(");
+		expect(listen).toContain("g_sVoted[0] != '\\0'");
+		expect(listen).toContain("GameOver()");
+		expect(listen).toContain("HoldChange();");
+		expect(listen).toContain("return Plugin_Stop;");
+		expect(PLUGIN).toContain("RoundState_GameOver");
+		const hold = fn(QUEUE, "void HoldChange()");
+		expect(hold).toContain("PrintToChatAll");
+		expect(hold).toContain("Timer_Waiting");
+	});
+
+	test("the winner becomes the next map once it is there; on failure the server stays", () => {
+		const done = fn(QUEUE, "static void VotedDone(");
+		expect(done).toContain("strcopy(next, sizeof(next), map);");
+		expect(done).toContain("strcopy(next, sizeof(next), g_sCurrent);");
+		expect(done).toContain("Staying on %s.");
+		expect(done).toContain("SetNextMap(next)");
+		expect(done).toContain('ServerCommand("changelevel %s", next);');
+		// a newer vote or a map change makes an old winner's result irrelevant
+		expect(done).toContain("StrEqual(map, g_sVoted, false)");
+	});
+
+	test("a second request waits in the queue instead of being dropped", () => {
+		expect(PLUGIN + QUEUE).not.toContain("Another map is downloading");
+		expect(PLUGIN + QUEUE).not.toContain("g_bBusy");
+		const enqueue = fn(QUEUE, "bool Enqueue(Job job, bool front)");
+		expect(enqueue).toContain("job.kind != Job_Voted && g_hJobs.Length >= MAX_JOBS");
+		expect(enqueue).toContain("g_hJobs.ShiftUp(1)");
+		expect(QUEUE).toMatch(/#define MAX_JOBS 16\b/);
+	});
+
+	test("one download at a time, and a failed map ends only its own job", () => {
+		const pump = fn(QUEUE, "static void Pump()");
+		expect(pump).toContain("if (g_bRequest || g_bPumping)");
+		const response = fn(QUEUE, "public void OnEnsureResponse(");
+		expect(response.match(/Done\(job, false, reason\);\n\t\tPump\(\);/g)?.length).toBe(2);
+	});
+});
+
+describe("Hub UMC map cycle", () => {
+	const cycle = read("custom/hub/umc_mapcycle.txt");
+	const maps = [...cycle.matchAll(/^\s*"([^"]+)"\s*\{\s*\}/gm)].map((m) => m[1]);
+
+	test("maps are listed", () => {
+		expect(maps.length).toBeGreaterThan(100);
+	});
+
+	test("map names match FastDL's file names (it is case-sensitive)", () => {
+		expect(maps).not.toContain("jump_QuBA");
+		expect(maps).toContain("jump_quba");
+	});
+
+	test("every non-workshop name is one titan-mapfetch can fetch", () => {
+		const bad = maps.filter(
+			(m) => !m.startsWith("workshop") && !/^[A-Za-z0-9_.-]{1,63}$/.test(m)
+		);
+		expect(bad).toEqual([]);
+	});
+});

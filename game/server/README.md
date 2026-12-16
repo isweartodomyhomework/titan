@@ -94,7 +94,16 @@ downloads `<map>.bsp.bz2` (and its navigation mesh `<map>.nav.bz2`) from FastDL,
 runs again once the map is there. A map that
 is not on FastDL, too big, or does not fit is refused with a chat message and nothing changes. When
 the next map is set to a missing map, it is fetched in the background. Admins can prefetch with
-`sm_fetchmap <map>`.
+`sm_fetchmap <map>`. Downloads run one at a time; a request that comes meanwhile waits in a queue
+(at most 16) instead of being refused.
+
+Map votes (Ultimate Mapchooser) work the same way. SourceMod refuses UMC's `SetNextMap` for a map
+that is not on disk, so `sm_nextmap` would stay empty and the game would go to the first map of its
+own `cfg/mapcycle.txt` instead. The plugin takes the winner from UMC's `UMC_OnNextmapSet` forward,
+downloads it first in the queue and tells everyone. The map change waits for it: the game's
+end-of-map `changelevel` and UMC's own change are held, with a chat line every 10 seconds, and go to
+the winner once it is on disk. If the download fails, the server stays on the current map (it
+becomes the next map) and the chat says why.
 
 Players without the change-map admin flag can only make the server fetch a map of the mapcycle,
 through `sm_nominate`, once per `titan_mapfetch_player_cooldown` seconds (default 60); any other
@@ -256,8 +265,9 @@ mode map vote...). Their builds sit in `plugins/disabled/hub/` (server archive, 
 
 With `umc-core` in the list, Ultimate Mapchooser replaces the stock map vote: `mapchooser`,
 `nominations` and `rockthevote` go to `plugins/disabled/`. `!nominate` and `!rtv` then offer maps by
-game mode, but UMC lists only maps that are on disk: fetch a few per mode once
-(`mapfetch.py ensure <map>`), or players get a short list.
+game mode. Votes can offer maps that are not on disk; `titan-mapfetch` downloads the winner before
+the change ("Maps on demand" above). Map names in `umc_mapcycle.txt` must match the FastDL file
+names letter for letter: the FastDL is case-sensitive (`jump_quba`, not `jump_QuBA`).
 
 The set on the public x1000 server:
 
