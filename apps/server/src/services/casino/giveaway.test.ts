@@ -290,12 +290,13 @@ describe("large giveaways (#680)", () => {
 		const ids = Array.from({ length: GIVEAWAY_RULES.maxItems + 25 }, () =>
 			new mongoose.Types.ObjectId().toHexString()
 		);
-		const error = await createGiveaway(host, input(ids)).catch(
-			(e: { code: string; message: string }) => ({
+		// The cap is checked before any promise starts, so the call itself throws.
+		const error = await Promise.resolve()
+			.then(() => createGiveaway(host, input(ids)))
+			.catch((e: { code: string; message: string }) => ({
 				code: e.code,
 				message: e.message,
-			})
-		);
+			}));
 		expect(error).toEqual({
 			code: "TOO_MANY_ITEMS",
 			message:
