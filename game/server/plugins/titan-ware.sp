@@ -21,7 +21,7 @@ public Plugin myinfo =
 	name = "Titan Ware",
 	author = "Titan",
 	description = "Runs TF2Ware Ultimate without sv_cheats",
-	version = "1.0.1",
+	version = "1.0.2",
 	url = "https://titan.tf"
 };
 
@@ -37,25 +37,28 @@ public void OnPluginStart()
 	if (cache != null && cache.IntValue < 512) cache.IntValue = 512;
 	CreateConVar("ware_version", WARE_VERSION, "Version of the TF2Ware Ultimate plugin this stands in for");
 	HookEvent(REQUEST_EVENT, OnRequest, EventHookMode_Pre);
-	HookEvent("player_spawn", OnPlayerSpawn, EventHookMode_Post);
+	// Pre: these run before the map script reads the event, so the player is set up in time.
+	HookEvent("player_spawn", OnPlayerEvent, EventHookMode_Pre);
+	HookEvent("post_inventory_application", OnPlayerEvent, EventHookMode_Pre);
 }
 
 // The script sets a player up (ware_data) only on their first spawn without a team. A player
-// put on a team before that spawn is never set up, and every check on them then fails with
-// "the index 'ware_data' does not exist", so they can't play. Set such players up on spawn,
-// once, with the script's own Ware_PlayerInit. Does nothing on other maps.
-public void OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+// put on a team before that spawn is never set up, and the script's own spawn and loadout
+// handlers then fail with "the index 'ware_data' does not exist", so they can't play. Set such
+// players up with the script's own Ware_PlayerInit, once, in a pre hook: SourceMod sees the
+// event before the map script does, so the data exists when the script reads it. 1.0.1 did
+// this one frame later, after the script had already failed on that spawn. Does nothing on
+// other maps.
+public Action OnPlayerEvent(Event event, const char[] name, bool dontBroadcast)
 {
-	if (event.GetInt("team") < 2) return;
-	RequestFrame(InitMissed, event.GetInt("userid"));
-}
-
-void InitMissed(int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client <= 0 || !IsClientInGame(client) || IsClientSourceTV(client) || IsClientReplay(client)) return;
-	SetVariantString("if ((\"Ware_PlayerInit\" in getroottable()) && !(\"ware_data\" in self.GetScriptScope()) && Ware_Players.find(self) == null) Ware_PlayerInit()");
-	AcceptEntityInput(client, "RunScriptCode");
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	// Players without a team are left to the script, which sets them up itself.
+	if (client > 0 && IsClientInGame(client) && GetClientTeam(client) >= 2 && !IsClientSourceTV(client) && !IsClientReplay(client))
+	{
+		SetVariantString("if ((\"Ware_PlayerInit\" in getroottable()) && !(\"ware_data\" in self.GetScriptScope()) && Ware_Players.find(self) == null) Ware_PlayerInit()");
+		AcceptEntityInput(client, "RunScriptCode");
+	}
+	return Plugin_Continue;
 }
 
 public void OnAllPluginsLoaded()
