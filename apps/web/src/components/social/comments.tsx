@@ -321,13 +321,13 @@ export function Comments({
 			key={c.id}
 			layout={layout}
 			nested={nested}
-			threaded={threaded}
 			onDeleted={() => {
 				setItems((prev) => prev.filter((x) => x.id !== c.id));
 				onCountChange?.(-1);
 			}}
 			onReply={replyTo}
 			postAuthor={postAuthor}
+			threaded={threaded}
 			viewerIsPostAuthor={postAuthor !== null && viewerId === postAuthor.id}
 		/>
 	);
@@ -337,8 +337,7 @@ export function Comments({
 	// replies always show.
 	const thread = ({ comment, replies }: CommentThread) => {
 		const linkedHere = replies.some((r) => linked === `comment-${r.id}`);
-		const extra =
-			opened.get(comment.id) ?? (linkedHere ? replies.length : 0);
+		const extra = opened.get(comment.id) ?? (linkedHere ? replies.length : 0);
 		const shown = replies.filter(
 			(r, i) => i < FIRST_REPLIES + extra || mine.has(r.id)
 		);
