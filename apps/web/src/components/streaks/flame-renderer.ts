@@ -9,8 +9,14 @@
  * each flame is a plain 2D canvas: per frame the shader draws it into the
  * shared canvas and the result is copied across. Flames off screen are
  * skipped and the loop stops when none is left. Reduced motion gets one still
- * frame. No WebGL: `onUnsupported` runs and the CSS shows a still glow.
+ * frame.
+ *
+ * No WebGL (refused, lost, or drawing nothing): flame-cpu.ts paints the same
+ * fire on the same canvases, so it burns in every browser. `fireMode` says
+ * which of the two is at work, and each flame's box carries it as `data-fire`.
  */
+
+import { type CpuFlame, drawFlameCpu } from "./flame-cpu";
 
 /** How a flame burns (streak-tiers.ts picks one for each streak height). */
 export interface FlameLook {
@@ -36,6 +42,10 @@ const BOX_HEIGHT = FLAME_BOX.above + FLAME_BOX.below;
 const MAX_DPR = 2;
 /** Draw at most this often, so 120 Hz and 144 Hz screens do not double the work. */
 const MIN_FRAME_MS = 15;
+/** Without WebGL: how often a flame is repainted, and the work in one frame. */
+const CPU_FRAME_MS = 40;
+const CPU_BUDGET_MS = 7;
+const CPU_FLAMES_A_FRAME = 14;
 
 const VERTEX = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
 
@@ -173,8 +183,9 @@ interface Flame {
 	canvas: HTMLCanvasElement;
 	color: [number, number, number];
 	ctx: CanvasRenderingContext2D;
+	/** When it was last drawn (the frame clock). */
+	drawn: number;
 	look: FlameLook;
-	onUnsupported?: () => void;
 	seed: number;
 	/** Drawn at least once at its current size, colour and look. */
 	settled: boolean;
@@ -184,20 +195,21 @@ interface Flame {
 interface Stage {
 	canvas: HTMLCanvasElement;
 	gl: WebGLRenderingContext;
+	/** It has been seen to draw fire. */
+	proven: boolean;
 	uniforms: Uniforms;
 }
 
 const flames = new Set<Flame>();
 let stage: Stage | null = null;
-/** WebGL cannot draw the flames here: every flame shows the still glow. */
-let unsupported = false;
+/** WebGL cannot draw the flames, for now (context lost) or at all. */
+let refused = false;
 let frame = 0;
 let lastFrame = 0;
 let seeds = 0;
 let light = false;
 let still = false;
 let watching = false;
-let probe: CanvasRenderingContext2D | null = null;
 
 function compile(gl: WebGLRenderingContext, type: number, source: string) {
 	const shader = gl.createShader(type);
@@ -258,70 +270,118 @@ function build(canvas: HTMLCanvasElement): Stage | null {
 	for (const name of UNIFORMS) {
 		uniforms[name] = gl.getUniformLocation(program, name);
 	}
-	return { canvas, gl, uniforms };
+	return { canvas, gl, proven: false, uniforms };
 }
 
-function fail() {
-	unsupported = true;
-	stage = null;
+/** What draws the fire: the graphics card, or the processor without WebGL. */
+export type FireMode = "cpu" | "gpu";
+
+export const fireMode = (): FireMode => (refused ? "cpu" : "gpu");
+
+function setRefused(next: boolean) {
+	refused = next;
 	for (const flame of flames) {
-		flame.onUnsupported?.();
+		flame.settled = false;
+		markMode(flame.canvas);
 	}
+	schedule();
+}
+
+function markMode(canvas: HTMLCanvasElement) {
+	canvas.parentElement?.setAttribute("data-fire", fireMode());
 }
 
 function getStage(): Stage | null {
-	if (stage || unsupported) {
+	if (stage || refused) {
 		return stage;
 	}
 	const canvas = document.createElement("canvas");
 	canvas.addEventListener("webglcontextlost", (event) => {
-		// Keep the canvas, so the browser can hand the context back.
+		// Keep the canvas, so the browser can hand the context back. The
+		// processor draws until it does.
 		event.preventDefault();
 		stage = null;
+		setRefused(true);
 	});
 	canvas.addEventListener("webglcontextrestored", () => {
 		stage = build(canvas);
-		if (stage) {
-			for (const flame of flames) {
-				flame.settled = false;
-			}
-			schedule();
-		} else {
-			fail();
-		}
+		setRefused(!stage);
 	});
 	stage = build(canvas);
 	if (!stage) {
-		fail();
+		setRefused(true);
 	}
 	return stage;
 }
 
-/** The tier colour of a flame (`--streak-color` in streak-fire.css) as 0 to 1. */
-function readColor(el: Element): [number, number, number] {
-	const value = getComputedStyle(el).getPropertyValue("--streak-color").trim();
-	probe ??= document
-		.createElement("canvas")
-		.getContext("2d", { willReadFrequently: true });
-	if (!(probe && value)) {
+const CSS_NUMBER = /-?[\d.]+(?:e-?\d+)?/g;
+
+/**
+ * A computed CSS colour, `rgb(68, 142, 239)` or `color(srgb 0.27 0.56 0.94)`,
+ * as 0 to 1. Titan's orange when it is neither.
+ */
+export function parseColor(value: string): [number, number, number] {
+	const scale = value.startsWith("rgb") ? 255 : 1;
+	if (!(value.startsWith("rgb") || value.startsWith("color(srgb "))) {
 		return [1, 0.31, 0];
 	}
-	// The canvas resolves any CSS colour (hex, oklch, color-mix) to sRGB.
-	probe.clearRect(0, 0, 1, 1);
-	probe.fillStyle = "#ff5000";
-	probe.fillStyle = value;
-	probe.fillRect(0, 0, 1, 1);
-	const [r = 255, g = 80, b = 0] = probe.getImageData(0, 0, 1, 1).data;
-	return [r / 255, g / 255, b / 255];
+	const [r = 1, g = 0.31, b = 0] = (value.match(CSS_NUMBER) ?? []).map((part) =>
+		Math.min(1, Math.max(0, Number(part) / scale))
+	);
+	return [r, g, b];
+}
+
+/**
+ * The tier colour of a flame. streak-fire.css gives the canvas its
+ * `--streak-color` as an sRGB `color`. Read from the styles and not from a
+ * painted pixel: browsers that guard against fingerprinting scramble those.
+ */
+const readColor = (el: Element) => parseColor(getComputedStyle(el).color);
+
+/** The shader runs but leaves the fire empty: a driver fault. Checked once. */
+function drawsNothing({ gl }: Stage, x: number, y: number): boolean {
+	const pixel = new Uint8Array(4);
+	gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+	return pixel[3] === 0;
+}
+
+function drawCpu(flame: Flame, now: number) {
+	const avatar = flame.canvas.width / BOX_WIDTH;
+	const cpu: CpuFlame = {
+		color: flame.color,
+		light,
+		look: flame.look,
+		seed: flame.seed,
+		time: still ? 4 : now / 1000,
+	};
+	drawFlameCpu(
+		flame.ctx,
+		{
+			radius: avatar / 2,
+			x: flame.canvas.width / 2,
+			y: (FLAME_BOX.above + 0.5) * avatar,
+		},
+		cpu
+	);
 }
 
 function draw(flame: Flame, now: number) {
-	const { canvas, ctx, look } = flame;
-	const { width, height } = canvas;
-	const target = getStage();
-	if (!(target && width > 0 && height > 0)) {
+	const { width, height } = flame.canvas;
+	if (!(width > 0 && height > 0)) {
 		return;
 	}
+	const target = getStage();
+	if (!(target && drawGpu(target, flame, now))) {
+		drawCpu(flame, now);
+	}
+	flame.drawn = now;
+	flame.settled = true;
+}
+
+/** Returns false when WebGL turns out not to draw here. */
+function drawGpu(target: Stage, flame: Flame, now: number): boolean {
+	const { canvas, ctx, look } = flame;
+	const { width, height } = canvas;
 	const { gl, uniforms } = target;
 	if (target.canvas.width < width || target.canvas.height < height) {
 		target.canvas.width = Math.max(target.canvas.width, width);
@@ -343,6 +403,16 @@ function draw(flame: Flame, now: number) {
 	gl.uniform1f(uniforms.uSparks, look.sparks);
 	gl.uniform1f(uniforms.uLight, light ? 1 : 0);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
+	if (!target.proven) {
+		// Just above the avatar's rim there is always fire.
+		const rim = (FLAME_BOX.below + 0.02) * avatar;
+		if (drawsNothing(target, Math.round(width / 2), Math.round(rim))) {
+			stage = null;
+			setRefused(true);
+			return false;
+		}
+		target.proven = true;
+	}
 	// WebGL counts rows from the bottom, the 2D canvas from the top.
 	ctx.clearRect(0, 0, width, height);
 	ctx.drawImage(
@@ -356,16 +426,42 @@ function draw(flame: Flame, now: number) {
 		width,
 		height
 	);
-	flame.settled = true;
+	return true;
+}
+
+/**
+ * Repaint on the processor: the flames that waited longest first, each a few
+ * times a second, and never so many in one frame that the page stutters.
+ */
+function tickCpu(now: number) {
+	const due = [...flames]
+		.filter(
+			(flame) =>
+				flame.visible &&
+				(still ? !flame.settled : now - flame.drawn >= CPU_FRAME_MS)
+		)
+		.sort((a, b) => a.drawn - b.drawn)
+		.slice(0, CPU_FLAMES_A_FRAME);
+	const start = performance.now();
+	for (const flame of due) {
+		draw(flame, now);
+		if (performance.now() - start > CPU_BUDGET_MS) {
+			return;
+		}
+	}
 }
 
 function tick(now: number) {
 	frame = 0;
 	if (now - lastFrame >= MIN_FRAME_MS) {
 		lastFrame = now;
-		for (const flame of flames) {
-			if (flame.visible && !(still && flame.settled)) {
-				draw(flame, now);
+		if (refused) {
+			tickCpu(now);
+		} else {
+			for (const flame of flames) {
+				if (flame.visible && !(still && flame.settled)) {
+					draw(flame, now);
+				}
 			}
 		}
 	}
@@ -373,7 +469,7 @@ function tick(now: number) {
 }
 
 function schedule() {
-	if (frame || unsupported) {
+	if (frame) {
 		return;
 	}
 	for (const flame of flames) {
@@ -418,13 +514,11 @@ function watch() {
  */
 export function mountFlame(
 	canvas: HTMLCanvasElement,
-	look: FlameLook,
-	onUnsupported?: () => void
+	look: FlameLook
 ): () => void {
 	const ctx = canvas.getContext("2d");
-	if (!ctx || unsupported) {
-		onUnsupported?.();
-		return () => undefined;
+	if (!ctx) {
+		throw new Error("Streak fire: this browser gave no 2D canvas");
 	}
 	watch();
 	seeds += 1;
@@ -432,14 +526,15 @@ export function mountFlame(
 		canvas,
 		color: readColor(canvas),
 		ctx,
+		drawn: 0,
 		look,
-		onUnsupported,
 		// Spread the flames along the noise, so no two burn alike.
 		seed: (seeds * 7.31) % 97,
 		settled: false,
 		visible: false,
 	};
 	flames.add(flame);
+	markMode(canvas);
 	const sized = new ResizeObserver(([entry]) => {
 		const box = entry?.contentRect;
 		if (!box) {

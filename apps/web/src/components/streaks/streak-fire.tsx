@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
+import { reportClientError } from "@/lib/client-errors";
 import {
 	streakFlame,
 	streakIntensity,
@@ -22,6 +23,20 @@ const StreakTiersDialog = dynamic(
 );
 /** Pointing at or focusing the chip starts the download before the tap. */
 const preloadTiersDialog = preloadChunk(loadTiersDialog);
+
+let fireFailureReported = false;
+
+/** One report a page load, however many fires are on the page. */
+function reportFireFailure(error: unknown) {
+	if (fireFailureReported) {
+		return;
+	}
+	fireFailureReported = true;
+	reportClientError(
+		error instanceof Error ? error : new Error(`Streak fire: ${String(error)}`),
+		window.location.pathname
+	);
+}
 
 const NO_STREAK = "No streak yet";
 
@@ -45,7 +60,8 @@ export function StreakFire({
 	const tier = streakTier(days);
 	const intensity = streakIntensity(days);
 	const canvas = useRef<HTMLCanvasElement>(null);
-	// No WebGL here: the CSS shows a still glow instead of the flame.
+	// The renderer could not load (an old tab after a release): the CSS burns
+	// a simpler flame, and the failure is reported, never silent.
 	const [plain, setPlain] = useState(false);
 	const tierId = tier?.id;
 	useEffect(() => {
@@ -61,10 +77,13 @@ export function StreakFire({
 		import("./flame-renderer")
 			.then(({ mountFlame }) => {
 				if (!gone) {
-					stop = mountFlame(el, look, () => setPlain(true));
+					stop = mountFlame(el, look);
 				}
 			})
-			.catch(() => setPlain(true));
+			.catch((error: unknown) => {
+				setPlain(true);
+				reportFireFailure(error);
+			});
 		return () => {
 			gone = true;
 			stop?.();
