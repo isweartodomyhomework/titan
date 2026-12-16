@@ -106913,6 +106913,733 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/media/uploads": {
+			"post": {
+				"operationId": "post_api_media_uploads",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"animated": {
+											"type": "boolean"
+										},
+										"bytes": {
+											"type": "integer",
+											"exclusiveMinimum": 0,
+											"maximum": 9007199254740991
+										},
+										"height": {
+											"type": "integer",
+											"exclusiveMinimum": 0,
+											"maximum": 9007199254740991
+										},
+										"id": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{32}$"
+										},
+										"type": {
+											"type": "string",
+											"enum": [
+												"image/gif",
+												"image/webp"
+											]
+										},
+										"url": {
+											"type": "string",
+											"format": "uri"
+										},
+										"width": {
+											"type": "integer",
+											"exclusiveMinimum": 0,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"animated",
+										"bytes",
+										"height",
+										"id",
+										"type",
+										"url",
+										"width"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_TOO_LARGE`",
+						"x-error-codes": [
+							"MEDIA_TOO_LARGE"
+						]
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_NOT_A_PICTURE`",
+						"x-error-codes": [
+							"MEDIA_NOT_A_PICTURE"
+						]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_DIMENSIONS`; `MEDIA_UNREADABLE`",
+						"x-error-codes": [
+							"MEDIA_DIMENSIONS",
+							"MEDIA_UNREADABLE"
+						]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_HOURLY_CAP`; `MEDIA_DAILY_CAP`",
+						"x-error-codes": [
+							"MEDIA_HOURLY_CAP",
+							"MEDIA_DAILY_CAP"
+						]
+					},
+					"502": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_STORAGE_FAILED`",
+						"x-error-codes": [
+							"MEDIA_STORAGE_FAILED"
+						]
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_NOT_SET_UP`",
+						"x-error-codes": [
+							"MEDIA_NOT_SET_UP"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"media"
+				],
+				"summary": "Upload a picture",
+				"description": "Multipart with one file field \"file\": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most 8 MB and is stored as WebP at most 4096 pixels a side, without metadata. An animated GIF or WebP is at most 5 MB and is kept as sent, less its metadata. Each account may store 30 pictures an hour and 100 a day.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"multipart/form-data": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"file": {}
+								},
+								"required": [
+									"file"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/media/uploads/{id}": {
+			"delete": {
+				"operationId": "delete_api_media_uploads_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"removed": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"removed"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_FORBIDDEN`",
+						"x-error-codes": [
+							"MEDIA_FORBIDDEN"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_NOT_FOUND`",
+						"x-error-codes": [
+							"MEDIA_NOT_FOUND"
+						]
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`MEDIA_NOT_SET_UP`",
+						"x-error-codes": [
+							"MEDIA_NOT_SET_UP"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"media"
+				],
+				"summary": "Remove an uploaded picture",
+				"description": "The uploader or staff (mod and up) can remove a picture. Staff removing another player's picture is logged.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{32}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/media/uploads/status": {
+			"get": {
+				"operationId": "get_api_media_uploads_status",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {
+											"type": "boolean"
+										},
+										"limits": {
+											"type": "object",
+											"properties": {
+												"animatedBytes": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												},
+												"perDay": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												},
+												"perHour": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												},
+												"stillBytes": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												}
+											},
+											"required": [
+												"animatedBytes",
+												"perDay",
+												"perHour",
+												"stillBytes"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"enabled",
+										"limits"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"media"
+				],
+				"summary": "Whether picture uploads are set up, and their limits",
+				"description": "enabled is false when the server has no media bucket: the site then offers the link box only."
+			}
+		},
 		"/api/openapi.json": {
 			"get": {
 				"operationId": "get_api_openapi_json",

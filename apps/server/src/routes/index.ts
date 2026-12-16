@@ -38,6 +38,7 @@ import { marketBrowseRoutes } from "./market/browse";
 import { marketExchangeRoutes } from "./market/exchange";
 import { tradePostRoutes } from "./market/posts";
 import { meRoutes } from "./me";
+import { mediaUploadRoutes } from "./media-uploads";
 import { pageBackgroundRoutes } from "./page-background";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
@@ -138,6 +139,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/wardrobe", wardrobeRoutes)
 	.route("/hud", tf2HudRoutes)
 	.route("/page-background", pageBackgroundRoutes)
+	// Picture uploads to the media bucket (#653).
+	.route("/media/uploads", mediaUploadRoutes)
 	// The signed-in account's own settings (the sidebar layouts).
 	.route("/me", meRoutes)
 	// The picture walls (titan.tf/weare, /history): public reads.

@@ -109,6 +109,8 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"game_alerts",
 	"help_articles",
 	"jackpot_items",
+	// Pictures may be in posts that stay; the file stays with its row.
+	"media_uploads",
 	"mvm_pool",
 	"mysterybox_items",
 	"patches",

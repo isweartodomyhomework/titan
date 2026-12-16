@@ -52,6 +52,8 @@ export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";
 export * from "./market-exchange";
+// Picture uploads to the media bucket (/api/media/uploads).
+export * from "./media-uploads";
 export * from "./nav-layout";
 export * from "./news";
 export * from "./platform";

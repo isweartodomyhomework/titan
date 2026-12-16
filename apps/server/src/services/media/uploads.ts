@@ -1,0 +1,190 @@
+// Picture uploads: check the account's caps, prepare the file (./prepare),
+// record who sent it and put it in the media bucket under a random name. The uploader or staff can remove a picture: the object goes, the row
+// stays (marked removed) so it still counts against the caps.
+//
+// Reusable: anything that keeps a player's picture (screenshot submissions,
+// paste upload) calls `uploadMedia` and stores the answer's `url`.
+
+import { randomBytes } from "node:crypto";
+
+import { DomainError } from "@hype/contracts/errors";
+import {
+	MEDIA_UPLOAD_ERROR_CODES as CODES,
+	MEDIA_UPLOAD_LIMITS as LIMITS,
+	type MediaUpload,
+} from "@hype/contracts/media-uploads";
+import { MediaUploadModel, mongoose } from "@hype/db";
+
+import { prepareMedia } from "./prepare";
+import { type MediaBucket, mediaBucket, UPLOADS_PREFIX } from "./storage";
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+
+export const notSetUp = () =>
+	new DomainError(
+		503,
+		CODES.notSetUp,
+		"Picture uploads are not set up on this server. Paste a link instead."
+	);
+
+/** The bucket, or a 503 MEDIA_NOT_SET_UP. */
+export function requireMediaBucket(): MediaBucket {
+	const bucket = mediaBucket();
+	if (!bucket) {
+		throw notSetUp();
+	}
+	return bucket;
+}
+
+/** A picture's public id, also its file name: 128 random bits, as hex. */
+const newPictureId = () => randomBytes(16).toString("hex");
+
+/** The object names picture `id` can have. */
+const keysOf = (id: string) =>
+	["webp", "gif"].map((ext) => `${UPLOADS_PREFIX}${id}.${ext}`);
+
+/**
+ * Throws 429 when one more picture is over the account's hourly or daily
+ * share. `recorded`: that picture is already among the rows.
+ */
+async function assertUnderCaps(
+	userId: string,
+	{ recorded }: { recorded: boolean }
+): Promise<void> {
+	const now = Date.now();
+	const own = recorded ? 1 : 0;
+	const owner = new mongoose.Types.ObjectId(userId);
+	const [lastHour, lastDay] = await Promise.all([
+		MediaUploadModel.countDocuments({
+			createdAt: { $gt: new Date(now - HOUR_MS) },
+			userId: owner,
+		}),
+		MediaUploadModel.countDocuments({
+			createdAt: { $gt: new Date(now - DAY_MS) },
+			userId: owner,
+		}),
+	]);
+	if (lastHour - own >= LIMITS.perHour) {
+		throw new DomainError(
+			429,
+			CODES.hourlyCap,
+			`You can upload ${LIMITS.perHour} pictures an hour. Try again later.`
+		);
+	}
+	if (lastDay - own >= LIMITS.perDay) {
+		throw new DomainError(
+			429,
+			CODES.dailyCap,
+			`You can upload ${LIMITS.perDay} pictures a day. Try again tomorrow.`
+		);
+	}
+}
+
+/** Checks, converts and stores one picture for `userId`. */
+export async function uploadMedia(
+	userId: string,
+	input: Uint8Array
+): Promise<MediaUpload> {
+	const bucket = requireMediaBucket();
+	await assertUnderCaps(userId, { recorded: false });
+	const prepared = await prepareMedia(input);
+	const id = newPictureId();
+	const key = `${UPLOADS_PREFIX}${id}.${prepared.ext}`;
+	// The row first: every stored file has an owner, and uploads sent at the
+	// same time see each other when they count.
+	const row = await MediaUploadModel.create({
+		animated: prepared.animated,
+		bytes: prepared.bytes.length,
+		height: prepared.height,
+		key,
+		type: prepared.type,
+		userId: new mongoose.Types.ObjectId(userId),
+		width: prepared.width,
+	});
+	const forget = () => MediaUploadModel.deleteOne({ _id: row._id });
+	try {
+		await assertUnderCaps(userId, { recorded: true });
+	} catch (error) {
+		await forget();
+		throw error;
+	}
+	try {
+		await bucket.storage.put(key, prepared.bytes, {
+			contentType: prepared.type,
+		});
+	} catch (cause) {
+		await forget();
+		// biome-ignore lint/style/useErrorCause: `cause` is the 5th constructor argument
+		throw new DomainError(
+			502,
+			CODES.storageFailed,
+			"The picture could not be stored. Try again in a moment.",
+			undefined,
+			{ cause }
+		);
+	}
+	return {
+		animated: prepared.animated,
+		bytes: prepared.bytes.length,
+		height: prepared.height,
+		id,
+		type: prepared.type,
+		url: bucket.publicUrl(key),
+		width: prepared.width,
+	};
+}
+
+export interface RemoveActor {
+	id: string;
+	/** Staff may remove anyone's picture. */
+	staff: boolean;
+}
+
+export interface RemovedMedia {
+	/** True when staff removed another player's picture (for the staff log). */
+	byStaff: boolean;
+	key: string;
+	ownerId: string;
+}
+
+/** Removes a picture: 404 when unknown or already removed, 403 for others. */
+export async function removeMedia(
+	actor: RemoveActor,
+	id: string
+): Promise<RemovedMedia> {
+	const bucket = requireMediaBucket();
+	const row = await MediaUploadModel.findOne({
+		key: { $in: keysOf(id) },
+		removedAt: { $exists: false },
+	})
+		.select({ key: 1, userId: 1 })
+		.lean<{
+			_id: mongoose.Types.ObjectId;
+			key: string;
+			userId: mongoose.Types.ObjectId;
+		}>();
+	if (!row) {
+		throw new DomainError(404, CODES.notFound, "That picture was not found.");
+	}
+	const ownerId = row.userId.toHexString();
+	const own = ownerId === actor.id;
+	if (!(own || actor.staff)) {
+		throw new DomainError(
+			403,
+			CODES.forbidden,
+			"Only the player who uploaded a picture, or staff, can remove it."
+		);
+	}
+	await bucket.storage.delete(row.key);
+	await MediaUploadModel.updateOne(
+		{ _id: row._id, removedAt: { $exists: false } },
+		{
+			$set: {
+				removedAt: new Date(),
+				removedBy: new mongoose.Types.ObjectId(actor.id),
+			},
+		}
+	);
+	return { byStaff: !own, key: row.key, ownerId };
+}

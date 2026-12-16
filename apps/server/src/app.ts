@@ -7,6 +7,10 @@ import {
 	MIN_CLIENT_VERSIONS,
 } from "@hype/contracts/client";
 import {
+	MEDIA_UPLOAD_LIMITS,
+	MEDIA_UPLOADS_PATH,
+} from "@hype/contracts/media-uploads";
+import {
 	PAGE_BACKGROUND_LIMITS,
 	PAGE_BACKGROUND_PATH,
 } from "@hype/contracts/page-background";
@@ -83,15 +87,20 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
  * in api/index.mdx). The Item Designer's sound is a WAV of at most 1.5 MiB in a
  * multipart form; the HUD builder's compile takes a layout and up to four
  * font files (1920 KiB together); the page background is one picture of at
- * most 1.5 MiB. Every other route keeps its limit above.
+ * most 1.5 MiB; a picture upload (/api/media/uploads) is one file of at most
+ * 8 MiB. Every other route keeps its limit above.
  */
 export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[AUDIO_UPLOAD_PATH, AUDIO_UPLOAD_BODY_LIMIT],
 	[TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS.bodyBytes],
 	[PAGE_BACKGROUND_PATH, PAGE_BACKGROUND_LIMITS.bodyBytes],
+	[MEDIA_UPLOADS_PATH, MEDIA_UPLOAD_LIMITS.bodyBytes],
 ];
-/** Bun-level backstop (index.ts `maxRequestBodySize`). */
-export const MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024;
+/**
+ * Bun-level backstop (index.ts `maxRequestBodySize`): above the largest
+ * upload limit, which still applies per path.
+ */
+export const MAX_REQUEST_BODY_BYTES = 9 * 1024 * 1024;
 
 /**
  * Refuse to boot a deployment that looks like production (https auth URL)
