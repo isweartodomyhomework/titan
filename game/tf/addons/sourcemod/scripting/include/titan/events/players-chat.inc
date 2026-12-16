@@ -25,6 +25,11 @@
 #define TITAN_EV_PLAYERS_DISCORD_INVITED_CLASS "social"
 #define TITAN_EV_PLAYERS_DISCORD_INVITED_FLAGS TitanEmit_Default
 
+// players.look [social], v1
+#define TITAN_EV_PLAYERS_LOOK "players.look"
+#define TITAN_EV_PLAYERS_LOOK_CLASS "social"
+#define TITAN_EV_PLAYERS_LOOK_FLAGS TitanEmit_Default
+
 // players.name [social], v1
 #define TITAN_EV_PLAYERS_NAME "players.name"
 #define TITAN_EV_PLAYERS_NAME_CLASS "social"

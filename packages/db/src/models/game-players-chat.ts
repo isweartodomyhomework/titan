@@ -5,6 +5,9 @@
 //   the game needs (legacy `user.discord_invited`, `youtube_id`, `twitch_id`;
 //   the rank cache behind `social.rank`). The creator tag is set by titan.tf
 //   itself (an approved sponsorship or a staff edit, `players-chat/creator.ts`).
+// - GamePlayerLook: the last look (worn cosmetics) per player and class, from
+//   `players.look`, behind the profile's "Worn in game" card; `hidden` is the
+//   player's own switch.
 // - GamePlaytimeDay: seconds connected per player, UTC day and team, written by
 //   the `playtime:*` counter handler. Weekly/monthly hours and the weekly
 //   rewards are computed from these buckets (legacy summed `disconnect.sessiontime`).
@@ -58,6 +61,51 @@ export const GamePlayerSocialModel = defineModel(
 	gamePlayerSocialSchema
 );
 export type GamePlayerSocial = InferSchemaType<typeof gamePlayerSocialSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* GamePlayerLook                                                              */
+/* -------------------------------------------------------------------------- */
+const lookItemSchema = new Schema(
+	{
+		def: { required: true, type: Number },
+		effect: Number,
+		model: String,
+		paint: Number,
+		paint2: Number,
+		quality: Number,
+		style: Number,
+	},
+	{ _id: false }
+);
+
+const classLookSchema = new Schema(
+	{
+		/** `occurredAt` of the event: an older replay never replaces it. */
+		at: { required: true, type: Date },
+		items: { default: [], type: [lookItemSchema] },
+		team: { enum: ["red", "blu"], required: true, type: String },
+	},
+	{ _id: false }
+);
+
+const gamePlayerLookSchema = new Schema(
+	{
+		/** The player keeps the card to themselves (only they still see it). */
+		hidden: { default: false, type: Boolean },
+		/** By class name ("soldier"). */
+		looks: { default: {}, of: classLookSchema, type: Map },
+		steamId: { required: true, type: String },
+		userId: { ref: "User", type: ObjectId },
+	},
+	{ collection: "game_player_looks", timestamps: true }
+);
+gamePlayerLookSchema.index({ steamId: 1 }, { unique: true });
+
+export const GamePlayerLookModel = defineModel(
+	"GamePlayerLook",
+	gamePlayerLookSchema
+);
+export type GamePlayerLook = InferSchemaType<typeof gamePlayerLookSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* GamePlaytimeDay                                                             */

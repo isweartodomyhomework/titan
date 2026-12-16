@@ -6,8 +6,9 @@
 // weekly playtime rewards display, the `playtime:*` counters (AFK aware), the
 // name-change sync, the MOTD ads of the old base plugin and the join messages
 // of core.sp ("is joining." / "joined from", setting `connectNotifications`),
-// the found-items inbox on join (`items.found.claim`, found.sp) and the Titan+
-// join line / once-per-map chat tip (plus.sp).
+// the found-items inbox on join (`items.found.claim`, found.sp), the Titan+
+// join line / once-per-map chat tip (plus.sp) and the look report behind the
+// profile's "Worn in game" card (`players.look`, look.sp).
 //
 // Persistence only through titan-api natives (settings, events, counters,
 // snapshot reads, GET reads). Remote text goes through
@@ -31,6 +32,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
+#include <tf2attributes>
 #include <titan/items>
 #include <titan/arcade>
 #define REQUIRE_PLUGIN
@@ -42,6 +44,8 @@
 #include "titan-players/playtime.sp"
 #include "titan-players/idle.sp"
 #include "titan-players/name.sp"
+#include "titan-players/look_pure.sp"
+#include "titan-players/look.sp"
 #include "titan-players/notifications.sp"
 #include "titan-players/discord.sp"
 #include "titan-players/weekly.sp"
@@ -74,6 +78,7 @@ public void OnPluginStart()
 	Playtime_Init();
 	Idle_Init();
 	Name_Init();
+	Look_Init();
 	Notifications_Init();
 	Discord_Init();
 	Settings_Init();
@@ -91,6 +96,7 @@ public void OnAllPluginsLoaded()
 {
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bIdleSystem = LibraryExists("idlesystem");
+	g_bAttrib = LibraryExists("tf2attributes");
 	if (g_bApi)
 	{
 		for (int client = 1; client <= MaxClients; client++)
@@ -113,6 +119,10 @@ public void OnLibraryAdded(const char[] name)
 	{
 		g_bIdleSystem = true;
 	}
+	else if (StrEqual(name, "tf2attributes"))
+	{
+		g_bAttrib = true;
+	}
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -124,6 +134,10 @@ public void OnLibraryRemoved(const char[] name)
 	else if (StrEqual(name, "idlesystem"))
 	{
 		g_bIdleSystem = false;
+	}
+	else if (StrEqual(name, "tf2attributes"))
+	{
+		g_bAttrib = false;
 	}
 }
 
@@ -145,6 +159,7 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Name_OnDisconnect(client);
+	Look_OnDisconnect(client);
 	Discord_OnDisconnect(client);
 	Rank_OnDisconnect(client);
 	Ads_OnDisconnect(client);

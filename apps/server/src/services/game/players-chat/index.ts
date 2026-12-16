@@ -1,7 +1,7 @@
 // Game domain: players-chat — owned by the players-chat domain (docs/game/ARCHITECTURE.md §15.2).
 //
 // Events: players.name, players.discordInvited, players.contentInstalled,
-// chat.message, support.report, social.wedding. Counter prefix: playtime.
+// players.look, chat.message, support.report, social.wedding. Counter prefix: playtime.
 // Section: social. Read endpoints live in routes/game/domains/players-chat.ts.
 //
 // Exported to other domains (§15.2):
@@ -10,6 +10,7 @@
 //   `total - afk`, §6.1). The `playtime` prefix has exactly one registered
 //   handler (this domain's); listeners are how other domains hook in.
 import { registerChat } from "./chat";
+import { registerLook } from "./look";
 import { registerPlayers } from "./players";
 import { registerPlaytime } from "./playtime";
 import { registerSocialSection } from "./section";
@@ -21,6 +22,7 @@ export { onPlaytime } from "./playtime";
 /** Register the players-chat domain's handlers. */
 export function register(): void {
 	registerPlayers();
+	registerLook();
 	registerChat();
 	registerSocial();
 	registerPlaytime();

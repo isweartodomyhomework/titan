@@ -187017,6 +187017,313 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/worn-look": {
+			"put": {
+				"operationId": "put_api_worn_look",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hidden": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"hidden"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Show or hide your own Worn in game card",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"hidden": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"hidden"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/worn-look/players/{steamId}": {
+			"get": {
+				"operationId": "get_api_worn_look_players_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hidden": {
+											"type": "boolean"
+										},
+										"looks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"class": {
+														"type": "string",
+														"enum": [
+															"scout",
+															"soldier",
+															"pyro",
+															"demoman",
+															"heavy",
+															"engineer",
+															"medic",
+															"sniper",
+															"spy"
+														]
+													},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"def": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"effect": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"model": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"quality": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																}
+															},
+															"required": [
+																"def",
+																"effect",
+																"model",
+																"paint",
+																"quality",
+																"style"
+															],
+															"additionalProperties": false
+														}
+													},
+													"seenAt": {
+														"type": "string"
+													},
+													"team": {
+														"type": "string",
+														"enum": [
+															"red",
+															"blu"
+														]
+													}
+												},
+												"required": [
+													"class",
+													"items",
+													"seenAt",
+													"team"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"hidden",
+										"looks"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_FOUND`",
+						"x-error-codes": [
+							"NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "What a player last wore in game, per class",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "steamId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{17}$"
+						}
+					}
+				]
+			}
+		},
 		"/api/auth/get-session": {
 			"get": {
 				"operationId": "auth_getSession",

@@ -63,6 +63,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `player.settings.set` | [foundation](#foundation) | `settings` | no |
 | `players.contentInstalled` | [players-chat](./api/players-chat.md) | `social` | no |
 | `players.discordInvited` | [players-chat](./api/players-chat.md) | `social` | no |
+| `players.look` | [players-chat](./api/players-chat.md) | `social` | no |
 | `players.name` | [players-chat](./api/players-chat.md) | `social` | no |
 | `plus.lostTrails.copy` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `settings` | no |
 | `plus.set` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `settings` | no |

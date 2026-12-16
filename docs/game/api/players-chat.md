@@ -138,6 +138,114 @@ Result:
 }
 ```
 
+### `players.look`
+
+What a player wears as one class, read on the server a moment after they spawn: the cosmetics of their own TF2 backpack (definition index, paint, style, unusual effect, quality, model). Sent once per look: the same class in the same items is not sent again. The server keeps the last look per player and class for the profile card (newest by `occurredAt`; official servers only, so `stored` is false on community and dev servers and for an older replay). A look without cosmetics is not sent.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `social` | no | – | player | 1 | 12/min per player | 14 d | titan-players |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "class": {
+      "type": "string",
+      "enum": [
+        "scout",
+        "soldier",
+        "pyro",
+        "demoman",
+        "heavy",
+        "engineer",
+        "medic",
+        "sniper",
+        "spy"
+      ]
+    },
+    "items": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "def": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "effect": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 127,
+            "pattern": "^[A-Za-z0-9_./-]+$"
+          },
+          "paint": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777215
+          },
+          "paint2": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16777215
+          },
+          "quality": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "style": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 63
+          }
+        },
+        "required": [
+          "def"
+        ]
+      }
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "red",
+        "blu"
+      ]
+    }
+  },
+  "required": [
+    "class",
+    "items",
+    "team"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "stored": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "stored"
+  ]
+}
+```
+
 ### `players.name`
 
 The player's Steam name changed in game (legacy `titan/event.sp:1204`). Clan tags are stripped by the plugin; the server keeps the newest name by `occurredAt` (an older replay never overwrites a newer one) and touches `profile`.

@@ -1,0 +1,103 @@
+// Tests of titan-players' look report logic (titan-players/look_pure.sp): class
+// names, model paths, attribute ranges, order and fingerprint of a look. Run by
+// `bun run game:test:sm`.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <tf2>
+
+#include "harness.sp"
+#include "../titan-players/look_pure.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan tests: titan-players",
+	author = "Titan",
+	description = "SourceMod tests of titan-players/look_pure.sp",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	Tests_Begin("titan-players");
+	Tests_Run("Look_ClassName", Test_ClassName);
+	Tests_Run("Look_ModelPath", Test_ModelPath);
+	Tests_Run("LookEntry.Attribute", Test_Attribute);
+	Tests_Run("Look_Fingerprint", Test_Fingerprint);
+	Tests_End();
+}
+
+void Test_ClassName()
+{
+	char name[16];
+	Look_ClassName(view_as<int>(TFClass_DemoMan), name, sizeof(name));
+	AssertStrEq("demoman", name, "demoman");
+	Look_ClassName(view_as<int>(TFClass_Heavy), name, sizeof(name));
+	AssertStrEq("heavy", name, "heavy");
+	Look_ClassName(view_as<int>(TFClass_Engineer), name, sizeof(name));
+	AssertStrEq("engineer", name, "engineer");
+	Look_ClassName(view_as<int>(TFClass_Unknown), name, sizeof(name));
+	AssertStrEq("no class", name, "");
+}
+
+void Test_ModelPath()
+{
+	char path[LOOK_MODEL_LEN];
+	Look_ModelPath("models/player/items/soldier/soldier_officer.mdl", path, sizeof(path));
+	AssertStrEq("stripped", path, "player/items/soldier/soldier_officer");
+	Look_ModelPath("", path, sizeof(path));
+	AssertStrEq("no model", path, "");
+	Look_ModelPath("models/.mdl", path, sizeof(path));
+	AssertStrEq("no name", path, "");
+	Look_ModelPath("models/a b.mdl", path, sizeof(path));
+	AssertStrEq("refused character", path, "");
+	char tiny[8];
+	Look_ModelPath("models/player/long.mdl", tiny, sizeof(tiny));
+	AssertStrEq("too long is left out, not cut", tiny, "");
+}
+
+void Test_Attribute()
+{
+	LookEntry entry;
+	entry.Reset();
+	AssertEq("style unknown", entry.style, -1);
+	entry.Attribute(LOOK_ATTRIB_EFFECT, 13.0);
+	entry.Attribute(LOOK_ATTRIB_PAINT, 12073019.0);
+	entry.Attribute(LOOK_ATTRIB_PAINT_BLU, 5801378.0);
+	entry.Attribute(LOOK_ATTRIB_STYLE, 0.0);
+	entry.Attribute(2, 5.0);
+	AssertEq("effect", entry.effect, 13);
+	AssertEq("paint", entry.paint, 12073019);
+	AssertEq("BLU paint", entry.paint2, 5801378);
+	AssertEq("style", entry.style, 0);
+	entry.Attribute(LOOK_ATTRIB_PAINT, 1.0e30);
+	AssertEq("out of range", entry.paint, 0);
+	entry.Attribute(LOOK_ATTRIB_EFFECT, -1.0);
+	AssertEq("negative", entry.effect, 0);
+}
+
+void Test_Fingerprint()
+{
+	LookEntry a[LOOK_ITEMS_MAX];
+	LookEntry b[LOOK_ITEMS_MAX];
+	for (int i = 0; i < 3; i++)
+	{
+		a[i].Reset();
+		b[i].Reset();
+		a[i].def = 100 + i;
+		b[i].def = 102 - i;
+	}
+	Look_Sort(a, 3);
+	Look_Sort(b, 3);
+	AssertEq("sorted first", b[0].def, 100);
+	AssertEq("sorted last", b[2].def, 102);
+	AssertEq("same items, other order", Look_Fingerprint(a, 3), Look_Fingerprint(b, 3));
+	b[1].paint = 12073019;
+	AssertEq("another paint is another look", Look_Fingerprint(a, 3) == Look_Fingerprint(b, 3), false);
+	b[1].paint = 0;
+	strcopy(b[1].model, LOOK_MODEL_LEN, "player/items/hat_s1");
+	AssertEq("another style is another look", Look_Fingerprint(a, 3) == Look_Fingerprint(b, 3), false);
+	AssertEq("fewer items is another look", Look_Fingerprint(a, 3) == Look_Fingerprint(a, 2), false);
+}

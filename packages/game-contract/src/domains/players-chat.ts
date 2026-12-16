@@ -103,6 +103,57 @@ export const playersContentInstalled = defineEvent({
 	type: "players.contentInstalled",
 });
 
+/** Classes as `players.look` names them. */
+export const LOOK_CLASSES = [
+	"scout",
+	"soldier",
+	"pyro",
+	"demoman",
+	"heavy",
+	"engineer",
+	"medic",
+	"sniper",
+	"spy",
+] as const;
+/** Most worn items one look can hold (three cosmetics and the worn weapons). */
+export const LOOK_ITEMS_MAX = 8;
+/** Longest model path of a worn item. */
+export const LOOK_MODEL_MAX = 127;
+const LOOK_MODEL_RE = /^[A-Za-z0-9_./-]+$/;
+const paintColour = z.number().int().min(1).max(0xff_ff_ff);
+
+export const LookItem = z.object({
+	/** Item definition index. */
+	def: z.number().int().min(1).max(65_535),
+	/** Unusual effect (attribute 134). */
+	effect: z.number().int().min(1).max(65_535).optional(),
+	/** Model under `models/`, without `.mdl`: it tells which style is worn. */
+	model: z.string().max(LOOK_MODEL_MAX).regex(LOOK_MODEL_RE).optional(),
+	/** Paint colour 0xRRGGBB (attribute 142). */
+	paint: paintColour.optional(),
+	/** The BLU colour of a team paint (attribute 261). */
+	paint2: paintColour.optional(),
+	quality: z.number().int().min(0).max(255).optional(),
+	/** Style, when the item carries one as an attribute (542). */
+	style: z.number().int().min(0).max(63).optional(),
+});
+
+export const playersLook = defineEvent({
+	class: "social",
+	description:
+		"What a player wears as one class, read on the server a moment after they spawn: the cosmetics of their own TF2 backpack (definition index, paint, style, unusual effect, quality, model). Sent once per look: the same class in the same items is not sent again. The server keeps the last look per player and class for the profile card (newest by `occurredAt`; official servers only, so `stored` is false on community and dev servers and for an older replay). A look without cosmetics is not sent.",
+	domain: "players-chat",
+	emitters: ["titan-players"],
+	limits: { perPlayerPerMinute: 12 },
+	payload: z.object({
+		class: z.enum(LOOK_CLASSES),
+		items: z.array(LookItem).min(1).max(LOOK_ITEMS_MAX),
+		team: z.enum(["red", "blu"]),
+	}),
+	result: z.object({ stored: z.boolean() }),
+	type: "players.look",
+});
+
 export const ChatMessagePayload = z.object({
 	/** `true` for `!gc` / `!irc` messages (cross-server "IRC" chat). */
 	global: z.boolean().default(false),

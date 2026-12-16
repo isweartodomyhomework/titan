@@ -57,6 +57,7 @@ import { updatesRoutes } from "./updates";
 import { versionRoutes } from "./version";
 import { wardrobeRoutes } from "./wardrobe";
 import { workshopRoutes } from "./workshop";
+import { wornLookRoutes } from "./worn-look";
 
 export const apiRoutes = new Hono<AppEnv>()
 	.route("/core", coreRoutes)
@@ -137,6 +138,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	// The build the site runs (commit, build number), for deploy checks.
 	.route("/version", versionRoutes)
 	.route("/wardrobe", wardrobeRoutes)
+	.route("/worn-look", wornLookRoutes)
 	.route("/hud", tf2HudRoutes)
 	.route("/page-background", pageBackgroundRoutes)
 	// Picture uploads to the media bucket (#653).

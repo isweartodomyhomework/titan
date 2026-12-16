@@ -15,6 +15,8 @@
 
 bool g_bApi;
 bool g_bIdleSystem;
+/** tf2attributes is loaded (paint and unusual effect of the look report). */
+bool g_bAttrib;
 
 /** Per-player values cached from the snapshot (profile, social, wallet, stats). */
 enum struct PlayerCache
