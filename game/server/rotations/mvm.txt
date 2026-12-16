@@ -53,7 +53,6 @@ mvm_brugge_rc4b
 mvm_butcher_rc1b
 mvm_cactuscanyon
 mvm_calico_b1a
-mvm_canal_a2
 mvm_canyonpush_b1b
 mvm_cargoship_v2a6
 mvm_casino_city_b8
@@ -64,7 +63,6 @@ mvm_cliffside_b6
 mvm_coastrock_rc1_1
 mvm_coldenburg
 mvm_coldtown_rc1f
-mvm_collabfort
 mvm_condemned_b3
 mvm_copper_rc2a
 mvm_corridors
@@ -117,7 +115,6 @@ mvm_intersection
 mvm_isolation_rc3
 mvm_isselund_a3
 mvm_jungleworks_rc1
-mvm_keller_b12
 mvm_kelly_rc1b
 mvm_kiviak_b1
 mvm_koipond_beta
@@ -185,7 +182,6 @@ mvm_sky_scrape_rc1
 mvm_sleet_a1
 mvm_snowfall_rc2
 mvm_snowflake_b3
-mvm_snowpine_rc4_fix1
 mvm_soho_a8
 mvm_spacecentre_b1
 mvm_spacepost_rc1

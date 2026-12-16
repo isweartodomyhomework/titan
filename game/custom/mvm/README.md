@@ -12,7 +12,7 @@ Attacks team. The files here are kept as released; only the line endings changed
   (titantf/titan#683).
 - `population-community/`: missions of the old titan MvM servers' community maps (titantf/titan#59), by their
   original authors, with the templates they `#base`. Installed into the same folder. Missions that need
-  the sigsegv extension are left out.
+  the sigsegv extension, or that have a wave no robot can spawn for, are left out.
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps
   name them (`SetCustomUpgradesFile`), so the server needs them in `tf/scripts/ma_pu/`; players get
   the same files from the FastDL.
