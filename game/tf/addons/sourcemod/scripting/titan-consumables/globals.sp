@@ -166,10 +166,15 @@ bool Cons_AimPoint(int client, float out[3])
 	return ok;
 }
 
-/** Remove an entity by reference after `seconds` (legacy Timer_EntityCleanup / Timer_Delete). */
+/**
+ * Remove an entity by reference after `seconds` (legacy Timer_EntityCleanup / Timer_Delete).
+ * CreateEntityByName already returns a (negative) reference for entities that are not networked,
+ * such as env_shake and point_push; EntIndexToEntRef throws on those.
+ */
 void Cons_KillLater(int entity, float seconds)
 {
-	CreateTimer(seconds, Timer_KillEntity, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
+	int ref = entity < 0 ? entity : EntIndexToEntRef(entity);
+	CreateTimer(seconds, Timer_KillEntity, ref, TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public Action Timer_KillEntity(Handle timer, int ref)

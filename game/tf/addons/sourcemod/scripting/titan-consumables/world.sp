@@ -1,9 +1,7 @@
-// titan-consumables: world effects (legacy consumable/{nuke,thanossnap}.sp,
+// titan-consumables: world effects (legacy consumable/thanossnap.sp,
 // egg/{merasmus,monoculus,skeletonhorde}.sp, titan/boss/function.sp
-// SpawnBoss and titan/event/event.sp SpawnSkeleton).
+// SpawnBoss and titan/event/event.sp SpawnSkeleton). The nuke is in nuke.sp.
 
-#define SOUND_NUKE_LAUNCH "misc/doomsday_missile_launch.wav"
-#define SOUND_NUKE_EXPLODE "misc/doomsday_missile_explosion.wav"
 #define SOUND_SNAP "items/powerup_pickup_supernova_activate.wav"
 #define MONOCULUS_BASEHEALTH 8000
 #define MONOCULUS_HEALTH_PER_PLAYER 200
@@ -16,8 +14,7 @@ static Handle s_hBossHud;
 
 void World_Precache()
 {
-	PrecacheSound(SOUND_NUKE_LAUNCH, true);
-	PrecacheSound(SOUND_NUKE_EXPLODE, true);
+	Nuke_Precache();
 	PrecacheSound(SOUND_SNAP, true);
 	if (s_hBossHud == null)
 	{
@@ -25,7 +22,7 @@ void World_Precache()
 	}
 }
 
-static int World_Shaker(const float pos[3], const char[] amplitude, const char[] frequency)
+int World_Shaker(const float pos[3], const char[] amplitude, const char[] frequency)
 {
 	int shaker = CreateEntityByName("env_shake");
 	if (shaker == -1)
@@ -42,99 +39,6 @@ static int World_Shaker(const float pos[3], const char[] amplitude, const char[]
 	AcceptEntityInput(shaker, "StartShake");
 	Cons_KillLater(shaker, 10.0);
 	return shaker;
-}
-
-/* ---------------------------------- nuke ---------------------------------- */
-
-/** Mark the aimed point, detonate 6.1 s later, radiation for 3.6 s (legacy nuke.sp). */
-bool World_Nuke(int client)
-{
-	float pos[3];
-	if (!Cons_AimPoint(client, pos))
-	{
-		Titan_PrintToChat(client, "This is not a valid spawn point.");
-		return false;
-	}
-	PrintCenterTextAll("%N has launched a nuke", client);
-	World_Shaker(pos, "16", "20");
-	EmitSoundToAll(SOUND_NUKE_LAUNCH);
-	Cons_Particle(pos, "ping_circle", 5.0);
-	Cons_Particle(pos, "smoke_marker", 5.0);
-	DataPack pack;
-	CreateDataTimer(6.1, Timer_NukeHits, pack, TIMER_FLAG_NO_MAPCHANGE);
-	pack.WriteFloat(pos[0]);
-	pack.WriteFloat(pos[1]);
-	pack.WriteFloat(pos[2]);
-	return true;
-}
-
-public Action Timer_NukeHits(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	float pos[3], flash[3], column[3];
-	pos[0] = pack.ReadFloat();
-	pos[1] = pack.ReadFloat();
-	pos[2] = pack.ReadFloat();
-	flash = pos;
-	column = pos;
-	pos[2] += 6.0;
-	flash[2] += 236.0;
-	column[2] += 1652.0;
-
-	EmitSoundToAll(SOUND_NUKE_EXPLODE);
-	Cons_Particle(pos, "base_destroyed_smoke_doomsday", 30.0);
-	Cons_Particle(flash, "flash_doomsday", 10.0);
-	Cons_Particle(column, "dooms_nuke_collumn", 30.0);
-	World_Shaker(pos, "50", "50");
-
-	int bomb = CreateEntityByName("tf_generic_bomb");
-	if (bomb != -1)
-	{
-		DispatchKeyValueVector(bomb, "origin", pos);
-		DispatchKeyValueFloat(bomb, "damage", 999999.0);
-		DispatchKeyValueFloat(bomb, "radius", 1200.0);
-		DispatchKeyValue(bomb, "health", "1");
-		DispatchSpawn(bomb);
-		AcceptEntityInput(bomb, "Detonate");
-	}
-
-	DataPack radiation;
-	CreateDataTimer(0.2, Timer_NukeRadiation, radiation, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	radiation.WriteFloat(pos[0]);
-	radiation.WriteFloat(pos[1]);
-	radiation.WriteFloat(pos[2]);
-	radiation.WriteCell(18);
-	return Plugin_Stop;
-}
-
-public Action Timer_NukeRadiation(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	float pos[3], target[3];
-	pos[0] = pack.ReadFloat();
-	pos[1] = pack.ReadFloat();
-	pos[2] = pack.ReadFloat();
-	DataPackPos repeatsAt = pack.Position;
-	int repeats = pack.ReadCell();
-	if (repeats <= 0)
-	{
-		return Plugin_Stop;
-	}
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (!IsClientInGame(i) || !IsPlayerAlive(i))
-		{
-			continue;
-		}
-		GetClientAbsOrigin(i, target);
-		if (GetVectorDistance(pos, target) <= 1200.0)
-		{
-			SDKHooks_TakeDamage(i, i, i, 10.0, DMG_PREVENT_PHYSICS_FORCE | DMG_RADIATION);
-		}
-	}
-	pack.Position = repeatsAt;
-	pack.WriteCell(repeats - 1);
-	return Plugin_Continue;
 }
 
 /* ------------------------------- Thanos snap ------------------------------ */

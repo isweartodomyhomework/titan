@@ -15,7 +15,7 @@
 // the unit is refunded once.
 //
 // Modules (titan-consumables/*.sp): globals, gamemode, slots, results, aoe,
-// player, world, bridge, reanimate, events, panel (titan-hud side panel:
+// player, world, nuke, bridge, reanimate, events, panel (titan-hud side panel:
 // reanimator count and countdowns in FF2 / VSH).
 #pragma semicolon 1
 #pragma newdecls required
@@ -43,6 +43,7 @@
 #include "titan-consumables/aoe.sp"
 #include "titan-consumables/player.sp"
 #include "titan-consumables/world.sp"
+#include "titan-consumables/nuke.sp"
 #include "titan-consumables/bridge.sp"
 #include "titan-consumables/reanimate.sp"
 #include "titan-consumables/results.sp"
@@ -66,6 +67,7 @@ public void OnPluginStart()
 	Player_Init();
 	Reanimate_Init();
 	Events_Init();
+	Nuke_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");

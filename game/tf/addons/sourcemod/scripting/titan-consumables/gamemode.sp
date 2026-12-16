@@ -93,11 +93,19 @@ bool Gamemode_IsJailbreak()
 	return Gamemode_TypeContains("Jailbreak");
 }
 
+/**
+ * Not a boss / special mode. A VSH, FF2 or SF2 server type only counts while
+ * its plugin runs: the hub's vsh_ map config sets "Freak Fortress x10" even
+ * when freak_fortress_2 fails to load (it needs TF2Items), and the map then
+ * plays as plain arena, whose rounds must allow consumables.
+ */
 bool Gamemode_IsNormalMode()
 {
-	return !Gamemode_TypeContains("VS Saxton Hale") && !Gamemode_TypeContains("Freak Fortress")
-		&& !Gamemode_TypeContains("Deathrun") && !Gamemode_TypeContains("Slender Fortress")
-		&& !Gamemode_TypeContains("Prop Hunt");
+	if (Gamemode_IsVSH() || Gamemode_IsFF2() || Gamemode_IsSF2())
+	{
+		return false;
+	}
+	return !Gamemode_TypeContains("Deathrun") && !Gamemode_TypeContains("Prop Hunt");
 }
 
 /** FF2 / VSH / Dodgeball: the reanimator limit and one-per-round rules apply. */
