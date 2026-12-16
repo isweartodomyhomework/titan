@@ -291,9 +291,12 @@ describe("large giveaways (#680)", () => {
 			new mongoose.Types.ObjectId().toHexString()
 		);
 		const error = await createGiveaway(host, input(ids)).catch(
-			(e: { code: string; message: string }) => e
+			(e: { code: string; message: string }) => ({
+				code: e.code,
+				message: e.message,
+			})
 		);
-		expect(error).toMatchObject({
+		expect(error).toEqual({
 			code: "TOO_MANY_ITEMS",
 			message:
 				"A giveaway can hold at most 5,000 items. You picked 5,025: remove 25 and try again.",
