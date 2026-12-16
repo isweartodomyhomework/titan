@@ -1,12 +1,12 @@
 /**
- * The five Appearance modes and the one rule every theme picker follows
+ * The six Appearance modes and the one rule every theme picker follows
  * (Settings tiles, the account menu, the phone account sheet, the signed-out
  * Explore menu). A mode is a next-themes theme plus a depth on <html>
  * (lib/accent.ts), saved on the account as the setting `appearance`.
  *
  * Active mode: theme `light` is Light; theme `dark` is Classic Titan when the
- * depth is `classic`, Dark when it is `dim`, else Lights out; anything else
- * (the system theme) is System.
+ * depth is `classic`, Navy when it is `navy`, Dark when it is `dim`, else
+ * Lights out; anything else (the system theme) is System.
  */
 import type { Depth } from "./accent";
 
@@ -21,6 +21,7 @@ export const MODES = [
 		label: "Lights out",
 		theme: "dark",
 	},
+	{ dark: 5, depth: "navy", id: "navy", label: "Navy", theme: "dark" },
 	{
 		dark: 4,
 		depth: "classic",
@@ -54,6 +55,9 @@ export function modeOf(theme: string | undefined, depth: Depth): ModeId {
 		if (depth === "classic") {
 			return "classic";
 		}
+		if (depth === "navy") {
+			return "navy";
+		}
 		return depth === "dim" ? "dark" : "lightsout";
 	}
 	return "system";
@@ -66,7 +70,7 @@ export function modeFromAccount(appearance: string): Mode | null {
 
 /**
  * Where a pick lands: the mode's own theme and depth, the same from every
- * picker (Settings' tiles and the menus list all five modes).
+ * picker (Settings' tiles and the menus list all six modes).
  */
 export function settle(id: ModeId): {
 	dark: number;

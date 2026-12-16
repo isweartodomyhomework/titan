@@ -79,6 +79,11 @@ const TILE: Record<number, { page: string; card: string; line: string }> = {
 		page: "bg-black",
 	},
 	4: { card: "bg-[#21262d]", line: "bg-white/25", page: "bg-[#1b1f26]" },
+	5: {
+		card: "bg-[oklch(0.235_0.03_260)]",
+		line: "bg-white/25",
+		page: "bg-[oklch(0.155_0.026_262)]",
+	},
 };
 
 function MiniPage({ dark }: { dark: number }) {
@@ -253,10 +258,11 @@ export function CustomizationSettings() {
 						<p className="font-medium text-sm">{nameOf("appearance")}</p>
 						<p className="text-muted-foreground text-xs">
 							Dark is a soft graphite. Lights out is pure black, best on OLED
-							screens. Classic Titan is the blue slate of the old site.
+							screens. Navy is a deep dark blue. Classic Titan is the blue slate
+							of the old site.
 						</p>
 					</div>
-					<div className="-mx-1.5 grid grid-cols-3 gap-1 sm:grid-cols-5">
+					<div className="-mx-1.5 grid grid-cols-3 gap-1 sm:grid-cols-6">
 						{MODES.map((mode) => (
 							<ModeTile
 								active={current === mode.id}

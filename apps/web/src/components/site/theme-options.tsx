@@ -14,6 +14,7 @@ import {
 	type LucideIcon,
 	MonitorIcon,
 	MoonIcon,
+	MoonStarIcon,
 	SunIcon,
 } from "lucide-react";
 
@@ -21,13 +22,14 @@ import { useMode } from "@/hooks/use-mode";
 import type { ModeId } from "@/lib/mode";
 
 /**
- * The menus' themes: the five Appearance modes of Settings (lib/mode.ts),
- * Lights out (pure black) its own choice beside Dark (graphite).
+ * The menus' themes: the six Appearance modes of Settings (lib/mode.ts),
+ * Lights out (pure black) and Navy (dark blue) beside Dark (graphite).
  */
 const THEMES = [
 	{ icon: SunIcon, id: "light", name: "Light" },
 	{ icon: MoonIcon, id: "dark", name: "Dark" },
 	{ icon: LightbulbOffIcon, id: "lightsout", name: "Lights out" },
+	{ icon: MoonStarIcon, id: "navy", name: "Navy" },
 	{ icon: MonitorIcon, id: "system", name: "System" },
 	{ icon: HistoryIcon, id: "classic", name: "Classic Titan" },
 ] as const satisfies readonly { icon: LucideIcon; id: ModeId; name: string }[];

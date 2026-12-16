@@ -91,8 +91,8 @@ function AccountLook() {
 	// changed on another device. A pick made here is remembered first
 	// (hooks/use-mode.ts), so its own save never comes back over this
 	// browser's sun and moon toggle. The first time a browser sees the
-	// account, only Classic Titan is brought in: it needs the dark theme to
-	// show at all, and every older mode keeps working as it did.
+	// account, only Classic Titan and Navy are brought in: they need the dark
+	// theme to show at all, and every older mode keeps working as it did.
 	useEffect(() => {
 		const mode = modeFromAccount(appearance ?? "");
 		if (!mode) {
@@ -103,7 +103,7 @@ function AccountLook() {
 			return;
 		}
 		rememberAccountMode(mode.dark);
-		if (seen === null && mode.id !== "classic") {
+		if (seen === null && mode.id !== "classic" && mode.id !== "navy") {
 			return;
 		}
 		setTheme(mode.theme);

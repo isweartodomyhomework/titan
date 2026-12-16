@@ -39,13 +39,16 @@ export const DEFAULT_ACCENT: Accent = "titan";
 
 /**
  * "dim": the graphite dark page; "black": the full-black one (default);
- * "classic": Classic Titan, the blue slate of the old titan.tf site.
+ * "classic": Classic Titan, the blue slate of the old titan.tf site;
+ * "navy": Navy, the dark blue page and cards.
  */
-export type Depth = "black" | "dim" | "classic";
+export type Depth = "black" | "dim" | "classic" | "navy";
 
 /** A depth from the cookie or `<html data-depth>`; anything else is black. */
 export function parseDepth(value: string | null | undefined): Depth {
-	return value === "dim" || value === "classic" ? value : "black";
+	return value === "dim" || value === "classic" || value === "navy"
+		? value
+		: "black";
 }
 
 export interface Look {
@@ -119,7 +122,7 @@ export function accentToAccount(accent: Accent): string {
 
 /**
  * The depth of an Appearance mode by its number (`dark` in lib/mode.ts: 0
- * system, 1 dark, 2 light, 3 lights out, 4 Classic Titan).
+ * system, 1 dark, 2 light, 3 lights out, 4 Classic Titan, 5 Navy).
  */
 export function depthFromAccount(dark: number): Depth | null {
 	if (dark === 1) {
@@ -130,6 +133,9 @@ export function depthFromAccount(dark: number): Depth | null {
 	}
 	if (dark === 4) {
 		return "classic";
+	}
+	if (dark === 5) {
+		return "navy";
 	}
 	return null;
 }

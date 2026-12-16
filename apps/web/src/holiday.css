@@ -45,7 +45,7 @@ html:not([data-season="christmas"]):not([data-holiday="xmas"]) .xmas-only {
 }
 
 /* No surface colours here: Lights out stays pure black in the season, and
- * Dark and Classic Titan keep their own surfaces. The season lives in the
+ * Dark, Navy and Classic Titan keep their own surfaces. The season lives in the
  * decorations only. */
 
 /* ------------------------------------------------------------------ */

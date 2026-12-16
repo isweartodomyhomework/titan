@@ -211,6 +211,16 @@ describe("PATCH /api/core/player-settings", () => {
 		expect(res.status).toBe(401);
 	});
 
+	test("Navy saves as appearance 5 and reads back as navy", async () => {
+		const user = await makeUser();
+		const res = await call("PATCH", PATH, user, { appearance: "navy" });
+		expect(res.status).toBe(200);
+		const view = (await res.json()) as PlayerSettingsResponse;
+		expect(view.values.appearance).toBe("navy");
+		expect((await profileOf(user))?.settings?.dark).toBe(5);
+		expect((await read(user)).values.appearance).toBe("navy");
+	});
+
 	test("saves only the sent keys, stamps them and answers the new settings", async () => {
 		const user = await makeUser({ gameSettings: { volume: 30 } });
 		const t0 = Date.now();

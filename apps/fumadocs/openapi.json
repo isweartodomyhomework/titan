@@ -45917,6 +45917,7 @@
 														"light",
 														"dark",
 														"lightsout",
+														"navy",
 														"classic"
 													],
 													"description": "Appearance. Used by: launcher, site."
@@ -46518,6 +46519,7 @@
 														"light",
 														"dark",
 														"lightsout",
+														"navy",
 														"classic"
 													],
 													"description": "Appearance. Used by: launcher, site."
@@ -47098,6 +47100,7 @@
 											"light",
 											"dark",
 											"lightsout",
+											"navy",
 											"classic"
 										],
 										"description": "Appearance. Used by: launcher, site."
@@ -48800,6 +48803,10 @@
 											{
 												"type": "number",
 												"const": 4
+											},
+											{
+												"type": "number",
+												"const": 5
 											}
 										]
 									},
@@ -108526,6 +108533,7 @@
 								"capture_point",
 								"damage",
 								"damage_tank",
+								"db_kill_fast",
 								"deflect",
 								"deploy_ubercharge",
 								"destroy_building",
@@ -108534,6 +108542,9 @@
 								"dominate",
 								"escort_score",
 								"extinguish",
+								"ff2_boss_backstab",
+								"ff2_boss_damage",
+								"ff2_boss_kill",
 								"headshot_damage",
 								"heal",
 								"heal_building",
@@ -108557,7 +108568,10 @@
 								"shield_damage",
 								"sticky_jump",
 								"stun",
-								"teleport"
+								"teleport",
+								"ware_win_boss",
+								"ware_win_game",
+								"ware_win_minigame"
 							]
 						}
 					},
@@ -109060,6 +109074,7 @@
 														"capture_point",
 														"damage",
 														"damage_tank",
+														"db_kill_fast",
 														"deflect",
 														"deploy_ubercharge",
 														"destroy_building",
@@ -109068,6 +109083,9 @@
 														"dominate",
 														"escort_score",
 														"extinguish",
+														"ff2_boss_backstab",
+														"ff2_boss_damage",
+														"ff2_boss_kill",
 														"headshot_damage",
 														"heal",
 														"heal_building",
@@ -109091,7 +109109,10 @@
 														"shield_damage",
 														"sticky_jump",
 														"stun",
-														"teleport"
+														"teleport",
+														"ware_win_boss",
+														"ware_win_game",
+														"ware_win_minigame"
 													]
 												},
 												"gamemodes": {
@@ -111784,6 +111805,12 @@
 													"description": {
 														"type": "string"
 													},
+													"gamemodes": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
 													"label": {
 														"type": "string"
 													}
@@ -111792,6 +111819,7 @@
 													"class",
 													"code",
 													"description",
+													"gamemodes",
 													"label"
 												],
 												"additionalProperties": false

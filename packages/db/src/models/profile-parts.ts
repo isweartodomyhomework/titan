@@ -47,7 +47,7 @@ export const launcherSettingsSchema = new Schema(
 /** Site settings (legacy `user` columns; `openGifts` is new). */
 export const siteSettingsSchema = new Schema(
 	{
-		dark: { default: 0, type: Number }, // dark (0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan)
+		dark: { default: 0, type: Number }, // dark (0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan, 5 Navy)
 		darkSidebar: { default: false, type: Boolean }, // dark_sidebar
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
 		intensity: { default: 600, type: Number }, // intensity (100–800, default 600)

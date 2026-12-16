@@ -52,8 +52,8 @@ export const COLOR_NAMES = [
 	"yellow",
 ] as const;
 
-/** 0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan. */
-export const STYLE_VALUES = [0, 1, 2, 3, 4] as const;
+/** 0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan, 5 Navy. */
+export const STYLE_VALUES = [0, 1, 2, 3, 4, 5] as const;
 
 export const customizationSettingsSchema = z
 	.object({

@@ -1,0 +1,22 @@
+/*
+ * Navy: a dark blue page and cards, the same in every season.
+ * `data-depth="navy"` on <html>, with the dark theme. Only the surfaces
+ * and the red state colour change; text and accents stay the dark theme's.
+ * Checked in globals.contrast.test.ts.
+ *
+ * Its own file so globals.css stays under the file-length limit. It is
+ * imported at the top of globals.css; the selector outranks `.dark`, so its
+ * place in the cascade does not matter.
+ */
+.dark[data-depth="navy"] {
+	--background: oklch(0.155 0.026 262);
+	--card: oklch(0.205 0.028 260);
+	--popover: oklch(0.235 0.03 260);
+	--secondary: oklch(0.255 0.026 260);
+	--muted: oklch(0.225 0.026 260);
+	--accent: oklch(0.285 0.028 260);
+	/* One step lighter: AA as text on its own /20 tint in a menu. */
+	--destructive: oklch(0.725 0.175 22.2);
+	--sidebar: oklch(0.19 0.028 260);
+	--sidebar-accent: oklch(0.26 0.028 260);
+}

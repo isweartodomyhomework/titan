@@ -28,6 +28,16 @@ describe("appearance modes", () => {
 		expect(modeFromAccount("nope")).toBeNull();
 	});
 
+	test("Navy is the dark theme on the navy depth, account 5", () => {
+		expect(modeOf("dark", "navy")).toBe("navy");
+		expect(modeOf("system", "navy")).toBe("system");
+		expect(depthFromAccount(5)).toBe("navy");
+		expect(settle("navy")).toEqual({ dark: 5, depth: "navy", theme: "dark" });
+		const look = { ...DEFAULT_LOOK, depth: "navy" as const };
+		expect(parseLook(serializeLook(look)).depth).toBe("navy");
+		expect(lookAttributes(look)["data-depth"]).toBe("navy");
+	});
+
 	test("Lights out stays the full-black page", () => {
 		expect(modeOf("dark", "black")).toBe("lightsout");
 		expect(

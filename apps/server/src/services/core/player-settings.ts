@@ -41,7 +41,7 @@ const LIST: readonly (PlayerSetting & { key: PlayerSettingKey })[] =
 	PLAYER_SETTINGS;
 
 /** `settings.dark`: the number is the place in this list. */
-const APPEARANCES = ["system", "dark", "light", "lightsout", "classic"];
+const APPEARANCES = ["system", "dark", "light", "lightsout", "classic", "navy"];
 
 const at = (path: string, ...stamps: `${StampMap}.${string}`[]): Place => ({
 	path,

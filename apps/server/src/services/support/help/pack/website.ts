@@ -196,6 +196,7 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 | **Light** | Light pages |
 | **Dark** | Soft graphite |
 | **Lights out** | Pure black, best on OLED screens |
+| **Navy** | Deep dark blue |
 | **Classic Titan** | The blue slate of the old titan.tf |
 
 - **Navigation bar**: keep the default or paint the top bar in a colour and shade. **Inverse** keeps the bar plain and colours its words and icons instead.

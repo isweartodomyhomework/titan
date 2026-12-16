@@ -382,8 +382,8 @@ export const PLAYER_SETTINGS = [
 		["launcher", "site"],
 		[
 			{
-				// The launcher has light, dark and system: draw `lightsout` and
-				// `classic` as dark.
+				// The launcher has light, dark and system: draw `lightsout`,
+				// `navy` and `classic` as dark.
 				default: "system",
 				key: "appearance" as const,
 				label: "Appearance",
@@ -392,6 +392,7 @@ export const PLAYER_SETTINGS = [
 					{ label: "Light", value: "light" },
 					{ label: "Dark", value: "dark" },
 					{ label: "Lights out", value: "lightsout" },
+					{ label: "Navy", value: "navy" },
 					{ label: "Classic Titan", value: "classic" },
 				],
 				type: "choice" as const,

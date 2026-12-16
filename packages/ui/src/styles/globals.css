@@ -8,6 +8,7 @@
 @import "./toast.css";
 @import "./scrollbars.css";
 @import "./classic.css";
+@import "./navy.css";
 @plugin "@tailwindcss/typography";
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
@@ -312,8 +313,8 @@
 
 /*
  * Dim dark ("Dark" in Settings; "Lights out" and the system's dark mode keep
- * the full-black page above; Classic Titan, `data-depth="classic"`, is in
- * classic.css). `data-depth="dim"` on <html> lifts the page and
+ * the full-black page above; Classic Titan and Navy are in classic.css and
+ * navy.css). `data-depth="dim"` on <html> lifts the page and
  * every surface a few steps into graphite, the same blue-leaning hue.
  */
 .dark[data-depth="dim"] {

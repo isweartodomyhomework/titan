@@ -381,3 +381,94 @@ describe("classic accent colours", () => {
 		).toBeGreaterThanOrEqual(3);
 	});
 });
+
+// Navy (`.dark[data-depth="navy"]`, navy.css): the dark theme's text, accents
+// and rings on dark blue surfaces.
+const navyCss = readFileSync(new URL("./navy.css", import.meta.url), "utf8");
+const navyBlock = navyCss.slice(
+	navyCss.indexOf('.dark[data-depth="navy"] {'),
+	navyCss.lastIndexOf("}")
+);
+
+/** A navy token: the navy block's value where it sets one, else the dark one. */
+function navyToken(name: string): [number, number, number] {
+	return navyBlock.includes(`--${name}:`)
+		? tokenIn(navyBlock, name)
+		: tokenIn(dark, name);
+}
+
+describe("navy", () => {
+	test("sets every surface, so none falls back to grey or black", () => {
+		for (const surface of [
+			"background",
+			"card",
+			"popover",
+			"secondary",
+			"muted",
+			"accent",
+			"sidebar",
+			"sidebar-accent",
+		]) {
+			expect(navyBlock).toContain(`--${surface}:`);
+		}
+	});
+
+	const surfaces: [string, number[]][] = [
+		...["background", "card", "popover", "secondary", "muted", "accent"].map(
+			(name) => [name, toLinear(navyToken(name))] as [string, number[]]
+		),
+		[
+			"a hovered tint (12%) in a popover",
+			over(TINT_INK, 0.12, toLinear(navyToken("popover"))),
+		],
+	];
+	for (const text of ["foreground", "muted-foreground"]) {
+		for (const [name, surface] of surfaces) {
+			test(`--${text} vs navy ${name} ≥ 4.5:1`, () => {
+				expect(
+					ratio(toLinear(navyToken(text)), surface)
+				).toBeGreaterThanOrEqual(4.5);
+			});
+		}
+	}
+
+	for (const name of ["destructive", "success", "warning"]) {
+		const color = toLinear(navyToken(name));
+		for (const surface of ["background", "card", "popover"]) {
+			const base = toLinear(navyToken(surface));
+			const strong = surface !== "popover" || name === "destructive";
+			test(`--${name} text vs navy --${surface} and its tints ≥ 4.5:1`, () => {
+				for (const alpha of strong ? [0, 0.1, 0.2] : [0, 0.1]) {
+					expect(ratio(color, over(color, alpha, base))).toBeGreaterThanOrEqual(
+						4.5
+					);
+				}
+			});
+		}
+	}
+
+	for (const accent of ACCENT_IDS) {
+		const block =
+			accent === "titan" ? dark : teamBlock(`.dark[data-accent="${accent}"]`);
+		test(`${accent} navy: accent text ≥ 4.5:1 and focus rings ≥ 3:1`, () => {
+			for (const surface of ["background", "card", "popover", "muted"]) {
+				expect(
+					ratio(
+						toLinear(tokenIn(block, "brand-text")),
+						toLinear(navyToken(surface))
+					)
+				).toBeGreaterThanOrEqual(4.5);
+			}
+			for (const [ring, surface] of [
+				["ring", "background"],
+				["ring", "card"],
+				["ring", "popover"],
+				["sidebar-ring", "sidebar"],
+			] as const) {
+				expect(
+					ratio(toLinear(tokenIn(block, ring)), toLinear(navyToken(surface)))
+				).toBeGreaterThanOrEqual(3);
+			}
+		});
+	}
+});
