@@ -15,6 +15,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { playerSettingsFor } from "../../packages/contracts/src/player-settings";
 import { spConstName } from "../../packages/game-contract/scripts/gen-sp";
 import { catalogue } from "../../packages/game-contract/src";
 
@@ -67,36 +68,40 @@ function body(source: string, signature: string): string {
 
 describe("settings offered in game are read by a plugin", () => {
 	const settings = read("titan-players/settings.sp");
-	const keysBlock = settings.match(
-		/g_sDefKeys\[\]\[\]\s*=\s*\{(?<body>[\s\S]*?)\};/u
-	)?.[1];
-	const keys = [...(keysBlock ?? "").matchAll(/"(?<key>[A-Za-z]+)"/gu)].map(
-		(m) => m[1] as string
-	);
+	const inGame = playerSettingsFor("game");
 	/** Inert on purpose (with the reason); anything else must have a reader. */
 	const KNOWN_INERT: Record<string, string> = {
 		helpMenu:
 			"legacy bHelpMenu was stored and toggled but never read either (titan/settings/function.sp only)",
+		logo: "no plugin reads it, and none draws a logo after respawning",
 		reloadConsumable:
-			"consumption is decided server-side (store.consume); re-equip after use is not ported yet — follow-up",
+			"the API reads it: store.consume equips the next one (services/game/store/consume.ts)",
 	};
 	const readers = PLUGINS.map((p) => [p, pluginSource(p)] as const);
 
-	test("the key list parsed", () => {
-		expect(keys.length).toBeGreaterThan(30);
-		expect(keys).toContain("connectNotifications");
+	test("the menu draws the shared list and has no table of its own", () => {
+		expect(settings).toContain("g_TitanSettings[def].label");
+		for (const { key, label } of inGame) {
+			expect(settings).not.toContain(`"${label}"`);
+			expect(read("include/titan/settings.inc")).toContain(
+				`{ "${key}", "${label}", `
+			);
+		}
 	});
 
 	test("every setting key has a reader outside the settings menu", () => {
-		const inert = keys.filter((key) => {
-			const needle = `"${key}"`;
+		const inert = inGame.filter(({ key, section }) => {
+			// Titan+ choices are read from the `plus` section.
+			const needle = section === "plus" ? `"plus.${key}"` : `"${key}"`;
 			return !readers.some(([plugin, source]) =>
 				plugin === "titan-players"
 					? source.replace(settings, "").includes(needle)
 					: source.includes(needle)
 			);
 		});
-		expect(inert.sort()).toEqual(Object.keys(KNOWN_INERT).sort());
+		expect(inert.map(({ key }) => key).sort()).toEqual(
+			Object.keys(KNOWN_INERT).sort()
+		);
 	});
 });
 

@@ -1463,7 +1463,7 @@ titan-chat     ◄─ titan-plus, titan-players                                 
 | `include/titan/hud.inc` | `titan-hud` | `native void TitanHud_SetPanelLine(int client, const char[] owner, int order, const char[] text);`, `native void TitanHud_ClearPanel(int client, const char[] owner);`, `native void TitanHud_AddLevelXp(int client, int milliXp);` (the "+N" XP gain on the level HUD, pushed by `titan-economy`), `forward void TitanHud_OnPanelRefresh(int client);` |
 | `include/titan/economy.inc` | `titan-economy` | `native int TitanEconomy_AwardXP(int client, int baseMilliXp, const char[] reason);` (adds the **base** amount to the `xp:<reason>` counter; returns a **display-only estimate** of the boosted amount from bootstrap `boosts`; the server computes the real value), `native int TitanEconomy_GetLevel(int client);`, `native float TitanEconomy_GetMultiplier(int client);` (display only), `forward void TitanEconomy_OnLevelUp(int client, int newLevel);` (fired from the `economy.levelUp` notice) |
 | `include/titan/chat.inc` | `titan-chat` | `typeset TitanChatInputCallback { function void (int client, const char[] text, any data); }`, `native bool TitanChat_CaptureInput(int client, TitanChatInputCallback cb, any data = 0, float timeout = 30.0);` (next chat line of that client is captured instead of broadcast; used by Plus tag entry), `native void TitanChat_CancelCapture(int client);` |
-| `include/titan/events/<domain>.inc` | generated | `#define` constants for event types, their class and immediacy, counter prefixes and XP reasons, generated from `@hype/game-contract` (`bun run game:gen-sp`), one file per domain to avoid merge conflicts |
+| `include/titan/events/<domain>.inc` | generated | `#define` constants for event types, their class and immediacy, counter prefixes and XP reasons, generated from `@hype/game-contract` (`bun run game:gen-sp`), one file per domain to avoid merge conflicts. The same command writes `include/titan/settings.inc` from `packages/contracts/src/player-settings.ts`: every player setting that does something in game (label, section, type, default, limits, options, access); `titan-players` draws `!settings` from it, `titan-chat` the prefix names |
 
 ### 10.4 SourcePawn conventions (new code)
 
@@ -1531,7 +1531,7 @@ packages/game-contract/                 @hype/game-contract (single source of tr
   src/foundation.ts                     session.start/end, player.settings.set, counters.delta, debug.echo; sections profile, settings
   src/domains/<domain>.ts               one stub per domain (pre-wired in index.ts)
   scripts/gen-docs.ts                   → docs/game/API.md (foundation + index) and docs/game/api/<domain>.md
-  scripts/gen-sp.ts                     → game/.../include/titan/events/<domain>.inc
+  scripts/gen-sp.ts                     → game/.../include/titan/events/<domain>.inc, include/titan/settings.inc
 apps/server/src/routes/game/
   index.ts                              gameV1Routes (pre-wired: body limit, auth, framework routes, domain routers, admin)
   auth.ts                               requireGameServer (reuses serverFromToken + grace key + suspension), requireHttps, requireCapability

@@ -177,7 +177,9 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	}
 	else if (StrEqual(section, "settings"))
 	{
+		bool thirdPerson = g_bThirdPerson[client];
 		Effects_LoadSettings(client);
+		ThirdPerson_OnSettings(client, thirdPerson);
 		Pyrovision_Apply(client);
 		Radio_OnSettings(client);
 	}

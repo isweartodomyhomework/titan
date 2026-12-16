@@ -23,6 +23,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/settings>
 #include <titan/version>
 #include <titan/common/utc>
 #include <titan/loading>

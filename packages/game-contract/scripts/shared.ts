@@ -17,6 +17,10 @@ export const SP_EVENTS_DIR = join(
 	REPO_ROOT,
 	"game/tf/addons/sourcemod/scripting/include/titan/events"
 );
+export const SP_SETTINGS_FILE = join(
+	REPO_ROOT,
+	"game/tf/addons/sourcemod/scripting/include/titan/settings.inc"
+);
 export const DOCS_DIR = join(REPO_ROOT, "docs/game");
 
 /** Compare or write generated files; returns the list of drifted paths. */

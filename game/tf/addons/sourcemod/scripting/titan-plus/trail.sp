@@ -1,6 +1,7 @@
 // titan-plus: Titan+ custom sprite trail (legacy titan/plus/trail/custom.sp,
 // §16 rows 168–170). `!ctrail` picks the type (0 Disable, 1 Solid, 2 Thick
-// Outline, 3 Thin Outline), `!ctc <hex>` the colour. The env_spritetrail is
+// Outline, 3 Thin Outline; `!ctrail <type>` sets it at once, for the !settings
+// menu), `!ctc <hex>` the colour. The env_spritetrail is
 // parented to the player on spawn and removed on death / cloak.
 
 static const char g_sTrailSprites[][] =
@@ -35,6 +36,12 @@ public Action Command_CustomTrail(int client, int args)
 	{
 		return Plugin_Handled;
 	}
+	int type;
+	if (args > 0 && GetCmdArgIntEx(1, type) && type >= 0 && type < sizeof(g_sTrailTypes))
+	{
+		Trail_SetType(client, type);
+		return Plugin_Handled;
+	}
 	Menu menu = new Menu(Menu_CustomTrail);
 	menu.SetTitle("Select a Trail Type");
 	char id[4];
@@ -58,21 +65,25 @@ public int Menu_CustomTrail(Menu menu, MenuAction action, int client, int item)
 	{
 		char id[4];
 		menu.GetItem(item, id, sizeof(id));
-		int type = StringToInt(id);
-		if (!Plus_SetInt(client, "trailType", type, "trailType"))
-		{
-			Plus_Reply(client, "Your custom trail could not be saved right now.");
-			return 0;
-		}
-		g_Plus[client].trailType = type;
-		Plus_Reply(client, "Your custom trail has been updated.");
-		Trail_Remove(client);
-		if (type > 0)
-		{
-			CreateTimer(0.1, Timer_CustomTrail, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-		}
+		Trail_SetType(client, StringToInt(id));
 	}
 	return 0;
+}
+
+static void Trail_SetType(int client, int type)
+{
+	if (!Plus_SetInt(client, "trailType", type, "trailType"))
+	{
+		Plus_Reply(client, "Your custom trail could not be saved right now.");
+		return;
+	}
+	g_Plus[client].trailType = type;
+	Plus_Reply(client, "Your custom trail has been updated.");
+	Trail_Remove(client);
+	if (type > 0)
+	{
+		CreateTimer(0.1, Timer_CustomTrail, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
 }
 
 public Action Command_CustomTrailColor(int client, int args)

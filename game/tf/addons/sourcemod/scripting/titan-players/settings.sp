@@ -1,102 +1,23 @@
-// titan-players: the !settings menu (legacy titan/settings/*). Every toggle is
-// a `Profile.gameSettings` key written with TitanAPI_SetSetting (coalesced
-// into `player.settings.set`, last-write-wins per key against website edits).
-// The legacy "save on exit" UPDATE of 44 columns is gone; leaving the menu
-// after a change prints the same "saved" message. HUD hiding (m_iHideHUD) is
-// per-life and local, as before. The chat prefix entries run titan-chat's
-// `sm_chatprefix`, the third person entry the server's `sm_tp` / `sm_fp`.
+// titan-players: the !settings menu (legacy titan/settings/*). Its pages and
+// rows are titan/settings.inc, generated from the list the website and the
+// launcher use too (packages/contracts/src/player-settings.ts). A choice is
+// written with TitanAPI_SetSetting (coalesced into `player.settings.set`,
+// last-write-wins per key against website edits), so leaving the menu after a
+// change only prints that it is saved. Three rows run the command that owns
+// them: third person (titan-cosmetics), the chat prefix (titan-chat) and the
+// radio volume (titan-cosmetics). Titan+ choices are no game settings: the
+// title and the trail change through titan-plus, the colours on the website.
+// HUD hiding (m_iHideHUD) is per-life and local, as before.
 
 #define HIDEHUD_FLAG_ALL (1 << 2)
 #define HIDEHUD_FLAG_HEALTH (1 << 3)
 #define HIDEHUD_FLAG_CHAT (1 << 7)
 #define HIDEHUD_FLAG_CROSSHAIR (1 << 8)
 
-enum
-{
-	Page_General = 0,
-	Page_Hud,
-	Page_Center,
-	Page_Right,
-	Page_Chat,
-	Page_Notifications,
-	Page_Items,
-	Page_Sounds,
-	Page_Count
-}
-
-enum
-{
-	Kind_Bool = 0,    // [ON] / [OFF]
-	Kind_Inverted,    // stored true shows [OFF] (hideEffects, hideChat)
-	Kind_Cycle        // value 0..n-1 with labels "a|b|c"
-}
-
-static const char g_sPageTitles[][] =
-{
-	"General", "Hud", "Center Panel", "Right Panel", "Chat", "Notifications", "Items", "Sounds"
-};
-
-// One row per setting: key, label, page, kind, default, cycle labels.
-static const char g_sDefKeys[][] =
-{
-	"thirdPerson", "pyroVision", "hideEffects", "helpMenu", "snow",
-	"targetHud", "targetHudSpawn", "levelHud", "levelHudAnimation", "levelHudPercent",
-	"dropXp", "dropGems", "dropLucky", "syncNotifications", "questNotifications", "challengeNotifications", "missionProgress", "jobProgress",
-	"spectators", "supplyFaucets", "reanimators", "missionStats", "jobStats",
-	"globalChat", "hideChat", "botChat", "tips", "chatBubbles",
-	"itemNotifications", "connectNotifications", "unreadNotifications", "roundNotifications", "waveNotifications", "levelUpNotifications", "tankNotifications", "missions",
-	"loadoutPreset", "autoConvert", "reloadConsumable"
-};
-static const char g_sDefLabels[][] =
-{
-	"Third Person", "Pyrovision", "Particle Effects", "Today Menu on Connect", "Snow/Fog",
-	"Target Hud", "Spawn Self Target Hud", "Level Hud", "Level Hud Animation", "Level Hud Percent",
-	"XP", "Gems", "Lucky Coins", "Syncs", "Contract Progress", "Challenge Progress", "Mission Progress", "ConTracker Progress",
-	"Spectators", "Supply Faucets", "Reanimators", "Mission Progress", "ConTracker Progress",
-	"Global Chat", "Server Chat", "Bot Chat", "Tips", "Chat Bubbles",
-	"Items", "Connects", "Unread Inbox", "Round/Wave End Summary", "Current Wave", "Level Up", "Tank Health", "Mission Status",
-	"Loadout Preset", "Auto-Convert Gems", "Reload Consumable After Use"
-};
-static const int g_iDefPages[] =
-{
-	Page_General, Page_General, Page_General, Page_General, Page_General,
-	Page_Hud, Page_Hud, Page_Hud, Page_Hud, Page_Hud,
-	Page_Center, Page_Center, Page_Center, Page_Center, Page_Center, Page_Center, Page_Center, Page_Center,
-	Page_Right, Page_Right, Page_Right, Page_Right, Page_Right,
-	Page_Chat, Page_Chat, Page_Chat, Page_Chat, Page_Chat,
-	Page_Notifications, Page_Notifications, Page_Notifications, Page_Notifications, Page_Notifications, Page_Notifications, Page_Notifications, Page_Notifications,
-	Page_Items, Page_Items, Page_Items
-};
-static const int g_iDefKinds[] =
-{
-	Kind_Bool, Kind_Bool, Kind_Inverted, Kind_Bool, Kind_Bool,
-	Kind_Bool, Kind_Bool, Kind_Cycle, Kind_Cycle, Kind_Bool,
-	Kind_Cycle, Kind_Cycle, Kind_Cycle, Kind_Bool, Kind_Bool, Kind_Bool, Kind_Bool, Kind_Bool,
-	Kind_Cycle, Kind_Bool, Kind_Cycle, Kind_Bool, Kind_Bool,
-	Kind_Bool, Kind_Inverted, Kind_Bool, Kind_Bool, Kind_Bool,
-	Kind_Bool, Kind_Bool, Kind_Bool, Kind_Bool, Kind_Bool, Kind_Cycle, Kind_Bool, Kind_Bool,
-	Kind_Cycle, Kind_Bool, Kind_Bool
-};
-static const int g_iDefDefaults[] =
-{
-	0, 0, 0, 1, 1,
-	1, 1, 1, 1, 0,
-	1, 1, 1, 1, 1, 1, 1, 1,
-	1, 1, 1, 1, 1,
-	1, 0, 1, 1, 1,
-	1, 1, 1, 1, 1, 1, 1, 1,
-	0, 0, 0
-};
-static const char g_sDefCycles[][] =
-{
-	"", "", "", "", "",
-	"", "", "OFF|Level XP Bar|Level XP|XP Bar|XP|Level", "Static|Basic|Inverse|Matrix", "",
-	"OFF|All|Summary|Total", "OFF|All|Summary|Total", "OFF|All|Summary|Total", "", "", "", "", "",
-	"OFF|List|Count", "", "OFF|Count|List", "", "",
-	"", "", "", "",
-	"", "", "", "", "", "OFF|Hud & Menu|Menu|Hud", "", "",
-	"A|B|C|D|E|F|G|H", "", ""
-};
+// Rows of this server only, under the Hud page: not stored on the account.
+static const char g_sHideKeys[][] = { "#hud", "#health", "#chat", "#crosshair" };
+static const char g_sHideLabels[][] = { "Hide Hud", "Hide Health", "Hide Chat", "Hide Crosshair" };
+static const int g_iHideFlags[] = { HIDEHUD_FLAG_ALL, HIDEHUD_FLAG_HEALTH, HIDEHUD_FLAG_CHAT, HIDEHUD_FLAG_CROSSHAIR };
 
 static bool g_bChanged[MAXPLAYERS + 1];
 
@@ -118,10 +39,10 @@ public Action Command_Settings(int client, int args)
 	Menu menu = new Menu(Menu_Settings, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	menu.SetTitle("Settings\n \n");
 	char info[8];
-	for (int page = 0; page < Page_Count; page++)
+	for (int page = 0; page < sizeof(g_TitanSettingSections); page++)
 	{
 		IntToString(page, info, sizeof(info));
-		menu.AddItem(info, g_sPageTitles[page]);
+		menu.AddItem(info, g_TitanSettingSections[page].title);
 	}
 	menu.AddItem("web", "Web");
 	menu.ExitBackButton = true;
@@ -175,85 +96,116 @@ public int Menu_Settings(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
+/* ---------------------------------- rows ----------------------------------- */
+
+static bool Settings_IsPlusPage(int page)
+{
+	return StrEqual(g_TitanSettingSections[page].id, "plus");
+}
+
+/** A Titan+ choice as the `plus` section has it, "" when never chosen. */
+static void Settings_PlusValue(int client, int def, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (g_bApi)
+	{
+		char path[48];
+		Format(path, sizeof(path), "plus.%s", g_TitanSettings[def].key);
+		TitanAPI_GetString(client, path, out, maxlen);
+	}
+}
+
 static int Settings_Value(int client, int def)
 {
-	return Setting_Get(client, g_sDefKeys[def], g_iDefDefaults[def]);
+	char text[16];
+	int fallback = g_TitanSettings[def].fallback;
+	if (Settings_IsPlusPage(g_TitanSettings[def].section))
+	{
+		Settings_PlusValue(client, def, text, sizeof(text));
+		return text[0] != '\0' ? StringToInt(text) : fallback;
+	}
+	if (StrEqual(g_TitanSettings[def].key, "chatPrefix"))
+	{
+		// Written as text; `levelTiers` is the number the old website saved.
+		if (g_bApi && TitanAPI_GetSettingString(client, "chatPrefix", text, sizeof(text)) && text[0] != '\0')
+		{
+			return StringToInt(text);
+		}
+		return Setting_Get(client, "levelTiers", fallback);
+	}
+	return Setting_Get(client, g_TitanSettings[def].key, fallback);
 }
 
 static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 {
-	int value = Settings_Value(client, def);
-	switch (g_iDefKinds[def])
+	char shown[48];
+	switch (g_TitanSettings[def].type)
 	{
-		case Kind_Bool: Format(out, maxlen, "[%s] %s", value != 0 ? "ON" : "OFF", g_sDefLabels[def]);
-		case Kind_Inverted: Format(out, maxlen, "[%s] %s", value != 0 ? "OFF" : "ON", g_sDefLabels[def]);
-		case Kind_Cycle:
+		case TitanSetting_Boolean:
 		{
-			char labels[10][24];
-			int count = ExplodeString(g_sDefCycles[def], "|", labels, sizeof(labels), sizeof(labels[]));
-			Format(out, maxlen, "[%s] %s", value >= 0 && value < count ? labels[value] : "?", g_sDefLabels[def]);
+			bool on = (Settings_Value(client, def) != 0) != g_TitanSettings[def].inverted;
+			strcopy(shown, sizeof(shown), on ? "ON" : "OFF");
+		}
+		case TitanSetting_Integer:
+		{
+			Format(shown, sizeof(shown), "%d%s", Settings_Value(client, def), g_TitanSettings[def].unit);
+		}
+		case TitanSetting_Choice:
+		{
+			int row = TitanSettings_OptionRow(def, Settings_Value(client, def));
+			if (row == -1)
+			{
+				row = TitanSettings_OptionRow(def, g_TitanSettings[def].fallback);
+			}
+			strcopy(shown, sizeof(shown), g_TitanSettingOptions[row].label);
+		}
+		default:
+		{
+			Settings_PlusValue(client, def, shown, sizeof(shown));
+			if (shown[0] == '\0')
+			{
+				strcopy(shown, sizeof(shown), g_TitanSettings[def].type == TitanSetting_Colour ? "Default" : "None");
+			}
 		}
 	}
+	Format(out, maxlen, "[%s] %s", shown, g_TitanSettings[def].label);
 }
 
 void Settings_ShowPage(int client, int page, int firstItem)
 {
 	Menu menu = new Menu(Menu_SettingsPage, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	menu.SetTitle("Settings -> %s\n \n", g_sPageTitles[page]);
-	char text[96];
-	for (int def = 0; def < sizeof(g_sDefKeys); def++)
+	menu.SetTitle("Settings -> %s\n \n", g_TitanSettingSections[page].title);
+	char text[112];
+	if (Settings_IsPlusPage(page) && !g_Player[client].plus)
 	{
-		if (g_iDefPages[def] == page)
+		// titan-plus only serves subscribers; the website lets staff in too.
+		if (TitanSettings_MayUse(client, TitanAccess_Plus))
 		{
-			Settings_ItemText(client, def, text, sizeof(text));
-			menu.AddItem(g_sDefKeys[def], text);
+			menu.AddItem("@/settings/plus", "Change on titan.tf");
+		}
+		else
+		{
+			menu.AddItem("@/plus", "Get Titan+");
 		}
 	}
-	switch (page)
+	else
 	{
-		case Page_Hud:
+		for (int def = 0; def < sizeof(g_TitanSettings); def++)
 		{
-			int hide = GetEntProp(client, Prop_Send, "m_iHideHUD");
-			Format(text, sizeof(text), "[%s] Hide Hud", (hide & HIDEHUD_FLAG_ALL) ? "ON" : "OFF");
-			menu.AddItem("#hud", text);
-			Format(text, sizeof(text), "[%s] Hide Health", (hide & HIDEHUD_FLAG_HEALTH) ? "ON" : "OFF");
-			menu.AddItem("#health", text);
-			Format(text, sizeof(text), "[%s] Hide Chat", (hide & HIDEHUD_FLAG_CHAT) ? "ON" : "OFF");
-			menu.AddItem("#chat", text);
-			Format(text, sizeof(text), "[%s] Hide Crosshair", (hide & HIDEHUD_FLAG_CROSSHAIR) ? "ON" : "OFF");
-			menu.AddItem("#crosshair", text);
-		}
-		case Page_Chat:
-		{
-			char prefix[8];
-			int choice = 1;
-			if (g_bApi && TitanAPI_GetSettingString(client, "chatPrefix", prefix, sizeof(prefix)) && prefix[0] != '\0')
+			if (g_TitanSettings[def].section == page && TitanSettings_MayUse(client, g_TitanSettings[def].access))
 			{
-				choice = StringToInt(prefix);
+				Settings_ItemText(client, def, text, sizeof(text));
+				menu.AddItem(g_TitanSettings[def].key, text);
 			}
-			else
-			{
-				choice = Setting_Get(client, "levelTiers", 1);
-			}
-			static const char prefixNames[][] =
-			{
-				"OFF", "Random", "Level Tier", "Level", "XP", "Rank", "National Rank", "Credits", "Gems", "Kills",
-				"Assists", "Deaths", "Rounds Won", "Kill-Death Ratio", "Robot Kills", "Robot Assists", "Robot Deaths",
-				"Robot Kill-Death Ratio", "2 Letter Country Code", "3 Letter Country Code", "YouTuber", "Twitch Streamer",
-				"Titan+", "Staff", "Mod", "Admin", "Developer"
-			};
-			int index = choice + 1;
-			Format(text, sizeof(text), "[%s] Chat Prefix", index >= 0 && index < sizeof(prefixNames) ? prefixNames[index] : "Level Tier");
-			menu.AddItem("#prefix", text);
-			Format(text, sizeof(text), "[%s] Shorten Chat Prefix", Setting_Get(client, "shortChatPrefix", 0) != 0 ? "ON" : "OFF");
-			menu.AddItem("#short", text);
 		}
-		case Page_Sounds:
+	}
+	if (StrEqual(g_TitanSettingSections[page].id, "hud"))
+	{
+		int hide = GetEntProp(client, Prop_Send, "m_iHideHUD");
+		for (int i = 0; i < sizeof(g_sHideKeys); i++)
 		{
-			Format(text, sizeof(text), "[%d%%] Volume", Setting_Get(client, "volume", 100));
-			menu.AddItem("#volume", text);
-			Format(text, sizeof(text), "[%d%%] Radio Volume", Setting_Get(client, "radioVolume", 100));
-			menu.AddItem("#radiovolume", text);
+			Format(text, sizeof(text), "[%s] %s", (hide & g_iHideFlags[i]) ? "ON" : "OFF", g_sHideLabels[i]);
+			menu.AddItem(g_sHideKeys[i], text);
 		}
 	}
 	menu.ExitBackButton = true;
@@ -285,40 +237,85 @@ static int MenuCell(Menu menu, const char[] key)
 	return 0;
 }
 
-static void Settings_Toggle(int client, const char[] key)
+/* --------------------------------- changes --------------------------------- */
+
+/** A Titan+ row: the titan-plus command that changes it, else the settings page. */
+static void Settings_SelectPlus(int client, int def)
 {
-	for (int def = 0; def < sizeof(g_sDefKeys); def++)
+	if (StrEqual(g_TitanSettings[def].key, "trailType") && CommandExists("sm_ctrail"))
 	{
-		if (!StrEqual(g_sDefKeys[def], key))
-		{
-			continue;
-		}
-		int value = Settings_Value(client, def);
-		if (g_iDefKinds[def] == Kind_Cycle)
-		{
-			char labels[10][24];
-			int count = ExplodeString(g_sDefCycles[def], "|", labels, sizeof(labels), sizeof(labels[]));
-			value = (value + 1) % count;
-		}
-		else
-		{
-			value = value != 0 ? 0 : 1;
-		}
-		if (StrEqual(key, "thirdPerson"))
-		{
-			// The third-person command of the server owns the camera; we keep the preference.
-			FakeClientCommand(client, value != 0 ? "sm_thirdperson" : "sm_firstperson");
-		}
-		Setting_Set(client, key, value);
-		g_bChanged[client] = true;
-		return;
+		FakeClientCommand(client, "sm_ctrail %d", TitanSettings_Next(client, def, Settings_Value(client, def)));
+	}
+	else if (StrEqual(g_TitanSettings[def].key, "customTitle") && CommandExists("sm_tag"))
+	{
+		// Asks for the new title in chat.
+		FakeClientCommand(client, "sm_tag");
+	}
+	else
+	{
+		Motd_OpenSite(client, "/settings/plus");
 	}
 }
 
-static void Settings_ToggleHud(int client, int flag)
+static void Settings_Select(int client, const char[] key)
 {
-	int hide = GetEntProp(client, Prop_Send, "m_iHideHUD");
-	SetEntProp(client, Prop_Send, "m_iHideHUD", hide ^ flag);
+	for (int i = 0; i < sizeof(g_sHideKeys); i++)
+	{
+		if (StrEqual(g_sHideKeys[i], key))
+		{
+			SetEntProp(client, Prop_Send, "m_iHideHUD", GetEntProp(client, Prop_Send, "m_iHideHUD") ^ g_iHideFlags[i]);
+			return;
+		}
+	}
+	if (key[0] == '@')
+	{
+		Motd_OpenSite(client, key[1]);
+		return;
+	}
+	int def = TitanSettings_Find(key);
+	if (def == -1)
+	{
+		return;
+	}
+	if (Settings_IsPlusPage(g_TitanSettings[def].section))
+	{
+		Settings_SelectPlus(client, def);
+		return;
+	}
+	if (g_TitanSettings[def].type == TitanSetting_Colour || g_TitanSettings[def].type == TitanSetting_Text)
+	{
+		Motd_OpenSite(client, "/settings/game");
+		return;
+	}
+	g_bChanged[client] = true;
+	if (StrEqual(key, "chatPrefix"))
+	{
+		FakeClientCommand(client, "sm_chatprefix");
+		return;
+	}
+	if (StrEqual(key, "shortChatPrefix"))
+	{
+		FakeClientCommand(client, "sm_chatprefix short");
+		return;
+	}
+	int value = TitanSettings_Next(client, def, Settings_Value(client, def));
+	if (StrEqual(key, "radioVolume"))
+	{
+		// titan-cosmetics owns the radio: its command stores the value and changes the playing song.
+		FakeClientCommand(client, "sm_radiovolume %d", value);
+		return;
+	}
+	if (StrEqual(key, "thirdPerson"))
+	{
+		// The third-person command of the server owns the camera; we keep the preference.
+		FakeClientCommand(client, value != 0 ? "sm_thirdperson" : "sm_firstperson");
+	}
+	else if (StrEqual(key, "mute"))
+	{
+		// Like the website: custom item sounds on means the content pack is there.
+		Setting_Set(client, "installed", value != 0 ? 0 : 1);
+	}
+	Setting_Set(client, key, value);
 }
 
 public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
@@ -327,36 +324,13 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 	{
 		case MenuAction_Select:
 		{
-			int page = MenuCell(menu, "page");
 			char key[32];
 			menu.GetItem(item, key, sizeof(key));
-			if (StrEqual(key, "#hud")) Settings_ToggleHud(client, HIDEHUD_FLAG_ALL);
-			else if (StrEqual(key, "#health")) Settings_ToggleHud(client, HIDEHUD_FLAG_HEALTH);
-			else if (StrEqual(key, "#chat")) Settings_ToggleHud(client, HIDEHUD_FLAG_CHAT);
-			else if (StrEqual(key, "#crosshair")) Settings_ToggleHud(client, HIDEHUD_FLAG_CROSSHAIR);
-			else if (StrEqual(key, "#prefix")) FakeClientCommand(client, "sm_chatprefix");
-			else if (StrEqual(key, "#short")) FakeClientCommand(client, "sm_chatprefix short");
-			else if (StrEqual(key, "#volume"))
-			{
-				int volume = Setting_Get(client, "volume", 100) + 10;
-				Setting_Set(client, "volume", volume > 100 ? 0 : volume);
-				g_bChanged[client] = true;
-			}
-			else if (StrEqual(key, "#radiovolume"))
-			{
-				// titan-cosmetics owns the radio: its command stores the value and changes the playing song.
-				int volume = Setting_Get(client, "radioVolume", 100) + 10;
-				FakeClientCommand(client, "sm_radiovolume %d", volume > 100 ? 10 : volume);
-				g_bChanged[client] = true;
-			}
-			else
-			{
-				Settings_Toggle(client, key);
-			}
+			Settings_Select(client, key);
 			// The chat prefix command updates the setting on the next frame.
 			DataPack pack = new DataPack();
 			pack.WriteCell(GetClientUserId(client));
-			pack.WriteCell(page);
+			pack.WriteCell(MenuCell(menu, "page"));
 			pack.WriteCell(menu.Selection);
 			RequestFrame(Frame_ShowSettingsPage, pack);
 		}

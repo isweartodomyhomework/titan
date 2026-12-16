@@ -175,6 +175,10 @@ void Players_ApplySnapshot(int client, JSONObject data, bool full)
 				continue;
 			}
 			Players_CacheSection(client, section, values, revs, now);
+			if (StrEqual(section, "settings"))
+			{
+				Players_KeepUnsentSettings(client);
+			}
 			delete values;
 			updated.PushString(section);
 		}

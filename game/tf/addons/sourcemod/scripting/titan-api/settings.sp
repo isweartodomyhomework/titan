@@ -36,6 +36,30 @@ void Players_SetSettingString(int client, const char[] key, const char[] value)
 	Players_SetFlatSetting(client, key, value);
 }
 
+/**
+ * A snapshot brought the `settings` section: keep the changes that were not
+ * sent yet, or a website edit of one setting would undo them until the flush.
+ */
+void Players_KeepUnsentSettings(int client)
+{
+	if (g_SettingsPatch[client] == null)
+	{
+		return;
+	}
+	char key[PATH_LEN], path[PATH_LEN], value[VALUE_LEN];
+	JSONObjectKeys keys = g_SettingsPatch[client].Keys();
+	while (keys.ReadKey(key, sizeof(key)))
+	{
+		if (!g_SettingsPatch[client].GetString(key, value, sizeof(value)))
+		{
+			IntToString(g_SettingsPatch[client].GetInt(key), value, sizeof(value));
+		}
+		Format(path, sizeof(path), "settings.%s", key);
+		g_Flat[client].SetString(path, value);
+	}
+	delete keys;
+}
+
 /** Coalesced player.settings.set with every key changed since the last flush. */
 void Players_FlushSettings(int client)
 {

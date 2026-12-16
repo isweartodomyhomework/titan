@@ -67,6 +67,15 @@ public Action Command_Firstperson(int client, int args)
 	return Plugin_Handled;
 }
 
+/** The `settings` section changed (website or another server): follow it at once, but not through a scope. */
+void ThirdPerson_OnSettings(int client, bool before)
+{
+	if (g_bThirdPerson[client] != before && IsPlayerAlive(client) && !TF2_IsPlayerInCondition(client, TFCond_Zoomed))
+	{
+		ThirdPerson_Set(client, g_bThirdPerson[client]);
+	}
+}
+
 /** Legacy Event_PlayerSpawn: first person, then third person 0.2 s later (camera reset). */
 void ThirdPerson_OnSpawn(int client)
 {

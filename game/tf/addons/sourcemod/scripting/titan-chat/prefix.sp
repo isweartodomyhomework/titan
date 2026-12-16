@@ -1,15 +1,8 @@
 // titan-chat: chat prefix choice and preview (legacy titan/chat/prefix.sp).
 // The !settings → Chat menu of titan-players runs `sm_chatprefix` /
 // `sm_chatprefix short`; the choice is stored in the `chatPrefix` setting
-// ("-1" off, "0" random, "1".."25"; legacy `leveltiers`).
-
-static const char g_sPrefixNames[][] =
-{
-	"OFF", "Random", "Level Tier", "Level", "XP", "Rank", "National Rank", "Credits", "Gems", "Kills",
-	"Assists", "Deaths", "Rounds Won", "Kill-Death Ratio", "Robot Kills", "Robot Assists", "Robot Deaths",
-	"Robot Kill-Death Ratio", "2 Letter Country Code", "3 Letter Country Code", "YouTuber", "Twitch Streamer",
-	"Titan+", "Staff", "Mod", "Admin", "Developer"
-};
+// ("-1" off, "0" random, "1".."25"; legacy `leveltiers`). Names and who may
+// pick them come from the shared settings list (titan/settings.inc).
 
 void Prefix_Init()
 {
@@ -35,12 +28,13 @@ public Action Command_HideChat(int client, int args)
 /** Label of a prefix choice for menus ("[Level Tier] Chat Prefix"). */
 stock void Prefix_Label(int prefix, char[] out, int maxlen)
 {
-	int index = prefix + 1;
-	if (index < 0 || index >= sizeof(g_sPrefixNames))
+	int def = TitanSettings_Find("chatPrefix");
+	int row = TitanSettings_OptionRow(def, prefix);
+	if (row == -1)
 	{
-		index = 2;
+		row = TitanSettings_OptionRow(def, CHAT_PREFIX_LEVEL_TIER);
 	}
-	strcopy(out, maxlen, g_sPrefixNames[index]);
+	strcopy(out, maxlen, g_TitanSettingOptions[row].label);
 }
 
 public Action Command_ChatPrefix(int client, int args)
@@ -59,11 +53,7 @@ public Action Command_ChatPrefix(int client, int args)
 	}
 	else
 	{
-		int prefix = g_Cache[client].prefix + 1;
-		if (prefix > CHAT_PREFIX_MAX)
-		{
-			prefix = CHAT_PREFIX_OFF;
-		}
+		int prefix = TitanSettings_Next(client, TitanSettings_Find("chatPrefix"), g_Cache[client].prefix);
 		g_Cache[client].prefix = prefix;
 		char value[8];
 		IntToString(prefix, value, sizeof(value));
