@@ -153,6 +153,7 @@ const slotOf = ({ row, set }: ActiveRow) => ({
 	code: set.code,
 	expiresAt: set.expiresAt,
 	pinned: row.pinned,
+	unlockAt: set.unlockAt,
 });
 
 export async function loadChallengesSection(

@@ -156,6 +156,26 @@ describe("gamePriority", () => {
 			"plain",
 		]);
 	});
+
+	test("with no end date, the newest set comes first", () => {
+		const set = (name: string, unlockAt: Date | null) => ({
+			code: "",
+			expiresAt: null,
+			name,
+			pinned: false,
+			unlockAt,
+		});
+		const slots = [
+			set("never unlocks", null),
+			set("World Tour", new Date("2019-01-03T13:02:05Z")),
+			set("Week 1", new Date("2020-05-03T16:00:00Z")),
+		];
+		expect(slots.sort(gamePriority).map((s) => s.name)).toEqual([
+			"Week 1",
+			"World Tour",
+			"never unlocks",
+		]);
+	});
 });
 
 /* ------------------------------ with Mongo ------------------------------ */

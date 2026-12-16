@@ -130,12 +130,14 @@ export interface GameSlot {
 	code?: string | null;
 	expiresAt?: Date | null;
 	pinned: boolean;
+	unlockAt?: Date | null;
 }
 
 /**
  * Which of a player's challenges the game keeps when there are more than it
  * holds (60): pinned first, then event sets, then the sets that end soonest
- * (no end date last). 0 when neither comes first.
+ * (no end date last), then the newest sets. Without that last step a new week
+ * loses its place to years-old sets that never end. 0 when neither comes first.
  */
 export function gamePriority(a: GameSlot, b: GameSlot): number {
 	if (a.pinned !== b.pinned) {
@@ -146,10 +148,12 @@ export function gamePriority(a: GameSlot, b: GameSlot): number {
 	}
 	const endA = a.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY;
 	const endB = b.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY;
-	if (endA === endB) {
-		return 0;
+	if (endA !== endB) {
+		return endA < endB ? -1 : 1;
 	}
-	return endA < endB ? -1 : 1;
+	const startA = a.unlockAt?.getTime() ?? 0;
+	const startB = b.unlockAt?.getTime() ?? 0;
+	return Math.sign(startB - startA);
 }
 
 /**
