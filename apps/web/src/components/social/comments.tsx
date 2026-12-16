@@ -37,6 +37,7 @@ import {
 import { errorToast, rewardToast } from "./feedback";
 import { MarkdownEditor } from "./markdown-editor";
 import { POST_COMMENTS_ID } from "./post-href";
+import { foldReplies } from "./reply-fold";
 import { SignInPrompt } from "./sign-in-prompt";
 import { SAMPLE_FEED_COMMENTS } from "./social-samples";
 import type { AuthorSummary, DailyReward, FeedComment } from "./types";
@@ -65,13 +66,6 @@ const REPLY_LINE: Record<CommentsLayout, string> = {
 	page: "before:left-[31px] before:-top-4",
 	sheet: "before:left-[29px] before:-top-2.5",
 };
-
-/** Replies a group shows before it folds, and how many each tap adds. */
-const FIRST_REPLIES = 2;
-const MORE_REPLIES = 10;
-
-const moreReplies = (n: number) =>
-	`View ${n} more ${n === 1 ? "reply" : "replies"}`;
 
 interface CommentBody {
 	content: string;
@@ -333,30 +327,25 @@ export function Comments({
 	);
 
 	// The first two replies of each group show; the rest open in place, ten
-	// at a time. A linked reply opens its whole group. The viewer's own new
-	// replies always show.
+	// at a time (reply-fold.ts).
 	const thread = ({ comment, replies }: CommentThread) => {
-		const linkedHere = replies.some((r) => linked === `comment-${r.id}`);
-		const extra = opened.get(comment.id) ?? (linkedHere ? replies.length : 0);
-		const shown = replies.filter(
-			(r, i) => i < FIRST_REPLIES + extra || mine.has(r.id)
-		);
-		const hidden = replies.length - shown.length;
-		const setExtra = (next: number) =>
-			setOpened((m) => new Map(m).set(comment.id, next));
-		const canHide = replies.length > FIRST_REPLIES && extra > 0;
-		const fold =
-			hidden > 0 || canHide ? (
-				<button
-					aria-expanded={hidden === 0}
-					className="flex min-h-11 items-center font-semibold text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-					data-tap=""
-					onClick={() => setExtra(hidden > 0 ? extra + MORE_REPLIES : 0)}
-					type="button"
-				>
-					{hidden > 0 ? moreReplies(hidden) : "Hide replies"}
-				</button>
-			) : null;
+		const { shown, hidden, label, next } = foldReplies({
+			linked,
+			mine,
+			opened: opened.get(comment.id),
+			replies,
+		});
+		const fold = label ? (
+			<button
+				aria-expanded={hidden === 0}
+				className="flex min-h-11 items-center font-semibold text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				data-tap=""
+				onClick={() => setOpened((m) => new Map(m).set(comment.id, next))}
+				type="button"
+			>
+				{label}
+			</button>
+		) : null;
 		return [
 			item(comment, false, replies.length > 0),
 			replies.length > 0 ? (
