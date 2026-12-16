@@ -384,3 +384,35 @@ restart is still the safe way.
 
 `setup.sh` still moves any `.smx` that is not in `TITAN_PLUGINS`/`TITAN_SM_STOCK` to `plugins/disabled`,
 so publish only plugins the server's settings list, or a later setup.sh run turns them off.
+
+### GitHub Releases as the source
+
+Each titantf plugin repo builds itself on GitHub (`titantf/.github` `sourcemod-plugin.yml`) and publishes a
+release: the `.smx` files, a zip and `manifest.json` (sha256 of every file). The release `plugins-stable` of
+a repo holds the manifest that servers follow. `--target github` uses these instead of plugins.titan.tf, with
+the same staging, backups and rollback. Use one of the two sources per plugins folder, not both.
+
+- Install: `sudo sh game/server/plugin-pull-install.sh <instance> github <plugins dir>`. Timer and updates
+  start off. List the repos in `/etc/plugin-pull/<instance>.sources` (`plugin-sources.example`), set
+  `updates on` there and enable the timer.
+- Off: `updates off` in that file. It is read on every run.
+- Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
+  in `plugin_github.py`; add a new server plugin there). Configs, gamedata and translations are not touched:
+  the log names the gamedata and translations that differ, `setup.sh` installs those.
+  A titan release whose plugins need new phrases or gamedata needs `setup.sh` first, so turn titan on last.
+- Do not list `Weapon-Multipliers` on a server that `setup.sh` built: the `tf2x10` and `tf2x1000` of that repo need
+  the TF2Items extension, the builds in `game/server/plugins` do not.
+- `delay <minutes>`: a release is taken only after this server has seen it unchanged for that long.
+- Pin: `<repo> <tag> sha256=<sha256 of its manifest.json>`. Nothing changed on GitHub reaches the server then.
+- Roll back one server: `sudo -u tf2 python3 /usr/local/lib/plugin-pull/plugin-pull.py --target github
+  --sources /etc/plugin-pull/<instance>.sources --plugins-dir <plugins dir> --rollback`, then change the map.
+  It undoes the last pull (all repos in it). Those releases are not pulled again (`held.json` in the backup folder).
+- Roll back every server: in the repo set the variable `PLUGINS_STABLE_HOLD=true` and run its release workflow
+  by hand with `promote` set to the older tag.
+- With `titan` in the file, the stable release also replaces plugins that `setup.sh` built from another commit.
+  Set `updates off` before testing such a build.
+
+The sha256 shows that a download is whole. It does not show who made the release: somebody who can push to a
+plugin repo can publish one that passes every check, and a plugin can do anything the game server's user can.
+So keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
+Tests: `python3 game/server/plugin_github_test.py`.

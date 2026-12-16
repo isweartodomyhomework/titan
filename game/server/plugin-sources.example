@@ -1,0 +1,15 @@
+# GitHub plugin updates of one server (plugin-pull.py --target github), /etc/plugin-pull/<instance>.sources.
+# The one switch: `updates on` or `updates off`. Read again on every run.
+updates off
+
+# Minutes a new release must be up, unchanged, before this server takes it (time to notice a bad one).
+delay 30
+
+# One line per repo: <repo> <stable or a release tag> [sha256=<sha256 of the manifest.json of that release>]
+# Only plugins that are already in plugins/ are replaced. With a sha256 nothing changed on GitHub reaches the server.
+# titan replaces .smx files only: a release that needs new translations or gamedata needs setup.sh first.
+# Teleport-on-Kill stable
+# titan stable
+# Teleport-on-Kill v1.0.12 sha256=<64 hex>
+# Not Weapon-Multipliers on a server that setup.sh built: its tf2x10/tf2x1000 need the TF2Items extension, titan's own
+# builds (game/server/plugins) do not.

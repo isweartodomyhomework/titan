@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""plugin-pull.py --target github against a local https server in place of GitHub. Needs openssl.
+
+    python3 game/server/plugin_github_test.py
+"""
+import contextlib, hashlib, http.server, importlib.util, io, json, os, shutil, ssl, subprocess, sys, tempfile, threading
+import time, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
+import plugin_github as github  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("plugin_pull", os.path.join(HERE, "plugin-pull.py"))
+pull = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pull)
+REPO, NAME = "Teleport-on-Kill", "teleport-on-kill.smx"
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+class Stub(http.server.BaseHTTPRequestHandler):
+    files, half, moved = {}, set(), {}
+
+    def do_GET(self):
+        path = self.path.lstrip("/")
+        if path in self.moved:
+            self.send_response(302)
+            self.send_header("Location", self.moved[path])
+            self.end_headers()
+            return
+        body = self.files.get(path)
+        self.send_response(200 if body is not None else 404)
+        self.send_header("Content-Length", str(len(body or b"")))
+        self.end_headers()
+        self.wfile.write((body or b"")[:len(body or b"") // 2 if path in self.half else None])
+
+    def log_message(self, *a):
+        pass
+
+
+class GithubTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        key, cert = os.path.join(cls.tmp, "key.pem"), os.path.join(cls.tmp, "cert.pem")
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
+                        "-addext", "subjectAltName=DNS:localhost", "-keyout", key, "-out", cert], check=True, capture_output=True)
+        os.environ["SSL_CERT_FILE"] = cert
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, key)
+        cls.server.socket = context.wrap_socket(cls.server.socket, server_side=True)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.url = f"https://localhost:{cls.server.server_port}"
+        github.HOSTS = github.HOSTS | {"localhost"}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        shutil.rmtree(cls.tmp)
+
+    def setUp(self):
+        Stub.files, Stub.half, Stub.moved = {}, set(), {}
+        github.GITHUB = self.url
+        self.root = tempfile.mkdtemp(dir=self.tmp)
+        self.plugins = os.path.join(self.root, "sourcemod", "plugins")
+        os.makedirs(self.plugins)
+        self.write(NAME, b"old teleport")
+
+    def write(self, name, data):
+        with open(os.path.join(self.plugins, name), "wb") as f:
+            f.write(data)
+        os.utime(os.path.join(self.plugins, name), (1_000_000_000, 1_000_000_000))
+
+    def read(self, name=NAME):
+        with open(os.path.join(self.plugins, name), "rb") as f:
+            return f.read()
+
+    def release(self, repo, tag, files, change=None, stable=True):
+        base = f"titantf/{repo}/releases/download"
+        manifest = {"schema": 1, "repo": f"titantf/{repo}", "tag": tag, "files": [
+            {"path": f"addons/sourcemod/plugins/{n}", "asset": n, "size": len(d), "sha256": sha(d)} for n, d in files.items()]}
+        if change:
+            change(manifest)
+        raw = json.dumps(manifest).encode()
+        for name, data in files.items():
+            Stub.files[f"{base}/{tag}/{name}"] = data
+        Stub.files[f"{base}/{tag}/manifest.json"] = raw
+        if stable:
+            Stub.files[f"{base}/plugins-stable/manifest.json"] = raw
+        return sha(raw)
+
+    def run_pull(self, sources=f"updates on\n{REPO} stable\n", *extra):
+        path = os.path.join(self.root, "sources")
+        with open(path, "w") as f:
+            f.write(sources)
+        argv, sys.argv = sys.argv, ["plugin-pull.py", "--target", "github", "--sources", path, "--plugins-dir", self.plugins,
+                                    "--timeout", "5", *extra]
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                code = pull.main()
+        finally:
+            sys.argv = argv
+        left = [n for n in os.listdir(self.plugins) if n.endswith(".part")]
+        self.assertEqual(left, [], "no half file stays behind")
+        return code, out.getvalue()
+
+    def test_update_only_what_the_server_has(self):
+        self.write("titan-api.smx", b"old api")
+        os.makedirs(os.path.join(self.plugins, "disabled"))
+        self.write("disabled/titan-hop.smx", b"off")
+        self.release("titan", "plugins-v3.1.0.2", {"titan-api.smx": b"new api", "titan-hop.smx": b"hop", "titan-new.smx": b"n"})
+        code, out = self.run_pull("updates on\ntitan stable\n")
+        self.assertEqual((code, self.read("titan-api.smx"), self.read("disabled/titan-hop.smx")), (0, b"new api", b"off"), out)
+        self.assertEqual(sorted(os.listdir(self.plugins)), ["disabled", NAME, "titan-api.smx"])
+        self.assertIn("0 changed, 1 unchanged", self.run_pull("updates on\ntitan stable\n")[1])
+
+    def test_off_is_the_default(self):
+        self.release(REPO, "v1.0.2", {NAME: b"new"})
+        with open(os.path.join(HERE, "plugin-sources.example")) as f:
+            example = f.read()
+        for text in (example, f"{REPO} stable\n", f"updates off\n{REPO} stable\n"):
+            code, out = self.run_pull(text)
+            self.assertEqual((code, self.read()), (0, b"old teleport"), out)
+            self.assertIn("updates are off", out)
+
+    def test_bad_hash_and_half_download_are_refused(self):
+        self.release(REPO, "v1.0.2", {NAME: b"new teleport"}, lambda m: m["files"][0].update(sha256="0" * 64))
+        self.assertEqual((self.run_pull()[0], self.read()), (1, b"old teleport"))
+        self.release(REPO, "v1.0.3", {NAME: b"new teleport" * 1000})
+        Stub.half = {f"titantf/{REPO}/releases/download/v1.0.3/{NAME}"}
+        self.assertEqual((self.run_pull()[0], self.read()), (1, b"old teleport"))
+        Stub.half = set()
+        self.assertEqual(self.run_pull()[0], 0)
+        self.assertEqual(self.read(), b"new teleport" * 1000)
+
+    def test_one_bad_file_keeps_its_source_out_and_the_others_go_on(self):
+        self.write("titan-api.smx", b"old api")
+        self.write("titan-hop.smx", b"old hop")
+        self.release("titan", "plugins-v3.1.0.2", {"titan-api.smx": b"new api", "titan-hop.smx": b"new hop"},
+                     lambda m: m["files"][1].update(sha256="0" * 64))
+        self.release(REPO, "v1.0.2", {NAME: b"new"})
+        code, out = self.run_pull(f"updates on\ntitan stable\n{REPO} stable\n")
+        self.assertEqual((code, self.read("titan-api.smx"), self.read("titan-hop.smx"), self.read()),
+                         (1, b"old api", b"old hop", b"new"), out)
+
+    def test_a_repo_cannot_replace_the_plugins_of_another(self):
+        self.write("titan-api.smx", b"old api")
+        self.release(REPO, "v1.0.2", {NAME: b"new", "titan-api.smx": b"evil"})
+        self.assertEqual((self.run_pull()[0], self.read(), self.read("titan-api.smx")), (1, b"old teleport", b"old api"))
+        for path in ("addons/sourcemod/plugins/../plugins/x.smx", "addons/sourcemod/plugins/sub/x.smx"):
+            self.release(REPO, "v1.0.3", {NAME: b"new"}, lambda m, p=path: m["files"][0].update(path=p))
+            self.assertEqual((self.run_pull()[0], self.read()), (1, b"old teleport"))
+
+    def test_own_repo_wins_over_titan(self):
+        self.write("tf2x10.smx", b"old")
+        self.release("titan", "plugins-v3.1.0.2", {"tf2x10.smx": b"titan build"})
+        self.release("Weapon-Multipliers", "v1.7.5.2", {"tf2x10.smx": b"own build"})
+        self.assertEqual(self.run_pull("updates on\ntitan stable\nWeapon-Multipliers stable\n")[0], 0)
+        self.assertEqual(self.read("tf2x10.smx"), b"own build")
+
+    def test_redirect_to_another_host_or_http_is_refused(self):
+        self.release(REPO, "v1.0.2", {NAME: b"new"})
+        path = f"titantf/{REPO}/releases/download/v1.0.2/{NAME}"
+        for target in (f"https://127.0.0.1:{self.server.server_port}/{path}", f"http://localhost:{self.server.server_port}/{path}"):
+            Stub.moved = {path: target}
+            code, out = self.run_pull()
+            self.assertEqual((code, self.read()), (1, b"old teleport"))
+            self.assertIn("refused", out)
+
+    def test_delay_restarts_when_the_release_changes(self):
+        text = f"updates on\ndelay 30\n{REPO} stable\n"
+        seen_path = os.path.join(self.root, "sourcemod", "plugin-pull-backup", "seen.json")
+
+        def age():
+            seen = pull.read_json(seen_path)
+            seen[f"github/{REPO}"]["first"] = int(time.time()) - 1801
+            pull.write_json(seen_path, seen)
+        self.release(REPO, "v1.0.2", {NAME: b"new"})
+        self.assertIn("waits another", self.run_pull(text)[1])
+        age()
+        self.release(REPO, "v1.0.3", {NAME: b"newer"})
+        self.assertIn("waits another", self.run_pull(text)[1])
+        self.assertEqual(self.read(), b"old teleport")
+        age()
+        self.run_pull(text)
+        self.assertEqual(self.read(), b"newer")
+
+    def test_pinned_tag_and_manifest(self):
+        good = self.release(REPO, "v1.0.2", {NAME: b"two"})
+        self.release(REPO, "v1.0.3", {NAME: b"three"})
+        text = f"updates on\ndelay 30\n{REPO} v1.0.2 sha256={good}\n"
+        self.assertEqual((self.run_pull(text)[0], self.read()), (0, b"two"))
+        self.release(REPO, "v1.0.2", {NAME: b"swapped on GitHub"})
+        code, out = self.run_pull(text)
+        self.assertEqual((code, self.read()), (1, b"two"))
+        self.assertIn("pinned to", out)
+
+    def test_rollback_is_newer_on_disk_and_stays(self):
+        self.release(REPO, "v1.0.2", {NAME: b"broken"})
+        self.run_pull()
+        updated = os.path.getmtime(os.path.join(self.plugins, NAME))
+        self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--rollback")[0], 0)
+        self.assertEqual(self.read(), b"old teleport")
+        self.assertGreaterEqual(os.path.getmtime(os.path.join(self.plugins, NAME)), updated)
+        self.assertIn("rolled back here before", self.run_pull()[1])
+        self.assertEqual(self.read(), b"old teleport")
+        self.release(REPO, "v1.0.3", {NAME: b"fixed"})
+        self.run_pull()
+        self.assertEqual(self.read(), b"fixed")
+
+    def test_github_down_or_broken_changes_nothing(self):
+        self.assertEqual((self.run_pull()[0], self.read()), (2, b"old teleport"))
+        Stub.files[f"titantf/{REPO}/releases/download/plugins-stable/manifest.json"] = b"<html>busy</html>"
+        self.assertEqual((self.run_pull()[0], self.read()), (1, b"old teleport"))
+        github.GITHUB = "https://localhost:9"
+        self.assertEqual((self.run_pull()[0], self.read()), (1, b"old teleport"))
+
+    def test_bad_sources_file(self):
+        for line in ("someone/else stable", "Nope stable", f"{REPO} ../x", f"{REPO} v1 sha256=12", "updates maybe",
+                     f"{REPO} stable\n{REPO} v1"):
+            self.assertEqual(self.run_pull(f"updates on\n{line}\n")[0], 2, line)
+
+    def test_plugin_names_have_one_owner(self):
+        names = [n for repo, plugins in github.REPOS.items() if repo != "titan" for n in plugins]
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_every_server_plugin_is_in_the_list_of_titan(self):
+        sources = [n[:-len(".sp")] for n in os.listdir(os.path.join(HERE, "plugins")) if n.endswith(".sp")]
+        self.assertEqual([n for n in sources if not github.may_replace("titan", f"{n}.smx")], [])
+
+
+if __name__ == "__main__":
+    unittest.main(warnings="ignore")

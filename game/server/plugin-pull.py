@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Pull SourceMod plugin updates (.smx) from the plugin update host into a server's plugins folder.
+"""Pull SourceMod plugin updates (.smx) from the plugin update host, or from GitHub, into a server's plugins folder.
 
     plugin-pull.py --target <name> --plugins-dir <tf/addons/sourcemod/plugins> [--dry-run]
     plugin-pull.py --target <name> --plugins-dir <dir> --rollback       put back the files the last pull replaced
     plugin-pull.py --target <name> --plugins-dir <dir> --status         what the last pull did
+    plugin-pull.py --target github --sources <file> --plugins-dir <dir> GitHub Releases of the titantf plugin repos
 
 It reads <base>/plugins/<target>/manifest.json (written by game/scripts/plugin-upload.py), downloads every .smx
 whose sha256 differs from the file on disk, checks size and sha256, and only when every changed file checked out
@@ -11,9 +12,13 @@ swaps them in (rename in the same folder, so SourceMod never sees half a file). 
 file changed at the next map change: nothing here changes the map, reloads or restarts the server.
 The replaced files are kept in <backup-dir>/<UTC time>/ (newest --keep runs). Files that are not in the manifest
 are never touched or deleted. Run it as the owner of the plugins folder (the tf2 user), never as root.
-Exit: 0 ok (changed or not), 1 failed (nothing swapped), 2 bad use or nothing published, 75 another pull runs.
+With --target github (plugin_github.py) each repo is one source: a source that fails is left out, the others go on.
+A version that was rolled back is not taken again: its manifest sha256 is in <backup-dir>/held.json.
+Exit: 0 ok (changed or not), 1 failed (nothing of that source swapped), 2 bad use or nothing published, 75 another pull runs.
 """
 import argparse, datetime, fcntl, hashlib, json, os, re, shutil, sys, time, urllib.error, urllib.request
+
+import plugin_github as github
 
 BASE = "https://plugins.titan.tf"
 UA = "titan-plugin-pull/1"
@@ -56,8 +61,31 @@ def load_manifest(base, target, timeout):
         if not (isinstance(n, str) and NAME_RE.match(n) and isinstance(s, str) and SHA_RE.match(s)
                 and isinstance(z, int) and 0 < z <= MAX_FILE) or n in seen:
             raise ValueError(f"manifest: bad entry {str(n)[:100]!r}")
+        f["url"] = f"{base}/plugins/{target}/files/{s}/{n}"
         seen.add(n)
-    return m
+    return {"key": target, "version": m.get("version", "?"), "sha": hashlib.sha256(raw).hexdigest(), "files": m["files"]}
+
+
+def read_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def write_json(path, data):
+    with open(path + ".part", "w") as f:
+        json.dump(data, f, indent=1)
+    os.replace(path + ".part", path)
+
+
+def put(data, dest):
+    with open(dest, "wb") as out:
+        out.write(data)
+        out.flush()
+        os.fsync(out.fileno())
+    os.chmod(dest, 0o644)
 
 
 def prune(backup_dir, keep):
@@ -66,70 +94,105 @@ def prune(backup_dir, keep):
         shutil.rmtree(os.path.join(backup_dir, d), ignore_errors=True)
 
 
-def pull(a):
-    t0 = time.monotonic()
-    try:
-        m = load_manifest(a.base_url, a.target, a.timeout)
-    except urllib.error.HTTPError as e:
-        log(f"manifest for {a.target}: HTTP {e.code}" + (" (nothing published)" if e.code == 404 else ""))
-        return 2 if e.code == 404 else 1
-    except Exception as e:  # noqa: BLE001
-        log(f"manifest for {a.target}: {type(e).__name__}: {e}")
-        return 1
-    todo, same = [], 0
+def changed(a, m):
+    todo = []
     for f in m["files"]:
         dest = os.path.join(a.plugins_dir, f["name"])
-        if os.path.isfile(dest) and os.path.getsize(dest) == f["size"] and sha256_file(dest) == f["sha256"]:
-            same += 1
-        else:
+        if not (os.path.isfile(dest) and os.path.getsize(dest) == f["size"] and sha256_file(dest) == f["sha256"]):
             todo.append(f)
-    log(f"{a.target} {m.get('version', '?')}: {len(todo)} changed, {same} unchanged")
-    if not todo or a.dry_run:
-        for f in todo:
-            log(f"  would stage {f['name']} ({f['size']} bytes)")
-        return 0
+    log(f"{m['key']} {m['version']}: {len(todo)} changed, {len(m['files']) - len(todo)} unchanged")
+    return todo
 
+
+def download(a, todo, fetch):
+    """Every file of one source next to its target, checked. Nothing stays behind when one fails."""
     parts = []
     try:
-        for f in todo:  # 1. download and check every file before anything is swapped
+        for f in todo:
             part = os.path.join(a.plugins_dir, f".plugin-pull.{f['name']}.part")
             t1 = time.monotonic()
-            data = get(f"{a.base_url}/plugins/{a.target}/files/{f['sha256']}/{f['name']}", MAX_FILE, a.timeout)
+            data = fetch(f["url"], MAX_FILE, a.timeout)
             if len(data) != f["size"] or hashlib.sha256(data).hexdigest() != f["sha256"]:
                 raise ValueError(f"{f['name']}: size or sha256 does not match the manifest")
-            with open(part, "wb") as out:
-                out.write(data)
-                out.flush()
-                os.fsync(out.fileno())
-            os.chmod(part, 0o644)
             parts.append((f, part))
+            put(data, part)
             log(f"  fetched {f['name']} {f['size']} bytes in {time.monotonic() - t1:.3f}s, sha256 ok")
-    except Exception as e:  # noqa: BLE001
+    except Exception:
         for _, p in parts:
-            os.unlink(p)
-        part = locals().get("part")
-        if part and os.path.exists(part):
-            os.unlink(part)
-        log(f"FAILED, nothing swapped: {type(e).__name__}: {e}")
-        return 1
+            if os.path.exists(p):
+                os.unlink(p)
+        raise
+    return parts
 
+
+def swap(a, parts, manifests):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run = os.path.join(a.backup_dir, stamp)
     os.makedirs(run, mode=0o755, exist_ok=True)
-    replaced = []
-    for f, part in parts:  # 2. keep the previous file, then swap
-        dest = os.path.join(a.plugins_dir, f["name"])
-        if os.path.isfile(dest):
-            shutil.copy2(dest, os.path.join(run, f["name"]))
-            replaced.append(f["name"])
-        os.replace(part, dest)
+    replaced = [f["name"] for f, _ in parts if os.path.isfile(os.path.join(a.plugins_dir, f["name"]))]
+    for name in replaced:  # keep every previous file and the record first, so a cut-off swap can be rolled back
+        shutil.copy2(os.path.join(a.plugins_dir, name), os.path.join(run, name))
+    write_json(os.path.join(run, "pull.json"), {
+        "target": a.target, "version": ", ".join(f"{m['key']} {m['version']}" for m in manifests), "time": stamp,
+        "manifests": {m["key"]: m["sha"] for m in manifests}, "staged": [f["name"] for f, _ in parts], "replaced": replaced})
+    for f, part in parts:
+        os.replace(part, os.path.join(a.plugins_dir, f["name"]))
         log(f"  staged {f['name']} for the next map change")
-    with open(os.path.join(run, "pull.json"), "w") as out:
-        json.dump({"target": a.target, "version": m.get("version"), "time": stamp,
-                   "staged": [f["name"] for f, _ in parts], "replaced": replaced}, out, indent=1)
     prune(a.backup_dir, a.keep)
-    log(f"done in {time.monotonic() - t0:.3f}s: {len(parts)} staged, previous files in {run}")
-    return 0
+    log(f"{len(parts)} staged, previous files in {run}")
+
+
+def stage(a, sources, fetch, delay=0):
+    """sources: (name, function that returns its manifest). Downloads and checks all of them, then swaps once."""
+    held, seen_path = read_json(os.path.join(a.backup_dir, "held.json")), os.path.join(a.backup_dir, "seen.json")
+    seen, parts, manifests, code = read_json(seen_path), [], [], 0
+    for name, load in sources:
+        try:
+            m = load()
+            if m["sha"] in held.get(m["key"], []):
+                log(f"{m['key']} {m['version']}: rolled back here before, not taken again (held.json)")
+                continue
+            todo = changed(a, m)
+            left = github.wait(seen, m["key"], m["sha"], delay) if todo and delay and not m["pinned"] else 0
+            if left:
+                log(f"  new here, waits another {left // 60 + 1} min")
+            elif a.dry_run:
+                for f in todo:
+                    log(f"  would stage {f['name']} ({f['size']} bytes)")
+            elif todo:
+                parts += download(a, todo, fetch)
+                manifests.append(m)
+                if m.get("notes"):
+                    log(f"  not updated by this, setup.sh does: {', '.join(m['notes'][:10])}")
+        except urllib.error.HTTPError as e:
+            log(f"{name}: HTTP {e.code}" + (" (nothing published)" if e.code == 404 else "") + ", nothing swapped")
+            code = code or (2 if e.code == 404 else 1)
+        except Exception as e:  # noqa: BLE001
+            log(f"FAILED {name}, nothing swapped: {type(e).__name__}: {e}")
+            code = 1
+    if delay and not a.dry_run:
+        write_json(seen_path, seen)
+    if parts:
+        swap(a, parts, manifests)
+    return code
+
+
+def pull(a):
+    for name in os.listdir(a.plugins_dir):  # left by a run that was killed
+        if name.startswith(".plugin-pull.") and name.endswith(".part"):
+            os.unlink(os.path.join(a.plugins_dir, name))
+    if a.target != "github":
+        return stage(a, [(f"manifest for {a.target}", lambda: load_manifest(a.base_url, a.target, a.timeout))], get)
+    try:
+        on, delay, sources = github.read_sources(a.sources)
+    except (OSError, ValueError) as e:
+        log(f"bad --sources: {e}")
+        return 2
+    if not on:
+        log(f"GitHub updates are off ({a.sources})")
+        return 0
+    return stage(a, [(f"github/{s[0]}", lambda s=s: github.load(s, sources, a.plugins_dir, a.timeout)) for s in sources],
+                 github.get, delay)
 
 
 def last_run(backup_dir):
@@ -143,13 +206,19 @@ def rollback(a):
         log("no pull to roll back")
         return 1
     info = json.load(open(os.path.join(run, "pull.json")))
+    held_path = os.path.join(a.backup_dir, "held.json")
+    held = read_json(held_path)
+    for key, sha in info.get("manifests", {}).items():
+        held[key] = [s for s in held.get(key, []) if s != sha][-19:] + [sha]
+    write_json(held_path, held)  # first, or the timer would pull the same version again
     for name in info.get("staged", []):
         if not NAME_RE.match(name):
             continue
         dest, old = os.path.join(a.plugins_dir, name), os.path.join(run, name)
         if os.path.isfile(old):
             tmp = os.path.join(a.plugins_dir, f".plugin-pull.{name}.part")
-            shutil.copy2(old, tmp)
+            shutil.copyfile(old, tmp)  # a new file time: SourceMod reloads only a file that is newer than the loaded one
+            os.chmod(tmp, 0o644)
             os.replace(tmp, dest)
             log(f"  put back {name} (takes effect at the next map change)")
         elif os.path.isfile(dest):
@@ -167,6 +236,7 @@ def main():
     p.add_argument("--plugins-dir", required=True)
     p.add_argument("--backup-dir", help="default: <plugins-dir>/../plugin-pull-backup")
     p.add_argument("--base-url", default=os.environ.get("PLUGIN_PULL_BASE", BASE))
+    p.add_argument("--sources", default=os.environ.get("PLUGIN_SOURCES"), help="sources file for --target github")
     p.add_argument("--keep", type=int, default=5)
     p.add_argument("--timeout", type=int, default=30)
     g = p.add_mutually_exclusive_group()
@@ -177,6 +247,9 @@ def main():
     a.base_url = a.base_url.rstrip("/")
     if not TARGET_RE.match(a.target) or not a.base_url.startswith("https://"):
         log("bad --target or --base-url (https only)")
+        return 2
+    if a.target == "github" and not a.sources:
+        log("--target github needs --sources <file>")
         return 2
     a.plugins_dir = os.path.realpath(a.plugins_dir)
     if not os.path.isdir(a.plugins_dir):
