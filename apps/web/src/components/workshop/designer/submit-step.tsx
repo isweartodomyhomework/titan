@@ -18,6 +18,7 @@ import { GemIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type RefObject, useId, useState } from "react";
 import { Num } from "@/components/core/num";
+import { PictureField } from "@/components/core/picture-field";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -208,15 +209,13 @@ export function SubmitStep({
 						</p>
 					</div>
 					<div className="grid gap-2">
-						<Label htmlFor={ids.thumb}>Thumbnail URL</Label>
-						<Input
+						<Label htmlFor={ids.thumb}>Thumbnail</Label>
+						<PictureField
 							id={ids.thumb}
-							onChange={(event) => {
-								setThumbnail(event.target.value);
+							onChange={(address) => {
+								setThumbnail(address);
 								errors.clear(ids.thumb);
 							}}
-							placeholder="https://…"
-							type="url"
 							value={thumbnail}
 							{...errors.invalid(ids.thumb)}
 						/>

@@ -24,14 +24,25 @@ import { SkeletonOf } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
 import { wantsPreview } from "@/lib/live-preview";
 
-// The address popover (and its popover primitives) loads as its own chunk:
-// the server renders it, so only client-side mounts show the empty slot.
+// The link and picture popovers (and their popover primitives) load as their
+// own chunks: the server renders them, so only client-side mounts show the
+// empty slot.
+const emptySlot = () => (
+	<span aria-hidden="true" className="inline-block size-6" />
+);
 const UrlPopover = dynamic(
 	() =>
 		import("@/components/core/rich-editor/url-popover").then(
 			(m) => m.UrlPopover
 		),
-	{ loading: () => <span aria-hidden="true" className="inline-block size-6" /> }
+	{ loading: emptySlot }
+);
+const PicturePopover = dynamic(
+	() =>
+		import("@/components/core/rich-editor/picture-popover").then(
+			(m) => m.PicturePopover
+		),
+	{ loading: emptySlot }
 );
 
 const TOOLS = [
@@ -207,46 +218,56 @@ export function MarkdownEditor({
 	};
 	const livePreview = <LivePreview flavor={flavor} value={value} />;
 
-	const toolButtons = TOOLS.map((tool) =>
-		"url" in tool ? (
-			<UrlPopover
-				action={tool.url === "link" ? "Add link" : "Add image"}
+	const toolButtons = TOOLS.map((tool) => {
+		if (!("url" in tool)) {
+			return (
+				<Button
+					aria-label={tool.label}
+					key={tool.label}
+					onClick={() => editor && tool.run(editor)}
+					// Keep the caret in the text: a press must not blur the editor
+					// (and, in minimal mode, fold the toolbar mid-click).
+					onMouseDown={(e) => e.preventDefault()}
+					size="icon-xs"
+					title={tool.label}
+					type="button"
+					variant="ghost"
+				>
+					<tool.icon />
+				</Button>
+			);
+		}
+		const trigger = (
+			<button
+				aria-label={tool.label}
+				className={TOOL_CLASS}
 				key={tool.label}
-				label={tool.url === "link" ? "Link address" : "Image address"}
+				title={tool.label}
+				type="button"
+			/>
+		);
+		return tool.url === "link" ? (
+			<UrlPopover
+				action="Add link"
+				key={tool.label}
+				label="Link address"
 				onOpenChange={setAsking}
-				onPick={(url) =>
-					tool.url === "link"
-						? editor?.insertLink(url)
-						: editor?.insertImage(url)
-				}
-				trigger={
-					<button
-						aria-label={tool.label}
-						className={TOOL_CLASS}
-						title={tool.label}
-						type="button"
-					/>
-				}
+				onPick={(url) => editor?.insertLink(url)}
+				trigger={trigger}
 			>
 				<tool.icon />
 			</UrlPopover>
 		) : (
-			<Button
-				aria-label={tool.label}
+			<PicturePopover
 				key={tool.label}
-				onClick={() => editor && tool.run(editor)}
-				// Keep the caret in the text: a press must not blur the editor
-				// (and, in minimal mode, fold the toolbar mid-click).
-				onMouseDown={(e) => e.preventDefault()}
-				size="icon-xs"
-				title={tool.label}
-				type="button"
-				variant="ghost"
+				onOpenChange={setAsking}
+				onPick={(url) => editor?.insertImage(url)}
+				trigger={trigger}
 			>
 				<tool.icon />
-			</Button>
-		)
-	);
+			</PicturePopover>
+		);
+	});
 
 	const counter = (className_: string) => (
 		<span

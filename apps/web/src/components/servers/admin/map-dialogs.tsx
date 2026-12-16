@@ -20,6 +20,7 @@ import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
@@ -235,24 +236,23 @@ export function EditMapDialog({
 						{form.error("map-name")}
 					</Field>
 					<Field>
-						<FieldLabel htmlFor="map-thumb">Thumbnail URL</FieldLabel>
-						<Input
-							autoComplete="off"
+						<FieldLabel htmlFor="map-thumb">Thumbnail</FieldLabel>
+						<PictureField
 							id="map-thumb"
-							inputMode="url"
 							maxLength={500}
-							onChange={(e) => {
-								setUrl(e.target.value);
+							onChange={(address) => {
+								setUrl(address);
 								form.clear("map-thumb");
 							}}
-							placeholder="https://"
-							spellCheck={false}
+							preview={false}
+							type="text"
 							value={url}
 							{...form.invalid("map-thumb")}
 						/>
 						{form.error("map-thumb")}
 						<FieldDescription>
-							https only. Leave it empty to show the block with the map prefix.
+							Links must be https. Leave it empty to show the block with the map
+							prefix.
 						</FieldDescription>
 					</Field>
 					<div className="space-y-1.5">

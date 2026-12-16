@@ -18,6 +18,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
@@ -136,15 +137,14 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 				<FieldLabel htmlFor="collection-cover">
 					Cover image (optional)
 				</FieldLabel>
-				<Input
+				<PictureField
 					id="collection-cover"
-					inputMode="url"
 					maxLength={2048}
-					onChange={(e) => {
-						setCover(e.target.value);
+					onChange={(address) => {
+						setCover(address);
 						form.clear("collection-cover");
 					}}
-					placeholder="https://"
+					type="text"
 					value={cover}
 					{...form.invalid("collection-cover")}
 				/>

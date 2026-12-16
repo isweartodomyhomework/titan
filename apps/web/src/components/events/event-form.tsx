@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
@@ -120,11 +121,19 @@ export function EventForm({
 				<FieldBox
 					error={form.error("banner")}
 					htmlFor="banner"
-					label="Banner URL"
-					note="An https image URL. Leave empty for a default background."
+					label="Banner"
+					note="A wide picture. Leave empty for a default background."
 					wide
 				>
-					<Input placeholder="https://" type="url" {...textInput("banner")} />
+					<PictureField
+						id="banner"
+						onChange={(address) => {
+							set("banner", address);
+							form.clear("banner");
+						}}
+						value={values.banner}
+						{...form.invalid("banner")}
+					/>
 				</FieldBox>
 				<FieldBox htmlFor="description" label="Details" wide>
 					<MarkdownEditor

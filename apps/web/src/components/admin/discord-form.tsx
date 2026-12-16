@@ -9,6 +9,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { SendIcon, ShuffleIcon } from "lucide-react";
 import { useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { errorMessage } from "./shared";
@@ -139,10 +140,11 @@ export function DiscordForm({
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="dc-thumb">Thumbnail</FieldLabel>
-						<Input
+						<PictureField
 							id="dc-thumb"
-							onChange={(e) => setThumbnail(e.target.value)}
-							placeholder="https://…"
+							onChange={setThumbnail}
+							preview={false}
+							type="text"
 							value={thumbnail}
 						/>
 					</Field>

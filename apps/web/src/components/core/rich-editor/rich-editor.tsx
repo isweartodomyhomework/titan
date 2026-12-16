@@ -64,6 +64,7 @@ import {
 	valueToMarkdown,
 } from "./markdown";
 import type { RichEditorHandle, RichEditorProps } from "./types";
+import { usePicturePaste } from "./use-picture-paste";
 
 const ImagePlugin = createPlatePlugin({
 	key: KEYS.img,
@@ -257,6 +258,7 @@ export function RichEditor({
 		}
 	}, [editor, value]);
 
+	const picturePaste = usePicturePaste(editor);
 	const handle = useMemo(() => createHandle(editor), [editor]);
 	// Before paint, so the composer swaps its placeholder for the editor in
 	// one frame.
@@ -319,6 +321,7 @@ export function RichEditor({
 				onKeyDown={handleKeyDown}
 				placeholder={placeholder}
 				role="textbox"
+				{...picturePaste}
 			/>
 		</Plate>
 	);

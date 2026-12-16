@@ -13,6 +13,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -144,12 +145,10 @@ export function BlogEditor({
 						/>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor="banner">Banner URL</FieldLabel>
-						<Input
+						<FieldLabel htmlFor="banner">Banner</FieldLabel>
+						<PictureField
 							id="banner"
-							onChange={(e) => set({ banner: e.target.value })}
-							placeholder="https://…"
-							type="url"
+							onChange={(banner) => set({ banner })}
 							value={values.banner}
 						/>
 					</Field>
@@ -261,12 +260,10 @@ export function PatchEditor({
 						/>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor="banner">Banner URL</FieldLabel>
-						<Input
+						<FieldLabel htmlFor="banner">Banner</FieldLabel>
+						<PictureField
 							id="banner"
-							onChange={(e) => set({ banner: e.target.value })}
-							placeholder="https://…"
-							type="url"
+							onChange={(banner) => set({ banner })}
 							value={values.banner}
 						/>
 					</Field>

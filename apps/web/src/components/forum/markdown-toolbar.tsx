@@ -32,6 +32,7 @@ import { lazy, type ReactElement, type ReactNode } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import type { RichEditorHandle } from "@/components/core/rich-editor";
+import { PicturePopover } from "@/components/core/rich-editor/picture-popover";
 import { UrlPopover } from "@/components/core/rich-editor/url-popover";
 
 import { EmotePicker } from "./emote-picker";
@@ -174,14 +175,12 @@ export function MarkdownToolbar({
 			>
 				<LinkIcon />
 			</UrlPopover>
-			<UrlPopover
-				action="Add image"
-				label="Image address"
+			<PicturePopover
 				onPick={(url) => editor?.insertImage(url)}
 				trigger={toolTrigger("Image")}
 			>
 				<ImageIcon />
-			</UrlPopover>
+			</PicturePopover>
 			<ToolButton
 				label="YouTube video"
 				onClick={() => wrap("[video]", "[/video]", "https://youtu.be/")}

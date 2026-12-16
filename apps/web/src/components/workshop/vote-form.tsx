@@ -17,6 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api, newIdempotencyKey } from "@/lib/api-client";
@@ -255,12 +256,11 @@ export function VoteForm({
 					/>
 				</div>
 				<div className="grid gap-2">
-					<Label htmlFor="vote-banner">Banner URL</Label>
-					<Input
+					<Label htmlFor="vote-banner">Banner</Label>
+					<PictureField
 						id="vote-banner"
-						onChange={(e) => setBanner(e.target.value)}
+						onChange={setBanner}
 						placeholder="https://… (leave empty for a default)"
-						type="url"
 						value={banner}
 					/>
 				</div>

@@ -23,6 +23,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -58,6 +59,7 @@ function useAdminMutation<T>(fn: (input: T) => Promise<unknown>, ok: string) {
 }
 
 function NewCampaignForm() {
+	const [banner, setBanner] = useState("");
 	const create = useAdminMutation(
 		(body: Record<string, unknown>) => api.post(`${BASE}/campaigns`, body),
 		"Campaign created"
@@ -71,7 +73,7 @@ function NewCampaignForm() {
 			return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 		};
 		create.mutate({
-			banner: String(form.get("banner") ?? ""),
+			banner,
 			enabled: true,
 			endsAt: iso("endsAt"),
 			name: String(form.get("name") ?? ""),
@@ -98,8 +100,14 @@ function NewCampaignForm() {
 				<Input id="bp-end" name="endsAt" required type="date" />
 			</div>
 			<div className="space-y-1 sm:col-span-2">
-				<Label htmlFor="bp-banner">Banner URL (https:// or /path)</Label>
-				<Input id="bp-banner" name="banner" />
+				<Label htmlFor="bp-banner">Banner</Label>
+				<PictureField
+					id="bp-banner"
+					onChange={setBanner}
+					placeholder="https://… or /path"
+					type="text"
+					value={banner}
+				/>
 			</div>
 			<div className="sm:col-span-2">
 				<Button disabled={create.isPending} size="sm" type="submit">

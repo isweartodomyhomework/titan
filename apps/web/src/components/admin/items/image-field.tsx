@@ -2,19 +2,13 @@
 
 // THE one place the editor asks for an item's picture.
 //
-// Today it is an address field (a path under /assets or a full https
-// address) with a live check that the picture loads. No file is uploaded
-// from here and nothing is written to a bucket.
-//
-// SWAP POINT: when the pending-approval upload exists (upload to the
-// `titan-media-pending` bucket, staff approval, then the copy to
-// `titan-media`), replace the body of `ImageField` with that picker. The
-// editor only knows `value` (what is stored in StoreItem.image) and
-// `onChange`, so nothing else has to change.
-import { Input } from "@hype/ui/components/input";
+// An upload field that also takes an address (a path under /assets or a full
+// https address), with a live check that the picture loads. The editor only
+// knows `value` (what is stored in StoreItem.image) and `onChange`.
 import { CircleAlertIcon, CircleCheckIcon, LoaderIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { PictureField } from "@/components/core/picture-field";
 import { generatedArtKind } from "@/components/items/generated-art";
 import { itemImageUrl } from "@/lib/items";
 
@@ -83,16 +77,16 @@ export function ImageField({
 	const check = useImageCheck(value);
 	return (
 		<div className="space-y-1.5">
-			<Input
+			<PictureField
 				aria-describedby={`${id}-check`}
 				aria-invalid={check === "failed" ? true : undefined}
-				autoComplete="off"
 				disabled={disabled}
 				id={id}
 				maxLength={maxLength}
-				onChange={(e) => onChange(e.target.value)}
+				onChange={onChange}
 				placeholder="images/items/my_item.png"
-				spellCheck={false}
+				preview={false}
+				type="text"
 				value={value}
 			/>
 			<p

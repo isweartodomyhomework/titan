@@ -1,0 +1,102 @@
+"use client";
+
+import { PictureField } from "@/components/core/picture-field";
+import { ItemPreviewCard } from "./item-preview";
+import { FormSection } from "./shared";
+import {
+	Choice,
+	Field,
+	MultiCheck,
+	RowsEditor,
+	type SectionProps,
+	TextField,
+} from "./submission-fields";
+import { RARITIES, TF2_CLASSES, WEAPON_SLOTS } from "./types";
+
+/** The weapon's own details and its stats. */
+export function WeaponSections({ form, set }: SectionProps) {
+	const caption = [form.weaponSlot, form.weaponClass.join(", ")]
+		.filter(Boolean)
+		.join(" · ");
+	return (
+		<>
+			<FormSection step={4} title="Weapon Details">
+				<div className="grid gap-4 md:grid-cols-[1fr_auto]">
+					<div className="grid gap-3">
+						<div className="grid grid-cols-2 gap-3">
+							<Field htmlFor="ws-slot" label="Slot">
+								<Choice
+									id="ws-slot"
+									onChange={(v) => set("weaponSlot", v)}
+									options={WEAPON_SLOTS}
+									value={form.weaponSlot}
+								/>
+							</Field>
+							<Field htmlFor="ws-wrarity" label="Rarity">
+								<Choice
+									id="ws-wrarity"
+									onChange={(v) => set("weaponRarity", v)}
+									options={RARITIES}
+									value={form.weaponRarity}
+								/>
+							</Field>
+						</div>
+						<Field label="Classes">
+							<MultiCheck
+								onChange={(v) => set("weaponClass", v)}
+								options={TF2_CLASSES}
+								value={form.weaponClass}
+							/>
+						</Field>
+						<Field htmlFor="ws-wname" label="Name">
+							<TextField
+								id="ws-wname"
+								onChange={(v) => set("weaponName", v)}
+								value={form.weaponName}
+							/>
+						</Field>
+						<Field htmlFor="ws-wimage" label="Image">
+							<PictureField
+								id="ws-wimage"
+								onChange={(v) => set("weaponImage", v)}
+								preview={false}
+								value={form.weaponImage}
+							/>
+						</Field>
+						<Field htmlFor="ws-wdesc" label="Description">
+							<TextField
+								id="ws-wdesc"
+								onChange={(v) => set("weaponDescription", v)}
+								value={form.weaponDescription}
+							/>
+						</Field>
+					</div>
+					<ItemPreviewCard
+						caption={caption}
+						description={form.weaponDescription}
+						image={form.weaponImage}
+						name={form.weaponName}
+						rarity={form.weaponRarity}
+					/>
+				</div>
+			</FormSection>
+			<FormSection
+				description="e.g. type 'Color: blue' with '+50% Damage'."
+				step={5}
+				title="Weapon Stats"
+			>
+				<RowsEditor
+					addLabel="Add stat"
+					blank={{ description: "", type: "" }}
+					columns={[
+						{ key: "type", placeholder: "Color: red|blue" },
+						{ key: "description", placeholder: "+50% Damage" },
+					]}
+					gridClass="sm:grid-cols-[1fr_2fr_auto]"
+					onChange={(v) => set("stats", v)}
+					rows={form.stats}
+				/>
+			</FormSection>
+		</>
+	);
+}

@@ -23,10 +23,12 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { Spinner } from "@hype/ui/components/spinner";
 import { Textarea } from "@hype/ui/components/textarea";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { mediaUploadStatusQuery } from "@/lib/media-upload";
 import { toast } from "@/lib/toast";
 import { EmoteImage } from "./emote-text";
 
@@ -40,6 +42,7 @@ export function NewEmoteForm({
 }) {
 	const [name, setName] = useState("");
 	const [description, setDescription] = useState("");
+	const uploads = useQuery(mediaUploadStatusQuery).data?.enabled === true;
 	const [image, setImage] = useState("");
 	const full = quota.used >= quota.limit;
 	const attempt = useAttemptKey();
@@ -54,7 +57,8 @@ export function NewEmoteForm({
 			const messages: Record<string, string> = {
 				EMOTE_EXISTS: "An emote with that name already exists.",
 				EMOTE_LIMIT: "You have reached your emote limit.",
-				VALIDATION_ERROR: "Check the name (letters and numbers) and image URL.",
+				VALIDATION_ERROR:
+					"Check the name (letters and numbers) and the picture.",
 			};
 			toast.error(
 				(error instanceof ApiError && messages[error.code]) || error.message
@@ -119,12 +123,13 @@ export function NewEmoteForm({
 						<Field>
 							<FieldLabel htmlFor="emote-image">Image</FieldLabel>
 							<div className="flex items-center gap-2">
-								<Input
+								<PictureField
+									className="flex-1"
 									id="emote-image"
 									maxLength={500}
-									onChange={(e) => setImage(e.target.value)}
+									onChange={setImage}
 									placeholder="https://…/emote.png"
-									type="url"
+									preview={false}
 									value={image}
 								/>
 								{image.startsWith("https://") ? (
@@ -132,7 +137,9 @@ export function NewEmoteForm({
 								) : null}
 							</div>
 							<FieldDescription>
-								Link (https) to the image you want to use.
+								{uploads
+									? "Upload a picture, or give an https link to one."
+									: "Link (https) to the image you want to use."}
 							</FieldDescription>
 						</Field>
 						<Button

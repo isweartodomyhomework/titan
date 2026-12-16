@@ -16,14 +16,64 @@ const SITE_PATH_RE = /^\//u;
 const withScheme = (url: string) =>
 	HAS_SCHEME_RE.test(url) || SITE_PATH_RE.test(url) ? url : `https://${url}`;
 
+/** The box for an address and the button that adds it, in a popover. */
+export function AddressForm({
+	label,
+	action,
+	placeholder = "https://",
+	autoFocus,
+	onPick,
+}: {
+	/** Names the field, such as "Link address". */
+	label: string;
+	/** The button that adds it, such as "Add link". */
+	action: string;
+	placeholder?: string;
+	autoFocus?: boolean;
+	onPick: (url: string) => void;
+}) {
+	const [url, setUrl] = useState("");
+	const fieldId = useId();
+	const trimmed = url.trim();
+	return (
+		<form
+			className="flex items-center gap-1.5"
+			onSubmit={(event) => {
+				event.preventDefault();
+				// A form inside the composer's form: only this one submits.
+				event.stopPropagation();
+				if (trimmed) {
+					onPick(withScheme(trimmed));
+				}
+			}}
+		>
+			<label className="sr-only" htmlFor={fieldId}>
+				{label}
+			</label>
+			<Input
+				autoFocus={autoFocus}
+				className="h-8"
+				id={fieldId}
+				inputMode="url"
+				onChange={(event) => setUrl(event.target.value)}
+				placeholder={placeholder}
+				value={url}
+			/>
+			<Button disabled={!trimmed} size="sm" type="submit">
+				{action}
+			</Button>
+		</form>
+	);
+}
+
 /**
- * A toolbar button that asks for an address before it acts: the link and
- * picture tools of the composers.
+ * A toolbar button that asks for an address before it acts: the link tool of
+ * the composers.
  */
 export function UrlPopover({
 	label,
 	action,
-	placeholder = "https://",
+	placeholder,
 	trigger,
 	children,
 	onPick,
@@ -42,49 +92,24 @@ export function UrlPopover({
 	onOpenChange?: (open: boolean) => void;
 }) {
 	const [open, setOpen] = useState(false);
-	const [url, setUrl] = useState("");
-	const fieldId = useId();
 	const change = (next: boolean) => {
 		setOpen(next);
 		onOpenChange?.(next);
-		if (!next) {
-			setUrl("");
-		}
 	};
-	const trimmed = url.trim();
 	return (
 		<Popover onOpenChange={change} open={open}>
 			<PopoverTrigger render={trigger}>{children}</PopoverTrigger>
 			<PopoverContent align="start" className="w-72 p-2">
-				<form
-					className="flex items-center gap-1.5"
-					onSubmit={(event) => {
-						event.preventDefault();
-						// A form inside the composer's form: only this one submits.
-						event.stopPropagation();
-						if (!trimmed) {
-							return;
-						}
+				<AddressForm
+					action={action}
+					autoFocus
+					label={label}
+					onPick={(url) => {
 						change(false);
-						onPick(withScheme(trimmed));
+						onPick(url);
 					}}
-				>
-					<label className="sr-only" htmlFor={fieldId}>
-						{label}
-					</label>
-					<Input
-						autoFocus
-						className="h-8"
-						id={fieldId}
-						inputMode="url"
-						onChange={(event) => setUrl(event.target.value)}
-						placeholder={placeholder}
-						value={url}
-					/>
-					<Button disabled={!trimmed} size="sm" type="submit">
-						{action}
-					</Button>
-				</form>
+					placeholder={placeholder}
+				/>
 			</PopoverContent>
 		</Popover>
 	);

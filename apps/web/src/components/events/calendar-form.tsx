@@ -7,6 +7,7 @@ import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -83,12 +84,10 @@ export function CalendarForm({
 			</div>
 			<div className="grid gap-4 md:grid-cols-2">
 				<div className="space-y-1.5">
-					<Label htmlFor="banner">Banner URL</Label>
-					<Input
+					<Label htmlFor="banner">Banner</Label>
+					<PictureField
 						id="banner"
-						onChange={(e) => setV({ ...v, banner: e.target.value })}
-						placeholder="https://"
-						type="url"
+						onChange={(banner) => setV((now) => ({ ...now, banner }))}
 						value={v.banner}
 					/>
 				</div>

@@ -18,6 +18,7 @@ import { SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
 
+import { PictureField } from "@/components/core/picture-field";
 import {
 	ColourInput,
 	colourStyle,
@@ -321,13 +322,11 @@ function PlusForm({
 								</InputGroup>
 							</div>
 							<div className="space-y-1.5">
-								<Label htmlFor="banner">Profile banner (https image URL)</Label>
-								<Input
+								<Label htmlFor="banner">Profile banner</Label>
+								<PictureField
 									id="banner"
 									maxLength={512}
-									onChange={(e) => set("background", e.target.value.trim())}
-									placeholder="https://…"
-									type="url"
+									onChange={(address) => set("background", address.trim())}
 									value={form.background}
 								/>
 							</div>
