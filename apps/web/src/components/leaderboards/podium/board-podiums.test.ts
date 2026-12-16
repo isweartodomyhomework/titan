@@ -59,8 +59,9 @@ const country = (
 
 describe("overallPodiumEntries", () => {
 	test("the first three rows stand on the podium with their profile and score", () => {
+		const first = overall(1, 246_400);
 		const rows = [
-			overall(1, 246_400),
+			first,
 			overall(2, 245_600),
 			overall(3, 241_400),
 			overall(4, 229_000),
@@ -68,10 +69,10 @@ describe("overallPodiumEntries", () => {
 		const entries = overallPodiumEntries(rows);
 		expect(entries.map((e) => e.rank)).toEqual([1, 2, 3]);
 		expect(entries[0]).toMatchObject({
-			avatarUrl: rows[0]?.player.avatar,
-			href: `/u/${rows[0]?.player.steamId}`,
+			avatarUrl: first.player.avatar,
+			href: `/u/${first.player.steamId}`,
 			name: "Player 1",
-			steamId: rows[0]?.player.steamId,
+			steamId: first.player.steamId,
 			value: "246.4K score",
 		});
 	});
@@ -120,15 +121,18 @@ describe("countryPodiumEntries", () => {
 			rank: 1,
 			value: "1.1M XP",
 		});
-		expect(countryPodiumEntries(rows, "players")[1]?.value).toBe("2 players");
-		expect(countryPodiumEntries(rows, "players")[2]?.value).toBe("1 player");
-		expect(countryPodiumEntries(rows, "averageScore")[1]?.value).toBe(
-			"185.3K average XP"
-		);
+		const values = (by: "players" | "averageScore") =>
+			countryPodiumEntries(rows, by).map((e) => e.value);
+		expect(values("players")).toEqual(["7 players", "2 players", "1 player"]);
+		expect(values("averageScore")).toEqual([
+			"163.1K average XP",
+			"185.3K average XP",
+			"10 average XP",
+		]);
 	});
 
 	test("a country without a code has no board to open", () => {
-		const third = countryPodiumEntries(rows, "score")[2];
+		const third = countryPodiumEntries(rows, "score").find((e) => e.rank === 3);
 		expect(third?.href).toBeUndefined();
 		expect(third?.flagCode).toBeNull();
 	});
