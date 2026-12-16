@@ -1,10 +1,12 @@
 // Work package: social — extra scheduled jobs owned by this package (append here).
+import { ENV } from "../env.server";
 import { syncActivityPosts } from "../services/social/activity-bridge";
 import { reindexSocialCounters } from "../services/social/counters";
 import {
 	isLoveEventActive,
 	rewardTemperatureOfLove,
 } from "../services/social/love";
+import { ensureDefaultBots } from "../services/social/news/default-bots";
 import { runDueChecks } from "../services/social/news/run-checks";
 import { followOwnerOfNewPlayers } from "../services/social/owner-follow";
 import { birthdayGiftJobs } from "./birthday-gifts";
@@ -45,11 +47,17 @@ export const activityBridgeJob = defineJob({
 
 /**
  * News bots: check the RSS and Atom feeds that are due and post what is new
- * (services/social/news). A feed that starts failing alerts staff once.
+ * (services/social/news). The live site first adds the bots it always has
+ * (default-bots.ts). A feed that starts failing alerts staff once.
  */
 export const newsFeedsJob = defineJob({
 	name: "news-feeds",
 	async run(ctx) {
+		const added =
+			ENV.NODE_ENV === "production" ? await ensureDefaultBots() : [];
+		if (added.length > 0) {
+			ctx.log("added news bots", { added });
+		}
 		const result = await runDueChecks({ signal: ctx.signal });
 		if (result.startedFailing.length > 0) {
 			await ctx.alert(

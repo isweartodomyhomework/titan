@@ -1,8 +1,9 @@
 // One check of one feed: fetch (guarded), parse, keep the items the bot has
 // not seen, apply the caps and write one news post per item. A feed's first
 // good check only marks what is there as seen ("a new feed posts nothing
-// old"). Items over a cap, stale items and items already posted are marked
-// seen and never queued. Failures back off (schedule.ts).
+// old"), save for the few newest when the feed asks for them (`firstPosts`,
+// the bots added from code). Items over a cap, stale items and items already
+// posted are marked seen and never queued. Failures back off (schedule.ts).
 import { NEWS_FAILING_AFTER } from "@hype/contracts/news-limits";
 import {
 	mongoose,
@@ -42,6 +43,7 @@ export type FeedDoc = mongoose.mongo.WithId<{
 	day: string;
 	etag?: string | null;
 	failures: number;
+	firstPosts?: number;
 	intervalMinutes: number;
 	lastModified?: string | null;
 	postsToday: number;
@@ -308,12 +310,25 @@ export async function checkFeed(
 		await refreshBot(feed.botId, res.feed);
 		const cache = { etag: res.etag, lastModified: res.lastModified };
 		if (!feed.primedAt) {
-			await markSeen(feed.botId, res.feed.items);
+			const first = newestFirst(res.feed.items).slice(0, feed.firstPosts ?? 0);
+			await markSeen(
+				feed.botId,
+				res.feed.items.filter((item) => !first.includes(item))
+			);
+			const { posted, skipped } =
+				first.length > 0
+					? await ingest(feed, { ...res.feed, items: first }, now)
+					: { posted: 0, skipped: 0 };
 			await NewsFeedModel.updateOne(guard, {
-				$set: { ...done, ...cache, primedAt: now },
+				$set: {
+					...done,
+					...cache,
+					...(posted > 0 ? { lastNewItemAt: now } : {}),
+					primedAt: now,
+				},
 				$unset: { leaseUntil: 1 },
 			});
-			return { failures: 0, posted: 0, skipped: 0, status: "primed" };
+			return { failures: 0, posted, skipped, status: "primed" };
 		}
 		const counts = await ingest(feed, res.feed, now);
 		await NewsFeedModel.updateOne(guard, {

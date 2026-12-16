@@ -60,6 +60,11 @@ const newsFeedSchema = new Schema(
 		etag: { default: null, type: String },
 		/** Checks that failed in a row; drives the backoff. */
 		failures: { default: 0, min: 0, type: Number },
+		/**
+		 * Newest items the first check posts (a bot added from code starts with
+		 * news); 0 posts nothing old.
+		 */
+		firstPosts: { default: 0, min: 0, type: Number },
 		intervalMinutes: { default: NEWS_DEFAULT_INTERVAL, min: 15, type: Number },
 		/** Plain-words reason of the last failed check, null after a good one. */
 		lastError: { default: null, type: String },
