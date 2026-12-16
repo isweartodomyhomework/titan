@@ -138,6 +138,11 @@ public void OnMapStart()
 	Dispenser_OnMapStart();
 }
 
+public void OnEntityDestroyed(int entity)
+{
+	Dispenser_OnEntityDestroyed(entity);
+}
+
 public void OnClientPutInServer(int client)
 {
 	Cache_Reset(client);

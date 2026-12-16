@@ -1,9 +1,15 @@
 // titan-effects: dispenser themes (legacy titan/item/type/dispenser.sp). A
 // dispenser built by a player with a theme equipped loops the theme's music
-// (function "<sound>,<loop seconds>") until it is destroyed, removed or carried.
+// (function "<sound>,<loop seconds>") until it is destroyed, detonated, removed,
+// carried or otherwise leaves the world (issue #650).
 // The legacy 0.01 s repeat timer that waited for placement is a 0.1 s one.
 
 #define DISPENSER_DIR_FORMAT "Titan2.1/Content/Items/22/%s.mp3"
+// Copies of the theme started per loop, as legacy did, to be heard over the hum.
+#define DISPENSER_COPIES 3
+// A stop message silences only one playing copy of a sample on the client, so
+// stopping sends one per copy that can still play: this loop and the last one.
+#define DISPENSER_STOPS (DISPENSER_COPIES * 2)
 
 char g_sDispSound[TITAN_ENTITY_SLOTS][PLATFORM_MAX_PATH];
 float g_fDispLength[TITAN_ENTITY_SLOTS];
@@ -14,6 +20,7 @@ void Dispenser_Init()
 {
 	HookEvent("player_builtobject", Event_DispenserBuilt);
 	HookEvent("object_destroyed", Event_DispenserGone, EventHookMode_Pre);
+	HookEvent("object_detonated", Event_DispenserGone, EventHookMode_Pre);
 	HookEvent("object_removed", Event_DispenserGone, EventHookMode_Pre);
 	HookEvent("player_carryobject", Event_DispenserGone, EventHookMode_Pre);
 }
@@ -68,6 +75,15 @@ public void Event_DispenserGone(Event event, const char[] name, bool dontBroadca
 	}
 }
 
+/** Any other way out of the world (class change, disconnect, round restart). */
+void Dispenser_OnEntityDestroyed(int entity)
+{
+	if (Titan_EntSlot(entity) && g_iDispRef[entity] != INVALID_ENT_REFERENCE)
+	{
+		Dispenser_Stop(entity);
+	}
+}
+
 static bool Dispenser_IsAlive(int ref, int &entity)
 {
 	entity = EntRefToEntIndex(ref);
@@ -108,8 +124,7 @@ public Action Timer_DispenserLoop(Handle timer, int ref)
 		return Plugin_Stop;
 	}
 	g_hDispTimer[entity] = null;
-	// Three emits, as legacy did, to make the theme audible over the dispenser hum.
-	for (int i = 0; i < 3; i++)
+	for (int i = 0; i < DISPENSER_COPIES; i++)
 	{
 		Sound_Dispenser(g_sDispSound[entity], entity);
 	}
@@ -130,7 +145,10 @@ void Dispenser_Stop(int entity)
 	}
 	if (g_sDispSound[entity][0] != '\0' && IsValidEntity(entity))
 	{
-		StopSound(entity, SNDCHAN_DISPENSER, g_sDispSound[entity]);
+		for (int i = 0; i < DISPENSER_STOPS; i++)
+		{
+			StopSound(entity, SNDCHAN_DISPENSER, g_sDispSound[entity]);
+		}
 	}
 	g_sDispSound[entity][0] = '\0';
 	g_iDispRef[entity] = INVALID_ENT_REFERENCE;
