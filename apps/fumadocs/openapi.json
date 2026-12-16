@@ -45546,6 +45546,1646 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/core/player-settings": {
+			"get": {
+				"operationId": "get_api_core_player_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"lockedOptions": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "array",
+												"items": {
+													"type": [
+														"number",
+														"string"
+													]
+												}
+											},
+											"description": "Options this player may not pick now, per choice setting"
+										},
+										"lockedSettings": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											},
+											"description": "Settings this player may not change now (they need Titan+)"
+										},
+										"saved": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											},
+											"description": "Keys the player chose themselves; the other values are defaults"
+										},
+										"updatedAt": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+											},
+											"description": "When a key was last written, where that is known"
+										},
+										"values": {
+											"type": "object",
+											"properties": {
+												"thirdPerson": {
+													"type": "boolean",
+													"description": "Third Person. Used by: game."
+												},
+												"pyroVision": {
+													"type": "boolean",
+													"description": "Pyrovision. Used by: game."
+												},
+												"hideEffects": {
+													"type": "boolean",
+													"description": "Particle Effects. Show custom particle effects. True is off. Used by: game."
+												},
+												"helpMenu": {
+													"type": "boolean",
+													"description": "Today Feed. Show the Today feed when you connect. Used by: game."
+												},
+												"snow": {
+													"type": "boolean",
+													"description": "Snow/Fog. Only active during Christmas seasonal events. Used by: game."
+												},
+												"targetHud": {
+													"type": "boolean",
+													"description": "Target Hud. Used by: game."
+												},
+												"targetHudSpawn": {
+													"type": "boolean",
+													"description": "Target Hud on Spawn. Shows your own hud 5 seconds after respawning. Used by: game."
+												},
+												"levelHud": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3,
+														4,
+														5
+													],
+													"description": "Level Hud. Used by: game."
+												},
+												"levelHudAnimation": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Level Hud Animation. Used by: game."
+												},
+												"levelHudPercent": {
+													"type": "boolean",
+													"description": "Level Hud Percent. Used by: game."
+												},
+												"logo": {
+													"type": "boolean",
+													"description": "Logo. Shows the logo bottom-left 5 seconds after respawning. Used by: game."
+												},
+												"dropXp": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "XP. Used by: game."
+												},
+												"dropGems": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Gems. Used by: game."
+												},
+												"dropLucky": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Lucky Coins. Used by: game."
+												},
+												"syncNotifications": {
+													"type": "boolean",
+													"description": "Syncs. Used by: game."
+												},
+												"questNotifications": {
+													"type": "boolean",
+													"description": "Contract Progress. Used by: game."
+												},
+												"challengeNotifications": {
+													"type": "boolean",
+													"description": "Challenge Progress. Used by: game."
+												},
+												"missionProgress": {
+													"type": "boolean",
+													"description": "Mission Progress. Used by: game."
+												},
+												"jobProgress": {
+													"type": "boolean",
+													"description": "ConTracker Progress. Used by: game."
+												},
+												"spectators": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2
+													],
+													"description": "Spectators. Used by: game."
+												},
+												"supplyFaucets": {
+													"type": "boolean",
+													"description": "Supply Faucets. Used by: game."
+												},
+												"reanimators": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2
+													],
+													"description": "Reanimators. Used by: game."
+												},
+												"missionStats": {
+													"type": "boolean",
+													"description": "Mission Progress. Used by: game."
+												},
+												"jobStats": {
+													"type": "boolean",
+													"description": "ConTracker Progress. Used by: game."
+												},
+												"globalChat": {
+													"type": "boolean",
+													"description": "Global Chat. Used by: game."
+												},
+												"hideChat": {
+													"type": "boolean",
+													"description": "Server Chat. True is off. Used by: game."
+												},
+												"botChat": {
+													"type": "boolean",
+													"description": "Bot Chat. Used by: game."
+												},
+												"chatBubbles": {
+													"type": "boolean",
+													"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
+												},
+												"tips": {
+													"type": "boolean",
+													"description": "Tips. Used by: game."
+												},
+												"chatPrefix": {
+													"type": "number",
+													"enum": [
+														-1,
+														0,
+														1,
+														2,
+														3,
+														4,
+														5,
+														6,
+														7,
+														8,
+														9,
+														10,
+														11,
+														12,
+														13,
+														14,
+														15,
+														16,
+														17,
+														18,
+														19,
+														20,
+														21,
+														22,
+														23,
+														24,
+														25
+													],
+													"description": "Chat Prefix. Used by: game."
+												},
+												"shortChatPrefix": {
+													"type": "boolean",
+													"description": "Short Chat Prefixes. Used by: game."
+												},
+												"itemNotifications": {
+													"type": "boolean",
+													"description": "Items. Used by: game."
+												},
+												"connectNotifications": {
+													"type": "boolean",
+													"description": "Connects. Used by: game."
+												},
+												"unreadNotifications": {
+													"type": "boolean",
+													"description": "Unread Inbox. Used by: game."
+												},
+												"roundNotifications": {
+													"type": "boolean",
+													"description": "Round/Wave End Summary. Used by: game."
+												},
+												"waveNotifications": {
+													"type": "boolean",
+													"description": "Current Wave. Used by: game."
+												},
+												"levelUpNotifications": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Level Up. Used by: game."
+												},
+												"tankNotifications": {
+													"type": "boolean",
+													"description": "Tank Health. Used by: game."
+												},
+												"missions": {
+													"type": "boolean",
+													"description": "Missions. Used by: game."
+												},
+												"loadoutPreset": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3,
+														4,
+														5,
+														6,
+														7
+													],
+													"description": "Loadout Preset. Used by: game."
+												},
+												"autoConvert": {
+													"type": "boolean",
+													"description": "Auto Convert Gems. Gem drops are automatically converted to credits. Used by: game."
+												},
+												"reloadConsumable": {
+													"type": "boolean",
+													"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
+												},
+												"mute": {
+													"type": "boolean",
+													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop. True is off. Used by: game."
+												},
+												"volume": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"multipleOf": 10,
+													"description": "Volume. Used by: game."
+												},
+												"radioVolume": {
+													"type": "integer",
+													"minimum": 10,
+													"maximum": 100,
+													"multipleOf": 10,
+													"description": "Radio Volume. How loud !radio plays. Used by: game."
+												},
+												"customTitle": {
+													"type": "string",
+													"maxLength": 32,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."
+												},
+												"customTitleColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Custom Title Colour. Used by: game, site. Needs Titan+ to change."
+												},
+												"nameColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Name Colour. Your name on the website. Used by: site. Needs Titan+ to change."
+												},
+												"trailType": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Trail. Used by: game. Needs Titan+ to change."
+												},
+												"trailColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Trail Colour. Used by: game. Needs Titan+ to change."
+												},
+												"targetHudColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Target Hud Colour. Used by: game. Needs Titan+ to change."
+												},
+												"appearance": {
+													"type": "string",
+													"enum": [
+														"system",
+														"light",
+														"dark",
+														"lightsout",
+														"classic"
+													],
+													"description": "Appearance. Used by: launcher, site."
+												},
+												"accent": {
+													"type": "string",
+													"enum": [
+														"grey",
+														"red",
+														"yellow",
+														"green",
+														"cyan",
+														"teal",
+														"blue",
+														"indigo",
+														"purple",
+														"pink",
+														"orange",
+														"brown"
+													],
+													"description": "Accent Colour. Used by: site."
+												},
+												"navbar": {
+													"type": "string",
+													"enum": [
+														"grey",
+														"red",
+														"yellow",
+														"green",
+														"cyan",
+														"teal",
+														"blue",
+														"indigo",
+														"purple",
+														"pink",
+														"orange",
+														"brown"
+													],
+													"description": "Navigation Colour. Used by: site."
+												},
+												"navbarIntensity": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 800,
+													"multipleOf": 100,
+													"description": "Navigation Colour Intensity. Used by: site."
+												},
+												"navbarInverse": {
+													"type": "boolean",
+													"description": "Colour the Navigation Text. Used by: site."
+												},
+												"fullWidth": {
+													"type": "boolean",
+													"description": "Full Width. Used by: site."
+												},
+												"privateProfile": {
+													"type": "boolean",
+													"description": "Private Profile. Used by: site."
+												},
+												"privateInventory": {
+													"type": "boolean",
+													"description": "Private Inventory. Used by: site."
+												},
+												"autoUpdateContent": {
+													"type": "boolean",
+													"description": "Auto Update Content. Keep Titan content up to date by itself. Used by: launcher."
+												},
+												"launchOptions": {
+													"type": "string",
+													"maxLength": 512,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "Launch Options. Added when the launcher starts TF2. Used by: launcher."
+												}
+											},
+											"required": [
+												"thirdPerson",
+												"pyroVision",
+												"hideEffects",
+												"helpMenu",
+												"snow",
+												"targetHud",
+												"targetHudSpawn",
+												"levelHud",
+												"levelHudAnimation",
+												"levelHudPercent",
+												"logo",
+												"dropXp",
+												"dropGems",
+												"dropLucky",
+												"syncNotifications",
+												"questNotifications",
+												"challengeNotifications",
+												"missionProgress",
+												"jobProgress",
+												"spectators",
+												"supplyFaucets",
+												"reanimators",
+												"missionStats",
+												"jobStats",
+												"globalChat",
+												"hideChat",
+												"botChat",
+												"chatBubbles",
+												"tips",
+												"chatPrefix",
+												"shortChatPrefix",
+												"itemNotifications",
+												"connectNotifications",
+												"unreadNotifications",
+												"roundNotifications",
+												"waveNotifications",
+												"levelUpNotifications",
+												"tankNotifications",
+												"missions",
+												"loadoutPreset",
+												"autoConvert",
+												"reloadConsumable",
+												"mute",
+												"volume",
+												"radioVolume",
+												"customTitle",
+												"customTitleColor",
+												"nameColor",
+												"trailType",
+												"trailColor",
+												"targetHudColor",
+												"appearance",
+												"accent",
+												"navbar",
+												"navbarIntensity",
+												"navbarInverse",
+												"fullWidth",
+												"privateProfile",
+												"privateInventory",
+												"autoUpdateContent",
+												"launchOptions"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"lockedOptions",
+										"lockedSettings",
+										"saved",
+										"updatedAt",
+										"values"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PROFILE_NOT_FOUND`",
+						"x-error-codes": [
+							"PROFILE_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"core"
+				],
+				"summary": "Your player settings",
+				"description": "Every setting of the signed-in player that follows the account, for the game, the website and the launcher. A key the player never chose has its default value and is not in `saved`.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			},
+			"patch": {
+				"operationId": "patch_api_core_player_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"lockedOptions": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "array",
+												"items": {
+													"type": [
+														"number",
+														"string"
+													]
+												}
+											},
+											"description": "Options this player may not pick now, per choice setting"
+										},
+										"lockedSettings": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											},
+											"description": "Settings this player may not change now (they need Titan+)"
+										},
+										"saved": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											},
+											"description": "Keys the player chose themselves; the other values are defaults"
+										},
+										"updatedAt": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+											},
+											"description": "When a key was last written, where that is known"
+										},
+										"values": {
+											"type": "object",
+											"properties": {
+												"thirdPerson": {
+													"type": "boolean",
+													"description": "Third Person. Used by: game."
+												},
+												"pyroVision": {
+													"type": "boolean",
+													"description": "Pyrovision. Used by: game."
+												},
+												"hideEffects": {
+													"type": "boolean",
+													"description": "Particle Effects. Show custom particle effects. True is off. Used by: game."
+												},
+												"helpMenu": {
+													"type": "boolean",
+													"description": "Today Feed. Show the Today feed when you connect. Used by: game."
+												},
+												"snow": {
+													"type": "boolean",
+													"description": "Snow/Fog. Only active during Christmas seasonal events. Used by: game."
+												},
+												"targetHud": {
+													"type": "boolean",
+													"description": "Target Hud. Used by: game."
+												},
+												"targetHudSpawn": {
+													"type": "boolean",
+													"description": "Target Hud on Spawn. Shows your own hud 5 seconds after respawning. Used by: game."
+												},
+												"levelHud": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3,
+														4,
+														5
+													],
+													"description": "Level Hud. Used by: game."
+												},
+												"levelHudAnimation": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Level Hud Animation. Used by: game."
+												},
+												"levelHudPercent": {
+													"type": "boolean",
+													"description": "Level Hud Percent. Used by: game."
+												},
+												"logo": {
+													"type": "boolean",
+													"description": "Logo. Shows the logo bottom-left 5 seconds after respawning. Used by: game."
+												},
+												"dropXp": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "XP. Used by: game."
+												},
+												"dropGems": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Gems. Used by: game."
+												},
+												"dropLucky": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Lucky Coins. Used by: game."
+												},
+												"syncNotifications": {
+													"type": "boolean",
+													"description": "Syncs. Used by: game."
+												},
+												"questNotifications": {
+													"type": "boolean",
+													"description": "Contract Progress. Used by: game."
+												},
+												"challengeNotifications": {
+													"type": "boolean",
+													"description": "Challenge Progress. Used by: game."
+												},
+												"missionProgress": {
+													"type": "boolean",
+													"description": "Mission Progress. Used by: game."
+												},
+												"jobProgress": {
+													"type": "boolean",
+													"description": "ConTracker Progress. Used by: game."
+												},
+												"spectators": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2
+													],
+													"description": "Spectators. Used by: game."
+												},
+												"supplyFaucets": {
+													"type": "boolean",
+													"description": "Supply Faucets. Used by: game."
+												},
+												"reanimators": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2
+													],
+													"description": "Reanimators. Used by: game."
+												},
+												"missionStats": {
+													"type": "boolean",
+													"description": "Mission Progress. Used by: game."
+												},
+												"jobStats": {
+													"type": "boolean",
+													"description": "ConTracker Progress. Used by: game."
+												},
+												"globalChat": {
+													"type": "boolean",
+													"description": "Global Chat. Used by: game."
+												},
+												"hideChat": {
+													"type": "boolean",
+													"description": "Server Chat. True is off. Used by: game."
+												},
+												"botChat": {
+													"type": "boolean",
+													"description": "Bot Chat. Used by: game."
+												},
+												"chatBubbles": {
+													"type": "boolean",
+													"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
+												},
+												"tips": {
+													"type": "boolean",
+													"description": "Tips. Used by: game."
+												},
+												"chatPrefix": {
+													"type": "number",
+													"enum": [
+														-1,
+														0,
+														1,
+														2,
+														3,
+														4,
+														5,
+														6,
+														7,
+														8,
+														9,
+														10,
+														11,
+														12,
+														13,
+														14,
+														15,
+														16,
+														17,
+														18,
+														19,
+														20,
+														21,
+														22,
+														23,
+														24,
+														25
+													],
+													"description": "Chat Prefix. Used by: game."
+												},
+												"shortChatPrefix": {
+													"type": "boolean",
+													"description": "Short Chat Prefixes. Used by: game."
+												},
+												"itemNotifications": {
+													"type": "boolean",
+													"description": "Items. Used by: game."
+												},
+												"connectNotifications": {
+													"type": "boolean",
+													"description": "Connects. Used by: game."
+												},
+												"unreadNotifications": {
+													"type": "boolean",
+													"description": "Unread Inbox. Used by: game."
+												},
+												"roundNotifications": {
+													"type": "boolean",
+													"description": "Round/Wave End Summary. Used by: game."
+												},
+												"waveNotifications": {
+													"type": "boolean",
+													"description": "Current Wave. Used by: game."
+												},
+												"levelUpNotifications": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Level Up. Used by: game."
+												},
+												"tankNotifications": {
+													"type": "boolean",
+													"description": "Tank Health. Used by: game."
+												},
+												"missions": {
+													"type": "boolean",
+													"description": "Missions. Used by: game."
+												},
+												"loadoutPreset": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3,
+														4,
+														5,
+														6,
+														7
+													],
+													"description": "Loadout Preset. Used by: game."
+												},
+												"autoConvert": {
+													"type": "boolean",
+													"description": "Auto Convert Gems. Gem drops are automatically converted to credits. Used by: game."
+												},
+												"reloadConsumable": {
+													"type": "boolean",
+													"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
+												},
+												"mute": {
+													"type": "boolean",
+													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop. True is off. Used by: game."
+												},
+												"volume": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"multipleOf": 10,
+													"description": "Volume. Used by: game."
+												},
+												"radioVolume": {
+													"type": "integer",
+													"minimum": 10,
+													"maximum": 100,
+													"multipleOf": 10,
+													"description": "Radio Volume. How loud !radio plays. Used by: game."
+												},
+												"customTitle": {
+													"type": "string",
+													"maxLength": 32,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."
+												},
+												"customTitleColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Custom Title Colour. Used by: game, site. Needs Titan+ to change."
+												},
+												"nameColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Name Colour. Your name on the website. Used by: site. Needs Titan+ to change."
+												},
+												"trailType": {
+													"type": "number",
+													"enum": [
+														0,
+														1,
+														2,
+														3
+													],
+													"description": "Trail. Used by: game. Needs Titan+ to change."
+												},
+												"trailColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Trail Colour. Used by: game. Needs Titan+ to change."
+												},
+												"targetHudColor": {
+													"type": "string",
+													"pattern": "^([0-9A-F]{6})?$",
+													"description": "Target Hud Colour. Used by: game. Needs Titan+ to change."
+												},
+												"appearance": {
+													"type": "string",
+													"enum": [
+														"system",
+														"light",
+														"dark",
+														"lightsout",
+														"classic"
+													],
+													"description": "Appearance. Used by: launcher, site."
+												},
+												"accent": {
+													"type": "string",
+													"enum": [
+														"grey",
+														"red",
+														"yellow",
+														"green",
+														"cyan",
+														"teal",
+														"blue",
+														"indigo",
+														"purple",
+														"pink",
+														"orange",
+														"brown"
+													],
+													"description": "Accent Colour. Used by: site."
+												},
+												"navbar": {
+													"type": "string",
+													"enum": [
+														"grey",
+														"red",
+														"yellow",
+														"green",
+														"cyan",
+														"teal",
+														"blue",
+														"indigo",
+														"purple",
+														"pink",
+														"orange",
+														"brown"
+													],
+													"description": "Navigation Colour. Used by: site."
+												},
+												"navbarIntensity": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 800,
+													"multipleOf": 100,
+													"description": "Navigation Colour Intensity. Used by: site."
+												},
+												"navbarInverse": {
+													"type": "boolean",
+													"description": "Colour the Navigation Text. Used by: site."
+												},
+												"fullWidth": {
+													"type": "boolean",
+													"description": "Full Width. Used by: site."
+												},
+												"privateProfile": {
+													"type": "boolean",
+													"description": "Private Profile. Used by: site."
+												},
+												"privateInventory": {
+													"type": "boolean",
+													"description": "Private Inventory. Used by: site."
+												},
+												"autoUpdateContent": {
+													"type": "boolean",
+													"description": "Auto Update Content. Keep Titan content up to date by itself. Used by: launcher."
+												},
+												"launchOptions": {
+													"type": "string",
+													"maxLength": 512,
+													"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+													"description": "Launch Options. Added when the launcher starts TF2. Used by: launcher."
+												}
+											},
+											"required": [
+												"thirdPerson",
+												"pyroVision",
+												"hideEffects",
+												"helpMenu",
+												"snow",
+												"targetHud",
+												"targetHudSpawn",
+												"levelHud",
+												"levelHudAnimation",
+												"levelHudPercent",
+												"logo",
+												"dropXp",
+												"dropGems",
+												"dropLucky",
+												"syncNotifications",
+												"questNotifications",
+												"challengeNotifications",
+												"missionProgress",
+												"jobProgress",
+												"spectators",
+												"supplyFaucets",
+												"reanimators",
+												"missionStats",
+												"jobStats",
+												"globalChat",
+												"hideChat",
+												"botChat",
+												"chatBubbles",
+												"tips",
+												"chatPrefix",
+												"shortChatPrefix",
+												"itemNotifications",
+												"connectNotifications",
+												"unreadNotifications",
+												"roundNotifications",
+												"waveNotifications",
+												"levelUpNotifications",
+												"tankNotifications",
+												"missions",
+												"loadoutPreset",
+												"autoConvert",
+												"reloadConsumable",
+												"mute",
+												"volume",
+												"radioVolume",
+												"customTitle",
+												"customTitleColor",
+												"nameColor",
+												"trailType",
+												"trailColor",
+												"targetHudColor",
+												"appearance",
+												"accent",
+												"navbar",
+												"navbarIntensity",
+												"navbarInverse",
+												"fullWidth",
+												"privateProfile",
+												"privateInventory",
+												"autoUpdateContent",
+												"launchOptions"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"lockedOptions",
+										"lockedSettings",
+										"saved",
+										"updatedAt",
+										"values"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SETTING_LOCKED`: Needs Titan+ or a staff role; `details.keys`",
+						"x-error-codes": [
+							"SETTING_LOCKED"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PROFILE_NOT_FOUND`",
+						"x-error-codes": [
+							"PROFILE_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"core"
+				],
+				"summary": "Change your player settings",
+				"description": "Change one or more settings; send only the keys that change. An unknown key or a value outside its limits is 400 VALIDATION_ERROR, a setting or option the player may not use is 403 SETTING_LOCKED with the `keys`, and in both cases nothing is saved. Answers the full settings after the write.",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"thirdPerson": {
+										"type": "boolean",
+										"description": "Third Person. Used by: game."
+									},
+									"pyroVision": {
+										"type": "boolean",
+										"description": "Pyrovision. Used by: game."
+									},
+									"hideEffects": {
+										"type": "boolean",
+										"description": "Particle Effects. Show custom particle effects. True is off. Used by: game."
+									},
+									"helpMenu": {
+										"type": "boolean",
+										"description": "Today Feed. Show the Today feed when you connect. Used by: game."
+									},
+									"snow": {
+										"type": "boolean",
+										"description": "Snow/Fog. Only active during Christmas seasonal events. Used by: game."
+									},
+									"targetHud": {
+										"type": "boolean",
+										"description": "Target Hud. Used by: game."
+									},
+									"targetHudSpawn": {
+										"type": "boolean",
+										"description": "Target Hud on Spawn. Shows your own hud 5 seconds after respawning. Used by: game."
+									},
+									"levelHud": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3,
+											4,
+											5
+										],
+										"description": "Level Hud. Used by: game."
+									},
+									"levelHudAnimation": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3
+										],
+										"description": "Level Hud Animation. Used by: game."
+									},
+									"levelHudPercent": {
+										"type": "boolean",
+										"description": "Level Hud Percent. Used by: game."
+									},
+									"logo": {
+										"type": "boolean",
+										"description": "Logo. Shows the logo bottom-left 5 seconds after respawning. Used by: game."
+									},
+									"dropXp": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3
+										],
+										"description": "XP. Used by: game."
+									},
+									"dropGems": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3
+										],
+										"description": "Gems. Used by: game."
+									},
+									"dropLucky": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3
+										],
+										"description": "Lucky Coins. Used by: game."
+									},
+									"syncNotifications": {
+										"type": "boolean",
+										"description": "Syncs. Used by: game."
+									},
+									"questNotifications": {
+										"type": "boolean",
+										"description": "Contract Progress. Used by: game."
+									},
+									"challengeNotifications": {
+										"type": "boolean",
+										"description": "Challenge Progress. Used by: game."
+									},
+									"missionProgress": {
+										"type": "boolean",
+										"description": "Mission Progress. Used by: game."
+									},
+									"jobProgress": {
+										"type": "boolean",
+										"description": "ConTracker Progress. Used by: game."
+									},
+									"spectators": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2
+										],
+										"description": "Spectators. Used by: game."
+									},
+									"supplyFaucets": {
+										"type": "boolean",
+										"description": "Supply Faucets. Used by: game."
+									},
+									"reanimators": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2
+										],
+										"description": "Reanimators. Used by: game."
+									},
+									"missionStats": {
+										"type": "boolean",
+										"description": "Mission Progress. Used by: game."
+									},
+									"jobStats": {
+										"type": "boolean",
+										"description": "ConTracker Progress. Used by: game."
+									},
+									"globalChat": {
+										"type": "boolean",
+										"description": "Global Chat. Used by: game."
+									},
+									"hideChat": {
+										"type": "boolean",
+										"description": "Server Chat. True is off. Used by: game."
+									},
+									"botChat": {
+										"type": "boolean",
+										"description": "Bot Chat. Used by: game."
+									},
+									"chatBubbles": {
+										"type": "boolean",
+										"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
+									},
+									"tips": {
+										"type": "boolean",
+										"description": "Tips. Used by: game."
+									},
+									"chatPrefix": {
+										"type": "number",
+										"enum": [
+											-1,
+											0,
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7,
+											8,
+											9,
+											10,
+											11,
+											12,
+											13,
+											14,
+											15,
+											16,
+											17,
+											18,
+											19,
+											20,
+											21,
+											22,
+											23,
+											24,
+											25
+										],
+										"description": "Chat Prefix. Used by: game."
+									},
+									"shortChatPrefix": {
+										"type": "boolean",
+										"description": "Short Chat Prefixes. Used by: game."
+									},
+									"itemNotifications": {
+										"type": "boolean",
+										"description": "Items. Used by: game."
+									},
+									"connectNotifications": {
+										"type": "boolean",
+										"description": "Connects. Used by: game."
+									},
+									"unreadNotifications": {
+										"type": "boolean",
+										"description": "Unread Inbox. Used by: game."
+									},
+									"roundNotifications": {
+										"type": "boolean",
+										"description": "Round/Wave End Summary. Used by: game."
+									},
+									"waveNotifications": {
+										"type": "boolean",
+										"description": "Current Wave. Used by: game."
+									},
+									"levelUpNotifications": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3
+										],
+										"description": "Level Up. Used by: game."
+									},
+									"tankNotifications": {
+										"type": "boolean",
+										"description": "Tank Health. Used by: game."
+									},
+									"missions": {
+										"type": "boolean",
+										"description": "Missions. Used by: game."
+									},
+									"loadoutPreset": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3,
+											4,
+											5,
+											6,
+											7
+										],
+										"description": "Loadout Preset. Used by: game."
+									},
+									"autoConvert": {
+										"type": "boolean",
+										"description": "Auto Convert Gems. Gem drops are automatically converted to credits. Used by: game."
+									},
+									"reloadConsumable": {
+										"type": "boolean",
+										"description": "Reload Consumable. Automatically refill your consumable slot. Used by: game."
+									},
+									"mute": {
+										"type": "boolean",
+										"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop. True is off. Used by: game."
+									},
+									"volume": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100,
+										"multipleOf": 10,
+										"description": "Volume. Used by: game."
+									},
+									"radioVolume": {
+										"type": "integer",
+										"minimum": 10,
+										"maximum": 100,
+										"multipleOf": 10,
+										"description": "Radio Volume. How loud !radio plays. Used by: game."
+									},
+									"customTitle": {
+										"type": "string",
+										"maxLength": 32,
+										"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+										"description": "Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."
+									},
+									"customTitleColor": {
+										"description": "Custom Title Colour. Used by: game, site. Needs Titan+ to change.",
+										"type": "string",
+										"pattern": "^(#?[0-9a-f]{6})?$"
+									},
+									"nameColor": {
+										"description": "Name Colour. Your name on the website. Used by: site. Needs Titan+ to change.",
+										"type": "string",
+										"pattern": "^(#?[0-9a-f]{6})?$"
+									},
+									"trailType": {
+										"type": "number",
+										"enum": [
+											0,
+											1,
+											2,
+											3
+										],
+										"description": "Trail. Used by: game. Needs Titan+ to change."
+									},
+									"trailColor": {
+										"description": "Trail Colour. Used by: game. Needs Titan+ to change.",
+										"type": "string",
+										"pattern": "^(#?[0-9a-f]{6})?$"
+									},
+									"targetHudColor": {
+										"description": "Target Hud Colour. Used by: game. Needs Titan+ to change.",
+										"type": "string",
+										"pattern": "^(#?[0-9a-f]{6})?$"
+									},
+									"appearance": {
+										"type": "string",
+										"enum": [
+											"system",
+											"light",
+											"dark",
+											"lightsout",
+											"classic"
+										],
+										"description": "Appearance. Used by: launcher, site."
+									},
+									"accent": {
+										"type": "string",
+										"enum": [
+											"grey",
+											"red",
+											"yellow",
+											"green",
+											"cyan",
+											"teal",
+											"blue",
+											"indigo",
+											"purple",
+											"pink",
+											"orange",
+											"brown"
+										],
+										"description": "Accent Colour. Used by: site."
+									},
+									"navbar": {
+										"type": "string",
+										"enum": [
+											"grey",
+											"red",
+											"yellow",
+											"green",
+											"cyan",
+											"teal",
+											"blue",
+											"indigo",
+											"purple",
+											"pink",
+											"orange",
+											"brown"
+										],
+										"description": "Navigation Colour. Used by: site."
+									},
+									"navbarIntensity": {
+										"type": "integer",
+										"minimum": 100,
+										"maximum": 800,
+										"multipleOf": 100,
+										"description": "Navigation Colour Intensity. Used by: site."
+									},
+									"navbarInverse": {
+										"type": "boolean",
+										"description": "Colour the Navigation Text. Used by: site."
+									},
+									"fullWidth": {
+										"type": "boolean",
+										"description": "Full Width. Used by: site."
+									},
+									"privateProfile": {
+										"type": "boolean",
+										"description": "Private Profile. Used by: site."
+									},
+									"privateInventory": {
+										"type": "boolean",
+										"description": "Private Inventory. Used by: site."
+									},
+									"autoUpdateContent": {
+										"type": "boolean",
+										"description": "Auto Update Content. Keep Titan content up to date by itself. Used by: launcher."
+									},
+									"launchOptions": {
+										"type": "string",
+										"maxLength": 512,
+										"pattern": "^[^\\p{Cc}\\u2028\\u2029]*$",
+										"description": "Launch Options. Added when the launcher starts TF2. Used by: launcher."
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/core/presence": {
 			"post": {
 				"operationId": "post_api_core_presence",

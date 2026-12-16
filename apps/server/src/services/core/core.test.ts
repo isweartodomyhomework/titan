@@ -40,11 +40,7 @@ import {
 } from "./referrals";
 import { parseFlags, roleFromFlags } from "./roles";
 import { escapeRegex, searchUsers } from "./search";
-import {
-	canUseChatPrefix,
-	generateSecretKey,
-	STEAM_TRADE_URL_RE,
-} from "./settings";
+import { generateSecretKey, STEAM_TRADE_URL_RE } from "./settings";
 import { parseUserAgent } from "./user-agent";
 
 const REFERRAL_REASON_RE = /^referral\./u;
@@ -261,14 +257,6 @@ describe("notifications", () => {
 });
 
 describe("settings & misc helpers", () => {
-	test("chat prefix gating", () => {
-		expect(canUseChatPrefix(3, { plus: false, role: "user" })).toBe(true);
-		expect(canUseChatPrefix(21, { plus: false, role: "user" })).toBe(false);
-		expect(canUseChatPrefix(21, { plus: true, role: "user" })).toBe(true);
-		expect(canUseChatPrefix(24, { plus: true, role: "mod" })).toBe(false);
-		expect(canUseChatPrefix(25, { plus: true, role: "root" })).toBe(true);
-	});
-
 	test("trade URL regex is anchored", () => {
 		const good =
 			"https://steamcommunity.com/tradeoffer/new/?partner=123&token=Ab_c-1";

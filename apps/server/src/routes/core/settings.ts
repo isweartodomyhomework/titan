@@ -31,7 +31,11 @@ import {
 } from "../../services/core/birthday";
 import { calculateLevel } from "../../services/core/level";
 import {
-	canUseChatPrefix,
+	assertMayChange,
+	savePlayerSettings,
+	stampsForPaths,
+} from "../../services/core/player-settings";
+import {
 	customizationSettingsSchema,
 	gameSettingsSchema,
 	generalSettingsSchema,
@@ -243,14 +247,19 @@ export const settingsRoutes = new Hono<AppEnv>()
 		validate("json", customizationSettingsSchema),
 		async (c) => {
 			const profile = currentProfile(c);
+			const $set = prefixed("settings", c.req.valid("json"));
 			await ProfileModel.updateOne(
 				{ _id: profile._id },
-				{ $set: prefixed("settings", c.req.valid("json")) }
+				{ $set: { ...$set, ...stampsForPaths(Object.keys($set)) } }
 			);
 			return c.json({ ok: true });
 		}
 	)
-	/** PATCH /api/core/settings/game — in-game plugin preferences (same as !settings). */
+	/**
+	 * PATCH /api/core/settings/game — in-game plugin preferences (same as
+	 * !settings), by their stored names. The one write path and its rules are
+	 * services/core/player-settings.ts; new code uses /api/core/player-settings.
+	 */
 	.patch(
 		"/game",
 		requireUser,
@@ -258,37 +267,14 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const profile = currentProfile(c);
-			const body = c.req.valid("json");
-			if (
-				body.levelTiers !== undefined &&
-				!canUseChatPrefix(body.levelTiers, {
-					plus: isPlus(profile, user.role),
-					role: user.role,
-				})
-			) {
-				throw forbidden("You cannot use this chat prefix");
-			}
-			const values: Record<string, unknown> = { ...body };
-			// settings.php: custom item sounds on ⇒ mute 0 + installed 1; off ⇒ mute 1 + installed 0.
-			if (body.mute !== undefined) {
-				values.installed = !body.mute;
-			}
-			// Per-key write time for the game API's last-write-wins (§9.3).
-			const now = new Date();
-			const stamps = Object.fromEntries(
-				Object.keys(values)
-					.filter((k) => values[k] !== undefined)
-					.map((k) => [k, now])
-			);
-			await ProfileModel.updateOne(
-				{ _id: profile._id },
-				{
-					$set: {
-						...prefixed("gameSettings", values),
-						...prefixed("gameSettingsUpdatedAt", stamps),
-					},
-				}
-			);
+			const { levelTiers, ...rest } = c.req.valid("json");
+			const patch =
+				levelTiers === undefined ? rest : { ...rest, chatPrefix: levelTiers };
+			assertMayChange(patch, {
+				plus: isPlus(profile, user.role),
+				role: user.role,
+			});
+			await savePlayerSettings(profile._id, patch);
 			return c.json({ ok: true });
 		}
 	)
@@ -310,7 +296,10 @@ export const settingsRoutes = new Hono<AppEnv>()
 			if (body.tradeUrl !== undefined) {
 				$set.tradeUrl = body.tradeUrl;
 			}
-			await ProfileModel.updateOne({ _id: profile._id }, { $set });
+			await ProfileModel.updateOne(
+				{ _id: profile._id },
+				{ $set: { ...$set, ...stampsForPaths(Object.keys($set)) } }
+			);
 			return c.json({ ok: true });
 		}
 	)

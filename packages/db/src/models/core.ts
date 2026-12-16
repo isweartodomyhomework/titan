@@ -5,10 +5,12 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { flairLoadoutSchema } from "./flair";
+import { gameSettingsSchema } from "./game-settings";
 import { indexLedgerEntrySchema } from "./ledger-indexes";
 import { indexProfileSchema } from "./profile-indexes";
 import {
 	birthdaySchema,
+	launcherSettingsSchema,
 	siteSettingsSchema,
 	weeklySchema,
 } from "./profile-parts";
@@ -34,59 +36,6 @@ export const CURRENCY_FIELDS = [
 	"tokens",
 ] as const;
 export type Currency = (typeof CURRENCY_FIELDS)[number];
-
-const gameSettingsSchema = new Schema(
-	{
-		autoConvert: { default: false, type: Boolean }, // autoconvert
-		botChat: { default: true, type: Boolean }, // botchat
-		challengeNotifications: { default: true, type: Boolean }, // challengenotifications
-		chatBubbles: { default: true, type: Boolean }, // (new) other players' chat bubbles shown
-		chatPrefix: { default: "", type: String }, // chatprefix (legacy code referenced a non-existent column; kept for the game plugin)
-		connectNotifications: { default: true, type: Boolean }, // connectnotifications
-		dropGems: { default: 1, type: Number }, // dropgems
-		dropLucky: { default: 1, type: Number }, // droplucky
-		dropXp: { default: 1, type: Number }, // dropxp
-		globalChat: { default: true, type: Boolean }, // globalchat
-		helpMenu: { default: true, type: Boolean }, // helpmenu
-		hideChat: { default: false, type: Boolean }, // hidechat
-		hideEffects: { default: false, type: Boolean }, // hideeffects
-		installed: { default: false, type: Boolean }, // installed (game sounds/content installed)
-		itemNotifications: { default: true, type: Boolean }, // itemnotifications
-		jobProgress: { default: true, type: Boolean }, // jobprogress
-		jobStats: { default: true, type: Boolean }, // jobstats
-		levelHud: { default: 1, type: Number }, // levelhud
-		levelHudAnimation: { default: 1, type: Number }, // levelhudanimation
-		levelHudPercent: { default: false, type: Boolean }, // levelhudpercent
-		levelTiers: { default: 1, type: Number }, // leveltiers
-		levelUpNotifications: { default: 1, type: Number }, // levelupnotifications
-		loadoutPreset: { default: 0, type: Number }, // loadout_preset
-		logo: { default: true, type: Boolean }, // logo
-		missionProgress: { default: true, type: Boolean }, // missionprogress
-		missionStats: { default: true, type: Boolean }, // missionstats
-		missions: { default: true, type: Boolean }, // missions
-		mute: { default: false, type: Boolean }, // mute
-		pyroVision: { default: false, type: Boolean }, // pyrovision
-		questNotifications: { default: true, type: Boolean }, // questnotifications
-		reanimators: { default: 1, type: Number }, // reanimators
-		reloadConsumable: { default: false, type: Boolean }, // reloadconsumable
-		roundNotifications: { default: true, type: Boolean }, // roundnotifications
-		shortChatPrefix: { default: false, type: Boolean }, // shortchatprefix
-		snow: { default: true, type: Boolean }, // snow
-		spectators: { default: 1, type: Number }, // spectators
-		supplyFaucets: { default: true, type: Boolean }, // supplyfaucets
-		syncNotifications: { default: true, type: Boolean }, // syncnotifications
-		tankNotifications: { default: true, type: Boolean }, // tanknotifications
-		targetHud: { default: true, type: Boolean }, // targethud
-		targetHudColor: { default: "", type: String }, // targethudcolor
-		targetHudSpawn: { default: true, type: Boolean }, // targethudspawn
-		thirdPerson: { default: false, type: Boolean }, // thirdperson
-		tips: { default: true, type: Boolean }, // tips
-		unreadNotifications: { default: true, type: Boolean }, // unreadnotifications
-		volume: { default: 100, max: 100, min: 0, type: Number }, // volume (legacy DECIMAL 0.0–1.0 → integer percent 0–100)
-		waveNotifications: { default: true, type: Boolean }, // wavenotifications
-	},
-	{ _id: false }
-);
 
 /**
  * Mobile push preferences (new). One switch per notification category
@@ -210,6 +159,8 @@ const profileSchema = new Schema(
 		joinedAt: { default: Date.now, type: Date }, // joined
 		lastPlayedAt: { type: Date }, // lastplayed
 		lastSeenWebAt: { type: Date }, // lastseen_web
+		/** (new) Launcher choices that follow the account; absent until the player makes one. */
+		launcherSettings: { required: false, type: launcherSettingsSchema },
 		luckycoins: { default: 0, min: 0, type: Number }, // luckycoins
 		maxSlots: { default: 0, type: Number }, // maxslots (old backpack slots): market shelves now, 100 = 1 shelf (shelvesFromSlots)
 
@@ -230,6 +181,8 @@ const profileSchema = new Schema(
 		serverIp: { default: "", type: String }, // serverip
 
 		settings: { default: () => ({}), type: siteSettingsSchema },
+		/** (new) Last write per site and launcher key of the player settings list (services/core/player-settings.ts). */
+		settingsUpdatedAt: { required: false, of: Date, type: Map },
 		stats: { default: () => ({}), type: statsSchema },
 
 		// Presence

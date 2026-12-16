@@ -25,6 +25,7 @@ import { flagsRoutes } from "./core/flags";
 import { homeRoutes } from "./core/home";
 import { legacyLinkRoutes } from "./core/legacy-links";
 import { notificationsRoutes } from "./core/notifications";
+import { playerSettingsRoutes } from "./core/player-settings";
 import { notificationPrefsRoutes, pushTokenRoutes } from "./core/push";
 import { referralsRoutes } from "./core/referrals";
 import { meResponse } from "./core/schemas";
@@ -102,6 +103,7 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/email", emailUnsubscribeRoutes)
 	.route("/email", emailHatRoutes)
 	.route("/settings", settingsRoutes)
+	.route("/player-settings", playerSettingsRoutes)
 	.route("/seen-badges", seenBadgesRoutes)
 	.route("/sessions", sessionsRoutes)
 	.route("/account", accountDataRoutes)

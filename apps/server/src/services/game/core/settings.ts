@@ -1,5 +1,6 @@
 // `player.settings.set` (per-key last-write-wins, ARCHITECTURE.md §9.3 item 9)
 // and the foundation `settings` snapshot section.
+import { PLAYER_SETTING_DEFAULTS } from "@hype/contracts/player-settings";
 import { ProfileModel } from "@hype/db";
 import {
 	GAME_SETTING_KEYS,
@@ -9,68 +10,39 @@ import {
 	playerSettingsSet,
 } from "@hype/game-contract";
 
-import { registerEvent, registerSnapshotSection } from "./registry";
+import { chatPrefixOf } from "../../core/player-settings";
+import {
+	registerEvent,
+	registerRevWatch,
+	registerSnapshotSection,
+} from "./registry";
 
-/** Default of every key (mirrors the Profile schema defaults). */
+/** Default of every key: the shared list, and the fields only the game has. */
 const DEFAULTS = GameSettingsSchema.parse({
-	autoConvert: false,
-	botChat: true,
-	challengeNotifications: true,
-	chatBubbles: true,
+	...PLAYER_SETTING_DEFAULTS,
 	chatPrefix: "",
-	connectNotifications: true,
-	dropGems: 1,
-	dropLucky: 1,
-	dropXp: 1,
-	globalChat: true,
-	helpMenu: true,
-	hideChat: false,
-	hideEffects: false,
 	installed: false,
-	itemNotifications: true,
-	jobProgress: true,
-	jobStats: true,
-	levelHud: 1,
-	levelHudAnimation: 1,
-	levelHudPercent: false,
-	levelTiers: 1,
-	levelUpNotifications: 1,
-	loadoutPreset: 0,
-	logo: true,
-	missionProgress: true,
-	missionStats: true,
-	missions: true,
-	mute: false,
-	pyroVision: false,
-	questNotifications: true,
-	radioVolume: 100,
-	reanimators: 1,
-	reloadConsumable: false,
-	roundNotifications: true,
-	shortChatPrefix: false,
-	snow: true,
-	spectators: 1,
-	supplyFaucets: true,
-	syncNotifications: true,
-	tankNotifications: true,
-	targetHud: true,
-	targetHudColor: "",
-	targetHudSpawn: true,
-	thirdPerson: false,
-	tips: true,
-	unreadNotifications: true,
-	volume: 100,
-	waveNotifications: true,
+	levelTiers: PLAYER_SETTING_DEFAULTS.chatPrefix,
 } satisfies GameSettings);
 
-/** Stored settings → section body (every key, defaults filled, schema-shaped). */
-export function settingsBody(stored: Record<string, unknown> | undefined) {
+/**
+ * Stored settings → section body (every key, defaults filled, schema-shaped).
+ * The chat prefix is the player's newest choice, from the game or the website,
+ * in both of its fields; `levelTiers` cannot say "None" (-1), `chatPrefix` can.
+ */
+export function settingsBody(
+	profile: { gameSettings?: unknown } | null
+): GameSettings {
+	const stored = profile?.gameSettings as Record<string, unknown> | undefined;
 	const out: Record<string, unknown> = {};
 	for (const key of GAME_SETTING_KEYS) {
 		const v = stored?.[key];
 		const parsed = GameSettingsSchema.shape[key].safeParse(v);
 		out[key] = parsed.success ? parsed.data : DEFAULTS[key];
 	}
+	const prefix = chatPrefixOf(profile);
+	out.chatPrefix = String(prefix);
+	out.levelTiers = prefix < 0 ? DEFAULTS.levelTiers : prefix;
 	return out as GameSettings;
 }
 
@@ -122,9 +94,15 @@ export function registerSettings(): void {
 	});
 
 	registerSnapshotSection("settings", {
-		load: ({ profile }) =>
-			Promise.resolve(
-				settingsBody(profile?.gameSettings as Record<string, unknown>)
-			),
+		load: ({ profile }) => Promise.resolve(settingsBody(profile)),
+	});
+
+	// A change on the website or in the launcher reaches a connected player too.
+	registerRevWatch({
+		collection: "profiles",
+		fields: ["gameSettings"],
+		keyOf: (doc) =>
+			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
+		sections: ["settings"],
 	});
 }

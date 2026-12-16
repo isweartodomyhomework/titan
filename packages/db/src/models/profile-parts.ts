@@ -31,6 +31,19 @@ export const birthdaySchema = new Schema(
 	{ _id: false }
 );
 
+/**
+ * Launcher choices that follow the account (`@hype/contracts/player-settings`).
+ * No defaults: an absent field means the player never chose, so a launcher can
+ * bring in the choice it kept on the PC before.
+ */
+export const launcherSettingsSchema = new Schema(
+	{
+		autoUpdateContent: { type: Boolean },
+		launchOptions: { maxlength: 512, type: String },
+	},
+	{ _id: false }
+);
+
 /** Site settings (legacy `user` columns; `openGifts` is new). */
 export const siteSettingsSchema = new Schema(
 	{

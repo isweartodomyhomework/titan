@@ -1,0 +1,357 @@
+// The player settings of `@hype/contracts/player-settings` on the account:
+// where each key is stored, how an old stored value is read, who may change
+// it, and the one write path (issue #668). Nothing was moved for this: every
+// key keeps the Profile field it always had, so old choices read through here.
+//
+// Every write also stamps the key, because the game API is last-write-wins per
+// key (docs/game/ARCHITECTURE.md §9.3): `gameSettingsUpdatedAt` and
+// `plusUpdatedAt` are the game's maps, `settingsUpdatedAt` holds the rest.
+import { hasRole } from "@hype/auth";
+import { DomainError } from "@hype/contracts/errors";
+import {
+	PLAYER_SETTING_DEFAULTS,
+	PLAYER_SETTINGS,
+	type PlayerSetting,
+	type PlayerSettingKey,
+	type PlayerSettingsPatch,
+	type PlayerSettingsResponse,
+	type PlayerSettingValues,
+	type SettingAccess,
+} from "@hype/contracts/player-settings";
+import { type mongoose, ProfileModel } from "@hype/db";
+
+/** The fields of a lean Profile this module reads. */
+export type SettingsProfile = object;
+
+/** What decides which settings a player may use. `plus` already counts staff (`isPlus`). */
+export interface SettingsViewer {
+	plus: boolean;
+	role: string | null | undefined;
+}
+
+type StampMap = "gameSettingsUpdatedAt" | "plusUpdatedAt" | "settingsUpdatedAt";
+
+interface Place {
+	path: string;
+	/** `<map>.<key>` paths of the write time, all written together. */
+	stamps: readonly string[];
+}
+
+const LIST: readonly (PlayerSetting & { key: PlayerSettingKey })[] =
+	PLAYER_SETTINGS;
+
+/** `settings.dark`: the number is the place in this list. */
+const APPEARANCES = ["system", "dark", "light", "lightsout", "classic"];
+
+const at = (path: string, ...stamps: `${StampMap}.${string}`[]): Place => ({
+	path,
+	stamps,
+});
+
+/** Every key that is not simply `gameSettings.<key>`. */
+const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
+	accent: at("settings.theme", "settingsUpdatedAt.accent"),
+	appearance: at("settings.dark", "settingsUpdatedAt.appearance"),
+	autoUpdateContent: at(
+		"launcherSettings.autoUpdateContent",
+		"settingsUpdatedAt.autoUpdateContent"
+	),
+	customTitle: at("customTitle", "plusUpdatedAt.customTitle"),
+	customTitleColor: at("customTitleColor", "plusUpdatedAt.customTitleColor"),
+	fullWidth: at("settings.fullWidth", "settingsUpdatedAt.fullWidth"),
+	launchOptions: at(
+		"launcherSettings.launchOptions",
+		"settingsUpdatedAt.launchOptions"
+	),
+	nameColor: at("nameColor", "plusUpdatedAt.nameColor"),
+	navbar: at("settings.navbar", "settingsUpdatedAt.navbar"),
+	navbarIntensity: at(
+		"settings.intensity",
+		"settingsUpdatedAt.navbarIntensity"
+	),
+	navbarInverse: at(
+		"settings.inverseNavbar",
+		"settingsUpdatedAt.navbarInverse"
+	),
+	privateInventory: at(
+		"settings.privateInventory",
+		"settingsUpdatedAt.privateInventory"
+	),
+	privateProfile: at(
+		"settings.privateProfile",
+		"settingsUpdatedAt.privateProfile"
+	),
+	// The game writes the colour as a Titan+ field and reads it as a setting too.
+	targetHudColor: at(
+		"gameSettings.targetHudColor",
+		"gameSettingsUpdatedAt.targetHudColor",
+		"plusUpdatedAt.targetHudColor"
+	),
+	trailColor: at("trailColor", "plusUpdatedAt.trailColor"),
+	trailType: at("trailType", "plusUpdatedAt.trailType"),
+};
+
+const placeOf = (key: PlayerSettingKey): Place =>
+	PLACES[key] ?? at(`gameSettings.${key}`, `gameSettingsUpdatedAt.${key}`);
+
+/** The value at a dot path of a lean document (its Maps are plain objects). */
+function valueAt(doc: unknown, path: string): unknown {
+	let value: unknown = doc;
+	for (const part of path.split(".")) {
+		if (value instanceof Map) {
+			value = value.get(part);
+		} else if (value && typeof value === "object") {
+			value = (value as Record<string, unknown>)[part];
+		} else {
+			return;
+		}
+	}
+	return value;
+}
+
+/** The newest of the stamps, as epoch milliseconds; 0 without any. */
+function stampAt(doc: unknown, stamps: readonly string[]): number {
+	const times = stamps.map((path) => {
+		const value = valueAt(doc, path);
+		return value instanceof Date ? value.getTime() : 0;
+	});
+	return Math.max(0, ...times);
+}
+
+/* ---------------------------------- read ----------------------------------- */
+
+const CONTROL_RE = /[\p{Cc}\u2028\u2029]/gu;
+const COLOUR_PREFIX_RE = /^(#|0x)/i;
+const STORED_HEX_RE = /^[0-9a-f]{1,6}$/i;
+const WHOLE_NUMBER_RE = /^-?\d{1,2}$/;
+
+/**
+ * A stored value as the list allows it: the default when it was never set or
+ * is not a value of this setting, numbers pulled inside the limits, text
+ * without control characters, colours as six hex digits.
+ */
+export function readStored(
+	setting: PlayerSetting,
+	raw: unknown
+): boolean | number | string {
+	switch (setting.type) {
+		case "boolean":
+			return typeof raw === "boolean" ? raw : setting.default;
+		case "integer": {
+			if (typeof raw !== "number" || !Number.isFinite(raw)) {
+				return setting.default;
+			}
+			const { max, min, step } = setting;
+			const steps = Math.round((raw - min) / step);
+			return Math.min(max, Math.max(min, min + steps * step));
+		}
+		case "choice":
+			return (
+				setting.options.find((option) => option.value === raw)?.value ??
+				setting.default
+			);
+		case "colour": {
+			const hex =
+				typeof raw === "string" ? raw.trim().replace(COLOUR_PREFIX_RE, "") : "";
+			// Old colours may miss leading zeros; the game reads them as a number.
+			return STORED_HEX_RE.test(hex)
+				? hex.toUpperCase().padStart(6, "0")
+				: setting.default;
+		}
+		default:
+			return typeof raw === "string"
+				? raw.replace(CONTROL_RE, "").slice(0, setting.maxLength).trim()
+				: setting.default;
+	}
+}
+
+const PREFIX_STAMP = "gameSettingsUpdatedAt.chatPrefix";
+const TIERS_STAMP = "gameSettingsUpdatedAt.levelTiers";
+const CHAT_PREFIX = LIST.find(({ key }) => key === "chatPrefix");
+
+/**
+ * The chat prefix has two stored fields: the game writes `chatPrefix` (text),
+ * the old website only `levelTiers` (a number). The newest write counts, and
+ * the game's when neither is newer.
+ */
+export function chatPrefixOf(profile: SettingsProfile | null): number {
+	const valid = (value: unknown) =>
+		CHAT_PREFIX?.type === "choice" &&
+		CHAT_PREFIX.options.some((option) => option.value === value)
+			? Number(value)
+			: null;
+	const text = valueAt(profile, "gameSettings.chatPrefix");
+	const game =
+		typeof text === "string" && WHOLE_NUMBER_RE.test(text)
+			? valid(Number(text))
+			: null;
+	const site = valid(valueAt(profile, "gameSettings.levelTiers"));
+	if (game === null || site === null) {
+		return game ?? site ?? PLAYER_SETTING_DEFAULTS.chatPrefix;
+	}
+	const siteIsNewer =
+		stampAt(profile, [TIERS_STAMP]) > stampAt(profile, [PREFIX_STAMP]);
+	return siteIsNewer ? site : game;
+}
+
+function currentValue(
+	profile: SettingsProfile,
+	setting: PlayerSetting & { key: PlayerSettingKey }
+) {
+	if (setting.key === "chatPrefix") {
+		return chatPrefixOf(profile);
+	}
+	const raw = valueAt(profile, placeOf(setting.key).path);
+	return readStored(
+		setting,
+		setting.key === "appearance" ? APPEARANCES[Number(raw)] : raw
+	);
+}
+
+/** May this player use a setting or option with this access? */
+export const mayUse = (
+	access: SettingAccess | undefined,
+	viewer: SettingsViewer
+): boolean => {
+	if (access === undefined || access === "everyone") {
+		return true;
+	}
+	return access === "plus" ? viewer.plus : hasRole(viewer.role, access);
+};
+
+const lockedOptionsOf = (setting: PlayerSetting, viewer: SettingsViewer) =>
+	setting.type === "choice"
+		? setting.options
+				.filter((option) => !mayUse(option.access, viewer))
+				.map((option) => option.value)
+		: [];
+
+/** Everything `GET /api/core/player-settings` answers, from a lean Profile. */
+export function playerSettingsView(
+	profile: SettingsProfile,
+	viewer: SettingsViewer
+): PlayerSettingsResponse {
+	const values: Partial<Record<PlayerSettingKey, boolean | number | string>> =
+		{};
+	const view: PlayerSettingsResponse = {
+		lockedOptions: {},
+		lockedSettings: [],
+		saved: [],
+		updatedAt: {},
+		values: values as PlayerSettingValues,
+	};
+	for (const setting of LIST) {
+		const { key } = setting;
+		const value = currentValue(profile, setting);
+		values[key] = value;
+		const stamps = [...placeOf(key).stamps];
+		if (key === "chatPrefix") {
+			stamps.push(TIERS_STAMP);
+		}
+		const stamp = stampAt(profile, stamps);
+		if (stamp > 0) {
+			view.updatedAt[key] = new Date(stamp).toISOString();
+		}
+		// Choices from before stamps show by not being the default.
+		if (stamp > 0 || value !== setting.default) {
+			view.saved.push(key);
+		}
+		if (!mayUse(setting.access, viewer)) {
+			view.lockedSettings.push(key);
+		}
+		const lockedOptions = lockedOptionsOf(setting, viewer);
+		if (lockedOptions.length > 0) {
+			view.lockedOptions[key] = lockedOptions;
+		}
+	}
+	return view;
+}
+
+/* ---------------------------------- write ---------------------------------- */
+
+/** 403 SETTING_LOCKED when the patch holds a setting or option this player may not use. */
+export function assertMayChange(
+	patch: PlayerSettingsPatch,
+	viewer: SettingsViewer
+): void {
+	const locked = LIST.filter((setting) => {
+		const value = patch[setting.key];
+		return (
+			value !== undefined &&
+			!(
+				mayUse(setting.access, viewer) &&
+				!lockedOptionsOf(setting, viewer).includes(value as number | string)
+			)
+		);
+	});
+	if (locked.length > 0) {
+		throw new DomainError(
+			403,
+			"SETTING_LOCKED",
+			locked.some((setting) => setting.access === "plus")
+				? "Titan+ is required"
+				: `You cannot use this ${locked[0]?.label.toLowerCase()}`,
+			{ keys: locked.map((setting) => setting.key) }
+		);
+	}
+}
+
+/** The `$set` of a patch: each key's stored field and its write time. */
+function updateOf(
+	patch: PlayerSettingsPatch,
+	now: Date
+): Record<string, unknown> {
+	const $set: Record<string, unknown> = {};
+	for (const { key } of LIST) {
+		const value = patch[key];
+		if (value === undefined) {
+			continue;
+		}
+		const { path, stamps } = placeOf(key);
+		$set[path] =
+			key === "appearance" ? APPEARANCES.indexOf(String(value)) : value;
+		for (const stamp of stamps) {
+			$set[stamp] = now;
+		}
+	}
+	if (patch.chatPrefix !== undefined) {
+		$set["gameSettings.chatPrefix"] = String(patch.chatPrefix);
+		$set["gameSettings.levelTiers"] = patch.chatPrefix;
+		$set[TIERS_STAMP] = now;
+	}
+	// The old site's settings.php: custom item sounds on means installed.
+	if (patch.mute !== undefined) {
+		$set["gameSettings.installed"] = !patch.mute;
+		$set["gameSettingsUpdatedAt.installed"] = now;
+	}
+	return $set;
+}
+
+/** Writes checked values (`assertMayChange` first); the lean Profile after it, null when it is gone. */
+export function savePlayerSettings(
+	profileId: mongoose.Types.ObjectId,
+	patch: PlayerSettingsPatch,
+	now = new Date()
+) {
+	return ProfileModel.findOneAndUpdate(
+		{ _id: profileId },
+		{ $set: updateOf(patch, now) },
+		{ returnDocument: "after" }
+	).lean();
+}
+
+/**
+ * Write times for a route that sets stored fields itself (the older settings
+ * sections), so `saved` and `updatedAt` also know those choices.
+ */
+export function stampsForPaths(
+	paths: readonly string[],
+	now = new Date()
+): Record<string, Date> {
+	const written = new Set(paths);
+	return Object.fromEntries(
+		LIST.map(({ key }) => placeOf(key))
+			.filter(({ path }) => written.has(path))
+			.flatMap(({ stamps }) => stamps.map((stamp) => [stamp, now]))
+	);
+}

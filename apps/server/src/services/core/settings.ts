@@ -1,4 +1,3 @@
-import { hasRole } from "@hype/auth";
 import { DomainError } from "@hype/contracts/errors";
 import { ProfileModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -73,36 +72,10 @@ export const customizationSettingsSchema = z
 const zeroTo = (max: number) => z.number().int().min(0).max(max);
 
 /**
- * Chat prefix (leveltiers) values: -1 None, 0 Random, 1 Level Tier, 2 Level,
- * 3 XP, 4 Rank, 5 National Rank, 6 Credits, 7 Gems, 8 Kills, 9 Assists,
- * 10 Deaths, 11 Rounds Won, 12 KDR, 13 Robot Kills, 14 Robot Assists,
- * 15 Robot Deaths, 16 Robot KDR, 17 2-letter country, 18 3-letter country,
- * 19 YouTuber, 20 Twitch Streamer, 21 Titan+, 22 Staff, 23 Mod, 24 Admin,
- * 25 Developer.
+ * `PATCH /api/core/settings/game`, by stored names. What the values mean and
+ * who may use them is `@hype/contracts/player-settings` (`levelTiers` is its
+ * `chatPrefix`).
  */
-export const CHAT_PREFIX_MIN = -1;
-export const CHAT_PREFIX_MAX = 25;
-
-/** Legacy accepted any value here (privilege-looking prefixes for everyone). Gate them. */
-export function canUseChatPrefix(
-	value: number,
-	ctx: { plus: boolean; role: string | null | undefined }
-): boolean {
-	switch (value) {
-		case 21:
-			return ctx.plus;
-		case 22:
-		case 23:
-			return hasRole(ctx.role, "mod");
-		case 24:
-			return hasRole(ctx.role, "admin");
-		case 25:
-			return hasRole(ctx.role, "root");
-		default:
-			return value >= CHAT_PREFIX_MIN && value <= CHAT_PREFIX_MAX;
-	}
-}
-
 export const gameSettingsSchema = z
 	.object({
 		// Items (legacy bug saved presets C–H as B; all 8 presets work now)
@@ -131,7 +104,7 @@ export const gameSettingsSchema = z
 		levelHud: zeroTo(5),
 		levelHudAnimation: zeroTo(3),
 		levelHudPercent: z.boolean(),
-		levelTiers: z.number().int().min(CHAT_PREFIX_MIN).max(CHAT_PREFIX_MAX),
+		levelTiers: z.number().int().min(-1).max(25),
 		levelUpNotifications: zeroTo(3),
 		loadoutPreset: zeroTo(7),
 		logo: z.boolean(),
