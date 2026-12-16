@@ -13,6 +13,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BadgeShelf } from "@/components/achievements/shelf";
+import { Flag } from "@/components/core/flag";
 import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
@@ -205,7 +206,17 @@ export function ProfileHeader({
 					) : null}
 					<p className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-sm">
 						{view?.country ? (
-							<Meta icon={<MapPinIcon />}>{view.country}</Meta>
+							<Meta
+								icon={
+									view.countryCode ? (
+										<Flag code={view.countryCode} />
+									) : (
+										<MapPinIcon />
+									)
+								}
+							>
+								{view.country}
+							</Meta>
 						) : null}
 						{view ? (
 							<Meta icon={<CalendarDaysIcon />}>{enlistedText(view)}</Meta>
