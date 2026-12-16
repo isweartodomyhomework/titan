@@ -76619,6 +76619,195 @@
 												"additionalProperties": false
 											}
 										},
+										"scores": {
+											"type": "object",
+											"properties": {
+												"best": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"player": {
+																	"type": "object",
+																	"properties": {
+																		"avatar": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"steamId": {
+																			"type": "string"
+																		},
+																		"userId": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"avatar",
+																		"name",
+																		"steamId",
+																		"userId"
+																	],
+																	"additionalProperties": false
+																},
+																"points": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"player",
+																"points"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"previous": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"counted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"of": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"place": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"score": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"weekStart": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"counted",
+																"of",
+																"place",
+																"score",
+																"weekStart"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"week": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"counted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"of": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"place": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"score": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"weekStart": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"counted",
+																"of",
+																"place",
+																"score",
+																"weekStart"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"you": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"counted": {
+																	"type": "boolean"
+																},
+																"place": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"points": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"counted",
+																"place",
+																"points"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"best",
+												"previous",
+												"week",
+												"you"
+											],
+											"additionalProperties": false
+										},
 										"weekEnd": {
 											"type": "string"
 										},
@@ -76628,6 +76817,7 @@
 									},
 									"required": [
 										"contracts",
+										"scores",
 										"weekEnd",
 										"weekStart"
 									],

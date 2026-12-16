@@ -1,203 +1,156 @@
-"use client";
-
-import { Button } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon } from "lucide-react";
+import type { GuildContractLastWeek } from "@hype/contracts/guild-contracts";
+import type { GuildWeekStanding } from "@hype/contracts/guild-week-scores";
+import { WEEK_MS, weekNumber } from "@hype/contracts/guilds-week";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { CurrencyIcon } from "@/components/core/currency-icon";
-import { Credits, Num } from "@/components/core/num";
+import { Num } from "@/components/core/num";
 import { PageContainer } from "@/components/site/page-header";
+import { formatDayUtc } from "@/lib/format";
 
 import { GuildBanner } from "../banner/guild-banner";
 import { type GuildLinks, GuildsNav } from "../guilds-nav";
-import { TROPHY_NAMES, TrophyArt } from "../hq/trophy-art";
-import { guildVars, MedalDisc, Moved } from "../parts";
-import type { RewardLine, WeekResults } from "../types";
-import { amount, ordinal } from "../words";
-import {
-	ContractMedals,
-	GuildXpGain,
-	MvpTile,
-	Reveal,
-	RivalResult,
-} from "./results-parts";
+import { MedalBar } from "../hq/medal-bar";
+import { ContractContributors } from "../live/picked-contracts";
+import { guildVars, Moved, Panel } from "../parts";
+import type { GuildFlag } from "../types";
+import { amount, MEDAL_NAMES, ordinal } from "../words";
+import { BestMemberTile, ContractMedals, Reveal } from "./results-parts";
 
-function Line({ line }: { line: RewardLine }) {
-	const paid = line.earned && line.medal !== null;
+/** The week before in one line: its place and score, or that it had none. */
+function weekBefore(previous: GuildWeekStanding | null): string | null {
+	if (!previous) {
+		return null;
+	}
+	if (previous.place === null) {
+		return "The week before: no points.";
+	}
+	return `The week before: ${ordinal(previous.place)} of ${previous.of} with ${amount(previous.score)} points.`;
+}
+
+/** The top of the recap: the place in big type, the score, the move since the week before. */
+function Placing({
+	flag,
+	results,
+}: {
+	flag: GuildFlag;
+	results: GuildContractLastWeek;
+}) {
+	const start = new Date(results.weekStart).getTime();
+	const { previous, week } = results.scores;
+	let big = "No score";
+	let line = `${flag.name} picked no guild contracts that week.`;
+	if (week?.place) {
+		big = ordinal(week.place);
+	} else if (week) {
+		big = "No points";
+		line = "No member's run counted for the guild that week.";
+	}
+	const before = weekBefore(previous);
 	return (
-		<li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-			<MedalDisc
-				className="size-6"
-				medal={line.medal ?? "bronze"}
-				reached={line.medal !== null}
+		<header
+			className="rounded-3xl border px-5 pb-6 text-center sm:px-8"
+			style={{
+				background: `color-mix(in oklch, ${flag.color} 13%, var(--card))`,
+			}}
+		>
+			<GuildBanner
+				className="mx-auto -mt-px drop-shadow-md"
+				flag={flag}
+				label
+				size="lg"
 			/>
-			<div className="min-w-0 flex-1">
-				<p className="font-semibold text-sm">{line.title}</p>
-				<p className="text-muted-foreground text-xs">
-					{line.earned
-						? `You added ${amount(line.mine)} ${line.unit}`
-						: `You added ${amount(line.mine)} of the ${amount(line.minimum)} needed`}
-				</p>
-			</div>
-			{paid ? (
-				<p className="flex items-center gap-3 font-semibold text-sm tabular-nums">
-					<span className="inline-flex items-center gap-1.5">
-						<CurrencyIcon className="size-4" currency="credits" />
-						<Credits cents={line.credits} />
+			<p className="mt-4 font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+				Week {weekNumber(start)} is over · {flag.name}
+			</p>
+			<h1 className="mt-1 font-display font-extrabold text-[clamp(3.5rem,18vw,7rem)] uppercase leading-[0.85]">
+				{big}
+			</h1>
+			{week?.place ? (
+				<p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
+					<span className="text-muted-foreground">
+						of {week.of} {week.of === 1 ? "guild" : "guilds"} ·{" "}
+						<Num value={week.score} /> points
 					</span>
-					<span className="inline-flex items-center gap-1.5">
-						<CurrencyIcon className="size-4" currency="battlepass-xp" />
-						<Num value={line.battlepassXp} />
-					</span>
+					<Moved
+						position={week.place}
+						since="the week before"
+						yesterday={previous?.place ?? null}
+					/>
 				</p>
 			) : (
-				<p className="text-muted-foreground text-sm">
-					{line.medal ? "Under the minimum" : "No medal"}
-				</p>
+				<p className="mt-2 text-muted-foreground text-sm">{line}</p>
 			)}
-		</li>
+			<p className="mt-3 text-muted-foreground text-xs">
+				{formatDayUtc(start)} to {formatDayUtc(start + WEEK_MS - 1)} (UTC)
+				{before ? ` · ${before}` : ""}
+			</p>
+		</header>
 	);
 }
 
 /**
- * The recap a member sees once when the week has ended: where the guild
- * finished, what it won, how the rival match and the contracts went, who
- * the MVP was, and the member's own rewards to claim.
+ * /guilds/[tag]/results: the week that ended, for the guild's members. First
+ * where the guild finished and its score against the week before, then a
+ * medal per picked contract and the best member, then each contract's final
+ * bar. Rivals, trophies, guild XP and rewards to claim are not here: none of
+ * them exists yet.
  */
 export function ResultsView({
-	claiming,
+	flag,
 	links,
-	onClaim,
+	members,
 	results,
+	viewerId,
 }: {
-	claiming: boolean;
+	flag: GuildFlag;
 	links: GuildLinks;
-	onClaim: () => void;
-	results: WeekResults;
+	members: number;
+	results: GuildContractLastWeek;
+	viewerId: string | null;
 }) {
-	const { guild, placement } = results;
-	const paid = results.rewards.filter((l) => l.earned && l.medal !== null);
-	const credits = paid.reduce((sum, l) => sum + l.credits, 0);
-	const xp = paid.reduce((sum, l) => sum + l.battlepassXp, 0);
 	return (
 		<PageContainer className="max-w-4xl space-y-6">
 			<GuildsNav current="results" links={links} />
-			<div className="space-y-4" style={guildVars(guild.color)}>
+			<div className="space-y-4" style={guildVars(flag.color)}>
 				<Reveal step={0}>
-					<header
-						className="rounded-3xl border px-5 pb-6 text-center sm:px-8"
-						style={{
-							background: `color-mix(in oklch, ${guild.color} 13%, var(--card))`,
-						}}
-					>
-						<GuildBanner
-							className="mx-auto -mt-px drop-shadow-md"
-							flag={guild}
-							label
-							size="lg"
-						/>
-						<p className="mt-4 font-semibold text-muted-foreground text-xs uppercase tracking-wider">
-							Week {results.week.number} is over · {guild.name}
-						</p>
-						<h1 className="mt-1 font-display font-extrabold text-[clamp(4rem,22vw,7rem)] uppercase leading-[0.85]">
-							{ordinal(placement.position)}
-						</h1>
-						<p className="mt-2 flex items-center justify-center gap-2 text-sm">
-							<span className="text-muted-foreground">
-								of {placement.of} guilds · <Num value={results.score} /> points
-							</span>
-							<Moved
-								position={placement.position}
-								since="the week before"
-								yesterday={placement.lastWeek}
-							/>
-						</p>
-						{results.trophies.length > 0 ? (
-							<ul
-								aria-label="New on your shelf"
-								className="mx-auto mt-6 flex max-w-md justify-center border-foreground/20 border-b-[5px]"
+					<Placing flag={flag} results={results} />
+				</Reveal>
+
+				<Reveal className="grid gap-4 sm:grid-cols-2" step={1}>
+					<ContractMedals contracts={results.contracts} />
+					<BestMemberTile scores={results.scores} viewerId={viewerId} />
+				</Reveal>
+
+				{results.contracts.length > 0 ? (
+					<Reveal className="space-y-4" step={2}>
+						{results.contracts.map((contract) => (
+							<Panel
+								aside={
+									contract.completed
+										? `Completed${contract.medal ? ` · ${MEDAL_NAMES[contract.medal]}` : ""}`
+										: `Not completed${contract.medal ? ` · ${MEDAL_NAMES[contract.medal]} reached` : ""}`
+								}
+								key={contract.contractId}
+								title={contract.name}
 							>
-								{results.trophies.map((trophy) => (
-									<li
-										className="flex-1"
-										key={trophy.id}
-										title={TROPHY_NAMES[trophy.kind]}
-									>
-										<TrophyArt className="mx-auto" kind={trophy.kind} />
-										<span className="sr-only">
-											{TROPHY_NAMES[trophy.kind]}: {trophy.note}
-										</span>
-									</li>
-								))}
-							</ul>
-						) : null}
-						{results.trophies.length > 0 ? (
-							<p className="mt-2 text-muted-foreground text-xs">
-								{results.trophies.length} new on your shelf
-							</p>
-						) : null}
-					</header>
-				</Reveal>
-
-				<Reveal className="grid gap-4 sm:grid-cols-3" step={1}>
-					<RivalResult results={results} />
-					<ContractMedals results={results} />
-					<MvpTile results={results} />
-				</Reveal>
-
-				<Reveal step={2}>
-					<GuildXpGain results={results} />
-				</Reveal>
-
-				<Reveal step={3}>
-					<section className="rounded-2xl border bg-card p-4 ring-2 ring-success/50 sm:p-5">
-						<h2 className="font-display font-extrabold text-xl uppercase leading-none">
-							Your rewards
-						</h2>
-						<ul className="mt-2 divide-y">
-							{results.rewards.map((line) => (
-								<Line key={line.id} line={line} />
-							))}
-						</ul>
-						<div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-4">
-							<p className="flex items-center gap-4 font-display font-extrabold text-3xl tabular-nums leading-none">
-								<span className="inline-flex items-center gap-2">
-									<CurrencyIcon className="size-6" currency="credits" />
-									<Credits cents={credits} />
-								</span>
-								<span className="inline-flex items-center gap-2">
-									<CurrencyIcon className="size-6" currency="battlepass-xp" />
-									<Num value={xp} />
-									<span className="font-normal font-sans text-muted-foreground text-sm normal-case">
-										XP
-									</span>
-								</span>
-							</p>
-							{results.claimed ? (
-								<p className="inline-flex items-center gap-1.5 font-semibold text-sm text-success">
-									<CheckIcon aria-hidden="true" className="size-4" />
-									Claimed: added to your credits and battle pass
-								</p>
-							) : (
-								<Button
-									className={cn("min-w-40", credits + xp === 0 && "hidden")}
-									disabled={claiming}
-									onClick={onClaim}
-									size="lg"
-								>
-									{claiming ? "Claiming…" : "Claim rewards"}
-								</Button>
-							)}
-						</div>
-						{results.claimed ? null : (
-							<p className="mt-3 text-muted-foreground text-xs">
-								Not claimed in 7 days? They are paid to you anyway.
-							</p>
-						)}
-					</section>
-				</Reveal>
+								<div className="space-y-3">
+									<MedalBar
+										goal={contract.goal}
+										progress={contract.progress}
+										unit="points"
+									/>
+									<p className="text-muted-foreground text-xs tabular-nums">
+										{amount(contract.progress)} of {amount(contract.goal)}{" "}
+										points · {contract.qualified} met the minimum of{" "}
+										{amount(contract.minimum)}
+									</p>
+									<ContractContributors contract={contract} members={members} />
+								</div>
+							</Panel>
+						))}
+					</Reveal>
+				) : null}
 
 				{links.hq ? (
 					<p className="text-center">

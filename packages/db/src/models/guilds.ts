@@ -281,3 +281,5 @@ export type GuildContractWeek = InferSchemaType<typeof guildContractWeekSchema>;
 
 // The social side (log, invite links) lives in its own file.
 export * from "./guild-social";
+// Each closed week's score, place and best member.
+export * from "./guild-week-scores";

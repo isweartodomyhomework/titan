@@ -1,6 +1,7 @@
 // Closing picked guild contract weeks: when a week ends its bars are frozen
 // into `results` (the close job in jobs/pkg-guilds.ts, or the first read of
-// last week's results), so last week's page never moves after that.
+// last week's results), so last week's page never moves after that. The
+// same transaction stores the guild's week score (week-scores.ts).
 //
 // Rewards: guild contracts have no reward amounts in the code or config
 // (`ContractReward` is only a type), so closing a week grants nothing and
@@ -22,6 +23,7 @@ import {
 } from "./contract-bars";
 import { logGuildEvent } from "./events";
 import { loadGuildByTag, requireMember } from "./guards";
+import { guildWeekResults, recordGuildWeekScore } from "./week-scores";
 
 /** Ended weeks closed per job run. */
 const CLOSE_BATCH = 200;
@@ -32,7 +34,8 @@ const CLOSE_BATCH = 200;
  */
 async function closeWeek(week: WeekLean, nowMs: number): Promise<WeekLean> {
 	const end = week.weekStart.getTime() + WEEK_MS;
-	const bars = barsFrom(week, await pointsOf(week, end));
+	const raw = await pointsOf(week, end);
+	const bars = barsFrom(week, raw);
 	const results = week.picks.flatMap((p) => {
 		const bar = bars.get(String(p.contractId));
 		return bar ? [{ ...bar, contractId: p.contractId }] : [];
@@ -46,6 +49,8 @@ async function closeWeek(week: WeekLean, nowMs: number): Promise<WeekLean> {
 		if (!row) {
 			return null;
 		}
+		// The week's score, from the same points that froze the bars.
+		await recordGuildWeekScore(week, raw, session);
 		for (const pick of week.picks) {
 			const medal = bars.get(String(pick.contractId))?.medal;
 			if (medal) {
@@ -92,7 +97,10 @@ export async function closeEndedGuildContractWeeks(
 	return closed;
 }
 
-/** GET /:tag/contracts/last-week: last week's frozen bars (members only). */
+/**
+ * GET /:tag/contracts/last-week: last week's frozen bars, and the guild's
+ * place, score and best member (week-scores.ts), members only.
+ */
 export async function guildContractLastWeek(
 	tag: string,
 	viewerId: string,
@@ -111,8 +119,13 @@ export async function guildContractLastWeek(
 			return [String(contractId), bar];
 		})
 	);
+	const [contracts, scores] = await Promise.all([
+		week ? toDtos(week, bars) : [],
+		guildWeekResults(guild._id, start, viewerId),
+	]);
 	return {
-		contracts: week ? await toDtos(week, bars) : [],
+		contracts,
+		scores,
 		weekEnd: iso(start + WEEK_MS),
 		weekStart: iso(start),
 	};

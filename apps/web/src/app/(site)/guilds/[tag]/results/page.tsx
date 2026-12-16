@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
-import { LastWeekResults } from "@/components/guilds-hq/live/last-week-results";
+import { ResultsView } from "@/components/guilds-hq/results/results-view";
 import { apiGetForPage } from "@/lib/api";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
@@ -34,8 +34,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * /guilds/[tag]/results: last week's guild contract results, for the guild's
- * own members (anyone else gets the not-found page, as the API answers 403).
+ * /guilds/[tag]/results: the week that ended, for the guild's own members
+ * (anyone else gets the not-found page, as the API answers 403): the guild's
+ * place and score, the contract medals, the best member and the final bars.
  */
 export default async function GuildResultsPage({ params }: Props) {
 	const detail = await load((await params).tag);
@@ -48,9 +49,14 @@ export default async function GuildResultsPage({ params }: Props) {
 	);
 	const hq = `/guilds/${encodeURIComponent(guild.tag)}`;
 	return (
-		<LastWeekResults
-			color={guild.color}
-			hqHref={hq}
+		<ResultsView
+			flag={{
+				color: guild.color,
+				emblem: guild.emblem,
+				id: guild.id,
+				name: guild.name,
+				tag: guild.tag,
+			}}
 			links={{
 				board: "/guilds",
 				hq,
@@ -58,8 +64,8 @@ export default async function GuildResultsPage({ params }: Props) {
 				results: `${hq}/results`,
 			}}
 			members={guild.memberCount}
-			name={guild.name}
 			results={results}
+			viewerId={viewer.userId ?? null}
 		/>
 	);
 }

@@ -243,7 +243,7 @@ export function barsFrom(week: WeekLean, raw: RawPoints): Map<string, Bar> {
 	return bars;
 }
 
-const toPlayer = (
+export const toPlayer = (
 	userId: ObjectId | string,
 	card: UserCard | undefined
 ): GuildPlayer => ({

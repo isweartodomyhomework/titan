@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import { CONTRACT_CATEGORIES } from "./contract-time";
+import { guildWeekResultsSchema } from "./guild-week-scores";
 import { guildPlayerSchema } from "./guilds";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
@@ -115,6 +116,8 @@ export type GuildContractPool = z.infer<typeof guildContractPoolSchema>;
 export const guildContractLastWeekSchema = z.object({
 	/** Final bars, frozen when the week closed; empty when nothing was picked. */
 	contracts: z.array(guildPickedContractSchema),
+	/** The guild's place, score, the week before and the best member. */
+	scores: guildWeekResultsSchema,
 	weekEnd: z.string(),
 	weekStart: z.string(),
 });
