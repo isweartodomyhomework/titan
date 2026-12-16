@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
@@ -31,6 +32,7 @@ import { AccountPage } from "./pages/account";
 import { ChatPage } from "./pages/chat";
 import { ContentPage } from "./pages/content";
 import { CustomPage } from "./pages/custom";
+import { HomePage } from "./pages/home";
 import { ServersPage } from "./pages/servers";
 import { SettingsPage } from "./pages/settings";
 
@@ -39,7 +41,7 @@ function initialPage(): PageId {
 	if (hash === "content") {
 		return "downloads";
 	}
-	return isPage(hash) ? hash : "downloads";
+	return isPage(hash) ? hash : "home";
 }
 
 /**
@@ -146,52 +148,55 @@ export function App() {
 	useEvent("auth://changed", onAuthChanged);
 
 	return (
-		<div
-			className="flex h-full flex-col bg-background text-foreground"
-			data-caption={caption}
-		>
-			<div className="flex min-h-0 flex-1">
-				<Sidebar caption={caption} onNavigate={go} page={page} />
-				<div
-					className={cn(
-						"flex min-w-0 flex-1 flex-col",
-						caption === "native" && "pt-2"
-					)}
-				>
-					{caption === "custom" ? <TitleBar /> : null}
-					{caption === "overlay" ? (
-						// macOS: the strip above the page moves the window, like
-						// the title bar the overlay replaces.
-						<div className="h-8 shrink-0" data-tauri-drag-region />
-					) : null}
-					<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-						<main
-							className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-							inert={customising}
-						>
-							<LegacyDlc />
-							{page === "downloads" && <ContentPage />}
-							{page === "custom" && <CustomPage />}
-							{page === "servers" && <ServersPage />}
-							{page === "chat" && <ChatPage />}
-							{page === "account" && <AccountPage />}
-							{page === "settings" && <SettingsPage />}
-						</main>
-						{customising ? (
-							// The page steps back while the sidebar is being arranged;
-							// a click on it is done, like outside a menu.
-							<button
-								aria-hidden="true"
-								className="fade-in absolute inset-0 animate-in bg-background/70 duration-150"
-								onClick={() => setCustomising(false)}
-								tabIndex={-1}
-								type="button"
-							/>
+		<InstallProvider>
+			<div
+				className="flex h-full flex-col bg-background text-foreground"
+				data-caption={caption}
+			>
+				<div className="flex min-h-0 flex-1">
+					<Sidebar caption={caption} onNavigate={go} page={page} />
+					<div
+						className={cn(
+							"flex min-w-0 flex-1 flex-col",
+							caption === "native" && "pt-2"
+						)}
+					>
+						{caption === "custom" ? <TitleBar /> : null}
+						{caption === "overlay" ? (
+							// macOS: the strip above the page moves the window, like
+							// the title bar the overlay replaces.
+							<div className="h-8 shrink-0" data-tauri-drag-region />
 						) : null}
+						<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+							<main
+								className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+								inert={customising}
+							>
+								<LegacyDlc />
+								{page === "home" && <HomePage onGo={go} />}
+								{page === "downloads" && <ContentPage />}
+								{page === "custom" && <CustomPage />}
+								{page === "servers" && <ServersPage />}
+								{page === "chat" && <ChatPage />}
+								{page === "account" && <AccountPage />}
+								{page === "settings" && <SettingsPage />}
+							</main>
+							{customising ? (
+								// The page steps back while the sidebar is being arranged;
+								// a click on it is done, like outside a menu.
+								<button
+									aria-hidden="true"
+									className="fade-in absolute inset-0 animate-in bg-background/70 duration-150"
+									onClick={() => setCustomising(false)}
+									tabIndex={-1}
+									type="button"
+								/>
+							) : null}
+						</div>
 					</div>
 				</div>
+				<UpdatePrompt />
 			</div>
-			<UpdatePrompt />
-		</div>
+		</InstallProvider>
 	);
 }

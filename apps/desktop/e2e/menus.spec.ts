@@ -20,6 +20,7 @@ const customiseOrder = (page: Page) =>
 		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-nav-row")));
 
 const DEFAULT = [
+	"home",
 	"downloads",
 	"custom",
 	"servers",
@@ -231,6 +232,7 @@ test.describe("customise the sidebar", () => {
 		await item("Servers").focus();
 		await page.keyboard.press("Alt+ArrowUp");
 		await page.keyboard.press("Alt+ArrowUp");
+		await page.keyboard.press("Alt+ArrowUp");
 		await expect(item("Servers")).toBeFocused();
 		expect((await navLabels(page))[0]).toBe("Servers");
 		await page.waitForLoadState("networkidle");
@@ -280,16 +282,12 @@ test.describe("customise the sidebar", () => {
 	test("by keyboard: arrows on the grip, the eye, Esc", async ({ page }) => {
 		await open(page, "settings", ["no-auto-update"]);
 		await page.getByRole("button", { name: "Customise sidebar" }).click();
-		await expect(
-			page.getByRole("button", { name: "Move Downloads" })
-		).toBeFocused();
+		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Downloads, 2 of 6"
+			"Home, 2 of 7"
 		);
-		await expect(
-			page.getByRole("button", { name: "Move Downloads" })
-		).toBeFocused();
+		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.getByRole("button", { name: "Hide Chat" }).click();
 		await expect(page.getByRole("button", { name: "Show Chat" })).toBeVisible();
 		await expect(
@@ -298,8 +296,9 @@ test.describe("customise the sidebar", () => {
 		await page.keyboard.press("Escape");
 		await expect(customiseOf(page)).toHaveCount(0);
 		expect(await navLabels(page)).toEqual([
-			"Custom folder",
 			"Downloads",
+			"Home",
+			"Custom folder",
 			"Servers",
 			"Account",
 			"Settings",
@@ -341,7 +340,7 @@ test.describe("customise the sidebar", () => {
 			.getByRole("button", { name: "Servers" })
 			.click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page))[1]).toBe("Servers");
+		expect((await navLabels(page))[2]).toBe("Servers");
 		await page.waitForTimeout(800);
 		expect(problems).toEqual([]);
 	});

@@ -10,16 +10,13 @@ import {
 	WifiOffIcon,
 	XIcon,
 } from "lucide-react";
-import { useCallback } from "react";
-
 import { ExtrasSection } from "../components/extras-section";
+import { useInstalls } from "../components/install-provider";
 import { TitanMark } from "../components/logo";
 import { isPackRunning, PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
 import { contentHeroCopy, NO_PACKS } from "../lib/empty-states";
 import { formatBytes, formatNumber } from "../lib/format";
-import { useInstallQueue } from "../lib/install-queue";
-import { movedNote } from "../lib/moved-packs";
 import { bulkLabel, groupPacks } from "../lib/pack-sections";
 import {
 	isActivePhase,
@@ -28,7 +25,6 @@ import {
 	useContent,
 	useContentProgress,
 } from "../lib/queries";
-import { errorCode } from "../lib/tauri";
 import type { PackView, ProgressEvent } from "../lib/types";
 import { useViewMode, type ViewMode } from "../lib/view-mode";
 
@@ -181,24 +177,15 @@ function HeroFigures({ figures }: { figures: [string, string][] }) {
 export function ContentPage() {
 	const content = useContent();
 	const progress = useContentProgress();
-	// BUSY: the pack was started elsewhere (auto-update, its own row) after
-	// this list was computed; it is already being installed.
-	const install = useCommand("install_content_pack", [keys.content], {
-		quiet: (error) => errorCode(error) === "BUSY",
-		success: (r) => movedNote(r.moved) ?? null,
-	});
+	const queue = useInstalls();
 	const cancelOne = useCommand("cancel_content_operation", [keys.content]);
 	const cancelAll = useCommand("cancel_all_content_operations", [keys.content]);
-	const { mutateAsync } = install;
-	const queue = useInstallQueue(
-		useCallback((key: string) => mutateAsync({ key }), [mutateAsync])
-	);
 	const [view, setView] = useViewMode();
 	const { data } = content;
 	const tf2Found = data?.tf2Found ?? false;
 	const packs = data?.packs ?? [];
 	const anyRunning =
-		install.isPending ||
+		queue.busy ||
 		queue.queued.length > 0 ||
 		packs.some((p) => isPackRunning(p, progress[p.key]));
 	const outdated = packsToGet(packs, progress);

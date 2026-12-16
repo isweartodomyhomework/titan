@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { open, seriousViolations, watch } from "./helpers";
 
 const PAGES = [
+	"home",
 	"downloads",
 	"custom",
 	"servers",

@@ -3,6 +3,7 @@ import { cn } from "cn";
 import {
 	DownloadIcon,
 	FolderOpenIcon,
+	HomeIcon,
 	MessagesSquareIcon,
 	MoonIcon,
 	PlayIcon,
@@ -24,6 +25,7 @@ import { SidebarNav } from "./sidebar-nav";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 
 export const PAGES = [
+	{ icon: HomeIcon, id: "home", label: "Home" },
 	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
 	{ icon: FolderOpenIcon, id: "custom", label: "Custom folder" },
 	{ icon: ServerIcon, id: "servers", label: "Servers" },

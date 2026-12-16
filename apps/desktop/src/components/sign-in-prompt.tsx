@@ -38,12 +38,11 @@ const ADDS = [
 ] as const;
 
 /**
- * Signed-out state, one centred card under the brand block of the Content
- * page: sign in with titan in the system browser (PKCE, deep link back).
- * While the browser is open it waits, with a way to reopen the page or give
- * up.
+ * Sign in with titan in the system browser (PKCE, deep link back): `start`
+ * opens it, `waiting` stays on until the browser comes back, the sign-in
+ * fails or times out, or `cancel` gives up. `reopen` opens the page again.
  */
-export function SignInPrompt() {
+export function useSignIn() {
 	const [waiting, setWaiting] = useState(false);
 	const signIn = useCommand("start_sign_in", [], {
 		error: () => setWaiting(false),
@@ -72,6 +71,23 @@ export function SignInPrompt() {
 	useEvent("auth://error", stopWaiting);
 	useEvent("auth://changed", stopWaiting);
 
+	return {
+		cancel,
+		pending: signIn.isPending,
+		reopen: () => signIn.mutate(undefined),
+		start,
+		waiting,
+	};
+}
+
+/**
+ * Signed-out state, one centred card under the brand block of the Content
+ * page: sign in with titan in the system browser (PKCE, deep link back).
+ * While the browser is open it waits, with a way to reopen the page or give
+ * up.
+ */
+export function SignInPrompt() {
+	const { cancel, pending, reopen, start, waiting } = useSignIn();
 	return (
 		<div className="w-full max-w-[440px] overflow-hidden rounded-3xl bg-card">
 			<div className="ln-hero px-7 pt-6 pb-7">
@@ -91,8 +107,8 @@ export function SignInPrompt() {
 					<div className="flex gap-2">
 						<Button
 							className="h-11 flex-1 rounded-full"
-							disabled={signIn.isPending}
-							onClick={() => signIn.mutate(undefined)}
+							disabled={pending}
+							onClick={reopen}
 							variant="secondary"
 						>
 							<ExternalLinkIcon data-icon="inline-start" />
@@ -128,7 +144,7 @@ export function SignInPrompt() {
 					</ul>
 					<Button
 						className="h-11 w-full rounded-full bg-brand font-semibold text-brand-foreground hover:bg-brand/90"
-						disabled={signIn.isPending}
+						disabled={pending}
 						onClick={start}
 					>
 						<LogInIcon data-icon="inline-start" />

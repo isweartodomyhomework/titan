@@ -6,6 +6,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 const PAGES = [
+	"home",
 	"downloads",
 	"custom",
 	"servers",
