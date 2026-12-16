@@ -8,6 +8,7 @@
 //! sha256 verification) → atomic swap (rename current → `.old`, staging →
 //! target, delete `.old`; an interrupted swap is recovered at the next job).
 
+pub mod cancel;
 pub mod download;
 mod lanes;
 pub mod manifest;
@@ -828,11 +829,6 @@ fn finish<R: Runtime>(app: &AppHandle<R>, key: &str, result: &AppResult<InstallR
         }
     }
     emit(app, done);
-}
-
-#[tauri::command]
-pub fn cancel_content_operation(state: State<'_, AppState>, key: String) -> bool {
-    state.cancel_job(&job_key(&key))
 }
 
 #[derive(Debug, Clone, Serialize)]

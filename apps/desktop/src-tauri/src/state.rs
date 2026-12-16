@@ -153,6 +153,18 @@ impl AppState {
             .is_some()
     }
 
+    /// Cancels every running job whose key starts with `prefix` (all content
+    /// packs: `content:`). Returns how many were running.
+    pub fn cancel_jobs_with_prefix(&self, prefix: &str) -> usize {
+        let Ok(jobs) = self.jobs.lock() else {
+            return 0;
+        };
+        jobs.iter()
+            .filter(|(key, _)| key.starts_with(prefix))
+            .map(|(_, token)| token.cancel())
+            .count()
+    }
+
     pub fn running_jobs(&self) -> Vec<String> {
         self.jobs
             .lock()
@@ -208,5 +220,18 @@ mod tests {
         let guard = state.begin_job("content:core").expect("job");
         assert!(state.cancel_job("content:core"));
         assert!(guard.token.is_cancelled());
+    }
+
+    #[test]
+    fn cancel_by_prefix_stops_every_pack_and_nothing_else() {
+        let state = state();
+        assert_eq!(state.cancel_jobs_with_prefix("content:"), 0);
+        let core = state.begin_job("content:core").expect("core");
+        let maps = state.begin_job("content:maps-cp").expect("maps");
+        let entry = state.begin_job("custom:entry:hud").expect("entry");
+        assert_eq!(state.cancel_jobs_with_prefix("content:"), 2);
+        assert!(core.token.is_cancelled());
+        assert!(maps.token.is_cancelled());
+        assert!(!entry.token.is_cancelled());
     }
 }

@@ -3,6 +3,7 @@
 // exercised and screenshotted with `vite dev`.
 
 import { createAccountMock, mockBalances } from "./mock-account";
+import { seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
 import { createLegacyMock } from "./mock-legacy";
 import { createMockPacks, moveSplitPack } from "./mock-packs";
@@ -93,74 +94,7 @@ const settings: Settings = {
 
 const packs = createMockPacks(scenarios);
 
-let custom: CustomEntry[] = [
-	{
-		chunks: [],
-		conflicts: 3,
-		contentType: "hud",
-		enabled: true,
-		fileCount: 412,
-		kind: "folder",
-		modified: NOW - 86_400 * 30,
-		name: "toonhud",
-		size: 18 * MB,
-	},
-	{
-		chunks: ["hitsounds_000.vpk"],
-		conflicts: 1,
-		contentType: "hitsound",
-		enabled: true,
-		fileCount: 2,
-		kind: "vpk",
-		modified: NOW - 86_400 * 120,
-		name: "hitsounds_dir.vpk",
-		size: 0.4 * MB,
-	},
-	{
-		chunks: [],
-		conflicts: 3,
-		contentType: "skin",
-		enabled: true,
-		fileCount: 96,
-		kind: "folder",
-		modified: NOW - 86_400 * 2,
-		name: "australium-rocket",
-		size: 42 * MB,
-	},
-	{
-		chunks: [],
-		conflicts: 1,
-		contentType: "config",
-		enabled: true,
-		fileCount: 7,
-		kind: "folder",
-		modified: NOW - 3600,
-		name: "mastercomfig",
-		size: 0.2 * MB,
-	},
-	{
-		chunks: [],
-		conflicts: 0,
-		contentType: "titan_pack",
-		enabled: true,
-		fileCount: 812,
-		kind: "folder",
-		modified: NOW - 86_400 * 9,
-		name: "titan-core",
-		size: 241 * MB,
-	},
-	{
-		chunks: [],
-		conflicts: 0,
-		contentType: "hud",
-		enabled: false,
-		fileCount: 380,
-		kind: "folder",
-		modified: NOW - 86_400 * 400,
-		name: "rayshud",
-		size: 12 * MB,
-	},
-];
+let custom: CustomEntry[] = seedCustomEntries();
 let account: Account | null = null;
 const mockAccount: Account = {
 	balances: mockBalances(scenarios),
@@ -376,6 +310,12 @@ const impl: Impl = {
 				"~/.local/share/tf.titan.desktop/backups/custom-backup.zip",
 			size: 61 * MB,
 		};
+	},
+	cancel_all_content_operations: () => {
+		for (const key of running) {
+			cancelled.add(key);
+		}
+		return running.size;
 	},
 	cancel_content_operation: ({ key }) => {
 		if (!running.has(key)) {

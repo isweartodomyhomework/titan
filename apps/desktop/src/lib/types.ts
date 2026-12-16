@@ -323,6 +323,8 @@ export interface Commands {
 		args: { dest?: string | null; includeTitanPacks?: boolean };
 		result: BackupInfo;
 	};
+	/** Cancels every running pack install, repair or verify; how many ran. */
+	cancel_all_content_operations: { args: undefined; result: number };
 	cancel_content_operation: { args: { key: string }; result: boolean };
 	cancel_sign_in: { args: undefined; result: null };
 	chat_channels: { args: undefined; result: ChannelList };

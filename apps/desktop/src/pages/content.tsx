@@ -2,14 +2,17 @@ import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { DownloadIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
+import { DownloadIcon, RefreshCwIcon, WifiOffIcon, XIcon } from "lucide-react";
+import { useCallback } from "react";
 
 import { TitanMark } from "../components/logo";
 import { isPackRunning, PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
 import { contentHeroCopy, NO_PACKS } from "../lib/empty-states";
 import { formatBytes, formatNumber } from "../lib/format";
+import { useInstallQueue } from "../lib/install-queue";
 import { movedNote } from "../lib/moved-packs";
+import { bulkLabel, groupPacks } from "../lib/pack-sections";
 import {
 	isActivePhase,
 	keys,
@@ -18,7 +21,95 @@ import {
 	useContentProgress,
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
-import type { ProgressEvent } from "../lib/types";
+import type { PackView, ProgressEvent } from "../lib/types";
+
+type ProgressMap = Partial<Record<string, ProgressEvent>>;
+
+/** Packs with something to download that are not already being installed. */
+const packsToGet = (packs: PackView[], progress: ProgressMap) =>
+	packs.filter(
+		(p) =>
+			p.remote &&
+			(p.status === "outdated" || p.status === "not_installed") &&
+			!isPackRunning(p, progress[p.key])
+	);
+
+/** One section (Titan, Game modes, Maps): heading, count, bulk actions, packs. */
+function PackSection({
+	busy,
+	onCancel,
+	onGetAll,
+	packs,
+	progress,
+	queued,
+	tf2Found,
+	title,
+}: {
+	busy: boolean;
+	onCancel: (keys: string[]) => void;
+	onGetAll: (keys: string[]) => void;
+	packs: PackView[];
+	progress: ProgressMap;
+	queued: string[];
+	tf2Found: boolean;
+	title: string;
+}) {
+	const toGet = packsToGet(packs, progress);
+	const packKeys = packs.map((p) => p.key);
+	const running = packs.some(
+		(p) => isPackRunning(p, progress[p.key]) || queued.includes(p.key)
+	);
+	const label = bulkLabel(toGet);
+	return (
+		<section aria-label={title} className="space-y-3">
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 pt-2">
+				<h2 className="font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
+					{title}
+					<span className="ml-2 font-mono tabular-nums">
+						{formatNumber(packs.length)}
+					</span>
+				</h2>
+				<div className="ml-auto flex gap-2">
+					{running ? (
+						<Button
+							aria-label={`${title}: cancel all`}
+							onClick={() => onCancel(packKeys)}
+							size="sm"
+							variant="outline"
+						>
+							<XIcon data-icon="inline-start" />
+							Cancel all
+						</Button>
+					) : null}
+					{toGet.length > 0 ? (
+						<Button
+							aria-label={`${title}: ${label}`}
+							className="rounded-full"
+							disabled={!tf2Found || busy}
+							onClick={() => onGetAll(toGet.map((p) => p.key))}
+							size="sm"
+							variant="secondary"
+						>
+							<DownloadIcon data-icon="inline-start" />
+							{label}
+						</Button>
+					) : null}
+				</div>
+			</div>
+			{/* Two columns of packs once the page is wide enough for both. */}
+			<div className="grid @6xl:grid-cols-2 items-start gap-3">
+				{packs.map((pack) => (
+					<PackRow
+						key={pack.key}
+						pack={pack}
+						progress={progress[pack.key]}
+						tf2Found={tf2Found}
+					/>
+				))}
+			</div>
+		</section>
+	);
+}
 
 /** The three hero figures. */
 function HeroFigures({ figures }: { figures: [string, string][] }) {
@@ -47,25 +138,37 @@ export function ContentPage() {
 		quiet: (error) => errorCode(error) === "BUSY",
 		success: (r) => movedNote(r.moved) ?? null,
 	});
+	const cancelOne = useCommand("cancel_content_operation", [keys.content]);
+	const cancelAll = useCommand("cancel_all_content_operations", [keys.content]);
+	const { mutateAsync } = install;
+	const queue = useInstallQueue(
+		useCallback((key: string) => mutateAsync({ key }), [mutateAsync])
+	);
 	const { data } = content;
 	const tf2Found = data?.tf2Found ?? false;
+	const packs = data?.packs ?? [];
 	const anyRunning =
 		install.isPending ||
-		(data?.packs.some((p) => isPackRunning(p, progress[p.key])) ?? false);
-	const outdated =
-		data?.packs.filter(
-			(p) =>
-				p.remote &&
-				(p.status === "outdated" || p.status === "not_installed") &&
-				!isPackRunning(p, progress[p.key])
-		) ?? [];
-	const installedSize =
-		data?.packs.reduce((s, p) => s + (p.local?.size ?? 0), 0) ?? 0;
+		queue.queued.length > 0 ||
+		packs.some((p) => isPackRunning(p, progress[p.key]));
+	const outdated = packsToGet(packs, progress);
+	const installedSize = packs.reduce((s, p) => s + (p.local?.size ?? 0), 0);
 
-	const updateAll = async () => {
-		for (const pack of outdated) {
-			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
-			await install.mutateAsync({ key: pack.key }).catch(() => undefined);
+	const updateAll = () => queue.enqueue(outdated.map((p) => p.key));
+	// The queue first, so nothing new starts, then whatever is running.
+	const stopAll = () => {
+		queue.drop();
+		cancelAll.mutate(undefined);
+	};
+	const stopSection = (sectionKeys: string[]) => {
+		queue.drop(sectionKeys);
+		for (const pack of packs) {
+			if (
+				sectionKeys.includes(pack.key) &&
+				isPackRunning(pack, progress[pack.key])
+			) {
+				cancelOne.mutate({ key: pack.key });
+			}
 		}
 	};
 
@@ -120,6 +223,16 @@ export function ContentPage() {
 						<DownloadIcon data-icon="inline-start" />
 						Install all ({outdated.length})
 					</Button>
+					{anyRunning ? (
+						<Button
+							className="h-10 rounded-full border-2 border-brand-foreground bg-transparent px-5 text-brand-foreground hover:bg-brand-foreground/10"
+							onClick={stopAll}
+							variant="outline"
+						>
+							<XIcon data-icon="inline-start" />
+							Cancel all
+						</Button>
+					) : null}
 					<Button
 						className="h-10 rounded-full border-2 border-brand-foreground bg-transparent px-5 text-brand-foreground hover:bg-brand-foreground/10"
 						onClick={() => content.refetch()}
@@ -152,27 +265,26 @@ export function ContentPage() {
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<h2 className="px-1 pt-2 font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
-				Packs
-			</h2>
-			{/* Two columns of packs once the page is wide enough for both. */}
-			<div className="grid @6xl:grid-cols-2 items-start gap-3">
-				{content.isPending ? (
-					<>
-						<Skeleton className="h-28" />
-						<Skeleton className="h-28" />
-					</>
-				) : (
-					data?.packs.map((pack) => (
-						<PackRow
-							key={pack.key}
-							pack={pack}
-							progress={progress[pack.key]}
-							tf2Found={tf2Found}
-						/>
-					))
-				)}
-			</div>
+			{content.isPending ? (
+				<div className="grid @6xl:grid-cols-2 items-start gap-3 pt-2">
+					<Skeleton className="h-28" />
+					<Skeleton className="h-28" />
+				</div>
+			) : (
+				groupPacks(packs).map((section) => (
+					<PackSection
+						busy={anyRunning}
+						key={section.id}
+						onCancel={stopSection}
+						onGetAll={queue.enqueue}
+						packs={section.packs}
+						progress={progress}
+						queued={queue.queued}
+						tf2Found={tf2Found}
+						title={section.title}
+					/>
+				))
+			)}
 			{data && data.packs.length === 0 && !data.offlineReason ? (
 				<p className="rounded-2xl bg-card py-10 text-center text-muted-foreground text-sm">
 					{NO_PACKS}
