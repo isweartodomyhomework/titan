@@ -4,15 +4,14 @@ import type {
 	SeasonCountry,
 	SeasonDto,
 	SeasonLeaderboardRow,
-	SeasonStandingDto,
 } from "@hype/contracts/progression";
-import { Progress } from "@hype/ui/components/progress";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
-import { LevelNum, Num } from "@/components/core/num";
+import { Num } from "@/components/core/num";
+import { LevelBadge } from "@/components/seasons/level-badge";
 import { type Column, DataTable } from "@/components/stats/data-table";
 import { flagEmoji } from "@/components/stats/format";
 import { PlayerCell } from "@/components/stats/player-cell";
@@ -117,65 +116,7 @@ export function ScopeSwitch({
 	);
 }
 
-/** The viewer's season level with its progress bar and rank. */
-export function SeasonLevelCard({
-	standing,
-	frozen,
-}: {
-	standing: SeasonStandingDto | null;
-	frozen: boolean;
-}) {
-	const level = standing?.level ?? 1;
-	const into = standing?.xpIntoLevel ?? 0;
-	const need = standing?.xpForNextLevel ?? 1000;
-	return (
-		<div className="space-y-3 rounded-xl border p-4">
-			<div className="flex items-baseline justify-between gap-3">
-				<div>
-					<p className="text-muted-foreground text-xs">
-						{frozen ? "Your final season level" : "Your season level"}
-					</p>
-					<p className="font-semibold text-3xl tabular-nums tracking-tight">
-						<LevelNum value={level} />
-					</p>
-				</div>
-				<div className="text-right">
-					<p className="text-muted-foreground text-xs">Season XP</p>
-					<p className="font-mono text-lg tabular-nums">
-						<Num value={standing?.xp ?? 0} />
-					</p>
-				</div>
-			</div>
-			<Progress
-				aria-label={`Progress to level ${level + 1}`}
-				value={Math.min(100, (into / need) * 100)}
-			/>
-			<div className="flex flex-wrap justify-between gap-2 text-muted-foreground text-xs">
-				<span className="tabular-nums">
-					<Num value={into} /> / <Num value={need} /> XP to level {level + 1}
-				</span>
-				<span className="tabular-nums">
-					{standing ? (
-						<>
-							Rank #<Num value={standing.rank} />
-							{standing.country && standing.countryRank ? (
-								<>
-									{" "}
-									· #<Num value={standing.countryRank} /> in{" "}
-									{standing.country.name}
-								</>
-							) : null}
-						</>
-					) : (
-						"Not ranked yet: earn XP in game to join"
-					)}
-				</span>
-			</div>
-		</div>
-	);
-}
-
-/** Top 100 of a season (global or one country). */
+/** The rows of a season board under its podium (global or one country). */
 export function SeasonTable({
 	rows,
 	highlight,
@@ -198,6 +139,13 @@ export function SeasonTable({
 			header: "#",
 			id: "rank",
 			sort: (r) => r.rank,
+		},
+		{
+			cell: (r) => <LevelBadge level={r.level} size="sm" />,
+			className: "w-12",
+			header: "Level",
+			id: "level",
+			sort: (r) => r.level,
 		},
 		{
 			cell: (r) => <PlayerCell player={r.player} />,
@@ -224,17 +172,6 @@ export function SeasonTable({
 						sort: (r: SeasonLeaderboardRow) => r.country?.name ?? "",
 					},
 				]),
-		{
-			align: "right",
-			cell: (r) => (
-				<span className="tabular-nums">
-					<LevelNum value={r.level} />
-				</span>
-			),
-			header: "Level",
-			id: "level",
-			sort: (r) => r.level,
-		},
 		{
 			align: "right",
 			cell: (r) => (

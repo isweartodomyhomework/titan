@@ -1,23 +1,23 @@
 import type {
 	MySeasonResponse,
+	PlayerSeasonsResponse,
 	SeasonCountriesResponse,
 	SeasonLeaderboardResponse,
 	SeasonsResponse,
 } from "@hype/contracts/progression";
-import { Badge } from "@hype/ui/components/badge";
 import type { Metadata } from "next";
 
 import {
 	ScopeSwitch,
-	SeasonLevelCard,
 	SeasonPicker,
 	SeasonTable,
 } from "@/components/progression/seasons";
+import { LevelMetals, SeasonBadges } from "@/components/seasons/season-badges";
+import { SeasonHero } from "@/components/seasons/season-hero";
+import { SeasonPodium } from "@/components/seasons/season-podium";
+import { seasonTheme } from "@/components/seasons/season-theme";
 import { PageHeader } from "@/components/site/page-header";
-import { RelativeTime } from "@/components/site/relative-time";
-import { SignInPrompt } from "@/components/social/sign-in-prompt";
 import { apiGetOrNull, apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
-import { formatDate } from "@/lib/format";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -27,6 +27,8 @@ export const metadata: Metadata = {
 };
 
 const ISO2_RE = /^[A-Za-z]{2}$/;
+/** Places that stand on the podium; the table carries on from there. */
+const PODIUM_PLACES = 3;
 const NUMBER_RE = /^\d{1,6}$/;
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -64,7 +66,8 @@ export default async function SeasonsPage({
 		rawCountry && ISO2_RE.test(rawCountry) ? rawCountry.toUpperCase() : null;
 
 	const me = await getMe();
-	const [board, countries, mine] = await Promise.all([
+	const frozen = season.status === "frozen";
+	const [board, countries, mine, profile] = await Promise.all([
 		apiGetPublicOrNull<SeasonLeaderboardResponse>(
 			`/api/progression/seasons/${season.number}/leaderboard`,
 			country ? { country } : {}
@@ -77,8 +80,19 @@ export default async function SeasonsPage({
 					season: season.number,
 				})
 			: null,
+		// Badges are handed out when a season ends, so only a past one has any.
+		me && frozen
+			? apiGetOrNull<PlayerSeasonsResponse>(
+					`/api/progression/seasons/players/${me.user.steamId}`
+				)
+			: null,
 	]);
-	const frozen = season.status === "frozen";
+	const rows = board?.items ?? [];
+	const earned = new Set(
+		(profile?.badges ?? [])
+			.filter((b) => b.season === season.number)
+			.map((b) => b.kind)
+	);
 	const countryItems = countries?.items ?? [];
 	const myCountry = mine?.standing?.country?.code ?? null;
 	const defaultCountry =
@@ -87,61 +101,41 @@ export default async function SeasonsPage({
 			: null;
 
 	return (
-		<>
-			<PageHeader
-				actions={
-					<SeasonPicker seasons={overview.items} value={season.number} />
-				}
-				badge={
-					<Badge variant={frozen ? "secondary" : "default"}>
-						{frozen ? "Final standings" : "Live"}
-					</Badge>
-				}
-				description={
-					frozen ? (
-						<>
-							Ran {formatDate(season.startsAt)} to {formatDate(season.endsAt)}.
-							Standings and badges are final.
-						</>
-					) : (
-						<span title={formatDate(season.endsAt)}>
-							Ends <RelativeTime date={season.endsAt} /> (
-							{formatDate(season.endsAt)}). Every XP you earn also counts for
-							the season.
-						</span>
-					)
-				}
-				title={season.name}
+		<div className="space-y-10">
+			<SeasonHero
+				season={season}
+				signedIn={me !== null}
+				standing={mine?.standing ?? null}
 			/>
-			<div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-				<aside className="space-y-3">
-					{me ? (
-						<SeasonLevelCard
-							frozen={frozen}
-							standing={mine?.standing ?? null}
+			<section aria-labelledby="season-board" className="min-w-0 space-y-4">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h2 className="font-bold text-lg" id="season-board">
+						{frozen ? "Final standings" : "Leaderboard"}
+					</h2>
+					<div className="flex flex-wrap items-center gap-2">
+						<ScopeSwitch
+							countries={countryItems}
+							country={country}
+							defaultCountry={defaultCountry}
 						/>
-					) : (
-						<SignInPrompt action="see your season level and rank" />
-					)}
-					<p className="text-muted-foreground text-xs">
-						Levels: level n needs 1,000 + 250 x (n - 1) XP to reach the next
-						one. Season end badges: top 1, top 10, top 100 and levels 5, 15, 30
-						and 50.
-					</p>
-				</aside>
-				<section aria-label="Season leaderboard" className="min-w-0 space-y-3">
-					<ScopeSwitch
-						countries={countryItems}
-						country={country}
-						defaultCountry={defaultCountry}
-					/>
+						{overview.items.length > 1 ? (
+							<SeasonPicker seasons={overview.items} value={season.number} />
+						) : null}
+					</div>
+				</div>
+				<SeasonPodium accent={seasonTheme(season).color} rows={rows} />
+				{/* A board that ends on the podium needs no table; an empty one
+				    still says so. */}
+				{rows.length === 0 || rows.length > PODIUM_PLACES ? (
 					<SeasonTable
 						country={country !== null}
 						highlight={me?.user.steamId ?? null}
-						rows={board?.items ?? []}
+						rows={rows.slice(PODIUM_PLACES)}
 					/>
-				</section>
-			</div>
-		</>
+				) : null}
+			</section>
+			<SeasonBadges earned={earned} season={season} />
+			<LevelMetals />
+		</div>
 	);
 }

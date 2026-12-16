@@ -7,6 +7,7 @@ import { type CSSProperties, useEffect, useState } from "react";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { formatNumber, formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
 import { SeasonCrest } from "./season-crest";
@@ -112,7 +113,10 @@ export function SeasonHero({
 						Gifts for the bold. Coal for the campers.
 					</p>
 				) : null}
-				<div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 font-semibold text-sm backdrop-blur-sm">
+				<div
+					className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 font-semibold text-sm backdrop-blur-sm"
+					suppressHydrationWarning
+				>
 					<ClockIcon aria-hidden="true" className="size-4" />
 					{frozen ? "Final standings" : `Ends in ${left}`}
 				</div>
@@ -122,27 +126,53 @@ export function SeasonHero({
 				{standing ? (
 					<Standing frozen={frozen} standing={standing} />
 				) : (
-					<p className="max-w-md text-[15px] text-white/80">
-						{signedIn ? (
-							<>
-								Every bit of XP you earn this month counts. Play on any Titan
-								server to start climbing.{" "}
-								<OpenSection href="/servers">
-									<Link
-										className="font-semibold text-white underline"
-										href="/servers"
-									>
-										Find a server
-									</Link>
-								</OpenSection>
-							</>
-						) : (
-							"Every bit of XP earned this month counts. Sign in to see your level and rank."
-						)}
-					</p>
+					<NoStanding frozen={frozen} signedIn={signedIn} />
 				)}
 			</div>
 		</header>
+	);
+}
+
+/** In place of the standing: no season XP, or nobody signed in. */
+function NoStanding({
+	frozen,
+	signedIn,
+}: {
+	frozen: boolean;
+	signedIn: boolean;
+}) {
+	if (!signedIn) {
+		return (
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+				<SteamSignInButton
+					className="bg-white text-black hover:bg-white/85"
+					size="default"
+				/>
+				<p className="max-w-sm text-[15px] text-white/80">
+					{frozen
+						? "Sign in to see the level and rank you finished on."
+						: "Every bit of XP earned this season counts. Sign in to see your level and rank."}
+				</p>
+			</div>
+		);
+	}
+	if (frozen) {
+		return (
+			<p className="max-w-md text-[15px] text-white/80">
+				You earned no XP in this season.
+			</p>
+		);
+	}
+	return (
+		<p className="max-w-md text-[15px] text-white/80">
+			Every bit of XP you earn this season counts. Play on any Titan server to
+			start climbing.{" "}
+			<OpenSection href="/servers">
+				<Link className="font-semibold text-white underline" href="/servers">
+					Find a server
+				</Link>
+			</OpenSection>
+		</p>
 	);
 }
 

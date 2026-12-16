@@ -21,14 +21,18 @@ export interface PodiumRow {
  */
 export function SeasonPodium({
 	rows,
+	accent,
 	className,
 }: {
 	/** The board, best first; only the first three are used. */
 	rows: PodiumRow[];
+	/** The light behind the stage, e.g. the season's colour. */
+	accent?: string;
 	className?: string;
 }) {
 	return (
 		<LeaderboardPodium
+			accent={accent}
 			className={className}
 			entries={toPodiumEntries(rows, (row) => ({
 				avatarUrl: row.player.avatar,
