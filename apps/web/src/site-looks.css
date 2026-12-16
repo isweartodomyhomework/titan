@@ -1,4 +1,4 @@
-/* Settings looks on the shell: full width and the quiet look. Imported by index.css. */
+/* Settings looks on the shell: full width, the menu beside the page and the quiet look. Imported by index.css. */
 
 /*
  * "Full width" in Settings (`data-full-width` on <html>, lib/accent.ts): every
@@ -19,6 +19,45 @@
 }
 [data-full-width] [data-page]:is(.max-w-6xl, .max-w-7xl, .max-w-\[1720px\]) {
 	max-width: none;
+}
+
+/*
+ * "Menu beside the page" in Settings (`data-nav-dock` on <html>,
+ * lib/accent.ts): the rail (src/rail.css) stands against the left side of the
+ * page column, the two centred in the window as one, the way X does it. There
+ * is room for its labels there, so they always show and the page never moves
+ * for them. It needs the open rail and the whole column side by side (18rem
+ * and 72rem). A narrower window, and a page that takes the whole window
+ * (`data-shell-wide`), keep the rail at the edge; "Full width" and the quiet
+ * look place it themselves.
+ */
+@media (min-width: 90rem) {
+	[data-nav-dock]:not([data-full-width], [data-quiet])
+		[data-slot="sidebar-wrapper"]:not(:has([data-shell-wide])) {
+		--dock-rail: 18rem;
+
+		.rail-room {
+			--rail-pad: 1rem;
+			width: var(--dock-rail);
+			margin-left: max(0px, (100% - var(--page-max) - var(--dock-rail)) / 2);
+			transition: none;
+		}
+		/* No `left`: a fixed box then stays where its room is. */
+		.rail {
+			left: auto;
+		}
+		/* A menu of the rail still opens beside the icons, in the labels' place. */
+		.rail:not(:has([data-rail-menu][data-popup-open])) {
+			--rail-open: 1;
+		}
+		.rail-balance {
+			width: 0;
+			transition: none;
+		}
+		.shell-column {
+			margin-left: 0;
+		}
+	}
 }
 
 /*

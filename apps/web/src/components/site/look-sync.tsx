@@ -118,16 +118,18 @@ function AccountLook() {
 			depth: parseDepth(dataset.depth),
 			flairOthers: dataset.flairOthers !== "off",
 			fullWidth: "fullWidth" in dataset,
+			navDock: "navDock" in dataset,
 			navbar: parseNavbarValue(dataset.navbar, "navbarInverse" in dataset),
 			quiet: "quiet" in dataset,
 		};
-		// Quiet and the flair switch are not on the account yet: this
-		// browser's choice stays.
+		// Quiet, the docked menu and the flair switch are not on the account
+		// yet: this browser's choice stays.
 		const next: Look = {
 			accent: accentFromAccount(theme),
 			depth: depthFromAccount(dark) ?? current.depth,
 			flairOthers: current.flairOthers,
 			fullWidth,
+			navDock: current.navDock,
 			navbar:
 				navbar === undefined
 					? current.navbar

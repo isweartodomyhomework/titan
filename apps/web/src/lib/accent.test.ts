@@ -24,6 +24,14 @@ describe("full width look", () => {
 		expect(lookAttributes(look)["data-full-width"]).toBe("");
 	});
 
+	test("the menu beside the page round-trips and marks <html>", () => {
+		expect(lookAttributes(DEFAULT_LOOK)["data-nav-dock"]).toBeUndefined();
+		expect(serializeLook(DEFAULT_LOOK)).not.toContain("dock");
+		const look = { ...DEFAULT_LOOK, navDock: true };
+		expect(parseLook(serializeLook(look))).toEqual(look);
+		expect(lookAttributes(look)["data-nav-dock"]).toBe("");
+	});
+
 	test("an old boxed cookie falls back to the default width", () => {
 		const look = parseLook("accent=red&boxed=1");
 		expect(look.fullWidth).toBe(false);

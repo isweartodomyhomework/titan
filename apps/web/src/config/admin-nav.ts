@@ -168,7 +168,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 		icon: MessagesSquareIcon,
 		items: [
 			{
-				description: "Activity posts and comments: find, remove, restore",
+				description: "Posts and comments: find, remove, restore",
 				href: "/admin/posts",
 				icon: SquarePenIcon,
 				minRole: "mod",

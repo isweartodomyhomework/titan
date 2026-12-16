@@ -64,6 +64,13 @@ export interface Look {
 	 * the account like the accent.
 	 */
 	fullWidth: boolean;
+	/**
+	 * "Menu beside the page" in Settings: the rail stands next to the centred
+	 * column with its labels shown, not at the window's left edge
+	 * (`[data-nav-dock]` in src/site-looks.css). Kept in this browser, like the
+	 * quiet look.
+	 */
+	navDock: boolean;
 	/** The navigation bar colour; null is the default nav (lib/navbar.ts). */
 	navbar: NavbarChoice | null;
 	/**
@@ -79,6 +86,7 @@ export const DEFAULT_LOOK: Look = {
 	depth: "black",
 	flairOthers: true,
 	fullWidth: false,
+	navDock: false,
 	navbar: null,
 	quiet: false,
 };
@@ -142,6 +150,7 @@ export function parseLook(
 		depth: parseDepth(params.get("depth")),
 		flairOthers: params.get("noflair") !== "1",
 		fullWidth: params.get("full") === "1",
+		navDock: params.get("dock") === "1",
 		navbar: parseNavbarValue(params.get("nav"), params.get("navinv") === "1"),
 		quiet: params.get("quiet") === "1",
 	};
@@ -154,6 +163,9 @@ export function serializeLook(look: Look): string {
 	}
 	if (look.fullWidth) {
 		params.set("full", "1");
+	}
+	if (look.navDock) {
+		params.set("dock", "1");
 	}
 	if (look.quiet) {
 		params.set("quiet", "1");
@@ -180,6 +192,7 @@ export function lookAttributes(look: Look) {
 		"data-depth": look.depth === "black" ? undefined : look.depth,
 		"data-flair-others": look.flairOthers ? undefined : "off",
 		"data-full-width": look.fullWidth ? "" : undefined,
+		"data-nav-dock": look.navDock ? "" : undefined,
 		"data-navbar": look.navbar ? navbarValue(look.navbar) : undefined,
 		"data-navbar-inverse": look.navbar?.inverse ? "" : undefined,
 		"data-quiet": look.quiet ? "" : undefined,

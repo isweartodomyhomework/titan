@@ -232,6 +232,18 @@ export function CustomizationSettings() {
 					</Button>
 				</SettingRow>
 				<SettingRow
+					className="max-md:hidden"
+					description="On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Saved on this device."
+					label="Menu beside the page"
+				>
+					<Switch
+						aria-label="Menu beside the page"
+						checked={look.navDock}
+						disabled={look.fullWidth || look.quiet}
+						onCheckedChange={(navDock) => setLook({ navDock })}
+					/>
+				</SettingRow>
+				<SettingRow
 					description="Pages use the whole width of the window instead of a centred column."
 					label="Full width"
 				>
