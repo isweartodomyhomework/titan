@@ -20,7 +20,9 @@ const SCRIPTING = join(
 );
 const MOTD_PATH = join(SCRIPTING, "include", "titan", "common", "motd.inc");
 const MOTD = readFileSync(MOTD_PATH, "utf8");
-const HEALTH = 1 << 3;
+const HEALTH = 8; // 1 << 3
+const INFO_PANEL = /ShowVGUIPanel\([^;]*"info"/u;
+const PATTERNS = 4096;
 
 function define(name: string): string {
 	const match = new RegExp(`^#define ${name} (\\S+)`, "mu").exec(MOTD);
@@ -63,12 +65,16 @@ function sources(dir: string): string[] {
 	return out;
 }
 
-// The two pure stocks, mirrored to check the rule on every bit pattern.
+// The two pure stocks, mirrored with arithmetic to check the rule on every
+// m_iHideHUD pattern below 4096.
+function hasHealth(hide: number): boolean {
+	return Math.floor(hide / HEALTH) % 2 === 1;
+}
 function pulseStart(hide: number): number {
-	return hide & HEALTH ? -1 : hide | HEALTH;
+	return hasHealth(hide) ? -1 : hide + HEALTH;
 }
 function pulseEnd(hide: number): number {
-	return hide & ~HEALTH;
+	return hasHealth(hide) ? hide - HEALTH : hide;
 }
 
 describe("MOTD HUD repair (#630)", () => {
@@ -119,12 +125,12 @@ describe("MOTD HUD repair (#630)", () => {
 		expect(body(MOTD, "stock int Titan_HideHudPulseEnd(")).toContain(
 			"hide & ~TITAN_HIDEHUD_HEALTH"
 		);
-		for (let hide = 0; hide < 1 << 12; hide += 1) {
+		for (let hide = 0; hide < PATTERNS; hide += 1) {
 			const start = pulseStart(hide);
-			if (hide & HEALTH) {
+			if (hasHealth(hide)) {
 				expect(start).toBe(-1);
 			} else {
-				expect(start).toBe(hide | HEALTH);
+				expect(start).toBe(hide + HEALTH);
 				expect(pulseEnd(start)).toBe(hide);
 			}
 		}
@@ -146,17 +152,23 @@ describe("MOTD HUD repair (#630)", () => {
 	test("titan plugins open the info panel only through motd.inc", () => {
 		const offenders = sources(SCRIPTING)
 			.filter((path) => path !== MOTD_PATH)
-			.filter((path) => /ShowVGUIPanel\([^;]*"info"/u.test(readFileSync(path, "utf8")))
+			.filter((path) => INFO_PANEL.test(readFileSync(path, "utf8")))
 			.map((path) => relative(SCRIPTING, path).replaceAll("\\", "/"));
 		expect(offenders).toEqual([]);
 	});
 
 	test("hidden URLs use the shared helper", () => {
-		const players = readFileSync(join(SCRIPTING, "titan-players", "stocks.sp"), "utf8");
+		const players = readFileSync(
+			join(SCRIPTING, "titan-players", "stocks.sp"),
+			"utf8"
+		);
 		expect(body(players, "stock void Players_HiddenUrl(")).toContain(
 			"Titan_HiddenMOTD(client, url)"
 		);
-		const admin = readFileSync(join(SCRIPTING, "titan-admin", "commands.sp"), "utf8");
+		const admin = readFileSync(
+			join(SCRIPTING, "titan-admin", "commands.sp"),
+			"utf8"
+		);
 		expect(body(admin, "public Action Root_HiddenUrl(")).toContain(
 			"Titan_HiddenMOTD(targets[i], url)"
 		);
