@@ -7,6 +7,7 @@
  */
 import { FORTUNE_LAST_MAP } from "@hype/contracts/fortune-catalog";
 
+import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { fortuneFxSrc, fortuneSymbolSrc } from "./fortune-art";
 import { FortunePic } from "./fortune-board";
 import { cssVars, useGain } from "./fortune-hooks";
@@ -154,6 +155,7 @@ export function FortuneHud({
 						Leaderboard
 					</span>
 				</button>
+				<SfxToggle className="ff-door ff-door-sound" />
 			</nav>
 		</header>
 	);

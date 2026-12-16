@@ -59,7 +59,8 @@ export function setSfxMuted(muted: boolean): void {
 	notify();
 }
 
-function subscribe(listener: () => void) {
+/** Calls `listener` whenever the setting may have changed. Gives back the way to stop. */
+export function subscribeSfxMuted(listener: () => void): () => void {
 	listeners.add(listener);
 	if (listeners.size === 1 && typeof window !== "undefined") {
 		startWatching();
@@ -104,6 +105,10 @@ export function useSfxMuted(): [
 	muted: boolean,
 	setMuted: (m: boolean) => void,
 ] {
-	const muted = useSyncExternalStore(subscribe, isSfxMuted, serverMuted);
+	const muted = useSyncExternalStore(
+		subscribeSfxMuted,
+		isSfxMuted,
+		serverMuted
+	);
 	return [muted, setSfxMuted];
 }

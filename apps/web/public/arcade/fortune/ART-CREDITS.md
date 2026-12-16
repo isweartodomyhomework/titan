@@ -108,3 +108,29 @@ Scenery that is never built:
 | File | What it is | Source model |
 | --- | --- | --- |
 | `maps/badwater/cart.webp` | The Badwater bomb cart | `models/props_trainyard/bomb_cart.mdl` |
+
+## Sounds
+
+The sounds of Fort Fortune and of the jackpot draw are Team Fortress 2's own,
+from `tf2_sound_misc_dir.vpk`, made into small `.mp3` files. They are not in the
+repository: FastDL keeps them in `tf/resource/hype-web/sounds/` and the site's
+`/tf2-sounds` route passes them on (`apps/web/src/lib/tf2-sounds.ts`).
+
+| File | Source |
+| --- | --- |
+| `big-win.mp3` | `sound/ui/itemcrate_smash_ultrarare_short.wav` |
+| `bonus-spins.mp3` | `sound/ui/credits_updated.wav` |
+| `build.mp3` | `sound/weapons/wrench_hit_build_success1.wav` |
+| `coins.mp3` | `sound/mvm/mvm_money_pickup.wav` |
+| `crate-open.mp3` | `sound/ui/itemcrate_smash_common.wav` |
+| `crate-shuffle.mp3` | `sound/ui/itemcrate_shuffle.wav` |
+| `crowd-cheer.mp3` | `sound/passtime/crowd_cheer.wav` |
+| `explosion.mp3` | `sound/weapons/explode1.wav` |
+| `map-finished.mp3` | `sound/misc/your_team_won.mp3` |
+| `raid.mp3` | `sound/player/spy_uncloak.wav` |
+| `reel-stop.mp3` | `sound/ui/trade_up_apply_stamp.wav` |
+| `repair.mp3` | `sound/weapons/wrench_hit_build_success2.wav` |
+| `rocket-shot.mp3` | `sound/weapons/rocket_shoot.wav` |
+| `shield.mp3` | `sound/weapons/medi_shield_deploy.wav` |
+| `shield-break.mp3` | `sound/player/spy_shield_break.wav` |
+| `upgrade.mp3` | `sound/mvm/mvm_bought_upgrade.wav` |

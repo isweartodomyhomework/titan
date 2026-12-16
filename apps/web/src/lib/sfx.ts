@@ -4,6 +4,8 @@
  * there are no audio files to ship or license. One AudioContext is made the
  * first time a sound plays (always inside a user gesture) and everything runs
  * through a soft master gain and a compressor, so stacked sounds stay gentle.
+ * The game's own sounds (Fort Fortune, the jackpot draw) are in
+ * tf2-sound-player.ts and play through the same output.
  *
  * Safe to import on the server: nothing touches `window` until a sound plays.
  * The mute setting is in sfx-mute.ts, the audio graph and voices in

@@ -25,6 +25,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { playTf2Sound } from "@/lib/tf2-sound-player";
 import { fortuneSceneArt, fortuneSymbolSrc } from "./fortune-art";
 import {
 	FortuneBoard,
@@ -298,6 +299,12 @@ export function FortuneAttack({
 	useAfter(aimed, flyTime(aimed, reduced), () => setLanded(aimed));
 	const hit = result && landed === result.landmarkId ? result : null;
 	const fx = hitFx(hit);
+	const impact = fx?.kind;
+	useEffect(() => {
+		if (impact) {
+			playTf2Sound(impact === "blocked" ? "shield-break" : "explosion");
+		}
+	}, [impact]);
 	const marks: FortuneBoardMark[] = pending.map.landmarks.map((mark) =>
 		hit && mark.id === hit.landmarkId
 			? { ...mark, damaged: hit.damagedAfter, stage: hit.stageAfter }

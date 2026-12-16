@@ -30,6 +30,7 @@ import {
 import { useState } from "react";
 
 import { PAGE_TOP_DESKTOP } from "@/components/site/page-header";
+import { playTf2Sound } from "@/lib/tf2-sound-player";
 import { fortuneSymbolSrc } from "./fortune-art";
 import {
 	FortuneBoard,
@@ -47,6 +48,7 @@ import {
 	FortuneHitsSheet,
 	FortunePaysSheet,
 } from "./fortune-sheets";
+import { startShuffle, stopShuffle, workSound } from "./fortune-sounds";
 import {
 	buildNote,
 	checkInNote,
@@ -257,8 +259,10 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 		setHeld(game);
 		setRolling(true);
 		setSaid(null);
+		startShuffle(reduced);
 		actions.spin.mutate(bet, {
 			onError: () => {
+				stopShuffle();
 				setHeld(null);
 				setRolling(false);
 			},
@@ -299,6 +303,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 		action.mutate(mark.id, {
 			onSettled: () => setWorking(null),
 			onSuccess: (answer) => {
+				playTf2Sound(workSound(answer, mark.repairCostCoins !== null));
 				// The map-finished card says the rest itself.
 				setSaid(
 					answer.mapComplete
@@ -424,7 +429,10 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 						onBet={setPicked}
 						onCheckIn={() =>
 							actions.checkIn.mutate(undefined, {
-								onSuccess: (answer) => setSaid(checkInNote(answer)),
+								onSuccess: (answer) => {
+									playTf2Sound("bonus-spins");
+									setSaid(checkInNote(answer));
+								},
 							})
 						}
 						onPays={() => setSheet("pays")}

@@ -15,6 +15,7 @@ import type {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { playTf2Sound } from "@/lib/tf2-sound-player";
 import type { FortuneRaidCrate } from "./fortune-raid";
 import {
 	FORTUNE_KEY,
@@ -128,6 +129,7 @@ export function useFortuneMoment({
 	);
 
 	const onAim = (landmarkId: string) => {
+		playTf2Sound("rocket-shot");
 		setMoment((m) => (m?.kind === "attack" ? { ...m, aimed: landmarkId } : m));
 		actions.attack.mutate(landmarkId, {
 			onError: () =>
@@ -156,7 +158,8 @@ export function useFortuneMoment({
 			onSuccess: (answer) => {
 				const wait = Math.max(0, MIN_OPEN_MS - (Date.now() - started));
 				window.setTimeout(
-					() =>
+					() => {
+						playTf2Sound("crate-open");
 						setMoment((m) => {
 							if (m?.kind !== "raid") {
 								return m;
@@ -175,7 +178,8 @@ export function useFortuneMoment({
 								picking: null,
 								total: answer.totalCoins,
 							};
-						}),
+						});
+					},
 					reduced ? 0 : wait
 				);
 			},

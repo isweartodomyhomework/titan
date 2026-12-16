@@ -201,6 +201,21 @@
 .ff-door:hover {
 	translate: 0 -0.1rem;
 }
+.ff-door-sound {
+	justify-content: center;
+	width: 2.75rem;
+	padding: 0;
+}
+/* The site's button turns to the theme's colours; this one stays on paper. */
+.ff-door-sound,
+.ff-door-sound:hover {
+	color: #2a1a12;
+	background: #f3e4c0;
+}
+.ff-door-sound svg {
+	width: 1.35rem;
+	height: 1.35rem;
+}
 .ff-door-icon {
 	width: 1.7rem;
 	height: 1.7rem;

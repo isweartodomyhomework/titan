@@ -31,6 +31,7 @@ import { fortuneSymbolSrc } from "./fortune-art";
 import { FortunePic } from "./fortune-board";
 import { clock, cssVars } from "./fortune-hooks";
 import { ffCount, ffShort } from "./fortune-number";
+import { playReelStop, playSpinWin, stopShuffle } from "./fortune-sounds";
 import { SpinsTank } from "./fortune-tank";
 
 /** A spin's answer, as the machine plays it. `key` is the server's spinId. */
@@ -238,17 +239,17 @@ export function FortuneMachine({
 		const land = reduced ? 300 : LAND_MS;
 		const paid = result.outcome.kind !== "none";
 		const timers = [0, 1, 2].map((i) =>
-			window.setTimeout(
-				() => setPlay({ key: resultKey, landed: i + 1, win: false }),
-				i * step
-			)
+			window.setTimeout(() => {
+				setPlay({ key: resultKey, landed: i + 1, win: false });
+				playReelStop(i);
+			}, i * step)
 		);
 		const lit = 2 * step + land;
 		timers.push(
-			window.setTimeout(
-				() => setPlay({ key: resultKey, landed: 3, win: paid }),
-				lit
-			),
+			window.setTimeout(() => {
+				setPlay({ key: resultKey, landed: 3, win: paid });
+				playSpinWin(result);
+			}, lit),
 			window.setTimeout(
 				() => {
 					setPlay(null);
@@ -263,6 +264,8 @@ export function FortuneMachine({
 			}
 		};
 	}, [resultKey]);
+	// Leaving the page ends the roll, and its sound with it.
+	useEffect(() => stopShuffle, []);
 
 	const playing = play !== null && result !== null && play.key === result.key;
 	const wins = playing && play.win ? winningReels(result.paylines) : null;
