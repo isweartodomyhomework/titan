@@ -115,8 +115,10 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 									Cancel
 								</Button>
 							) : null}
+							{/* White words on a deeper cut of the accent (Jia Wei, 28 Nov 2026):
+							    40% darker keeps white at AA (about 6:1 on Titan blue). */}
 							<Button
-								className="rounded-full bg-brand px-5 font-bold text-brand-foreground hover:bg-brand/90"
+								className="rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] px-5 font-bold text-white hover:bg-[color-mix(in_oklch,var(--brand),black_48%)]"
 								disabled={!content.trim() || create.isPending}
 								onClick={submit}
 							>
