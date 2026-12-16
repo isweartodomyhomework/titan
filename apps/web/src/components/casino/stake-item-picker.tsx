@@ -225,6 +225,7 @@ function PickedBox({
 }) {
 	const count = formatNumberFull(chosen.items.length);
 	const limit = maxItems === undefined ? "" : formatNumberFull(maxItems);
+	const countOfMax = limit ? `${count} / ${limit}` : count;
 	const more = chosen.items.length - SHOWN_PICKED;
 	return (
 		<div className="space-y-1.5">
@@ -232,7 +233,7 @@ function PickedBox({
 				<span className="font-medium">
 					Selected items{" "}
 					<span className="font-mono text-muted-foreground tabular-nums">
-						({limit ? `${count} / ${limit}` : count})
+						({countOfMax})
 					</span>
 				</span>
 				<span className="inline-flex items-center gap-1 font-mono tabular-nums">

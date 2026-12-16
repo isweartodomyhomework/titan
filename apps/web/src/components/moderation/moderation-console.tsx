@@ -67,8 +67,7 @@ function QueueClear() {
 			</div>
 			<p className="mt-2 font-semibold">Queue is clear</p>
 			<p className="max-w-xs text-muted-foreground text-sm">
-				Nothing is waiting. New reports from the forum and posts
-				land here.
+				Nothing is waiting. New reports from the forum and posts land here.
 			</p>
 		</div>
 	);

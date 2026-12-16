@@ -39,9 +39,7 @@ export const navGroups: NavGroup[] = [
 			{
 				// Signed out, `/` is the landing and the feed lives at /activity.
 				// Signed in, `/` is the feed and /activity sends you there.
-				children: [
-					{ href: "/activity", signedOut: true, title: "Feed" },
-				],
+				children: [{ href: "/activity", signedOut: true, title: "Feed" }],
 				href: "/",
 				icon: HouseIcon,
 				keywords: ["activity", "feed", "posts"],
