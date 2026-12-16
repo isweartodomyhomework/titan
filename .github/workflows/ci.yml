@@ -19,8 +19,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # main: a started run finishes (only the newest waiting push is kept), so a ship always has a green commit.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # main: a started run finishes, so a ship always has a green commit
 
 permissions:
   contents: read
