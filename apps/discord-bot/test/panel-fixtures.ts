@@ -17,7 +17,7 @@ async function panel(make: Make, over: Over = {}): Promise<CardSpec> {
 		color: 0,
 		now: () => NOW,
 		siteName: "Titan",
-		siteUrl: "https://hype.titan.tf",
+		siteUrl: "https://titan.tf",
 	});
 	const interaction: Interaction = interactionSchema.parse({
 		data: { name: "sample" },
