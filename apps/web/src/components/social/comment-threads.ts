@@ -1,6 +1,7 @@
 /*
  * Comment threads, Instagram style: replies sit one level deep under the
- * comment they answer, folded behind "View N more replies". A reply starts
+ * comment they answer; the first two show, the rest fold behind "View N
+ * more replies". A reply starts
  * with an @mention of who it answers. Plain functions (unit-tested).
  */
 import type { Me } from "@/lib/types";

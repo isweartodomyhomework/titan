@@ -83,7 +83,7 @@ export function PostDetail({
 	const canComment = post.deleted === 0;
 	return (
 		<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-			<div className="space-y-3">
+			<div className="min-w-0 space-y-3">
 				{mode === "source" ? (
 					<Alert>
 						<AlertDescription>

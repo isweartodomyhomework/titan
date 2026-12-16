@@ -55,6 +55,21 @@ const REPLY_INDENT: Record<CommentsLayout, string> = {
 	sheet: "pl-14",
 };
 
+/**
+ * The thread line beside a group's replies: under the comment's picture
+ * (centre 32px in, 12px inline, 30px in the sheet), from the comment's own
+ * line across the gap down to the last reply or the fold row.
+ */
+const REPLY_LINE: Record<CommentsLayout, string> = {
+	inline: "before:left-[11px] before:-top-2.5",
+	page: "before:left-[31px] before:-top-4",
+	sheet: "before:left-[29px] before:-top-2.5",
+};
+
+/** Replies a group shows before it folds, and how many each tap adds. */
+const FIRST_REPLIES = 2;
+const MORE_REPLIES = 10;
+
 const moreReplies = (n: number) =>
 	`View ${n} more ${n === 1 ? "reply" : "replies"}`;
 
@@ -100,8 +115,10 @@ export function Comments({
 	const [editorKey, setEditorKey] = useState(0);
 	const [focusComposer, setFocusComposer] = useState(false);
 	const [reply, setReply] = useState<ReplyTarget | null>(null);
-	/** Threads opened with "View N more replies". */
-	const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+	/** Replies opened past the first two, per thread ("View N more replies"). */
+	const [opened, setOpened] = useState<ReadonlyMap<string, number>>(
+		() => new Map()
+	);
 	/** The viewer's own new replies: they show even in a folded thread. */
 	const [mine, setMine] = useState<ReadonlySet<string>>(() => new Set());
 	// A link to a reply (#comment-<id>) opens its thread.
@@ -297,13 +314,14 @@ export function Comments({
 		signIn
 	);
 
-	const item = (c: FeedComment, nested: boolean) => (
+	const item = (c: FeedComment, nested: boolean, threaded = false) => (
 		<CommentItem
 			canReply={Boolean(me.data)}
 			comment={c}
 			key={c.id}
 			layout={layout}
 			nested={nested}
+			threaded={threaded}
 			onDeleted={() => {
 				setItems((prev) => prev.filter((x) => x.id !== c.id));
 				onCountChange?.(-1);
@@ -314,43 +332,47 @@ export function Comments({
 		/>
 	);
 
+	// The first two replies of each group show; the rest open in place, ten
+	// at a time. A linked reply opens its whole group. The viewer's own new
+	// replies always show.
 	const thread = ({ comment, replies }: CommentThread) => {
-		const open =
-			opened.has(comment.id) ||
-			replies.some((r) => linked === `comment-${r.id}`);
-		const shown = open ? replies : replies.filter((r) => mine.has(r.id));
+		const linkedHere = replies.some((r) => linked === `comment-${r.id}`);
+		const extra =
+			opened.get(comment.id) ?? (linkedHere ? replies.length : 0);
+		const shown = replies.filter(
+			(r, i) => i < FIRST_REPLIES + extra || mine.has(r.id)
+		);
 		const hidden = replies.length - shown.length;
-		const toggle = (next: boolean) =>
-			setOpened((s) => {
-				const copy = new Set(s);
-				if (next) {
-					copy.add(comment.id);
-				} else {
-					copy.delete(comment.id);
-				}
-				return copy;
-			});
+		const setExtra = (next: number) =>
+			setOpened((m) => new Map(m).set(comment.id, next));
+		const canHide = replies.length > FIRST_REPLIES && extra > 0;
+		const fold =
+			hidden > 0 || canHide ? (
+				<button
+					aria-expanded={hidden === 0}
+					className="flex min-h-11 items-center font-semibold text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					data-tap=""
+					onClick={() => setExtra(hidden > 0 ? extra + MORE_REPLIES : 0)}
+					type="button"
+				>
+					{hidden > 0 ? moreReplies(hidden) : "Hide replies"}
+				</button>
+			) : null;
 		return [
-			item(comment, false),
+			item(comment, false, replies.length > 0),
 			replies.length > 0 ? (
-				<li className={REPLY_INDENT[layout]} key={`${comment.id}-replies`}>
-					{shown.length > 0 ? (
-						<ul aria-label={`Replies to ${comment.author.name}`}>
-							{shown.map((r) => item(r, true))}
-						</ul>
-					) : null}
-					{hidden > 0 || (open && replies.length > 0) ? (
-						<button
-							aria-expanded={open}
-							className="flex min-h-11 items-center gap-3 font-semibold text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-							data-tap=""
-							onClick={() => toggle(!open)}
-							type="button"
-						>
-							<span aria-hidden="true" className="h-px w-6 bg-foreground/25" />
-							{open ? "Hide replies" : moreReplies(hidden)}
-						</button>
-					) : null}
+				<li
+					className={cn(
+						"relative before:absolute before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground/15",
+						REPLY_INDENT[layout],
+						REPLY_LINE[layout]
+					)}
+					key={`${comment.id}-replies`}
+				>
+					<ul aria-label={`Replies to ${comment.author.name}`}>
+						{shown.map((r) => item(r, true))}
+					</ul>
+					{fold}
 				</li>
 			) : null,
 		];

@@ -206,11 +206,14 @@ export function CommentItem({
 	canReply,
 	onReply,
 	onDeleted,
+	threaded = false,
 }: {
 	comment: FeedComment;
 	layout: CommentsLayout;
 	/** A reply, drawn under its comment. */
 	nested?: boolean;
+	/** Has replies under it: a thread line runs down from the picture. */
+	threaded?: boolean;
 	/** Who wrote the post (null: a news or system post). */
 	postAuthor: AuthorSummary | null;
 	viewerIsPostAuthor: boolean;
@@ -294,11 +297,25 @@ export function CommentItem({
 						: undefined
 				}
 			>
-				<AuthorAvatar
-					author={comment.author}
-					className={avatarClass}
-					size={avatarSize}
-				/>
+				{threaded ? (
+					<div className="flex shrink-0 flex-col items-center">
+						<AuthorAvatar
+							author={comment.author}
+							className={avatarClass}
+							size={avatarSize}
+						/>
+						<span
+							aria-hidden="true"
+							className="mt-1.5 w-0.5 flex-1 rounded-full bg-foreground/15"
+						/>
+					</div>
+				) : (
+					<AuthorAvatar
+						author={comment.author}
+						className={avatarClass}
+						size={avatarSize}
+					/>
+				)}
 				<div className="min-w-0 flex-1">
 					<div className="flex items-center justify-between gap-2">
 						<div
