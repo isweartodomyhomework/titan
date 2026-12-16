@@ -7,14 +7,15 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CARD_WIDTH, type CardSpec, SCALE } from "../src/cards/frame";
-import { leaderboardHeight } from "../src/cards/leaderboard-card";
 import { RANK_CARD_HEIGHT } from "../src/cards/rank-card";
-import { createCardRenderer, isSteamAvatar } from "../src/cards/render";
+import { cardKind } from "../src/cards/registry";
 import {
-	createCommands,
-	type Interaction,
-	interactionSchema,
-} from "../src/commands";
+	createCardRenderer,
+	isSteamAvatar,
+	pictureUrl,
+} from "../src/cards/render";
+import { createCommands } from "../src/commands";
+import { type Interaction, interactionSchema } from "../src/interaction";
 import {
 	AVATAR_URL,
 	fixturePlayer,
@@ -46,11 +47,7 @@ function avatarFetch() {
 	return { fetchImpl, urls };
 }
 
-const expectedHeight = (spec: CardSpec) =>
-	SCALE *
-	(spec.kind === "rank"
-		? RANK_CARD_HEIGHT
-		: leaderboardHeight(spec.rows.length));
+const expectedHeight = (spec: CardSpec) => SCALE * cardKind(spec).height(spec);
 
 describe("rendering", () => {
 	const { fetchImpl } = avatarFetch();
@@ -111,6 +108,24 @@ describe("avatars", () => {
 			"https://169.254.169.254/latest",
 		]) {
 			expect(isSteamAvatar(url)).toBe(false);
+		}
+	});
+
+	test("item pictures come from the website only, by their own path", () => {
+		const site = "https://titan.example";
+		const path = "/assets/images/items/fixture_box.png";
+		expect(pictureUrl(path, site)).toBe(`${site}${path}`);
+		expect(pictureUrl(path)).toBeNull();
+		expect(pictureUrl(AVATAR_URL)).toBe(AVATAR_URL);
+		for (const url of [
+			"//evil.example/a.png",
+			"/assets/../api/me.png",
+			"/api/me",
+			"https://evil.example/assets/a.png",
+			"/assets/a.svg",
+			"/assets/a.png?next=//evil.example",
+		]) {
+			expect(pictureUrl(url, site)).toBeNull();
 		}
 	});
 

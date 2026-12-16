@@ -143,7 +143,8 @@ interface DiscordLink {
 	userId: mongoose.Types.ObjectId;
 }
 
-function findLink(discordId: string): Promise<DiscordLink | null> {
+/** The link of one Discord account, or null. */
+export function findLink(discordId: string): Promise<DiscordLink | null> {
 	return AccountModel.findOne(linkOf(discordId))
 		.select({ shareRank: 1, userId: 1 })
 		.lean<DiscordLink | null>()

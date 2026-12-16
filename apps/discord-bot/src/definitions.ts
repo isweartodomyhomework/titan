@@ -91,6 +91,18 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
+		description: "Show the current season, your rank in it and the top players",
+		name: "season",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show the servers that are up, and join one",
+		name: "servers",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
 		description: "Link your Discord account to your Steam account",
 		name: "link",
 		type: 1,

@@ -57,7 +57,10 @@ function main() {
 	});
 	const cards =
 		config.IMAGE_CARDS === "on"
-			? createCardDelivery({ log, renderer: createCardRenderer() })
+			? createCardDelivery({
+					log,
+					renderer: createCardRenderer({ siteUrl: config.SITE_URL }),
+				})
 			: null;
 	const handle = cards ? cards.wrap(commands) : commands;
 

@@ -3,6 +3,7 @@
 import type { LeaderboardRow, PlayerCard } from "../src/backend";
 import type { CardSpec } from "../src/cards/frame";
 import type { Board } from "../src/definitions";
+import { PANEL_SPECS } from "./panel-fixtures";
 
 export const SITE_HOST = "hype.titan.tf";
 
@@ -117,6 +118,7 @@ export const SAMPLE_SPECS: Record<string, CardSpec> = {
 		rows: fixtureRows("overall", 3),
 		site: SITE_HOST,
 	},
+	...PANEL_SPECS,
 	rank: { kind: "rank", player: fixturePlayer(), site: SITE_HOST },
 	"rank-no-avatar-no-country": {
 		kind: "rank",

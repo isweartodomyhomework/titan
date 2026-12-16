@@ -4,6 +4,7 @@
 // becomes one clean error instead of a half-filled Discord message.
 import { z } from "zod";
 
+import { type Call, type GameBackend, gameBackend } from "./backend-game";
 import type { Board } from "./definitions";
 
 const rowSchema = z.object({
@@ -57,7 +58,7 @@ const sharingSchema = z.object({ linked: z.boolean(), shared: z.boolean() });
 /** Whether a Discord account is linked, and whether its owner lets others see the rank. */
 export type Sharing = z.infer<typeof sharingSchema>;
 
-export interface Backend {
+export interface Backend extends GameBackend {
 	leaderboard: (board: Board) => Promise<LeaderboardRow[]>;
 	/**
 	 * The player linked to a Discord account; `self` = the owner is asking.
@@ -100,14 +101,9 @@ const MAX_BODY_BYTES = 64 * 1024;
  */
 export const DISCORD_USER_HEADER = "X-Discord-User-Id";
 
-type Method = "GET" | "PUT" | "DELETE";
-
-interface CallOptions {
-	/** JSON body (PUT). */
-	body?: unknown;
-	/** Sent as DISCORD_USER_HEADER. */
-	discordId?: string;
-}
+type Method = Parameters<Call>[0];
+/** A JSON body, and the Discord id sent as DISCORD_USER_HEADER. */
+type CallOptions = NonNullable<Parameters<Call>[3]>;
 
 function requestInit(
 	method: Method,
@@ -164,12 +160,7 @@ export function httpBackend(options: HttpBackendOptions): Backend {
 	const ttl = options.leaderboardTtlMs ?? 60_000;
 	const boards = new Map<Board, { at: number; rows: LeaderboardRow[] }>();
 
-	async function call<T>(
-		method: Method,
-		path: string,
-		schema: z.ZodType<T>,
-		about: CallOptions = {}
-	): Promise<T> {
+	const call: Call = async (method, path, schema, about = {}) => {
 		let res: Response;
 		try {
 			res = await doFetch(
@@ -185,9 +176,10 @@ export function httpBackend(options: HttpBackendOptions): Backend {
 			);
 		}
 		return readAnswer(res, schema);
-	}
+	};
 
 	return {
+		...gameBackend(call),
 		async leaderboard(board) {
 			const hit = boards.get(board);
 			if (hit && now() - hit.at < ttl) {

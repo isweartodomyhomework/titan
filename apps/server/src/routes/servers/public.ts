@@ -58,6 +58,7 @@ import {
 	getPlayerCount,
 	getServerViews,
 	getTopServers,
+	serverConnectUrl,
 } from "../../services/servers/live";
 import { getServerStats } from "../../services/servers/stats";
 import { cached } from "../../services/stats/cache";
@@ -334,6 +335,28 @@ export const publicRoutes = new Hono<AppEnv>()
 			const { address } = c.req.valid("query");
 			cacheFor(c, 60, { staleWhileRevalidate: 240 });
 			return c.json({ address, ...(await getServerStats(address)) });
+		}
+	)
+	/**
+	 * GET /api/servers/:id/connect, the join link where only web addresses are
+	 * allowed (a Discord button): hands over to Steam with steam://connect.
+	 */
+	.get(
+		"/:id/connect",
+		describe({
+			description:
+				"Redirects to steam://connect/<host:port> of a listed server, so a join link works where only web addresses are allowed.",
+			status: 302,
+			summary: "Join a server in Team Fortress 2",
+		}),
+		validate("param", z.object({ id: objectId })),
+		async (c) => {
+			const target = await serverConnectUrl(c.req.valid("param").id);
+			if (!target) {
+				throw notFound("Server not found");
+			}
+			c.header("Cache-Control", "no-store");
+			return c.redirect(target, 302);
 		}
 	)
 	/** GET /api/servers/:id — one server (live state + players) + charts. */

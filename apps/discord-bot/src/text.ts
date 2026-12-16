@@ -11,11 +11,14 @@ const INVISIBLE_RE =
 export const NAME_MAX = 32;
 const COUNTRY_CODE = /^[a-z]{2}$/i;
 
-/** A player name on one line: no direction overrides or fillers, at most NAME_MAX characters. */
-export function cleanName(name: string): string {
-	const flat = name.replace(INVISIBLE_RE, "").replace(/\s+/g, " ").trim();
-	return flat.length > NAME_MAX ? `${flat.slice(0, NAME_MAX - 1)}…` : flat;
+/** Text on one line: no direction overrides or fillers, at most `max` characters. */
+export function cleanText(text: string, max: number): string {
+	const flat = text.replace(INVISIBLE_RE, "").replace(/\s+/g, " ").trim();
+	return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
+
+/** A player name on one line, at most NAME_MAX characters. */
+export const cleanName = (name: string) => cleanText(name, NAME_MAX);
 
 // Whole numbers only: country XP is a sum of averages and arrives with decimals.
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -26,3 +29,23 @@ export const num = (n: number | undefined) => whole.format(n ?? 0);
 /** A two-letter country code in lower case, or null when it is not one. */
 export const countryCode = (code: string | null | undefined) =>
 	code && COUNTRY_CODE.test(code) ? code.toLowerCase() : null;
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+
+const count = (n: number, unit: string) =>
+	`${n} ${unit}${n === 1 ? "" : "s"} left`;
+
+/** "16 days left", "5 hours left": the time until `end`. */
+export function timeLeft(end: string, now: number): string {
+	const ms = Date.parse(end) - now;
+	if (!(ms > 0)) {
+		return "Ended";
+	}
+	if (ms >= DAY_MS) {
+		return count(Math.floor(ms / DAY_MS), "day");
+	}
+	return ms >= HOUR_MS
+		? count(Math.floor(ms / HOUR_MS), "hour")
+		: "Less than an hour left";
+}

@@ -49813,6 +49813,421 @@
 				"x-required-role": "discord-bot"
 			}
 		},
+		"/api/discord/bot/season": {
+			"get": {
+				"operationId": "get_api_discord_bot_season",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"season": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"active": {
+															"type": "boolean"
+														},
+														"endsAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														},
+														"name": {
+															"type": "string"
+														},
+														"number": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"active",
+														"endsAt",
+														"name",
+														"number"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"top": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"countryCode": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"level": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"name": {
+														"type": "string"
+													},
+													"rank": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"xp": {
+														"type": "number"
+													}
+												},
+												"required": [
+													"countryCode",
+													"level",
+													"name",
+													"rank",
+													"xp"
+												],
+												"additionalProperties": false
+											}
+										},
+										"you": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"level": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"name": {
+															"type": "string"
+														},
+														"nextBadge": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"level": {
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		}
+																	},
+																	"required": [
+																		"level"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"pass": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"level": {
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		"maxLevel": {
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"nextReward": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"image": {
+																							"type": [
+																								"string",
+																								"null"
+																							]
+																						},
+																						"level": {
+																							"type": "integer",
+																							"minimum": -9007199254740991,
+																							"maximum": 9007199254740991
+																						},
+																						"name": {
+																							"type": "string"
+																						}
+																					},
+																					"required": [
+																						"image",
+																						"level",
+																						"name"
+																					],
+																					"additionalProperties": false
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		}
+																	},
+																	"required": [
+																		"level",
+																		"maxLevel",
+																		"name",
+																		"nextReward"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"private": {
+															"type": "boolean"
+														},
+														"rank": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"xp": {
+															"type": "number"
+														},
+														"xpForNextLevel": {
+															"type": "number"
+														},
+														"xpIntoLevel": {
+															"type": "number"
+														}
+													},
+													"required": [
+														"level",
+														"name",
+														"nextBadge",
+														"pass",
+														"private",
+														"rank",
+														"xp",
+														"xpForNextLevel",
+														"xpIntoLevel"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"season",
+										"top",
+										"you"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "The current season for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The current season, its top 5 players and, when the header names a linked Discord account, that player's own standing and next rewards. you.private true means the profile is private: the bot answers the asker only.",
+				"parameters": [
+					{
+						"in": "header",
+						"name": "x-discord-user-id",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{15,22}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/servers": {
+			"get": {
+				"operationId": "get_api_discord_bot_servers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"online": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"bots": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"countryCode": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"id": {
+														"type": "string"
+													},
+													"map": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"players": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"slots": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"bots",
+													"countryCode",
+													"id",
+													"map",
+													"name",
+													"players",
+													"slots"
+												],
+												"additionalProperties": false
+											}
+										},
+										"statusKnown": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"online",
+										"servers",
+										"statusKnown"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "Live game servers for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Listed game servers that are up, fullest first, at most 25. Join links are GET /api/servers/{id}/connect.",
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
 		"/api/docs": {
 			"get": {
 				"operationId": "get_api_docs",
@@ -125069,6 +125484,70 @@
 				"tags": [
 					"servers"
 				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
+				]
+			}
+		},
+		"/api/servers/{id}/connect": {
+			"get": {
+				"operationId": "get_api_servers_id_connect",
+				"responses": {
+					"302": {
+						"description": "Redirect",
+						"headers": {
+							"Location": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Join a server in Team Fortress 2",
+				"description": "Redirects to steam://connect/<host:port> of a listed server, so a join link works where only web addresses are allowed.",
 				"parameters": [
 					{
 						"in": "path",

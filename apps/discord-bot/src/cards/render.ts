@@ -13,13 +13,10 @@ import { createRequire } from "node:module";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import satori from "satori";
 
-import { BOARD_TITLES } from "../definitions";
 import { countryCode } from "../text";
 import { type CardFont, loadFonts } from "./fonts";
-import { CARD_WIDTH, type CardAssets, type CardSpec, SCALE } from "./frame";
-import type { CardNode } from "./h";
-import { leaderboardCard, leaderboardHeight } from "./leaderboard-card";
-import { RANK_CARD_HEIGHT, rankCard } from "./rank-card";
+import { CARD_WIDTH, type CardSpec, SCALE } from "./frame";
+import { cardKind } from "./registry";
 
 export interface RenderedCard {
 	/** Alt text for the attachment. */
@@ -43,18 +40,20 @@ export interface RendererDeps {
 	/** Where the country flags are (apps/web/public/flags). */
 	flagsDir?: URL;
 	now?: () => number;
+	/** Website origin, for item pictures ("/assets/..."). Default: none are drawn. */
+	siteUrl?: string;
 }
 
 const CACHE_TTL_MS = 60_000;
 const CACHE_MAX = 32;
-const AVATAR_TTL_MS = 10 * 60_000;
-const AVATAR_MAX = 64;
-const AVATAR_TIMEOUT_MS = 1500;
-const AVATAR_MAX_BYTES = 512 * 1024;
-/** Steam's avatar hosts: the only pictures the bot fetches. */
+const PICTURE_TTL_MS = 10 * 60_000;
+const PICTURE_MAX = 64;
+const PICTURE_TIMEOUT_MS = 1500;
+const PICTURE_MAX_BYTES = 1024 * 1024;
+/** Steam's avatar hosts. Other pictures come only from the website itself. */
 const AVATAR_HOST =
 	/^(?:avatars\.(?:(?:akamai|cloudflare|fastly)\.)?steamstatic\.com|steamcdn-a\.akamaihd\.net)$/;
-const AVATAR_TYPES = new Set(["image/jpeg", "image/png"]);
+const PICTURE_TYPES = new Set(["image/gif", "image/jpeg", "image/png"]);
 
 const DEFAULT_FLAGS = new URL("../../../web/public/flags/", import.meta.url);
 
@@ -132,18 +131,15 @@ export function isSteamAvatar(raw: string | null): raw is string {
 	}
 }
 
-function describe(spec: CardSpec): { description: string; filename: string } {
-	if (spec.kind === "rank") {
-		const p = spec.player;
-		return {
-			description: `Rank card: #${p.rank.overall} of ${p.rank.total}, level ${p.level}`,
-			filename: "rank.png",
-		};
+/** Item and site pictures, as the website's own API names them. */
+const SITE_PICTURE = /^\/assets\/(?:[\w-]+\/)*[\w.%-]+\.(?:gif|jpe?g|png)$/i;
+
+/** Where to fetch a picture from, or null when the bot may not fetch it. */
+export function pictureUrl(raw: string, siteUrl?: string): string | null {
+	if (isSteamAvatar(raw)) {
+		return raw;
 	}
-	return {
-		description: `Leaderboard card: ${BOARD_TITLES[spec.board]}, top ${spec.rows.length}`,
-		filename: `leaderboard-${spec.board}.png`,
-	};
+	return siteUrl && SITE_PICTURE.test(raw) ? `${siteUrl}${raw}` : null;
 }
 
 export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
@@ -151,7 +147,11 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 	const fetchImpl = deps.fetch ?? fetch;
 	const flagsDir = deps.flagsDir ?? DEFAULT_FLAGS;
 	const cards = boundedCache<RenderedCard>(CACHE_MAX, CACHE_TTL_MS, now);
-	const avatars = boundedCache<string | null>(AVATAR_MAX, AVATAR_TTL_MS, now);
+	const pictures = boundedCache<string | null>(
+		PICTURE_MAX,
+		PICTURE_TTL_MS,
+		now
+	);
 	const flags = new Map<string, string | null>();
 	let fonts: Promise<CardFont[]> | undefined;
 	const pending = new Map<string, Promise<RenderedCard>>();
@@ -176,12 +176,9 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 		);
 	}
 
-	/** The avatar as a data URI, or null: no picture beats a broken one. */
-	async function loadAvatar(url: string | null): Promise<string | null> {
-		if (!isSteamAvatar(url)) {
-			return null;
-		}
-		const known = avatars.get(url);
+	/** A picture as a data URI, or null: no picture beats a broken one. */
+	async function loadImage(url: string): Promise<string | null> {
+		const known = pictures.get(url);
 		if (known !== undefined) {
 			return known;
 		}
@@ -189,13 +186,13 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 		try {
 			const res = await fetchImpl(url, {
 				redirect: "error",
-				signal: AbortSignal.timeout(AVATAR_TIMEOUT_MS),
+				signal: AbortSignal.timeout(PICTURE_TIMEOUT_MS),
 			});
 			const type = res.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
 			const declared = Number(res.headers.get("content-length") ?? "0");
-			if (res.ok && AVATAR_TYPES.has(type) && declared <= AVATAR_MAX_BYTES) {
+			if (res.ok && PICTURE_TYPES.has(type) && declared <= PICTURE_MAX_BYTES) {
 				const body = Buffer.from(await res.arrayBuffer());
-				if (body.length > 0 && body.length <= AVATAR_MAX_BYTES) {
+				if (body.length > 0 && body.length <= PICTURE_MAX_BYTES) {
 					value = `data:${type};base64,${body.toString("base64")}`;
 				}
 			} else {
@@ -204,31 +201,35 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 		} catch {
 			value = null;
 		}
-		avatars.set(url, value);
+		pictures.set(url, value);
 		return value;
 	}
 
+	/** The pictures of one card by the address the card knows them by. */
+	async function loadImages(urls: (string | null | undefined)[]) {
+		const loaded = new Map<string, string | null>();
+		await Promise.all(
+			[...new Set(urls)].map(async (url) => {
+				const from = url ? pictureUrl(url, deps.siteUrl) : null;
+				if (url && from) {
+					loaded.set(url, await loadImage(from));
+				}
+			})
+		);
+		return loaded;
+	}
+
 	async function draw(spec: CardSpec): Promise<RenderedCard> {
-		const codes =
-			spec.kind === "rank"
-				? [countryCode(spec.player.country?.code)]
-				: spec.rows.map((r) => countryCode(r.countryCode));
-		const [avatar] = await Promise.all([
-			spec.kind === "rank" ? loadAvatar(spec.player.avatar) : null,
-			loadFlags(codes),
+		const kind = cardKind(spec);
+		const [images] = await Promise.all([
+			loadImages(kind.images(spec)),
+			loadFlags(kind.flags(spec).map(countryCode)),
 		]);
-		const assets: CardAssets = {
-			avatar,
+		const node = kind.build(spec, {
 			flag: (code) => flags.get(code) ?? null,
-		};
-		const node: CardNode =
-			spec.kind === "rank"
-				? rankCard(spec, assets)
-				: leaderboardCard(spec, assets);
-		const height =
-			spec.kind === "rank"
-				? RANK_CARD_HEIGHT
-				: leaderboardHeight(spec.rows.length);
+			image: (url) => (url ? (images.get(url) ?? null) : null),
+		});
+		const height = kind.height(spec);
 		fonts ??= loadFonts(deps.fallbackFonts);
 		const [loaded] = await Promise.all([fonts, resvgReady()]);
 		// satori takes React elements; CardNode is the same shape without React.
@@ -237,7 +238,11 @@ export function createCardRenderer(deps: RendererDeps = {}): CardRenderer {
 			height,
 			width: CARD_WIDTH,
 		});
-		return { ...describe(spec), ...toPng(svg, CARD_WIDTH * SCALE) };
+		return {
+			description: kind.describe(spec),
+			filename: kind.filename(spec),
+			...toPng(svg, CARD_WIDTH * SCALE),
+		};
 	}
 
 	/** One card at a time, in order; a failed card does not stop the next. */

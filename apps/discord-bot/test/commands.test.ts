@@ -2,13 +2,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { BackendError } from "../src/backend";
+import { createCommands } from "../src/commands";
+import { COMMAND_DEFINITIONS } from "../src/definitions";
 import {
-	createCommands,
 	escapeName,
 	type Interaction,
 	interactionSchema,
-} from "../src/commands";
-import { COMMAND_DEFINITIONS } from "../src/definitions";
+} from "../src/interaction";
 import { command, fakeBackend, ID, ping } from "./fixtures";
 
 const COMMAND_NAME = /^[a-z]{1,32}$/;
@@ -412,6 +412,8 @@ describe("definitions", () => {
 		expect(COMMAND_DEFINITIONS.map((d) => d.name)).toEqual([
 			"leaderboard",
 			"rank",
+			"season",
+			"servers",
 			"link",
 			"unlink",
 			"sharing",
@@ -425,7 +427,7 @@ describe("definitions", () => {
 			contexts: number[];
 			integration_types: number[];
 		}[];
-		expect(sent).toHaveLength(5);
+		expect(sent).toHaveLength(COMMAND_DEFINITIONS.length);
 		for (const def of sent) {
 			expect(def.contexts).toEqual([0, 1, 2]);
 			expect(def.integration_types).toEqual([0, 1]);

@@ -4,9 +4,10 @@
 // signature and calls handleInteraction() here. Every command works in a
 // server, in a DM with the bot and, when a user installed the app, in any DM
 // or group DM (definitions.ts): the caller is `member.user` in a server and
-// `user` everywhere else. /rank and /leaderboard answer with an image card
-// (cards/), the others with text. Linking itself stays on the
-// website (Settings > Connections, Discord OAuth), so a link always proves
+// `user` everywhere else. Commands that show something answer with an image
+// card (cards/), the account commands with text. The commands that read the
+// game (/season and so on) are one file each in game/. Linking itself stays
+// on the website (Settings > Connections, Discord OAuth), so a link always proves
 // both the Steam sign-in and the Discord account. The bot only reads that
 // link through the backend, and can remove the caller's own link or change
 // the caller's own sharing setting.
@@ -19,10 +20,8 @@
 //
 // Every reply sets allowed_mentions to none and escapes player names, so a
 // name can never ping @everyone or carry a masked link.
-import { z } from "zod";
-
-import type { Backend, LeaderboardRow, PlayerCard, Sharing } from "./backend";
-import type { CardSpec } from "./cards/frame";
+import type { LeaderboardRow, PlayerCard, Sharing } from "./backend";
+import { type Command, type CommandDeps, commandContext } from "./context";
 import {
 	BOARD_TITLES,
 	BOARDS,
@@ -30,115 +29,24 @@ import {
 	SHARING_STATES,
 	type SharingState,
 } from "./definitions";
-import { cleanName, countryCode, num } from "./text";
-
-/* ------------------------------ Discord types ----------------------------- */
-
-export const InteractionType = { Command: 2, Ping: 1 } as const;
-export const ResponseType = {
-	ChannelMessage: 4,
-	DeferredChannelMessage: 5,
-	Pong: 1,
-} as const;
-const EPHEMERAL = 64;
-/** A Discord user id (snowflake). */
-const SNOWFLAKE = /^\d{15,22}$/;
-
-const optionSchema = z.object({
-	name: z.string(),
-	type: z.number(),
-	value: z.unknown().optional(),
-});
-
-const discordUser = z.object({ id: z.string().regex(SNOWFLAKE) });
-
-export const interactionSchema = z.object({
-	/** For editing the reply through the interaction webhook (cards/deliver.ts). */
-	application_id: z.string().max(32).nullish(),
-	data: z
-		.object({
-			name: z.string(),
-			options: z.array(optionSchema).optional(),
-		})
-		.optional(),
-	/** The server the command ran in. Absent in a DM. */
-	guild_id: z.string().regex(SNOWFLAKE).nullish(),
-	/** Discord's id of this interaction, unique per interaction (replay.ts). */
-	id: z.string().regex(SNOWFLAKE),
-	/** Only in a server. */
-	member: z.object({ user: discordUser }).nullish(),
-	/**
-	 * The interaction's webhook token: a credential for 15 minutes. Checked
-	 * where it is used (cards/deliver.ts) and never logged.
-	 */
-	token: z.string().max(1000).nullish(),
-	type: z.number().int(),
-	/** Only outside a server (DMs, group DMs). */
-	user: discordUser.nullish(),
-});
-export type Interaction = z.infer<typeof interactionSchema>;
-
-export interface InteractionResponse {
-	/**
-	 * An image card to send in place of the embeds (cards/deliver.ts). Never
-	 * sent to Discord as is: toWire() drops it.
-	 */
-	card?: CardSpec;
-	data?: {
-		allowed_mentions: { parse: never[] };
-		components?: unknown[];
-		content?: string;
-		embeds?: unknown[];
-		flags?: number;
-	};
-	type: number;
-}
-
-/** The response as Discord takes it. */
-export const toWire = (r: InteractionResponse): InteractionResponse =>
-	r.data ? { data: r.data, type: r.type } : { type: r.type };
-
-/* --------------------------------- helpers -------------------------------- */
-
-const MARKDOWN_RE = /[\\*_~`|>#[\]()<@:-]/g;
-
-/**
- * Player text as plain Discord text: no markdown, links, mentions, emoji codes
- * or direction overrides.
- */
-export function escapeName(name: string): string {
-	return cleanName(name).replace(MARKDOWN_RE, (ch) => `\\${ch}`) || "Unnamed";
-}
-
-const flag = (code: string | null | undefined) => {
-	const cc = countryCode(code);
-	return cc ? `:flag_${cc}: ` : "";
-};
-
-const reply = (
-	body: Omit<NonNullable<InteractionResponse["data"]>, "allowed_mentions">,
-	ephemeral = false
-): InteractionResponse => ({
-	data: {
-		allowed_mentions: { parse: [] },
-		...body,
-		...(ephemeral ? { flags: EPHEMERAL } : {}),
-	},
-	type: ResponseType.ChannelMessage,
-});
-
-const notice = (content: string) => reply({ content }, true);
-
-const linkButton = (label: string, url: string) => ({
-	components: [{ label, style: 5, type: 2, url }],
-	type: 1,
-});
-
-function option(i: Interaction, name: string): unknown {
-	return i.data?.options?.find((o) => o.name === name)?.value;
-}
-
-const invoker = (i: Interaction) => i.member?.user ?? i.user ?? null;
+import { seasonCommand } from "./game/season";
+import { serversCommand } from "./game/servers";
+import {
+	escapeName,
+	flag,
+	type Interaction,
+	type InteractionHandler,
+	type InteractionResponse,
+	InteractionType,
+	invoker,
+	linkButton,
+	notice,
+	option,
+	ResponseType,
+	reply,
+	SNOWFLAKE,
+} from "./interaction";
+import { num } from "./text";
 
 export function leaderboardLine(board: Board, r: LeaderboardRow): string {
 	const name = escapeName(r.name);
@@ -153,28 +61,12 @@ export function leaderboardLine(board: Board, r: LeaderboardRow): string {
 
 /* --------------------------------- commands -------------------------------- */
 
-export interface CommandDeps {
-	backend: Backend;
-	/** Embed colour as a number (0xRRGGBB). */
-	color: number;
-	siteName: string;
-	/** Public website origin, no trailing slash. */
-	siteUrl: string;
-}
-
-export type InteractionHandler = (
-	i: Interaction,
-	onError?: (err: unknown, command: string) => void
-) => Promise<InteractionResponse>;
-
 const TOP = 10;
 
 export function createCommands(deps: CommandDeps): InteractionHandler {
-	const { backend, color, siteName } = deps;
-	const site = (path: string) => `${deps.siteUrl}${path}`;
-	/** The website as the cards show it, e.g. titan.tf. */
-	const siteHost = new URL(deps.siteUrl).host;
-	const settingsUrl = site("/settings/connections");
+	const context = commandContext(deps);
+	const { backend, color, howToLink, notLinked, settingsUrl, site } = context;
+	const { siteHost, siteName } = context;
 
 	async function leaderboard(i: Interaction): Promise<InteractionResponse> {
 		const raw = option(i, "board");
@@ -246,17 +138,6 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		);
 		return { ...response, card: { kind: "rank", player: p, site: siteHost } };
 	}
-
-	const howToLink = `sign in to ${siteName} with Steam, open Settings > Connections and press Connect next to Discord.`;
-
-	const notLinked = (lead: string) =>
-		reply(
-			{
-				components: [linkButton("Link my accounts", settingsUrl)],
-				content: `${lead} To link it, ${howToLink}`,
-			},
-			true
-		);
 
 	async function rankByName(raw: string): Promise<InteractionResponse> {
 		const query = raw.slice(0, 64);
@@ -368,10 +249,15 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		return sharingNotice(await backend.setSharing(me.id, raw === "on"));
 	}
 
-	const handlers: Record<
-		string,
-		(i: Interaction) => Promise<InteractionResponse>
-	> = { leaderboard, link, rank, sharing, unlink };
+	const handlers: Record<string, Command> = {
+		leaderboard,
+		link,
+		rank,
+		season: seasonCommand(context),
+		servers: serversCommand(context),
+		sharing,
+		unlink,
+	};
 
 	/** Answer one verified interaction. Never throws: failures become a private notice. */
 	return async (i, onError) => {

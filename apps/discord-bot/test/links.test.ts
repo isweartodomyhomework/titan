@@ -5,9 +5,11 @@ import { join } from "node:path";
 
 import { Glob } from "bun";
 
-import { createCommands, interactionSchema } from "../src/commands";
+import { createCommands } from "../src/commands";
 import { BOARDS } from "../src/definitions";
+import { interactionSchema } from "../src/interaction";
 import { command, fakeBackend, ID } from "./fixtures";
+import { SERVER_ID } from "./game-fixtures";
 
 const SITE = "https://hype.example.com";
 const WEB_APP = join(import.meta.dir, "..", "..", "web", "src", "app");
@@ -75,6 +77,8 @@ describe("links in replies", () => {
 			command("link", ID.alpha),
 			command("link", ID.nobody),
 			command("sharing", ID.nobody),
+			command("season", ID.alpha),
+			command("servers", ID.nobody),
 		];
 		const urls = new Set<string>();
 		for (const payload of payloads) {
@@ -85,10 +89,15 @@ describe("links in replies", () => {
 			}
 		}
 
-		const paths = [...urls].map((u) => {
+		const all = [...urls].map((u) => {
 			expect(u.startsWith(`${SITE}/`)).toBe(true);
 			return new URL(u).pathname;
 		});
+		// A join button is the one link that is no page: the API hands it to Steam.
+		expect(all.filter((p) => p.startsWith("/api/"))).toEqual([
+			`/api/servers/${SERVER_ID}/connect`,
+		]);
+		const paths = all.filter((p) => !p.startsWith("/api/"));
 		// The pages the bot links to: a new link has to be added here on purpose.
 		const kinds = new Set(
 			paths.map((p) => p.replace(STEAM_ID_AT_END, ":steamId"))
@@ -97,6 +106,8 @@ describe("links in replies", () => {
 			"/leaderboards",
 			"/leaderboards/countries",
 			"/leaderboards/dodgeball",
+			"/leaderboards/seasons",
+			"/servers",
 			"/settings/connections",
 			"/u/:steamId",
 		]);

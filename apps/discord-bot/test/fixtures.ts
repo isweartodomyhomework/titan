@@ -6,6 +6,7 @@ import type {
 	Sharing,
 } from "../src/backend";
 import type { Board } from "../src/definitions";
+import { fakeGameBackend } from "./game-fixtures";
 
 const toHex = (b: ArrayBuffer) => Buffer.from(b).toString("hex");
 
@@ -133,6 +134,7 @@ export function fakeBackend() {
 		shared: links.has(discordId) && shared.has(discordId),
 	});
 	const backend: Backend = {
+		...fakeGameBackend(calls),
 		leaderboard(board) {
 			calls.push(`leaderboard:${board}`);
 			return Promise.resolve(ROWS[board]);

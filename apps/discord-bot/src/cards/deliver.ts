@@ -12,7 +12,7 @@ import {
 	type InteractionResponse,
 	ResponseType,
 	toWire,
-} from "../commands";
+} from "../interaction";
 import type { Log } from "../server";
 import type { CardRenderer } from "./render";
 

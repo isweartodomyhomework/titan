@@ -4,12 +4,16 @@
 import type { LeaderboardRow, PlayerCard } from "../backend";
 import type { Board } from "../definitions";
 import { type CardNode, type Child, h, img } from "./h";
+import type { PanelSpec } from "./panel";
 import { COLORS, FONT, markSvg, svgDataUri, WORDMARK } from "./theme";
 
 /** Card width in CSS pixels; the PNG is drawn at SCALE times this. */
 export const CARD_WIDTH = 800;
 export const SCALE = 2;
 const PAGE_PAD = 20;
+const CARD_PAD = 30;
+/** Room between the card's borders. */
+export const CONTENT_WIDTH = CARD_WIDTH - 2 * (PAGE_PAD + CARD_PAD + 1);
 
 /** What a card shows. Only real data from the backend goes in here. */
 export type CardSpec =
@@ -24,14 +28,15 @@ export type CardSpec =
 			kind: "leaderboard";
 			rows: LeaderboardRow[];
 			site: string;
-	  };
+	  }
+	| PanelSpec;
 
 /** Pictures a card needs, already loaded (render.ts). Null: not available. */
 export interface CardAssets {
-	/** The player's avatar as a data URI. */
-	avatar: string | null;
 	/** A flag as a data URI, by lower-case country code. */
 	flag: (code: string) => string | null;
+	/** A picture as a data URI, by the address the card names it by. */
+	image: (url: string | null) => string | null;
 }
 
 const MARK = svgDataUri(markSvg(COLORS.foreground));
@@ -58,7 +63,7 @@ export function page(height: number, ...children: Child[]): CardNode {
 				flexGrow: 1,
 				minWidth: 0,
 				overflow: "hidden",
-				padding: "26px 30px",
+				padding: `26px ${CARD_PAD}px`,
 			},
 			...children
 		)

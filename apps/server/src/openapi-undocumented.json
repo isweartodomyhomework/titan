@@ -217,6 +217,7 @@
   "GET /api/servers/top",
   "GET /api/servers/version",
   "GET /api/servers/{id}",
+  "GET /api/servers/{id}/connect",
   "GET /api/social/blog",
   "GET /api/social/blog/{id}",
   "GET /api/social/feed",

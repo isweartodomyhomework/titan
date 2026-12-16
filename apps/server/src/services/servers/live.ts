@@ -292,6 +292,14 @@ export async function getServerViews(
 	return { raid, statusKnown, views };
 }
 
+/** The steam://connect link of a listed server. Null: no such server. */
+export async function serverConnectUrl(id: string): Promise<string | null> {
+	const node = await GameServerModel.findOne({ _id: id, ...LISTED_SERVERS })
+		.select("address alias")
+		.lean<Pick<ServerNode, "address" | "alias"> | null>();
+	return node ? `steam://connect/${connectTarget(node)}` : null;
+}
+
 /* ------------------------------- navbar menu ------------------------------ */
 
 export interface TopServerItem {

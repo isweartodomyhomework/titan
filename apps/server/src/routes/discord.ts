@@ -12,6 +12,7 @@
 //   DELETE /bot/link                  remove that link (the bot only sends the caller's own id)
 //   GET    /bot/link/sharing          whether the owner lets other members see the rank
 //   PUT    /bot/link/sharing          turn that on or off (the bot only sends the caller's own id)
+//   GET    /bot/season, /bot/servers  what the game commands show (./discord-game.ts)
 //
 // The link routes take the Discord id in the X-Discord-User-Id header, never
 // in the path: the request log records every path, and it must not name who
@@ -47,6 +48,7 @@ import {
 	parseBotTokenHashes,
 } from "../services/discord-bot/token";
 import { tokenMatches } from "../services/tradebot/signing";
+import { discordGameRoutes } from "./discord-game";
 
 /** Accepted token hashes ("new,old" during a rotation). Empty = bot API off. */
 const botTokens = parseBotTokenHashes(ENV.DISCORD_BOT_API_TOKEN_SHA256);
@@ -193,5 +195,7 @@ bot.put(
 		return c.json(state);
 	}
 );
+
+bot.route("/", discordGameRoutes(AUTH_NOTE, ID_NOTE));
 
 export const discordRoutes = new Hono<AppEnv>().route("/bot", bot);

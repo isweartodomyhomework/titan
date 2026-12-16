@@ -9,12 +9,16 @@ added the app to their own account (user install):
 | `/rank` | Your own rank, level, XP, kills and KDR (needs a linked account) |
 | `/rank user:@member` | The rank of a member who linked their account and turned sharing on |
 | `/rank player:name` | Any public player by Steam name, SteamID or profile URL name |
+| `/season` | The current season, your standing and next reward, the top players |
+| `/servers` | Servers that are up, with join buttons |
 | `/link` | Which Steam account your Discord is linked to, or how to link it |
 | `/unlink` | Remove the link between your Discord and Steam accounts |
 | `/sharing [state]` | Let others see your rank with `/rank user`, or stop it. Off by default |
 
-`/rank` and `/leaderboard` answer with a PNG card in titan.tf's look (`src/cards`); errors,
-notices and the link commands stay text. A plain DM to the bot gets a short help card
+Commands that show something answer with a PNG card in titan.tf's look (`src/cards`); errors,
+notices and the link commands stay text. `/rank` and `/leaderboard` have a card of their own.
+Every game command is one file in `src/game` that says what to show as blocks
+(`src/cards/panel.ts`); the card and its text version follow from them. A plain DM to the bot gets a short help card
 listing the commands (the presence service sends it, see "Presence").
 
 ```
@@ -49,13 +53,15 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
   server: the caller is `member.user` in a server and `user` elsewhere, and the answers do
   not depend on where they were asked. A command that ever needs a server must say so in
   `src/definitions.ts` and keep `contexts: [0]`.
-- **Image cards.** For `/rank` and `/leaderboard` the bot first answers "thinking"
+- **Join buttons.** Discord buttons take web links only, so `/servers` links to
+  `GET /api/servers/{id}/connect`, which redirects to `steam://connect/<host:port>`.
+- **Image cards.** For a command with a card the bot first answers "thinking"
   (deferred, type 5, private when the reply is), draws the card with satori and
   `@resvg/resvg-wasm` and edits the reply through the interaction webhook (multipart,
   `payload_json` plus `files[0]`); that needs the interaction token, not a bot token. One
   card is drawn at a time, a card is kept 60 s, at most 20 wait. If drawing or the edit
-  fails, the reply becomes the old embed. Avatars come only from Steam's avatar hosts
-  (https, 1.5 s, 512 KB, JPEG or PNG), else the card shows the initial. `IMAGE_CARDS=off`
+  fails, the reply becomes an embed. Pictures come only from Steam's avatar hosts and from
+  `SITE_URL/assets/` (https, 1.5 s, 1 MB, JPEG, PNG or GIF), else the card shows the initial. `IMAGE_CARDS=off`
   turns it all off.
 - **No database access.** The bot reads everything from the hype API
   (`/api/discord/bot/*`) with `BOT_API_TOKEN`. The API stores only the token's sha256
@@ -119,7 +125,7 @@ Every variable can be given as `<NAME>_FILE=/run/secrets/<name>` instead. See `.
 | `SITE_NAME` | no | Name in replies (default `Hype`) |
 | `EMBED_COLOR` | no | Embed colour (default `#4bdeff`) |
 | `BACKEND_TIMEOUT_MS` | no | 200 to 2800, default 2500 |
-| `IMAGE_CARDS` | no | `on` (default): `/rank` and `/leaderboard` answer with a PNG card. `off`: embeds only |
+| `IMAGE_CARDS` | no | `on` (default): commands that show something answer with a PNG card. `off`: embeds only |
 | `HOST`, `PORT` | no | default `127.0.0.1:8080` (the image sets `0.0.0.0`) |
 
 The token is sent on every API call, so the bot refuses to send it in cleartext to another

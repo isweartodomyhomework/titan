@@ -11,7 +11,8 @@ import {
 	page,
 } from "./frame";
 import { type CardNode, h } from "./h";
-import { COLORS, FONT } from "./theme";
+import { column, rankCell, titleLine } from "./parts";
+import { COLORS } from "./theme";
 
 type LeaderboardSpec = Extract<CardSpec, { kind: "leaderboard" }>;
 
@@ -54,19 +55,6 @@ const NAME_HEADS: Record<Board, string> = {
 	overall: "Player",
 };
 
-function rankColor(rank: number): string {
-	if (rank === 1) {
-		return COLORS.gold;
-	}
-	if (rank === 2) {
-		return COLORS.silver;
-	}
-	return rank === 3 ? COLORS.bronze : COLORS.mutedForeground;
-}
-
-const cell = (width: number, ...children: (CardNode | string)[]) =>
-	h({ justifyContent: "flex-end", width }, ...children);
-
 function row(
 	board: Board,
 	r: LeaderboardRow,
@@ -83,16 +71,7 @@ function row(
 			height: ROW,
 			padding: "0 14px",
 		},
-		h(
-			{
-				color: rankColor(r.rank),
-				fontFamily: FONT.display,
-				fontSize: 18,
-				fontWeight: 800,
-				width: RANK_WIDTH,
-			},
-			`#${r.rank}`
-		),
+		rankCell(r.rank, RANK_WIDTH),
 		h(
 			{ alignItems: "center", flexGrow: 1, gap: 12, minWidth: 0 },
 			flagImage(assets, countryCode(r.countryCode), 24),
@@ -108,13 +87,13 @@ function row(
 			)
 		),
 		first
-			? cell(
+			? column(
 					COLUMN_WIDTH,
 					h({ color: COLORS.foreground, fontWeight: 700 }, first.value(r))
 				)
 			: null,
 		...rest.map((c) =>
-			cell(
+			column(
 				COLUMN_WIDTH,
 				h({ color: COLORS.mutedForeground, fontWeight: 500 }, c.value(r))
 			)
@@ -130,26 +109,7 @@ export function leaderboardCard(
 	return page(
 		leaderboardHeight(rows.length),
 		header(label(spec.site, { letterSpacing: 0.5, textTransform: "none" })),
-		h(
-			{
-				alignItems: "flex-end",
-				height: 40,
-				justifyContent: "space-between",
-				marginTop: 22,
-			},
-			h(
-				{
-					color: COLORS.foreground,
-					fontFamily: FONT.display,
-					fontSize: 30,
-					fontWeight: 800,
-					letterSpacing: 0.5,
-					textTransform: "uppercase",
-				},
-				BOARD_TITLES[board]
-			),
-			label(`Top ${rows.length}`, { color: COLORS.brand, paddingBottom: 6 })
-		),
+		titleLine(BOARD_TITLES[board], `Top ${rows.length}`),
 		h(
 			{ alignItems: "flex-end", height: 24, marginTop: 14, padding: "0 14px" },
 			label("#", { width: RANK_WIDTH }),

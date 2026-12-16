@@ -11,7 +11,7 @@ import {
 	type InteractionResponse,
 	interactionSchema,
 	toWire,
-} from "./commands";
+} from "./interaction";
 import { createReplayGuard, type ReplayGuard } from "./replay";
 import { verifyDiscordSignature } from "./verify";
 
