@@ -20,6 +20,7 @@
 #include <titan/api>
 #include <titan/law>
 #include <titan/lawextra>
+#include <titan/modes>
 #include <titan/common/time>
 
 #define TITAN_CHALLENGES_LIBRARY "titan-challenges"
@@ -156,15 +157,10 @@ stock void Objective_OnRound(TitanObjectiveState st)
 	}
 }
 
-/** Server type (legacy `sm_servertype`): the gamemode name law filters compare against. */
+/** The gamemode name law filters compare against: the mode titan-modes detected, else `sm_servertype`. */
 stock void Objective_ServerType(char[] buffer, int maxlen)
 {
-	buffer[0] = '\0';
-	ConVar cv = FindConVar("sm_servertype");
-	if (cv != null)
-	{
-		cv.GetString(buffer, maxlen);
-	}
+	TitanMode_ReadGamemode(buffer, maxlen);
 }
 
 /**

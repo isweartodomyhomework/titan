@@ -62,7 +62,7 @@ float g_flStartEngine;
 int g_iStartedAt;             // unix seconds (missions.complete.startedAt)
 char g_sMissionKey[MISSION_KEY_LEN];
 
-char g_sServerType[64];
+char g_sServerType[128];   // titan-modes: "servertype|mode name"
 
 /** gameSettings: missions (announcements), missionProgress (hints), missionStats (side panel). */
 bool g_bMissions[MAXPLAYERS + 1];
@@ -80,7 +80,7 @@ void Globals_Init()
 	g_cvChance = CreateConVar("titan_missions_chance", "40", "Percent chance that a draw starts a mission.", _, true, 0.0, true, 100.0);
 	g_cvMinPlayers = CreateConVar("titan_missions_min_players", "6", "Humans needed for a team mission draw.", _, true, 1.0);
 	AutoExecConfig(true, "titan-missions");
-	QL_GetServerType(g_sServerType, sizeof(g_sServerType));
+	TitanMode_ReadGamemode(g_sServerType, sizeof(g_sServerType));
 }
 
 /** The server type is final after the configs (and per-map configs) ran; follow later changes too. */
@@ -93,12 +93,18 @@ void Globals_OnConfigsExecuted()
 		cv.AddChangeHook(Globals_OnServerTypeChanged);
 		hooked = true;
 	}
-	QL_GetServerType(g_sServerType, sizeof(g_sServerType));
+	TitanMode_ReadGamemode(g_sServerType, sizeof(g_sServerType));
 }
 
 public void Globals_OnServerTypeChanged(ConVar cv, const char[] oldValue, const char[] newValue)
 {
-	QL_GetServerType(g_sServerType, sizeof(g_sServerType));
+	TitanMode_ReadGamemode(g_sServerType, sizeof(g_sServerType));
+}
+
+/** titan-modes found out which game mode runs (it can be later than the cvar). */
+public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
+{
+	TitanMode_ReadGamemode(g_sServerType, sizeof(g_sServerType));
 }
 
 void Settings_Reset(int client)

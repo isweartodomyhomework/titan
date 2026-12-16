@@ -59,7 +59,8 @@ stock bool Law_NameSetMatches(LawNameSet set, const char[] value)
  * One gamemode rule against the server type, with the legacy `Law_CheckLocal`
  * markers: `*` anywhere means "contains" (`*mvm*` matches "MvM x1000"), `#`
  * (legacy case-sensitive marker) is ignored; otherwise the names must be equal
- * (any case). A bare `*` matches every gamemode.
+ * (any case). A bare `*` matches every gamemode. A gamemode of several names
+ * ("MvM x1000|MvM", from titan-modes) matches when one of them does.
  */
 stock bool Law_GamemodeRuleMatches(const char[] rule, const char[] gamemode)
 {
@@ -72,7 +73,22 @@ stock bool Law_GamemodeRuleMatches(const char[] rule, const char[] gamemode)
 	{
 		return contains;
 	}
-	return contains ? StrContains(gamemode, match, false) != -1 : StrEqual(gamemode, match, false);
+	char name[LAW_NAME_LEN];
+	int pos = 0;
+	while (pos != -1)
+	{
+		int next = SplitString(gamemode[pos], "|", name, sizeof(name));
+		if (next == -1)
+		{
+			strcopy(name, sizeof(name), gamemode[pos]);
+		}
+		pos = next == -1 ? -1 : pos + next;
+		if (contains ? StrContains(name, match, false) != -1 : StrEqual(name, match, false))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Does any rule of a "|a|b|" list match `gamemode`? */

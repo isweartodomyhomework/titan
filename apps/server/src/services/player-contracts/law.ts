@@ -5,6 +5,11 @@
 // LawFilter limited to class, team, map and gamemode (no legacy parameter
 // strings, conditions, streaks or timers).
 import {
+	GAME_MODE_OBJECTIVES,
+	GAME_MODES,
+	gamemodeTracks,
+} from "@hype/contracts/game-modes";
+import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_LAW,
 	type PlayerContractLawCode,
@@ -58,6 +63,21 @@ export async function lawOptions(): Promise<LawOption[]> {
 		});
 	}
 	return out;
+}
+
+/**
+ * Can a server in the list count this objective at all? One that exists in a
+ * single game mode needs a server that runs the mode.
+ */
+export function isTracked(code: string, gamemodes: readonly string[]): boolean {
+	const own = Object.hasOwn(GAME_MODE_OBJECTIVES, code)
+		? GAME_MODE_OBJECTIVES[code]
+		: undefined;
+	if (!own) {
+		return true;
+	}
+	const name = GAME_MODES.find((m) => m.id === own.mode)?.name;
+	return name !== undefined && gamemodes.includes(name);
 }
 
 /** The structured filter of a task (only class, team, map and gamemode). */
@@ -119,7 +139,7 @@ export async function buildTasks(
 	return tasks.map((input, i) => {
 		const n = `Task ${i + 1}`;
 		const option = byCode.get(input.code);
-		if (!option) {
+		if (!(option && isTracked(option.code, gamemodes))) {
 			throw contractInvalid(`${n}: this objective is not available.`, "code");
 		}
 		const range = playerContractGoalRange(option.class, runLimitHours);
@@ -148,6 +168,13 @@ export async function buildTasks(
 			}),
 			teams: [...new Set(input.teams)],
 		};
+		const deaf = t.gamemodes.find((g) => !gamemodeTracks(g, t.code));
+		if (deaf) {
+			throw contractInvalid(
+				`${n}: ${deaf} servers cannot count "${option.label}". Choose another objective or gamemode.`,
+				"gamemodes"
+			);
+		}
 		return {
 			data: {
 				classes: t.classes,

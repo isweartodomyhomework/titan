@@ -21,6 +21,8 @@ import { QueryView } from "@/components/site/query-state";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { isTrackable, taskModes } from "./task-modes";
+
 const BASE = "/api/progression/admin";
 
 interface TaskRow {
@@ -67,6 +69,29 @@ const newKey = () => {
 	rowSeq += 1;
 	return `row-${rowSeq}`;
 };
+
+/** What the game servers make of the game modes typed for a task. */
+function ModeHint({
+	code,
+	gamemode,
+}: {
+	code: string | undefined;
+	gamemode: string;
+}) {
+	const { unknown } = taskModes(gamemode);
+	if (unknown.length > 0) {
+		return (
+			<p className="text-warning text-xs">
+				No game mode is named {unknown.join(" or ")}.
+			</p>
+		);
+	}
+	return code && !isTrackable(gamemode, code) ? (
+		<p className="text-warning text-xs">
+			Servers with this game mode cannot count {code}.
+		</p>
+	) : null;
+}
 
 function TaskEditor({
 	contractId,
@@ -150,10 +175,16 @@ function TaskEditor({
 						<OptionSelect
 							id={`${row.key}-module`}
 							onValueChange={(next) => update(row.key, { lawModuleId: next })}
-							options={modules.map((m) => ({
-								label: `${m.code}${m.description ? `: ${m.description}` : ""}`,
-								value: m.id,
-							}))}
+							options={modules
+								.filter(
+									(m) =>
+										m.id === row.lawModuleId ||
+										isTrackable(row.gamemode, m.code)
+								)
+								.map((m) => ({
+									label: `${m.code}${m.description ? `: ${m.description}` : ""}`,
+									value: m.id,
+								}))}
 							placeholder="Choose…"
 							required
 							value={row.lawModuleId}
@@ -199,6 +230,10 @@ function TaskEditor({
 							id={`${row.key}-mode`}
 							onChange={(e) => update(row.key, { gamemode: e.target.value })}
 							value={row.gamemode}
+						/>
+						<ModeHint
+							code={modules.find((m) => m.id === row.lawModuleId)?.code}
+							gamemode={row.gamemode}
 						/>
 					</div>
 					<div className="sm:col-span-2">

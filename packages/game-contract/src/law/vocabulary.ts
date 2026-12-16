@@ -1,6 +1,8 @@
 // Words the LAW module speaks: the TF2 classes and teams a filter selects, and
 // the module codes whose points are amounts rather than occurrences.
 
+import { MODE_AMOUNT_CODES } from "./mode-amount-codes";
+
 /**
  * Law module codes whose points are amounts (damage, healing, distance, money…)
  * rather than occurrences: the ONE list behind every progress plausibility
@@ -31,6 +33,7 @@ export const LAW_AMOUNT_CODES = [
 	"spend_credits",
 	"teleport_distance",
 	"xp",
+	...MODE_AMOUNT_CODES,
 ] as const;
 
 export const TF_CLASSES = [

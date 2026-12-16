@@ -2,6 +2,7 @@
 // sorts), one job's detail (what the viewer may see: money and review notes
 // only for the author and staff), the author's own jobs with their stats, and
 // the designer's options.
+import { gamemodeTracks } from "@hype/contracts/game-modes";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
@@ -29,7 +30,7 @@ import { type PlayerContractDoc, toLedger, toSummaries } from "./dto";
 import { contractNotFound } from "./errors";
 import { takeBlockers } from "./game";
 import { authorReasons, standingOf } from "./gates";
-import { lawOptions } from "./law";
+import { isTracked, lawOptions } from "./law";
 import { isTrustedAuthor } from "./state";
 
 export interface Viewer {
@@ -279,12 +280,15 @@ export async function playerContractOptions(
 		classes: [...PLAYER_CONTRACT_CLASSES],
 		gamemodes,
 		maps,
-		modules: modules.map((m) => ({
-			class: m.class,
-			code: m.code,
-			description: m.description,
-			label: m.label,
-		})),
+		modules: modules
+			.filter((m) => isTracked(m.code, gamemodes))
+			.map((m) => ({
+				class: m.class,
+				code: m.code,
+				description: m.description,
+				gamemodes: gamemodes.filter((g) => gamemodeTracks(g, m.code)),
+				label: m.label,
+			})),
 		teams: [...PLAYER_CONTRACT_TEAMS],
 	};
 }

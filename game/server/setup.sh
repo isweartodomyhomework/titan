@@ -128,7 +128,7 @@ TITAN_MAXPLAYERS=24
 TITAN_MAP=ctf_2fort
 # titan-* plugins to compile and load (game/plugins.txt names). Without a Game API key only this set
 # is safe: no broken menus; titan-admin must stay out (it kicks everyone).
-TITAN_PLUGINS="titan-api titan-law titan-server titan-chat titan-maps titan-seasonal titan-mvm"
+TITAN_PLUGINS="titan-api titan-law titan-modes titan-server titan-chat titan-maps titan-seasonal titan-mvm"
 # Stock SourceMod plugins to load (game/vendor/stock-plugins.json "keep", plus the map vote set).
 TITAN_SM_STOCK="admin-flatfile adminmenu antiflood basebans basechat basecomm basecommands basetriggers basevotes funcommands funvotes nextmap playercommands reservedslots sounds mapchooser nominations rockthevote"
 # Maps on demand (mapfetch.py): FastDL maps base, cap on downloaded maps, disk share kept free.
@@ -295,7 +295,7 @@ chmod -R a+rX "$BUILD"
 
 # install: titan plugins + chosen stock plugins; everything else goes to plugins/disabled
 no_links
-as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/data/sqlite" "$SM/configs/titan" "$SM/gamedata"
+as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/data/sqlite" "$SM/configs/titan/modes" "$SM/gamedata"
 want=" titan-mapfetch.smx "
 for f in "$BUILD"/plugins/*.smx; do
 	# TITAN_GAMEMODES=1: x1000 is one game mode among the others, as on the old Hub. map-cfg/load_base.cfg
@@ -343,7 +343,7 @@ done
 # data the titan plugins read (never api.cfg / secrets.cfg: those hold the key, see the key slot below)
 tf2_install "$G"/tf/addons/sourcemod/gamedata/*.txt "$SM/gamedata/"   # over the archive's: their old offsets crash the server
 tf2_install "$G"/tf/addons/sourcemod/data/*.cfg "$SM/data/"   # projectile_replacer/_particles (hub plugins)
-tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$SM/configs/titan/"
+tf2_install "$G/tf/addons/sourcemod/configs/titan/bootstrap.default.json" "$G/tf/addons/sourcemod/configs/titan/precache.default.txt" "$SM/configs/titan/"; tf2_install "$G"/tf/addons/sourcemod/configs/titan/modes/*.ini "$SM/configs/titan/modes/"   # titan-modes
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/" 2>/dev/null || true
 as_tf2 cp -rn "$BUILD/sm/addons/sourcemod/configs/." "$SM/configs/" 2>/dev/null || true   # stock defaults only where missing
 # SourceMod's gamedata updater stays off, forced on every run: it put git7265 gamedata on the git7255 x1000

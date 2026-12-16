@@ -64,6 +64,7 @@
     "game:includes": "bun scripts/game/plugin-deps.ts --includes",
     "game:live": "bun scripts/game/live/index.ts",
     "game:missions": "bun scripts/game/gen-missions.ts",
+    "game:modes": "bun scripts/game/gen-modes.ts",
     "game:soak": "bun run --cwd apps/server game:soak",
     "game:soak:ci": "bun run --cwd apps/server game:soak:ci",
     "game:taunts": "bun scripts/game/gen-taunts.ts",

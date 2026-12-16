@@ -9,6 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { GAME_MODE_PLAYER_LAW } from "@hype/contracts/game-modes.generated";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
@@ -66,7 +67,9 @@ describe("player contract rules", () => {
 		);
 		expect(dead.has("play_time")).toBe(true);
 		for (const code of PLAYER_CONTRACT_LAW_CODES) {
-			expect(fired.has(code)).toBe(true);
+			// Mode objectives come from titan-modes and configs/titan/modes
+			// (scripts/game/gen-modes.test.ts), not from codes.inc.
+			expect(fired.has(code) || code in GAME_MODE_PLAYER_LAW).toBe(true);
 			expect(dead.has(code)).toBe(false);
 			expect(META_RE.test(code)).toBe(false);
 		}

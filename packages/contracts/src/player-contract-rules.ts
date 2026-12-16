@@ -1,11 +1,13 @@
 /**
  * Player contracts (paid jobs players design in the Workshop, /api/player-contracts):
  * every limit the server enforces and the designer shows, in one place. Zod
- * free and import free, so client bundles can read the limits directly.
+ * free (its one import is plain data), so client bundles can read the limits
+ * directly.
  *
  * The server re-checks every value; the web reads them only to show live
  * limits and the cost summary.
  */
+import { GAME_MODE_PLAYER_LAW } from "./game-modes.generated";
 
 /** Gates, money, slots, text and timing limits. Money is in cents. */
 export const PLAYER_CONTRACT_LIMITS = {
@@ -115,7 +117,8 @@ export type PlayerContractLawClass = keyof typeof PLAYER_CONTRACT_GOALS;
  * quest or mission meta codes, `spend_credits`, `play_time`, codes an idle
  * player progresses (play or win a round or wave, distance), economy codes
  * (money, gems, XP). A module's `special` text (its old parameter help,
- * "Optional" on kill and damage) does not exclude it.
+ * "Optional" on kill and damage) does not exclude it. The objectives of one
+ * game mode alone come from its file (game-modes.ts).
  */
 export const PLAYER_CONTRACT_LAW = {
 	absorb_damage: { class: "amount", label: "Damage absorbed" },
@@ -158,6 +161,7 @@ export const PLAYER_CONTRACT_LAW = {
 	sticky_jump: { class: "count", label: "Sticky jumps" },
 	stun: { class: "count", label: "Stuns" },
 	teleport: { class: "count", label: "Teleports" },
+	...GAME_MODE_PLAYER_LAW,
 } as const satisfies Record<
 	string,
 	{ class: PlayerContractLawClass; label: string }

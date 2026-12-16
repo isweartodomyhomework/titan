@@ -5,6 +5,7 @@ import {
 	completeCommunityChallenge,
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
+import { ensureModeModules } from "../services/challenges/mode-modules";
 import { ensureSeasonPack } from "../services/challenges/season-pack";
 import { defineJob, type Job } from "./types";
 
@@ -58,6 +59,19 @@ const ensureSeasonPackJob = defineJob({
 	schedule: "*/10 * * * *",
 });
 
+/** Rows in law_modules for the objectives of one game mode. A no-op once they exist. */
+const ensureModeModulesJob = defineJob({
+	name: "law-ensure-mode-modules",
+	async run(ctx) {
+		const result = await ensureModeModules();
+		if (result.created.length > 0) {
+			ctx.log("modules", result);
+		}
+		return result;
+	},
+	schedule: "*/10 * * * *",
+});
+
 /**
  * Live challenge sets start on their own (#644): every minute, each player on
  * a game server gets the challenges of every enabled, unlocked, unexpired set
@@ -80,5 +94,6 @@ export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
 	ensureSeasonPackJob,
+	ensureModeModulesJob,
 	autoStartJob,
 ];

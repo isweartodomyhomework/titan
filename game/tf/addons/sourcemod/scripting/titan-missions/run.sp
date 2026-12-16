@@ -25,7 +25,7 @@ public void Run_OnIntervalChanged(ConVar convar, const char[] oldValue, const ch
 
 void Run_OnMapStart()
 {
-	QL_GetServerType(g_sServerType, sizeof(g_sServerType));
+	TitanMode_ReadGamemode(g_sServerType, sizeof(g_sServerType));
 	Run_Reset();
 }
 

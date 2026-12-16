@@ -75,7 +75,7 @@ ArrayList g_hFilters[MAXPLAYERS + 1];
 /** Scratch compiled filter (too big for the stack). */
 LawCompiledFilter g_Scratch;
 
-char g_sGamemode[64];
+char g_sGamemode[128];   // titan-modes: "servertype|mode name"
 float g_fRoundStart;
 
 // navigation (legacy g_sJobs_CurrentAuthor, g_jJobDetails)
@@ -121,6 +121,12 @@ void Globals_OnConfigsExecuted()
 }
 
 public void Globals_OnServerTypeChanged(ConVar cv, const char[] oldValue, const char[] newValue)
+{
+	Globals_RefreshGamemode();
+}
+
+/** titan-modes found out which game mode runs (it can be later than the cvar). */
+public void TitanMode_OnChanged(const char[] id, const char[] gamemode)
 {
 	Globals_RefreshGamemode();
 }

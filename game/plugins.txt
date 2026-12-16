@@ -19,6 +19,7 @@ titan-law.sp
 titan-quests.sp
 titan-battlepass.sp
 titan-missions.sp
+titan-modes.sp
 titan-challenges.sp
 titan-contracts.sp
 titan-casino.sp

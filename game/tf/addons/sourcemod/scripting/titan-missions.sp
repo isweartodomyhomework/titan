@@ -33,6 +33,7 @@
 #include <titan/common/chat>
 #include <titan/events/quests-law>
 #include <titan/lawextra>
+#include <titan/modes>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>

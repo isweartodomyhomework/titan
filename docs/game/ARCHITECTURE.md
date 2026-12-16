@@ -1358,7 +1358,7 @@ implements the UI):
 | `titan-store` | store | `titan/item/shop/*`, `titan/item/type/misc.sp` + `misc/**`, shop commands from `titan/item/function/command.sp` |
 | `titan-consumables` | store | `titan/item/type/consumable.sp` + `consumable/**` (incl. `stackofchests.sp`, `egg/basketofeggs.sp`), consumable round/spawn/death hooks from `titan/item/function/event.sp` |
 | `titan-cheats` | store | cheat code effects (legacy table `cheatcode`, `titan/item/type/misc/cheatcode.sp`, never built): the voice pitch of `titan/misc/pitch.sp`, the golden ragdoll of `titan/misc/gold.sp` and Pyrovision for a while (`titan/misc/pyrovision.sp`) as personal codes, plus the shared codes; **sole place that applies or removes a cheat code effect** (reads the `store.use` result and the `cheats` player and server sections), command `sm_cheats` |
-| `titan-law` | quests-law | `titan/law/{event,function,variable,reward}.sp` (event→law dispatch engine), `include/titan.inc` `Law_Progress`, `titan/external/goomba.sp` (`OnStomp` → law `stomp`) |
+| `titan-law` | quests-law | `titan/law/{event,function,variable,reward}.sp` (event→law dispatch engine), `include/titan.inc` `Law_Progress`, `titan/external/goomba.sp` (`OnStomp` → law `stomp`). New beside it: `titan-modes` (titantf/titan#669) finds the running game mode and counts its own objectives; see "Game modes and contracts" in `game/README.md` |
 | `titan-quests` | quests-law | `titan/quest/*` |
 | `titan-battlepass` | quests-law | `titan/item/battlepass/*` |
 | `titan-missions` | quests-law | `titan/mission/*` |
@@ -1433,7 +1433,7 @@ foundation (one small PR), which avoids every domain copying the stocks.
 ```
 titan-api      ◄─ every plugin (required)
 titan-law      ◄─ titan-quests, titan-challenges, titan-contracts, titan-missions   (required: they consume Titan_OnLaw)
-               ◄─ titan-economy, titan-supply, titan-seasonal, titan-bounty, titan-minigames (optional: call Law_Progress)
+               ◄─ titan-economy, titan-supply, titan-seasonal, titan-bounty, titan-minigames, titan-modes (optional: call Law_Progress)
 titan-economy  ◄─ titan-supply, titan-seasonal, titan-minigames                    (optional: TitanEconomy_AwardXP)
 titan-hud      ◄─ titan-economy, titan-supply, titan-challenges, titan-contracts, titan-missions (optional: panel lines; economy also pushes level HUD XP gains)
 titan-chat     ◄─ titan-plus, titan-players                                         (optional: TitanChat_CaptureInput)

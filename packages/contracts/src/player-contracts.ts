@@ -212,6 +212,8 @@ export const playerContractOptionsSchema = z.object({
 			class: z.enum(["count", "amount"]),
 			code: z.string(),
 			description: z.string(),
+			/** Those of `gamemodes` in which a server can count it. */
+			gamemodes: z.array(z.string()),
 			label: z.string(),
 		})
 	),

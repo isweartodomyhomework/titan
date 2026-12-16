@@ -70,6 +70,13 @@ export function TaskLine({
 	const limits = goalLimits(task, runLimitHours);
 	const problem = goalProblem(task, runLimitHours);
 	const set = (patch: Partial<TaskDraft>) => onChange({ ...task, ...patch });
+	// Only pairs a server can count: the gamemode limits the objectives and
+	// the objective limits the gamemodes.
+	const objectives = modules.filter(
+		(m) => !task.gamemode || m.gamemodes.includes(task.gamemode)
+	);
+	const gamemodes =
+		modules.find((m) => m.code === task.code)?.gamemodes ?? options.gamemodes;
 	return (
 		<div className="rounded-lg bg-muted/50 p-3">
 			<div className="flex items-start gap-2">
@@ -110,7 +117,7 @@ export function TaskLine({
 										}
 							);
 						}}
-						options={modules.map((m) => ({
+						options={objectives.map((m) => ({
 							label: m.label.toLowerCase(),
 							value: m.code,
 						}))}
@@ -158,7 +165,7 @@ export function TaskLine({
 								onChange={(v) => set({ gamemode: v })}
 								options={[
 									{ label: "any gamemode", value: "" },
-									...options.gamemodes.map((g) => ({ label: g, value: g })),
+									...gamemodes.map((g) => ({ label: g, value: g })),
 								]}
 								value={task.gamemode}
 							/>
@@ -184,6 +191,9 @@ export function TaskLine({
 				id={`goal-hint-${index}`}
 			>
 				{problem ? `${problem}. ` : ""}Goal: {limits.hint}.
+				{task.gamemode
+					? ` The list has the objectives ${task.gamemode} servers can count.`
+					: ""}
 			</p>
 		</div>
 	);

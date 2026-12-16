@@ -116,6 +116,36 @@ include under `include/titan/`. For example the LAW engine (titan-law,
 native bool Law_Progress(int client, int client2, const char[] code, int points = 1, int additional = -1);
 ```
 
+### Game modes and contracts
+
+titan-modes finds out which game mode runs on a map and counts that mode's contract objectives.
+Each mode is one file, `addons/sourcemod/configs/titan/modes/<mode>.ini`; `_sets.ini` there
+explains every line of the format. To add a mode:
+
+1. Add `<mode>.ini`: `name` (the `sm_servertype` value), how to detect it (`servertype`, `plugin`,
+   `map`), which standard objectives can progress in it, and its own objectives, each read from a
+   game event, a plugin's forward or a server command. A forward also needs a function in
+   `titan-modes/sources.sp`.
+2. Run `bun run game:modes` and commit what it writes. The website reads the same list, so the
+   contract editor offers what that mode can track.
+3. On a server, `sm_titanmode` shows the detected mode, why, and its own objectives. The
+   server reads the files again on every map.
+
+A mode's own plugin can also use the natives in `include/titan/modes.inc`. They are optional:
+
+```
+#undef REQUIRE_PLUGIN
+#include <titan/modes>
+
+// [objective arena_first_blood] stands in configs/titan/modes/arena.ini
+if (LibraryExists("titan-modes") && TitanMode_Is("arena"))
+{
+	TitanMode_Report(client, "arena_first_blood");
+}
+```
+
+`TitanMode_OnChanged` tells a plugin when the mode changes. Between maps no mode is set.
+
 ## Scripts
 
 - ∟ `scripts/compile.sh` - Compiles the plugins listed in `plugins.txt` with SourceMod 1.12 (warnings are errors); `bun run game:compile` from the repo root
