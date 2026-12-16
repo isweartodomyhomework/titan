@@ -53,7 +53,7 @@ void Level_FormatGain(int milli, char[] out, int maxlen)
 bool Level_Hidden(int client)
 {
 	if (Hud_MapContains("mvm_ma_") || Hud_ServerTypeContains("SCP") || Hud_ServerTypeContains("Boss Fight")
-		|| Hud_MapContains("warioware_") || Hud_MapContains("tf2ware2_") || Hud_MapContains("rp_"))
+		|| Hud_MapContains("warioware_") || Hud_MapContains("tf2ware") || Hud_MapContains("rp_"))
 	{
 		return true;
 	}

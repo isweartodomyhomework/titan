@@ -272,6 +272,7 @@ own=(titan-mapfetch); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook)
 [[ " $TITAN_HUB_PLUGINS " == *" unrestricted_fov "* ]] && own+=(unrestricted_fov)
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
+[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware)   # TF2Ware Ultimate without sv_cheats (titantf/titan#636)
 for p in "${own[@]}"; do
 	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }

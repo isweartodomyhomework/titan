@@ -226,6 +226,12 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   built from `plugins/tf2x10.sp` without SteamTools and Updater. Its `configs/x10.*.txt` still come from
   the server archive.
 
+- TF2Ware is TF2Ware Ultimate (titantf/titan#636), a VScript map loaded from the workshop by id
+  (`workshop_3413262999`, map `tf2ware_ultimate_fix`; never on FastDL, so it keeps updating). Its script
+  starts rounds only with its author's plugin, which holds `sv_cheats 1` and fights titan-lock, so
+  `plugins/titan-ware.sp` (built with `TITAN_GAMEMODES=1`, always loaded) answers it with cheats off. The
+  game plays without its speed-ups. The old `tf2ware2_a4` and `mw_tf2ware` are gone.
+
 The configs set `hostname` and cvars per mode, as the Hub did; `server.cfg` runs again on every map,
 so the server's own name comes back on maps without a mode config.
 

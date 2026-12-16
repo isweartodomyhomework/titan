@@ -1,0 +1,94 @@
+// titan-ware: lets TF2Ware Ultimate (workshop 3413262999, tf2ware_ultimate_fix) run with sv_cheats
+// held at 0 (titantf/titan#636).
+//
+// The map's script will not start a round on a dedicated server until it finds the ware_version
+// cvar, and it sends its requests as tf_map_time_remaining events. The author's plugin answers
+// them by turning sv_cheats on for the whole map, which titan-lock does not allow. This one
+// leaves sv_cheats and host_timescale alone, so the game plays without its speed-ups.
+// Chat proxy and request names follow ficool2's tf2ware_ultimate.sp 1.4.1 (MIT).
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+
+// Newest version of the author's plugin the script may expect.
+#define WARE_VERSION "1.4.1"
+#define REQUEST_EVENT "tf_map_time_remaining"
+
+public Plugin myinfo =
+{
+	name = "Titan Ware",
+	author = "Titan",
+	description = "Runs TF2Ware Ultimate without sv_cheats",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+ConVar g_cvFlood;
+float g_flFlood;
+bool g_bFloodOff;
+int g_iProxy = INVALID_ENT_REFERENCE;
+
+public void OnPluginStart()
+{
+	// The map needs more than 256 MB of model data and can crash on load with less.
+	ConVar cache = FindConVar("datacachesize");
+	if (cache != null && cache.IntValue < 512) cache.IntValue = 512;
+	CreateConVar("ware_version", WARE_VERSION, "Version of the TF2Ware Ultimate plugin this stands in for");
+	HookEvent(REQUEST_EVENT, OnRequest, EventHookMode_Pre);
+}
+
+public void OnAllPluginsLoaded()
+{
+	g_cvFlood = FindConVar("sm_flood_time");
+}
+
+public void OnMapEnd()
+{
+	g_iProxy = INVALID_ENT_REFERENCE;
+	SetFlood(false);
+}
+
+public void OnPluginEnd()
+{
+	SetFlood(false);
+}
+
+// Minigames answered in chat need players to type quickly.
+void SetFlood(bool off)
+{
+	if (g_cvFlood == null || off == g_bFloodOff) return;
+	if (off) g_flFlood = g_cvFlood.FloatValue;
+	g_cvFlood.FloatValue = off ? -1.0 : g_flFlood;
+	g_bFloodOff = off;
+}
+
+public Action OnRequest(Event event, const char[] name, bool dontBroadcast)
+{
+	char text[32];
+	event.GetString("id", text, sizeof(text));
+	if (!StrEqual(text, "tf2ware_ultimate")) return Plugin_Continue;
+	event.GetString("routine", text, sizeof(text));
+	if (StrEqual(text, "flood_off")) SetFlood(true);
+	else if (StrEqual(text, "flood_on")) SetFlood(false);
+	return Plugin_Handled;
+}
+
+// The script reads chat answers through this entity and says whether to hide the message.
+public Action OnClientSayCommand(int client, const char[] command, const char[] sArgs)
+{
+	if (client <= 0) return Plugin_Continue;
+	int proxy = EntRefToEntIndex(g_iProxy);
+	if (proxy == INVALID_ENT_REFERENCE)
+	{
+		proxy = FindEntityByClassname(-1, "ware_textproxy");
+		if (proxy == -1) return Plugin_Continue;
+		g_iProxy = EntIndexToEntRef(proxy);
+	}
+	SetEntPropEnt(proxy, Prop_Data, "m_hDamageFilter", client);
+	SetEntPropString(proxy, Prop_Send, "m_szText", sArgs);
+	SetVariantString("Ware_OnPlayerSayProxy");
+	AcceptEntityInput(proxy, "CallScriptFunction", client, client);
+	return GetEntProp(proxy, Prop_Data, "m_iHammerID") == 1 ? Plugin_Handled : Plugin_Continue;
+}

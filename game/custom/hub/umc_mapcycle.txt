@@ -857,7 +857,7 @@
         "workshop_2612187049" { "display" "pass_stadium" }
         "pipeball_classic" {}
         "pipeball_event" {}
-        "tf2ware2_a4" {}
+        "workshop_3413262999" { "display" "tf2ware_ultimate_fix" }
         "wacky_races_v2" {}
         "kr_teufort_grand_prix_a3" {}
         "warioware_redux_v6rc" {}
@@ -869,6 +869,8 @@
         "workshop_2703770791" { "display" "arena_carfall" }
         "workshop_2781706604" { "display" "smash_cannons_ultra" }
         "workshop_2975477703" { "display" "arena_nuketown" }
+        "workshop_3696614769" { "display" "af_poker_night_a2" }
+        "workshop_3693347581" { "display" "boss_chase_v1" }
     }
     
     "MGE"

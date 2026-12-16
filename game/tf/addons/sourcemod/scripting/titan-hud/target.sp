@@ -45,7 +45,7 @@ public Action Timer_TargetHud(Handle timer)
 	{
 		if (!Hud_IsHuman(client) || !g_Cache[client].targetHud || !Hud_NotInScore(client)
 			|| Hud_MapContains("mvm_ma_") || Hud_ServerTypeContains("SCP") || Hud_ServerTypeContains("Boss Fight")
-			|| Hud_MapContains("warioware_") || Hud_MapContains("tf2ware2_"))
+			|| Hud_MapContains("warioware_") || Hud_MapContains("tf2ware"))
 		{
 			continue;
 		}

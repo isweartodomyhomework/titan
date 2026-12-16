@@ -108,7 +108,7 @@ bool Seasonal_IsDodgeball()
 /** Modes where the holiday spawns stay off (legacy: battle royale, WarioWare, TF2Ware, SF2). */
 bool Seasonal_NoSpawnMode()
 {
-	return Seasonal_MapContains("br_") || Seasonal_MapContains("warioware_") || Seasonal_MapContains("tf2ware2_")
+	return Seasonal_MapContains("br_") || Seasonal_MapContains("warioware_") || Seasonal_MapContains("tf2ware")
 		|| Seasonal_IsSF2();
 }
 

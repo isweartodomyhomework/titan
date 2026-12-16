@@ -152,7 +152,7 @@ bool Cosmetics_IsPropHunt()
 bool Cosmetics_NoSkinMode()
 {
 	return Cosmetics_IsPropHunt() || Cosmetics_MapContains("szf_") || Cosmetics_MapContains("warioware_")
-		|| Cosmetics_MapContains("tf2ware2_");
+		|| Cosmetics_MapContains("tf2ware");
 }
 
 /** Boss modes (VSH / FF2): BLU is the boss and keeps its model. */

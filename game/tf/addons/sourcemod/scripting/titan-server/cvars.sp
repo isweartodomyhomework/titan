@@ -152,7 +152,7 @@ void Cvars_OnConfigsExecuted()
 	Cvars_SetInt("dynamicmotd_big", 1);
 	g_cvDynamicMotdUrl.GetString(url, sizeof(url));
 	Cvars_SetString("dynamicmotd_url", url);
-	Cvars_SetInt("tf_forced_holiday", Server_MapContains("tf2ware2_") ? 0 : 2);
+	Cvars_SetInt("tf_forced_holiday", Server_MapContains("tf2ware") ? 0 : 2);
 	Cvars_SetInt("nativevotes_vote_delay", 300);
 	Cvars_SetInt("decalfrequency", 1);
 	Cvars_SetInt("tv_enable", 0);
