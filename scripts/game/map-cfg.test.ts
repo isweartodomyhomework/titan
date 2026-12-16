@@ -261,7 +261,9 @@ describe("hub map-cfg: VScript modes keep the old mode plugins off", () => {
 		expect(vscript.cvars.get("sm_servertype")).toBe("Gun Game");
 		const plugin = play("gg_badworks_v18", "gg_2fort_a3");
 		expect(plugin.plugins.has(GUNGAME)).toBe(true);
-		expect(play("gg_2fort_a3", "gg_hydro_v18").plugins.has(GUNGAME)).toBe(false);
+		expect(play("gg_2fort_a3", "gg_hydro_v18").plugins.has(GUNGAME)).toBe(
+			false
+		);
 	});
 
 	test("Mobster VIP: vip_ maps run without The Hunted's plugin, The Hunted keeps it", () => {
@@ -273,7 +275,9 @@ describe("hub map-cfg: VScript modes keep the old mode plugins off", () => {
 			expect(hunted.plugins.has(HUNTED)).toBe(true);
 			expect(hunted.cvars.get("sm_servertype")).toBe("The Hunted");
 		}
-		expect(play("vip_hunted_043", "vip_idol_b13l").plugins.has(HUNTED)).toBe(false);
+		expect(play("vip_hunted_043", "vip_idol_b13l").plugins.has(HUNTED)).toBe(
+			false
+		);
 	});
 
 	test("Battle Royale BigCity runs without the Fortress Royale plugin", () => {
@@ -285,7 +289,9 @@ describe("hub map-cfg: VScript modes keep the old mode plugins off", () => {
 	test("Crypto Forest has none of the trade map extras", () => {
 		const crypto = play("crypto_forest_a2");
 		expect(configsFor("crypto_forest_a2")).toEqual(["chill/crypto_.cfg"]);
-		expect([...crypto.plugins].filter((p) => p !== "disabled/qswf")).toEqual([]);
+		expect([...crypto.plugins].filter((p) => p !== "disabled/qswf")).toEqual(
+			[]
+		);
 		expect(crypto.cvars.get("sm_servertype")).toBe("Hangout");
 	});
 });

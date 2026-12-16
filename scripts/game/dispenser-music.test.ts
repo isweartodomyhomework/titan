@@ -8,6 +8,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const STOP_LOOP = /for \([^)]*DISPENSER_STOPS[^)]*\)\s*\{\s*StopSound\(/u;
+
 const SCRIPTING = join(
 	import.meta.dir,
 	"..",
@@ -39,11 +41,11 @@ function body(source: string, signature: string): string {
 	}
 	const open = source.indexOf("{", start);
 	let depth = 0;
-	for (let i = open; i < source.length; i++) {
+	for (let i = open; i < source.length; i += 1) {
 		if (source[i] === "{") {
-			depth++;
+			depth += 1;
 		} else if (source[i] === "}") {
-			depth--;
+			depth -= 1;
 			if (depth === 0) {
 				return source.slice(open, i + 1);
 			}
@@ -62,9 +64,7 @@ describe("dispenser theme music stops with the dispenser (#650)", () => {
 		);
 		const stop = body(DISPENSER, "void Dispenser_Stop(");
 		expect(stop).toContain("i < DISPENSER_STOPS");
-		expect(stop).toMatch(
-			/for \([^)]*DISPENSER_STOPS[^)]*\)\s*\{\s*StopSound\(/u
-		);
+		expect(stop).toMatch(STOP_LOOP);
 	});
 
 	test("destroyed, detonated, removed and carried all stop it", () => {
