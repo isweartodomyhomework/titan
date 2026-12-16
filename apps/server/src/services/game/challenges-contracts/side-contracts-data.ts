@@ -68,7 +68,11 @@ export const SIDE_CONTRACTS: readonly SideContractSeed[] = [
 		name: "Airmail",
 		rewards: { credits: 2, xp: 600 },
 		tasks: [
-			{ description: "Land 5 rocket jumps", goal: 5, module: "rocket_jump_land" },
+			{
+				description: "Land 5 rocket jumps",
+				goal: 5,
+				module: "rocket_jump_land",
+			},
 			{
 				description: "Get 10 kills as Soldier",
 				goal: 10,
@@ -104,7 +108,11 @@ export const SIDE_CONTRACTS: readonly SideContractSeed[] = [
 				module: "kill",
 				parameters: "demoman!SELF",
 			},
-			{ description: "Land 3 sticky jumps", goal: 3, module: "sticky_jump_land" },
+			{
+				description: "Land 3 sticky jumps",
+				goal: 3,
+				module: "sticky_jump_land",
+			},
 		],
 	},
 	{
