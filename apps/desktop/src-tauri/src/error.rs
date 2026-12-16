@@ -61,6 +61,9 @@ pub enum AppError {
     Zip(#[from] zip::result::ZipError),
     #[error("invalid input: {0}")]
     Invalid(String),
+    /// Steam inside a Mac's Wine bottle could not be opened; says why.
+    #[error("{0}")]
+    Wrapper(String),
     #[error("updater: {0}")]
     Updater(String),
     #[error(transparent)]
@@ -93,6 +96,7 @@ impl AppError {
             Self::Keyring(_) => "KEYRING",
             Self::Zip(_) => "ZIP",
             Self::Invalid(_) => "INVALID",
+            Self::Wrapper(_) => "WRAPPER",
             Self::Updater(_) => "UPDATER",
             Self::Tauri(_) => "TAURI",
             Self::Join(_) => "TASK",

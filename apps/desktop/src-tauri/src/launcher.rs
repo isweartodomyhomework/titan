@@ -4,14 +4,14 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
-use crate::{api, favorite_sync, favorites};
+use crate::{api, favorite_sync, favorites, tf2};
 use crate::settings::{validate_launch_options, FavoriteServer};
 use crate::state::AppState;
-use crate::steam::TF2_APP_ID;
+use crate::steam::{self, bottles, TF2_APP_ID};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -150,20 +150,42 @@ pub fn launch_url(options: &str) -> AppResult<String> {
     })
 }
 
-fn open(app: &AppHandle, url: &str) -> AppResult<()> {
+/// Opens a checked `steam://` link. On a Mac the Steam that has TF2 is inside
+/// a Wine bottle, which the system knows nothing about, so the link goes
+/// there.
+async fn open(app: &AppHandle, state: &AppState, url: String) -> AppResult<()> {
+    if cfg!(target_os = "macos") {
+        let manual = state.settings.read().await.tf2_path.clone();
+        let log = app.path().app_log_dir()?.join("steam-in-wine.log");
+        let link = url.clone();
+        let opened = tokio::task::spawn_blocking(move || -> AppResult<bool> {
+            let scan = steam::scan();
+            let bottle = tf2::resolve_in(&scan, manual.as_deref())
+                .ok()
+                .and_then(|install| tf2::bottle_of(&install, &scan));
+            match bottle {
+                Some(bottle) => bottles::open_link(&bottle, &link, &log).map(|()| true),
+                None => Ok(false),
+            }
+        })
+        .await??;
+        if opened {
+            return Ok(());
+        }
+    }
     log::info!("opening {url}");
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| AppError::invalid(e.to_string()))
 }
 
-pub fn connect(app: &AppHandle, address: &str) -> AppResult<()> {
-    open(app, &connect_url(address)?)
+pub async fn connect(app: &AppHandle, state: &AppState, address: &str) -> AppResult<()> {
+    open(app, state, connect_url(address)?).await
 }
 
 pub async fn launch(app: &AppHandle, state: &AppState) -> AppResult<()> {
     let options = state.settings.read().await.launch_options.clone();
-    open(app, &launch_url(&options)?)
+    open(app, state, launch_url(&options)?).await
 }
 
 /// `GET /api/servers`: every listed server with its region's name.
@@ -190,8 +212,8 @@ pub async fn list_servers(app: AppHandle, state: State<'_, AppState>) -> AppResu
 }
 
 #[tauri::command]
-pub fn connect_server(app: AppHandle, address: String) -> AppResult<()> {
-    connect(&app, &address)
+pub async fn connect_server(app: AppHandle, state: State<'_, AppState>, address: String) -> AppResult<()> {
+    connect(&app, &state, &address).await
 }
 
 #[tauri::command]

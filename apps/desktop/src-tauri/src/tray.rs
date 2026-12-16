@@ -91,9 +91,13 @@ pub fn init(app: &AppHandle, favorites: &[FavoriteServer]) -> tauri::Result<()> 
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
             if let Some(address) = id.strip_prefix(CONNECT_PREFIX) {
-                if let Err(e) = crate::launcher::connect(app, address) {
-                    log::error!("tray connect failed: {e}");
-                }
+                let (app, address) = (app.clone(), address.to_owned());
+                tauri::async_runtime::spawn(async move {
+                    let state = app.state::<AppState>();
+                    if let Err(e) = crate::launcher::connect(&app, &state, &address).await {
+                        log::error!("tray connect failed: {e}");
+                    }
+                });
                 return;
             }
             match id {

@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use crate::error::{AppError, AppResult};
-use crate::steam;
+use crate::steam::bottles::{Bottle, Places};
+use crate::steam::{self, SteamScan};
 
 /// Folder names under `tf/` used by the app.
 pub const CUSTOM_DIR: &str = "custom";
@@ -99,11 +100,29 @@ pub fn resolve(manual: Option<&Path>) -> AppResult<Tf2Install> {
     if let Some(path) = manual {
         return validate(path, "manual");
     }
-    steam::scan()
-        .tf2_candidates
+    resolve_in(&steam::scan(), None)
+}
+
+/// [`resolve`] with a scan that is already there.
+pub fn resolve_in(scan: &SteamScan, manual: Option<&Path>) -> AppResult<Tf2Install> {
+    if let Some(path) = manual {
+        return validate(path, "manual");
+    }
+    scan.tf2_candidates
         .iter()
-        .find_map(|p| validate(p, "auto").ok())
+        .find_map(|found| validate(&found.path, "auto").ok())
         .ok_or(AppError::Tf2NotFound)
+}
+
+/// The Wine bottle this install is in (macOS): the one whose Steam has it,
+/// else the one around a folder the player picked.
+pub fn bottle_of(install: &Tf2Install, scan: &SteamScan) -> Option<Bottle> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    scan.bottle_of(&install.game_dir)
+        .cloned()
+        .or_else(|| Bottle::around(&install.game_dir, &Places::system()?))
 }
 
 /// DOS device names that Windows maps to devices in any folder and with any

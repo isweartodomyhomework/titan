@@ -2,6 +2,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Progress } from "@hype/ui/components/progress";
 import { Separator } from "@hype/ui/components/separator";
 import { Switch } from "@hype/ui/components/switch";
@@ -182,7 +183,10 @@ export function SettingsPage() {
 	};
 
 	const chooseFolder = async () => {
-		const path = await pickFolder("Select your Team Fortress 2 folder");
+		const path = await pickFolder(
+			"Select your Team Fortress 2 folder",
+			game.data?.pickFrom
+		);
 		if (path) {
 			update.mutate({ patch: { tf2Path: path } });
 		}
@@ -198,9 +202,14 @@ export function SettingsPage() {
 					<Row
 						description={
 							g?.install ? (
-								<span className="selectable font-mono">
-									{g.install.gameDir}
-								</span>
+								<>
+									{g.bottle ? (
+										<span className="mb-1 block">Found in {g.bottle}</span>
+									) : null}
+									<span className="selectable break-words font-mono">
+										{g.install.gameDir}
+									</span>
+								</>
 							) : (
 								(g?.error ?? "Detecting…")
 							)
@@ -230,8 +239,31 @@ export function SettingsPage() {
 							Choose…
 						</Button>
 					</Row>
+					{g?.install && g.candidates.length > 1 ? (
+						<Row
+							description="TF2 is installed more than once. Downloads, Launch and Connect use this one."
+							id="tf2-install"
+							label="Which TF2"
+						>
+							<OptionSelect
+								className="w-72"
+								disabled={update.isPending}
+								id="tf2-install"
+								onValueChange={(path) =>
+									update.mutate({ patch: { tf2Path: path } })
+								}
+								options={g.candidates.map(({ bottle, path }) => ({
+									label: bottle ?? path,
+									title: path,
+									value: path,
+								}))}
+								placeholder="A folder you chose"
+								value={g.install.gameDir}
+							/>
+						</Row>
+					) : null}
 					{g && g.steamRoots.length > 0 ? (
-						<p className="-mt-2 pb-2 text-muted-foreground text-xs">
+						<p className="-mt-2 break-words pb-2 text-muted-foreground text-xs">
 							Steam: {g.steamRoots.join(", ")} · {g.libraries.length} libraries
 						</p>
 					) : null}

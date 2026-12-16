@@ -50,13 +50,24 @@ export async function onEvent<E extends keyof Events>(
 	return mockListen(event, handler);
 }
 
-/** Native file dialogs (the dev-server mock returns a fixed path). */
-export async function pickFolder(title: string): Promise<string | null> {
+/**
+ * Native file dialogs (the dev-server mock returns a fixed path). `from` is
+ * the folder the dialog opens in.
+ */
+export async function pickFolder(
+	title: string,
+	from?: string | null
+): Promise<string | null> {
 	if (import.meta.env.DEV && !isTauri()) {
 		return "/home/player/.local/share/Steam/steamapps/common/Team Fortress 2";
 	}
 	const { open } = await import("@tauri-apps/plugin-dialog");
-	const result = await open({ directory: true, multiple: false, title });
+	const result = await open({
+		defaultPath: from ?? undefined,
+		directory: true,
+		multiple: false,
+		title,
+	});
 	return typeof result === "string" ? result : null;
 }
 

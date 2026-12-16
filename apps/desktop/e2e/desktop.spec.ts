@@ -342,6 +342,33 @@ test.describe("settings", () => {
 		await expect(autoUpdate).toBeChecked();
 	});
 
+	test("a Mac with two TF2s: says where each is and switches", async ({
+		page,
+	}) => {
+		await open(page, "settings", ["no-auto-update", "mac-bottles"]);
+		await expect(
+			page.getByText("Found in CrossOver bottle “Steam”")
+		).toBeVisible();
+		await page.getByRole("combobox", { name: "Which TF2" }).click();
+		await page.getByRole("option", { name: "Whisky bottle “Games”" }).click();
+		await expect(
+			page.getByText("Found in Whisky bottle “Games”")
+		).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
+		await page.getByRole("button", { name: "Use auto-detection" }).click();
+		await expect(
+			page.getByText("Found in CrossOver bottle “Steam”")
+		).toBeVisible();
+	});
+
+	test("one TF2 leaves nothing to switch", async ({ page }) => {
+		await open(page, "settings", ["no-auto-update"]);
+		await expect(page.getByText("Detected", { exact: true })).toBeVisible();
+		await expect(page.getByRole("combobox", { name: "Which TF2" })).toHaveCount(
+			0
+		);
+	});
+
 	test("a launcher update on its way shows how far it is", async ({ page }) => {
 		await open(page, "settings", ["no-auto-update", "update-downloading"]);
 		await expect(

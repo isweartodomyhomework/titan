@@ -2,6 +2,7 @@ import { AccountCard, NewsCard } from "../components/home-account";
 import { DownloadsCard } from "../components/home-downloads";
 import { HomeHero } from "../components/home-hero";
 import { ServersCard } from "../components/home-servers";
+import { MacSetup } from "../components/mac-setup";
 import { PageBody } from "../components/page";
 
 /**
@@ -13,6 +14,7 @@ export function HomePage({ onGo }: { onGo: (page: string) => void }) {
 	return (
 		<PageBody className="space-y-4 pt-4">
 			<HomeHero />
+			<MacSetup />
 			<div className="grid @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4">
 				<ServersCard onGo={onGo} />
 				<DownloadsCard onGo={onGo} />

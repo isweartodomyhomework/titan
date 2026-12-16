@@ -1,9 +1,11 @@
 //! Steam install + library discovery on Windows, Linux and macOS.
 
+pub mod bottles;
 pub mod vdf;
 
 use std::path::{Path, PathBuf};
 
+use bottles::{Bottle, Places};
 use serde::Serialize;
 
 pub const TF2_APP_ID: &str = "440";
@@ -67,6 +69,11 @@ fn platform_roots(roots: &mut Vec<PathBuf>) {
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 fn platform_roots(_roots: &mut Vec<PathBuf>) {}
 
+/// The folder itself, behind links and in its own upper and lower case.
+fn resolved(path: PathBuf) -> PathBuf {
+    std::fs::canonicalize(&path).map(strip_verbatim).unwrap_or(path)
+}
+
 /// Keeps existing directories that look like Steam, resolving symlinks
 /// (`~/.steam/steam` usually points at `~/.local/share/Steam`).
 fn dedupe_existing(paths: Vec<PathBuf>) -> Vec<PathBuf> {
@@ -75,7 +82,7 @@ fn dedupe_existing(paths: Vec<PathBuf>) -> Vec<PathBuf> {
         if !path.join("steamapps").is_dir() {
             continue;
         }
-        let resolved = std::fs::canonicalize(&path).map(strip_verbatim).unwrap_or(path);
+        let resolved = resolved(path);
         if !out.iter().any(|p| same_path(p, &resolved)) {
             out.push(resolved);
         }
@@ -159,14 +166,17 @@ pub fn parse_install_dir(acf: &str) -> Option<String> {
 
 /// All libraries of a Steam root (the root itself is always one).
 pub fn libraries(steam_root: &Path) -> Vec<Library> {
+    libraries_at(steam_root, |path| Some(strip_verbatim(path)))
+}
+
+/// `host` says where a path from Steam's own list is on this computer: in a
+/// bottle Steam writes Windows paths.
+fn libraries_at(steam_root: &Path, host: impl Fn(PathBuf) -> Option<PathBuf>) -> Vec<Library> {
     let mut libs: Vec<Library> = std::fs::read_to_string(steam_root.join("steamapps/libraryfolders.vdf"))
         .map(|src| parse_library_folders(&src))
         .unwrap_or_default()
         .into_iter()
-        .map(|l| Library {
-            path: strip_verbatim(l.path),
-            ..l
-        })
+        .filter_map(|l| Some(Library { path: host(l.path)?, has_tf2: l.has_tf2 }))
         .collect();
     if !libs.iter().any(|l| same_path(&l.path, steam_root)) {
         libs.insert(
@@ -192,41 +202,75 @@ pub fn tf2_in_library(library: &Path) -> Option<PathBuf> {
     game.join("tf").is_dir().then_some(game)
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+/// A TF2 install, and on a Mac the bottle whose Steam has it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    pub path: PathBuf,
+    pub bottle: Option<Bottle>,
+    /// Steam's own list says TF2 is in this library.
+    listed: bool,
+}
+
+#[derive(Debug, Clone, Default)]
 pub struct SteamScan {
     pub steam_roots: Vec<PathBuf>,
     pub libraries: Vec<Library>,
     /// Every TF2 install found (first = preferred).
-    pub tf2_candidates: Vec<PathBuf>,
+    pub tf2_candidates: Vec<Found>,
+}
+
+impl SteamScan {
+    /// Adds one Steam's libraries and its TF2.
+    fn add(&mut self, root: PathBuf, libraries: Vec<Library>, bottle: Option<&Bottle>) {
+        for lib in libraries {
+            if self.libraries.iter().any(|l| same_path(&l.path, &lib.path)) {
+                continue;
+            }
+            if let Some(path) = tf2_in_library(&lib.path) {
+                if !self.tf2_candidates.iter().any(|f| same_path(&f.path, &path)) {
+                    self.tf2_candidates.push(Found { path, bottle: bottle.cloned(), listed: lib.has_tf2 });
+                }
+            }
+            self.libraries.push(lib);
+        }
+        self.steam_roots.push(root);
+        // Bottles first: a TF2 that a Mac's native Steam still has no longer
+        // starts. Then the libraries whose list names TF2.
+        self.tf2_candidates.sort_by_key(|f| (f.bottle.is_none(), !f.listed));
+    }
+
+    /// The bottle a TF2 folder belongs to.
+    pub fn bottle_of(&self, game_dir: &Path) -> Option<&Bottle> {
+        self.tf2_candidates
+            .iter()
+            .find(|f| same_path(&f.path, game_dir))
+            .and_then(|f| f.bottle.as_ref())
+    }
 }
 
 /// Full blocking scan (call via `spawn_blocking`).
 pub fn scan() -> SteamScan {
-    let steam_roots = candidate_steam_roots();
-    let mut all_libs: Vec<Library> = Vec::new();
-    for root in &steam_roots {
-        for lib in libraries(root) {
-            if !all_libs.iter().any(|l| same_path(&l.path, &lib.path)) {
-                all_libs.push(lib);
-            }
+    let mut scan = match Places::system() {
+        Some(places) if cfg!(target_os = "macos") => scan_bottles(&places),
+        _ => SteamScan::default(),
+    };
+    for root in candidate_steam_roots() {
+        let libraries = libraries(&root);
+        scan.add(root, libraries, None);
+    }
+    scan
+}
+
+/// The Steams inside Wine bottles.
+pub fn scan_bottles(places: &Places) -> SteamScan {
+    let mut scan = SteamScan::default();
+    for bottle in bottles::find(places) {
+        if let Some(root) = bottle.steam_root().map(resolved) {
+            let libraries = libraries_at(&root, |path| bottle.host_path(&path.to_string_lossy()).map(resolved));
+            scan.add(root, libraries, Some(&bottle));
         }
     }
-    // Libraries whose manifest lists 440 first.
-    all_libs.sort_by_key(|l| !l.has_tf2);
-    let mut tf2_candidates: Vec<PathBuf> = Vec::new();
-    for lib in &all_libs {
-        if let Some(game) = tf2_in_library(&lib.path) {
-            if !tf2_candidates.iter().any(|p| same_path(p, &game)) {
-                tf2_candidates.push(game);
-            }
-        }
-    }
-    SteamScan {
-        steam_roots,
-        libraries: all_libs,
-        tf2_candidates,
-    }
+    scan
 }
 
 #[cfg(test)]

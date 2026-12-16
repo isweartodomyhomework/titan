@@ -75,6 +75,45 @@ test.describe("home", () => {
 		).toHaveCount(0);
 	});
 
+	test("a Mac without TF2: how to get it, in plain words", async ({ page }) => {
+		const problems = watch(page);
+		await open(page, "home", ["no-auto-update", "mac-no-tf2"]);
+		await expect(
+			page.getByText("Team Fortress 2 · not found on this Mac")
+		).toBeVisible();
+		const setup = page.getByRole("region", { name: "TF2 on a Mac" });
+		await expect(
+			setup.getByText(/^Valve stopped the Mac version of TF2 in 2024\./u)
+		).toBeVisible();
+		await expect(
+			setup.getByRole("button", { name: "Get CrossOver" })
+		).toBeEnabled();
+		await expect(
+			setup.getByRole("button", { name: "Get Sikarugir" })
+		).toBeEnabled();
+		await expect(
+			page.getByRole("button", { name: "Choose TF2 folder" })
+		).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
+		expect(problems).toEqual([]);
+	});
+
+	test("the Mac card stays away from a PC and from a Mac with TF2", async ({
+		page,
+	}) => {
+		const setup = page.getByRole("region", { name: "TF2 on a Mac" });
+		await open(page, "home", ["no-auto-update", "no-tf2"]);
+		await expect(
+			page.getByText("Team Fortress 2 · not found on this PC")
+		).toBeVisible();
+		await expect(setup).toHaveCount(0);
+		await open(page, "home", ["no-auto-update", "mac-bottles"]);
+		await expect(
+			page.getByText("Team Fortress 2 · found in CrossOver bottle “Steam”")
+		).toBeVisible();
+		await expect(setup).toHaveCount(0);
+	});
+
 	test("Update all updates the packs with an update waiting", async ({
 		page,
 	}) => {

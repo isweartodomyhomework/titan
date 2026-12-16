@@ -10,6 +10,7 @@ use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::settings::{Settings, SettingsPatch};
 use crate::state::AppState;
+use crate::steam::bottles::Places;
 use crate::steam::{self, Library};
 use crate::tf2::{self, Tf2Install};
 
@@ -32,13 +33,26 @@ pub async fn update_settings(state: State<'_, AppState>, patch: SettingsPatch) -
     Ok(next)
 }
 
+/// A TF2 the player can choose.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Candidate {
+    pub path: PathBuf,
+    /// The Wine bottle it is in, in words (macOS).
+    pub bottle: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameStatus {
     pub steam_roots: Vec<PathBuf>,
     pub libraries: Vec<Library>,
-    pub candidates: Vec<PathBuf>,
+    pub candidates: Vec<Candidate>,
     pub install: Option<Tf2Install>,
+    /// The Wine bottle the active install is in, in words (macOS).
+    pub bottle: Option<String>,
+    /// Where the folder picker opens: the bottles folder (macOS).
+    pub pick_from: Option<PathBuf>,
     /// Why the configured/detected path is unusable.
     pub error: Option<String>,
     pub platform: &'static str,
@@ -50,20 +64,20 @@ pub async fn detect_game(state: State<'_, AppState>) -> AppResult<GameStatus> {
     let manual = state.settings.read().await.tf2_path.clone();
     tokio::task::spawn_blocking(move || {
         let scan = steam::scan();
-        let resolved = match &manual {
-            Some(path) => tf2::validate(path, "manual"),
-            None => scan
-                .tf2_candidates
-                .iter()
-                .find_map(|p| tf2::validate(p, "auto").ok())
-                .ok_or(AppError::Tf2NotFound),
-        };
+        let resolved = tf2::resolve_in(&scan, manual.as_deref());
+        let places = if cfg!(target_os = "macos") { Places::system() } else { None };
         GameStatus {
             error: resolved.as_ref().err().map(ToString::to_string),
+            bottle: resolved.as_ref().ok().and_then(|i| tf2::bottle_of(i, &scan)).map(|b| b.label()),
+            pick_from: places.and_then(|p| p.bottles_dir()),
             install: resolved.ok(),
             steam_roots: scan.steam_roots,
             libraries: scan.libraries,
-            candidates: scan.tf2_candidates,
+            candidates: scan
+                .tf2_candidates
+                .into_iter()
+                .map(|f| Candidate { path: f.path, bottle: f.bottle.map(|b| b.label()) })
+                .collect(),
             platform: std::env::consts::OS,
         }
     })

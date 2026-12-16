@@ -1,6 +1,7 @@
 // Browser mock of the old Titan 2 DLC cleanup (src-tauri/src/custom/legacy.rs
 // and legacy/cleanup.rs), split out of mock.ts. Scenario: `legacy-dlc`, old
 // Titan 2 DLC sits in tf/custom and Titan Core is not installed yet.
+import { hasTf2 } from "./mock-game";
 import type { Commands, CustomEntry, LegacyEntry, PackView } from "./types";
 
 const MB = 1024 * 1024;
@@ -74,7 +75,7 @@ export function createLegacyMock(options: {
 	}
 
 	const needTf2 = () => {
-		if (scenarios.has("no-tf2")) {
+		if (!hasTf2(scenarios)) {
 			throw fail("TF2_NOT_FOUND", tf2NotFound);
 		}
 	};

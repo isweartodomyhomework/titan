@@ -5,6 +5,7 @@
 import { createAccountMock } from "./mock-account";
 import { seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
+import { hasTf2, mockGame } from "./mock-game";
 import { createLegacyMock } from "./mock-legacy";
 import { createMockMe } from "./mock-me";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
@@ -48,6 +49,7 @@ export function mockListen<E extends keyof Events>(
 /**
  * Preview / e2e scenarios, from `?mock=a,b` on the page URL:
  * - `no-tf2`: TF2 isn't found (content and custom folder unavailable);
+ * - `mac-no-tf2`, `mac-bottles`: see mock-game.ts;
  * - `signed-in`: start with a session;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `account-offline`: a session exists but the API is unreachable;
@@ -320,37 +322,7 @@ const impl: Impl = {
 		custom = custom.filter((e) => e.name !== name);
 		return null;
 	},
-	detect_game: () =>
-		scenarios.has("no-tf2")
-			? {
-					candidates: [],
-					error: TF2_NOT_FOUND,
-					install: null,
-					libraries: [],
-					platform: "linux",
-					steamRoots: [],
-				}
-			: {
-					candidates: [
-						"/home/player/.local/share/Steam/steamapps/common/Team Fortress 2",
-					],
-					error: null,
-					install: {
-						customDir:
-							"/home/player/.local/share/Steam/steamapps/common/Team Fortress 2/tf/custom",
-						gameDir:
-							"/home/player/.local/share/Steam/steamapps/common/Team Fortress 2",
-						patchVersion: "9530000",
-						source: settings.tf2Path ? "manual" : "auto",
-						tfDir:
-							"/home/player/.local/share/Steam/steamapps/common/Team Fortress 2/tf",
-					},
-					libraries: [
-						{ hasTf2: true, path: "/home/player/.local/share/Steam" },
-					],
-					platform: "linux",
-					steamRoots: ["/home/player/.local/share/Steam"],
-				},
+	detect_game: () => mockGame(scenarios, settings.tf2Path, TF2_NOT_FOUND),
 	get_account: () => {
 		if (scenarios.has("account-offline")) {
 			throw mockError(
@@ -362,7 +334,7 @@ const impl: Impl = {
 	},
 	get_settings: () => settings,
 	install_content_pack: ({ key, mode }) => {
-		if (scenarios.has("no-tf2") && needsTf2(packs, key)) {
+		if (!hasTf2(scenarios) && needsTf2(packs, key)) {
 			throw mockError("TF2_NOT_FOUND", TF2_NOT_FOUND);
 		}
 		return withJob(key, async () => {
@@ -383,10 +355,10 @@ const impl: Impl = {
 		freeSpace: 84 * 1024 * MB,
 		offlineReason: null,
 		packs: scenarios.has("no-packs") ? [] : packs,
-		tf2Found: !scenarios.has("no-tf2"),
+		tf2Found: hasTf2(scenarios),
 	}),
 	list_custom_entries: () => {
-		if (scenarios.has("no-tf2")) {
+		if (!hasTf2(scenarios)) {
 			throw mockError("TF2_NOT_FOUND", TF2_NOT_FOUND);
 		}
 		return {

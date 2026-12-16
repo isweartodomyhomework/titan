@@ -15,12 +15,24 @@ const SCENE = heroScene(SCENES);
 const PILL = "h-11 rounded-full px-5 text-[15px] font-semibold";
 
 /** TF2's state on the picture: a coloured dot and one line. */
-function GameLine({ found, known }: { found: boolean; known: boolean }) {
-	let text = "Team Fortress 2 · looking on this PC…";
+function GameLine({
+	bottle,
+	found,
+	known,
+	mac,
+}: {
+	/** The Wine bottle TF2 is in (macOS). */
+	bottle?: string | null;
+	found: boolean;
+	known: boolean;
+	mac: boolean;
+}) {
+	const here = mac ? "this Mac" : "this PC";
+	let text = "Team Fortress 2 · looking for it…";
 	if (known) {
 		text = found
-			? "Team Fortress 2 · found on this PC"
-			: "Team Fortress 2 · not found on this PC";
+			? `Team Fortress 2 · found ${bottle ? `in ${bottle}` : `on ${here}`}`
+			: `Team Fortress 2 · not found on ${here}`;
 	}
 	return (
 		<p className="flex items-center gap-2 font-semibold text-sm">
@@ -61,7 +73,10 @@ export function HomeHero() {
 	const best = bestServer(servers.data ?? [], favorites);
 
 	const chooseFolder = async () => {
-		const path = await pickFolder("Select your Team Fortress 2 folder");
+		const path = await pickFolder(
+			"Select your Team Fortress 2 folder",
+			game.data?.pickFrom
+		);
 		if (path) {
 			save.mutate({ patch: { tf2Path: path } });
 		}
@@ -97,7 +112,12 @@ export function HomeHero() {
 				aria-hidden="true"
 				className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-black/70 to-transparent"
 			/>
-			<GameLine found={Boolean(install)} known={known} />
+			<GameLine
+				bottle={game.data?.bottle}
+				found={Boolean(install)}
+				known={known}
+				mac={game.data?.platform === "macos"}
+			/>
 			<h1 className="mt-2 font-display font-extrabold text-[2.6rem] uppercase leading-none tracking-tight">
 				{headline}
 			</h1>

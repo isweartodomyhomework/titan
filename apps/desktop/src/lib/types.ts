@@ -61,10 +61,15 @@ export interface Tf2Install {
 }
 
 export interface GameStatus {
-	candidates: string[];
+	/** The Wine bottle the TF2 in use is in, in words (macOS). */
+	bottle: string | null;
+	/** Every TF2 found, each with its Wine bottle (macOS). */
+	candidates: { bottle: string | null; path: string }[];
 	error: string | null;
 	install: Tf2Install | null;
 	libraries: { hasTf2: boolean; path: string }[];
+	/** Where the folder picker opens: the bottles folder (macOS). */
+	pickFrom: string | null;
 	platform: string;
 	steamRoots: string[];
 }
