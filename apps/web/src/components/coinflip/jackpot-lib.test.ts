@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	countdownState,
-	landingTurn,
+	drawStrip,
 	SHADES,
 	shadeAt,
 	sliceTitle,
@@ -64,33 +64,57 @@ describe("shadeAt", () => {
 	});
 });
 
-describe("landingTurn", () => {
+describe("drawStrip", () => {
 	const entry = (userId: string, deposit: number) =>
 		({ deposit, player: { userId } }) as JackpotParticipant;
 	const pot = [entry("a", 100), entry("b", 300), entry("c", 600)];
-	/** Where the pointer rests on the wheel after the turn, in degrees from the top. */
-	const restsAt = (turn: number) => (360 - (turn % 360)) % 360;
+	const strip = (winner: string | undefined, round = 1) => {
+		const made = drawStrip(pot, winner, round);
+		if (!made) {
+			throw new Error("no strip");
+		}
+		return made;
+	};
 
-	test("stops inside the winner's slice, for every round", () => {
+	test("a slot is as wide as the player's chance", () => {
+		const { lapPx, slots } = strip("b");
+		expect(slots.map((s) => Math.round((s.widthPx / lapPx) * 100))).toEqual([
+			10, 30, 60,
+		]);
+	});
+
+	test("stops inside the winner's slot, for every round", () => {
 		for (let round = 1; round <= 200; round += 1) {
-			// b holds 36 to 144 degrees, c 144 to 360.
-			const b = restsAt(landingTurn(pot, "b", round) ?? Number.NaN);
-			expect(b).toBeGreaterThan(36);
-			expect(b).toBeLessThan(144);
-			const c = restsAt(landingTurn(pot, "c", round) ?? Number.NaN);
-			expect(c).toBeGreaterThan(144);
-			expect(c).toBeLessThan(360);
+			const { lapPx, stopPx } = strip("b", round);
+			const at = ((stopPx ?? Number.NaN) % lapPx) / lapPx;
+			expect(at).toBeGreaterThan(0.1);
+			expect(at).toBeLessThan(0.4);
+			const last = strip("c", round);
+			const end = ((last.stopPx ?? Number.NaN) % last.lapPx) / last.lapPx;
+			expect(end).toBeGreaterThan(0.4);
+			expect(end).toBeLessThan(1);
 		}
 	});
 
-	test("turns several times first, and the same way for every viewer", () => {
-		expect(landingTurn(pot, "a", 7)).toBeGreaterThan(360 * 5);
-		expect(landingTurn(pot, "a", 7)).toBe(landingTurn(pot, "a", 7));
+	test("slides past the whole pot several times, the same for every viewer", () => {
+		const { lapPx, laps, stopPx } = strip("a", 7);
+		expect(stopPx).toBeGreaterThan(lapPx * 5);
+		// The strip goes on for a whole pot after the stop.
+		expect(stopPx).toBeLessThan(lapPx * (laps - 1));
+		expect(strip("a", 7)).toEqual(strip("a", 7));
 	});
 
-	test("null when the winner has no slice or the pot is empty", () => {
-		expect(landingTurn(pot, "z", 1)).toBeNull();
-		expect(landingTurn(pot, undefined, 1)).toBeNull();
-		expect(landingTurn([], "a", 1)).toBeNull();
+	test("every player in a big pot still gets a slot", () => {
+		const crowd = Array.from({ length: 60 }, (_, i) => entry(`p${i}`, 100));
+		const made = drawStrip(crowd, "p59", 3);
+		expect(made?.slots).toHaveLength(60);
+		expect(made?.slots[0]?.widthPx).toBeCloseTo(56);
+		expect(made?.stopPx).not.toBeNull();
+	});
+
+	test("no stop without a winner on it, no strip for an empty pot", () => {
+		expect(strip("z").stopPx).toBeNull();
+		expect(strip(undefined).stopPx).toBeNull();
+		expect(drawStrip([], "a", 1)).toBeNull();
 	});
 });

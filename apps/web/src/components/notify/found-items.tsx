@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import { api } from "@/lib/api-client";
+import { useWindowsHeld } from "@/lib/hold-windows";
 
 import { ItemFoundDialog } from "./item-found-dialog";
 
@@ -49,8 +50,9 @@ export function FoundItemsWatcher({ unread }: { unread: number }) {
 			}),
 	});
 
+	const held = useWindowsHeld();
 	const items = found.data?.items ?? [];
-	if (items.length === 0) {
+	if (held || items.length === 0) {
 		return null;
 	}
 	return (

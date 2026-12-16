@@ -33,34 +33,70 @@ export function countdownState(target: string, now: number | null) {
 export const sliceTitle = (p: JackpotParticipant) =>
 	`${p.player?.name ?? "Player"}: ${formatCredits(p.deposit)} (${p.chance.toFixed(2)}%)`;
 
-/** Full turns the wheel makes before it stops. */
-const DRAW_TURNS = 6;
+/** Strip length of one whole pot (px), and how wide one avatar is in it. */
+const LAP_MIN_PX = 960;
+const LAP_MAX_PX = 4800;
+const AVATAR_PX = 56;
+/** Roughly how far the strip slides before it stops (px). */
+const SLIDE_PX = 5760;
+
+/** One player's slot on the strip: as wide as their share of the pot. */
+export interface StripSlot {
+	/** How often the avatar is repeated to fill the slot. */
+	avatars: number;
+	participant: JackpotParticipant;
+	widthPx: number;
+}
+
+export interface DrawStrip {
+	/** Length of one whole pot on the strip (px). */
+	lapPx: number;
+	/** How often the pot is repeated, so the window is never empty. */
+	laps: number;
+	slots: StripSlot[];
+	/** Where the strip rests (px from its start), or null: no winner on it. */
+	stopPx: number | null;
+}
 
 /**
- * How far the wheel turns (degrees, clockwise) to stop with the winner's
- * slice under the pointer at the top, or null when the winner has no slice.
- * Slices start at the top and run clockwise in `participants` order. It
- * stops inside the slice, not always dead centre: where is fixed by the
- * round number, so every viewer sees the same stop.
+ * The strip of the draw: the pot laid out from left to right in
+ * `participants` order, every slot as wide as that player's chance, and
+ * repeated so it can slide past the pointer. It stops inside the winner's
+ * slot, not always dead centre: where is fixed by the round number, so
+ * every viewer sees the same stop. The server has picked the winner before
+ * this is drawn; the strip only shows it.
  */
-export function landingTurn(
+export function drawStrip(
 	participants: readonly JackpotParticipant[],
 	winnerId: string | undefined,
 	round: number
-): number | null {
+): DrawStrip | null {
 	const sum = participants.reduce((total, p) => total + p.deposit, 0);
-	if (!(winnerId && sum > 0)) {
+	if (sum <= 0) {
 		return null;
 	}
+	const lapPx = Math.min(
+		LAP_MAX_PX,
+		Math.max(LAP_MIN_PX, participants.length * AVATAR_PX)
+	);
+	const turns = Math.max(2, Math.round(SLIDE_PX / lapPx));
+	const slots: StripSlot[] = [];
 	let before = 0;
-	for (const p of participants) {
-		if (p.player?.userId === winnerId) {
-			// Between 20% and 80% of the way through the slice.
+	let stopPx: number | null = null;
+	for (const participant of participants) {
+		const widthPx = (participant.deposit / sum) * lapPx;
+		if (winnerId && participant.player?.userId === winnerId) {
+			// Between 20% and 80% of the way through the slot.
 			const within = 0.2 + (((round * 37) % 61) / 60) * 0.6;
-			const at = ((before + p.deposit * within) / sum) * 360;
-			return DRAW_TURNS * 360 - at;
+			stopPx = (1 + turns) * lapPx + before + widthPx * within;
 		}
-		before += p.deposit;
+		slots.push({
+			avatars: Math.max(1, Math.round(widthPx / AVATAR_PX)),
+			participant,
+			widthPx,
+		});
+		before += widthPx;
 	}
-	return null;
+	// One pot to the left of where it starts, one to the right of where it ends.
+	return { lapPx, laps: turns + 3, slots, stopPx };
 }

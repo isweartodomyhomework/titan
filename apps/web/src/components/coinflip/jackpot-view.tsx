@@ -20,22 +20,26 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-item-picker";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { Credits } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { formatCredits, formatCreditsFull } from "@/lib/format";
+import { holdWindows } from "@/lib/hold-windows";
 import { JACKPOT_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
+import { tellHere } from "@/lib/told-here";
 import { ItemTile, Mono, PlayerChip } from "./bits";
+import { type DrawnRound, JackpotDraw } from "./jackpot-draw";
 import { countdownState, shadeAt } from "./jackpot-lib";
-import { type DrawnRound, JackpotDraw, PotDonut } from "./jackpot-wheel";
+import { PotDonut } from "./jackpot-wheel";
 import { StakeItemDialog } from "./stake-item-dialog";
 import type {
 	JackpotCurrent,
@@ -123,16 +127,77 @@ function ParticipantRow({
 	);
 }
 
+/** The strip tells who won; a corner notice would give it away. */
+const TOLD_BY_THE_STRIP = ["jackpot.won", "jackpot.lost"];
+
+/** The winner is on screen this long before the window with the items opens. */
+const ENJOY_MS = 3000;
+const LET_GO_MS = 500;
+
+/** Keeps the window of new items shut while `hold` is true, and a bit longer. */
+function useHoldWindows(hold: boolean) {
+	useEffect(() => {
+		if (!hold) {
+			return;
+		}
+		const letGo = holdWindows();
+		return () => {
+			window.setTimeout(letGo, LET_GO_MS);
+		};
+	}, [hold]);
+}
+
+/** The draw to show above the pot, if any, and the time left until the next. */
+function useDraw(round: JackpotRound | undefined, first: JackpotRound | null) {
+	const [draw, setDraw] = useState<DrawnRound | null>(null);
+	const seenRound = useRef<number | null>(first?.round ?? null);
+	// The round as last seen, so its pot can slide past once it is drawn.
+	const lastRound = useRef<JackpotRound | null>(first);
+	const countdown = useCountdown(round?.drawAt ?? round?.nextDrawAt ?? "");
+
+	// A new round number means the previous one was drawn → show its winner.
+	// Before paint, so the sliding pot does not blink away for a frame.
+	useLayoutEffect(() => {
+		if (!round) {
+			return;
+		}
+		const previous = seenRound.current;
+		const drawn = lastRound.current;
+		seenRound.current = round.round;
+		lastRound.current = round;
+		if (previous !== null && round.round > previous) {
+			const same = drawn?.round === previous;
+			const pot = {
+				participants: same ? drawn.participants : [],
+				round: previous,
+			};
+			// A pot of one is never drawn: those items went back.
+			setDraw(pot.participants.length > 1 ? { ...pot, result: null } : null);
+			api
+				.get<JackpotResult>(`/api/coinflip/jackpot/rounds/${previous}/result`)
+				.then((r) => {
+					setDraw(r.ended && r.message ? { ...pot, result: r } : null);
+				})
+				.catch(() => setDraw(null));
+		}
+	}, [round]);
+
+	const twoPlayers = round !== undefined && round.participants.length >= 2;
+	// The time is up but the server has not drawn yet: the pot already slides.
+	const shown: DrawnRound | null =
+		round && twoPlayers && countdown.done
+			? { participants: round.participants, result: null, round: round.round }
+			: draw;
+	return { countdown, dismiss: () => setDraw(null), shown, twoPlayers };
+}
+
 export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 	const me = useMe();
 	const queryClient = useQueryClient();
 	const invalidateStakeItems = useInvalidateStakeItems();
 	const [depositing, setDepositing] = useState(false);
 	const [submitting, setSubmitting] = useState(false);
-	const [draw, setDraw] = useState<DrawnRound | null>(null);
-	const seenRound = useRef<number | null>(initial?.round.round ?? null);
-	// The round as last seen, so its wheel can be spun once it is drawn.
-	const lastRound = useRef<JackpotRound | null>(initial?.round ?? null);
+	const [enjoyed, setEnjoyed] = useState<number | null>(null);
 
 	const query = useQuery({
 		placeholderData: initial ?? undefined,
@@ -143,33 +208,17 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 	});
 	const { data } = query;
 	const round = data?.round;
-	const countdown = useCountdown(round?.drawAt ?? round?.nextDrawAt ?? "");
+	const { countdown, dismiss, shown, twoPlayers } = useDraw(
+		round,
+		initial?.round ?? null
+	);
 
-	// A new round number means the previous one was drawn → show its winner.
-	useEffect(() => {
-		if (!round) {
-			return;
-		}
-		const previous = seenRound.current;
-		const drawn = lastRound.current;
-		seenRound.current = round.round;
-		lastRound.current = round;
-		if (previous !== null && round.round > previous) {
-			api
-				.get<JackpotResult>(`/api/coinflip/jackpot/rounds/${previous}/result`)
-				.then((r) => {
-					if (r.ended && r.message) {
-						const same = drawn?.round === previous;
-						setDraw({
-							participants: same ? drawn.participants : [],
-							result: r,
-							sum: same ? drawn.sum : 0,
-						});
-					}
-				})
-				.catch(() => undefined);
-		}
-	}, [round]);
+	useEffect(() => tellHere(TOLD_BY_THE_STRIP), []);
+
+	useHoldWindows(
+		data?.viewer?.entered === true ||
+			(shown !== null && shown.round !== enjoyed)
+	);
 
 	if (!round && query.error) {
 		return (
@@ -209,19 +258,18 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 		}
 	};
 
-	const twoPlayers = round.participants.length >= 2;
-
 	return (
 		<div className="space-y-4">
-			{draw ? (
+			{shown ? (
 				<JackpotDraw
-					draw={draw}
-					key={draw.result.round}
-					onDismiss={() => setDraw(null)}
-					onLanded={() => {
-						if (draw.result.message) {
-							toast(draw.result.message);
+					draw={shown}
+					key={shown.round}
+					onDismiss={dismiss}
+					onLanded={(message) => {
+						if (message) {
+							toast(message);
 						}
+						window.setTimeout(() => setEnjoyed(shown.round), ENJOY_MS);
 					}}
 					viewerId={viewerId}
 				/>
@@ -257,7 +305,6 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 							</p>
 						</div>
 						<PotDonut
-							drawing={twoPlayers && countdown.done}
 							participants={round.participants}
 							sum={round.sum}
 							viewerId={viewerId}
@@ -289,6 +336,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 							</p>
 						</div>
 						<div className="flex items-center gap-2">
+							<SfxToggle />
 							{me.data ? (
 								<Button
 									disabled={viewer?.entered}

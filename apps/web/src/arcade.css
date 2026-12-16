@@ -1,5 +1,5 @@
 /*
- * Arcade motion: the coin toss, the jackpot wheel and the small moves of
+ * Arcade motion: the coin toss, the jackpot draw and the small moves of
  * the lottery and giveaways. The mystery box being packed and sealed, and
  * the boxes for sale, are in arcade-box.css.
  * Plain CSS, no animation library (curves from micro.css). Reduced motion
@@ -276,9 +276,9 @@
 	}
 
 	/*
-	 * Jackpot. Slices grow and slide as deposits come in; the wheel turns
-	 * while the pot is being drawn; in the draw card it runs down and stops
-	 * with the winner's slice under the pointer.
+	 * Jackpot. Slices of the chart grow and slide as deposits come in. In the
+	 * draw card the pot is a strip of avatars: it glides while the server
+	 * draws, then runs down and stops with the winner under the pointer.
 	 */
 	.pot-slice {
 		transition:
@@ -286,45 +286,84 @@
 			stroke-dashoffset 700ms var(--micro-out),
 			opacity 500ms var(--micro-out);
 	}
-	/* SVG parts turn round points of the 100 by 100 drawing: its centre, the pointer's top. */
-	.pot-wheel {
-		transform-origin: 50px 50px;
+	.pot-strip {
+		position: relative;
+		width: 100%;
+		height: 4.5rem;
+		overflow: hidden;
+		background: var(--color-muted);
+		border-radius: var(--radius-xl);
 	}
-	.pot-donut[data-drawing] .pot-wheel {
-		animation: pot-turn 5s linear infinite;
+	.pot-tape {
+		position: absolute;
+		top: 0;
+		left: 50%;
+		display: flex;
+		height: 100%;
+		translate: calc(var(--lap) * -1);
+		will-change: translate;
 	}
-	.pot-donut[data-landing] .pot-wheel {
-		animation: pot-land 4600ms cubic-bezier(0.1, 0.62, 0.08, 1) both;
+	.pot-strip[data-phase="gliding"] .pot-tape {
+		animation: pot-glide 3.2s linear infinite;
 	}
-	.pot-donut[data-landed] .pot-wheel {
-		rotate: var(--to);
+	.pot-strip[data-phase="landing"] .pot-tape {
+		animation: pot-land 5200ms cubic-bezier(0.12, 0.62, 0.08, 1) both;
 	}
-	.pot-donut[data-landed] .pot-slice:not([data-winner]) {
+	.pot-strip[data-phase="landed"] .pot-tape {
+		translate: calc(var(--stop) * -1);
+	}
+	.pot-slot {
+		position: relative;
+		display: flex;
+		flex: none;
+		align-items: center;
+		height: 100%;
+		overflow: hidden;
+		border-right: 1px solid var(--color-border);
+		transition: opacity 500ms var(--micro-out);
+	}
+	.pot-strip[data-phase="landed"] .pot-slot:not([data-winner]) {
 		opacity: 0.3;
 	}
+	/* The line everything slides under; a pointer at both ends. */
 	.pot-pointer {
-		transform-origin: 50px 1px;
+		position: absolute;
+		inset-block: 0;
+		left: 50%;
+		width: 2px;
+		margin-left: -1px;
+		background: var(--color-foreground);
+		box-shadow: 0 0 0 1px var(--color-card);
 	}
-	/* The pointer ticks against the slices while the wheel runs down. */
-	.pot-donut[data-landing] .pot-pointer {
-		animation: pot-tick 180ms ease-in-out 22 alternate;
+	.pot-pointer::before,
+	.pot-pointer::after {
+		position: absolute;
+		left: 50%;
+		width: 14px;
+		height: 9px;
+		margin-left: -7px;
+		content: "";
+		background: var(--color-foreground);
+		clip-path: polygon(0 0, 100% 0, 50% 100%);
 	}
-	@keyframes pot-turn {
+	.pot-pointer::before {
+		top: 0;
+	}
+	.pot-pointer::after {
+		bottom: 0;
+		rotate: 180deg;
+	}
+	@keyframes pot-glide {
 		to {
-			rotate: 360deg;
+			translate: calc(var(--lap) * -2);
 		}
 	}
 	@keyframes pot-land {
 		from {
-			rotate: 0deg;
+			translate: calc(var(--lap) * -1);
 		}
 		to {
-			rotate: var(--to);
-		}
-	}
-	@keyframes pot-tick {
-		to {
-			rotate: -14deg;
+			translate: calc(var(--stop) * -1);
 		}
 	}
 	.pot-winner {
@@ -357,13 +396,13 @@
 		.coin-stage .coin-shadow,
 		.coin-stage .coin-ring,
 		.versus-side,
-		.pot-donut .pot-wheel,
-		.pot-donut .pot-pointer,
+		.pot-strip .pot-tape,
 		.pot-winner,
 		.ticket-stamp {
 			animation: none !important;
 		}
-		.pot-slice {
+		.pot-slice,
+		.pot-slot {
 			transition: none;
 		}
 	}
@@ -374,13 +413,13 @@
 	[data-quiet] .coin-stage .coin-shadow,
 	[data-quiet] .coin-stage .coin-ring,
 	[data-quiet] .versus-side,
-	[data-quiet] .pot-donut .pot-wheel,
-	[data-quiet] .pot-donut .pot-pointer,
+	[data-quiet] .pot-strip .pot-tape,
 	[data-quiet] .pot-winner,
 	[data-quiet] .ticket-stamp {
 		animation: none !important;
 	}
-	[data-quiet] .pot-slice {
+	[data-quiet] .pot-slice,
+	[data-quiet] .pot-slot {
 		transition: none;
 	}
 }

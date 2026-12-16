@@ -35,6 +35,7 @@ import {
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { isToldHere } from "@/lib/told-here";
 import type { CursorPage, NotificationItem } from "@/lib/types";
 
 /** One icon per notification category; the bell list uses the same set. */
@@ -159,6 +160,9 @@ export function useNoticeToasts(unread: number) {
 						continue;
 					}
 					shown.current.add(n.id);
+					if (isToldHere(n.type)) {
+						continue;
+					}
 					if (n.category === "items") {
 						// A new item opens the found-item window (found-items.tsx).
 						queryClient.invalidateQueries({ queryKey: ["inventory", "found"] });
