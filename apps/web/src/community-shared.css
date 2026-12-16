@@ -228,4 +228,33 @@
 			padding: 2rem 2rem 1.75rem;
 		}
 	}
+
+	/* The live card on /challenges: titan blue instead of amber. */
+	.cg-weekly[data-tone="titan"],
+	.cg-weekly[data-tone="titan"] .cg-meter {
+		--cg-amber-lo: oklch(0.55 0.17 255);
+		--cg-amber-hi: oklch(0.837 0.129 216.1);
+		--cg-amber-ink: oklch(0.5 0.16 250);
+	}
+	.dark .cg-weekly[data-tone="titan"],
+	.dark .cg-weekly[data-tone="titan"] .cg-meter {
+		--cg-amber-ink: oklch(0.837 0.129 216.1);
+	}
+	.cg-weekly[data-tone="titan"] {
+		background:
+			radial-gradient(
+				85% 60% at 100% 0%,
+				oklch(0.837 0.129 216.1 / 0.18) 0%,
+				transparent 62%
+			),
+			radial-gradient(
+				60% 50% at 0% 100%,
+				oklch(0.55 0.17 255 / 0.08) 0%,
+				transparent 70%
+			),
+			var(--card);
+	}
+	.cg-weekly[data-tone="titan"] .cg-kicker-chip {
+		color: #04121f;
+	}
 }
