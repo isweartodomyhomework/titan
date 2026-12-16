@@ -141,6 +141,8 @@ async fn uninstall_leaves_the_players_pictures() {
 async fn listed_without_tf2() {
     let site = Site::start().await;
     let player = Player::new(&site);
+    // Not the TF2 of the computer the test runs on.
+    player.state.settings.write().await.tf2_path = Some(player.dir.path().join("no-tf2"));
     publish(&site, "1", &[OLD]);
     let overview = list_content_packs_in(&player.state).await.expect("list");
     let pack = overview.packs.iter().find(|p| p.key == "weare-titan").expect("listed");

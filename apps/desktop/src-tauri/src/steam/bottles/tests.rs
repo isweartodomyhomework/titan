@@ -80,6 +80,32 @@ fn finds_steam_in_every_kind_of_bottle() {
 }
 
 #[test]
+fn plain_wine_is_found_where_players_put_it() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let places = places(dir.path());
+    for folder in ["Games/tf2-wine", ".wine-steam", "Wine", "Documents/wine"] {
+        steam_with_tf2(&places.home.join(folder));
+    }
+    let labels: Vec<_> = find(&places).iter().map(Bottle::label).collect();
+    assert_eq!(
+        labels,
+        ["Wine folder “.wine-steam”", "Wine folder “Wine”", "Wine folder “tf2-wine”"]
+    );
+}
+
+/// For a person: `cargo test this_computer -- --ignored --nocapture`.
+#[test]
+#[ignore = "prints what is found on this computer"]
+fn this_computer() {
+    let scan = scan_bottles(&Places::system().expect("home"));
+    for found in &scan.tf2_candidates {
+        let bottle = found.bottle.as_ref().expect("bottle");
+        println!("{}: {} with {:?}", bottle.label(), found.path.display(), bottle.wine);
+    }
+    println!("{} found", scan.tf2_candidates.len());
+}
+
+#[test]
 fn a_scan_lists_tf2_with_its_bottle() {
     let dir = tempfile::tempdir().expect("tempdir");
     let places = places(dir.path());

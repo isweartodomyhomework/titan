@@ -146,7 +146,8 @@ impl Bottle {
             Kind::CrossOver => format!("CrossOver bottle “{}”", self.name),
             Kind::Whisky => format!("Whisky bottle “{}”", self.name),
             Kind::App => format!("the app “{}”", self.name),
-            Kind::Wine => "Wine".to_owned(),
+            Kind::Wine if self.name == ".wine" => "Wine".to_owned(),
+            Kind::Wine => format!("Wine folder “{}”", self.name),
         }
     }
 }
@@ -156,12 +157,28 @@ pub fn find(places: &Places) -> Vec<Bottle> {
     let mut prefixes = folders_in(&places.crossover_bottles());
     prefixes.extend(places.whisky_bottles().flat_map(|dir| folders_in(&dir)));
     prefixes.extend(places.apps.iter().flat_map(|dir| wine_apps(dir)));
-    prefixes.push(places.home.join(".wine"));
+    prefixes.extend(wine_folders(&places.home));
     prefixes
         .iter()
         .filter_map(|prefix| Bottle::at(prefix, places))
         .filter(|bottle| bottle.steam_root().is_some())
         .collect()
+}
+
+/// Plain Wine keeps its bottle where the player says: `~/.wine` when they say
+/// nothing, else mostly another folder named after Wine or one in `~/Games`.
+/// Other folders of the home are left alone; macOS asks before an app may look
+/// into some of them.
+fn wine_folders(home: &Path) -> Vec<PathBuf> {
+    let mut found = vec![home.join(".wine")];
+    let names = std::fs::read_dir(home).into_iter().flatten().flatten().map(|entry| entry.path());
+    let mut named: Vec<PathBuf> = names
+        .filter(|path| file_name(path).to_lowercase().contains("wine") && !found.contains(path))
+        .collect();
+    named.sort();
+    found.extend(named);
+    found.extend(folders_in(&home.join("Games")));
+    found
 }
 
 /// The bottles of the Wine apps in an applications folder. They sit in it or
