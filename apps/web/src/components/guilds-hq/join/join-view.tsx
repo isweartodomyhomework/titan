@@ -9,8 +9,8 @@ import type { ReactNode } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { GuildBanner } from "../banner/guild-banner";
+import { FairScore } from "../board/board-periods";
 import { BoardRows } from "../board/board-rows";
-import { FairScore } from "../board/board-view";
 import type { GuildLinks } from "../guilds-nav";
 import { MedalBar } from "../hq/medal-bar";
 import { TrophyArt } from "../hq/trophy-art";
@@ -227,7 +227,7 @@ export function JoinView({
 					rows={board.rows.slice(0, 5)}
 					scoreLabel="Points"
 					showOpen
-					startAt={1}
+					weekly
 				/>
 			</section>
 		</PageContainer>

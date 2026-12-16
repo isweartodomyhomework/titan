@@ -1,4 +1,5 @@
 import { guildLevel } from "@hype/contracts/guilds-rules";
+import { cn } from "@hype/ui/lib/utils";
 import { LevelNum } from "@/components/core/num";
 import { GuildEst } from "@/components/guilds/guild-est";
 import { DetailHero } from "@/components/site/detail-hero";
@@ -8,11 +9,12 @@ import { TagPlate } from "../parts";
 import type { GuildHq } from "../types";
 import { HeroStats } from "./hero-stats";
 import { weekMembers } from "./member-week";
+import { TotalStats } from "./total-stats";
 
 /**
  * The top of the guild's page: the shared detail hero in the guild's colour,
- * its banner beside the name, and the four numbers of the week once the
- * guild weekly system sends them.
+ * its banner hanging beside the name, and four numbers: those of the week
+ * once the guild weekly system sends them, the all time ones until then.
  */
 export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 	const { guild, season, standing, week } = hq;
@@ -22,20 +24,26 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 		<DetailHero
 			accent={guild.color}
 			chips={
-				<span className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+				<span className="w-full font-semibold text-muted-foreground text-xs uppercase tracking-wider">
 					{season ? `Guild HQ · ${season.name}` : "Guild HQ"}
 				</span>
 			}
+			// The banner hangs a little over the hero's lower edge.
+			className="overflow-visible max-md:text-center"
 			media={
 				<GuildBanner
-					className="drop-shadow-md md:w-48"
+					className={cn(
+						"mx-auto drop-shadow-md max-md:-mt-7 md:-mt-9 md:-mb-12 md:w-48",
+						// A description makes the hero taller: the banner keeps up.
+						guild.description ? "lg:w-60" : "lg:w-56"
+					)}
 					flag={guild}
 					label
 					size="lg"
 				/>
 			}
 			meta={
-				<p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+				<p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm max-md:justify-center">
 					<TagPlate className="text-foreground" tag={guild.tag} />
 					{level === null ? null : (
 						<span className="font-semibold">
@@ -62,7 +70,11 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 					) : null}
 				</p>
 			}
-			title={guild.name}
+			title={
+				<span className="block text-[clamp(2.25rem,6vw,3.75rem)] leading-[0.92]">
+					{guild.name}
+				</span>
+			}
 		>
 			{guild.description ? (
 				<p className="max-w-prose whitespace-pre-line text-muted-foreground text-sm">
@@ -78,7 +90,15 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 					viewerId={hq.viewer?.userId}
 					week={week}
 				/>
-			) : null}
+			) : (
+				<TotalStats
+					members={hq.members}
+					nowMs={nowMs}
+					seats={guild.seats}
+					totals={hq.totals}
+					viewerId={hq.viewer?.userId}
+				/>
+			)}
 		</DetailHero>
 	);
 }

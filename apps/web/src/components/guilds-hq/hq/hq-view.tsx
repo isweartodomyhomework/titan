@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { type GuildLinks, GuildsNav } from "../guilds-nav";
 import { guildVars } from "../parts";
-import { RuleTiles } from "../rules-drawn/rule-tiles";
+import { ContractRuleTiles, RuleTiles } from "../rules-drawn/rule-tiles";
 import type { GuildHq, HqActions } from "../types";
 import { ContractsSection } from "./contracts-section";
 import { HqHero } from "./hq-hero";
@@ -14,7 +14,8 @@ import { HqPanels } from "./hq-panels";
  * The guild's own page: the banner and the week at the top, then the
  * shared contracts, the members' week, the rival, the trophies, the level
  * and the log. It only draws `hq`, and only the parts it has: until the
- * guild weekly system sends them, a guild is its banner and its members.
+ * guild weekly system sends them, a guild is its banner, its all time
+ * numbers, its picked contracts, its members and who joined.
  * Buttons that change the week call back through `actions` and are not
  * drawn without it.
  */
@@ -71,14 +72,16 @@ export function HqView({
 					nowMs={nowMs}
 					onOpenPick={() => setPickOpen(true)}
 				/>
-				{/* The rules of the week, drawn once the week runs. */}
+				{/* The contract rules hold today; the others once the week runs. */}
 				{week ? (
 					<RuleTiles
 						flag={guild}
 						nowMs={nowMs}
 						rival={hq.rival?.guild ?? null}
 					/>
-				) : null}
+				) : (
+					<ContractRuleTiles nowMs={nowMs} />
+				)}
 			</div>
 		</PageContainer>
 	);

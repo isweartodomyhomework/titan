@@ -7,6 +7,7 @@ const ROW_START: Record<number, string> = {
 
 /** Which of the HQ's lower panels are drawn (the members always are). */
 export interface ShownPanels {
+	activity: boolean;
 	level: boolean;
 	rival: boolean;
 	tools: boolean;
@@ -22,15 +23,22 @@ export interface PanelPlacement {
 	trophies: string;
 }
 
+/** With nothing else on the right, the log stands next to the members. */
+export const activityBeside = (shown: ShownPanels): boolean =>
+	shown.activity &&
+	!(shown.level || shown.rival || shown.tools || shown.trophies);
+
 /**
  * Where each lower panel of the HQ sits on the three-column desktop grid.
- * The right column holds the rival and the level; without both, the
- * members and the trophies take the whole width. Phones stack the panels
- * in source order and ignore these classes.
+ * The right column holds the rival and the level, or the log when it is the
+ * only other panel; without them, the members and the trophies take the
+ * whole width. Phones stack the panels in source order and ignore these
+ * classes.
  */
 export function panelPlacement(shown: ShownPanels): PanelPlacement {
+	const beside = activityBeside(shown);
 	const left =
-		shown.rival || shown.level
+		shown.rival || shown.level || beside
 			? "lg:col-span-2 lg:col-start-1"
 			: "lg:col-span-3";
 	const levelRow = shown.rival ? 2 : 1;
@@ -39,7 +47,9 @@ export function panelPlacement(shown: ShownPanels): PanelPlacement {
 			Math.max(shown.trophies ? 2 : 1, shown.level ? levelRow : 1) + 1
 		] ?? "";
 	return {
-		activity: `${shown.tools ? "lg:col-start-3" : "lg:col-span-3"} ${bottom}`,
+		activity: beside
+			? "lg:col-start-3 lg:row-start-1"
+			: `${shown.tools ? "lg:col-start-3" : "lg:col-span-3"} ${bottom}`,
 		level: `lg:col-start-3 ${ROW_START[levelRow] ?? ""}`,
 		members: `${left} lg:row-start-1`,
 		rival: "lg:col-start-3 lg:row-start-1",

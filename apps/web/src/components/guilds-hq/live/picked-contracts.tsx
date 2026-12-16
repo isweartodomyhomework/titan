@@ -4,17 +4,37 @@ import type {
 	GuildContractWeek,
 	GuildPickedContract,
 } from "@hype/contracts/guild-contracts";
-import { GUILD_RUN_POINTS } from "@hype/contracts/guild-picks-rules";
-import { formatLeft } from "@hype/contracts/guilds-week";
+import { nextMedal } from "@hype/contracts/guilds-rules";
+import { formatLeft, weekNumber } from "@hype/contracts/guilds-week";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, PinIcon, PlusIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import {
+	AwardIcon,
+	FlagIcon,
+	type LucideIcon,
+	PinIcon,
+	PlusIcon,
+	ScrollTextIcon,
+} from "lucide-react";
+
+import { Num } from "@/components/core/num";
 
 import { MedalBar } from "../hq/medal-bar";
-import { Panel, PlayerFace } from "../parts";
+import { ShareBar } from "../hq/share-bar";
+import { PlayerFace } from "../parts";
 import { amount, MEDAL_NAMES } from "../words";
+
+const CATEGORY_ICONS: Record<GuildPickedContract["category"], LucideIcon> = {
+	class: AwardIcon,
+	job: ScrollTextIcon,
+	side: FlagIcon,
+};
+
+/** Columns for the cards of the week, the pick slot among them. */
+const COLUMNS: Record<number, string> = {
+	2: "md:grid-cols-2",
+	3: "md:grid-cols-2 lg:grid-cols-3",
+};
 
 /** Officers get the pin button; members see the "Focus" mark on the pinned one. */
 function PinMark({
@@ -52,7 +72,7 @@ function PinMark({
 		);
 	}
 	return contract.pinned ? (
-		<span className="inline-flex h-6 items-center gap-1 rounded-md bg-tint-strong px-1.5 font-semibold text-xs">
+		<span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-tint-strong px-1.5 font-semibold text-xs">
 			<PinIcon aria-hidden="true" className="size-3 fill-current" />
 			Focus
 		</span>
@@ -98,81 +118,142 @@ export function ContractContributors({
 	);
 }
 
-/** Where a bar stands: completed, or what is left to the goal. */
-export function ContractStatus({
-	contract,
-}: {
-	contract: GuildPickedContract;
-}) {
-	if (contract.completed) {
-		return (
-			<span className="inline-flex items-center gap-1 font-semibold text-xs">
-				<CheckIcon aria-hidden="true" className="size-3.5" />
-				Completed
-				{contract.medal ? ` · ${MEDAL_NAMES[contract.medal]}` : ""}
-			</span>
-		);
+/** What one run asks, in a line: the description, else the tasks. */
+function asks({ description, tasks }: GuildPickedContract): string {
+	if (description) {
+		return description;
 	}
-	return (
-		<span className="text-muted-foreground text-xs tabular-nums">
-			{amount(contract.goal - contract.progress)} points to go
-			{contract.medal ? ` · ${MEDAL_NAMES[contract.medal]} reached` : ""}
-		</span>
-	);
+	const [first, ...more] = tasks;
+	if (!first) {
+		return "";
+	}
+	return more.length > 0 ? `${first}, and ${more.length} more` : first;
 }
 
-/** One picked contract: its name, the guild's bar, and who carried it. */
+/**
+ * One picked contract: what it asks, the guild's bar with its three medals,
+ * the points so far and the next medal, the viewer's own share, and who
+ * carried it. `wide` lays the only contract of a week out across the page.
+ */
 export function PickedContractCard({
 	busy = false,
 	contract,
 	members,
 	onPin,
+	wide = false,
 }: {
 	busy?: boolean;
 	contract: GuildPickedContract;
 	/** Members of the guild, for "4 of 12 added". */
 	members: number;
 	onPin?: (contractId: string, pinned: boolean) => void;
+	wide?: boolean;
 }) {
+	// An API from before the category was sent: the plain contract icon.
+	const Icon = CATEGORY_ICONS[contract.category] ?? ScrollTextIcon;
+	const next = nextMedal(contract.progress, contract.goal);
+	const line = asks(contract);
 	return (
 		<article
 			aria-label={contract.name}
 			className={cn(
-				"flex flex-col gap-3 rounded-2xl border bg-card p-4",
-				contract.pinned && "border-(--guild)"
+				"flex min-w-0 flex-col gap-3.5 rounded-2xl bg-card p-4",
+				wide &&
+					"lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-x-8 lg:p-5"
 			)}
 		>
-			<div className="flex items-start justify-between gap-3">
-				<div className="min-w-0">
-					<h3 className="font-semibold leading-tight">{contract.name}</h3>
-					{contract.description ? (
+			<div className="flex items-start gap-3">
+				<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-strong">
+					<Icon aria-hidden="true" className="size-5" />
+				</span>
+				<div className="min-w-0 flex-1">
+					<h3 className="text-balance break-words font-display font-extrabold text-xl uppercase leading-none">
+						{contract.name}
+					</h3>
+					{line ? (
 						<p className="mt-1 line-clamp-2 text-muted-foreground text-sm">
-							{contract.description}
+							{line}
 						</p>
 					) : null}
 				</div>
 				<PinMark busy={busy} contract={contract} onPin={onPin} />
 			</div>
-			<MedalBar
-				goal={contract.goal}
-				progress={contract.progress}
-				unit="points"
-			/>
-			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-				<ContractStatus contract={contract} />
-				<span className="text-muted-foreground text-xs tabular-nums">
-					Up to {amount(contract.cap)} per member
-				</span>
+			<div className="mt-auto flex min-w-0 flex-col gap-3.5">
+				<div>
+					<MedalBar
+						goal={contract.goal}
+						progress={contract.progress}
+						unit="points"
+					/>
+					<div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
+						<p className="text-sm">
+							<span className="font-display font-extrabold text-2xl tabular-nums leading-none">
+								<Num value={contract.progress} />
+							</span>{" "}
+							<span className="text-muted-foreground">
+								/ <Num value={contract.goal} /> points
+							</span>
+						</p>
+						<p className="font-medium text-sm">
+							{next
+								? `${MEDAL_NAMES[next.medal]} in ${amount(next.missing)}`
+								: "All three medals earned"}
+						</p>
+					</div>
+				</div>
+				{contract.mine ? (
+					<ShareBar
+						cap={contract.cap}
+						counted={contract.mine.counted}
+						unit="points"
+					/>
+				) : null}
+				<ContractContributors contract={contract} members={members} />
 			</div>
-			<ContractContributors contract={contract} members={members} />
+		</article>
+	);
+}
+
+/** The open picks of the week: one slot with the button, for officers. */
+function PickSlot({
+	busy,
+	first,
+	left,
+	onPick,
+}: {
+	busy: boolean;
+	/** No contract is picked yet. */
+	first: boolean;
+	left: number;
+	onPick: () => void;
+}) {
+	return (
+		<article
+			aria-label="Open picks"
+			className="flex min-h-44 flex-col items-center justify-center gap-4 rounded-2xl bg-tint p-5 text-center"
+		>
+			<div>
+				<h3 className="font-display font-extrabold text-xl uppercase leading-none">
+					{left} {left === 1 ? "pick" : "picks"} left
+				</h3>
+				<p className="mt-1.5 text-balance text-muted-foreground text-sm">
+					{first
+						? "Pick a contract to give the guild a shared goal this week."
+						: "Every pick adds another shared goal for this week."}
+				</p>
+			</div>
+			<Button disabled={busy} onClick={onPick} size="lg">
+				<PlusIcon aria-hidden="true" />
+				Pick a contract
+			</Button>
 		</article>
 	);
 }
 
 /**
- * The HQ's guild contracts: this week's picks with the guild's bars, the
- * pick button for officers and the owner, and the way to last week's
- * results. Buttons call back; without `onPick` / `onPin` nothing can change.
+ * The HQ's guild contracts: this week's picks with the guild's bars, and the
+ * pick slot for officers and the owner. Buttons call back; without `onPick`
+ * / `onPin` nothing can change. Last week's results are a tab of their own.
  */
 export function PickedContracts({
 	busy = false,
@@ -180,7 +261,6 @@ export function PickedContracts({
 	nowMs,
 	onPick,
 	onPin,
-	resultsHref,
 	week,
 }: {
 	busy?: boolean;
@@ -188,32 +268,38 @@ export function PickedContracts({
 	nowMs: number;
 	onPick?: () => void;
 	onPin?: (contractId: string, pinned: boolean) => void;
-	resultsHref: string;
 	week: GuildContractWeek;
 }) {
 	const manage = week.canManage;
 	const picked = week.contracts.length;
-	const canPick = manage && onPick && picked < week.picksMax;
+	const openPicks = week.picksMax - picked;
+	const slot = manage && onPick && openPicks > 0 ? onPick : null;
+	const cards = picked + (slot ? 1 : 0);
+	const start = new Date(week.weekStart).getTime();
 	const left = formatLeft(new Date(week.weekEnd).getTime() - nowMs);
 	return (
-		<Panel
-			aside={`${picked} of ${week.picksMax} picked · ends in ${left}`}
+		<section
+			aria-labelledby="guild-contracts-title"
+			className="space-y-4"
 			id="guild-contracts"
-			title="Guild contracts"
 		>
-			<p className="mb-4 text-muted-foreground text-sm">
-				Runs members start after a contract is picked fill its bar: a finished
-				run adds {GUILD_RUN_POINTS} points, an unfinished one its share. Members
-				count 24 hours after joining.
-			</p>
-			{picked === 0 ? (
-				<p className="mb-4 rounded-xl bg-tint p-4 text-sm">
-					{manage
-						? "No contract picked this week. Pick one from the contract pool to give the guild a shared goal."
-						: "Your officers have not picked a contract this week."}
+			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+				<h2
+					className="font-display font-extrabold text-2xl uppercase leading-none"
+					id="guild-contracts-title"
+				>
+					Guild contracts
+				</h2>
+				<p className="text-muted-foreground text-sm">
+					One bar for everyone. Week {weekNumber(start)} ends in {left}.
+				</p>
+			</div>
+			{cards === 0 ? (
+				<p className="rounded-2xl bg-card p-5 text-center text-muted-foreground text-sm">
+					Your officers have not picked a contract this week.
 				</p>
 			) : (
-				<div className="mb-4 grid gap-3 md:grid-cols-2">
+				<div className={cn("grid gap-4", COLUMNS[Math.min(cards, 3)])}>
 					{week.contracts.map((contract) => (
 						<PickedContractCard
 							busy={busy}
@@ -221,26 +307,19 @@ export function PickedContracts({
 							key={contract.contractId}
 							members={members}
 							onPin={manage ? onPin : undefined}
+							wide={cards === 1}
 						/>
 					))}
+					{slot ? (
+						<PickSlot
+							busy={busy}
+							first={picked === 0}
+							left={openPicks}
+							onPick={slot}
+						/>
+					) : null}
 				</div>
 			)}
-			<div className="flex flex-wrap items-center gap-2">
-				{canPick ? (
-					<Button disabled={busy} onClick={onPick} size="sm">
-						<PlusIcon aria-hidden="true" />
-						Pick a contract
-					</Button>
-				) : null}
-				<Button
-					nativeButton={false}
-					render={<Link href={resultsHref as Route} />}
-					size="sm"
-					variant="outline"
-				>
-					Last week's results
-				</Button>
-			</div>
-		</Panel>
+		</section>
 	);
 }

@@ -99,13 +99,11 @@ function PickContractDialog({
 export function GuildContractsLive({
 	members,
 	nowMs,
-	resultsHref,
 	tag,
 	week,
 }: {
 	members: number;
 	nowMs: number;
-	resultsHref: string;
 	tag: string;
 	week: GuildContractWeek;
 }) {
@@ -128,7 +126,6 @@ export function GuildContractsLive({
 				nowMs={nowMs}
 				onPick={() => setPickOpen(true)}
 				onPin={(contractId, pinned) => pin.mutate({ contractId, pinned })}
-				resultsHref={resultsHref}
 				week={week}
 			/>
 			{week.canManage ? (

@@ -30,11 +30,14 @@ export function CountedFigures({
 	counted,
 	showText = true,
 	total,
+	word = "count",
 }: {
 	className?: string;
 	counted: number;
 	showText?: boolean;
 	total: number;
+	/** What the lit ones do ("count"), or what the figures are ("seats"). */
+	word?: string;
 }) {
 	const columns = Math.min(total, PER_ROW);
 	const rows = Math.ceil(total / PER_ROW);
@@ -64,7 +67,7 @@ export function CountedFigures({
 			{showText ? (
 				<span className="whitespace-nowrap tabular-nums">
 					<span className="font-semibold text-foreground">{counted}</span> of{" "}
-					{total} count
+					{total} {word}
 				</span>
 			) : (
 				<span className="sr-only">

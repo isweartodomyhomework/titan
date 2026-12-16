@@ -129,10 +129,19 @@ export interface MemberWeek {
 	streakWeeks: number;
 }
 
+/** What a member has played in all: the numbers the guild core sends. */
+export interface MemberStats {
+	/** Hours played; null when never tracked. */
+	hours: number | null;
+	level: number;
+	xp: number;
+}
+
 export interface HqMember {
 	joinedAt: string;
 	player: HqPlayer;
 	rank: GuildRank;
+	stats: MemberStats;
 	week?: MemberWeek;
 }
 
@@ -148,6 +157,17 @@ export interface Standing {
 	positionYesterday: number | null;
 	/** Sum of the best 15 members' points. */
 	score: number;
+}
+
+/** The guild on the all time board: what its members earned together. */
+export interface GuildTotals {
+	hours: number;
+	/** Guilds on the board; null when the count could not be read. */
+	of: number | null;
+	/** Null when the guild is not on the board. */
+	position: number | null;
+	/** Total XP of all members: the board ranks by it. */
+	xp: number;
 }
 
 export interface Rival {
@@ -254,6 +274,7 @@ export interface GuildHq extends Partial<HqWeekly> {
 	members: HqMember[];
 	/** The server clock of this answer. */
 	now: string;
+	totals: GuildTotals;
 	/** Null: a visitor who is not a member (read only). */
 	viewer: HqViewer | null;
 }
@@ -267,17 +288,25 @@ export interface HqActions {
 
 export type BoardPeriod = "all" | "season" | "week";
 
+/**
+ * A guild on the board. The weekly parts (`counted`, `level`,
+ * `positionYesterday`) are absent until the guild weekly system sends them;
+ * the board then draws no column for them.
+ */
 export interface BoardRow {
 	/** Members whose points count (at most 15). */
-	counted: number;
+	counted?: number;
 	/** When the guild was created (ISO); the "Est." line comes from it. */
 	createdAt?: string;
 	guild: GuildFlag;
+	/** Hours all members played. */
+	hours?: number;
 	joinMode: GuildJoinMode;
-	level: number;
+	level?: number;
 	memberCount: number;
-	position: number;
-	positionYesterday: number | null;
+	/** Null in a search: the API sends places on the board only. */
+	position: number | null;
+	positionYesterday?: number | null;
 	score: number;
 	/** Member cap of this guild. */
 	seats: number;

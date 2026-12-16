@@ -2,7 +2,11 @@ import { guildLevel } from "@hype/contracts/guilds-rules";
 import type { GuildHq, HqActions } from "../types";
 import { ActivityLog } from "./activity-log";
 import { canLead } from "./contracts-section";
-import { panelPlacement } from "./hq-placement";
+import {
+	activityBeside,
+	panelPlacement,
+	type ShownPanels,
+} from "./hq-placement";
 import { LevelCard } from "./level-card";
 import { MemberRoster } from "./member-roster";
 import { weekMembers } from "./member-week";
@@ -14,7 +18,7 @@ import { TrophyShelf } from "./trophy-shelf";
 /**
  * The HQ's lower panels: the members, then the rival, the level, the
  * trophies, the log and the officer tools when the guild weekly system has
- * sent them. Without a member week the members are a plain roster.
+ * sent them. Without a member week the members are ranked by their XP.
  */
 export function HqPanels({
 	actions,
@@ -39,12 +43,14 @@ export function HqPanels({
 		canLead(hq.viewer?.rank) && actions && contracts && offer !== undefined
 			? { actions, contracts, offer }
 			: null;
-	const place = panelPlacement({
+	const panels: ShownPanels = {
+		activity: activity !== undefined,
 		level: level !== null,
 		rival: rival !== undefined && week !== undefined,
 		tools: tools !== null,
 		trophies: trophies !== undefined && level !== null,
-	});
+	};
+	const place = panelPlacement(panels);
 	return (
 		// Phone order is the source order; the desktop grid places each.
 		<div className="grid gap-4 lg:grid-cols-3">
@@ -68,6 +74,7 @@ export function HqPanels({
 				<MemberRoster
 					className={place.members}
 					members={hq.members}
+					seats={guild.seats}
 					viewerId={viewerId}
 				/>
 			)}
@@ -86,7 +93,7 @@ export function HqPanels({
 					activity={activity}
 					className={place.activity}
 					now={hq.now}
-					wide={!tools}
+					wide={!(tools || activityBeside(panels))}
 				/>
 			) : null}
 			{tools ? (

@@ -1,5 +1,6 @@
 import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
-import type { GuildDetail } from "@hype/contracts/guilds";
+import type { GuildDetail, GuildSummary } from "@hype/contracts/guilds";
+import type { PageResult } from "@hype/contracts/pagination";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -35,18 +36,29 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * /guilds/[tag]: the guild HQ (banner, the week, picked contracts, members,
- * level). Members, invites, ranks and settings are on /guilds/[tag]/manage.
+ * /guilds/[tag]: the guild HQ (banner, all time numbers, picked contracts,
+ * members, log). Members, invites, ranks and settings are on /guilds/[tag]/manage.
  */
 export default async function GuildPage({ params }: Props) {
 	const detail = await load((await params).tag);
 	// One clock for the server render and the browser (whole minutes).
 	const nowMs = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
 	// The week's picked contracts are for members only.
-	const contracts = detail.viewer.rank
-		? await apiGetOrNull<GuildContractWeek>(
-				`/api/guilds/${encodeURIComponent(detail.guild.tag)}/contracts`
-			)
-		: null;
-	return <GuildHqLive contracts={contracts} detail={detail} nowMs={nowMs} />;
+	const [contracts, board] = await Promise.all([
+		detail.viewer.rank
+			? apiGetOrNull<GuildContractWeek>(
+					`/api/guilds/${encodeURIComponent(detail.guild.tag)}/contracts`
+				)
+			: null,
+		// Only its total is used: "#3 of 24 guilds".
+		apiGetOrNull<PageResult<GuildSummary>>("/api/guilds", { limit: 1 }),
+	]);
+	return (
+		<GuildHqLive
+			boardTotal={board?.total ?? null}
+			contracts={contracts}
+			detail={detail}
+			nowMs={nowMs}
+		/>
+	);
 }

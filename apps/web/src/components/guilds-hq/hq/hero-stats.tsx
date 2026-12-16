@@ -7,7 +7,8 @@ import type { HqWeekClock, Standing, WeekMember } from "../types";
 import { ordinal } from "../words";
 import { WeekStrip } from "./week-strip";
 
-function Stat({
+/** One number of the hero: what it is, the number, and one line about it. */
+export function Stat({
 	children,
 	label,
 	note,

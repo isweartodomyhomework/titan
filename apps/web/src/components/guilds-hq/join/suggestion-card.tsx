@@ -40,7 +40,7 @@ export function Suggestion({
 		);
 	}
 	return (
-		<li className="flex flex-col gap-4 rounded-2xl border bg-card p-4">
+		<li className="flex flex-col gap-4 rounded-2xl bg-card p-4">
 			<div className="flex items-start gap-4">
 				<GuildBanner
 					className="-mt-4 w-14 drop-shadow"
@@ -53,9 +53,11 @@ export function Suggestion({
 					</h3>
 					<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 						<TagPlate tag={guild.tag} />
-						<span className="font-medium">
-							Level <LevelNum value={row.level} />
-						</span>
+						{row.level === undefined ? null : (
+							<span className="font-medium">
+								Level <LevelNum value={row.level} />
+							</span>
+						)}
 						<GuildEst
 							className="text-muted-foreground text-xs"
 							createdAt={row.createdAt}

@@ -40,6 +40,8 @@ export type GuildContractContributor = z.infer<
 
 /** One picked contract and the guild's bar on it. */
 export const guildPickedContractSchema = z.object({
+	/** Side job or story job: which part of the contract board it is from. */
+	category: z.enum(CONTRACT_CATEGORIES),
 	/** Most one member can add (20% of the goal). */
 	cap: z.number().int(),
 	/** Bar reached the goal (100%, silver). */
@@ -51,6 +53,13 @@ export const guildPickedContractSchema = z.object({
 	goal: z.number().int(),
 	/** Highest medal reached; null below bronze. */
 	medal: medalEnum.nullable(),
+	/**
+	 * The viewer's own part: `counted` stops at the cap, `raw` does not. Null
+	 * in last week's results, which keep the best contributors only.
+	 */
+	mine: z
+		.object({ counted: z.number().int(), raw: z.number().int() })
+		.nullable(),
 	/** What a member must add to count as a qualified contributor (2%). */
 	minimum: z.number().int(),
 	name: z.string(),
@@ -62,6 +71,8 @@ export const guildPickedContractSchema = z.object({
 	progress: z.number().int(),
 	/** Members at or over the minimum. */
 	qualified: z.number().int(),
+	/** What one run asks: the task texts, display order. */
+	tasks: z.array(z.string()),
 	/** Best contributors, counted amounts, highest first. */
 	top: z.array(guildContractContributorSchema),
 });

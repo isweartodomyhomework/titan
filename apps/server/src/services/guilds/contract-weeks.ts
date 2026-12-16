@@ -12,8 +12,9 @@ import { GuildContractWeekModel } from "@hype/db";
 
 import {
 	type Bar,
-	barsOf,
+	barsFrom,
 	iso,
+	pointsOf,
 	toDtos,
 	type WeekLean,
 	weekRow,
@@ -26,7 +27,7 @@ const CLOSE_BATCH = 200;
 /** Freeze an ended week's bars once (guarded on `closedAt`). */
 async function closeWeek(week: WeekLean, nowMs: number): Promise<WeekLean> {
 	const end = week.weekStart.getTime() + WEEK_MS;
-	const bars = await barsOf(week, end);
+	const bars = barsFrom(week, await pointsOf(week, end));
 	const results = week.picks.flatMap((p) => {
 		const bar = bars.get(String(p.contractId));
 		return bar ? [{ ...bar, contractId: p.contractId }] : [];

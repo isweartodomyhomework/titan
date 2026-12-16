@@ -160,11 +160,13 @@ async function countedRuns(
 }
 
 /** Raw points per contract and member: contract id -> user id -> points. */
+export type RawPoints = Map<string, Map<string, number>>;
+
 async function rawPoints(
 	week: WeekLean,
 	counted: RunLean[],
 	session?: Session
-): Promise<Map<string, Map<string, number>>> {
+): Promise<RawPoints> {
 	const [infos, tasks] = await Promise.all([
 		contractInfos(
 			week.picks.map((p) => p.contractId),
@@ -172,7 +174,7 @@ async function rawPoints(
 		),
 		tasksByOwner({ runId: { $in: counted.map((r) => r._id) } }, session),
 	]);
-	const raw = new Map<string, Map<string, number>>();
+	const raw: RawPoints = new Map();
 	for (const run of counted) {
 		const id = String(run.contractId);
 		const scoreGoal = infos.get(id)?.scoreGoal ?? 0;
@@ -194,26 +196,30 @@ async function rawPoints(
 }
 
 /**
- * The bars of a week's picks, counting runs accepted before `untilMs` (the
- * week's end, or now for the running week).
+ * What every member added to a week's picks, before the cap, counting runs
+ * accepted before `untilMs` (the week's end, or now for the running week).
  */
-export async function barsOf(
+export async function pointsOf(
 	week: WeekLean,
 	untilMs: number,
 	session?: Session
-): Promise<Map<string, Bar>> {
+): Promise<RawPoints> {
+	if (week.picks.length === 0) {
+		return new Map();
+	}
+	const counted = await countedRuns(week, untilMs, session);
+	return counted.length === 0
+		? new Map()
+		: await rawPoints(week, counted, session);
+}
+
+/** The bars of a week's picks from the members' points (`pointsOf`). */
+export function barsFrom(week: WeekLean, raw: RawPoints): Map<string, Bar> {
 	const goal = pickedGoal(week.members);
 	const bars = new Map<string, Bar>(
 		week.picks.map((pick) => [String(pick.contractId), emptyBar(goal)])
 	);
-	if (week.picks.length === 0) {
-		return bars;
-	}
-	const counted = await countedRuns(week, untilMs, session);
-	if (counted.length === 0) {
-		return bars;
-	}
-	for (const [id, byUser] of await rawPoints(week, counted, session)) {
+	for (const [id, byUser] of raw) {
 		const bar = bars.get(id);
 		if (!bar) {
 			continue;
@@ -247,19 +253,24 @@ const toPlayer = (
 	userId: String(userId),
 });
 
-/** The week's picks with their bars, pinned first, then in pick order. */
+/**
+ * The week's picks with their bars, pinned first, then in pick order. `mine`
+ * adds the viewer's own part; without it (a closed week) that part is null.
+ */
 export async function toDtos(
 	week: WeekLean,
-	bars: Map<string, Bar>
+	bars: Map<string, Bar>,
+	mine?: { raw: RawPoints; viewerId: string }
 ): Promise<GuildPickedContract[]> {
 	const ids = week.picks.map((p) => p.contractId);
 	const userIds = [
 		...week.picks.map((p) => p.pickedById),
 		...[...bars.values()].flatMap((b) => b.top.map((t) => t.userId)),
 	];
-	const [infos, cards] = await Promise.all([
+	const [infos, cards, tasks] = await Promise.all([
 		contractInfos(ids),
 		loadUserCards(userIds),
+		tasksByOwner({ contractId: { $in: ids }, runId: null }),
 	]);
 	const pinned = week.pinnedContractId ? String(week.pinnedContractId) : null;
 	const out = week.picks.flatMap((pick): GuildPickedContract[] => {
@@ -270,15 +281,21 @@ export async function toDtos(
 		}
 		const info: ContractInfo | undefined = infos.get(id);
 		const picker = cards.get(String(pick.pickedById));
+		const points = mine ? (mine.raw.get(id)?.get(mine.viewerId) ?? 0) : null;
 		return [
 			{
 				cap: bar.cap,
+				category: info?.category ?? "job",
 				completed: bar.completed,
 				contractId: id,
 				contributors: bar.contributors,
 				description: info?.description ?? "",
 				goal: bar.goal,
 				medal: bar.medal ?? null,
+				mine:
+					points === null
+						? null
+						: { counted: countedPart(points, bar.goal), raw: points },
 				minimum: bar.minimum,
 				name: info?.name || pick.name || "Contract",
 				pickedAt: pick.pickedAt.toISOString(),
@@ -286,6 +303,9 @@ export async function toDtos(
 				pinned: pinned === id,
 				progress: bar.progress,
 				qualified: bar.qualified,
+				tasks: (tasks.get(id) ?? [])
+					.map((t) => t.description ?? "")
+					.filter(Boolean),
 				top: bar.top.map((t) => ({
 					amount: t.amount,
 					player: toPlayer(t.userId, cards.get(String(t.userId))),

@@ -17,7 +17,7 @@ const member = (
 	joinedMs: number
 ) => ({
 	avatar: `https://avatars.example/${userId}.jpg`,
-	hoursPlayed: null,
+	hoursPlayed: userId === "3" ? null : 12.5,
 	joinedAt: iso(joinedMs),
 	level: 10,
 	name: `Player ${userId}`,
@@ -25,7 +25,7 @@ const member = (
 	rank,
 	steamId: `7656119800000000${userId}`,
 	userId,
-	xp: 0,
+	xp: Number(userId) * 1000,
 });
 
 function detail(viewer: Partial<GuildDetail["viewer"]> = {}): GuildDetail {
@@ -41,9 +41,9 @@ function detail(viewer: Partial<GuildDetail["viewer"]> = {}): GuildDetail {
 			memberCount: 3,
 			name: "Night Owls",
 			owner: { avatar: "", name: "Player 1", steamId: "x", userId: "1" },
-			playtimeHours: 0,
-			position: 1,
-			score: 0,
+			playtimeHours: 25,
+			position: 4,
+			score: 6000,
 			tag: "OWL",
 		},
 		members: [
@@ -110,7 +110,12 @@ describe("the HQ from a real guild, with no weekly parts", () => {
 		expect(weekMembers(hq.members)).toBeNull();
 	});
 
-	test("members keep name, avatar, ids, rank and join date in API order", () => {
+	test("the all time numbers are the API's, with the board's size if known", () => {
+		expect(hq.totals).toEqual({ hours: 25, of: null, position: 4, xp: 6000 });
+		expect(hqFromDetail(detail(), {}, NOW, 24).totals.of).toBe(24);
+	});
+
+	test("members keep name, ids, rank, join date and numbers in API order", () => {
 		expect(hq.members).toEqual(
 			detail().members.map((m) => ({
 				joinedAt: m.joinedAt,
@@ -121,6 +126,7 @@ describe("the HQ from a real guild, with no weekly parts", () => {
 					userId: m.userId,
 				},
 				rank: m.rank,
+				stats: { hours: m.hoursPlayed, level: m.level, xp: m.xp },
 			}))
 		);
 		expect(hq.members.map((m) => m.player.userId)).toEqual(["2", "1", "3"]);

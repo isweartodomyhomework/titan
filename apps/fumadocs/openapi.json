@@ -72665,6 +72665,14 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"category": {
+														"type": "string",
+														"enum": [
+															"job",
+															"side",
+															"class"
+														]
+													},
 													"cap": {
 														"type": "integer",
 														"minimum": -9007199254740991,
@@ -72698,6 +72706,33 @@
 																	"silver",
 																	"gold"
 																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"mine": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"counted": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"raw": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"counted",
+																	"raw"
+																],
+																"additionalProperties": false
 															},
 															{
 																"type": "null"
@@ -72759,6 +72794,12 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"tasks": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
 													"top": {
 														"type": "array",
 														"items": {
@@ -72803,6 +72844,7 @@
 													}
 												},
 												"required": [
+													"category",
 													"cap",
 													"completed",
 													"contractId",
@@ -72810,6 +72852,7 @@
 													"description",
 													"goal",
 													"medal",
+													"mine",
 													"minimum",
 													"name",
 													"pickedAt",
@@ -72817,6 +72860,7 @@
 													"pinned",
 													"progress",
 													"qualified",
+													"tasks",
 													"top"
 												],
 												"additionalProperties": false
@@ -72986,6 +73030,14 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"category": {
+														"type": "string",
+														"enum": [
+															"job",
+															"side",
+															"class"
+														]
+													},
 													"cap": {
 														"type": "integer",
 														"minimum": -9007199254740991,
@@ -73019,6 +73071,33 @@
 																	"silver",
 																	"gold"
 																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"mine": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"counted": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"raw": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"counted",
+																	"raw"
+																],
+																"additionalProperties": false
 															},
 															{
 																"type": "null"
@@ -73080,6 +73159,12 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"tasks": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
 													"top": {
 														"type": "array",
 														"items": {
@@ -73124,6 +73209,7 @@
 													}
 												},
 												"required": [
+													"category",
 													"cap",
 													"completed",
 													"contractId",
@@ -73131,6 +73217,7 @@
 													"description",
 													"goal",
 													"medal",
+													"mine",
 													"minimum",
 													"name",
 													"pickedAt",
@@ -73138,6 +73225,7 @@
 													"pinned",
 													"progress",
 													"qualified",
+													"tasks",
 													"top"
 												],
 												"additionalProperties": false
@@ -73375,6 +73463,14 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"category": {
+														"type": "string",
+														"enum": [
+															"job",
+															"side",
+															"class"
+														]
+													},
 													"cap": {
 														"type": "integer",
 														"minimum": -9007199254740991,
@@ -73408,6 +73504,33 @@
 																	"silver",
 																	"gold"
 																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"mine": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"counted": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"raw": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"counted",
+																	"raw"
+																],
+																"additionalProperties": false
 															},
 															{
 																"type": "null"
@@ -73469,6 +73592,12 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"tasks": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
 													"top": {
 														"type": "array",
 														"items": {
@@ -73513,6 +73642,7 @@
 													}
 												},
 												"required": [
+													"category",
 													"cap",
 													"completed",
 													"contractId",
@@ -73520,6 +73650,7 @@
 													"description",
 													"goal",
 													"medal",
+													"mine",
 													"minimum",
 													"name",
 													"pickedAt",
@@ -73527,6 +73658,7 @@
 													"pinned",
 													"progress",
 													"qualified",
+													"tasks",
 													"top"
 												],
 												"additionalProperties": false
@@ -73734,6 +73866,14 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"category": {
+														"type": "string",
+														"enum": [
+															"job",
+															"side",
+															"class"
+														]
+													},
 													"cap": {
 														"type": "integer",
 														"minimum": -9007199254740991,
@@ -73767,6 +73907,33 @@
 																	"silver",
 																	"gold"
 																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"mine": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"counted": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"raw": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"counted",
+																	"raw"
+																],
+																"additionalProperties": false
 															},
 															{
 																"type": "null"
@@ -73828,6 +73995,12 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"tasks": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
 													"top": {
 														"type": "array",
 														"items": {
@@ -73872,6 +74045,7 @@
 													}
 												},
 												"required": [
+													"category",
 													"cap",
 													"completed",
 													"contractId",
@@ -73879,6 +74053,7 @@
 													"description",
 													"goal",
 													"medal",
+													"mine",
 													"minimum",
 													"name",
 													"pickedAt",
@@ -73886,6 +74061,7 @@
 													"pinned",
 													"progress",
 													"qualified",
+													"tasks",
 													"top"
 												],
 												"additionalProperties": false

@@ -5,12 +5,13 @@ import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { GuildBanner } from "@/components/guilds-hq/banner/guild-banner";
+import { TagPlate } from "@/components/guilds-hq/parts";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
 import { CreateGuildDialog } from "./create-guild-dialog";
-import { GuildEmblem } from "./emblem";
 import { GuildEst } from "./guild-est";
 import { useGuildAction } from "./use-guild-action";
 
@@ -35,11 +36,7 @@ function PendingRow({ row }: { row: MyGuildPending }) {
 	const busy = accept.isPending || drop.isPending;
 	return (
 		<li className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-3">
-			<GuildEmblem
-				className="size-8"
-				color={row.guild.color}
-				emblem={row.guild.emblem}
-			/>
+			<GuildBanner className="h-10 w-7" flag={row.guild} size="sm" />
 			<div className="min-w-0 flex-1">
 				<Link
 					className="font-medium hover:underline"
@@ -64,7 +61,7 @@ function PendingRow({ row }: { row: MyGuildPending }) {
 					disabled={busy}
 					onClick={() => drop.mutate()}
 					size="sm"
-					variant="outline"
+					variant="secondary"
 				>
 					{row.kind === "invite" ? "Decline" : "Withdraw"}
 				</Button>
@@ -112,20 +109,20 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 		<div className="space-y-4">
 			{membership ? (
 				<div className="flex flex-wrap items-center gap-3 rounded-xl bg-tint p-4">
-					<GuildEmblem
-						color={membership.guild.color}
-						emblem={membership.guild.emblem}
-					/>
+					<GuildBanner className="h-12 w-8" flag={membership.guild} size="sm" />
 					<div className="min-w-0 flex-1">
 						<p className="text-muted-foreground text-xs">Your guild</p>
-						<Link
-							className="font-semibold hover:underline"
-							href={guildHref(membership.guild.tag)}
-						>
-							[{membership.guild.tag}] {membership.guild.name}
-						</Link>
+						<p className="flex min-w-0 items-center gap-2 py-0.5">
+							<TagPlate tag={membership.guild.tag} />
+							<Link
+								className="truncate font-semibold hover:underline"
+								href={guildHref(membership.guild.tag)}
+							>
+								{membership.guild.name}
+							</Link>
+						</p>
 						<p className="text-muted-foreground text-xs">
-							{RANK_LABELS[membership.rank]} · {membership.guild.memberCount}/
+							{RANK_LABELS[membership.rank]} · {membership.guild.memberCount} of{" "}
 							{membership.guild.memberCap} members
 							{membership.guild.position
 								? ` · #${membership.guild.position}`
@@ -137,7 +134,7 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 						nativeButton={false}
 						render={<Link href={guildHref(membership.guild.tag)} />}
 						size="sm"
-						variant="outline"
+						variant="secondary"
 					>
 						Open
 					</Button>

@@ -43,10 +43,13 @@ interface WeekBody {
 	contracts: {
 		completed: boolean;
 		contractId: string;
+		category: string;
 		contributors: number;
 		goal: number;
+		mine: { counted: number; raw: number } | null;
 		pinned: boolean;
 		progress: number;
+		tasks: string[];
 		top: { amount: number; player: { userId: string } }[];
 	}[];
 	picksMax: number;
@@ -278,6 +281,49 @@ describe("pinning", () => {
 		);
 		expect(notPicked.status).toBe(404);
 		expect(await errorCode(notPicked)).toBe("GUILD_CONTRACT_NOT_PICKED");
+	});
+});
+
+describe("the viewer's own part", () => {
+	test("each member reads their own points, capped and raw; last week has none", async () => {
+		const { guild, member, officer, owner } = await crew();
+		const id = await staffContract();
+		const now = Date.now();
+		const pickedAt = weekStart(now);
+		await GuildMemberModel.updateMany(
+			{ guildId: guild.id },
+			{ $set: { joinedAt: new Date(pickedAt - 3 * 24 * HOUR) } }
+		);
+		await pickGuildContract(officer, guild.tag, id, pickedAt);
+		for (const _ of [1, 2]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one finished run after the other
+			await ContractRunModel.create({
+				acceptedAt: new Date(pickedAt),
+				contractId: id,
+				status: "rewarded",
+				steamId: member.steamId,
+				userId: member.id,
+			});
+		}
+		const read = async (user: TestUser, path = "contracts") => {
+			const res = await call("GET", `/${guild.tag}/${path}`, user);
+			expect(res.status).toBe(200);
+			const [contract] = ((await res.json()) as WeekBody).contracts;
+			return contract;
+		};
+		const mine = await read(member);
+		const goal = mine?.goal ?? 0;
+		expect(mine?.mine).toEqual({ counted: countedPart(200, goal), raw: 200 });
+		expect(mine?.mine?.counted).toBeLessThan(200);
+		expect(mine?.tasks).toEqual(["Kills"]);
+		expect(mine?.category).toBe("job");
+		expect((await read(owner))?.mine).toEqual({ counted: 0, raw: 0 });
+
+		await GuildContractWeekModel.updateOne(
+			{ guildId: guild.id },
+			{ $set: { weekStart: new Date(pickedAt - WEEK_MS) } }
+		);
+		expect((await read(member, "contracts/last-week"))?.mine).toBeNull();
 	});
 });
 

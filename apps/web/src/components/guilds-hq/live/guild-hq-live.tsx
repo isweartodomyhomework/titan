@@ -10,6 +10,7 @@ import { GuildActions } from "@/components/guilds/guild-actions";
 
 import type { GuildLinks } from "../guilds-nav";
 import { HqView } from "../hq/hq-view";
+import { activityFrom } from "./activity-from";
 import { GuildContractsLive } from "./guild-contracts-live";
 import { hqFromDetail } from "./hq-from-detail";
 
@@ -18,24 +19,36 @@ const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
 /**
  * /guilds/[tag]: the guild HQ for a real guild. The guild, its owner, its
  * members and the viewer come from the API; members also get the week's
- * picked guild contracts (pick and pin for officers and the owner) and the
- * link to last week's results. The week's challenges, points,
- * rival, trophies and log are absent until the guild weekly system sends
- * them, so the page draws none of them. `nowMs` comes from the server so
+ * picked guild contracts (pick and pin for officers and the owner). The log
+ * has who joined and who picked a contract. The week's points, rival,
+ * trophies and level are absent until the guild weekly system sends them, so
+ * the page draws none of them. `nowMs` comes from the server so
  * both renders match.
  */
 export function GuildHqLive({
+	boardTotal = null,
 	contracts = null,
 	detail,
 	nowMs,
 }: {
+	/** Guilds on the board, for "#3 of 24"; null when it was not read. */
+	boardTotal?: number | null;
 	/** This week's picked contracts; null for a viewer who is not a member. */
 	contracts?: GuildContractWeek | null;
 	detail: GuildDetail;
 	nowMs: number;
 }) {
 	const { guild, viewer } = detail;
-	const hq = useMemo(() => hqFromDetail(detail, {}, nowMs), [detail, nowMs]);
+	const hq = useMemo(
+		() =>
+			hqFromDetail(
+				detail,
+				{ activity: activityFrom(detail.members, contracts) },
+				nowMs,
+				boardTotal
+			),
+		[boardTotal, contracts, detail, nowMs]
+	);
 	const links: GuildLinks = {
 		board: "/guilds",
 		hq: viewer.guildTag ? guildHref(viewer.guildTag) : null,
@@ -50,7 +63,7 @@ export function GuildHqLive({
 			nativeButton={false}
 			render={<Link href={links.manage as Route} />}
 			size="sm"
-			variant="outline"
+			variant="secondary"
 		>
 			Members and settings
 		</Button>
@@ -62,7 +75,6 @@ export function GuildHqLive({
 			<GuildContractsLive
 				members={guild.memberCount}
 				nowMs={nowMs}
-				resultsHref={`${guildHref(guild.tag)}/results`}
 				tag={guild.tag}
 				week={contracts}
 			/>

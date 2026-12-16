@@ -7,9 +7,10 @@ import { SearchIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
-import { GuildTable } from "@/components/guilds/guild-table";
 import { MyGuildPanel } from "@/components/guilds/my-guild-panel";
+import { BoardView } from "@/components/guilds-hq/board/board-view";
 import { GuildsNav } from "@/components/guilds-hq/guilds-nav";
+import { boardFromList } from "@/components/guilds-hq/live/board-from-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 import { getMe } from "@/lib/session";
@@ -28,6 +29,8 @@ interface Props {
 const one = (v: string | string[] | undefined) =>
 	(Array.isArray(v) ? v[0] : v) ?? "";
 
+const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
+
 function pageHref(page: number, q: string): Route {
 	const params = new URLSearchParams();
 	if (q) {
@@ -40,7 +43,58 @@ function pageHref(page: number, q: string): Route {
 	return (qs ? `/guilds?${qs}` : "/guilds") as Route;
 }
 
-/** /guilds: your guild, invites, and the guild leaderboard. */
+/** Search by tag or name: a plain form, so the result has its own address. */
+function GuildSearch({ q }: { q: string }) {
+	return (
+		<search className="w-full sm:w-auto">
+			<form action="/guilds" className="flex gap-2">
+				<Input
+					aria-label="Search by tag or name"
+					className="min-w-0 flex-1 sm:w-56 sm:flex-none"
+					defaultValue={q}
+					maxLength={32}
+					name="q"
+					placeholder="Tag or name"
+				/>
+				<Button type="submit" variant="secondary">
+					<SearchIcon /> Search
+				</Button>
+			</form>
+		</search>
+	);
+}
+
+function Pager({ page, pages, q }: { page: number; pages: number; q: string }) {
+	if (pages <= 1) {
+		return null;
+	}
+	return (
+		<nav
+			aria-label="Leaderboard pages"
+			className="flex items-center justify-between text-sm"
+		>
+			{page > 1 ? (
+				<Link className="hover:underline" href={pageHref(page - 1, q)}>
+					Previous
+				</Link>
+			) : (
+				<span />
+			)}
+			<span className="text-muted-foreground">
+				Page {page} of {pages}
+			</span>
+			{page < pages ? (
+				<Link className="hover:underline" href={pageHref(page + 1, q)}>
+					Next
+				</Link>
+			) : (
+				<span />
+			)}
+		</nav>
+	);
+}
+
+/** /guilds: the guild leaderboard, with your guild and invites above it. */
 export default async function GuildsPage({ searchParams }: Props) {
 	const query = await searchParams;
 	const q = one(query.q).trim().slice(0, 32);
@@ -57,50 +111,41 @@ export default async function GuildsPage({ searchParams }: Props) {
 		}),
 		me ? apiGetOrNull<MyGuilds>("/api/guilds/me") : null,
 	]);
-	const ownTag = mine?.membership?.guild.tag;
+	const own = mine?.membership?.guild ?? null;
+	const ownHref = own ? guildHref(own.tag) : null;
 	return (
 		<PageContainer className="space-y-6">
 			<GuildsNav
 				current="board"
 				links={{
 					board: "/guilds",
-					hq: ownTag ? `/guilds/${encodeURIComponent(ownTag)}` : null,
-					manage: ownTag
-						? `/guilds/${encodeURIComponent(ownTag)}/manage`
-						: "/guilds",
-					results: ownTag
-						? `/guilds/${encodeURIComponent(ownTag)}/results`
-						: null,
+					hq: ownHref,
+					manage: ownHref ? `${ownHref}/manage` : "/guilds",
+					results: ownHref ? `${ownHref}/results` : null,
 				}}
 			/>
 			<PageHeader
-				description={`Team up with ${GUILD_BASE_SEATS} players. Guilds are ranked by the total XP of their members.`}
+				actions={<GuildSearch q={q} />}
+				className="pb-0"
+				description={`Teams of up to ${GUILD_BASE_SEATS} players, ranked by the total XP of their members.`}
 				title="Guilds"
 			/>
 			<MyGuildPanel mine={mine} />
-			<section aria-labelledby="guild-board" className="space-y-3">
-				<div className="flex flex-wrap items-end justify-between gap-3">
-					<h2 className="font-semibold text-lg" id="guild-board">
-						{q ? `Guilds matching "${q}"` : "Leaderboard"}
-					</h2>
-					<search>
-						<form action="/guilds" className="flex gap-2">
-							<Input
-								aria-label="Search by tag or name"
-								className="w-56"
-								defaultValue={q}
-								maxLength={32}
-								name="q"
-								placeholder="Tag or name"
-							/>
-							<Button size="sm" type="submit" variant="outline">
-								<SearchIcon /> Search
-							</Button>
-						</form>
-					</search>
-				</div>
+			<section aria-labelledby="guild-board" className="space-y-6">
+				<h2
+					className={q ? "font-semibold text-lg" : "sr-only"}
+					id="guild-board"
+				>
+					{q ? `Guilds matching "${q}"` : "Leaderboard"}
+				</h2>
 				{list.items.length > 0 ? (
-					<GuildTable items={list.items} />
+					<BoardView
+						board={boardFromList(list.items, own)}
+						hrefFor={guildHref}
+						pinMine={!q}
+						podium={page === 1 && !q}
+						scoreLabel="Total XP"
+					/>
 				) : (
 					<p className="rounded-xl bg-tint p-6 text-center text-muted-foreground text-sm">
 						{q
@@ -108,30 +153,7 @@ export default async function GuildsPage({ searchParams }: Props) {
 							: "No guilds yet. Be the first to start one."}
 					</p>
 				)}
-				{list.pages > 1 ? (
-					<nav
-						aria-label="Leaderboard pages"
-						className="flex items-center justify-between text-sm"
-					>
-						{page > 1 ? (
-							<Link className="hover:underline" href={pageHref(page - 1, q)}>
-								Previous
-							</Link>
-						) : (
-							<span />
-						)}
-						<span className="text-muted-foreground">
-							Page {list.page} of {list.pages}
-						</span>
-						{page < list.pages ? (
-							<Link className="hover:underline" href={pageHref(page + 1, q)}>
-								Next
-							</Link>
-						) : (
-							<span />
-						)}
-					</nav>
-				) : null}
+				<Pager page={list.page} pages={list.pages} q={q} />
 			</section>
 		</PageContainer>
 	);

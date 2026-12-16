@@ -25,7 +25,14 @@ import {
 	contractInfos,
 	tasksByOwner,
 } from "../game/challenges-contracts/contract-info";
-import { barsOf, iso, toDtos, type WeekLean, weekRow } from "./contract-bars";
+import {
+	barsFrom,
+	iso,
+	pointsOf,
+	toDtos,
+	type WeekLean,
+	weekRow,
+} from "./contract-bars";
 import { GuildError } from "./errors";
 import {
 	type GuildActor,
@@ -78,11 +85,11 @@ export async function guildContractWeek(
 	const member = await requireMember(guild, viewerId);
 	const start = weekStart(nowMs);
 	const week = await weekRow(guild._id, start);
+	const raw = week
+		? await pointsOf(week, Math.min(nowMs + 1, start + WEEK_MS))
+		: new Map();
 	const contracts = week
-		? await toDtos(
-				week,
-				await barsOf(week, Math.min(nowMs + 1, start + WEEK_MS))
-			)
+		? await toDtos(week, barsFrom(week, raw), { raw, viewerId })
 		: [];
 	return {
 		canManage: guildCan(member.rank, "contracts"),

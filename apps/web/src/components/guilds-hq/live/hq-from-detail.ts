@@ -1,7 +1,7 @@
 // The HQ page from the real guild (GET /api/guilds/:tag). Real today: the
 // guild (name, tag, colour, emblem, join mode, members, seats, creation
-// date, description), its owner, every member with rank and join date, and
-// the viewer's rank. Everything in `HqLaterParts` is absent until the guild
+// date, description, XP, hours and place), its owner, every member with rank,
+// join date, level, XP and hours, and the viewer's rank. Everything in `HqLaterParts` is absent until the guild
 // weekly system sends it; the HQ then carries it through unchanged.
 import type { GuildDetail } from "@hype/contracts/guilds";
 
@@ -25,7 +25,9 @@ const iso = (ms: number): string => new Date(ms).toISOString();
 export function hqFromDetail(
 	detail: GuildDetail,
 	later: HqLaterParts,
-	nowMs: number
+	nowMs: number,
+	/** Guilds on the board ("of 24"); null when it could not be read. */
+	boardTotal: number | null = null
 ): GuildHq {
 	const { guild, viewer } = detail;
 	const { guildXp, memberWeeks, ...weekly } = later;
@@ -40,6 +42,7 @@ export function hqFromDetail(
 				userId: m.userId,
 			},
 			rank: m.rank,
+			stats: { hours: m.hoursPlayed, level: m.level, xp: m.xp },
 			...(week ? { week } : {}),
 		};
 	});
@@ -61,6 +64,12 @@ export function hqFromDetail(
 		},
 		members,
 		now: iso(nowMs),
+		totals: {
+			hours: guild.playtimeHours,
+			of: boardTotal,
+			position: guild.position,
+			xp: guild.score,
+		},
 		viewer:
 			viewer.rank && viewer.userId
 				? { rank: viewer.rank, userId: viewer.userId }

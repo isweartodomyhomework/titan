@@ -33,12 +33,7 @@ export function WeekStrip({
 				}
 				return (
 					<li aria-hidden="true" className="min-w-0 flex-1" key={name}>
-						<span
-							className={cn(
-								"block h-2 overflow-hidden rounded-[3px] bg-tint-strong",
-								day === today && "ring-1 ring-foreground/70"
-							)}
-						>
+						<span className="block h-2 overflow-hidden rounded-[3px] bg-tint-strong">
 							<span
 								className="block h-full bg-(--guild)"
 								style={{ width: `${fill * 100}%` }}

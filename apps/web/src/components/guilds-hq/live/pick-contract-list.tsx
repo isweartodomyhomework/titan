@@ -90,7 +90,7 @@ export function PickContractList({
 				<ul aria-label="Contract pool" className="space-y-2">
 					{shown.map((contract) => (
 						<li
-							className="flex items-start justify-between gap-3 rounded-xl border p-3"
+							className="flex items-start justify-between gap-3 rounded-xl bg-tint p-3"
 							key={contract.contractId}
 						>
 							<div className="min-w-0 space-y-1">
