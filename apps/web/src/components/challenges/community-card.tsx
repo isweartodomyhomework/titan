@@ -62,9 +62,7 @@ function WeekPill({ week }: { week: Week }) {
 
 /** Earlier weeks, newest first. */
 function PastWeeks({ data }: { data: CommunityOverview }) {
-	const past = data.recent
-		.filter((w) => w.id !== data.current?.id)
-		.slice(0, 8);
+	const past = data.recent.filter((w) => w.id !== data.current?.id).slice(0, 8);
 	if (past.length === 0) {
 		return null;
 	}
@@ -101,7 +99,11 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 	const titleId = useId();
 	if (!week) {
 		return (
-			<section aria-labelledby={titleId} className="cg-weekly" data-tone="titan">
+			<section
+				aria-labelledby={titleId}
+				className="cg-weekly"
+				data-tone="titan"
+			>
 				<p className="cg-kicker">Community goal</p>
 				<h2 className="cg-title mt-1.5" id={titleId}>
 					No community goal this week
