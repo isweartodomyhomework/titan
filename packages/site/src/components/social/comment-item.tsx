@@ -324,7 +324,11 @@ export function CommentItem({
 								metaText
 							)}
 						>
-							<AuthorLine author={comment.author} />
+							<AuthorLine
+								author={comment.author}
+								// A reply's row is narrow on phones: the name comes first.
+								levelClassName={nested ? "max-sm:hidden" : undefined}
+							/>
 							{comment.byPostAuthor ? <PostAuthorBadge /> : null}
 							<span aria-hidden="true">·</span>
 							<TimeAgo

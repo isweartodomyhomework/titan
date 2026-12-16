@@ -340,7 +340,20 @@ export function Comments({
 				aria-expanded={hidden === 0}
 				className="flex min-h-11 items-center font-semibold text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 				data-tap=""
-				onClick={() => setOpened((m) => new Map(m).set(comment.id, next))}
+				onClick={(e) => {
+					setOpened((m) => new Map(m).set(comment.id, next));
+					if (hidden === 0) {
+						// Hiding a long group: go back to its comment, not further down.
+						const parent =
+							e.currentTarget.closest("li")?.previousElementSibling;
+						window.requestAnimationFrame(() =>
+							parent?.scrollIntoView({
+								behavior: scrollBehavior(),
+								block: "nearest",
+							})
+						);
+					}
+				}}
 				type="button"
 			>
 				{label}
@@ -370,15 +383,18 @@ export function Comments({
 		<QueryView
 			data={comments.data?.items}
 			empty={
-				page || layout === "sheet" ? (
-					<div className="flex flex-col items-center px-4 py-12 text-center">
-						<p className="font-bold text-lg">No comments yet</p>
-						<p className="mt-1 text-muted-foreground text-sm">
-							Start the conversation.
-						</p>
-					</div>
-				) : (
-					<p className="py-1 text-muted-foreground text-xs">No comments yet.</p>
+				// On the post page the comment box is the invitation.
+				page ? null : (
+					<p
+						className={cn(
+							"text-muted-foreground",
+							layout === "sheet"
+								? "px-4 py-8 text-center text-sm"
+								: "py-1 text-xs"
+						)}
+					>
+						No comments yet.
+					</p>
 				)
 			}
 			error={comments.error}

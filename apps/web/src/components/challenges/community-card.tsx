@@ -104,9 +104,11 @@ function YourPart({ you, done }: { you: CommunityPart | null; done: boolean }) {
 						</p>
 					) : null}
 				</div>
-				<span className="cg-stamp" data-state={helped ? "in" : "short"}>
-					{helped ? "Helped" : "Not yet"}
-				</span>
+				{helped || !done ? (
+					<span className="cg-stamp" data-state={helped ? "in" : "short"}>
+						{helped ? "Helped" : "Not yet"}
+					</span>
+				) : null}
 			</div>
 			<p className="mt-2 font-medium text-sm">{partText(you, done)}</p>
 		</section>
