@@ -1,4 +1,5 @@
 import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
+import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail, GuildSummary } from "@hype/contracts/guilds";
 import type { PageResult } from "@hype/contracts/pagination";
 import type { Metadata } from "next";
@@ -10,6 +11,9 @@ import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
 const TAG_RE = /^[A-Za-z0-9]{2,5}$/;
+
+/** Lines of the guild log on the page; the whole log is on /activity. */
+const LOG_LINES = 8;
 
 const MINUTE_MS = 60_000;
 
@@ -44,17 +48,18 @@ export default async function GuildPage({ params }: Props) {
 	// One clock for the server render and the browser (whole minutes).
 	const nowMs = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
 	// The week's picked contracts are for members only.
-	const [contracts, board] = await Promise.all([
+	const api = `/api/guilds/${encodeURIComponent(detail.guild.tag)}`;
+	const [contracts, activity, board] = await Promise.all([
 		detail.viewer.rank
-			? apiGetOrNull<GuildContractWeek>(
-					`/api/guilds/${encodeURIComponent(detail.guild.tag)}/contracts`
-				)
+			? apiGetOrNull<GuildContractWeek>(`${api}/contracts`)
 			: null,
+		apiGetOrNull<GuildActivity>(`${api}/activity`, { limit: LOG_LINES }),
 		// Only its total is used: "#3 of 24 guilds".
 		apiGetOrNull<PageResult<GuildSummary>>("/api/guilds", { limit: 1 }),
 	]);
 	return (
 		<GuildHqLive
+			activity={activity}
 			boardTotal={board?.total ?? null}
 			contracts={contracts}
 			detail={detail}

@@ -155,7 +155,16 @@ describe("the HQ carries the weekly parts it is given", () => {
 		userId: "2",
 	};
 	const weekly: HqWeekly = {
-		activity: [{ at: iso(NOW - HOUR), id: "a1", kind: "joined", player }],
+		activity: [
+			{
+				at: iso(NOW - HOUR),
+				by: null,
+				id: "a1",
+				kind: "joined",
+				player,
+				via: "open",
+			},
+		],
 		contracts: [],
 		offer: null,
 		rival: null,

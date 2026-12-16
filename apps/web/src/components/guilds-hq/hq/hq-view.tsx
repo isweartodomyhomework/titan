@@ -68,6 +68,7 @@ export function HqView({
 				<HqPanels
 					actions={actions}
 					hq={hq}
+					logHref={links.log}
 					manageHref={links.manage}
 					nowMs={nowMs}
 					onOpenPick={() => setPickOpen(true)}

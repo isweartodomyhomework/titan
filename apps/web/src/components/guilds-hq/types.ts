@@ -204,6 +204,10 @@ export interface Trophy {
 	wonAt: string;
 }
 
+/** How a player came in; null when the guild did not record it. */
+export type JoinVia = "invite" | "link" | "open" | "request" | null;
+
+/** One line of the guild log. */
 export type ActivityEntry = { at: string; id: string } & (
 	| {
 			amount: number;
@@ -213,7 +217,19 @@ export type ActivityEntry = { at: string; id: string } & (
 			unit: string;
 	  }
 	| { contract: string; kind: "medal"; medal: Medal }
-	| { kind: "joined"; player: HqPlayer }
+	| { by: HqPlayer | null; kind: "joined"; player: HqPlayer; via: JoinVia }
+	| { kind: "founded" | "left" | "owner"; player: HqPlayer }
+	| {
+			by: HqPlayer | null;
+			kind: "demoted" | "kicked" | "promoted";
+			player: HqPlayer;
+	  }
+	| {
+			how: "drop" | "unbox";
+			item: { image: string; name: string; quality: string };
+			kind: "drop";
+			player: HqPlayer;
+	  }
 	| { contract: string; kind: "picked" | "pinned"; player: HqPlayer }
 	| { kind: "level"; level: number; unlock: string }
 	| { ahead: boolean; kind: "rival"; rival: string }
@@ -255,6 +271,7 @@ export interface HqWeekClock {
  * board yet, the third contract already picked).
  */
 export interface HqWeekly {
+	/** The newest lines of the guild log. */
 	activity: ActivityEntry[];
 	/** Two weekly contracts, the picked third (if picked), then the season one. */
 	contracts: GuildContract[];

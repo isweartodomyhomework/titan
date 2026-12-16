@@ -17,6 +17,7 @@
 //   DELETE /:tag/links/:linkId                cancel an invite link (officer, owner)
 //   GET    /invite-links/:code                the guild a link opens (public)
 //   POST   /invite-links/:code/join           join through a link (user in no guild)
+//   GET    /:tag/activity                     the guild log (public; contract lines: member)
 //   POST   /:tag/requests/:userId/accept      accept request (officer, owner)
 //   POST   /:tag/requests/:userId/decline     decline request (officer, owner)
 //   PUT    /:tag/members/:userId/rank         promote / demote (owner)
@@ -33,7 +34,7 @@
 // Rank checks happen in services/guilds (guards.ts, used by membership.ts and
 // ranks.ts) against the actor's member row inside each transaction; this file
 // only resolves who is asking. The contract routes live in ./guilds/contracts.ts,
-// the invite search and links in ./guilds/invites.ts.
+// the invite search and links in ./guilds/invites.ts, the log in ./guilds/social.ts.
 
 import {
 	createGuildSchema,
@@ -97,6 +98,7 @@ import { cached } from "../services/stats/cache";
 import { guildContractRoutes } from "./guilds/contracts";
 import { guildInviteRoutes } from "./guilds/invites";
 import { actorOf, mutationLimit, tagParam } from "./guilds/shared";
+import { guildSocialRoutes } from "./guilds/social";
 
 const memberParam = z.object({ tag: guildTagSchema, userId: objectId });
 const idParam = z.object({ id: objectId });
@@ -169,6 +171,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 	.route("/admin", staffRoutes)
 	.route("/", guildContractRoutes)
 	.route("/", guildInviteRoutes)
+	.route("/", guildSocialRoutes)
 	.get(
 		"/",
 		describe({

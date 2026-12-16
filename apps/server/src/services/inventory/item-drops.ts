@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/item-history";
 import { ItemDropModel, mongoose, StoreItemModel } from "@hype/db";
 
+import { logMemberDrops } from "../guilds/events";
 import type { ItemCause } from "./item-history";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -29,7 +30,8 @@ const oid = (id: Id): ObjectId =>
 /**
  * One feed row per grant (player, item, quantity) when the cause is a drop,
  * an unbox, a craft or a reward. Purchases, gifts, trades, market sales,
- * refunds and staff grants write nothing.
+ * refunds and staff grants write nothing. A guild member's rare find also
+ * gets a line in the guild log.
  */
 export async function recordDrops(
 	drops: readonly DropInput[],
@@ -49,35 +51,37 @@ export async function recordDrops(
 	const qualityOf = new Map(
 		defs.map((d) => [String(d._id), d.quality ?? "Common"])
 	);
+	const quality = (drop: DropInput) =>
+		qualityOf.get(String(drop.itemId)) ?? "Common";
 	await ItemDropModel.insertMany(
-		drops.map((drop) => {
-			const quality = qualityOf.get(String(drop.itemId)) ?? "Common";
-			return {
-				...(cause.activity ? { activity: cause.activity } : {}),
-				how,
-				itemId: oid(drop.itemId),
-				notable: isNotableDrop(how, quality),
-				quality,
-				qualityRank: qualityRankOf(quality),
-				quantity: drop.quantity,
-				...(drop.quantity === 1 && drop.serials[0]
-					? { serial: drop.serials[0] }
-					: {}),
-				...(cause.server
-					? {
-							serverId: oid(cause.server.id),
-							serverMap: cause.server.map,
-							serverName: cause.server.name,
-						}
-					: {}),
-				...(cause.sourceItemId
-					? { sourceItemId: oid(cause.sourceItemId) }
-					: {}),
-				steamId: drop.steamId,
-				userId: oid(drop.userId),
-			};
-		}),
+		drops.map((drop) => ({
+			...(cause.activity ? { activity: cause.activity } : {}),
+			how,
+			itemId: oid(drop.itemId),
+			notable: isNotableDrop(how, quality(drop)),
+			quality: quality(drop),
+			qualityRank: qualityRankOf(quality(drop)),
+			quantity: drop.quantity,
+			...(drop.quantity === 1 && drop.serials[0]
+				? { serial: drop.serials[0] }
+				: {}),
+			...(cause.server
+				? {
+						serverId: oid(cause.server.id),
+						serverMap: cause.server.map,
+						serverName: cause.server.name,
+					}
+				: {}),
+			...(cause.sourceItemId ? { sourceItemId: oid(cause.sourceItemId) } : {}),
+			steamId: drop.steamId,
+			userId: oid(drop.userId),
+		})),
 		{ session }
+	);
+	await logMemberDrops(
+		how,
+		drops.map((drop) => ({ ...drop, quality: quality(drop) })),
+		session
 	);
 	return drops.length;
 }

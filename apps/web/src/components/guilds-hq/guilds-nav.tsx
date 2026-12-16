@@ -6,6 +6,8 @@ export interface GuildLinks {
 	hq: string | null;
 	/** Find a guild to join; absent once the viewer has one. */
 	join?: string | null;
+	/** The whole log of the guild on the page; absent where it is not shown. */
+	log?: string | null;
 	/** The guild's manage page: members, invites, ranks, settings. */
 	manage: string;
 	/** Last week's recap; null without a guild, absent until it exists. */

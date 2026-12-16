@@ -74758,6 +74758,332 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/guilds/{tag}/activity": {
+			"get": {
+				"operationId": "get_api_guilds_tag_activity",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {
+														"type": "string"
+													},
+													"by": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"steamId": {
+																		"type": "string"
+																	},
+																	"userId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"avatar",
+																	"name",
+																	"steamId",
+																	"userId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"contract": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"drop": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"how": {
+																		"type": "string",
+																		"enum": [
+																			"drop",
+																			"unbox"
+																		]
+																	},
+																	"item": {
+																		"type": "object",
+																		"properties": {
+																			"id": {
+																				"type": "string"
+																			},
+																			"image": {
+																				"type": "string"
+																			},
+																			"name": {
+																				"type": "string"
+																			},
+																			"quality": {
+																				"type": "string"
+																			},
+																			"type": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"id",
+																			"image",
+																			"name",
+																			"quality",
+																			"type"
+																		],
+																		"additionalProperties": false
+																	}
+																},
+																"required": [
+																	"how",
+																	"item"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"id": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"founded",
+															"joined",
+															"left",
+															"kicked",
+															"promoted",
+															"demoted",
+															"owner",
+															"picked",
+															"contract_done",
+															"drop"
+														]
+													},
+													"medal": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": [
+																	"bronze",
+																	"silver",
+																	"gold"
+																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"player": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"steamId": {
+																		"type": "string"
+																	},
+																	"userId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"avatar",
+																	"name",
+																	"steamId",
+																	"userId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"via": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": [
+																	"open",
+																	"request",
+																	"invite",
+																	"link"
+																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"at",
+													"by",
+													"contract",
+													"drop",
+													"id",
+													"kind",
+													"medal",
+													"player",
+													"via"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"now": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"items",
+										"nextCursor",
+										"now"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "The guild log, newest first (contract lines: members only)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 20,
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 50
+						}
+					}
+				]
+			}
+		},
 		"/api/guilds/{tag}/contracts": {
 			"get": {
 				"operationId": "get_api_guilds_tag_contracts",

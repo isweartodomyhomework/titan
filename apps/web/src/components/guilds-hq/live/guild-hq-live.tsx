@@ -1,6 +1,7 @@
 "use client";
 
 import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
+import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail } from "@hype/contracts/guilds";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
@@ -20,17 +21,20 @@ const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
  * /guilds/[tag]: the guild HQ for a real guild. The guild, its owner, its
  * members and the viewer come from the API; members also get the week's
  * picked guild contracts (pick and pin for officers and the owner). The log
- * has who joined and who picked a contract. The week's points, rival,
+ * is what the server recorded, newest lines only. The week's points, rival,
  * trophies and level are absent until the guild weekly system sends them, so
  * the page draws none of them. `nowMs` comes from the server so
  * both renders match.
  */
 export function GuildHqLive({
+	activity = null,
 	boardTotal = null,
 	contracts = null,
 	detail,
 	nowMs,
 }: {
+	/** The newest lines of the guild log; null when it was not read. */
+	activity?: GuildActivity | null;
 	/** Guilds on the board, for "#3 of 24"; null when it was not read. */
 	boardTotal?: number | null;
 	/** This week's picked contracts; null for a viewer who is not a member. */
@@ -43,15 +47,16 @@ export function GuildHqLive({
 		() =>
 			hqFromDetail(
 				detail,
-				{ activity: activityFrom(detail.members, contracts) },
+				activity ? { activity: activityFrom(activity.items) } : {},
 				nowMs,
 				boardTotal
 			),
-		[boardTotal, contracts, detail, nowMs]
+		[activity, boardTotal, detail, nowMs]
 	);
 	const links: GuildLinks = {
 		board: "/guilds",
 		hq: viewer.guildTag ? guildHref(viewer.guildTag) : null,
+		log: `${guildHref(guild.tag)}/activity`,
 		manage: `${guildHref(guild.tag)}/manage`,
 		// Last week's results of the viewer's own guild (members only).
 		results: viewer.guildTag ? `${guildHref(viewer.guildTag)}/results` : null,

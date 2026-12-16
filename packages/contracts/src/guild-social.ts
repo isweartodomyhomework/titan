@@ -8,6 +8,8 @@
 import { z } from "zod";
 
 import { guildPlayerSchema, guildSummarySchema } from "./guilds";
+import { historyItemSchema } from "./item-history";
+import type { ItemQuality } from "./items";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
@@ -17,7 +19,8 @@ const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
  * What the log records, each when it happens (nothing is made up later):
  * founded, joined, left, kicked (by an officer or the owner), promoted and
  * demoted, owner (the guild was handed over), picked (a weekly contract),
- * contract_done (a picked contract finished its week with a medal).
+ * contract_done (a picked contract finished its week with a medal), drop (a
+ * member found or unboxed an item of GUILD_DROP_MIN_QUALITY or better).
  */
 export const GUILD_EVENT_KINDS = [
 	"founded",
@@ -29,6 +32,7 @@ export const GUILD_EVENT_KINDS = [
 	"owner",
 	"picked",
 	"contract_done",
+	"drop",
 ] as const;
 export type GuildEventKind = (typeof GUILD_EVENT_KINDS)[number];
 
@@ -37,6 +41,13 @@ export const GUILD_MEMBER_EVENT_KINDS: readonly GuildEventKind[] = [
 	"picked",
 	"contract_done",
 ];
+
+/** Items of this quality and above get a line in the finder's guild log. */
+export const GUILD_DROP_MIN_QUALITY: ItemQuality = "Legendary";
+
+/** How a member got a rare item: dropped while playing, or out of a chest. */
+export const GUILD_DROP_HOWS = ["drop", "unbox"] as const;
+export type GuildDropHow = (typeof GUILD_DROP_HOWS)[number];
 
 /** How a player came in: an open guild, a request, an invite or a link. */
 export const GUILD_JOIN_VIA = ["open", "request", "invite", "link"] as const;
@@ -48,6 +59,10 @@ export const guildEventSchema = z.object({
 	by: guildPlayerSchema.nullable(),
 	/** Contract name (picked, contract_done). */
 	contract: z.string().nullable(),
+	/** The item of a drop line, and how the member got it. */
+	drop: z
+		.object({ how: z.enum(GUILD_DROP_HOWS), item: historyItemSchema })
+		.nullable(),
 	id: z.string(),
 	kind: z.enum(GUILD_EVENT_KINDS),
 	medal: z.enum(["bronze", "silver", "gold"]).nullable(),
@@ -58,15 +73,15 @@ export const guildEventSchema = z.object({
 export type GuildEvent = z.infer<typeof guildEventSchema>;
 
 export const guildActivityQuerySchema = z.object({
-	/** Older than this event id (the `next` of the previous page). */
-	before: z.string().regex(OBJECT_ID_RE).optional(),
+	/** Older than this event id (the `nextCursor` of the previous page). */
+	cursor: z.string().regex(OBJECT_ID_RE).optional(),
 	limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 export const guildActivitySchema = z.object({
 	items: z.array(guildEventSchema),
 	/** Cursor of the next (older) page; null at the end. */
-	next: z.string().nullable(),
+	nextCursor: z.string().nullable(),
 	/** The server clock of this answer. */
 	now: z.string(),
 });

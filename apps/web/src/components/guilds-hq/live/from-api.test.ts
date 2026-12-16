@@ -1,91 +1,93 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
-import type { GuildDetail, GuildSummary } from "@hype/contracts/guilds";
+import type { GuildEvent } from "@hype/contracts/guild-social";
+import type { GuildSummary } from "@hype/contracts/guilds";
 
 import { activityFrom } from "./activity-from";
 import { boardFromList } from "./board-from-list";
 
 const day = (n: number) => new Date(Date.UTC(2026, 11, n)).toISOString();
 
-const member = (
-	userId: string,
-	joinedAt: string
-): GuildDetail["members"][number] => ({
+const player = (userId: string): GuildEvent["player"] => ({
 	avatar: "",
-	hoursPlayed: null,
-	joinedAt,
-	level: 1,
 	name: `Player ${userId}`,
-	nameColor: "",
-	rank: "member",
 	steamId: `s${userId}`,
 	userId,
-	xp: 0,
 });
 
-const picked = (
-	contractId: string,
-	pickedAt: string,
-	by: string | null
-): GuildContractWeek["contracts"][number] => ({
-	cap: 100,
-	category: "job",
-	completed: false,
-	contractId,
-	contributors: 0,
-	description: "",
-	goal: 500,
+const event = (
+	id: string,
+	kind: GuildEvent["kind"],
+	extra: Partial<GuildEvent> = {}
+): GuildEvent => ({
+	at: day(1),
+	by: null,
+	contract: null,
+	drop: null,
+	id,
+	kind,
 	medal: null,
-	mine: null,
-	minimum: 10,
-	name: `Contract ${contractId}`,
-	pickedAt,
-	pickedBy: by
-		? { avatar: "", name: `Player ${by}`, steamId: `s${by}`, userId: by }
-		: null,
-	pinned: false,
-	progress: 0,
-	qualified: 0,
-	tasks: [],
-	top: [],
+	player: player("1"),
+	via: null,
+	...extra,
 });
 
-const week = (
-	contracts: GuildContractWeek["contracts"]
-): GuildContractWeek => ({
-	canManage: false,
-	contracts,
-	picksMax: 3,
-	weekEnd: day(21),
-	weekStart: day(14),
-});
-
-describe("the log from members and picks", () => {
-	test("joins and picks, newest first", () => {
-		const log = activityFrom(
-			[member("1", day(1)), member("2", day(15))],
-			week([picked("a", day(14), "1")])
-		);
-		expect(log.map((e) => e.id)).toEqual(["joined-2", "picked-a", "joined-1"]);
-		expect(log[1]).toMatchObject({ contract: "Contract a", kind: "picked" });
+describe("the guild log's lines from the API", () => {
+	test("keeps the server's order and says who and what", () => {
+		const log = activityFrom([
+			event("c", "kicked", { by: player("2") }),
+			event("b", "picked", { contract: "Cart Pushers" }),
+			event("a", "joined", { by: player("2"), via: "invite" }),
+		]);
+		expect(log.map((e) => e.id)).toEqual(["c", "b", "a"]);
+		expect(log[0]).toMatchObject({ by: { name: "Player 2" }, kind: "kicked" });
+		expect(log[1]).toMatchObject({ contract: "Cart Pushers" });
+		expect(log[2]).toMatchObject({ kind: "joined", via: "invite" });
 	});
 
-	test("a visitor's log has the joins only, and a pick by nobody is left out", () => {
-		expect(activityFrom([member("1", day(1))], null)).toHaveLength(1);
+	test("a finished contract is a medal line without a player", () => {
 		expect(
-			activityFrom([member("1", day(1))], week([picked("a", day(14), null)]))
-		).toHaveLength(1);
+			activityFrom([
+				event("m", "contract_done", {
+					contract: "Cart Pushers",
+					medal: "gold",
+					player: null,
+				}),
+			])
+		).toEqual([
+			{
+				at: day(1),
+				contract: "Cart Pushers",
+				id: "m",
+				kind: "medal",
+				medal: "gold",
+			},
+		]);
 	});
 
-	test("keeps the eight newest", () => {
-		const many = Array.from({ length: 12 }, (_, i) =>
-			member(String(i), day(i + 1))
-		);
-		const log = activityFrom(many, null);
-		expect(log).toHaveLength(7);
-		expect(log[0]?.id).toBe("joined-11");
+	test("a line with a part missing is left out", () => {
+		expect(
+			activityFrom([
+				event("a", "left", { player: null }),
+				event("b", "picked"),
+				event("c", "drop"),
+				event("d", "contract_done", { contract: "Cart Pushers" }),
+			])
+		).toEqual([]);
+	});
+
+	test("a rare find carries its item", () => {
+		const item = {
+			id: "i1",
+			image: "",
+			name: "Frying Pan",
+			quality: "Legendary",
+			type: "weapon",
+		};
+		expect(
+			activityFrom([event("d", "drop", { drop: { how: "unbox", item } })])[0]
+		).toMatchObject({ how: "unbox", item: { name: "Frying Pan" } });
 	});
 });
 

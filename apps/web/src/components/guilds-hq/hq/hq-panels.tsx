@@ -23,12 +23,15 @@ import { TrophyShelf } from "./trophy-shelf";
 export function HqPanels({
 	actions,
 	hq,
+	logHref,
 	manageHref,
 	nowMs,
 	onOpenPick,
 }: {
 	actions?: HqActions;
 	hq: GuildHq;
+	/** The page with the whole guild log. */
+	logHref?: string | null;
 	manageHref: string;
 	nowMs: number;
 	onOpenPick: () => void;
@@ -92,6 +95,7 @@ export function HqPanels({
 				<ActivityLog
 					activity={activity}
 					className={place.activity}
+					href={logHref}
 					now={hq.now}
 					wide={!(tools || activityBeside(panels))}
 				/>

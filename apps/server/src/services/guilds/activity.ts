@@ -1,0 +1,184 @@
+// GET /api/guilds/:tag/activity: the guild log, newest first, a page at a
+// time (cursor on the row id). Everyone sees joins, leaves, kicks, ranks and
+// hand-overs; contract lines are for members only (the public page shows no
+// contracts either). A rare drop is left out while its finder keeps their
+// profile or inventory private, as in the public drops feed.
+//
+// Members who joined before the log existed have no "joined" line. The first
+// page writes one for each from their member row (`joinedAt`, the real join
+// date; "founded" for the owner when the guild has none), once: the row id
+// is made from the join time and the guild and player, so the log stays in
+// time order and a second reader's insert is a duplicate that is skipped.
+import { createHash } from "node:crypto";
+
+import {
+	GUILD_MEMBER_EVENT_KINDS,
+	type GuildActivity,
+	type GuildDropHow,
+	type GuildEvent,
+} from "@hype/contracts/guild-social";
+import { GuildEventModel, GuildMemberModel, mongoose } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { loadUserCards } from "../core/user-cards";
+import { loadHistoryItems } from "../inventory/history-items";
+import { loadHistoryPlayers } from "../inventory/history-players";
+import type { GuildLean, MemberLean } from "./dto";
+import { loadGuildByTag, type ObjectId, oid } from "./guards";
+import { toPlayer } from "./read";
+
+interface EventLean {
+	_id: ObjectId;
+	byId?: ObjectId | null;
+	contract?: string | null;
+	createdAt: Date;
+	how?: GuildDropHow | null;
+	itemId?: ObjectId | null;
+	kind: GuildEvent["kind"];
+	medal?: GuildEvent["medal"];
+	userId?: ObjectId | null;
+	via?: GuildEvent["via"];
+}
+
+/** Row id from a time and a stable key: same inputs, same id. */
+function stableId(at: Date, key: string): ObjectId {
+	const seconds = Math.max(0, Math.floor(at.getTime() / 1000));
+	const time = seconds.toString(16).padStart(8, "0").slice(-8);
+	const rest = createHash("sha1").update(key).digest("hex").slice(0, 16);
+	return new mongoose.Types.ObjectId(`${time}${rest}`);
+}
+
+/** Write the missing "joined" / "founded" lines of current members (see top). */
+async function backfillJoins(guild: GuildLean): Promise<void> {
+	const members = await GuildMemberModel.find(
+		{ guildId: guild._id },
+		"joinedAt rank userId"
+	).lean<MemberLean[]>();
+	if (members.length === 0) {
+		return;
+	}
+	const logged = new Set(
+		(
+			await GuildEventModel.distinct("userId", {
+				guildId: guild._id,
+				kind: { $in: ["founded", "joined"] },
+				userId: { $in: members.map((m) => m.userId) },
+			})
+		).map(String)
+	);
+	const missing = members.filter((m) => !logged.has(String(m.userId)));
+	if (missing.length === 0) {
+		return;
+	}
+	const founded = await GuildEventModel.exists({
+		guildId: guild._id,
+		kind: "founded",
+	});
+	const rows = missing.map((m) => {
+		const owner = !founded && String(m.userId) === String(guild.ownerId);
+		const at = m.joinedAt ?? new Date(0);
+		return {
+			_id: stableId(at, `${guild._id}:${m.userId}`),
+			createdAt: at,
+			guildId: guild._id,
+			kind: owner ? "founded" : "joined",
+			userId: m.userId,
+		};
+	});
+	try {
+		// Driver insert: keeps the join date as `createdAt` (no timestamps).
+		await GuildEventModel.collection.insertMany(rows, { ordered: false });
+	} catch (error) {
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+	}
+}
+
+/** The viewer is a member of `guild`. */
+async function isMember(
+	guild: GuildLean,
+	viewerId: string | null
+): Promise<boolean> {
+	if (!viewerId) {
+		return false;
+	}
+	return Boolean(
+		await GuildMemberModel.exists({ guildId: guild._id, userId: oid(viewerId) })
+	);
+}
+
+/** The items of a page's drop lines, less those of players who hide theirs. */
+async function dropsOf(
+	rows: EventLean[]
+): Promise<Map<string, NonNullable<GuildEvent["drop"]>>> {
+	const drops = rows.filter((r) => r.kind === "drop");
+	const [items, players] = await Promise.all([
+		loadHistoryItems(drops.map((r) => r.itemId)),
+		loadHistoryPlayers(
+			drops.map((r) => r.userId),
+			null
+		),
+	]);
+	return new Map(
+		drops.flatMap((r) => {
+			const found = items.get(String(r.itemId));
+			if (!found || players.isPrivate(r.userId)) {
+				return [];
+			}
+			const { description: _description, ...item } = found;
+			return [[String(r._id), { how: r.how ?? "drop", item }] as const];
+		})
+	);
+}
+
+export async function guildActivity(
+	tag: string,
+	viewerId: string | null,
+	{ cursor, limit }: { cursor?: string; limit: number }
+): Promise<GuildActivity> {
+	const guild = await loadGuildByTag(tag);
+	if (!cursor) {
+		await backfillJoins(guild);
+	}
+	const member = await isMember(guild, viewerId);
+	const rows = await GuildEventModel.find({
+		guildId: guild._id,
+		...(cursor ? { _id: { $lt: oid(cursor) } } : {}),
+		...(member ? {} : { kind: { $nin: [...GUILD_MEMBER_EVENT_KINDS] } }),
+	})
+		.sort({ _id: -1 })
+		.limit(limit + 1)
+		.lean<EventLean[]>();
+	const page = rows.slice(0, limit);
+	const [cards, drops] = await Promise.all([
+		loadUserCards(page.flatMap((r) => [r.userId, r.byId])),
+		dropsOf(page),
+	]);
+	const player = (id?: ObjectId | null) =>
+		id ? toPlayer(String(id), cards.get(String(id))) : null;
+	const items = page.flatMap((r): GuildEvent[] => {
+		const drop = drops.get(String(r._id)) ?? null;
+		if (r.kind === "drop" && !drop) {
+			return [];
+		}
+		return [
+			{
+				at: r.createdAt.toISOString(),
+				by: player(r.byId),
+				contract: r.contract ?? null,
+				drop,
+				id: String(r._id),
+				kind: r.kind,
+				medal: r.medal ?? null,
+				player: player(r.userId),
+				via: r.via ?? null,
+			},
+		];
+	});
+	const last = page.at(-1);
+	return {
+		items,
+		nextCursor: rows.length > limit && last ? String(last._id) : null,
+		now: new Date().toISOString(),
+	};
+}

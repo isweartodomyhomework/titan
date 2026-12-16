@@ -1,45 +1,40 @@
-// The guild's log from what the API already sends: who joined (the members)
-// and who picked which contract (this week's picks). Medals, added points
-// and levels have no timestamps yet, so they are not in it.
-import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
-import type { GuildDetail } from "@hype/contracts/guilds";
+// The guild log's lines from GET /api/guilds/:tag/activity. The server
+// records each one as it happens; a line whose player or contract is missing
+// is left out, never filled in.
+import type { GuildEvent } from "@hype/contracts/guild-social";
 
 import type { ActivityEntry } from "../types";
 
-/** Newest entries the log keeps. */
-const SHOWN = 7;
+/** Lines per page of the full log. */
+export const GUILD_LOG_PAGE = 30;
 
-export function activityFrom(
-	members: GuildDetail["members"],
-	contracts: GuildContractWeek | null
-): ActivityEntry[] {
-	const joined = members.map(
-		(m): ActivityEntry => ({
-			at: m.joinedAt,
-			id: `joined-${m.userId}`,
-			kind: "joined",
-			player: {
-				avatar: m.avatar,
-				name: m.name,
-				steamId: m.steamId,
-				userId: m.userId,
-			},
-		})
-	);
-	const picked = (contracts?.contracts ?? []).flatMap((c): ActivityEntry[] =>
-		c.pickedBy
-			? [
-					{
-						at: c.pickedAt,
-						contract: c.name,
-						id: `picked-${c.contractId}`,
-						kind: "picked",
-						player: c.pickedBy,
-					},
-				]
-			: []
-	);
-	return [...joined, ...picked]
-		.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-		.slice(0, SHOWN);
+function entryFrom(event: GuildEvent): ActivityEntry | null {
+	const { at, by, contract, drop, id, kind, medal, player } = event;
+	if (kind === "contract_done") {
+		return contract && medal
+			? { at, contract, id, kind: "medal", medal }
+			: null;
+	}
+	if (!player) {
+		return null;
+	}
+	switch (kind) {
+		case "joined":
+			return { at, by, id, kind, player, via: event.via };
+		case "kicked":
+		case "promoted":
+		case "demoted":
+			return { at, by, id, kind, player };
+		case "picked":
+			return contract ? { at, contract, id, kind, player } : null;
+		case "drop":
+			return drop
+				? { at, how: drop.how, id, item: drop.item, kind, player }
+				: null;
+		default:
+			return { at, id, kind, player };
+	}
 }
+
+export const activityFrom = (events: readonly GuildEvent[]): ActivityEntry[] =>
+	events.flatMap((event) => entryFrom(event) ?? []);

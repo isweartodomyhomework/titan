@@ -1,13 +1,15 @@
 // Work package: guilds (the social side, issue #688)
 //
 //   guild_events       - the guild log: one row per thing that happened
-//                        (joined, left, kicked, ranks, contracts), written in
-//                        the same transaction as the change itself
+//                        (joined, left, kicked, ranks, contracts, rare
+//                        drops), written in the same transaction as the
+//                        change itself
 //   guild_invite_links - shareable invite links (officers, owner): an end
 //                        date, an optional use limit, cancelled by deleting
 //
 // Every row goes when its guild is disbanded (services/guilds/ranks.ts).
 import {
+	GUILD_DROP_HOWS,
 	GUILD_EVENT_KINDS,
 	GUILD_JOIN_VIA,
 } from "@hype/contracts/guild-social";
@@ -31,6 +33,10 @@ const guildEventSchema = new Schema(
 		/** Contract name at the time (picked, contract_done). */
 		contract: { type: String },
 		guildId: { ref: "Guild", required: true, type: ObjectId },
+		/** How the member got the item (drop). */
+		how: { enum: GUILD_DROP_HOWS, type: String },
+		/** The rare item (drop). */
+		itemId: { ref: "StoreItem", type: ObjectId },
 		kind: { enum: GUILD_EVENT_KINDS, required: true, type: String },
 		medal: { enum: ["bronze", "silver", "gold"], type: String },
 		/** The player the line is about. */
