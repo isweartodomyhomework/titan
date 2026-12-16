@@ -66,6 +66,8 @@ export interface Look {
 	fullWidth: boolean;
 	/** The navigation bar colour; null is the default nav (lib/navbar.ts). */
 	navbar: NavbarChoice | null;
+	/** The navigation bar colour; null is the default nav (lib/navbar.ts). */
+	navbar: NavbarChoice | null;
 	/**
 	 * "Menu beside the page" in Settings: the rail stands next to the centred
 	 * column with its labels shown, not at the window's left edge
