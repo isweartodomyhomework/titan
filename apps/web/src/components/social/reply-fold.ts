@@ -14,14 +14,14 @@ export const moreRepliesLabel = (n: number) =>
 	`View ${n} more ${n === 1 ? "reply" : "replies"}`;
 
 export interface ReplyFold<T> {
-	/** The replies on screen, oldest first. */
-	shown: T[];
 	/** How many are folded away. */
 	hidden: number;
 	/** The fold button's text, or null when there is none. */
 	label: string | null;
 	/** What `opened` becomes when the fold button is tapped. */
 	next: number;
+	/** The replies on screen, oldest first. */
+	shown: T[];
 }
 
 /**
@@ -30,16 +30,16 @@ export interface ReplyFold<T> {
  * all until the fold is tapped.
  */
 export function foldReplies<T extends { id: string }>({
-	replies,
-	opened,
-	mine,
 	linked = "",
+	mine,
+	opened,
+	replies,
 }: {
-	replies: readonly T[];
-	opened: number | undefined;
-	mine: ReadonlySet<string>;
 	/** The id in the address (#comment-<id>), if any. */
 	linked?: string;
+	mine: ReadonlySet<string>;
+	opened: number | undefined;
+	replies: readonly T[];
 }): ReplyFold<T> {
 	const linkedHere = replies.some((r) => linked === `comment-${r.id}`);
 	const extra = opened ?? (linkedHere ? replies.length : 0);
