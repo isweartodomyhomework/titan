@@ -1,8 +1,9 @@
 // Outbound Discord webhook posts captured from the global fetch, for the
 // suites that check announcements, relays and staff alerts without calling
 // Discord. Register it at the top level of a test file (it adds hooks).
-import { sleep } from "bun";
+
 import { afterAll, afterEach, beforeAll } from "bun:test";
+import { sleep } from "bun";
 
 export interface PostedWebhook {
 	body: Record<string, unknown>;
