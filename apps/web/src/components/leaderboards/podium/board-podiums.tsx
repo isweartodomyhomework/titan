@@ -57,6 +57,7 @@ export const countryPodiumEntries = (
 export function OverallPodium({ rows }: { rows: readonly OverallRow[] }) {
 	return (
 		<LeaderboardPodium
+			className="mb-6"
 			entries={overallPodiumEntries(rows)}
 			metricLabel="score"
 		/>
@@ -73,6 +74,7 @@ export function CountryPodium({
 }) {
 	return (
 		<LeaderboardPodium
+			className="mb-6"
 			entries={countryPodiumEntries(rows, by)}
 			metricLabel={COUNTRY_VALUE[by].label}
 		/>
