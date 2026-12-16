@@ -1,9 +1,11 @@
+import { INGAME_HEADER } from "@hype/contracts/ingame";
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 import { GeistMono, Hanken, MonaSans } from "./fonts";
 
 import "../index.css";
+import { IngameLinks } from "@/components/ingame/ingame-links";
 import Providers from "@/components/providers";
 import { SeenBadgesScript } from "@/components/site/seen-badges-script";
 import { ENV } from "@/env";
@@ -62,6 +64,8 @@ export default async function RootLayout({
 			getFeatureSwitches(),
 		]);
 	const nonce = headerStore.get("x-nonce") ?? undefined;
+	// The game's MOTD panel, as src/proxy.ts saw it (@hype/contracts/ingame).
+	const ingame = headerStore.get(INGAME_HEADER) === "1";
 	// The look (accent, dark depth, full width, nav colour) is on <html> from the
 	// first byte: no flash of Titan blue, of the wrong page width or of the
 	// default nav.
@@ -73,6 +77,8 @@ export default async function RootLayout({
 		<html
 			className={`${Hanken.variable} ${MonaSans.variable} ${GeistMono.variable}`}
 			{...lookAttributes(look)}
+			// Text sized by the panel height (src/ingame.css).
+			data-ingame={ingame ? "" : undefined}
 			// The seasonal theme hook (lib/seasonal-theme.ts); a ?season= preview
 			// changes it on the client.
 			data-season={seasonAt() ?? undefined}
@@ -95,6 +101,7 @@ export default async function RootLayout({
 				)}
 			</head>
 			<body className="min-h-svh antialiased">
+				{ingame ? <IngameLinks /> : null}
 				<Providers
 					initialMe={initialMe}
 					initialSwitches={initialSwitches}

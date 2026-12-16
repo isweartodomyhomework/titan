@@ -1,4 +1,12 @@
 import { resolveClientIp } from "@hype/contracts/client-ip";
+import {
+	asksIngame,
+	INGAME_COOKIE,
+	INGAME_COOKIE_SECONDS,
+	INGAME_HEADER,
+	INGAME_PARAM,
+	isIngame,
+} from "@hype/contracts/ingame";
 import { acceptRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -198,6 +206,20 @@ export async function proxy(request: NextRequest) {
 	);
 	headers.set("Content-Security-Policy", csp);
 	headers.set(REQUEST_ID_HEADER, requestId);
+	// The game's MOTD panel (@hype/contracts/ingame), for the root layout
+	// (always overwritten: never trust a client-sent value).
+	const ingameParam = request.nextUrl.searchParams.get(INGAME_PARAM);
+	if (
+		isIngame({
+			cookie: request.cookies.get(INGAME_COOKIE)?.value,
+			param: ingameParam,
+			userAgent: request.headers.get("user-agent"),
+		})
+	) {
+		headers.set(INGAME_HEADER, "1");
+	} else {
+		headers.delete(INGAME_HEADER);
+	}
 	if (maintenance === "page") {
 		// Names the import when the cutover's status file is set (the same
 		// file the API-down page reads), else the plain maintenance copy.
@@ -221,6 +243,14 @@ export async function proxy(request: NextRequest) {
 	const response = NextResponse.next({ request: { headers } });
 	response.headers.set("Content-Security-Policy", csp);
 	response.headers.set(REQUEST_ID_HEADER, requestId);
+	if (asksIngame(ingameParam)) {
+		// `?ingame=1`: the pages opened from this one keep the panel look.
+		response.cookies.set(INGAME_COOKIE, "1", {
+			maxAge: INGAME_COOKIE_SECONDS,
+			path: "/",
+			sameSite: "lax",
+		});
+	}
 	return response;
 }
 

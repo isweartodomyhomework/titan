@@ -1,6 +1,7 @@
 // MOTD single sign-on (ARCHITECTURE.md §9.5). The token rules live in
 // services/game/core/motd.ts; the exchange mints a SCOPED Better Auth session
 // (`game-motd`, 2 h, read-only allow-list enforced by lib/http.ts).
+import { INGAME_COOKIE } from "@hype/contracts/ingame";
 import { SteamId64 } from "@hype/game-contract";
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
@@ -109,6 +110,14 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 			path: dontRemember.attributes.path ?? "/",
 			sameSite: "Lax",
 			secure: Boolean(dontRemember.attributes.secure),
+		});
+		// The browser that takes this link is the game's MOTD panel: the web app
+		// gives it the panel look for as long as the session lasts.
+		setCookie(c, INGAME_COOKIE, "1", {
+			maxAge: MOTD_SESSION_SECONDS,
+			path: "/",
+			sameSite: "Lax",
+			secure: Boolean(attrs.secure),
 		});
 		return c.redirect(`${base}${claimed.redirect || "/"}`, 302);
 	}

@@ -1,0 +1,11 @@
+/*
+ * The game's MOTD panel (@hype/contracts/ingame): a window of 640:430 whose
+ * pixel size follows the player's screen, from 960x645 on a 720p screen to
+ * 2880x1935 on 4K. The site's sizes are rem, so the root size follows the
+ * panel height: 16px in the 1080p panel (968px tall), and the same page, as
+ * large on the screen, on every other one. Below 13px text gets too thin to
+ * read, so small panels show a little less instead.
+ */
+html[data-ingame] {
+	font-size: clamp(13px, 1.6529vh, 32px);
+}

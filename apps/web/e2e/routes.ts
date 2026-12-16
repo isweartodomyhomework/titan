@@ -31,7 +31,7 @@ export interface RouteEntry {
 	path: string;
 	/** Route pattern relative to src/app without groups, e.g. `/forum/thread/[id]`. */
 	pattern: string;
-	/** Status pages (banned/maintenance/…) are rendered standalone. */
+	/** Status pages (banned/maintenance/…) and the in-game welcome page have no site shell. */
 	standalone: boolean;
 	/** Dynamic segment(s) could not be resolved from the seed ids. */
 	unresolved: boolean;
@@ -173,7 +173,9 @@ export function buildManifest(ids: SeedIds): RouteEntry[] {
 			access: accessOf(pattern, gateSource(file)),
 			path: path === "/" ? "/" : path,
 			pattern: pattern === "/" ? "/" : pattern,
-			standalone: file.includes(`${sep}(status)${sep}`),
+			standalone:
+				file.includes(`${sep}(status)${sep}`) ||
+				file.includes(`${sep}(ingame)${sep}`),
 			unresolved,
 		};
 	});
