@@ -431,6 +431,22 @@ export interface Commands {
 		result: null;
 	};
 	sign_out: { args: undefined; result: null };
+	/** Whether titan.tf answers at all. */
+	site_reachable: { args: undefined; result: boolean };
+	/** One page back inside the titan.tf page; false at its first page. */
+	site_view_back: { args: undefined; result: boolean };
+	/** The titan.tf page on screen, in the system browser. */
+	site_view_browser: { args: undefined; result: null };
+	site_view_close: { args: undefined; result: null };
+	/** A titan.tf page inside the window, hidden until it is placed. */
+	site_view_open: {
+		args: { area: SiteArea; background: string; dark: boolean; path: string };
+		result: null;
+	};
+	/** Moves and shows the page; null hides it. */
+	site_view_place: { args: { area: SiteArea | null }; result: null };
+	site_view_reload: { args: undefined; result: null };
+	site_view_theme: { args: { dark: boolean }; result: null };
 	start_sign_in: { args: undefined; result: null };
 	toggle_favorite: {
 		args: { address: string; name: string; serverId?: string };
@@ -447,6 +463,14 @@ export interface Commands {
 export type CommandName = keyof Commands;
 
 /** Events emitted from Rust. */
+/** Where a titan.tf page sits in the window, in CSS pixels. */
+export interface SiteArea {
+	height: number;
+	width: number;
+	x: number;
+	y: number;
+}
+
 export interface Events {
 	"auth://changed": boolean;
 	"auth://error": string;
@@ -454,5 +478,9 @@ export interface Events {
 	"custom://backup": BackupProgress;
 	/** Saved favourites changed outside a toggle (repaired from the server list). */
 	"favorites://changed": FavoriteServer[];
+	"site://loading": boolean;
+	/** The page inside the launcher asked to sign in. */
+	"site://sign-in": null;
+	"site://title": string;
 	"updater://status": UpdateStatus;
 }

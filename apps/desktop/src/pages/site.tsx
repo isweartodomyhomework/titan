@@ -1,0 +1,318 @@
+/**
+ * A titan.tf page inside the launcher (#677): the feed, player profiles and
+ * the rest are the site's own pages in a native view over this page's area
+ * (src-tauri/src/site_view.rs), so nothing is built twice. This draws the bar
+ * above it and keeps the view in place; leaving the page closes it, so it
+ * costs nothing in the background.
+ */
+import { Button } from "@hype/ui/components/button";
+import { useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
+import {
+	ArrowLeftIcon,
+	CloudOffIcon,
+	ExternalLinkIcon,
+	LoaderCircleIcon,
+	RotateCwIcon,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { goBack } from "../lib/nav-history";
+import { useCustomising } from "../lib/nav-layout-store";
+import { keys, useEvent } from "../lib/queries";
+import { siteArea, siteTitle } from "../lib/site-view";
+import { call, errorMessage } from "../lib/tauri";
+import { useTheme } from "../lib/theme";
+import type { SiteArea } from "../lib/types";
+import { cssColorHex } from "../lib/window-chrome";
+
+/** Menus and dialogs: the page can't be under them, so it hides. */
+const COVERS =
+	"[role='dialog'],[role='alertdialog'],[role='menu'],[role='listbox']";
+/** Cards in the bottom corner: the page ends above them. */
+const NOTES = "[data-sonner-toast],[data-site-note]";
+
+// One call after another: a page that closes and the next that opens must
+// reach the window in that order.
+let last: Promise<unknown> = Promise.resolve();
+function inOrder<T>(step: () => Promise<T>): Promise<T> {
+	const next = last.then(step, step);
+	last = next.catch(() => undefined);
+	return next;
+}
+
+function boxOf(element: Element): SiteArea {
+	const { height, width, x, y } = element.getBoundingClientRect();
+	return { height, width, x, y };
+}
+
+const boxesOf = (selector: string) =>
+	[...document.querySelectorAll(selector)]
+		.map(boxOf)
+		.filter((box) => box.width > 0 && box.height > 0);
+
+type Phase = "loading" | "offline" | "ready";
+
+/** Keeps the native view on `slot` while `shown`, clear of menus and cards. */
+function usePlacement(
+	slot: React.RefObject<HTMLDivElement | null>,
+	shown: boolean
+) {
+	useEffect(() => {
+		const element = slot.current;
+		if (!(element && shown)) {
+			return;
+		}
+		let sent = "";
+		let frame = 0;
+		const place = () => {
+			frame = 0;
+			const area = siteArea(boxOf(element), boxesOf(COVERS), boxesOf(NOTES));
+			const key = JSON.stringify(area);
+			if (key === sent) {
+				return;
+			}
+			sent = key;
+			inOrder(() => call("site_view_place", { area })).catch(() => {
+				// The view is gone or going: the next change places it again.
+				sent = "";
+			});
+		};
+		const soon = () => {
+			frame ||= requestAnimationFrame(place);
+		};
+		place();
+		const size = new ResizeObserver(soon);
+		size.observe(element);
+		const page = new MutationObserver(soon);
+		page.observe(document.body, {
+			attributeFilter: ["class", "data-open", "hidden", "style"],
+			attributes: true,
+			childList: true,
+			subtree: true,
+		});
+		const ends = ["animationend", "transitionend", "resize"] as const;
+		for (const name of ends) {
+			window.addEventListener(name, soon);
+		}
+		return () => {
+			cancelAnimationFrame(frame);
+			size.disconnect();
+			page.disconnect();
+			for (const name of ends) {
+				window.removeEventListener(name, soon);
+			}
+			inOrder(() => call("site_view_place", { area: null })).catch(
+				() => undefined
+			);
+		};
+	}, [shown, slot]);
+}
+
+export function SitePage({
+	feed,
+	inset,
+	path,
+	visit,
+}: {
+	/** The sidebar's Feed, which the site calls Home. */
+	feed: boolean;
+	/** Leaves the window's right and bottom edge free to resize it by. */
+	inset: boolean;
+	path: string;
+	/** New on each visit: Feed clicked again starts at its first page. */
+	visit: object;
+}) {
+	const client = useQueryClient();
+	const { resolvedTheme } = useTheme();
+	const customising = useCustomising();
+	const slot = useRef<HTMLDivElement>(null);
+	const dark = resolvedTheme === "dark";
+	const openedDark = useRef<boolean>(dark);
+	const [phase, setPhase] = useState<Phase>("loading");
+	const [busy, setBusy] = useState(true);
+	const [title, setTitle] = useState("");
+	const [round, setRound] = useState(0);
+	const again = useCallback(() => setRound((n) => n + 1), []);
+	// Something to show, and titan.tf answered: both are needed, or the
+	// webview's own error page would flash when offline.
+	const drawn = useRef<boolean>(false);
+	const answered = useRef<boolean>(false);
+	const ready = useCallback(() => {
+		if (drawn.current && answered.current) {
+			setPhase("ready");
+		}
+	}, []);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `visit` and `round` open the page again (Try again, signed in or out).
+	useEffect(() => {
+		const element = slot.current;
+		if (!element) {
+			return;
+		}
+		let stale = false;
+		drawn.current = false;
+		answered.current = false;
+		setPhase("loading");
+		setBusy(true);
+		setTitle("");
+		const background = cssColorHex("--background") ?? "#000000";
+		inOrder(() =>
+			stale
+				? Promise.resolve(null)
+				: call("site_view_open", {
+						area: boxOf(element),
+						background,
+						dark: openedDark.current,
+						path,
+					})
+		).catch((error: unknown) => {
+			if (!stale) {
+				setPhase("offline");
+				toast.error(`Couldn't open titan.tf: ${errorMessage(error)}`);
+			}
+		});
+		call("site_reachable")
+			.catch(() => false)
+			.then((reachable) => {
+				if (stale) {
+					return;
+				}
+				answered.current = reachable;
+				if (reachable) {
+					ready();
+				} else {
+					setPhase("offline");
+				}
+			});
+		return () => {
+			stale = true;
+		};
+	}, [path, ready, round, visit]);
+
+	// Gone with the page. What the player did there (bought, read, followed)
+	// shows in the launcher at once.
+	useEffect(
+		() => () => {
+			inOrder(() => call("site_view_close")).catch(() => undefined);
+			client.invalidateQueries({ queryKey: keys.account });
+			client.invalidateQueries({ queryKey: keys.notifications });
+		},
+		[client]
+	);
+
+	useEffect(() => {
+		if (openedDark.current !== dark) {
+			openedDark.current = dark;
+			inOrder(() => call("site_view_theme", { dark })).catch(() => undefined);
+		}
+	}, [dark]);
+
+	const onLoading = useCallback(
+		(loading: boolean) => {
+			setBusy(loading);
+			if (!loading) {
+				drawn.current = true;
+				ready();
+			}
+		},
+		[ready]
+	);
+	useEvent("site://loading", onLoading);
+	const onTitle = useCallback(
+		(next: string) => {
+			if (next && next !== "about:blank") {
+				setTitle(next);
+				drawn.current = true;
+				ready();
+			}
+		},
+		[ready]
+	);
+	useEvent("site://title", onTitle);
+	useEvent("auth://changed", again);
+
+	usePlacement(slot, phase === "ready" && !customising);
+
+	const back = async () => {
+		const moved = await call("site_view_back").catch(() => false);
+		if (!moved) {
+			goBack();
+		}
+	};
+	const run = (command: "site_view_browser" | "site_view_reload") =>
+		call(command).catch((error: unknown) => toast.error(errorMessage(error)));
+
+	return (
+		<div className="flex min-h-0 flex-1 flex-col">
+			<header className="flex h-12 shrink-0 items-center gap-1 px-3">
+				<Button
+					aria-label="Back"
+					className="rounded-full"
+					onClick={back}
+					size="icon-sm"
+					variant="ghost"
+				>
+					<ArrowLeftIcon />
+				</Button>
+				<Button
+					aria-label="Reload"
+					className="rounded-full"
+					disabled={phase !== "ready"}
+					onClick={() => run("site_view_reload")}
+					size="icon-sm"
+					variant="ghost"
+				>
+					{busy && phase !== "offline" ? (
+						<LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+					) : (
+						<RotateCwIcon />
+					)}
+				</Button>
+				<h1 className="min-w-0 flex-1 truncate px-2 font-semibold text-sm">
+					{siteTitle(title, feed)}
+				</h1>
+				<Button
+					className="rounded-full text-muted-foreground"
+					disabled={phase !== "ready"}
+					onClick={() => run("site_view_browser")}
+					size="sm"
+					variant="ghost"
+				>
+					<ExternalLinkIcon data-icon="inline-start" />
+					Open in browser
+				</Button>
+			</header>
+			<div
+				className={cn("flex min-h-0 flex-1 flex-col", inset && "pr-1.5 pb-1.5")}
+			>
+				<div
+					aria-busy={phase === "loading"}
+					className="flex min-h-0 flex-1 items-center justify-center"
+					ref={slot}
+				>
+					{phase === "loading" ? (
+						<LoaderCircleIcon className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none" />
+					) : null}
+					{phase === "offline" ? (
+						<div className="max-w-sm px-8 text-center" role="alert">
+							<CloudOffIcon className="mx-auto size-8 text-muted-foreground" />
+							<p className="mt-4 font-semibold">Can't reach titan.tf</p>
+							<p className="mt-1 text-muted-foreground text-sm">
+								Check your connection, then try again.
+							</p>
+							<Button
+								className="mt-5 rounded-full"
+								onClick={again}
+								variant="secondary"
+							>
+								Try again
+							</Button>
+						</div>
+					) : null}
+				</div>
+			</div>
+		</div>
+	);
+}

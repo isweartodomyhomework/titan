@@ -1,0 +1,86 @@
+// Browser mock of the titan.tf page inside the window (src-tauri/src/
+// site_view.rs): a plain box where the native view would be. Scenarios:
+// - `site-offline`: titan.tf can't be reached;
+// - `site-sign-in`: the page asks to sign in.
+import type { Commands, Events, SiteArea } from "./types";
+
+type SiteCommand =
+	| "site_reachable"
+	| "site_view_back"
+	| "site_view_browser"
+	| "site_view_close"
+	| "site_view_open"
+	| "site_view_place"
+	| "site_view_reload"
+	| "site_view_theme";
+
+type SiteCommands = {
+	[K in SiteCommand]: (args: Commands[K]["args"]) => Commands[K]["result"];
+};
+
+const TITLES: Record<string, string> = {
+	"/activity": "Home · Titan",
+	"/weare": "We Are Titan · Titan",
+};
+
+export function createSiteMock(
+	scenarios: ReadonlySet<string>,
+	emit: <E extends keyof Events>(event: E, payload: Events[E]) => void
+) {
+	let box: HTMLElement | null = null;
+	const load = (path: string) => {
+		emit("site://loading", true);
+		setTimeout(() => {
+			if (!box) {
+				return;
+			}
+			emit("site://title", TITLES[path] ?? "Scrap Baron's Profile · Titan");
+			emit("site://loading", false);
+			if (scenarios.has("site-sign-in")) {
+				emit("site://sign-in", null);
+			}
+		}, 200);
+	};
+	const place = (area: SiteArea | null) => {
+		if (!box) {
+			return;
+		}
+		box.hidden = area === null;
+		if (area) {
+			const { height, width, x, y } = area;
+			box.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${width}px;height:${height}px;border:1px dashed;padding:1rem`;
+		}
+	};
+	const commands: SiteCommands = {
+		site_reachable: () => !scenarios.has("site-offline"),
+		site_view_back: () => false,
+		site_view_browser: () => null,
+		site_view_close: () => {
+			box?.remove();
+			box = null;
+			return null;
+		},
+		site_view_open: ({ path }) => {
+			if (!box) {
+				box = document.createElement("div");
+				box.hidden = true;
+				box.dataset.mockSite = "";
+				document.body.append(box);
+			}
+			box.dataset.mockSite = path;
+			box.textContent = `titan.tf${path}`;
+			load(path);
+			return null;
+		},
+		site_view_place: ({ area }) => {
+			place(area);
+			return null;
+		},
+		site_view_reload: () => {
+			load(box?.dataset.mockSite ?? "");
+			return null;
+		},
+		site_view_theme: () => null,
+	};
+	return { commands };
+}

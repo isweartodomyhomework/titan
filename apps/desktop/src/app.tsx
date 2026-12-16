@@ -25,6 +25,7 @@ import {
 	useEvent,
 	useSettings,
 } from "./lib/queries";
+import { FEED_PATH, openSitePage, SITE_INSIDE } from "./lib/site-pages";
 import { dismissSplash } from "./lib/splash";
 import { call, errorCode, errorMessage } from "./lib/tauri";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
@@ -35,8 +36,12 @@ import { CustomPage } from "./pages/custom";
 import { HomePage } from "./pages/home";
 import { ServersPage } from "./pages/servers";
 import { SettingsPage } from "./pages/settings";
+import { SitePage } from "./pages/site";
 
-/** What the address shows: a page, or one download (`downloads/<key>`). */
+/**
+ * What the address shows: a page, one download (`downloads/<key>`) or a
+ * titan.tf page (`site/u/<steamId>`).
+ */
 interface Place {
 	item: string | null;
 	page: PageId;
@@ -48,7 +53,8 @@ function placeOf(hash: string): Place | null {
 	if (!isPage(page)) {
 		return null;
 	}
-	const item = page === "downloads" ? rest.join("/") || null : null;
+	const item =
+		page === "downloads" || page === "site" ? rest.join("/") || null : null;
 	return { item, page };
 }
 
@@ -100,7 +106,8 @@ function useAutoUpdate() {
 }
 
 export function App() {
-	const [{ item, page }, setPlace] = useState<Place>(currentPlace);
+	const [place, setPlace] = useState<Place>(currentPlace);
+	const { item, page } = place;
 	const caption = useCaptionMode();
 	useWindowChromeSync();
 	useContentProgressListener();
@@ -112,10 +119,12 @@ export function App() {
 
 	// Each page change is a history entry, so Back and Forward work.
 	const go = useCallback((id: string) => {
-		const place = placeOf(id);
-		if (place) {
-			setPlace(place);
-			pushPage(hashOf(place));
+		const next = placeOf(id);
+		if (next?.page === "feed" && !SITE_INSIDE) {
+			openSitePage(FEED_PATH);
+		} else if (next) {
+			setPlace(next);
+			pushPage(hashOf(next));
 		}
 	}, []);
 
@@ -160,6 +169,14 @@ export function App() {
 	);
 	useEvent("auth://changed", onAuthChanged);
 
+	// "Sign in" on a titan.tf page inside the launcher: one sign-in for both.
+	const onSiteSignIn = useCallback(() => {
+		call("start_sign_in")
+			.then(() => toast("Continue signing in in your browser"))
+			.catch((error: unknown) => toast.error(errorMessage(error)));
+	}, []);
+	useEvent("site://sign-in", onSiteSignIn);
+
 	return (
 		<InstallProvider>
 			<div
@@ -193,6 +210,14 @@ export function App() {
 								{page === "chat" && <ChatPage />}
 								{page === "account" && <AccountPage />}
 								{page === "settings" && <SettingsPage />}
+								{page === "feed" || page === "site" ? (
+									<SitePage
+										feed={page === "feed"}
+										inset={caption === "custom"}
+										path={page === "feed" ? FEED_PATH : `/${item ?? ""}`}
+										visit={place}
+									/>
+								) : null}
 							</main>
 							{customising ? (
 								// The page steps back while the sidebar is being arranged;

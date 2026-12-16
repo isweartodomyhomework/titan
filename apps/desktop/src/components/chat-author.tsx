@@ -6,10 +6,9 @@ import {
 } from "@hype/ui/components/avatar";
 import { cn } from "cn";
 import type { CSSProperties } from "react";
-import { toast } from "sonner";
 
 import { shownImage } from "../lib/images";
-import { call, errorMessage } from "../lib/tauri";
+import { openSitePage } from "../lib/site-pages";
 import { classLook } from "../lib/web-assets";
 
 // The author pieces of the website's chat (apps/web/src/components/chat/
@@ -104,11 +103,9 @@ export function RoleBadge({ badge }: { badge: ChatBadge }) {
 	);
 }
 
-/** Opens a player's profile on titan.tf in the browser. */
+/** Opens a player's titan.tf profile. */
 export function openProfile(steamId: string) {
-	call("open_site", { path: `/u/${steamId}` }).catch((error: unknown) =>
-		toast.error(`Couldn't open the profile: ${errorMessage(error)}`)
-	);
+	openSitePage(`/u/${steamId}`);
 }
 
 /** The player's name in their site colour; opens their profile. */
@@ -131,7 +128,7 @@ export function AuthorName({
 					? ({ "--name": `#${author.nameColor}` } as CSSProperties)
 					: undefined
 			}
-			title={`${author.name}'s profile on titan.tf`}
+			title={`${author.name}'s profile`}
 			type="button"
 		>
 			{author.name}

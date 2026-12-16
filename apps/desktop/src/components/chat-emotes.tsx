@@ -10,10 +10,10 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { SettingsIcon, SmileIcon } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { shownImage } from "../lib/images";
-import { call, errorMessage } from "../lib/tauri";
+import { openSitePage } from "../lib/site-pages";
+import { call } from "../lib/tauri";
 
 // The emote menu, laid out like the website's (chat/emote-popover.tsx):
 // My Emotes, My Favourites, All Emotes, and "Manage emotes" on titan.tf.
@@ -124,9 +124,7 @@ export function EmotePicker({
 	};
 	const manage = () => {
 		setOpen(false);
-		call("open_site", { path: "/emotes" }).catch((error: unknown) =>
-			toast.error(`Couldn't open emotes: ${errorMessage(error)}`)
-		);
+		openSitePage("/emotes");
 	};
 	return (
 		<Popover onOpenChange={setOpen} open={open}>

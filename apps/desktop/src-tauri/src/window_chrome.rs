@@ -27,7 +27,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{Manager, Runtime, State, Theme, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, State, Theme, Window};
 
 /// Shows the window anyway if the page never reports in (a script error).
 const REVEAL_FALLBACK: Duration = Duration::from_secs(5);
@@ -59,8 +59,17 @@ impl Revealed {
     }
 }
 
+/// The launcher's window. Not `get_webview_window`: that finds nothing while
+/// a titan.tf page sits in the same window (`site_view`).
+pub fn main_window<R: Runtime>(app: &AppHandle<R>) -> Option<Window<R>> {
+    #[cfg(any(windows, target_os = "macos"))]
+    return app.get_window("main");
+    #[cfg(not(any(windows, target_os = "macos")))]
+    app.get_webview_window("main").map(|main| main.as_ref().window())
+}
+
 /// Shows the window the first time it is called; true if it did.
-pub fn reveal_once<R: Runtime>(window: &WebviewWindow<R>) -> bool {
+pub fn reveal_once<R: Runtime>(window: &Window<R>) -> bool {
     let first = window.try_state::<Revealed>().is_some_and(|revealed| revealed.claim());
     if first {
         if let Err(e) = window.show() {
@@ -231,7 +240,7 @@ mod dwm {
 }
 
 /// Picks the caption mode and prepares the main window for it (setup).
-pub fn init<R: Runtime>(window: &WebviewWindow<R>) -> CaptionMode {
+pub fn init<R: Runtime>(window: &Window<R>) -> CaptionMode {
     // Before any early return below: the window must always come up.
     window.manage(Revealed::default());
     let fallback = window.clone();
@@ -285,7 +294,7 @@ pub fn window_chrome(slot: State<'_, ChromeSlot>) -> CaptionMode {
 /// call also shows the window, which starts hidden.
 #[tauri::command]
 pub fn set_window_chrome<R: Runtime>(
-    window: WebviewWindow<R>,
+    window: Window<R>,
     slot: State<'_, ChromeSlot>,
     dark: bool,
     caption: String,
@@ -297,7 +306,7 @@ pub fn set_window_chrome<R: Runtime>(
 }
 
 fn apply_chrome<R: Runtime>(
-    window: &WebviewWindow<R>,
+    window: &Window<R>,
     mode: CaptionMode,
     dark: bool,
     caption: &str,
@@ -319,6 +328,12 @@ fn apply_chrome<R: Runtime>(
     let (r, g, b) = ((colour & 0xff) as u8, ((colour >> 8) & 0xff) as u8, ((colour >> 16) & 0xff) as u8);
     if let Err(e) = window.set_background_color(Some(tauri::window::Color(r, g, b, 255))) {
         log::debug!("cannot set the window background: {e}");
+    }
+    #[cfg(any(windows, target_os = "macos"))]
+    if let Some(page) = window.get_webview("main") {
+        if let Err(e) = page.set_background_color(Some(tauri::window::Color(r, g, b, 255))) {
+            log::debug!("cannot set the page background: {e}");
+        }
     }
     #[cfg(windows)]
     if mode == CaptionMode::Tinted {

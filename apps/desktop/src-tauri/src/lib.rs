@@ -12,6 +12,7 @@
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
 //! - `account`  notifications, signed-in devices, site links
 //! - `chat`     Titan chat (channels, messages, send)
+//! - `site_view` titan.tf pages inside the window (feed, profiles)
 //! - `window_chrome` caption that blends into the app (Orchard's approach)
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
 
@@ -31,6 +32,7 @@ pub mod live;
 pub mod menu;
 pub mod nav_layout;
 pub mod settings;
+pub mod site_view;
 pub mod state;
 pub mod steam;
 pub mod tf2;
@@ -77,7 +79,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(updater::UpdaterSlot::default());
 
     tray::init(app.handle(), &favorites)?;
-    match app.get_webview_window("main") {
+    match window_chrome::main_window(app.handle()) {
         Some(window) => {
             window_chrome::init(&window);
         }
@@ -205,6 +207,14 @@ pub fn run() {
             account::open_site,
             menu::open_link,
             menu::open_devtools,
+            site_view::site_view_open,
+            site_view::site_view_place,
+            site_view::site_view_theme,
+            site_view::site_view_back,
+            site_view::site_view_reload,
+            site_view::site_view_browser,
+            site_view::site_view_close,
+            site_view::site_reachable,
             nav_layout::get_nav_layout,
             nav_layout::save_nav_layout,
             chat::chat_channels,

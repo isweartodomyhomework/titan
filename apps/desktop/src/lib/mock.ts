@@ -9,6 +9,7 @@ import { createLegacyMock } from "./mock-legacy";
 import { createMockMe } from "./mock-me";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
 import { createShellMock } from "./mock-shell";
+import { createSiteMock } from "./mock-site";
 import { createUpdaterMock } from "./mock-updates";
 import type {
 	Account,
@@ -63,7 +64,8 @@ export function mockListen<E extends keyof Events>(
  * - `no-auto-update`: auto-update content is off;
  * - `legacy-dlc`: see mock-legacy.ts;
  * - `update-downloading`, `update-ready`: see mock-updates.ts;
- * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts.
+ * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
+ * - `site-offline`, `site-sign-in`: see mock-site.ts.
  */
 const scenarios = new Set(
 	typeof window === "undefined"
@@ -274,6 +276,7 @@ const impl: Impl = {
 	...legacy.commands,
 	...signedIn.commands,
 	...shell.commands,
+	...createSiteMock(scenarios, emit).commands,
 	app_info: () => ({
 		arch: "x86_64",
 		logDir: "~/.local/share/tf.titan.desktop/logs",

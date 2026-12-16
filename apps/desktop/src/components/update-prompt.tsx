@@ -41,6 +41,7 @@ export function UpdatePrompt() {
 			aria-label="Update ready"
 			aria-live="polite"
 			className="fixed right-5 bottom-5 z-50 flex w-[340px] gap-3 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg"
+			data-site-note=""
 		>
 			<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground">
 				<DownloadIcon className="size-4" />

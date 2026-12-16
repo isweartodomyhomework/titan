@@ -7,6 +7,7 @@ import { open, seriousViolations, watch } from "./helpers";
 
 const PAGES = [
 	"home",
+	"feed",
 	"downloads",
 	"custom",
 	"servers",

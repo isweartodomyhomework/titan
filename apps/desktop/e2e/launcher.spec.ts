@@ -380,9 +380,7 @@ test.describe("sidebar account", () => {
 		await open(page, "content", ["signed-in"]);
 		const menu = page.getByRole("button", { name: /^Account menu for /u });
 		await menu.click();
-		await expect(
-			page.getByRole("menuitem", { name: "Profile on titan.tf" })
-		).toBeVisible();
+		await expect(page.getByRole("menuitem", { name: "Profile" })).toBeVisible();
 		// The head of the menu: level and balances, as on the website.
 		await expect(page.getByText("Level 42 · Freelance I")).toBeVisible();
 		await expect(page.getByTitle("Credits: $1,250.50")).toBeVisible();

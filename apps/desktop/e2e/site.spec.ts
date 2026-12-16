@@ -1,0 +1,105 @@
+// titan.tf pages inside the launcher (pages/site.tsx). The native view is a
+// plain box here (src/lib/mock-site.ts), placed the same way.
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { open, seriousViolations, watch } from "./helpers";
+
+const view = (page: Page) => page.locator("[data-mock-site]");
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+
+test("Feed shows the site's feed beside the sidebar and closes on leaving", async ({
+	page,
+}) => {
+	const problems = watch(page);
+	await open(page, "home", ["no-auto-update", "signed-in"]);
+	const nav = page.getByRole("navigation", { name: "Pages" });
+	await nav.getByRole("button", { name: "Feed" }).click();
+	await expect(title(page)).toHaveText("Feed");
+	await expect(view(page)).toBeVisible();
+	await expect(view(page)).toHaveText("titan.tf/activity");
+	const box = await view(page).boundingBox();
+	const side = await page.locator("#app-sidebar").boundingBox();
+	expect(box && side && box.x >= side.x + side.width).toBe(true);
+	expect(box && Math.round(box.y + box.height)).toBe(600);
+	expect(box && Math.round(box.x + box.width)).toBe(900);
+	expect(await seriousViolations(page)).toEqual([]);
+
+	await nav.getByRole("button", { name: "Servers" }).click();
+	await expect(view(page)).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test("a profile opens inside the launcher, and Back returns", async ({
+	page,
+}) => {
+	await open(page, "settings", ["no-auto-update", "signed-in"]);
+	await page.getByRole("button", { name: /^Account menu for /u }).click();
+	await page.getByRole("menuitem", { name: "Profile" }).click();
+	await expect(title(page)).toHaveText("Scrap Baron's Profile");
+	await expect(view(page)).toHaveText(/^titan\.tf\/u\/\d{17}$/u);
+	await page.getByRole("button", { exact: true, name: "Back" }).click();
+	await expect(title(page)).toHaveText("Settings");
+	await expect(view(page)).toHaveCount(0);
+});
+
+test("the page makes room for menus and for Customise", async ({ page }) => {
+	await open(page, "feed", ["no-auto-update", "signed-in"]);
+	await expect(view(page)).toBeVisible();
+	await page.getByRole("button", { name: /^Account menu for /u }).click();
+	await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+	await expect(view(page)).toBeHidden();
+	await page.keyboard.press("Escape");
+	await expect(view(page)).toBeVisible();
+});
+
+test("the page ends above the update prompt", async ({ page }) => {
+	await open(page, "feed", ["no-auto-update", "update-ready"]);
+	const prompt = page.getByRole("region", { name: "Update ready" });
+	await expect(prompt).toBeVisible();
+	await expect(view(page)).toBeVisible();
+	await expect
+		.poll(async () => {
+			const [box, card] = await Promise.all([
+				view(page).boundingBox(),
+				prompt.boundingBox(),
+			]);
+			return box && card ? box.y + box.height < card.y : false;
+		})
+		.toBe(true);
+});
+
+test("offline: the launcher says so and tries again", async ({ page }) => {
+	await open(page, "feed", ["no-auto-update", "site-offline"]);
+	await expect(page.getByRole("alert")).toContainText("Can't reach titan.tf");
+	await expect(view(page)).toBeHidden();
+	await expect(
+		page.getByRole("button", { name: "Open in browser" })
+	).toBeDisabled();
+	await page.getByRole("button", { name: "Try again" }).click();
+	await expect(page.getByRole("alert")).toContainText("Can't reach titan.tf");
+	expect(await seriousViolations(page)).toEqual([]);
+});
+
+test("Sign in on the page starts the launcher's own sign-in", async ({
+	page,
+}) => {
+	await open(page, "feed", ["no-auto-update", "site-sign-in"]);
+	await expect(
+		page.getByText("Continue signing in in your browser")
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: /^Account menu for /u })
+	).toBeVisible();
+});
+
+test("Windows 10: the edges resize the window and stay clear of the page", async ({
+	page,
+}) => {
+	await open(page, "feed", ["no-auto-update", "caption-custom"]);
+	await expect(page.locator("[data-resize-edge]")).toHaveCount(8);
+	await expect(view(page)).toBeVisible();
+	const box = await view(page).boundingBox();
+	expect(box && Math.round(box.x + box.width)).toBe(894);
+	expect(box && Math.round(box.y + box.height)).toBe(594);
+});

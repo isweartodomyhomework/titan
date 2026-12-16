@@ -2,9 +2,9 @@ import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
-	ExternalLinkIcon,
 	LogOutIcon,
 	RefreshCwIcon,
+	SquareUserIcon,
 	WifiOffIcon,
 } from "lucide-react";
 
@@ -20,6 +20,7 @@ import {
 	formatNumberFull,
 } from "../lib/format";
 import { keys, useAccount, useCommand } from "../lib/queries";
+import { openSitePage } from "../lib/site-pages";
 import { errorMessage } from "../lib/tauri";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -31,7 +32,6 @@ const ROLE_LABEL: Record<string, string> = {
 export function AccountPage() {
 	const account = useAccount();
 	const signOut = useCommand("sign_out", [keys.account]);
-	const openSite = useCommand("open_site");
 	const me = account.data;
 
 	if (account.isPending) {
@@ -150,11 +150,11 @@ export function AccountPage() {
 					{steamId ? (
 						<Button
 							className="shrink-0 rounded-full"
-							onClick={() => openSite.mutate({ path: `/u/${steamId}` })}
+							onClick={() => openSitePage(`/u/${steamId}`)}
 							variant="secondary"
 						>
-							<ExternalLinkIcon data-icon="inline-start" />
-							Profile on titan.tf
+							<SquareUserIcon data-icon="inline-start" />
+							Profile
 						</Button>
 					) : null}
 				</section>

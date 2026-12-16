@@ -39,7 +39,7 @@ fn tray_icon<R: Runtime>(app: &AppHandle<R>) -> Option<Image<'static>> {
 }
 
 pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = crate::window_chrome::main_window(app) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();

@@ -19,6 +19,7 @@ import {
 	tileStyle,
 } from "../lib/notification-categories";
 import { keys, useCommand } from "../lib/queries";
+import { openSitePage } from "../lib/site-pages";
 import { call, errorMessage } from "../lib/tauri";
 import type { NotificationItem } from "../lib/types";
 
@@ -129,7 +130,6 @@ function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
 		keys.notifications,
 		keys.account,
 	]);
-	const openSite = useCommand("open_site");
 
 	const all = notifications.data ?? [];
 	const items = show === "unread" ? all.filter((n) => !n.read) : all;
@@ -140,7 +140,7 @@ function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
 			markRead.mutate({ ids: [item.id] });
 		}
 		if (item.href) {
-			openSite.mutate({ path: item.href });
+			openSitePage(item.href);
 			onDone();
 		}
 	};
@@ -243,7 +243,7 @@ function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
 				<button
 					className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl font-medium text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={() => {
-						openSite.mutate({ path: "/notifications" });
+						openSitePage("/notifications");
 						onDone();
 					}}
 					type="button"

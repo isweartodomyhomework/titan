@@ -8,15 +8,16 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import {
 	CloudOffIcon,
-	ExternalLinkIcon,
 	LogInIcon,
 	LogOutIcon,
 	SettingsIcon,
+	SquareUserIcon,
 	UserIcon,
 } from "lucide-react";
 
 import { formatNumber } from "../lib/format";
 import { keys, useAccount, useCommand } from "../lib/queries";
+import { openSitePage } from "../lib/site-pages";
 import { BalanceTiles } from "./balance-tiles";
 import { AuthorAvatar } from "./chat-author";
 import { LevelChip } from "./level-chip";
@@ -44,7 +45,6 @@ export function SidebarAccount({
 	onOpenSettings: () => void;
 }) {
 	const account = useAccount();
-	const openSite = useCommand("open_site");
 	const signOut = useCommand("sign_out", [keys.account]);
 	const me = account.data;
 
@@ -128,12 +128,12 @@ export function SidebarAccount({
 					{steamId ? (
 						<DropdownMenuItem
 							className={MENU_ROW}
-							onClick={() => openSite.mutate({ path: `/u/${steamId}` })}
+							onClick={() => openSitePage(`/u/${steamId}`)}
 						>
 							<span className={MENU_TILE}>
-								<ExternalLinkIcon />
+								<SquareUserIcon />
 							</span>
-							Profile on titan.tf
+							Profile
 						</DropdownMenuItem>
 					) : null}
 					<DropdownMenuItem className={MENU_ROW} onClick={onOpenSettings}>

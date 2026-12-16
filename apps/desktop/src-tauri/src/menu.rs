@@ -2,7 +2,7 @@
 //! needs from the system: opening a link in the browser, and the web
 //! inspector in development builds.
 
-use tauri::{AppHandle, WebviewWindow};
+use tauri::{AppHandle, Webview};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
@@ -29,15 +29,15 @@ pub async fn open_link(app: AppHandle, url: String) -> AppResult<()> {
 /// "Inspect": the web inspector. Only development builds have one; release
 /// builds don't offer the row and refuse the call.
 #[tauri::command]
-pub fn open_devtools(window: WebviewWindow) -> AppResult<()> {
+pub fn open_devtools(webview: Webview) -> AppResult<()> {
     #[cfg(debug_assertions)]
     {
-        window.open_devtools();
+        webview.open_devtools();
         Ok(())
     }
     #[cfg(not(debug_assertions))]
     {
-        let _ = window;
+        let _ = webview;
         Err(AppError::invalid("the inspector is only in development builds"))
     }
 }

@@ -2,6 +2,7 @@ import type { SiteAlerts } from "@hype/contracts/admin";
 // The provider module itself: a server component importing the sidebar
 // barrel (a "use client" module) would ship every sidebar part with the shell.
 import { SidebarProvider } from "@hype/ui/components/sidebar/provider";
+import { cn } from "@hype/ui/lib/utils";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
@@ -18,6 +19,7 @@ import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
 import { apiGetPublicOrNull } from "@/lib/api";
+import { inLauncher } from "@/lib/launcher-shell";
 import { NAV_COOKIE, parseNav } from "@/lib/nav-layout";
 
 /** Public site alerts for the first HTML (no post-hydration layout shift). */
@@ -55,6 +57,8 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * subtracts `--page-top` as well as `--shell-chrome`.
  * The public reading pages (help, news, legal) end with the site footer
  * (PublicFooter); app pages do not.
+ * Inside Titan Desktop (lib/launcher-shell.ts) the page comes without rail,
+ * phone bar and footer: the launcher around it has the navigation.
  */
 export default async function SiteLayout({
 	children,
@@ -63,15 +67,27 @@ export default async function SiteLayout({
 }) {
 	const [alerts, cookieStore] = await Promise.all([loadAlerts(), cookies()]);
 	const savedNav = parseNav(cookieStore.get(NAV_COOKIE)?.value);
+	const launcher = inLauncher(cookieStore);
 	return (
 		<SkulletShell>
 			<NavLayoutProvider saved={savedNav}>
-				<SidebarProvider className="[--page-max:72rem] [--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]">
+				<SidebarProvider
+					className={cn(
+						"[--page-max:72rem] [--page-top:1.5rem] [--rail-pad:1rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]",
+						launcher
+							? "[--shell-chrome:0rem]"
+							: "[--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem]"
+					)}
+				>
 					<SkipLink />
 					<PageBackgroundLayer />
-					<AppSidebar />
+					{launcher ? null : <AppSidebar />}
 					<div
-						className="group/shell relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
+						className={cn(
+							"group/shell relative flex min-w-0 flex-1 flex-col",
+							!launcher &&
+								"pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
+						)}
 						data-shell=""
 					>
 						<div className="shell-column mx-auto flex w-full max-w-(--page-max) flex-1 flex-col has-data-shell-wide:max-w-none">
@@ -83,7 +99,7 @@ export default async function SiteLayout({
 							>
 								{children}
 							</main>
-							<PublicFooter />
+							{launcher ? null : <PublicFooter />}
 						</div>
 						<PresenceHeartbeat />
 						<NotifyLayer />
@@ -91,9 +107,16 @@ export default async function SiteLayout({
 						<SeenBadges />
 						<SeasonalLayer />
 					</div>
-					{/* As wide as the rail while there is room for both. */}
-					<div aria-hidden="true" className="rail-balance hidden md:block" />
-					<BottomTabs />
+					{launcher ? null : (
+						<>
+							{/* As wide as the rail while there is room for both. */}
+							<div
+								aria-hidden="true"
+								className="rail-balance hidden md:block"
+							/>
+							<BottomTabs />
+						</>
+					)}
 				</SidebarProvider>
 			</NavLayoutProvider>
 		</SkulletShell>

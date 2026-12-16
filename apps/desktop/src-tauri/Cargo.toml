@@ -48,6 +48,11 @@ keyring = { version = "3", features = ["apple-native", "windows-native", "sync-s
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-updater = "2"
 
+# `unstable`: titan.tf pages in their own webview inside the window
+# (`src/site_view.rs`). Linux opens the browser and stays without it.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tauri = { version = "2", features = ["unstable"] }
+
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
 

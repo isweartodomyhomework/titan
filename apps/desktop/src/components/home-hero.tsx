@@ -7,6 +7,7 @@ import { bestServer, heroScene } from "../lib/home";
 import { SCENES } from "../lib/home-assets";
 import { keys, useCommand, useGame, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
+import { openSitePage } from "../lib/site-pages";
 import { pickFolder } from "../lib/tauri";
 
 const SCENE = heroScene(SCENES);
@@ -48,7 +49,6 @@ export function HomeHero() {
 	const { favorites } = useFavorites();
 	const launch = useCommand("launch_tf2");
 	const connect = useCommand("connect_server");
-	const openSite = useCommand("open_site");
 	const save = useCommand("update_settings", [
 		keys.settings,
 		keys.game,
@@ -161,7 +161,7 @@ export function HomeHero() {
 			{SCENE ? (
 				<Button
 					className="absolute right-4 bottom-4 h-8 rounded-full bg-black/55 px-3 font-semibold text-white text-xs backdrop-blur hover:bg-black/70 hover:text-white"
-					onClick={() => openSite.mutate({ path: "/weare" })}
+					onClick={() => openSitePage("/weare")}
 					title="See the whole picture wall on titan.tf"
 					variant="ghost"
 				>

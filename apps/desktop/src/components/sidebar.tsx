@@ -6,6 +6,7 @@ import {
 	HomeIcon,
 	MessagesSquareIcon,
 	MoonIcon,
+	NewspaperIcon,
 	PlayIcon,
 	ServerIcon,
 	SettingsIcon,
@@ -26,6 +27,7 @@ import { SidebarResizeHandle } from "./sidebar-resize-handle";
 
 export const PAGES = [
 	{ icon: HomeIcon, id: "home", label: "Home" },
+	{ icon: NewspaperIcon, id: "feed", label: "Feed" },
 	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
 	{ icon: FolderOpenIcon, id: "custom", label: "Custom folder" },
 	{ icon: ServerIcon, id: "servers", label: "Servers" },
@@ -33,10 +35,11 @@ export const PAGES = [
 	{ icon: UserIcon, id: "account", label: "Account" },
 	{ icon: SettingsIcon, id: "settings", label: "Settings" },
 ] as const;
-export type PageId = (typeof PAGES)[number]["id"];
+/** `site`: any other titan.tf page (`site/u/<steamId>`), not in the list. */
+export type PageId = (typeof PAGES)[number]["id"] | "site";
 
 export const isPage = (id: string): id is PageId =>
-	PAGES.some((p) => p.id === id);
+	id === "site" || PAGES.some((p) => p.id === id);
 
 const SIDEBAR_ID = "app-sidebar";
 

@@ -21,6 +21,7 @@ const customiseOrder = (page: Page) =>
 
 const DEFAULT = [
 	"home",
+	"feed",
 	"downloads",
 	"custom",
 	"servers",
@@ -257,6 +258,7 @@ test.describe("customise the sidebar", () => {
 		await page.keyboard.press("Alt+ArrowUp");
 		await page.keyboard.press("Alt+ArrowUp");
 		await page.keyboard.press("Alt+ArrowUp");
+		await page.keyboard.press("Alt+ArrowUp");
 		await expect(item("Servers")).toBeFocused();
 		expect((await navLabels(page))[0]).toBe("Servers");
 		await page.waitForLoadState("networkidle");
@@ -309,7 +311,7 @@ test.describe("customise the sidebar", () => {
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 7"
+			"Home, 2 of 8"
 		);
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.getByRole("button", { name: "Hide Chat" }).click();
@@ -320,8 +322,9 @@ test.describe("customise the sidebar", () => {
 		await page.keyboard.press("Escape");
 		await expect(customiseOf(page)).toHaveCount(0);
 		expect(await navLabels(page)).toEqual([
-			"Downloads",
+			"Feed",
 			"Home",
+			"Downloads",
 			"Custom folder",
 			"Servers",
 			"Account",
@@ -364,7 +367,7 @@ test.describe("customise the sidebar", () => {
 			.getByRole("button", { name: "Servers" })
 			.click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page))[2]).toBe("Servers");
+		expect((await navLabels(page))[3]).toBe("Servers");
 		await page.waitForTimeout(800);
 		expect(problems).toEqual([]);
 	});

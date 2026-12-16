@@ -1,9 +1,11 @@
 // The window caption the UI draws itself where the platform can't tint its
 // own (Windows 10, `window_chrome` = "custom"): a drag strip in the frame
 // colour with Windows-style 46×32 minimise / maximise / close buttons and
-// the system's own Segoe MDL2 glyphs, like Orchard's caption. Double-clicking the strip maximises (Tauri's drag
-// region handles it).
+// the system's own Segoe MDL2 glyphs, like Orchard's caption. Double-clicking
+// the strip maximises (Tauri's drag region handles it). The window has no
+// frame to grab then, so thin strips along its edges resize it.
 import type { Window as AppWindow } from "@tauri-apps/api/window";
+import { cn } from "cn";
 import { useEffect, useState } from "react";
 
 import { isTauri } from "../lib/tauri";
@@ -67,6 +69,35 @@ function Glyph({ code }: { code: string }) {
 	);
 }
 
+/** The window's edges and corners, corners last so they win. */
+const EDGES = [
+	["North", "inset-x-0 top-0 h-1 cursor-ns-resize"],
+	["South", "inset-x-0 bottom-0 h-1.5 cursor-ns-resize"],
+	["West", "inset-y-0 left-0 w-1.5 cursor-ew-resize"],
+	["East", "inset-y-0 right-0 w-1.5 cursor-ew-resize"],
+	["NorthWest", "top-0 left-0 size-2.5 cursor-nwse-resize"],
+	["NorthEast", "top-0 right-0 size-2.5 cursor-nesw-resize"],
+	["SouthWest", "bottom-0 left-0 size-2.5 cursor-nesw-resize"],
+	["SouthEast", "right-0 bottom-0 size-2.5 cursor-nwse-resize"],
+] as const;
+
+function ResizeEdges() {
+	return EDGES.map(([edge, place]) => (
+		<div
+			aria-hidden="true"
+			className={cn("fixed z-[60]", place)}
+			data-resize-edge={edge}
+			key={edge}
+			onPointerDown={(event) => {
+				if (event.button === 0) {
+					event.preventDefault();
+					appWindow().then((win) => win?.startResizeDragging(edge));
+				}
+			}}
+		/>
+	));
+}
+
 export function TitleBar() {
 	const { focused, maximized, setMaximized } = useWindowState();
 	const run = (action: (win: AppWindow) => Promise<void>) => {
@@ -78,6 +109,7 @@ export function TitleBar() {
 			data-tauri-drag-region
 			data-window-focused={focused}
 		>
+			{maximized ? null : <ResizeEdges />}
 			<div className="flex-1" data-tauri-drag-region />
 			<button
 				aria-label="Minimise"

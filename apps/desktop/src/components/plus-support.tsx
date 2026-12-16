@@ -1,6 +1,7 @@
 import { PLUS_SUPPORT } from "@hype/contracts/plus-support";
 
-import { useAccount, useCommand } from "../lib/queries";
+import { useAccount } from "../lib/queries";
+import { openSitePage } from "../lib/site-pages";
 
 /**
  * The Titan+ line under the server list (same words as the site,
@@ -9,7 +10,6 @@ import { useAccount, useCommand } from "../lib/queries";
  */
 export function PlusSupport() {
 	const account = useAccount();
-	const openSite = useCommand("open_site");
 	if (account.isPending) {
 		return null;
 	}
@@ -31,7 +31,7 @@ export function PlusSupport() {
 			{PLUS_SUPPORT.lead}{" "}
 			<button
 				className="rounded-sm font-semibold text-foreground underline underline-offset-2 outline-none transition-colors hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
-				onClick={() => openSite.mutate({ path: PLUS_SUPPORT.href })}
+				onClick={() => openSitePage(PLUS_SUPPORT.href)}
 				type="button"
 			>
 				{PLUS_SUPPORT.cta}

@@ -46,6 +46,12 @@ export function pushPage(hash: string) {
 	publish();
 }
 
+/** Goes to a page from anywhere: the app follows the address (app.tsx). */
+export function goTo(hash: string) {
+	pushPage(hash);
+	window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
 export const goBack = () => window.history.back();
 export const goForward = () => window.history.forward();
 
