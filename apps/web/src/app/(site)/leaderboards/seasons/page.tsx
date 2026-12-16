@@ -1,7 +1,9 @@
 import type {
 	MySeasonResponse,
 	PlayerSeasonsResponse,
+	SeasonBadgeKind,
 	SeasonCountriesResponse,
+	SeasonDto,
 	SeasonLeaderboardResponse,
 	SeasonsResponse,
 } from "@hype/contracts/progression";
@@ -33,6 +35,32 @@ const NUMBER_RE = /^\d{1,6}$/;
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
+/** `?season=` names one that exists, else the running one. */
+function pickSeason(
+	items: SeasonDto[],
+	current: SeasonDto,
+	requested: string | undefined
+): SeasonDto {
+	if (!(requested && NUMBER_RE.test(requested))) {
+		return current;
+	}
+	return items.find((s) => s.number === Number(requested)) ?? current;
+}
+
+/** `?country=` as an ISO code, or null for the whole world. */
+function pickCountry(requested: string | undefined): string | null {
+	return requested && ISO2_RE.test(requested) ? requested.toUpperCase() : null;
+}
+
+/** The badge kinds a player was given for one season. */
+function earnedIn(
+	profile: PlayerSeasonsResponse | null,
+	season: number
+): ReadonlySet<SeasonBadgeKind> {
+	const badges = profile?.badges ?? [];
+	return new Set(badges.filter((b) => b.season === season).map((b) => b.kind));
+}
+
 export default async function SeasonsPage({
 	searchParams,
 }: {
@@ -56,14 +84,8 @@ export default async function SeasonsPage({
 			</>
 		);
 	}
-	const requested = one(query.season);
-	const season =
-		(requested && NUMBER_RE.test(requested)
-			? overview.items.find((s) => s.number === Number(requested))
-			: undefined) ?? current;
-	const rawCountry = one(query.country);
-	const country =
-		rawCountry && ISO2_RE.test(rawCountry) ? rawCountry.toUpperCase() : null;
+	const season = pickSeason(overview.items, current, one(query.season));
+	const country = pickCountry(one(query.country));
 
 	const me = await getMe();
 	const frozen = season.status === "frozen";
@@ -88,11 +110,6 @@ export default async function SeasonsPage({
 			: null,
 	]);
 	const rows = board?.items ?? [];
-	const earned = new Set(
-		(profile?.badges ?? [])
-			.filter((b) => b.season === season.number)
-			.map((b) => b.kind)
-	);
 	const countryItems = countries?.items ?? [];
 	const myCountry = mine?.standing?.country?.code ?? null;
 	const defaultCountry =
@@ -134,7 +151,7 @@ export default async function SeasonsPage({
 					/>
 				) : null}
 			</section>
-			<SeasonBadges earned={earned} season={season} />
+			<SeasonBadges earned={earnedIn(profile, season.number)} season={season} />
 			<LevelMetals />
 		</div>
 	);

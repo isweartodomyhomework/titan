@@ -64,6 +64,8 @@ export interface Look {
 	 * the account like the accent.
 	 */
 	fullWidth: boolean;
+	/** The navigation bar colour; null is the default nav (lib/navbar.ts). */
+	navbar: NavbarChoice | null;
 	/**
 	 * "Menu beside the page" in Settings: the rail stands next to the centred
 	 * column with its labels shown, not at the window's left edge
@@ -71,8 +73,6 @@ export interface Look {
 	 * quiet look.
 	 */
 	navDock: boolean;
-	/** The navigation bar colour; null is the default nav (lib/navbar.ts). */
-	navbar: NavbarChoice | null;
 	/**
 	 * The quiet look: one narrow column, a rail of words, the system's own
 	 * typeface and hairlines in place of filled cards (`[data-quiet]` in
