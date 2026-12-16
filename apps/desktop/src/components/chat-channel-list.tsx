@@ -66,7 +66,7 @@ function FilterMenu({
 				render={
 					<Button
 						aria-label={`Show: ${labelOf(value)}`}
-						className="h-9 rounded-full px-3.5 text-[15px] font-bold"
+						className="h-9 rounded-full px-3.5 font-bold text-[15px]"
 						variant="outline"
 					/>
 				}
@@ -115,10 +115,10 @@ function ChannelRow({
 			>
 				<ChannelAvatar channel={channel} />
 				<span className="min-w-0 flex-1">
-					<span className="text-muted-foreground block truncate text-[15px] font-bold">
+					<span className="block truncate font-bold text-[15px] text-muted-foreground">
 						Unavailable
 					</span>
-					<span className="text-muted-foreground block truncate text-sm">
+					<span className="block truncate text-muted-foreground text-sm">
 						Server is offline
 					</span>
 				</span>
@@ -131,7 +131,7 @@ function ChannelRow({
 			<button
 				aria-current={active ? "true" : undefined}
 				className={cn(
-					"hover:bg-tint focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2",
+					"flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
 					active && "bg-tint"
 				)}
 				data-chat-channel
@@ -142,13 +142,13 @@ function ChannelRow({
 				<ChannelAvatar channel={channel} />
 				<span className="min-w-0 flex-1">
 					<span className="flex items-baseline justify-between gap-2">
-						<span className="truncate text-[15px] font-bold">{name}</span>
-						<span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+						<span className="truncate font-bold text-[15px]">{name}</span>
+						<span className="shrink-0 text-muted-foreground text-sm tabular-nums">
 							<span aria-hidden="true">{slotsText(channel)}</span>
 							<span className="sr-only">{slotsLabel(channel)}</span>
 						</span>
 					</span>
-					<span className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-sm">
+					<span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-sm">
 						<span
 							aria-hidden="true"
 							className={cn(
@@ -189,7 +189,7 @@ export function ChannelList({
 		<nav aria-label="Chat channels" className="flex h-full flex-col">
 			<div className="space-y-3 px-4 pt-5 pb-3">
 				<div className="flex items-center justify-between gap-3">
-					<h2 className="font-display text-[28px] leading-none font-extrabold uppercase">
+					<h2 className="font-display font-extrabold text-[28px] uppercase leading-none">
 						Chat
 					</h2>
 					<FilterMenu

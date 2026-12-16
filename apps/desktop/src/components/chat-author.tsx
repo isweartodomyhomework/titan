@@ -93,7 +93,7 @@ export function RoleBadge({ badge }: { badge: ChatBadge }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-4 items-center rounded-sm px-1 text-[10px] font-medium tracking-wide uppercase",
+				"inline-flex h-4 items-center rounded-sm px-1 font-medium text-[10px] uppercase tracking-wide",
 				badge === "plus"
 					? "bg-tint-strong text-muted-foreground"
 					: "bg-foreground text-background"
@@ -122,7 +122,7 @@ export function AuthorName({
 	return (
 		<button
 			className={cn(
-				"ln-name focus-visible:ring-ring rounded-sm font-medium outline-none hover:underline focus-visible:ring-2",
+				"ln-name rounded-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring",
 				className
 			)}
 			onClick={() => openProfile(author.steamId)}

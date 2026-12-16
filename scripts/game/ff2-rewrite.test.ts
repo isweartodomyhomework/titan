@@ -5,6 +5,12 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const WEAPON_CFG = /loadout\.cfg"|weapons_\w+\.cfg"/u;
+const CFG_EXT = /\.cfg$/u;
+const REWRITE_ABILITIES = /"plugin_name"\s+"ff2r_default_abilities"/u;
+const OLD_ABILITIES = /ff2_dynamic_defaults|ffbat_defaults/u;
+const TEN_LIVES = /"lives"\s+"10"/u;
+
 const GAME = join(import.meta.dir, "..", "..", "game");
 const SM = "tf/addons/sourcemod";
 const read = (rel: string) =>
@@ -126,7 +132,7 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		expect(addons).toContain(
 			'"$p"/data/freak_fortress_2/{maps,modifiers}.cfg "$G/tf/addons/sourcemod/data/freak_fortress_2/characters.cfg"'
 		);
-		expect(addons).not.toMatch(/loadout\.cfg"|weapons_\w+\.cfg"/u);
+		expect(addons).not.toMatch(WEAPON_CFG);
 		expect(addons).toContain("configs/x10.{default,vshff2}.txt");
 		// tf2x10 checks each file's first key: tf2x10_base_items, then the mod's own name
 		expect(read(`${SM}/configs/x10.default.txt`)).toStartWith(
@@ -152,7 +158,7 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 			expect(list).toContain(`"${boss}"\t""`);
 		}
 		const configs = readdirSync(join(GAME, SM, "configs/freak_fortress_2"))
-			.map((f) => f.replace(/\.cfg$/u, ""))
+			.map((f) => f.replace(CFG_EXT, ""))
 			.sort();
 		expect(configs).toEqual([...TITAN_BOSSES, ...PACK_BOSSES].sort());
 	});
@@ -186,12 +192,12 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 		for (const boss of TITAN_BOSSES) {
 			const cfg = read(`${SM}/configs/freak_fortress_2/${boss}.cfg`);
 			expect(cfg).toContain('"character"');
-			expect(cfg).toMatch(/"plugin_name"\s+"ff2r_default_abilities"/u);
-			expect(cfg).not.toMatch(/ff2_dynamic_defaults|ffbat_defaults/u);
+			expect(cfg).toMatch(REWRITE_ABILITIES);
+			expect(cfg).not.toMatch(OLD_ABILITIES);
 			expect(cfg).toContain("// titan");
 		}
 		const saxton = read(`${SM}/configs/freak_fortress_2/saxtonhale.cfg`);
-		expect(saxton).toMatch(/"lives"\s+"10"/u);
+		expect(saxton).toMatch(TEN_LIVES);
 		expect(saxton).toContain('"rage_matrix_attack"');
 	});
 
