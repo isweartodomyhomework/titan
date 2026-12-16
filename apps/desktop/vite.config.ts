@@ -2,15 +2,55 @@ import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath, type Plugin } from "vite";
 
 import { licenseNotices } from "../../scripts/supply/notices";
 
 const host = process.env.TAURI_DEV_HOST;
-const uiSrc = fileURLToPath(new URL("../../packages/ui/src", import.meta.url));
-const contractsSrc = fileURLToPath(
-	new URL("../../packages/contracts/src", import.meta.url)
-);
+const here = (path: string) =>
+	normalizePath(fileURLToPath(new URL(path, import.meta.url)));
+const uiSrc = here("../../packages/ui/src");
+const contractsSrc = here("../../packages/contracts/src");
+const desktopSrc = here("./src");
+const siteSrc = here("../../packages/site/src");
+
+// The website's own Next imports, for the pages drawn from packages/site.
+const NEXT_SHIMS: Record<string, string> = {
+	"next/dynamic": `${desktopSrc}/site/next/dynamic.tsx`,
+	"next/link": `${desktopSrc}/site/next/link.tsx`,
+	"next/navigation": `${desktopSrc}/site/next/navigation.ts`,
+};
+
+/**
+ * `@/` means "this app's src" in both apps, so it depends on who imports:
+ * packages/site files get packages/site/src, the desktop's own files keep
+ * src/. `@hype/site/` is how the desktop reaches packages/site (#677). Runs
+ * before vite's alias plugin, which cannot see the importer.
+ */
+function siteImports(): Plugin {
+	return {
+		enforce: "pre",
+		name: "titan-site-imports",
+		resolveId(source, importer, options) {
+			const shim = NEXT_SHIMS[source];
+			if (shim) {
+				return shim;
+			}
+			let target: string | null = null;
+			if (source.startsWith("@hype/site/")) {
+				target = `${siteSrc}/${source.slice("@hype/site/".length)}`;
+			} else if (source.startsWith("@/")) {
+				const fromSite =
+					importer !== undefined &&
+					normalizePath(importer).startsWith(`${siteSrc}/`);
+				target = `${fromSite ? siteSrc : desktopSrc}/${source.slice(2)}`;
+			}
+			return target
+				? this.resolve(target, importer, { ...options, skipSelf: true })
+				: null;
+		},
+	};
+}
 
 // https://v2.tauri.app/start/frontend/vite/
 export default defineConfig({
@@ -24,6 +64,7 @@ export default defineConfig({
 	clearScreen: false,
 	envPrefix: ["VITE_", "TAURI_ENV_"],
 	plugins: [
+		siteImports(),
 		react(),
 		tailwindcss(),
 		// dist/THIRD_PARTY_NOTICES.txt (Settings → Open-source licenses).
@@ -48,11 +89,9 @@ export default defineConfig({
 				find: /^@hype\/contracts\/(?<subpath>.*)$/u,
 				replacement: `${contractsSrc}/$1.ts`,
 			},
-			{
-				find: "@",
-				replacement: fileURLToPath(new URL("./src", import.meta.url)),
-			},
 		],
+		// packages/site has its own node_modules links: one copy of each.
+		dedupe: ["react", "react-dom", "@tanstack/react-query", "sonner"],
 	},
 	server: {
 		hmr: host ? { host, port: 1421, protocol: "ws" } : undefined,

@@ -48,6 +48,7 @@ export function LikeButton({
 		count: initialCount,
 		liked: initialLiked,
 	});
+	const [sent, setSent] = useState(state);
 	const invalidateMe = useInvalidateMe();
 	const mutation = useMutation({
 		mutationFn: (liked: boolean) =>
@@ -77,6 +78,16 @@ export function LikeButton({
 			}
 		},
 	});
+	// The list was read again and the server says something else now (liked on
+	// the post's own page, in another window, or by someone else).
+	if (
+		!mutation.isPending &&
+		(sent.count !== initialCount || sent.liked !== initialLiked)
+	) {
+		const next = { count: initialCount, liked: initialLiked };
+		setSent(next);
+		setState(next);
+	}
 	useImperativeHandle(
 		control,
 		() => ({
@@ -89,9 +100,16 @@ export function LikeButton({
 		[state.liked, disabled, mutation]
 	);
 	const lg = size === "lg";
+	// The name carries the count the button shows, as the comments toggle's
+	// does: a label without it hides the number from screen readers.
+	const verb = state.liked ? "Unlike" : "Like";
+	const exact = (lg ? formatNumberFull : fullOrNothing)(state.count);
+	const label = exact
+		? `${verb}, ${exact} ${state.count === 1 ? "like" : "likes"}`
+		: verb;
 	return (
 		<Button
-			aria-label={state.liked ? "Unlike" : "Like"}
+			aria-label={label}
 			aria-pressed={state.liked}
 			// The pill keeps its surface on hover; the heart is the feedback.
 			className={cn(

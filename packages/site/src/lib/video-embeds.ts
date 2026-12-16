@@ -37,6 +37,44 @@ export const youtubeWatchUrl = (id: string) =>
 export const youtubeThumbUrl = (id: string) =>
 	`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
+const CLIP_OR_VIDEO_RE = /^[\w-]{1,120}$/;
+const TWITCH_VIDEO_PREFIX_RE = /^v/;
+
+/**
+ * The page to watch a post's other players on (the hosts the API allows:
+ * Vimeo, Dailymotion, Twitch), for an app that can't show players. Null for a
+ * frame that isn't one of them.
+ */
+export function frameWatchUrl(src: string): string | null {
+	let url: URL;
+	try {
+		url = new URL(src);
+	} catch {
+		return null;
+	}
+	const last = url.pathname.split("/").filter(Boolean).at(-1) ?? "";
+	const page = (base: string, id: string | null) =>
+		id && CLIP_OR_VIDEO_RE.test(id) ? `${base}${id}` : null;
+	switch (url.origin) {
+		case "https://player.vimeo.com":
+			return page("https://vimeo.com/", last);
+		case "https://www.dailymotion.com":
+			return page("https://www.dailymotion.com/video/", last);
+		case "https://clips.twitch.tv":
+			return page("https://clips.twitch.tv/", url.searchParams.get("clip"));
+		case "https://player.twitch.tv":
+			return (
+				page(
+					"https://www.twitch.tv/videos/",
+					url.searchParams.get("video")?.replace(TWITCH_VIDEO_PREFIX_RE, "") ??
+						null
+				) ?? page("https://www.twitch.tv/", url.searchParams.get("channel"))
+			);
+		default:
+			return null;
+	}
+}
+
 /** The oEmbed address that tells whether the video may be embedded. */
 export const youtubeOembedUrl = (id: string) =>
 	`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(youtubeWatchUrl(id))}`;

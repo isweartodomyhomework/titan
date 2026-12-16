@@ -279,6 +279,12 @@ function usePostComments({
 	const [commentsOpen, setCommentsOpen] = useState(defaultCommentsOpen);
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const [inlineCount, setCommentCount] = useState(post.commentCount);
+	const [sentCount, setSentCount] = useState(post.commentCount);
+	// Read again with another count (a comment made on the post's own page).
+	if (sentCount !== post.commentCount) {
+		setSentCount(post.commentCount);
+		setCommentCount(post.commentCount);
+	}
 	const commentButton = useRef<HTMLButtonElement>(null);
 	const toggleComments = () => {
 		if (pageComments) {

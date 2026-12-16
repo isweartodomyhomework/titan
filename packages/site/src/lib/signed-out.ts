@@ -1,3 +1,4 @@
+import { platform } from "@/lib/platform";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 
@@ -20,7 +21,7 @@ export function toastSignedOut() {
 	toast.error(SIGNED_OUT_MESSAGE, {
 		action: {
 			label: "Sign in",
-			onClick: () => window.location.assign(steamSignInUrl(currentPath())),
+			onClick: () => platform().signIn(steamSignInUrl(currentPath())),
 		},
 		id: SIGNED_OUT_TOAST_ID,
 	});

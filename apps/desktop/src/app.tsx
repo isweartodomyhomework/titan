@@ -1,6 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { toast } from "sonner";
 
 import { InstallProvider } from "./components/install-provider";
@@ -26,7 +33,6 @@ import {
 	useEvent,
 	useSettings,
 } from "./lib/queries";
-import { FEED_PATH, openSitePage, SITE_INSIDE } from "./lib/site-pages";
 import { dismissSplash } from "./lib/splash";
 import { call, errorCode, errorMessage } from "./lib/tauri";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
@@ -38,6 +44,11 @@ import { HomePage } from "./pages/home";
 import { ServersPage } from "./pages/servers";
 import { SettingsPage } from "./pages/settings";
 import { SitePage } from "./pages/site";
+
+// The Feed draws the website's own components (#677): its own chunk.
+const FeedPage = lazy(() =>
+	import("./pages/feed").then((m) => ({ default: m.FeedPage }))
+);
 
 /**
  * What the address shows: a page, one download (`downloads/<key>`) or a
@@ -121,9 +132,7 @@ export function App() {
 	// Each page change is a history entry, so Back and Forward work.
 	const go = useCallback((id: string) => {
 		const next = placeOf(id);
-		if (next?.page === "feed" && !SITE_INSIDE) {
-			openSitePage(FEED_PATH);
-		} else if (next) {
+		if (next) {
 			setPlace(next);
 			pushPage(hashOf(next));
 		}
@@ -211,14 +220,19 @@ export function App() {
 								{page === "chat" && <ChatPage />}
 								{page === "account" && <AccountPage />}
 								{page === "settings" && <SettingsPage />}
-								{page === "feed" || page === "site" ? (
+								{page === "feed" && (
+									<Suspense fallback={null}>
+										<FeedPage />
+									</Suspense>
+								)}
+								{page === "site" && (
 									<SitePage
-										feed={page === "feed"}
+										feed={false}
 										inset={caption === "custom"}
-										path={page === "feed" ? FEED_PATH : `/${item ?? ""}`}
+										path={`/${item ?? ""}`}
 										visit={place}
 									/>
-								) : null}
+								)}
 							</main>
 							{customising ? (
 								// The page steps back while the sidebar is being arranged;

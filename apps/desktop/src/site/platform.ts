@@ -1,0 +1,77 @@
+// What the website's components need from the launcher (#677). Their API
+// calls go through the `site_api` command (src-tauri/src/site_api.rs) as the
+// launcher's signed-in account: the window has no network of its own and
+// never sees the session. The answer is handed back as a `Response`, so the
+// website's client reads it like its own `fetch`.
+import { setPlatform } from "@hype/site/lib/platform";
+import { toast } from "sonner";
+
+import { call, errorMessage, isTauri } from "../lib/tauri";
+import {
+	abortable,
+	type SiteAnswer,
+	type SiteCall,
+	toResponse,
+} from "./answer";
+import { siteOrigin } from "./links";
+
+async function siteApi(request: SiteCall): Promise<SiteAnswer> {
+	if (isTauri()) {
+		const { invoke } = await import("@tauri-apps/api/core");
+		return invoke<SiteAnswer>("site_api", { ...request });
+	}
+	if (import.meta.env.DEV) {
+		const { mockSiteApi } = await import("./mock-api");
+		return mockSiteApi(request);
+	}
+	throw new Error("Titan Desktop runs only in its app window.");
+}
+
+/** The website's `fetch`, for a path on the site, through the launcher. */
+export async function launcherFetch(
+	path: string,
+	init: RequestInit = {}
+): Promise<Response> {
+	const body = init.body ?? null;
+	if (body !== null && typeof body !== "string") {
+		throw new TypeError("The launcher sends JSON text only.");
+	}
+	const request: SiteCall = {
+		body,
+		idempotencyKey: new Headers(init.headers).get("idempotency-key"),
+		method: (init.method ?? "GET").toUpperCase(),
+		path,
+	};
+	let answer: SiteAnswer;
+	try {
+		answer = await abortable(siteApi(request), init.signal);
+	} catch (error) {
+		if (error instanceof DOMException && error.name === "AbortError") {
+			throw error;
+		}
+		// What `fetch` throws when the network fails: the client retries it.
+		throw new TypeError(errorMessage(error), { cause: error });
+	}
+	return toResponse(answer);
+}
+
+function signIn() {
+	call("start_sign_in")
+		.then(() => toast("Continue signing in in your browser"))
+		.catch((error: unknown) => toast.error(errorMessage(error)));
+}
+
+/** Once, before the first of the website's components renders. */
+export function installLauncherPlatform() {
+	setPlatform({
+		fetch: launcherFetch,
+		// The window can't play other sites' videos: they open in the browser.
+		openVideo: (url) => {
+			call("open_link", { url }).catch((error: unknown) =>
+				toast.error(errorMessage(error))
+			);
+		},
+		origin: siteOrigin,
+		signIn,
+	});
+}

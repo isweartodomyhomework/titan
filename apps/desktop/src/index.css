@@ -1,6 +1,8 @@
 @import "@hype/ui/globals.css";
 @import "@fontsource-variable/geist-mono";
 @source "./**/*.{ts,tsx}";
+/* The website's components the launcher draws (the Feed, #677). */
+@source "../../../packages/site/src/**/*.{ts,tsx}";
 
 /*
  * The website's two faces (apps/web/src/app/fonts.ts), bundled with the app so

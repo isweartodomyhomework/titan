@@ -88,7 +88,7 @@ pub fn new_request_id() -> String {
 
 /// Adds a fresh request id, and the session cookie when the session belongs
 /// to `origin`.
-async fn authed(state: &AppState, origin: &str, request: RequestBuilder) -> RequestBuilder {
+pub async fn authed(state: &AppState, origin: &str, request: RequestBuilder) -> RequestBuilder {
     let request = request.header(REQUEST_ID_HEADER, new_request_id());
     match state.session.read().await.as_ref() {
         Some(session) if session.origin == origin => match HeaderValue::from_str(&session.cookie) {
@@ -140,6 +140,16 @@ pub async fn get_json_limited<T: DeserializeOwned>(state: &AppState, path: &str,
 }
 
 pub async fn read_json_limited<T: DeserializeOwned>(response: Response, max_bytes: u64) -> AppResult<T> {
+    Ok(serde_json::from_slice(&read_limited(response, max_bytes).await?)?)
+}
+
+/// Like [`read_json_limited`], for an answer handed on as it is.
+pub async fn read_text_limited(response: Response, max_bytes: u64) -> AppResult<String> {
+    let body = read_limited(response, max_bytes).await?;
+    Ok(String::from_utf8_lossy(&body).into_owned())
+}
+
+async fn read_limited(response: Response, max_bytes: u64) -> AppResult<Vec<u8>> {
     let too_large = || AppError::invalid(format!("response is larger than {max_bytes} bytes"));
     if response.content_length().is_some_and(|n| n > max_bytes) {
         return Err(too_large());
@@ -153,7 +163,7 @@ pub async fn read_json_limited<T: DeserializeOwned>(response: Response, max_byte
         }
         body.extend_from_slice(&chunk);
     }
-    Ok(serde_json::from_slice(&body)?)
+    Ok(body)
 }
 
 /// `POST ${site}/api${path}` with a JSON body, sending the desktop origin so

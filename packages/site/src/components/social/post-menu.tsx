@@ -24,6 +24,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import { NewsMenuItems } from "./news/news-menu-items";
@@ -81,7 +82,7 @@ export function PostMenu({
 	const copyLink = async () => {
 		try {
 			await navigator.clipboard.writeText(
-				`${window.location.origin}${postHref(post.id)}`
+				`${platform().origin()}${postHref(post.id)}`
 			);
 			toast.success("Link copied");
 		} catch {

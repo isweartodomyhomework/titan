@@ -1,5 +1,6 @@
-// titan.tf pages inside the launcher (pages/site.tsx). The native view is a
-// plain box here (src/lib/mock-site.ts), placed the same way.
+// titan.tf pages inside the launcher (pages/site.tsx), such as a profile. The
+// native view is a plain box here (src/lib/mock-site.ts), placed the same way.
+// The Feed is the launcher's own page now: feed.spec.ts.
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -8,14 +9,12 @@ import { open, seriousViolations, watch } from "./helpers";
 const view = (page: Page) => page.locator("[data-mock-site]");
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 
-test("Feed shows the site's feed beside the sidebar and closes on leaving", async ({
+test("a site page sits beside the sidebar and closes on leaving", async ({
 	page,
 }) => {
 	const problems = watch(page);
-	await open(page, "home", ["no-auto-update", "signed-in"]);
-	const nav = page.getByRole("navigation", { name: "Pages" });
-	await nav.getByRole("button", { name: "Feed" }).click();
-	await expect(title(page)).toHaveText("Feed");
+	await open(page, "site/activity", ["no-auto-update", "signed-in"]);
+	await expect(title(page)).toHaveText("Home");
 	await expect(view(page)).toBeVisible();
 	await expect(view(page)).toHaveText("titan.tf/activity");
 	const box = await view(page).boundingBox();
@@ -25,6 +24,7 @@ test("Feed shows the site's feed beside the sidebar and closes on leaving", asyn
 	expect(box && Math.round(box.x + box.width)).toBe(900);
 	expect(await seriousViolations(page)).toEqual([]);
 
+	const nav = page.getByRole("navigation", { name: "Pages" });
 	await nav.getByRole("button", { name: "Servers" }).click();
 	await expect(view(page)).toHaveCount(0);
 	expect(problems).toEqual([]);
@@ -44,7 +44,7 @@ test("a profile opens inside the launcher, and Back returns", async ({
 });
 
 test("the page makes room for menus and for Customise", async ({ page }) => {
-	await open(page, "feed", ["no-auto-update", "signed-in"]);
+	await open(page, "site/activity", ["no-auto-update", "signed-in"]);
 	await expect(view(page)).toBeVisible();
 	await page.getByRole("button", { name: /^Account menu for /u }).click();
 	await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
@@ -54,7 +54,7 @@ test("the page makes room for menus and for Customise", async ({ page }) => {
 });
 
 test("the page ends above the update prompt", async ({ page }) => {
-	await open(page, "feed", ["no-auto-update", "update-ready"]);
+	await open(page, "site/activity", ["no-auto-update", "update-ready"]);
 	const prompt = page.getByRole("region", { name: "Update ready" });
 	await expect(prompt).toBeVisible();
 	await expect(view(page)).toBeVisible();
@@ -70,7 +70,7 @@ test("the page ends above the update prompt", async ({ page }) => {
 });
 
 test("offline: the launcher says so and tries again", async ({ page }) => {
-	await open(page, "feed", ["no-auto-update", "site-offline"]);
+	await open(page, "site/activity", ["no-auto-update", "site-offline"]);
 	await expect(page.getByRole("alert")).toContainText("Can't reach titan.tf");
 	await expect(view(page)).toBeHidden();
 	await expect(
@@ -82,7 +82,7 @@ test("offline: the launcher says so and tries again", async ({ page }) => {
 });
 
 test("a page sent elsewhere ends with Try again", async ({ page }) => {
-	await open(page, "feed", ["no-auto-update", "site-redirect"]);
+	await open(page, "site/activity", ["no-auto-update", "site-redirect"]);
 	await expect(page.getByRole("alert")).toContainText("This page didn't open");
 	await expect(view(page)).toBeHidden();
 	await expect(
@@ -96,7 +96,7 @@ test("a page sent elsewhere ends with Try again", async ({ page }) => {
 test("Sign in on the page starts the launcher's own sign-in", async ({
 	page,
 }) => {
-	await open(page, "feed", ["no-auto-update", "site-sign-in"]);
+	await open(page, "site/activity", ["no-auto-update", "site-sign-in"]);
 	await expect(
 		page.getByText("Continue signing in in your browser")
 	).toBeVisible();
@@ -106,14 +106,14 @@ test("Sign in on the page starts the launcher's own sign-in", async ({
 });
 
 test("Connect on the page joins a listed server at once", async ({ page }) => {
-	await open(page, "feed", ["no-auto-update", "site-join"]);
+	await open(page, "site/activity", ["no-auto-update", "site-join"]);
 	const root = page.locator("html");
 	await expect(root).toHaveAttribute("data-mock-joined", "203.0.113.10:27015");
 	await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
 test("a link to a server that isn't listed asks first", async ({ page }) => {
-	await open(page, "feed", ["no-auto-update", "site-join-other"]);
+	await open(page, "site/activity", ["no-auto-update", "site-join-other"]);
 	const root = page.locator("html");
 	const question = page.getByRole("alertdialog");
 	await expect(question).toContainText("Join this server?");
@@ -134,7 +134,7 @@ test("a link to a server that isn't listed asks first", async ({ page }) => {
 test("Windows 10: the edges resize the window and stay clear of the page", async ({
 	page,
 }) => {
-	await open(page, "feed", ["no-auto-update", "caption-custom"]);
+	await open(page, "site/activity", ["no-auto-update", "caption-custom"]);
 	await expect(page.locator("[data-resize-edge]")).toHaveCount(8);
 	await expect(view(page)).toBeVisible();
 	const box = await view(page).boundingBox();

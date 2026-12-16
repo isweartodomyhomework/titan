@@ -12,7 +12,8 @@
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
 //! - `account`  notifications, signed-in devices, site links
 //! - `chat`     Titan chat (channels, messages, send)
-//! - `site_view` titan.tf pages inside the window (feed, profiles)
+//! - `site_api` the site's API for pages drawn with its components (the feed)
+//! - `site_view` titan.tf pages inside the window (profiles)
 //! - `window_chrome` caption that blends into the app (Orchard's approach)
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
 
@@ -32,6 +33,7 @@ pub mod live;
 pub mod menu;
 pub mod nav_layout;
 pub mod settings;
+pub mod site_api;
 pub mod site_view;
 pub mod state;
 pub mod steam;
@@ -219,6 +221,7 @@ pub fn run() {
             site_view::site_view_browser,
             site_view::site_view_close,
             site_view::site_reachable,
+            site_api::site_api,
             nav_layout::get_nav_layout,
             nav_layout::save_nav_layout,
             chat::chat_channels,

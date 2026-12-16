@@ -76,6 +76,7 @@
     "allow-site-view-browser",
     "allow-site-view-close",
     "allow-site-reachable",
+    "allow-site-api",
     "allow-get-nav-layout",
     "allow-save-nav-layout",
     "allow-chat-channels",

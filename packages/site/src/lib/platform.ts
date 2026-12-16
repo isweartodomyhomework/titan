@@ -1,0 +1,42 @@
+/**
+ * What the shared pages (the feed, its composer and comments) need from the
+ * app around them. The website uses the browser's own; Titan Desktop draws the
+ * same feed in its own window, where requests go through the launcher and a
+ * page never leaves the window, so it sets its own at startup.
+ */
+
+/** `fetch` for a path on the site, such as `/api/social/feed`. */
+export type SiteFetch = (path: string, init?: RequestInit) => Promise<Response>;
+
+export interface Platform {
+	fetch: SiteFetch;
+	/**
+	 * Opens a video's page. Null where players run in the page (the website);
+	 * set where they can't, so a press on a video goes there instead.
+	 */
+	openVideo: ((url: string) => void) | null;
+	/** The site's address, for links people copy. */
+	origin: () => string;
+	/** Goes to a sign-in address (`steamSignInUrl`). */
+	signIn: (url: string) => void;
+}
+
+const site: Platform = {
+	// Looked up on each call, so a test can stand in for the global.
+	fetch: (path, init) => fetch(path, init),
+	openVideo: null,
+	origin: () => window.location.origin,
+	signIn: (url) => window.location.assign(url),
+};
+
+let current = site;
+
+export const platform = (): Platform => current;
+
+/** Once, before the first page renders. */
+export function setPlatform(next: Platform) {
+	current = next;
+}
+
+/** `fetch` of the current platform. */
+export const siteFetch: SiteFetch = (path, init) => current.fetch(path, init);

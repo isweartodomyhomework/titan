@@ -1,0 +1,29 @@
+/*
+ * The website's sheets for the components the launcher draws from
+ * packages/site (the Feed, #677): post cards, the like heart, flair, level
+ * badges, birthday chips, streaks, video cards and the picture viewer. They
+ * are the website's own files, read from apps/web, not copies.
+ */
+@import "../../../web/src/micro.css";
+@import "../../../web/src/seasons.css";
+@import "../../../web/src/flair.css";
+@import "../../../web/src/flair-hats.css";
+@import "../../../web/src/flair-warpaints.css";
+@import "../../../web/src/flair-effects.css";
+@import "../../../web/src/level-badges.css";
+@import "../../../web/src/birthday.css";
+@import "../../../web/src/media-viewer.css";
+@import "../../../web/src/news.css";
+@import "../../../web/src/components/streaks/streak-fire.css";
+@import "../../../web/src/like-heart.css";
+@import "../../../web/src/feed-touch.css";
+@import "../../../web/src/video-link-card.css";
+
+/*
+ * Words only the website's "Quiet look" shows ("like 3 · reply"), hidden
+ * as the website hides them (site-looks.css, whose other rules lay out the
+ * website's own shell and stay there). The launcher has no Quiet look.
+ */
+[data-quiet-word] {
+	display: none;
+}

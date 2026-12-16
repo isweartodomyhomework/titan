@@ -15,6 +15,8 @@ import {
 const HIDDEN_OFFSET = 40;
 
 interface PullHandlers {
+	/** At the very top, with nothing left to scroll back to. */
+	atTop: () => boolean;
 	/** Whether a pull may start now. */
 	canStart: () => boolean;
 	/** The spinner distance while the finger is down, or 0 once it is let go. */
@@ -23,7 +25,18 @@ interface PullHandlers {
 	onRelease: () => void;
 }
 
-const pageTop = () => (document.scrollingElement?.scrollTop ?? 0) <= 0;
+/**
+ * Whether everything the feed scrolls in is at its top: the page on the site,
+ * an area of the window in Titan Desktop.
+ */
+function scrolledToTop(feed: Element | null): boolean {
+	for (let el = feed; el; el = el.parentElement) {
+		if (el.scrollTop > 0) {
+			return false;
+		}
+	}
+	return true;
+}
 
 /**
  * Watches touches on the page for a pull down from its very top. The
@@ -45,7 +58,8 @@ function watchPull(handlers: PullHandlers): () => void {
 
 	const onStart = (event: TouchEvent) => {
 		const [touch] = event.touches;
-		const free = event.touches.length === 1 && pageTop() && handlers.canStart();
+		const free =
+			event.touches.length === 1 && handlers.atTop() && handlers.canStart();
 		start = free && touch ? { x: touch.clientX, y: touch.clientY } : null;
 		pulling = false;
 		distance = 0;
@@ -66,7 +80,7 @@ function watchPull(handlers: PullHandlers): () => void {
 		if (!(start && touch)) {
 			return;
 		}
-		if (!pageTop()) {
+		if (!handlers.atTop()) {
 			// The page scrolled after all: leave the gesture to it.
 			stop();
 			return;
@@ -122,6 +136,7 @@ export function PullToRefresh({
 	const [refreshing, setRefreshing] = useState(false);
 	const refresh = useRef(onRefresh);
 	const blocked = useRef<boolean>(false);
+	const spot = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		refresh.current = onRefresh;
@@ -136,6 +151,7 @@ export function PullToRefresh({
 		const before = root.style.overscrollBehaviorY;
 		root.style.overscrollBehaviorY = "contain";
 		const unwatch = watchPull({
+			atTop: () => scrolledToTop(spot.current),
 			// The comment sheet or any other open dialog keeps the gesture.
 			canStart: () =>
 				!(blocked.current || document.querySelector('[role="dialog"]')),
@@ -163,6 +179,7 @@ export function PullToRefresh({
 		<div
 			className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center"
 			data-pull-refresh=""
+			ref={spot}
 		>
 			<span
 				aria-hidden="true"

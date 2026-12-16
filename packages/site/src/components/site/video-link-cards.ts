@@ -1,7 +1,9 @@
 "use client";
 
 import { type RefObject, useEffect } from "react";
+import { platform, siteFetch } from "@/lib/platform";
 import {
+	frameWatchUrl,
 	type VideoEmbedCheck,
 	youtubeIdOf,
 	youtubeThumbUrl,
@@ -15,7 +17,7 @@ const asked = new Map<string, Promise<VideoEmbedCheck | null>>();
 function checkVideo(id: string): Promise<VideoEmbedCheck | null> {
 	let pending = asked.get(id);
 	if (!pending) {
-		pending = fetch(`/video-embeds/youtube/${id}`)
+		pending = siteFetch(`/video-embeds/youtube/${id}`)
 			.then((r) => (r.ok ? (r.json() as Promise<VideoEmbedCheck>) : null))
 			.catch(() => null);
 		asked.set(id, pending);
@@ -83,6 +85,26 @@ export function videoLinkCard(id: string, title: string | null): HTMLElement {
 	return card;
 }
 
+/** The same card for a player of another host, without a still or a title. */
+function frameLinkCard(url: string): HTMLElement {
+	const card = document.createElement("a");
+	card.className = "video-link-card";
+	card.href = url;
+	card.target = "_blank";
+	card.rel = "noopener noreferrer";
+	card.append(
+		span(
+			"video-link-text",
+			span(
+				"video-link-watch",
+				`Watch on ${new URL(url).hostname.replace("www.", "")}`,
+				icon(["M7 7h10v10", "M7 17 17 7"], false)
+			)
+		)
+	);
+	return card;
+}
+
 /** Where a YouTube player (or the still standing in for it) gets its video. */
 const srcOf = (el: Element) =>
 	el.getAttribute("src") ?? el.getAttribute(VIDEO_FACADE_SRC) ?? "";
@@ -107,6 +129,12 @@ function onFacadePress(event: MouseEvent) {
 	// Not a press on the open spoiler around it, which would close it.
 	event.preventDefault();
 	event.stopImmediatePropagation();
+	const { openVideo } = platform();
+	const id = youtubeIdOf(srcOf(button));
+	if (openVideo && id) {
+		openVideo(youtubeWatchUrl(id));
+		return;
+	}
 	const focused = document.activeElement === button;
 	button.replaceWith(frame);
 	if (focused) {
@@ -134,6 +162,10 @@ export function useVideoLinkCards(
 		for (const frame of videos) {
 			const id = youtubeIdOf(srcOf(frame));
 			if (!id) {
+				const url = platform().openVideo ? frameWatchUrl(srcOf(frame)) : null;
+				if (url) {
+					frame.replaceWith(frameLinkCard(url));
+				}
 				continue;
 			}
 			checkVideo(id).then((found) => {

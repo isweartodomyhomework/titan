@@ -54,6 +54,7 @@ const COMMANDS: &[&str] = &[
     "site_view_browser",
     "site_view_close",
     "site_reachable",
+    "site_api",
     "get_nav_layout",
     "save_nav_layout",
     "chat_channels",

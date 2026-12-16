@@ -17,10 +17,11 @@
     },
     "apps/desktop": {
       "name": "desktop",
-      "version": "0.2.0",
+      "version": "0.2.4",
       "dependencies": {
         "@fontsource-variable/geist-mono": "^5.2.7",
         "@hype/contracts": "workspace:*",
+        "@hype/site": "workspace:*",
         "@hype/ui": "workspace:*",
         "@tanstack/react-query": "^5.108.4",
         "@tauri-apps/api": "2.13.0",

@@ -33,10 +33,14 @@ export function PendingPosts({
 			return;
 		}
 		const watch = new IntersectionObserver(([entry]) => {
-			// Only "above the screen" counts: below it the reader has not got there.
+			// Only "above the screen" counts: below it the reader has not got
+			// there. Above is the upper half: the feed may scroll under a title
+			// (Titan Desktop), where what has scrolled away is not above 0.
 			setPassed(
 				Boolean(
-					entry && !entry.isIntersecting && entry.boundingClientRect.top < 0
+					entry &&
+						!entry.isIntersecting &&
+						entry.boundingClientRect.top < window.innerHeight / 2
 				)
 			);
 		});

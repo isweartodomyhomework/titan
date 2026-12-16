@@ -1,0 +1,214 @@
+// Browser-only stand-in for the site's API behind `site_api` (vite dev and
+// the e2e suite, like lib/mock.ts): a small feed held in memory, so the Feed
+// page can be used and screenshotted. `?mock=signed-in` signs the viewer in.
+import type { SiteAnswer, SiteCall } from "./answer";
+
+const NOW = Date.parse("2026-12-16T12:00:00Z");
+const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+
+const LIKE_ROUTE = /^\/api\/social\/posts\/(\w+)\/like$/u;
+const COMMENTS_ROUTE = /^\/api\/social\/posts\/(\w+)\/comments$/u;
+
+const VIEWER_STEAM_ID = "76561198000000001";
+
+function author(n: number, name: string, level: number) {
+	return {
+		avatar: "",
+		badge: null,
+		id: `user-${n}`,
+		legacyId: null,
+		level,
+		name,
+		nameColor: "",
+		plus: false,
+		role: "user",
+		steamId: `7656119800000000${n}`,
+		username: null,
+	};
+}
+
+const VIEWER = author(1, "Scrap Baron", 42);
+const MEDIC = author(2, "Medic Main", 17);
+const PUSHER = author(3, "Payload Pusher", 88);
+
+const escapeHtml = (text: string) =>
+	text.replace(
+		/[&<>"]/gu,
+		(c) => ({ '"': "&quot;", "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c
+	);
+
+function post(
+	id: string,
+	who: ReturnType<typeof author>,
+	text: string,
+	minutes: number,
+	likes = 0
+) {
+	return {
+		author: who,
+		canDelete: who.id === VIEWER.id,
+		canEdit: who.id === VIEWER.id,
+		canModerate: false,
+		canReport: who.id !== VIEWER.id,
+		commentCount: 0,
+		createdAt: ago(minutes),
+		deleted: 0,
+		editedAt: null,
+		event: null,
+		html: `<p>${escapeHtml(text)}</p>`,
+		id,
+		kind: "post",
+		likeCount: likes,
+		liked: false,
+		message: text,
+		news: null,
+		subscribed: false,
+	};
+}
+
+type Post = ReturnType<typeof post>;
+type Comment = Record<string, unknown> & { id: string; postId: string };
+
+const posts: Post[] = [
+	post("p3", MEDIC, "Uber ready on the second point, who is pushing?", 12, 4),
+	post(
+		"p2",
+		PUSHER,
+		"New personal best on Upward: 3 caps in 4 minutes.",
+		95,
+		11
+	),
+	post("p1", MEDIC, "Anyone up for a Mann vs Machine run tonight?", 400, 2),
+];
+const comments: Comment[] = [];
+let nextId = 10;
+
+const signedIn = () =>
+	new URLSearchParams(window.location.search)
+		.get("mock")
+		?.split(",")
+		.includes("signed-in") ?? false;
+
+function viewer() {
+	return {
+		balances: {},
+		level: VIEWER.level,
+		plus: false,
+		profile: {
+			activityStreak: 3,
+			avatar: "",
+			createdAt: ago(60 * 24 * 400),
+			daily: {},
+			id: VIEWER.id,
+			legacyId: null,
+			name: VIEWER.name,
+			nameColor: "",
+			plusUntil: null,
+			score: 0,
+			steamId: VIEWER_STEAM_ID,
+			username: null,
+		},
+		seenBadges: [],
+		unreadNotifications: 0,
+		unviewedNotifications: 0,
+		user: {
+			id: VIEWER.id,
+			image: null,
+			name: VIEWER.name,
+			role: "user",
+			steamId: VIEWER_STEAM_ID,
+		},
+	};
+}
+
+const json = (status: number, body: unknown): SiteAnswer => ({
+	body: JSON.stringify(body),
+	contentType: "application/json",
+	requestId: `mock-${nextId}`,
+	retryAfter: null,
+	status,
+});
+
+const textOf = (body: string | null) =>
+	String((JSON.parse(body ?? "{}") as { content?: string }).content ?? "");
+
+function write(request: SiteCall, route: string): SiteAnswer | null {
+	if (!signedIn()) {
+		return json(401, { error: "Sign in first." });
+	}
+	if (request.method === "POST" && route === "/api/social/posts") {
+		const text = textOf(request.body);
+		nextId += 1;
+		const made = post(`p${nextId}`, VIEWER, text, 0);
+		posts.unshift(made);
+		return json(200, { post: made, reward: null });
+	}
+	const like = route.match(LIKE_ROUTE);
+	const target = posts.find((p) => p.id === like?.[1]);
+	if (request.method === "PUT" && target) {
+		const { liked } = JSON.parse(request.body ?? "{}") as { liked: boolean };
+		target.likeCount += Number(liked) - Number(target.liked);
+		target.liked = liked;
+		return json(200, { likeCount: target.likeCount, liked, reward: null });
+	}
+	const commentOn = route.match(COMMENTS_ROUTE);
+	const on = posts.find((p) => p.id === commentOn?.[1]);
+	if (request.method === "POST" && on) {
+		const text = textOf(request.body);
+		nextId += 1;
+		const comment = {
+			author: VIEWER,
+			byPostAuthor: on.author.id === VIEWER.id,
+			canDelete: true,
+			canReport: false,
+			createdAt: ago(0),
+			html: `<p>${escapeHtml(text)}</p>`,
+			id: `c${nextId}`,
+			likeCount: 0,
+			liked: false,
+			likedByPostAuthor: false,
+			message: text,
+			postId: on.id,
+			replyTo: null,
+		};
+		comments.push(comment);
+		on.commentCount += 1;
+		return json(200, { comment, reward: null });
+	}
+	return null;
+}
+
+function read(route: string, query: URLSearchParams): SiteAnswer | null {
+	if (route === "/api/core/viewer") {
+		return json(200, signedIn() ? viewer() : null);
+	}
+	if (route === "/api/social/feed") {
+		const after = query.get("after");
+		const items = after ? [] : posts.map((p) => ({ ...p }));
+		return json(200, { items, nextCursor: null });
+	}
+	const commentsOf = route.match(COMMENTS_ROUTE);
+	if (commentsOf) {
+		return json(200, {
+			items: comments.filter((c) => c.postId === commentsOf[1]),
+		});
+	}
+	if (route.startsWith("/api/social/follows/")) {
+		return json(
+			200,
+			route.endsWith("/counts")
+				? { followers: 0, following: 0 }
+				: { following: false }
+		);
+	}
+	return null;
+}
+
+export function mockSiteApi(request: SiteCall): Promise<SiteAnswer> {
+	const url = new URL(request.path, "https://titan.tf");
+	const answer =
+		request.method === "GET"
+			? read(url.pathname, url.searchParams)
+			: write(request, url.pathname);
+	return Promise.resolve(answer ?? json(404, { error: "Not in the mock." }));
+}

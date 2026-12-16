@@ -6,9 +6,10 @@
 // entirely, so an emote from elsewhere stays its `:name:` text and an avatar
 // from elsewhere shows initials instead of a broken image.
 
-/** titan's media host and Steam's avatar hosts, https only. */
+/** titan's media host, YouTube's video stills and Steam's avatar hosts, https only. */
 export const IMAGE_HOSTS: readonly string[] = [
 	"media.titan.tf",
+	"i.ytimg.com",
 	"avatars.steamstatic.com",
 	"avatars.akamai.steamstatic.com",
 	"avatars.cloudflare.steamstatic.com",

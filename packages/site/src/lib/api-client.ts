@@ -20,6 +20,8 @@ import {
 	newIdempotencyKey,
 } from "@hype/contracts/idempotency";
 
+import { siteFetch } from "@/lib/platform";
+
 export {
 	ApiError,
 	attemptFinished,
@@ -93,8 +95,8 @@ async function request<T>(
 	// the network) never answers must end in an outcome-unknown error the
 	// UI can retry with the same key, not a spinner.
 	const res = isMutation(method)
-		? await fetchWithTimeout(fetch, path, requestInit, MUTATION_TIMEOUT_MS)
-		: await fetch(path, requestInit);
+		? await fetchWithTimeout(siteFetch, path, requestInit, MUTATION_TIMEOUT_MS)
+		: await siteFetch(path, requestInit);
 	return parseApiResponse<T>(res);
 }
 
