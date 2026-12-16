@@ -340,7 +340,7 @@ void Util_AnnounceAll(int client, const char[] method, const char[] color, const
 void Util_GameMessage(const char[] message, const char[] icon, float seconds)
 {
 	int entity = CreateEntityByName("game_text_tf");
-	if (!Titan_IsValidEnt(entity))
+	if (!Titan_IsValidServerEnt(entity))
 	{
 		return;
 	}

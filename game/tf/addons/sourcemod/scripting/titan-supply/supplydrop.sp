@@ -239,7 +239,7 @@ public Action Timer_SupplyDropBomb(Handle timer, int ref)
 	Util_ShowParticle(flash, "flash_doomsday", 10.0);
 	Util_ShowParticle(column, "dooms_nuke_collumn", 30.0);
 	int shake = CreateEntityByName("env_shake");
-	if (Titan_IsValidEnt(shake))
+	if (Titan_IsValidServerEnt(shake))
 	{
 		DispatchKeyValue(shake, "amplitude", "50");
 		DispatchKeyValue(shake, "radius", "8000");

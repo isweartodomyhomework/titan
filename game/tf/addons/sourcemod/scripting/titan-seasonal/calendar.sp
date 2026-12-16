@@ -101,7 +101,7 @@ void Calendar_GameMessage(const char[] message, const char[] icon, float time)
 		return;
 	}
 	int entity = CreateEntityByName("game_text_tf");
-	if (entity <= MaxClients)
+	if (!Titan_IsValidServerEnt(entity))
 	{
 		return;
 	}

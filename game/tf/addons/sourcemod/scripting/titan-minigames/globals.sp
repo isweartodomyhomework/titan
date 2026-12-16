@@ -20,7 +20,7 @@ int Minigames_HumanCount()
 void Minigames_GameMessage(const char[] message, const char[] icon, float duration)
 {
 	int entity = CreateEntityByName("game_text_tf");
-	if (entity == -1)
+	if (!Titan_IsValidServerEnt(entity))
 	{
 		return;
 	}

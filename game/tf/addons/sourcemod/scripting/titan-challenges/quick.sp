@@ -231,7 +231,7 @@ void Qc_GameMessage(const char[] message, const char[] icon, float seconds)
 		return;
 	}
 	int entity = CreateEntityByName("game_text_tf");
-	if (entity <= MaxClients)
+	if (!Titan_IsValidServerEnt(entity))
 	{
 		return;
 	}

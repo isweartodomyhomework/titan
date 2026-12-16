@@ -32,6 +32,16 @@ stock bool Titan_IsValidEnt(int entity)
 	return entity > MaxClients && IsValidEntity(entity) && IsValidEdict(entity);
 }
 
+/**
+ * True for any spawned non-player entity, including the ones clients never see
+ * (env_shake, game_text_tf). CreateEntityByName returns those as a negative
+ * reference, which Titan_IsValidEnt() rejects.
+ */
+stock bool Titan_IsValidServerEnt(int entity)
+{
+	return (entity > MaxClients || entity < -1) && IsValidEntity(entity);
+}
+
 stock int Titan_GetEntityCount()
 {
 	int count = 0;
@@ -162,7 +172,7 @@ stock int Titan_GetRandomPlayer(int team = -1, bool aliveOnly = false, bool incl
 /** Kill an entity later by reference (safe across index reuse). */
 stock void Titan_KillEntityIn(int entity, float seconds)
 {
-	if (!Titan_IsValidEnt(entity))
+	if (!Titan_IsValidServerEnt(entity))
 	{
 		return;
 	}
