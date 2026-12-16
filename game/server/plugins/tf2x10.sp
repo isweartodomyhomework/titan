@@ -2055,7 +2055,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 	// Vita-Saw organ collection * 10
 	int client = GetClientOfUserId(userid);
 	int medigun = GetPlayerWeaponSlot(client, TFWeaponSlot_Secondary);
-	if (IsValidEntity(medigun))
+	if (IsValidEntity(medigun) && HasEntProp(medigun, Prop_Send, "m_flChargeLevel"))
 	{
 		float uber = GetEntPropFloat(medigun, Prop_Send, "m_flChargeLevel");
 		if (uber * 10 < 1.0)

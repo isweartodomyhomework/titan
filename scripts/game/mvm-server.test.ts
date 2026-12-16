@@ -266,4 +266,12 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			"if(!cvarEnabled.BoolValue)"
 		);
 	});
+
+	test("tf2x10 only reads an uber charge from a medigun, so every class gets its x10 clips", () => {
+		const x10 = read("server/plugins/tf2x10.sp");
+		const hook = x10.slice(x10.indexOf("Action OnPostInventoryApplication"));
+		expect(hook.slice(0, hook.indexOf("GetEntPropFloat"))).toContain(
+			'HasEntProp(medigun, Prop_Send, "m_flChargeLevel")'
+		);
+	});
 });
