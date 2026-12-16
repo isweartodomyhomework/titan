@@ -61,7 +61,7 @@ function SignedOut() {
 }
 
 function SignedIn({ me }: { me: Account }) {
-	const credits = me.balances.credits ?? 0;
+	const credits = me.balances.credits;
 	const unread = me.unreadNotifications;
 	return (
 		<>
@@ -77,7 +77,7 @@ function SignedIn({ me }: { me: Account }) {
 					<LevelChip className="mt-1" level={me.level} long />
 				</div>
 			</div>
-			<dl className="grid grid-cols-2 gap-3">
+			<dl className="flex flex-wrap gap-x-10 gap-y-3">
 				<Figure
 					label={credits === 1 ? "credit" : "credits"}
 					value={formatNumber(credits)}

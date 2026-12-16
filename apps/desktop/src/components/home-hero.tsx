@@ -77,7 +77,7 @@ export function HomeHero() {
 	return (
 		<section
 			aria-label="Play"
-			className="relative isolate flex min-h-[17rem] flex-col justify-end overflow-hidden rounded-3xl bg-black px-7 pt-10 pb-6 text-white"
+			className="relative isolate flex min-h-[16.5rem] flex-col justify-end overflow-hidden rounded-3xl bg-black px-7 pt-10 pb-6 text-white"
 		>
 			{SCENE ? (
 				// biome-ignore lint/performance/noImgElement: a Vite app, no next/image; bundled art
@@ -105,7 +105,10 @@ export function HomeHero() {
 				{missing ? (
 					<>
 						<Button
-							className={cn(PILL, "bg-brand text-brand-foreground hover:bg-brand/90")}
+							className={cn(
+								PILL,
+								"bg-brand text-brand-foreground hover:bg-brand/90"
+							)}
 							disabled={save.isPending}
 							onClick={chooseFolder}
 						>
@@ -113,7 +116,10 @@ export function HomeHero() {
 							Choose TF2 folder
 						</Button>
 						<Button
-							className={cn(PILL, "bg-white/15 text-white backdrop-blur hover:bg-white/25")}
+							className={cn(
+								PILL,
+								"bg-white/15 text-white backdrop-blur hover:bg-white/25"
+							)}
 							disabled={game.isFetching}
 							onClick={() => game.refetch()}
 						>
@@ -123,7 +129,10 @@ export function HomeHero() {
 				) : (
 					<>
 						<Button
-							className={cn(PILL, "bg-brand text-brand-foreground hover:bg-brand/90")}
+							className={cn(
+								PILL,
+								"bg-brand text-brand-foreground hover:bg-brand/90"
+							)}
 							disabled={!install || launch.isPending}
 							onClick={() => launch.mutate(undefined)}
 						>
@@ -132,7 +141,6 @@ export function HomeHero() {
 						</Button>
 						{best?.state ? (
 							<Button
-								aria-label={`Quick connect to ${serverName(best)}`}
 								className={cn(
 									PILL,
 									"max-w-full bg-white/15 text-white backdrop-blur hover:bg-white/25"
@@ -141,7 +149,7 @@ export function HomeHero() {
 								onClick={() => connect.mutate({ address: connectTarget(best) })}
 								title="Join the busiest server with a free seat"
 							>
-								Quick connect
+								Quick connect{" "}
 								<span className="truncate font-normal text-white/80">
 									{serverName(best)} · {best.state.players} / {best.state.slots}
 								</span>

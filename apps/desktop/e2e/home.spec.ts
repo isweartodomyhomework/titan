@@ -30,9 +30,13 @@ test.describe("home", () => {
 		await expect(
 			play.getByRole("heading", { name: "Ready to play" })
 		).toBeVisible();
-		await expect(play.getByRole("button", { name: "Launch TF2" })).toBeEnabled();
+		await expect(
+			play.getByRole("button", { name: "Launch TF2" })
+		).toBeEnabled();
 		await play
-			.getByRole("button", { name: "Quick connect to Titan SEA #4 — Chill Zone" })
+			.getByRole("button", {
+				name: "Quick connect Titan SEA #4 — Chill Zone · 21 / 32",
+			})
 			.click();
 		await expect(
 			play.getByRole("button", { name: /We Are Titan$/u })
@@ -63,10 +67,12 @@ test.describe("home", () => {
 		await expect(
 			play.getByRole("button", { name: "Choose TF2 folder" })
 		).toBeVisible();
-		await expect(play.getByRole("button", { name: "Look again" })).toBeVisible();
-		await expect(play.getByRole("button", { name: /Quick connect/u })).toHaveCount(
-			0
-		);
+		await expect(
+			play.getByRole("button", { name: "Look again" })
+		).toBeVisible();
+		await expect(
+			play.getByRole("button", { name: /Quick connect/u })
+		).toHaveCount(0);
 	});
 
 	test("Update all updates the packs with an update waiting", async ({

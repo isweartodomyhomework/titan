@@ -3,7 +3,10 @@
 // map, else the cover of the server's mode. The files are bundled from
 // apps/web/public at build time, so there is no second copy in the repo and
 // they show offline.
-import { mapPicture } from "../../../web/src/components/servers/map-pictures";
+import {
+	mapFileName,
+	mapPicture,
+} from "../../../web/src/components/servers/map-pictures";
 import { modeCover, modeOf } from "../../../web/src/components/servers/modes";
 import type { ServerView } from "../../../web/src/components/servers/types";
 import type { Server } from "./types";
@@ -24,8 +27,14 @@ const FILES = import.meta.glob<string>(
 export const bundled = (path: string | null): string | null =>
 	path ? (FILES[`${PUBLIC}${path}`] ?? null) : null;
 
-/** The picture of a server's map, else of its mode, else null. */
-export function serverArt(server: Pick<Server, "state" | "tags">): string | null {
+/**
+ * The picture of a server's map, else of its mode, else null. The map's own
+ * loading-screen shot comes first: the site's main menu pictures of 2Fort
+ * and Upward are faded sepia, too pale at row size.
+ */
+export function serverArt(
+	server: Pick<Server, "state" | "tags">
+): string | null {
 	const map = server.state?.map;
 	// modeOf reads the tags, the map and the mission; the launcher's server
 	// has no mission, and Machine Attacks servers are tagged.
@@ -33,5 +42,10 @@ export function serverArt(server: Pick<Server, "state" | "tags">): string | null
 		state: server.state ? { ...server.state, mission: "" } : null,
 		tags: server.tags,
 	} as unknown as Pick<ServerView, "state" | "tags">;
-	return bundled(mapPicture(map)) ?? bundled(modeCover(modeOf(view).key));
+	const stock = map ? `/servers/stock/${mapFileName(map)}.webp` : null;
+	return (
+		bundled(stock) ??
+		bundled(mapPicture(map)) ??
+		bundled(modeCover(modeOf(view).key))
+	);
 }
