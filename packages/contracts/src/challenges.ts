@@ -108,6 +108,17 @@ export interface CommunityOverview {
 		status: string;
 		week: number;
 	}[];
+	/**
+	 * The signed-in viewer's part of the current week; null when signed out
+	 * or no week runs. Optional: older servers do not send it.
+	 */
+	you?: CommunityPart | null;
+}
+
+/** A player's points this week and place among contributors (null at 0). */
+export interface CommunityPart {
+	points: number;
+	rank: number | null;
 }
 
 export interface LawModuleRow {

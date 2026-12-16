@@ -1,6 +1,6 @@
 // Weekly community challenges (communitychallenge_refresh.php,
 // communitychallenge_complete.php) + read models for the hub and the feed.
-import type { CommunityWeek } from "@hype/contracts/challenges";
+import type { CommunityPart, CommunityWeek } from "@hype/contracts/challenges";
 import {
 	ActivityModel,
 	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
@@ -88,6 +88,29 @@ export async function currentCommunityWeek(now = new Date()) {
 		.sort({ week: -1 })
 		.lean();
 	return week ? toView(week) : null;
+}
+
+/**
+ * The viewer's own part of a week: their points and place (null at 0 points).
+ * Every player with points gets the Legendary chest when the goal is met.
+ */
+export async function communityPartOf(
+	weekId: string,
+	steamId: string
+): Promise<CommunityPart> {
+	const row = await CommunityChallengeContributionModel.findOne(
+		{ steamId, weekId },
+		{ points: 1 }
+	).lean();
+	const points = Math.max(0, Math.floor(row?.points ?? 0));
+	if (points <= 0) {
+		return { points: 0, rank: null };
+	}
+	const ahead = await CommunityChallengeContributionModel.countDocuments({
+		points: { $gt: row?.points ?? 0 },
+		weekId,
+	});
+	return { points, rank: ahead + 1 };
 }
 
 export async function communityWeekByNumber(weekNumber: number) {

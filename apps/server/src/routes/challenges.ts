@@ -10,7 +10,7 @@
 // GET    /leaderboards/challenge/:id        per-challenge progress of every player
 // GET    /leaderboards/set/:id              per-set progress of every player (load_challenge_leaderboards.php)
 // GET    /law-modules                       Titan LAW modules (law_modules.php)
-// GET    /community                         current week + recent weeks
+// GET    /community                         current week + recent weeks + your part
 // GET    /community/weeks/:week             one week (for feed posts)
 // /factory/**                              staff: Challenge Factory (./challenges/factory.ts)
 //
@@ -39,6 +39,7 @@ import {
 	redeemEventCode,
 } from "../services/challenges/activation";
 import {
+	communityPartOf,
 	communityWeekByNumber,
 	currentCommunityWeek,
 	recentCommunityWeeks,
@@ -167,7 +168,11 @@ export const challengesRoutes = new Hono<AppEnv>()
 			currentCommunityWeek(),
 			recentCommunityWeeks(),
 		]);
-		return c.json({ current, recent });
+		// Per viewer, so never cached: the signed-in player's own points.
+		const steamId = c.get("profile")?.steamId;
+		const you =
+			current && steamId ? await communityPartOf(current.id, steamId) : null;
+		return c.json({ current, recent, you });
 	})
 	.get(
 		"/community/weeks/:week",

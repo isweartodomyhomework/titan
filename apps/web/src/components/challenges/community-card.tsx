@@ -17,7 +17,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { profileHref } from "@/components/site/user-chip";
 import { smallAvatar } from "@/lib/avatar";
 
-import type { CommunityOverview } from "./types";
+import type { CommunityOverview, CommunityPart } from "./types";
 
 type Week = NonNullable<CommunityOverview["current"]>;
 
@@ -64,6 +64,52 @@ function WeekPill({ week }: { week: Week }) {
 			<ClockIcon aria-hidden="true" className="size-4" />
 			{left ? `Resets in ${left}` : "Week over"}
 		</p>
+	);
+}
+
+function partText(you: CommunityPart, done: boolean): string {
+	if (done) {
+		return "Goal reached. Everyone who helped before it got a Legendary chest.";
+	}
+	return you.points > 0
+		? "You helped. Your Legendary chest comes when the goal reaches 100%."
+		: "Play on our servers this week to earn the Legendary chest.";
+}
+
+/** "Your part": the viewer's points this week, their place and a stamp. */
+function YourPart({ you, done }: { you: CommunityPart | null; done: boolean }) {
+	if (!you) {
+		return (
+			<section className="cg-you" data-state="out">
+				<h3 className="font-bold text-base">Your part</h3>
+				<p className="mt-2 text-muted-foreground text-sm">
+					Sign in to see your points this week.
+				</p>
+			</section>
+		);
+	}
+	const helped = you.points > 0;
+	return (
+		<section className="cg-you" data-state={helped ? "in" : "short"}>
+			<div className="flex items-start justify-between gap-3">
+				<div className="min-w-0">
+					<h3 className="font-bold text-base">Your part</h3>
+					<p className="cg-you-amount">
+						<Num value={you.points} />
+						<span className="cg-you-unit"> points</span>
+					</p>
+					{you.rank ? (
+						<p className="mt-1 text-muted-foreground text-sm tabular-nums">
+							#<Num value={you.rank} /> this week
+						</p>
+					) : null}
+				</div>
+				<span className="cg-stamp" data-state={helped ? "in" : "short"}>
+					{helped ? "Helped" : "Not yet"}
+				</span>
+			</div>
+			<p className="mt-2 font-medium text-sm">{partText(you, done)}</p>
+		</section>
 	);
 }
 
@@ -167,12 +213,10 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 				{week.participants === 1 ? "player helped" : "players helped"}
 			</p>
 
-			<TopContributors
-				className="mt-5"
-				note=""
-				top={topOf(week)}
-				unit="points"
-			/>
+			<div className="mt-5 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+				<YourPart done={done} you={data.you ?? null} />
+				<TopContributors note="" top={topOf(week)} unit="points" />
+			</div>
 
 			<PastWeeks data={data} />
 		</section>
