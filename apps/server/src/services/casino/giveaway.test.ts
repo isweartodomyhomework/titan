@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
 	BankItemModel,
 	FoundEntryModel,
+	GIVEAWAY_RULES,
+	GiveawayItemModel,
 	GiveawayModel,
+	InventoryItemModel,
+	ItemHistoryModel,
+	mongoose,
 	NotificationModel,
 } from "@hype/db";
 
@@ -163,6 +168,132 @@ describe("giveaways", () => {
 		});
 		expect(second.items.map((g) => g.number)).toEqual([1]);
 		expect(second.nextCursor).toBeNull();
+	});
+});
+
+describe("large giveaways (#680)", () => {
+	const prices = (n: number) => Array.from({ length: n }, (_, i) => 10 + i);
+	const sum = (n: number) => prices(n).reduce((a, b) => a + b, 0);
+	const timed = async <T>(label: string, run: () => Promise<T>) => {
+		const start = performance.now();
+		const out = await run();
+		// The size proof in the test output (CI log) for #680.
+		process.stdout.write(
+			`#680 ${label}: ${Math.round(performance.now() - start)} ms\n`
+		);
+		return out;
+	};
+	const expire = (id: string) =>
+		GiveawayModel.updateOne(
+			{ _id: id },
+			{ $set: { endsAt: new Date(Date.now() - 1000) } }
+		);
+
+	test("1,200 items: hosted in one transaction, drawn, and the winner gets every item once", async () => {
+		const host = await makeUser();
+		const items = await makeStakeItems(host, prices(1200));
+		const g = await timed("create 1200", () =>
+			createGiveaway(host, input(items))
+		);
+		expect(g.pot).toBe(sum(1200));
+		expect(await inventoryOf(host.userId)).toHaveLength(0);
+		expect(await heldRowsOf(g.id)).toHaveLength(1200);
+		expect(await GiveawayItemModel.countDocuments({ giveawayId: g.id })).toBe(
+			1200
+		);
+		expect((await GiveawayModel.findById(g.id).lean())?.itemCount).toBe(1200);
+		expect(
+			await ItemHistoryModel.countDocuments({ event: "locked", via: "giveaway" })
+		).toBe(1200);
+
+		const player = await makeUser();
+		await joinGiveaway(player, g.id);
+		await expire(g.id);
+		await timed("draw 1200", () => drawExpiredGiveaways());
+		const won = await inventoryOf(player.userId);
+		expect(won).toHaveLength(1200);
+		expect(new Set(won.map((row) => String(row.itemId))).size).toBe(1200);
+		expect(await heldRowsOf(g.id)).toHaveLength(0);
+		expect(await FoundEntryModel.countDocuments({ userId: player.id })).toBe(
+			1200
+		);
+	}, 120_000);
+
+	test("5,000 items (the cap): hosted, and returned to the host when nobody enters", async () => {
+		expect(GIVEAWAY_RULES.maxItems).toBe(5000);
+		const host = await makeUser();
+		const items = await makeStakeItems(host, prices(5000));
+		const g = await timed("create 5000", () =>
+			createGiveaway(host, input(items))
+		);
+		expect(g.pot).toBe(sum(5000));
+		expect(await heldRowsOf(g.id)).toHaveLength(5000);
+		await expire(g.id);
+		await timed("return 5000", () => drawExpiredGiveaways());
+		const back = await inventoryOf(host.userId);
+		expect(back).toHaveLength(5000);
+		// Each copy goes back under the inventory id it had: nothing lost or doubled.
+		expect(back.map((row) => String(row._id)).sort()).toEqual([...items].sort());
+		expect((await GiveawayModel.findById(g.id).lean())?.returnedToHost).toBe(
+			true
+		);
+	}, 180_000);
+
+	test("a failure halfway through 1,200 items leaves every item in the inventory", async () => {
+		const host = await makeUser();
+		const items = await makeStakeItems(host, prices(1200));
+		const nothingMoved = async () => {
+			const rows = await inventoryOf(host.userId);
+			expect(rows.map((row) => String(row._id)).sort()).toEqual(
+				[...items].sort()
+			);
+			expect(await BankItemModel.countDocuments({})).toBe(0);
+			expect(await GiveawayModel.countDocuments({})).toBe(0);
+			expect(await GiveawayItemModel.countDocuments({})).toBe(0);
+			expect(await ItemHistoryModel.countDocuments({})).toBe(0);
+		};
+		// Every item already left the inventory and was held when this fails.
+		const spy = spyOn(GiveawayItemModel, "insertMany").mockImplementationOnce(
+			(() => Promise.reject(new Error("crash halfway"))) as never
+		);
+		await expect(createGiveaway(host, input(items))).rejects.toThrow(
+			"crash halfway"
+		);
+		spy.mockRestore();
+		await nothingMoved();
+		// A favourite among them: refused, nothing held.
+		await InventoryItemModel.updateOne(
+			{ _id: items.at(-1) },
+			{ $set: { favourite: true } }
+		);
+		expect(await codeOf(createGiveaway(host, input(items)))).toBe(
+			"ITEM_UNAVAILABLE"
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: items.at(-1) },
+			{ $set: { favourite: false } }
+		);
+		await nothingMoved();
+		// The retry after the failure goes through with every item.
+		const g = await createGiveaway(host, input(items));
+		expect(await heldRowsOf(g.id)).toHaveLength(1200);
+		expect(await inventoryOf(host.userId)).toHaveLength(0);
+	}, 120_000);
+
+	test("above the cap: refused before anything is held, with the cap in the message", async () => {
+		const host = await makeUser();
+		const ids = Array.from({ length: GIVEAWAY_RULES.maxItems + 25 }, () =>
+			new mongoose.Types.ObjectId().toHexString()
+		);
+		const error = await createGiveaway(host, input(ids)).catch(
+			(e: { code: string; message: string }) => e
+		);
+		expect(error).toMatchObject({
+			code: "TOO_MANY_ITEMS",
+			message:
+				"A giveaway can hold at most 5,000 items. You picked 5,025: remove 25 and try again.",
+		});
+		expect(await GiveawayModel.countDocuments({})).toBe(0);
 	});
 });
 

@@ -110,7 +110,7 @@ You can enter each giveaway once, and you can't enter your own. There is no leve
 
 | Field | Options |
 | --- | --- |
-| Items | 1 to 100 from your inventory. Favourited items are not offered |
+| Items | 1 to 5,000 from your inventory. Favourited items are not offered |
 | Title | Required, up to 120 characters |
 | Message | Optional, up to 5,000 characters, Markdown supported |
 | Maximum entries | Any number, or 0 for no limit |

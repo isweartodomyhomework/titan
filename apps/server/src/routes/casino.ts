@@ -314,7 +314,9 @@ export const casinoRoutes = new Hono<AppEnv>()
 		validate(
 			"json",
 			z.object({
-				itemIds: z.array(objectId).min(1).max(GIVEAWAY_RULES.maxItems),
+				// The count (none, or above GIVEAWAY_RULES.maxItems) is checked by
+				// createGiveaway, which names the limit; the body limit bounds it here.
+				itemIds: z.array(objectId),
 				durationSec: z.number().int().positive(),
 				maxEntries: z.number().int().min(0).max(GIVEAWAY_RULES.maxEntries),
 				message: z.string().max(GIVEAWAY_RULES.maxMessage).default(""),

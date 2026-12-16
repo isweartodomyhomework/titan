@@ -40,6 +40,9 @@ import type { ObjectId, Session } from "./types";
 
 const NUMBER_RE = /^\d{1,9}$/;
 
+/** 5000 -> "5,000" (messages). */
+const count = (n: number) => n.toLocaleString("en-US");
+
 type GiveawayDoc = Giveaway & { _id: ObjectId };
 
 const lockRefOf = (g: { _id: ObjectId }) => ({
@@ -81,11 +84,12 @@ export function createGiveaway(
 	if (input.itemIds.length === 0) {
 		throw new CasinoError(400, "MIN", "You have not added any items!");
 	}
-	if (input.itemIds.length > GIVEAWAY_RULES.maxItems) {
+	const picked = new Set(input.itemIds).size;
+	if (picked > GIVEAWAY_RULES.maxItems) {
 		throw new CasinoError(
 			400,
 			"TOO_MANY_ITEMS",
-			`At most ${GIVEAWAY_RULES.maxItems} items per giveaway.`
+			`A giveaway can hold at most ${count(GIVEAWAY_RULES.maxItems)} items. You picked ${count(picked)}: remove ${count(picked - GIVEAWAY_RULES.maxItems)} and try again.`
 		);
 	}
 	return withTransaction(async (session) => {

@@ -7,10 +7,12 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 import {
+	GIVEAWAY_RULES,
 	GiveawayEntryModel,
 	GiveawayModel,
 	LotteryModel,
 	LotteryTicketModel,
+	mongoose,
 	SafeAttemptModel,
 	SafeModel,
 } from "@hype/db";
@@ -37,6 +39,11 @@ const { get, post } = await buildTestClient("/api/casino", (app) => {
 
 setupTestDb("routes_casino");
 beforeEach(clearCollections);
+
+interface ErrorBody {
+	code: string;
+	message: string;
+}
 
 const wrongCode = async () => {
 	const safe = await SafeModel.findById((await ensureActiveSafe())._id)
@@ -180,6 +187,32 @@ describe("POST /giveaways and /giveaways/:id/join", () => {
 		expect(await replay.json()).toEqual(await first.json());
 		expect(await GiveawayModel.countDocuments({})).toBe(1);
 	});
+
+	test("1,200 items are hosted; above the cap or none → a message that names it, never Invalid input", async () => {
+		const host = await makeUser();
+		const items = await makeStakeItems(
+			host,
+			Array.from({ length: 1200 }, () => 50)
+		);
+		const ok = await post("/giveaways", host.id, body(items));
+		expect(ok.status).toBe(201);
+		expect(((await ok.json()) as { pot: number }).pot).toBe(60_000);
+		expect(await inventoryOf(host.userId)).toHaveLength(0);
+
+		const tooMany = Array.from({ length: GIVEAWAY_RULES.maxItems + 1 }, () =>
+			new mongoose.Types.ObjectId().toHexString()
+		);
+		const over = await post("/giveaways", host.id, body(tooMany));
+		expect(over.status).toBe(400);
+		const error = ((await over.json()) as { error: ErrorBody }).error;
+		expect(error.code).toBe("TOO_MANY_ITEMS");
+		expect(error.message).toContain("at most 5,000 items");
+		expect(error.message).toContain("You picked 5,001");
+
+		const none = await post("/giveaways", host.id, body([]));
+		expect(none.status).toBe(400);
+		expect(await errorCode(none)).toBe("MIN");
+	}, 120_000);
 
 	test("join replay returns the stored entry (not ENTERED); parallel joins → one entry", async () => {
 		const host = await makeUser();

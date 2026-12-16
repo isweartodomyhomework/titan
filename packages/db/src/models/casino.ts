@@ -62,7 +62,12 @@ export const GIVEAWAY_RULES = {
 	] as const,
 	/** max entries: 0 (unlimited) .. 99,999,999. */
 	maxEntries: 99_999_999,
-	maxItems: 100,
+	/**
+	 * Items per giveaway. One transaction holds them all (all or nothing);
+	 * 5,000 is tested end to end (giveaway.test.ts) and its item ids (~135 KB)
+	 * stay under the API's default 256 KB request body limit.
+	 */
+	maxItems: 5000,
 	maxMessage: 5000,
 	maxTitle: 120,
 	/** "load more" page size. */

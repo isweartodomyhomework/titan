@@ -10,7 +10,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCwIcon, SearchIcon } from "lucide-react";
+import { ListChecksIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { ItemTile } from "@/components/coinflip/bits";
 import type { ItemView } from "@/components/coinflip/types";
@@ -19,6 +19,8 @@ import { Credits } from "@/components/core/num";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
+import { formatNumberFull } from "@/lib/format";
+import { addAll } from "./pick-limit";
 
 /**
  * Which game the items are for: the casino games (lottery, giveaways), a
@@ -57,9 +59,13 @@ export function useInvalidateStakeItems() {
 
 /** The picked items and their value, from the ids a picker holds. */
 export function pickedItems(items: readonly ItemView[], ids: string[]) {
-	const picked = items.filter((i) => ids.includes(i.id));
+	const wanted = new Set(ids);
+	const picked = items.filter((i) => wanted.has(i.id));
 	return { items: picked, total: picked.reduce((s, i) => s + i.price, 0) };
 }
+
+/** Tiles shown in the "Selected items" box; the rest is a count (a giveaway can hold thousands). */
+const SHOWN_PICKED = 48;
 
 /**
  * Pick items from the caller's inventory for a game (legacy
@@ -71,13 +77,17 @@ export function StakeItemPicker({
 	selected,
 	onChange,
 	maxItems,
+	bulk = false,
 }: {
 	from: StakeFor;
 	selected: string[];
 	onChange: (ids: string[]) => void;
 	maxItems?: number;
+	/** "Select all" and "Clear" buttons, for games that take many items (giveaways). */
+	bulk?: boolean;
 }) {
 	const [search, setSearch] = useState("");
+	const [capHit, setCapHit] = useState(false);
 	const query = useStakeItems(from);
 	const items = query.data?.items ?? [];
 	const q = search.trim().toLowerCase();
@@ -87,13 +97,24 @@ export function StakeItemPicker({
 			)
 		: items;
 	const chosen = pickedItems(items, selected);
+	const picked = new Set(selected);
+	const atCap = maxItems !== undefined && selected.length >= maxItems;
+	const unpickedShown = filtered.filter((i) => !picked.has(i.id)).length;
 
 	const toggle = (id: string) => {
-		if (selected.includes(id)) {
+		if (picked.has(id)) {
+			setCapHit(false);
 			onChange(selected.filter((x) => x !== id));
 		} else if (maxItems === undefined || selected.length < maxItems) {
 			onChange([...selected, id]);
+		} else {
+			setCapHit(true);
 		}
+	};
+	const selectAll = () => {
+		const next = addAll(selected, filtered, maxItems);
+		setCapHit(next.left > 0);
+		onChange(next.ids);
 	};
 
 	if (query.isPending) {
@@ -127,24 +148,36 @@ export function StakeItemPicker({
 	return (
 		<div className="space-y-3">
 			<div className="space-y-1.5">
-				<div className="flex items-center justify-between text-sm">
+				<div className="flex items-center justify-between gap-2 text-sm">
 					<span className="font-medium">
-						Selected items ({selected.length}
-						{maxItems === undefined ? "" : `/${maxItems}`})
+						Selected items{" "}
+						<span className="font-mono text-muted-foreground tabular-nums">
+							({formatNumberFull(selected.length)}
+							{maxItems === undefined
+								? ""
+								: ` / ${formatNumberFull(maxItems)}`}
+							)
+						</span>
 					</span>
 					<span className="inline-flex items-center gap-1 font-mono tabular-nums">
 						<CreditsIcon className="size-3.5" />
 						<Credits cents={chosen.total} />
 					</span>
 				</div>
+				{maxItems !== undefined && (atCap || capHit) ? (
+					<p className="text-muted-foreground text-xs" role="status">
+						Limit reached: at most {formatNumberFull(maxItems)} items.
+						{capHit ? " Remove some to pick others." : ""}
+					</p>
+				) : null}
 				<div className="min-h-12 rounded-md border border-dashed p-2">
 					{chosen.items.length === 0 ? (
 						<p className="py-2 text-center text-muted-foreground text-xs">
 							Select items from your inventory below.
 						</p>
 					) : (
-						<div className="flex flex-wrap gap-1">
-							{chosen.items.map((item) => (
+						<div className="flex flex-wrap items-center gap-1">
+							{chosen.items.slice(0, SHOWN_PICKED).map((item) => (
 								<ItemTile
 									item={item}
 									key={item.id}
@@ -152,6 +185,11 @@ export function StakeItemPicker({
 									selected
 								/>
 							))}
+							{chosen.items.length > SHOWN_PICKED ? (
+								<span className="px-1 font-mono text-muted-foreground text-xs tabular-nums">
+									+{formatNumberFull(chosen.items.length - SHOWN_PICKED)} more
+								</span>
+							) : null}
 						</div>
 					)}
 				</div>
@@ -171,6 +209,7 @@ export function StakeItemPicker({
 				<Button
 					aria-label="Refresh"
 					onClick={() => {
+						setCapHit(false);
 						onChange([]);
 						query.refetch();
 					}}
@@ -180,6 +219,35 @@ export function StakeItemPicker({
 					<RefreshCwIcon />
 				</Button>
 			</div>
+			{bulk ? (
+				<div className="flex flex-wrap items-center gap-2">
+					<Button
+						disabled={unpickedShown === 0 || atCap}
+						onClick={selectAll}
+						size="sm"
+						variant="outline"
+					>
+						<ListChecksIcon />
+						{q ? "Select all found" : "Select all"}
+					</Button>
+					<Button
+						disabled={selected.length === 0}
+						onClick={() => {
+							setCapHit(false);
+							onChange([]);
+						}}
+						size="sm"
+						variant="ghost"
+					>
+						Clear
+					</Button>
+					<span className="ml-auto text-muted-foreground text-xs tabular-nums">
+						{formatNumberFull(filtered.length)}{" "}
+						{filtered.length === 1 ? "item" : "items"}
+						{q ? " found" : " in your inventory"}
+					</span>
+				</div>
+			) : null}
 
 			<div className="flex max-h-80 flex-wrap gap-2 overflow-y-auto">
 				{filtered.map((item) => (
@@ -187,7 +255,7 @@ export function StakeItemPicker({
 						item={item}
 						key={item.id}
 						onClick={() => toggle(item.id)}
-						selected={selected.includes(item.id)}
+						selected={picked.has(item.id)}
 						showPrice
 						size="md"
 					/>

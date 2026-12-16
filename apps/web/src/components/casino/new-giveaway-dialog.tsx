@@ -11,13 +11,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -28,6 +22,7 @@ import { GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 import { formatLength } from "./format";
+import { itemsLine } from "./pick-limit";
 import { StakeItemPicker, useInvalidateStakeItems } from "./stake-item-picker";
 import type { GiveawayOptions } from "./types";
 
@@ -74,10 +69,13 @@ export function NewGiveawayDialog({
 		},
 	});
 	const maxEntries = options.data?.maxEntries ?? 99_999_999;
+	const maxItems = options.data?.maxItems;
 	const entriesValue = Number(entries || 0);
+	const tooMany = maxItems !== undefined && items.length > maxItems;
 	const valid =
 		title.trim().length > 0 &&
 		items.length > 0 &&
+		!tooMany &&
 		Number.isInteger(entriesValue) &&
 		entriesValue >= 0 &&
 		entriesValue <= maxEntries;
@@ -126,42 +124,41 @@ export function NewGiveawayDialog({
 						</div>
 						<div className="space-y-1.5">
 							<Label htmlFor="ga-length">Length</Label>
-							<Select
-								onValueChange={(v) => setLength(String(v))}
+							{/* A bottom drawer on a phone (OptionSelect). */}
+							<OptionSelect
+								id="ga-length"
+								onValueChange={setLength}
+								options={(options.data?.lengths ?? [Number(length)]).map(
+									(s) => ({ label: formatLength(s), value: String(s) })
+								)}
 								value={length}
-							>
-								<SelectTrigger
-									aria-label="Length"
-									className="w-full"
-									id="ga-length"
-								>
-									<SelectValue>{formatLength(Number(length))}</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{(options.data?.lengths ?? [Number(length)]).map((s) => (
-										<SelectItem key={s} value={String(s)}>
-											{formatLength(s)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
+							/>
 						</div>
 					</div>
 					{open ? (
 						<StakeItemPicker
+							bulk
 							from="casino"
+							maxItems={maxItems}
 							onChange={setItems}
 							selected={items}
 						/>
 					) : null}
 				</div>
-				<DialogFooter>
+				<DialogFooter className="sm:items-center">
 					<Button
 						disabled={!valid || create.isPending}
 						onClick={() => create.mutate()}
 					>
 						Create
 					</Button>
+					{/* Last in the column so a phone shows it above the button. */}
+					<p
+						className="text-muted-foreground text-xs sm:order-first sm:mr-auto"
+						role={tooMany ? "alert" : undefined}
+					>
+						{itemsLine(items.length, maxItems)}
+					</p>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
