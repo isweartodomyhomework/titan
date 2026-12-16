@@ -73,6 +73,8 @@ export interface ScanOptions {
 	/** Include only manifest paths matching this pattern. */
 	include?: RegExp;
 	root: string;
+	/** Lower-cased manifest paths another pack of the same run holds. */
+	skip?: ReadonlySet<string>;
 }
 
 export interface ScanResult {
@@ -142,7 +144,10 @@ export async function scanContent(options: ScanOptions): Promise<ScanResult> {
 			if (options.include && !options.include.test(path)) {
 				continue;
 			}
-			if (options.exclude?.test(path)) {
+			if (
+				options.exclude?.test(path) ||
+				options.skip?.has(path.toLowerCase())
+			) {
 				continue;
 			}
 			if (entry.kind === "symlink") {
@@ -155,11 +160,25 @@ export async function scanContent(options: ScanOptions): Promise<ScanResult> {
 		}
 	}
 
+	const files = await hashPaths(options, paths);
+	return { files, skipped, symlinks };
+}
+
+/**
+ * Hashes `root/<path>` for each manifest path, `concurrency` at a time;
+ * `sources` reads some of them from another path under `root`.
+ */
+async function hashPaths(
+	options: Pick<ScanOptions, "baseUrl" | "concurrency" | "root">,
+	paths: readonly string[],
+	sources: ReadonlyMap<string, string> = new Map()
+): Promise<ContentFileInput[]> {
 	const files: ContentFileInput[] = [];
 	const queue = [...paths];
 	const worker = async () => {
 		for (let path = queue.shift(); path; path = queue.shift()) {
-			const full = join(options.root, ...path.split("/"));
+			const source = sources.get(path) ?? path;
+			const full = join(options.root, ...source.split("/"));
 			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 			const [info, sha256] = await Promise.all([stat(full), sha256File(full)]);
 			files.push({
@@ -172,5 +191,124 @@ export async function scanContent(options: ScanOptions): Promise<ScanResult> {
 	};
 	const workers = normalizeConcurrency(options.concurrency);
 	await Promise.all(Array.from({ length: workers }, worker));
-	return { files: sortFiles(files), skipped, symlinks };
+	return sortFiles(files);
+}
+
+async function listDir(
+	dir: string,
+	cache: Map<string, string[]>
+): Promise<string[]> {
+	const cached = cache.get(dir);
+	if (cached) {
+		return cached;
+	}
+	const names = await readdir(dir).catch(() => [] as string[]);
+	cache.set(dir, names);
+	return names;
+}
+
+/**
+ * The on-disk spelling of a manifest path under `root`, or null. Each folder
+ * and file name matches exactly first, then ignoring case: configs don't
+ * always match the case of the files, and FastDL hosts are case-sensitive.
+ */
+export async function resolvePathCase(
+	root: string,
+	path: string,
+	cache: Map<string, string[]> = new Map()
+): Promise<string | null> {
+	const found: string[] = [];
+	for (const segment of path.split("/")) {
+		// biome-ignore lint/performance/noAwaitInLoops: each folder depends on the last
+		const names = await listDir(join(root, ...found), cache);
+		const lower = segment.toLowerCase();
+		const name =
+			names.find((n) => n === segment) ??
+			names.find((n) => n.toLowerCase() === lower);
+		if (name === undefined || isIgnored(name)) {
+			return null;
+		}
+		found.push(name);
+	}
+	const info = await stat(join(root, ...found)).catch(() => null);
+	return info?.isFile() ? found.join("/") : null;
+}
+
+/**
+ * Where a listed file is: `root/<path>`, else `root/custom/<folder>/<path>`
+ * (folders in name order), the way the game finds files.
+ */
+async function findListed(
+	root: string,
+	path: string,
+	cache: Map<string, string[]>
+): Promise<{ path: string; source: string } | null> {
+	const direct = await resolvePathCase(root, path, cache);
+	if (direct !== null) {
+		return { path: direct, source: direct };
+	}
+	const custom = await listDir(join(root, "custom"), cache);
+	for (const folder of [...custom].sort()) {
+		if (isIgnored(folder)) {
+			continue;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: first match wins
+		const found = await resolvePathCase(
+			join(root, "custom", folder),
+			path,
+			cache
+		);
+		if (found !== null) {
+			return { path: found, source: `custom/${folder}/${found}` };
+		}
+	}
+	return null;
+}
+
+export interface ListedScanOptions
+	extends Pick<ScanOptions, "baseUrl" | "concurrency" | "root"> {
+	/** Files to hash; an `optional` one is left out quietly when absent. */
+	files: readonly { optional: boolean; path: string }[];
+}
+
+export interface ListedScanResult {
+	files: ContentFileInput[];
+	/** Listed files that are not under the root or its custom folders. */
+	missing: string[];
+	/** Listed paths that are not portable / safe. */
+	skipped: string[];
+}
+
+/**
+ * Hashes a list of files under `root` or its `custom/*` folders (each once,
+ * in its on-disk case).
+ */
+export async function scanListedFiles(
+	options: ListedScanOptions
+): Promise<ListedScanResult> {
+	const cache = new Map<string, string[]>();
+	const paths = new Map<string, string>();
+	const sources = new Map<string, string>();
+	const missing: string[] = [];
+	const skipped: string[] = [];
+	for (const entry of options.files) {
+		if (!isSafeContentPath(entry.path)) {
+			skipped.push(entry.path);
+			continue;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: shares the folder cache
+		const found = await findListed(options.root, entry.path, cache);
+		if (found === null) {
+			if (!entry.optional) {
+				missing.push(entry.path);
+			}
+		} else if (!isSafeContentPath(found.path)) {
+			skipped.push(found.path);
+		} else if (!paths.has(found.path.toLowerCase())) {
+			paths.set(found.path.toLowerCase(), found.path);
+			sources.set(found.path, found.source);
+		}
+	}
+	const files = await hashPaths(options, [...paths.values()], sources);
+	return { files, missing, skipped };
 }

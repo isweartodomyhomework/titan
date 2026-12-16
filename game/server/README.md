@@ -242,7 +242,9 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   `data/freak_fortress_2/characters.cfg` and titan's boss balance `configs/freak_fortress_2/*.cfg`,
   both from this repo (the release's configs with titan's values, marked `// titan`). The three packs
   get titan's health and rage curves times their own ratio to the release's standard boss, so Blitzkrieg
-  stays a five-life boss and Gray Mann keeps his cash-menu rage. The release's
+  stays a five-life boss and Gray Mann keeps his cash-menu rage. Titan Desktop's Freak Fortress pack
+  (`mode-ff2`, titantf/titan#629) is built from the same two files: every file FF2 Rewrite sends for
+  the listed bosses, plus the arena dome, so a new boss lands in the pack with its config. The release's
   player weapon rebalance (`loadout.cfg`, `weapons_*.cfg`) stays out: x10 is the only one. tf2x10 builds
   its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone.
   `plugins/vshbots_move.sp` (the bots' walking, built into `freakfortress/` and `deathrun/`) finds
