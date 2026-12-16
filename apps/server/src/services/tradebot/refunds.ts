@@ -1,0 +1,333 @@
+// After a payment: refunds, trades Steam rolls back, and the staff tools.
+
+import {
+	DonationModel,
+	KeyPaymentModel,
+	KeyPaymentOrderModel,
+	PaymentOrderModel,
+} from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import { shortenPlus } from "../commerce/plus";
+import type { ClientSession, ObjectId } from "../commerce/types";
+import { notify } from "../commerce/users";
+import type { TradebotConfig } from "./config";
+import { TradebotError } from "./errors";
+import { type FulfilResult, fulfilOrder } from "./fulfil";
+import {
+	type Id,
+	type OrderLean,
+	type PaymentLean,
+	type SerializedKeyOrder,
+	serializeOrder,
+	serializePayment,
+	TRADE_ROLLED_BACK,
+	upsertOfferRecord,
+	VERIFY_EVERY_MS,
+	VERIFY_WINDOW_MS,
+} from "./records";
+
+interface RefundOptions {
+	adminId?: Id | undefined;
+	automatic: boolean;
+	note: string;
+	reason: "CHARGEBACK" | "STEAM_ROLLBACK";
+	revokePlus: boolean;
+}
+
+/** Set the refund flag (or, on an already flagged payment, the revoked time). */
+async function writeRefundFlag(
+	payment: PaymentLean,
+	flagged: boolean,
+	revokedMs: number,
+	options: RefundOptions,
+	now: Date,
+	session: ClientSession
+): Promise<void> {
+	const res = flagged
+		? await KeyPaymentModel.updateOne(
+				{ _id: payment._id },
+				{ $set: { "refund.revokedMs": revokedMs } },
+				{ session }
+			)
+		: await KeyPaymentModel.updateOne(
+				{ _id: payment._id, "refund.flaggedAt": { $exists: false } },
+				{
+					$set: {
+						refund: {
+							automatic: options.automatic,
+							flaggedAt: now,
+							...(options.adminId ? { flaggedById: options.adminId } : {}),
+							note: options.note,
+							reason: options.reason,
+							revokedMs,
+						},
+					},
+				},
+				{ session }
+			);
+	if (res.matchedCount !== 1) {
+		throw new TradebotError(409, "ALREADY_FLAGGED", "Payment already flagged");
+	}
+}
+
+/** Billing row refunded, Donation removed (goal, top supporters, billing), order marked. */
+async function markLedgersRefunded(
+	payment: PaymentLean,
+	now: Date,
+	session: ClientSession
+): Promise<void> {
+	const paymentOrder = await PaymentOrderModel.findOneAndUpdate(
+		{
+			...(payment.paymentOrderId
+				? { _id: payment.paymentOrderId }
+				: { polarOrderId: `tf2keys:${payment.tradeOfferId}` }),
+			status: "fulfilled",
+		},
+		{ $set: { status: "refunded" } },
+		{ session }
+	).lean<{ _id: ObjectId }>();
+	const donationOrderId = payment.paymentOrderId ?? paymentOrder?._id;
+	if (donationOrderId) {
+		await DonationModel.deleteOne(
+			{ paymentOrderId: donationOrderId },
+			{ session }
+		);
+	}
+	await KeyPaymentOrderModel.updateOne(
+		{ _id: payment.orderId },
+		{ $set: { refundedAt: now } },
+		{ session }
+	);
+}
+
+/**
+ * Flag a payment refunded: removes its Donation (monthly goal, top
+ * supporters, billing), marks the PaymentOrder refunded and the order, and
+ * optionally revokes the Titan+ it granted (recording what was actually
+ * removed). A flagged payment can still be revoked later, once.
+ */
+function refundPayment(
+	paymentId: Id,
+	options: RefundOptions,
+	now = new Date()
+) {
+	return withTransaction(async (session) => {
+		const payment = await KeyPaymentModel.findById(paymentId, null, {
+			session,
+		}).lean<PaymentLean>();
+		if (!payment) {
+			throw new TradebotError(404, "PAYMENT_NOT_FOUND", "Payment not found");
+		}
+		const flagged = Boolean(payment.refund?.flaggedAt);
+		const revoke =
+			options.revokePlus &&
+			payment.grantedMs > 0 &&
+			!((payment.refund?.revokedMs ?? 0) > 0);
+		if (flagged && !revoke) {
+			throw new TradebotError(
+				409,
+				"ALREADY_FLAGGED",
+				"Payment already flagged"
+			);
+		}
+		const revokedMs = revoke
+			? await shortenPlus(payment.userId, payment.grantedMs, session, now)
+			: (payment.refund?.revokedMs ?? 0);
+		await writeRefundFlag(payment, flagged, revokedMs, options, now, session);
+		if (!flagged) {
+			await markLedgersRefunded(payment, now, session);
+		}
+		const fresh = await KeyPaymentModel.findById(payment._id, null, {
+			session,
+		}).lean<PaymentLean>();
+		return serializePayment(fresh ?? payment);
+	});
+}
+
+/** Fulfilled bot payments whose trade status is due for a re-check (rollback detection). */
+export async function listPaymentsToVerify(now = new Date(), limit = 50) {
+	const rows = await KeyPaymentModel.find({
+		$or: [
+			{ verifiedAt: { $exists: false } },
+			{ verifiedAt: { $lt: new Date(now.getTime() - VERIFY_EVERY_MS) } },
+		],
+		receivedAt: { $gte: new Date(now.getTime() - VERIFY_WINDOW_MS) },
+		"refund.flaggedAt": { $exists: false },
+		source: "bot",
+	})
+		.sort({ verifiedAt: 1 })
+		.limit(limit)
+		.lean<PaymentLean[]>();
+	return rows.map((p) => ({
+		orderId: String(p.orderId),
+		receivedAt: p.receivedAt.toISOString(),
+		tradeOfferId: p.tradeOfferId,
+	}));
+}
+
+/**
+ * Bot report of a fulfilled trade's current ETradeStatus. A rollback (Steam
+ * Support, failed commit, escrow rollback) reverses the payment: refund
+ * flag, Titan+ revoked, Donation removed, payer notified and blocked from
+ * paying with keys again.
+ */
+export async function recordTradeVerification(
+	input: { tradeOfferId: string; tradeStatus: number },
+	now = new Date()
+): Promise<{ reversed: boolean }> {
+	const payment = await KeyPaymentModel.findOne({
+		tradeOfferId: input.tradeOfferId,
+	}).lean<PaymentLean>();
+	if (!payment) {
+		throw new TradebotError(404, "PAYMENT_NOT_FOUND", "Payment not found");
+	}
+	await KeyPaymentModel.updateOne(
+		{ _id: payment._id },
+		{ $set: { tradeStatus: input.tradeStatus, verifiedAt: now } }
+	);
+	if (!TRADE_ROLLED_BACK.has(input.tradeStatus)) {
+		return { reversed: false };
+	}
+	try {
+		await refundPayment(
+			payment._id,
+			{
+				automatic: true,
+				note: `Steam trade status ${input.tradeStatus} (rolled back)`,
+				reason: "STEAM_ROLLBACK",
+				revokePlus: true,
+			},
+			now
+		);
+	} catch (error) {
+		if (!(error instanceof TradebotError && error.code === "ALREADY_FLAGGED")) {
+			throw error;
+		}
+	}
+	await notify({
+		message:
+			"Your TF2 key payment was reversed on Steam, so the Titan+ time it bought was removed. Contact support if this is a mistake.",
+		payload: { tradeOfferId: input.tradeOfferId },
+		recipientId: payment.userId,
+		title: "Key payment reversed",
+		type: "tradebot.reversed",
+	});
+	return { reversed: true };
+}
+
+/* ---------------------------------- admin --------------------------------- */
+
+export interface AdminFulfilInput {
+	/** Received asset ids (validated like the bot's; never paid twice). */
+	assetIds?: string[] | undefined;
+	note: string;
+	/** Real Steam offer that paid the order; must match the order's claimed offer when it has one. */
+	tradeOfferId?: string | undefined;
+}
+
+/**
+ * Staff fulfil (e.g. keys received outside the bot). The order and its offer
+ * id are read inside the fulfil transaction, so this never races a bot claim
+ * and never overwrites the claimed offer. Held orders are refused: the bot
+ * fulfils them once the trade is complete.
+ */
+export function adminFulfil(
+	orderId: string,
+	adminId: Id,
+	input: AdminFulfilInput,
+	config: TradebotConfig
+): Promise<FulfilResult> {
+	return fulfilOrder(
+		{
+			assetIds: input.assetIds ?? [],
+			manualById: adminId,
+			note: input.note,
+			orderId,
+			receivedAt: new Date(),
+			source: "manual",
+			tradeOfferId: input.tradeOfferId,
+		},
+		config
+	);
+}
+
+/**
+ * Close an order whose keys never arrived (stuck accepted, held, pending):
+ * frees the user's open-order slot. A still-active offer is then declined by
+ * the bot (its offer record becomes "released").
+ */
+export async function adminFailOrder(
+	orderId: string,
+	adminId: Id,
+	note: string,
+	config: TradebotConfig,
+	now = new Date()
+): Promise<SerializedKeyOrder> {
+	const order = await withTransaction(async (session) => {
+		const updated = await KeyPaymentOrderModel.findOneAndUpdate(
+			{ _id: orderId, status: { $in: ["pending", "accepted", "held"] } },
+			{
+				$set: {
+					failureReason: `${note} (staff ${String(adminId)})`,
+					lastDecline: {
+						at: now,
+						kind: "released",
+						reason: "ADMIN_FAILED",
+						tradeOfferId: "",
+					},
+					status: "failed",
+				},
+				$unset: { open: "" },
+			},
+			{ returnDocument: "after", session }
+		).lean<OrderLean>();
+		if (!updated) {
+			throw new TradebotError(
+				409,
+				"ORDER_NOT_FAILABLE",
+				"Only pending, held or accepted orders can be closed"
+			);
+		}
+		if (updated.tradeOfferId) {
+			await upsertOfferRecord(
+				{
+					orderId: updated._id,
+					partner: updated.steamId,
+					reason: "ADMIN_FAILED",
+					state: "released",
+					tradeOfferId: updated.tradeOfferId,
+					userId: updated.userId,
+				},
+				session
+			);
+		}
+		await notify(
+			{
+				message: `Your key payment order ${updated.code} was closed by staff: ${note}`,
+				payload: { orderId: String(updated._id) },
+				recipientId: updated.userId,
+				title: "Key payment order closed",
+				type: "tradebot.failed",
+			},
+			session
+		);
+		return updated;
+	});
+	return serializeOrder(order, config, now.getTime());
+}
+
+/** Flag a payment as refunded/disputed (keys returned or charged back); optionally revoke the Titan+ granted. */
+export function adminFlagRefund(
+	paymentId: string,
+	adminId: Id,
+	input: { note: string; revokePlus: boolean }
+) {
+	return refundPayment(paymentId, {
+		adminId,
+		automatic: false,
+		note: input.note,
+		reason: "CHARGEBACK",
+		revokePlus: input.revokePlus,
+	});
+}

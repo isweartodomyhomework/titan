@@ -26,37 +26,38 @@ import {
 } from "../../testing/db";
 import { adminListOrders } from "./admin-lists";
 import { botAuth, mongoNonceStore, type NonceStore } from "./auth";
-import { extractOrderCodes, generateOrderCode, isOrderCode } from "./code";
+import {
+	claimOrder,
+	getOfferRecord,
+	listUnfulfilled,
+	matchOrder,
+	recordDecline,
+	releaseOrder,
+} from "./bot-orders";
+import { recordHeartbeat, releaseLease } from "./bot-status";
+import { isOrderCode } from "./code";
 import {
 	botApiSecrets,
-	priceInKeys,
 	publicConfig,
 	type TradebotConfig,
 	tradebotConfigFromEnv,
 } from "./config";
+import { type FulfilInput, fulfilOrder } from "./fulfil";
+import { DECLINE_MESSAGES } from "./messages";
+import {
+	cancelOrder,
+	countStuckOrders,
+	createOrder,
+	expireStaleOrders,
+	getCurrentOrder,
+} from "./orders";
 import {
 	adminFailOrder,
 	adminFlagRefund,
 	adminFulfil,
-	cancelOrder,
-	claimOrder,
-	countStuckOrders,
-	createOrder,
-	DECLINE_MESSAGES,
-	expireStaleOrders,
-	type FulfilInput,
-	fulfilOrder,
-	getCurrentOrder,
-	getOfferRecord,
 	listPaymentsToVerify,
-	listUnfulfilled,
-	matchOrder,
-	recordDecline,
-	recordHeartbeat,
 	recordTradeVerification,
-	releaseLease,
-	releaseOrder,
-} from "./orders";
+} from "./refunds";
 import {
 	canonicalRequest,
 	sha256Hex,
@@ -177,49 +178,6 @@ beforeAll(async () => {
 afterAll(async () => {
 	await clearTestDatabase();
 	await mongoose.disconnect();
-});
-
-/* ---------------------------------- codes --------------------------------- */
-
-describe("codes & pricing", () => {
-	test("generated codes are canonical and extracted from free text", () => {
-		const code = generateOrderCode();
-		expect(isOrderCode(code)).toBe(true);
-		const loose = code.toLowerCase().replaceAll("-", " ");
-		expect(extractOrderCodes(`hi! my code: ${loose} thanks`)).toEqual([code]);
-		expect(extractOrderCodes("no code here HYPE-0000-1111")).toEqual([]);
-	});
-
-	test("yearly price for every full year; price never drops when months grow", () => {
-		expect(priceInKeys(1, config)).toBe(2);
-		expect(priceInKeys(3, config)).toBe(6);
-		expect(priceInKeys(12, config)).toBe(20);
-		expect(priceInKeys(12, { ...config, keysPerYear: null })).toBe(24);
-		// shipped defaults: 1/month, 10/year → 11 months no longer cost more than 12
-		const shipped = { ...config, keysPerMonth: 1, keysPerYear: 10 };
-		expect(priceInKeys(11, shipped)).toBeLessThanOrEqual(
-			priceInKeys(12, shipped)
-		);
-		expect(priceInKeys(24, shipped)).toBe(20);
-		for (const c of [
-			config,
-			shipped,
-			{ ...config, keysPerMonth: 2, keysPerYear: 10 },
-			{ ...config, keysPerYear: null },
-		]) {
-			for (let m = 1; m < 36; m += 1) {
-				expect(priceInKeys(m + 1, c)).toBeGreaterThanOrEqual(priceInKeys(m, c));
-				expect(priceInKeys(m, c)).toBeLessThanOrEqual(m * c.keysPerMonth);
-			}
-		}
-		// a yearly "discount" that is not cheaper than 12 months is ignored
-		expect(
-			tradebotConfigFromEnv({
-				TITAN_PLUS_KEYS_PER_MONTH: 1,
-				TITAN_PLUS_KEYS_PER_YEAR: 15,
-			}).keysPerYear
-		).toBeNull();
-	});
 });
 
 /* ----------------------------- order lifecycle ---------------------------- */

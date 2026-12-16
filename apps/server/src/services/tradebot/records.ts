@@ -1,0 +1,199 @@
+// Shapes and serializers the trade-bot services share: key orders, payments
+// and the audit record of every trade offer.
+
+import {
+	type KeyPaymentOrderStatus,
+	KeyTradeOfferModel,
+	type KeyTradeOfferState,
+} from "@hype/db";
+import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
+
+import type { ClientSession, ObjectId } from "../commerce/types";
+import { STUCK_AFTER_MS, type TradebotConfig } from "./config";
+import { declineMessage } from "./messages";
+
+export type Id = string | ObjectId;
+
+/**
+ * ETradeStatus values meaning the items went back (failed after accept,
+ * Steam Support rollback, escrow rollback). Mirrored in apps/trade-bot.
+ */
+export const TRADE_STATUS_COMPLETE = 3;
+export const TRADE_ROLLED_BACK = new Set([4, 5, 6, 7, 8, 9, 11]);
+/** Fulfilled bot payments are re-checked (daily) for this long. */
+export const VERIFY_WINDOW_MS = 30 * 86_400_000;
+export const VERIFY_EVERY_MS = 86_400_000;
+
+type DeclineKind = "declined" | "held" | "released";
+
+/* ------------------------------- serializers ------------------------------ */
+
+export interface OrderLean {
+	_id: ObjectId;
+	acceptedAt?: Date | null;
+	bonusMonth?: boolean | null;
+	botSteamId?: string;
+	cancelledAt?: Date | null;
+	code: string;
+	createdAt: Date;
+	expiresAt: Date;
+	failureReason?: string | null;
+	fulfilledAt?: Date | null;
+	idempotencyKey?: string | null;
+	keysPerMonth?: number;
+	keysRequired: number;
+	lastDecline?: {
+		at?: Date;
+		kind?: string;
+		reason?: string;
+		tradeOfferId?: string;
+	} | null;
+	months: number;
+	plusUntil?: Date | null;
+	refundedAt?: Date | null;
+	status: KeyPaymentOrderStatus;
+	steamId: string;
+	tradeOfferId?: string | null;
+	updatedAt: Date;
+	userId: ObjectId;
+}
+
+const isStuck = (o: OrderLean, now: number): boolean =>
+	o.status === "accepted" &&
+	Boolean(o.acceptedAt) &&
+	now - (o.acceptedAt as Date).getTime() > STUCK_AFTER_MS;
+
+export function serializeOrder(
+	o: OrderLean,
+	config: TradebotConfig,
+	now = Date.now()
+) {
+	return {
+		acceptedAt: isoOrNull(o.acceptedAt),
+		bonusMonth: o.bonusMonth === true,
+		// Always the current bot: after a rotation the old account must never be shown next to the new trade link.
+		botSteamId: config.botSteamId,
+		code: o.code,
+		createdAt: createdIsoOf(o),
+		expiresAt: o.expiresAt.toISOString(),
+		failureReason: o.failureReason ?? null,
+		fulfilledAt: isoOrNull(o.fulfilledAt),
+		id: String(o._id),
+		keysRequired: o.keysRequired,
+		lastDecline: o.lastDecline?.reason
+			? {
+					at: isoOrNull(o.lastDecline.at),
+					code: o.lastDecline.reason,
+					kind: (o.lastDecline.kind ?? "declined") as DeclineKind,
+					message: declineMessage(o.lastDecline.reason),
+				}
+			: null,
+		months: o.months,
+		plusUntil: isoOrNull(o.plusUntil),
+		refundedAt: isoOrNull(o.refundedAt),
+		status: o.status,
+		stuck: isStuck(o, now),
+		tradeOfferId: o.tradeOfferId ?? null,
+		tradeUrl: config.tradeUrl,
+	};
+}
+export type SerializedKeyOrder = ReturnType<typeof serializeOrder>;
+
+export interface PaymentLean {
+	_id: ObjectId;
+	assetIds: string[];
+	bonusMonth: boolean;
+	createdAt: Date;
+	grantedMs: number;
+	keys: number;
+	manualById?: ObjectId;
+	months: number;
+	note?: string;
+	orderId: ObjectId;
+	paymentOrderId?: ObjectId;
+	plusUntil?: Date;
+	receivedAt: Date;
+	refund?: {
+		automatic?: boolean;
+		flaggedAt?: Date;
+		flaggedById?: ObjectId;
+		note?: string;
+		reason?: string;
+		revokedMs?: number;
+	};
+	source: "bot" | "manual";
+	steamId: string;
+	tradeId?: string;
+	tradeOfferId: string;
+	tradeStatus?: number;
+	userId: ObjectId;
+	verifiedAt?: Date;
+}
+
+export const serializePayment = (p: PaymentLean) => ({
+	assetIds: p.assetIds,
+	bonusMonth: p.bonusMonth,
+	createdAt: createdIsoOf(p),
+	grantedMs: p.grantedMs,
+	id: String(p._id),
+	keys: p.keys,
+	months: p.months,
+	note: p.note ?? "",
+	orderId: String(p.orderId),
+	plusUntil: isoOrNull(p.plusUntil),
+	receivedAt: p.receivedAt.toISOString(),
+	refund: p.refund?.flaggedAt
+		? {
+				automatic: p.refund.automatic === true,
+				flaggedAt: isoOrNull(p.refund.flaggedAt),
+				flaggedById: p.refund.flaggedById ? String(p.refund.flaggedById) : null,
+				note: p.refund.note ?? "",
+				reason: p.refund.reason ?? "CHARGEBACK",
+				revokedMs: p.refund.revokedMs ?? 0,
+			}
+		: null,
+	source: p.source,
+	steamId: p.steamId,
+	tradeId: p.tradeId ?? null,
+	tradeOfferId: p.tradeOfferId,
+	tradeStatus: p.tradeStatus ?? null,
+	userId: String(p.userId),
+	verifiedAt: isoOrNull(p.verifiedAt),
+});
+export type SerializedKeyPayment = ReturnType<typeof serializePayment>;
+
+interface OfferRecordInput {
+	itemsToGive?: number | undefined;
+	itemsToReceive?: number | undefined;
+	orderId?: Id | null;
+	partner: string;
+	reason?: string;
+	state: KeyTradeOfferState;
+	tradeOfferId: string;
+	userId?: Id | null;
+}
+
+export function upsertOfferRecord(
+	input: OfferRecordInput,
+	session?: ClientSession
+) {
+	return KeyTradeOfferModel.updateOne(
+		{ tradeOfferId: input.tradeOfferId },
+		{
+			$set: {
+				partnerSteamId: input.partner,
+				reason: input.reason ?? "",
+				state: input.state,
+				...(input.orderId ? { orderId: input.orderId } : {}),
+				...(input.userId ? { userId: input.userId } : {}),
+				...(input.itemsToGive === undefined
+					? {}
+					: { itemsToGive: input.itemsToGive }),
+				...(input.itemsToReceive === undefined
+					? {}
+					: { itemsToReceive: input.itemsToReceive }),
+			},
+		},
+		{ session, upsert: true }
+	);
+}

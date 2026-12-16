@@ -14,7 +14,7 @@ import {
 	type PaymentLean,
 	serializeOrder,
 	serializePayment,
-} from "./orders";
+} from "./records";
 
 interface ProfileName {
 	avatar?: string;
