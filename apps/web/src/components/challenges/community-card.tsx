@@ -6,7 +6,10 @@ import { useId } from "react";
 import { GoalMeter } from "@/components/community/goal-meter";
 import { percentOf } from "@/components/community/logic";
 import { TopContributors } from "@/components/community/top-contributors";
-import type { CommunityMilestone } from "@/components/community/types";
+import type {
+	CommunityContributor,
+	CommunityMilestone,
+} from "@/components/community/types";
 import { useNow } from "@/components/community/use-now";
 import { Num } from "@/components/core/num";
 import { timeLeft } from "@/components/seasons/season-look";
@@ -29,14 +32,18 @@ function chestMilestone(week: Week): CommunityMilestone {
 	};
 }
 
-function topOf(week: Week) {
-	return week.topContributors.map((t, i) => ({
-		amount: t.points,
-		avatarUrl: smallAvatar(t.user?.avatar),
-		href: profileHref(t.user?.steamId) ?? undefined,
-		name: t.user?.name ?? "Unknown player",
-		rank: i + 1,
-	}));
+function topOf(week: Week): CommunityContributor[] {
+	return week.topContributors.map((t, i) => {
+		// Widened to string first: `Route ?? undefined` is too big a union for TypeScript.
+		const href: string | null = profileHref(t.user?.steamId);
+		return {
+			amount: t.points,
+			avatarUrl: smallAvatar(t.user?.avatar),
+			href: href ?? undefined,
+			name: t.user?.name ?? "Unknown player",
+			rank: i + 1,
+		};
+	});
 }
 
 function WeekPill({ week }: { week: Week }) {
