@@ -8,9 +8,9 @@ addons_fetch() {
 	local u
 	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).
 	A_STAC=$(pinned https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip 470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5) || exit 1
-	# TITAN_GAMEMODES=mvm: Attack on Teufort 1.4.1, Mann vs. Machine on normal maps (titantf/titan#612).
+	# TITAN_GAMEMODES=mvm: Attack on Teufort 1.5.0, Mann vs. Machine on normal maps (titantf/titan#612).
 	if [[ $TITAN_GAMEMODES == mvm ]]; then
-		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.4.1/aot-1.4.1.zip 75f3d2a26b8e9e504ba9105c41d4c4d5ce5913268eafb6d35c34ec6f5539b701) || exit 1
+		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.0/aot-1.5.0.zip 9905bbae637ba0c795c75abbafdcb46adcc5f1fd979d336ec08b9dd99016d0d2) || exit 1
 	fi
 	# TITAN_MODE=x1000: RTD 2.5.5 (Phil25): rtd.smx with its perks and phrases, all from the one release zip.
 	if [[ $TITAN_MODE == x1000 ]]; then
