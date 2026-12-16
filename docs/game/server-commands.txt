@@ -138,6 +138,8 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !speak|!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines|Open the voice line menu|Cosmetics
 !radio|!stopradio, !listen|Open the radio|Cosmetics
 !radiovolume <percent 10-100>|!radiovol|Set the radio volume: <percent 10-100>|Cosmetics
+!mission [popfile]||Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]|Mann vs. Machine
+!missions||Open the mission menu of this MvM map|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
 !adminmenu||Admin menu|Seasonal events

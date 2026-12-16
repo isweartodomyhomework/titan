@@ -162,6 +162,27 @@ async function waitForBot(rcon: Rcon, count: number, timeoutMs: number) {
 	}
 }
 
+// `status` names the running map; host_map keeps the first one after a changelevel.
+const STATUS_MAP = /^map\s+:\s*(?<map>\S+)/mu;
+
+/** Loads `map` unless it runs already, then gives the plugins time to start on it. */
+async function changeMap(rcon: Rcon, map: string, timeoutMs: number) {
+	const current = async () =>
+		STATUS_MAP.exec(await rcon.exec("status"))?.groups?.map;
+	if ((await current()) === map) {
+		return;
+	}
+	await rcon.exec(`changelevel ${map}`);
+	const end = Date.now() + timeoutMs;
+	while ((await current()) !== map && Date.now() < end) {
+		await sleep(1000);
+	}
+	await sleep(15_000);
+}
+
+/** The map of the mvm suite: the run's map when it is an MvM map. */
+const MVM_MAP = "mvm_decoy";
+
 export const SUITES: Suite[] = [
 	{
 		about: "every titan plugin and runtime extension loads and runs",
@@ -312,6 +333,22 @@ export const SUITES: Suite[] = [
 			// Let the bots spawn and land.
 			await sleep(8000);
 			await pluginSuite(ctx, "taunts", "sm_titantest_taunts", 180_000);
+			await ctx.rcon.exec("tf_bot_kick all");
+		},
+	},
+	{
+		about:
+			"on an mvm_ map, the !mission menu lists the map's missions and RED bots vote the mission over (passed, failed, cooldown, during a wave, admin)",
+		name: "mvm",
+		async run(ctx) {
+			// Last suite: it leaves the server on the MvM map.
+			const map = ctx.cfg.map.startsWith("mvm_") ? ctx.cfg.map : MVM_MAP;
+			await changeMap(ctx.rcon, map, 120_000);
+			await ctx.rcon.exec("tf_bot_kick all");
+			await ctx.rcon.exec("tf_bot_add 4 red easy noquota");
+			await waitForBot(ctx.rcon, 4, 30_000);
+			await sleep(8000);
+			await pluginSuite(ctx, "mvm", "sm_titantest_mvm", 240_000);
 			await ctx.rcon.exec("tf_bot_kick all");
 		},
 	},

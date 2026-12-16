@@ -2,13 +2,15 @@
 // MvM_LoadRandomMission in titan/gamemode/mvm.sp). The map list ("MvM" map
 // list, mvm_* maps) is matched with the stock popfiles plus those of
 // scripts/population/ (setup.sh installs the Machine Attacks popfiles there);
-// each popfile belongs to the map with the longest name it contains. On map
+// each popfile belongs to the map with the longest name it starts with. On map
 // start one popfile of the current map is chosen with `tf_mvm_popfile`.
 //
 // rafmod refuses every mission name in the first ten seconds of a map until
 // somebody votes for one (it takes the start of the map for a vote), so a fresh
 // server kept the map's default mission and Attack on Teufort maps had no
 // robots (#612). Such a command waits here until those seconds are over.
+//
+// Players change the mission from a menu (catalog.sp, menu.sp, vote.sp).
 
 #define POPULATION_PATH "scripts/population/"
 #define RAFMOD_VOTE_WINDOW 10.5
@@ -19,15 +21,39 @@ ArrayList g_hMvmMaps;    // known mvm_* maps
 static char g_sWaitingPopfile[PLATFORM_MAX_PATH];
 static Handle g_hWaitingPopfile;
 
-static const char g_sStockPopfiles[][] =
+// TF2's own missions: popfile, the name TF2 shows, difficulty (g_sMissionTiers).
+static const char g_sStockMissions[][][] =
 {
-	"mvm_bigrock", "mvm_bigrock_advanced1", "mvm_bigrock_advanced2", "mvm_coaltown", "mvm_coaltown_intermediate",
-	"mvm_coaltown_intermediate2", "mvm_coaltown_advanced", "mvm_coaltown_advanced2", "mvm_decoy",
-	"mvm_decoy_intermediate", "mvm_decoy_intermediate2", "mvm_decoy_advanced", "mvm_decoy_advanced2",
-	"mvm_decoy_advanced3", "mvm_ghost_town", "mvm_ghost_town_666", "mvm_mannworks", "mvm_mannworks_intermediate",
-	"mvm_mannworks_intermediate2", "mvm_mannworks_advanced", "mvm_mannworks_expert1", "mvm_mannworks_ironman",
-	"mvm_mannhattan", "mvm_mannhattan_advanced1", "mvm_mannhattan_advanced2", "mvm_rottenburg",
-	"mvm_rottenburg_advanced1", "mvm_rottenburg_advanced2"
+	{ "mvm_bigrock", "Benign Infiltration", "norm" },
+	{ "mvm_bigrock_advanced1", "Broken Parts", "adv" },
+	{ "mvm_bigrock_advanced2", "Bone Shaker", "adv" },
+	{ "mvm_coaltown", "Crash Course", "norm" },
+	{ "mvm_coaltown_intermediate", "Cave-in", "int" },
+	{ "mvm_coaltown_intermediate2", "Quarry", "int" },
+	{ "mvm_coaltown_advanced", "Ctrl+Alt+Destruction", "adv" },
+	{ "mvm_coaltown_advanced2", "CPU Slaughter", "adv" },
+	{ "mvm_coaltown_expert1", "Cataclysm", "exp" },
+	{ "mvm_decoy", "Doe's Drill", "norm" },
+	{ "mvm_decoy_intermediate", "Doe's Doom", "int" },
+	{ "mvm_decoy_intermediate2", "Day of Wreckening", "int" },
+	{ "mvm_decoy_advanced", "Disk Deletion", "adv" },
+	{ "mvm_decoy_advanced2", "Data Demolition", "adv" },
+	{ "mvm_decoy_advanced3", "Disintegration", "adv" },
+	{ "mvm_decoy_expert1", "Desperation", "exp" },
+	{ "mvm_ghost_town", "Caliginous Caper", "666" },
+	{ "mvm_ghost_town_666", "Ghost Town 666", "666" },
+	{ "mvm_mannworks", "Mann-euvers", "norm" },
+	{ "mvm_mannworks_intermediate", "Mean Machines", "int" },
+	{ "mvm_mannworks_intermediate2", "Mann Hunt", "int" },
+	{ "mvm_mannworks_advanced", "Machine Massacre", "adv" },
+	{ "mvm_mannworks_ironman", "Mech Mutilation", "adv" },
+	{ "mvm_mannworks_expert1", "Mannslaughter", "exp" },
+	{ "mvm_mannhattan", "Big Apple Barricade", "int" },
+	{ "mvm_mannhattan_advanced1", "Empire Escalation", "adv" },
+	{ "mvm_mannhattan_advanced2", "Metro Malice", "adv" },
+	{ "mvm_rottenburg", "Village Vanguard", "int" },
+	{ "mvm_rottenburg_advanced1", "Hamlet Hostility", "adv" },
+	{ "mvm_rottenburg_advanced2", "Bavarian Botbash", "adv" }
 };
 
 void Mission_Init()
@@ -57,65 +83,122 @@ Action Mission_OnPopfileCommand(int client, const char[] command, int argc)
 Action Mission_LoadWaiting(Handle timer)
 {
 	g_hWaitingPopfile = null;
-	ServerCommand("tf_mvm_popfile %s", g_sWaitingPopfile);
+	ServerCommand("tf_mvm_popfile \"%s\"", g_sWaitingPopfile);
 	return Plugin_Stop;
 }
 
 void Mission_OnMapEnd()
 {
 	delete g_hWaitingPopfile;
+	Catalog_Clear();
+	Vote_OnMapEnd();
 }
 
+/** False while a wave runs and while TF2 shows how it ended. */
+bool Mission_BetweenWaves()
+{
+	RoundState state = GameRules_GetRoundState();
+	if (state == RoundState_TeamWin || state == RoundState_GameOver)
+	{
+		return false;
+	}
+	int resource = Mvm_ObjectiveResource();
+	return state != RoundState_RoundRunning
+		|| (resource != -1 && GetEntProp(resource, Prop_Send, "m_bMannVsMachineBetweenWaves") != 0);
+}
+
+/** The missions of every known map; the current map is always one of them. */
 void Mission_GenerateMapData()
 {
+	for (int i = 0; i < g_hMvmMaps.Length; i++)
+	{
+		char known[PLATFORM_MAX_PATH];
+		ArrayList old;
+		g_hMvmMaps.GetString(i, known, sizeof(known));
+		if (g_hPopfiles.GetValue(known, old))
+		{
+			delete old;
+		}
+	}
+	g_hPopfiles.Clear();
+	g_hMvmMaps.Clear();
+
+	char map[PLATFORM_MAX_PATH];
 	int serial = -1;
 	ArrayList mapList = view_as<ArrayList>(ReadMapList(null, serial, "MvM", MAPLIST_FLAG_MAPSFOLDER | MAPLIST_FLAG_NO_DEFAULT));
-	if (mapList == null)
+	if (mapList != null)
+	{
+		for (int i = 0; i < mapList.Length; i++)
+		{
+			mapList.GetString(i, map, sizeof(map));
+			Mission_AddMap(map);
+		}
+		delete mapList;
+	}
+	GetCurrentMap(map, sizeof(map));
+	Mission_AddMap(map);
+	if (g_hMvmMaps.Length == 0)
 	{
 		return;
 	}
-	Regex mvm = new Regex("^mvm_.*");
-	char map[PLATFORM_MAX_PATH];
-	for (int i = 0; i < mapList.Length; i++)
-	{
-		mapList.GetString(i, map, sizeof(map));
-		if (mvm.Match(map) > 0 && g_hMvmMaps.FindString(map) == -1)
-		{
-			g_hMvmMaps.PushString(map);
-			g_hPopfiles.SetValue(map, new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH)));
-		}
-	}
-	delete mapList;
 
-	for (int i = 0; i < sizeof(g_sStockPopfiles); i++)
+	for (int i = 0; i < sizeof(g_sStockMissions); i++)
 	{
-		Mission_AddPopfile(g_sStockPopfiles[i]);
+		Mission_AddPopfile(g_sStockMissions[i][0]);
 	}
-	if (!DirExists(POPULATION_PATH, true))
+	DirectoryListing dir = DirExists(POPULATION_PATH, true) ? OpenDirectory(POPULATION_PATH, true) : null;
+	if (dir == null)
 	{
-		delete mvm;
 		return;
 	}
-	DirectoryListing dir = OpenDirectory(POPULATION_PATH, true);
-	if (dir != null)
+	char file[PLATFORM_MAX_PATH];
+	FileType type;
+	while (dir.GetNext(file, sizeof(file), type))
 	{
-		char file[PLATFORM_MAX_PATH];
-		FileType type;
-		while (dir.GetNext(file, sizeof(file), type))
+		int len = strlen(file);
+		if (type == FileType_File && len > 4 && StrContains(file, "mvm_", false) == 0 && StrEqual(file[len - 4], ".pop", false))
 		{
-			int len = strlen(file);
-			if (type == FileType_File && len > 4 && mvm.Match(file) > 0 && StrEqual(file[len - 4], ".pop", false))
-			{
-				file[len - 4] = '\0';
-				Mission_AddPopfile(file);
-			}
+			file[len - 4] = '\0';
+			Mission_AddPopfile(file);
 		}
-		delete dir;
 	}
-	delete mvm;
+	delete dir;
 }
 
-/** The popfile belongs to the known map with the longest name it contains. */
+void Mission_AddMap(const char[] map)
+{
+	if (StrContains(map, "mvm_", false) == 0 && Mission_FindMap(map) == -1)
+	{
+		g_hMvmMaps.PushString(map);
+		g_hPopfiles.SetValue(map, new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH)));
+	}
+}
+
+int Mission_FindMap(const char[] map)
+{
+	return Mission_FindName(g_hMvmMaps, map);
+}
+
+/** Index of a map or popfile name in a list, upper and lower case alike, or -1. */
+int Mission_FindName(ArrayList list, const char[] name)
+{
+	char entry[PLATFORM_MAX_PATH];
+	for (int i = 0; i < list.Length; i++)
+	{
+		list.GetString(i, entry, sizeof(entry));
+		if (StrEqual(entry, name, false))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+/**
+ * The popfile belongs to the known map with the longest name it starts with, in
+ * any case: mvm_TrainHouse_Expert.pop is for mvm_trainhouse. It keeps its own
+ * spelling, since file names on Linux are case-sensitive.
+ */
 void Mission_AddPopfile(const char[] popfile)
 {
 	int best = -1;
@@ -125,7 +208,7 @@ void Mission_AddPopfile(const char[] popfile)
 	{
 		g_hMvmMaps.GetString(i, map, sizeof(map));
 		int len = strlen(map);
-		if (StrContains(popfile, map) != -1 && len > bestLen)
+		if (len > bestLen && StrContains(popfile, map, false) == 0 && (popfile[len] == '_' || popfile[len] == '\0'))
 		{
 			best = i;
 			bestLen = len;
@@ -138,42 +221,70 @@ void Mission_AddPopfile(const char[] popfile)
 	}
 	g_hMvmMaps.GetString(best, map, sizeof(map));
 	ArrayList list;
-	if (g_hPopfiles.GetValue(map, list) && list.FindString(popfile) == -1)
+	if (g_hPopfiles.GetValue(map, list) && Mission_FindName(list, popfile) == -1)
 	{
 		list.PushString(popfile);
 	}
 }
 
+/** The current map's popfiles (the plugin's own list), or null off mvm_ maps. */
+ArrayList Mission_CurrentPopfiles()
+{
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	// Attack on Teufort chooses the missions of the normal maps itself.
+	if (StrContains(map, "mvm_", false) != 0)
+	{
+		return null;
+	}
+	int index = Mission_FindMap(map);
+	if (index == -1)
+	{
+		// Installed after the plugin loaded, or not in the map list.
+		Mission_GenerateMapData();
+		index = Mission_FindMap(map);
+	}
+	g_hMvmMaps.GetString(index, map, sizeof(map));
+	ArrayList list;
+	g_hPopfiles.GetValue(map, list);
+	return list;
+}
+
 /** Legacy MvM_LoadRandomMission: `tf_mvm_popfile <random popfile of this map>`. */
 void Mission_LoadRandom()
 {
-	if (!Mvm_Playing())
+	ArrayList list = Mvm_Playing() ? Mission_CurrentPopfiles() : null;
+	if (list == null)
 	{
 		return;
 	}
-	char current[PLATFORM_MAX_PATH], map[PLATFORM_MAX_PATH];
-	GetCurrentMap(current, sizeof(current));
-	// Attack on Teufort chooses the missions of the normal maps itself.
-	if (StrContains(current, "mvm_") != 0)
+	if (list.Length == 0)
 	{
+		LogError("titan-mvm: no mission for this map");
 		return;
 	}
-	for (int i = 0; i < g_hMvmMaps.Length; i++)
+	char popfile[PLATFORM_MAX_PATH];
+	list.GetString(GetRandomInt(0, list.Length - 1), popfile, sizeof(popfile));
+	Mission_Load(popfile);
+}
+
+void Mission_Load(const char[] popfile)
+{
+	ServerCommand("tf_mvm_popfile \"%s\"", popfile);
+	LogMessage("Updated mission to '%s'.", popfile);
+}
+
+/** TF2's name and difficulty for one of its own missions. */
+bool Mission_Stock(const char[] popfile, char[] label, int labelLen, char[] tier, int tierLen)
+{
+	for (int i = 0; i < sizeof(g_sStockMissions); i++)
 	{
-		g_hMvmMaps.GetString(i, map, sizeof(map));
-		if (StrContains(map, current) == -1)
+		if (StrEqual(popfile, g_sStockMissions[i][0], false))
 		{
-			continue;
+			strcopy(label, labelLen, g_sStockMissions[i][1]);
+			strcopy(tier, tierLen, g_sStockMissions[i][2]);
+			return true;
 		}
-		ArrayList list;
-		if (g_hPopfiles.GetValue(map, list) && list.Length > 0)
-		{
-			char popfile[PLATFORM_MAX_PATH];
-			list.GetString(GetRandomInt(0, list.Length - 1), popfile, sizeof(popfile));
-			ServerCommand("tf_mvm_popfile %s", popfile);
-			LogMessage("Updated mission to '%s'.", popfile);
-		}
-		return;
 	}
-	LogError("titan-mvm: no mission list for %s", current);
+	return false;
 }

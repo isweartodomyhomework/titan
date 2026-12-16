@@ -8,7 +8,8 @@ Attacks team. The files here are kept as released; only the line endings changed
 - `population/`: the 21 mission files (popfiles), one per map. They `#base` only the stock
   `robot_standard.pop` and `robot_giant.pop`. `game/server/setup.sh` installs them into
   `tf/scripts/population/` on every server, and `titan-mvm` picks a random mission of the current
-  map from these and the stock popfiles.
+  map from these and the stock popfiles. Players vote for another mission of the map with `/mission`
+  (titantf/titan#683).
 - `population-community/`: missions of the old titan MvM servers' community maps (titantf/titan#59), by their
   original authors, with the templates they `#base`. Installed into the same folder. Missions that need
   the sigsegv extension are left out.

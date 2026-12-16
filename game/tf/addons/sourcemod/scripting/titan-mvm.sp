@@ -13,7 +13,10 @@
 //
 // Robots scale to the number of human defenders (scale.sp, #615).
 //
-// Modules (titan-mvm/*.sp): globals, mission, wave, entities, novus, scale.
+// Players change the mission between waves with !mission (#683).
+//
+// Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
+// entities, novus, scale.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -22,7 +25,6 @@
 #include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
-#include <regex>
 #include <ripext>
 #include <titan/api>
 #include <titan/version>
@@ -32,10 +34,17 @@
 
 #include "titan-mvm/globals.sp"
 #include "titan-mvm/mission.sp"
+#include "titan-mvm/catalog.sp"
+#include "titan-mvm/vote.sp"
+#include "titan-mvm/menu.sp"
 #include "titan-mvm/wave.sp"
 #include "titan-mvm/entities.sp"
 #include "titan-mvm/novus.sp"
 #include "titan-mvm/scale.sp"
+#if defined TITAN_LIVETEST
+#include <titan/test>
+#include "titan-mvm/livetest.sp"
+#endif
 
 public Plugin myinfo =
 {
@@ -46,10 +55,21 @@ public Plugin myinfo =
 	url = "https://titan.tf"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	Vote_MarkOptional();
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	Mission_Init();
+	Vote_Init();
+	Menu_Init();
+#if defined TITAN_LIVETEST
+	LiveTest_Init();
+#endif
 	Wave_Init();
 	Novus_Init();
 	Scale_Init();

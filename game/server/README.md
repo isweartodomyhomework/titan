@@ -180,7 +180,15 @@ sudo /srv/titan/src/game/server/setup.sh --restart
 
 Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the
 upgrade stations of episodes 7 and 8 (`scripts/ma_pu`) and two soundscapes next to them; titan-mvm
-picks a random mission of the current map from them and the stock ones. The 10 defenders are TF2's
+picks a random mission of the current map from them and the stock ones (file names in any case:
+`mvm_TrainHouse_Expert.pop` is a mission of `mvm_trainhouse`). On `mvm_` maps `/mission` (or
+`/missions`) opens a menu of the map's missions by difficulty with their wave counts (titantf/titan#683).
+A pick starts a yes/no vote on TF2's vote panel (NativeVotes; a SourceMod vote without it) between
+waves only; it passes with 60% of the votes cast (`titan_mvm_mission_vote_percent`), a failed vote
+blocks the next for 60 s (`titan_mvm_mission_vote_cooldown`), and a vote that passes after a wave began
+switches when that wave ends. An admin with the change-map flag (override `titan_mvm_mission`)
+switches at once; `titan_mvm_mission_vote 0` leaves the switch to admins. The new mission starts at
+wave 1. On Attack on Teufort maps `/mission` is AOT's own menu. The 10 defenders are TF2's
 own limits (`tf_mvm_defenders_team_size 10`, `tf_mvm_max_connected_players 10` in
 `cfg/titan-mvm.cfg`), so no plugin moves players between teams. Setup rewrites that file on every
 run; the same two set by hand in `cfg/sourcemod/sourcemod.cfg` run later and win, so remove them

@@ -47,6 +47,7 @@ static const char g_sTips[][] =
 	"%DOWNLOADS%",
 	"%MOTD%",
 	"%PLAYERS%",
+	"{{MVM}}Tip | \x07FFFFFFType \x074BDEFF/mission\x07FFFFFF between waves to vote for another mission or map.",
 	"{{MVM}}Tip | \x07FFFFFFType \x074BDEFF/voterestart\x07FFFFFF to restart the wave if a wave is glitched.",
 	"{{MVM}}Tip | \x07FFFFFFType \x074BDEFF/wave (number)\x07FFFFFF to skip to a specific wave.",
 	"{{MVM}}Tip | \x07FFFFFFProgress through waves faster and skip setup period by typing \x074BDEFF/ready\x07FFFFFF to enable automatic readying for all players.",
