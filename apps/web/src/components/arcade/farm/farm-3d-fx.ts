@@ -120,17 +120,58 @@ export function pourPose(k: number): { inOut: number; tip: number } {
 	return { inOut, tip };
 }
 
+/** How the farm is lit in one theme, over the map's own baked light. */
+export interface FarmLook {
+	/** How bright the sky behind the yard is drawn, 1 as the map has it. */
+	air: number;
+	/** The camera's exposure: it opens the whole yard up. */
+	exposure: number;
+	/** The light from the camera's side, so the crop's face reads. */
+	fill: number;
+	lantern: number;
+	sky: number;
+	sun: number;
+	/** How much of the sky's tint is washed out, 0 (the map's own) to 1
+	 * (white), so green leaves stay green in Harvest's yellow air. */
+	wash: number;
+}
+
+export const FARM_LOOKS: Readonly<Record<"day" | "night", FarmLook>> = {
+	day: {
+		air: 0.6,
+		exposure: 2.6,
+		fill: 1.1,
+		lantern: 0,
+		sky: 1.3,
+		sun: 2.4,
+		wash: 0.6,
+	},
+	night: {
+		air: 1.3,
+		exposure: 2.8,
+		fill: 0.5,
+		lantern: 2.4,
+		sky: 0.9,
+		sun: 0.8,
+		wash: 0.35,
+	},
+};
+
 export interface FarmLights {
+	/** The light from the camera's side. */
+	fill: Three.DirectionalLight;
 	hemi: Three.HemisphereLight;
 	/** The night's lamp by the bed, off by day. */
 	lantern: Three.PointLight;
 	sun: Three.DirectionalLight;
 }
 
-/** The light: the map's sky colour all round, its sun from its own way. */
+/** The light: the map's sky colour all round, its sun from its own way, and
+ * a soft fill from where the camera stands. */
 export function farmLights(THREE: typeof Three): FarmLights {
-	const hemi = new THREE.HemisphereLight(0xff_ff_ff, 0x3a_2a_1c, 1.2);
-	const sun = new THREE.DirectionalLight(0xff_ff_ff, 2.4);
+	const hemi = new THREE.HemisphereLight(0xff_ff_ff, 0x8a_70_56);
+	const fill = new THREE.DirectionalLight(0xff_f4_e4);
+	const sun = new THREE.DirectionalLight(0xff_ff_ff);
 	sun.castShadow = true;
 	sun.shadow.mapSize.set(1024, 1024);
 	sun.shadow.bias = -0.0005;
@@ -143,5 +184,5 @@ export function farmLights(THREE: typeof Three): FarmLights {
 	box.near = 0.5;
 	box.far = 40;
 	const lantern = new THREE.PointLight(0xff_b8_6a, 0, 6, 1.6);
-	return { hemi, lantern, sun };
+	return { fill, hemi, lantern, sun };
 }

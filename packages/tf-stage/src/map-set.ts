@@ -48,6 +48,14 @@ async function decoded(url: string): Promise<ImageBitmap> {
 	});
 }
 
+export interface ShowOptions {
+	/** Milliseconds of the map's light baked at a stretch, for a page that
+	 * shows nothing else until the map stands; short slices without it. */
+	bakeMs?: number;
+	/** Stands but is not drawn until the map's group is shown. */
+	hidden?: boolean;
+}
+
 export interface MapSet {
 	/** True while a map stands on the stage. */
 	readonly active: boolean;
@@ -75,7 +83,7 @@ export interface MapSet {
 		where: SceneMap | null,
 		maps: readonly MapInfo[],
 		onProgress?: (done: number) => void,
-		options?: { hidden?: boolean }
+		options?: ShowOptions
 	) => Promise<string | null>;
 	/** The map's sky turned with it, or null. */
 	readonly sky: Sky | null;
@@ -123,7 +131,8 @@ export function createMapSet(
 
 	async function loadMap(
 		info: MapInfo,
-		onProgress?: (done: number) => void
+		onProgress?: (done: number) => void,
+		bakeMs?: number
 	): Promise<Shown> {
 		const gltf = await load(mapUrl(base, info), (event) => {
 			const total = event.total || info.bytes;
@@ -137,31 +146,46 @@ export function createMapSet(
 				noInk(material);
 			}
 		});
+		// The sky comes while the light is baked.
+		const skyLoads = loadSky(info);
 		const [atlas, probes] = await Promise.all([
 			loadAtlas(info),
 			loadProbes(info),
 		]);
 		// Baked a slice at a time: a map stood up behind another holds no frame.
-		const lighting = await lightMapInSlices(kit, gltf.scene, atlas, probes);
+		const lighting = await lightMapInSlices(
+			kit,
+			gltf.scene,
+			atlas,
+			probes,
+			bakeMs
+		);
 		const group = new THREE.Group();
 		group.name = `map:${info.id}`;
 		group.add(gltf.scene);
-		const sky = info.sky
-			? await Promise.all(
-					info.sky.faces.map((face) => decoded(mapFileUrl(base, face)))
-				)
-					.then((faces) => {
-						// Three draws decoded bitmaps as cube faces; its types only name <img>.
-						const texture = new THREE.CubeTexture(
-							faces as unknown as HTMLImageElement[]
-						);
-						texture.colorSpace = THREE.SRGBColorSpace;
-						texture.needsUpdate = true;
-						return texture;
-					})
-					.catch(() => null)
-			: null;
+		const sky = await skyLoads;
 		return { gltf, group, id: info.id, info, lighting, probes, sky };
+	}
+
+	/** The map's sky, or null when it has none or it fails. */
+	async function loadSky(info: MapInfo): Promise<Three.CubeTexture | null> {
+		if (!info.sky) {
+			return null;
+		}
+		try {
+			const faces = await Promise.all(
+				info.sky.faces.map((face) => decoded(mapFileUrl(base, face)))
+			);
+			// Three draws decoded bitmaps as cube faces; its types only name <img>.
+			const texture = new THREE.CubeTexture(
+				faces as unknown as HTMLImageElement[]
+			);
+			texture.colorSpace = THREE.SRGBColorSpace;
+			texture.needsUpdate = true;
+			return texture;
+		} catch {
+			return null;
+		}
 	}
 
 	/** The map's lightmap atlas, or null when it has none or it fails. */
@@ -241,7 +265,7 @@ export function createMapSet(
 		where: SceneMap | null,
 		maps: readonly MapInfo[],
 		onProgress?: (done: number) => void,
-		options: { hidden?: boolean } = {}
+		options: ShowOptions = {}
 	): Promise<string | null> {
 		token += 1;
 		const mine = token;
@@ -257,7 +281,7 @@ export function createMapSet(
 		if (shown?.id !== where.id) {
 			free();
 			try {
-				const next = await loadMap(found.info, onProgress);
+				const next = await loadMap(found.info, onProgress, options.bakeMs);
 				if (mine !== token) {
 					next.lighting.dispose();
 					disposeTree(THREE, next.gltf.scene);

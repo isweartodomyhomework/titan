@@ -24,6 +24,8 @@ import { createFarmBed, createFarmCrop } from "./farm-3d-crop";
 import {
 	clamp01,
 	cropPose,
+	FARM_LOOKS,
+	type FarmLook,
 	farmLights,
 	type Moments,
 	pourPose,
@@ -59,9 +61,9 @@ export interface FarmView {
 
 export const FARM_VIEW: FarmView = {
 	bed: FARM_BED_AT,
-	fov: 32,
+	fov: 46,
 	heading: 0,
-	pitch: 16,
+	pitch: 11,
 	plotY: 0.42,
 };
 
@@ -89,11 +91,22 @@ export interface FarmWorld {
 }
 
 const DEG = Math.PI / 180;
+/** Least milliseconds between two frames: half a 60 Hz screen's while the
+ * crop only sways, rarely when nothing moves; a moment plays at full rate. */
+const CALM_MS = 30;
+const STILL_MS = 240;
+/** A phone's screen is small and its pixels many: fewer are drawn there. */
+const PHONE_WIDTH = 640;
+const SHARP = { desk: 1.75, phone: 1.5 } as const;
+/** Milliseconds of the map's light baked at a stretch: nothing 3D shows
+ * before it is done, so it runs in longer slices than the stage's own. */
+const BAKE_MS = 20;
 
 export async function createFarmWorld(
 	canvas: HTMLCanvasElement,
 	options: {
 		base?: string;
+		looks?: Readonly<Record<FarmTheme, FarmLook>>;
 		reducedMotion: boolean;
 		soil: string;
 		theme: FarmTheme;
@@ -104,13 +117,13 @@ export async function createFarmWorld(
 	const { THREE } = kit;
 	const base = options.base ?? DEFAULT_ASSET_BASE;
 	const view = options.view ?? FARM_VIEW;
+	const looks = options.looks ?? FARM_LOOKS;
 
 	const renderer = new THREE.WebGLRenderer({
 		antialias: true,
 		canvas,
 		powerPreference: "low-power",
 	});
-	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.NeutralToneMapping;
 	renderer.shadowMap.enabled = true;
@@ -122,8 +135,8 @@ export async function createFarmWorld(
 	const maps = await fetchMaps(base);
 	const mapSet: MapSet = createMapSet(kit, scene, models.load, base);
 
-	const { hemi, lantern, sun } = farmLights(THREE);
-	scene.add(hemi, sun, sun.target);
+	const { fill, hemi, lantern, sun } = farmLights(THREE);
+	scene.add(hemi, sun, sun.target, fill, fill.target);
 
 	// The bed's place: on the map's floor under its middle.
 	const farm = new THREE.Group();
@@ -184,12 +197,21 @@ export async function createFarmWorld(
 		}
 	}
 
-	function light() {
+	function light(look: FarmLook) {
+		renderer.toneMappingExposure = look.exposure;
+		scene.backgroundIntensity = look.air;
+		hemi.intensity = look.sky;
+		sun.intensity = look.sun;
+		fill.intensity = look.fill;
+		lantern.intensity = look.lantern;
+		// The fill stands over the camera's shoulder.
+		fill.target.position.copy(farm.position);
+		fill.position.copy(farm.localToWorld(new THREE.Vector3(2, 3, 5)));
 		const here = mapSet.lightAt([farm.position.x, groundY, farm.position.z]);
 		if (!here) {
 			return;
 		}
-		hemi.color.set(here.ambient);
+		hemi.color.set(here.ambient).lerp(new THREE.Color(0xff_ff_ff), look.wash);
 		const way = new THREE.Vector3(...here.sun.direction).normalize();
 		sun.color.set(here.sun.color);
 		sun.target.position.copy(farm.position);
@@ -202,21 +224,20 @@ export async function createFarmWorld(
 	}
 
 	async function setTheme(theme: FarmTheme) {
-		const problem = await mapSet.show(FARM_MAPS[theme], maps);
+		const problem = await mapSet.show(FARM_MAPS[theme], maps, undefined, {
+			bakeMs: BAKE_MS,
+		});
 		if (problem) {
 			throw new Error(problem);
 		}
-		const night = theme === "night";
-		renderer.toneMappingExposure = night ? 1.35 : 1.1;
-		hemi.intensity = night ? 0.7 : 1.2;
-		sun.intensity = night ? 0.6 : 2.4;
-		lantern.intensity = night ? 3.2 : 0;
 		place();
-		light();
+		light(looks[theme]);
 	}
 
 	function frame(plot: FarmFrame, width: number, height: number) {
 		const size = { height: Math.max(1, height), width: Math.max(1, width) };
+		const sharp = size.width < PHONE_WIDTH ? SHARP.phone : SHARP.desk;
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio, sharp));
 		renderer.setSize(size.width, size.height, false);
 		camera.aspect = size.width / size.height;
 		// Far enough that the bed's width fills the box's width.
@@ -289,6 +310,14 @@ export async function createFarmWorld(
 		renderer.render(scene, camera);
 	}
 
+	function loop() {
+		const playing = Object.values(moments).some((at) => at !== null);
+		const calm = options.reducedMotion ? STILL_MS : CALM_MS;
+		if (playing || performance.now() - last >= calm) {
+			draw(tick());
+		}
+	}
+
 	await setTheme(options.theme);
 
 	// The yard and the bucket, placed once the map is there.
@@ -333,7 +362,7 @@ export async function createFarmWorld(
 			running = on;
 			if (on) {
 				last = performance.now();
-				renderer.setAnimationLoop(() => draw(tick()));
+				renderer.setAnimationLoop(loop);
 			} else {
 				renderer.setAnimationLoop(null);
 			}

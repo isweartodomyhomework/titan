@@ -369,14 +369,15 @@ export function lightMap(
 
 /** lightMap a slice at a time in idle time (idle.ts), for a map stood up
  * while another plays: the props' light is baked without holding a frame
- * up. Resolves once every prop is lit. */
+ * up (`budgetMs` gives it longer slices). Resolves once every prop is lit. */
 export async function lightMapInSlices(
 	kit: StageKit,
 	root: Three.Object3D,
 	atlas: Three.Texture | null,
-	probes: MapProbes | null
+	probes: MapProbes | null,
+	budgetMs?: number
 ): Promise<MapLighting> {
 	const { jobs, lighting } = planMapLight(kit, root, atlas, probes);
-	await runInSlices(jobs);
+	await runInSlices(jobs, undefined, budgetMs);
 	return lighting;
 }

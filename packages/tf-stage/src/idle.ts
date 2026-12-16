@@ -26,10 +26,12 @@ function onIdle(run: (deadline: Deadline) => void) {
 
 /** Runs the jobs a slice at a time, `most` of them a slice at the most
  * (one for jobs whose cost the page cannot see, such as a texture the GPU
- * takes in later); resolves once the last has run. */
+ * takes in later) and `budgetMs` milliseconds at a stretch; resolves once
+ * the last has run. */
 export function runInSlices(
 	jobs: Iterable<() => void>,
-	most = Number.POSITIVE_INFINITY
+	most = Number.POSITIVE_INFINITY,
+	budgetMs = BUDGET_MS
 ): Promise<void> {
 	const list = [...jobs];
 	let at = 0;
@@ -39,7 +41,12 @@ export function runInSlices(
 			return;
 		}
 		const slice = (deadline: Deadline) => {
-			const room = Math.min(BUDGET_MS, Math.max(1, deadline.timeRemaining()));
+			// A longer budget than the usual is the caller's call: it is kept even
+			// when the page has no idle time left.
+			const room =
+				budgetMs > BUDGET_MS
+					? budgetMs
+					: Math.min(budgetMs, Math.max(1, deadline.timeRemaining()));
 			const end = performance.now() + room;
 			let ran = 0;
 			do {

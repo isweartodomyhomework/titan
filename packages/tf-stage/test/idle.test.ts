@@ -51,6 +51,22 @@ describe("runInSlices", () => {
 		expect(waiting).toHaveLength(0);
 	});
 
+	test("a longer budget is kept when the page has no idle time left", async () => {
+		fakeIdle();
+		const ran: number[] = [];
+		const job = (n: number) => () => {
+			ran.push(n);
+			const end = performance.now() + 3;
+			while (performance.now() < end) {
+				// A job that costs about 3 ms.
+			}
+		};
+		const done = runInSlices([0, 1, 2].map(job), undefined, 1000);
+		waiting.shift()?.({ timeRemaining: () => 0 });
+		await done;
+		expect(ran).toEqual([0, 1, 2]);
+	});
+
 	test("a failing job leaves the rest to run", async () => {
 		fakeIdle();
 		const ran: number[] = [];
