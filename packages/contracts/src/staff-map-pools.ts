@@ -1,0 +1,217 @@
+/**
+ * Staff console: map pools (`/api/servers/admin/map-pools*`).
+ *
+ * A pool is a named, ordered list of maps with the missions that are switched
+ * off on each Mann vs. Machine map. A game server plays the maps of its pool.
+ * Response types plus the rules both sides must agree on (which names a server
+ * accepts, how a rotation file is read). No zod here: the web editor imports
+ * this file to check a paste before it is sent.
+ */
+
+/** Most maps in one pool. */
+export const POOL_MAPS_MAX = 500;
+/** Most missions switched off on one map. */
+export const POOL_OFF_MISSIONS_MAX = 100;
+export const POOL_NAME_MAX = 60;
+export const POOL_DESCRIPTION_MAX = 300;
+/** Saved versions kept per pool, the newest ones. */
+export const POOL_VERSIONS_KEPT = 50;
+/** How often a running server reads its pool (titan-server mappool.sp). */
+export const POOL_READ_MINUTES = 5;
+
+/**
+ * A map name a server can load and that is safe as a file name: starts with a
+ * letter, digit or `_`, 63 characters at most, no `..`. Same rule as
+ * game/server/mapfetch.py and titan-mapfetch.
+ */
+const POOL_MAP_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/;
+/** Popfile names follow the map rule, and one of them has a space. */
+const POOL_MISSION_RE = /^[A-Za-z0-9_][A-Za-z0-9_. -]{0,62}$/;
+
+export const isPoolMap = (name: string): boolean =>
+	POOL_MAP_RE.test(name) && !name.includes("..");
+
+export const isPoolMission = (name: string): boolean =>
+	POOL_MISSION_RE.test(name) && !name.includes("..");
+
+export const POOL_MAP_HINT =
+	"Use letters, digits, _ . and -, up to 63 characters, not starting with . or -";
+
+/** The popfile difficulties titan-mvm knows (titan-mvm/catalog.sp). */
+export const MISSION_TIERS = [
+	"normal",
+	"intermediate",
+	"advanced",
+	"expert",
+	"666",
+	"other",
+] as const;
+export type MissionTier = (typeof MISSION_TIERS)[number];
+
+export const MISSION_TIER_LABELS: Record<MissionTier, string> = {
+	"666": "666",
+	advanced: "Advanced",
+	expert: "Expert",
+	intermediate: "Intermediate",
+	normal: "Normal",
+	other: "Other",
+};
+
+/** One mission of a map, named as the in-game mission menu names it. */
+export interface PoolMission {
+	label: string;
+	/** Popfile without `.pop`. */
+	name: string;
+	tier: MissionTier;
+	/** 0 when not known (TF2's own missions). */
+	waves: number;
+}
+
+export interface PoolMap {
+	map: string;
+	/** Popfile names switched off on this map. */
+	offMissions: string[];
+}
+
+/** A server of the registry, for the assignment list of a pool. */
+export interface PoolServer {
+	/** `host:port`, or the alias players connect to. */
+	address: string;
+	enabled: boolean;
+	id: string;
+	/** The pool it plays; null = its own rotation file. */
+	poolId: string | null;
+	/** Last time the server asked for its pool; null = never. */
+	readAt: string | null;
+	/** The pool version it got then; null when it has none. */
+	readRevision: number | null;
+	region: string;
+}
+
+/** One row of GET /map-pools. */
+export interface MapPoolSummary {
+	description: string;
+	id: string;
+	mapCount: number;
+	name: string;
+	/** Goes up by one with every save; sent back on an edit. */
+	revision: number;
+	serverIds: string[];
+	updatedAt: string | null;
+}
+
+export interface MapPool extends MapPoolSummary {
+	maps: PoolMap[];
+}
+
+export interface MapPoolList {
+	items: MapPoolSummary[];
+	servers: PoolServer[];
+}
+
+/** GET /map-pools/catalog: what an editor can pick from. */
+export interface MapPoolCatalog {
+	/** Map names of the map library, A to Z. */
+	library: string[];
+	/** Lower-case map name to its missions. */
+	missions: Record<string, PoolMission[]>;
+}
+
+/** One saved version of a pool, newest first. */
+export interface MapPoolVersion {
+	/** "added 2 maps, removed cp_dustbowl". */
+	change: string;
+	createdAt: string | null;
+	mapCount: number;
+	revision: number;
+}
+
+export interface MapPoolVersionList {
+	items: MapPoolVersion[];
+}
+
+/** True for a Mann vs. Machine map, the only kind with missions to pick. */
+export const isMvmMap = (map: string): boolean =>
+	map.toLowerCase().startsWith("mvm_");
+
+/** The missions of a map in a catalog; empty when none are known. */
+export const missionsOf = (
+	catalog: Pick<MapPoolCatalog, "missions">,
+	map: string
+): PoolMission[] => {
+	const key = map.toLowerCase();
+	return Object.hasOwn(catalog.missions, key)
+		? (catalog.missions[key] ?? [])
+		: [];
+};
+
+/** The missions of a map that are still on. */
+export function missionsOn(
+	missions: readonly PoolMission[],
+	offMissions: readonly string[]
+): PoolMission[] {
+	const off = new Set(offMissions.map((name) => name.toLowerCase()));
+	return missions.filter((mission) => !off.has(mission.name.toLowerCase()));
+}
+
+const NEWLINE_RE = /\r?\n/;
+
+export interface ParsedRotation {
+	/** Lines that are not a map name a server accepts, as typed. */
+	invalid: string[];
+	/** Map names in order, each once (the first spelling wins). */
+	maps: string[];
+	/** Lines dropped because the same map came earlier. */
+	repeated: number;
+}
+
+/** Reads a rotation file (mapcycle.txt): one map per line, `//` starts a comment. */
+export function parseRotation(text: string): ParsedRotation {
+	const seen = new Set<string>();
+	const out: ParsedRotation = { invalid: [], maps: [], repeated: 0 };
+	for (const raw of text.split(NEWLINE_RE)) {
+		const line = (raw.split("//")[0] ?? "").trim();
+		if (!line) {
+			continue;
+		}
+		const key = line.toLowerCase();
+		if (!isPoolMap(line)) {
+			out.invalid.push(line);
+		} else if (seen.has(key)) {
+			out.repeated += 1;
+		} else {
+			seen.add(key);
+			out.maps.push(line);
+		}
+	}
+	return out;
+}
+
+/**
+ * Why a list of maps cannot be saved, in words for staff; null when it can.
+ * A map whose missions are all off would leave its server with nothing to play.
+ */
+export function poolMapsProblem(
+	maps: readonly PoolMap[],
+	missions: MapPoolCatalog["missions"]
+): string | null {
+	if (maps.length > POOL_MAPS_MAX) {
+		return `A pool holds ${POOL_MAPS_MAX} maps at most`;
+	}
+	const seen = new Set<string>();
+	for (const { map, offMissions } of maps) {
+		if (!isPoolMap(map)) {
+			return `"${map}" is not a map name. ${POOL_MAP_HINT}`;
+		}
+		const key = map.toLowerCase();
+		if (seen.has(key)) {
+			return `${map} is in the pool twice`;
+		}
+		seen.add(key);
+		const known = missionsOf({ missions }, map);
+		if (known.length > 0 && missionsOn(known, offMissions).length === 0) {
+			return `Keep at least one mission on for ${map}, or remove the map`;
+		}
+	}
+	return null;
+}

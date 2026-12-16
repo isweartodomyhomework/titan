@@ -1,0 +1,58 @@
+// What the map pool editor can pick from: the map library, and the missions of
+// each Mann vs. Machine map (./missions.json, written by `bun run game:missions`
+// from the popfiles in game/).
+import {
+	type MapPoolCatalog,
+	MISSION_TIERS,
+	type MissionTier,
+	type PoolMap,
+	type PoolMission,
+} from "@hype/contracts/staff-map-pools";
+import { NewMapModel } from "@hype/db";
+
+import table from "./missions.json";
+
+const isTier = (value: string): value is MissionTier =>
+	(MISSION_TIERS as readonly string[]).includes(value);
+
+/** One map of the table: `name|tier|waves|label; name|tier|waves|label`. */
+export function parseMissions(row: string): PoolMission[] {
+	return row.split("; ").map((cell) => {
+		const [name = "", tier = "", waves = "", label = ""] = cell.split("|");
+		return {
+			label,
+			name,
+			tier: isTier(tier) ? tier : "other",
+			waves: Number(waves) || 0,
+		};
+	});
+}
+
+/** Lower-case map name to its missions, easiest first. */
+export const POOL_MISSIONS: MapPoolCatalog["missions"] = Object.fromEntries(
+	Object.entries(table).map(([map, row]) => [map, parseMissions(row)])
+);
+
+export async function poolCatalog(): Promise<MapPoolCatalog> {
+	const names = await NewMapModel.distinct("map");
+	return {
+		library: names.toSorted((a, b) => a.localeCompare(b)),
+		missions: POOL_MISSIONS,
+	};
+}
+
+/**
+ * The maps as they are stored: switched-off missions that exist, spelled as
+ * their popfile, each once. A popfile that has left the repo drops out here.
+ */
+export const withKnownMissions = (maps: readonly PoolMap[]): PoolMap[] =>
+	maps.map(({ map, offMissions }) => {
+		const off = new Set(offMissions.map((name) => name.toLowerCase()));
+		const known = POOL_MISSIONS[map.toLowerCase()] ?? [];
+		return {
+			map,
+			offMissions: known
+				.filter((mission) => off.has(mission.name.toLowerCase()))
+				.map((mission) => mission.name),
+		};
+	});

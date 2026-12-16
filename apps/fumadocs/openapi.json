@@ -70617,6 +70617,114 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/maps/pool": {
+			"get": {
+				"operationId": "get_api_game_v1_maps_pool",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"pool": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"maps": {
+															"type": "array",
+															"items": {
+																"type": "string",
+																"pattern": "^[A-Za-z0-9_.-]{1,128}$"
+															}
+														},
+														"name": {
+															"type": "string"
+														},
+														"offMissions": {
+															"type": "array",
+															"items": {
+																"type": "string"
+															}
+														},
+														"revision": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"id",
+														"maps",
+														"name",
+														"offMissions",
+														"revision"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"pool"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"game"
+				],
+				"summary": "Map rotation of the calling server (ETag/304)",
+				"security": [
+					{
+						"gameServer": []
+					}
+				],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/maps/rating": {
 			"get": {
 				"operationId": "get_api_game_v1_maps_rating",
@@ -130734,6 +130842,1471 @@
 						}
 					}
 				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/map-pools": {
+			"get": {
+				"operationId": "get_api_servers_admin_map_pools",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {
+														"type": "string"
+													},
+													"id": {
+														"type": "string"
+													},
+													"mapCount": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"name": {
+														"type": "string"
+													},
+													"revision": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"serverIds": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
+													"updatedAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"description",
+													"id",
+													"mapCount",
+													"name",
+													"revision",
+													"serverIds",
+													"updatedAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"address": {
+														"type": "string"
+													},
+													"enabled": {
+														"type": "boolean"
+													},
+													"id": {
+														"type": "string"
+													},
+													"poolId": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"readAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"readRevision": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"region": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"address",
+													"enabled",
+													"id",
+													"poolId",
+													"readAt",
+													"readRevision",
+													"region"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items",
+										"servers"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Map pools, and the pool each game server plays",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_map_pools",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"mapCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"name": {
+											"type": "string"
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"maps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {
+														"type": "string"
+													},
+													"offMissions": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													}
+												},
+												"required": [
+													"map",
+													"offMissions"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"mapCount",
+										"name",
+										"revision",
+										"serverIds",
+										"updatedAt",
+										"maps"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`POOL_NAME_TAKEN`: Another pool has this name (case is ignored)",
+						"x-error-codes": [
+							"POOL_NAME_TAKEN"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Create a map pool",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {
+										"type": "string",
+										"maxLength": 300
+									},
+									"maps": {
+										"default": [],
+										"maxItems": 500,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"map": {
+													"type": "string"
+												},
+												"offMissions": {
+													"default": [],
+													"maxItems": 100,
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"map"
+											]
+										}
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 60
+									}
+								},
+								"required": [
+									"name"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-pools/{id}": {
+			"delete": {
+				"operationId": "delete_api_servers_admin_map_pools_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ok": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`POOL_IN_USE`: A server still plays this pool",
+						"x-error-codes": [
+							"POOL_IN_USE"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Delete a map pool no server plays",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			},
+			"get": {
+				"operationId": "get_api_servers_admin_map_pools_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"mapCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"name": {
+											"type": "string"
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"maps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {
+														"type": "string"
+													},
+													"offMissions": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													}
+												},
+												"required": [
+													"map",
+													"offMissions"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"mapCount",
+										"name",
+										"revision",
+										"serverIds",
+										"updatedAt",
+										"maps"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "One map pool with its maps in play order",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			},
+			"patch": {
+				"operationId": "patch_api_servers_admin_map_pools_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"mapCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"name": {
+											"type": "string"
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"maps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {
+														"type": "string"
+													},
+													"offMissions": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													}
+												},
+												"required": [
+													"map",
+													"offMissions"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"mapCount",
+										"name",
+										"revision",
+										"serverIds",
+										"updatedAt",
+										"maps"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`POOL_NAME_TAKEN`: Another pool has this name (case is ignored); `POOL_CHANGED`: Somebody saved this pool after `revision` was read",
+						"x-error-codes": [
+							"POOL_NAME_TAKEN",
+							"POOL_CHANGED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Save the name, the maps or the missions of a pool",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {
+										"type": "string",
+										"maxLength": 300
+									},
+									"maps": {
+										"maxItems": 500,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"map": {
+													"type": "string"
+												},
+												"offMissions": {
+													"default": [],
+													"maxItems": 100,
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"map"
+											]
+										}
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 60
+									},
+									"revision": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"revision"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-pools/{id}/restore": {
+			"post": {
+				"operationId": "post_api_servers_admin_map_pools_id_restore",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"mapCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"name": {
+											"type": "string"
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"maps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {
+														"type": "string"
+													},
+													"offMissions": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													}
+												},
+												"required": [
+													"map",
+													"offMissions"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"mapCount",
+										"name",
+										"revision",
+										"serverIds",
+										"updatedAt",
+										"maps"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`POOL_CHANGED`: Somebody saved this pool after `revision` was read; `POOL_NAME_TAKEN`: Another pool has this name (case is ignored)",
+						"x-error-codes": [
+							"POOL_CHANGED",
+							"POOL_NAME_TAKEN"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Go back to an older version of a map pool",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"revision": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									},
+									"version": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"revision",
+									"version"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-pools/{id}/servers": {
+			"put": {
+				"operationId": "put_api_servers_admin_map_pools_id_servers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"mapCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"name": {
+											"type": "string"
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"maps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"map": {
+														"type": "string"
+													},
+													"offMissions": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													}
+												},
+												"required": [
+													"map",
+													"offMissions"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"mapCount",
+										"name",
+										"revision",
+										"serverIds",
+										"updatedAt",
+										"maps"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Set the game servers that play this pool",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"serverIds": {
+										"maxItems": 200,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{24}$"
+										}
+									}
+								},
+								"required": [
+									"serverIds"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/map-pools/{id}/versions": {
+			"get": {
+				"operationId": "get_api_servers_admin_map_pools_id_versions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"change": {
+														"type": "string"
+													},
+													"createdAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"mapCount": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"revision": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"change",
+													"createdAt",
+													"mapCount",
+													"revision"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Saved versions of a map pool, newest first",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/map-pools/catalog": {
+			"get": {
+				"operationId": "get_api_servers_admin_map_pools_catalog",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"library": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"missions": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"label": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"tier": {
+															"type": "string",
+															"enum": [
+																"666",
+																"normal",
+																"intermediate",
+																"advanced",
+																"expert",
+																"other"
+															]
+														},
+														"waves": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"label",
+														"name",
+														"tier",
+														"waves"
+													],
+													"additionalProperties": false
+												}
+											}
+										}
+									},
+									"required": [
+										"library",
+										"missions"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Maps of the library and missions of each MvM map",
 				"security": [
 					{
 						"session": []

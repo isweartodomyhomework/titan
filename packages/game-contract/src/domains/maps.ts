@@ -308,3 +308,23 @@ export const MapRatingStatus = z.object({
 	steamId: z.string(),
 });
 export type MapRatingStatus = z.infer<typeof MapRatingStatus>;
+
+/**
+ * `GET /maps/pool` (server token): the rotation staff gave the calling server
+ * in the admin panel. Null: no pool, the server plays its own rotation file.
+ */
+export const MapPoolResponse = z.object({
+	pool: z
+		.object({
+			id: z.string(),
+			/** Map names in play order. */
+			maps: z.array(MapName),
+			name: z.string(),
+			/** Popfile names (without `.pop`) titan-mvm leaves out of its choice. */
+			offMissions: z.array(z.string()),
+			/** Goes up by one with every save. */
+			revision: z.number().int(),
+		})
+		.nullable(),
+});
+export type MapPoolResponse = z.infer<typeof MapPoolResponse>;

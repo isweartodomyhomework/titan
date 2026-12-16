@@ -45,6 +45,7 @@ describe("zod-free contract entry points", () => {
 		"request-id.ts",
 		"servers-limits.ts",
 		"social-limits.ts",
+		"staff-map-pools.ts",
 	]) {
 		test(`${file} has no imports`, () => {
 			const source = readFileSync(new URL(file, import.meta.url), "utf8");

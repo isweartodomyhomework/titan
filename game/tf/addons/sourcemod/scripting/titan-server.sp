@@ -59,6 +59,7 @@
 #include "titan-server/sponsor.sp"
 #include "titan-server/join.sp"
 #include "titan-server/gameevents.sp"
+#include "titan-server/mappool.sp"
 
 public Plugin myinfo =
 {
@@ -137,6 +138,7 @@ public void OnMapStart()
 	Sponsor_OnMapStart();
 	Join_OnMapStart();
 	GameEvents_OnMapStart();
+	MapPool_OnMapStart();
 }
 
 public void OnMapEnd()

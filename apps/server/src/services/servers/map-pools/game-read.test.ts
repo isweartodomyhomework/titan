@@ -1,0 +1,109 @@
+// GET /api/game/v1/maps/pool: a server reads its own pool with its own key,
+// and the admin panel sees when it did.
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+	GameServerModel,
+	MapPoolModel,
+	MapPoolServerModel,
+	mongoose,
+} from "@hype/db";
+import { MapPoolResponse } from "@hype/game-contract";
+
+import type { App } from "../../../app";
+import { clearGameDb, setupGameTests } from "../../game/testing/setup";
+import { createSimServer } from "../../game/testing/sim";
+import { listPools } from "../map-pools";
+import { poolForServer } from "./game-read";
+
+let app: App;
+const PATH = "/maps/pool";
+
+beforeAll(async () => {
+	app = await setupGameTests();
+}, 120_000);
+
+beforeEach(clearGameDb);
+
+const createPool = (name: string) =>
+	MapPoolModel.create({
+		maps: [
+			{ map: "mvm_alps", offMissions: ["mvm_alps_int_siege_of_the_week"] },
+			{ map: "cp_dustbowl", offMissions: [] },
+		],
+		name,
+	});
+
+describe("GET /maps/pool", () => {
+	test("needs a server key", async () => {
+		const res = await app.request(`/api/game/v1${PATH}`);
+		expect(res.status).toBe(401);
+	});
+
+	test("null until a pool is assigned, then only the server's own pool", async () => {
+		const sim = await createSimServer(app);
+		const other = await createSimServer(app);
+		expect(await (await sim.request("GET", PATH)).json()).toEqual({
+			pool: null,
+		});
+		expect(await MapPoolServerModel.countDocuments({})).toBe(0);
+
+		const pool = await createPool("MvM");
+		await MapPoolServerModel.create({
+			poolId: pool._id,
+			serverId: sim.serverId,
+		});
+		const res = await sim.request("GET", PATH);
+		expect(res.status).toBe(200);
+		expect(MapPoolResponse.parse(await res.json())).toEqual({
+			pool: {
+				id: String(pool._id),
+				maps: ["mvm_alps", "cp_dustbowl"],
+				name: "MvM",
+				offMissions: ["mvm_alps_int_siege_of_the_week"],
+				revision: 1,
+			},
+		});
+		const again = await sim.request("GET", PATH, undefined, {
+			"if-none-match": res.headers.get("etag") ?? "",
+		});
+		expect(again.status).toBe(304);
+		expect(await (await other.request("GET", PATH)).json()).toEqual({
+			pool: null,
+		});
+	});
+
+	test("the admin panel sees which version a server got, and when", async () => {
+		const server = await GameServerModel.create({
+			address: "203.0.113.9:27015",
+			region: "SEA",
+		});
+		const pool = await createPool("MvM");
+		await MapPoolServerModel.create({ poolId: pool._id, serverId: server._id });
+		const start = new Date("2026-01-01T00:00:00Z");
+		const shown = async () => {
+			const [row] = (await listPools()).servers;
+			return [row?.readAt, row?.readRevision];
+		};
+		expect(await shown()).toEqual([null, null]);
+		await poolForServer(server._id, start);
+		expect(await shown()).toEqual([start.toISOString(), 1]);
+
+		// A read a minute later with nothing new is not written.
+		await poolForServer(server._id, new Date(start.getTime() + 60_000));
+		expect(await shown()).toEqual([start.toISOString(), 1]);
+		const later = new Date(start.getTime() + 300_000);
+		await poolForServer(server._id, later);
+		expect(await shown()).toEqual([later.toISOString(), 1]);
+
+		// A new version counts at once; another pool is not read yet.
+		await MapPoolModel.updateOne({ _id: pool._id }, { $inc: { revision: 1 } });
+		const next = new Date(later.getTime() + 1000);
+		await poolForServer(server._id, next);
+		expect(await shown()).toEqual([next.toISOString(), 2]);
+		await MapPoolServerModel.updateOne(
+			{ serverId: server._id },
+			{ $set: { poolId: new mongoose.Types.ObjectId() } }
+		);
+		expect((await shown())[1]).toBeNull();
+	});
+});

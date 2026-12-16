@@ -3,13 +3,15 @@
 // maps, map requests (./admin/content); server registry + plugin tokens,
 // integration config (./admin/registry); servers on Alchemy: create, power,
 // register, remove (./admin/alchemy); seed + connect logs (./admin/logs);
-// the plugin build each server reports (./admin/builds).
+// the plugin build each server reports (./admin/builds); map pools: rotation
+// and missions per server (./admin/map-pools).
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
 import { buildsRoutes } from "./admin/builds";
 import { contentRoutes } from "./admin/content";
 import { logsRoutes } from "./admin/logs";
+import { mapPoolRoutes } from "./admin/map-pools";
 import { rconRoutes } from "./admin/rcon";
 import { registryRoutes } from "./admin/registry";
 
@@ -17,5 +19,6 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", rconRoutes)
 	.route("/", contentRoutes)
 	.route("/", registryRoutes)
+	.route("/", mapPoolRoutes)
 	.route("/", buildsRoutes)
 	.route("/", logsRoutes);

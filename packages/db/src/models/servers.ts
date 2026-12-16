@@ -160,8 +160,8 @@ export const ServerPlaytimeModel = defineModel(
 );
 export type ServerPlaytime = InferSchemaType<typeof serverPlaytimeSchema>;
 
-// ServerStat and ServerStatDaily (legacy `server_stat` samples and their daily
-// peaks) have one definition, in ./servers/server-stats.ts.
+// ServerStat and ServerStatDaily have one definition, in ./servers/server-stats.ts.
+export * from "./servers/map-pools";
 export * from "./servers/server-stats";
 
 /* -------------------------------------------------------------------------- */
