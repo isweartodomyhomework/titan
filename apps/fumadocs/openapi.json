@@ -110767,6 +110767,26 @@
 															}
 														]
 													},
+													"dropFees": {
+														"type": "object",
+														"properties": {
+															"overdueCents": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"startCents": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															}
+														},
+														"required": [
+															"overdueCents",
+															"startCents"
+														],
+														"additionalProperties": false
+													},
 													"graceEndsAt": {
 														"type": [
 															"string",
@@ -111369,6 +111389,26 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"dropFees": {
+																"type": "object",
+																"properties": {
+																	"overdueCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	"startCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"overdueCents",
+																	"startCents"
+																],
+																"additionalProperties": false
 															},
 															"graceEndsAt": {
 																"type": [
@@ -112053,6 +112093,26 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"dropFees": {
+																"type": "object",
+																"properties": {
+																	"overdueCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	"startCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"overdueCents",
+																	"startCents"
+																],
+																"additionalProperties": false
 															},
 															"graceEndsAt": {
 																"type": [
@@ -112805,6 +112865,26 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"dropFees": {
+																"type": "object",
+																"properties": {
+																	"overdueCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	"startCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"overdueCents",
+																	"startCents"
+																],
+																"additionalProperties": false
 															},
 															"graceEndsAt": {
 																"type": [
@@ -113569,6 +113649,26 @@
 																	}
 																]
 															},
+															"dropFees": {
+																"type": "object",
+																"properties": {
+																	"overdueCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	"startCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"overdueCents",
+																	"startCents"
+																],
+																"additionalProperties": false
+															},
 															"graceEndsAt": {
 																"type": [
 																	"string",
@@ -114280,6 +114380,26 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"dropFees": {
+																"type": "object",
+																"properties": {
+																	"overdueCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	"startCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"overdueCents",
+																	"startCents"
+																],
+																"additionalProperties": false
 															},
 															"graceEndsAt": {
 																"type": [
@@ -115000,6 +115120,26 @@
 																	}
 																]
 															},
+															"dropFees": {
+																"type": "object",
+																"properties": {
+																	"overdueCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	"startCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"overdueCents",
+																	"startCents"
+																],
+																"additionalProperties": false
+															},
 															"graceEndsAt": {
 																"type": [
 																	"string",
@@ -115686,6 +115826,26 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"dropFees": {
+																"type": "object",
+																"properties": {
+																	"overdueCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	},
+																	"startCents": {
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"overdueCents",
+																	"startCents"
+																],
+																"additionalProperties": false
 															},
 															"graceEndsAt": {
 																"type": [
