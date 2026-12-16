@@ -1,6 +1,5 @@
 import {
 	AlertDialog,
-	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
@@ -18,6 +17,7 @@ import { formatBytes, formatNumber } from "../lib/format";
 import { keys, useCommand, useEvent } from "../lib/queries";
 import { pickZip } from "../lib/tauri";
 import type { BackupProgress } from "../lib/types";
+import { ConfirmAction } from "./confirm-action";
 
 /** Back up or restore the custom folders, with progress (the Custom page header). */
 export function BackupBar({ unavailable }: { unavailable: boolean }) {
@@ -95,9 +95,7 @@ export function BackupBar({ unavailable }: { unavailable: boolean }) {
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={onRestore}>
-							Choose backup…
-						</AlertDialogAction>
+						<ConfirmAction onClick={onRestore}>Choose backup…</ConfirmAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>

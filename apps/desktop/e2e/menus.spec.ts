@@ -133,6 +133,21 @@ test.describe("right-click menus", () => {
 		await expect(page.getByRole("alertdialog")).toBeVisible();
 		await page.getByRole("button", { name: "Keep" }).click();
 		await expect(page.getByRole("alertdialog")).toHaveCount(0);
+		// Still installed: its card keeps the "more" button.
+		const more = pack.getByRole("button", { name: /: more$/u });
+		await expect(more).toBeVisible();
+		const name = (await more.getAttribute("aria-label"))?.split(":")[0];
+
+		await pack.click({ button: "right", position: { x: 120, y: 12 } });
+		await rowsOf(page).filter({ hasText: "Uninstall" }).click();
+		await page
+			.getByRole("alertdialog")
+			.getByRole("button", { name: "Uninstall" })
+			.click();
+		await expect(page.getByRole("alertdialog")).toHaveCount(0);
+		await expect(
+			page.getByRole("button", { exact: true, name: `${name}: install` })
+		).toBeVisible();
 	});
 
 	test("a menu stays when the page moves by itself and closes when the player scrolls", async ({

@@ -1,7 +1,6 @@
 import type { SessionItem } from "@hype/contracts/core";
 import {
 	AlertDialog,
-	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
@@ -18,6 +17,7 @@ import { MonitorIcon, RefreshCwIcon, SmartphoneIcon } from "lucide-react";
 import { timeAgo } from "../lib/format";
 import { keys, useCommand } from "../lib/queries";
 import { call, errorMessage } from "../lib/tauri";
+import { ConfirmAction } from "./confirm-action";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -76,12 +76,12 @@ export function AccountSessions() {
 							</AlertDialogHeader>
 							<AlertDialogFooter>
 								<AlertDialogCancel>Keep them</AlertDialogCancel>
-								<AlertDialogAction
+								<ConfirmAction
 									onClick={() => revokeOthers.mutate(undefined)}
 									variant="destructive"
 								>
 									Sign out others
-								</AlertDialogAction>
+								</ConfirmAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>
 					</AlertDialog>

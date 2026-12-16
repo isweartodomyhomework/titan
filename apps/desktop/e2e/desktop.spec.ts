@@ -68,6 +68,14 @@ test.describe("custom folder", () => {
 		).toBeVisible();
 	});
 
+	test("restoring a backup closes the question", async ({ page }) => {
+		await open(page, "custom", ["no-auto-update"]);
+		await page.getByRole("button", { name: "Restore" }).click();
+		await page.getByRole("button", { name: "Choose backup…" }).click();
+		await expect(page.getByRole("alertdialog")).toHaveCount(0);
+		await expect(page.getByText(/^Restored 500 files/u)).toBeVisible();
+	});
+
 	test("conflicts: a branched tree that folds and fits the window", async ({
 		page,
 	}) => {

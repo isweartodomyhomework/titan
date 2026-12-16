@@ -1,7 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import {
 	AlertDialog,
-	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
@@ -26,6 +25,7 @@ import {
 import { useMemo, useState } from "react";
 import type { BranchedMenuSection } from "../components/branched-menu";
 import { BranchedMenu } from "../components/branched-menu";
+import { ConfirmAction } from "../components/confirm-action";
 import { menuKeys, useContextMenu } from "../components/context-menu";
 import { BackupBar } from "../components/custom-backup-bar";
 import { PageBody, PageHeader, Stat } from "../components/page";
@@ -201,7 +201,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 								</AlertDialogHeader>
 								<AlertDialogFooter>
 									<AlertDialogCancel>Cancel</AlertDialogCancel>
-									<AlertDialogAction
+									<ConfirmAction
 										onClick={() =>
 											remove.mutate({
 												enabled: entry.enabled,
@@ -211,7 +211,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 										variant="destructive"
 									>
 										Delete
-									</AlertDialogAction>
+									</ConfirmAction>
 								</AlertDialogFooter>
 							</AlertDialogContent>
 						</AlertDialog>

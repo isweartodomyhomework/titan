@@ -3,7 +3,6 @@
 // rows, the uninstall question and the pack's state right now.
 import {
 	AlertDialog,
-	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
@@ -27,6 +26,7 @@ import {
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
 import type { PackView, ProgressEvent } from "../lib/types";
+import { ConfirmAction } from "./confirm-action";
 import { useInstalls } from "./install-provider";
 
 /** A pack the backend reports busy or whose last progress event is running. */
@@ -169,9 +169,9 @@ function UninstallDialog({
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel>Keep</AlertDialogCancel>
-					<AlertDialogAction onClick={onConfirm} variant="destructive">
+					<ConfirmAction onClick={onConfirm} variant="destructive">
 						Uninstall
-					</AlertDialogAction>
+					</ConfirmAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

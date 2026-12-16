@@ -50,5 +50,13 @@ test.describe("We Are Titan pictures", () => {
 		await expect(page.getByRole("alertdialog")).toContainText(
 			"Removes the pack's pictures from /home/player/Pictures/We Are Titan. Pictures you added there stay."
 		);
+		await page
+			.getByRole("alertdialog")
+			.getByRole("button", { name: "Uninstall" })
+			.click();
+		await expect(page.getByRole("alertdialog")).toHaveCount(0);
+		await expect(
+			page.getByRole("button", { name: "We Are Titan: install" })
+		).toBeVisible();
 	});
 });
