@@ -81,6 +81,7 @@ export {
 	type MapLight,
 } from "./lighting";
 export { isLookId, LOOK_IDS, LOOKS, type LookId } from "./look";
+export { createMapSet, type MapSet } from "./map-set";
 export {
 	fetchMaps,
 	findSpot,

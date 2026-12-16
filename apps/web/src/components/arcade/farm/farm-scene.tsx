@@ -12,15 +12,22 @@
  * once, to its end, however fast the answer comes. The scene fills the height
  * under the page chrome (`--shell-chrome`, and `--tf-above` for anything the
  * page puts above it).
+ *
+ * The land, the bed, the crop and the yard are TF2's own 3D models standing
+ * in Harvest (Farm3D); the flat art under them shows until the 3D farm is up
+ * and stays where WebGL is missing.
  */
 
 import "./farm-land.css";
 import "./farm.css";
 import "./farm-hud.css";
 import "./farm-motion.css";
+import "./farm-3d.css";
 
 import { cn } from "@hype/ui/lib/utils";
+import { useState } from "react";
 
+import { Farm3D } from "./farm-3d";
 import { FARM_STAGE_NAMES, type FarmStage } from "./farm-art-crops";
 import { FarmArtDefs } from "./farm-art-parts";
 import { FarmLand } from "./farm-art-tf2";
@@ -90,17 +97,29 @@ export function FarmScene(props: FarmSceneProps) {
 	const wet = useBumps(progress, (prev, next) => next > prev);
 	const plants = useBumps(crop?.id ?? null, (prev, next) => !prev && !!next);
 	const burst = useBurst(pending === "harvesting", crop?.id ?? null);
+	const [solid, setSolid] = useState(false);
 
 	return (
 		<section
 			aria-label="Titan Farm"
 			className={cn("tf-scene", className)}
+			data-3d={solid ? "" : undefined}
 			data-pending={pending ?? undefined}
 			data-ready={canHarvest && crop ? "" : undefined}
 			data-theme={theme}
 		>
 			<FarmArtDefs />
 			<FarmLand />
+			<Farm3D
+				crop={crop?.id ?? null}
+				fx={fx}
+				onReady={setSolid}
+				pours={pours}
+				ready={canHarvest && crop !== null}
+				stage={stage}
+				theme={theme}
+				wet={wet}
+			/>
 			<header className="tf-hud">
 				<FarmNamePlate weekCap={props.weekCap} weekPaid={props.weekPaid} />
 				<div className="tf-hud-right">

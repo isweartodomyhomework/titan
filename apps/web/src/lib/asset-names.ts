@@ -1,6 +1,6 @@
 // Every asset file the web app names in its own code (not through an index):
 // the stage's class files and indexes under /assets/tf, the Climb's props and
-// maps, the lobby's stock class models and the test conversion's looks under
+// maps, Titan Farm's models, the lobby's stock class models and the test conversion's looks under
 // /assets/tf2. asset-names.test.ts holds them against the asset tool's served
 // manifest (tools/tf-assets/served-manifest.json), so a renamed or missing
 // file fails a test before it fails a page; scripts/check-assets.ts requests
@@ -15,6 +15,7 @@ import {
 } from "@hype/tf-stage";
 
 import { CLIMB_MODELS } from "@/components/arcade/climb/models";
+import { farmModels } from "@/components/arcade/farm/farm-3d-spec";
 import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import type { WornModels } from "@/components/worn-look/look";
 import {
@@ -24,6 +25,13 @@ import {
 } from "@/components/worn-look/sample-looks";
 
 const TEAMS = ["red", "blu"] as const;
+
+/** Titan Farm's models in the folders the served manifest lists; the weapon
+ * models (the rocket, the Sandvich, the cornbread) sit in models/weapons/,
+ * which only the item index names. */
+const FARM_MANIFEST_MODELS = farmModels().filter(
+	(model) => !model.startsWith("weapons/")
+);
 
 /** The model files, and the effect files, of a worn look. */
 function lookFiles(look: WornModels): string[] {
@@ -60,6 +68,7 @@ export function namedAssets(): NamedAssets {
 		...TF_CLASSES.flatMap((cls) => classFiles(base, cls)),
 		...indexFiles(base),
 		...CLIMB_MODELS.map((model) => itemModelUrl(base, model)),
+		...FARM_MANIFEST_MODELS.map((model) => itemModelUrl(base, model)),
 		...looks.flatMap(lookFiles),
 	]);
 	return {

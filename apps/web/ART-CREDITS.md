@@ -89,6 +89,29 @@ from Mann vs. Machine, `models/props_mvm/sack_flat.mdl`, rendered with its own
 texture. Its printed band is recoloured per crop, and the crop's harvest render
 from `fruit/` sits in front of it.
 
+### The farm in 3D
+
+The farm is now drawn as a live 3D scene (`src/components/arcade/farm/farm-3d*.ts`)
+set in Harvest itself: the yard around the bed is `maps/koth_harvest_final.bsp`
+by day and `maps/koth_harvest_event.bsp` by night, from the site's map set. The
+bed, the bucket, the yard props and every crop stage are the same TF2 models
+the renders above were made from, loaded as models instead of pictures, with
+three changes: the ripe Med Cabbage carries the medium health kit
+`models/items/medkit_medium.mdl` (texture `materials/models/items/medkit.vtf`),
+the Crit Corn stalks are a patch of `corn_plant01.mdl` picked out at load time,
+and the corn's crit bolts are the power-up's own model. The flat renders stay
+as the fallback while the models load or when WebGL is off.
+
+The models were converted from `tf/tf2_misc_dir.vpk` with
+`tools/tf-assets/convert_items.py` (Blender with SourceIO 6.1.0) and shrunk
+with gltf-transform (meshopt, WebP textures at 512). They are served from the
+TF2 asset host as `/assets/tf/models/<path>.glb`, never from this repo; the
+list is `farmModels()` in `farm-3d-spec.ts`.
+
+| File | What it is | Source in the TF2 game files |
+| --- | --- | --- |
+| `soil.webp` | The soil in the 3D bed's tray | `materials/nature/dirtground004.vtf`, graded and saved as WebP |
+
 ## Festive lights (the Christmas trims, the season garland, the Fairy Lights frame)
 
 Every string of festive lights on the site follows the lights the Festivizer

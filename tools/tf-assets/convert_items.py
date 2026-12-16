@@ -29,6 +29,7 @@ Prints "OK <job>" or "FAIL <job> <why>" per line.
 """
 
 import os
+import struct
 import sys
 import traceback
 
@@ -107,11 +108,33 @@ def shrink(image, limit):
         image.scale(max(1, int(width * k)), max(1, int(height * k)))
 
 
-def plain_material(mat):
+def material_dirs(mdl_path):
+    """The folders a model keeps its materials in (its $cdmaterials), as paths
+    under materials/, read from the .mdl header."""
+    with open(mdl_path, "rb") as handle:
+        data = handle.read()
+    count, offset = struct.unpack_from("<ii", data, 212)
+    dirs = []
+    for i in range(max(0, min(count, 64))):
+        (at,) = struct.unpack_from("<i", data, offset + 4 * i)
+        end = data.find(b"\0", at)
+        if 0 < at < len(data) and end > at:
+            dirs.append(vmt.texture_key(data[at:end].decode("ascii", "replace")))
+    return dirs
+
+
+def plain_material(mat, dirs=()):
     full = vmt.texture_key(str(mat.get("full_path", "")))
     if full.endswith(".vmt"):
         full = full[:-4]
     params = (vmt.params(read_game_file, f"materials/{full}.vmt") or {}) if full else {}
+    # SourceIO leaves a bare name when it cannot find the model's folder (one
+    # written "\models\..." or "Models\..."); look in each folder the model names.
+    if not params and full and "/" not in full:
+        for folder in dirs:
+            params = vmt.params(read_game_file, f"materials/{folder}/{full}.vmt") or {}
+            if params:
+                break
 
     tint = vmt.tint(params)
     mask = params.get("$blendtintbybasealpha", "0").strip('"') not in ("", "0")
@@ -221,8 +244,9 @@ def convert_model(key):
 
     textured = 0
     materials = {m for o in meshes for m in o.data.materials if m}
+    dirs = material_dirs(path)
     for mat in materials:
-        textured += 1 if plain_material(mat) else 0
+        textured += 1 if plain_material(mat, dirs) else 0
 
     # Source units under a root scaled to metres, as the class models are.
     armature.name = "source_root"
