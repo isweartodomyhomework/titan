@@ -249,3 +249,43 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 		expect(leaks).toEqual([]);
 	});
 });
+
+describe("hub map-cfg: VScript modes keep the old mode plugins off", () => {
+	const GUNGAME = "disabled/gungame/tfgungame";
+	const HUNTED = "disabled/hunted/hunted";
+	const ROYALE = "disabled/royale/royale";
+
+	test("Gun Game: VScript gg_ maps run without the plugin, the plugin maps keep it", () => {
+		const vscript = play("gg_badworks_v18");
+		expect(vscript.plugins.has(GUNGAME)).toBe(false);
+		expect(vscript.cvars.get("sm_servertype")).toBe("Gun Game");
+		const plugin = play("gg_badworks_v18", "gg_2fort_a3");
+		expect(plugin.plugins.has(GUNGAME)).toBe(true);
+		expect(play("gg_2fort_a3", "gg_hydro_v18").plugins.has(GUNGAME)).toBe(false);
+	});
+
+	test("Mobster VIP: vip_ maps run without The Hunted's plugin, The Hunted keeps it", () => {
+		const mobster = play("vip_vineyard_rc1l");
+		expect(mobster.plugins.has(HUNTED)).toBe(false);
+		expect(mobster.cvars.get("sm_servertype")).toBe("Mobster VIP");
+		for (const map of ["vip_hunted_043", "vip_tfc_hunted"]) {
+			const hunted = play(map);
+			expect(hunted.plugins.has(HUNTED)).toBe(true);
+			expect(hunted.cvars.get("sm_servertype")).toBe("The Hunted");
+		}
+		expect(play("vip_hunted_043", "vip_idol_b13l").plugins.has(HUNTED)).toBe(false);
+	});
+
+	test("Battle Royale BigCity runs without the Fortress Royale plugin", () => {
+		const br = play("br_bigcity_royale_v5");
+		expect(br.plugins.has(ROYALE)).toBe(false);
+		expect(br.cvars.get("sm_servertype")).toBe("Battle Royale");
+	});
+
+	test("Crypto Forest has none of the trade map extras", () => {
+		const crypto = play("crypto_forest_a2");
+		expect(configsFor("crypto_forest_a2")).toEqual(["chill/crypto_.cfg"]);
+		expect([...crypto.plugins].filter((p) => p !== "disabled/qswf")).toEqual([]);
+		expect(crypto.cvars.get("sm_servertype")).toBe("Hangout");
+	});
+});

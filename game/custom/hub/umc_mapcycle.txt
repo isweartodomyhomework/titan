@@ -148,19 +148,26 @@
     {
         "maps_invote"   "0"
         
-        "workshop_3239201271" { "display" "gungame_badworks" }
-        "workshop_3238269893" { "display" "gungame_forgecall" }
-        "workshop_3238254048" { "display" "gungame_deadlock" }
-        "workshop_3238279456" { "display" "gungame_hydro" }
-        "workshop_3241124362" { "display" "gungame_razorpoint" }
-        "workshop_2986350446" { "display" "arena_mw2_highrise (Minigames)" }
-        "workshop_2942103642" { "display" "gg_dust2_dmvm (TF:GO)" }
-        "workshop_2907152332" { "display" "ctf_minetest (Minigames)" }
-        "workshop_2833000257" { "display" "pipeball_canyon (Minigames)" }
-        "workshop_2908047554" { "display" "bomberman (Minigames)" }
-        "workshop_2947759061" { "display" "tfdb_wiisports (Dodgeball)" }
-        "workshop_1498435996" { "display" "tfdb_shapes (Dodgeball)" }
-        "workshop_2897433349" { "display" "arena_6fort (Class Wars)" }
+        "workshop_3239201271" { "display" "gg_badworks_v18 (Gun Game VScript)" }
+        "workshop_3238254048" { "display" "gg_deadlock_v18 (Gun Game VScript)" }
+        "workshop_3238269893" { "display" "gg_forgecall_v19 (Gun Game VScript)" }
+        "workshop_3238279456" { "display" "gg_hydro_v18 (Gun Game VScript)" }
+        "workshop_3251587214" { "display" "gg_poolparty_v20 (Gun Game VScript)" }
+        "workshop_3251585686" { "display" "gg_powerdown_v18 (Gun Game VScript)" }
+        "workshop_3241124362" { "display" "gg_razorpoint_v18 (Gun Game VScript)" }
+        "workshop_3476304156" { "display" "vip_brooklynn3_b6b (Mobster VIP)" }
+        "workshop_3476501919" { "display" "vip_firebrand_rc1l (Mobster VIP)" }
+        "workshop_3472398119" { "display" "vip_idol_b13l (Mobster VIP)" }
+        "workshop_3596258814" { "display" "vip_snowswept_b5 (Mobster VIP)" }
+        "workshop_3484046766" { "display" "vip_vineyard_rc1l (Mobster VIP)" }
+        "workshop_3854437318" { "display" "br_bigcity_royale_v5 (Battle Royale)" }
+        "workshop_3584370096" { "display" "boss_roaring_knight (Boss Fight)" }
+        "workshop_3854677128" { "display" "tycoon_factory (Minigames)" }
+        "workshop_2940990507" { "display" "mre_highschool_a8d2 (Adventure)" }
+        "workshop_3390727429" { "display" "pa_futurecop_v4_6 (Casual)" }
+        "workshop_3723170839" { "display" "cr_underpass_b1 (Casual)" }
+        "workshop_3849877005" { "display" "cp_dustbowl_infinity (Casual)" }
+        "workshop_3855655875" { "display" "inv_heap (Casual)" }
     }
     
     "x1000 Classics"
@@ -278,7 +285,8 @@
         "achievement_engineer" {}
         "chill_cabin_final" {}
         "cm_stantonmoor_u4" {}
-        "workshop_2487430950" { "display" "crypto_forest" }
+        "workshop_2487430950" { "display" "crypto_forest_a2" }
+        "workshop_2940990507" { "display" "mre_highschool_a8d2" }
         "cyberpunk" {}
         "cyberpunk2_a" {}
         "dm_House_of_Fun_fix" {}
@@ -360,13 +368,21 @@
         //"trade_minecraft_fishpond_f15" {}
     }
     
+    "Battle Royale"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_3854437318" { "display" "br_bigcity_royale_v5" }
+    }
+    
     "Boss Fight"
     {
         "maps_invote"   "1"
         
-        "workshop_1636387301" { "display" "boss_jevil_v4b" }
+        "workshop_1636387301" { "display" "boss_jevil_v5" }
         "workshop_763910224" { "display" "my_world_x9b" }
-        "workshop_2742632152" { "display" "boss_big_shot_v4" }
+        "workshop_2742632152" { "display" "boss_big_shot_v6" }
+        "workshop_3584370096" { "display" "boss_roaring_knight" }
         "xmas_party_b5" {}
     }
     
@@ -420,6 +436,10 @@
         "workshop_656811765" { "display" "pd_tribute" }
         "workshop_633906666" { "display" "pd_degroot" }
         "workshop_2447162564" { "display" "cp_infinite" }
+        "workshop_3849877005" { "display" "cp_dustbowl_infinity" }
+        "workshop_3723170839" { "display" "cr_underpass_b1" }
+        "workshop_3855655875" { "display" "inv_heap" }
+        "workshop_3390727429" { "display" "pa_futurecop_v4_6" }
     }
     
     "April Fools"
@@ -715,14 +735,24 @@
     {
         "maps_invote"   "1"
         
-        "workshop_3239201271" { "display" "gungame_badworks" }
-        "workshop_3238269893" { "display" "gungame_forgecall" }
-        "workshop_3238254048" { "display" "gungame_deadlock" }
         "gg_2fort_a3" {}
         "gg_burgstadt_b1a" {}
         "gg_logary_tf2_fix" {}
         "gg_orange_cross2_rsx_final" {}
         "gg_pseudo_a2" {}
+    }
+    
+    "Gun Game (VScript)"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_3239201271" { "display" "gg_badworks_v18" }
+        "workshop_3238254048" { "display" "gg_deadlock_v18" }
+        "workshop_3238269893" { "display" "gg_forgecall_v19" }
+        "workshop_3238279456" { "display" "gg_hydro_v18" }
+        "workshop_3251587214" { "display" "gg_poolparty_v20" }
+        "workshop_3251585686" { "display" "gg_powerdown_v18" }
+        "workshop_3241124362" { "display" "gg_razorpoint_v18" }
     }
     
     // "Huntsman Hell"
@@ -871,6 +901,18 @@
         "workshop_2975477703" { "display" "arena_nuketown" }
         "workshop_3696614769" { "display" "af_poker_night_a2" }
         "workshop_3693347581" { "display" "boss_chase_v1" }
+        "workshop_3854677128" { "display" "tycoon_factory" }
+    }
+    
+    "Mobster VIP"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_3476304156" { "display" "vip_brooklynn3_b6b" }
+        "workshop_3476501919" { "display" "vip_firebrand_rc1l" }
+        "workshop_3472398119" { "display" "vip_idol_b13l" }
+        "workshop_3596258814" { "display" "vip_snowswept_b5" }
+        "workshop_3484046766" { "display" "vip_vineyard_rc1l" }
     }
     
     "MGE"
@@ -1233,7 +1275,7 @@
         "maps_invote"   "0"
         
         "vip_hunted_043" {}
-        "workshop_2910916325" { "display" "tfc_hunted" }
+        "workshop_2910916325" { "display" "vip_tfc_hunted" }
     }
     
     "Zombie Mod"
