@@ -16,6 +16,8 @@ export interface GalleryTab {
  * Top of a picture wall: the two walls as tabs, then the title cut out of
  * the pictures themselves (`montage`: three rows of screenshots that drift
  * behind the letters; plain text without it), and one line of what this is.
+ * On a wide screen the title is sized to the column, so "We Are Titan" keeps
+ * to one line.
  */
 export function GalleryHero({
 	title,
@@ -31,7 +33,7 @@ export function GalleryHero({
 	children: ReactNode;
 }) {
 	return (
-		<header className="space-y-5 pb-6">
+		<header className="@container space-y-5 pb-6">
 			<nav aria-label="Picture walls" className="flex flex-wrap gap-1.5">
 				{tabs.map((tab) => (
 					<Link
@@ -54,7 +56,7 @@ export function GalleryHero({
 				))}
 			</nav>
 			<h1
-				className="gallery-title w-fit max-w-full text-balance font-display font-extrabold text-[clamp(3.25rem,13.5vw,11rem)] uppercase leading-[0.95]"
+				className="gallery-title w-fit max-w-full text-balance font-display font-extrabold text-[clamp(3.25rem,13.5vw,11rem)] uppercase leading-[0.95] lg:text-[min(11rem,12.5cqi)]"
 				data-montage={montage ? "" : undefined}
 				style={
 					montage
