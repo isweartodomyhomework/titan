@@ -13,13 +13,16 @@ import * as React from "react";
  * Phone-width sidebar drawer. Loaded on demand by `Sidebar` (React.lazy) the
  * first time it opens, then kept mounted (`keepMounted`): later opens only
  * toggle visibility instead of rebuilding the whole nav tree.
+ *
+ * It comes up from the bottom, at most half the screen, and scrolls inside,
+ * like every drawer on a phone (Jia Wei, 12 Dec 2026: no drawer is ever
+ * page-tall). `side` only sets which edge the sidebar keeps on wider screens.
  */
 export default function SidebarMobileSheet({
 	children,
 	dir,
 	open,
 	onOpenChange,
-	side,
 	width,
 }: {
 	children: React.ReactNode;
@@ -33,7 +36,7 @@ export default function SidebarMobileSheet({
 	return (
 		<Sheet onOpenChange={onOpenChange} open={open}>
 			<SheetContent
-				className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+				className="bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
 				data-mobile="true"
 				data-sidebar="sidebar"
 				data-slot="sidebar"
@@ -45,14 +48,14 @@ export default function SidebarMobileSheet({
 				initialFocus={popupRef}
 				keepMounted
 				ref={popupRef}
-				side={side}
+				side="bottom"
 				style={{ "--sidebar-width": width } as React.CSSProperties}
 			>
 				<SheetHeader className="sr-only">
 					<SheetTitle>Sidebar</SheetTitle>
 					<SheetDescription>Displays the mobile sidebar.</SheetDescription>
 				</SheetHeader>
-				<div className="flex h-full w-full flex-col">{children}</div>
+				<div className="flex w-full flex-col">{children}</div>
 			</SheetContent>
 		</Sheet>
 	);
