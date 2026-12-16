@@ -172127,6 +172127,183 @@
 				]
 			}
 		},
+		"/api/tradebot/admin/donations": {
+			"get": {
+				"operationId": "get_api_tradebot_admin_donations",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+													},
+													"id": {
+														"type": "string"
+													},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"count": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"name": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"count",
+																"name"
+															],
+															"additionalProperties": false
+														}
+													},
+													"reversed": {
+														"type": "boolean"
+													},
+													"unpricedItems": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"valueCents": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"name": {
+														"type": "string"
+													},
+													"steamId": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"at",
+													"id",
+													"items",
+													"reversed",
+													"unpricedItems",
+													"valueCents",
+													"name",
+													"steamId"
+												],
+												"additionalProperties": false
+											}
+										},
+										"limit": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"page": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"pages": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"total": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"items",
+										"limit",
+										"page",
+										"pages",
+										"total"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "List the items given to the trade bot",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100
+						}
+					},
+					{
+						"in": "query",
+						"name": "page",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 9007199254740991
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/tradebot/admin/expire": {
 			"post": {
 				"operationId": "post_api_tradebot_admin_expire",
@@ -172690,6 +172867,415 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/tradebot/admin/payouts": {
+			"get": {
+				"operationId": "get_api_tradebot_admin_payouts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {
+											"type": "boolean"
+										},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"approvedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"date": {
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+													},
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"reason": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"refined": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"state": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": [
+																	"approved",
+																	"sending",
+																	"sent",
+																	"done",
+																	"returned",
+																	"review"
+																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"steamId": {
+														"type": "string"
+													},
+													"tradeOfferId": {
+														"type": [
+															"string",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"approvedAt",
+													"date",
+													"id",
+													"name",
+													"reason",
+													"refined",
+													"state",
+													"steamId",
+													"tradeOfferId"
+												],
+												"additionalProperties": false
+											}
+										},
+										"maxRefined": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"notBefore": {
+											"type": "string",
+											"format": "date-time",
+											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+										}
+									},
+									"required": [
+										"enabled",
+										"items",
+										"maxRefined",
+										"notBefore"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Gem withdrawals and what the bot did for them",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tradebot/admin/payouts/{id}/approve": {
+			"post": {
+				"operationId": "post_api_tradebot_admin_payouts_id_approve",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"approved": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"approved"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PAYOUTS_OFF`: The bot does not send withdrawals yet",
+						"x-error-codes": [
+							"PAYOUTS_OFF"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Let the bot send one withdrawal",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tradebot/admin/payouts/{id}/take-back": {
+			"post": {
+				"operationId": "post_api_tradebot_admin_payouts_id_take_back",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"state": {
+											"type": "string",
+											"enum": [
+												"none",
+												"review"
+											]
+										}
+									},
+									"required": [
+										"state"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PAYOUT_BUSY`: The bot is working on it",
+						"x-error-codes": [
+							"PAYOUT_BUSY"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Take a withdrawal back from the bot",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/tradebot/bot/declined": {
 			"post": {
 				"operationId": "post_api_tradebot_bot_declined",
@@ -172798,6 +173384,463 @@
 				"x-required-role": "tradebot"
 			}
 		},
+		"/api/tradebot/bot/donations/complete": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_donations_complete",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"duplicate": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"duplicate"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Record a donation whose Steam trade is complete",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"receivedAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"format": "date-time",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+											},
+											{
+												"type": "string",
+												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
+												"description": "Deprecated: zone-less = UTC"
+											}
+										]
+									},
+									"tradeId": {
+										"type": "string",
+										"pattern": "^\\d{1,20}$"
+									},
+									"tradeOfferId": {
+										"type": "string",
+										"pattern": "^\\d{1,20}$"
+									},
+									"tradeStatus": {
+										"type": "number",
+										"const": 3
+									}
+								},
+								"required": [
+									"receivedAt",
+									"tradeId",
+									"tradeOfferId",
+									"tradeStatus"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/donations/decide": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_donations_decide",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"action": {
+											"type": "string",
+											"enum": [
+												"accept",
+												"decline",
+												"done"
+											]
+										},
+										"reason": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"action"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`OFFER_ALREADY_PROCESSED`: The offer belongs to an order",
+						"x-error-codes": [
+							"OFFER_ALREADY_PROCESSED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Decide on a trade offer that names no order",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"items": {
+										"minItems": 1,
+										"maxItems": 1000,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"assetId": {
+													"type": "string",
+													"pattern": "^\\d{1,20}$"
+												},
+												"kind": {
+													"type": "string",
+													"enum": [
+														"keys",
+														"refined",
+														"other"
+													]
+												},
+												"name": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 200
+												}
+											},
+											"required": [
+												"assetId",
+												"kind",
+												"name"
+											]
+										}
+									},
+									"message": {
+										"type": "string",
+										"maxLength": 1000
+									},
+									"partner": {
+										"type": "string"
+									},
+									"tradeOfferId": {
+										"type": "string",
+										"pattern": "^\\d{1,20}$"
+									}
+								},
+								"required": [
+									"items",
+									"message",
+									"partner",
+									"tradeOfferId"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/donations/pending": {
+			"get": {
+				"operationId": "get_api_tradebot_bot_donations_pending",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"donations": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {},
+													"partner": {
+														"type": "string"
+													},
+													"tradeOfferId": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"createdAt",
+													"partner",
+													"tradeOfferId"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"donations"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Donations the bot has not reported yet",
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/donations/release": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_donations_release",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"released": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"released"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Drop a donation whose trade did not complete",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"reason": {
+										"type": "string",
+										"pattern": "^[A-Z_]{2,40}$"
+									},
+									"tradeOfferId": {
+										"type": "string",
+										"pattern": "^\\d{1,20}$"
+									}
+								},
+								"required": [
+									"reason",
+									"tradeOfferId"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
 		"/api/tradebot/bot/fulfil": {
 			"post": {
 				"operationId": "post_api_tradebot_bot_fulfil",
@@ -172851,7 +173894,7 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"keys": {
+									"assetIds": {
 										"minItems": 1,
 										"maxItems": 1000,
 										"type": "array",
@@ -172859,6 +173902,13 @@
 											"type": "string",
 											"pattern": "^\\d{1,20}$"
 										}
+									},
+									"item": {
+										"type": "string",
+										"enum": [
+											"keys",
+											"refined"
+										]
 									},
 									"orderId": {
 										"type": "string",
@@ -172892,7 +173942,8 @@
 									}
 								},
 								"required": [
-									"keys",
+									"assetIds",
+									"item",
 									"orderId",
 									"receivedAt",
 									"tradeId",
@@ -173575,6 +174626,745 @@
 				"x-required-role": "tradebot"
 			}
 		},
+		"/api/tradebot/bot/payouts/active": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_payouts_active",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"notified": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"notified"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "The offer was confirmed; tell the player",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"orderId": {
+										"type": "string",
+										"pattern": "^[a-f0-9]{24}$"
+									},
+									"tradeOfferId": {
+										"type": "string",
+										"pattern": "^\\d{1,20}$"
+									}
+								},
+								"required": [
+									"orderId",
+									"tradeOfferId"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/payouts/claim": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_payouts_claim",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"payout": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"message": {
+															"type": "string"
+														},
+														"orderId": {
+															"type": "string"
+														},
+														"refined": {
+															"type": "integer",
+															"exclusiveMinimum": 0,
+															"maximum": 9007199254740991
+														},
+														"steamId": {
+															"type": "string"
+														},
+														"token": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"message",
+														"orderId",
+														"refined",
+														"steamId",
+														"token"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"payout"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PAYOUT_BUSY`: Another withdrawal is still being sent",
+						"x-error-codes": [
+							"PAYOUT_BUSY"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Take the next approved withdrawal (null while switched off)",
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/payouts/open": {
+			"get": {
+				"operationId": "get_api_tradebot_bot_payouts_open",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"payouts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"message": {
+														"type": "string"
+													},
+													"orderId": {
+														"type": "string"
+													},
+													"refined": {
+														"type": "integer",
+														"exclusiveMinimum": 0,
+														"maximum": 9007199254740991
+													},
+													"steamId": {
+														"type": "string"
+													},
+													"token": {
+														"type": "string"
+													},
+													"active": {
+														"type": "boolean"
+													},
+													"claimedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"state": {
+														"type": "string",
+														"enum": [
+															"sending",
+															"sent"
+														]
+													},
+													"tradeOfferId": {
+														"type": [
+															"string",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"message",
+													"orderId",
+													"refined",
+													"steamId",
+													"token",
+													"active",
+													"claimedAt",
+													"state",
+													"tradeOfferId"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"payouts"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Withdrawals the bot has to finish",
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/payouts/release": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_payouts_release",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"state": {
+											"type": "string",
+											"enum": [
+												"approved",
+												"sending",
+												"sent",
+												"done",
+												"returned",
+												"review"
+											]
+										}
+									},
+									"required": [
+										"state"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Give up a withdrawal: refund it or leave it to staff",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"orderId": {
+										"type": "string",
+										"pattern": "^[a-f0-9]{24}$"
+									},
+									"reason": {
+										"type": "string",
+										"pattern": "^[A-Z_]{2,40}$"
+									}
+								},
+								"required": [
+									"orderId",
+									"reason"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/payouts/sent": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_payouts_sent",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recorded": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"recorded"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PAYOUT_MISMATCH`: The offer does not hold what the withdrawal says",
+						"x-error-codes": [
+							"PAYOUT_MISMATCH"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Record the Steam offer of a claimed withdrawal",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"assetIds": {
+										"minItems": 1,
+										"maxItems": 1000,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^\\d{1,20}$"
+										}
+									},
+									"orderId": {
+										"type": "string",
+										"pattern": "^[a-f0-9]{24}$"
+									},
+									"tradeOfferId": {
+										"type": "string",
+										"pattern": "^\\d{1,20}$"
+									}
+								},
+								"required": [
+									"assetIds",
+									"orderId",
+									"tradeOfferId"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
+		"/api/tradebot/bot/payouts/settle": {
+			"post": {
+				"operationId": "post_api_tradebot_bot_payouts_settle",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"duplicate": {
+											"type": "boolean"
+										},
+										"state": {
+											"type": "string",
+											"enum": [
+												"approved",
+												"sending",
+												"sent",
+												"done",
+												"returned",
+												"review"
+											]
+										}
+									},
+									"required": [
+										"duplicate",
+										"state"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "Final state of a withdrawal's offer: delivered or refunded",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"orderId": {
+												"type": "string",
+												"pattern": "^[a-f0-9]{24}$"
+											},
+											"result": {
+												"type": "string",
+												"const": "delivered"
+											},
+											"tradeId": {
+												"type": "string",
+												"pattern": "^\\d{1,20}$"
+											},
+											"tradeOfferId": {
+												"type": "string",
+												"pattern": "^\\d{1,20}$"
+											},
+											"tradeStatus": {
+												"type": "number",
+												"const": 3
+											}
+										},
+										"required": [
+											"orderId",
+											"result",
+											"tradeId",
+											"tradeOfferId",
+											"tradeStatus"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"orderId": {
+												"type": "string",
+												"pattern": "^[a-f0-9]{24}$"
+											},
+											"reason": {
+												"type": "string",
+												"pattern": "^[A-Z_]{2,40}$"
+											},
+											"result": {
+												"type": "string",
+												"const": "failed"
+											},
+											"tradeOfferId": {
+												"type": "string",
+												"pattern": "^\\d{1,20}$"
+											}
+										},
+										"required": [
+											"orderId",
+											"reason",
+											"result",
+											"tradeOfferId"
+										]
+									}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "tradebot"
+			}
+		},
 		"/api/tradebot/config": {
 			"get": {
 				"operationId": "get_api_tradebot_config",
@@ -173624,6 +175414,141 @@
 				]
 			}
 		},
+		"/api/tradebot/donations": {
+			"get": {
+				"operationId": "get_api_tradebot_donations",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+													},
+													"id": {
+														"type": "string"
+													},
+													"items": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"count": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"name": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"count",
+																"name"
+															],
+															"additionalProperties": false
+														}
+													},
+													"reversed": {
+														"type": "boolean"
+													},
+													"unpricedItems": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"valueCents": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"at",
+													"id",
+													"items",
+													"reversed",
+													"unpricedItems",
+													"valueCents"
+												],
+												"additionalProperties": false
+											}
+										},
+										"total": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"valueCents": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"items",
+										"total",
+										"valueCents"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"tradebot"
+				],
+				"summary": "My items given to the trade bot",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/tradebot/orders": {
 			"post": {
 				"operationId": "post_api_tradebot_orders",
@@ -173671,7 +175596,7 @@
 				"tags": [
 					"tradebot"
 				],
-				"summary": "Start a TF2-key payment order for Titan+",
+				"summary": "Start an order paid with TF2 keys or Refined Metal",
 				"description": "201 with a new order; 200 with the caller's existing open order (the stored `idempotencyKey` is the second guard behind `Idempotency-Key`).",
 				"parameters": [
 					{
@@ -173689,16 +175614,49 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"type": "object",
-								"properties": {
-									"months": {
-										"type": "integer",
-										"minimum": 1,
-										"maximum": 12
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"amount": {
+												"type": "integer",
+												"exclusiveMinimum": 0,
+												"maximum": 200
+											},
+											"give": {
+												"type": "string",
+												"enum": [
+													"keys",
+													"refined"
+												]
+											},
+											"want": {
+												"type": "string",
+												"enum": [
+													"gems",
+													"credits"
+												]
+											}
+										},
+										"required": [
+											"amount",
+											"give",
+											"want"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"months": {
+												"type": "integer",
+												"exclusiveMinimum": 0,
+												"maximum": 120
+											}
+										},
+										"required": [
+											"months"
+										]
 									}
-								},
-								"required": [
-									"months"
 								]
 							}
 						}

@@ -11,7 +11,6 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { SCRAP_PER_REFINED, WITHDRAW_GEMS_PER_REFINED } from "./constants";
 import { CommerceError } from "./errors";
 import {
 	assertAmount,
@@ -20,6 +19,11 @@ import {
 	orderOnce,
 	serializeOrder,
 } from "./exchange";
+import {
+	type AdminOrderAction,
+	refundGemsOf,
+	settleUser,
+} from "./order-settle";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
 import { type CommerceProfile, getProfileByUserId, notify } from "./users";
@@ -59,6 +63,11 @@ export const QUEUE_TYPES: ExchangeOrderType[] = [
 	"Buy Refined",
 ];
 
+/** A withdrawal the trade bot is busy with is not the staff queue's to touch. */
+const NOT_WITH_BOT = {
+	"payout.state": { $nin: ["approved", "sending", "sent"] },
+} as const;
+
 /**
  * orders.php default view: pending/failed delivery orders grouped per user
  * (SUM(amount)), pending first then largest amount.
@@ -73,6 +82,7 @@ export async function adminQueue() {
 	}>([
 		{
 			$match: {
+				...NOT_WITH_BOT,
 				status: { $in: ["pending", "failed"] },
 				type: { $in: QUEUE_TYPES },
 			},
@@ -141,8 +151,6 @@ export async function adminUserOrders(userId: Id) {
 		},
 	};
 }
-
-export type AdminOrderAction = "deliver" | "fail" | "refund";
 
 const ACTION_FROM: Record<AdminOrderAction, ExchangeOrderStatus[]> = {
 	deliver: ["pending", "failed"],
@@ -222,6 +230,7 @@ function orderFilter(
 	target: OrderTarget
 ): Record<string, unknown> {
 	const filter: Record<string, unknown> = {
+		...NOT_WITH_BOT,
 		status: { $in: ACTION_FROM[action] },
 		type: { $in: QUEUE_TYPES },
 	};
@@ -253,12 +262,16 @@ async function transitionOrders(
 	for (const o of candidates) {
 		// biome-ignore lint/performance/noAwaitInLoops: conditional per-order transition inside one transaction
 		const updated = await ExchangeOrderModel.findOneAndUpdate(
-			{ _id: o._id, status: { $in: ACTION_FROM[action] } },
+			{ _id: o._id, ...NOT_WITH_BOT, status: { $in: ACTION_FROM[action] } },
 			{
 				$set: {
 					handledAt: new Date(),
 					handledById: adminId,
 					status: ACTION_TO[action],
+					// Staff close a withdrawal the bot gave up on.
+					...(o.payout && action !== "fail"
+						? { "payout.state": action === "deliver" ? "done" : "returned" }
+						: {}),
 				},
 			},
 			{ session }
@@ -271,101 +284,6 @@ async function transitionOrders(
 		throw new CommerceError(404, "NO_ORDERS", "No matching orders to update");
 	}
 	return done;
-}
-
-const refundGemsOf = (o: ExchangeOrderLean): number => {
-	if (o.type !== "Withdraw Gems") {
-		return 0;
-	}
-	return (
-		o.gemsSpent ||
-		Math.round((o.amount / SCRAP_PER_REFINED) * WITHDRAW_GEMS_PER_REFINED)
-	);
-};
-
-/** Return reserved stock of refunded orders. */
-async function releaseStock(
-	orders: ExchangeOrderLean[],
-	session: ClientSession
-): Promise<void> {
-	const back = { key: 0, refined: 0 };
-	for (const o of orders) {
-		back[o.type === "Buy Keys" ? "key" : "refined"] += o.stockReserved ?? 0;
-	}
-	for (const type of ["key", "refined"] as const) {
-		if (back[type]) {
-			// biome-ignore lint/performance/noAwaitInLoops: two sequential writes in one transaction session
-			await StockModel.updateOne(
-				{ type },
-				{ $inc: { quantity: back[type] } },
-				{ session }
-			);
-		}
-	}
-}
-
-/** Notifications (+ refunds) for one user's processed orders. */
-async function settleUser(
-	action: AdminOrderAction,
-	uid: string,
-	orders: ExchangeOrderLean[],
-	session: ClientSession
-): Promise<void> {
-	const payload = { orders: orders.map((o) => String(o._id)) };
-	if (action === "deliver") {
-		await notify(
-			{
-				message:
-					"Your gems exchange order has been delivered. If you did not receive it, please read https://titan.tf/help/article/10 or open a support ticket.",
-				payload,
-				recipientId: uid,
-				title: "Order Delivered",
-				type: "exchange.delivered",
-			},
-			session
-		);
-		return;
-	}
-	if (action === "fail") {
-		await notify(
-			{
-				message:
-					"Your gems exchange order could not be delivered. Please read https://titan.tf/help/article/9 for more information.",
-				payload,
-				recipientId: uid,
-				title: "Order Failed",
-				type: "exchange.failed",
-			},
-			session
-		);
-		return;
-	}
-	const gems = orders.reduce((sum, o) => sum + refundGemsOf(o), 0);
-	await releaseStock(orders, session);
-	for (const o of orders) {
-		const back = refundGemsOf(o);
-		if (back > 0) {
-			// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
-			await credit(uid, "gems", back, {
-				reason: "exchange.refund",
-				ref: { id: o._id, type: "ExchangeOrder" },
-				session,
-			});
-		}
-	}
-	await notify(
-		{
-			message:
-				gems > 0
-					? `Your gems exchange order failed and ${gems.toLocaleString("en-US")} gems have been refunded to your account. Please read https://titan.tf/help/article/9 for more information.`
-					: "Your exchange order failed and has been marked as refunded. Please read https://titan.tf/help/article/9 for more information.",
-			payload: { ...payload, gems },
-			recipientId: uid,
-			title: "Order Failed",
-			type: "exchange.refunded",
-		},
-		session
-	);
 }
 
 /* ------------------------- staff grants (edit.php) ------------------------ */

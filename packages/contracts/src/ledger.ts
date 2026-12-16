@@ -80,6 +80,18 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"casino.safe.unlocked": { group: "casino", text: "Cracked the safe" },
 	"chemistry.purchase": { group: "shop", text: "Bought a Chemistry Set" },
 	"coupon.redeem": { group: "rewards", text: "Redeemed a promo code" },
+	"exchange.bot-credits": {
+		group: "exchange",
+		text: "Credits for your trade with the bot",
+	},
+	"exchange.bot-gems": {
+		group: "exchange",
+		text: "Gems for your trade with the bot",
+	},
+	"exchange.bot-reversed": {
+		group: "exchange",
+		text: "Taken back: Steam reversed your trade with the bot",
+	},
 	"exchange.buy": { group: "exchange", text: "Gems for your metal order" },
 	"exchange.buy-credits": {
 		group: "exchange",

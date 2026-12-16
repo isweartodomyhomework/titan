@@ -26,6 +26,15 @@ export interface TradebotConfig {
 	maxMonths: number;
 	/** Order lifetime. */
 	orderTtlMs: number;
+	/** Withdrawals sent by the bot (./payouts). */
+	payouts: {
+		/** Most refined the bot may send in 24 hours. */
+		dailyRefined: number;
+		/** The switch. Off by default; also needs `enabled` and the start date. */
+		enabled: boolean;
+		/** Most refined one withdrawal may hold. */
+		maxRefined: number;
+	};
 	/** sha256 hex of the accepted bot bearer tokens (several during a rotation). */
 	tokenSha256s: string[];
 	tradeUrl: string;
@@ -33,6 +42,11 @@ export interface TradebotConfig {
 
 /** Extra time after expiresAt during which an offer is still honoured (Steam/poll latency). */
 export const ORDER_GRACE_MS = 2 * 60_000;
+/**
+ * The bot never sends an item before this moment, whatever the switch says
+ * (#465: Security reviews the sending path first). 23 Dec 2026 15:35 SGT.
+ */
+export const PAYOUTS_NOT_BEFORE = new Date("2026-12-23T07:35:00.000Z");
 /** Max clock skew for signed bot requests. */
 export const MAX_SKEW_MS = 5 * 60_000;
 /** Plan shortcuts shown in the UI (filtered by maxMonths). */
@@ -55,6 +69,9 @@ export interface TradebotEnv {
 	TRADEBOT_MAX_FULFILS_PER_HOUR?: number;
 	TRADEBOT_MAX_MONTHS?: number;
 	TRADEBOT_ORDER_TTL_MINUTES?: number;
+	TRADEBOT_PAYOUT_DAILY_REFINED?: number;
+	TRADEBOT_PAYOUT_MAX_REFINED?: number;
+	TRADEBOT_PAYOUTS_ENABLED?: boolean;
 	TRADEBOT_TRADE_URL?: string;
 }
 
@@ -99,6 +116,11 @@ export function tradebotConfigFromEnv(env: TradebotEnv): TradebotConfig {
 		maxBotFulfilsPerHour: env.TRADEBOT_MAX_FULFILS_PER_HOUR ?? 30,
 		maxMonths: env.TRADEBOT_MAX_MONTHS ?? 12,
 		orderTtlMs: (env.TRADEBOT_ORDER_TTL_MINUTES ?? 30) * 60_000,
+		payouts: {
+			dailyRefined: env.TRADEBOT_PAYOUT_DAILY_REFINED ?? 200,
+			enabled: env.TRADEBOT_PAYOUTS_ENABLED === true,
+			maxRefined: env.TRADEBOT_PAYOUT_MAX_REFINED ?? 50,
+		},
 		tokenSha256s,
 		tradeUrl,
 	};
@@ -133,6 +155,13 @@ export function priceInKeys(months: number, config: TradebotConfig): number {
 	const rest = months % 12;
 	return years * year + Math.min(rest * config.keysPerMonth, year);
 }
+
+/** The bot may take and send withdrawals right now. */
+export const payoutsOpen = (
+	config: TradebotConfig,
+	now = new Date()
+): boolean =>
+	config.enabled && config.payouts.enabled && now >= PAYOUTS_NOT_BEFORE;
 
 /** How the Keys tab behaves: bot flow, paused by the operator, or legacy manual instructions. */
 export type TradebotMode = "bot" | "paused" | "manual";

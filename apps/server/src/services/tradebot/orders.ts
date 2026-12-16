@@ -2,6 +2,7 @@
 // expire. The bot's side is bot-orders.ts, the payment itself fulfil.ts. No
 // HTTP/env here — see routes/tradebot.ts.
 
+import type { BotOrderRequest } from "@hype/contracts/bot-exchange";
 import {
 	KeyPaymentModel,
 	KeyPaymentOrderModel,
@@ -14,13 +15,9 @@ import { isDuplicateKey } from "../commerce/errors";
 import { getProfileByUserId } from "../commerce/users";
 import { botOnline } from "./bot-status";
 import { generateOrderCode } from "./code";
-import {
-	ORDER_GRACE_MS,
-	priceInKeys,
-	STUCK_AFTER_MS,
-	type TradebotConfig,
-} from "./config";
+import { ORDER_GRACE_MS, STUCK_AFTER_MS, type TradebotConfig } from "./config";
 import { TradebotError, wrapError } from "./errors";
+import { type OrderTerms, sameTerms, termsFor } from "./products";
 import {
 	type Id,
 	type OrderLean,
@@ -29,10 +26,9 @@ import {
 	TRADE_ROLLED_BACK,
 } from "./records";
 
-export interface CreateOrderInput {
+export type CreateOrderInput = BotOrderRequest & {
 	idempotencyKey?: string | undefined;
-	months: number;
-}
+};
 
 const keyPatternOf = (error: unknown): Record<string, unknown> =>
 	(error as { keyPattern?: Record<string, unknown> }).keyPattern ?? {};
@@ -61,19 +57,12 @@ export function countStuckOrders(now = new Date()): Promise<number> {
 	});
 }
 
-function assertCreatable(months: number, config: TradebotConfig): void {
+function assertEnabled(config: TradebotConfig): void {
 	if (!config.enabled) {
 		throw new TradebotError(
 			503,
 			"TRADEBOT_DISABLED",
-			"Paying with keys is currently unavailable"
-		);
-	}
-	if (!Number.isInteger(months) || months < 1 || months > config.maxMonths) {
-		throw new TradebotError(
-			400,
-			"INVALID_MONTHS",
-			`Choose between 1 and ${config.maxMonths} months`
+			"Trading with the bot is currently unavailable"
 		);
 	}
 }
@@ -84,8 +73,8 @@ const findReplay = (userId: Id, idempotencyKey: string | undefined) =>
 		: Promise.resolve(null);
 
 /** A replayed Idempotency-Key must describe the same request. */
-function sameRequest(order: OrderLean, months: number): OrderLean {
-	if (order.months !== months) {
+function sameRequest(order: OrderLean, request: BotOrderRequest): OrderLean {
+	if (!sameTerms(order, request)) {
 		throw new TradebotError(
 			422,
 			"IDEMPOTENCY_KEY_REUSED",
@@ -97,9 +86,9 @@ function sameRequest(order: OrderLean, months: number): OrderLean {
 
 /** Insert a new order, retrying on (astronomically unlikely) code collisions. */
 async function insertOrder(
-	doc: Record<string, unknown> & { months: number },
+	doc: Record<string, unknown>,
 	userId: Id,
-	idempotencyKey: string | undefined
+	input: CreateOrderInput
 ): Promise<{ created: boolean; order: OrderLean }> {
 	for (let attempt = 0; attempt < 5; attempt += 1) {
 		try {
@@ -115,16 +104,16 @@ async function insertOrder(
 			}
 			// A concurrent request with the same key won: MongoDB may report the
 			// open-order index first, so look for the replay whatever the index.
-			const replay = await findReplay(userId, idempotencyKey);
+			const replay = await findReplay(userId, input.idempotencyKey);
 			if (replay) {
-				return { created: false, order: sameRequest(replay, doc.months) };
+				return { created: false, order: sameRequest(replay, input) };
 			}
 			if (!("code" in keyPatternOf(error))) {
 				throw wrapError(
 					error,
 					409,
 					"ORDER_OPEN",
-					"You already have an open key payment order"
+					"You already have an open order"
 				);
 			}
 			// code collision → retry with a new code
@@ -133,7 +122,7 @@ async function insertOrder(
 	throw new TradebotError(503, "CODE_EXHAUSTED", "Please try again");
 }
 
-/** SteamIDs/users whose earlier key payment was reversed on Steam may not pay with keys again. */
+/** SteamIDs/users whose earlier key payment was reversed on Steam may not trade with the bot again. */
 const blockedFromKeys = (userId: Id, steamId: string) =>
 	KeyPaymentModel.exists({
 		$or: [{ userId }, { steamId }],
@@ -146,8 +135,8 @@ export async function createOrder(
 	config: TradebotConfig,
 	now = new Date()
 ): Promise<{ created: boolean; order: SerializedKeyOrder }> {
-	const { months } = input;
-	assertCreatable(months, config);
+	assertEnabled(config);
+	const terms: OrderTerms = await termsFor(input, config);
 	const profile = await getProfileByUserId(userId);
 	if (!isSteamId64(profile.steamId)) {
 		throw new TradebotError(
@@ -161,10 +150,14 @@ export async function createOrder(
 	if (replay) {
 		return {
 			created: false,
-			order: serializeOrder(sameRequest(replay, months), config),
+			order: serializeOrder(sameRequest(replay, input), config),
 		};
 	}
-	if (profile.plusUntil && profile.plusUntil >= PLUS_LIFETIME) {
+	if (
+		terms.product === "plus" &&
+		profile.plusUntil &&
+		profile.plusUntil >= PLUS_LIFETIME
+	) {
 		throw new TradebotError(
 			409,
 			"PLUS_LIFETIME",
@@ -175,7 +168,7 @@ export async function createOrder(
 		throw new TradebotError(
 			403,
 			"KEY_PAYMENTS_BLOCKED",
-			"Key payments are not available for this account. Contact support."
+			"Trading with the bot is not available for this account. Contact support."
 		);
 	}
 	if (!(await botOnline(config, now))) {
@@ -194,31 +187,30 @@ export async function createOrder(
 		if (input.idempotencyKey && open.idempotencyKey === input.idempotencyKey) {
 			return {
 				created: false,
-				order: serializeOrder(sameRequest(open, months), config),
+				order: serializeOrder(sameRequest(open, input), config),
 			};
 		}
 		throw new TradebotError(
 			409,
 			"ORDER_OPEN",
-			"You already have an open key payment order",
+			"You already have an open order",
 			{ details: { orderId: String(open._id) } }
 		);
 	}
 	const result = await insertOrder(
 		{
+			...terms,
 			botSteamId: config.botSteamId,
 			expiresAt: new Date(now.getTime() + config.orderTtlMs),
 			idempotencyKey: input.idempotencyKey,
 			keysPerMonth: config.keysPerMonth,
-			keysRequired: priceInKeys(months, config),
-			months,
 			open: true,
 			status: "pending",
 			steamId: profile.steamId,
 			userId,
 		},
 		userId,
-		input.idempotencyKey
+		input
 	);
 	return {
 		created: result.created,

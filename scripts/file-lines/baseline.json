@@ -10,7 +10,6 @@
   "apps/server/scripts/soak/plugin.ts": 984,
   "apps/server/src/observability.test.ts": 598,
   "apps/server/src/routes/forum.ts": 518,
-  "apps/server/src/services/commerce/exchange-admin.ts": 545,
   "apps/server/src/services/commerce/polar.ts": 564,
   "apps/server/src/services/game/casino/casino.test.ts": 851,
   "apps/server/src/services/game/items/items.test.ts": 737,

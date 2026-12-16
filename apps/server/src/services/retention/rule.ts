@@ -90,6 +90,7 @@ export const PROTECTED_COLLECTIONS: ReadonlySet<string> = new Set([
 	"startup_invoices",
 	"startup_orders",
 	"supply_orders",
+	"tradebot_donations",
 	"user",
 	"verification",
 ]);

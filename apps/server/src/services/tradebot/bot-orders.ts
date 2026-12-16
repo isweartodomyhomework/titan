@@ -2,6 +2,7 @@
 // claim it before accepting, release it when the trade fails, and record every
 // decline with its reason.
 
+import type { BotItem } from "@hype/contracts/bot-exchange";
 import {
 	KeyPaymentOrderModel,
 	type KeyPaymentOrderStatus,
@@ -17,6 +18,7 @@ import { isOrderCode } from "./code";
 import { ORDER_GRACE_MS } from "./config";
 import { TradebotError } from "./errors";
 import { declineMessage } from "./messages";
+import { itemsRequired, orderTerms } from "./products";
 import { type OrderLean, upsertOfferRecord } from "./records";
 
 export type MatchFailure =
@@ -33,7 +35,10 @@ export type MatchResult =
 			ok: true;
 			order: {
 				code: string;
+				/** How many items of the kind `give` the offer must hold. */
+				count: number;
 				expiresAt: string;
+				give: BotItem;
 				id: string;
 				keysRequired: number;
 				months: number;
@@ -89,7 +94,9 @@ export async function matchOrder(
 		ok: true,
 		order: {
 			code: order.code,
+			count: itemsRequired(order),
 			expiresAt: order.expiresAt.toISOString(),
+			give: orderTerms(order).give,
 			id: orderId,
 			keysRequired: order.keysRequired,
 			months: order.months,
@@ -176,7 +183,12 @@ export function claimOrder(
 			},
 			session
 		);
-		return { keysRequired: order.keysRequired, status: order.status };
+		return {
+			count: itemsRequired(order),
+			give: orderTerms(order).give,
+			keysRequired: order.keysRequired,
+			status: order.status,
+		};
 	});
 }
 
@@ -231,10 +243,14 @@ export async function releaseOrder(
 		);
 		await notify(
 			{
-				message: `Your Titan+ key trade did not complete: ${declineMessage(input.reason)}${stillValid ? " Your order is still open, you can send a new offer." : ""}`,
-				payload: { orderId: String(order._id), reason: input.reason },
+				message: `Your trade with the bot did not complete: ${declineMessage(input.reason)}${stillValid ? " Your order is still open, you can send a new offer." : ""}`,
+				payload: {
+					href: "/gems",
+					orderId: String(order._id),
+					reason: input.reason,
+				},
 				recipientId: order.userId,
-				title: "Key payment did not complete",
+				title: "Trade did not complete",
 				type: "tradebot.released",
 			},
 			session
@@ -372,7 +388,7 @@ async function decideHold(
 	};
 }
 
-/** Last decline on the order (shown on /plus) + notification. */
+/** Last decline on the order (shown in the exchange) + notification. */
 async function tellPayer(
 	order: OrderLean,
 	state: "declined" | "held",
@@ -393,11 +409,11 @@ async function tellPayer(
 	}
 	await notify({
 		message: held
-			? `Your trade offer for Titan+ is on hold for manual review: ${declineMessage(reason)} Do not send another offer.`
-			: `Your trade offer for Titan+ was declined: ${declineMessage(reason)}`,
-		payload: { orderId: String(order._id), reason },
+			? `Your trade offer is on hold for manual review: ${declineMessage(reason)} Do not send another offer.`
+			: `Your trade offer was declined: ${declineMessage(reason)}`,
+		payload: { href: "/gems", orderId: String(order._id), reason },
 		recipientId: order.userId,
-		title: held ? "Key payment on hold" : "Key payment declined",
+		title: held ? "Trade offer on hold" : "Trade offer declined",
 		type: "tradebot.declined",
 	});
 }
@@ -430,6 +446,8 @@ export async function listUnfulfilled(limit = 100) {
 		.lean<OrderLean[]>();
 	return rows.map((o) => ({
 		acceptedAt: isoOrNull(o.acceptedAt),
+		count: itemsRequired(o),
+		give: orderTerms(o).give,
 		id: String(o._id),
 		keysRequired: o.keysRequired,
 		status: o.status as "accepted" | "held",

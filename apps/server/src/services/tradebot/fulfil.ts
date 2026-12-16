@@ -1,6 +1,8 @@
 // Items received → the order is paid, exactly once per trade offer and per
-// order (Titan+ through the commerce grant function), in one transaction.
+// order, in one transaction: Titan+ through the commerce grant function, gems
+// and credits through ./exchange-credit.
 
+import type { BotItem } from "@hype/contracts/bot-exchange";
 import {
 	KeyPaymentModel,
 	KeyPaymentOrderModel,
@@ -17,6 +19,8 @@ import type { ClientSession, ObjectId } from "../commerce/types";
 import { getProfileByUserId } from "../commerce/users";
 import type { TradebotConfig } from "./config";
 import { TradebotError, wrapError } from "./errors";
+import { creditExchangeOrder } from "./exchange-credit";
+import { itemsRequired, orderTerms } from "./products";
 import {
 	type Id,
 	type OrderLean,
@@ -28,8 +32,10 @@ import {
 } from "./records";
 
 export interface FulfilInput {
-	/** Asset ids of the received keys. Bot: post-trade ids, count must equal keysRequired. */
+	/** Asset ids of the received items. Bot: post-trade ids, as many as the order asks for. */
 	assetIds: string[];
+	/** Bot: what every received item is (must be what the order asks for). */
+	item?: BotItem | undefined;
 	manualById?: Id | undefined;
 	note?: string | undefined;
 	orderId: string;
@@ -97,7 +103,7 @@ async function existingPayment(
 /** The order to fulfil, after every status/offer/count check (inside the transaction). */
 async function loadFulfillableOrder(
 	input: FulfilInput,
-	keyCount: number,
+	itemCount: number,
 	session: ClientSession
 ): Promise<OrderLean> {
 	const order = await KeyPaymentOrderModel.findById(input.orderId, null, {
@@ -135,11 +141,20 @@ async function loadFulfillableOrder(
 				"The Steam trade is not complete"
 			);
 		}
-		if (keyCount !== order.keysRequired) {
+		const { give } = orderTerms(order);
+		if ((input.item ?? "keys") !== give) {
+			throw new TradebotError(
+				422,
+				"ITEM_MISMATCH",
+				`This order is paid with ${give}`
+			);
+		}
+		const expected = itemsRequired(order);
+		if (itemCount !== expected) {
 			throw new TradebotError(
 				422,
 				"KEY_COUNT_MISMATCH",
-				`Expected ${order.keysRequired} keys, got ${keyCount}`
+				`Expected ${expected} ${give}, got ${itemCount}`
 			);
 		}
 	}
@@ -177,7 +192,7 @@ async function assertPaymentLimits(
 			throw new TradebotError(
 				409,
 				"ASSETS_ALREADY_PAID",
-				"These keys were already recorded for another payment"
+				"These items were already recorded for another payment"
 			);
 		}
 	}
@@ -192,7 +207,7 @@ async function assertPaymentLimits(
 		throw new TradebotError(
 			429,
 			"FULFIL_RATE_LIMITED",
-			"Too many key payments this hour; will retry"
+			"Too many payments this hour; will retry"
 		);
 	}
 }
@@ -205,6 +220,15 @@ interface PaymentContext {
 	order: OrderLean;
 	session: ClientSession;
 	tradeOfferId: string;
+}
+
+/** What the payment gave the player, as the ledger row records it. */
+interface PaidOut {
+	bonusMonth?: boolean;
+	exchangeOrderId?: ObjectId;
+	grantedMs?: number;
+	paymentOrderId?: ObjectId;
+	plusUntil?: Date;
 }
 
 /** Billing row (PaymentOrder) of a key payment, unique per offer. */
@@ -240,11 +264,11 @@ async function createBillingRow(
 /** Ledger row (KeyPayment): unique per offer and per order. */
 async function createLedgerRow(
 	ctx: PaymentContext,
-	keys: number,
-	paymentOrderId: ObjectId,
-	grant: Awaited<ReturnType<typeof grantPlusPurchase>>
+	count: number,
+	paid: PaidOut
 ) {
 	const { input, order } = ctx;
+	const terms = orderTerms(order);
 	const trade =
 		input.tradeStatus === undefined
 			? {}
@@ -257,16 +281,16 @@ async function createLedgerRow(
 		[
 			{
 				assetIds: ctx.assetIds,
-				bonusMonth: grant.bonusMonth,
-				grantedMs: grant.grantedMs,
-				keys,
+				...paid,
+				keys: terms.give === "keys" ? count : 0,
 				manualById: input.manualById,
 				months: order.months,
 				note: input.note ?? "",
 				orderId: order._id,
-				paymentOrderId,
-				plusUntil: new Date(grant.plusUntil),
+				payout: terms.payout,
+				product: terms.product,
 				receivedAt: input.receivedAt,
+				refined: terms.give === "refined" ? count : 0,
 				source: input.source,
 				steamId: order.steamId,
 				tradeOfferId: ctx.tradeOfferId,
@@ -282,12 +306,10 @@ async function createLedgerRow(
 	return payment;
 }
 
-/** Billing row, Titan+ grant, ledger row, order → fulfilled, offer record (inside the fulfil transaction). */
-async function recordPayment(ctx: PaymentContext): Promise<FulfilResult> {
-	const { input, order, session, tradeOfferId } = ctx;
+/** Billing row and Titan+ grant of a key payment. */
+async function payPlus(ctx: PaymentContext, keys: number): Promise<PaidOut> {
+	const { input, order, session } = ctx;
 	const profile = await getProfileByUserId(order.userId, session);
-	const keys =
-		input.source === "bot" ? ctx.assetIds.length : order.keysRequired;
 	const amountCents = keys * ctx.config.keyValueCents;
 	const paymentOrder = await createBillingRow(ctx, keys, amountCents);
 	const grant = await grantPlusPurchase(
@@ -302,19 +324,36 @@ async function recordPayment(ctx: PaymentContext): Promise<FulfilResult> {
 		},
 		session
 	);
-	const fulfilledAt = new Date();
 	await PaymentOrderModel.updateOne(
 		{ _id: paymentOrder._id },
 		{
 			$set: {
-				fulfilledAt,
+				fulfilledAt: new Date(),
 				fulfilment: { ...grant, keyPaymentOrderId: String(order._id) },
 				status: "fulfilled",
 			},
 		},
 		{ session }
 	);
-	const payment = await createLedgerRow(ctx, keys, paymentOrder._id, grant);
+	return {
+		bonusMonth: grant.bonusMonth,
+		grantedMs: grant.grantedMs,
+		paymentOrderId: paymentOrder._id,
+		plusUntil: new Date(grant.plusUntil),
+	};
+}
+
+/** Pay the order out, ledger row, order → fulfilled, offer record (inside the fulfil transaction). */
+async function recordPayment(ctx: PaymentContext): Promise<FulfilResult> {
+	const { order, session, tradeOfferId } = ctx;
+	const count =
+		ctx.input.source === "bot" ? ctx.assetIds.length : itemsRequired(order);
+	const fulfilledAt = new Date();
+	const paid: PaidOut =
+		orderTerms(order).product === "plus"
+			? await payPlus(ctx, count)
+			: await creditExchangeOrder(order, fulfilledAt, session);
+	const payment = await createLedgerRow(ctx, count, paid);
 	// Guard on the status AND the offer read in this transaction: a concurrent
 	// claim makes this a write conflict (retried) instead of an overwrite.
 	const updated = await KeyPaymentOrderModel.updateOne(
@@ -325,9 +364,10 @@ async function recordPayment(ctx: PaymentContext): Promise<FulfilResult> {
 		},
 		{
 			$set: {
-				bonusMonth: grant.bonusMonth,
+				...(paid.plusUntil
+					? { bonusMonth: paid.bonusMonth, plusUntil: paid.plusUntil }
+					: {}),
 				fulfilledAt,
-				plusUntil: new Date(grant.plusUntil),
 				status: "fulfilled",
 				tradeOfferId,
 			},
@@ -355,10 +395,10 @@ async function recordPayment(ctx: PaymentContext): Promise<FulfilResult> {
 }
 
 /**
- * Keys received → grant Titan+ exactly once per trade offer / order:
- * order → fulfilled, KeyPayment ledger row, PaymentOrder + Titan+ grant
- * (commerce grantPlusPurchase: months, first-time bonus, donation,
- * notification, activity) — all in one transaction.
+ * Items received → pay the order out exactly once per trade offer / order:
+ * order → fulfilled, KeyPayment ledger row, and either PaymentOrder + Titan+
+ * grant (commerce grantPlusPurchase: months, first-time bonus, donation,
+ * notification, activity) or the gems / credits, all in one transaction.
  */
 export async function fulfilOrder(
 	input: FulfilInput,

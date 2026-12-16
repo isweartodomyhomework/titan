@@ -1,26 +1,31 @@
-// Work package: tradebot — Titan+ paid with TF2 Mann Co. Supply Crate Keys.
-// Mounted at /api/tradebot by ./index.ts.
+// Gems, credits and Titan+ for TF2 keys or Refined Metal, through the Steam
+// trade bot. Mounted at /api/tradebot by ./index.ts.
 //
-//   user   GET  /config                 public price/plan config
+//   user   GET  /config                 public prices, plans and exchange rates
 //          GET  /orders/current         my open (or just-closed) order
-//          POST /orders                 { months } + Idempotency-Key header
+//          POST /orders                 { give, amount, want } or { months } + Idempotency-Key header
 //          POST /orders/:id/cancel
-//   bot    (Bearer token + HMAC signature + timestamp + nonce, see services/tradebot/auth.ts;
-//          every route answers 503 while TRADEBOT_ENABLED is off — the kill switch)
+//          GET  /donations              what I gave to the bot
+//   bot    (signed, see services/tradebot/auth.ts; 503 while TRADEBOT_ENABLED is off — the kill switch)
 //          GET  /bot/orders/match?partner=&code=
 //          POST /bot/orders/claim       { orderId, tradeOfferId, partner }
 //          POST /bot/orders/release     { orderId, tradeOfferId, reason }
-//          POST /bot/fulfil             { orderId, tradeOfferId, keys: [new assetId], receivedAt, tradeId, tradeStatus: 3 }
+//          POST /bot/fulfil             { orderId, tradeOfferId, item, assetIds: [new assetId], receivedAt, tradeId, tradeStatus: 3 }
 //          POST /bot/declined           { tradeOfferId, partner, reason, code?, orderId?, state? }
 //          GET  /bot/offers/:tradeOfferId
 //          GET  /bot/orders/unfulfilled
 //          POST /bot/heartbeat          { instanceId, healthy, paused, inventoryKeys } (single-instance lease)
 //          POST /bot/heartbeat/release  { instanceId }
-//          GET  /bot/payments/verify    payments due for a trade-status re-check
+//          /bot/donations/*, /bot/payouts/*, /admin/payouts/* (./tradebot-donations.ts, ./tradebot-payouts.ts)
+//          GET  /bot/payments/verify    payments and donations due for a trade-status re-check
 //          POST /bot/payments/verify    { tradeOfferId, tradeStatus } (rollback → reversal)
-//   admin  GET  /admin/orders, GET /admin/payments,
-//          POST /admin/orders/:id/fulfil, POST /admin/orders/:id/fail,
-//          POST /admin/payments/:id/refund, POST /admin/expire
+//   admin  GET  /admin/orders, GET /admin/payments, GET /admin/donations,
+//          POST /admin/orders/:id/{fulfil,fail}, POST /admin/payments/:id/refund, POST /admin/expire
+import {
+	BOT_ITEMS,
+	botDonationsSchema,
+	botOrderRequestSchema,
+} from "@hype/contracts/bot-exchange";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 import { Hono } from "hono";
@@ -64,6 +69,7 @@ import {
 	publicConfig,
 	tradebotConfigFromEnv,
 } from "../services/tradebot/config";
+import { listDonations } from "../services/tradebot/donations";
 import { fulfilOrder } from "../services/tradebot/fulfil";
 import {
 	cancelOrder,
@@ -71,6 +77,7 @@ import {
 	expireStaleOrders,
 	getCurrentOrder,
 } from "../services/tradebot/orders";
+import { botRates } from "../services/tradebot/products";
 import {
 	adminFailOrder,
 	adminFlagRefund,
@@ -78,6 +85,8 @@ import {
 	listPaymentsToVerify,
 	recordTradeVerification,
 } from "../services/tradebot/refunds";
+import { adminDonationRoutes, botDonationRoutes } from "./tradebot-donations";
+import { adminPayoutRoutes, botPayoutRoutes } from "./tradebot-payouts";
 
 const config = tradebotConfigFromEnv(ENV);
 
@@ -95,7 +104,10 @@ const instanceId = z.string().regex(/^[a-f0-9]{16,64}$/, "Invalid instance id");
 export const tradebotRoutes = new Hono<AppEnv>();
 
 tradebotRoutes.get("/config", async (c) =>
-	c.json(publicConfig(config, config.enabled ? await botOnline(config) : false))
+	c.json({
+		...publicConfig(config, config.enabled ? await botOnline(config) : false),
+		exchange: await botRates(),
+	})
 );
 
 tradebotRoutes.get("/orders/current", requireUser, async (c) =>
@@ -108,15 +120,12 @@ tradebotRoutes.post(
 		description:
 			"201 with a new order; 200 with the caller's existing open order (the stored `idempotencyKey` is the second guard behind `Idempotency-Key`).",
 		status: 201,
-		summary: "Start a TF2-key payment order for Titan+",
+		summary: "Start an order paid with TF2 keys or Refined Metal",
 	}),
 	requireUser,
 	rateLimit({ key: "tradebot.order", max: 10, windowMs: 15 * 60_000 }),
 	idempotent(),
-	validate(
-		"json",
-		z.object({ months: z.number().int().min(1).max(config.maxMonths) })
-	),
+	validate("json", botOrderRequestSchema),
 	async (c) => {
 		// `idempotent()` validated the header; the service keeps it on the
 		// order as the second guard (findReplay).
@@ -124,15 +133,17 @@ tradebotRoutes.post(
 		const user = currentUser(c);
 		const result = await createOrder(
 			user.id,
-			{ idempotencyKey: key, months: c.req.valid("json").months },
+			{ ...c.req.valid("json"), idempotencyKey: key },
 			config
 		);
 		c.get("log").set({
 			tradebot: {
 				action: "order.create",
 				created: result.created,
-				months: result.order.months,
+				give: result.order.give,
+				itemCount: result.order.itemCount,
 				orderId: result.order.id,
+				product: result.order.product,
 			},
 		});
 		return c.json(result, result.created ? 201 : 200);
@@ -151,6 +162,17 @@ tradebotRoutes.post(
 				config
 			),
 		})
+);
+
+tradebotRoutes.get(
+	"/donations",
+	describe({
+		response: botDonationsSchema,
+		summary: "My items given to the trade bot",
+		tags: ["tradebot"],
+	}),
+	requireUser,
+	async (c) => c.json(await listDonations(currentUser(c).id))
 );
 
 /* ----------------------------------- bot ---------------------------------- */
@@ -223,7 +245,8 @@ bot.post(
 	validate(
 		"json",
 		z.object({
-			keys: z.array(assetId).min(1).max(1000),
+			assetIds: z.array(assetId).min(1).max(1000),
+			item: z.enum(BOT_ITEMS),
 			orderId: objectId,
 			receivedAt: isoDateTimeSchema,
 			tradeId: z.string().regex(/^\d{1,20}$/, "Invalid trade id"),
@@ -236,7 +259,8 @@ bot.post(
 		const input = c.req.valid("json");
 		const result = await fulfilOrder(
 			{
-				assetIds: input.keys,
+				assetIds: input.assetIds,
+				item: input.item,
 				orderId: input.orderId,
 				receivedAt: input.receivedAt,
 				source: "bot",
@@ -250,7 +274,8 @@ bot.post(
 			tradebot: {
 				action: "bot.fulfil",
 				duplicate: result.duplicate,
-				keys: result.payment.keys,
+				item: input.item,
+				items: input.assetIds.length,
 				orderId: input.orderId,
 				tradeOfferId: input.tradeOfferId,
 				userId: result.payment.userId,
@@ -349,6 +374,8 @@ bot.post(
 	}
 );
 
+bot.route("/donations", botDonationRoutes);
+bot.route("/payouts", botPayoutRoutes(config));
 tradebotRoutes.route("/bot", bot);
 
 /* ---------------------------------- admin --------------------------------- */
@@ -466,4 +493,6 @@ admin.post("/expire", idempotent(), async (c) =>
 	c.json({ expired: await expireStaleOrders() })
 );
 
+admin.route("/donations", adminDonationRoutes);
+admin.route("/payouts", adminPayoutRoutes(config));
 tradebotRoutes.route("/admin", admin);

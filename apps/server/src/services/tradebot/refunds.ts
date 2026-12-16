@@ -2,9 +2,11 @@
 
 import {
 	DonationModel,
+	ExchangeOrderModel,
 	KeyPaymentModel,
 	KeyPaymentOrderModel,
 	PaymentOrderModel,
+	TradeBotDonationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -12,7 +14,9 @@ import { shortenPlus } from "../commerce/plus";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { notify } from "../commerce/users";
 import type { TradebotConfig } from "./config";
+import { recordDonationStatus } from "./donations";
 import { TradebotError } from "./errors";
+import { takeBackPayout } from "./exchange-credit";
 import { type FulfilResult, fulfilOrder } from "./fulfil";
 import {
 	type Id,
@@ -32,14 +36,21 @@ interface RefundOptions {
 	automatic: boolean;
 	note: string;
 	reason: "CHARGEBACK" | "STEAM_ROLLBACK";
+	/** Take back what the payment gave: Titan+ time, gems or credits. */
 	revokePlus: boolean;
 }
 
-/** Set the refund flag (or, on an already flagged payment, the revoked time). */
+/** What a refund really took back. */
+interface Revoked {
+	revokedAmount: number;
+	revokedMs: number;
+}
+
+/** Set the refund flag (or, on an already flagged payment, the revoked part). */
 async function writeRefundFlag(
 	payment: PaymentLean,
 	flagged: boolean,
-	revokedMs: number,
+	revoked: Revoked,
 	options: RefundOptions,
 	now: Date,
 	session: ClientSession
@@ -47,7 +58,12 @@ async function writeRefundFlag(
 	const res = flagged
 		? await KeyPaymentModel.updateOne(
 				{ _id: payment._id },
-				{ $set: { "refund.revokedMs": revokedMs } },
+				{
+					$set: {
+						"refund.revokedAmount": revoked.revokedAmount,
+						"refund.revokedMs": revoked.revokedMs,
+					},
+				},
 				{ session }
 			)
 		: await KeyPaymentModel.updateOne(
@@ -60,7 +76,7 @@ async function writeRefundFlag(
 							...(options.adminId ? { flaggedById: options.adminId } : {}),
 							note: options.note,
 							reason: options.reason,
-							revokedMs,
+							...revoked,
 						},
 					},
 				},
@@ -94,6 +110,13 @@ async function markLedgersRefunded(
 			{ session }
 		);
 	}
+	if (payment.exchangeOrderId) {
+		await ExchangeOrderModel.updateOne(
+			{ _id: payment.exchangeOrderId },
+			{ $set: { handledAt: now, status: "refunded" } },
+			{ session }
+		);
+	}
 	await KeyPaymentOrderModel.updateOne(
 		{ _id: payment.orderId },
 		{ $set: { refundedAt: now } },
@@ -101,11 +124,27 @@ async function markLedgersRefunded(
 	);
 }
 
+/** Take back what the payment gave, as far as it is still there. */
+async function revokePayment(
+	payment: PaymentLean,
+	now: Date,
+	session: ClientSession
+): Promise<Revoked> {
+	return {
+		revokedAmount:
+			(payment.payout ?? 0) > 0 ? await takeBackPayout(payment, session) : 0,
+		revokedMs:
+			payment.grantedMs > 0
+				? await shortenPlus(payment.userId, payment.grantedMs, session, now)
+				: 0,
+	};
+}
+
 /**
  * Flag a payment refunded: removes its Donation (monthly goal, top
  * supporters, billing), marks the PaymentOrder refunded and the order, and
- * optionally revokes the Titan+ it granted (recording what was actually
- * removed). A flagged payment can still be revoked later, once.
+ * optionally revokes what it gave: Titan+ time, gems or credits (recording
+ * what was actually removed). A flagged payment can still be revoked later, once.
  */
 function refundPayment(
 	paymentId: Id,
@@ -120,10 +159,14 @@ function refundPayment(
 			throw new TradebotError(404, "PAYMENT_NOT_FOUND", "Payment not found");
 		}
 		const flagged = Boolean(payment.refund?.flaggedAt);
+		const before: Revoked = {
+			revokedAmount: payment.refund?.revokedAmount ?? 0,
+			revokedMs: payment.refund?.revokedMs ?? 0,
+		};
 		const revoke =
 			options.revokePlus &&
-			payment.grantedMs > 0 &&
-			!((payment.refund?.revokedMs ?? 0) > 0);
+			(payment.grantedMs > 0 || (payment.payout ?? 0) > 0) &&
+			before.revokedMs + before.revokedAmount === 0;
 		if (flagged && !revoke) {
 			throw new TradebotError(
 				409,
@@ -131,10 +174,10 @@ function refundPayment(
 				"Payment already flagged"
 			);
 		}
-		const revokedMs = revoke
-			? await shortenPlus(payment.userId, payment.grantedMs, session, now)
-			: (payment.refund?.revokedMs ?? 0);
-		await writeRefundFlag(payment, flagged, revokedMs, options, now, session);
+		const revoked = revoke
+			? await revokePayment(payment, now, session)
+			: before;
+		await writeRefundFlag(payment, flagged, revoked, options, now, session);
 		if (!flagged) {
 			await markLedgersRefunded(payment, now, session);
 		}
@@ -145,32 +188,57 @@ function refundPayment(
 	});
 }
 
-/** Fulfilled bot payments whose trade status is due for a re-check (rollback detection). */
+const REVERSED_TEXT = {
+	credits: "the credits",
+	gems: "the gems",
+	plus: "the Titan+ months",
+} as const;
+
+/**
+ * Bot payments and donations whose trade status is due for a re-check
+ * (rollback detection). `orderId` is null for a donation.
+ */
 export async function listPaymentsToVerify(now = new Date(), limit = 50) {
-	const rows = await KeyPaymentModel.find({
+	const due = {
 		$or: [
 			{ verifiedAt: { $exists: false } },
 			{ verifiedAt: { $lt: new Date(now.getTime() - VERIFY_EVERY_MS) } },
 		],
 		receivedAt: { $gte: new Date(now.getTime() - VERIFY_WINDOW_MS) },
-		"refund.flaggedAt": { $exists: false },
-		source: "bot",
-	})
-		.sort({ verifiedAt: 1 })
-		.limit(limit)
-		.lean<PaymentLean[]>();
-	return rows.map((p) => ({
-		orderId: String(p.orderId),
-		receivedAt: p.receivedAt.toISOString(),
-		tradeOfferId: p.tradeOfferId,
-	}));
+	};
+	const [payments, donations] = await Promise.all([
+		KeyPaymentModel.find({
+			...due,
+			"refund.flaggedAt": { $exists: false },
+			source: "bot",
+		})
+			.sort({ verifiedAt: 1 })
+			.limit(limit)
+			.lean<PaymentLean[]>(),
+		TradeBotDonationModel.find({ ...due, state: "received" })
+			.sort({ verifiedAt: 1 })
+			.limit(limit)
+			.lean<{ _id: string; receivedAt: Date }[]>(),
+	]);
+	return [
+		...payments.map((p) => ({
+			orderId: String(p.orderId) as string | null,
+			receivedAt: p.receivedAt.toISOString(),
+			tradeOfferId: p.tradeOfferId,
+		})),
+		...donations.map((d) => ({
+			orderId: null,
+			receivedAt: d.receivedAt.toISOString(),
+			tradeOfferId: d._id,
+		})),
+	];
 }
 
 /**
  * Bot report of a fulfilled trade's current ETradeStatus. A rollback (Steam
  * Support, failed commit, escrow rollback) reverses the payment: refund
- * flag, Titan+ revoked, Donation removed, payer notified and blocked from
- * paying with keys again.
+ * flag, what it gave taken back, Donation removed, payer notified and blocked
+ * from trading with the bot again.
  */
 export async function recordTradeVerification(
 	input: { tradeOfferId: string; tradeStatus: number },
@@ -180,6 +248,10 @@ export async function recordTradeVerification(
 		tradeOfferId: input.tradeOfferId,
 	}).lean<PaymentLean>();
 	if (!payment) {
+		const donation = await recordDonationStatus(input, now);
+		if (donation) {
+			return donation;
+		}
 		throw new TradebotError(404, "PAYMENT_NOT_FOUND", "Payment not found");
 	}
 	await KeyPaymentModel.updateOne(
@@ -206,11 +278,10 @@ export async function recordTradeVerification(
 		}
 	}
 	await notify({
-		message:
-			"Your TF2 key payment was reversed on Steam, so the Titan+ time it bought was removed. Contact support if this is a mistake.",
+		message: `Your trade with the bot was reversed on Steam, so ${REVERSED_TEXT[payment.product ?? "plus"]} you got for it were taken back. Contact support if this is a mistake.`,
 		payload: { tradeOfferId: input.tradeOfferId },
 		recipientId: payment.userId,
-		title: "Key payment reversed",
+		title: "Trade reversed",
 		type: "tradebot.reversed",
 	});
 	return { reversed: true };
@@ -227,7 +298,7 @@ export interface AdminFulfilInput {
 }
 
 /**
- * Staff fulfil (e.g. keys received outside the bot). The order and its offer
+ * Staff fulfil (e.g. items received outside the bot). The order and its offer
  * id are read inside the fulfil transaction, so this never races a bot claim
  * and never overwrites the claimed offer. Held orders are refused: the bot
  * fulfils them once the trade is complete.
@@ -253,7 +324,7 @@ export function adminFulfil(
 }
 
 /**
- * Close an order whose keys never arrived (stuck accepted, held, pending):
+ * Close an order whose items never arrived (stuck accepted, held, pending):
  * frees the user's open-order slot. A still-active offer is then declined by
  * the bot (its offer record becomes "released").
  */
@@ -304,10 +375,10 @@ export async function adminFailOrder(
 		}
 		await notify(
 			{
-				message: `Your key payment order ${updated.code} was closed by staff: ${note}`,
-				payload: { orderId: String(updated._id) },
+				message: `Your trade order ${updated.code} was closed by staff: ${note}`,
+				payload: { href: "/gems", orderId: String(updated._id) },
 				recipientId: updated.userId,
-				title: "Key payment order closed",
+				title: "Trade order closed",
 				type: "tradebot.failed",
 			},
 			session

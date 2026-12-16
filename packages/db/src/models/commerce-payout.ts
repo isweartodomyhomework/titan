@@ -1,0 +1,37 @@
+// A gem withdrawal the trade bot delivers: kept on the ExchangeOrder itself
+// (./commerce), so the order's status and the Steam offer can never disagree.
+import { Schema } from "mongoose";
+
+const { ObjectId } = Schema.Types;
+
+export const EXCHANGE_PAYOUT_STATES = [
+	"approved", // staff said yes; the bot may take it
+	"sending", // the bot is making the Steam offer
+	"sent", // the offer exists and is recorded here
+	"done", // the player has the metal
+	"returned", // not delivered; gems and stock went back
+	"review", // unclear or not possible: staff decide by hand
+] as const;
+export type ExchangePayoutState = (typeof EXCHANGE_PAYOUT_STATES)[number];
+
+/** A gem withdrawal the trade bot delivers. Absent = delivered by hand. */
+export const exchangePayoutSchema = new Schema(
+	{
+		/** The offer was confirmed and the player can see it. */
+		activeAt: { type: Date },
+		approvedAt: { required: true, type: Date },
+		approvedById: { ref: "User", required: true, type: ObjectId },
+		/** The metal the bot put in the offer. */
+		assetIds: { default: undefined, type: [String] },
+		claimedAt: { type: Date },
+		/** Why it was returned or needs staff. */
+		reason: { type: String },
+		sentAt: { type: Date },
+		state: { enum: EXCHANGE_PAYOUT_STATES, required: true, type: String },
+		tradeId: { type: String },
+		tradeOfferId: { type: String },
+		/** Last ETradeStatus seen for the trade (3 = Complete). */
+		tradeStatus: { type: Number },
+	},
+	{ _id: false }
+);

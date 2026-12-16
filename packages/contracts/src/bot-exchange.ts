@@ -1,0 +1,141 @@
+// The trade bot in the Gems exchange (/gems): what a player can give and get,
+// the order they pay with a Steam trade offer, and the items they donated.
+// Shared by the API server and the web app. Credits are integer cents.
+import { z } from "zod";
+
+import { METAL_ORDER_MAX_REFINED } from "./exchange-hub";
+
+/** Most keys one order may ask for. */
+export const BOT_ORDER_MAX_KEYS = 100;
+
+/** The two items the bot takes as payment. */
+export const BOT_ITEMS = ["keys", "refined"] as const;
+export type BotItem = (typeof BOT_ITEMS)[number];
+
+export const BOT_PRODUCTS = ["gems", "credits", "plus"] as const;
+export type BotProduct = (typeof BOT_PRODUCTS)[number];
+
+/** The exact Steam name of each item, as the trade window shows it. */
+export const BOT_ITEM_NAMES: Record<BotItem, string> = {
+	keys: "Mann Co. Supply Crate Key",
+	refined: "Refined Metal",
+};
+
+/** Titan+ is asked for in months (paid with keys), gems and credits in items. */
+export const botOrderRequestSchema = z.union([
+	z.object({
+		amount: z.number().int().positive().max(METAL_ORDER_MAX_REFINED),
+		give: z.enum(BOT_ITEMS),
+		want: z.enum(["gems", "credits"]),
+	}),
+	z.object({ months: z.number().int().positive().max(120) }),
+]);
+export type BotOrderRequest = z.infer<typeof botOrderRequestSchema>;
+
+/** What the bot pays right now (part of GET /api/tradebot/config). */
+export interface BotRates {
+	/** Credits for metal come in these packages only. */
+	creditPackages: { creditsCents: number; refined: number }[];
+	/** 0 = keys cannot be traded for gems (no price is set). */
+	gemsPerKey: number;
+	gemsPerRefined: number;
+	maxKeys: number;
+	maxRefined: number;
+}
+
+/** An item the bot sees in an offer. */
+export const botOfferItemSchema = z.object({
+	assetId: z.string().regex(/^\d{1,20}$/, "Invalid asset id"),
+	/** What the bot recognised it as; `other` has no price here. */
+	kind: z.enum([...BOT_ITEMS, "other"]),
+	name: z.string().trim().min(1).max(200),
+});
+export type BotOfferItem = z.infer<typeof botOfferItemSchema>;
+
+export const botDonationSchema = z.object({
+	at: z.iso.datetime(),
+	id: z.string(),
+	items: z.array(z.object({ count: z.number().int(), name: z.string() })),
+	/** Steam took the items back from the bot after the trade. */
+	reversed: z.boolean(),
+	/** Items without a price on the site: counted, never valued. */
+	unpricedItems: z.number().int(),
+	/** Keys and refined at the site's price, USD cents. */
+	valueCents: z.number().int(),
+});
+export type BotDonation = z.infer<typeof botDonationSchema>;
+
+export const botDonationsSchema = z.object({
+	items: z.array(botDonationSchema),
+	total: z.number().int(),
+	valueCents: z.number().int(),
+});
+export type BotDonations = z.infer<typeof botDonationsSchema>;
+
+/** The server's answer about an offer that names no order. */
+export const botDonationDecisionSchema = z.object({
+	/** `done` = this offer was already recorded. */
+	action: z.enum(["accept", "decline", "done"]),
+	/** Why it must be declined. */
+	reason: z.string().optional(),
+});
+export type BotDonationDecision = z.infer<typeof botDonationDecisionSchema>;
+
+/* ------------------------- withdrawals by the bot ------------------------- */
+
+/** Where a withdrawal is that staff handed to the bot. */
+export const BOT_PAYOUT_STATES = [
+	"approved",
+	"sending",
+	"sent",
+	"done",
+	"returned",
+	"review",
+] as const;
+export type BotPayoutState = (typeof BOT_PAYOUT_STATES)[number];
+
+/** What the bot must send: this much Refined Metal, to this account, nothing else. */
+export const botPayoutOrderSchema = z.object({
+	/** Text of the Steam offer; also how the bot finds it again after a crash. */
+	message: z.string(),
+	orderId: z.string(),
+	refined: z.number().int().positive(),
+	steamId: z.string(),
+	/** The access token of the player's trade link. */
+	token: z.string(),
+});
+export type BotPayoutOrder = z.infer<typeof botPayoutOrderSchema>;
+
+/** A withdrawal the bot still has to finish. */
+export const botPayoutOpenSchema = botPayoutOrderSchema.extend({
+	active: z.boolean(),
+	claimedAt: z.iso.datetime().nullable(),
+	state: z.enum(["sending", "sent"]),
+	tradeOfferId: z.string().nullable(),
+});
+export type BotPayoutOpen = z.infer<typeof botPayoutOpenSchema>;
+
+/** A withdrawal in the staff list, with what the bot did for it. */
+export const botPayoutRowSchema = z.object({
+	approvedAt: z.iso.datetime().nullable(),
+	date: z.iso.datetime(),
+	id: z.string(),
+	name: z.string(),
+	reason: z.string().nullable(),
+	refined: z.number().int(),
+	/** null = not handed to the bot (staff deliver it by hand). */
+	state: z.enum(BOT_PAYOUT_STATES).nullable(),
+	steamId: z.string(),
+	tradeOfferId: z.string().nullable(),
+});
+export type BotPayoutRow = z.infer<typeof botPayoutRowSchema>;
+
+export const botPayoutListSchema = z.object({
+	/** The bot may send: switched on and past the start date. */
+	enabled: z.boolean(),
+	items: z.array(botPayoutRowSchema),
+	maxRefined: z.number().int(),
+	/** Never before this moment, whatever the switch says. */
+	notBefore: z.iso.datetime(),
+});
+export type BotPayoutList = z.infer<typeof botPayoutListSchema>;

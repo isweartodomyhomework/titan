@@ -1,11 +1,13 @@
-// Work package: tradebot. Expire key payment orders nobody paid in time and
-// surface accepted orders that are stuck (bot down, fulfil rejected, escrow).
+// Work package: tradebot. Expire bot orders nobody paid in time and surface
+// what needs staff: accepted orders that are stuck (bot down, fulfil rejected,
+// escrow) and withdrawals the bot could not finish.
 
 import { setGauge } from "../lib/metrics";
 import {
 	countStuckOrders,
 	expireStaleOrders,
 } from "../services/tradebot/orders";
+import { countPayoutsForStaff } from "../services/tradebot/payouts-admin";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -28,7 +30,16 @@ export const expireKeyOrders = defineJob({
 				{ stuck }
 			);
 		}
-		return { expired, stuck };
+		const payouts = await countPayoutsForStaff();
+		setGauge("hype_tradebot_payouts_review", payouts);
+		if (payouts > 0) {
+			await ctx.alert(
+				"payouts-review",
+				`${payouts} withdrawal(s) the trade bot could not finish: /admin/commerce/key-payments (Cash-outs)`,
+				{ payouts }
+			);
+		}
+		return { expired, payouts, stuck };
 	},
 	schedule: "*/15 * * * *",
 });

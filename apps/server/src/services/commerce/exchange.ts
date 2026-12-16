@@ -8,6 +8,7 @@ import {
 	ExchangeOrderModel,
 	type ExchangeOrderStatus,
 	type ExchangeOrderType,
+	type ExchangePayoutState,
 	mongoose,
 	StockModel,
 	type StockType,
@@ -46,6 +47,8 @@ export interface ExchangeOrderLean {
 	/** Metal orders (./metal-orders): refined metal the player stated. */
 	metalRefined?: number;
 	note?: string;
+	/** Set once staff handed the withdrawal to the trade bot. */
+	payout?: { state: ExchangePayoutState } | null;
 	priceCents?: number;
 	status: ExchangeOrderStatus;
 	stockReserved?: number;

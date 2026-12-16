@@ -55,7 +55,8 @@ function signed(method: string, path: string, body?: unknown) {
 }
 
 const fulfilBody = (overrides: Record<string, unknown> = {}) => ({
-	keys: ["1234567890"],
+	assetIds: ["1234567890"],
+	item: "keys",
 	orderId: String(new mongoose.Types.ObjectId()),
 	receivedAt: new Date().toISOString(),
 	tradeId: "998877",
@@ -84,10 +85,11 @@ describe("/api/tradebot/bot request schemas", () => {
 	test.each([
 		["tradeStatus other than 3 (Complete)", { tradeStatus: 2 }],
 		["tradeStatus as a string", { tradeStatus: "3" }],
-		["no keys", { keys: [] }],
+		["no items", { assetIds: [] }],
+		["an item the bot does not take", { item: "hats" }],
 		[
-			"more than 1000 keys",
-			{ keys: Array.from({ length: 1001 }, (_, i) => `${i + 1}`) },
+			"more than 1000 items",
+			{ assetIds: Array.from({ length: 1001 }, (_, i) => `${i + 1}`) },
 		],
 		["a non-numeric trade id", { tradeId: "abc" }],
 		["an invalid order id", { orderId: "nope" }],
@@ -104,7 +106,7 @@ describe("/api/tradebot/bot request schemas", () => {
 	test("match with a partner that is not a SteamID64 → 400", async () => {
 		const res = await signed(
 			"GET",
-			"/api/tradebot/bot/orders/match?code=HYPE-K7Q2-M9XA&partner=123"
+			"/api/tradebot/bot/orders/match?code=TITAN-K7Q2-M9XA&partner=123"
 		);
 		expect(res.status).toBe(400);
 	});
@@ -121,5 +123,34 @@ describe("/api/tradebot/bot request schemas", () => {
 			"/api/tradebot/bot/orders/match?code=x&partner=1"
 		);
 		expect(get.status).toBe(401);
+	});
+});
+
+describe("/api/tradebot/bot/payouts (switched off)", () => {
+	test("hands nothing out and lists nothing", async () => {
+		const claim = await signed("POST", "/api/tradebot/bot/payouts/claim", {});
+		expect(claim.status).toBe(200);
+		expect(await claim.json()).toEqual({ payout: null });
+		const open = await signed("GET", "/api/tradebot/bot/payouts/open");
+		expect(await open.json()).toEqual({ payouts: [] });
+	});
+
+	test("only a complete trade counts as delivered (400)", async () => {
+		const body = {
+			orderId: String(new mongoose.Types.ObjectId()),
+			result: "delivered",
+			tradeId: "1",
+			tradeOfferId: "2",
+		};
+		const path = "/api/tradebot/bot/payouts/settle";
+		const wrong = await signed("POST", path, { ...body, tradeStatus: 2 });
+		expect(wrong.status).toBe(400);
+		const unknown = await signed("POST", path, { ...body, tradeStatus: 3 });
+		expect(unknown.status).toBe(404);
+	});
+
+	test("needs the bot's signature", async () => {
+		const res = await app.request("/api/tradebot/bot/payouts/open");
+		expect(res.status).toBe(401);
 	});
 });

@@ -9,6 +9,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { exchangePayoutSchema } from "./commerce-payout";
 
 const { ObjectId, Mixed } = Schema.Types;
 
@@ -210,6 +211,7 @@ const exchangeOrderSchema = new Schema(
 		metalRefined: { default: 0, min: 0, type: Number },
 		note: { default: "", type: String },
 		paymentOrderId: { ref: "PaymentOrder", type: ObjectId }, // new: Polar payment
+		payout: { type: exchangePayoutSchema },
 		/** Total price in USD cents for real-money orders (Buy Keys / Buy Refined). */
 		priceCents: { default: 0, type: Number },
 		status: {
@@ -248,6 +250,19 @@ exchangeOrderSchema.index(
 exchangeOrderSchema.index(
 	{ userId: 1 },
 	{ partialFilterExpression: { status: "awaiting_trade" }, unique: true }
+);
+// One Steam offer delivers one withdrawal.
+exchangeOrderSchema.index(
+	{ "payout.tradeOfferId": 1 },
+	{
+		partialFilterExpression: { "payout.tradeOfferId": { $gt: "" } },
+		unique: true,
+	}
+);
+// The bot makes one offer at a time: a second claim fails while one is open.
+exchangeOrderSchema.index(
+	{ "payout.state": 1 },
+	{ partialFilterExpression: { "payout.state": "sending" }, unique: true }
 );
 
 export const ExchangeOrderModel = defineModel(

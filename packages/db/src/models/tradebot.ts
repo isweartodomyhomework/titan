@@ -1,9 +1,10 @@
 // Work package: tradebot
 //
-// Titan+ paid with TF2 Mann Co. Supply Crate Keys through the Steam trade bot
-// (apps/trade-bot). New collections only (no legacy tables):
-//   key_payment_orders  — a user's intent to pay N keys for M months (code shown in the UI)
-//   key_payments        — ledger of received keys (one per fulfilled trade offer)
+// Gems, credits and Titan+ paid with TF2 keys or Refined Metal through the
+// Steam trade bot (apps/trade-bot). New collections only (no legacy tables):
+//   key_payment_orders  — a user's intent to give N items for a product (code shown in the UI)
+//   key_payments        — ledger of received items (one per fulfilled trade offer)
+//   tradebot_donations  — items given for nothing (one per offer that named no order)
 //   key_trade_offers    — every offer the bot decided on (processed ids, audit)
 //   tradebot_nonces     — HMAC request nonces (replay protection, TTL)
 import { type InferSchemaType, Schema } from "mongoose";
@@ -15,6 +16,12 @@ const { ObjectId } = Schema.Types;
 /** Compound index spec with explicit key order (formatters alphabetise object literals). */
 const keys = (...pairs: [string, 1 | -1][]): Record<string, 1 | -1> =>
 	Object.fromEntries(pairs);
+
+/** What the player gives, and what the order pays. */
+export const KEY_ORDER_ITEMS = ["keys", "refined"] as const;
+export type KeyOrderItem = (typeof KEY_ORDER_ITEMS)[number];
+export const KEY_ORDER_PRODUCTS = ["plus", "gems", "credits"] as const;
+export type KeyOrderProduct = (typeof KEY_ORDER_PRODUCTS)[number];
 
 export const KEY_PAYMENT_ORDER_STATUSES = [
 	"pending", // waiting for the user's trade offer
@@ -54,15 +61,17 @@ const keyPaymentOrderSchema = new Schema(
 		/** SteamID64 of the bot account that should receive the offer. */
 		botSteamId: { default: "", type: String },
 		cancelledAt: { type: Date },
-		/** Short random code the user puts in the trade offer message (HYPE-XXXX-XXXX). */
+		/** Short random code the user puts in the trade offer message (TITAN-XXXX-XXXX). */
 		code: { required: true, type: String, unique: true },
 		expiresAt: { required: true, type: Date },
 		failureReason: { type: String },
 		fulfilledAt: { type: Date },
+		give: { default: "keys", enum: KEY_ORDER_ITEMS, type: String },
 		/** Client Idempotency-Key of the create request (unique per user). */
 		idempotencyKey: { type: String },
 		keysPerMonth: { default: 0, type: Number },
-		keysRequired: { min: 1, required: true, type: Number },
+		/** 0 when the order is paid with Refined Metal. */
+		keysRequired: { min: 0, required: true, type: Number },
 		/** Last decline reason shown to the user (wrong count, missing code, ...). */
 		lastDecline: {
 			at: Date,
@@ -71,10 +80,16 @@ const keyPaymentOrderSchema = new Schema(
 			reason: String,
 			tradeOfferId: String,
 		},
-		months: { min: 1, required: true, type: Number },
+		/** Titan+ orders only (0 for gems and credits). */
+		months: { min: 0, required: true, type: Number },
 		/** true while pending/accepted — unique per user (one open order). */
 		open: { type: Boolean },
+		/** Gems, or credits in cents, fixed when the order was made (0 for Titan+). */
+		payout: { default: 0, min: 0, type: Number },
 		plusUntil: { type: Date },
+		product: { default: "plus", enum: KEY_ORDER_PRODUCTS, type: String },
+		/** Refined Metal to give (0 when the order is paid with keys). */
+		refinedRequired: { default: 0, min: 0, type: Number },
 		/** The payment of this order was refunded / reversed (KeyPayment.refund). */
 		refundedAt: { type: Date },
 		status: {
@@ -125,11 +140,13 @@ const keyPaymentSchema = new Schema(
 		/** Asset ids of the received keys (post-trade ids when known). */
 		assetIds: { default: [], type: [String] },
 		bonusMonth: { default: false, type: Boolean },
+		/** The row in the player's exchange history (gems and credits orders). */
+		exchangeOrderId: { ref: "ExchangeOrder", type: ObjectId },
 		grantedMs: { default: 0, type: Number },
 		keys: { min: 0, required: true, type: Number },
 		/** Admin who fulfilled manually (source = "manual"). */
 		manualById: { ref: "User", type: ObjectId },
-		months: { min: 1, required: true, type: Number },
+		months: { default: 0, min: 0, type: Number },
 		note: { default: "", type: String },
 		orderId: {
 			ref: "KeyPaymentOrder",
@@ -139,8 +156,12 @@ const keyPaymentSchema = new Schema(
 		},
 		/** commerce PaymentOrder written by the Titan+ grant (billing history). */
 		paymentOrderId: { ref: "PaymentOrder", type: ObjectId },
+		/** Gems, or credits in cents, that were added (0 for Titan+). */
+		payout: { default: 0, min: 0, type: Number },
 		plusUntil: { type: Date },
+		product: { default: "plus", enum: KEY_ORDER_PRODUCTS, type: String },
 		receivedAt: { default: Date.now, type: Date },
+		refined: { default: 0, min: 0, type: Number },
 		refund: {
 			/** Set by the bot's post-fulfil verification (Steam rolled the trade back). */
 			automatic: Boolean,
@@ -149,6 +170,8 @@ const keyPaymentSchema = new Schema(
 			note: String,
 			/** CHARGEBACK (admin flag) or STEAM_ROLLBACK (trade reversed on Steam). */
 			reason: String,
+			/** Gems or credits actually taken back (never below a zero balance). */
+			revokedAmount: Number,
 			/** Titan+ time actually removed (0 when nothing was revoked). */
 			revokedMs: Number,
 		},
@@ -199,6 +222,58 @@ export const KeyTradeOfferModel = defineModel(
 	keyTradeOfferSchema
 );
 export type KeyTradeOffer = InferSchemaType<typeof keyTradeOfferSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* TradeBotDonation — items a Steam account gave the bot for nothing. The id   */
+/* is the trade offer id, so one offer is one donation. Keyed by SteamID only: */
+/* an account that signs up later finds its earlier donations.                 */
+/* -------------------------------------------------------------------------- */
+export const TRADEBOT_DONATION_STATES = [
+	"accepting", // the bot may accept the offer
+	"received", // the Steam trade is complete
+	"released", // the trade did not complete, nothing was given
+	"reversed", // Steam took the items back later
+] as const;
+export type TradeBotDonationState = (typeof TRADEBOT_DONATION_STATES)[number];
+
+const tradeBotDonationSchema = new Schema(
+	{
+		/** Steam trade offer id. */
+		_id: { type: String },
+		items: [
+			{
+				_id: false,
+				count: { min: 1, required: true, type: Number },
+				kind: { enum: [...KEY_ORDER_ITEMS, "other"], type: String },
+				name: { required: true, type: String },
+			},
+		],
+		receivedAt: { type: Date },
+		state: {
+			default: "accepting",
+			enum: TRADEBOT_DONATION_STATES,
+			type: String,
+		},
+		steamId: { required: true, type: String },
+		tradeId: { type: String },
+		/** Last ETradeStatus seen for the trade (3 = Complete). */
+		tradeStatus: { type: Number },
+		/** Items without a price on the site. */
+		unpricedItems: { default: 0, type: Number },
+		/** Keys and refined at the site's price that day, USD cents. */
+		valueCents: { default: 0, type: Number },
+		verifiedAt: { type: Date },
+	},
+	{ collection: "tradebot_donations", timestamps: true }
+);
+tradeBotDonationSchema.index(keys(["steamId", 1], ["receivedAt", -1]));
+tradeBotDonationSchema.index(keys(["state", 1], ["receivedAt", -1]));
+
+export const TradeBotDonationModel = defineModel(
+	"TradeBotDonation",
+	tradeBotDonationSchema
+);
+export type TradeBotDonation = InferSchemaType<typeof tradeBotDonationSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* TradeBotHeartbeat — single-instance lease + liveness of the bot (_id "bot"). */

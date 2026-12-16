@@ -1,6 +1,7 @@
 // Shapes and serializers the trade-bot services share: key orders, payments
 // and the audit record of every trade offer.
 
+import type { BotItem, BotProduct } from "@hype/contracts/bot-exchange";
 import {
 	type KeyPaymentOrderStatus,
 	KeyTradeOfferModel,
@@ -11,6 +12,7 @@ import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { STUCK_AFTER_MS, type TradebotConfig } from "./config";
 import { declineMessage } from "./messages";
+import { itemsRequired, orderTerms } from "./products";
 
 export type Id = string | ObjectId;
 
@@ -39,6 +41,7 @@ export interface OrderLean {
 	expiresAt: Date;
 	failureReason?: string | null;
 	fulfilledAt?: Date | null;
+	give?: BotItem | null;
 	idempotencyKey?: string | null;
 	keysPerMonth?: number;
 	keysRequired: number;
@@ -49,7 +52,10 @@ export interface OrderLean {
 		tradeOfferId?: string;
 	} | null;
 	months: number;
+	payout?: number | null;
 	plusUntil?: Date | null;
+	product?: BotProduct | null;
+	refinedRequired?: number | null;
 	refundedAt?: Date | null;
 	status: KeyPaymentOrderStatus;
 	steamId: string;
@@ -68,6 +74,7 @@ export function serializeOrder(
 	config: TradebotConfig,
 	now = Date.now()
 ) {
+	const terms = orderTerms(o);
 	return {
 		acceptedAt: isoOrNull(o.acceptedAt),
 		bonusMonth: o.bonusMonth === true,
@@ -78,7 +85,10 @@ export function serializeOrder(
 		expiresAt: o.expiresAt.toISOString(),
 		failureReason: o.failureReason ?? null,
 		fulfilledAt: isoOrNull(o.fulfilledAt),
+		give: terms.give,
 		id: String(o._id),
+		/** Items to give, all of the kind `give`. */
+		itemCount: itemsRequired(terms),
 		keysRequired: o.keysRequired,
 		lastDecline: o.lastDecline?.reason
 			? {
@@ -89,7 +99,9 @@ export function serializeOrder(
 				}
 			: null,
 		months: o.months,
+		payout: terms.payout,
 		plusUntil: isoOrNull(o.plusUntil),
+		product: terms.product,
 		refundedAt: isoOrNull(o.refundedAt),
 		status: o.status,
 		stuck: isStuck(o, now),
@@ -104,6 +116,7 @@ export interface PaymentLean {
 	assetIds: string[];
 	bonusMonth: boolean;
 	createdAt: Date;
+	exchangeOrderId?: ObjectId;
 	grantedMs: number;
 	keys: number;
 	manualById?: ObjectId;
@@ -111,14 +124,18 @@ export interface PaymentLean {
 	note?: string;
 	orderId: ObjectId;
 	paymentOrderId?: ObjectId;
+	payout?: number;
 	plusUntil?: Date;
+	product?: BotProduct;
 	receivedAt: Date;
+	refined?: number;
 	refund?: {
 		automatic?: boolean;
 		flaggedAt?: Date;
 		flaggedById?: ObjectId;
 		note?: string;
 		reason?: string;
+		revokedAmount?: number;
 		revokedMs?: number;
 	};
 	source: "bot" | "manual";
@@ -140,8 +157,11 @@ export const serializePayment = (p: PaymentLean) => ({
 	months: p.months,
 	note: p.note ?? "",
 	orderId: String(p.orderId),
+	payout: p.payout ?? 0,
 	plusUntil: isoOrNull(p.plusUntil),
+	product: p.product ?? "plus",
 	receivedAt: p.receivedAt.toISOString(),
+	refined: p.refined ?? 0,
 	refund: p.refund?.flaggedAt
 		? {
 				automatic: p.refund.automatic === true,
@@ -149,6 +169,7 @@ export const serializePayment = (p: PaymentLean) => ({
 				flaggedById: p.refund.flaggedById ? String(p.refund.flaggedById) : null,
 				note: p.refund.note ?? "",
 				reason: p.refund.reason ?? "CHARGEBACK",
+				revokedAmount: p.refund.revokedAmount ?? 0,
 				revokedMs: p.refund.revokedMs ?? 0,
 			}
 		: null,

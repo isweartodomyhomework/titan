@@ -84,6 +84,7 @@ const config: TradebotConfig = {
 	maxBotFulfilsPerHour: 10_000,
 	maxMonths: 12,
 	orderTtlMs: 30 * 60_000,
+	payouts: { dailyRefined: 200, enabled: false, maxRefined: 50 },
 	tokenSha256s: [sha256Hex(TOKEN)],
 	tradeUrl:
 		"https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=abcdEFGH",
@@ -358,7 +359,7 @@ describe("order lifecycle", () => {
 			recipientId: user.userId,
 			type: "tradebot.declined",
 		}).lean();
-		expect(note?.message).toContain("exactly the required number");
+		expect(note?.message).toContain("exactly the items of your order");
 		await expect(
 			claimOrder({ orderId: order.id, partner: user.steamId, tradeOfferId })
 		).rejects.toMatchObject({ code: "OFFER_ALREADY_PROCESSED" });
