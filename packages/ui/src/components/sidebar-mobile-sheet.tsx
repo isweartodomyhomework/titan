@@ -33,7 +33,7 @@ export default function SidebarMobileSheet({
 	return (
 		<Sheet onOpenChange={onOpenChange} open={open}>
 			<SheetContent
-				className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground border-0 [&>button]:hidden"
+				className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
 				data-mobile="true"
 				data-sidebar="sidebar"
 				data-slot="sidebar"

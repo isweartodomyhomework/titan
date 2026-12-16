@@ -35,10 +35,9 @@ export function FilterSheet({
 }) {
 	return (
 		<Sheet onOpenChange={onOpenChange} open={open}>
-			{/* The shared sheet draws a border around its card: not here. It is
-			    half the screen; the filters scroll between the pinned header and
+			{/* Half the screen; the filters scroll between the pinned header and
 			    buttons. */}
-			<SheetContent className="border-0" side="bottom">
+			<SheetContent side="bottom">
 				<SheetHeader>
 					<SheetTitle>Filters</SheetTitle>
 					<SheetDescription>Every change is applied at once.</SheetDescription>

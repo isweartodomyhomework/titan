@@ -104,7 +104,7 @@ function OptionCard({
 					? "Your guild has not played this yet."
 					: `Last week your guild reached ${formatNumber(option.lastWeek)}.`}
 			</span>
-			<span className="mt-auto flex flex-col gap-1.5 border-t pt-3">
+			<span className="mt-auto flex flex-col gap-1.5 pt-2">
 				<span className="text-muted-foreground text-xs">
 					Gold pays in total
 				</span>

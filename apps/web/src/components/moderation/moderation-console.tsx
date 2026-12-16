@@ -412,7 +412,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 											onDialog={(d) => openDialog(d, [active.id])}
 										/>
 									</div>
-									<SheetFooter className="border-t px-4 py-3">
+									<SheetFooter className="px-4 py-3">
 										<ActionBar
 											item={active}
 											onAct={(a) => act([active.id], a)}

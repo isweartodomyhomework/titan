@@ -119,7 +119,7 @@ export function RejectEventDialog({
 							</span>
 						</Label>
 					) : null}
-					<DialogFooter className="border-t-0">
+					<DialogFooter>
 						<Button
 							onClick={() => setOpen(false)}
 							type="button"

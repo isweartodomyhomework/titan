@@ -188,7 +188,7 @@ export function NotificationsPanel({
 			{/* Only the list scrolls. It takes the height left between the
 			    header and the footer (never more than the cap), so its last row
 			    can always scroll fully into view. */}
-			<ScrollArea className="flex min-h-0 flex-1 flex-col overflow-hidden border-t [&>[data-slot=scroll-area-viewport]]:h-auto [&>[data-slot=scroll-area-viewport]]:max-h-[min(26rem,55vh)] [&>[data-slot=scroll-area-viewport]]:min-h-0 [&>[data-slot=scroll-area-viewport]]:flex-1">
+			<ScrollArea className="flex min-h-0 flex-1 flex-col overflow-hidden [&>[data-slot=scroll-area-viewport]]:h-auto [&>[data-slot=scroll-area-viewport]]:max-h-[min(26rem,55vh)] [&>[data-slot=scroll-area-viewport]]:min-h-0 [&>[data-slot=scroll-area-viewport]]:flex-1">
 				{list.isError ? (
 					<div className="space-y-2 p-6 text-center text-muted-foreground text-sm">
 						<p>Couldn't load notifications.</p>
@@ -243,7 +243,7 @@ export function NotificationsPanel({
 			</ScrollArea>
 
 			<Link
-				className="flex shrink-0 items-center justify-center gap-1.5 border-t px-3 py-2.5 font-medium text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+				className="flex shrink-0 items-center justify-center gap-1.5 px-3 py-2.5 font-medium text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
 				href="/notifications"
 				onClick={onNavigate}
 			>

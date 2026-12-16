@@ -125,7 +125,7 @@ function FollowList({
 		>
 			{(shown) => (
 				<>
-					<ul className="divide-y">
+					<ul className="space-y-1">
 						{shown.map((row) => (
 							<Row
 								birthday={birthdays.get(row.player.steamId)}

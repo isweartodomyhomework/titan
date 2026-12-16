@@ -249,7 +249,7 @@ function NewsForm({
 					/>
 				</div>
 			</FieldGroup>
-			<DialogFooter className="border-t-0">
+			<DialogFooter>
 				<Button onClick={onDone} type="button" variant="secondary">
 					Cancel
 				</Button>

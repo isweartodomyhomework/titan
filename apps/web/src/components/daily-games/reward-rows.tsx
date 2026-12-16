@@ -46,7 +46,7 @@ export function RewardRows({
 	balances?: { gems: number; xp: number };
 }) {
 	return (
-		<ul className="divide-y divide-border">
+		<ul className="space-y-1">
 			{rewards.map((reward) => {
 				if (reward.kind === "item") {
 					return (
