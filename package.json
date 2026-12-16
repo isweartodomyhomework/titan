@@ -94,7 +94,7 @@
     "test:security": "bun run --cwd packages/contracts test src/client-ip.test.ts && bun run --cwd apps/server test:security"
   },
   "overrides": {
-    "@better-auth/core": "1.7.27",
+    "@better-auth/core": "1.7.29",
     "@next/env": "npm:@varlock/nextjs-integration@1.2.2",
     "adm-zip": "^0.6.1",
     "cheerio": "1.2.0",
