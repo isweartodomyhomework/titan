@@ -1,6 +1,10 @@
 // titan MvM rotation (game/server/README.md "MvM x1000 server"): copy to /etc/titan/mapcycle.txt.
 // Stock Mann vs. Machine maps, then Machine Attacks (redmyclan's campaign,
 // hamn's New Version remakes, titantf/titan#643) from FastDL.
+// The maps without mvm_ in front are normal TF2 maps played as Attack on Teufort (titantf/titan#612): the
+// first one after the stock maps, then one after every ninth community map. Only maps with a navigation
+// mesh: in the 15 Dec bot sweep robots spawned and walked on each of these. Without a mesh a map stays a
+// plain map (no arena_ map has one, nor ctf_landfall, cp_degrootkeep, koth_highpass ...).
 mvm_decoy
 mvm_coaltown
 mvm_mannworks
@@ -8,6 +12,7 @@ mvm_bigrock
 mvm_mannhattan
 mvm_rottenburg
 mvm_ghost_town
+pl_upward
 mvm_ma_ep1_3_v4
 mvm_ma_ep2_3_v4
 mvm_ma_ep3_3_v5
@@ -40,6 +45,7 @@ mvm_altitude_b2
 mvm_amf_b7
 mvm_area_52_rc3
 mvm_autumnull_rc2
+koth_viaduct
 mvm_badwater_final
 mvm_barnworks_rc3
 mvm_barren_final2
@@ -49,6 +55,7 @@ mvm_blizzardworks_b5
 mvm_bonk_plant_rc3
 mvm_boogge_rc3d
 mvm_boreal
+cp_badlands
 mvm_brugge_rc4b
 mvm_butcher_rc1b
 mvm_cactuscanyon
@@ -58,6 +65,7 @@ mvm_cargoship_v2a6
 mvm_casino_city_b8
 mvm_chase_a5
 mvm_chopper_rc1d
+ctf_2fort
 mvm_citytower
 mvm_cliffside_b6
 mvm_coastrock_rc1_1
@@ -67,6 +75,7 @@ mvm_condemned_b3
 mvm_copper_rc2a
 mvm_corridors
 mvm_corridors2_b12
+pl_thundermountain
 mvm_crash_landing
 mvm_crown_rc1
 mvm_cyberia_rc6a
@@ -76,6 +85,7 @@ mvm_decay_rc1
 mvm_decooooooooooooooy_vs
 mvm_decoy_event_v1
 mvm_decoyinvasion
+koth_sawmill
 mvm_desert_fort
 mvm_deserted_a4
 mvm_despacito
@@ -85,6 +95,7 @@ mvm_doppler_b12
 mvm_downpour_rc3a
 mvm_downtown_final4b
 mvm_dragons_peak_a7
+cp_granary
 mvm_dusk_rc6
 mvm_echoe_a4
 mvm_egdoom
@@ -94,6 +105,7 @@ mvm_faza_rc4
 mvm_fiori_b2
 mvm_flatground_day
 mvm_flatground_night
+koth_brazil
 mvm_frostwynd_rc1
 mvm_gateway_rc2
 mvm_giza_b7
@@ -103,6 +115,7 @@ mvm_hanami_rc1
 mvm_hangtown_v1_3
 mvm_havana_b3
 mvm_hellburg
+cp_foundry
 mvm_hellgate
 mvm_hideout_b3
 mvm_highground
@@ -112,6 +125,7 @@ mvm_hoovydam_b10
 mvm_humburg_b1
 mvm_hydro_a3
 mvm_intersection
+ctf_turbine
 mvm_isolation_rc3
 mvm_isselund_a3
 mvm_jungleworks_rc1
@@ -121,6 +135,7 @@ mvm_koipond_beta
 mvm_legerdemain_a6e
 mvm_limburgh_final
 mvm_logvalley_b9
+pl_enclosure_final
 mvm_lotofdamage
 mvm_lotus_b6
 mvm_madlad
@@ -130,6 +145,7 @@ mvm_mannworkstakedown
 mvm_maplehill_rc1
 mvm_meltdown_rc5
 mvm_memorial_b1
+koth_king
 mvm_metro_rc3
 mvm_middleofnowhere
 mvm_midtown_a3
@@ -139,6 +155,7 @@ mvm_mount_mann_a4
 mvm_naes_a1
 mvm_nebulus_a7
 mvm_nox_b3
+cp_metalworks
 mvm_oilrig_rc3
 mvm_on_titan
 mvm_open_v2
@@ -148,6 +165,7 @@ mvm_overflow_b6
 mvm_overgreen
 mvm_overlord_b3
 mvm_oxidize_rc18
+pl_hoodoo_final
 mvm_piratesbeach_planet_v02
 mvm_pitchfork_v3
 mvm_pitfight
@@ -157,6 +175,7 @@ mvm_processingv1
 mvm_production_rc6
 mvm_prorock_v2
 mvm_quetzal_rc5
+koth_lakeside_final
 mvm_radar_b10
 mvm_rancher_b6
 mvm_redcorp_b3
@@ -166,6 +185,7 @@ mvm_ripe_a5b
 mvm_roughneck
 mvm_saddle_s14
 mvm_sanctum_fortress_a5
+cp_process_final
 mvm_sandstone_s23
 mvm_saxford_rc1
 mvm_seabed_b1
@@ -175,6 +195,7 @@ mvm_sharp_rc9
 mvm_shipper_b4
 mvm_shiro_a2
 mvm_shiverpeak_rc3
+koth_lazarus
 mvm_silentsky_rc4
 mvm_skangus_rc9
 mvm_skullcove
@@ -184,6 +205,7 @@ mvm_snowfall_rc2
 mvm_snowflake_b3
 mvm_soho_a8
 mvm_spacecentre_b1
+cp_snakewater_final1
 mvm_spacepost_rc1
 mvm_spybase_b4
 mvm_steep_rc3a
@@ -193,6 +215,7 @@ mvm_stronghold
 mvm_superdespacito2turbo
 mvm_swirl_event_rc7a
 mvm_swirl_rc5
+koth_slasher
 mvm_teien_rc6
 mvm_temple_of_mann_v2
 mvm_tensai_rc3
@@ -202,6 +225,7 @@ mvm_totalwar
 mvm_trainhouse
 mvm_trainnco_final
 mvm_trainpit_final1
+cp_sunshine
 mvm_trainyard_rc3d
 mvm_transmission_rc7a
 mvm_traumatic_b2a
@@ -211,6 +235,7 @@ mvm_underworld_rc2
 mvm_uproar_a2
 mvm_vermann
 mvm_vindemine_a2
+cp_vanguard
 mvm_warehouse_v2_03_d
 mvm_waterfront_rc3
 mvm_waterlogged_rc4g
@@ -222,27 +247,3 @@ mvm_wulingyuan_a1b
 mvm_yiresa_rc5a
 mvm_yucatan_rc4
 mvm_zythe72hr_b4
-// Attack on Teufort (titantf/titan#612): normal TF2 maps played as Mann vs. Machine. Only maps with a
-// navigation mesh: in the 15 Dec bot sweep robots spawned and walked on each of these. Without a mesh a
-// map stays a plain map (no arena_ map has one, nor ctf_landfall, cp_degrootkeep, koth_highpass ...).
-cp_badlands
-cp_foundry
-cp_granary
-cp_metalworks
-cp_process_final
-cp_snakewater_final1
-cp_sunshine
-cp_vanguard
-ctf_2fort
-ctf_turbine
-koth_brazil
-koth_king
-koth_lakeside_final
-koth_lazarus
-koth_sawmill
-koth_slasher
-koth_viaduct
-pl_enclosure_final
-pl_hoodoo_final
-pl_thundermountain
-pl_upward

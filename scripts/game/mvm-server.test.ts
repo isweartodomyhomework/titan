@@ -51,7 +51,18 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 		for (const map of aot) {
 			expect(map).toMatch(AOT_MAP);
 		}
-		expect(rotation.indexOf(aot[0])).toBe(rotation.length - aot.length);
+	});
+
+	test("Attack on Teufort maps come up all through the rotation, never two in a row (#612)", () => {
+		const places = rotation.flatMap((map, i) =>
+			map.startsWith("mvm_") ? [] : [i]
+		);
+		expect(places[0]).toBe(STOCK_MVM.length);
+		for (const [i, place] of places.slice(1).entries()) {
+			expect(place - places[i]).toBeGreaterThan(1);
+			expect(place - places[i]).toBeLessThan(40);
+		}
+		expect(rotation.length - (places.at(-1) ?? 0)).toBeLessThan(40);
 	});
 
 	test("every Machine Attacks map has its popfile, every popfile a map", () => {
