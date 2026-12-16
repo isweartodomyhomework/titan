@@ -19,8 +19,7 @@ import { feedWebhook } from "./webhooks";
 import { fetchXPosts, type XDeps } from "./x-posts";
 
 export const TF2_NEWS_URL = "https://www.teamfortress.com/rss.xml";
-export const STEAM_GROUP_URL =
-	"https://steamcommunity.com/groups/titantf/rss/";
+export const STEAM_GROUP_URL = "https://steamcommunity.com/groups/titantf/rss/";
 export const X_HANDLE = "titan_tf";
 
 /** Older than this is never posted, whatever the source says is new. */
@@ -63,9 +62,9 @@ export interface Source {
 	author: string;
 	feed: DiscordFeed;
 	footer: string;
+	read: (state: SourceState, deps: SourceDeps) => Promise<Reading>;
 	/** False when a setting other than the webhook is missing. */
 	ready: (deps: SourceDeps) => boolean;
-	read: (state: SourceState, deps: SourceDeps) => Promise<Reading>;
 }
 
 const rss = (url: string) => ({
@@ -173,8 +172,7 @@ export async function checkSource(
 	deps: SourceDeps & PostDeps = {}
 ): Promise<SourceCheck> {
 	const { feed } = source;
-	const webhook =
-		deps.webhook === undefined ? feedWebhook(feed) : deps.webhook;
+	const webhook = deps.webhook === undefined ? feedWebhook(feed) : deps.webhook;
 	if (!(webhook && source.ready(deps))) {
 		return { failures: 0, feed, posted: 0, status: "off" };
 	}

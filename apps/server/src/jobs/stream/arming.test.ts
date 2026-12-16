@@ -228,7 +228,11 @@ describe("due times", () => {
 	test("armWrites adds the margin and cancels what is not due", () => {
 		const rule = ruleOf(db.EventModel);
 		const id = new mongoose.Types.ObjectId();
-		const writes = armWrites(rule, [{ _id: id }], [[at(H), null, null, null, null]]);
+		const writes = armWrites(
+			rule,
+			[{ _id: id }],
+			[[at(H), null, null, null, null]]
+		);
 		expect(writes.schedule).toEqual([
 			{ key: String(id), name: "event-report", runAt: at(H + DUE_MARGIN_MS) },
 		]);

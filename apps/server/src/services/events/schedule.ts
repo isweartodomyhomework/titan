@@ -133,7 +133,11 @@ export const startOfUtcDay = (d: Date): Date =>
 const SGT_OFFSET_MS = 8 * HOUR_MS;
 
 /** The Singapore day containing `d`: its date and its first and last moments. */
-export function singaporeDay(d: Date): { end: Date; slot: string; start: Date } {
+export function singaporeDay(d: Date): {
+	end: Date;
+	slot: string;
+	start: Date;
+} {
 	const local = startOfUtcDay(new Date(d.getTime() + SGT_OFFSET_MS));
 	const start = new Date(local.getTime() - SGT_OFFSET_MS);
 	return {

@@ -178,8 +178,7 @@ export async function postToFeed(
 	options: PostOptions = {},
 	deps: PostDeps = {}
 ): Promise<PostResult> {
-	const webhook =
-		deps.webhook === undefined ? feedWebhook(feed) : deps.webhook;
+	const webhook = deps.webhook === undefined ? feedWebhook(feed) : deps.webhook;
 	if (!webhook) {
 		return "off";
 	}

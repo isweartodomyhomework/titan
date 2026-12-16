@@ -324,11 +324,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 		validate("json", reasonSchema.pick({ all: true })),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const result = await restoreEvent(
-				mustActor(c),
-				id,
-				c.req.valid("json")
-			);
+			const result = await restoreEvent(mustActor(c), id, c.req.valid("json"));
 			postNewEvent(c, id);
 			return c.json(result);
 		}

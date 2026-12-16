@@ -1,6 +1,7 @@
 // Outbound Discord webhook posts captured from the global fetch, for the
 // suites that check announcements, relays and staff alerts without calling
 // Discord. Register it at the top level of a test file (it adds hooks).
+import { sleep } from "bun";
 import { afterAll, afterEach, beforeAll } from "bun:test";
 
 export interface PostedWebhook {
@@ -31,7 +32,7 @@ export async function waitForPost(
 			return found;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: polling
-		await Bun.sleep(20);
+		await sleep(20);
 	}
 	throw new Error(`No Discord post to ${path}`);
 }

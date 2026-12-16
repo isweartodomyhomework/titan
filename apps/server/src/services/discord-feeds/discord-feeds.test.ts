@@ -201,7 +201,9 @@ describe("outside news", () => {
 		const next = listing(item("d"), item("c"), old, item("b"), item("a"));
 		expect((await checkSource(next, deps)).posted).toBe(2);
 		expect((await checkSource(next, deps)).posted).toBe(0);
-		const titles = bodies.map((b) => (b.embeds as { title: string }[])[0]?.title);
+		const titles = bodies.map(
+			(b) => (b.embeds as { title: string }[])[0]?.title
+		);
 		expect(titles).toEqual(["c", "d"]);
 		expect((await rowOf("old"))?.state).toBe("skipped");
 		expect((await DiscordFeedSourceModel.findOne().lean())?.etag).toBe("v1");

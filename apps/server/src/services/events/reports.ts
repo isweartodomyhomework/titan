@@ -18,12 +18,7 @@ import { postToFeed } from "../discord-feeds/post";
 import { discordText } from "../discord-feeds/text";
 import { type EventLean, VISIBLE } from "./access";
 import { previewText } from "./queries";
-import {
-	daySlot,
-	effectiveEnd,
-	isAllDay,
-	singaporeDay,
-} from "./schedule";
+import { daySlot, effectiveEnd, isAllDay, singaporeDay } from "./schedule";
 import type { ObjectIdT } from "./types";
 
 const MINUTE_MS = 60_000;
