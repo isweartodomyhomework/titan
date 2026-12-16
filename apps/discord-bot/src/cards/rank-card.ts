@@ -8,7 +8,7 @@ import {
 	label,
 	page,
 } from "./frame";
-import { type CardNode, h, img } from "./h";
+import { type CardNode, h, img, type Style } from "./h";
 import { COLORS, FONT } from "./theme";
 
 export const RANK_CARD_HEIGHT = 400;
@@ -66,6 +66,21 @@ function stat(name: string, value: string): CardNode {
 	);
 }
 
+const PLACE_LINE: Style = {
+	color: COLORS.mutedForeground,
+	fontSize: 17,
+	fontWeight: 500,
+	minWidth: 0,
+};
+
+/** Text that keeps to one line and ends in "..." when the column is too narrow. */
+function oneLine(text: string): CardNode {
+	return h(
+		{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+		text
+	);
+}
+
 export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 	const p = spec.player;
 	const name = cleanName(p.name) || "Unnamed";
@@ -74,6 +89,9 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 		p.country && p.rank.country !== null
 			? `#${num(p.rank.country)} in ${cleanName(p.country.name)}`
 			: null;
+	const region = p.rank.region
+		? `#${num(p.rank.region.rank)} in ${cleanName(p.rank.region.name)}`
+		: null;
 	const right = p.private
 		? h(
 				{
@@ -116,9 +134,10 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 								gap: 10,
 							},
 							flagImage(assets, code, 27),
-							place
+							oneLine(place)
 						)
-					: null
+					: null,
+				region ? h(PLACE_LINE, oneLine(region)) : null
 			),
 			h(
 				{ alignItems: "flex-end", flexDirection: "column", gap: 2 },

@@ -33,6 +33,8 @@ const playerSchema = z.object({
 	rank: z.object({
 		country: z.number().nullable(),
 		overall: z.number(),
+		// nullish: an older backend does not send it yet.
+		region: z.object({ name: z.string(), rank: z.number() }).nullish(),
 		total: z.number(),
 	}),
 	score: z.number(),

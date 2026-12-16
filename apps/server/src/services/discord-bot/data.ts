@@ -24,6 +24,7 @@ import {
 	dodgeballLeaderboard,
 	overallLeaderboard,
 } from "../stats/leaderboards";
+import { standingRanks } from "../stats/player-standing";
 import type {
 	Board,
 	LeaderboardRow,
@@ -34,7 +35,6 @@ import type {
 
 /** Leaderboards share the website's 5 minute cache keys (routes/stats.ts). */
 const LB_TTL_MS = 5 * 60_000;
-const RANK_TTL_MS = 2 * 60_000;
 const TOP = 10;
 
 export async function leaderboardRows(board: Board): Promise<LeaderboardRow[]> {
@@ -100,29 +100,12 @@ const RANK_PROJECTION = {
 
 const NOT_FOUND: PlayerLookup = { player: null, status: "not_found" };
 
-/** Same counts as the website profile (COUNT(score >= mine)), cached per (score, country). */
-function rankOf(score: number, country: string | null) {
-	return cached(
-		`discord:rank:${score}:${country ?? ""}`,
-		RANK_TTL_MS,
-		async () => {
-			const [overall, total, inCountry] = await Promise.all([
-				ProfileModel.countDocuments({ score: { $gte: score } }),
-				ProfileModel.estimatedDocumentCount(),
-				country
-					? ProfileModel.countDocuments({ country, score: { $gte: score } })
-					: Promise.resolve(0),
-			]);
-			return { inCountry, overall, total };
-		}
-	);
-}
-
 async function card(p: RankProfile): Promise<PlayerCard> {
 	const score = p.score ?? 0;
 	const code = countryCode(p.country);
-	const country = p.country?.trim() ? p.country : null;
-	const { overall, total, inCountry } = await rankOf(score, country);
+	// The website profile's own counts: the country rank covers every stored
+	// spelling of the country, and the region rank comes with it.
+	const ranks = await standingRanks(p);
 	const kills = p.stats?.kills ?? 0;
 	const deaths = p.stats?.deaths ?? 0;
 	return {
@@ -134,7 +117,14 @@ async function card(p: RankProfile): Promise<PlayerCard> {
 		level: calculateLevel(score),
 		name: p.name || p.steamId,
 		private: Boolean(p.settings?.privateProfile),
-		rank: { country: code ? inCountry : null, overall, total },
+		rank: {
+			country: code && ranks.country ? ranks.country.rank : null,
+			overall: ranks.overall.rank,
+			region: ranks.region
+				? { name: ranks.region.name, rank: ranks.region.rank }
+				: null,
+			total: ranks.overall.total,
+		},
 		score,
 		steamId: p.steamId,
 	};

@@ -155,6 +155,12 @@ describe("players", () => {
 		const bySteam = await call(`/players?q=${steamIds.Bravo}`);
 		expect(bySteam.body.player?.name).toBe("Bravo");
 		expect(bySteam.body.player?.rank.overall).toBe(3);
+		// Country and region ranks are the website profile's own counts.
+		expect(bySteam.body.player?.rank.country).toBe(3);
+		expect(bySteam.body.player?.rank.region).toEqual({
+			name: "Southeast Asia",
+			rank: 3,
+		});
 
 		expect((await call("/players?q=nobody-here")).body).toEqual(NOT_FOUND);
 		expect((await call("/players?q=")).status).toBe(400);

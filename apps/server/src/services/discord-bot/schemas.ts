@@ -51,6 +51,8 @@ export const playerCardSchema = z.object({
 	rank: z.object({
 		country: z.number().nullable(),
 		overall: z.number(),
+		/** The player's region (Europe, Asia...) from their country, if any. */
+		region: z.object({ name: z.string(), rank: z.number() }).nullable(),
 		total: z.number(),
 	}),
 	score: z.number(),
