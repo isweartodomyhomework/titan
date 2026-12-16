@@ -23,7 +23,12 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
-import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
+import {
+	gamePriority,
+	isLive,
+	plusMonthsLabel,
+	unlockTime,
+} from "../../challenges/rules";
 import { extendPlus, notifyPlusGift } from "../../commerce/plus";
 import type {
 	CounterEntryInput,
@@ -56,6 +61,7 @@ interface ActiveRow {
 	set: {
 		_id: Id;
 		categoryId: Id;
+		code?: string | null;
 		enabled: boolean;
 		expiresAt?: Date | null;
 		name: string;
@@ -94,7 +100,14 @@ async function activeRows(
 		).lean(),
 		ChallengeSetModel.find(
 			{ _id: { $in: [...new Set(rows.map((r) => String(r.setId)))] } },
-			{ categoryId: 1, enabled: 1, expiresAt: 1, name: 1, unlockAt: 1 },
+			{
+				categoryId: 1,
+				code: 1,
+				enabled: 1,
+				expiresAt: 1,
+				name: 1,
+				unlockAt: 1,
+			},
 			opts
 		).lean(),
 	]);
@@ -122,13 +135,25 @@ async function activeRows(
 			});
 		}
 	}
-	out.sort(
-		(a, b) =>
-			a.challenge.name.localeCompare(b.challenge.name) ||
-			String(a.row._id).localeCompare(String(b.row._id))
-	);
-	return out.slice(0, MAX_GAME_CHALLENGES);
+	const byName = (a: ActiveRow, b: ActiveRow) =>
+		a.challenge.name.localeCompare(b.challenge.name) ||
+		String(a.row._id).localeCompare(String(b.row._id));
+	// Live sets start on their own (#644), so a player can hold more than the
+	// game takes: keep pinned, event and soonest-ending ones, then list by name.
+	const kept =
+		out.length > MAX_GAME_CHALLENGES
+			? out
+					.sort((a, b) => gamePriority(slotOf(a), slotOf(b)) || byName(a, b))
+					.slice(0, MAX_GAME_CHALLENGES)
+			: out;
+	return kept.sort(byName);
 }
+
+const slotOf = ({ row, set }: ActiveRow) => ({
+	code: set.code,
+	expiresAt: set.expiresAt,
+	pinned: row.pinned,
+});
 
 export async function loadChallengesSection(
 	ctx: SectionLoadCtx

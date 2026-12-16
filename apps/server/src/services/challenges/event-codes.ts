@@ -11,6 +11,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import type { Actor } from "./activation";
 import {
 	countActiveChallenges,
+	countActiveEventChallenges,
 	ensureFenceDoc,
 	fence,
 	insertRows,
@@ -27,7 +28,8 @@ import { isExpired, normalizeEventCode, unlockTime } from "./rules";
  * Legacy order: unknown → prerequisites → already owned → not yet unlocked →
  * expired → no uses left. Hardening: the use counter is decremented with a
  * conditional update in the same transaction as the grant (legacy raced), the
- * duplicate-ownership check always runs, and the 60 active-challenge cap applies.
+ * duplicate-ownership check always runs, and the 60 cap applies to the
+ * active challenges of event sets (sets that start on their own do not count).
  */
 export async function redeemEventCode(
 	actor: Actor,
@@ -84,9 +86,15 @@ export async function redeemEventCode(
 					throw new ChallengeError("CODE_EXHAUSTED");
 				}
 			}
-			const active = await countActiveChallenges(actor.userId, now, session);
+			const active = await countActiveEventChallenges(
+				actor.userId,
+				now,
+				session
+			);
 			if (active + challenges.length > MAX_ACTIVE_CHALLENGES) {
-				throw new ChallengeError("LIMIT_EXCEEDED");
+				throw new ChallengeError("LIMIT_EXCEEDED", {
+					message: `This code would take you over ${MAX_ACTIVE_CHALLENGES} event challenges. Finish one of your event sets first.`,
+				});
 			}
 			await insertRows(
 				actor,
@@ -96,7 +104,7 @@ export async function redeemEventCode(
 				session
 			);
 			return {
-				activeCount: active + challenges.length,
+				activeCount: await countActiveChallenges(actor.userId, now, session),
 				categoryId: String(set.categoryId),
 				setId: String(set._id),
 				setName: set.name,

@@ -24,10 +24,32 @@ export const TX_RETRIES = 25;
  * Number of the user's active challenges in sets that have not expired
  * (legacy counter shown as "Active (n/60)").
  */
-export async function countActiveChallenges(
+export function countActiveChallenges(
 	userId: Id | string,
 	now = new Date(),
 	session?: ClientSession
+): Promise<number> {
+	return countActive(userId, now, session, {});
+}
+
+/**
+ * Number of the user's active challenges in event sets (an event code) that
+ * have not expired: the cap an event code checks. Sets that start on their
+ * own (#644) do not count, or they would fill it and lock every event out.
+ */
+export function countActiveEventChallenges(
+	userId: Id | string,
+	now = new Date(),
+	session?: ClientSession
+): Promise<number> {
+	return countActive(userId, now, session, { code: { $gt: "" } });
+}
+
+async function countActive(
+	userId: Id | string,
+	now: Date,
+	session: ClientSession | undefined,
+	setFilter: Record<string, unknown>
 ): Promise<number> {
 	const setIds = await UserChallengeModel.distinct("setId", {
 		status: "active",
@@ -38,6 +60,7 @@ export async function countActiveChallenges(
 	}
 	const live = await ChallengeSetModel.find(
 		{
+			...setFilter,
 			_id: { $in: setIds },
 			$or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
 		},

@@ -112,6 +112,46 @@ export type { SetBucket } from "@hype/contracts/challenges";
 export const isLive = (set: SetWindow, now: Date): boolean =>
 	isUnlocked(set, now) && !isExpired(set, now);
 
+/** An event set: players start it by redeeming its event code. */
+export const isEventSet = (set: { code?: string | null }): boolean =>
+	(set.code ?? "") !== "";
+
+/**
+ * A set that starts on its own for every player (#644): enabled, past its
+ * unlock time, not expired and not an event set. No player or staff action:
+ * the `challenges-auto-start` job gives players its challenges.
+ */
+export const startsOnItsOwn = (
+	set: SetWindow & { code?: string | null },
+	now: Date
+): boolean => isLive(set, now) && !isEventSet(set);
+
+export interface GameSlot {
+	code?: string | null;
+	expiresAt?: Date | null;
+	pinned: boolean;
+}
+
+/**
+ * Which of a player's challenges the game keeps when there are more than it
+ * holds (60): pinned first, then event sets, then the sets that end soonest
+ * (no end date last). 0 when neither comes first.
+ */
+export function gamePriority(a: GameSlot, b: GameSlot): number {
+	if (a.pinned !== b.pinned) {
+		return a.pinned ? -1 : 1;
+	}
+	if (isEventSet(a) !== isEventSet(b)) {
+		return isEventSet(a) ? -1 : 1;
+	}
+	const endA = a.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY;
+	const endB = b.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY;
+	if (endA === endB) {
+		return 0;
+	}
+	return endA < endB ? -1 : 1;
+}
+
 /**
  * Which hub tabs a set appears in for a user, given the user's rows for the
  * set (load_challenges.php):

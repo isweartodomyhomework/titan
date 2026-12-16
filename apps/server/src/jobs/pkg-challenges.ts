@@ -1,4 +1,6 @@
 // Work package: challenges. Extra scheduled jobs owned by this package (append here).
+
+import { startLiveSets } from "../services/challenges/auto-start";
 import {
 	completeCommunityChallenge,
 	refreshCommunityChallenge,
@@ -56,8 +58,27 @@ const ensureSeasonPackJob = defineJob({
 	schedule: "*/10 * * * *",
 });
 
+/**
+ * Live challenge sets start on their own (#644): every minute, each player on
+ * a game server gets the challenges of every enabled, unlocked, unexpired set
+ * that has no event code (and whose required sets they finished). Event sets
+ * wait for their code. Idempotent: a run with nothing new writes nothing.
+ */
+const autoStartJob = defineJob({
+	name: "challenges-auto-start",
+	async run(ctx) {
+		const result = await startLiveSets(new Date(), ctx.signal);
+		if (result.rows > 0 || result.reenabled > 0) {
+			ctx.log("started", { ...result });
+		}
+		return result;
+	},
+	schedule: "* * * * *",
+});
+
 export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
 	ensureSeasonPackJob,
+	autoStartJob,
 ];
