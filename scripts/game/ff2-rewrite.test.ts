@@ -1,0 +1,167 @@
+// Freak Fortress 2 Rewrite 1.3.319 on the Hub's vsh_ and ff2_ maps (titantf/titan#626): the pinned
+// release, what setup-addons.sh installs from it, the map config that loads it, titan's boss balance
+// and tf2x10's FF2 include. Static checks of the repo files. `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const GAME = join(import.meta.dir, "..", "..", "game");
+const SM = "tf/addons/sourcemod";
+const read = (rel: string) =>
+	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
+const RELEASE =
+	"https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite/releases/download/1.3.319";
+const PINS: Record<string, string> = {
+	"New-Install-Package-1.3.319.zip":
+		"08ce8ab9d53809f1f5d7b8fb899d73ee1e481973f690bf03bdfbe5eeeccc48a4",
+	"Blitzkrieg-DLC.zip":
+		"ec849e7c718960ebfd0523186f00bea8c5697fb9c3663a73865b46cc30335d05",
+	"Epic-Scout-DLC.zip":
+		"831ab484224573e6c671b400ad31caf5e1545c60fdbe8e3cc9df89727b29bbd0",
+	"Gray-Mann-DLC.zip":
+		"0a70b6673a5b6d1b54526c1fb6308f96453e2bf7eeab05ae48ccec54c3884a34",
+};
+const TITAN_BOSSES = [
+	"brutal_sniper_hale",
+	"demopan",
+	"easterbunny",
+	"gentlespy",
+	"hhh_hale",
+	"ninjaspy",
+	"saxtonhale",
+	"seeldier",
+	"seeman",
+	"vagineer_hale",
+];
+const PACK_BOSSES = ["blitzkrieg", "epicscout", "graymann"];
+const FF2_PLUGINS = [
+	"freak_fortress_2",
+	"ff2r_default_abilities",
+	"ff2r_epic_abilities",
+	"ff2r_gray_abilities",
+	"ff2r_danmaku_abilities",
+	"ff2r_menu_abilities",
+];
+const LOAD = /^sm plugins load (?<plugin>\S+)/gmu;
+
+const addons = read("server/setup-addons.sh");
+const vsh = read("custom/hub/map-cfg/freakfortress/vsh_.cfg");
+const loads = [...vsh.matchAll(LOAD)].map((m) => m.groups?.plugin ?? "");
+
+describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
+	test("the release and its three boss packs are pinned by sha256", () => {
+		expect(addons).toContain(`u=${RELEASE}`);
+		for (const [file, sha] of Object.entries(PINS)) {
+			expect(addons).toContain(`$(pinned "$u/${file}" ${sha})`);
+		}
+	});
+
+	test("no player weapon rebalance from the release: x10 stays the only one", () => {
+		expect(addons).toContain(
+			'"$p"/data/freak_fortress_2/{maps,modifiers}.cfg "$G/tf/addons/sourcemod/data/freak_fortress_2/characters.cfg"'
+		);
+		expect(addons).not.toMatch(/loadout\.cfg"|weapons_\w+\.cfg"/u);
+		expect(addons).toContain("configs/x10.{default,vshff2}.txt");
+		// tf2x10 checks each file's first key: tf2x10_base_items, then the mod's own name
+		expect(read(`${SM}/configs/x10.default.txt`)).toStartWith('"tf2x10_base_items"');
+		expect(read(`${SM}/configs/x10.vshff2.txt`)).toStartWith('"vshff2"');
+	});
+
+	test("titan's boss configs go in after the release's", () => {
+		const release = addons.indexOf(
+			'"$f"/*/addons/sourcemod/configs/freak_fortress_2/*.cfg'
+		);
+		const titan = addons.indexOf(
+			'"$G"/tf/addons/sourcemod/configs/freak_fortress_2/*.cfg'
+		);
+		expect(release).toBeGreaterThan(0);
+		expect(titan).toBeGreaterThan(release);
+	});
+
+	test("the boss list names titan's ten bosses and the three packs, each with a config", () => {
+		const list = read(`${SM}/data/freak_fortress_2/characters.cfg`);
+		for (const boss of [...TITAN_BOSSES, ...PACK_BOSSES]) {
+			expect(list).toContain(`"${boss}"\t""`);
+		}
+		const configs = readdirSync(join(GAME, SM, "configs/freak_fortress_2"))
+			.map((f) => f.replace(/\.cfg$/u, ""))
+			.sort();
+		expect(configs).toEqual(TITAN_BOSSES);
+	});
+
+	test("titan's boss configs are the Rewrite format with titan's values", () => {
+		for (const boss of TITAN_BOSSES) {
+			const cfg = read(`${SM}/configs/freak_fortress_2/${boss}.cfg`);
+			expect(cfg).toContain('"character"');
+			expect(cfg).toMatch(/"plugin_name"\s+"ff2r_default_abilities"/u);
+			expect(cfg).not.toMatch(/ff2_dynamic_defaults|ffbat_defaults/u);
+			expect(cfg).toContain("// titan");
+		}
+		const saxton = read(`${SM}/configs/freak_fortress_2/saxtonhale.cfg`);
+		expect(saxton).toMatch(/"lives"\s+"10"/u);
+		expect(saxton).toContain('"rage_matrix_attack"');
+	});
+
+	test("the map config loads FF2, its abilities and the bots, and every map unloads them", () => {
+		const unload = read("custom/hub/map-cfg/unload_gamemodes.cfg");
+		const ff2 = loads.indexOf("disabled/freakfortress/freak_fortress_2");
+		expect(loads.indexOf("disabled/tf_econ_data")).toBeLessThan(ff2);
+		expect(loads.indexOf("disabled/tf2utils")).toBeLessThan(ff2);
+		for (const plugin of FF2_PLUGINS) {
+			const name = `disabled/freakfortress/${plugin}`;
+			expect(loads.indexOf(name)).toBeGreaterThanOrEqual(ff2);
+			expect(unload).toContain(`sm plugins unload ${name}\n`);
+			expect(addons).toContain('tf2_install "$p"/plugins/*.smx "$d/freakfortress/"');
+		}
+		for (const plugin of ["afkff2bossslayer", "vshbots_logic", "vshbots_move"]) {
+			expect(loads.indexOf(`disabled/freakfortress/${plugin}`)).toBeGreaterThan(
+				ff2
+			);
+		}
+	});
+
+	test("Valve's own VS Saxton Hale maps stay off FF2", () => {
+		for (const map of ["vsh_maul", "vsh_outburst"]) {
+			expect(read(`custom/hub/map-cfg/vsh/${map}.cfg`).trim()).toBe(
+				"exec sourcemod/map-cfg/vsh/officialvsh.cfg"
+			);
+		}
+	});
+
+	test("tf2items is the vendored build only: WarioWare no longer installs limetech's hg279", () => {
+		expect(addons).not.toContain("builds.limetech.io");
+		expect(addons).not.toContain("tf2items.ext");
+	});
+
+	test("vshbots_move finds vshbots_logic in a plugins/ subfolder and is built into both folders", () => {
+		const move = read("server/plugins/vshbots_move.sp");
+		expect(move).toContain("#pragma newdecls required");
+		expect(move).not.toContain("FindPluginByFile");
+		expect(move).toContain("GetPluginIterator()");
+		expect(addons).toContain('"$G/server/plugins/vshbots_move.sp"');
+		expect(addons).toContain('"$d/freakfortress/"; tf2_install "$f/vshbots_move.smx" "$d/deathrun/"');
+	});
+
+	test("tf2x10 builds its FF2 code: the include gives the old natives FF2 Rewrite still registers", () => {
+		const inc = read("server/plugins/include/freak_fortress_2.inc");
+		expect(read("server/plugins/tf2x10.sp")).toContain(
+			"#undef REQUIRE_PLUGIN\n#tryinclude <freak_fortress_2>"
+		);
+		expect(inc).toContain("#define _FF2_included");
+		for (const native of [
+			"FF2_IsFF2Enabled",
+			"FF2_GetBossIndex",
+			"FF2_GetBossTeam",
+			"FF2_GetBossCharge",
+			"FF2_SetBossCharge",
+		]) {
+			expect(inc).toContain(` ${native}(`);
+		}
+	});
+
+	test("the FF2 gamedata is the release's", () => {
+		const gamedata = read(`${SM}/gamedata/ff2.txt`);
+		expect(gamedata).toContain('"Use_WaitingForPlayers"');
+		expect(gamedata).not.toContain("CLagCompensationManager");
+	});
+});

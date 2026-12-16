@@ -1,0 +1,1500 @@
+"vshff2"
+{
+	"tf_weapon_bat"
+	{
+		"fire rate bonus" "0.4" //+60% Firing Rate
+		"damage bonus" "1.25" //+50% Damage
+		"weapon_allow_inspect" "1"
+		"maxammo secondary increased" "1.5" //+50% Secondary ammo
+		"maxammo primary increased" "1.5" //+50% Primary ammo
+		"cancel falling damage" "1"
+	}
+	"tf_weapon_bottle"
+	{
+		"weapon_allow_inspect" "1"
+		"fire rate bonus" "0.9" //+10% Faster Firing Speed
+		"maxammo primary increased" "1.5" //6+50% Primary ammo
+		"maxammo secondary increased" "1.5"  //+50% Secondary ammo
+		"self dmg push force increased" "2" //+100% More knockback to self
+		"max health additive bonus" "25" //+25 Health
+		"damage bonus" "1.5" //+50% Damage
+	}
+	"tf_weapon_fireaxe"
+	{
+		"weapon_allow_inspect" "1"
+		"fire rate bonus" "0.9" //+10% Faster Firing Speed
+		"damage bonus" "1.5" //+50% Damage
+		"maxammo secondary increased" "1.5" //+50% Secondary ammo
+		"weapon burn time increased" "2" //+100% Burn time
+		"melee range multiplier" "1.7" //70% More range
+		"maxammo primary increased" "1.5" //+50% Primary ammo
+		"move speed bonus" "1.1" //+10% Walk Speed
+		"max health additive bonus" "25" //+25 Health
+	}
+	"tf_weapon_club"
+	{
+		"maxammo primary increased" "1.5" //+50% Primary ammo
+		"maxammo secondary increased" "1.5" //+50% Secondary ammo
+		"weapon_allow_inspect" "1"
+		"max health additive bonus" "50" //+50 Health
+		"damage bonus" "1.5" //50% Damage bonus	
+		"fire rate bonus" "0.9" //10% Faster firing speed
+		"speed_boost_on_hit" "7"
+		"apply look velocity on damage" "300" //Horizontal Swing
+		"apply z velocity on damage" "600" //Vertical Swing
+		"single wep holster time increased" "7"
+		"single wep deploy time increased" "7"
+		"fire rate penalty" "2.5"
+	}
+	"tf_weapon_knife"
+	{
+		"fire rate bonus" "0.9" //+10% Firing Speed
+		"maxammo secondary increased" "2" //+100% Secondary ammo
+		"weapon_allow_inspect" "1"
+		"cloak consume rate decreased" "0.75" //+25% cloak duration
+	}
+	"tf_weapon_fists"
+	{
+		"apply look velocity on damage" "1000" //Horizontal Swing
+		"apply z velocity on damage" "400" //Vertical Swing
+		"weapon_allow_inspect" "1"
+		"fire rate penalty" "3" //+10% Faster Firing Speed
+		"maxammo secondary increased" "1.5" //+50% Secondary ammo
+		"maxammo primary increased" "1.5" //+50% Primary ammo
+	}
+	"tf_weapon_shovel"
+	{
+		"apply z velocity on damage" "500" //Vertical Swing
+		"weapon_allow_inspect" "1"
+		"melee range multiplier" "1.5" //70% More range
+		"fire rate bonus" "0.9" //+10% Faster Firing Speed
+		"move speed bonus" "1.1" //+10% Walk Speed
+		"maxammo secondary increased" "1.5" //+50% Secondary ammo
+		"maxammo primary increased" "1.5" //+50% Primary ammo
+	}
+	"tf_weapon_wrench"
+	{
+		"engy sentry fire rate increased" "0.1" //40% Faster firing speed
+		"Repair rate increased" "1.5" //+200% Repair rate
+		"engineer sentry build rate multiplier" "0.92"
+		"building cost reduction" "0" //-100% Building cost
+		"engy sentry damage bonus" "0.38"
+		"engy sentry radius increased" "0.7"
+		"fire rate bonus" "0.8"
+		"weapon_allow_inspect" "1"
+	}	
+	"tf_weapon_bonesaw"
+	{
+		"weapon_allow_inspect" "1"
+		"fire rate bonus" "0.9" //+10% Faster Firing Speed
+		"damage bonus" "1.5" //+50% Damage Bonus
+		"dmg taken increased" "0.9" //-10% Damage Taken
+		"add uber charge on hit" "0.15" //+10% Uber on hit
+		"maxammo primary increased" "2" //10x ammo
+	}
+	"tf_weapon_shotgun"
+	{
+		"Reload time decreased" "0.8" //+20% reload speed
+		"weapon spread bonus" "0.8" //+40% Accuracy
+		"fire rate bonus" "0.8" //+40% firing speed
+		"damage bonus" "1.1" //+10% Damage
+		"maxammo secondary increased" "10" //+900% Secondary Ammo
+		"deploy time decreased" "0" //-100% Deploy time
+	}
+	"tf_weapon_scattergun"
+	{
+		"maxammo primary increased" "10" //+900% Primary Ammo
+		"bullets per shot bonus" "2" //+100% Bullets per shot
+		"weapon spread bonus" "0.8" //+20% More Accurate
+		"Reload time decreased" "0.8" //+20% Reload Speed
+		"fire rate bonus" "0.8" //+20% Faster Firing Speed
+	}
+	"tf_weapon_sniperrifle"
+	{
+		"maxammo primary increased" "10" //+900% Primary Ammo
+		"aiming movespeed increased" "3.50"
+	}	
+	"tf_weapon_minigun"
+	{
+		"aiming movespeed increased" "1.75" //+75% movement speed while revved
+		"maxammo primary increased" "5" //+400% Primary Ammo
+		"weapon spread bonus" "0.8" //+20% More Accurate
+		"fire rate bonus" "0.8" //+20% Firing Speed
+		"minigun spinup time decreased" "0.5" //-50% Spinup Time
+	}
+	"tf_weapon_smg"
+	{
+		"Reload time decreased" "0.9" //-10% reload speed
+		"weapon spread bonus" "0.9" //+10% Accuracy
+		"fire rate bonus" "0.9" //+10% firing speed
+		"damage bonus" "1.1" //+10% Damage
+		"maxammo secondary increased" "10" //+900% Secondary Ammo
+	}
+	"tf_weapon_syringegun_medic"
+	{
+		"add uber charge on hit" "0.025" //+2% Uber on Hit
+		"fire rate bonus" "0.1" //+90% Faster Firing Speed
+	}
+	"tf_weapon_rocketlauncher"
+	{
+		"Blast radius increased" "2" //+100% Blast Radius
+		"Reload time decreased" "0.4" //+60% Faster Reload Speed
+		"minicrits become crits" "1" //Mini-crits are crits
+		"dmg falloff decreased" "0" //-100% Damage Falloff
+		"maxammo primary increased" "10" //900% Primary Ammo
+		"mod mini-crit airborne deploy" "99999.0" //Minicrit airborne targets
+	}
+	"tf_weapon_grenadelauncher"
+	{
+		"Reload time decreased" "0.1" //+90% Faster Reload Time
+		"minicrits become crits" "1" //Mini-crits become Crits
+		"fire rate bonus" "0.8" //+20% Faster Firing Rate
+		"Blast radius increased" "1.5" //+100% Blast Radius
+		"maxammo primary increased" "3.75" //+275% Primary ammo
+		"mod max primary clip override" "6" //6 Bullets a clip
+		"Projectile speed increased" "5" //
+		"dmg falloff decreased" "1" // -100% splash dmg falloff
+		"mod mini-crit airborne deploy" "99999.0" //Minicrit airborne targets
+		"crit vs non burning players" "1"
+		"move speed bonus" "0.75"
+	}
+	"tf_weapon_pipebomblauncher"
+	{
+		"maxammo secondary increased" "10" //+900% Primary Ammo
+		"Blast radius increased" "2" //+100% Blast Radius
+		"Reload time decreased" "0.4" //+60% Faster Reload Speed
+		"rocket jump damage reduction" "0.5" //-50% Self Damage while sticky jumping
+		"stickybomb charge rate" "0"
+		"fire rate bonus" "0.85"
+	}
+	"tf_weapon_flamethrower"
+	{
+		"airblast cost decreased" "0.5" //-50% Airblast Cost
+		"damage bonus" "3" //+300% Damage Bonus
+		"flame life bonus" "2"
+		"weapon burn dmg increased" "3" //+400% Afterburn Damage
+		"mult airblast refire time" "3" //+200% Time to airblast
+	}
+	"tf_weapon_pistol"
+	{
+		"Reload time decreased" "0.1" //+90 Faster Reload Time
+		"maxammo secondary increased" "10" //+900% Secondary Ammo
+		"weapon spread bonus" "0" //+100% Accuracy
+	}
+	"tf_weapon_revolver"
+	{
+		"weapon spread bonus" "0" //+100% Accuracy
+		"fire rate bonus" "0.8" //+20% Faster Fire Rate
+		"maxammo secondary increased" "10" //+900% Secondary Ammo
+		"Reload time decreased" "0.5" //+50% Faster Reload Speed
+	}
+	"tf_weapon_pda_engineer_build" //Strange PDA
+	{
+		"engy dispenser radius increased" "7.5" //+750% Dispenser Range
+		"engy building health bonus" "2.9" //+190% Building Health
+		"bidirectional teleport" "1" //Two way Teles
+	}
+	"tf_weapon_medigun"
+	{
+		"heal rate bonus" "1.65" //+65% Heal Rate
+		"overheal decay disabled" "1"
+		"uber duration bonus" "8"
+		"overheal bonus" "2" //+100% overheal bonus
+		"switch from wep deploy time decreased" "0.75" //+25% deploy speed
+		"single wep deploy time decreased" "0.75" //+25% holster speed
+		"provide on active" "1"
+		"max health additive bonus" "75"
+	}
+	"tf_weapon_invis" //Invisibility Watch
+	{
+		"mult decloak rate" ".5" //-.5 Seconds to Decloak
+		"mult cloak rate" "0" //-1 Seconds to Cloak
+		"NoCloakWhenCloaked" "1" //No ammo while Cloaked
+		"aiming movespeed increased" "0.5" //50% move speed on cloak?
+	}
+	"tf_weapon_builder"
+	{
+		"sapper damage penalty hidden" "10" //+900% damage Bonus to Buildings
+		"sapper voice pak" "1"
+		"sapper voice pak idle wait" "1"
+	}
+	"tf_weapon_sapper" //Sapper
+	{
+		"sapper damage penalty hidden" "10" //+900% Damage Bonus to Buildings
+		"sapper voice pak" "1"
+		"sapper voice pak idle wait" "1"
+	}
+	"tf_weapon_lunchbox_drink"
+	{
+		"effect bar recharge rate increased" "0.90" //+10% Faster Recharge Rate
+	}
+	"tf_weapon_jar_milk" //Mad Milk
+	{
+		"effect bar recharge rate increased" "0.25" //+75% Faster Recharge Rate
+		"Blast radius increased" "4" //+300% Explosion Radius
+	}
+	"tf_weapon_buff_item" //Buff Banner
+	{
+		"increase buff duration HIDDEN" "2.75" //175% Longer Buff Time
+	}
+	"tf_weapon_flaregun" //Flare Gun
+	{
+		"damage bonus" "5" //+400% Damage
+		"dmg penalty vs nonburning" "0.5" //-50% Damage on nonburning targets
+		"deploy time decreased" "0" //100% faster weapon switch
+		"weapon_allow_inspect" "1"
+	}
+	"tf_weapon_sword"
+	{
+		"max health additive penalty" "-85" //-75 Health
+		"melee range multiplier" "2.5" //+150% Range
+		"weapon_allow_inspect" "1"
+	}
+	"tf_weapon_lunchbox" //Sandvich
+	{
+		"effect bar recharge rate increased" "0.1"
+		"healing received bonus" "5" //+400% Healing Received
+		"max health additive bonus" "100" //+100 Health
+		"gesture speed increase" "3" //+200% Faster Gesture Speed
+	}
+	"tf_weapon_compound_bow"
+	{
+		"hidden primary max ammo bonus" "5" //+400% Primary Ammo
+		"disable fancy class select anim" "1" //Disables certain class animations 
+		"faster reload rate" "0.7" //-20% Reload speed
+		"parachute attribute" "1" //Parachute Ability
+		"mod stun waist high airborne" "1" //Stuns Hale if Shot at Waist
+	}
+	"tf_weapon_jar" //Jarate
+	{
+		"effect bar recharge rate increased" "0.2" //+80% Faster Recharge Rate
+		"maxammo grenades1 increased" "2" //+100% Grenade
+	}
+	"saxxy" //Frying Pan
+	{
+		"crit kill will gib" "1" //Crit kill will gib
+		"damage bonus" "2" //100% Damage bonus	
+		"fire rate bonus" "2" //-50% Faster Firing Speed
+		"cancel falling damage" "1" //No Fall Damage
+		"weapon_allow_inspect" "1"
+	}
+	"35" //Kritzkrieg
+	{
+		"ubercharge rate bonus" "5.0" //+500% Healing Rate
+		"medigun charge is crit boost" "1" //kritz
+		"switch from wep deploy time decreased" "0.75" //+25% deploy speed
+		"single wep deploy time decreased" "0.75" //+25% holster speed
+	}
+	"36" //Blutsauger
+
+	{
+		"heal on hit for rapidfire" "15" //+15 Health on Hit
+		"health drain" "-10" //-10 HP Per Second
+		"add uber charge on hit" "0.025"
+		"damage bonus" "3" //+200% Damage Bonus
+		"fire rate bonus" "0.6" //+40% Faster Firing Speed
+		"ammo regen" "0.1" //+10% Ammo Regen Per 5 Seconds 
+	}
+	"37" //Ubersaw
+	{
+		"add uber charge on hit" "0.50" //50% Uber on Hit
+		"fire rate penalty" "2" //100% Slower Firing Speed
+		"weapon_allow_inspect" "1"
+                "single wep holster time increased" "2"
+	}
+	"1003" //Festive Ubersaw
+	{
+		"add uber charge on hit" "0.50" //50% Uber on Hit
+		"fire rate penalty" "2" //100% Slower Firing Speed
+		"weapon_allow_inspect" "1"
+                "single wep holster time increased" "2"
+	}
+	"38" //Axtinguisher
+	{
+		"dmg penalty vs nonburning" "0" //-100% Damage vs Non-Burning Targets
+		"no crit vs nonburning" "1" //No Crits vs Non-Burning Targets
+		"damage bonus" "5" //+400% Damage Boost on crits.
+		"damage penalty" "1"
+		"fire rate penalty" "3" //-200% Slower Firing Speed
+		"weapon_allow_inspect" "1"
+	}
+	"457" //Postal Pummeler
+	{
+		"damage bonus" "2.3" //+400% Damage Boost on crits.
+		"fire rate penalty" "3" //-300% Slower Firing Speed
+		"weapon_allow_inspect" "1"
+		"increased jump height" "2.2"
+		"move speed penalty" "0.8"	//-30% more run speed
+		"provide on active" "1"
+		"max health additive bonus" "75"
+	}
+	"1000" //Festive Axtinguisher
+	{
+		"dmg penalty vs nonburning" "0" //-100% Damage vs Non-Burning Targets
+		"no crit vs nonburning" "1" //No Crits vs Non-Burning Targets
+		"damage bonus" "5" //+400% Damage Boost on crits.
+		"damage penalty" "1"
+		"fire rate penalty" "3" //-200% Slower Firing Speed
+		"weapon_allow_inspect" "1"
+	}
+	"40" //Backburner
+	{
+		"airblast cost increased" "10" //+900% Airblast Cost
+		"airblast vertical pushback scale" "7.5" //+750% Airblast Vertical Pushback
+		"airblast pushback scale" "7.5" //+750% Airblast Pushback
+		"flame ammopersec decreased" "0.40" //-40% Ammo Cost Per Second
+		"minicrits become crits" "1"
+		"flame life bonus" "2"
+		"crit vs non burning players" "1"
+		"mult airblast refire time" "10" //+900% Airblast Time
+		"axtinguisher properties" "1"
+	}
+	"1146" //Festive Backburner
+	{
+		"airblast cost increased" "10" //+900% Airblast Cost
+		"airblast vertical pushback scale" "7.5" //+750% Airblast Vertical Pushback
+		"airblast pushback scale" "7.5" //+750% Airblast Pushback
+		"flame ammopersec decreased" "0.40" //-40% Ammo Cost Per Second
+		"minicrits become crits" "1"
+		"flame life bonus" "2"
+		"crit vs non burning players" "1"
+		"mult airblast refire time" "10" //+900% Airblast Time
+		"axtinguisher properties" "1"
+	}
+	"41" //Natascha + Ludmila
+	{
+		"maxammo primary increased" "5" //+400% Primary Ammo
+		"slow enemy on hit" "0.25" //+25% Chance to Slow
+		"minigun spinup time increased" "2" //+100% Slower Spin-Up Time
+		"heal on hit for rapidfire" "10" //+10 Health on Hit
+		"spunup_damage_resistance" "0.5" //+50% Damage Resistance while Spun Up and under 50% Health
+		"fire rate penalty" "1.5" //-50% Slower Firing Speed
+		"killstreak tier" "1"
+		"killstreak effect" "2005"
+		"killstreak idleeffect" "3"
+	}
+	"44" //Sandman
+	{
+		"effect bar recharge rate increased" "0.2" //+80% Faster Recharge Rate
+		"maxammo grenades1 increased" "5" //+200% Balls
+		"weapon_allow_inspect" "1"
+		"heal on hit for rapidfire" "20"
+		"patient overheal penalty" "-100"
+		"max health additive bonus" "15"
+	}
+	"45" //Force-a-Nature
+	{
+		"fire rate bonus" "0" //100% faster firing speed
+		"bullets per shot bonus" "3" //+200% Bullets Per Shot
+		"damage penalty" "0.8" //-20% Damage Penalty
+		"apply z velocity on damage" "10" //+10 Vertical Knockback Per Pellet
+		"apply look velocity on damage" "10" //+10 Horizontal Knockback Per Pellet
+		"reload time increased hidden" "2.5" //+150% Slower Reload Speed
+	}
+	"1179" //Thermal Thruster
+	{
+		"thermal_thruster_air_launch" "1" // Relaunch in the air
+		"mult_item_meter_charge_rate" "0.4" // 60% Recharge rate
+	}
+	"1180" //Gas Passer
+	{
+		"explode_on_ignite" "1"
+	}
+	"1078" //Festive Force-a-Nature
+	{
+		"fire rate bonus" "0" //100% faster firing speed
+		"bullets per shot bonus" "3" //+200% Bullets Per Shot
+		"damage penalty" "0.8" //-20% Damage Penalty
+		"apply z velocity on damage" "10" //+10 Vertical Knockback Per Pellet
+		"apply look velocity on damage" "10" //+10 Horizontal Knockback Per Pellet
+		"reload time increased hidden" "2.5" //+150% Slower Reload Speed
+	}
+	"59" //Dead Ringer
+	{
+		"health from healers reduced" "0.5" //-50% Health from Healers
+		"cloak consume rate decreased" "0.5" //+50% Cloak Duration
+		"NoCloakWhenCloaked" "1" //No Ammo while Cloaked
+	}
+	"61" //Ambassador
+	{
+		"headshot damage increase" "8" //+800% headshot damage
+		"revolver use hit locations" "1"
+		"fire rate penalty" "1.5" //-100% Slower Swing Speed
+		"crit_dmg_falloff" "0"
+		"weapon spread bonus" "0"
+	}
+	"1006" //Festive Ambassador
+	{
+		"headshot damage increase" "9" //+800% headshot damage
+		"revolver use hit locations" "1"
+		"fire rate penalty" "1.5" //-100% Slower Swing Speed
+		"crit_dmg_falloff" "0"
+		"weapon spread bonus" "0"
+	}
+	"127" //Direct Hit
+	{
+		"Blast radius decreased" "0.01" //-99% Explosive Radius
+		"Projectile speed increased" "2.6" //+160% Projectile Speed
+		"damage bonus" "3.5" //+250% Damage
+		"mod mini-crit airborne deploy" "99999.0" //minicrit airborne targets
+		"minicrits become crits" "1.0" //no idea
+		"mod crit while airborne" "1"
+	}
+	"128" //Equalizer
+	{
+		"damage bonus" "2" //+100% Damage Bonus
+		"mod shovel speed boost" "1"
+		"self mark for death" "0"
+	}
+	"775" //Escape Plan
+	{
+		"damage bonus" "2" //+50% Damage
+		"mod shovel damage boost" "1"
+		"self mark for death" "0"
+	}
+	"130" //Scottish Resistance
+	{
+		"fire rate bonus" ".05" //+95% Firing Rate
+		"maxammo secondary increased" "6" //+500% Max secondary Ammo
+		"max pipebombs increased" "30" //+30 Stickybombs out
+		"sticky arm time penalty" "8" //+8 Second arm time
+		"self mark for death" "1" //Mark for Death
+		"provide on active" "1" //Effects only present while active
+		"Reload time decreased" "0.7" //+30% Faster Reload Speed
+		"gesture speed increase" "4" //+300% Faster Gesture Speed
+	}
+	"131" //Chargin' Targe
+	{
+		"dmg taken from fire reduced" "0.05" //-95% Fire Vulnerability
+		"dmg taken from blast reduced" "0.05" //-95% Blast Vulnerability
+		"dmg taken from crit reduced" "0.05" //-95% Damage from crits
+		"damage force reduction" "0" //-100% Knockback Reduction
+		"move speed bonus" "0.95" //-5% Movement Speed
+	}
+	"1144" //Festive Chargin Targe
+	{
+		"dmg taken from fire reduced" "0.05" //-95% Fire Vulnerability
+		"dmg taken from blast reduced" "0.05" //-95% Blast Vulnerability
+		"dmg taken from crit reduced" "0.05" //-95% Damage from crits
+		"damage force reduction" "0" //-100% Knockback Reduction
+		"move speed bonus" "0.95" //-5% Movement Speed
+	}
+	"133" //Gunboats
+	{
+		"rocket jump damage reduction" "0.10" //-85% self damage while rocket jumping
+	}
+	"141" //Frontier Justice
+	{
+		"bullets per shot bonus" "3" //+1000% Bullets per shot
+		"clip size penalty HIDDEN" "0.2"
+		"reload time increased hidden" "3.5"
+		"damage bonus" "1.75"
+		"weapon spread bonus" "0.5"
+		"deploy time decreased" "0.99"
+	}
+	"1004" //Festive Frontier Justice
+	{
+		"bullets per shot bonus" "3" //+1000% Bullets per shot
+		"clip size penalty HIDDEN" "0.2"
+		"reload time increased hidden" "3.5"
+		"damage bonus" "1.75"
+		"weapon spread bonus" "0.5"
+		"deploy time decreased" "0.99"
+	}
+	"142" //Gunslinger
+	{
+		"fire rate bonus" "0.8" //20% Faster Firing Speed
+		"max health additive bonus" "250" //+200 Health
+		"apply look velocity on damage" "1"
+		"apply z velocity on damage" "1"
+	
+	}
+	"153" //Homewrecker
+	{
+		"damage bonus" "5" //+500% Damage Bonus
+		"fire rate penalty" "3" //-200% Slower Swing Speed
+		"move speed penalty" "0.5" //-50% Movement Speed
+		"provide on active" "1" //Provides only when Active
+		"dmg penalty vs players" "1" //Remove Damage Penalty
+		"melee range multiplier" "2" //+100% Range
+	}
+	"466" //The Maul
+	{
+		"damage bonus" "5" //+500% Damage Bonus
+		"fire rate penalty" "3" //-200% Slower Swing Speed
+		"move speed penalty" "0.5" //-50% Movement Speed
+		"provide on active" "1" //Provides only when Active
+		"dmg penalty vs players" "1" //Remove Damage Penalty
+		"melee range multiplier" "2" //+100% Range
+	}
+	"154" //Pain Train
+	{
+		"damage bonus" "2" //+100% Damage Bonus
+		"charge time increased" "3" //+3 seconds of charge time
+		"bleeding duration" "10" //+10 Seconds of Bleed on Hit
+		"dmg taken from bullets increased" "1" // Regular Bullet damage
+		"dmg taken increased" "1.25" //+25% Damage Taken
+		"fire rate penalty" "2" //-100% Slower Fire Rate
+	}
+	"155" //Southern Hospitality
+	{
+		"metal regen"	"200" //+200 Metal Regen
+		"upgrade rate decrease" "8" //+700% Upgrade Rate
+		"fire rate penalty" "2" //-150% Fire Rate
+		"dmg taken from fire increased" "3" //+200% Fire Vulnerability 
+		"Repair rate increased" "2.5" //+200% Repair Rate
+		"maxammo metal increased" "3" //+200% Metal Ammo
+	}
+	"159" //Dalokahs Bar
+	{
+		"effect bar recharge rate increased" ".75" //25% Faster Recharge Rate
+		"healing received bonus" "2" //+100% Healing Received
+		"overheal decay bonus" "1000000" //+9999900% Slower Decay Rate
+	}
+	"433" //Fish Cake
+	{
+		"effect bar recharge rate increased" ".75" //25% Faster Recharge Rate
+		"healing received bonus" "2" //+100% Healing Received
+		"overheal decay bonus" "1000000" //+9999900% Slower Decay Rate
+	}
+	"163" // Crit-a-Cola
+	{
+		"effect bar recharge rate increased" "0.35" //+50% Faster Recharge Rate
+	}
+	"171" //Tribalman's Shiv
+	{
+		"bleeding duration" "20" //60 Seconds of bleed
+		"fire rate penalty" "2" //-50% Slower Firing Speed
+		"damage penalty" "0.01" //Remove Damage Penalty
+		"is_a_sword" "1" //It's a sword
+		"axtinguisher properties" "1"
+		"crit vs non burning players" "1"
+		"minicrits become crits" "1.0"
+	}
+	"172" //Scottsmans Skullcutter
+	{
+		"damage bonus" "3" //+200% more damage
+		"move speed penalty" "0.60" //-40% Movement Speed
+		"charge time increased" "1" //+10 Seconds of Charge Time
+		"charge impact damage increased" "6" //+500 Charge Impact Damage
+		"speed_boost_on_hit" "10" //+10 Seconds of Speed Boost on Hit
+		"charge meter on hit" "1" //+100% Charge Rate on Hit
+		"charge recharge rate increased" "-1" //-200% Charge Recharge Rate
+		"fire rate penalty" "2" //-100% Slower Firing Speed
+	}
+	"173" //Vita-Saw
+	{
+		"mark for death"	"1"
+		"max health additive penalty" "0" //Remove Health Penalty
+		"is_a_sword" "1" //It's a sword
+		"max health additive bonus" "75" //+100 Health
+		"add uber charge on hit" "0.05" //+5% Uber on Hit
+		"damage penalty" "0.4" //-60% Damage Penalty
+		"melee range multiplier" "3"
+		"fire rate bonus" "0.8"
+	}
+	"214" //Powerjack
+	{
+		"heal on hit for rapidfire" "75" //+75 Health on Hit
+		"heal on kill" "150" //+150 Health on Kill
+		"move speed bonus" "1.2" //+20% Movement Speed
+		"provide on active" "0" //Remove on Active Only
+		"dmg taken increased" "1" //Remove Damage Taken
+		"max health additive bonus" "25" //+25 Health
+	}
+	"215" //Degreaser
+	{
+		"single wep deploy time decreased" "0" //100% faster weapon switch
+		"weapon burn dmg reduced" "0.34" //-66% Afterburn Damage
+		"switch from wep deploy time decreased" "0" //-100% Deploy Time
+		"maxammo primary increased" "2" //+400% Primary Ammo
+		"mult airblast refire time" "3" //+100% Airblast Time
+		"weapon burn dmg reduced" "0.5"
+		"weapon burn time increased" "0.5"
+		"flame_speed" "4500"
+	}
+	"220" //Shortstop
+	{
+		"max health additive bonus" "200" //+200 Health
+		"provide on active" "0" //Remove on Active
+		"move speed penalty" "0.8" //-20% Movement Speed
+		"maxammo primary increased" "5" //+400% Primary Ammo
+		"fire rate bonus" "0.5"  //+50% Faster Firing Speed
+		"clip size bonus" "4" //+300% Clip Size
+		"reload time increased" "4" //-300% Slower Reload Speed
+		"health from healers reduced" "0.75" //-25% Healing from Healers
+		"health from packs increased" "0.75" //-25% Healing from Health Packs
+	}
+	"221" //Holy Mackerel
+	{
+		"damage bonus" "1.1" //10% Damage Bonus
+		"hit self on miss" "1" //Hit yourself if you Miss
+	}
+	"572" //Unarmed Combat
+	{
+		"damage bonus" "1.1" //10% Damage Bonus
+		"hit self on miss" "1" //Hit yourself if you Miss
+	}
+	"224" //L'tranger
+	{
+		"add cloak on hit" "50" //+50 Cloak on Hit
+		"damage penalty" "0.01" //-99% Damage Penalty
+		"fire rate penalty" "2"
+		"cloak consume rate decreased" "0.01" //+99% Cloak Duration
+	}
+	"225" //Your Eternal Reward
+	{
+		"SET BONUS: quiet unstealth" "100" //Quiet Unstealth
+		"SET BONUS: custom taunt particle attr"	"1"	//That custom taunt particle?
+		"weapon_allow_inspect" "1"
+		"mod_disguise_consumes_cloak" "0"
+	}
+	"226" //Battalion's Backup
+	{
+		"max health additive bonus" "150.0" //+200 Health
+		"energy buff dmg taken multiplier"    "0.25"
+		"increase buff duration HIDDEN" "1.3" // +30% duration
+		"health from healers reduced" "0.25" //-75% Healing from Healers
+	}
+	"228" //Black Box
+	{
+		"health on radius damage" "50" //+50 Health on hit
+		"clip size penalty" "0.25" //-25% Clip Size
+		"rocket specialist" "1"
+		// "max health additive bonus" "50"  +50 Health (unused)
+		"Blast radius increased" "1.5" //+50% Blast Radius
+		"maxammo primary increased" "1.5" //+150% Primary Ammo
+	}
+	"1085" //Festive Black Box
+	{
+		"health on radius damage" "50" //+50 Health on hit
+		"clip size penalty" "0.25" //-25% Clip Size
+		"rocket specialist" "1"
+		//"max health additive bonus" "50"  +50 Health (unused)
+		"Blast radius increased" "1.5" //+50% Blast Radius
+		"maxammo primary increased" "1.5" //+150% Primary Ammo
+	}
+	"230" //Sydney Sleeper
+	{
+		"sniper charge per sec" "3.5" //+250% Faster Charge rate
+		"bleeding duration" "5" //5 Seconds of Bleed on Hit
+		"weapon burn dmg reduced" "0.34" //-66% Afterburn Damage Penalty
+		"maxammo primary increased" "2" //+100% Primary Ammo
+		"Set DamageType Ignite" "1" //Ignite on Hit
+		"jarate duration" "0"
+		"weapon burn time increased" "2"
+		"fire rate bonus" "0.85"
+		"reload time decreased" "0.9"
+		"sniper full charge damage bonus" "0.75"
+	}
+	"231" //Darwin's Danger Shield
+	{
+		"max health additive bonus" "250" //+250 Health
+		"SET BONUS: calling card on kill"	"2"		//Croc O Style Calling Card
+		"parachute attribute" "1"
+	}
+	"232" //Bushwacka
+	{
+		"damage bonus" "1.35" //+35% Damage Bonus
+		"dmg taken from fire increased" "3" //+200% Fire Vulnerability
+		"crit mod disabled" "0" //No Random Crits
+		"hit self on miss" "1" //Bushwacka Jumper
+		"health from healers reduced" "0.25" //-75% Healing from Healers
+		"dmg taken increased" "1" //Remove Damage Taken Penalty
+		"fire rate penalty" "1.5" //-50% Slower Firing Speed
+	}
+	"237" //Rocket Jumper
+	{
+		"move speed bonus" "1.3" //+30% Movement Speed
+		"max health additive bonus" "100" //+100 Health
+		"minicrits become crits" "1" //Mini-Crits become Crits
+		"increased jump height" "1.5" //+50% Jump Height
+		"clip size penalty" "0.3" 
+		"maxammo primary increased" "0.1" //10x ammo
+		"health from healers reduced" "0.5" //-50% Health from Healers
+	}
+	"239" //Gloves of Running Urgently
+	{
+		"move speed bonus" "4" //+300% Movement Speed
+		"damage penalty" "1"
+		"provide on active" "1"
+		"lunchbox adds maxhealth bonus" "2"
+		"active health degen" "-70" //-70 Health Per Second
+		"self dmg push force increased" "0" //-100% Self Damage Force
+	}
+	"1100" //The Bread Bite
+	{
+		"move speed bonus" "4" //+300% Movement Speed
+		"damage penalty" "1"
+		"provide on active" "1"
+		"lunchbox adds maxhealth bonus" "2"
+		"active health degen" "-70" //-70 Health Per Second
+		"self dmg push force increased" "0" //-100% Self Damage Force
+	}
+	"1084" //Festive Gloves of Running Urgently GRU
+	{
+		"move speed bonus" "4" //+300% Movement Speed
+		"damage penalty" "1"
+		"provide on active" "1"
+		"lunchbox adds maxhealth bonus" "2"
+		"active health degen" "-70" //-70 Health Per Second
+		"self dmg push force increased" "0" //-100% Self Damage Force
+	}
+	"265" //Sticky Jumper
+	{
+		"maxammo secondary increased" "10" //10x max primary ammo
+		"Blast radius increased" "2"
+		"Reload time decreased" "0.4"
+		"damage penalty" "1"
+		"max pipebombs increased" "6"
+		"rocket jump damage reduction" "0.5"
+	}
+	"304" //Amputator
+	{
+		"provide on active" "0" //Only while active
+		"health regen" "20" //+30HP Per second
+		"melee range multiplier" "3"
+		"damage penalty" "0.5"
+		"apply look velocity on damage" "400"
+		"gesture speed increase" "1.5"
+		"max health additive bonus" "100" //+200 health
+		"add uber charge on hit" "0.1"
+	}
+	"305" //Crusader's Crossbow
+	{
+		"add uber charge on hit" "0.2"
+		"damage bonus" "1.25"
+		"sniper no headshots" "1"
+		"Reload time decreased" "0.75"
+		"headshot damage increase" "2"
+	}
+	"1079" //Festive Crusader's Crossbow
+	{
+		"add uber charge on hit" "0.2"
+		"damage bonus" "1.25"
+		"sniper no headshots" "1"
+		"Reload time decreased" "0.75"
+		"headshot damage increase" "2"
+		"revolver use hit locations" "1"
+	}
+	"307" //Ullapool Caber
+	{
+		"damage bonus" "3"
+		"Blast radius increased" "5"
+		"SET BONUS: dmg taken from fire reduced set bonus" "0.05" //-100% Fire Vulnerability
+		"cancel falling damage" "1" //Cancel falling damage
+	}
+	"308" //Loch n' Load
+	{
+		"clip size penalty" "0.25" //-80% Clip Size
+		"damage bonus" "4" //+200% Damage Bonus
+		"blast dmg to self increased" "3"
+		"Blast radius decreased" "1" //-99% Explosive Radius
+		"reload time increased hidden" "2"
+		"crit vs non burning players" "1"
+		"move speed bonus" "0.75"
+	}
+	"310" //Warrior's Spirit
+	{
+		"apply look velocity on damage" "5000" //Horizontal Swing
+		"apply z velocity on damage" "5000" //Vertical Swing
+		"damage bonus" "4.5"
+		"fire rate penalty" "1.7"
+		"self dmg push force increased" "0" //-100% Self Damage Force
+	}
+	"311" //Buffalo Steak Sandvich
+	{
+		"move speed bonus" "1.4" //35% Steak Speed Bonus is passive
+		"energy buff dmg taken multiplier"    "0.25"    //250% Dmg taken
+		"health from healers reduced" "-6.5" //No Healing from medics. Ever.
+		"effect bar recharge rate increased" ".5"
+		"gesture speed increase" "2"
+		"health from packs increased" "0.25" //+500% Health from packs
+		"reduced_healing_from_medics" "0"
+	}
+	"312" //Brass Beast
+	{
+		"damage bonus" "3" //+200% Damage
+		"minigun spinup time increased" "4" //+500% spin-up time
+		"aiming movespeed decreased" "0.01" //-99% move speed while spun-up
+		"no crit boost"	"1"
+		"fire rate penalty" "1.5"
+		"spunup_damage_resistance"	"0.5"
+	}
+	"317" //Candy Cane
+	{
+		"drop health pack on kill" "0" //Remove attribute
+		"healing received bonus"	"1.5"
+		"health regen" "5"
+	}
+	"325" //Boston Basher
+	{
+		"bleeding duration" "50" //50 Seconds of bleed
+		"minicrits become crits" "1"
+		"crit vs non burning players" "1"
+		"axtinguisher properties" "1"
+	}
+	"452" //Three-Rune Blade
+	{
+		"bleeding duration" "50" //50 Seconds of bleed
+		"minicrits become crits" "1"
+		"crit vs non burning players" "1"
+		"axtinguisher properties" "1"
+	}
+	"326" //Backscratcher
+	{
+		"damage bonus" "3.5" //+250% damage
+		"health from healers reduced" "-6.5" //No Healing from medics. Ever.
+		"health from packs increased" "3" //+500% Health from packs
+		"max health additive bonus" "75" //+250 health
+		"fire rate penalty" "2"
+	}
+	"327" //Claidheamh Mor
+	{
+		"charge time increased" "10" //+5 seconds of charge time
+		"charge impact damage increased" "10"
+		"dmg taken increased" "1"
+		"max health additive penalty" "0" //-50 Health
+		"charge recharge rate increased" "0.1"
+		"kill refills meter" "0.25"
+	}
+	"329" //Jag
+	{
+		"Construction rate increased" "5"
+		"damage penalty" "0" //-100% Damage
+		"fire rate bonus" "0.25"
+		"Repair rate decreased" "0.01"
+		"maxammo metal increased" "2"
+	}
+	"331" //Fists of Steel
+	{
+		"health from healers reduced" "0" //No Healing from medics. Ever.
+		"deploy time increased" "5"
+		"switch from wep deploy time decreased" "0.01"
+		"provide on active" "1"	
+		"dmg from melee increased" "0.5"
+		"killstreak tier" "1"
+		"killstreak effect" "2005"
+		"killstreak idleeffect" "3"
+		"max health additive penalty" "-100"
+	}
+	"589" //Eureka Effect
+	{
+		"gesture speed increase" "1.6"
+		"metal_pickup_decreased" "0.5"
+		"mod teleporter cost" "0"
+		"maxammo metal reduced" "0.5"
+		"engy building health bonus" "0.5"
+		"building cost reduction" "0.77"
+		"mod wrench builds minisentry" "1"
+		"engy building health bonus" "0.3"
+		"engy sentry fire rate increased" "0.5"
+	}
+	"348" //Sharpened Volcano Fragment
+	{
+		"fire rate penalty" "2" //-200% Slower Swing Speed
+		"weapon burn dmg increased" "3" //10x Afterburn damage
+		"weapon_allow_inspect" "1"
+		"bleeding duration" "10" //50 Seconds of bleed
+		"max health additive bonus" "75"
+		"axtinguisher properties" "1"
+		"weapon burn time increased" "0.1"
+		"crit vs non burning players" "1"
+		"minicrits become crits" "1.0"
+		"damage penalty" "0.04" //-96% damage
+	}
+	"349" //Sun-on-a-stick
+	{	
+		"damage bonus" "10" //400% pushback
+		"dmg penalty vs nonburning" "0" //0% damage vs nonburning targets
+		"crit mod disabled" "0" //No Random Critical Hits
+		"damage penalty" "1" //Remove the old damage penalty
+		"fire rate penalty" "3.5" //-300% firing rate
+		"dmg taken from fire reduced on active" "0.25"
+	}
+	"351" //Detonator
+	{
+		"blast dmg to self increased" "3"
+		"self dmg push force increased" "5" //+100% Self Knockback
+		"cancel falling damage" "1" //Cancel falling damage
+		"maxammo secondary reduced" "0.2"
+	}
+	"354" //Concheror
+	{
+		"increase buff duration HIDDEN" "1.5" //(previous 3 = 10x) +50%? Banner duration
+		"health regen" "20"
+	}
+	"355" //Fan-o-War
+	{
+		"damage penalty" "0.01" //
+		"fire rate penalty" "3.75"
+		"health from healers reduced" "-100"
+                "single wep holster time increased" "0.1"
+		"maxammo primary increased" "0.1"
+	}
+	"356" //Conniver's Kunai
+	{
+		"max health additive penalty" "-124" //Health
+	}
+	"357" //The Half-Zatoichi
+	{	
+		"heal on hit for rapidfire" "50"
+		"melee range multiplier" "2" //10x range bonus
+		"melee bounds multiplier" "100"
+	}
+	"401" //Shahanshah
+	{
+		"dmg bonus while half dead" "0" //+250% Damage when <50% Health
+		"dmg penalty while half alive" "2" //-100% Damage when >50% Health
+		"health from healers reduced" "0.5" //No Healing from medics. Ever.
+		"health from packs increased" "0.5" //+500% Health from packs
+		"max health additive bonus" "175"
+	}
+	"402" //Bazaar Bargain
+	{
+		"explosive sniper shot" "2"
+		"mult sniper charge after headshot" "10"
+		"headshot damage increase" "2"
+		"damage penalty on bodyshot" "0.5"
+	}
+	"404" //The Persian Persuader
+	{
+		"charge recharge rate increased" "3"
+		"charge time increased" "-0.5"
+		"charge impact damage increased" "3"
+		"ammo gives charge" "10"
+	}
+	"405" // Ali Baba's Wee Booties
+	{
+		"mult charge turn control" "21" //+1000% turning while charging
+		"max health additive bonus" "150" //+250 health
+	}
+	"608" //The Bootlegger
+	{
+		"mult charge turn control" "21" //+1000% turning while charging
+		"max health additive bonus" "150" //+250 health
+	}
+	"406" //Splendid Screen
+	{
+		"charge impact damage increased" "2" //+100% Damage
+		"dmg taken from fire reduced" "0.7" //-30% Fire Damage
+		"dmg taken from blast reduced" "0.5" //-50% Explosive Damage
+		"damage force reduction" "0" //-100% pushback
+		"charge recharge rate increased" "2"
+		"move speed bonus" "1.15" //+15% Movement Speed
+	}
+	"411" //Quick-Fix
+	{
+		"heal rate bonus" "5" //+350% Heal Rate
+		"ubercharge rate bonus" "2.5" //+250% Ubercharge rate
+		"medigun charge is megaheal" "1"
+		"overheal penalty" "0" //25% overheal
+	}
+	"412" //Overdose
+  	{
+        	"move speed bonus" "1"
+        	"fire rate penalty" "25"
+        	"add uber charge on hit" "0.1"
+		"maxammo primary increased" "0.04" //+250% max primary ammo
+		"override projectile type" "6"
+		"self dmg push force increased" "9" //+300% Self Knockback
+		"Reload time decreased" "2"
+		"clip size penalty" "0.04" //-80% clip size
+        	"damage bonus" "5" //400% pushback
+       		"override projectile type" "2"	//rockets
+		"blast dmg to self increased" "6"
+	}
+	"413" //Solemn Vow
+	{
+		"mod see enemy health" "1" //See Enemy Health
+		"mod stun waist high airborne" "3" //Stun them if you hit them in the nuts while airborne
+		"melee range multiplier" "9" //10x range bonus
+		"fire rate penalty" "5" //-10% Firing Rate
+	}
+	"414" //Liberty Launcher
+	{
+		"fire rate bonus" "0"
+		"rocket jump damage reduction" "0.1" 
+		"clip size penalty" "0.5" //-50% Clip Size
+		"mod mini-crit airborne deploy" "99999.0" //minicrit airborne targets
+		"damage penalty" "0.5" //To remove the Damage Penalty
+		"auto fires full clip" "1"
+		"faster reload rate" "0.75"
+		"dmg from melee increased" "5"
+	}
+	"415"
+	{
+		"bullets per shot bonus" "3"
+		"Reload time decreased" "2"
+		"clip size penalty" "0.2" //-80% clip size
+		"mod mini-crit airborne deploy" "30" //mini crit airborne targets 30 seconds after being drawn
+		"minicrits become crits" "1" //Crits when it should Minicrit
+		"mod mini-crit airborne deploy" "99999.0" //minicrit airborne targets
+		"apply z velocity on damage" "-2000"
+		"hidden secondary max ammo penalty" "0.5"
+		"weapon spread bonus" "0.70" //+30% More Accurate
+	}
+	"416" //Market Gardener
+	{
+		"melee range multiplier" "5" //+100% range bonus
+		"fire rate penalty" "4"
+	}
+	"424" //Tomislav
+	{
+		"weapon spread bonus"	"0.2"
+		"sniper fires tracer"	"1"
+		"damage bonus" "7"
+		"maxammo primary reduced" "0.3"
+		"bullets per shot bonus" "0.4"
+		"dmg falloff decreased"	"5"
+		"fire rate penalty"	"1.5"
+		"minigun spinup time decreased"	"0"
+	}
+	"425" //Family Business
+	{
+		"Reload time decreased" "0.8" //-60% reload speed
+		"fire rate bonus" "0.6" //+40% firing speed	
+		"clip size bonus" "4.3" //+80% clip size
+		"weapon spread bonus" "0.4"
+		"maxammo secondary increased" "5" //+500% max ammo	
+	}
+	"426" //Eviction Notice
+	{
+		"speed_boost_on_hit" "10"
+		"bleeding duration" "5"
+		"damage penalty" "0.50" //-80% damage
+		"fire rate bonus" "0.25" //+80% firing rate
+		"dmg taken increased" "1" 
+	}
+	"441" //Cow Mangler 5000
+	{
+		"weapon burn dmg increased" "3" //Crit Afterburn damage
+		"Reload time decreased" "0.25" //+50% reload speed
+		"aiming movespeed increased" "2.50" //+50% movement speed while revved
+		"Set DamageType Ignite" "1"
+		//"bleeding duration" "5"
+		"clip size penalty" "2.5" //-80% clip size
+		"fire rate bonus" "0.6"
+		"damage penalty" "0.75"
+		"Blast radius increased" "2"
+		"dmg taken from fire increased" "0.2" //+20% Fire Damage
+		"weapon burn time reduced" "0.5"
+		"weapon burn dmg increased"	"3"
+	}
+	"442" //Righeous Bison
+	{
+		"Reload time decreased" "0" //-60% reload speed
+		"fire rate bonus" "0.25" //+40% firing speed
+		"no crit boost"	"1"
+		"weapon spread bonus" "0.5"
+		"override projectile type" "1"
+		"damage bonus vs burning" "2"
+	}
+	"444" //Mantreads
+	{
+		"damage force reduction" "0.7" //-100% pushback
+		"dmg taken from blast reduced" "0.30" //-70% explosive damage
+		"damage bonus" "10" //+900% Damage
+		"airblast vulnerability multiplier"	"0"
+		"self dmg push force increased" "2"
+		"increased air control" "5"
+		"cancel falling damage" "1"
+	}
+	"447" //Disciplinary Action
+	{
+		"damage penalty" "0.03" //-99.7%? Damage
+		"melee range multiplier" "5" //+700% range
+		"fire rate bonus" "0.25"
+		"speed_boost_on_hit" "2"
+		"deploy time decreased" "0.05" //95% faster weapon switch
+	}
+	"448" //Soda Popper
+	{	
+		"Reload time decreased" "0.3" //+70% reload speed
+		"fire rate bonus" "0.2" //+80% firing speed
+		"clip size penalty" "0.34" //-80% clip size
+		"hidden primary max ammo bonus" "3"
+		"minicrit_boost_when_charged" "1"
+		"minicrits become crits" "1"
+	}
+	"449" //Winger
+	{
+		"damage bonus" "3" //+150% Damage
+		"clip size penalty" "0.09" //-82% clip size
+		"axtinguisher properties" "1"
+		"minicrits become crits" "1.0"
+		"increased jump height from weapon" "2"
+		"crit vs non burning players" "1"
+		"Reload time decreased" "1.65"
+	}
+	"450" //Atomizer
+	{
+		"air dash count" "3" //+3 air jumps
+		"fire rate penalty" "4" //-300% firing rate
+		"dmg penalty vs players" "0.04" //-96% damage
+                "single wep holster time increased" "9"
+	}
+	"460" //Enforcer
+	{
+		"damage bonus" "3"
+		"minicrits become crits" "1"
+		"crit vs non burning players" "1"
+		"axtinguisher properties" "1"
+		"clip size penalty" "0.2" //1 Shot
+		"crit_dmg_falloff" "1"
+		"Reload time decreased" "2"
+	}
+	"461" //Big Earner
+	{
+		"melee range multiplier" "2.5"
+		"add cloak on kill" "100" //+100% Cloak on Kill
+		"fire rate penalty" "1.5"
+		"hit self on miss" "1"
+		"apply look velocity on damage" "200" //Horizontal Swing
+		"apply z velocity on damage" "50" //Vertical Swing
+		"maxammo primary reduced" "0.01"
+		"maxammo secondary reduced" "0.01"
+		"heal on hit for rapidfire" "40"
+	}
+	"513" //Original
+	{
+		"Blast radius increased" "2"
+		"Reload time decreased" "0.4"
+		"minicrits become crits" "1"
+		"dmg falloff decreased" "0"
+		"rocket jump damage reduction" "0.5" //-100% Self Damage while rocket jumping
+		"maxammo primary increased" "10" //10x ammo
+		"mod mini-crit airborne deploy" "99999.0" //Minicrit airborne targets
+	}
+	"482" //Nessie's Nine Iron
+	{
+		"damage bonus" "1.2" //+40% Damage
+		"apply look velocity on damage" "300" //Horizontal Swing
+		"apply z velocity on damage" "600" //Vertical Swing
+		"fire rate penalty" "2.5" //-80% firing rate
+		"max health additive penalty" "0" //Health
+	}
+	"525" //Diamondback
+	{
+		"fire rate penalty" "4" //-10% Firing Rate
+		"clip size penalty" "0.2" //1 Shot
+		"bullets per shot bonus" "10"
+		"spread penalty" "5"
+		"damage penalty" "1" //-30% damage
+		"gesture speed increase" "4"
+		"SET BONUS: dmg from sentry reduced" "0.7" //30% Sentry resistance	
+		"maxammo secondary reduced" "0.15" //10x ammo
+		"reload time increased hidden" "4" 
+	}
+	"526" //Machina
+	{
+		"sniper full charge damage bonus" "2.5" //+150% Damage at full charge
+		"SRifle Charge rate decreased" "0.75"
+	}
+	"30665" //Shooting Star
+	{
+		"sniper full charge damage bonus" "2.5" //+150% Damage at full charge
+		"SRifle Charge rate decreased" "0.75"
+	}
+	"527" //Widowmaker
+	{
+		"mod ammo per shot" "3" //30 Ammo Per Shot (15)
+		"add onhit addammo" "10" //Add a maximum of 100 ammo on hit (75)
+		"damage bonus vs sentry target" "5"
+		"damage bonus" "2"
+	}
+	"528" //Short Circuit
+	{
+		"mod ammo per shot" "200"
+		"damage bonus" "10"
+		"apply z velocity on damage" "500"
+		"fire rate penalty" "10"
+		"override projectile type" "2"
+	}
+	"574" //Wanga Prick
+	{
+		"SET BONUS: quiet unstealth" "10" //Quiet Unstealth
+		"SET BONUS: cloak blink time penalty" "0.5" //Cloak blink time penalty
+		"SET BONUS: custom taunt particle attr"	"1"	//That custom taunt particle?
+	}
+	"587" //Apoco Fists
+	{
+		"apply look velocity on damage" "600" //Horizontal Swing
+		"apply z velocity on damage" "400" //Vertical Swing
+	}
+	"588" //Pomson 6000
+	{
+		"subtract victim medigun charge on hit" "100" //-100% Ubercharge on hit
+		"subtract victim cloak on hit" "100" //-100% cloak on hit
+		"no crit boost"	"1"
+		"Reload time decreased" "0"
+		"dmg penalty vs players" "0.5"
+		"fire rate bonus" "0.25"
+	}
+	"593" //Third Degree
+	{
+		"ubercharge rate bonus for healer" "4"
+		"health from healers increased" "2"
+		"add uber charge on hit" "0.25" //100% Uber on hit
+		"mod flamethrower push" "262144" //Crits vs overhealed players
+		"crit mod disabled" "0" //No random crits
+	}
+	"594" //Phlogisinator
+	{
+		"flame life bonus" "2"
+		"heal on hit for slowfire" "2"
+	}
+	"595" //Manmelter
+	{
+		"energy weapon no deflect" "1" //Can't be deflected
+		"dmg penalty vs players" "0.5"
+		"fire rate bonus" "0.20"
+		"damage bonus" "3"
+		"damage bonus vs burning" "1.5"
+	}
+	"609" //Scottish Handshake
+	{
+		"self dmg push force increased" "2" //+300% Self Knockback
+		"hit self on miss" "1"
+		"fire rate penalty" "0.4"
+		"apply look velocity on damage" "-40"
+		"max health additive bonus" "-25"
+		"damage force reduction" "0.003" //+300% Knockback from other sources
+	}
+	"642" //Cozy Camper
+	{
+		"health regen" "40" //+10HP Per second
+		"aiming knockback resistance" "0.01" //-99% Knockback while aiming
+		"max health additive bonus" "125"
+		"move speed penalty" "0.9"
+	}
+	"648" //Wrap Assassin
+	{
+		"damage penalty" "1" //-80% Damage
+		"effect bar recharge rate increased" "0"
+	}
+	"649" //Spycicle
+	{
+		"melts in fire" "20" //150 seconds to regain knife
+		"become fireproof on hit by fire" "20" //20 Seconds of fire invulnerability
+		"freeze backstab victim" "0"
+	}
+	"656" // Holiday Punch
+	{
+		"slow enemy on hit major" "3"
+		"fire rate bonus" "0.3"
+		"deploy time decreased" "0"
+		"slow enemy on hit" "100"
+		"mod stun waist high airborne" "3"
+		"damage bonus" "3"
+		"parachute attribute" "1"
+		"deploy time decreased" "0.5"
+		"tickle enemies wielding same weapon" "0"
+		"hit self on miss" "1"
+		"apply look velocity on damage" "1"
+		"apply z velocity on damage" "1"
+		"no crit boost" "1"
+		"crit mod disabled" "1"
+		"crits_become_minicrits" "1"
+		"crit does no damage" "0"
+		"self dmg push force increased" "0.8"
+	}
+	"730" //Beggar's Bazooka
+	{
+		"dmg falloff decreased" "0.5"
+		"fire rate bonus HIDDEN" "0.04" //Hidden Rocket Firing rate bonus
+		"reload time increased hidden" "0.30" //Hidden Rocket Load speed penalty
+		"clip size penalty HIDDEN" "2.5" //Load up to 30 rockets
+		"Blast radius decreased" "1"
+		"projectile spread angle penalty" "5" //30 Degrees of random deviation
+		"maxammo primary increased" "4.5" //+900% max primary ammo
+		"auto fires when full" "1"
+	}
+	"1190"//Second Banana
+	{
+		"max health additive penalty" "50"
+		"effect bar recharge rate increased" "0.05"
+		"healing received bonus" "4.77" //+377% Healing Received
+		"gesture speed increase" "3" //+200% Faster Gesture Speed
+	}
+	"740" //Scorch Shot
+	{
+		"damage penalty" "0.5" //-50% Damage
+		"Blast radius increased" "3" //3 Times Explosive Radius
+		"weapon burn dmg increased" "1.5"
+		"maxammo secondary reduced" "0.50"
+		"fire rate bonus" "0.3"
+	}
+	"751" //Cleaner's Carbine
+	{
+		"clip size penalty" "1"
+		"damage bonus" "2.4"
+		"maxammo secondary increased" "1" //10x ammo
+		"fire rate penalty" "1.5"
+		"Projectile speed increased" "2.5"
+		"Reload time decreased" "0.5"
+		"override projectile type" "2"
+		"clip size penalty" "0.6"
+		"minicrits become crits" "1"
+	}
+	"752" //Hitman's Heatmaker
+	{
+		"faster reload rate" "0.08"
+		"rage on kill" "70" //+70 rage on kill
+		"rage on assists" "30" //+30 Rage on assist
+		"increase buff duration HIDDEN" "5" //10x Buff duration
+		"maxammo primary increased" "8" //+500% max ammo
+		"headshot damage increase" "2"
+		"damage penalty on bodyshot" "0.20"
+	}
+	"772" //Baby Face's Blaster
+	{
+		"weapon spread bonus" "0" //+70% Accuracy
+		"hype resets on jump" "3" //1/10th hype reset
+		"lose hype on take damage" "0"
+		"Reload time increased" "5.0"
+		"clip size penalty HIDDEN" "0.2"
+		"dmg falloff decreased" "10"
+		"crits_become_minicrits" "1"
+		"maxammo primary reduced" "0.2"
+		"sniper fires tracer" "1"
+		"damage bonus" "5"
+	}
+	"773"
+	{
+		"max health additive bonus" "150" //+150 Health
+		"fire rate penalty" "1" //-250% Firing Rate
+		"heal on hit for rapidfire" "5"
+		"dmg taken from fire increased" "6" //+500% Fire vulnerability
+		"provide on active" "0"
+		"fire rate penalty" "1" //200% slower firing speed
+		"maxammo secondary increased" "10" //10x ammo
+		"health from healers reduced" "0.75" //No Healing from medics. Ever.
+		"health from packs increased" "0.75" //+500% Health from packs
+		"cancel falling damage" "1"
+	}
+	"811" //Huo Long Heatmaker
+	{
+		"damage penalty" "0.5"
+		"uses ammo while aiming" "30" //30 Ammo for fire
+		"weapon burn dmg increased" "5" //10x Afterburn damage	
+		"maxammo primary increased" "2.5" //+500% max ammo
+		"damage bonus vs burning" "3.5"
+	}
+	"812" //Flying Guillotine
+	{
+		"crit vs stunned players" "65536" //Crit vs Stunned Players
+		"effect bar recharge rate increased" "0.05" //10x Faster recharge speed
+		"fire rate bonus" "0.1"
+	}
+	"813" //Neon Annihilator
+	{
+		"damage penalty" "0.4" //-70% damage
+		"dmg penalty vs players" "1"
+		"fire rate bonus" "0.3"
+		"max health additive penalty" "-75" //-50 Health
+		"move speed bonus" "1.4"	//140% more run speed
+	}
+	"997" //The Rescue Ranger
+	{
+		"engineer building teleporting pickup" "5" //Teleport Buildings
+		"maxammo primary reduced" "1" //Reduce ammo
+		"hidden primary max ammo bonus" "0.5"
+		"building cost reduction" "0"
+		"engineer teleporter build rate multiplier" "21"
+		"maxammo secondary reduced" "0"
+		"mod teleporter cost" "0"
+	}
+	"996" //The Loose Cannon
+	{
+		"damage bonus" "5"
+		"Projectile speed increased" "5" //Hidden projectile speed bonus
+		"grenade damage reduction on world contact" "0" //No damage if it hits the world
+		"apply z velocity on damage" "150" //x10'd the knockback
+		"apply look velocity on damage" "150" //Horizontal Swing
+		"Reload time decreased" "1.5"
+	}
+	"1098" //The Classic
+	{
+		"maxammo primary reduced" "0.4"
+		"override projectile type" "2"	//rockets
+		"damage penalty" "1.3"		//110-220 damage per rocket including blast
+		"sniper only fire zoomed" "1"	//Glitchy. Can only fire if on floor
+		"damage force reduction" "0" 	//no knoc kback
+		"sniper zoom penalty" "0.1"	//doesnt work
+		"sniper aiming movespeed decreased" "0.95"
+		"Projectile speed increased" "3"
+		"sniper charge per sec" "0.9"
+		"crits_become_minicrits" "1"
+		"aiming movespeed decreased" "0.05" //-95% movement speed while shooting
+		"no primary ammo from dispensers while active" "1"
+		"apply look velocity on damage" "-1000"
+		"apply z velocity on damage" "-1000"
+	}
+	"1099" //The Tide Turner
+	{
+		"dmg taken from fire reduced"	"0.5"	//1/2 Fire Damage
+		"dmg taken from blast reduced"	"0.5"	//1/2 Explosive Damage
+		"damage force reduction" "0" //-100% pushback
+		"move speed bonus" "0.95"
+	}
+	"1101" // Base Jumper
+	{
+		"damage bonus" "10" //+900% Damage
+		"boots falling stomp" "1"
+		"max health additive bonus" "-50" //+250 Health
+	}
+	"1103" //The Back Scatter
+	{
+		"clip size penalty" "1" //Load up to 30 rockets		
+		"scattergun no reload single" "1"
+		"bullets per shot bonus" "2"
+		"reload time increased hidden" "2"
+		"minicrits become crits" "1"
+	}
+	"1104" //The Air Strike
+	{
+		"rocket jump damage reduction" "0.5" //-50% Self Damage while rocket jumping
+		"rocketjump attackrate bonus"	"0.0025"
+		"clip size penalty"	"0.5"
+		"Reload time decreased" "0.4" // Just to give a small amount of a reload bonus
+		"clipsize increase on kill"	"99" //+99 Clip Size Based on Kills
+		"maxammo primary increased" "7.5" //+650% Primary Ammo
+		"Blast radius decreased" "1" //Remove Blast Radius Penalty
+		"damage penalty" "0.75" //-25% Damage Penalty
+	}
+	"1123" //The Necro Smasher
+	{
+		"fire rate bonus" "0.8" //+20% Faster Firing Speed
+		"crit kill will gib" "1" //Crit kill will gib
+		"cancel falling damage" "1" //Cancel falling damage
+	}
+	"1150" //The Quickiebomb Launcher
+	{
+		"sticky arm time bonus" "-1.6" // Instant Sticky Arm Time
+		"stickybomb charge rate" "0.2" //+80% Faster Stickybomb Charge Rate
+		"clip size penalty"	"0.15" // -85% Clip Size
+		"stickybomb_charge_damage_increase" "2" //+500% Damage Bonus on Charge
+		"damage penalty" "1" //Remove Damage Penalty
+		"max pipebombs decreased" "-6"
+	}
+	"1151" //The Iron Bomber
+	{
+		"fire rate bonus" "0" //85% Faster Firing Speed
+		"maxammo primary increased"	"2"
+		"rocket jump damage reduction HIDDEN" "0.5"
+		"crit vs non burning players" "1"
+		"Reload time decreased"	"0.1" //+90% faster reload speed
+	}
+	"1153" //The Panic Attack
+	{
+		"fire rate bonus with reduced health"	"0.6" //+40% Faster Firing Speed 
+		"Reload time decreased"	"0.3" //+70% Faster Reload Speed
+		"clip size penalty HIDDEN"	"3.67" //+567% Clip Size
+		"maxammo secondary increased"	"6.5" //+550% Secondary Ammo
+		"single wep deploy time decreased"	"-4" //-500% Deploy Time
+		"fire rate bonus HIDDEN"	"0.4" //+60% Faster Firing Speed
+		"damage penalty" "0.75" //-50% Damage Penalty
+		"panic_attack_negative"	"1"
+	}
+}

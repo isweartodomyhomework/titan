@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare and Attack on Teufort. setup.sh calls addons_fetch
-# in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after its own plugins).
-# Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install, as_tf2 helpers
-# that setup.sh defines.
+# Add-ons from upstream releases, pinned by sha256: StAC, RTD, WarioWare, Freak Fortress 2 and Attack on Teufort.
+# setup.sh calls addons_fetch in step 2+3 (downloads, before the game stops) and addons_install in step 4 (after
+# its own plugins). Sourced by setup.sh, never run alone: it uses the variables and the pinned, say, tf2_install,
+# as_tf2 helpers that setup.sh defines.
 
 addons_fetch() {
 	local u
@@ -17,15 +17,24 @@ addons_fetch() {
 		X_RTD=$(pinned https://github.com/Phil25/RTD/releases/download/2.5.5/rtd-2.5.5.zip eeab7a400b77f43b14a91df1d2c5b200c1826cb66c8eedaad0b1a1eee000dcc7) || exit 1
 	fi
 	# TITAN_GAMEMODES=1 on x1000: WarioWare (gemidyne MicroTF2 v6.0.0, map warioware_redux_v6rc, last
-	# upstream release) and what it requires: TF2Items 1.6.4-hg279 (32-bit, the newest build) and
-	# tf_econ_data 0.19.1.8 (nosoop; the archive's gamedata has outdated offsets). Their gamedata comes from this
-	# repo, checked against the server binary (gamedata/microtf2.txt, tf2.items.txt).
+	# upstream release) and tf_econ_data 0.19.1.8 (nosoop; the archive's gamedata has outdated offsets), which
+	# it requires. Its TF2Items extension is the one game/vendor/lock.json pins (vendor.sh installs it): the
+	# limetech 1.6.4-hg279 build stopped loading after the 23 Nov 2026 TF2 update (titantf/titan#593).
+	# MicroTF2's gamedata comes from this repo, checked against the server binary (gamedata/microtf2.txt).
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
 		W_ZIP=$(pinned https://github.com/gemidyne/microtf2/releases/download/v6.0.0/warioware.zip 17bf4e6f3bb1ebc217b6b865097d9fecd7d169e0b9816e31e9fd18f1be3aa68b) || exit 1
-		W_TI=$(pinned https://builds.limetech.io/files/tf2items-1.6.4-hg279-linux.zip bb34f8011ce7c7034e0988b496fb32c1c7d7e4b686571919aa1fb92c02b03849) || exit 1
 		u=https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.8
 		W_ECON=$(pinned "$u/tf_econ_data.smx" bcabda17e600c5bd878872abbc81945e2d84091f40974cd9b3b0de59714eb369) || exit 1
 		W_ECON_GD=$(pinned "$u/tf2.econ_data.txt" 252616eb4d70e6da88029702fa69ab51f68611e7a5c01557bd2f52b8020fc1a6) || exit 1
+	fi
+	# TITAN_GAMEMODES=1 on x1000: Freak Fortress 2 Rewrite 1.3.319 (Batfoxkid, release of 9 Dec 2026, GPL-3.0)
+	# and its three boss packs, for the vsh_ and ff2_ maps (titantf/titan#626).
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		u=https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite/releases/download/1.3.319
+		F_NEW=$(pinned "$u/New-Install-Package-1.3.319.zip" 08ce8ab9d53809f1f5d7b8fb899d73ee1e481973f690bf03bdfbe5eeeccc48a4) || exit 1
+		F_BLITZ=$(pinned "$u/Blitzkrieg-DLC.zip" ec849e7c718960ebfd0523186f00bea8c5697fb9c3663a73865b46cc30335d05) || exit 1
+		F_SCOUT=$(pinned "$u/Epic-Scout-DLC.zip" 831ab484224573e6c671b400ad31caf5e1545c60fdbe8e3cc9df89727b29bbd0) || exit 1
+		F_GRAY=$(pinned "$u/Gray-Mann-DLC.zip" 0a70b6673a5b6d1b54526c1fb6308f96453e2bf7eeab05ae48ccec54c3884a34) || exit 1
 	fi
 	# TITAN_GAMEMODES=1: TF2 Utils 1.5.1.2 (nosoop, GPL-3.0, release of 9 Dec 2026). The archive's build has
 	# outdated gamedata, so every mode that needs it failed.
@@ -37,7 +46,7 @@ addons_fetch() {
 }
 
 addons_install() {
-	local w ws p d a
+	local w ws p d a f s x
 	# StAC watches and logs (addons/sourcemod/logs/stac), it never bans or kicks: server/cfg/stac.cfg says why.
 	# SteamWorks only where the server has none; webcon stays out, nothing here serves web pages over rcon.
 	a=$BUILD/stac; rm -rf "$a"; unzip -qo "$A_STAC" -d "$a"; chmod -R a+rX "$a"
@@ -72,7 +81,7 @@ addons_install() {
 	# disabled/warioware/AS-MicroTF2 on warioware_redux_ maps; AS-MicroTF2 loads the tf2items extension.
 	if [[ -n ${W_ZIP:-} ]]; then
 		w=$BUILD/warioware; rm -rf "$w"; mkdir -p "$w"   # unzip -d makes one level only
-		unzip -qo "$W_ZIP" -d "$w/mtf2"; unzip -qo "$W_TI" -d "$w/tf2items"; chmod -R a+rX "$w"
+		unzip -qo "$W_ZIP" -d "$w/mtf2"; chmod -R a+rX "$w"
 		ws=$w/mtf2/rel/tf/addons/sourcemod
 		as_tf2 mkdir -p "$SM/plugins/disabled/warioware" "$SM/data/microtf2"
 		tf2_install "$ws/plugins/AS-MicroTF2.smx" "$SM/plugins/disabled/warioware/"
@@ -80,12 +89,36 @@ addons_install() {
 		for p in "$ws"/translations/microtf2.phrases.txt "$ws"/translations/*/microtf2.phrases.txt; do
 			d=$(dirname "$SM/translations/${p#"$ws/translations/"}"); as_tf2 mkdir -p "$d"; tf2_install "$p" "$d/"
 		done
-		tf2_install "$w/tf2items/addons/sourcemod/extensions/tf2items.ext.2.ep2v.so" "$SM/extensions/"
-		tf2_install "$G/tf/addons/sourcemod/gamedata/microtf2.txt" "$G/tf/addons/sourcemod/gamedata/tf2.items.txt" "$SM/gamedata/"
+		tf2_install "$G/tf/addons/sourcemod/gamedata/microtf2.txt" "$SM/gamedata/"
 		tf2_install "$W_ECON" "$SM/plugins/disabled/"
 		tf2_install "$W_ECON_GD" "$SM/gamedata/"
 	fi
-	# TF2 Utils (U_SMX): map-cfg/load_base.cfg, mannvsmann and scp load plugins/disabled/tf2utils.
+	# Freak Fortress 2 (F_NEW and the boss packs): map-cfg/freakfortress/vsh_.cfg loads it from
+	# plugins/disabled/freakfortress. data/freak_fortress_2 gets the release's maps.cfg and modifiers.cfg and this
+	# repo's characters.cfg (the boss list); never loadout.cfg or weapons_*.cfg, whose weapon rebalance would stack
+	# on tf2x10's x10 one. Boss configs: the release's, then this repo's over them (titan's balance). Models,
+	# materials and sounds go into tf/ (FastDL has the same files). gamedata/ff2.txt is this repo's (setup.sh).
+	if [[ -n ${F_NEW:-} ]]; then
+		f=$BUILD/ff2; rm -rf "$f"; mkdir -p "$f"
+		for a in "$F_NEW" "$F_BLITZ" "$F_SCOUT" "$F_GRAY"; do unzip -qo "$a" -d "$f"; done; chmod -R a+rX "$f"
+		p=$f/New-Install-Package/addons/sourcemod; d=$SM/plugins/disabled
+		as_tf2 mkdir -p "$d/freakfortress" "$d/deathrun" "$SM/configs/freak_fortress_2" "$SM/data/freak_fortress_2" "$SM/translations/ru"
+		tf2_install "$p"/plugins/*.smx "$d/freakfortress/"
+		tf2_install "$p"/data/freak_fortress_2/{maps,modifiers}.cfg "$G/tf/addons/sourcemod/data/freak_fortress_2/characters.cfg" "$SM/data/freak_fortress_2/"
+		tf2_install "$f"/*/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
+		tf2_install "$G"/tf/addons/sourcemod/configs/freak_fortress_2/*.cfg "$SM/configs/freak_fortress_2/"
+		tf2_install "$p/translations/ff2_rewrite.phrases.txt" "$G/tf/addons/sourcemod/translations/goomba.phrases.txt" "$SM/translations/"
+		tf2_install "$p/translations/ru/ff2_rewrite.phrases.txt" "$SM/translations/ru/"
+		for a in "$f"/*/; do for x in models materials sound scripts; do [[ -d $a$x ]] && as_tf2 cp -r "$a$x" "$TF/"; done; done
+		# x10's own configs (titantf/Freak-Fortress-x10): vsh_.cfg sets sm_tf2x10_setmod vshff2.
+		tf2_install "$G"/tf/addons/sourcemod/configs/x10.{default,vshff2}.txt "$SM/configs/"
+		# The bots' walking plugin, built here (plugins/vshbots_move.sp): deathrun's copy has the same bug.
+		s=$BUILD/sm/addons/sourcemod/scripting
+		"$s/spcomp64" "$G/server/plugins/vshbots_move.sp" -i"$s/include" -E -O2 -v0 -o"$f/vshbots_move.smx" >>"$LOG" 2>&1 \
+			|| { say "vshbots_move compile FAILED (see $LOG)"; exit 1; }
+		tf2_install "$f/vshbots_move.smx" "$d/freakfortress/"; tf2_install "$f/vshbots_move.smx" "$d/deathrun/"
+	fi
+	# TF2 Utils (U_SMX): map-cfg/load_base.cfg, freakfortress, mannvsmann and scp load plugins/disabled/tf2utils.
 	if [[ -n ${U_SMX:-} ]]; then
 		tf2_install "$U_SMX" "$SM/plugins/disabled/"
 		tf2_install "$U_GD" "$SM/gamedata/"

@@ -215,16 +215,28 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   their extensions, gamedata, translations and plugin configs added only where missing.
 - Exception: WarioWare (`warioware_redux_v6rc`) comes from pinned releases, replaced on every run
   with `TITAN_MODE=x1000`: gemidyne MicroTF2 v6.0.0 (`plugins/disabled/warioware/AS-MicroTF2.smx`,
-  `data/microtf2`, phrases), the TF2Items 1.6.4-hg279 extension and tf_econ_data 0.19.1.8
-  (`plugins/disabled/tf_econ_data.smx` and its gamedata). The gamedata of MicroTF2 and TF2Items is
-  this repo's (`gamedata/microtf2.txt`, `tf2.items.txt`): the release's EquipWearable offset is one
+  `data/microtf2`, phrases) and tf_econ_data 0.19.1.8 (`plugins/disabled/tf_econ_data.smx` and its
+  gamedata). Its TF2Items extension is the build `game/vendor/lock.json` pins (limetech's 1.6.4-hg279
+  stopped loading after the 23 Nov 2026 TF2 update, titantf/titan#593). The gamedata of MicroTF2 and
+  TF2Items is this repo's (`gamedata/microtf2.txt`, `tf2.items.txt`): the release's EquipWearable offset is one
   slot off for today's 32-bit server (440, not 439), checked against `bin/server_srv.so` on 15 Dec
   2026. The map comes from FastDL like any other.
 
 - Also replaced on every run with `TITAN_MODE=x1000` (titantf/titan#593): TF2 Utils 1.5.1.2
   (`plugins/disabled/tf2utils.smx` and its gamedata, pinned release) and `plugins/disabled/tf2x10.smx`,
-  built from `plugins/tf2x10.sp` without SteamTools and Updater. Its `configs/x10.*.txt` still come from
-  the server archive.
+  built from `plugins/tf2x10.sp` without SteamTools and Updater, with its `configs/x10.default.txt` and
+  `x10.vshff2.txt` (titantf/Freak-Fortress-x10).
+
+- Freak Fortress 2 (`vsh_` and `ff2_` maps, titantf/titan#626) is FF2 Rewrite 1.3.319 (Batfoxkid) with
+  its Blitzkrieg, Epic Scout and Gray Mann packs, pinned releases replaced on every run with
+  `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. The boss list is
+  `data/freak_fortress_2/characters.cfg` and titan's boss balance `configs/freak_fortress_2/*.cfg`,
+  both from this repo (the release's configs with titan's values, marked `// titan`). The release's
+  player weapon rebalance (`loadout.cfg`, `weapons_*.cfg`) stays out: x10 is the only one. tf2x10 builds
+  its FF2 code with `plugins/include/freak_fortress_2.inc`, so it leaves the boss team's weapons alone.
+  `plugins/vshbots_move.sp` (the bots' walking, built into `freakfortress/` and `deathrun/`) finds
+  `vshbots_logic` in its subfolder; the archive's build never did. Valve's own `vsh_maul` and
+  `vsh_outburst` run as official VS Saxton Hale (`map-cfg/vsh/`), without FF2.
 
 - TF2Ware is TF2Ware Ultimate (titantf/titan#636), a VScript map loaded from the workshop by id
   (`workshop_3413262999`, map `tf2ware_ultimate_fix`; never on FastDL, so it keeps updating). Its script
