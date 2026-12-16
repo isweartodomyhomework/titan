@@ -2,9 +2,17 @@ import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { DownloadIcon, RefreshCwIcon, WifiOffIcon, XIcon } from "lucide-react";
+import {
+	DownloadIcon,
+	LayoutGridIcon,
+	ListIcon,
+	RefreshCwIcon,
+	WifiOffIcon,
+	XIcon,
+} from "lucide-react";
 import { useCallback } from "react";
 
+import { ExtrasSection } from "../components/extras-section";
 import { TitanMark } from "../components/logo";
 import { isPackRunning, PackRow } from "../components/pack-row";
 import { PageBody } from "../components/page";
@@ -22,8 +30,47 @@ import {
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
 import type { PackView, ProgressEvent } from "../lib/types";
+import { useViewMode, type ViewMode } from "../lib/view-mode";
 
 type ProgressMap = Partial<Record<string, ProgressEvent>>;
+
+/** Cards as many abreast as fit; list rows sit two abreast on wide windows. */
+const GRID: Record<ViewMode, string> = {
+	grid: "grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3",
+	list: "grid @6xl:grid-cols-2 items-start gap-3",
+};
+
+const VIEWS = [
+	{ icon: LayoutGridIcon, label: "Grid view", mode: "grid" },
+	{ icon: ListIcon, label: "List view", mode: "list" },
+] as const;
+
+function ViewSwitch({
+	onChange,
+	view,
+}: {
+	onChange: (mode: ViewMode) => void;
+	view: ViewMode;
+}) {
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: a pair of toggle buttons, not a form fieldset
+		<div aria-label="View" className="ml-auto flex gap-1" role="group">
+			{VIEWS.map(({ icon: Icon, label, mode }) => (
+				<Button
+					aria-label={label}
+					aria-pressed={view === mode}
+					key={mode}
+					onClick={() => onChange(mode)}
+					size="icon-sm"
+					title={label}
+					variant={view === mode ? "secondary" : "ghost"}
+				>
+					<Icon />
+				</Button>
+			))}
+		</div>
+	);
+}
 
 /** Packs with something to download that are not already being installed. */
 const packsToGet = (packs: PackView[], progress: ProgressMap) =>
@@ -44,6 +91,7 @@ function PackSection({
 	queued,
 	tf2Found,
 	title,
+	view,
 }: {
 	busy: boolean;
 	onCancel: (keys: string[]) => void;
@@ -53,6 +101,7 @@ function PackSection({
 	queued: string[];
 	tf2Found: boolean;
 	title: string;
+	view: ViewMode;
 }) {
 	const toGet = packsToGet(packs, progress);
 	const packKeys = packs.map((p) => p.key);
@@ -96,14 +145,14 @@ function PackSection({
 					) : null}
 				</div>
 			</div>
-			{/* Two columns of packs once the page is wide enough for both. */}
-			<div className="grid @6xl:grid-cols-2 items-start gap-3">
+			<div className={GRID[view]}>
 				{packs.map((pack) => (
 					<PackRow
 						key={pack.key}
 						pack={pack}
 						progress={progress[pack.key]}
 						tf2Found={tf2Found}
+						view={view}
 					/>
 				))}
 			</div>
@@ -144,6 +193,7 @@ export function ContentPage() {
 	const queue = useInstallQueue(
 		useCallback((key: string) => mutateAsync({ key }), [mutateAsync])
 	);
+	const [view, setView] = useViewMode();
 	const { data } = content;
 	const tf2Found = data?.tf2Found ?? false;
 	const packs = data?.packs ?? [];
@@ -265,8 +315,11 @@ export function ContentPage() {
 					</AlertDescription>
 				</Alert>
 			) : null}
+			<div className="flex px-1">
+				<ViewSwitch onChange={setView} view={view} />
+			</div>
 			{content.isPending ? (
-				<div className="grid @6xl:grid-cols-2 items-start gap-3 pt-2">
+				<div className={GRID[view]}>
 					<Skeleton className="h-28" />
 					<Skeleton className="h-28" />
 				</div>
@@ -282,6 +335,7 @@ export function ContentPage() {
 						queued={queue.queued}
 						tf2Found={tf2Found}
 						title={section.title}
+						view={view}
 					/>
 				))
 			)}
@@ -290,6 +344,7 @@ export function ContentPage() {
 					{NO_PACKS}
 				</p>
 			) : null}
+			<ExtrasSection gridClass={GRID[view]} view={view} />
 		</PageBody>
 	);
 }

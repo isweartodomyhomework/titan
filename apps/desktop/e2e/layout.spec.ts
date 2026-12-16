@@ -254,12 +254,10 @@ test.describe("pages use the full width", () => {
 		}
 	});
 
-	test("content: packs sit in two columns on a wide window", async ({
-		page,
-	}) => {
+	test("content: packs share the row on a wide window", async ({ page }) => {
 		await page.setViewportSize({ height: 1080, width: 1920 });
 		await open(page, "downloads", ["no-auto-update"]);
-		// Each section is its own grid; a pack takes one of its two columns.
+		// Each section is its own grid; a card takes one of its columns.
 		const section = page.getByRole("region", { name: "Titan" });
 		const pack = section.locator(".ln-pack").first();
 		await expect(pack).toBeVisible();
@@ -267,7 +265,6 @@ test.describe("pages use the full width", () => {
 		const box = await pack.boundingBox();
 		if (row && box) {
 			expect(box.width).toBeLessThan(row.width / 2);
-			expect(box.width).toBeGreaterThan(row.width / 3);
 		}
 	});
 });

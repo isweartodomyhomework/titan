@@ -131,4 +131,63 @@ test.describe("downloads", () => {
 		await expect(page.getByText("No packs yet")).toBeVisible();
 		await expect(page.getByRole("alert")).toHaveCount(0);
 	});
+
+	test("grid is the default and list view is kept after a reload", async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update"]);
+		const card = page.locator(".ln-pack").first();
+		await expect(card).toHaveAttribute("data-view", "grid");
+		const list = page.getByRole("button", { name: "List view" });
+		await list.click();
+		await expect(list).toHaveAttribute("aria-pressed", "true");
+		await expect(card).toHaveAttribute("data-view", "list");
+		await page.reload();
+		await expect(page.locator(".ln-pack").first()).toHaveAttribute(
+			"data-view",
+			"list"
+		);
+	});
+
+	test("a pack's details show its pictures, figures and actions", async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update"]);
+		await page.getByRole("button", { name: "Titan Core: details" }).click();
+		const dialog = page.getByRole("dialog", { name: "Titan Core" });
+		await expect(dialog).toBeVisible();
+		await expect(
+			dialog.getByRole("img", { name: "Titan Core, screenshot 1 of 4" })
+		).toBeVisible();
+		await dialog.getByRole("button", { name: "Screenshot 3" }).click();
+		await expect(
+			dialog.getByRole("img", { name: "Titan Core, screenshot 3 of 4" })
+		).toBeVisible();
+		await expect(dialog.getByText(/827 files/u)).toBeVisible();
+		await expect(
+			dialog.getByRole("button", { exact: true, name: "Update" })
+		).toBeEnabled();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+	});
+
+	test("HUDs and extras open their links in the browser", async ({ page }) => {
+		await open(page, "content", ["no-auto-update"]);
+		const extras = page.getByRole("region", { name: "HUDs and extras" });
+		await expect(extras.getByText("Enhanced MvM Upgrade HUD")).toBeVisible();
+		await page.evaluate(() => {
+			const opened: string[] = [];
+			Object.assign(window, { opened });
+			window.open = (url) => {
+				opened.push(String(url));
+				return null;
+			};
+		});
+		await extras.getByRole("button", { name: "mysthud2: Website" }).click();
+		await expect
+			.poll(() =>
+				page.evaluate(() => (window as unknown as { opened: string[] }).opened)
+			)
+			.toEqual(["https://mysthud2.titan.tf"]);
+	});
 });

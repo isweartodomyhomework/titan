@@ -1,5 +1,6 @@
-// One content pack on the Content page: status, versions, the install,
-// verify, repair and uninstall actions and its live progress.
+// One content pack on the Downloads page, as a grid card or a list row: its
+// picture, status, versions, the install, verify, repair and uninstall
+// actions, its live progress and a details dialog with its screenshots.
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -9,26 +10,17 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-	AlertDialogTrigger,
 } from "@hype/ui/components/alert-dialog";
-import { Button } from "@hype/ui/components/button";
-import { PackIcon, packTeam } from "@hype/ui/components/pack-icon";
-import { Progress } from "@hype/ui/components/progress";
-import {
-	DownloadIcon,
-	RefreshCwIcon,
-	ShieldCheckIcon,
-	Trash2Icon,
-	WrenchIcon,
-	XIcon,
-} from "lucide-react";
+import { PackIcon } from "@hype/ui/components/pack-icon";
+import { cn } from "cn";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { packMenuItems } from "../lib/element-menus";
-import { formatBytes, formatNumber, timeAgo } from "../lib/format";
+import { formatBytes } from "../lib/format";
 import { movedNote } from "../lib/moved-packs";
+import { packArt } from "../lib/pack-art";
 import {
 	clearContentProgress,
 	isActivePhase,
@@ -36,106 +28,17 @@ import {
 	useCommand,
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
-import type { PackStatus, PackView, ProgressEvent } from "../lib/types";
+import type { PackView, ProgressEvent } from "../lib/types";
+import type { ViewMode } from "../lib/view-mode";
+import { ArtCover, DetailDialog } from "./art-gallery";
 import { menuKeys, useContextMenu } from "./context-menu";
-
-const STATUS: Record<PackStatus, { className: string; label: string }> = {
-	disabled: { className: "bg-muted text-muted-foreground", label: "Disabled" },
-	installed: { className: "bg-success/15 text-success", label: "Up to date" },
-	not_installed: {
-		className: "bg-muted text-muted-foreground",
-		label: "Not installed",
-	},
-	outdated: {
-		className: "bg-brand text-brand-foreground",
-		label: "Update available",
-	},
-	removed: {
-		className: "bg-destructive/15 text-destructive",
-		label: "No longer offered",
-	},
-};
-
-/** Progress bars fill in the pack's team colour, or the brand colour for others. */
-const LAUNCHER_TEAMS = new Set(["blu", "grn", "red", "ylw", "ink"]);
-const packFill = (key: string) => {
-	const team = packTeam(key);
-	return LAUNCHER_TEAMS.has(team) ? `var(--ln-${team})` : "var(--brand)";
-};
-
-const PHASE_LABEL: Record<ProgressEvent["phase"], string> = {
-	cancelled: "Cancelled",
-	done: "Done",
-	downloading: "Downloading",
-	failed: "Failed",
-	fetching: "Fetching manifest",
-	installing: "Installing",
-	planning: "Comparing files",
-	staging: "Reusing unchanged files",
-	verifying: "Verifying",
-};
-
-function ProgressRow({ event, name }: { event: ProgressEvent; name: string }) {
-	const percent =
-		event.bytesTotal > 0 ? (event.bytesDone / event.bytesTotal) * 100 : null;
-	return (
-		<div className="space-y-1.5">
-			<div className="flex justify-between font-mono text-muted-foreground text-xs tabular-nums">
-				<span>
-					{PHASE_LABEL[event.phase]}
-					{event.filesTotal > 0
-						? ` · ${event.filesDone}/${event.filesTotal} files`
-						: ""}
-				</span>
-				<span>
-					{event.bytesTotal > 0
-						? `${formatBytes(event.bytesDone)} / ${formatBytes(event.bytesTotal)}`
-						: ""}
-					{event.bytesPerSec > 0 && event.phase === "downloading"
-						? ` · ${formatBytes(event.bytesPerSec)}/s`
-						: ""}
-				</span>
-			</div>
-			<Progress
-				aria-label={`${name}: ${PHASE_LABEL[event.phase]}`}
-				value={percent}
-			/>
-		</div>
-	);
-}
-
-function PackMeta({ pack }: { pack: PackView }) {
-	const { local, remote } = pack;
-	return (
-		<dl className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 font-mono text-muted-foreground text-xs tabular-nums">
-			{remote ? (
-				<div>
-					<dt className="inline">latest </dt>
-					<dd className="inline text-foreground">{remote.version}</dd>
-				</div>
-			) : null}
-			{local ? (
-				<div>
-					<dt className="inline">installed </dt>
-					<dd className="inline text-foreground">{local.version}</dd>
-				</div>
-			) : null}
-			<div>
-				<dt className="sr-only">size </dt>
-				<dd className="inline">
-					{formatBytes(remote?.totalSize ?? local?.size ?? 0)} ·{" "}
-					{formatNumber(remote?.fileCount ?? local?.fileCount ?? 0)} files
-				</dd>
-			</div>
-			{local ? (
-				<div>
-					<dt className="inline">updated </dt>
-					<dd className="inline">{timeAgo(local.installedAt)}</dd>
-				</div>
-			) : null}
-		</dl>
-	);
-}
+import {
+	LiveStatus,
+	PackActions,
+	PackMeta,
+	packFill,
+	StatusBadge,
+} from "./pack-parts";
 
 /** A pack the backend reports busy or whose last progress event is running. */
 export const isPackRunning = (pack: PackView, progress?: ProgressEvent) =>
@@ -145,10 +48,12 @@ export function PackRow({
 	pack,
 	progress,
 	tf2Found,
+	view = "list",
 }: {
 	pack: PackView;
 	progress?: ProgressEvent;
 	tf2Found: boolean;
+	view?: ViewMode;
 }) {
 	const invalidate = [keys.content, keys.custom];
 	// A failed command must never leave the row locked on stale progress
@@ -192,13 +97,12 @@ export function PackRow({
 	const menuFor = useContextMenu();
 	// Controlled so the right-click menu's Uninstall asks the same question.
 	const [confirming, setConfirming] = useState(false);
+	const [details, setDetails] = useState(false);
 
 	const running =
 		isPackRunning(pack, progress) || install.isPending || verify.isPending;
-	const status = STATUS[pack.status];
-	const { remote } = pack;
-	const canFetch = Boolean(remote) && tf2Found;
-	const installed = pack.local !== null;
+	const canFetch = Boolean(pack.remote) && tf2Found;
+	const art = packArt(pack.key);
 
 	const onVerify = () =>
 		verify.mutate(
@@ -231,139 +135,127 @@ export function PackRow({
 			{ running, tf2Found }
 		);
 
+	const actions = (
+		<PackActions
+			canFetch={canFetch}
+			on={{
+				cancel: () => cancel.mutate({ key: pack.key }),
+				install: () => install.mutate({ key: pack.key }),
+				repair: () => install.mutate({ key: pack.key, mode: "repair" }),
+				uninstall: () => setConfirming(true),
+				verify: onVerify,
+			}}
+			pack={pack}
+			running={running}
+			tf2Found={tf2Found}
+		/>
+	);
+	const showLive = running || progress?.phase === "failed";
+	const live =
+		progress && showLive ? (
+			<LiveStatus name={pack.name} progress={progress} />
+		) : null;
+
+	const heading = (
+		<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+			<h3 className="font-display font-extrabold text-lg uppercase leading-tight tracking-tight">
+				{pack.name}
+			</h3>
+			<StatusBadge status={pack.status} />
+		</div>
+	);
+	const cover = (
+		<ArtCover
+			art={art}
+			fallback={<PackIcon name={pack.name} pack={pack.key} />}
+			name={pack.name}
+			onOpen={() => setDetails(true)}
+			view={view}
+		/>
+	);
+
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: only adds the right-click menu; every action is also a button in the row
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: same
-		<div
-			className="ln-pack rounded-2xl bg-card p-4"
-			onContextMenu={menuFor(menuItems, pack.name)}
-			onKeyDown={menuKeys(menuItems)}
-			style={
-				{
-					"--ln-team-fill": packFill(pack.key),
-				} as CSSProperties
-			}
-		>
-			<div className="flex items-start gap-4">
-				<PackIcon name={pack.name} pack={pack.key} />
-				<div className="min-w-0 flex-1">
-					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-						<h3 className="font-display font-extrabold text-lg uppercase leading-tight tracking-tight">
-							{pack.name}
-						</h3>
-						<span
-							className={`rounded-full px-2.5 py-0.5 font-semibold text-xs ${status.className}`}
+		<>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: only adds the right-click menu; every action is also a button in the card */}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: same */}
+			<div
+				className={cn(
+					"ln-pack rounded-2xl bg-card",
+					view === "grid" ? "flex flex-col gap-3 p-3" : "p-4"
+				)}
+				data-view={view}
+				onContextMenu={menuFor(menuItems, pack.name)}
+				onKeyDown={menuKeys(menuItems)}
+				style={{ "--ln-team-fill": packFill(pack.key) } as CSSProperties}
+			>
+				{view === "grid" ? (
+					<>
+						{cover}
+						<div className="min-w-0 flex-1 px-1">
+							{heading}
+							{pack.description ? (
+								<p className="mt-1 line-clamp-2 text-muted-foreground text-sm">
+									{pack.description}
+								</p>
+							) : null}
+							<PackMeta pack={pack} />
+						</div>
+						{live ? <div className="px-1">{live}</div> : null}
+						<div className="flex flex-wrap justify-end gap-2">{actions}</div>
+					</>
+				) : (
+					<>
+						<div className="flex items-start gap-4">
+							{cover}
+							<div className="min-w-0 flex-1">
+								{heading}
+								{pack.description ? (
+									<p className="mt-1 text-muted-foreground text-sm">
+										{pack.description}
+									</p>
+								) : null}
+								<PackMeta pack={pack} />
+							</div>
+							<div className="flex shrink-0 gap-2">{actions}</div>
+						</div>
+						{live ? <div className="mt-4 pl-[4.5rem]">{live}</div> : null}
+					</>
+				)}
+			</div>
+			<AlertDialog onOpenChange={setConfirming} open={confirming}>
+				<AlertDialogContent>
+					<AlertDialogHeader>
+						<AlertDialogTitle>Uninstall {pack.name}?</AlertDialogTitle>
+						<AlertDialogDescription>
+							Removes tf/custom/titan-{pack.key}. You'll download it again when
+							joining a Titan server.
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>Keep</AlertDialogCancel>
+						<AlertDialogAction
+							onClick={() => uninstall.mutate({ key: pack.key })}
+							variant="destructive"
 						>
-							{status.label}
-						</span>
-					</div>
-					{pack.description ? (
-						<p className="mt-1 text-muted-foreground text-sm">
-							{pack.description}
-						</p>
-					) : null}
+							Uninstall
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+			<DetailDialog
+				art={art}
+				description={pack.description}
+				onOpenChange={setDetails}
+				open={details}
+				title={pack.name}
+			>
+				<div>
+					<StatusBadge status={pack.status} />
 					<PackMeta pack={pack} />
 				</div>
-				<div className="flex shrink-0 gap-2">
-					{running ? (
-						<Button
-							onClick={() => cancel.mutate({ key: pack.key })}
-							variant="outline"
-						>
-							<XIcon data-icon="inline-start" />
-							Cancel
-						</Button>
-					) : (
-						<>
-							{installed ? (
-								<>
-									<Button
-										aria-label="Verify files"
-										disabled={!canFetch}
-										onClick={onVerify}
-										size="icon"
-										title="Verify"
-										variant="ghost"
-									>
-										<ShieldCheckIcon />
-									</Button>
-									<Button
-										aria-label="Repair"
-										disabled={!canFetch}
-										onClick={() =>
-											install.mutate({ key: pack.key, mode: "repair" })
-										}
-										size="icon"
-										title="Repair"
-										variant="ghost"
-									>
-										<WrenchIcon />
-									</Button>
-									<AlertDialog onOpenChange={setConfirming} open={confirming}>
-										<AlertDialogTrigger
-											render={
-												<Button
-													aria-label="Uninstall"
-													size="icon"
-													title="Uninstall"
-													variant="ghost"
-												/>
-											}
-										>
-											<Trash2Icon />
-										</AlertDialogTrigger>
-										<AlertDialogContent>
-											<AlertDialogHeader>
-												<AlertDialogTitle>
-													Uninstall {pack.name}?
-												</AlertDialogTitle>
-												<AlertDialogDescription>
-													Removes tf/custom/titan-{pack.key}. You'll download it
-													again when joining a Titan server.
-												</AlertDialogDescription>
-											</AlertDialogHeader>
-											<AlertDialogFooter>
-												<AlertDialogCancel>Keep</AlertDialogCancel>
-												<AlertDialogAction
-													onClick={() => uninstall.mutate({ key: pack.key })}
-													variant="destructive"
-												>
-													Uninstall
-												</AlertDialogAction>
-											</AlertDialogFooter>
-										</AlertDialogContent>
-									</AlertDialog>
-								</>
-							) : null}
-							{remote &&
-							pack.status !== "installed" &&
-							pack.status !== "disabled" ? (
-								<Button
-									className="rounded-full"
-									disabled={!tf2Found}
-									onClick={() => install.mutate({ key: pack.key })}
-								>
-									{pack.status === "outdated" ? (
-										<RefreshCwIcon data-icon="inline-start" />
-									) : (
-										<DownloadIcon data-icon="inline-start" />
-									)}
-									{pack.status === "outdated" ? "Update" : "Install"}
-								</Button>
-							) : null}
-						</>
-					)}
-				</div>
-			</div>
-			{progress && (running || progress.phase === "failed") ? (
-				<div className="mt-4 pl-[4.5rem]">
-					{progress.phase === "failed" ? (
-						<p className="text-destructive text-sm">{progress.message}</p>
-					) : (
-						<ProgressRow event={progress} name={pack.name} />
-					)}
-				</div>
-			) : null}
-		</div>
+				{live}
+				<div className="flex flex-wrap justify-end gap-2">{actions}</div>
+			</DetailDialog>
+		</>
 	);
 }
