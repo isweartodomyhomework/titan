@@ -22,6 +22,9 @@ const STOCK_MVM = [
 ];
 // hamn's New Version remakes, not redmyclan's originals (titantf/titan#643).
 const NEW_VERSION = /^mvm_ma_ep\d+(?:b\d?)?_3_v\d+a?$/u;
+const STAC_INTERP_OFF = /^stac_max_interp_ms "0"$/mu;
+const CHANNEL_LIMIT = /^net_chan_limit_msec "1000"$/mu;
+const COMMAND_LIMIT = /^sv_maxusrcmdprocessticks "24"$/mu;
 const AOT_MAP = /^(cp|ctf|koth|pl)_[a-z0-9_]+$/;
 const rotation = read("server/rotations/mvm.txt")
 	.split("\n")
@@ -275,13 +278,13 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	});
 
 	test("StAC's max interp kick is off with 0: 6.4.0 turns -1 into a 0 ms limit that kicks everyone", () => {
-		expect(read("server/cfg/stac.cfg")).toMatch(/^stac_max_interp_ms "0"$/mu);
+		expect(read("server/cfg/stac.cfg")).toMatch(STAC_INTERP_OFF);
 	});
 
 	test("StAC's start-up network limits are put back, so a slow first spawn does not drop the player", () => {
 		const stac = read("server/cfg/stac.cfg");
-		expect(stac).toMatch(/^net_chan_limit_msec "1000"$/mu);
-		expect(stac).toMatch(/^sv_maxusrcmdprocessticks "24"$/mu);
+		expect(stac).toMatch(CHANNEL_LIMIT);
+		expect(stac).toMatch(COMMAND_LIMIT);
 	});
 
 	test("titan-chat tells players about /wave and /voterestart when a wave is lost", () => {
