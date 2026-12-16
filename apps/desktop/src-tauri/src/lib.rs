@@ -141,7 +141,9 @@ pub fn run() {
     let app = builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(log_plugin())
-        .plugin(tauri_plugin_opener::init())
+        // Its click script would catch links on titan.tf pages, which may not
+        // call it; they go through `site_view` instead.
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .setup(setup)

@@ -7,6 +7,7 @@ import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
+import { SiteConnect } from "./components/site-connect";
 import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
 import { useFavoritesListener } from "./lib/favorites";
@@ -233,6 +234,7 @@ export function App() {
 						</div>
 					</div>
 				</div>
+				<SiteConnect />
 				<UpdatePrompt />
 			</div>
 		</InstallProvider>

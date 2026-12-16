@@ -1,7 +1,10 @@
 // Browser mock of the titan.tf page inside the window (src-tauri/src/
 // site_view.rs): a plain box where the native view would be. Scenarios:
 // - `site-offline`: titan.tf can't be reached;
-// - `site-sign-in`: the page asks to sign in.
+// - `site-sign-in`: the page asks to sign in;
+// - `site-join`, `site-join-other`: it asks to join a listed server, or one
+//   that isn't in the list. Joined addresses are kept in `data-mock-joined`.
+import { mockServers } from "./mock-servers";
 import type { Commands, Events, SiteArea } from "./types";
 
 type SiteCommand =
@@ -38,6 +41,12 @@ export function createSiteMock(
 			emit("site://loading", false);
 			if (scenarios.has("site-sign-in")) {
 				emit("site://sign-in", null);
+			}
+			if (scenarios.has("site-join")) {
+				emit("site://connect", mockServers[0]?.address ?? "");
+			}
+			if (scenarios.has("site-join-other")) {
+				emit("site://connect", "198.51.100.7:27015");
 			}
 		}, 200);
 	};

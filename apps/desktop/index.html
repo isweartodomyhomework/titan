@@ -5,8 +5,9 @@
 		<meta content="width=device-width, initial-scale=1.0" name="viewport">
 		<title>Titan Desktop</title>
 		<link href="/icon.png" rel="icon" type="image/png">
-		<!-- biome-ignore lint/performance/noSyncScripts: must run before first paint (no theme flash) -->
+		<!-- biome-ignore lint/performance/noSyncScripts: must run before any other script -->
 		<script src="/freeze-prototype.js"></script>
+		<!-- biome-ignore lint/performance/noSyncScripts: must run before first paint (no theme flash) -->
 		<script src="/theme-init.js"></script>
 		<!--
 			The startup splash (src/lib/splash.ts removes it): theme background

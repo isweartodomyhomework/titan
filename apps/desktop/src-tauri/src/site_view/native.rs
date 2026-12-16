@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Rect, Web
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
-use super::{step, theme_pair, Area, Step, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE};
+use super::{step, theme_pair, Area, Step, EVENT_CONNECT, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE};
 use crate::error::{AppError, AppResult};
 
 const LABEL: &str = "site";
@@ -29,6 +29,12 @@ const BACK_SCRIPT: &str = r#"(() => {
     if (can) history.back();
     return can;
 })()"#;
+
+/// On macOS a frame inside the page asks the same way as the page itself. The
+/// browser opens only right after the player clicked, and not in a frame.
+const CLICKED_SCRIPT: &str = r#"(() =>
+    navigator.userActivation?.isActive !== false && document.activeElement?.tagName !== "IFRAME"
+)()"#;
 
 fn view(app: &AppHandle) -> AppResult<Webview> {
     app.get_webview(LABEL).ok_or_else(|| AppError::NotFound("no titan.tf page is open".into()))
@@ -52,7 +58,7 @@ fn act(app: &AppHandle, next: Step) {
     tauri::async_runtime::spawn(async move {
         let done = match next {
             Step::SignIn => app.emit(EVENT_SIGN_IN, ()).map_err(AppError::from),
-            Step::Connect(address) => crate::launcher::connect(&app, &address),
+            Step::Connect(address) => app.emit(EVENT_CONNECT, address).map_err(AppError::from),
             Step::Outside(url) => browse(&app, &url),
             Step::Stay | Step::Refuse => Ok(()),
         };
@@ -60,6 +66,31 @@ fn act(app: &AppHandle, next: Step) {
             log::warn!("a link on a titan.tf page could not be followed: {e}");
         }
     });
+}
+
+/// [`act`] for a link elsewhere on macOS, where a video's own frames (adverts,
+/// trackers) may be what asks.
+fn act_if_clicked(app: &AppHandle, next: Step) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        match asks_true(&app, CLICKED_SCRIPT).await {
+            Ok(true) => act(&app, next),
+            Ok(false) => log::debug!("a frame on a titan.tf page may not open the browser"),
+            Err(e) => log::warn!("a link on a titan.tf page could not be followed: {e}"),
+        }
+    });
+}
+
+/// Whether `script` answers `true` on the page; no answer is a no.
+async fn asks_true(app: &AppHandle, script: &str) -> AppResult<bool> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let tx = Mutex::new(Some(tx));
+    view(app)?.eval_with_callback(script, move |result| {
+        if let Some(tx) = tx.lock().ok().and_then(|mut slot| slot.take()) {
+            let _ = tx.send(result == "true");
+        }
+    })?;
+    Ok(matches!(tokio::time::timeout(Duration::from_secs(2), rx).await, Ok(Ok(true))))
 }
 
 fn browse(app: &AppHandle, url: &Url) -> AppResult<()> {
@@ -84,6 +115,10 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
         .initialization_script(THEME_SCRIPT)
         .on_navigation(move |url| match step(&nav_origin, url, cfg!(target_os = "macos")) {
             Step::Stay => true,
+            next @ Step::Outside(_) if cfg!(target_os = "macos") => {
+                act_if_clicked(&nav_app, next);
+                false
+            }
             next => {
                 act(&nav_app, next);
                 false
@@ -175,14 +210,7 @@ pub fn theme(app: &AppHandle, dark: bool) -> AppResult<()> {
 }
 
 pub async fn back(app: &AppHandle) -> AppResult<bool> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    let tx = Mutex::new(Some(tx));
-    view(app)?.eval_with_callback(BACK_SCRIPT, move |result| {
-        if let Some(tx) = tx.lock().ok().and_then(|mut slot| slot.take()) {
-            let _ = tx.send(result == "true");
-        }
-    })?;
-    Ok(matches!(tokio::time::timeout(Duration::from_secs(2), rx).await, Ok(Ok(true))))
+    asks_true(app, BACK_SCRIPT).await
 }
 
 pub fn reload(app: &AppHandle) -> AppResult<()> {

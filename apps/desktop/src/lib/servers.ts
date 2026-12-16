@@ -35,6 +35,19 @@ export function connectTarget(server: Pick<Server, "address" | "alias">) {
 	return alias && isValidHost(alias) ? alias : server.address.trim();
 }
 
+/** Whether a `steam://connect/` address belongs to a server in the list. */
+export function isListedAddress(
+	servers: readonly Pick<Server, "address" | "alias">[],
+	address: string
+) {
+	const asked = address.trim().toLowerCase();
+	return servers.some(
+		(s) =>
+			s.address.trim().toLowerCase() === asked ||
+			connectTarget(s).toLowerCase() === asked
+	);
+}
+
 /** Display name: the live hostname, else the alias, else the address. */
 export function serverName(server: Server) {
 	return (

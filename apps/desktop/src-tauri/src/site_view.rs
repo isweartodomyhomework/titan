@@ -30,6 +30,9 @@ pub const EVENT_LOADING: &str = "site://loading";
 pub const EVENT_TITLE: &str = "site://title";
 /// The page asked to sign in: the launcher's own sign-in takes over.
 pub const EVENT_SIGN_IN: &str = "site://sign-in";
+/// The page wants to join a server: the launcher joins a listed one and asks
+/// about any other (`src/components/site-connect.tsx`).
+pub const EVENT_CONNECT: &str = "site://connect";
 
 /// Where the site starts its Steam sign-in (`apps/web/src/lib/steam-sign-in.ts`).
 const SIGN_IN_PATH: &str = "/api/auth/steam/sign-in";

@@ -478,6 +478,8 @@ export interface Events {
 	"custom://backup": BackupProgress;
 	/** Saved favourites changed outside a toggle (repaired from the server list). */
 	"favorites://changed": FavoriteServer[];
+	/** A page inside the launcher wants to join this server. */
+	"site://connect": string;
 	"site://loading": boolean;
 	/** The page inside the launcher asked to sign in. */
 	"site://sign-in": null;

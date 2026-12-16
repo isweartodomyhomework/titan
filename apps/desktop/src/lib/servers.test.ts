@@ -6,6 +6,7 @@ import {
 	favoriteArgs,
 	findFavorite,
 	isFavoriteIn,
+	isListedAddress,
 	isValidHost,
 	serverName,
 } from "./servers";
@@ -89,6 +90,24 @@ describe("connectTarget", () => {
 			"us1.titan.tf"
 		);
 		expect(connectTarget(server({ alias: "" }))).toBe("20.205.106.123:27015");
+	});
+});
+
+describe("isListedAddress", () => {
+	const list = [
+		server({}),
+		server({ address: "203.0.113.9:27015", alias: "sea3.titan.tf:27015" }),
+	];
+	test("the address and a dialable alias of a listed server", () => {
+		expect(isListedAddress(list, "20.205.106.123:27015")).toBe(true);
+		expect(isListedAddress(list, "SEA3.titan.tf:27015")).toBe(true);
+		expect(isListedAddress(list, "203.0.113.9:27015")).toBe(true);
+	});
+	test("nothing else, not even another port on the same machine", () => {
+		expect(isListedAddress(list, "20.205.106.123:27016")).toBe(false);
+		expect(isListedAddress(list, "20.205.106.123")).toBe(false);
+		expect(isListedAddress(list, "sea3.titan.tf.evil.example")).toBe(false);
+		expect(isListedAddress([], "20.205.106.123:27015")).toBe(false);
 	});
 });
 

@@ -50,6 +50,7 @@ export function createFavoritesMock(
 	const commands: ServerCommands = {
 		connect_server: ({ address }) => {
 			checkAddress(address);
+			document.documentElement.dataset.mockJoined = address;
 			return null;
 		},
 		list_servers: () => {

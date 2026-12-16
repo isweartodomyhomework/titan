@@ -93,6 +93,32 @@ test("Sign in on the page starts the launcher's own sign-in", async ({
 	).toBeVisible();
 });
 
+test("Connect on the page joins a listed server at once", async ({ page }) => {
+	await open(page, "feed", ["no-auto-update", "site-join"]);
+	const root = page.locator("html");
+	await expect(root).toHaveAttribute("data-mock-joined", "203.0.113.10:27015");
+	await expect(page.getByRole("alertdialog")).toHaveCount(0);
+});
+
+test("a link to a server that isn't listed asks first", async ({ page }) => {
+	await open(page, "feed", ["no-auto-update", "site-join-other"]);
+	const root = page.locator("html");
+	const question = page.getByRole("alertdialog");
+	await expect(question).toContainText("Join this server?");
+	await expect(question).toContainText("198.51.100.7:27015");
+	await expect(view(page)).toBeHidden();
+	expect(await seriousViolations(page)).toEqual([]);
+	await expect(root).not.toHaveAttribute("data-mock-joined");
+	await question.getByRole("button", { name: "Don't join" }).click();
+	await expect(question).toHaveCount(0);
+	await expect(view(page)).toBeVisible();
+	await expect(root).not.toHaveAttribute("data-mock-joined");
+
+	await page.getByRole("button", { name: "Reload" }).click();
+	await question.getByRole("button", { exact: true, name: "Join" }).click();
+	await expect(root).toHaveAttribute("data-mock-joined", "198.51.100.7:27015");
+});
+
 test("Windows 10: the edges resize the window and stay clear of the page", async ({
 	page,
 }) => {
