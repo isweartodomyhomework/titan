@@ -5,11 +5,13 @@ import {
 	CrownIcon,
 	Gamepad2Icon,
 	HammerIcon,
+	HouseIcon,
 	type LucideIcon,
 	MapIcon,
 	MessageSquareIcon,
 	MessagesSquareIcon,
 	RepeatIcon,
+	SearchIcon,
 	ShoppingBagIcon,
 	TrophyIcon,
 	ZapIcon,
@@ -28,10 +30,13 @@ interface RailItem {
 
 /**
  * The site rail's first level as a signed-out visitor sees it, in the site's
- * order (PRIMARY_NAV_HREFS in apps/web/src/config/nav.ts, same icons as
- * nav-groups.ts). Every row leaves the docs for that page of the site.
+ * order: Home, then Search right under it (nav-list.tsx, titan#545), then
+ * PRIMARY_NAV_HREFS in apps/web/src/config/nav.ts, same icons as
+ * nav-groups.ts. Every row leaves the docs for that page of the site.
  */
 const SITE_ITEMS: readonly RailItem[] = [
+	{ href: "/", icon: HouseIcon, title: "Home" },
+	{ href: "/search", icon: SearchIcon, title: "Search" },
 	{ href: "/chat", icon: MessageSquareIcon, title: "Chat" },
 	{ href: "/forum", icon: MessagesSquareIcon, title: "Forum" },
 	{ href: "/events", icon: CalendarIcon, title: "Events" },
@@ -116,9 +121,9 @@ export function SiteRail() {
 					</span>
 					<span
 						aria-hidden="true"
-						className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-fd-foreground uppercase leading-none"
+						className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-fd-foreground leading-none"
 					>
-						titan
+						titan.tf
 					</span>
 				</a>
 			</div>
