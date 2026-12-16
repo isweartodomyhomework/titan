@@ -192,13 +192,18 @@ function MenuSurface({
 			}
 		};
 		const closeAll = () => onClose(false);
+		const scrolling = { capture: true, passive: true };
 		document.addEventListener("pointerdown", outside, true);
-		document.addEventListener("scroll", outside, true);
+		// The player's own scrolling, not "scroll": the page also moves by itself
+		// when a download ends, and that must not close an open menu.
+		document.addEventListener("wheel", outside, scrolling);
+		document.addEventListener("touchmove", outside, scrolling);
 		window.addEventListener("resize", closeAll);
 		window.addEventListener("blur", closeAll);
 		return () => {
 			document.removeEventListener("pointerdown", outside, true);
-			document.removeEventListener("scroll", outside, true);
+			document.removeEventListener("wheel", outside, scrolling);
+			document.removeEventListener("touchmove", outside, scrolling);
 			window.removeEventListener("resize", closeAll);
 			window.removeEventListener("blur", closeAll);
 		};

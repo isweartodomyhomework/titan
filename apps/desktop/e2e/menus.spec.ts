@@ -119,8 +119,6 @@ test.describe("right-click menus", () => {
 			.locator(".ln-pack")
 			.filter({ has: page.getByRole("button", { name: /: more$/u }) })
 			.first();
-		// Scrolling closes the menu, so the pack is brought into view first.
-		await pack.hover();
 		await pack.click({ button: "right", position: { x: 120, y: 12 } });
 		await expect(menuOf(page)).toBeVisible();
 		const labels = await labelsOf(page);
@@ -134,6 +132,29 @@ test.describe("right-click menus", () => {
 		await expect(page.getByRole("alertdialog")).toBeVisible();
 		await page.getByRole("button", { name: "Keep" }).click();
 		await expect(page.getByRole("alertdialog")).toHaveCount(0);
+	});
+
+	test("a menu stays when the page moves by itself and closes when the player scrolls", async ({
+		page,
+	}) => {
+		await open(page, "downloads", ["no-auto-update"]);
+		await page.locator(".ln-pack").first().click({ button: "right" });
+		await expect(menuOf(page)).toBeVisible();
+		const moved = await page.evaluate(async () => {
+			const box = [...document.querySelectorAll("*")].find(
+				(el) =>
+					el.scrollHeight > el.clientHeight + 40 &&
+					["auto", "scroll"].includes(getComputedStyle(el).overflowY)
+			);
+			box?.scrollBy({ behavior: "instant", top: 40 });
+			await new Promise((r) => setTimeout(r, 200));
+			return box?.scrollTop ?? 0;
+		});
+		expect(moved).toBeGreaterThan(0);
+		await expect(menuOf(page)).toBeVisible();
+		await page.mouse.move(700, 500);
+		await page.mouse.wheel(0, 60);
+		await expect(menuOf(page)).toHaveCount(0);
 	});
 
 	test("a chat message: staff get Delete, players don't", async ({ page }) => {
