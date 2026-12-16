@@ -21,7 +21,7 @@ public Plugin myinfo =
 	name = "Titan Ware",
 	author = "Titan",
 	description = "Runs TF2Ware Ultimate without sv_cheats",
-	version = "1.0.0",
+	version = "1.0.1",
 	url = "https://titan.tf"
 };
 
@@ -37,6 +37,25 @@ public void OnPluginStart()
 	if (cache != null && cache.IntValue < 512) cache.IntValue = 512;
 	CreateConVar("ware_version", WARE_VERSION, "Version of the TF2Ware Ultimate plugin this stands in for");
 	HookEvent(REQUEST_EVENT, OnRequest, EventHookMode_Pre);
+	HookEvent("player_spawn", OnPlayerSpawn, EventHookMode_Post);
+}
+
+// The script sets a player up (ware_data) only on their first spawn without a team. A player
+// put on a team before that spawn is never set up, and every check on them then fails with
+// "the index 'ware_data' does not exist", so they can't play. Set such players up on spawn,
+// once, with the script's own Ware_PlayerInit. Does nothing on other maps.
+public void OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	if (event.GetInt("team") < 2) return;
+	RequestFrame(InitMissed, event.GetInt("userid"));
+}
+
+void InitMissed(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client <= 0 || !IsClientInGame(client) || IsClientSourceTV(client) || IsClientReplay(client)) return;
+	SetVariantString("if ((\"Ware_PlayerInit\" in getroottable()) && !(\"ware_data\" in self.GetScriptScope()) && Ware_Players.find(self) == null) Ware_PlayerInit()");
+	AcceptEntityInput(client, "RunScriptCode");
 }
 
 public void OnAllPluginsLoaded()
