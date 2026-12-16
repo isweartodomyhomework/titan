@@ -162,12 +162,15 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			"sm plugins load tf2x1000",
 			"tf2x1000_enabled 1",
 			'sm_servertype "Attack on Teufort"',
+			"sm plugins unload disabled/blockweapons_ma",
+			"sig_perf_sendprop_optimize 0",
 		]);
 		for (const prefix of prefixes) {
 			expect(lines(`custom/mvm/map-cfg/${prefix}.cfg`)).toEqual([
 				"tf2x1000_enabled 0",
 				"sm plugins unload tf2x1000",
 				'sm_servertype "Machine Attacks"',
+				"sm plugins load disabled/blockweapons_ma",
 			]);
 		}
 		expect(lines("custom/mvm/map-cfg/mvm_.cfg")).toEqual([
@@ -199,6 +202,19 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		);
 		expect(setup).toContain(
 			'mc=$G/custom/mvm/map-cfg; tf2_install "$G"/custom/mvm/cfg/*.cfg "$TF/cfg/sourcemod/"'
+		);
+	});
+
+	test("setup.sh installs the settings of the old vote plugins (#593)", () => {
+		const addons = read("server/setup-addons.sh");
+		expect(addons).toContain(
+			'tf2_install "$G/custom/mvm/configs/customvotes.cfg" "$SM/configs/"'
+		);
+		expect(addons).toContain(
+			'tf2_install "$G/tf/cfg/sourcemod/gamevoting.cfg" "$TF/cfg/sourcemod/"'
+		);
+		expect(read("custom/mvm/configs/customvotes.cfg")).toContain(
+			'"votemoneyregen"'
 		);
 	});
 

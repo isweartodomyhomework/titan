@@ -19,6 +19,10 @@ Attacks team. The files here are kept as released; only the line endings changed
 - `map-cfg/` (with `TITAN_GAMEMODES=mvm`): x1000 on by default, off on Machine Attacks maps, which
   run with stock weapon stats (titantf/titan#590). `mvm_ma_ep13_3_v3.cfg` is hamn's own config of
   episode 13.
+  Their configs also load `blockweapons_ma` (titantf/titan#593). `unload_gamemodes.cfg` runs on every map and
+  keeps `sig_perf_sendprop_optimize` off, a memory leak of the sigsegv extension (titantf/titan#691).
+- `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine
+  Attacks servers.
 - `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old titan MvM servers,
   500 cash to every human every 10 seconds through the `cash` and `comcycle` hub plugins.
 - `maps_translation/` (with `TITAN_GAMEMODES=mvm`): the English subtitles, shown by

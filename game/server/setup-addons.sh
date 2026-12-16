@@ -123,4 +123,17 @@ addons_install() {
 		tf2_install "$U_SMX" "$SM/plugins/disabled/"
 		tf2_install "$U_GD" "$SM/gamedata/"
 	fi
+	# TITAN_GAMEMODES=mvm: the settings of the old MvM servers' vote plugins (titantf/titan#593). The
+	# builds are in plugins/disabled/hub, TITAN_HUB_PLUGINS names them.
+	if [[ $TITAN_GAMEMODES == mvm ]]; then
+		tf2_install "$G/custom/mvm/configs/customvotes.cfg" "$SM/configs/"
+		tf2_install "$G/tf/cfg/sourcemod/gamevoting.cfg" "$TF/cfg/sourcemod/"
+	fi
+	# weddings keeps the couples in a local SQLite file and stops without its databases.cfg entry.
+	d=$SM/configs/databases.cfg
+	if [[ " $TITAN_HUB_PLUGINS " == *" weddings "* ]] && as_tf2 test -f "$d" && ! as_tf2 grep -q '"weddings"' "$d"; then
+		x=$(as_tf2 cat "$d"; echo .)
+		sed '0,/{/s//{\n\t"weddings"\n\t{\n\t\t"driver"\t"sqlite"\n\t\t"database"\t"weddings-local"\n\t}/' <<<"${x%.}" | tf2_write "$d" 644
+		say "weddings: local database entry added"
+	fi
 }

@@ -284,15 +284,28 @@ list_disconnections adminsmite tf2spafixer tf_botclassfix GiveBotsMoreCosmetics 
 setspawn SetSpell GiveItem
 ```
 
+The public MvM server also loads the set of the old MvM and Machine Attacks servers (titantf/titan#593):
+
+```
+fc customvotes gamevoting gravestones overflow mvm_norefunds dynamictargeting default-dance smugdance
+weddings tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem
+```
+
+`fc` is the bunny hop. The titan plugins read the AFK state from `idlesystem`; without it nobody counts as
+AFK. `blockweapons_ma` stays in `plugins/disabled/`: the Machine Attacks map configs load it. `default-dance`
+and `smugdance` need their models and sounds in `tf/` too, the same files as on the FastDL.
+Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comcycle2` (same as `comcycle`),
+`sm_crashhelper` (Accelerator sends the crash reports) and `TF2MvMBotControl` (its own notes say it can crash).
+
 `unrestricted_fov` (`!fov <n>`) is built from `plugins/unrestricted_fov.sp` when the list names it, not
 copied from the archive: the old build threw "Tracker stack is out of bounds" (titantf/titan#593).
 
 Left out on purpose: `updater` and `auto_steam_update` (download and run code), `sbpp_*` (titan-admin
 owns bans), `discord*` and `calladmin` (webhook secrets; titan has `!report`), plugins that titan
-plugins replace (`serverhop`, `chat-processor`, `default_prefix`, `idlesystem`, `saysounds`, `stuck`,
-`trails-chroma`, `trailgun`, `resize`, `tf_tauntem`, `destroybuildings`), plugins that a game mode
+plugins replace (`serverhop`, `chat-processor`, `default_prefix`, `destroybuildings`), `trailgun` (needs
+the `vphysics` extension), plugins that a game mode
 config loads itself (`rtd`: on x1000 see `TITAN_MODE`; `tf_econ_data`, `GiveBotsMoreWeapons`), and ones that need what this
-server lacks (`tf2items_giveweapon`: TF2Items is installed for WarioWare, but that plugin is untested, `TF2_DrivableVehicles`, `mostactive`, `weddings`, `core`, `base`).
+server lacks (`tf2items_giveweapon`: TF2Items is installed for WarioWare, but that plugin is untested, `TF2_DrivableVehicles`, `mostactive`, `core`, `base`).
 
 TF2Items (`GiveItem`, `default-dance`, `smugdance`) is in the pinned runtime (`docs/game/VENDOR.md`).
 `engipads` requires the old core's library `titan`, which `titan-law` registers too. setup.sh
