@@ -66,7 +66,8 @@ export async function publishPack(
 				...fields,
 				manifestHash,
 				published: data.published,
-				sort: data.sort,
+				// Left out, a published pack keeps its place in the list.
+				...(input.sort === undefined ? {} : { sort: data.sort }),
 			},
 		},
 		{ returnDocument: "after", runValidators: true, upsert: true }

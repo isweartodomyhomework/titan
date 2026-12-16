@@ -239,6 +239,26 @@ must be https on a DNS host (no IP, port or credentials); set
 A pack whose folders are empty fails the run (`--allow-empty` unpublishes it
 instead); symlinks are reported, not followed.
 
+A pack can also be built from what a game server loads instead of from folders:
+`mode-ff2=ff2:<server>/tf/addons/sourcemod` is the Freak Fortress pack, and
+`<key>=mode:<server>/tf/addons/sourcemod` a game-mode pack (`mode-vsh`,
+`mode-szf`, …, or `all`) from `src/services/content/mode-packs.ts`. A game-mode
+pack holds the mode's maps plus the models, materials, sounds and particles its
+plugins and configs name, with each model's companion files and textures:
+
+```sh
+bun apps/server/scripts/build-content-manifest.ts \
+  --pack all=mode:<server>/tf/addons/sourcemod --root <content>/tf \
+  --stock <server>/tf --stock <server>/hl2 \
+  --base-url 'https://downloads.example/content/{pack}' --dry-run --out modes.json
+```
+
+Stock TF2 files and files of `core`, `mode-mvm` and (for `mode-vsh`) `mode-ff2`
+are left out; with `--dry-run`, pass those packs' live manifests and the pack's
+own with `--published <file>`. The run lists the files that are named but not
+under the root. `modes.json` lists what to upload for each pack. Maps that the
+root lacks stay as published.
+
 Every pack has a `target`: `tf` (default, `tf/custom/titan-<key>/`) or
 `pictures` (the player's Pictures folder, never TF2). `GET /api/content/packs`
 lists only `tf` packs unless asked with `?targets=tf,pictures`, so launchers

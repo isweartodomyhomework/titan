@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createDb, mongoose } from "@hype/db";
+import { ContentPackModel, createDb, mongoose } from "@hype/db";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -417,6 +417,16 @@ describe("store", () => {
 
 		expect(await deletePack("core")).toBe(true);
 		expect(await deletePack("core")).toBe(false);
+	}, 30_000);
+
+	test("a publish without sort keeps the pack's place in the list", async () => {
+		const pack = { files: [file("maps/x.bsp")], key: "placed", name: "Placed" };
+		await publishPack({ ...pack, sort: 7 });
+		const later = await publishPack({ ...pack, name: "Renamed" });
+		expect(later.pack.name).toBe("Renamed");
+		const stored = await ContentPackModel.findOne({ key: "placed" }).lean();
+		expect(stored?.sort).toBe(7);
+		await deletePack("placed");
 	}, 30_000);
 
 	test("ETag changes with URLs / metadata even when the tree is unchanged", async () => {

@@ -25,7 +25,7 @@ export async function sha256File(path: string): Promise<string> {
 	return hash.digest("hex");
 }
 
-const isIgnored = (name: string) =>
+export const isIgnored = (name: string) =>
 	name.startsWith(".") ||
 	IGNORED_NAMES.has(name) ||
 	IGNORED_SUFFIXES.some((suffix) => name.toLowerCase().endsWith(suffix));
@@ -234,41 +234,69 @@ export async function resolvePathCase(
 	return info?.isFile() ? found.join("/") : null;
 }
 
-/**
- * Where a listed file is: `root/<path>`, else `root/custom/<folder>/<path>`
- * (folders in name order), the way the game finds files.
- */
-async function findListed(
-	root: string,
-	path: string,
-	cache: Map<string, string[]>
-): Promise<{ path: string; source: string } | null> {
-	const direct = await resolvePathCase(root, path, cache);
-	if (direct !== null) {
-		return { path: direct, source: direct };
-	}
-	const custom = await listDir(join(root, "custom"), cache);
-	for (const folder of [...custom].sort()) {
-		if (isIgnored(folder)) {
-			continue;
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: first match wins
-		const found = await resolvePathCase(
-			join(root, "custom", folder),
-			path,
-			cache
-		);
-		if (found !== null) {
-			return { path: found, source: `custom/${folder}/${found}` };
-		}
-	}
-	return null;
+/** A file under a content root: its manifest path, and where it is on disk. */
+export interface FoundFile {
+	path: string;
+	/** Path under the root: `path`, or `custom/<folder>/<path>`. */
+	source: string;
+}
+
+/** Finds files the way the game does. Folder listings are read once. */
+export interface ContentLookup {
+	/** `root/<path>`, else `root/custom/<folder>/<path>` (folders in name order). */
+	find: (path: string) => Promise<FoundFile | null>;
+	/** Manifest paths whose folders and name match `segments`, one by one. */
+	match: (segments: readonly RegExp[]) => Promise<string[]>;
+}
+
+export function createContentLookup(root: string): ContentLookup {
+	const cache = new Map<string, string[]>();
+	const bases = async () => {
+		const custom = await listDir(join(root, "custom"), cache);
+		const folders = custom.filter((folder) => !isIgnored(folder)).sort();
+		return ["", ...folders.map((folder) => `custom/${folder}/`)];
+	};
+	return {
+		find: async (path) => {
+			for (const base of await bases()) {
+				// biome-ignore lint/performance/noAwaitInLoops: first match wins
+				const found = await resolvePathCase(join(root, base), path, cache);
+				if (found !== null) {
+					return { path: found, source: `${base}${found}` };
+				}
+			}
+			return null;
+		},
+		match: async (segments) => {
+			const paths = new Set<string>();
+			for (const base of await bases()) {
+				let found = [""];
+				for (const segment of segments) {
+					// biome-ignore lint/performance/noAwaitInLoops: each folder depends on the last
+					const names = await Promise.all(
+						found.map((dir) => listDir(join(root, base, dir), cache))
+					);
+					found = found.flatMap((dir, i) =>
+						(names[i] ?? [])
+							.filter((name) => segment.test(name) && !isIgnored(name))
+							.map((name) => (dir ? `${dir}/${name}` : name))
+					);
+				}
+				for (const path of found) {
+					paths.add(path);
+				}
+			}
+			return [...paths];
+		},
+	};
 }
 
 export interface ListedScanOptions
 	extends Pick<ScanOptions, "baseUrl" | "concurrency" | "root"> {
 	/** Files to hash; an `optional` one is left out quietly when absent. */
 	files: readonly { optional: boolean; path: string }[];
+	/** Shared lookup of `root`, when the caller already has one. */
+	lookup?: ContentLookup;
 }
 
 export interface ListedScanResult {
@@ -286,7 +314,7 @@ export interface ListedScanResult {
 export async function scanListedFiles(
 	options: ListedScanOptions
 ): Promise<ListedScanResult> {
-	const cache = new Map<string, string[]>();
+	const lookup = options.lookup ?? createContentLookup(options.root);
 	const paths = new Map<string, string>();
 	const sources = new Map<string, string>();
 	const missing: string[] = [];
@@ -297,7 +325,7 @@ export async function scanListedFiles(
 			continue;
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: shares the folder cache
-		const found = await findListed(options.root, entry.path, cache);
+		const found = await lookup.find(entry.path);
 		if (found === null) {
 			if (!entry.optional) {
 				missing.push(entry.path);
