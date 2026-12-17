@@ -6,6 +6,7 @@ import { podiumFigureMode } from "./podium-figure-slot";
 import {
 	type PodiumEntry,
 	podiumLabel,
+	podiumLook,
 	podiumOrdinal,
 	toPodiumEntries,
 } from "./podium-model";
@@ -155,7 +156,7 @@ describe("LeaderboardPodium markup", () => {
 		expect(render([])).toBe("");
 	});
 
-	test("a figure goes in the slot; a flag code shows a flag, not a person", () => {
+	test("a figure stands as given; a flag code shows a flag, not a person", () => {
 		const html = render([
 			{
 				figure: createElement("img", { alt: "", src: "/w.png" }),
@@ -165,7 +166,7 @@ describe("LeaderboardPodium markup", () => {
 			},
 			{ flagCode: "SG", name: "Singapore", rank: 2, value: "2 score" },
 		]);
-		expect(html).toContain('data-podium-figure="1"');
+		expect(html).toContain('<img alt="" src="/w.png"/>');
 		expect(html).toContain("podium-flag");
 		expect(html).not.toContain("podium-standee");
 	});
@@ -179,5 +180,30 @@ describe("labels", () => {
 		expect(
 			podiumLabel({ name: "Kazotsky Kid", rank: 1, value: "1,204 kills" })
 		).toBe("1st place, Kazotsky Kid, 1,204 kills");
+	});
+});
+
+describe("podiumLook", () => {
+	const look = (cls: "scout" | "heavy", seenAt: string) => ({
+		class: cls,
+		items: [],
+		seenAt,
+		team: "red" as const,
+	});
+
+	test("the newest public look stands on the podium", () => {
+		const worn = {
+			hidden: false,
+			looks: [look("heavy", "2026-12-17"), look("scout", "2026-12-01")],
+		};
+		expect(podiumLook(worn)?.class).toBe("heavy");
+	});
+
+	test("a hidden card, no looks or no answer give the standee", () => {
+		expect(
+			podiumLook({ hidden: true, looks: [look("scout", "x")] })
+		).toBeNull();
+		expect(podiumLook({ hidden: false, looks: [] })).toBeNull();
+		expect(podiumLook(undefined)).toBeNull();
 	});
 });

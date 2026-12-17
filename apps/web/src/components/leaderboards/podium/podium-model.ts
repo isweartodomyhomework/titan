@@ -1,4 +1,5 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
+import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
 import type { ReactNode } from "react";
 
 /** One of the three places on a leaderboard podium. */
@@ -12,8 +13,8 @@ export interface PodiumEntry {
 	 */
 	badge?: ReactNode;
 	/**
-	 * Future: `<WornLook3D …/>` or a worn render `<img>`, shown standing on the
-	 * plinth in a fixed size box (see podium-figure-slot.tsx).
+	 * What stands on the plinth instead of the standee: the player's worn
+	 * merc (podium-merc.tsx), which links to the profile itself.
 	 */
 	figure?: ReactNode;
 	/** Countries board: ISO code, shows a flag instead of a person. */
@@ -103,3 +104,12 @@ export const PODIUM_METAL: Record<PodiumRank, "gold" | "silver" | "bronze"> = {
 	2: "silver",
 	3: "bronze",
 };
+
+/**
+ * The look a podium merc wears: the newest one the player keeps public. A
+ * hidden card, or a player the game servers never saw, gives none.
+ */
+export const podiumLook = (
+	worn: WornLooks | null | undefined
+): WornClassLook | null =>
+	worn && !worn.hidden ? (worn.looks[0] ?? null) : null;

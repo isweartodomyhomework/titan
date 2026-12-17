@@ -3,12 +3,22 @@ import { profileHref } from "@/components/core/user-chip";
 import { boardHref, type CountryRankBy } from "@/components/stats/board-scope";
 import { formatNumber } from "@/lib/format";
 import { LeaderboardPodium } from "./leaderboard-podium";
+import { PodiumMerc } from "./podium-merc";
 import { type PodiumEntry, toPodiumEntries } from "./podium-model";
 
 /** The first three players of the overall board, by score (XP). */
 export const overallPodiumEntries = (rows: readonly OverallRow[]) =>
-	toPodiumEntries(rows, (row) => ({
+	toPodiumEntries(rows, (row, rank) => ({
 		avatarUrl: row.player.avatar,
+		figure: (
+			<PodiumMerc
+				avatarUrl={row.player.avatar}
+				href={profileHref(row.player.steamId)}
+				name={row.player.name}
+				rank={rank}
+				steamId={row.player.steamId}
+			/>
+		),
 		href: profileHref(row.player.steamId),
 		name: row.player.name,
 		steamId: row.player.steamId,

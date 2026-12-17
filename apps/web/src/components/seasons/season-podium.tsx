@@ -3,6 +3,7 @@ import {
 	LeaderboardPodium,
 	toPodiumEntries,
 } from "@/components/leaderboards/podium/leaderboard-podium";
+import { PodiumMerc } from "@/components/leaderboards/podium/podium-merc";
 import { LevelBadge } from "./level-badge";
 import { formatXp } from "./season-look";
 
@@ -34,9 +35,18 @@ export function SeasonPodium({
 		<LeaderboardPodium
 			accent={accent}
 			className={className}
-			entries={toPodiumEntries(rows, (row) => ({
+			entries={toPodiumEntries(rows, (row, rank) => ({
 				avatarUrl: row.player.avatar,
 				badge: <LevelBadge level={row.level} size="xs" />,
+				figure: (
+					<PodiumMerc
+						avatarUrl={row.player.avatar}
+						href={profileHref(row.player.steamId)}
+						name={row.player.name}
+						rank={rank}
+						steamId={row.player.steamId}
+					/>
+				),
 				href: profileHref(row.player.steamId),
 				name: row.player.name,
 				steamId: row.player.steamId,

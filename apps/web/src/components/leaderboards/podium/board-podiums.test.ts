@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { CountryRow, OverallRow } from "@hype/contracts/stats";
-import { createElement } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
 	CountryPodium,
@@ -8,6 +9,10 @@ import {
 	OverallPodium,
 	overallPodiumEntries,
 } from "./board-podiums";
+
+/** The worn 3D merc asks for its look through React Query. */
+const withQueries = (node: ReactNode) =>
+	createElement(QueryClientProvider, { client: new QueryClient() }, node);
 
 const player = (i: number) => ({
 	avatar: `https://avatars.steamstatic.com/${i}_full.jpg`,
@@ -86,14 +91,19 @@ describe("overallPodiumEntries", () => {
 
 	test("a board of two shows two places", () => {
 		const html = renderToStaticMarkup(
-			createElement(OverallPodium, {
-				rows: [overall(1, 900), overall(2, 800)],
-			})
+			withQueries(
+				createElement(OverallPodium, {
+					rows: [overall(1, 900), overall(2, 800)],
+				})
+			)
 		);
 		expect(html).toContain("Top three by score");
 		expect(html).toContain('data-rank="1"');
 		expect(html).toContain('data-rank="2"');
 		expect(html).not.toContain('data-rank="3"');
+		// Each player stands as their own merc; the standee holds the spot
+		// until the worn look arrives.
+		expect(html.match(/class="podium-merc"/g)).toHaveLength(2);
 	});
 });
 

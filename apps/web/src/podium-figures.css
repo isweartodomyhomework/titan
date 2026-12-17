@@ -110,6 +110,44 @@
 		);
 	}
 
+	/* The worn merc (podium-merc.tsx): the 3D stage, the standee while it loads. */
+	.podium-merc {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+	.podium-slot:has(> .podium-merc-stage) {
+		aspect-ratio: 3 / 4;
+	}
+	.podium-slot > .podium-merc-stage {
+		position: relative;
+		width: calc(var(--fig) * 1.05);
+		max-width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 4;
+	}
+	.podium-merc-canvas {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	.podium-merc-wait {
+		position: absolute;
+		inset: auto 0 0;
+		display: flex;
+		justify-content: center;
+	}
+	.podium-merc-retry {
+		position: absolute;
+		bottom: 0.25rem;
+		left: 50%;
+		white-space: nowrap;
+		translate: -50% 0;
+	}
+
 	/* The countries board: a flag on a pole. */
 	.podium-flag {
 		position: relative;

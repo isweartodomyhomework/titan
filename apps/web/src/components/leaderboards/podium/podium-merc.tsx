@@ -1,0 +1,165 @@
+"use client";
+
+// A player on a leaderboard podium as their own merc: the class and the
+// cosmetics they last wore on our servers (GET /api/worn-look/players/:id),
+// drawn in 3D by the same stage as the profile's "Worn in game" card. While
+// the merc loads, and on a device that cannot draw it, the player's picture
+// stands on the plinth as a cardboard standee. A merc that fails is logged
+// (model-failure.ts), tried once more on its own, then offers a retry button.
+// A player with no stored look (or who hides it) keeps the standee.
+
+import type { WornClassLook, WornLooks } from "@hype/contracts/worn-look";
+import { useQuery } from "@tanstack/react-query";
+import { RotateCwIcon } from "lucide-react";
+import type { Route } from "next";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { classTitle } from "@/components/tf2/classes";
+import type { MercStageState } from "@/components/tf2/merc-stage-view";
+import { useCatalog } from "@/components/tf2/use-catalog";
+import { useReached } from "@/components/worn-look/use-reached";
+import { wornSpec } from "@/components/worn-look/worn-spec";
+import { api } from "@/lib/api-client";
+import { reportModelFailure } from "@/lib/model-failure";
+import { PodiumFigureSlot } from "./podium-figure-slot";
+import { type PodiumRank, podiumLook } from "./podium-model";
+import { PodiumStandee } from "./podium-standee";
+
+const MercStageView = dynamic(
+	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
+	{ loading: () => null, ssr: false }
+);
+
+/** Tries before the retry button shows (the first and one more on its own). */
+const AUTO_TRIES = 2;
+const RETRY_MS = 2500;
+
+export interface PodiumMercProps {
+	avatarUrl?: string | null;
+	/** The profile; the standee links there (the merc is turned by dragging). */
+	href?: string;
+	name: string;
+	rank: PodiumRank;
+	steamId: string;
+}
+
+export const wornLookKey = (steamId: string) => ["worn-look", steamId] as const;
+
+/** One try at drawing the merc: the class catalog, then the stage. */
+function MercTry({
+	look,
+	name,
+	onState,
+}: {
+	look: WornClassLook;
+	name: string;
+	onState: (state: MercStageState) => void;
+}) {
+	const { catalog, state } = useCatalog(look.class);
+	const spec = useMemo(
+		() => (catalog ? wornSpec(catalog, look) : null),
+		[catalog, look]
+	);
+	useEffect(() => {
+		if (state === "failed") {
+			reportModelFailure("podium merc", "the class catalog did not load");
+			onState("failed");
+		}
+	}, [state, onState]);
+	return spec ? (
+		<MercStageView
+			className="podium-merc-canvas"
+			label={`${name} as ${classTitle(look.class)}, as worn in game`}
+			onState={onState}
+			spec={spec}
+		/>
+	) : null;
+}
+
+export function PodiumMerc({
+	avatarUrl,
+	href,
+	name,
+	rank,
+	steamId,
+}: PodiumMercProps) {
+	const box = useRef<HTMLSpanElement>(null);
+	const reached = useReached(box);
+	const worn = useQuery({
+		enabled: reached,
+		queryFn: () => api.get<WornLooks>(`/api/worn-look/players/${steamId}`),
+		queryKey: wornLookKey(steamId),
+		retry: 1,
+		staleTime: 5 * 60_000,
+	});
+	const look = podiumLook(worn.data);
+	const [tries, setTries] = useState(1);
+	const [state, setState] = useState<MercStageState>("loading");
+	const onState = useCallback((next: MercStageState) => setState(next), []);
+
+	// A failed merc is tried once more on its own, then waits for the button.
+	useEffect(() => {
+		if (state !== "failed" || tries >= AUTO_TRIES) {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			setState("loading");
+			setTries((n) => n + 1);
+		}, RETRY_MS);
+		return () => window.clearTimeout(timer);
+	}, [state, tries]);
+
+	const standee = (
+		<PodiumStandee avatarUrl={avatarUrl} name={name} team={look?.team} />
+	);
+	const linked = href ? (
+		<Link
+			aria-hidden="true"
+			className="podium-figure-link"
+			href={href as Route}
+			prefetch={false}
+			tabIndex={-1}
+		>
+			{standee}
+		</Link>
+	) : (
+		standee
+	);
+
+	if (!look) {
+		return (
+			<span className="podium-merc" ref={box}>
+				{linked}
+			</span>
+		);
+	}
+	const gaveUp = state === "failed" && tries >= AUTO_TRIES;
+	return (
+		<span className="podium-merc" data-state={state} ref={box}>
+			<PodiumFigureSlot rank={rank}>
+				<span className="podium-merc-stage" data-team={look.team}>
+					<MercTry key={tries} look={look} name={name} onState={onState} />
+					{state === "ready" ? null : (
+						<span className="podium-merc-wait">{standee}</span>
+					)}
+				</span>
+			</PodiumFigureSlot>
+			{gaveUp ? (
+				<button
+					aria-label={`Load ${name}'s 3D merc again`}
+					className="podium-merc-retry inline-flex items-center gap-1 rounded-full border bg-background/90 px-2 py-1 font-semibold text-foreground text-xs shadow-sm"
+					onClick={() => {
+						setState("loading");
+						setTries((n) => n + 1);
+					}}
+					type="button"
+				>
+					<RotateCwIcon aria-hidden="true" className="size-3.5" />
+					Retry 3D
+				</button>
+			) : null}
+		</span>
+	);
+}
