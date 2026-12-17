@@ -195,6 +195,9 @@ function Uninstall-App {
 		if (-not $run.WaitForExit(240000)) { throw "$what did not finish" }
 		Assert-That ($run.ExitCode -in $done) "$what exited with $($run.ExitCode)"
 		if ($run.ExitCode -notin $done) {
+			# A stop at the running-app check takes some 0.1 s, one after the
+			# hooks' wait for a reader of the app (#737) over 5 s.
+			Write-Host "  $what ran $([int]($run.ExitTime - $run.StartTime).TotalMilliseconds) ms"
 			Show-InUse "after $what"
 			Show-Processes "after $what"
 		}
