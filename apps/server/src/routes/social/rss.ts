@@ -21,10 +21,8 @@ const xml = (body: string) =>
 const RSS = { contentType: "application/rss+xml" } as const;
 
 export const rssRoutes = new Hono<AppEnv>()
-	.get(
-		"/activity",
-		describe({ ...RSS, summary: "Activity feed (RSS 2.0)" }),
-		async () => xml(await activityRss(origin()))
+	.get("/activity", describe({ ...RSS, summary: "Feed (RSS 2.0)" }), async () =>
+		xml(await activityRss(origin()))
 	)
 	.get(
 		"/blogs",

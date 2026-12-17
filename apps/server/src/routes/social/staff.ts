@@ -84,7 +84,7 @@ export const socialStaffRoutes = new Hono<AppEnv>()
 			],
 			response: contentPageSchema,
 			summary:
-				"Activity posts, feed comments or profile wall comments of all players (mod)",
+				"Posts, feed comments or profile wall comments of all players (mod)",
 			tags: TAGS,
 		}),
 		validate("query", listQuery),

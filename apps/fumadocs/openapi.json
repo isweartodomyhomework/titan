@@ -143009,7 +143009,7 @@
 				"tags": [
 					"social"
 				],
-				"summary": "Activity feed (RSS 2.0)"
+				"summary": "Feed (RSS 2.0)"
 			}
 		},
 		"/api/social/rss/blogs": {
@@ -143953,7 +143953,7 @@
 				"tags": [
 					"social"
 				],
-				"summary": "Activity posts, feed comments or profile wall comments of all players (mod)",
+				"summary": "Posts, feed comments or profile wall comments of all players (mod)",
 				"parameters": [
 					{
 						"in": "query",
