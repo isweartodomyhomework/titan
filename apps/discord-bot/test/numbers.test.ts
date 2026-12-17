@@ -3,8 +3,10 @@ import { describe, expect, test } from "bun:test";
 
 import { cardKind } from "../src/cards/registry";
 import { leaderboardLine } from "../src/commands";
-import { levelText } from "../src/text";
-import { fixturePlayer, SITE_HOST } from "./card-fixtures";
+import { escapeName } from "../src/interaction";
+import { cleanName, levelText } from "../src/text";
+import { SITE_HOST } from "./card-fixtures";
+import { fixturePlayer } from "./player-fixtures";
 
 /** A raw decimal in front of "XP". */
 const DECIMAL_XP_RE = /\d\.\d+ XP/;
@@ -58,5 +60,13 @@ describe("rebirths", () => {
 			site: SITE_HOST,
 		} as const;
 		expect(cardKind(spec).describe(spec)).toContain("level R2 · 4");
+	});
+});
+
+describe("colour codes in names", () => {
+	test("are not shown, and a # that is no code stays", () => {
+		expect(cleanName("<#ef8141>Poot Man")).toBe("Poot Man");
+		expect(cleanName("#ff0000Red #1 Fan")).toBe("Red #1 Fan");
+		expect(escapeName("<#ef8141>")).toBe("Unnamed");
 	});
 });

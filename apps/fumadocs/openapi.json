@@ -51943,6 +51943,9 @@
 															"rank": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "number"
+															},
 															"xp": {
 																"type": "number"
 															}
@@ -53549,6 +53552,9 @@
 																"total"
 															],
 															"additionalProperties": false
+														},
+														"rebirths": {
+															"type": "number"
 														},
 														"score": {
 															"type": "number"

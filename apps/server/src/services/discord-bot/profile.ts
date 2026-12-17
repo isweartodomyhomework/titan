@@ -12,6 +12,7 @@ import {
 
 import { USER_BADGE_LABELS, userBadge } from "../core/badges";
 import { levelXp } from "../core/level";
+import { type ShownLevelSource, shownXp } from "../core/shown-level";
 import { hours } from "../guilds/dto";
 import { guildTagOfUser } from "../guilds/tags";
 import { itemImageUrl } from "../inventory/catalog";
@@ -68,8 +69,8 @@ export async function profileLookup(of: ProfileOf): Promise<ProfileLookup> {
 			.select("role")
 			.lean<{ _id: unknown; role?: string | null } | null>(),
 		ProfileModel.findOne({ steamId })
-			.select("plusUntil")
-			.lean<{ plusUntil?: Date | null } | null>(),
+			.select("plusUntil rebirth score")
+			.lean<(ShownLevelSource & { plusUntil?: Date | null }) | null>(),
 	]);
 	const userId = user ? String(user._id) : null;
 	const [badges, guild, playtime] = await Promise.all([
@@ -77,7 +78,8 @@ export async function profileLookup(of: ProfileOf): Promise<ProfileLookup> {
 		userId ? guildTagOfUser(userId) : null,
 		playtimeOf(steamId),
 	]);
-	const { into, span } = levelXp(player.score);
+	// The bar belongs to the level shown, which starts over at a rebirth.
+	const { into, span } = levelXp(shownXp(owner));
 	const label = userBadge(user?.role, owner?.plusUntil);
 	return {
 		player,

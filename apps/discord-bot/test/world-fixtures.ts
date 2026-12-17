@@ -35,12 +35,13 @@ export const guild = (over: Partial<Guild> = {}): GuildView => ({
 	status: "ok",
 	top: [
 		["Fixture Alpha", "owner", 50, 354_840],
-		["Фикстура Браво", "officer", 49, 331_002],
+		["<#ef8141>Фикстура Браво", "officer", 49, 331_002, 2],
 		["Fixture [x](https://e.x) @everyone", "member", 38, 201_777],
-	].map(([name, rank, level, xp]) => ({
+	].map(([name, rank, level, xp, rebirths]) => ({
 		level: level as number,
 		name: name as string,
 		rank: rank as string,
+		rebirths: rebirths as number | undefined,
 		xp: xp as number,
 	})),
 	...over,

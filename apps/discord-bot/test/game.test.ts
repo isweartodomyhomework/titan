@@ -5,7 +5,8 @@ import { describe, expect, test } from "bun:test";
 import { timeLeft } from "../src/text";
 import { ID } from "./fixtures";
 import { bot, SITE } from "./game-bot";
-import { NOW, SERVER_ID, season, servers, YOU } from "./game-fixtures";
+import { NOW, PROFILE, SERVER_ID, season, servers, YOU } from "./game-fixtures";
+import { fixturePlayer } from "./player-fixtures";
 
 describe("time left", () => {
 	test("days, then hours, then the end", () => {
@@ -47,6 +48,26 @@ describe("/profile", () => {
 			`${SITE}/u/76561198300000001`,
 			`${SITE}/guilds/FIX`,
 		]);
+	});
+
+	test("after a rebirth the level carries the R mark, names lose colour codes", async () => {
+		const { run } = bot({
+			profile: () =>
+				Promise.resolve({
+					player: fixturePlayer({
+						level: 12,
+						name: "<#ef8141>Reborn",
+						rebirths: 2,
+					}),
+					profile: PROFILE,
+					status: "ok",
+				}),
+		});
+		const [hero] = (await run("profile")).card?.blocks ?? [];
+		expect(hero).toMatchObject({
+			figure: { label: "Level", value: "R2 · 12" },
+			name: "Reborn",
+		});
 	});
 
 	test("a member who shares is shown, a name is looked up", async () => {

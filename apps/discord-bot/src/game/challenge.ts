@@ -4,7 +4,7 @@ import type { ChallengeView } from "../backend-progress";
 import type { PanelBlock } from "../cards/panel";
 import type { Command, CommandContext } from "../context";
 import { invoker, linkButton, reply } from "../interaction";
-import { num, timeLeft } from "../text";
+import { num, playerName, timeLeft } from "../text";
 import { panelReply } from "./panel-reply";
 
 type Week = NonNullable<ChallengeView["week"]>;
@@ -45,7 +45,7 @@ function blocksOf({ top, you }: ChallengeView, week: Week): PanelBlock[] {
 			head: "Top players",
 			rows: top.map((r) => ({
 				rank: r.rank,
-				text: r.name,
+				text: playerName(r.name),
 				values: [`${num(r.points)} points`],
 			})),
 			type: "rows",

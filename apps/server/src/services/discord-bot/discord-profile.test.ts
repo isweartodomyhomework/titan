@@ -93,6 +93,19 @@ describe("GET /profile", () => {
 		expect(badges.every((b) => b.name.startsWith("Badge "))).toBe(true);
 	});
 
+	test("after a rebirth: the level and its XP start over, the total stays", async () => {
+		const where = { userId: userIds.Bravo };
+		await ProfileModel.updateOne(where, {
+			$set: { rebirth: { count: 2, spentXp: 2500 } },
+		});
+		const { body } = await profile("?q=Bravo");
+		await ProfileModel.updateOne(where, { $unset: { rebirth: 1 } });
+		expect(body).toMatchObject({
+			player: { level: 2, rebirths: 2, score: 5000 },
+			profile: { xpForNextLevel: 1000, xpIntoLevel: 500 },
+		});
+	});
+
 	test("a player with nothing extra: empty, not an error", async () => {
 		const { body } = await profile("?self=true", ID.alpha);
 		expect(body).toMatchObject({

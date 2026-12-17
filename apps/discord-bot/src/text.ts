@@ -17,8 +17,21 @@ export function cleanText(text: string, max: number): string {
 	return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-/** A player name on one line, at most NAME_MAX characters. */
-export const cleanName = (name: string) => cleanText(name, NAME_MAX);
+/**
+ * In-game colour codes players keep in their Steam name: `<#ef8141>`, `#ef8141`.
+ * The same rule as plainPlayerName in packages/contracts, which the bot image
+ * does not carry.
+ */
+const COLOUR_CODE_RE = /<#[0-9a-f]{6}(?:[0-9a-f]{2})?>|#[0-9a-f]{6}/gi;
+
+const withoutCodes = (name: string) => name.replace(COLOUR_CODE_RE, "").trim();
+
+/** A player name without its colour codes, for a card's own layout to cut. */
+export const playerName = (name: string) => withoutCodes(name) || "Unnamed";
+
+/** A name on one line, without colour codes, at most NAME_MAX characters. */
+export const cleanName = (name: string) =>
+	cleanText(withoutCodes(name), NAME_MAX);
 
 // Whole numbers only: country XP is a sum of averages and arrives with decimals.
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });

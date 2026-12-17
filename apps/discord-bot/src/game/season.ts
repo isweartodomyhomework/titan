@@ -4,7 +4,7 @@ import type { SeasonView } from "../backend-game";
 import type { PanelBlock } from "../cards/panel";
 import type { Command, CommandContext } from "../context";
 import { invoker, linkButton, notice, reply } from "../interaction";
-import { num, timeLeft } from "../text";
+import { num, playerName, timeLeft } from "../text";
 import { panelReply } from "./panel-reply";
 
 type You = NonNullable<SeasonView["you"]>;
@@ -73,7 +73,7 @@ export const seasonCommand =
 				rows: top.map((r) => ({
 					flag: r.countryCode,
 					rank: r.rank,
-					text: r.name,
+					text: playerName(r.name),
 					values: [`Level ${num(r.level)}`, `${num(r.xp)} XP`],
 				})),
 				type: "rows",

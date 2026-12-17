@@ -3,7 +3,7 @@
 import type { ProfileLookup } from "../backend-game";
 import type { PanelBlock } from "../cards/panel";
 import type { Command, CommandContext } from "../context";
-import { num } from "../text";
+import { levelText, num, playerName } from "../text";
 import { panelReply } from "./panel-reply";
 import { nobodyNamed, notShown, wantedPlayer } from "./player-option";
 
@@ -19,13 +19,13 @@ function blocksOf({ player, profile }: Found): PanelBlock[] {
 	const { badges, badgesOwned, guild } = profile;
 	const blocks: PanelBlock[] = [
 		{
-			figure: { label: "Level", value: num(player.level) },
+			figure: { label: "Level", value: levelText(player) },
 			flag: player.country?.code,
 			lines: [
 				guild ? `[${guild.tag}] ${guild.name}` : "In no guild",
 				...(profile.title ? [profile.title] : []),
 			],
-			name: player.name,
+			name: playerName(player.name),
 			picture: player.avatar,
 			type: "hero",
 		},

@@ -13,7 +13,7 @@ import {
 	option,
 	reply,
 } from "../interaction";
-import { cleanText, num } from "../text";
+import { cleanText, levelText, num, playerName } from "../text";
 import { panelReply } from "./panel-reply";
 
 type Found = Extract<GuildView, { status: "ok" }>;
@@ -46,7 +46,7 @@ function blocksOf({ guild, lastWeek: week, top }: Found): PanelBlock[] {
 				value: guild.position === null ? "None" : `#${num(guild.position)}`,
 			},
 			lines: [
-				`[${guild.tag}]${guild.owner ? ` · Owner ${guild.owner}` : ""}`,
+				`[${guild.tag}]${guild.owner ? ` · Owner ${playerName(guild.owner)}` : ""}`,
 				...(about ? [about] : []),
 			],
 			name: guild.name,
@@ -70,9 +70,9 @@ function blocksOf({ guild, lastWeek: week, top }: Found): PanelBlock[] {
 		blocks.push({
 			head: "Top members",
 			rows: top.map((m, n) => ({
-				note: `${RANKS[m.rank] ?? "Member"} · Level ${num(m.level)}`,
+				note: `${RANKS[m.rank] ?? "Member"} · Level ${levelText(m)}`,
 				rank: n + 1,
-				text: m.name,
+				text: playerName(m.name),
 				values: [`${num(m.xp)} XP`],
 			})),
 			type: "rows",

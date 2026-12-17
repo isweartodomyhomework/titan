@@ -56,6 +56,12 @@ export async function guildView(rawTag: string): Promise<GuildView> {
 		top: [...members]
 			.sort((a, b) => b.xp - a.xp)
 			.slice(0, TOP)
-			.map((m) => ({ level: m.level, name: m.name, rank: m.rank, xp: m.xp })),
+			.map((m) => ({
+				level: m.level,
+				name: m.name,
+				rank: m.rank,
+				rebirths: m.rebirths,
+				xp: m.xp,
+			})),
 	};
 }
