@@ -136,6 +136,7 @@ public Action Tick(Handle t)
 {
 	g_iT++;
 	if (g_iPhase != 1) return Plugin_Continue;
+	ConVar idle = FindConVar("mp_idledealmethod"); if (idle != null && idle.IntValue != 0) idle.SetInt(0); // the game kicks helpers that never move (#708)
 	int st = view_as<int>(GameRules_GetRoundState()); if (g_iWaveAt) { ConVar s = FindConVar("sv_allow_point_servercommand"); char v[16]; s.GetString(v, 16); if (!StrEqual(v, "always")) s.SetString("always"); }
 	if (g_iT == 8) for (int i = 0; i < PUP; i++) { char n[16]; Format(n, 16, "Helper%d", i + 1); g_iBot[i] = CreateFakeClient(n); }
 	if (g_iT == 12) { int red; for (int i = 0; i < PUP; i++) if (g_iBot[i] > 0) { ChangeClientTeam(g_iBot[i], 2); TF2_SetPlayerClass(g_iBot[i], view_as<TFClassType>(i + 1)); TF2_RespawnPlayer(g_iBot[i]); SDKHook(g_iBot[i], SDKHook_OnTakeDamage, Dmg); if (GetClientTeam(g_iBot[i]) == 2) red++; } L("HELPERS red=%d state=%d", red, st); }

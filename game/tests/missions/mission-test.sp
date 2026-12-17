@@ -22,7 +22,7 @@ public Plugin myinfo = { name = "titan mission test", author = "titan.tf", descr
 
 char g_mission[PLATFORM_MAX_PATH], g_map[PLATFORM_MAX_PATH], g_before[PLATFORM_MAX_PATH];
 float g_speed = 4.0;
-int g_stuck = 240, g_t, g_bot[PUPPETS], g_restarts, g_tour, g_asked;
+int g_stuck = 240, g_t, g_bot[PUPPETS], g_botId[PUPPETS], g_restarts, g_tour, g_asked;
 bool g_running, g_over, g_explored, g_loaded;
 int g_tanks, g_tanksMoved, g_tank[8], g_tankAt[8]; // tanks of this wave, and those alive now
 float g_tankFrom[8][3];
@@ -207,14 +207,23 @@ void Speed(float f)
 	FindConVar("host_timescale").SetFloat(f);
 }
 
+// The game kicks a defender that never moves, and without defenders the next wave never starts (#708, run mt1217).
+// So idle kicks stay off, and a defender that is gone anyway comes back.
 void Puppets()
 {
-	if (g_t == 3) for (int i = 0; i < PUPPETS; i++)
+	if (g_t < 3) return;
+	ConVar idle = FindConVar("mp_idledealmethod");
+	if (idle != null && idle.IntValue != 0) idle.SetInt(0);
+	for (int i = 0; i < PUPPETS; i++)
 	{
+		if (GetClientOfUserId(g_botId[i]) > 0 || (g_t != 3 && g_t % 5 != 0)) continue;
 		char n[16];
 		Format(n, sizeof(n), "Defender%d", i + 1);
-		g_bot[i] = CreateFakeClient(n);
+		int c = CreateFakeClient(n);
+		g_botId[i] = c > 0 ? GetClientUserId(c) : 0;
+		if (g_t > 3) Say("PUPPET %d came back at %d", i + 1, g_t);
 	}
+	for (int i = 0; i < PUPPETS; i++) g_bot[i] = GetClientOfUserId(g_botId[i]);
 	if (g_t < 6) return;
 	for (int i = 0; i < PUPPETS; i++)
 	{
