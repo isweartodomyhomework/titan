@@ -65,7 +65,7 @@ describe("player contract rules", () => {
 				(m[1] ?? "").trim().split(SPACES)
 			)
 		);
-		expect(dead.has("play_time")).toBe(true);
+		expect(dead.has("spend_credits")).toBe(true);
 		for (const code of PLAYER_CONTRACT_LAW_CODES) {
 			// Mode objectives come from titan-modes and configs/titan/modes
 			// (scripts/game/gen-modes.test.ts), not from codes.inc.

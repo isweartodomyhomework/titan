@@ -17,7 +17,7 @@
 // Modules (titan-law/*.sp): globals, dispatch (Law_Fire + debug), natives,
 // combat (deaths, damage, healing, player-vs-player events), objective
 // (payload, captures, buildings, movement, round start/end), mvm, misc
-// (halloween, pickups, goomba, Slender Fortress, spawn).
+// (halloween, pickups, goomba, Slender Fortress, spawn), playtime (play_time).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -44,6 +44,7 @@
 #include "titan-law/objective.sp"
 #include "titan-law/mvm.sp"
 #include "titan-law/misc.sp"
+#include "titan-law/playtime.sp"
 
 public Plugin myinfo =
 {
@@ -75,6 +76,7 @@ public void OnPluginStart()
 	Objective_Init();
 	MvM_Init();
 	Misc_Init();
+	Playtime_Init();
 
 	g_bIdle = LibraryExists("idlesystem");
 	g_bFriendly = LibraryExists("friendlysimple");

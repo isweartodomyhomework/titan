@@ -1,0 +1,85 @@
+// The Smissmas season pack from the game server's side (#726): the section
+// hands "Home for the Holidays" to the plugins with the law code `play_time`,
+// the API takes the points titan-law sends for it (one per full minute
+// played), and the rest of the pack keeps its progress.
+import { expect, test } from "bun:test";
+
+import { LawModuleModel, UserChallengeModel } from "@hype/db";
+import { ChallengesSectionSchema } from "@hype/game-contract";
+
+import { startLiveSets } from "../../challenges/auto-start";
+import { ensureSeasonPack, SMISSMAS_2026 } from "../../challenges/season-pack";
+import {
+	A,
+	counters,
+	DAY,
+	join,
+	resultOf,
+	sectionOf,
+	setupSuite,
+	suite,
+} from "./challenges-contracts.fixtures";
+
+setupSuite();
+
+test("a minute played moves Home for the Holidays by one and nothing else", async () => {
+	await LawModuleModel.insertMany(
+		SMISSMAS_2026.challenges.map((c) => ({ code: c.module }))
+	);
+	const yesterday = new Date(Date.now() - DAY);
+	await ensureSeasonPack(
+		{
+			...SMISSMAS_2026,
+			expiresAt: new Date(Date.now() + DAY),
+			unlockAt: yesterday,
+		},
+		yesterday
+	);
+	await join(A);
+	await startLiveSets();
+	const items = async () => {
+		const snap = await suite.sim.snapshot(A, { sections: ["challenges"] });
+		return ChallengesSectionSchema.parse(sectionOf(snap, "challenges")).items;
+	};
+	const before = await items();
+	const id = (module: string) =>
+		before.find((i) => i.module === module)?.id ?? "";
+	expect(before.find((i) => i.module === "play_time")).toMatchObject({
+		goal: 1200,
+		name: "Home for the Holidays",
+		progress: 0,
+	});
+
+	counters(A, { [`challenge:${id("kill")}`]: 7 });
+	await suite.sim.flush();
+	const event = counters(A, { [`challenge:${id("play_time")}`]: 1 });
+	// The answer is lost and sent again: still one point.
+	await suite.sim.flush({ dropResponse: true });
+	const again = await suite.sim.flush();
+	expect(again.results.get(event)?.status).toBe("duplicate");
+	expect(
+		resultOf<{ ignored: string[] }>(again.results.get(event)).ignored
+	).toEqual([]);
+
+	const progress = Object.fromEntries(
+		(await items()).map((i) => [i.module, i.progress])
+	);
+	expect(progress).toEqual({
+		assist: 0,
+		heal: 0,
+		kill: 7,
+		play_time: 1,
+		win_round: 0,
+	});
+
+	// The last minute of the 20 hours finishes it.
+	await UserChallengeModel.updateOne(
+		{ _id: id("play_time") },
+		{ $set: { progress: 1199 } }
+	);
+	counters(A, { [`challenge:${id("play_time")}`]: 1 });
+	await suite.sim.flush();
+	expect(
+		await UserChallengeModel.findById(id("play_time")).lean()
+	).toMatchObject({ progress: 1200, status: "completed" });
+});
