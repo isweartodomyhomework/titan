@@ -12,6 +12,18 @@ import type { ClientSession, ObjectIdType } from "./mongo";
 import type { SupportNotification } from "./notify";
 
 export const ticketHref = (n: number) => `/tickets/${n}`;
+export const adminTicketHref = (n: number) => `/admin/support/tickets/${n}`;
+
+/** The notification the ticket's author gets when staff close it. */
+export const ticketClosedNotification = (
+	number: number
+): SupportNotification => ({
+	href: ticketHref(number),
+	message: `Ticket #${number} has been closed. If your issue has not been resolved, you can reopen it by adding a reply.`,
+	ref: number,
+	title: "Ticket Closed",
+	type: "support.ticket.closed",
+});
 
 /** The notification the ticket's author gets for a staff reply. */
 export const supportReplyNotification = (

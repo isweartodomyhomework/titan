@@ -12,7 +12,7 @@
 // Human-facing numbers (ticket #, invoice #, sponsored server #, article #) are
 // kept as a sequential `number` (legacy rows keep their legacy id as number;
 // new rows draw from `SupportCounter`, see `nextSupportNumber`).
-import { CONTENT_REPORT_TYPES } from "@hype/contracts/support";
+import { CONTENT_REPORT_TYPES, TICKET_SOURCES } from "@hype/contracts/support";
 import type { Model } from "mongoose";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -20,6 +20,7 @@ import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 
 export * from "./staff-applications";
+export * from "./support-relays";
 
 const { ObjectId } = Schema.Types;
 
@@ -103,9 +104,25 @@ export const TICKET_REF_TYPES = [
 ] as const;
 export type TicketRefType = (typeof TICKET_REF_TYPES)[number];
 
+/**
+ * A file sent with a ticket (Discord /bug and /ticket). The bytes live in
+ * upload storage under `key` (the server's services/support/ticket-attachments);
+ * the ticket keeps what the thread view shows.
+ */
+const ticketAttachmentSchema = new Schema(
+	{
+		contentType: { required: true, type: String },
+		key: { required: true, type: String },
+		name: { required: true, type: String },
+		size: { required: true, type: Number },
+	},
+	{ _id: true }
+);
+
 const supportTicketSchema = new Schema(
 	{
 		...legacyField, // id
+		attachments: { default: undefined, type: [ticketAttachmentSchema] },
 		category: { required: true, trim: true, type: String }, // category
 		lastReplyAt: { type: Date }, // derived (support_reply max(date))
 		message: { default: "", type: String }, // message (markdown)
@@ -115,6 +132,8 @@ const supportTicketSchema = new Schema(
 			type: { enum: TICKET_REF_TYPES, type: String },
 		},
 		replyCount: { default: 0, type: Number }, // derived
+		/** Where it was opened (TICKET_SOURCES); absent = the website. */
+		source: { enum: TICKET_SOURCES, type: String },
 		status: {
 			default: TICKET_STATUS.open,
 			enum: Object.values(TICKET_STATUS),

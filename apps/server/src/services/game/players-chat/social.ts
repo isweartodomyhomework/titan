@@ -53,6 +53,7 @@ export function registerSocial(): void {
 			message: payload.message,
 			ref: { id: ctx.eventId, type: "bug" },
 			session,
+			source: "game",
 			subject,
 		});
 		await SupportReportModel.create(

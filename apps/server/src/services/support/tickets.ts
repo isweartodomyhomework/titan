@@ -3,6 +3,10 @@
 
 import { hasRole } from "@hype/auth";
 import {
+	TICKET_SOURCE_LABELS,
+	type TicketSource,
+} from "@hype/contracts/support";
+import {
 	nextSupportNumber,
 	RateLimitModel,
 	SupportReplyModel,
@@ -25,15 +29,21 @@ import {
 	personOrUnknown,
 	SITE_AUTHOR,
 } from "./people";
+import { queueTicketRelay } from "./relays";
+import {
+	type StoredAttachment,
+	ticketAttachmentView,
+} from "./ticket-attachments";
 import { statusLabel } from "./ticket-list";
 import {
 	supportReplyNotification,
-	ticketHref,
+	ticketClosedNotification,
 	writeTicketReply,
 } from "./ticket-replies";
 
 export { statusLabel } from "./ticket-list";
-export { ticketHref } from "./ticket-replies";
+export { adminTicketHref, ticketHref } from "./ticket-replies";
+export { ticketsRss } from "./ticket-rss";
 
 /** Who is acting (resolved by the route from the session). */
 export interface Actor {
@@ -47,14 +57,16 @@ export interface Actor {
 export const isStaffRole = (role: string | null | undefined): boolean =>
 	hasRole(role, "mod");
 
-export const adminTicketHref = (n: number) => `/admin/support/tickets/${n}`;
-
 export interface OpenTicketInput {
 	actor: Actor;
+	/** Files already in upload storage (./ticket-attachments.ts). */
+	attachments?: StoredAttachment[];
 	category: string;
 	message: string;
 	ref?: { id: string; type: TicketRefType };
 	session?: ClientSession;
+	/** Where it was opened; left out for the website. */
+	source?: Exclude<TicketSource, "site">;
 	subject: string;
 }
 
@@ -70,10 +82,14 @@ export async function openTicket(input: OpenTicketInput) {
 			const [ticket] = await SupportTicketModel.create(
 				[
 					{
+						attachments: input.attachments?.length
+							? input.attachments
+							: undefined,
 						category: input.category,
 						message: input.message,
 						number,
 						ref: input.ref,
+						source: input.source,
 						status: TICKET_STATUS.open,
 						steamId: input.actor.steamId ?? undefined,
 						subject: input.subject,
@@ -109,22 +125,28 @@ export async function openTicket(input: OpenTicketInput) {
 /** support.php "New Ticket" (+ Discord "New Ticket #n"). */
 export async function createUserTicket(
 	actor: Actor,
-	body: { category: string; subject: string; message: string }
+	body: { category: string; subject: string; message: string },
+	from: Pick<OpenTicketInput, "attachments" | "source"> = {}
 ) {
-	const ticket = await openTicket({ actor, ...body });
-	alertNewTicket(ticket.number, body);
+	const ticket = await openTicket({ actor, ...body, ...from });
+	alertNewTicket(ticket.number, body, from.source);
 	return { number: ticket.number };
 }
 
+/** " (from Discord)" in a staff alert; nothing for the website. */
+export const viaSource = (source?: TicketSource): string =>
+	source ? ` (from ${TICKET_SOURCE_LABELS[source]})` : "";
+
 function alertNewTicket(
 	number: number,
-	body: { category: string; subject: string; message: string }
+	body: { category: string; subject: string; message: string },
+	source?: TicketSource
 ) {
 	alertStaff({
 		color: DISCORD_COLORS.created,
 		description: body.message,
 		ticketNumber: number,
-		title: `New Ticket #${number}: ${body.category} (${body.subject})`,
+		title: `New Ticket #${number}: ${body.category} (${body.subject})${viaSource(source)}`,
 	});
 }
 
@@ -190,6 +212,9 @@ export async function getTicketThread(
 			staff: r.staff,
 		})),
 		ticket: {
+			attachments: (ticket.attachments ?? []).map((a) =>
+				ticketAttachmentView(ticket.number, a)
+			),
 			category: ticket.category,
 			createdAt: ticket.createdAt,
 			html: renderTicketMarkdown(ticket.message),
@@ -199,6 +224,7 @@ export async function getTicketThread(
 			ref: ticket.ref?.type
 				? { id: ticket.ref.id ?? null, type: ticket.ref.type }
 				: null,
+			source: ticket.source ?? "site",
 			status: ticket.status,
 			statusLabel: statusLabel(ticket.status),
 			subject: ticket.subject,
@@ -241,16 +267,15 @@ export async function replyToTicket(
 			if (opts.close) {
 				await notifyUser(
 					ticket.userId,
-					{
-						href: ticketHref(ticket.number),
-						message: `Ticket #${ticket.number} has been closed. If your issue has not been resolved, you can reopen it by adding a reply.`,
-						ref: ticket.number,
-						title: "Ticket Closed",
-						type: "support.ticket.closed",
-					},
+					ticketClosedNotification(ticket.number),
 					session
 				);
 			}
+			await queueTicketRelay(
+				ticket,
+				{ close: opts.close === true, kind: "reply", message },
+				session
+			);
 		}
 		return {
 			category: ticket.category,
@@ -335,15 +360,10 @@ export async function closeTicket(
 		if (asStaff) {
 			await notifyUser(
 				ticket.userId,
-				{
-					href: ticketHref(ticket.number),
-					message: `Ticket #${ticket.number} has been closed. If your issue has not been resolved, you can reopen it by adding a reply.`,
-					ref: ticket.number,
-					title: "Ticket Closed",
-					type: "support.ticket.closed",
-				},
+				ticketClosedNotification(ticket.number),
 				session
 			);
+			await queueTicketRelay(ticket, { kind: "closed" }, session);
 		}
 		return ticket;
 	});
@@ -382,33 +402,6 @@ export async function ticketStatusMap(ids: ObjectIdType[]) {
 	return new Map(
 		docs.map((d) => [String(d._id), { number: d.number, status: d.status }])
 	);
-}
-
-const XML_ESCAPES: Record<string, string> = {
-	"'": "&apos;",
-	'"': "&quot;",
-	"&": "&amp;",
-	"<": "&lt;",
-	">": "&gt;",
-};
-const xml = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c] ?? c);
-
-/** rss_tickets.php: 10 latest tickets as RSS 2.0 (staff only). */
-export async function ticketsRss(siteUrl: string): Promise<string> {
-	const docs = await SupportTicketModel.find(
-		{},
-		{ category: 1, createdAt: 1, message: 1, number: 1, status: 1, subject: 1 }
-	)
-		.sort({ number: -1 })
-		.limit(10)
-		.lean();
-	const items = docs
-		.map((t) => {
-			const link = `${siteUrl}${adminTicketHref(t.number)}`;
-			return `<item><title>${xml(`${t.subject} (${t.category}) [${statusLabel(t.status)}]`)}</title><link>${xml(link)}</link><guid>${xml(link)}</guid><pubDate>${new Date(t.createdAt).toUTCString()}</pubDate><description>${xml(t.message)}</description></item>`;
-		})
-		.join("");
-	return `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title>Support Tickets</title><link>${xml(`${siteUrl}/admin/support/tickets`)}</link><description>Latest support tickets</description>${items}</channel></rss>`;
 }
 
 /** Ticket category for ban appeals (support.php "Bans" group). */

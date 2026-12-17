@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { type AppContext, currentUser } from "../../lib/http";
-import { cleanText } from "../../lib/sanitize";
 import type { Actor } from "../../services/support/tickets";
 
 /** Resolve the acting user (session user + profile) for support services. */
@@ -21,28 +20,7 @@ export function actorOf(c: AppContext): Actor {
 export const maybeActor = (c: AppContext): Actor | null =>
 	c.get("user") ? actorOf(c) : null;
 
-/** Required, cleaned single-line text. */
-export const line = (max: number) =>
-	z
-		.string()
-		.transform((s) => cleanText(s, max).replace(/\s+/g, " "))
-		.pipe(z.string().min(1, "Required").max(max));
-
-/** Required, cleaned multi-line text (markdown). */
-export const text = (max: number) =>
-	z
-		.string()
-		.max(max * 2)
-		.transform((s) => cleanText(s.replace(/\r/g, ""), max))
-		.pipe(z.string().min(1, "Required").max(max));
-
-/** Optional multi-line text ("" allowed). */
-export const optionalText = (max: number) =>
-	z
-		.string()
-		.max(max * 2)
-		.optional()
-		.transform((s) => cleanText((s ?? "").replace(/\r/g, ""), max));
+export { line, optionalText, text } from "../../lib/text-schemas";
 
 /** Route param `:number` (ticket / invoice / server / article number). */
 export const numberParam = z.object({

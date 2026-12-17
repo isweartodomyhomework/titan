@@ -1,4 +1,7 @@
-import type { TicketListItem } from "@hype/contracts/support";
+import {
+	TICKET_SOURCE_LABELS,
+	type TicketListItem,
+} from "@hype/contracts/support";
 import {
 	Table,
 	TableBody,
@@ -56,6 +59,9 @@ export function TicketTable({
 								</Link>
 								<span className="text-muted-foreground text-xs">
 									<Highlight text={t.category} words={words} />
+									{showOwner && t.source !== "site"
+										? ` · ${TICKET_SOURCE_LABELS[t.source]}`
+										: ""}
 									{t.replyCount > 0 ? ` · ${t.replyCount} replies` : ""}
 								</span>
 							</TableCell>

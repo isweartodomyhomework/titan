@@ -23,7 +23,12 @@ import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportNotFound } from "../errors";
 import { isValidObjectId } from "../mongo";
-import { type Actor, openTicket } from "../tickets";
+import {
+	type Actor,
+	type OpenTicketInput,
+	openTicket,
+	viaSource,
+} from "../tickets";
 import { withTicketStatus } from "./shared";
 
 /* ------------------------------ player / bug ------------------------------ */
@@ -75,7 +80,8 @@ export async function submitPlayerReport(
 
 export async function submitBugReport(
 	actor: Actor,
-	input: { evidence: string; description: string }
+	input: { evidence: string; description: string },
+	from: Pick<OpenTicketInput, "attachments" | "source"> = {}
 ) {
 	const message = `**Evidence**\n\n${input.evidence}\n \n**Details**\n\n${input.description}`;
 	const ticket = await withTransaction(async (session) => {
@@ -86,6 +92,7 @@ export async function submitBugReport(
 			ref: { id: "bug", type: "bug" },
 			session,
 			subject: "Bug Report",
+			...from,
 		});
 		await SupportReportModel.create(
 			[
@@ -105,7 +112,7 @@ export async function submitBugReport(
 		color: DISCORD_COLORS.created,
 		description: input.description,
 		ticketNumber: ticket.number,
-		title: `New Bug Report #${ticket.number}`,
+		title: `New Bug Report #${ticket.number}${viaSource(from.source)}`,
 	});
 	return { number: ticket.number };
 }

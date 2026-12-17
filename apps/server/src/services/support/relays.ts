@@ -1,0 +1,188 @@
+// Staff replies and closes sent back to where a ticket was opened.
+//
+// A ticket opened from the Discord bot (/bug, /ticket) or the Steam bot's chat
+// (!bug, !ticket) gets each staff reply and close queued here, in the same
+// transaction as the reply. The Discord presence service (the only service
+// that holds the bot token) sends them as DMs; the Steam bot sends them in
+// Steam chat. Each bot fetches its own channel through its bot API
+// (routes/discord-tickets.ts, routes/steam-chat.ts), claims the rows for a
+// while and reports each one sent or not.
+import type { TicketSource } from "@hype/contracts/support";
+import {
+	AccountModel,
+	SUPPORT_RELAY_MAX_ATTEMPTS,
+	type SupportRelayChannel,
+	SupportRelayModel,
+} from "@hype/db";
+
+import { SITE_URL } from "./constants";
+import type { ClientSession, ObjectIdType } from "./mongo";
+import { ticketHref } from "./ticket-replies";
+
+/**
+ * A poller holds a row it fetched this long before it can go out again; each
+ * further attempt doubles it, so an outage of an hour loses nothing.
+ */
+export const RELAY_CLAIM_MS = 60_000;
+/** Rows one poll takes at most. */
+export const RELAY_BATCH = 20;
+/** The staff text quoted in a relay (Discord DMs take 2000 characters). */
+const RELAY_QUOTE_MAX = 1500;
+
+export interface RelayTicket {
+	_id: ObjectIdType;
+	number: number;
+	source?: TicketSource | null;
+	steamId?: string | null;
+	subject: string;
+	userId: ObjectIdType;
+}
+
+export type RelayEvent =
+	| { close: boolean; kind: "reply"; message: string }
+	| { kind: "closed" };
+
+export interface RelayItem {
+	id: string;
+	/** Discord user id or SteamID64. */
+	target: string;
+	text: string;
+	ticket: number;
+}
+
+const quote = (s: string): string => {
+	const flat = s.trim();
+	return flat.length > RELAY_QUOTE_MAX
+		? `${flat.slice(0, RELAY_QUOTE_MAX - 1)}…`
+		: flat;
+};
+
+/** The plain-text message the player gets (no markdown: Steam shows it raw). */
+export function relayText(ticket: RelayTicket, event: RelayEvent): string {
+	const link = `${SITE_URL}${ticketHref(ticket.number)}`;
+	const head = `Ticket #${ticket.number} (${ticket.subject})`;
+	if (event.kind === "closed") {
+		return `${head} was closed by staff. If it is not solved, reply on the site to reopen it: ${link}`;
+	}
+	const closed = event.close ? " and closed it" : "";
+	return `Staff replied to ${head}${closed}:\n\n${quote(event.message)}\n\nReply on the site: ${link}`;
+}
+
+/** Where the ticket's owner is reached, or null when there is no way back. */
+async function relayTarget(
+	ticket: RelayTicket,
+	session: ClientSession
+): Promise<{ channel: SupportRelayChannel; target: string } | null> {
+	if (ticket.source === "steam") {
+		return ticket.steamId ? { channel: "steam", target: ticket.steamId } : null;
+	}
+	if (ticket.source === "discord") {
+		const link = await AccountModel.findOne({
+			providerId: "discord",
+			userId: ticket.userId,
+		})
+			.select({ accountId: 1 })
+			.session(session)
+			.lean<{ accountId: string } | null>();
+		return link ? { channel: "discord", target: link.accountId } : null;
+	}
+	return null;
+}
+
+/**
+ * Queue the message for a staff reply or close when the ticket came from
+ * Discord or Steam chat (no-op otherwise, or when the Discord link was removed
+ * since). Runs inside the reply's transaction.
+ */
+export async function queueTicketRelay(
+	ticket: RelayTicket,
+	event: RelayEvent,
+	session: ClientSession
+): Promise<void> {
+	const to = await relayTarget(ticket, session);
+	if (!to) {
+		return;
+	}
+	await SupportRelayModel.create(
+		[
+			{
+				channel: to.channel,
+				target: to.target,
+				text: relayText(ticket, event),
+				ticketId: ticket._id,
+			},
+		],
+		{ session }
+	);
+}
+
+/**
+ * Up to RELAY_BATCH pending rows of one channel, oldest first, claimed for
+ * RELAY_CLAIM_MS or longer. Each claim counts as an attempt; a row claimed
+ * SUPPORT_RELAY_MAX_ATTEMPTS times without being sent is marked failed.
+ */
+export async function claimRelays(
+	channel: SupportRelayChannel,
+	now = new Date()
+): Promise<RelayItem[]> {
+	await SupportRelayModel.updateMany(
+		{
+			attempts: { $gte: SUPPORT_RELAY_MAX_ATTEMPTS },
+			channel,
+			claimedUntil: { $lt: now },
+			state: "pending",
+		},
+		{ $set: { state: "failed" } }
+	);
+	const free = {
+		$or: [{ claimedUntil: null }, { claimedUntil: { $lt: now } }],
+		channel,
+		state: "pending" as const,
+	};
+	const candidates = await SupportRelayModel.find(free)
+		.sort({ createdAt: 1 })
+		.limit(RELAY_BATCH)
+		.select({ attempts: 1 })
+		.lean();
+	const items: RelayItem[] = [];
+	for (const { _id, attempts } of candidates) {
+		const until = new Date(now.getTime() + RELAY_CLAIM_MS * 2 ** attempts);
+		// One row at a time so two pollers never claim the same row.
+		// biome-ignore lint/performance/noAwaitInLoops: see above
+		const row = await SupportRelayModel.findOneAndUpdate(
+			{ _id, ...free },
+			{ $inc: { attempts: 1 }, $set: { claimedUntil: until } },
+			{ new: true }
+		)
+			.populate<{ ticketId: { number: number } | null }>("ticketId", {
+				number: 1,
+			})
+			.lean();
+		if (row?.ticketId) {
+			items.push({
+				id: String(row._id),
+				target: row.target,
+				text: row.text,
+				ticket: row.ticketId.number,
+			});
+		}
+	}
+	return items;
+}
+
+/**
+ * A bot's report on one relay of its channel: sent, or failed for good (the
+ * player blocks DMs, is not a Steam friend any more). Anything else the bot
+ * leaves alone and the row comes back after its claim runs out.
+ */
+export async function finishRelay(
+	channel: SupportRelayChannel,
+	id: string,
+	sent: boolean
+): Promise<boolean> {
+	const res = await SupportRelayModel.updateOne(
+		{ _id: id, channel, state: "pending" },
+		{ $set: { claimedUntil: null, state: sent ? "sent" : "failed" } }
+	);
+	return res.matchedCount === 1;
+}

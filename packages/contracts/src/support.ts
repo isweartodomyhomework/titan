@@ -23,7 +23,32 @@ export interface ContentReportRequest {
 	type: ContentReportType;
 }
 
+/**
+ * Where a ticket was opened: the website, the Discord bot (/bug, /ticket),
+ * the Steam bot's chat (!bug, !ticket) or the game (!report). A ticket stored
+ * without one is from the website.
+ */
+export const TICKET_SOURCES = ["site", "discord", "steam", "game"] as const;
+export type TicketSource = (typeof TICKET_SOURCES)[number];
+
+export const TICKET_SOURCE_LABELS: Record<TicketSource, string> = {
+	discord: "Discord",
+	game: "In game",
+	site: "Website",
+	steam: "Steam chat",
+};
+
 /* -------------------------------- responses ------------------------------- */
+
+/** A file sent with a ticket (Discord /bug and /ticket). */
+export interface TicketAttachment {
+	contentType: string;
+	id: string;
+	name: string;
+	size: number;
+	/** Where the owner and staff open it (signed-in, same site). */
+	url: string;
+}
 
 export interface Person {
 	avatar: string;
@@ -43,6 +68,7 @@ export interface TicketListItem {
 	number: number;
 	owner?: Person;
 	replyCount: number;
+	source: TicketSource;
 	status: number;
 	statusLabel: string;
 	subject: string;
@@ -57,6 +83,7 @@ export interface TicketThread {
 		staff: boolean;
 	}[];
 	ticket: {
+		attachments: TicketAttachment[];
 		category: string;
 		createdAt: string;
 		html: string;
@@ -64,6 +91,7 @@ export interface TicketThread {
 		number: number;
 		owner: Person;
 		ref: { id: string | null; type: string } | null;
+		source: TicketSource;
 		status: number;
 		statusLabel: string;
 		subject: string;

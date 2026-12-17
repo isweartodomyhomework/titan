@@ -1,0 +1,53 @@
+// Work package: support (relays)
+//
+// Staff replies and closes of a ticket opened from Discord or Steam chat,
+// waiting to be sent back to the player there: by DM from the Discord bot's
+// presence service, or in Steam chat by the Steam bot. Each bot fetches its
+// own channel's rows (claiming them for a while so two pollers never send
+// one twice) and marks each one sent or failed. Rows go away on their own a
+// week after they were made (TTL), sent or not.
+import { type InferSchemaType, Schema } from "mongoose";
+
+import { defineModel } from "../lib/model";
+
+const { ObjectId } = Schema.Types;
+
+export const SUPPORT_RELAY_CHANNELS = ["discord", "steam"] as const;
+export type SupportRelayChannel = (typeof SUPPORT_RELAY_CHANNELS)[number];
+
+/** A relay is tried this many times (about four hours), then left as failed. */
+export const SUPPORT_RELAY_MAX_ATTEMPTS = 8;
+/** Rows (sent or not) are dropped this long after they were made. */
+export const SUPPORT_RELAY_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+const supportRelaySchema = new Schema(
+	{
+		attempts: { default: 0, type: Number },
+		channel: { enum: SUPPORT_RELAY_CHANNELS, required: true, type: String },
+		/** A poller has it until then; after that it may be fetched again. */
+		claimedUntil: { default: null, type: Date },
+		/** "pending" until a bot says it was sent, or gave up ("failed"). */
+		state: {
+			default: "pending",
+			enum: ["pending", "sent", "failed"],
+			type: String,
+		},
+		/** Where it goes: a Discord user id or a SteamID64. */
+		target: { required: true, type: String },
+		/** The plain-text message, ready to send. */
+		text: { required: true, type: String },
+		ticketId: { ref: "SupportTicket", required: true, type: ObjectId },
+	},
+	{ collection: "support_relays", timestamps: true, versionKey: false }
+);
+supportRelaySchema.index({ channel: 1, state: 1, claimedUntil: 1 });
+supportRelaySchema.index(
+	{ createdAt: 1 },
+	{ expireAfterSeconds: SUPPORT_RELAY_TTL_SECONDS }
+);
+
+export const SupportRelayModel = defineModel(
+	"SupportRelay",
+	supportRelaySchema
+);
+export type SupportRelay = InferSchemaType<typeof supportRelaySchema>;

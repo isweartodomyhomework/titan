@@ -48,6 +48,7 @@ import { secretSantaRoutes } from "./secret-santa";
 import { serversRoutes } from "./servers";
 import { socialRoutes } from "./social";
 import { statsRoutes } from "./stats";
+import { steamChatRoutes } from "./steam-chat";
 import { supportRoutes } from "./support";
 import { tf2CreationsRoutes } from "./tf2-creations";
 import { tf2HudRoutes } from "./tf2-hud";
@@ -94,6 +95,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/maps", mapsRoutes)
 	.route("/support", supportRoutes)
 	.route("/stats", statsRoutes)
+	.route("/tradebot/chat", steamChatRoutes)
 	.route("/tradebot", tradebotRoutes)
 	.route("/content", contentRoutes)
 	.route("/flair", flairRoutes)

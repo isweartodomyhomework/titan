@@ -1,10 +1,15 @@
-import type { TicketThread } from "@hype/contracts/support";
+import {
+	TICKET_SOURCE_LABELS,
+	type TicketThread,
+} from "@hype/contracts/support";
 import { Card, CardContent } from "@hype/ui/components/card";
 import { LockIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Prose } from "@/components/site/prose";
 import { formatDateTime } from "./format";
 import { PersonChip } from "./person-chip";
 import { TicketStatusBadge } from "./status-badge";
+import { TicketFiles } from "./ticket-files";
 
 /** Ticket header + original message + replies (date ASC). Server component. */
 export function TicketThreadView({ thread }: { thread: TicketThread }) {
@@ -17,6 +22,7 @@ export function TicketThreadView({ thread }: { thread: TicketThread }) {
 					<span className="font-mono text-foreground">#{ticket.number}</span>
 				</span>
 				<span>{ticket.category}</span>
+				<span>Source: {TICKET_SOURCE_LABELS[ticket.source]}</span>
 				<span>Created {formatDateTime(ticket.createdAt)}</span>
 				<TicketStatusBadge label={ticket.statusLabel} status={ticket.status} />
 			</div>
@@ -35,7 +41,9 @@ export function TicketThreadView({ thread }: { thread: TicketThread }) {
 				createdAt={ticket.createdAt}
 				html={ticket.html}
 				staff={false}
-			/>
+			>
+				<TicketFiles files={ticket.attachments} />
+			</Message>
 			{replies.length > 0 ? (
 				<div className="space-y-3">
 					<h2 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
@@ -58,11 +66,14 @@ export function TicketThreadView({ thread }: { thread: TicketThread }) {
 
 function Message({
 	author,
+	children,
 	createdAt,
 	html,
 	staff,
 }: {
 	author: TicketThread["ticket"]["owner"];
+	/** Below the text (the ticket's files). */
+	children?: ReactNode;
 	createdAt: string;
 	html: string;
 	staff: boolean;
@@ -80,6 +91,7 @@ function Message({
 					</time>
 				</div>
 				<Prose html={html} />
+				{children}
 			</CardContent>
 		</Card>
 	);

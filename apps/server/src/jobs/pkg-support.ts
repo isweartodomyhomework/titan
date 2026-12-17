@@ -8,6 +8,7 @@ import {
 	issueRenewalInvoices,
 	sendInvoiceReminders,
 } from "../services/support/startups";
+import { sweepTicketFiles } from "../services/support/ticket-attachments";
 import { defineJob, type Job } from "./types";
 
 export const supportJobs: Job[] = [
@@ -53,5 +54,15 @@ export const supportJobs: Job[] = [
 			return result;
 		},
 		schedule: "5,35 * * * *",
+	}),
+	/** Files of tickets that are gone (services/support/ticket-attachments). */
+	defineJob({
+		name: "ticket-files-sweep",
+		run: async (ctx) => {
+			const removed = await sweepTicketFiles();
+			ctx.log("ticket files swept", { removed });
+			return { removed };
+		},
+		schedule: "50 4 * * *",
 	}),
 ];

@@ -1,5 +1,6 @@
 // Ticket list rows (user and staff lists) and the user's own ticket list
 // (legacy tickets.php), with list search over subject, category and number.
+import type { TicketSource } from "@hype/contracts/support";
 import {
 	SupportTicketModel,
 	TICKET_STATUS,
@@ -25,6 +26,7 @@ export const TICKET_LIST_FIELDS = {
 	lastReplyAt: 1,
 	number: 1,
 	replyCount: 1,
+	source: 1,
 	status: 1,
 	subject: 1,
 	userId: 1,
@@ -37,6 +39,7 @@ export interface TicketListDoc {
 	lastReplyAt?: Date;
 	number: number;
 	replyCount?: number;
+	source?: TicketSource | null;
 	status: number;
 	subject: string;
 	userId: ObjectIdType;
@@ -49,6 +52,7 @@ export const toListItem = (t: TicketListDoc) => ({
 	lastReplyAt: t.lastReplyAt ?? null,
 	number: t.number,
 	replyCount: t.replyCount ?? 0,
+	source: t.source ?? "site",
 	status: t.status,
 	statusLabel: statusLabel(t.status),
 	subject: t.subject,

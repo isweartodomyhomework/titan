@@ -3,12 +3,19 @@
 import { pageQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	objectId,
+	rateLimit,
+	requireUser,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { listSearchQ } from "../../lib/list-search-query";
 import { describe } from "../../lib/route-meta";
 import { TICKET_CATEGORIES } from "../../services/support/categories";
 import { MAX_TEXT } from "../../services/support/constants";
+import { readTicketFile } from "../../services/support/ticket-attachments";
 import { listUserTickets } from "../../services/support/ticket-list";
 import {
 	closeTicket,
@@ -57,6 +64,34 @@ export const ticketRoutes = new Hono<AppEnv>()
 	/** GET /tickets/:number — owner only (404 otherwise). */
 	.get("/:number", validate("param", numberParam), async (c) =>
 		c.json(await getTicketThread(c.req.valid("param").number, actorOf(c)))
+	)
+	/**
+	 * GET /tickets/:number/attachments/:id: a file sent with the ticket, for
+	 * its owner and staff (404 for anyone else). Pictures open in the page, the
+	 * rest downloads. The API's policy (default-src 'none', nosniff) keeps
+	 * anything in it from running on this site.
+	 */
+	.get(
+		"/:number/attachments/:id",
+		describe({
+			contentType: "application/octet-stream",
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			summary: "A file sent with a ticket (its owner and staff)",
+		}),
+		rateLimit({ key: "support.ticket.file", max: 120, windowMs: 60_000 }),
+		validate("param", numberParam.extend({ id: objectId })),
+		async (c) => {
+			const { id, number } = c.req.valid("param");
+			const file = await readTicketFile(number, id, actorOf(c));
+			const inline = file.contentType.startsWith("image/");
+			c.header("Content-Type", file.contentType);
+			c.header(
+				"Content-Disposition",
+				`${inline ? "inline" : "attachment"}; filename="${file.name}"`
+			);
+			c.header("Cache-Control", "private, max-age=3600");
+			return c.body(file.bytes, 200);
+		}
 	)
 	/** POST /tickets/:number/replies { message } — reopens a closed ticket. */
 	.post(
