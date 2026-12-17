@@ -85,6 +85,19 @@ const SCENES: Readonly<Record<string, FortuneSceneArt>> = {
 		},
 		sky: "#8e9cc9",
 	},
+	dustbowl: {
+		decor: [],
+		ground: "#a87e54",
+		haze: "#dad7c7",
+		pieces: {
+			"balcony-house": piece(28, 960, 930, 31, 75),
+			factory: piece(34, 960, 606, 82, 39),
+			"middle-building": piece(21, 698, 957, 69, 75),
+			pillbox: piece(30, 960, 808, 18, 39),
+			rocket: piece(26, 818, 880, 50, 37),
+		},
+		sky: "#7cbff1",
+	},
 	granary: {
 		decor: [],
 		ground: "#c49a52",

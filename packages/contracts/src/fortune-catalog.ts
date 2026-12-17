@@ -306,7 +306,7 @@ export const FORTUNE_MAPS: readonly FortuneMap[] = [
  * the next map's art lands; a player waiting on the last finished map moves on
  * at their next load (fortuneCatchUp).
  */
-export const FORTUNE_PLAYABLE_MAPS = 5;
+export const FORTUNE_PLAYABLE_MAPS = 6;
 
 /** Index of the last playable map: a player who finished it stays on it. */
 export const FORTUNE_LAST_MAP =

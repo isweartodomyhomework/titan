@@ -55,6 +55,7 @@ Each map's own 2D skybox, its four side faces joined into one strip.
 | `granary.webp` | `materials/skybox/sky_granary_01{ft,rt,bk,lf}.vtf` |
 | `badwater.webp` | `materials/skybox/sky_hydro_01{ft,rt,bk,lf}.vtf` |
 | `gravelpit.webp` | `materials/skybox/sky_gravel_01{ft,rt,bk,lf}.vtf` |
+| `dustbowl.webp` | `materials/skybox/sky_dustbowl_01side.vtf` (and its mirror image) |
 
 ## Ground (`ground/`)
 
@@ -67,6 +68,7 @@ The base texture of each map's main ground material.
 | `granary.webp` | `materials/nature/blendgrassground001.vmt` (`$basetexture`) |
 | `badwater.webp` | `materials/nature/blendgroundtogravel005.vmt` (`$basetexture`) |
 | `gravelpit.webp` | `materials/nature/gravelground001.vmt` (`$basetexture`) |
+| `dustbowl.webp` | `materials/nature/rockground002.vmt` (`$basetexture`) |
 
 ## Landmarks (`maps/<map>/`)
 
@@ -102,6 +104,11 @@ part of the map kept, in Source units `[x0, y0, z0, x1, y1, z1]`.
 | | `gravelpit/laser-tower` Laser Tower | `[-3800, 300, -900, -1900, 2400, 1100]` |
 | | `gravelpit/red-base` RED Base | `[-5600, 900, -900, -3700, 2900, 1100]` |
 | | `gravelpit/siding` Rail Siding | `[-5200, 4500, -900, -2900, 6000, 1000]` |
+| `maps/cp_dustbowl.bsp` | `dustbowl/pillbox` The Pillbox | `[-2640, -700, -150, -1600, -40, 1300]` |
+| | `dustbowl/rocket` The Rocket | `[250, 400, -20, 830, 1000, 1300]` |
+| | `dustbowl/factory` The Factory | `[-2720, -1520, -150, -1230, -900, 1300]` |
+| | `dustbowl/balcony-house` Balcony House | `[-340, -620, -10, 440, 60, 1300]` |
+| | `dustbowl/middle-building` Middle Building | `[-1180, -2460, -80, -320, -1400, 1300]` |
 
 Scenery that is never built:
 

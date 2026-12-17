@@ -352,6 +352,27 @@ describe("build and repair", () => {
 		});
 		expect(await scoreOf(p.userId)).toBe(xp);
 	});
+
+	test("a finished Gravel Pit board moves on to Dustbowl and is paid nothing twice", async () => {
+		const p = await player();
+		await setBoard(p, {
+			coins: 900,
+			landmarks: built(3, 3, 3, 3, 3),
+			mapIndex: 4,
+			mapsDone: 5,
+		});
+		const before = await scoreOf(p.userId);
+		const { state } = await spinFortune(p.id, 1, opts(T0));
+		expect(state.map.mapId).toBe("dustbowl");
+		expect(state.map.landmarks.map((l) => l.stage)).toEqual([0, 0, 0, 0, 0]);
+		expect(state).toMatchObject({ level: 6, stars: 75 });
+		expect(await boardOf(p.userId)).toMatchObject({
+			mapIndex: 5,
+			mapsDone: 5,
+			stars: 75,
+		});
+		expect(await scoreOf(p.userId)).toBe(before);
+	});
 });
 
 describe("hits log", () => {

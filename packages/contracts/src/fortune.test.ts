@@ -155,15 +155,15 @@ describe("catalog", () => {
 	});
 
 	test("only the maps with art are playable; the rest wait in the catalog", () => {
-		expect(FORTUNE_PLAYABLE_MAPS).toBe(5);
-		expect(FORTUNE_LAST_MAP).toBe(4);
+		expect(FORTUNE_PLAYABLE_MAPS).toBe(6);
+		expect(FORTUNE_LAST_MAP).toBe(5);
 		expect(FORTUNE_MAPS.length).toBeGreaterThan(FORTUNE_PLAYABLE_MAPS);
 	});
 
 	test("a map index is clamped into the playable maps, a landmark is found by id", () => {
 		expect(fortuneMap(-4).id).toBe("2fort");
 		expect(fortuneMap(3.9).id).toBe("badwater");
-		expect(fortuneMap(99).id).toBe("gravelpit");
+		expect(fortuneMap(99).id).toBe("dustbowl");
 		expect(fortuneLandmarkIndex(fortuneMap(0), "intel-room")).toBe(4);
 		expect(fortuneLandmarkIndex(fortuneMap(0), "rocket")).toBe(-1);
 	});
