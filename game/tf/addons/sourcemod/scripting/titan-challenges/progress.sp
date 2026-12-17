@@ -83,7 +83,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 				continue;
 			}
 			g_hFilters[client].GetArray(slot.filter, g_Scratch, sizeof(g_Scratch));
-			if (!Law_CompiledMatches(g_Scratch, client, client2, extra, g_sGamemode))
+			if (!Law_TaskMatches(g_Scratch, "challenge", slot.name, code, client, amount, client2, extra, g_sGamemode))
 			{
 				continue;
 			}

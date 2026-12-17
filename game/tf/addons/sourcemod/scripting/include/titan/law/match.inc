@@ -1,11 +1,43 @@
 // Law_CompiledMatches: evaluates the stateless part of a LawCompiledFilter
 // (law/filter.inc) for one law event: players, kill/damage types, gamemode,
-// map or MvM mission and wave, team counts. No JSON and no string parsing per
-// event. Part of the frozen law interface, included by <titan/law>.
+// map or MvM mission and wave, team counts, placement. No JSON and no string
+// parsing per event. Part of the frozen law interface, included by <titan/law>.
+// Law_WhyNot says which part didn't match (Law_Trace logs it).
+//
+// Meaning of the parts, as in the 2019 plugins (titantf/titan#776):
+//   weapon   the one that did the damage when titan-law knows it
+//            (Law_GetEventWeapon: hits, projectiles, afterburn, sentries), else
+//            the one in the player's hands. Listed ids and classnames are one
+//            list: a weapon on either counts.
+//   robot    any bot, in every mode (a bot on an x1000 server is one too)
+//   human    a real player
+//   alive    not dead and not the player whose death this event is
 #if defined _titan_law_match_included
  #endinput
 #endif
 #define _titan_law_match_included
+
+/** The part of a filter that didn't match (Law_WhyNot). Same order as g_sLawMiss. */
+enum LawMiss
+{
+	LawMiss_None = 0,
+	LawMiss_Unreadable,
+	LawMiss_Yourself,
+	LawMiss_Class,
+	LawMiss_Team,
+	LawMiss_Alive,
+	LawMiss_Condition,
+	LawMiss_Weapon,
+	LawMiss_Target,
+	LawMiss_KillType,
+	LawMiss_DamageType,
+	LawMiss_Gamemode,
+	LawMiss_Map,
+	LawMiss_Counts,
+	LawMiss_Placement,
+};
+
+stock char g_sLawMiss[][] = { "counts", "rule can't be read", "done to yourself", "class", "team", "alive or dead", "condition", "weapon", "other player", "kill type", "damage type", "game mode", "map", "players on the teams", "players alive" };
 
 stock static bool Law_CompareValue(LawCompare op, float actual, float wanted)
 {
@@ -18,41 +50,34 @@ stock static bool Law_CompareValue(LawCompare op, float actual, float wanted)
 	return true;
 }
 
-stock static bool Law_IdSetMatches(LawIdSet set, int value)
+stock static bool Law_HasId(const int[] ids, int count, int value)
 {
-	if (set.anyCount > 0)
+	for (int i = 0; i < count; i++)
 	{
-		bool found = false;
-		for (int i = 0; i < set.anyCount && !found; i++)
+		if (ids[i] == value)
 		{
-			found = set.any[i] == value;
-		}
-		if (!found)
-		{
-			return false;
+			return true;
 		}
 	}
-	for (int i = 0; i < set.noneCount; i++)
-	{
-		if (set.none[i] == value)
-		{
-			return false;
-		}
-	}
-	return true;
+	return false;
 }
 
-/** `value` (any case) is in `any` (when it lists names) and not in `none`. */
-stock bool Law_NameSetMatches(LawNameSet set, const char[] value)
+stock static bool Law_IdSetMatches(LawIdSet set, int value)
 {
-	char needle[LAW_NAME_LEN + 2];
-	Format(needle, sizeof(needle), "|%s|", value);
-	Law_Lower(needle);
-	if (set.anyCount > 0 && StrContains(set.any, needle) == -1)
+	return (set.anyCount == 0 || Law_HasId(set.any, set.anyCount, value)) && !Law_HasId(set.none, set.noneCount, value);
+}
+
+/** Is `value` (any case) one of a "|a|b|" lower-case list? */
+stock static bool Law_HasName(const char[] list, int count, const char[] value)
+{
+	if (count == 0)
 	{
 		return false;
 	}
-	return set.noneCount == 0 || StrContains(set.none, needle) == -1;
+	char needle[LAW_NAME_LEN + 2];
+	Format(needle, sizeof(needle), "|%s|", value);
+	Law_Lower(needle);
+	return StrContains(list, needle) != -1;
 }
 
 /**
@@ -94,11 +119,17 @@ stock bool Law_GamemodeRuleMatches(const char[] rule, const char[] gamemode)
 /** Does any rule of a "|a|b|" list match `gamemode`? */
 stock bool Law_GamemodeListMatches(const char[] list, const char[] gamemode)
 {
-	char rules[LAW_MAX_NAMES + 2][LAW_NAME_LEN];
-	int count = ExplodeString(list, "|", rules, sizeof(rules), sizeof(rules[]));
-	for (int i = 0; i < count; i++)
+	char rule[LAW_NAME_LEN];
+	int pos = 0;
+	while (pos != -1)
 	{
-		if (rules[i][0] != '\0' && Law_GamemodeRuleMatches(rules[i], gamemode))
+		int next = SplitString(list[pos], "|", rule, sizeof(rule));
+		if (next == -1)
+		{
+			strcopy(rule, sizeof(rule), list[pos]);
+		}
+		pos = next == -1 ? -1 : pos + next;
+		if (rule[0] != '\0' && Law_GamemodeRuleMatches(rule, gamemode))
 		{
 			return true;
 		}
@@ -116,69 +147,118 @@ stock bool Law_GamemodeSetMatches(LawNameSet set, const char[] gamemode)
 	return set.noneCount == 0 || !Law_GamemodeListMatches(set.none, gamemode);
 }
 
-stock static bool Law_PlayerMatches(LawPlayerFilter p, int client)
+/** `weapon`: item index and classname of the weapon `client` used in this event, else of the one in their hands. */
+stock void Law_UsedWeapon(int client, int &index, char[] classname, int maxlen)
 {
-	if (!p.present)
+	index = -1;
+	classname[0] = '\0';
+	if (GetFeatureStatus(FeatureType_Native, "Law_GetEventWeapon") == FeatureStatus_Available
+		&& Law_GetEventWeapon(client, index, classname, maxlen))
+	{
+		return;
+	}
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if (weapon > MaxClients && IsValidEntity(weapon))
+	{
+		index = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+		GetEntityClassname(weapon, classname, maxlen);
+	}
+}
+
+/** Ids and classnames are one list, as in the old plugin: on either `any` list is enough, on neither `none` list. */
+stock static bool Law_WeaponMatches(LawPlayerFilter p, int client)
+{
+	if (p.weapons.anyCount + p.weapons.noneCount + p.weaponClasses.anyCount + p.weaponClasses.noneCount == 0)
 	{
 		return true;
 	}
-	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
+	int index;
+	char classname[LAW_NAME_LEN];
+	Law_UsedWeapon(client, index, classname, sizeof(classname));
+	if (p.weapons.anyCount + p.weaponClasses.anyCount > 0
+		&& !Law_HasId(p.weapons.any, p.weapons.anyCount, index)
+		&& !Law_HasName(p.weaponClasses.any, p.weaponClasses.anyCount, classname))
 	{
 		return false;
+	}
+	return !Law_HasId(p.weapons.none, p.weapons.noneCount, index)
+		&& !Law_HasName(p.weaponClasses.none, p.weaponClasses.noneCount, classname);
+}
+
+/** Dead players and the one whose death this event is (still "alive" in a player_death pre hook) are not. */
+stock bool Law_IsAlive(int client)
+{
+	return IsPlayerAlive(client) && GetClientHealth(client) > 0;
+}
+
+stock static LawMiss Law_PlayerMiss(LawPlayerFilter p, int client)
+{
+	if (!p.present)
+	{
+		return LawMiss_None;
+	}
+	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
+	{
+		return LawMiss_Target;
 	}
 	if (p.classMask != 0 && (p.classMask & (1 << view_as<int>(TF2_GetPlayerClass(client)))) == 0)
 	{
-		return false;
+		return LawMiss_Class;
 	}
 	if (p.teamMask != 0 && (p.teamMask & (1 << GetClientTeam(client))) == 0)
 	{
-		return false;
+		return LawMiss_Team;
 	}
 	bool alive = IsPlayerAlive(client);
 	if ((p.state == 1 && !alive) || (p.state == 2 && alive))
 	{
-		return false;
+		return LawMiss_Alive;
 	}
 	for (int i = 0; i < p.condAllCount; i++)
 	{
 		if (!TF2_IsPlayerInCondition(client, view_as<TFCond>(p.condAll[i])))
 		{
-			return false;
+			return LawMiss_Condition;
 		}
 	}
 	for (int i = 0; i < p.condNoneCount; i++)
 	{
 		if (TF2_IsPlayerInCondition(client, view_as<TFCond>(p.condNone[i])))
 		{
-			return false;
+			return LawMiss_Condition;
 		}
 	}
-	if (p.weapons.anyCount + p.weapons.noneCount + p.weaponClasses.anyCount + p.weaponClasses.noneCount > 0)
+	return Law_WeaponMatches(p, client) ? LawMiss_None : LawMiss_Weapon;
+}
+
+/** Is the other player's name on the rule's list? */
+stock static bool Law_NameRulesMatch(LawPlayerFilter target, int client2)
+{
+	char name[MAX_NAME_LENGTH];
+	GetClientName(client2, name, sizeof(name));
+	for (int i = 0; i < target.nameCount; i++)
 	{
-		int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-		int index = -1;
-		char classname[64];
-		if (weapon > MaxClients && IsValidEntity(weapon))
+		// Same slots and flags as map rules.
+		if (Law_MapRuleMatches(target.names, i, target.nameFlags[i], -1, name, 0))
 		{
-			index = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
-			GetEntityClassname(weapon, classname, sizeof(classname));
-		}
-		if (!Law_IdSetMatches(p.weapons, index) || !Law_NameSetMatches(p.weaponClasses, classname))
-		{
-			return false;
+			return true;
 		}
 	}
-	return true;
+	return target.nameCount == 0;
 }
 
 /** The other player of a two-player event against the filter's `target` side. */
 stock static bool Law_TargetMatches(LawPlayerFilter target, int client, int client2)
 {
-	if (!Law_PlayerMatches(target, client2))
+	if (Law_PlayerMiss(target, client2) != LawMiss_None)
 	{
 		return false;
 	}
 	if (client2 == client && !target.allowSelf)
+	{
+		return false;
+	}
+	if (!Law_NameRulesMatch(target, client2))
 	{
 		return false;
 	}
@@ -209,7 +289,7 @@ stock static int Law_TeamCount(int team, bool aliveOnly)
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (IsClientInGame(i) && (team == 0 ? GetClientTeam(i) > 1 : GetClientTeam(i) == team)
-			&& (!aliveOnly || IsPlayerAlive(i)))
+			&& (!aliveOnly || Law_IsAlive(i)))
 		{
 			count++;
 		}
@@ -320,44 +400,72 @@ stock static bool Law_CountsMatch(LawCompiledFilter f, int client)
 	return true;
 }
 
+/** `placement`: exactly N players alive (all / own team / other team) when a two-player event happens. */
+stock static bool Law_PlacementMatches(LawCompiledFilter f, int client, int client2)
+{
+	if (f.placementScope == LAW_PLACEMENT_NONE)
+	{
+		return true;
+	}
+	if (client2 <= 0)
+	{
+		return false;
+	}
+	int team = GetClientTeam(client);
+	switch (f.placementScope)
+	{
+		case LAW_PLACEMENT_MY: return Law_TeamCount(team, true) == f.placementAlive;
+		case LAW_PLACEMENT_OTHER: return Law_TeamCount(team == 2 ? 3 : 2, true) == f.placementAlive;
+	}
+	return Law_TeamCount(0, true) == f.placementAlive;
+}
+
 /**
  * Evaluate the stateless part of a compiled filter for one law event.
  * `client2` is the other player (target) or 0, `extra` the custom kill/damage
- * type or -1, `gamemode` the server's gamemode name ("" when unknown).
+ * type or -1, `gamemode` the server's gamemode name ("" when unknown). A filter
+ * that is missing or couldn't be read never matches.
  */
 stock bool Law_CompiledMatches(LawCompiledFilter f, int client, int client2 = 0, int extra = -1, const char[] gamemode = "")
+{
+	return Law_WhyNot(f, client, client2, extra, gamemode) == LawMiss_None;
+}
+
+/** Law_CompiledMatches with the first part that didn't match, LawMiss_None when all do. */
+stock LawMiss Law_WhyNot(LawCompiledFilter f, int client, int client2 = 0, int extra = -1, const char[] gamemode = "")
 {
 	// A player acting on themselves (rocket / sticky jump self-damage, own
 	// teleporter, self-heal) never counts, unless the filter's target side
 	// opts in with `self: true`.
 	if (client2 > 0 && client2 == client && !(f.valid && f.target.present && f.target.allowSelf))
 	{
-		return false;
+		return LawMiss_Yourself;
 	}
 	if (!f.valid)
 	{
-		return true;
+		return LawMiss_Unreadable;
 	}
-	if (!Law_PlayerMatches(f.self, client))
+	LawMiss miss = Law_PlayerMiss(f.self, client);
+	if (miss != LawMiss_None)
 	{
-		return false;
+		return miss;
 	}
 	if (f.target.present && !Law_TargetMatches(f.target, client, client2))
 	{
-		return false;
+		return LawMiss_Target;
 	}
 	// `extra` is the module's custom kill type (kill modules) or damage type (damage modules).
 	if (f.killTypes.anyCount + f.killTypes.noneCount > 0 && !Law_IdSetMatches(f.killTypes, extra))
 	{
-		return false;
+		return LawMiss_KillType;
 	}
 	if (f.damageTypes.anyCount + f.damageTypes.noneCount > 0 && !Law_IdSetMatches(f.damageTypes, extra))
 	{
-		return false;
+		return LawMiss_DamageType;
 	}
 	if (f.gamemodes.anyCount + f.gamemodes.noneCount > 0 && !Law_GamemodeSetMatches(f.gamemodes, gamemode))
 	{
-		return false;
+		return LawMiss_Gamemode;
 	}
 	if (f.mapAnyCount + f.mapNoneCount > 0)
 	{
@@ -368,14 +476,18 @@ stock bool Law_CompiledMatches(LawCompiledFilter f, int client, int client2 = 0,
 		int wave = Law_CurrentWave();
 		if (f.mapAnyCount > 0 && !Law_AnyMapRule(f.mapAny, f.mapAnyFlags, f.mapAnyWave, f.mapAnyCount, map, mission, wave))
 		{
-			return false;
+			return LawMiss_Map;
 		}
 		if (Law_AnyMapRule(f.mapNone, f.mapNoneFlags, f.mapNoneWave, f.mapNoneCount, map, mission, wave))
 		{
-			return false;
+			return LawMiss_Map;
 		}
 	}
-	return Law_CountsMatch(f, client);
+	if (!Law_CountsMatch(f, client))
+	{
+		return LawMiss_Counts;
+	}
+	return Law_PlacementMatches(f, client, client2) ? LawMiss_None : LawMiss_Placement;
 }
 
 /** One-shot convenience (compiles on every call: never use it on hot paths). */

@@ -30,12 +30,6 @@ static bool Combat_Airborne(int client)
 	return !(GetEntityFlags(client) & FL_ONGROUND) && GetEntityMoveType(client) != MOVETYPE_NOCLIP;
 }
 
-static bool Combat_IsBuiltBy(int inflictor, int builder)
-{
-	return inflictor > MaxClients && IsValidEntity(inflictor) && HasEntProp(inflictor, Prop_Send, "m_hBuilder")
-		&& GetEntPropEnt(inflictor, Prop_Send, "m_hBuilder") == builder;
-}
-
 public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	if (g_bFarmServer || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
@@ -56,6 +50,11 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 	int custom = event.GetInt("customkill");
 	int crit = event.GetInt("crit_type");
 	int inflictor = event.GetInt("inflictor_entindex");
+	bool sentry = attacker > 0 && Weapon_IsSentryOf(inflictor, attacker);
+	if (sentry)
+	{
+		custom = SENTRY_CUSTOM;
+	}
 
 	if (QL_IsHuman(victim))
 	{
@@ -69,6 +68,7 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 			Combat_BossDeath(victim);
 		}
 		bool hasAssister = assister > 0 && IsClientInGame(assister);
+		Weapon_BeginEvent(victim, attacker);
 
 		Law_Fire(attacker, victim, LAW_KILL, 1, custom);
 		if (hasAssister)
@@ -99,11 +99,11 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 		{
 			Law_Fire(attacker, victim, LAW_KILL_ROCKETJUMP, 1, custom);
 		}
-		if (Combat_IsBuiltBy(inflictor, attacker))
+		if (sentry)
 		{
 			Law_Fire(attacker, victim, LAW_KILL_SENTRY);
 		}
-		if (hasAssister && Combat_IsBuiltBy(inflictor, assister))
+		if (hasAssister && Weapon_IsSentryOf(inflictor, assister))
 		{
 			Law_Fire(assister, victim, LAW_ASSIST_SENTRY);
 		}
@@ -123,6 +123,7 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 				Law_Fire(assister, victim, LAW_ASSIST_KILL_AIRBORNE_WHILE);
 			}
 		}
+		Weapon_EndEvent();
 	}
 
 	for (int client = 1; client <= MaxClients; client++)
@@ -238,6 +239,7 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	{
 		return Plugin_Continue;
 	}
+	int type = Weapon_OnDamage(victim, attacker, inflictor, weapon, damagecustom);
 	int amount = RoundFloat(damage);
 	if (amount <= 0)
 	{
@@ -247,8 +249,10 @@ public Action Combat_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	{
 		g_iRoundDamage[attacker] += amount;
 	}
-	Law_Fire(attacker, victim, LAW_DAMAGE, amount, damagetype);
-	Law_Fire(victim, attacker, LAW_ABSORB_DAMAGE, amount, damagetype);
+	Weapon_BeginEvent(victim, attacker);
+	Law_Fire(attacker, victim, LAW_DAMAGE, amount, type);
+	Law_Fire(victim, attacker, LAW_ABSORB_DAMAGE, amount, type);
+	Weapon_EndEvent();
 	return Plugin_Continue;
 }
 

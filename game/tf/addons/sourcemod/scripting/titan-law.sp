@@ -14,7 +14,8 @@
 // Replaces titan/law/{event,function,variable,reward}.sp, the Law_Progress
 // native of include/titan.inc and titan/external/goomba.sp.
 //
-// Modules (titan-law/*.sp): globals, dispatch (Law_Fire + debug), natives,
+// Modules (titan-law/*.sp): globals, dispatch (Law_Fire + debug), weapon (which
+// weapon did the damage), natives,
 // combat (deaths, damage, healing, player-vs-player events), objective
 // (payload, captures, buildings, movement, round start/end), mvm, misc
 // (halloween, pickups, goomba, Slender Fortress, spawn), playtime (play_time),
@@ -40,6 +41,7 @@
 #include "titan-quests-law/shared.sp"
 #include "titan-law/globals.sp"
 #include "titan-law/dispatch.sp"
+#include "titan-law/weapon.sp"
 #include "titan-law/natives.sp"
 #include "titan-law/combat.sp"
 #include "titan-law/objective.sp"

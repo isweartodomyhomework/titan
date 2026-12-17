@@ -97,6 +97,31 @@ void Run_Start(bool forced)
 	CreateTimer(3.0, Timer_MissionStart, forced, TIMER_FLAG_NO_MAPCHANGE);
 }
 
+/**
+ * Compile a pool entry's rule into objective `slot`. False (and logged) when it
+ * can't be read in full: such a mission is never drawn. A team has no life or
+ * timer of its own, so streak and timer rules don't work here either.
+ */
+static bool Run_CompileRule(MissionDef def, int slot)
+{
+	JSONObject filter = def.filter[0] != '\0' ? JSONObject.FromString(def.filter) : null; // null too when cut off
+	bool read = Law_CompileFilter(filter, g_ObjectiveFilter[slot]);
+	LawExtra extra;
+	Law_CompileExtra(filter, extra);
+	delete filter;
+	if (!read)
+	{
+		Law_ReportUnread("mission", def.key, def.name);
+		return false;
+	}
+	if (Law_ExtraIsStateful(extra))
+	{
+		LogError("Mission \"%s\" (%s) has a streak or timer rule, which team missions don't support.", def.name, def.key);
+		return false;
+	}
+	return true;
+}
+
 /** Pick `count` distinct pool entries (scoring mode: only those with a score). */
 static int Run_Draw(int count, bool scoring)
 {
@@ -116,18 +141,10 @@ static int Run_Draw(int count, bool scoring)
 		int pick = GetRandomInt(0, candidates.Length - 1);
 		g_hPool.GetArray(candidates.Get(pick), def);
 		candidates.Erase(pick);
-		JSONObject filter = null;
-		if (def.filter[0] != '\0')
+		if (!Run_CompileRule(def, drawn))
 		{
-			filter = JSONObject.FromString(def.filter);
-			if (filter == null)
-			{
-				continue; // truncated or invalid filter: never progress a wrong objective
-			}
+			continue;
 		}
-		Law_CompileFilter(filter, g_ObjectiveFilter[drawn]);
-		Law_CompileExtra(filter, g_ObjectiveExtra[drawn]);
-		delete filter;
 		strcopy(g_Objective[drawn].key, MISSION_KEY_LEN, def.key);
 		strcopy(g_Objective[drawn].name, MISSION_NAME_LEN, def.name);
 		strcopy(g_Objective[drawn].code, 64, def.code);

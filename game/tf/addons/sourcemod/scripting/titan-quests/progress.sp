@@ -32,8 +32,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 		{
 			continue;
 		}
-		if (!Law_CompiledMatches(g_QuestFilter[index], client, client2, extra, g_sServerType)
-			|| !Law_ExtraMatches(g_QuestExtra[index], client, client2))
+		if (!Law_TaskMatches(g_QuestFilter[index], "quest", g_Quest[index].description, code, client, amount, client2, extra, g_sServerType))
 		{
 			continue;
 		}

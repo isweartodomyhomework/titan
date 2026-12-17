@@ -27,10 +27,7 @@ import {
 	GameContractMetaModel,
 	LawModuleModel,
 } from "@hype/db";
-import {
-	legacyBehaviourChanges,
-	parseLegacyLawParameters,
-} from "@hype/game-contract";
+import { legacyBehaviourChanges, readLegacyLaw } from "@hype/game-contract";
 
 import type { ObjectId } from "../core/types";
 
@@ -91,19 +88,19 @@ export async function importContractDefs(): Promise<ContractsImportReport> {
 		}
 		return m;
 	};
+	// A rule with a part that can't be read counts nothing (titantf/titan#776):
+	// without that part it would be wider than written.
 	const filterOf = (parameters: unknown, map: unknown, gamemode: unknown) => {
-		const parsed = parseLegacyLawParameters(
-			str(parameters),
-			str(map),
-			str(gamemode)
-		);
-		for (const token of parsed.unknown) {
-			unknown.add(token);
+		const read = readLegacyLaw(str(parameters), str(map), str(gamemode));
+		if (!read.ok) {
+			for (const token of read.unread) {
+				unknown.add(token);
+			}
 		}
 		for (const change of legacyBehaviourChanges(str(parameters))) {
 			changes.add(`${change}: ${str(parameters)}`);
 		}
-		return parsed.filter;
+		return read.filter;
 	};
 
 	// job → Contract display text + GameContractMeta
@@ -203,15 +200,22 @@ export async function importContractDefs(): Promise<ContractsImportReport> {
 		report.communityLaws += 1;
 	}
 
-	// challenge → Challenge.filter (parameters/map are mapped columns)
+	// challenge → Challenge.filter (parameters/map are mapped columns; the mode
+	// stayed in legacyExtra, and a filter without it counted in every mode:
+	// titantf/titan#776)
 	for await (const ch of ChallengeModel.collection.find<{
 		_id: ObjectId;
+		legacyExtra?: Extra;
 		map?: string;
 		parameters?: string;
-	}>({ filter: { $in: [null] } }, { projection: { map: 1, parameters: 1 } })) {
+	}>(
+		{ filter: { $in: [null] } },
+		{ projection: { legacyExtra: 1, map: 1, parameters: 1 } }
+	)) {
+		const mode = ch.legacyExtra?.challenge_module_gamemode;
 		const res = await ChallengeModel.updateOne(
 			{ _id: ch._id, filter: { $in: [null] } },
-			{ $set: { filter: filterOf(ch.parameters, ch.map, "") } }
+			{ $set: { filter: filterOf(ch.parameters, ch.map, mode) } }
 		);
 		report.challengeFilters += res.modifiedCount;
 	}

@@ -17,17 +17,25 @@ export function parseCompare(
 	flag: string | undefined
 ): Compare | null {
 	const op = COMPARE_OPS[(flag ?? "").trim()];
-	const n = Number((value ?? "").trim());
-	return op && Number.isFinite(n) ? { op, value: n } : null;
+	const text = (value ?? "").trim();
+	const n = Number(text);
+	return op && text !== "" && Number.isFinite(n) ? { op, value: n } : null;
 }
 
-/** Numeric argument the legacy way: missing or not a number reads as 0. */
-export const numberArg = (raw: string | undefined): number =>
-	Number(raw ?? 0) || 0;
+/** A whole number of 0 or more; null when the argument is missing or anything else. */
+export function countArg(raw: string | undefined): number | null {
+	const text = (raw ?? "").trim();
+	const n = Number(text);
+	return text !== "" && Number.isInteger(n) && n >= 0 ? n : null;
+}
 
-/** The text without its `!NOT` / `!ENEMY` suffixes, trimmed. */
+/** The text without its `!NOT` / `!ENEMY` / `!SELF` suffixes, trimmed. */
 export const stripSideSuffixes = (raw: string | undefined): string =>
-	(raw ?? "").replaceAll("!NOT", "").replaceAll("!ENEMY", "").trim();
+	(raw ?? "")
+		.replaceAll("!NOT", "")
+		.replaceAll("!ENEMY", "")
+		.replaceAll("!SELF", "")
+		.trim();
 
 export interface MatchMarkers {
 	caseSensitive: boolean;

@@ -18,12 +18,10 @@ import {
 	MvmMissionCompletionModel,
 	QuestModel,
 } from "@hype/db";
-import {
-	legacyBehaviourChanges,
-	parseLegacyLawParameters,
-} from "@hype/game-contract";
+import { legacyBehaviourChanges, readLegacyLaw } from "@hype/game-contract";
 
 import type { ObjectId } from "../core/types";
+import { legacyQuestRule, UNSET_LAW_MODULE } from "./legacy-quest-rules";
 
 interface LegacyRow {
 	_id: ObjectId;
@@ -54,6 +52,16 @@ const str = (value: unknown): string =>
 const truthy = (value: unknown): boolean =>
 	value === true || (value !== false && Number(value) > 0);
 
+/** Adds the parts of a legacy rule that could not be read to `unknown`. */
+function addUnread(
+	unknown: Set<string>,
+	read: ReturnType<typeof readLegacyLaw>
+): void {
+	for (const token of read.ok ? [] : read.unread) {
+		unknown.add(token);
+	}
+}
+
 /** LawModule `_id` and code by legacy `module_id`. */
 async function lawModulesByLegacyId(): Promise<
 	Map<string, { _id: ObjectId; code: string }>
@@ -65,8 +73,55 @@ async function lawModulesByLegacyId(): Promise<
 	return new Map(rows.map((r) => [String(r.legacyId), r]));
 }
 
+/**
+ * The law columns of a quest. A quest that kept the database default (absorb
+ * damage, no parameters) was counted by quest id in the 2019 plugin: its rule
+ * comes from `legacy-quest-rules.ts` (titantf/titan#776).
+ */
+function questLaw(x: Record<string, unknown>, legacyId: number) {
+	const own = {
+		gamemode: str(x.quest_module_gamemode),
+		map: str(x.quest_module_map),
+		module: str(x.law_module),
+		parameters: str(x.quest_module_parameters),
+	};
+	const unset =
+		own.module === UNSET_LAW_MODULE &&
+		own.parameters === "" &&
+		own.map === "" &&
+		own.gamemode === "";
+	const coded = unset ? legacyQuestRule(legacyId) : null;
+	return coded ? { ...coded, module: "" } : { code: null, ...own };
+}
+
+/**
+ * Upsert a quest's GameQuestDef. Matches the current values too, so an
+ * unchanged def is not rewritten (no updatedAt bump) and a re-run reports 0
+ * changes. True when it wrote.
+ */
+async function writeQuestDef(
+	questId: ObjectId,
+	def: {
+		code: string;
+		lawModuleId: ObjectId | null;
+		retired: boolean;
+		type: string;
+	}
+): Promise<boolean> {
+	if (await GameQuestDefModel.exists({ questId, ...def })) {
+		return false;
+	}
+	await GameQuestDefModel.updateOne(
+		{ questId },
+		{ $set: def },
+		{ upsert: true }
+	);
+	return true;
+}
+
 export async function importQuestDefs(): Promise<QuestImportReport> {
 	const modules = await lawModulesByLegacyId();
+	const byCode = new Map([...modules.values()].map((m) => [m.code, m]));
 	const report: QuestImportReport = {
 		behaviourChanges: [],
 		defs: 0,
@@ -85,41 +140,25 @@ export async function importQuestDefs(): Promise<QuestImportReport> {
 	for await (const quest of cursor) {
 		const x = quest.legacyExtra ?? {};
 		report.quests += 1;
-		const module = modules.get(str(x.law_module));
+		const law = questLaw(x, Number(quest.legacyId ?? 0));
+		const module =
+			law.code === null ? modules.get(law.module) : byCode.get(law.code);
 		if (!module) {
 			report.missingModule.push(Number(quest.legacyId ?? 0));
 		}
-		const parsed = parseLegacyLawParameters(
-			str(x.quest_module_parameters),
-			str(x.quest_module_map),
-			str(x.quest_module_gamemode)
-		);
-		for (const change of legacyBehaviourChanges(
-			str(x.quest_module_parameters)
-		)) {
+		// A rule with a part that can't be read counts nothing (#776).
+		const parsed = readLegacyLaw(law.parameters, law.map, law.gamemode);
+		for (const change of legacyBehaviourChanges(law.parameters)) {
 			report.behaviourChanges.push(`${str(quest.legacyId)}:${change}`);
 		}
-		for (const token of parsed.unknown) {
-			unknown.add(token);
-		}
-		const def = {
+		addUnread(unknown, parsed);
+		const written = await writeQuestDef(quest._id, {
 			code: module?.code ?? "",
 			lawModuleId: module?._id ?? null,
 			retired: truthy(x.quest_removed),
 			type: str(x.quest_type),
-		};
-		// Match the current values too, so an unchanged def is not rewritten
-		// (no updatedAt bump) and a re-run reports 0 changes.
-		const same = await GameQuestDefModel.exists({
-			questId: quest._id,
-			...def,
 		});
-		if (!same) {
-			await GameQuestDefModel.updateOne(
-				{ questId: quest._id },
-				{ $set: def },
-				{ upsert: true }
-			);
+		if (written) {
 			report.defs += 1;
 		}
 		if (quest.filter === undefined || quest.filter === null) {
@@ -215,10 +254,8 @@ export async function importMissionDefs(): Promise<MissionImportReport> {
 			report.missingModule.push(id);
 			continue;
 		}
-		const parsed = parseLegacyLawParameters(str(x.law_parameters));
-		for (const token of parsed.unknown) {
-			unknown.add(token);
-		}
+		const parsed = readLegacyLaw(str(x.law_parameters));
+		addUnread(unknown, parsed);
 		const key = `legacy-${id}`;
 		const def = {
 			code: module.code,

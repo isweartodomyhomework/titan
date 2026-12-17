@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
-	numberArg,
+	countArg,
 	parseCompare,
 	parseMatchMarkers,
 	stripSideSuffixes,
@@ -21,25 +21,27 @@ describe("parseCompare", () => {
 		expect(parseCompare("Infinity", "e")).toBeNull();
 	});
 
-	it("reads a missing value as 0, like Number('')", () => {
-		expect(parseCompare(undefined, "e")).toEqual({ op: "eq", value: 0 });
+	it("is null without a value", () => {
+		expect(parseCompare(undefined, "e")).toBeNull();
+		expect(parseCompare(" ", "e")).toBeNull();
 	});
 });
 
-describe("numberArg", () => {
-	it("reads numbers and falls back to 0", () => {
-		expect(numberArg("4")).toBe(4);
-		expect(numberArg(undefined)).toBe(0);
-		expect(numberArg("")).toBe(0);
-		expect(numberArg("x")).toBe(0);
+describe("countArg", () => {
+	it("reads whole numbers and refuses everything else", () => {
+		expect(countArg("4")).toBe(4);
+		expect(countArg(" 0 ")).toBe(0);
+		for (const bad of [undefined, "", "x", "-1", "1.5"]) {
+			expect(countArg(bad)).toBeNull();
+		}
 	});
 });
 
 describe("stripSideSuffixes", () => {
-	it("drops every !NOT and !ENEMY and trims", () => {
+	it("drops every !NOT, !ENEMY and !SELF and trims", () => {
 		expect(stripSideSuffixes(" weapon!ENEMY!NOT ")).toBe("weapon");
 		expect(stripSideSuffixes("18!NOT!NOT")).toBe("18");
-		expect(stripSideSuffixes("scout!SELF")).toBe("scout!SELF");
+		expect(stripSideSuffixes("16!SELF")).toBe("16");
 		expect(stripSideSuffixes(undefined)).toBe("");
 	});
 });

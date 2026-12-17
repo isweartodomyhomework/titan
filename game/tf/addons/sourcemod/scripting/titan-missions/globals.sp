@@ -25,7 +25,7 @@ enum struct MissionDef
 	char code[64];
 	int points;
 	int score;
-	char filter[MISSION_FILTER_LEN]; // JSON, "" = no filter
+	char filter[MISSION_FILTER_LEN]; // JSON, "" = none sent
 }
 
 /** One objective of the running mission. */
@@ -48,7 +48,6 @@ char g_sPoolRev[32];
 
 MissionObjective g_Objective[MISSIONS_MAX];
 LawCompiledFilter g_ObjectiveFilter[MISSIONS_MAX];
-LawExtra g_ObjectiveExtra[MISSIONS_MAX];
 int g_iObjectiveCount;        // > 0 while a mission runs
 bool g_bStarting;             // between the announcement and the draw
 bool g_bScoring;

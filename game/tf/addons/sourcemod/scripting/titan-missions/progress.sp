@@ -30,8 +30,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	for (int i = 0; i < g_iObjectiveCount; i++)
 	{
 		if (!StrEqual(code, g_Objective[i].code)
-			|| !Law_CompiledMatches(g_ObjectiveFilter[i], client, client2, extra, g_sServerType)
-			|| !Law_ExtraMatches(g_ObjectiveExtra[i], client, client2))
+			|| !Law_TaskMatches(g_ObjectiveFilter[i], "mission", g_Objective[i].name, code, client, amount, client2, extra, g_sServerType))
 		{
 			continue;
 		}

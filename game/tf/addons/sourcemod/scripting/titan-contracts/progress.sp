@@ -78,7 +78,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 			continue;
 		}
 		g_hFilters[client].GetArray(g_Tasks[client][i].filter, g_Scratch, sizeof(g_Scratch));
-		if (!Law_CompiledMatches(g_Scratch, client, client2, extra, g_sGamemode)
+		if (!Law_TaskMatches(g_Scratch, "contract task", g_Tasks[client][i].name, code, client, amount, client2, extra, g_sGamemode)
 			|| !Objective_Gate(g_Tasks[client][i].st, amount, g_fRoundStart))
 		{
 			continue;

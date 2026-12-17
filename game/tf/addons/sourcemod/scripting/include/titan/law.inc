@@ -7,8 +7,8 @@
 // read from the snapshot (`TitanAPI_GetJSON(client, "quests.items.0.filter")`).
 // Compile them ONCE (Law_CompileFilter) in OnPlayerLoaded / OnPlayerSectionUpdated and
 // evaluate the compiled form on hot paths (Law_CompiledMatches): no JSON, no string
-// parsing per event. Stateful parts (timer, startTimer, streak, placement) are kept
-// by the law engine (titan-law), not by these stocks.
+// parsing per event. A filter that is missing or can't be read in full never matches.
+// Stateful parts (timer, startTimer, streak) are in <titan/lawextra>.
 #if defined _titan_law_included
  #endinput
 #endif
@@ -29,11 +29,23 @@ forward void Titan_OnLaw(int client, const char[] code, int amount, int client2,
 /** Legacy-compatible entry point (external plugins such as goomba call it). */
 native bool Law_Progress(int client, int client2, const char[] code, int points = 1, int additional = -1);
 
+/**
+ * The weapon `client` did the damage with, inside Titan_OnLaw for a damage or
+ * kill event: also when they have switched weapons since (a projectile in the
+ * air, afterburn) or never held it (a sentry gun: "obj_sentrygun", index -1).
+ *
+ * @param index       Item definition index, -1 when it has none.
+ * @param classname   Entity classname ("tf_weapon_rocketlauncher").
+ * @return            False when this event has no such weapon: use the held one.
+ */
+native bool Law_GetEventWeapon(int client, int &index, char[] classname, int maxlen);
+
 // The interface, one concern per file under include/titan/law/:
 #include <titan/law/codes>      // LAW_* module codes
 #include <titan/law/filter>     // compiled filter types
 #include <titan/law/compile>    // Law_CompileFilter (JSON -> compiled, once per load)
 #include <titan/law/match>      // Law_CompiledMatches / Law_FilterMatches (per event)
+#include <titan/law/trace>      // Law_TaskMatches (Law_CompiledMatches + titan_law_trace)
 
 public SharedPlugin __pl_titan_law = { name = "titan-law", file = "titan-law.smx",
 #if defined REQUIRE_PLUGIN
@@ -47,5 +59,6 @@ public SharedPlugin __pl_titan_law = { name = "titan-law", file = "titan-law.smx
 public void __pl_titan_law_SetNTVOptional()
 {
 	MarkNativeAsOptional("Law_Progress");
+	MarkNativeAsOptional("Law_GetEventWeapon");
 }
 #endif

@@ -93,7 +93,10 @@ void Cache_Load(int client)
 		if (filter != null)
 		{
 			Objective_ReadState(filter, task.st);
-			Law_CompileFilter(filter, g_Scratch);
+			if (!Law_CompileFilter(filter, g_Scratch))
+			{
+				Law_ReportUnread("contract task", task.id, task.name);
+			}
 			task.local = Objective_IsLocal(g_Scratch, g_sGamemode);
 			if (task.local)
 			{

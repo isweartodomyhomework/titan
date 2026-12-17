@@ -44,7 +44,10 @@ void Community_Load()
 	JSONObject filter = view_as<JSONObject>(TitanAPI_GetServerJSON("community.week.filter"));
 	if (filter != null)
 	{
-		Law_CompileFilter(filter, g_CommunityFilter);
+		if (!Law_CompileFilter(filter, g_CommunityFilter))
+		{
+			Law_ReportUnread("community challenge", g_sCommunityWeek, g_sCommunityName);
+		}
 		g_bCommunityLocal = g_sCommunityModule[0] != '\0' && Objective_IsLocal(g_CommunityFilter, g_sGamemode);
 		// Stateful counters survive the 5 min bootstrap refresh of the same week.
 		for (int client = 1; client <= MaxClients && !StrEqual(previous, g_sCommunityWeek); client++)
@@ -114,7 +117,7 @@ bool Community_OnLaw(int client, const char[] code, int amount, int client2, int
 	{
 		return false;
 	}
-	if (!Law_CompiledMatches(g_CommunityFilter, client, client2, extra, g_sGamemode))
+	if (!Law_TaskMatches(g_CommunityFilter, "community challenge", g_sCommunityName, code, client, amount, client2, extra, g_sGamemode))
 	{
 		return false;
 	}

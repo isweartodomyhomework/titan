@@ -26,6 +26,7 @@ bool g_bEpisodeCompleted;
 void Globals_Init()
 {
 	g_cvDevProgress = CreateConVar("titan_law_dev_progress", "0", "Fire law progress on development servers (legacy: never).", _, true, 0.0, true, 1.0);
+	CreateConVar("titan_law_trace", "0", "Log why each task counted an event or not (very chatty, for checks only).", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
 	AutoExecConfig(true, "titan-law");
 	Globals_RefreshServerType();
 }
@@ -69,6 +70,7 @@ void Globals_ResetClient(int client)
 {
 	g_iRoundDamage[client] = 0;
 	g_iPlayedSeconds[client] = 0;
+	Weapon_ResetClient(client);
 }
 
 bool Law_IsIdle(int client)

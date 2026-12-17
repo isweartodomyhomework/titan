@@ -66,7 +66,7 @@ static void Cache_GetString(int client, int slot, const char[] field, char[] out
 	}
 }
 
-/** Compile the slot's LawFilter (null filter = any event of the module). */
+/** Compile the slot's LawFilter. Without one that can be read in full the quest doesn't count. */
 static void Cache_CompileFilter(int client, int slot)
 {
 	int index = Quest_Index(client, slot);
@@ -75,17 +75,17 @@ static void Cache_CompileFilter(int client, int slot)
 	JSONObject filter = view_as<JSONObject>(TitanAPI_GetJSON(client, path));
 	if (filter == null)
 	{
-		// No JSON: either the quest has no filter, or the player came from the
-		// SQLite cache (flat values only). A filter always carries `v`.
-		Format(path, sizeof(path), "quests.items.%d.filter.v", slot);
-		int version;
-		bool hasFilter = TitanAPI_GetInt(client, path, version);
+		// The player came from the SQLite cache (flat values only), or no rule was
+		// sent: it waits for the snapshot that has it.
 		Law_CompileFilter(null, g_QuestFilter[index]);
 		Law_CompileExtra(null, g_QuestExtra[index]);
-		g_Quest[index].filterReady = !hasFilter;
+		g_Quest[index].filterReady = false;
 		return;
 	}
-	Law_CompileFilter(filter, g_QuestFilter[index]);
+	if (!Law_CompileFilter(filter, g_QuestFilter[index]))
+	{
+		Law_ReportUnread("quest", g_Quest[index].questId, g_Quest[index].description);
+	}
 	Law_CompileExtra(filter, g_QuestExtra[index]);
 	g_Quest[index].filterReady = true;
 	delete filter;

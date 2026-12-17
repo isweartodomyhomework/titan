@@ -43,18 +43,21 @@ export const LawPlayerFilterSchema = z.object({
 });
 export type LawPlayerFilter = z.infer<typeof LawPlayerFilterSchema>;
 
+const NameRuleSchema = z.object({
+	caseSensitive: z.boolean(),
+	match: z.enum(["exact", "contains"]),
+	value: z.string().min(1).max(64),
+});
+export type NameRule = z.infer<typeof NameRuleSchema>;
+
 export const LawTargetFilterSchema = LawPlayerFilterSchema.extend({
 	/** Distance in legacy units (hammer units / 20). */
 	distance: CompareSchema.optional(),
 	/** `robot` = bots only, `human` = humans only. */
 	kind: z.enum(["robot", "human"]).optional(),
-	name: z
-		.object({
-			caseSensitive: z.boolean(),
-			match: z.enum(["exact", "contains"]),
-			value: z.string().max(64),
-		})
-		.optional(),
+	name: NameRuleSchema.optional(),
+	/** Several `name;` tokens: any of them is enough (`name` is then not set). */
+	names: z.array(NameRuleSchema).max(16).optional(),
 	/** Legacy default: the target must not be the actor (`self!ENEMY` → must be). */
 	self: z.boolean().default(false),
 	/** Legacy default: the target must be on another team (`sameteam!ENEMY` → same team). */
@@ -115,3 +118,18 @@ export const LawFilterSchema = z.object({
 	v: z.literal(1).default(1),
 });
 export type LawFilter = z.infer<typeof LawFilterSchema>;
+
+/**
+ * The filter of a rule that could not be read in full. No server reports this
+ * mode, so every plugin version counts nothing for it (titantf/titan#776).
+ */
+export const UNREADABLE_GAMEMODE = "!unreadable";
+export const UNREADABLE_FILTER: LawFilter = {
+	gamemodes: { any: [UNREADABLE_GAMEMODE] },
+	v: 1,
+};
+
+/** Is this the stand-in of a rule that could not be read? */
+export const isUnreadableFilter = (
+	filter: LawFilter | null | undefined
+): boolean => filter?.gamemodes?.any?.includes(UNREADABLE_GAMEMODE) ?? false;

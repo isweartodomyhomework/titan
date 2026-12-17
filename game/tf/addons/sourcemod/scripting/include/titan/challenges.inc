@@ -173,7 +173,7 @@ stock bool Objective_IsLocal(LawCompiledFilter f, const char[] gamemode)
 {
 	if (!f.valid)
 	{
-		return true;
+		return false;
 	}
 	char map[LAW_NAME_LEN];
 	GetCurrentMap(map, sizeof(map));

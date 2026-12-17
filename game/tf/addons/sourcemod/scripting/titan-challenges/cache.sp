@@ -83,7 +83,10 @@ void Cache_Load(int client)
 		if (filter != null)
 		{
 			Objective_ReadState(filter, slot.st);
-			Law_CompileFilter(filter, g_Scratch);
+			if (!Law_CompileFilter(filter, g_Scratch))
+			{
+				Law_ReportUnread("challenge", slot.id, slot.name);
+			}
 			slot.local = Objective_IsLocal(g_Scratch, g_sGamemode);
 			if (slot.local)
 			{
