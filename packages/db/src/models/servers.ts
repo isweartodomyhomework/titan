@@ -123,8 +123,7 @@ const serverDisconnectSchema = new Schema(
 	{ collection: "server_disconnects", versionKey: false }
 );
 serverDisconnectSchema.plugin(legacyPlugin);
-// GET /api/servers/disconnects sorts {createdAt: -1, _id: -1}; an index
-// without the trailing _id cannot supply that order (SORT over the whole log).
+// The newest-first page sorts {createdAt: -1, _id: -1}: both must be here.
 serverDisconnectSchema.index({ createdAt: -1, _id: -1 });
 serverDisconnectSchema.index({ steamId: 1, createdAt: -1 });
 serverDisconnectSchema.index({ ip: 1, createdAt: -1 });
@@ -162,6 +161,7 @@ export type ServerPlaytime = InferSchemaType<typeof serverPlaytimeSchema>;
 
 // ServerStat and ServerStatDaily have one definition, in ./servers/server-stats.ts.
 export * from "./servers/map-pools";
+export * from "./servers/server-configs";
 export * from "./servers/server-stats";
 
 /* -------------------------------------------------------------------------- */

@@ -1,0 +1,202 @@
+// What the config service files share: the stored shape, the answers of a
+// refused save, and the rows staff get.
+import {
+	ALL_SERVERS_KEY,
+	CONFIG_LEVEL_LABELS,
+	type ConfigContent,
+	type ConfigKind,
+	parseConfigKey,
+	type ServerConfig,
+	type ServerConfigList,
+	type ServerConfigSummary,
+	serverKey,
+} from "@hype/contracts/staff-server-configs";
+import { GameServerModel, type mongoose, ServerConfigModel } from "@hype/db";
+
+import { HttpError, notFound } from "../../../lib/errors";
+import { connectTarget } from "../format";
+
+type Id = mongoose.Types.ObjectId;
+type Session = mongoose.ClientSession;
+
+export interface ConfigDoc extends ConfigContent {
+	_id: Id;
+	key: string;
+	kind: ConfigKind;
+	revision: number;
+	serverIds: Id[];
+	updatedAt: Date;
+}
+
+/** Runs in the transaction of a save: the staff log row belongs to it. */
+export type LogSave = (text: string, session: Session) => Promise<unknown>;
+
+export const PACK_NAME_TAKEN = {
+	code: "PACK_NAME_TAKEN",
+	description: "Another pack has this name (case is ignored)",
+	status: 409,
+};
+export const CONFIG_CHANGED = {
+	code: "CONFIG_CHANGED",
+	description: "Somebody saved this config after `revision` was read",
+	status: 409,
+};
+export const PACK_IN_USE = {
+	code: "PACK_IN_USE",
+	description: "A server still uses this pack",
+	status: 409,
+};
+export const PACKS_CLASH = {
+	code: "PACKS_CLASH",
+	description: "Two packs of one server would be for the same maps",
+	status: 409,
+};
+
+export const configGone = () => notFound("Config not found");
+export const changedError = () =>
+	new HttpError(
+		409,
+		CONFIG_CHANGED.code,
+		"Somebody else saved this config. Reload it and make your change again."
+	);
+
+export const EMPTY: ConfigContent = {
+	description: "",
+	maps: [],
+	matches: [],
+	name: "",
+	plugins: [],
+	settings: [],
+};
+
+export const contentOf = (doc: ConfigContent): ConfigContent => ({
+	description: doc.description,
+	maps: doc.maps.map(({ map, plugins, settings }) => ({
+		map,
+		plugins,
+		settings,
+	})),
+	matches: doc.matches,
+	name: doc.name,
+	plugins: doc.plugins,
+	settings: doc.settings,
+});
+
+/** What a config that nobody saved yet looks like: empty, revision 0. */
+interface Level extends ConfigContent {
+	key: string;
+	kind: ConfigKind;
+	revision: number;
+	serverIds: readonly Id[];
+	updatedAt: Date | null;
+}
+const unsaved = (key: string, kind: ConfigKind): Level => ({
+	...EMPTY,
+	key,
+	kind,
+	revision: 0,
+	serverIds: [],
+	updatedAt: null,
+});
+
+/** `name`: a pack has its own, a server config goes by the server's address. */
+const toSummary = (level: Level, name: string): ServerConfigSummary => ({
+	description: level.description,
+	key: level.key,
+	kind: level.kind,
+	mapCount: level.maps.length,
+	matches: level.matches,
+	name,
+	pluginCount: level.plugins.length,
+	revision: level.revision,
+	serverIds: level.serverIds.map(String),
+	settingCount: level.settings.length,
+	updatedAt: level.updatedAt?.toISOString() ?? null,
+});
+
+export const toConfig = (level: Level, name: string): ServerConfig => {
+	const { maps, plugins, settings } = contentOf(level);
+	return { ...toSummary(level, name), maps, plugins, settings };
+};
+
+export const listServers = () =>
+	GameServerModel.find()
+		.select("address alias enabled region")
+		.sort({ region: 1, address: 1 })
+		.lean();
+
+export async function listConfigs(): Promise<ServerConfigList> {
+	const [docs, servers] = await Promise.all([
+		ServerConfigModel.find()
+			.sort({ name: 1 })
+			.collation({ locale: "en", strength: 2 })
+			.lean<ConfigDoc[]>(),
+		listServers(),
+	]);
+	const known = new Set(servers.map((server) => String(server._id)));
+	const byKey = new Map(docs.map((doc) => [doc.key, doc]));
+	const levelOf = (key: string, kind: ConfigKind) =>
+		byKey.get(key) ?? unsaved(key, kind);
+	return {
+		items: [
+			toSummary(levelOf(ALL_SERVERS_KEY, "all"), CONFIG_LEVEL_LABELS.all),
+			...docs
+				.filter((doc) => doc.kind === "pack")
+				.map((doc) => {
+					const row = toSummary(doc, doc.name);
+					return {
+						...row,
+						serverIds: row.serverIds.filter((id) => known.has(id)),
+					};
+				}),
+			...servers.map((server) =>
+				toSummary(
+					levelOf(serverKey(String(server._id)), "server"),
+					connectTarget(server)
+				)
+			),
+		],
+		servers: servers.map((server) => ({
+			address: connectTarget(server),
+			enabled: server.enabled !== false,
+			id: String(server._id),
+			region: server.region,
+		})),
+	};
+}
+
+/** Kind and display name of a key, or 404 when there is no such thing. */
+export async function targetOf(key: string): Promise<{
+	kind: ConfigKind;
+	/** Null for a pack: it has its own name. */
+	name: string | null;
+}> {
+	const parsed = parseConfigKey(key);
+	if (!parsed) {
+		throw configGone();
+	}
+	if (parsed.kind !== "server") {
+		return {
+			kind: parsed.kind,
+			name: parsed.kind === "all" ? CONFIG_LEVEL_LABELS.all : null,
+		};
+	}
+	const server = await GameServerModel.findById(parsed.id)
+		.select("address alias")
+		.lean();
+	if (!server) {
+		throw configGone();
+	}
+	return { kind: "server", name: connectTarget(server) };
+}
+
+export async function getConfig(key: string): Promise<ServerConfig> {
+	const [{ kind, name }, doc] = await Promise.all([
+		targetOf(key),
+		ServerConfigModel.findOne({ key }).lean<ConfigDoc>(),
+	]);
+	if (kind === "pack" && !doc) {
+		throw configGone();
+	}
+	return toConfig(doc ?? unsaved(key, kind), name ?? doc?.name ?? "");
+}

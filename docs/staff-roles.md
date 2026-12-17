@@ -35,6 +35,7 @@ actions.
 | Maps manager (`/admin/servers/maps`): answer map requests | mod | mod | a rejection needs a note to the player |
 | Maps library: add, rename, set thumbnail, delete | master | **admin** | content, not money, and every change is logged; moderators can look |
 | Map pools (`/admin/servers/map-pools`): maps and missions per pool, servers that play it | (new) | **admin** | decides what game servers play; every save is logged and can be taken back to an older version; moderators can look |
+| Mode packs and server configs (`/admin/servers/configs`): plugins, settings and match rules for all servers, a pack, one server or one map | (new) | **admin** | decides how game servers play; every save is logged and can be taken back to an older version; secrets and console commands are refused, and nothing is sent to a game server; moderators can look |
 | Commands manager (`/admin/servers/commands`): add, edit, delete, paste many | master | **admin** | same reasoning as the maps library; moderators can look |
 | Events manager (`/admin/events`): approve, reject, restore | mod | mod | a staff rejection needs a reason (sent to the host) and is now in the audit log |
 | News manager (`/admin/news`): in-game news | mod | mod | unchanged |
