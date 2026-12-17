@@ -166,6 +166,8 @@ stock void Objective_ServerType(char[] buffer, int maxlen)
 /**
  * Can the objective progress on this map and gamemode at all (legacy
  * `Law_CheckLocal`)? Wave rules are ignored here (they are checked per event).
+ * An exact rule naming a mission of this map ("<map>_...") is local too: the
+ * mission can change without a map change, and each event checks it.
  */
 stock bool Objective_IsLocal(LawCompiledFilter f, const char[] gamemode)
 {
@@ -177,11 +179,14 @@ stock bool Objective_IsLocal(LawCompiledFilter f, const char[] gamemode)
 	GetCurrentMap(map, sizeof(map));
 	if (f.mapAnyCount > 0)
 	{
+		char mission[LAW_NAME_LEN];
+		Law_CurrentMission(mission, sizeof(mission));
 		bool found = false;
 		for (int i = 0; i < f.mapAnyCount && !found; i++)
 		{
 			// wave -1: the rule's own wave is not checked here
-			found = Law_MapRuleMatches(f.mapAny, i, f.mapAnyFlags[i], -1, map, 0);
+			found = Law_MapOrMissionRuleMatches(f.mapAny, i, f.mapAnyFlags[i], -1, map, mission, 0)
+				|| Law_MapRuleNamesMission(f.mapAny, i, f.mapAnyFlags[i], map);
 		}
 		if (!found)
 		{

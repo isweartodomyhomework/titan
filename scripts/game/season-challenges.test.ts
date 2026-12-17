@@ -70,3 +70,11 @@ test("the check itself sees a code nothing sends", () => {
 	expect([...codes.values()]).toContain("spend_credits");
 	expect(sent.has("spend_credits")).toBe(false);
 });
+
+test("the timer counters are sent: play time, distance on the ground and in the air", () => {
+	// Weekly and class challenges count `distance` (#727); before titan-law sent
+	// it, only a push_payload event field had that name.
+	for (const code of ["play_time", "distance", "distance_air"]) {
+		expect(sent.has(code)).toBe(true);
+	}
+});

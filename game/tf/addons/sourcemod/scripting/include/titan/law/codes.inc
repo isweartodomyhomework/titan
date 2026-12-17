@@ -10,7 +10,7 @@
 // it either: its timers are commented out in legacy core.sp, the coin spawner
 // was a no-op). Content using a dead code never progresses.
 // law-dynamic: collect_cube_crystal
-// law-dead: alive distance_air pickup_coin spend_credits
+// law-dead: alive pickup_coin spend_credits
 
 #define LAW_ABSORB_DAMAGE "absorb_damage"
 #define LAW_ALIVE "alive"

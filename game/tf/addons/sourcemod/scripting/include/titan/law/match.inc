@@ -1,7 +1,7 @@
 // Law_CompiledMatches: evaluates the stateless part of a LawCompiledFilter
 // (law/filter.inc) for one law event: players, kill/damage types, gamemode,
-// map and wave, team counts. No JSON and no string parsing per event. Part of
-// the frozen law interface, included by <titan/law>.
+// map or MvM mission and wave, team counts. No JSON and no string parsing per
+// event. Part of the frozen law interface, included by <titan/law>.
 #if defined _titan_law_match_included
  #endinput
 #endif
@@ -231,17 +231,63 @@ stock bool Law_MapRuleMatches(const char[] patterns, int slot, int flags, int wa
 	return matched && (wave < 0 || wave == currentWave);
 }
 
-/** Does any of the `count` map rules match `map` at `currentWave`? */
-stock static bool Law_AnyMapRule(const char[] patterns, const int[] flags, const int[] waves, int count, const char[] map, int currentWave)
+/** Is exact map rule `slot` the name of a mission of `map` ("<map>_...")? */
+stock bool Law_MapRuleNamesMission(const char[] patterns, int slot, int flags, const char[] map)
+{
+	if ((flags & 1) != 0)
+	{
+		return false;
+	}
+	char pattern[LAW_NAME_LEN];
+	for (int c = 0; c < LAW_NAME_LEN; c++)
+	{
+		pattern[c] = patterns[slot * LAW_NAME_LEN + c];
+	}
+	pattern[LAW_NAME_LEN - 1] = '\0';
+	int len = strlen(map);
+	return len > 0 && len < LAW_NAME_LEN - 1 && pattern[len] == '_' && strncmp(pattern, map, len, (flags & 2) != 0) == 0;
+}
+
+/**
+ * Map rule `slot` against the map or the running MvM mission (`mission`, ""
+ * when none), so a rule may name a mission ("mvm_decoy_advanced").
+ */
+stock bool Law_MapOrMissionRuleMatches(const char[] patterns, int slot, int flags, int wave, const char[] map, const char[] mission, int currentWave)
+{
+	return Law_MapRuleMatches(patterns, slot, flags, wave, map, currentWave)
+		|| (mission[0] != '\0' && Law_MapRuleMatches(patterns, slot, flags, wave, mission, currentWave));
+}
+
+/** Does any of the `count` map rules match `map` or `mission` at `currentWave`? */
+stock static bool Law_AnyMapRule(const char[] patterns, const int[] flags, const int[] waves, int count, const char[] map, const char[] mission, int currentWave)
 {
 	for (int i = 0; i < count; i++)
 	{
-		if (Law_MapRuleMatches(patterns, i, flags[i], waves[i], map, currentWave))
+		if (Law_MapOrMissionRuleMatches(patterns, i, flags[i], waves[i], map, mission, currentWave))
 		{
 			return true;
 		}
 	}
 	return false;
+}
+
+/** Running MvM mission: the popfile name without path and extension ("mvm_decoy_advanced"), "" when none. */
+stock void Law_CurrentMission(char[] out, int maxlen)
+{
+	out[0] = '\0';
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	if (resource == -1 || !HasEntProp(resource, Prop_Send, "m_iszMvMPopfileName"))
+	{
+		return;
+	}
+	char path[PLATFORM_MAX_PATH];
+	GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
+	strcopy(out, maxlen, path[FindCharInString(path, '/', true) + 1]);
+	int dot = FindCharInString(out, '.', true);
+	if (dot != -1)
+	{
+		out[dot] = '\0';
+	}
 }
 
 /** Current MvM wave (0 when not MvM). */
@@ -317,12 +363,14 @@ stock bool Law_CompiledMatches(LawCompiledFilter f, int client, int client2 = 0,
 	{
 		char map[LAW_NAME_LEN];
 		GetCurrentMap(map, sizeof(map));
+		char mission[LAW_NAME_LEN];
+		Law_CurrentMission(mission, sizeof(mission));
 		int wave = Law_CurrentWave();
-		if (f.mapAnyCount > 0 && !Law_AnyMapRule(f.mapAny, f.mapAnyFlags, f.mapAnyWave, f.mapAnyCount, map, wave))
+		if (f.mapAnyCount > 0 && !Law_AnyMapRule(f.mapAny, f.mapAnyFlags, f.mapAnyWave, f.mapAnyCount, map, mission, wave))
 		{
 			return false;
 		}
-		if (Law_AnyMapRule(f.mapNone, f.mapNoneFlags, f.mapNoneWave, f.mapNoneCount, map, wave))
+		if (Law_AnyMapRule(f.mapNone, f.mapNoneFlags, f.mapNoneWave, f.mapNoneCount, map, mission, wave))
 		{
 			return false;
 		}
