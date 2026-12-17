@@ -5,11 +5,12 @@
 // instances because satori reads neither WOFF2 nor variable fonts (see
 // assets/fonts/README.md). They cover Latin only, like the website's subsets,
 // so other scripts in player names fall back to the system's Noto Sans
-// (Cyrillic, Greek, Vietnamese) and Droid Sans Fallback (Chinese, Japanese,
-// Korean). Satori tries the fonts in order for each character. They are read
-// once: loading them per render (loadAdditionalAsset) parses megabytes again
-// each time. Where a fallback file is missing (a dev machine), those
-// characters are left out.
+// (Cyrillic, Greek, Vietnamese) and Droid Sans Fallback (Chinese, Japanese).
+// Satori tries the fonts in order for each character. They are read once:
+// loading them per render (loadAdditionalAsset) parses megabytes again each
+// time. A character in none of them (Korean, Thai, Arabic, emoji; every other
+// script on a machine without the fallback files) shows as the last font's
+// "missing" sign; the picture's description still holds the name.
 import { readFile } from "node:fs/promises";
 
 import { FONT } from "./theme";

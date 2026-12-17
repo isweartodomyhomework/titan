@@ -113,13 +113,8 @@ const MUTED = {
 	fontWeight: 500,
 } as const;
 
-function row(
-	r: PanelRow,
-	index: number,
-	values: number,
-	assets: CardAssets
-): CardNode {
-	const last = values - 1;
+function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
+	const last = (r.values?.length ?? 0) - 1;
 	return h(
 		{
 			backgroundColor: index % 2 === 0 ? COLORS.tint : "transparent",
@@ -247,14 +242,12 @@ function block(b: PanelBlock, assets: CardAssets): CardNode {
 				bar(b.share),
 				b.note ? oneLine(b.note, { ...MUTED, fontSize: 15 }) : null
 			);
-		case "rows": {
-			const values = Math.max(...b.rows.map((r) => r.values?.length ?? 0), 0);
+		case "rows":
 			return h(
 				{ flexDirection: "column" },
 				b.head ? label(b.head, { height: HEAD }) : null,
-				...b.rows.map((r, index) => row(r, index, values, assets))
+				...b.rows.map((r, index) => row(r, index, assets))
 			);
-		}
 		case "text":
 			return oneLine(b.text, MUTED);
 		default:

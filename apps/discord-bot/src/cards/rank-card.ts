@@ -35,6 +35,7 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 	const region = p.rank.region
 		? `#${num(p.rank.region.rank)} in ${cleanName(p.rank.region.name)}`
 		: null;
+	const overall = `#${num(p.rank.overall)}`;
 	const right = p.private
 		? h(
 				{
@@ -57,7 +58,7 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 				h(
 					{
 						color: COLORS.foreground,
-						fontSize: 40,
+						fontSize: name.length > 16 ? 28 : 40,
 						fontWeight: 700,
 						lineHeight: 1.1,
 						maxWidth: 400,
@@ -89,11 +90,11 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 					{
 						color: COLORS.brand,
 						fontFamily: FONT.display,
-						fontSize: 52,
+						fontSize: overall.length > 6 ? 40 : 52,
 						fontWeight: 800,
 						lineHeight: 1.05,
 					},
-					`#${num(p.rank.overall)}`
+					overall
 				),
 				h(
 					{ color: COLORS.mutedForeground, fontSize: 16, fontWeight: 500 },

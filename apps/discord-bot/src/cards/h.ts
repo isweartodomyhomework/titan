@@ -31,6 +31,7 @@ export function h(style: Style, ...children: Child[]): CardNode {
 	};
 }
 
+/** A picture at its own size: a long name beside it never squeezes it. */
 export function img(
 	src: string,
 	width: number,
@@ -39,7 +40,12 @@ export function img(
 ): CardNode {
 	return {
 		key: null,
-		props: { height, src, style: { height, width, ...style }, width },
+		props: {
+			height,
+			src,
+			style: { flexShrink: 0, height, width, ...style },
+			width,
+		},
 		type: "img",
 	};
 }
