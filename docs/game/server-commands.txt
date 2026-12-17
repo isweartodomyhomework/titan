@@ -53,6 +53,7 @@ emote [1-8]||Use or pick an equipped emote: emote [1-8]|Effects
 sprays||Place one of your equipped sprays|Effects
 battlecall [1-8]||Play an equipped battle cry: battlecall [1-8]|Effects
 bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
+!volume <percent 0-100>|!vol|Set the volume of Titan sounds: <percent 0-100>|Effects
 !shop|!buy|Open the item shop|Shop and website
 !searchshop <text>|!ss, !searchsh|Search the item shop: sm_ss <text>|Shop and website
 !cart|!shoppingcart|Open the website's Shopping Cart page (/cart) in the MOTD|Shop and website

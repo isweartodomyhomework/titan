@@ -46,6 +46,7 @@
 #include "titan-effects/trail.sp"
 #include "titan-effects/dispenser.sp"
 #include "titan-effects/weapon.sp"
+#include "titan-effects/volume.sp"
 #include "titan-effects/natives.sp"
 
 public Plugin myinfo =
@@ -77,6 +78,7 @@ public void OnPluginStart()
 	Rem_Init();
 	Trail_Init();
 	Dispenser_Init();
+	Volume_Init();
 }
 
 public void OnAllPluginsLoaded()
