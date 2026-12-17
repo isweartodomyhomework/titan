@@ -46,9 +46,11 @@ export default async function HelpPage() {
 			<SupportTabs />
 			<PageHeader
 				actions={
-					<Link className={buttonVariants({ size: "sm" })} href="/help/new">
-						<PenLineIcon /> New article
-					</Link>
+					me ? (
+						<Link className={buttonVariants({ size: "sm" })} href="/help/new">
+							<PenLineIcon /> New article
+						</Link>
+					) : undefined
 				}
 				description="Search the knowledge base or browse by topic."
 				title="Need help?"
