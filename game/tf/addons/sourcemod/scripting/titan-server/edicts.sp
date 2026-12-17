@@ -13,10 +13,11 @@
 //   (common/entity.inc) counts it as used, so cosmetic and loot spawns stop
 //   while the real table is still safe;
 // - refuses new short-lived entities (projectiles, drops, ragdolls, effects:
-//   CEntityFactoryDictionary::Create returns nothing, which the game and
-//   plugins handle) while fewer than EDICTS_BLOCK_MARGIN edicts are really
-//   free. Other classes are never refused: the game crashes on some of them
-//   (a map light's beam during a round restart). Edict Limiter's own block
+//   CEntityFactoryDictionary::Create returns nothing, which their creators
+//   check for) while fewer than EDICTS_BLOCK_MARGIN edicts are really free.
+//   Other classes are never refused: the game uses some of them without a
+//   check and crashes (a map light's beam during a round restart, a sprite
+//   trail on a Demoman's charge). Edict Limiter's own block
 //   (ed_lowedict_block_threshold) never triggers on our servers: a test with
 //   the threshold at 1,900 and 1,250 free still spawned everything;
 // - removes dropped weapons and ammo packs while fewer than
@@ -58,11 +59,14 @@ void Edicts_Init()
 	g_cvEdLocked = CreateConVar("titan_edicts_locked", "0", "Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom().", FCVAR_DONTRECORD);
 	RegAdminCmd("sm_edicts", Command_Edicts, ADMFLAG_GENERIC, "Edicts in use, recently freed and free, and this map's peak.");
 
-	// Refused near the limit, besides every tf_projectile_*: short-lived, and
-	// their creators check for a missing entity.
+	// Refused near the limit, besides every other tf_projectile_*: short-lived,
+	// and every creator in server_srv.so checks for a missing entity. Never add
+	// env_sprite or env_spritetrail: CSprite::SpriteCreate and
+	// CSpriteTrail::SpriteTrailCreate use the entity unchecked. The same goes
+	// for tf_projectile_jar, through the Wheel of Doom's jar rain.
 	static const char refuse[][] = {
 		"tf_ammo_pack", "tf_dropped_weapon", "tf_ragdoll", "halloween_souls_pack",
-		"tf_halloween_pickup", "info_particle_system", "env_sprite", "env_spritetrail",
+		"tf_halloween_pickup", "info_particle_system",
 		"prop_physics_override", "prop_dynamic_override"
 	};
 	g_smEdRefuse = new StringMap();
@@ -70,6 +74,7 @@ void Edicts_Init()
 	{
 		g_smEdRefuse.SetValue(refuse[i], true);
 	}
+	g_smEdRefuse.SetValue("tf_projectile_jar", false);
 	Edicts_HookCreate();
 }
 
@@ -106,7 +111,11 @@ public MRESReturn Detour_EdictsCreate(Address factory, DHookReturn result, DHook
 	char classname[64];
 	params.GetString(1, classname, sizeof(classname));
 	bool refuse;
-	if (strncmp(classname, "tf_projectile_", 14) != 0 && !g_smEdRefuse.GetValue(classname, refuse))
+	if (!g_smEdRefuse.GetValue(classname, refuse))
+	{
+		refuse = strncmp(classname, "tf_projectile_", 14) == 0;
+	}
+	if (!refuse)
 	{
 		return MRES_Ignored;
 	}

@@ -1,0 +1,66 @@
+# Plugin updates without a restart (plugins.titan.tf)
+
+A build host publishes compiled `.smx` files; each server pulls them and stages them for the next map
+change. Nothing changes the map, reloads plugins or restarts the server: SourceMod reloads a plugin whose
+file changed when the map changes. For a change to `titan-api.smx` (other plugins depend on it) a
+restart is still the safe way.
+
+- Publish (build host, key in `/srv/pool/secrets/r2-plugin-builds`, write access to the
+  `titan-plugin-builds` bucket only): `python3 game/scripts/plugin-upload.py --target titan --version <sha> out/*.smx`.
+  It uploads the files, then `plugins/<target>/manifest.json` (name, sha256, size per file).
+  `--list` shows earlier manifests; `--restore <stamp>` makes one live again.
+- Serve: Worker `titan-plugin-builds` at `https://plugins.titan.tf`, GET/HEAD only, answers only the
+  game server IPs listed in its code; files are cached at the edge, the manifest never is.
+- Pull (server, as `tf2`): `plugin-pull.py --target titan --plugins-dir <tf>/addons/sourcemod/plugins`
+  downloads only changed files, checks size and sha256, swaps them in by rename and keeps the previous
+  files in `<tf>/addons/sourcemod/plugin-pull-backup/<time>/` (last 5). `--dry-run`, `--status`,
+  `--rollback` (puts back the files the last pull replaced). It never deletes a plugin.
+- Install (timer OFF): `sudo sh game/server/plugin-pull-install.sh <instance> <target> <plugins dir>`.
+  Turn on with `sudo systemctl enable --now plugin-pull@<instance>.timer` (every 5 min), off with
+  `disable --now`. Logs: `journalctl -u plugin-pull@<instance>`.
+
+`setup.sh` still moves any `.smx` that is not in `TITAN_PLUGINS`/`TITAN_SM_STOCK` to `plugins/disabled`,
+so publish only plugins the server's settings list, or a later setup.sh run turns them off.
+
+## GitHub Releases as the source
+
+Each titantf plugin repo builds itself on GitHub (`titantf/.github` `sourcemod-plugin.yml`) and publishes a
+release: the `.smx` files, a zip and `manifest.json` (sha256 of every file). The release `plugins-stable` of
+a repo holds the manifest that servers follow. `--target github` uses these instead of plugins.titan.tf, with
+the same staging, backups and rollback. Use one of the two sources per plugins folder, not both.
+
+**Production uses pinned lines** (`<repo> <tag> sha256=<sha256 of its manifest.json>`) until the attestation check
+below is in use: until it has passed on a server against a real titantf release. No `stable` line on a live server before.
+
+- Install: `sudo sh game/server/plugin-pull-install.sh <instance> github <plugins dir>`. Timer and updates
+  start off. It also puts the GitHub CLI (pinned by sha256) into `/usr/local/lib/plugin-pull`. List the repos in
+  `/etc/plugin-pull/<instance>.sources` (`plugin-sources.example`), set `updates on` there and enable the timer.
+- Off: `updates off` in that file. It is read on every run.
+- Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
+  in `plugin_github.py`; add a new server plugin there). Configs, gamedata and translations are not touched:
+  the log names the gamedata and translations that differ, `setup.sh` installs those.
+  A titan release whose plugins need new phrases or gamedata needs `setup.sh` first, so turn titan on last.
+- Do not list `Weapon-Multipliers` on a server that `setup.sh` built: the `tf2x10` and `tf2x1000` of that repo need
+  the TF2Items extension, the builds in `game/server/plugins` do not.
+- `delay <minutes>`: a release is taken only after this server has seen it unchanged for that long.
+- Pin: `<repo> <tag> sha256=<sha256 of its manifest.json>`. Nothing changed on GitHub reaches the server then, and
+  nothing else is checked: look at the release before you pin it.
+  `gh release download <tag> -R titantf/<repo> -p manifest.json -O - | sha256sum`.
+- Any line without `sha256=` needs the release's `manifest.sigstore.json`: GitHub's signed statement that this
+  `manifest.json` was made by `titantf/.github` `sourcemod-plugin.yml` for that repo, from its default branch, on a
+  GitHub-hosted runner. `gh attestation verify` checks it before any plugin is downloaded. It needs no token, but it
+  does need `tuf-repo.github.com` and `tuf-repo-cdn.sigstore.dev`. No gh, no attestation, a wrong one or no network:
+  that line is refused, the other lines go on. A repo that renames its default branch needs a change in `MAIN`.
+- Roll back one server: `sudo -u tf2 python3 /usr/local/lib/plugin-pull/plugin-pull.py --target github
+  --sources /etc/plugin-pull/<instance>.sources --plugins-dir <plugins dir> --rollback`, then change the map.
+  It undoes the last pull (all repos in it). Those releases are not pulled again (`held.json` in the backup folder).
+- Roll back every server: in the repo set the variable `PLUGINS_STABLE_HOLD=true` and run its release workflow
+  by hand with `promote` set to the older tag.
+- With `titan` in the file, the stable release also replaces plugins that `setup.sh` built from another commit.
+  Set `updates off` before testing such a build.
+
+The sha256 shows that a download is whole. The attestation shows that the shared workflow built it from the default
+branch, so a release made or edited by hand is refused. It does not stop somebody who can push to that branch, and it
+does not stop an older attested release being put back. A plugin can do anything the game server's user can. So
+keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
+Tests: `python3 game/server/plugin_github_test.py`.
