@@ -1,0 +1,78 @@
+name: Desktop update test, repeated
+
+# scripts/release/update-test.ps1, run again and again over the Windows bundles
+# of a published release, on several clean runners at once: for failures that
+# come one run in a few. Builds nothing, holds no secret, changes no release.
+#
+#   gh workflow run desktop-update-loop.yml -f tag=desktop-v0.2.6 -f runs=5 -f runners=4
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose setup and MSI are tested
+        default: desktop-v0.2.6
+      runs:
+        description: Runs of the test on each runner
+        default: "5"
+      runners:
+        description: Runners at once (1 to 8)
+        default: "4"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runners: ${{ steps.plan.outputs.runners }}
+    steps:
+      - id: plan
+        env:
+          RUNNERS: ${{ inputs.runners }}
+        run: |
+          [[ "$RUNNERS" =~ ^[1-8]$ ]] || { echo "::error::runners must be 1 to 8"; exit 1; }
+          echo "runners=$(jq -cn --argjson n "$RUNNERS" '[range(1; $n + 1)]')" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: plan
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJson(needs.plan.outputs.runners) }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release
+          sparse-checkout-cone-mode: false
+      - name: Setup and MSI of the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:TAG -notmatch '^desktop-v\d+\.\d+\.\d+$') { throw "$env:TAG is not a desktop-v<x.y.z> tag" }
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --dir bundles --pattern '*-setup.exe' --pattern '*.msi'
+          Get-ChildItem bundles | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }
+      - name: Update test, every run
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if ($env:RUNS -notmatch '^\d{1,2}$' -or [int]$env:RUNS -lt 1) { throw 'runs must be 1 to 99' }
+          $version = $env:TAG -replace '^desktop-v', ''
+          $failed = @()
+          foreach ($run in 1..[int]$env:RUNS) {
+            Write-Host "::notice::runner ${{ matrix.runner }}, run $run of $env:RUNS"
+            pwsh -NoProfile -File scripts/release/update-test.ps1 -Bundles bundles -Version $version
+            if ($LASTEXITCODE) { $failed += $run }
+          }
+          if ($failed) { throw "runs $($failed -join ', ') of $env:RUNS failed" }
+          Write-Host "all $env:RUNS runs passed"

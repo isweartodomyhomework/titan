@@ -26,7 +26,86 @@ $UninstallKeys = @(
 )
 $StartMenus = 'Programs', 'CommonPrograms' | ForEach-Object { [Environment]::GetFolderPath($_) }
 $Desktops = 'DesktopDirectory', 'CommonDesktopDirectory' | ForEach-Object { [Environment]::GetFolderPath($_) }
+$AppFolders = "$env:LOCALAPPDATA\Titan Desktop", "$env:LOCALAPPDATA\Titan Launcher", "$env:ProgramFiles\Titan Desktop", "$env:ProgramFiles\Titan Launcher", 'C:\Games\Titan'
 $Failures = [System.Collections.Generic.List[string]]::new()
+
+# Which processes have a file open, asked the way Tauri's uninstaller and
+# installer ask before they go on: the Restart Manager. When it names a process
+# they may not close, a silent run stops (exit code 2) and removes nothing.
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class TitanFileUsers {
+	[StructLayout(LayoutKind.Sequential)]
+	struct RM_UNIQUE_PROCESS { public int ProcessId; public uint StartLow; public uint StartHigh; }
+	[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+	struct RM_PROCESS_INFO {
+		public RM_UNIQUE_PROCESS Process;
+		[MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string AppName;
+		[MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string ServiceShortName;
+		public int ApplicationType;
+		public int AppStatus;
+		public int SessionId;
+		[MarshalAs(UnmanagedType.Bool)] public bool Restartable;
+	}
+	[DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)]
+	static extern int RmStartSession(out uint session, int flags, StringBuilder key);
+	[DllImport("rstrtmgr.dll")]
+	static extern int RmEndSession(uint session);
+	[DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)]
+	static extern int RmRegisterResources(uint session, uint files, string[] names, uint apps, IntPtr appList, uint services, string[] serviceNames);
+	[DllImport("rstrtmgr.dll")]
+	static extern int RmGetList(uint session, out uint needed, ref uint count, [In, Out] RM_PROCESS_INFO[] list, out uint rebootReasons);
+
+	public static string[] Of(string[] files) {
+		uint session;
+		int error = RmStartSession(out session, 0, new StringBuilder(64));
+		if (error != 0) return new[] { "Restart Manager session failed: " + error };
+		try {
+			error = RmRegisterResources(session, (uint)files.Length, files, 0, IntPtr.Zero, 0, null);
+			if (error != 0) return new[] { "Restart Manager register failed: " + error };
+			uint needed, reasons, count = 0;
+			RM_PROCESS_INFO[] list = null;
+			// 234: more data, the list grew between the two calls.
+			do {
+				list = new RM_PROCESS_INFO[count];
+				error = RmGetList(session, out needed, ref count, list, out reasons);
+				count = needed;
+			} while (error == 234);
+			if (error != 0) return new[] { "Restart Manager list failed: " + error };
+			var users = new List<string>();
+			for (int i = 0; i < count && i < list.Length; i++) {
+				users.Add(string.Format("{0} (pid {1}, type {2}{3})", list[i].AppName, list[i].Process.ProcessId,
+					list[i].ApplicationType, list[i].ServiceShortName == "" ? "" : ", service " + list[i].ServiceShortName));
+			}
+			if (reasons != 0) users.Add("reboot reasons 0x" + reasons.ToString("x") + (((reasons & 1) != 0) ? " (permission denied: may not be closed)" : ""));
+			return users.ToArray();
+		} finally {
+			RmEndSession(session);
+		}
+	}
+}
+'@
+
+function Show-InUse([string] $When) {
+	$files = @($AppFolders | ForEach-Object { "$_\titan-desktop.exe", "$_\uninstall.exe" } | Where-Object { Test-Path $_ })
+	if (-not $files) { return }
+	$users = [TitanFileUsers]::Of($files)
+	if ($users) {
+		Write-Host "  in use $When by: $($users -join '; ')"
+	}
+}
+
+function Show-Processes([string] $When) {
+	$found = @(Get-Process | Where-Object { $_.Name -match '^(titan-desktop|uninstall|Un_[A-Z]|Au_|msiexec)$|setup' })
+	$list = ($found | ForEach-Object {
+		$since = try { $_.StartTime.ToString('HH:mm:ss.fff') } catch { '?' }
+		"$($_.Name) (pid $($_.Id), since $since, $($_.Path))"
+	}) -join '; '
+	Write-Host "  processes $When`: $(if ($list) { $list } else { 'none of titan-desktop, setup, uninstall, msiexec' })"
+}
 
 function Get-OldFile([string] $Name, [string] $Hash) {
 	$file = Join-Path ([IO.Path]::GetTempPath()) $Name
@@ -100,21 +179,40 @@ function Assert-OneApp([string] $Folder) {
 
 function Uninstall-App {
 	foreach ($entry in Get-Entry) {
+		$what = "the uninstaller of $($entry.DisplayName) $($entry.DisplayVersion)"
 		if ($entry.UninstallString -like 'msiexec*') {
+			$done = 0, 3010
 			$run = Start-Process msiexec.exe -ArgumentList '/x', $entry.PSChildName, '/quiet', '/norestart' -PassThru
 		} else {
+			$done = @(0)
 			$folder = $entry.InstallLocation.Trim('"')
+			Show-InUse "before $what"
 			# _?= keeps the uninstaller in place, so waiting for it works.
 			$run = Start-Process "$folder\uninstall.exe" -ArgumentList '/S', "_?=$folder" -PassThru
 		}
-		if (-not $run.WaitForExit(240000)) { throw 'the uninstaller did not finish' }
+		# Held from the start, so the exit code is there however fast it ends.
+		$null = $run.Handle
+		if (-not $run.WaitForExit(240000)) { throw "$what did not finish" }
+		Assert-That ($run.ExitCode -in $done) "$what exited with $($run.ExitCode)"
+		if ($run.ExitCode -notin $done) {
+			Show-InUse "after $what"
+			Show-Processes "after $what"
+		}
 	}
 	Assert-That ((Get-Entry).Count -eq 0) 'uninstalled'
 	Assert-That ((Get-Shortcut ($StartMenus + $Desktops)).Count -eq 0) 'no shortcut left'
-	$left = @("$env:LOCALAPPDATA\Titan Desktop", "$env:LOCALAPPDATA\Titan Launcher", "$env:ProgramFiles\Titan Desktop", "$env:ProgramFiles\Titan Launcher", 'C:\Games\Titan')
-	$left | Where-Object { Test-Path $_ } | ForEach-Object {
-		Assert-That (-not (Get-ChildItem $_ -Recurse -Filter 'titan-desktop.exe')) "no app left in $_"
+	$AppFolders | Where-Object { Test-Path $_ } | ForEach-Object {
+		$app = Get-ChildItem $_ -Recurse -Filter 'titan-desktop.exe'
+		Assert-That (-not $app) "no app left in $_"
 		Assert-That (-not (Get-ChildItem $_ -Recurse -Filter '*.lnk')) "no shortcut left in $_"
+		$files = @(Get-ChildItem $_ -Recurse -Force -File)
+		if ($files) {
+			Write-Host "  left: $($files.FullName -join ', ')"
+		}
+		if ($app) {
+			Show-InUse "with the app left in $_"
+			Show-Processes "with the app left in $_"
+		}
 		Remove-Item $_ -Recurse -Force
 	}
 	Remove-Item 'HKCU:\Software\titan.tf', 'HKCU:\Software\titan' -Recurse -Force -ErrorAction SilentlyContinue
@@ -143,6 +241,12 @@ $local = $env:LOCALAPPDATA
 $programs = $env:ProgramFiles
 
 if (Get-Entry) { throw 'Titan is installed on this machine: run this on a throwaway runner' }
+try {
+	$defender = Get-MpComputerStatus
+	Write-Host "Defender: real-time protection $($defender.RealTimeProtectionEnabled), on-access $($defender.OnAccessProtectionEnabled), mode $($defender.AMRunningMode)"
+} catch {
+	Write-Host "Defender: no status ($_)"
+}
 
 Test-Update 'New install, setup' { Invoke-Installer $setup '/S' } "$local\Titan Launcher"
 Test-Update 'New install, MSI' { Invoke-Installer $msi '/quiet' } "$programs\Titan Launcher"
