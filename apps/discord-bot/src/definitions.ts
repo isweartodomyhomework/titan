@@ -2,6 +2,7 @@
 // registration script (register.ts) loads this file without the bot's config.
 
 const OPTION_STRING = 3;
+const OPTION_BOOLEAN = 5;
 const OPTION_USER = 6;
 
 export const BOARDS = ["overall", "dodgeball", "countries"] as const;
@@ -137,6 +138,12 @@ export const COMMAND_DEFINITIONS = [
 				name: "tag",
 				required: true,
 				type: OPTION_STRING,
+			},
+			{
+				description: "Join it with the invite it sent you (only you see this)",
+				name: "accept",
+				required: false,
+				type: OPTION_BOOLEAN,
 			},
 		],
 		type: 1,

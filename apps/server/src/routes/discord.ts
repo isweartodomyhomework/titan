@@ -203,6 +203,6 @@ bot.put(
 bot.route("/", discordTicketRoutes(AUTH_NOTE, ID_NOTE));
 
 bot.route("/", discordGameRoutes(AUTH_NOTE, ID_NOTE));
-bot.route("/", discordWorldRoutes(AUTH_NOTE));
+bot.route("/", discordWorldRoutes(AUTH_NOTE, ID_NOTE));
 
 export const discordRoutes = new Hono<AppEnv>().route("/bot", bot);

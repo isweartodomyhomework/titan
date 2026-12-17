@@ -2,6 +2,8 @@
 // when there is nothing to show. /inventory and /wallet are in holdings.test.ts.
 import { describe, expect, test } from "bun:test";
 
+import type { GuildInviteAnswer } from "../src/backend-world";
+import { ID } from "./fixtures";
 import { bot, SITE } from "./game-bot";
 import { EVENT_ID, events, guild, ITEM_ID, item } from "./world-fixtures";
 
@@ -90,6 +92,53 @@ describe("/guild", () => {
 			items: [{}, {}, {}, { label: "Last week", value: "No score" }],
 		});
 		expect(rest).toBeUndefined();
+	});
+});
+
+describe("/guild accept", () => {
+	const accept = [
+		...opt("tag", " fix "),
+		{ name: "accept", type: 5, value: true },
+	];
+
+	test("takes the invite for the caller and answers in private", async () => {
+		const { calls, run } = bot();
+		const res = await run("guild", undefined, accept);
+		expect(calls).toEqual([`accept:${ID.alpha}:fix`]);
+		expect(res.private).toBe(true);
+		expect(res.card).toBeUndefined();
+		expect(res.content).toBe(
+			"You are now a member of **Fixture Guild** (FIX)."
+		);
+		expect(links(res.buttons)).toEqual([
+			{ label: "Guild page", url: `${SITE}/guilds/FIX` },
+		]);
+	});
+
+	test("accept:False shows the guild", async () => {
+		const { calls, run } = bot();
+		await run("guild", undefined, [
+			...opt("tag", "FIX"),
+			{ name: "accept", type: 5, value: false },
+		]);
+		expect(calls).toEqual(["guild:FIX"]);
+	});
+
+	test.each<[GuildInviteAnswer, string]>([
+		[{ status: "no_invite" }, "no open invite for you"],
+		[{ status: "not_linked" }, "not linked"],
+		[{ status: "not_found" }, 'No guild has the tag "fix"'],
+		[{ status: "banned" }, "banned account"],
+		[{ status: "off" }, "not open on the website"],
+		[
+			{ message: "This guild already has 20 members.", status: "refused" },
+			"already has 20 members",
+		],
+	])("%o is said in private", async (answer, text) => {
+		const { run } = bot({ acceptGuildInvite: () => Promise.resolve(answer) });
+		const res = await run("guild", undefined, accept);
+		expect(res.private).toBe(true);
+		expect(res.content).toContain(text);
 	});
 });
 

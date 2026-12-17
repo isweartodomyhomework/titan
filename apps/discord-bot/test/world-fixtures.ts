@@ -137,6 +137,14 @@ export const wallet = (): WalletView => ({
 });
 
 export const fakeWorldBackend = (calls: string[]): WorldBackend => ({
+	acceptGuildInvite(discordId, tag) {
+		calls.push(`accept:${discordId}:${tag}`);
+		return Promise.resolve({
+			name: "Fixture Guild",
+			status: "joined",
+			tag: "FIX",
+		});
+	},
 	events() {
 		calls.push("events");
 		return Promise.resolve(events());

@@ -1,9 +1,18 @@
 // /guild: a guild's public summary by its tag, the same as its page on the
 // website: members, XP, last week's guild contracts and the top members.
-import type { GuildView } from "../backend-world";
+// With accept:True the asker takes that guild's invite instead (private).
+import type { GuildInviteAnswer, GuildView } from "../backend-world";
 import type { PanelBlock } from "../cards/panel";
 import type { Command, CommandContext } from "../context";
-import { escapeText, notice, option } from "../interaction";
+import {
+	escapeText,
+	type InteractionResponse,
+	invoker,
+	linkButton,
+	notice,
+	option,
+	reply,
+} from "../interaction";
 import { cleanText, num } from "../text";
 import { panelReply } from "./panel-reply";
 
@@ -72,6 +81,55 @@ function blocksOf({ guild, lastWeek: week, top }: Found): PanelBlock[] {
 	return blocks;
 }
 
+const GUILDS_OFF = "Guilds are not open on the website yet.";
+const noGuild = (tag: string) =>
+	`No guild has the tag "${escapeText(tag)}". The guild list is on the website.`;
+
+const REFUSED: Record<
+	Exclude<
+		GuildInviteAnswer["status"],
+		"joined" | "not_found" | "not_linked" | "refused"
+	>,
+	string
+> = {
+	banned: "A banned account cannot join a guild.",
+	no_invite:
+		"That guild has no open invite for you. An officer can send one, or you can ask to join on its page.",
+	off: GUILDS_OFF,
+};
+
+function inviteReply(
+	ctx: CommandContext,
+	tag: string,
+	answer: GuildInviteAnswer
+): InteractionResponse {
+	switch (answer.status) {
+		case "joined":
+			return reply(
+				{
+					components: [
+						linkButton(
+							"Guild page",
+							ctx.site(`/guilds/${encodeURIComponent(answer.tag)}`)
+						),
+					],
+					content: `You are now a member of **${escapeText(answer.name)}** (${escapeText(answer.tag)}).`,
+				},
+				true
+			);
+		case "not_linked":
+			return ctx.notLinked(
+				"Invites go to your account on the site, and your Discord is not linked to one yet."
+			);
+		case "refused":
+			return notice(escapeText(answer.message));
+		case "not_found":
+			return notice(noGuild(tag));
+		default:
+			return notice(REFUSED[answer.status]);
+	}
+}
+
 export const guildCommand =
 	(ctx: CommandContext): Command =>
 	async (i) => {
@@ -80,14 +138,19 @@ export const guildCommand =
 		if (!tag) {
 			return notice("Tell me which guild: give its tag, like TTN.");
 		}
+		if (option(i, "accept") === true) {
+			const me = invoker(i);
+			// Only ever the caller's own id, taken from the signed interaction.
+			return me
+				? inviteReply(ctx, tag, await ctx.backend.acceptGuildInvite(me.id, tag))
+				: notice("Could not read your Discord account.");
+		}
 		const found = await ctx.backend.guild(tag);
 		if (found.status === "off") {
-			return notice("Guilds are not open on the website yet.");
+			return notice(GUILDS_OFF);
 		}
 		if (found.status !== "ok") {
-			return notice(
-				`No guild has the tag "${escapeText(tag)}". The guild list is on the website.`
-			);
+			return notice(noGuild(tag));
 		}
 		const path = `/guilds/${encodeURIComponent(found.guild.tag)}`;
 		return panelReply(ctx, {

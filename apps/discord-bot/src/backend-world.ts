@@ -50,6 +50,16 @@ const guildSchema = z.discriminatedUnion("status", [
 ]);
 export type GuildView = z.infer<typeof guildSchema>;
 
+const guildInviteSchema = z.discriminatedUnion("status", [
+	z.object({ name: z.string(), status: z.literal("joined"), tag: z.string() }),
+	/** The website's rules said no; message is its reason. */
+	z.object({ message: z.string(), status: z.literal("refused") }),
+	z.object({
+		status: z.enum(["banned", "no_invite", "not_found", "not_linked", "off"]),
+	}),
+]);
+export type GuildInviteAnswer = z.infer<typeof guildInviteSchema>;
+
 /* ---------------------------------- item ---------------------------------- */
 
 /** Money in cents; null: none. */
@@ -159,6 +169,11 @@ export type WalletView = z.infer<typeof walletSchema>;
 /* ---------------------------------- calls --------------------------------- */
 
 export interface WorldBackend {
+	/** The asker takes the invite of the guild with this tag. */
+	acceptGuildInvite: (
+		discordId: string,
+		tag: string
+	) => Promise<GuildInviteAnswer>;
 	/** Upcoming and live events. */
 	events: () => Promise<EventsView>;
 	/** A guild by tag. */
@@ -172,6 +187,11 @@ export interface WorldBackend {
 }
 
 export const worldBackend = (call: Call): WorldBackend => ({
+	acceptGuildInvite: (discordId, tag) =>
+		call("POST", "/guild/accept", guildInviteSchema, {
+			body: { tag },
+			discordId,
+		}),
 	events: () => call("GET", "/events", eventsSchema),
 	guild: (tag) =>
 		call("GET", `/guild?tag=${encodeURIComponent(tag)}`, guildSchema),

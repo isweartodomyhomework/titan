@@ -14,6 +14,7 @@ added the app to their own account (user install):
 | `/contracts` | Your running contracts, quests and challenge packs with progress, and the daily limits (needs a linked account) |
 | `/challenge` | This week's community challenge: progress to the goal, your points and place, the top players |
 | `/guild tag` | A guild by tag: members, XP, playtime, last week's place and the top members |
+| `/guild tag accept:True` | Join that guild with the invite it sent you (private; needs a linked account) |
 | `/item name` | An item found by name: shop price, cheapest listing, other matches |
 | `/market name` | An item's market: listings, top buy order, medians and sales |
 | `/inventory` | Your item count, value and most valuable items (always private; needs a linked account) |

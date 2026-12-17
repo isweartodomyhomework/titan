@@ -1,5 +1,6 @@
 // What the Discord bot's world routes answer (routes/discord-world.ts): a
-// guild, an item with its market, and the events. Public data only.
+// guild, an item with its market, and the events. Public data only, apart from
+// the answer to an accepted guild invite.
 import { z } from "zod";
 
 const iso = z.string();
@@ -48,6 +49,17 @@ export const guildViewSchema = z.discriminatedUnion("status", [
 	z.object({ status: z.literal("off") }),
 ]);
 export type GuildView = z.infer<typeof guildViewSchema>;
+
+/** What became of an invite the asker accepted. */
+export const guildInviteAnswerSchema = z.discriminatedUnion("status", [
+	z.object({ name: z.string(), status: z.literal("joined"), tag: z.string() }),
+	/** The website's rules said no (full, already in a guild): its message. */
+	z.object({ message: z.string(), status: z.literal("refused") }),
+	z.object({
+		status: z.enum(["banned", "no_invite", "not_found", "not_linked", "off"]),
+	}),
+]);
+export type GuildInviteAnswer = z.infer<typeof guildInviteAnswerSchema>;
 
 /* ------------------------------ item, market ------------------------------ */
 

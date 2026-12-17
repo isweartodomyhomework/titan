@@ -1,7 +1,9 @@
 // The Discord bot's world routes, under /api/discord/bot (routes/discord.ts,
-// which checks the bot's token first). Public data only, no asker.
+// which checks the bot's token first). Public data only, no asker, apart from
+// the one write.
 //
 //   GET /bot/guild    a guild by tag: summary, top members, last week's score
+//   POST /bot/guild/accept   the asker takes the guild's invite
 //   GET /bot/item     an item by name or id, with its market numbers
 //   GET /bot/events   the events on now and the next ones
 import { Hono } from "hono";
@@ -11,9 +13,15 @@ import { type AppEnv, validate } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { eventsView } from "../services/discord-bot/events";
 import { guildView } from "../services/discord-bot/guild";
+import { acceptGuildInvite } from "../services/discord-bot/guild-invite";
 import { itemView } from "../services/discord-bot/item";
 import {
+	DISCORD_USER_HEADER,
+	discordUserHeaderSchema,
+} from "../services/discord-bot/schemas";
+import {
 	eventsViewSchema,
+	guildInviteAnswerSchema,
 	guildViewSchema,
 	itemLookupSchema,
 } from "../services/discord-bot/world-schemas";
@@ -21,7 +29,7 @@ import {
 const tagQuery = z.object({ tag: z.string().trim().min(1).max(16) });
 const itemQuery = z.object({ q: z.string().trim().min(1).max(64) });
 
-export const discordWorldRoutes = (authNote: string) =>
+export const discordWorldRoutes = (authNote: string, idNote: string) =>
 	new Hono<AppEnv>()
 		.get(
 			"/guild",
@@ -33,6 +41,26 @@ export const discordWorldRoutes = (authNote: string) =>
 			}),
 			validate("query", tagQuery),
 			async (c) => c.json(await guildView(c.req.valid("query").tag))
+		)
+		.post(
+			"/guild/accept",
+			describe({
+				description: `${authNote} ${idNote} The player linked to the Discord account in the header accepts the open invite of the guild with this tag, as POST /api/guilds/{tag}/join does on the website. status "no_invite": that guild has no open invite for them, and nothing changes. "refused" carries the website's reason (the guild is full, or the player is in one).`,
+				response: guildInviteAnswerSchema,
+				summary: "Accept a guild invite from Discord",
+				tags: ["discord"],
+			}),
+			validate("header", discordUserHeaderSchema),
+			validate("json", tagQuery),
+			async (c) => {
+				const answer = await acceptGuildInvite(
+					c.req.valid("header")[DISCORD_USER_HEADER],
+					c.req.valid("json").tag
+				);
+				// What happened, never to whom.
+				c.get("log")?.set({ discord: { guildInvite: answer.status } });
+				return c.json(answer);
+			}
 		)
 		.get(
 			"/item",

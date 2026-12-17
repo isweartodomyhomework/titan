@@ -51956,6 +51956,154 @@
 				"x-required-role": "discord-bot"
 			}
 		},
+		"/api/discord/bot/guild/accept": {
+			"post": {
+				"operationId": "post_api_discord_bot_guild_accept",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string"
+												},
+												"status": {
+													"type": "string",
+													"const": "joined"
+												},
+												"tag": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"name",
+												"status",
+												"tag"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"message": {
+													"type": "string"
+												},
+												"status": {
+													"type": "string",
+													"const": "refused"
+												}
+											},
+											"required": [
+												"message",
+												"status"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"enum": [
+														"banned",
+														"no_invite",
+														"not_found",
+														"not_linked",
+														"off"
+													]
+												}
+											},
+											"required": [
+												"status"
+											],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "Accept a guild invite from Discord",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The player linked to the Discord account in the header accepts the open invite of the guild with this tag, as POST /api/guilds/{tag}/join does on the website. status \"no_invite\": that guild has no open invite for them, and nothing changes. \"refused\" carries the website's reason (the guild is full, or the player is in one).",
+				"parameters": [
+					{
+						"in": "header",
+						"name": "x-discord-user-id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{15,22}$"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"tag": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 16
+									}
+								},
+								"required": [
+									"tag"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
 		"/api/discord/bot/inventory": {
 			"get": {
 				"operationId": "get_api_discord_bot_inventory",

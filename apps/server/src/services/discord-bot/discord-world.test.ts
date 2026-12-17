@@ -13,6 +13,7 @@ import { bootBotApi, ID, TOKEN_HASHES } from "./test-helpers";
 import {
 	type EventsView,
 	eventsViewSchema,
+	type GuildInviteAnswer,
 	type GuildView,
 	guildViewSchema,
 	type ItemLookup,
@@ -26,9 +27,11 @@ process.env.GUILDS_API_ENABLED = "true";
 
 const { call, steamIds, userIds } = await bootBotApi();
 const {
+	BanModel,
 	EventModel,
 	GuildMemberModel,
 	GuildModel,
+	GuildPendingModel,
 	InventoryItemModel,
 	ProfileModel,
 	StoreItemModel,
@@ -145,6 +148,105 @@ describe("GET /guild", () => {
 
 	test("needs a tag", async () => {
 		expect((await get("/guild")).status).toBe(400);
+	});
+});
+
+describe("POST /guild/accept", () => {
+	const accept = async (tag: string, discordId?: string) => {
+		const { body, status } = await call("/guild/accept", {
+			body: { tag },
+			discordId,
+			method: "POST",
+		});
+		return { body: body as unknown as GuildInviteAnswer, status };
+	};
+	const guildId = async () =>
+		(await GuildModel.findOne({ tag: "FIX" }).lean())?._id;
+	const isMember = async () =>
+		Boolean(await GuildMemberModel.exists({ userId: userIds.Hidden }));
+
+	test("without an invite, a link or such a guild nothing changes", async () => {
+		expect((await accept("FIX", ID.hidden)).body).toEqual({
+			status: "no_invite",
+		});
+		expect((await accept("FIX", ID.nobody)).body).toEqual({
+			status: "not_linked",
+		});
+		expect((await accept("NOPE", ID.hidden)).body).toEqual({
+			status: "not_found",
+		});
+		expect((await accept("FIX")).status).toBe(400);
+		expect(await isMember()).toBe(false);
+	});
+
+	test("an invite that ran out is not one, and a banned player joins nothing", async () => {
+		const invite = {
+			byId: userIds.Alpha,
+			guildId: await guildId(),
+			kind: "invite" as const,
+			steamId: steamIds.Hidden,
+			userId: userIds.Hidden,
+		};
+		await GuildPendingModel.create({
+			...invite,
+			expiresAt: new Date(Date.now() - HOUR),
+		});
+		expect((await accept("FIX", ID.hidden)).body).toEqual({
+			status: "no_invite",
+		});
+		await GuildPendingModel.deleteMany({ userId: userIds.Hidden });
+		await GuildPendingModel.create({
+			...invite,
+			expiresAt: new Date(Date.now() + HOUR),
+		});
+		const ban = await BanModel.create({
+			permanent: true,
+			reason: "Fixture",
+			steamId: steamIds.Hidden,
+		});
+		expect((await accept("FIX", ID.hidden)).body).toEqual({ status: "banned" });
+		expect(await isMember()).toBe(false);
+		await BanModel.deleteOne({ _id: ban._id });
+	});
+
+	test("joins with the open invite, once", async () => {
+		expect((await accept("fix", ID.hidden)).body).toEqual({
+			name: "Fixture Guild",
+			status: "joined",
+			tag: "FIX",
+		});
+		expect(await isMember()).toBe(true);
+		expect(
+			await GuildPendingModel.exists({ userId: userIds.Hidden })
+		).toBeNull();
+		expect((await accept("FIX", ID.hidden)).body).toEqual({
+			status: "no_invite",
+		});
+	});
+
+	test("in another guild: the website's reason", async () => {
+		const other = await GuildModel.create({
+			color: "#3b82f6",
+			description: "",
+			emblem: "shield",
+			memberCount: 1,
+			name: "Second Guild",
+			nameKey: "secondguild",
+			ownerId: userIds.Alpha,
+			tag: "SEC",
+		});
+		await GuildPendingModel.create({
+			byId: userIds.Alpha,
+			expiresAt: new Date(Date.now() + HOUR),
+			guildId: other._id,
+			kind: "invite",
+			steamId: steamIds.Hidden,
+			userId: userIds.Hidden,
+		});
+		expect((await accept("SEC", ID.hidden)).body).toEqual({
+			message: "You are already in a guild. Leave it first.",
+			status: "refused",
+		});
 	});
 });
 
