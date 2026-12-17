@@ -40,7 +40,12 @@ export interface FavoriteServer {
 	serverId: string;
 }
 
+/** A setting this PC may have a value of its own for (account_settings.rs). */
+export type PcSetting = "autoUpdateContent" | "launchOptions";
+
 export interface Settings {
+	/** The account's name for the theme (`themeOf`); none until one is picked. */
+	appearance?: string;
 	autoUpdateContent: boolean;
 	closeToTray: boolean;
 	concurrency: number;
@@ -48,11 +53,15 @@ export interface Settings {
 	launchOptions: string;
 	siteUrl: string;
 	tf2Path: string | null;
+	/** Settings kept on this PC; the others follow the signed-in account. */
+	thisPcOnly?: PcSetting[];
 }
 
 /** `siteUrl` is not patchable over IPC (sessions are bound to it). */
 export type SettingsPatch = Partial<
 	Omit<Settings, "favorites" | "siteUrl" | "tf2Path"> & {
+		/** The theme from before it was a setting: used only while there is none. */
+		localAppearance: string;
 		tf2Path: string | null;
 	}
 >;
@@ -411,6 +420,8 @@ export interface Commands extends GameCommands, HudCommands, InstallCommands {
 		args: { caption: string; dark: boolean; system: boolean };
 		result: null;
 	};
+	/** The settings once the account was asked (offline: the copy here). */
+	settings_ready: { args: undefined; result: Settings };
 	sign_out: { args: undefined; result: null };
 	/** Whether titan.tf answers at all. */
 	site_reachable: { args: undefined; result: boolean };
@@ -443,7 +454,6 @@ export interface Commands extends GameCommands, HudCommands, InstallCommands {
 
 export type CommandName = keyof Commands;
 
-/** Events emitted from Rust. */
 /** Where a titan.tf page sits in the window, in CSS pixels. */
 export interface SiteArea {
 	height: number;
@@ -452,6 +462,7 @@ export interface SiteArea {
 	y: number;
 }
 
+/** Events emitted from Rust. */
 export interface Events {
 	"auth://changed": boolean;
 	"auth://error": string;
@@ -459,6 +470,8 @@ export interface Events {
 	"custom://backup": BackupProgress;
 	/** Saved favourites changed outside a toggle (repaired from the server list). */
 	"favorites://changed": FavoriteServer[];
+	/** Settings changed on the titan.tf account. */
+	"settings://changed": Settings;
 	/** A page inside the launcher wants to join this server. */
 	"site://connect": string;
 	/** The page went to this other host before it showed (a redirect). */

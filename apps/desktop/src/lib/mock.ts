@@ -10,6 +10,7 @@ import { createLegacyMock } from "./mock-legacy";
 import { createMockMe } from "./mock-me";
 import { createModsMock } from "./mock-mods";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
+import { createSettingsMock } from "./mock-settings";
 import { createShellMock } from "./mock-shell";
 import { createSiteMock } from "./mock-site";
 import { createUpdaterMock } from "./mock-updates";
@@ -69,6 +70,7 @@ export function mockListen<E extends keyof Events>(
  * - `legacy-dlc`: see mock-legacy.ts;
  * - `update-downloading`, `update-ready`: see mock-updates.ts;
  * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
+ * - `settings-on-site`: see mock-settings.ts;
  * - `site-offline`, `site-sign-in`: see mock-site.ts.
  */
 const scenarios = new Set(
@@ -115,9 +117,6 @@ const TF2_NOT_FOUND =
 /** Mirrors the Rust job registry: one operation per pack at a time. */
 const running = new Set<string>();
 const cancelled = new Set<string>();
-const MAX_CONCURRENCY = 16;
-const MAX_LAUNCH_OPTIONS = 512;
-const CONTROL_CHARS_RE = /\p{Cc}/u;
 
 /** Same shape as Rust command errors (`{ code, message }`). */
 function mockError(code: string, message: string) {
@@ -282,6 +281,7 @@ const servers = createFavoritesMock(scenarios, mockError, settings, emit);
 
 const impl: Impl = {
 	...servers.commands,
+	...createSettingsMock(scenarios, mockError, settings, emit).commands,
 	...updater.commands,
 	...installs,
 	...legacy.commands,
@@ -338,7 +338,6 @@ const impl: Impl = {
 		}
 		return account;
 	},
-	get_settings: () => settings,
 	install_content_pack: ({ key, mode }) => {
 		if (!hasTf2(scenarios) && needsTf2(packs, key)) {
 			throw mockError("TF2_NOT_FOUND", TF2_NOT_FOUND);
@@ -374,41 +373,6 @@ const impl: Impl = {
 			pack.status = "not_installed";
 		}
 		return null;
-	},
-	update_settings: ({ patch }) => {
-		// Same validation as `Settings::apply` (siteUrl is not patchable).
-		const options = patch.launchOptions;
-		if (options !== undefined) {
-			if (options.length > MAX_LAUNCH_OPTIONS) {
-				throw mockError(
-					"INVALID",
-					"invalid input: launch options are too long"
-				);
-			}
-			if (CONTROL_CHARS_RE.test(options)) {
-				throw mockError(
-					"INVALID",
-					"invalid input: launch options contain control characters"
-				);
-			}
-			settings.launchOptions = options.trim();
-		}
-		if (patch.concurrency !== undefined) {
-			settings.concurrency = Math.min(
-				MAX_CONCURRENCY,
-				Math.max(1, Math.round(patch.concurrency))
-			);
-		}
-		if (patch.autoUpdateContent !== undefined) {
-			settings.autoUpdateContent = patch.autoUpdateContent;
-		}
-		if (patch.closeToTray !== undefined) {
-			settings.closeToTray = patch.closeToTray;
-		}
-		if (patch.tf2Path !== undefined) {
-			settings.tf2Path = patch.tf2Path;
-		}
-		return settings;
 	},
 	validate_tf2_path: ({ path }) => ({
 		customDir: `${path}/tf/custom`,

@@ -3,6 +3,7 @@
 const COMMANDS: &[&str] = &[
     "get_settings",
     "update_settings",
+    "settings_ready",
     "detect_game",
     "validate_tf2_path",
     "app_info",

@@ -165,6 +165,7 @@ src-tauri/src/
   lib.rs        plugin wiring, setup (state, tray, deep links), command registry
   error.rs      AppError (thiserror) → { code, message } for the UI
   settings.rs   settings.json (atomic writes), validation
+  account_settings.rs  theme, auto-update and launch options on the titan.tf account
   state.rs      AppState: settings, HTTP client, session, cancellable jobs
   api.rs        backend client (session cookie added in Rust, never exposed to JS)
   auth.rs       Steam sign-in via browser + titan-desktop://auth deep link, OS keyring

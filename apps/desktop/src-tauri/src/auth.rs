@@ -275,6 +275,7 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
             log::info!("signed in");
             let _ = app.emit(EVENT_AUTH_CHANGED, true);
             crate::favorite_sync::spawn(app, true);
+            crate::account_settings::spawn(app, true);
         }
         Err(e) => {
             log::error!("cannot store session: {e}");

@@ -10,16 +10,24 @@ const STORAGE_KEY = "theme";
 const DEFAULT_THEME: Theme = "dark";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-function readStored(): Theme {
+/** The theme saved in this window; null when none was picked yet. */
+export function storedTheme(): Theme | null {
 	try {
 		const value = localStorage.getItem(STORAGE_KEY);
 		return value === "light" || value === "dark" || value === "system"
 			? value
-			: DEFAULT_THEME;
+			: null;
 	} catch {
-		return DEFAULT_THEME;
+		return null;
 	}
 }
+
+/**
+ * The account's theme as the launcher draws it: the dark ones only the
+ * website has (lights out, navy, classic) are dark here.
+ */
+export const themeOf = (appearance: string): Theme =>
+	appearance === "light" || appearance === "system" ? appearance : "dark";
 
 export function resolveTheme(theme: Theme, systemDark: boolean): ResolvedTheme {
 	if (theme === "system") {
@@ -28,7 +36,7 @@ export function resolveTheme(theme: Theme, systemDark: boolean): ResolvedTheme {
 	return theme;
 }
 
-let current: Theme = readStored();
+let current: Theme = storedTheme() ?? DEFAULT_THEME;
 const subscribers = new Set<() => void>();
 
 const prefersDark = () => window.matchMedia(DARK_QUERY).matches;
@@ -44,6 +52,7 @@ function apply() {
 	}
 }
 
+/** Shows a theme. A player's pick goes through `useChooseTheme`. */
 export function setTheme(next: Theme) {
 	current = next;
 	try {
@@ -71,11 +80,11 @@ function subscribe(notify: () => void) {
 
 const snapshot = () => `${current}:${resolveTheme(current, prefersDark())}`;
 
-/** Current theme, the theme actually shown and a setter. */
+/** Current theme and the theme actually shown. */
 export function useTheme() {
 	const value = useSyncExternalStore(subscribe, snapshot);
 	const [theme, resolved] = value.split(":") as [Theme, ResolvedTheme];
-	return { resolvedTheme: resolved, setTheme, theme };
+	return { resolvedTheme: resolved, theme };
 }
 
 /** Applies the stored theme (call once at startup). */

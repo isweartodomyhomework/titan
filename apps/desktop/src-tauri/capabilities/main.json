@@ -25,6 +25,7 @@
     "dialog:allow-save",
     "allow-get-settings",
     "allow-update-settings",
+    "allow-settings-ready",
     "allow-detect-game",
     "allow-validate-tf2-path",
     "allow-app-info",

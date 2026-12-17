@@ -5,6 +5,7 @@ import {
 import { cn } from "cn";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 
+import { useChooseTheme } from "../lib/account-settings";
 import { type Theme, useTheme } from "../lib/theme";
 
 const THEMES = [
@@ -25,7 +26,8 @@ export function ThemePill({
 	id?: string;
 	labelledBy: string;
 }) {
-	const { setTheme, theme } = useTheme();
+	const chooseTheme = useChooseTheme();
+	const { theme } = useTheme();
 	return (
 		<fieldset aria-labelledby={labelledBy} className={PILL} id={id}>
 			{THEMES.map((option) => (
@@ -38,7 +40,7 @@ export function ThemePill({
 						theme === option.id && "bg-foreground text-background"
 					)}
 					key={option.id}
-					onClick={() => setTheme(option.id)}
+					onClick={() => chooseTheme(option.id)}
 					title={option.name}
 					type="button"
 				>
@@ -51,12 +53,13 @@ export function ThemePill({
 
 /** The same pill as rows of a menu, which stays open while you pick. */
 export function ThemeMenuPill() {
-	const { setTheme, theme } = useTheme();
+	const chooseTheme = useChooseTheme();
+	const { theme } = useTheme();
 	return (
 		<DropdownMenuRadioGroup
 			aria-label="Theme"
 			className={PILL}
-			onValueChange={(next) => setTheme(next as Theme)}
+			onValueChange={(next) => chooseTheme(next as Theme)}
 			value={theme}
 		>
 			{THEMES.map((option) => (

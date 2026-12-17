@@ -54,6 +54,10 @@ pub struct AppState {
     pub pending_sign_in: Mutex<Option<PendingSignIn>>,
     /// Held while the favourites are synced with the account.
     pub favorites_sync: tokio::sync::Mutex<SyncSlot>,
+    /// Held while the settings are synced with the account.
+    pub settings_sync: tokio::sync::Mutex<SyncSlot>,
+    /// True once the first settings sync of this run is done.
+    pub settings_ready: tokio::sync::watch::Sender<bool>,
     /// mysthud's newest release, asked from GitHub at most once an hour.
     pub mod_release: crate::content::mods::release::Slot,
     jobs: Mutex<HashMap<String, CancellationToken>>,
@@ -123,6 +127,8 @@ impl AppState {
             session: RwLock::new(None),
             pending_sign_in: Mutex::new(None),
             favorites_sync: tokio::sync::Mutex::default(),
+            settings_sync: tokio::sync::Mutex::default(),
+            settings_ready: tokio::sync::watch::Sender::new(false),
             mod_release: tokio::sync::Mutex::default(),
             jobs: Mutex::new(HashMap::new()),
         })

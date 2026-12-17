@@ -17,14 +17,17 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
+import { AccountNote } from "../components/account-note";
 import { LicensesDialog } from "../components/licenses-dialog";
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { SeasonNote, SeasonPreview } from "../components/season-settings";
 import { ThemePill } from "../components/theme-choice";
 import { useRestartToUpdate } from "../components/update-prompt";
+import { keepOnPc } from "../lib/account-settings";
 import { setCustomising } from "../lib/nav-layout-store";
 import {
 	keys,
+	useAccount,
 	useAppInfo,
 	useCommand,
 	useGame,
@@ -32,6 +35,7 @@ import {
 } from "../lib/queries";
 import { setSeasonalEffects, useSeasonalEffects } from "../lib/season-effects";
 import { pickFolder } from "../lib/tauri";
+import type { PcSetting } from "../lib/types";
 import {
 	downloadPercent,
 	updateDescription,
@@ -152,6 +156,7 @@ export function SettingsPage() {
 	const settings = useSettings();
 	const game = useGame();
 	const info = useAppInfo();
+	const signedIn = Boolean(useAccount().data);
 	const update = useCommand(
 		"update_settings",
 		[keys.settings, keys.game, keys.content, keys.custom],
@@ -167,13 +172,34 @@ export function SettingsPage() {
 	// Typed text; committed (clamped) on blur / Enter, never per keystroke.
 	const [concurrency, setConcurrency] = useState("");
 	const s = settings.data;
+	// One by one: a change elsewhere must not undo what is being typed.
+	const savedOptions = s?.launchOptions;
+	const savedConcurrency = s?.concurrency;
 
 	useEffect(() => {
-		if (s) {
-			setLaunchOptions(s.launchOptions);
-			setConcurrency(String(s.concurrency));
+		if (savedOptions !== undefined) {
+			setLaunchOptions(savedOptions);
 		}
-	}, [s]);
+	}, [savedOptions]);
+	useEffect(() => {
+		if (savedConcurrency !== undefined) {
+			setConcurrency(String(savedConcurrency));
+		}
+	}, [savedConcurrency]);
+
+	const accountNote = (key: PcSetting, label: string) =>
+		s && signedIn ? (
+			<AccountNote
+				disabled={update.isPending}
+				kept={s.thisPcOnly?.includes(key) ?? false}
+				label={label}
+				onKeep={(keep) =>
+					update.mutate({
+						patch: { thisPcOnly: keepOnPc(s.thisPcOnly, key, keep) },
+					})
+				}
+			/>
+		) : null;
 
 	const commitConcurrency = () => {
 		if (!s) {
@@ -273,7 +299,12 @@ export function SettingsPage() {
 					) : null}
 					<Separator />
 					<Row
-						description="Passed to TF2 when you press Play here or in the tray."
+						description={
+							<>
+								Passed to TF2 when you press Play here or in the tray.
+								{accountNote("launchOptions", "Launch options")}
+							</>
+						}
 						id="launch-options"
 						label="Launch options"
 					>
@@ -299,7 +330,12 @@ export function SettingsPage() {
 						Downloads
 					</SectionTitle>
 					<Row
-						description="Update outdated Titan packs when the app starts."
+						description={
+							<>
+								Update outdated Titan packs when the app starts.
+								{accountNote("autoUpdateContent", "Auto-update content")}
+							</>
+						}
 						id="auto-update"
 						label="Auto-update content"
 					>
@@ -343,7 +379,13 @@ export function SettingsPage() {
 					<SectionTitle className="@5xl:mt-0 mt-6" id="settings-app">
 						App
 					</SectionTitle>
-					<Row id="theme" label="Theme">
+					<Row
+						description={
+							signedIn ? "Saved to your titan.tf account." : undefined
+						}
+						id="theme"
+						label="Theme"
+					>
 						<ThemePill id="theme" labelledBy={rowIds("theme").label} />
 					</Row>
 					<Separator />

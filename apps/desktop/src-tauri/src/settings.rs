@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::account_settings::{validate_appearance, SettingKey};
 use crate::error::{AppError, AppResult};
 use crate::favorite_sync::FavoriteChange;
 
@@ -46,6 +47,18 @@ pub struct Settings {
     /// Favourites changed here that the account has not saved yet.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub favorites_pending: Vec<FavoriteChange>,
+    /// The theme, as the account names it; none until one is picked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub appearance: Option<String>,
+    /// The account (`user.id`) whose settings these are (`account_settings`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub settings_account: Option<String>,
+    /// Settings changed here that the account has not saved yet.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub settings_pending: Vec<SettingKey>,
+    /// Settings with a value of their own on this PC, never synced.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub this_pc_only: Vec<SettingKey>,
     /// Content packs the player uninstalled (see `content::moved`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub uninstalled_packs: Vec<String>,
@@ -66,6 +79,10 @@ impl Default for Settings {
             favorites: Vec::new(),
             favorites_account: None,
             favorites_pending: Vec::new(),
+            appearance: None,
+            settings_account: None,
+            settings_pending: Vec::new(),
+            this_pc_only: Vec::new(),
             uninstalled_packs: Vec::new(),
             picture_packs: BTreeMap::new(),
         }
@@ -107,6 +124,11 @@ pub struct SettingsPatch {
     pub concurrency: Option<u8>,
     pub auto_update_content: Option<bool>,
     pub close_to_tray: Option<bool>,
+    pub appearance: Option<String>,
+    /// The theme the UI kept itself before it was a setting: used only while
+    /// there is none yet.
+    pub local_appearance: Option<String>,
+    pub this_pc_only: Option<Vec<SettingKey>>,
 }
 
 mod double_option {
@@ -158,6 +180,18 @@ impl Settings {
         }
         if let Some(v) = patch.close_to_tray {
             self.close_to_tray = v;
+        }
+        if let Some(theme) = patch.appearance.or(patch.local_appearance.filter(|_| self.appearance.is_none())) {
+            validate_appearance(&theme)?;
+            self.appearance = Some(theme);
+        }
+        if let Some(keys) = patch.this_pc_only {
+            self.this_pc_only.clear();
+            for key in keys {
+                if key.can_stay_here() && !self.this_pc_only.contains(&key) {
+                    self.this_pc_only.push(key);
+                }
+            }
         }
         Ok(())
     }

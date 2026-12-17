@@ -17,6 +17,7 @@ import { isPage, Sidebar } from "./components/sidebar";
 import { SiteConnect } from "./components/site-connect";
 import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
+import { useAccountSettings } from "./lib/account-settings";
 import { useFavoritesListener } from "./lib/favorites";
 import { useLiveUpdates } from "./lib/live";
 import { movedNote } from "./lib/moved-packs";
@@ -77,7 +78,8 @@ const hashOf = ({ item, page }: Place) => (item ? `${page}/${item}` : page);
 
 /**
  * Updates outdated packs once per session when enabled in settings — as soon
- * as the server is reachable (an offline start retries on the next refetch).
+ * as the server is reachable (an offline start retries on the next refetch)
+ * and the account was asked, so a switch turned off on titan.tf counts.
  * Failures are toasted; they don't depend on the Downloads page being open.
  */
 function useAutoUpdate() {
@@ -98,6 +100,11 @@ function useAutoUpdate() {
 			return;
 		}
 		(async () => {
+			const ready = await call("settings_ready").catch(() => settings.data);
+			if (!ready?.autoUpdateContent) {
+				started.current = false;
+				return;
+			}
 			for (const pack of outdated) {
 				try {
 					// biome-ignore lint/performance/noAwaitInLoops: sequential by design
@@ -126,6 +133,7 @@ export function App() {
 	useWindowChromeSync();
 	useContentProgressListener();
 	useFavoritesListener();
+	useAccountSettings();
 	useLiveUpdates();
 	useAutoUpdate();
 	useNavLayoutSync();

@@ -17,6 +17,7 @@ use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager};
+use tokio::sync::{Mutex, MutexGuard};
 
 use crate::api;
 use crate::auth::has_session_for_site;
@@ -42,7 +43,7 @@ pub struct FavoriteChange {
 pub struct SyncSlot {
     /// (session cookie, `user.id`)
     user: Option<(String, String)>,
-    last: Option<Instant>,
+    pub(crate) last: Option<Instant>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -146,7 +147,7 @@ pub fn merged(account: &[AccountFavorite], settings: &Settings) -> Vec<FavoriteS
 
 /// The account said no for good (the server is gone, the list is full): asking
 /// again can't help. Signed out, throttled or down: the change waits.
-fn is_refusal(error: &AppError) -> bool {
+pub(crate) fn is_refusal(error: &AppError) -> bool {
     matches!(error, AppError::Api { status: 400..=499, .. })
         && !matches!(error, AppError::Api { status: 401 | 408 | 429, .. })
 }
@@ -167,7 +168,7 @@ async fn cookie(state: &AppState) -> Option<String> {
 }
 
 /// The signed-in player's id, asked once per session.
-async fn user_id(state: &AppState, slot: &mut SyncSlot) -> AppResult<String> {
+pub(crate) async fn user_id(state: &AppState, slot: &mut SyncSlot) -> AppResult<String> {
     let cookie = cookie(state).await.ok_or(AppError::NotSignedIn)?;
     if let Some((known, id)) = &slot.user {
         if *known == cookie {
@@ -177,6 +178,22 @@ async fn user_id(state: &AppState, slot: &mut SyncSlot) -> AppResult<String> {
     let me: Me = api::get_json_limited(state, "/core/me", api::MAX_JSON_BYTES).await?;
     slot.user = Some((cookie, me.user.id.clone()));
     Ok(me.user.id)
+}
+
+/// True while the session is still the one [`user_id`] answered for.
+pub(crate) async fn same_session(state: &AppState, slot: &SyncSlot) -> bool {
+    cookie(state).await.as_deref() == slot.user.as_ref().map(|(c, _)| c.as_str())
+}
+
+/// The turn to sync: with `now` after a running one, else none when one is
+/// running or was just done.
+pub(crate) async fn claim(slot: &Mutex<SyncSlot>, now: bool) -> Option<MutexGuard<'_, SyncSlot>> {
+    if now {
+        return Some(slot.lock().await);
+    }
+    let slot = slot.try_lock().ok()?;
+    let recent = slot.last.is_some_and(|at| at.elapsed() < MIN_INTERVAL);
+    (!recent).then_some(slot)
 }
 
 /// Sends every waiting change. `Ok(Some(_))`: the account refused one.
@@ -213,16 +230,8 @@ async fn sync_state(state: &AppState, now: bool) -> AppResult<()> {
     if !has_session_for_site(state).await {
         return Ok(());
     }
-    let mut slot = if now {
-        state.favorites_sync.lock().await
-    } else {
-        let Ok(slot) = state.favorites_sync.try_lock() else {
-            return Ok(());
-        };
-        if slot.last.is_some_and(|at| at.elapsed() < MIN_INTERVAL) {
-            return Ok(());
-        }
-        slot
+    let Some(mut slot) = claim(&state.favorites_sync, now).await else {
+        return Ok(());
     };
     slot.last = Some(Instant::now());
     let user = user_id(state, &mut slot).await?;
@@ -248,7 +257,7 @@ async fn sync_state(state: &AppState, now: bool) -> AppResult<()> {
         Err(_) => Ok(None),
     };
     // Signed out or someone else meanwhile: that answer is not theirs.
-    let same_session = cookie(state).await.as_deref() == slot.user.as_ref().map(|(c, _)| c.as_str());
+    let same_session = same_session(state, &slot).await;
     let (account, failed) = match account {
         Ok(account) => (account.filter(|_| same_session), None),
         Err(e) => (None, Some(e)),

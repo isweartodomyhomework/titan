@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::account_settings;
 use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::settings::{Settings, SettingsPatch};
@@ -20,7 +21,7 @@ pub async fn get_settings(state: State<'_, AppState>) -> AppResult<Settings> {
 }
 
 #[tauri::command]
-pub async fn update_settings(state: State<'_, AppState>, patch: SettingsPatch) -> AppResult<Settings> {
+pub async fn update_settings(app: AppHandle, state: State<'_, AppState>, patch: SettingsPatch) -> AppResult<Settings> {
     if let Some(Some(path)) = &patch.tf2_path {
         let path = path.clone();
         tokio::task::spawn_blocking(move || tf2::validate(&path, "manual")).await??;
@@ -28,7 +29,11 @@ pub async fn update_settings(state: State<'_, AppState>, patch: SettingsPatch) -
     let mut settings = state.settings.write().await;
     let mut next = settings.clone();
     next.apply(patch)?;
+    account_settings::note_changes(&settings, &mut next);
     next.save(&state.settings_path).await?;
+    if account_settings::needs_sync(&settings, &next) {
+        account_settings::spawn(&app, true);
+    }
     *settings = next.clone();
     Ok(next)
 }

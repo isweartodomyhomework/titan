@@ -8,6 +8,7 @@
 //! - `launcher` server list, steam:// connect + launch
 //! - `favorites` saved favourite servers, repaired from the server list
 //! - `favorite_sync` the same favourites on the signed-in titan.tf account
+//! - `account_settings` theme, auto-update and launch options on that account
 //! - `live`     live update stream (`GET /api/live`) handed to the webview
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
 //! - `account`  notifications, signed-in devices, site links
@@ -19,6 +20,7 @@
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
 
 pub mod account;
+pub mod account_settings;
 pub mod api;
 pub mod auth;
 pub mod chat;
@@ -119,6 +121,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let signed_in = state.session.read().await.is_some();
         let _ = handle.emit(auth::EVENT_AUTH_CHANGED, signed_in);
         favorite_sync::spawn(&handle, true);
+        account_settings::spawn_first(&handle);
         if !launch_urls.is_empty() {
             auth::handle_deep_links(&handle, launch_urls);
         }
@@ -158,9 +161,10 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(setup)
         .on_window_event(|window, event| {
-            // Back from the website: its stars show here.
+            // Back from the website: its stars and settings show here.
             if let WindowEvent::Focused(true) = event {
                 favorite_sync::spawn(window.app_handle(), false);
+                account_settings::spawn(window.app_handle(), false);
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let state = window.state::<AppState>();
@@ -178,6 +182,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_settings,
             commands::update_settings,
+            account_settings::settings_ready,
             commands::detect_game,
             commands::validate_tf2_path,
             commands::app_info,
