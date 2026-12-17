@@ -1,6 +1,5 @@
 "use client";
 
-import type { PlayerSettingKey } from "@hype/contracts/player-settings";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,6 +32,7 @@ import {
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
+import { SETTING_NOTES } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
 
 const TRADE_URL_RE =
@@ -40,13 +40,6 @@ const TRADE_URL_RE =
 
 const PRIVACY_SETTINGS = settingsIn("privacy");
 const PRIVACY_KEYS = PRIVACY_SETTINGS.map(({ key }) => key);
-
-/** What each switch does, where the shared list says only its name. */
-const NOTES: Partial<Record<PlayerSettingKey, string>> = {
-	privateInventory:
-		"Only you and moderators can see your inventory. Item history and the drops feed show you as a private player, and you cannot receive trade offers.",
-	privateProfile: "Only you and moderators can see your profile.",
-};
 
 export function PrivacySettings() {
 	const { data, error, isPending, refetch } = useSettings();
@@ -91,6 +84,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 	return (
 		<SettingsCard
 			description="Used for trade offers on the site and the gems exchange."
+			id="trading"
 			title="Trading"
 		>
 			<form
@@ -155,6 +149,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 			</form>
 			<SettingRow
 				description="Anyone with this link can send you Titan trade offers. Regenerating invalidates the previous link."
+				id="setting-titan-trade-url"
 				label="Titan trade URL"
 			>
 				<span className="max-w-56 truncate font-mono text-muted-foreground text-xs">
@@ -196,10 +191,14 @@ function WebsiteCard() {
 		);
 	}
 	return (
-		<SettingsCard action={<SaveNote keys={PRIVACY_KEYS} />} title="Website">
+		<SettingsCard
+			action={<SaveNote keys={PRIVACY_KEYS} />}
+			id="website"
+			title="Website"
+		>
 			{PRIVACY_SETTINGS.map((setting) => (
 				<PlayerSettingRow
-					description={NOTES[setting.key]}
+					description={SETTING_NOTES[setting.key]}
 					key={setting.key}
 					label={sentenceLabel(setting.label)}
 					locked={data.lockedSettings.includes(setting.key)}

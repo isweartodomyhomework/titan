@@ -5,6 +5,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Input } from "@hype/ui/components/input";
+import { Slider } from "@hype/ui/components/slider";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
@@ -15,6 +16,7 @@ import {
 	lockReason,
 	type SettingValue,
 } from "@/lib/player-settings";
+import { settingAnchor } from "@/lib/settings-index";
 
 import { OptionSelect, SettingRow } from "./setting-controls";
 import { useLastSave } from "./use-player-settings";
@@ -115,22 +117,13 @@ export function ColourInput({
 }
 
 type ChoiceSetting = Extract<ListedSetting, { type: "choice" | "integer" }>;
+type RangeSetting = Extract<ListedSetting, { type: "integer" }>;
 
-/** Every value a choice or a stepped number can have. */
+/** Every option of a choice; locked ones say why. */
 function optionsOf(
-	setting: ChoiceSetting,
+	setting: Extract<ListedSetting, { type: "choice" }>,
 	lockedOptions: readonly (number | string)[]
 ) {
-	if (setting.type === "integer") {
-		const { max, min, step, unit } = setting;
-		return Array.from(
-			{ length: Math.floor((max - min) / step) + 1 },
-			(_, i) => ({
-				label: `${min + i * step}${unit}`,
-				value: min + i * step,
-			})
-		);
-	}
 	return setting.options.map(({ access, label, value }) =>
 		lockedOptions.includes(value)
 			? { disabled: true, label, note: lockReason(access), value }
@@ -138,7 +131,62 @@ function optionsOf(
 	);
 }
 
-/** The dropdown of a choice or a stepped number; locked options say why. */
+/** Base UI hands a one-thumb slider's value over as a number or a list. */
+const thumbValue = (next: number | readonly number[], fallback: number) =>
+	typeof next === "number" ? next : (next[0] ?? fallback);
+
+/**
+ * A stepped number (a volume, a percent) as a slider within the setting's own
+ * min, max and step, its value beside it. Dragging or the arrow keys move it
+ * at once; the change is saved when the thumb is let go, not on every step.
+ */
+export function SettingSlider({
+	disabled,
+	label,
+	onChange,
+	setting,
+	value,
+}: {
+	disabled?: boolean;
+	label: string;
+	onChange: (value: number) => void;
+	setting: RangeSetting;
+	value: number;
+}) {
+	// Where the thumb is while it moves; the saved value otherwise.
+	const [moving, setMoving] = useState<number | null>(null);
+	const shown = moving ?? value;
+	return (
+		<div className="flex w-full items-center gap-3 sm:w-64">
+			<Slider
+				className="min-w-0 flex-1 py-2"
+				disabled={disabled}
+				max={setting.max}
+				min={setting.min}
+				onValueChange={(next) => setMoving(thumbValue(next, shown))}
+				onValueCommitted={(next) => {
+					const picked = thumbValue(next, shown);
+					setMoving(null);
+					if (picked !== value) {
+						onChange(picked);
+					}
+				}}
+				step={setting.step}
+				thumbLabel={label}
+				value={[shown]}
+			/>
+			<span
+				aria-hidden="true"
+				className="w-12 shrink-0 text-right text-sm tabular-nums"
+			>
+				{shown}
+				{setting.unit}
+			</span>
+		</div>
+	);
+}
+
+/** A choice as a dropdown (locked options say why), a stepped number as a slider. */
 export function SettingSelect({
 	disabled,
 	label,
@@ -154,6 +202,17 @@ export function SettingSelect({
 	setting: ChoiceSetting;
 	value: number | string;
 }) {
+	if (setting.type === "integer") {
+		return (
+			<SettingSlider
+				disabled={disabled}
+				label={label}
+				onChange={onChange}
+				setting={setting}
+				value={Number(value)}
+			/>
+		);
+	}
 	return (
 		<OptionSelect
 			aria-label={label}
@@ -311,6 +370,7 @@ export function PlayerSettingRow({
 				) : undefined
 			}
 			description={description ?? setting.description}
+			id={settingAnchor(setting.key)}
 			label={name}
 		>
 			<SettingControl

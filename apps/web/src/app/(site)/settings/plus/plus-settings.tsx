@@ -50,6 +50,7 @@ import {
 	sentenceLabel,
 	settingsIn,
 } from "@/lib/player-settings";
+import { settingAnchor } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
 
 const PLUS_SETTINGS = settingsIn("plus");
@@ -71,7 +72,7 @@ function TypedField({ locked, onChange, setting, value }: FieldProps) {
 	const label = sentenceLabel(setting.label);
 	const lock = locked ? <LockBadge access={setting.access} /> : null;
 	return (
-		<div className="space-y-1.5">
+		<div className="space-y-1.5" id={settingAnchor(setting.key)}>
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<Label htmlFor={id}>{label}</Label>
 				{lock}
@@ -108,6 +109,7 @@ function ChoiceField({ locked, onChange, setting, value }: FieldProps) {
 		<SettingRow
 			badge={locked ? <LockBadge access={setting.access} /> : undefined}
 			description={setting.description}
+			id={settingAnchor(setting.key)}
 			label={label}
 		>
 			<SettingSelect

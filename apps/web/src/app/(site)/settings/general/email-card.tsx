@@ -92,6 +92,7 @@ export function EmailCard() {
 	return (
 		<SettingsCard
 			description="Receipts, account activity and recaps from us. Receipts and ban or appeal notices always reach a confirmed address."
+			id="email-settings"
 			title="Email"
 		>
 			{data.address ? (
@@ -162,7 +163,12 @@ export function EmailCard() {
 			) : null}
 			{data.verified
 				? CATEGORIES.map((c) => (
-						<SettingRow description={c.description} key={c.key} label={c.label}>
+						<SettingRow
+							description={c.description}
+							id={`setting-email-${c.key}`}
+							key={c.key}
+							label={c.label}
+						>
 							<Switch
 								aria-label={c.label}
 								checked={data.categories[c.key]}

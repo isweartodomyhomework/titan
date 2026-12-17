@@ -7,6 +7,7 @@ import {
 	SettingsNav,
 	SettingsSubNav,
 } from "@/components/core/settings-nav";
+import { SettingsSearch } from "@/components/core/settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { getMe } from "@/lib/session";
 import { settingsReturnPath } from "@/lib/settings-return";
@@ -31,7 +32,9 @@ export default async function SettingsLayout({
 				<aside className="hidden min-w-0 md:sticky md:top-16 md:block md:self-start">
 					<SettingsNav />
 				</aside>
-				<div className="min-w-0 space-y-4">{children}</div>
+				<div className="min-w-0 space-y-4">
+					<SettingsSearch>{children}</SettingsSearch>
+				</div>
 			</div>
 		</PageContainer>
 	);

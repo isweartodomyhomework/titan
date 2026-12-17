@@ -135,6 +135,7 @@ export function ShowOthersRow({
 	return (
 		<SettingRow
 			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners and effects are not drawn. Yours still show to you. Saved on this device."
+			id="setting-show-flair"
 			label="Show other players' flair"
 		>
 			<Switch

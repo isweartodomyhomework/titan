@@ -119,6 +119,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 	return (
 		<SettingsCard
 			description="Day and month only, never the year. On the day your name gets a birthday badge here and in game chat, and you're on the home page."
+			id="birthday"
 			title="Birthday"
 		>
 			<SettingRow
@@ -130,6 +131,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 						{rule}
 					</>
 				}
+				id="setting-birthday"
 				label="Your birthday"
 			>
 				<OptionSelect
@@ -161,6 +163,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 						? " Your profile is private, so the home page leaves you out. The badge still shows."
 						: ""
 				}`}
+				id="setting-birthday-day"
 				label="On the day"
 			>
 				<span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-medium text-sm">

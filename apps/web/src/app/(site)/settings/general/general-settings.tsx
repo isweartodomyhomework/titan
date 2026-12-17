@@ -70,6 +70,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 	return (
 		<SettingsCard
 			description="How you appear across the site and in-game."
+			id="profile"
 			title="Profile"
 		>
 			{/* Only imported accounts have a legacy numeric ID; never label the
@@ -78,6 +79,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 			data.identity.legacyId === undefined ? null : (
 				<SettingRow
 					description="Accounts imported from titan.tf keep their public numeric ID (random before 2017, sequential after)."
+					id="setting-user-id"
 					label="User ID"
 				>
 					<span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground text-sm">
@@ -192,9 +194,10 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 		];
 	}, []);
 	return (
-		<SettingsCard title="Preferences">
+		<SettingsCard id="preferences" title="Preferences">
 			<SettingRow
 				description="Used for your birthday and the quiet hours of app notifications. Automatic counts as UTC for your birthday."
+				id="setting-timezone"
 				label="Timezone"
 			>
 				<OptionSelect
@@ -248,6 +251,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 				</Button>
 			}
 			description="Your avatar and display name come from Steam."
+			id="steam"
 			title="Steam"
 		>
 			<SettingRow label="Avatar & name">

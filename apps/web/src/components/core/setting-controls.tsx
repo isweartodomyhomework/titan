@@ -20,26 +20,32 @@ import type { ReactNode } from "react";
 
 import type { Option } from "./options";
 
-/** One settings line: label + description on the left, control on the right. */
+/**
+ * One settings line: label + description on the left, control on the right.
+ * `id` lets the settings search jump to it.
+ */
 export function SettingRow({
 	label,
 	description,
 	badge,
 	children,
 	className,
+	id,
 }: {
 	label: ReactNode;
 	description?: ReactNode;
 	badge?: ReactNode;
 	children: ReactNode;
 	className?: string;
+	id?: string;
 }) {
 	return (
 		<div
 			className={cn(
-				"flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+				"flex scroll-mt-20 flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
 				className
 			)}
+			id={id}
 		>
 			<div className="min-w-0 space-y-0.5">
 				<div className="flex items-center gap-2 font-medium text-sm">

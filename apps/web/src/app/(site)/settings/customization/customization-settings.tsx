@@ -37,25 +37,15 @@ import {
 	settingOf,
 	settingsIn,
 } from "@/lib/player-settings";
+import {
+	PICKED_LOOK,
+	SETTING_NOTES,
+	settingAnchor,
+} from "@/lib/settings-index";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
 
 const LOOK_SETTINGS = settingsIn("look", "site");
 const LOOK_KEYS = LOOK_SETTINGS.map(({ key }) => key);
-/** Drawn by a picker of their own; every other look setting is a plain row. */
-const PICKED: readonly PlayerSettingKey[] = [
-	"accent",
-	"appearance",
-	"navbar",
-	"navbarIntensity",
-	"navbarInverse",
-];
-
-/** What a switch does, where the shared list says only its name. */
-const NOTES: Partial<Record<PlayerSettingKey, string>> = {
-	fullWidth:
-		"Pages use the whole width of the window instead of a centred column.",
-};
-
 const nameOf = (key: PlayerSettingKey) => sentenceLabel(settingOf(key).label);
 const accentName = (accent: Accent) =>
 	optionLabel("accent", accentToAccount(accent));
@@ -238,12 +228,13 @@ export function CustomizationSettings() {
 			<SettingsCard
 				action={<SaveNote keys={LOOK_KEYS} />}
 				description="Make the site yours. Changes show at once and follow you to every device you sign in on."
+				id="theme"
 				title="Theme"
 			>
 				<div className="pt-1 pb-4">
 					<Preview />
 				</div>
-				<div className="space-y-3 py-4">
+				<div className="space-y-3 py-4" id={settingAnchor("accent")}>
 					<div className="space-y-0.5">
 						<p className="font-medium text-sm">{nameOf("accent")}</p>
 						<p className="text-muted-foreground text-xs">
@@ -253,7 +244,7 @@ export function CustomizationSettings() {
 					</div>
 					<TeamPicker className="-mx-1.5" nameOf={accentName} set="all" />
 				</div>
-				<div className="space-y-3 py-4">
+				<div className="space-y-3 py-4" id={settingAnchor("appearance")}>
 					<div className="space-y-0.5">
 						<p className="font-medium text-sm">{nameOf("appearance")}</p>
 						<p className="text-muted-foreground text-xs">
@@ -276,6 +267,7 @@ export function CustomizationSettings() {
 				<NavbarPicker />
 				<SettingRow
 					description="Put the menu in your own order and hide the pages you do not use."
+					id="setting-menu"
 					label="Menu"
 				>
 					<Button
@@ -290,6 +282,7 @@ export function CustomizationSettings() {
 				<SettingRow
 					className="max-md:hidden"
 					description="On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Saved on this device."
+					id="setting-nav-dock"
 					label="Menu beside the page"
 				>
 					<Switch
@@ -299,10 +292,10 @@ export function CustomizationSettings() {
 						onCheckedChange={(navDock) => setLook({ navDock })}
 					/>
 				</SettingRow>
-				{LOOK_SETTINGS.filter(({ key }) => !PICKED.includes(key)).map(
+				{LOOK_SETTINGS.filter(({ key }) => !PICKED_LOOK.includes(key)).map(
 					(setting) => (
 						<PlayerSettingRow
-							description={NOTES[setting.key]}
+							description={SETTING_NOTES[setting.key]}
 							key={setting.key}
 							label={sentenceLabel(setting.label)}
 							locked={data.lockedSettings.includes(setting.key)}
@@ -322,6 +315,7 @@ export function CustomizationSettings() {
 				)}
 				<SettingRow
 					description="One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Saved on this device."
+					id="setting-quiet"
 					label="Quiet look"
 				>
 					<Switch
@@ -334,6 +328,7 @@ export function CustomizationSettings() {
 				<SnowSettingRow />
 				<SettingRow
 					description="Play sounds when you open crates and buy things."
+					id="setting-sfx"
 					label="Sounds"
 				>
 					<Switch
