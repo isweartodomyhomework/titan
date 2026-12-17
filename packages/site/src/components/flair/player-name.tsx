@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -28,6 +29,11 @@ import {
  * `tags` are the name tags of the player's loadout: one in front of the name,
  * one after it (components/name-tags). They sit inside the same span, so a
  * caller's `truncate` still cuts one line.
+ *
+ * A name given as text is shown as a reader sees it (`plainPlayerName`): a
+ * Steam name like "<#ef8141>Name" reads "Name" on every page. A name that is
+ * only codes stays as written, so it never shows empty. Other children (a
+ * caller's own markup) are drawn as they are.
  */
 export function PlayerName({
 	birthday = false,
@@ -58,7 +64,7 @@ interface PlayerNameProps {
 }
 
 function FlairName({
-	children,
+	children: given,
 	className,
 	context = "list",
 	flair,
@@ -66,6 +72,8 @@ function FlairName({
 	steamId,
 	tags,
 }: PlayerNameProps) {
+	const children =
+		typeof given === "string" ? plainPlayerName(given) || given : given;
 	const style = wornId(flair, "nameStyle");
 	// Nameplates are a list piece; the profile header shows the banner instead.
 	const plate = context === "list" ? wornId(flair, "nameplate") : undefined;

@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { ReactNode } from "react";
 
 /** One of the three places on a leaderboard podium. */
@@ -49,7 +50,13 @@ export function toPodiumEntries<T>(
 		if (row === undefined) {
 			break;
 		}
-		entries.push({ ...map(row, rank), rank });
+		const entry = map(row, rank);
+		// A player's Steam name can carry chat colour codes ("<#ef8141>Name"):
+		// the plaque shows it as `PlayerName` does in the table under it.
+		const name = entry.steamId
+			? plainPlayerName(entry.name) || entry.name
+			: entry.name;
+		entries.push({ ...entry, name, rank });
 	}
 	return entries;
 }

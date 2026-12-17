@@ -97,6 +97,16 @@ describe("toPodiumEntries", () => {
 		]);
 	});
 
+	test("a player's name loses its chat colour codes, other names stay", () => {
+		const players = toPodiumEntries(
+			[{ ...row(0), name: "<#ef8141>Poot Man" }, row(1)],
+			(r) => ({ ...map(r), steamId: r.steamId })
+		);
+		expect(players.map((e) => e.name)).toEqual(["Poot Man", "Player 1"]);
+		const [country] = toPodiumEntries([{ ...row(0), name: "<#ef8141>" }], map);
+		expect(country?.name).toBe("<#ef8141>");
+	});
+
 	test("country rows keep their flag code, even an unknown one", () => {
 		const entries = toPodiumEntries(
 			[
