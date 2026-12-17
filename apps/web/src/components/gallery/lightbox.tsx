@@ -95,11 +95,11 @@ export function Lightbox({
 							<LinkIcon aria-hidden="true" />
 						</button>
 						<a
-							aria-label="Open original"
+							aria-label="Open full size"
 							className={VIEWER_BUTTON}
 							href={item.src}
 							{...linkTargetProps(item.src)}
-							title="Open original"
+							title="Open full size"
 						>
 							<ExpandIcon aria-hidden="true" />
 						</a>

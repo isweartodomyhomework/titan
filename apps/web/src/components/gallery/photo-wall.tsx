@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
+import { Maximize2Icon } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -82,15 +83,18 @@ function Tile({
 							srcSet={`${imageSrc(base, set, image.id, 480)} 480w, ${imageSrc(base, set, image.id, 960)} 960w`}
 							width={image.width}
 						/>
-						<span className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-2.5 pt-8 pb-2 text-left text-white opacity-0 transition-opacity duration-200 group-hover/viewer:opacity-100 group-focus-visible/viewer:opacity-100">
-							{title ? (
-								<span className="block truncate font-semibold text-sm">
-									{title}
+						<span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-2 bg-linear-to-t from-black/75 to-transparent px-2.5 pt-8 pb-2 text-left text-white opacity-0 transition-opacity duration-200 group-hover/viewer:opacity-100 group-focus-visible/viewer:opacity-100">
+							<span className="min-w-0 flex-1">
+								{title ? (
+									<span className="block truncate font-semibold text-sm">
+										{title}
+									</span>
+								) : null}
+								<span className="block truncate text-white/80 text-xs">
+									{whenLabel(image)}
 								</span>
-							) : null}
-							<span className="block truncate text-white/80 text-xs">
-								{whenLabel(image)}
 							</span>
+							<Maximize2Icon aria-hidden="true" className="size-4 shrink-0" />
 						</span>
 					</>
 				)}
