@@ -68,8 +68,21 @@ def cell(s):
     return re.sub(r"[|\r\n`<>@]", " ", str(s)).strip()
 
 
-def mark(x):
-    return "yes" if x else "no"
+SETUP = re.compile(r'metamod/bin|\[StAC\]|stac\.smx|titan-api|Script execution timed out|CSceneEntity .*unable to find sequence')
+
+
+def mark(x, tested=True):
+    return "not tested" if not tested else "yes" if x else "no"
+
+
+def steps(r, own):
+    """The table's cells for one mission. A step after one that failed was never tried: "not tested"."""
+    ran = r["status"] != "NOT RUN"
+    loads = ran and bool(r.get("map_loads"))
+    wave1 = loads and bool(r.get("wave1"))
+    return [mark(r.get("map_loads"), ran), mark(r.get("wave1"), loads), mark(r.get("walks"), wave1),
+            f"{r.get('won', 0)}/{r.get('total') or '?'}" if wave1 else "not tested", mark(r.get("end"), wave1),
+            own if ran else "not tested", r["peak"] if ran else "not tested"]
 
 
 def write(run, folder):
@@ -92,9 +105,14 @@ def write(run, folder):
             with open(f"{folder}/logs/{x}", "wb") as f:
                 f.write(blob(run, x))
     rows.sort(key=lambda r: (r["map"], r["mission"].lower()))
-    head = ["Mission", "Result", "Map loads", "Wave 1 starts", "Robots walk", "Waves won", "Mission ends", "Peak MB", "Reason"]
-    full = [[r["mission"], r["status"], mark(r.get("map_loads")), mark(r.get("wave1")), mark(r.get("walks")), f"{r.get('won', 0)}/{r.get('total') or '?'}",
-             mark(r.get("end")), r["peak"], cell(r["why"])] for r in rows]
+    # Errors of the offline test setup, not of a mission: titan plugins that need the network, the anti-cheat that sees
+    # sv_cheats (the test sets it), metamod's 64-bit loader, bot taunts. The table counts only the others; results.csv has all.
+    played = [r for r in rows if r["status"] != "NOT RUN"]
+    every = collections.Counter(t for r in played for t in r.get("errors", {}))
+    common = {t for t in every if SETUP.search(t)}
+    own = [sorted(t for t in r.get("errors", {}) if t not in common) for r in rows]
+    head = ["Mission", "Result", "Map loads", "Wave 1 starts", "Robots walk", "Waves won", "Mission ends", "Errors", "Peak MB", "Reason"]
+    full = [[r["mission"], r["status"], *steps(r, len(o)), cell(r["why"])] for r, o in zip(rows, own)]
     with open(f"{folder}/results.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Map", *head, "Tries", "Minutes", "Errors in the log"])
@@ -111,12 +129,15 @@ def write(run, folder):
     text = [f"<!-- mission-test {run} -->\n**Mission test `{run}`: {count['PASS']} of {len(rows)} missions passed, {count['FAIL']} failed, {count['NOT RUN']} not played.**\n",
             f"Every mission ran on its own offline server with the live server's files, bots only. A failed mission was played once more at normal speed. "
             f"[The full table, all logs and results.csv are in the run]({link}).\n" + ("" if over else "\nThe run had not ended when this was written.\n")]
-    bad = [c for c in full if c[1] != "PASS"]
+    bad = [c for c in full if c[1] == "FAIL"]  # missions not played are only counted here: results.csv lists them
     if bad:
-        text.append("### Not passed\n\n" + table(head, bad))
+        text.append("### Failed\n\n" + table(head, bad))
+    if common:
+        text.append("<details><summary>Errors of the offline test setup, not of a mission (left out of the Errors column)</summary>\n\n"
+                    + table(["Missions", "Error"], [[every[t], f"`{cell(t)[:140]}`"] for t in sorted(common, key=lambda t: -every[t])]) + "\n</details>\n")
     seen, where = collections.Counter(), {}
-    for r in rows:
-        for t in r.get("errors", {}):
+    for r, o in zip(rows, own):
+        for t in o:
             key = cell(re.sub(r"\d+", "#", t))[:140]
             seen[key] += 1
             where.setdefault(key, r["mission"])
