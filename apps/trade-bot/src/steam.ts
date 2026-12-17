@@ -667,4 +667,23 @@ export class SteamBot implements SteamPort {
 			)
 		);
 	}
+
+	/** Chat messages from Steam friends (tickets-chat.ts). */
+	onFriendMessage(handler: (steamId: string, text: string) => void): void {
+		this.client.chat.on("friendMessage", (m) => {
+			if (!this.isStopped()) {
+				handler(m.steamid_friend.getSteamID64(), m.message_no_bbcode);
+			}
+		});
+	}
+
+	/** Send a chat message. False when the account is not a friend, so it cannot get one. */
+	async sendFriendMessage(steamId: string, text: string): Promise<boolean> {
+		const { client } = this;
+		if (client.myFriends[steamId] !== SteamUser.EFriendRelationship.Friend) {
+			return false;
+		}
+		await client.chat.sendFriendMessage(steamId, text);
+		return true;
+	}
 }

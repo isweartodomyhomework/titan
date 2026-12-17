@@ -13,6 +13,7 @@ import { BotMonitor, LeaseHeldError } from "./monitor";
 import { PayoutSender } from "./payouts";
 import { OfferProcessor } from "./processor";
 import { SteamBot } from "./steam";
+import { startTicketsChat } from "./tickets-chat";
 import { createTokenStore } from "./token-store";
 
 const HEARTBEAT_INTERVAL_MS = 30_000;
@@ -122,6 +123,8 @@ async function main() {
 			},
 		},
 	});
+
+	startTicketsChat({ config, logger, steam });
 
 	const health = startHealthServer({
 		host: config.HEALTH_HOST,

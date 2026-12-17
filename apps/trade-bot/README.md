@@ -67,6 +67,16 @@ Only then is the player told. The withdrawal is paid when the trade is Complete.
 Declined, expired, countered, cancelled or not confirmed (3 days) gives the gems
 back. Everything unclear goes to staff (`review`): the bot never sends twice.
 
+### Tickets from Steam chat
+
+Off unless `STEAM_CHAT_TICKETS=on`. A Steam friend of the bot can then write
+`!bug <text>` or `!ticket <text>` in chat (`src/tickets-chat.ts`). The backend
+opens the ticket for the website account of that Steam account, the bot answers
+with its number and link, and staff replies and closes come back as chat
+messages. It talks to `/api/tradebot/chat/*` only, with the token and key the
+bot already has, and never touches a trade. The bot does not accept friend
+requests, so only accounts already on its friends list can use it.
+
 ### Playing status
 
 The bot goes Online and shows as playing `PLAYING_APP_ID` (440,
@@ -213,6 +223,7 @@ Bot (`apps/trade-bot/.env`, see `.env.example`):
 | `STEAM_ACCOUNT_NAME`, `BOT_STEAM_ID` | – | required; the bot stops if logged into another account |
 | `STEAM_PASSWORD`, `STEAM_SHARED_SECRET` | – | optional legacy fallback (both or neither); prefer `bun run login` |
 | `PAYOUTS_ENABLED` | `false` | sends approved withdrawals (see [Withdrawals](#withdrawals)); keep it off |
+| `STEAM_CHAT_TICKETS` | off | `on` takes tickets from Steam chat (see [Tickets from Steam chat](#tickets-from-steam-chat)) |
 | `PLAYING_APP_ID` | `440` | game shown as playing; `0` = none |
 | `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | required, ≥ 32 chars |
 | `BACKEND_URL` | – | required; https (http only for localhost/`server`; no `user:pass@`) |
