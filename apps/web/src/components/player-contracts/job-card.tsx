@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RelativeTime } from "@/components/site/relative-time";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 
 import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
@@ -65,6 +66,7 @@ export function JobCard({
 						<Avatar className="size-4">
 							<AvatarImage alt="" src={smallAvatar(job.author.avatar)} />
 							<ClassAvatarFallback seed={job.author.name} />
+							<AvatarFire steamId={job.author.steamId} />
 						</Avatar>
 						<span className="truncate">by {job.author.name}</span>
 					</div>

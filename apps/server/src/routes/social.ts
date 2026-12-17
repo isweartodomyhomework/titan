@@ -13,6 +13,7 @@ import { profileRoutes } from "./social/profiles";
 import { rssRoutes } from "./social/rss";
 import { socialStaffRoutes } from "./social/staff";
 import { staffNewsRoutes } from "./social/staff-news";
+import { streakRoutes } from "./social/streaks";
 
 export const socialRoutes = new Hono<AppEnv>()
 	.route("/", feedRoutes)
@@ -21,6 +22,7 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/follows", followRoutes)
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)
+	.route("/streaks", streakRoutes)
 	// Staff console posts manager (mod and up).
 	.route("/staff", socialStaffRoutes)
 	// Staff console news manager: /staff/blog and /staff/patches.

@@ -7,6 +7,7 @@ import { StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
 import type { Author, ReviewResult } from "./types";
@@ -28,6 +29,7 @@ export function AuthorChip({
 					<AvatarImage alt="" src={smallAvatar(author.avatar)} />
 				) : null}
 				<ClassAvatarFallback seed={author.name} />
+				<AvatarFire steamId={author.steamId} />
 			</Avatar>
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm" style={nameStyle}>

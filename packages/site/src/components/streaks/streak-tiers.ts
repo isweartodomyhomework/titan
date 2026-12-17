@@ -148,6 +148,12 @@ export function streakFlame(intensity: StreakIntensity) {
 	return intensity === "none" ? null : FLAME_LOOKS[intensity];
 }
 
+/** The flame on a small avatar in a list: half as high, and no embers. */
+export function listFlame(intensity: StreakIntensity) {
+	const look = streakFlame(intensity);
+	return look && { ...look, height: look.height / 2, sparks: 0 };
+}
+
 /** "1 day in a row", "12 days in a row". */
 export const streakLabel = (days: number) =>
 	`${days} day${days === 1 ? "" : "s"} in a row`;

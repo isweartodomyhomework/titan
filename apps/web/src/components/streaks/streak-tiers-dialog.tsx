@@ -11,14 +11,14 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { AuthorAvatar } from "@/components/social/author";
 import type { AuthorSummary } from "@/components/social/types";
-
-import { StreakFire } from "./streak-fire";
 import {
 	STREAK_TIERS,
 	streakIntensity,
 	streakLabel,
 	streakTier,
-} from "./streak-tiers";
+} from "@/components/streaks/streak-tiers";
+
+import { StreakFire } from "./streak-fire";
 
 // The tiers dialog opens on a tap of the streak chip (streak-fire.tsx), so it
 // is a chunk of its own: the profile's first load carries no dialog code.

@@ -2,6 +2,7 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import { readableColor } from "@/lib/name-color";
 import type { CasinoUser } from "./types";
@@ -48,6 +49,7 @@ export function UserChip({
 			<Avatar className={size === "sm" ? "size-5" : "size-7"}>
 				<AvatarImage alt="" src={smallAvatar(avatarUrl(user.avatar))} />
 				<ClassAvatarFallback seed={user.name} />
+				<AvatarFire steamId={user.steamId} />
 			</Avatar>
 			<span className="truncate font-medium" style={{ color }}>
 				{user.name || "Unnamed"}

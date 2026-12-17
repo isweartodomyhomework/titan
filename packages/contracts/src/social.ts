@@ -98,6 +98,12 @@ export interface ProfileActivity {
 	to: string;
 }
 
+/** `GET /api/social/streaks`: the fire behind avatars. */
+export interface PlayStreaks {
+	/** Days played in a row by SteamID64; only 2 days and up, public profiles only. */
+	streaks: Record<string, number>;
+}
+
 /** One row of `GET /api/social/profiles/:steamId/sessions` (cursor page). */
 export interface ProfileSession {
 	endedAt: string;

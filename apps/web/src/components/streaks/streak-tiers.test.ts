@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { FLAME_BOX } from "./flame-renderer";
+import { FLAME_BOX } from "@/components/streaks/flame-renderer";
 import {
 	STREAK_TIERS,
 	type StreakIntensity,
 	streakFlame,
 	streakIntensity,
 	streakTier,
-} from "./streak-tiers";
+} from "@/components/streaks/streak-tiers";
 
 describe("streakTier", () => {
 	test("no streak has no tier", () => {

@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import type { TfClass } from "@/lib/class-avatar";
 
@@ -57,7 +58,7 @@ export function PlayerFace({
 	size = "sm",
 	className,
 }: {
-	player: Pick<LivePlayer, "avatar" | "name" | "team">;
+	player: Pick<LivePlayer, "avatar" | "name" | "steamId" | "team">;
 	size?: "sm" | "default" | "lg";
 	className?: string;
 }) {
@@ -70,6 +71,7 @@ export function PlayerFace({
 		>
 			<AvatarImage alt="" src={smallAvatar(player.avatar)} />
 			<ClassAvatarFallback seed={player.name} />
+			<AvatarFire steamId={player.steamId} />
 		</Avatar>
 	);
 }

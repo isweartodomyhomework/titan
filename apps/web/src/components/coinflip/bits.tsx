@@ -13,6 +13,7 @@ import { ItemImg } from "@/components/items/item-image";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle, SIDE_DOT, SIDE_LABEL } from "./lib";
 import type { ItemView, PlayerCard, Side } from "./types";
@@ -70,6 +71,7 @@ export function PlayerAvatar({
 			) : (
 				<AvatarFallback className="text-[10px]">?</AvatarFallback>
 			)}
+			<AvatarFire steamId={player?.steamId} />
 		</Avatar>
 	);
 }

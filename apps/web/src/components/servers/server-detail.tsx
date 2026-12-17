@@ -26,6 +26,7 @@ import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
 import { smallAvatar } from "@/lib/avatar";
@@ -187,6 +188,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												<Avatar size="sm">
 													<AvatarImage alt="" src={smallAvatar(p.avatar)} />
 													<ClassAvatarFallback seed={p.name} />
+													<AvatarFire steamId={p.steamId} />
 												</Avatar>
 												<Flag code={p.country} />
 												{p.name}

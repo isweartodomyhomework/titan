@@ -10,6 +10,7 @@ import { QualityDot } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { profileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import { qualityColor } from "@/lib/items";
 import type { Part } from "./event-text";
@@ -46,6 +47,7 @@ export function HistoryPlayerChip({
 			<Avatar className="size-5 shrink-0">
 				<AvatarImage alt="" src={smallAvatar(player.avatar)} />
 				<ClassAvatarFallback seed={player.name} />
+				<AvatarFire steamId={player.steamId} />
 			</Avatar>
 			<PlayerName
 				className="truncate font-semibold"

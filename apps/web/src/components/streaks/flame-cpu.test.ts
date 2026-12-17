@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { type CpuFlame, flameEmbers, gridWidth, paintFlame } from "./flame-cpu";
-import { FLAME_BOX, parseColor } from "./flame-renderer";
-import { streakFlame } from "./streak-tiers";
+import {
+	type CpuFlame,
+	flameEmbers,
+	gridWidth,
+	paintFlame,
+} from "@/components/streaks/flame-cpu";
+import { FLAME_BOX, parseColor } from "@/components/streaks/flame-renderer";
+import { streakFlame } from "@/components/streaks/streak-tiers";
 
 const WIDTH = 48;
 const AVATAR = WIDTH / (1 + FLAME_BOX.side * 2);

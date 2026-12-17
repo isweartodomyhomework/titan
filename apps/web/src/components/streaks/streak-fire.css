@@ -66,6 +66,29 @@
 }
 
 /*
+ * The fire on avatars across the site (AvatarFire): inside the avatar and
+ * behind its picture. The box is cut to the part a low flame fills, so an
+ * avatar at the edge of a scrolling list adds nothing to scroll to; the canvas
+ * in it keeps its place round the avatar (the same 190% box as above).
+ */
+[data-slot="avatar"]:has(> .avatar-fire) {
+	isolation: isolate;
+}
+.avatar-fire {
+	position: absolute;
+	inset: -80% -30% 20%;
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+}
+.avatar-fire .streak-fire {
+	top: -18.75%;
+	left: -9.375%;
+	width: 118.75%;
+	height: 118.75%;
+}
+
+/*
  * The streak chip: a flame and the day count in the tier colour, on a fill of
  * it. Text uses the tier colour itself on a dark page and a deeper cut of it
  * on a light one, so it keeps its contrast (yellow on white would not).

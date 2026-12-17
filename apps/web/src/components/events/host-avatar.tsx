@@ -2,6 +2,7 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import type { PublicProfile } from "./types";
 
@@ -43,6 +44,7 @@ export function HostAvatar({
 			<Avatar size={size}>
 				<AvatarImage alt="" src={smallAvatar(avatarUrl(profile.avatar))} />
 				<ClassAvatarFallback seed={profile.name} />
+				<AvatarFire steamId={profile.steamId} />
 			</Avatar>
 			{showName ? (
 				<span className="truncate font-medium text-sm" style={{ color }}>

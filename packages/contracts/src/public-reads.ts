@@ -68,6 +68,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 	{ path: "/api/progression/seasons/:number/countries", revalidate: 60 },
 	// Not /api/progression/seasons/players/:steamId: a private profile's card
 	// depends on the viewer (owner and staff only), so pages read it with apiGet.
+	{
+		path: "/api/social/streaks",
+		revalidate: 60,
+		sample: "/api/social/streaks",
+	},
 	{ path: "/api/servers/costs", revalidate: 60, sample: "/api/servers/costs" },
 	{
 		path: "/api/workshop/filters",

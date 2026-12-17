@@ -16,6 +16,7 @@ import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { avatarSrc } from "@/components/market/item-tile";
 import { describeSide } from "@/components/market/offer-summary";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { avatarAt } from "@/lib/avatar";
 import { countLabel } from "@/lib/format";
 
@@ -129,6 +130,7 @@ export function TradeSide({
 				<Avatar className="size-9 shrink-0 sm:size-10">
 					<AvatarImage alt="" src={avatarAt(avatarSrc(player.avatar), 40)} />
 					<ClassAvatarFallback seed={player.name} />
+					<AvatarFire steamId={player.steamId} />
 				</Avatar>
 				<div className="min-w-0 flex-1">
 					<p className="flex items-center gap-2">

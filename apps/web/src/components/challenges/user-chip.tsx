@@ -1,6 +1,7 @@
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import type { UserView } from "./types";
 
@@ -28,6 +29,7 @@ export function UserChip({
 			<Avatar className="size-6">
 				<AvatarImage alt="" src={smallAvatar(user.avatar)} />
 				<ClassAvatarFallback seed={user.name} />
+				<AvatarFire steamId={user.steamId} />
 			</Avatar>
 			{prefix ? (
 				<span className="text-muted-foreground text-xs">{prefix}</span>

@@ -7,6 +7,7 @@ import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import type { ForumAuthor, ForumBadge } from "./types";
 
@@ -57,6 +58,7 @@ export function AuthorAvatar({
 				<AvatarImage alt="" src={smallAvatar(author.avatar)} />
 				<ClassAvatarFallback seed={author.name} />
 				<SantaHat />
+				<AvatarFire steamId={author.steamId} />
 			</Avatar>
 		</PlayerAvatar>
 	);

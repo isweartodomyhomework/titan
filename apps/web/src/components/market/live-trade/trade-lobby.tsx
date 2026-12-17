@@ -10,6 +10,7 @@ import { useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { avatarSrc } from "@/components/market/item-tile";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import type { InviteCandidate, TradePlayer } from "./types";
@@ -161,6 +162,7 @@ export function LiveTradeLobby({
 										<Avatar className="size-9 shrink-0">
 											<AvatarImage alt="" src={avatarSrc(user.avatar)} />
 											<ClassAvatarFallback seed={user.name} />
+											<AvatarFire steamId={user.steamId} />
 										</Avatar>
 										<div className="min-w-0">
 											<p className="truncate font-medium text-sm">

@@ -156040,6 +156040,73 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/social/streaks": {
+			"get": {
+				"operationId": "get_api_social_streaks",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"streaks": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "number"
+											}
+										}
+									},
+									"required": [
+										"streaks"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Days played in a row by SteamID64, for every public profile on a streak of 2 days or more"
+			}
+		},
 		"/api/stats/items": {
 			"get": {
 				"operationId": "get_api_stats_items",

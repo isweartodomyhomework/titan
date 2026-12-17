@@ -2,13 +2,13 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { LevelNum } from "@/components/core/num";
 import type { UserHit } from "@/components/core/types";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 
 export const profileHref = (steamId: string) => `/u/${steamId}` as Route;
@@ -27,6 +27,7 @@ export function UserAvatar({
 				<AvatarImage alt="" src={smallAvatar(user.avatar)} />
 				<ClassAvatarFallback seed={user.name} />
 				<SantaHat />
+				<AvatarFire steamId={user.steamId} />
 			</Avatar>
 		</PlayerAvatar>
 	);
@@ -62,10 +63,7 @@ export function UserChip({
 				{user.name || user.steamId}
 			</PlayerName>
 			{showLevel ? (
-				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-					<RebirthMark count={user.rebirths} /> Lvl{" "}
-					<LevelNum value={user.level} />
-				</span>
+				<CareerLevelChip level={user.level} rebirths={user.rebirths} />
 			) : null}
 		</PlayerLink>
 	);

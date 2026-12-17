@@ -6,9 +6,14 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import type { SearchSection } from "@/components/core/types";
 import { PlayerName } from "@/components/flair/player-name";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 
 type SearchItem = SearchSection["items"][number];
+
+const PROFILE_HREF = /^\/u\/(\d{17})$/;
+/** The SteamID64 of a player result; undefined for a server or a page. */
+const playerOf = (item: SearchItem) => PROFILE_HREF.exec(item.href)?.[1];
 
 /**
  * One site search result: the picture (players, servers), the name with its
@@ -32,6 +37,7 @@ export function SearchResultBody({
 					<AvatarFallback>
 						{item.title.slice(0, 1).toUpperCase()}
 					</AvatarFallback>
+					<AvatarFire steamId={playerOf(item)} />
 				</Avatar>
 			)}
 			<span className="min-w-0">

@@ -9,6 +9,7 @@ import { XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { api } from "@/lib/api-client";
 import { smallAvatar } from "@/lib/avatar";
 import type { Recipient } from "./types";
@@ -46,6 +47,7 @@ export function RecipientPicker({
 				<Avatar className="size-6">
 					<AvatarImage alt="" src={smallAvatar(value.avatar)} />
 					<ClassAvatarFallback seed={value.name} />
+					<AvatarFire steamId={value.steamId} />
 				</Avatar>
 				<span className="min-w-0 flex-1 truncate text-sm">{value.name}</span>
 				<Button
@@ -93,6 +95,7 @@ export function RecipientPicker({
 								<Avatar className="size-6">
 									<AvatarImage alt="" src={smallAvatar(r.avatar)} />
 									<ClassAvatarFallback seed={r.name} />
+									<AvatarFire steamId={r.steamId} />
 								</Avatar>
 								<span className="truncate">{r.name}</span>
 								<span className="ml-auto font-mono text-muted-foreground text-xs">

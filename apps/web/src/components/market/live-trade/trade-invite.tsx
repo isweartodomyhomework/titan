@@ -11,6 +11,7 @@ import {
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { avatarSrc } from "@/components/market/item-tile";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { formatClock, joinedText } from "./table-view";
 import {
 	INVITE_TTL_MS,
@@ -37,6 +38,7 @@ function PlayerAvatar({
 		<Avatar className={className}>
 			<AvatarImage alt="" src={avatarSrc(player.avatar)} />
 			<ClassAvatarFallback seed={player.name} />
+			<AvatarFire steamId={player.steamId} />
 		</Avatar>
 	);
 }

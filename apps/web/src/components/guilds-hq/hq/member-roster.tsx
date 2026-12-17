@@ -3,8 +3,8 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
-import { LevelNum, Num } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { Num } from "@/components/core/num";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { Panel, PlayerFace } from "../parts";
 import { CountedFigures } from "../rules-drawn/figures";
@@ -56,14 +56,12 @@ function Row({
 							</span>
 						) : null}
 					</span>
-					<span className="block text-muted-foreground text-xs tabular-nums sm:hidden">
-						<RebirthMark count={stats.rebirths} /> Lv{" "}
-						<LevelNum value={stats.level} />
+					<span className="flex items-center gap-1 text-muted-foreground text-xs tabular-nums sm:hidden">
+						<CareerLevelChip level={stats.level} rebirths={stats.rebirths} />
 						{hours === null ? null : (
-							<>
-								{" "}
+							<span>
 								· <Num value={hours} /> h
-							</>
+							</span>
 						)}
 					</span>
 				</span>
@@ -80,9 +78,7 @@ function Row({
 				/>
 			</span>
 			<span className={SIDE}>
-				<span className="sr-only">Level </span>
-				<RebirthMark className="mr-1" count={stats.rebirths} />
-				<LevelNum value={stats.level} />
+				<CareerLevelChip level={stats.level} rebirths={stats.rebirths} />
 			</span>
 			<span className={SIDE}>
 				{hours === null ? (

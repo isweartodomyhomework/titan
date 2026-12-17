@@ -12,6 +12,7 @@ import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import type { NotificationActor } from "@/components/core/types";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 // The player side of a notification row: the actor's face with the type
 // icon on its corner, the stacked faces of a grouped row, and the message
@@ -43,6 +44,7 @@ function Face({
 					<UserRoundIcon aria-hidden="true" className="size-1/2" />
 				</AvatarFallback>
 			)}
+			<AvatarFire steamId={actor?.steamId} />
 		</Avatar>
 	);
 }

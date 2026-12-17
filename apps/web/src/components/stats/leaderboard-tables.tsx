@@ -13,7 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Credits, Num } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { useMe } from "@/hooks/use-me";
 import { boardHref } from "./board-scope";
 import { type Column, DataTable } from "./data-table";
@@ -145,10 +145,11 @@ const globalRank: Column<OverallRow> = {
 const levelColumn: Column<OverallRow> = {
 	align: "right",
 	cell: (r) => (
-		<span className="inline-flex items-center justify-end gap-1.5">
-			<RebirthMark count={r.rebirths} />
-			{numCell(r.level)}
-		</span>
+		<CareerLevelChip
+			className="justify-end"
+			level={r.level}
+			rebirths={r.rebirths}
+		/>
 	),
 	header: "Level",
 	id: "level",

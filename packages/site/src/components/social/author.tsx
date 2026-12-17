@@ -4,14 +4,14 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { LevelNum } from "@/components/core/num";
 import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { avatarFor } from "@/lib/avatar";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
 
@@ -45,6 +45,7 @@ export function AuthorAvatar({
 				<AvatarImage alt="" src={avatarFor(author.avatar, size, className)} />
 				<ClassAvatarFallback seed={author.name} />
 				<SantaHat />
+				<AvatarFire steamId={author.steamId} />
 			</Avatar>
 		</PlayerAvatar>
 	);
@@ -106,15 +107,11 @@ export function AuthorLine({
 			)}
 			<RoleBadge badge={author.badge} />
 			{showLevel ? (
-				<span
-					className={cn(
-						"shrink-0 text-muted-foreground text-xs tabular-nums",
-						levelClassName
-					)}
-				>
-					<RebirthMark count={author.rebirths} /> Lv{" "}
-					<LevelNum value={author.level} />
-				</span>
+				<CareerLevelChip
+					className={levelClassName}
+					level={author.level}
+					rebirths={author.rebirths}
+				/>
 			) : null}
 		</span>
 	);

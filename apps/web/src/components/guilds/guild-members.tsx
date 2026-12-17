@@ -33,11 +33,12 @@ import { MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { LevelNum, Num } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { Num } from "@/components/core/num";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { api } from "@/lib/api-client";
 import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
@@ -70,6 +71,7 @@ function Player({
 			<Avatar className="size-7">
 				{avatar ? <AvatarImage alt="" src={smallAvatar(avatar)} /> : null}
 				<ClassAvatarFallback seed={name} />
+				<AvatarFire steamId={steamId} />
 			</Avatar>
 			<span
 				className="truncate font-medium"
@@ -339,9 +341,11 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 									{RANK_LABELS[m.rank]}
 								</Badge>
 							)}
-							<span className="hidden w-32 text-right text-muted-foreground text-xs tabular-nums sm:inline">
-								<RebirthMark count={m.rebirths} /> Lv{" "}
-								<LevelNum value={m.level} /> · <Num value={m.xp} /> XP
+							<span className="flex shrink-0 items-center justify-end gap-1 text-muted-foreground text-xs tabular-nums sm:w-32">
+								<CareerLevelChip level={m.level} rebirths={m.rebirths} />
+								<span className="max-sm:hidden">
+									· <Num value={m.xp} /> XP
+								</span>
 							</span>
 							<MemberMenu
 								member={m}

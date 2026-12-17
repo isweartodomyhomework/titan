@@ -10,6 +10,7 @@ import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import type { MarketItem, MarketUser } from "./types";
 
@@ -118,6 +119,7 @@ export function UserChip({
 			<Avatar className={size === "sm" ? "size-5" : "size-8"}>
 				<AvatarImage alt="" src={smallAvatar(avatarSrc(user.avatar))} />
 				<ClassAvatarFallback seed={user.name} />
+				<AvatarFire steamId={user.steamId} />
 			</Avatar>
 			<span className="truncate">{user.name}</span>
 		</>

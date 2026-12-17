@@ -80,7 +80,11 @@ import type {
 	DailyClaimResponse,
 	QuestsResponse,
 } from "@hype/contracts/progression";
-import type { ProfileActivity, ProfileAnalysis } from "@hype/contracts/social";
+import type {
+	PlayStreaks,
+	ProfileActivity,
+	ProfileAnalysis,
+} from "@hype/contracts/social";
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { DisconnectClusters } from "@hype/contracts/stats";
 import type { HelpHome, StartupMeta } from "@hype/contracts/support";
@@ -244,6 +248,7 @@ export type ContractConformance = [
 	Expect<
 		Check<Json<"/social/profiles/:steamId/activity", "$get">, ProfileActivity>
 	>,
+	Expect<Check<Json<"/social/streaks", "$get">, PlayStreaks>>,
 	// stats
 	Expect<
 		Check<Json<"/stats/statistics/disconnects", "$get">, DisconnectClusters>

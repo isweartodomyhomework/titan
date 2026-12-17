@@ -7,6 +7,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { avatarFor } from "@/lib/avatar";
 
 const BADGE_LABEL: Record<Exclude<ChatBadge, null>, string> = {
@@ -40,6 +41,7 @@ export function AuthorAvatar({
 				) : null}
 				<ClassAvatarFallback seed={author.name} />
 				<SantaHat />
+				<AvatarFire steamId={author.steamId} />
 			</Avatar>
 		</PlayerAvatar>
 	);

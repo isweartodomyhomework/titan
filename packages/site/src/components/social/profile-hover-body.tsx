@@ -14,6 +14,7 @@ import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevels } from "@/components/progression/player-levels";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { api } from "@/lib/api-client";
 import { avatarAt } from "@/lib/avatar";
 import { formatNumber } from "@/lib/format";
@@ -191,6 +192,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 					<Avatar className="size-14">
 						<AvatarImage alt="" src={avatarAt(user.avatar, 56)} />
 						<ClassAvatarFallback seed={user.name} />
+						<AvatarFire steamId={steamId} />
 					</Avatar>
 				</Link>
 				<FollowButton steamId={steamId} />

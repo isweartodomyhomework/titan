@@ -15,6 +15,7 @@ import { TrophyIcon } from "lucide-react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CardArt } from "@/components/site/card-art";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
 import { formatUsd, goalSummary } from "./format";
@@ -97,6 +98,7 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 					<Avatar className="size-8">
 						<AvatarImage alt="" src={smallAvatar(r.avatar)} />
 						<ClassAvatarFallback seed={r.name} />
+						<AvatarFire steamId={r.steamId} />
 					</Avatar>
 					<span
 						className="flex-1 truncate font-medium text-sm"

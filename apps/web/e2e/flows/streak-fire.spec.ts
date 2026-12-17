@@ -3,7 +3,7 @@
 // moving flame in its tier's colour; the CSS stand-in must not show.
 import { expect, type Page, test } from "@playwright/test";
 
-import { openSession } from "./helpers";
+import { me, openSession } from "./helpers";
 
 interface Fire {
 	/** Opaque pixels of the canvas, 0 to 1. */
@@ -113,4 +113,37 @@ test("streak fire keeps burning when the browser takes WebGL away and gives it b
 	await expectBurning(page, "cpu");
 	await lose("restoreContext");
 	await expectBurning(page, "gpu");
+});
+
+test("an avatar anywhere burns for a player on a streak, and only for them", async ({
+	browser,
+}) => {
+	const { api, page } = await openSession(browser, "user");
+	const { steamId } = (await me(api)).profile;
+	await page.route("**/api/social/streaks", (route) =>
+		route.fulfill({ json: { streaks: { [steamId]: 12 } } })
+	);
+	await page.goto("/leaderboards");
+	const fires = page.locator('[data-slot="avatar"] .streak-fire:visible');
+	await expect(fires.first()).toHaveAttribute("data-streak-tier", "green");
+	const picture = () =>
+		fires
+			.first()
+			.evaluate((box) => box.querySelector("canvas")?.toDataURL() ?? "");
+	await expect(fires.first()).toHaveAttribute("data-fire", "gpu");
+	const before = await picture();
+	await expect.poll(picture).not.toBe(before);
+	// Every fire on the page is this player's.
+	const owners = await page
+		.locator(".avatar-fire")
+		.evaluateAll((all) => all.map((el) => el.getAttribute("data-flair-owner")));
+	expect(new Set(owners)).toEqual(new Set([`u${steamId}`]));
+	// The avatars keep the page as wide as it was.
+	expect(
+		await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth <=
+				document.documentElement.clientWidth
+		)
+	).toBe(true);
 });

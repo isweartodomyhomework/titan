@@ -3,16 +3,14 @@
 import { cn } from "@hype/ui/lib/utils";
 import { FlameIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
+import { InFire } from "@/components/streaks/avatar-fire";
+import { Flame } from "@/components/streaks/flame";
+import { streakLabel, streakTier } from "@/components/streaks/streak-tiers";
 import { reportClientError } from "@/lib/client-errors";
-import {
-	streakFlame,
-	streakIntensity,
-	streakLabel,
-	streakTier,
-} from "./streak-tiers";
+
 import type { StreakAuthor } from "./streak-tiers-dialog";
 
 const loadTiersDialog = () => import("./streak-tiers-dialog");
@@ -57,52 +55,12 @@ export function StreakFire({
 	children: ReactNode;
 	className?: string;
 }) {
-	const tier = streakTier(days);
-	const intensity = streakIntensity(days);
-	const canvas = useRef<HTMLCanvasElement>(null);
-	// The renderer could not load (an old tab after a release): the CSS burns
-	// a simpler flame, and the failure is reported, never silent.
-	const [plain, setPlain] = useState(false);
-	const tierId = tier?.id;
-	useEffect(() => {
-		const el = canvas.current;
-		const look = streakFlame(intensity);
-		if (!(el && look && tierId)) {
-			return;
-		}
-		// The renderer comes as its own chunk, so pages with avatars do not
-		// carry it until a flame is lit.
-		let stop: (() => void) | undefined;
-		let gone = false;
-		import("./flame-renderer")
-			.then(({ mountFlame }) => {
-				if (!gone) {
-					stop = mountFlame(el, look);
-				}
-			})
-			.catch((error: unknown) => {
-				setPlain(true);
-				reportFireFailure(error);
-			});
-		return () => {
-			gone = true;
-			stop?.();
-		};
-	}, [intensity, tierId]);
 	return (
 		<div className={cn("relative inline-flex shrink-0", className)}>
-			{tier && intensity !== "none" ? (
-				<div
-					aria-hidden="true"
-					className="streak-fire"
-					data-intensity={intensity}
-					data-plain={plain ? "" : undefined}
-					data-streak-tier={tier.id}
-				>
-					<canvas className="streak-fire__flame" ref={canvas} />
-				</div>
-			) : null}
-			<div className="relative z-10">{children}</div>
+			<Flame days={days} onFail={reportFireFailure} />
+			<div className="relative z-10">
+				<InFire value={true}>{children}</InFire>
+			</div>
 		</div>
 	);
 }

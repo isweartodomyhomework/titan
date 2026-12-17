@@ -6,6 +6,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { smallAvatar } from "@/lib/avatar";
 
 /** Avatar + coloured name linking to the profile (name colour adjusted for contrast). */
@@ -22,6 +23,7 @@ export function PlayerCell({ player }: { player: PlayerRef }) {
 					) : null}
 					<ClassAvatarFallback seed={player.name} />
 					<SantaHat />
+					<AvatarFire steamId={player.steamId} />
 				</Avatar>
 			</PlayerAvatar>
 			<GuildTag guild={player.guild} link={false} />
