@@ -59,6 +59,7 @@ Each map's own 2D skybox, its four side faces joined into one strip.
 | `upward.webp` | `materials/skybox/sky_upwardside.vtf` (and its mirror image) |
 | `thundermountain.webp` | `materials/skybox/sky_alpinestorm_01{ft,rt,bk,lf}.vtf` |
 | `harvest.webp` | `materials/skybox/sky_harvest_01_side.vtf` (and its mirror image) |
+| `viaduct.webp` | `materials/skybox/sky_morningsnow_01{ft,rt,bk,lf}.vtf` |
 
 ## Ground (`ground/`)
 
@@ -75,6 +76,7 @@ The base texture of each map's main ground material.
 | `upward.webp` | `materials/coalmines/blendgroundtograss_coalmines.vmt` (`$basetexture`) |
 | `thundermountain.webp` | `materials/nature/blendgroundtograss008.vmt` (`$basetexture2`) |
 | `harvest.webp` | `materials/harvest/ground_to_green_grass_001.vmt` (`$basetexture`) |
+| `viaduct.webp` | `materials/nature/blendgrasstosnow001.vmt` (`$basetexture`) |
 
 ## Landmarks (`maps/<map>/`)
 
@@ -130,6 +132,11 @@ part of the map kept, in Source units `[x0, y0, z0, x1, y1, z1]`.
 | | `harvest/blu-farmhouse` BLU Farmhouse | `[-270, 230, -400, 1720, 1870, 1100]` |
 | | `harvest/red-side-shed` RED Side Shed | `[720, -1280, -400, 1180, -770, 1100]` |
 | | `harvest/blu-side-shed` BLU Side Shed | `[-1180, 770, -400, -720, 1280, 1100]` |
+| `maps/koth_viaduct.bsp` | `viaduct/red-scullery` RED Scullery | `[-1000, 1480, -80, 160, 2380, 1600]` |
+| | `viaduct/viaduct` The Viaduct | `[-2750, -420, -100, -850, 420, 1600]` |
+| | `viaduct/blu-scullery` BLU Scullery | `[-1000, -2380, -80, 160, -1480, 1600]` |
+| | `viaduct/shack` The Shack | `[-2850, -520, -60, -2100, 520, 480]` |
+| | `viaduct/transition-building` Transition Building | `[-2870, 1540, -60, -1380, 2260, 1600]` |
 
 Scenery that is never built:
 

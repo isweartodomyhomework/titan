@@ -163,6 +163,19 @@ const SCENES: Readonly<Record<string, FortuneSceneArt>> = {
 		},
 		sky: "#5d7f9a",
 	},
+	viaduct: {
+		decor: [],
+		ground: "#c5cdcd",
+		haze: "#9584a5",
+		pieces: {
+			"blu-scullery": piece(28, 960, 826, 82, 39),
+			"red-scullery": piece(28, 960, 908, 18, 39),
+			shack: piece(30, 960, 593, 31, 75),
+			"transition-building": piece(31, 960, 584, 69, 75),
+			viaduct: piece(32, 960, 694, 50, 37),
+		},
+		sky: "#b3b0ce",
+	},
 	well: {
 		decor: [],
 		ground: "#6f7442",
