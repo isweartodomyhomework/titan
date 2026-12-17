@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { ColouredRuns } from "./coloured-text";
 import { siteListFit, type TagShow } from "./name-fit";
+import { ShownWidth } from "./shown-width";
 import type { NameTag, NameTags } from "./types";
 
 /**
@@ -69,7 +70,8 @@ const ROW_TAG = "shrink-0 whitespace-pre";
  * sight. The tag after the name goes first, then the one before it (it wraps
  * above the name, `content-end` keeps the name's line), and only then is the
  * name cut with "…". A tag shows whole or not at all, and the name is never
- * cut while a tag shows.
+ * cut while a tag shows. A wrapped box would keep the row's full width, so
+ * `ShownWidth` holds it to what shows: a nameplate ends at the name.
  */
 export function TaggedName({
 	children,
@@ -98,7 +100,7 @@ export function TaggedName({
 	}
 	const fit = siteListFit(tags, name);
 	return (
-		<span className="inline-flex h-[1lh] max-w-full flex-wrap overflow-hidden align-bottom">
+		<ShownWidth className="inline-flex h-[1lh] max-w-full flex-wrap overflow-hidden align-bottom">
 			<span className="flex h-[1lh] min-w-0 flex-wrap content-end overflow-hidden">
 				{tags.front && fit.front !== "never" ? (
 					<TagText
@@ -120,6 +122,6 @@ export function TaggedName({
 					tag={tags.back}
 				/>
 			) : null}
-		</span>
+		</ShownWidth>
 	);
 }

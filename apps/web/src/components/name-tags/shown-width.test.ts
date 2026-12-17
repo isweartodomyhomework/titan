@@ -1,0 +1,66 @@
+import { describe, expect, test } from "bun:test";
+
+import { shownWidth } from "@/components/name-tags/shown-width";
+
+interface Box {
+	left?: number;
+	top?: number;
+	width: number;
+}
+
+const rect = ({ left = 0, top = 0, width }: Box) => ({
+	left,
+	right: left + width,
+	top,
+	width,
+});
+
+/** A TaggedName box: the name and its tags, each with its own place. */
+const box = (whole: Box, name: Box | null, tags: Box[] = []) =>
+	({
+		getBoundingClientRect: () => rect(whole),
+		querySelector: () =>
+			name ? { getBoundingClientRect: () => rect(name) } : null,
+		querySelectorAll: () =>
+			tags.map((tag) => ({ getBoundingClientRect: () => rect(tag) })),
+	}) as unknown as HTMLElement;
+
+describe("shownWidth: a nameplate ends at the name (#698)", () => {
+	test("a tag that wrapped out of sight no longer counts", () => {
+		const wrapped = { left: 10, top: 20, width: 80 };
+		expect(
+			shownWidth(
+				box({ left: 10, width: 200 }, { left: 10, width: 120.4 }, [wrapped])
+			)
+		).toBe(121);
+	});
+
+	test("a tag on the name's line counts", () => {
+		const front = { left: 10, width: 50 };
+		const back = { left: 140, top: 20, width: 60 };
+		expect(
+			shownWidth(
+				box({ left: 10, width: 200 }, { left: 60, width: 70 }, [front, back])
+			)
+		).toBe(120);
+	});
+
+	test("a tag hidden on phones has no size and does not count", () => {
+		expect(
+			shownWidth(box({ width: 200 }, { width: 90 }, [{ left: 0, width: 0 }]))
+		).toBe(90);
+	});
+
+	test("everything shows: the box keeps its width", () => {
+		expect(
+			shownWidth(
+				box({ width: 150 }, { width: 100 }, [{ left: 100, width: 50 }])
+			)
+		).toBeNull();
+	});
+
+	test("no name, or a box not laid out: nothing to hold", () => {
+		expect(shownWidth(box({ width: 150 }, null))).toBeNull();
+		expect(shownWidth(box({ width: 0 }, { width: 0 }))).toBeNull();
+	});
+});
