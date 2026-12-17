@@ -3,7 +3,7 @@
 // Live status events + heartbeat snapshot, RCON relay, build/version checks, !seed, !news, the welcome panel,
 // the command reference, website/MOTD link commands, fun commands, content
 // precache + downloads, the daily restart, gameplay fixes (ghost, unassigned,
-// !fix), sm_ga_chat/sm_ga_center broadcasts, the startup-sponsor tip and the
+// !fix, weapons nobody holds), sm_ga_chat/sm_ga_center broadcasts, the startup-sponsor tip and the
 // server cvar enforcement of core.sp. Replaces titan/heartbeat.sp, rcon.sp,
 // update.sp, seed.sp, news.sp, welcome.sp, titan/command/* (except plus.sp),
 // precache.sp, download.sp, titan/sponsored/*, restart.sp, titan/fix/*,

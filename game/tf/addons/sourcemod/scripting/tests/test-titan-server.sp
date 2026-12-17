@@ -1,5 +1,6 @@
 // Tests of titan-server's pure decisions (titan-server/pure.sp): when the
-// welcome window opens on join. Run by `bun run game:test:sm`.
+// welcome window opens on join, and which weapons nobody holds. Run by
+// `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -25,7 +26,25 @@ public void OnPluginStart()
 	Tests_Run("Join_ShouldWelcome not for bots", Test_WelcomeNoBots);
 	Tests_Run("Join_ShouldWelcome after the class menu", Test_WelcomeAfterClass);
 	Tests_Run("Join_ShouldWelcome turned off", Test_WelcomeOff);
+	Tests_Run("Fixes_IsOrphanWeapon left in the world", Test_OrphanWeapon);
+	Tests_Run("Fixes_IsOrphanWeapon held or a disguise", Test_OrphanWeaponNot);
 	Tests_End();
+}
+
+void Test_OrphanWeapon()
+{
+	AssertTrue("no owner, no holder, no parent, solid box, drawn", Fixes_IsOrphanWeapon(-1, -1, -1, 2, 128));
+	AssertTrue("solid vphysics, no effects", Fixes_IsOrphanWeapon(-1, -1, -1, 6, 0));
+}
+
+void Test_OrphanWeaponNot()
+{
+	AssertFalse("owned by a player", Fixes_IsOrphanWeapon(5, 5, 5, 0, 129));
+	AssertFalse("holder set, owner entity gone", Fixes_IsOrphanWeapon(-1, 5, -1, 2, 0));
+	AssertFalse("parented", Fixes_IsOrphanWeapon(-1, -1, 7, 2, 0));
+	AssertFalse("Spy disguise weapon (not solid, not drawn)", Fixes_IsOrphanWeapon(-1, -1, -1, 0, 176));
+	AssertFalse("not solid", Fixes_IsOrphanWeapon(-1, -1, -1, 0, 0));
+	AssertFalse("not drawn", Fixes_IsOrphanWeapon(-1, -1, -1, 2, 32));
 }
 
 void Test_WelcomeFirstSpawn()

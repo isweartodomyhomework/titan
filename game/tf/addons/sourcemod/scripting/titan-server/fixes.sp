@@ -3,20 +3,83 @@
 // - unassigned fix: players stuck in team "unassigned" are auto-assigned (5 s);
 // - `!fix` / `!stats`: before a round starts, switch class and back after 1 s
 //   to drop stale x10 attribute multipliers from weapons.
+// - weapons nobody holds: a loadout weapon a stuck player could not pick up
+//   (Fixes_IsOrphanWeapon) is removed when two scans 5 s apart find it, so it
+//   cannot pile up until the map ends and fill the edict table (#39).
+//   `titan_fix_orphan_weapons 0` turns it off.
 // titan/fix/fox.sp was already dead (empty timer, commented hook): dropped.
 
+#define FIX_MAX_EDICTS 2048
+
 TFClassType g_FixClass[MAXPLAYERS + 1];
+ConVar g_cvFixOrphanWeapons;
+int g_FixOrphanSeen[FIX_MAX_EDICTS + 1];   // entity reference found ownerless by the last scan
+int g_FixOrphansRemoved;                   // this map
 
 void Fixes_Init()
 {
 	RegConsoleCmd("sm_fix", Command_FixStats, "Restore your weapon stats (before the round starts).");
 	RegConsoleCmd("sm_stats", Command_FixStats, "Restore your weapon stats (before the round starts).");
+	g_cvFixOrphanWeapons = CreateConVar("titan_fix_orphan_weapons", "1", "1 = remove weapons left in the world with nobody holding them (loadout weapons a stuck player could not pick up).", _, true, 0.0, true, 1.0);
 }
 
 void Fixes_OnMapStart()
 {
 	CreateTimer(5.0, Timer_GhostFix, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(5.0, Timer_UnassignedFix, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	for (int i = 0; i <= FIX_MAX_EDICTS; i++)
+	{
+		g_FixOrphanSeen[i] = INVALID_ENT_REFERENCE;
+	}
+	g_FixOrphansRemoved = 0;
+	CreateTimer(5.0, Timer_OrphanWeapons, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_OrphanWeapons(Handle timer)
+{
+	if (!g_cvFixOrphanWeapons.BoolValue)
+	{
+		return Plugin_Continue;
+	}
+	int removed;
+	char firstClass[64];
+	float firstAt[3];
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "tf_weapon_*")) != -1)
+	{
+		if (entity <= MaxClients || entity > FIX_MAX_EDICTS || !HasEntProp(entity, Prop_Send, "m_hOwner"))
+		{
+			continue;
+		}
+		int ref = EntIndexToEntRef(entity);
+		if (!Fixes_IsOrphanWeapon(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity"), GetEntPropEnt(entity, Prop_Send, "m_hOwner"),
+			GetEntPropEnt(entity, Prop_Send, "moveparent"), GetEntProp(entity, Prop_Send, "m_nSolidType"), GetEntProp(entity, Prop_Send, "m_fEffects")))
+		{
+			g_FixOrphanSeen[entity] = INVALID_ENT_REFERENCE;
+			continue;
+		}
+		if (g_FixOrphanSeen[entity] != ref)
+		{
+			// First sighting: a plugin may still be about to hand it out. Next scan decides.
+			g_FixOrphanSeen[entity] = ref;
+			continue;
+		}
+		if (removed == 0)
+		{
+			GetEntityClassname(entity, firstClass, sizeof(firstClass));
+			GetEntPropVector(entity, Prop_Send, "m_vecOrigin", firstAt);
+		}
+		g_FixOrphanSeen[entity] = INVALID_ENT_REFERENCE;
+		RemoveEntity(entity);
+		removed++;
+	}
+	if (removed > 0)
+	{
+		g_FixOrphansRemoved += removed;
+		LogMessage("Removed %d weapon(s) nobody holds (%d this map), first %s at %.0f %.0f %.0f",
+			removed, g_FixOrphansRemoved, firstClass, firstAt[0], firstAt[1], firstAt[2]);
+	}
+	return Plugin_Continue;
 }
 
 public Action Timer_GhostFix(Handle timer)

@@ -1,9 +1,12 @@
 // titan-server: pure decisions with no game state. Included by titan-server.sp
-// before join.sp, and by tests/test-titan-server.sp, which runs these
+// before join.sp and fixes.sp, and by tests/test-titan-server.sp, which runs these
 // functions inside SourceMod (`bun run game:test:sm`). Needs <sourcemod> first.
 
 #define JOIN_TEAM_RED  2   // TFTeam_Red
 #define JOIN_TEAM_BLUE 3   // TFTeam_Blue
+
+#define FIX_SOLID_NONE 0   // SolidType_t SOLID_NONE
+#define FIX_EF_NODRAW  32  // EF_NODRAW
 
 /**
  * Should the welcome window open for this client now? Only for a human (no
@@ -16,4 +19,20 @@ bool Join_ShouldWelcome(bool enabled, bool human, int userId, int shownUserId, i
 {
 	return enabled && human && alive && userId > 0 && userId != shownUserId
 		&& (team == JOIN_TEAM_RED || team == JOIN_TEAM_BLUE) && playerClass > 0;
+}
+
+/**
+ * Is this tf_weapon_* lying in the world with nobody holding it? The game makes
+ * each loadout weapon at the player's feet and lets the player pick it up; the
+ * pickup needs a clear line from the weapon to the player's eyes. A player
+ * stuck in a wall, a prop or a building keeps the old weapons, and the new one
+ * stays where it was made, for the rest of the map (#39: 231 of them helped
+ * fill the edict table in a one-hour soak). Such a weapon has no owner, no
+ * holder (m_hOwner), no parent, and is still solid and drawn. A Spy's disguise
+ * weapons have no owner either, but are neither solid nor drawn: never matched.
+ */
+bool Fixes_IsOrphanWeapon(int owner, int holder, int parent, int solidType, int effects)
+{
+	return owner == -1 && holder == -1 && parent == -1
+		&& solidType != FIX_SOLID_NONE && (effects & FIX_EF_NODRAW) == 0;
 }

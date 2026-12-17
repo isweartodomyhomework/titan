@@ -3,7 +3,7 @@
 // CanSpawnEntity, PrintItemMessage, GetRarityColor).
 
 #define CONS_SLOTS 8
-#define CONS_ENTITY_RESERVE 208   // free edicts kept (legacy MAXENTITY_SPAWN, 1840 of 2048)
+#define CONS_ENTITY_RESERVE 460   // free edicts kept: 60 more than TITAN_ENTITY_RESERVE (1588 of 2048)
 #define CONS_REANIMATOR_LIMIT 5
 // Item refs are a legacy id (digits) or a 24 hex StoreItem id (every item made
 // on the new site, Titanium variants included), so 16 chars cut them short.

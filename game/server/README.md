@@ -347,7 +347,10 @@ it clears dropped weapons and ammo packs while fewer than 640 are free. Other cl
 refused: the game crashes on some (a map light's beam during a round restart). Edict Limiter's own
 spawn block never triggers on our servers, so do not rely on `ed_lowedict_block_threshold`.
 `sm_edicts` shows the numbers and the refused spawns; each map's highest use is in the SourceMod
-log (`Edicts on this map: up to ...`).
+log (`Edicts on this map: up to ...`). Titan's own cosmetic and loot spawns stop earlier, at 400
+free (`TITAN_ENTITY_RESERVE`), so that room stays for the game. Every 5 s it also removes loadout
+weapons nobody holds (`titan_fix_orphan_weapons`, titantf/titan#39): a player the engine cannot hand
+a weapon to leaves one in the world on every spawn and resupply.
 `tf2-comp-fixes` has every fix off by default. `tf_econ_data` and `tf2items_giveweapon` stay out of the
 list: the mode configs load them and `unload_gamemodes.cfg` unloads them.
 

@@ -9,10 +9,16 @@
 
 /**
  * Edicts kept free below GetMaxEntities() for the map and the game: cosmetic
- * spawns stop there (148 free = the old fixed 1900 of 2048). The limit is never
- * hard-coded, so a raise of the engine's edict limit needs no code change.
+ * and loot spawns stop there (400 free = 1648 of 2048; Titan_EntityRoom()
+ * also counts the recently freed edicts as used). It must stay above the
+ * edict watchdog's EDICTS_BLOCK_MARGIN (titan-server/edicts.sp, 256): that
+ * room is for the classes the watchdog never refuses (players' items,
+ * scenes, map entities). The old 148 (1900 of 2048) let loot fill it, and a full x1000
+ * server crashed with "ED_Alloc: no free edicts" within minutes (#39). The
+ * limit is never hard-coded, so a raise of the engine's edict limit needs no
+ * code change.
  */
-#define TITAN_ENTITY_RESERVE 148
+#define TITAN_ENTITY_RESERVE 400
 
 /**
  * Size of a per-entity array (indexed by entity index). Pawn sizes globals at
