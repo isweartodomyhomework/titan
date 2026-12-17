@@ -119,11 +119,8 @@ export const MENU_ROW = "gap-2.5 rounded-lg px-1.5 py-1.5";
 const MENU_ICONS: Record<MenuId, (props: { className?: string }) => ReactNode> =
 	{
 		account: UserCogIcon,
-		community: MessagesSquareIcon,
-		compete: ChartColumnIcon,
 		help: LifeBuoyIcon,
 		legal: ScrollTextIcon,
-		shop: StoreIcon,
 		titan: ({ className }) => (
 			<LogoMark className={cn("size-4 text-current", className)} small />
 		),
@@ -231,8 +228,8 @@ function LinkIcon({ link }: { link: NavLink }) {
 }
 
 /**
- * Desktop: the account menus (account, community, stats and world map,
- * market, help, titan, legal) as submenus of a dropdown. Only what this viewer may open shows
+ * Desktop: the account menus (account, help, titan, legal) as submenus of
+ * a dropdown. Only what this viewer may open shows
  * (signed-in pages, feature flags and held-off sections, as in the rail), and
  * a submenu with nothing left is not shown at all.
  */
@@ -367,9 +364,8 @@ function SheetLink({
 }
 
 /**
- * Signed out there is no account menu, so every page off the rail (community,
- * leaderboards and maps, shop, inventory, arcade, help, titan, rules and
- * legal) opens from "Explore" under the theme switch, at the foot of the rail
+ * Signed out there is no account menu, so every page off the rail (help,
+ * titan, rules and legal) opens from "Explore" under the theme switch, at the foot of the rail
  * (a dropdown with submenus) and in the phone drawer (a sheet with sections).
  */
 export function HelpMenu({ style }: { style?: CSSProperties }) {

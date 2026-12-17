@@ -13,7 +13,6 @@ import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import type { HomeResponse } from "@/components/core/types";
 import { LegendsBanner } from "@/components/legends/legends-banner";
-import { RebirthReadyCard } from "@/components/rebirth/rebirth-ready-card";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { AuthorAvatar } from "@/components/social/author";
@@ -23,8 +22,12 @@ import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { formatNumberFull } from "@/lib/format";
 import { validDate } from "@/lib/utc";
 import { CommunityStats } from "./community-stats";
-import { DailyCard } from "./daily-card";
-import { PlusUpsell } from "./plus-upsell";
+import {
+	DailyCard,
+	PlusUpsell,
+	RebirthReadyCard,
+	TitlesBoardCard,
+} from "./home-cards-lazy";
 
 const NEWS_DAY = new Intl.DateTimeFormat("en-US", {
 	day: "numeric",
@@ -283,6 +286,8 @@ export function HomeRail({
 					</ul>
 				</RailBlock>
 			) : null}
+
+			{announcements === "home" ? <TitlesBoardCard /> : null}
 
 			{home ? (
 				<RailBlock title="The community">

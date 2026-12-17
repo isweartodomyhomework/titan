@@ -20,6 +20,7 @@ export const LEADERBOARD_NAV: SubNavItem[] = [
 	{ href: "/leaderboards/bounties", plain: true, title: "Bounties" },
 	{ href: "/leaderboards/countries", plain: true, title: "Countries" },
 	{ href: "/leaderboards/dodgeball", title: "Dodgeball League" },
+	{ href: "/leaderboards/titles", plain: true, title: "Most titles" },
 	{ href: "/guilds", plain: true, title: "Guilds" },
 	// A tab of the Overall page (the old /couples page redirects there).
 	{ href: "/leaderboards?tab=couples", plain: true, title: "Couples" },

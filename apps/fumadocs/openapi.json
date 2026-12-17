@@ -188615,6 +188615,194 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/titles/board": {
+			"get": {
+				"operationId": "get_api_titles_board",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"me": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"count": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"place": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 9007199254740991
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"count",
+														"place"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"rows": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"best": {
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"times": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															}
+														},
+														"required": [
+															"id",
+															"times"
+														],
+														"additionalProperties": false
+													},
+													"count": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
+													},
+													"lastAt": {
+														"type": "string"
+													},
+													"place": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
+													},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"level": {
+																"type": "number"
+															},
+															"name": {
+																"type": "string"
+															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
+															"steamId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"avatar",
+															"level",
+															"name",
+															"steamId"
+														],
+														"additionalProperties": {}
+													}
+												},
+												"required": [
+													"best",
+													"count",
+													"lastAt",
+													"place",
+													"player"
+												],
+												"additionalProperties": false
+											}
+										},
+										"total": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"me",
+										"rows",
+										"total"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"titles"
+				],
+				"summary": "Players ranked by titles earned, with your own place when signed in",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 5,
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 50
+						}
+					}
+				]
+			}
+		},
 		"/api/titles/players/{steamId}": {
 			"get": {
 				"operationId": "get_api_titles_players_steamId",

@@ -121,6 +121,11 @@ export const navGroups: NavGroup[] = [
 						keywords: ["title of the day", "region owners"],
 						title: "Titles",
 					},
+					{
+						href: "/leaderboards/titles",
+						keywords: ["titles leaderboard", "most titles"],
+						title: "Most titles",
+					},
 					// A tab of the Overall board (was the /couples page); the
 					// command palette lists it, the menus do not.
 					{

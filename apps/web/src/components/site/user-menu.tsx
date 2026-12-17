@@ -41,7 +41,6 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref } from "@/components/site/user-chip";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { smallAvatar } from "@/lib/avatar";
@@ -84,7 +83,6 @@ function AccountAvatar({ className, me }: { className: string; me: Me }) {
 			<AvatarImage alt="" src={smallAvatar(me.user.image)} />
 			<ClassAvatarFallback seed={me.user.name} />
 			<SantaHat />
-			<AvatarFire steamId={me.user.steamId ?? me.profile?.steamId} />
 		</Avatar>
 	);
 }
@@ -251,13 +249,7 @@ function AccountDropdown({
 						</DropdownMenuItem>
 					) : null}
 				</DropdownMenuGroup>
-				<DropdownMenuSeparator className={GAP} />
-				<DropdownMenuGroup>
-					<AccountSubmenus
-						only={["community", "compete", "shop"]}
-						viewer={me.user}
-					/>
-				</DropdownMenuGroup>
+				{/* Community, Stats and Market are main tabs of the rail now (#742). */}
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
 					<AccountSubmenus only={["help", "titan", "legal"]} viewer={me.user} />

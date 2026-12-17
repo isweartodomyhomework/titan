@@ -16,6 +16,7 @@ import type { FeedPage, HomePanel } from "@/components/social/types";
 import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { getMe } from "@/lib/session";
+import { TitlesBoardCard } from "./home-cards-lazy";
 import { HomeRail, LiveDot, liveTotals } from "./home-rail";
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -140,6 +141,10 @@ export async function Timeline({ variant }: { variant: "home" | "activity" }) {
 						/>
 					</Link>
 				</OpenSection>
+				{/* The right column's Titles card, short, in the page flow. */}
+				{variant === "home" ? (
+					<TitlesBoardCard className="mx-4 mb-2 xl:hidden" compact />
+				) : null}
 				<ActivityFeed
 					initial={initial ?? undefined}
 					newsScope

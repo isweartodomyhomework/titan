@@ -13,14 +13,15 @@ import {
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Fragment, useId, useState } from "react";
+import { MAIN_TABS } from "@/config/main-tabs";
 import {
 	isActivePath,
 	isInSection,
 	isNavVisible,
 	moreNavGroups,
-	type NavChild,
 	type NavEntry,
 } from "@/config/nav";
+import { sectionHeadings } from "@/config/nav-sections";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openCustomise } from "@/hooks/use-nav-layout";
@@ -28,6 +29,7 @@ import { usePrimaryNav } from "@/hooks/use-primary-nav";
 
 import { CommandMenu } from "./command-menu";
 import { IntentLink } from "./intent-link";
+import { Children } from "./nav-children";
 import {
 	FOCUS,
 	ICON_BOX,
@@ -45,87 +47,6 @@ const RailNotifications = dynamic(
 	() => import("./rail-notifications").then((m) => m.RailNotifications),
 	{ loading: () => <div aria-hidden="true" className="h-12" /> }
 );
-
-function Children({
-	index,
-	items,
-	mode,
-	onNavigate,
-	pathname,
-}: {
-	index: number;
-	items: NavChild[];
-	mode: Mode;
-	onNavigate?: () => void;
-	pathname: string;
-}) {
-	if (mode === "rail") {
-		// A dot per page under the section's icon; the names fade in beside them.
-		return (
-			<ul className="pb-1.5">
-				{items.map((child) => {
-					const active = isActivePath(pathname, child.href);
-					return (
-						<li key={child.href}>
-							<IntentLink
-								aria-current={active ? "page" : undefined}
-								className={cn(
-									"rail-row h-8 text-sm transition-colors",
-									FOCUS,
-									active
-										? "font-semibold text-foreground"
-										: "text-muted-foreground hover:text-foreground"
-								)}
-								href={child.href}
-								onClick={onNavigate}
-								style={order(index + 1)}
-								title={child.title}
-							>
-								<span className={ICON_BOX}>
-									<span
-										aria-hidden="true"
-										className={cn(
-											"rounded-full",
-											active
-												? "size-2 bg-foreground"
-												: "size-1.5 bg-foreground/25"
-										)}
-									/>
-								</span>
-								<span className="rail-label">{child.title}</span>
-							</IntentLink>
-						</li>
-					);
-				})}
-			</ul>
-		);
-	}
-	return (
-		<ul className="mt-0.5 mb-1.5 ml-10 space-y-px">
-			{items.map((child) => {
-				const active = isActivePath(pathname, child.href);
-				return (
-					<li key={child.href}>
-						<IntentLink
-							aria-current={active ? "page" : undefined}
-							className={cn(
-								"block truncate rounded-full px-3 py-1.5 text-sm transition-colors hover:bg-muted",
-								FOCUS,
-								active
-									? "font-semibold text-foreground"
-									: "text-muted-foreground hover:text-foreground"
-							)}
-							href={child.href}
-							onClick={onNavigate}
-						>
-							{child.title}
-						</IntentLink>
-					</li>
-				);
-			})}
-		</ul>
-	);
-}
 
 /**
  * The closed rail has no room for the word "New": a dot on the row's icon,
@@ -272,7 +193,8 @@ function Row({
 const HOME: NavEntry = { href: "/", icon: HouseIcon, title: "Home" };
 
 /**
- * The site navigation: Home, Search, the bell and the first-level sections. Every
+ * The site navigation: Home, Search, the main tabs (Community, Stats,
+ * Market), then the bell and the sections under their names. Every
  * other page lives in the account menu ("Explore" signed out); "More" only
  * shows while the catalog still leaves pages for it. Its links are always in
  * the document (hidden while closed), so crawlers still reach every page.
@@ -312,8 +234,10 @@ export function NavList({
 			items: group.items.filter((item) => isNavVisible(item, viewer, flags)),
 		}))
 		.filter((group) => group.items.length > 0);
-	// Home and Search come first, so the rows after them move two on.
-	const place = (index: number) => index + 2;
+	// Home, Search and the main tabs come first, so the rows after them move on.
+	const place = (index: number) => index + 2 + MAIN_TABS.length;
+	// Section names while the player's order keeps each section together.
+	const headings = sectionHeadings(primary.map((item) => item.href));
 	// "More" and what it holds come in after the first-level rows.
 	const after = place(primary.length);
 
@@ -352,8 +276,32 @@ export function NavList({
 			<ul className="space-y-0.5">
 				{home}
 				{search}
+				{MAIN_TABS.map((tab, index) => (
+					<Row
+						index={index + 2}
+						item={tab}
+						key={tab.href}
+						mode={mode}
+						onNavigate={onNavigate}
+						pathname={pathname}
+						viewer={viewer}
+					/>
+				))}
 				{primary.map((item, index) => (
 					<Fragment key={item.href}>
+						{headings.has(index) ? (
+							<li>
+								<h2
+									className={cn(
+										"pt-3 pb-0.5 font-bold font-display text-[12px] text-muted-foreground uppercase tracking-[0.1em]",
+										mode === "rail" ? "rail-label px-3.5" : "px-4"
+									)}
+									style={mode === "rail" ? order(place(index)) : undefined}
+								>
+									{headings.get(index)}
+								</h2>
+							</li>
+						) : null}
 						{/* Desktop: the bell opens a popover; the phone drawer links to the page. */}
 						{mode === "rail" && me && item.href === "/notifications" ? (
 							<li>

@@ -1,0 +1,80 @@
+"use client";
+
+import type { TitlesBoardRow } from "@hype/contracts/titles-board";
+import { titleDef } from "@hype/contracts/titles-catalog";
+
+import { Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { type Column, DataTable } from "@/components/stats/data-table";
+import {
+	mine,
+	player,
+	useMySteamId,
+} from "@/components/stats/leaderboard-tables";
+
+import { TitleChip } from "./title-chip";
+
+const columns = (me: string | null): Column<TitlesBoardRow>[] => [
+	{
+		align: "right",
+		cell: (r) => <span className="text-muted-foreground">{r.place}</span>,
+		className: "w-8",
+		header: "#",
+		id: "place",
+		sort: (r) => r.place,
+	},
+	player(me),
+	{
+		align: "right",
+		cell: (r) => (
+			<span className="inline-flex items-center justify-end gap-1.5">
+				<RebirthMark count={r.player.rebirths} />
+				<Num value={r.player.level} />
+			</span>
+		),
+		header: "Level",
+		id: "level",
+		sort: (r) => r.player.level,
+	},
+	{
+		align: "right",
+		cell: (r) => <Num value={r.count} />,
+		header: "Titles",
+		id: "count",
+		sort: (r) => r.count,
+	},
+	{
+		cell: (r) => (
+			<span className="inline-flex items-center gap-2">
+				<TitleChip label title={{ id: r.best.id }} />
+				{r.best.times > 1 ? (
+					<span className="text-muted-foreground text-xs">
+						× <Num value={r.best.times} />
+					</span>
+				) : null}
+			</span>
+		),
+		header: "Rarest title",
+		id: "best",
+		sort: (r) => titleDef(r.best.id)?.name ?? r.best.id,
+	},
+];
+
+/** The Most titles board: every listed player, in place order. */
+export function TitlesBoardTable({ rows }: { rows: TitlesBoardRow[] }) {
+	const me = useMySteamId();
+	return (
+		<DataTable
+			caption="Players with the most titles"
+			columns={columns(me)}
+			defaultSort={{ id: "place" }}
+			empty="Nobody has earned a title yet."
+			pageSize={50}
+			rowClassName={mine(me)}
+			rowKey={(r) => r.player.steamId}
+			rows={rows}
+			search={(r) => r.player.name}
+			searchPlaceholder="Find a player…"
+		/>
+	);
+}

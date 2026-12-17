@@ -1,5 +1,7 @@
 import { ACCOUNT_MENU_ROWS } from "./account-menu";
+import { MAIN_TAB_HREFS } from "./main-tabs";
 import { navGroups } from "./nav-groups";
+import { NAV_SECTIONS } from "./nav-sections";
 import type { NavEntry, NavGroup, NavItem } from "./nav-types";
 
 export { navGroups } from "./nav-groups";
@@ -28,40 +30,26 @@ export type {
 export const PLAY_HREF = "/servers";
 
 /**
- * The rail's first level, in this order: the bell, then the sections, Guilds
- * only while the API serves guilds. Forum (the community), Leaderboards,
- * Maps, Shop, Inventory and Arcade came back from the account menu as rows of
- * their own (Jia Wei, 12 Dec 2026), and Downloads followed (15 Dec 2026). Home and Search are the two rows above
- * them (nav-list.tsx), and every other page sits in the account menu ("Explore" signed out),
- * so "More" is empty and gone. Each href is an item of `navGroups`.
+ * The rail's first level after the main tabs, in this order: the bell and the
+ * social rows, then play, items and create (NAV_SECTIONS, one heading each).
+ * Guilds only shows while the API serves guilds. Home, Search and the main
+ * tabs (Community, Stats, Market: main-tabs.ts) come first (nav-list.tsx),
+ * and every other page sits in the account menu ("Explore" signed out), so
+ * "More" is empty and gone. Each href is an item of `navGroups`. No
+ * "/servers": the rail's blue Play button and the phone's lightning button
+ * open the server list (rail-play.tsx, bottom-tabs.tsx).
  */
-export const PRIMARY_NAV_HREFS: readonly string[] = [
-	"/notifications",
-	"/chat",
-	"/forum",
-	"/guilds",
-	"/events",
-	"/leaderboards",
-	"/maps",
-	"/shop",
-	"/inventory",
-	"/arcade",
-	"/workshop",
-	// No "/servers": the rail's blue Play button and the phone's lightning
-	// button open the server list (rail-play.tsx, bottom-tabs.tsx).
-	"/trading",
-	"/plus",
-	"/contracts",
-	"/battlepass",
-	"/sfm",
-	// Downloads (launcher, content packs, HUDs) moved up from the account
-	// menu's "More from Titan" (Jia Wei, 15 Dec 2026).
-	"/downloads",
-];
+export const PRIMARY_NAV_HREFS: readonly string[] = NAV_SECTIONS.flatMap(
+	(section) => section.hrefs
+);
 
-/** Home, then Search, have their own place at the top of the rail and the drawer (nav-list.tsx). */
+/**
+ * Home, then Search, have their own place at the top of the rail and the
+ * drawer, and the main tabs right under them (nav-list.tsx).
+ */
 const isPrimary = (item: NavEntry) =>
 	PRIMARY_NAV_HREFS.includes(item.href) ||
+	MAIN_TAB_HREFS.has(item.href) ||
 	item.href === "/search" ||
 	item.href === "/";
 
@@ -88,7 +76,7 @@ const RAIL_HIDDEN = new Set<string>(["/dailies", "/rebirth"]);
 /**
  * The groups of the "More" section: every entry that is not first level,
  * except the server list (Play leads there; its Random join is a button on
- * that page), the pages of the account menu ("Explore" signed
+ * that page), the main tabs and their pages, the pages of the account menu ("Explore" signed
  * out), Dailies and Rebirth. Today that leaves nothing, so the rail shows no "More";
  * a new catalog page lands here until it gets a place. The command palette
  * still lists them all.

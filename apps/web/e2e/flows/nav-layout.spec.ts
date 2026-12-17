@@ -56,14 +56,15 @@ test("signed out: drag, hide and reset a row; a reload and Back keep it", async 
 	browser,
 }) => {
 	const { context, monitor, page } = await openSignedOut(browser);
-	await page.goto("/forum");
+	// Maps: a row of the sidebar (the Community tab is not one).
+	await page.goto("/maps");
 	const before = await links(page);
 	await customise(page);
 	const start = await order(page);
 	const [first = "", second = "", third = ""] = start;
 
 	// The open page moves but cannot be hidden.
-	const here = page.locator('[data-row="forum"]');
+	const here = page.locator('[data-row="maps"]');
 	await expect(here).toContainText("this page");
 	await expect(here.getByRole("button", { name: /^Hide/ })).toHaveCount(0);
 
@@ -93,7 +94,7 @@ test("signed out: drag, hide and reset a row; a reload and Back keep it", async 
 	expect(mine.length).toBe(before.length - 1);
 
 	// The server draws it this way: no swap after load.
-	const html = await (await page.request.get("/forum")).text();
+	const html = await (await page.request.get("/maps")).text();
 	expect(html.indexOf(`href="/${second}"`)).toBeGreaterThan(0);
 	await page.reload();
 	expect(await links(page)).toEqual(mine);

@@ -1,6 +1,7 @@
 import {
 	BookOpenIcon,
 	CalendarIcon,
+	ChartColumnIcon,
 	CircleHelpIcon,
 	CrownIcon,
 	Gamepad2Icon,
@@ -13,7 +14,7 @@ import {
 	RepeatIcon,
 	SearchIcon,
 	ShoppingBagIcon,
-	TrophyIcon,
+	StoreIcon,
 	ZapIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -30,23 +31,25 @@ interface RailItem {
 
 /**
  * The site rail's first level as a signed-out visitor sees it, in the site's
- * order: Home, then Search right under it (nav-list.tsx, titan#545), then
- * PRIMARY_NAV_HREFS in apps/web/src/config/nav.ts, same icons as
+ * order: Home, then Search right under it (nav-list.tsx, titan#545), the
+ * main tabs (apps/web/src/config/main-tabs.ts), then PRIMARY_NAV_HREFS in
+ * apps/web/src/config/nav.ts, same icons as
  * nav-groups.ts. Every row leaves the docs for that page of the site.
  */
 const SITE_ITEMS: readonly RailItem[] = [
 	{ href: "/", icon: HouseIcon, title: "Home" },
 	{ href: "/search", icon: SearchIcon, title: "Search" },
+	{ href: "/forum", icon: MessagesSquareIcon, title: "Community" },
+	{ href: "/leaderboards", icon: ChartColumnIcon, title: "Stats" },
+	{ href: "/market", icon: StoreIcon, title: "Market" },
 	{ href: "/chat", icon: MessageSquareIcon, title: "Chat" },
-	{ href: "/forum", icon: MessagesSquareIcon, title: "Forum" },
 	{ href: "/events", icon: CalendarIcon, title: "Events" },
-	{ href: "/leaderboards", icon: TrophyIcon, title: "Leaderboards" },
+	{ href: "/arcade", icon: Gamepad2Icon, title: "Arcade" },
 	{ href: "/maps", icon: MapIcon, title: "Maps" },
 	{ href: "/shop", icon: ShoppingBagIcon, title: "Shop" },
-	{ href: "/arcade", icon: Gamepad2Icon, title: "Arcade" },
-	{ href: "/workshop", icon: HammerIcon, title: "Workshop" },
 	{ href: "/trading", icon: RepeatIcon, title: "Trade" },
 	{ href: "/plus", icon: CrownIcon, title: "Titan+" },
+	{ href: "/workshop", icon: HammerIcon, title: "Workshop" },
 ];
 
 function Row({
