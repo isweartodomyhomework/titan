@@ -1,0 +1,126 @@
+"use client";
+
+import type { PluginServerSummary } from "@hype/contracts/staff-server-plugins";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRightIcon, ServerIcon } from "lucide-react";
+import Link from "next/link";
+
+import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { RelativeTime } from "@/components/site/relative-time";
+import { countLabel } from "@/lib/format";
+
+import { LoadError, SkeletonRows } from "../staff-list-parts";
+import { pluginServersQuery, pluginsHref } from "./plugin-queries";
+
+/** The pill of a server: failed plugins first, then switches not applied yet. */
+export function serverPluginState(server: PluginServerSummary): {
+	label: string;
+	tone: Tone;
+} {
+	if (!server.reportedAt) {
+		return { label: "No report yet", tone: "neutral" };
+	}
+	if (server.counts.failed > 0) {
+		return { label: `${server.counts.failed} failed`, tone: "bad" };
+	}
+	if (server.pending > 0) {
+		return { label: `${server.pending} waiting`, tone: "wait" };
+	}
+	return { label: "All loaded", tone: "good" };
+}
+
+function countsLine(server: PluginServerSummary): string {
+	const { counts } = server;
+	const parts = [`${counts.running} running`];
+	if (counts.failed > 0) {
+		parts.push(`${counts.failed} failed`);
+	}
+	if (server.offCount > 0) {
+		parts.push(`${server.offCount} switched off`);
+	}
+	return parts.join(", ");
+}
+
+function ServerRow({ server }: { server: PluginServerSummary }) {
+	const state = serverPluginState(server);
+	return (
+		<li>
+			<Link
+				className="flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+				href={pluginsHref(server.id)}
+			>
+				<div className="min-w-0 flex-1">
+					<p className="break-all font-medium text-sm">
+						{server.name}{" "}
+						<span className="font-normal text-muted-foreground">
+							{server.region}
+							{server.enabled ? "" : " · disabled"}
+						</span>
+					</p>
+					<p className="text-muted-foreground text-sm">
+						{server.reportedAt ? (
+							<>
+								{countsLine(server)} · reported{" "}
+								<RelativeTime date={server.reportedAt} />
+							</>
+						) : (
+							"Has not reported its plugins yet"
+						)}
+					</p>
+				</div>
+				<StatusPill dot tone={state.tone}>
+					{state.label}
+				</StatusPill>
+				<ChevronRightIcon
+					aria-hidden
+					className="size-4 shrink-0 text-muted-foreground"
+				/>
+			</Link>
+		</li>
+	);
+}
+
+/** Every game server with what its last plugin report said. */
+export function PluginsView() {
+	const servers = useQuery(pluginServersQuery);
+	const { data } = servers;
+	if (!data) {
+		return servers.error ? (
+			<LoadError
+				error={servers.error}
+				onRetry={() => servers.refetch()}
+				title="Could not load the servers"
+			/>
+		) : (
+			<SkeletonRows className="h-14 rounded-xl" count={4} />
+		);
+	}
+	if (data.items.length === 0) {
+		return (
+			<EmptyState
+				hint="Add a game server under Game servers first."
+				icon={ServerIcon}
+				title="No game servers are registered"
+			/>
+		);
+	}
+	const reported = data.items.filter((server) => server.reportedAt).length;
+	return (
+		<Panel aria-label="Servers">
+			<PanelTitle
+				hint={
+					reported > 0
+						? `${countLabel(reported, "server")} reported their plugins. Switches apply at each server's next map change.`
+						: "None has reported its plugins yet. A server sends the list at every map start."
+				}
+				title={countLabel(data.items.length, "server")}
+			/>
+			<ul className="mt-2">
+				{data.items.map((server) => (
+					<ServerRow key={server.id} server={server} />
+				))}
+			</ul>
+		</Panel>
+	);
+}

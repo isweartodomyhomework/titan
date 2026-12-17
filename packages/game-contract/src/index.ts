@@ -21,6 +21,7 @@ export * from "./domains/quests-law";
 export * from "./domains/server-admin";
 export * from "./domains/server-admin-anticheat";
 export * from "./domains/server-hop";
+export * from "./domains/server-plugins";
 export * from "./domains/server-status";
 export * from "./domains/store";
 export * from "./envelope";

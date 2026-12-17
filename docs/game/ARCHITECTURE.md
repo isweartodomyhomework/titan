@@ -1801,7 +1801,7 @@ is in brackets where it is not obvious.
   - events: `admin.log`, `admin.ban {targetSteamId, minutes, reason}` and `admin.unban`
     [admin] (rules in §9.3 item 7)
   - endpoints: `GET /server/welcome`, `GET /server/commands`, `GET /server/content`, plus
-    heartbeat/rcon/seed/news/version through §8
+    heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert
     pick, ETag/304) and `GET /players/:steamId64/favorite-servers` (website favourites of a

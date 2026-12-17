@@ -69,6 +69,7 @@ export * from "./seasons";
 export * from "./secret-santa";
 export * from "./server-live";
 export * from "./servers";
+export * from "./servers/server-plugins";
 export * from "./servers-heartbeat";
 export * from "./servers-registry";
 export * from "./social";
