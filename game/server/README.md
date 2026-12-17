@@ -52,7 +52,7 @@ run `setup.sh` again.
 | Key | Default | |
 |---|---|---|
 | `TITAN_HOSTNAME` | `titan.tf \| Test Server` | |
-| `TITAN_PORT`, `TITAN_MAXPLAYERS`, `TITAN_MAP` | `27015`, `24`, `ctf_2fort` | The public x1000 and MvM servers run `32` slots, the most TF2 takes without `-unrestricted_maxplayers` (do not use that flag). Slots are a start argument: a change needs `--restart`, a map change is not enough. Check `systemctl cat titan-tf2` for a drop-in that sets its own `ExecStart`, because it wins over this file. At 32 on x1000 keep the edict guard loaded ("Edict guard" below) |
+| `TITAN_PORT`, `TITAN_MAXPLAYERS`, `TITAN_MAP` | `27015`, `24`, `ctf_2fort` | The public x1000 and MvM servers run `32` slots, the most TF2 takes without `-unrestricted_maxplayers` (do not use that flag). Slots are a start argument: a change needs `--restart`, a map change is not enough. Check `systemctl cat titan-tf2` for a drop-in that sets its own `ExecStart`, because it wins over this file. At 32 on x1000 keep the edict guard loaded ("Edict guard" below). `TITAN_MAP` is the map of a first start only, see "The next map" |
 | `TITAN_PLUGINS` | `titan-api titan-law titan-modes titan-server titan-chat titan-maps titan-seasonal titan-mvm` | the set that is safe without a Game API key; `titan-admin` is skipped while there is no key (`secrets/api-token` and `TITAN_API_URL`; it kicks every player without ban data), and built when the key is installed in the same run |
 | `TITAN_SUPPLY` | `1` (not written to the file) | supply drops, vaults, chests, faucets and oddities: `setup.sh` adds `titan-supply` whenever `TITAN_PLUGINS` has `titan-economy` or `titan-consumables`; `0` keeps it off |
 | `TITAN_SM_STOCK` | the `keep` list of `game/vendor/stock-plugins.json` plus `mapchooser nominations rockthevote` | |
@@ -107,8 +107,9 @@ When `changelevel` (console or rcon), `sm_map`, `sm_setnextmap`, `sm_votemap` (a
 `sm_nominate` names a map that is not on disk, the `titan-mapfetch` plugin holds the command, the helper
 downloads `<map>.bsp.bz2` (and its navigation mesh `<map>.nav.bz2`) from FastDL, and the command
 runs again once the map is there. A map that
-is not on FastDL, too big, or does not fit is refused with a chat message and nothing changes. When
-the next map is set to a missing map, it is fetched in the background. Admins can prefetch with
+is not on FastDL, too big, or does not fit is refused with a chat message and nothing changes. A
+missing map set with `sm_setnextmap` becomes the next map once it is there, and the map change waits
+for it. Admins can prefetch with
 `sm_fetchmap <map>`. Downloads run one at a time; a request that comes meanwhile waits in a queue
 (at most 16) instead of being refused.
 
@@ -135,6 +136,31 @@ Players without the change-map admin flag can only make the server fetch a map o
 through `sm_nominate`, once per `titan_mapfetch_player_cooldown` seconds (default 60); any other
 name goes to `nominations.smx`, which refuses it. A player's download message goes only to that
 player; admin and console downloads are announced to everyone.
+
+### The next map
+
+The map that was chosen is the map that loads (titantf/titan#714). In this order: an admin's change
+(`sm_map`, the admin menu, `changelevel`), then the newest of a map vote (also RTV) and
+`sm_setnextmap`, then the first nomination when no vote used it, then the rotation (maps that are not
+on disk are skipped). `titan-mapfetch` does this on every server, with the stock map vote and with UMC
+(UMC keeps its nominations and groups to itself).
+
+After a won MvM mission TF2 asks for `mvm_decoy` on every tick, and SourceMod puts the next map in
+only once. The plugin sends every ask to the chosen map and drops the ones that are left over on the
+new map. At the end of a game the change waits for a stock map vote that still runs (a vote without a
+winner goes on to the next map), for a download and for an admin's `sm_map`. A change to any other map
+than the next one or the game's own pick is never stopped.
+
+The plugin keeps the running map and the chosen next map in
+`tf/addons/sourcemod/data/titan-map.txt`. After a crash, a restart or an update `titan-tf2.service` asks
+`bin/boot-map.sh` for the map to start on: the chosen next map, else the map that was running.
+`TITAN_MAP` is for a first start, for a map that is gone, for a workshop map (it cannot be the first
+map) and for a map that was started 3 times in 10 minutes. The server also starts on `TITAN_MAP` when
+`boot-map.sh` or its file is missing or broken.
+
+```bash
+journalctl -u titan-tf2 | grep -E 'boot map:|next map:|map change|map started:|leftover'   # which map and why
+```
 
 The helper (`mapfetch.py`, listening on 127.0.0.1 only):
 

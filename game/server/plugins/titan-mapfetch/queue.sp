@@ -11,7 +11,7 @@ enum JobKind
 {
 	Job_Command,  // a held command (changelevel, sm_map, sm_nominate...): runs again when done
 	Job_Prefetch, // sm_fetchmap or the next map: download only
-	Job_Voted     // a map vote's winner: becomes the next map, the held map change goes ahead
+	Job_Voted     // a map vote's winner or a set next map: becomes the next map, a held change goes ahead
 }
 
 enum struct Job
@@ -27,8 +27,8 @@ ArrayList g_hJobs;
 int g_iPos;               // how many maps of job 0 are done
 bool g_bRequest;          // an /ensure request is out
 bool g_bPumping;          // Pump() is running (a command it runs may queue more)
-char g_sVoted[MAP_LEN];   // the vote's winner while it downloads ("" = none)
-bool g_bHeld;             // a map change waits for g_sVoted
+char g_sVoted[MAP_LEN];   // the picked next map while it downloads ("" = none)
+bool g_bHeld;             // the game's map change waits (change.sp)
 float g_fVotedSince;
 
 // Tell the requester (or the server console) about their download.
@@ -232,7 +232,8 @@ static void Done(Job job, bool ok, const char[] reason)
 
 // The vote's winner is there (or failed). Its map becomes the next map: SourceMod swaps the game's
 // own end-of-map pick for sm_nextmap, so the game's mapcycle fallback is never used. On failure the
-// next map is the current one: the server stays on its map. A held change goes ahead now.
+// next map is the current one: the server stays on its map. After a failed sm_setnextmap the old next
+// map stays. A held change goes ahead now.
 static void VotedDone(const char[] map, bool ok, const char[] reason)
 {
 	if (!StrEqual(map, g_sVoted, false))
@@ -243,14 +244,22 @@ static void VotedDone(const char[] map, bool ok, const char[] reason)
 	g_sVoted[0] = '\0';
 	bool held = g_bHeld;
 	g_bHeld = false;
+	g_bReleased = held;
 	char next[MAP_LEN];
 	if (ok)
 	{
 		strcopy(next, sizeof(next), map);
 		PrintToChatAll("%s%s is ready.", TITAN_TAG, map);
+		Claim(next, g_VotedWhy, g_sVotedBy);
+	}
+	else if (g_VotedWhy == Why_Set && g_sNext[0] != '\0')
+	{
+		strcopy(next, sizeof(next), g_sNext);
+		PrintToChatAll("%sCould not download %s: %s. The next map stays %s.", TITAN_TAG, map, reason, g_sNext);
 	}
 	else
 	{
+		Claim(g_sCurrent, Why_Stay, "");
 		strcopy(next, sizeof(next), g_sCurrent);
 		PrintToChatAll("%sCould not download %s: %s. Staying on %s.", TITAN_TAG, map, reason, g_sCurrent);
 	}
@@ -258,32 +267,9 @@ static void VotedDone(const char[] map, bool ok, const char[] reason)
 	{
 		LogError("SetNextMap(%s) was refused after the vote's download", next);
 	}
-	PrintToServer("[titan-mapfetch] vote: next map %s (%s)", next, ok ? "downloaded" : reason);
+	PrintToServer("[titan-mapfetch] next map %s (%s)", next, ok ? "downloaded" : reason);
 	if (held)
 	{
 		ServerCommand("changelevel %s", next);
 	}
-}
-
-// A map change came while the vote's winner downloads: it waits, and players see why.
-void HoldChange()
-{
-	if (g_bHeld)
-	{
-		return;
-	}
-	g_bHeld = true;
-	PrintToChatAll("%sThe map changes to %s as soon as its download is done.", TITAN_TAG, g_sVoted);
-	PrintToServer("[titan-mapfetch] map change held for %s", g_sVoted);
-	CreateTimer(10.0, Timer_Waiting, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-}
-
-public Action Timer_Waiting(Handle timer)
-{
-	if (!g_bHeld || g_sVoted[0] == '\0')
-	{
-		return Plugin_Stop;
-	}
-	PrintToChatAll("%sStill downloading %s (%d s)...", TITAN_TAG, g_sVoted, RoundToFloor(GetEngineTime() - g_fVotedSince));
-	return Plugin_Continue;
 }

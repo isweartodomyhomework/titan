@@ -6,6 +6,8 @@ BIN=srcds_run_64; [[ -x $SRV/srcds_run_64 ]] || BIN=srcds_run
 [[ $TITAN_MODE == x1000 ]] && BIN=srcds_run   # tf2attributes has no 64-bit build
 unit() { local f=/etc/systemd/system/$1; local new; new=$(cat); if [[ ! -f $f ]] || [[ "$(cat "$f")" != "$new" ]]; then echo "$new" > "$f"; CHANGED=1; fi; }
 CHANGED=0
+# ExecStart: boot-map.sh prints the map to start on. Without it, or when it fails, hangs or prints
+# anything else than a map on disk, the server starts on TITAN_MAP as before.
 unit titan-tf2.service <<UNIT
 [Unit]
 Description=titan TF2 server (game/server/setup.sh)
@@ -18,7 +20,7 @@ User=tf2
 Group=tf2
 WorkingDirectory=$SRV
 ExecStartPre=+$R/bin/tf2-update.sh --boot
-ExecStart=$SRV/$BIN -game tf -console -norestart -port $TITAN_PORT +clientport $((TITAN_PORT - 10)) +tv_port $((TITAN_PORT + 5)) +tv_enable 0 +maxplayers $TITAN_MAXPLAYERS +map $TITAN_MAP +ip 0.0.0.0 +servercfgfile server.cfg +mapcyclefile mapcycle.txt
+ExecStart=/bin/bash -c 'm=\$\$(timeout 700 $R/bin/boot-map.sh $TITAN_MAP $TF); [[ -s $TF/maps/\$\$m.bsp ]] || m=$TITAN_MAP; exec "\$\$@" +map "\$\$m"' titan-tf2 $SRV/$BIN -game tf -console -norestart -port $TITAN_PORT +clientport $((TITAN_PORT - 10)) +tv_port $((TITAN_PORT + 5)) +tv_enable 0 +maxplayers $TITAN_MAXPLAYERS +ip 0.0.0.0 +servercfgfile server.cfg +mapcyclefile mapcycle.txt
 Restart=always
 RestartSec=10
 TimeoutStartSec=1800

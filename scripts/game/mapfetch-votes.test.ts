@@ -15,6 +15,8 @@ const read = (rel: string) =>
 	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
 const PLUGIN = read("server/plugins/titan-mapfetch.sp");
 const QUEUE = read("server/plugins/titan-mapfetch/queue.sp");
+const NEXT = read("server/plugins/titan-mapfetch/nextmap.sp");
+const CHANGE = read("server/plugins/titan-mapfetch/change.sp");
 const fn = (src: string, head: string) => {
 	const at = src.indexOf(head);
 	expect(at).toBeGreaterThan(-1);
@@ -23,11 +25,13 @@ const fn = (src: string, head: string) => {
 };
 
 describe("titan-mapfetch and UMC votes", () => {
-	test("the queue is included from the plugin's own folder (setup.sh compiles only the .sp)", () => {
-		expect(PLUGIN).toContain('#include "titan-mapfetch/queue.sp"');
-		expect(
-			existsSync(join(GAME, "server/plugins/titan-mapfetch/queue.sp"))
-		).toBe(true);
+	test("its parts are included from the plugin's own folder (setup.sh compiles only the .sp)", () => {
+		for (const part of ["state", "queue", "nextmap", "change"]) {
+			expect(PLUGIN).toContain(`#include "titan-mapfetch/${part}.sp"`);
+			expect(
+				existsSync(join(GAME, `server/plugins/titan-mapfetch/${part}.sp`))
+			).toBe(true);
+		}
 	});
 
 	test("UMC's winner starts a download at once, first in the queue", () => {
@@ -36,19 +40,23 @@ describe("titan-mapfetch and UMC votes", () => {
 			"public void UMC_OnNextmapSet(Handle kv, const char[] map, const char[] group, const char[] display)"
 		);
 		expect(forward).toContain("NeedsFetch(map)");
-		expect(forward).toContain("job.kind = Job_Voted");
-		expect(forward).toContain("Enqueue(job, true)");
+		expect(forward).toContain('FetchNext(map, Why_Vote, "UMC")');
 		expect(forward).toContain("PrintToChatAll");
+		const fetch = fn(NEXT, "void FetchNext(");
+		expect(fetch).toContain("job.kind = Job_Voted");
+		expect(fetch).toContain("Enqueue(job, true)");
 	});
 
 	test("a map change waits while the winner downloads", () => {
 		const listen = fn(PLUGIN, "public Action Listen_Changelevel(");
-		expect(listen).toContain("g_sVoted[0] != '\\0'");
-		expect(listen).toContain("GameOver()");
-		expect(listen).toContain("HoldChange();");
+		expect(listen).toContain("if (StopChange(maps[0]))");
 		expect(listen).toContain("return Plugin_Stop;");
+		const stop = fn(CHANGE, "bool StopChange(const char[] map)");
+		expect(stop).toContain("g_sVoted[0] != '\\0'");
+		expect(stop).toContain("GameOver()");
+		expect(stop).toContain("return HoldChange();");
 		expect(PLUGIN).toContain("RoundState_GameOver");
-		const hold = fn(QUEUE, "void HoldChange()");
+		const hold = fn(CHANGE, "static bool HoldChange()");
 		expect(hold).toContain("PrintToChatAll");
 		expect(hold).toContain("Timer_Waiting");
 	});

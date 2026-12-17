@@ -17,9 +17,11 @@
 // Downloads run one at a time; a request that comes while one runs waits in the queue
 // (titan-mapfetch/queue.sp). A map vote's winner goes first.
 //
-// Also: when the next map (sm_nextmap) is set to a missing map, it is fetched in the
-// background, and every map start tells the helper which maps are in use, so they are never
-// evicted.
+// Also: when the next map is set to a missing map, it is fetched and becomes the next map once it
+// is there, and every map start tells the helper which maps are in use, so they are never evicted.
+//
+// titan-mapfetch/state.sp keeps the server on the chosen map: TF2 asks for mvm_decoy again after
+// a won mission, and every server start used to go to the boot map.
 //
 // Players (no change-map admin flag) can only trigger a fetch through sm_nominate, only for a
 // map of the server's mapcycle, and at most once per titan_mapfetch_player_cooldown seconds.
@@ -37,13 +39,15 @@
 #include <sdktools>
 #include <ripext>
 #include <titan/common/tag>
+#undef REQUIRE_PLUGIN
+#include <mapchooser>
 
 public Plugin myinfo =
 {
 	name = "Titan Map Fetch",
 	author = "Titan",
 	description = "Fetches a missing map from FastDL before a map change",
-	version = "1.3.0",
+	version = "1.4.0",
 	url = "https://titan.tf"
 };
 
@@ -58,7 +62,10 @@ ArrayList g_hCycle;          // maps of the mapcycle: the only names a player ma
 float g_fNextPlayerFetch[MAXPLAYERS + 1];
 char g_sCurrent[MAP_LEN];
 
+#include "titan-mapfetch/state.sp"
 #include "titan-mapfetch/queue.sp"
+#include "titan-mapfetch/nextmap.sp"
+#include "titan-mapfetch/change.sp"
 #include "titan-mapfetch/workshop.sp"
 
 public void OnPluginStart()
@@ -67,6 +74,10 @@ public void OnPluginStart()
 	g_cvCooldown = CreateConVar("titan_mapfetch_player_cooldown", "60", "Seconds between map fetches one player (no change-map flag) can trigger", FCVAR_PROTECTED, true, 0.0);
 	g_hJobs = new ArrayList(sizeof(Job));
 	g_hCycle = new ArrayList(ByteCountToCells(MAP_LEN));
+	g_cvNextmap = FindConVar("sm_nextmap");
+	g_cvNextmap.GetString(g_sNext, sizeof(g_sNext));
+	g_cvNextmap.AddChangeHook(OnNextmapChanged);
+	GetCurrentMap(g_sCurrent, sizeof(g_sCurrent));
 	AddCommandListener(Listen_Changelevel, "changelevel");
 	AddCommandListener(Listen_Admin, "sm_map");
 	AddCommandListener(Listen_Admin, "sm_setnextmap");
@@ -76,22 +87,19 @@ public void OnPluginStart()
 	Workshop_Start();
 }
 
-public void OnConfigsExecuted()
+public void OnMapStart()
 {
-	if (g_cvNextmap == null)
-	{
-		g_cvNextmap = FindConVar("sm_nextmap");
-		if (g_cvNextmap != null)
-		{
-			g_cvNextmap.AddChangeHook(OnNextmapChanged);
-		}
-	}
 	GetCurrentMap(g_sCurrent, sizeof(g_sCurrent));
 	// a new map: an older vote's download no longer decides anything
 	g_sVoted[0] = '\0';
-	g_bHeld = false;
+	NextmapMapStart();
+}
+
+public void OnConfigsExecuted()
+{
 	LoadCycle();
 	ReportPlayed();
+	RequestFrame(Frame_NextmapReady);
 }
 
 public void OnClientDisconnect(int client)
@@ -189,18 +197,14 @@ bool NeedsFetch(const char[] map)
 	return ValidName(map) && !Workshop_Known(map) && !MapOnDisk(map);
 }
 
-static void ReportPlayed()
+void ReportPlayed()
 {
-	char next[MAP_LEN], url[256];
-	if (g_cvNextmap != null)
-	{
-		g_cvNextmap.GetString(next, sizeof(next));
-	}
+	char url[256];
 	if (!ValidName(g_sCurrent))
 	{
 		return;
 	}
-	FormatEx(url, sizeof(url), "http://127.0.0.1:%d/played?map=%s&next=%s", g_cvPort.IntValue, g_sCurrent, ValidName(next) ? next : "");
+	FormatEx(url, sizeof(url), "http://127.0.0.1:%d/played?map=%s&next=%s", g_cvPort.IntValue, g_sCurrent, ValidName(g_sNext) ? g_sNext : "");
 	HTTPRequest req = new HTTPRequest(url);
 	req.Timeout = 10;
 	req.Get(OnPlayedResponse);
@@ -268,20 +272,18 @@ public void UMC_OnNextmapSet(Handle kv, const char[] map, const char[] group, co
 	if (!NeedsFetch(map))
 	{
 		g_sVoted[0] = '\0'; // on disk: SetNextMap took it; an older winner's download no longer matters
+		if (g_NextWhy != Why_Set || !SameMap(map, g_sNext)) // UMC's sm_setnextmap comes here too
+		{
+			Claim(map, Why_Vote, "UMC");
+		}
 		return;
 	}
-	strcopy(g_sVoted, sizeof(g_sVoted), map);
-	g_fVotedSince = GetEngineTime();
-	Job job;
-	strcopy(job.maps, sizeof(job.maps), map);
-	job.announceAll = true;
-	job.kind = Job_Voted;
 	PrintToChatAll("%s%s won the vote. It is downloading now; the map change waits for it.", TITAN_TAG, map);
 	PrintToServer("[titan-mapfetch] vote winner %s is not on disk: fetching", map);
-	Enqueue(job, true);
+	FetchNext(map, Why_Vote, "UMC");
 }
 
-static bool GameOver()
+bool GameOver()
 {
 	return GameRules_GetRoundState() == RoundState_GameOver;
 }
@@ -294,24 +296,6 @@ public Action Listen_Changelevel(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
-	char maps[1][MAP_LEN], line[CMD_LEN];
-	if (argc >= 1)
-	{
-		GetCmdArg(1, maps[0], sizeof(maps[]));
-	}
-	if (g_sVoted[0] != '\0')
-	{
-		// The vote's winner is still downloading. The game's own end-of-map change (to its mapcycle
-		// pick, as sm_nextmap is still empty) and UMC's change wait for it. An admin's changelevel
-		// to another map during the round wins over the vote.
-		if (argc < 1 || StrEqual(maps[0], g_sVoted, false) || GameOver())
-		{
-			HoldChange();
-			return Plugin_Stop;
-		}
-		PrintToServer("[titan-mapfetch] changelevel %s replaces the vote's %s", maps[0], g_sVoted);
-		g_sVoted[0] = '\0';
-	}
 	if (Workshop_Redirect(client, command, argc))
 	{
 		return Plugin_Stop;
@@ -320,8 +304,19 @@ public Action Listen_Changelevel(int client, const char[] command, int argc)
 	{
 		return Plugin_Continue;
 	}
+	char maps[1][MAP_LEN], line[CMD_LEN];
+	GetCmdArg(1, maps[0], sizeof(maps[]));
+	if (StopChange(maps[0]))
+	{
+		return Plugin_Stop;
+	}
 	FormatEx(line, sizeof(line), "changelevel %s", maps[0]);
-	return Hold(0, line, maps, 1) ? Plugin_Stop : Plugin_Continue;
+	if (Hold(0, line, maps, 1))
+	{
+		return Plugin_Stop;
+	}
+	Leave(maps[0]);
+	return Plugin_Continue;
 }
 
 // sm_map, sm_setnextmap, sm_votemap: admins only (the command itself checks the flags again).
@@ -347,6 +342,20 @@ public Action Listen_Admin(int client, const char[] command, int argc)
 		}
 		StrCat(line, sizeof(line), " ");
 		StrCat(line, sizeof(line), maps[i]);
+	}
+	if (StrEqual(command, "sm_setnextmap"))
+	{
+		char by[64];
+		Who(client, by, sizeof(by));
+		if (NeedsFetch(maps[0]))
+		{
+			FetchNext(maps[0], Why_Set, by);
+			ReplyToCommand(client, "%s%s is downloading; it becomes the next map once it is here.", TITAN_TAG_PLAIN, maps[0]);
+			return Plugin_Stop;
+		}
+		g_sVoted[0] = '\0'; // newer than a pick that still downloads
+		Claim(maps[0], Why_Set, by);
+		return Plugin_Continue;
 	}
 	return Hold(client, line, maps, count) ? Plugin_Stop : Plugin_Continue;
 }
@@ -390,19 +399,6 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 	}
 	FormatEx(line, sizeof(line), "sm_nominate %s", maps[0]);
 	return Hold(client, line, maps, 1) ? Plugin_Stop : Plugin_Continue;
-}
-
-public void OnNextmapChanged(ConVar convar, const char[] oldValue, const char[] newValue)
-{
-	ReportPlayed();
-	if (!NeedsFetch(newValue) || Queued(newValue))
-	{
-		return;
-	}
-	Job job;
-	strcopy(job.maps, sizeof(job.maps), newValue);
-	job.kind = Job_Prefetch;
-	Submit(job, 0);
 }
 
 public Action Command_FetchMap(int client, int args)
