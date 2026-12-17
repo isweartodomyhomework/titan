@@ -23,11 +23,14 @@
 
 #define EDICTS_TICK 0.1
 #define EDICTS_LOCK_TICKS 13
-#define EDICTS_BLOCK_MARGIN 48
+// Room kept for spawns Edict Limiter never refuses (scenes, viewmodels,
+// info_target and others). 32 players dying in one tick on x1000 needed more
+// than 48.
+#define EDICTS_BLOCK_MARGIN 256
 // Edict Limiter's highest accepted block threshold.
 #define EDICTS_BLOCK_MAX 1920
-#define EDICTS_SWEEP_FREE 400
-#define EDICTS_SWEEP_MAX 6
+#define EDICTS_SWEEP_FREE 640
+#define EDICTS_SWEEP_MAX 16
 #define EDICTS_LOG_EVERY 300
 
 int g_iEdFreed[EDICTS_LOCK_TICKS];
