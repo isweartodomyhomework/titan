@@ -30,15 +30,16 @@
     </DirectoryRef>
 
     <!-- The old Start menu folder, its shortcut, the old desktop shortcut and the
-         old uninstall shortcut in the install folder. -->
-    <DirectoryRef Id="PerMachineProgramMenuFolder">
+         old uninstall shortcut in the install folder. The MSI is per machine, so these
+         folders are the ones of all users. -->
+    <DirectoryRef Id="ProgramMenuFolder">
       <Directory Id="TitanOldProgramsFolder" Name="Titan Desktop">
         <Component Id="TitanOldShortcutsRemoved" Guid="*">
           <RemoveFile Id="TitanOldStartMenuShortcut" Name="Titan Desktop.lnk" On="install" />
           <RemoveFolder Id="TitanOldProgramsFolder" On="install" />
-          <RemoveFile Id="TitanOldDesktopShortcut" Directory="PerMachineDesktopFolder" Name="Titan Desktop.lnk" On="install" />
+          <RemoveFile Id="TitanOldDesktopShortcut" Directory="DesktopFolder" Name="Titan Desktop.lnk" On="install" />
           <RemoveFile Id="TitanOldUninstallShortcut" Directory="INSTALLDIR" Name="Uninstall Titan Desktop.lnk" On="install" />
-          <RegistryValue Root="HKMU" Key="Software\titan.tf\Titan Launcher" Name="Old Shortcuts Removed" Type="integer" Value="1" KeyPath="yes" />
+          <RegistryValue Root="HKCU" Key="Software\titan.tf\Titan Launcher" Name="Old Shortcuts Removed" Type="integer" Value="1" KeyPath="yes" />
         </Component>
       </Directory>
     </DirectoryRef>
