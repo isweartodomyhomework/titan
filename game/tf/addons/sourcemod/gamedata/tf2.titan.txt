@@ -19,6 +19,22 @@
 					}
 				}
 			}
+			
+			// titan-server edict guard (#39): never removes the world entity.
+			"UTIL_Remove"
+			{
+				"signature"	"UTIL_Remove"
+				"callconv"	"cdecl"
+				"return"	"void"
+				"this"		"ignore"
+				"arguments"
+				{
+					"pEntity"
+					{
+						"type"	"int"
+					}
+				}
+			}
 		}
 		
 		"Offsets"
@@ -49,6 +65,12 @@
 				"library"	"server"
 				"windows"	"\x55\x8B\xEC\x8B\x01\x56\x8B\x75\x08\x56\xFF\x50\x0C"
 				"linux"		"@_ZN24CEntityFactoryDictionary6CreateEPKc"
+			}
+			
+			"UTIL_Remove"
+			{
+				"library"	"server"
+				"linux"		"@_Z11UTIL_RemoveP11CBaseEntity"
 			}
 			
 			"CPopulationManager::UpdateObjectiveResource"

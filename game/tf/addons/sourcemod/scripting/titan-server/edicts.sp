@@ -19,7 +19,12 @@
 //   check and crashes (a map light's beam during a round restart, a sprite
 //   trail on a Demoman's charge). Edict Limiter's own block
 //   (ed_lowedict_block_threshold) never triggers on our servers: a test with
-//   the threshold at 1,900 and 1,250 free still spawned everything;
+//   the threshold at 1,900 and 1,250 free still spawned everything.
+//   Particles and props are not refused either, because plugins make them
+//   unchecked: EngiPads kept a refused particle as entity 0, the world, and
+//   killed it with the pad, which crashed the server;
+// - never lets a running map lose its world entity (UTIL_Remove on entity 0).
+//   The game rules go with it and the next frame crashes;
 // - removes dropped weapons and ammo packs while fewer than
 //   EDICTS_SWEEP_FREE slots are really free, a few per tick.
 // `sm_edicts` prints the numbers; the map's peak is logged at map end.
@@ -35,6 +40,7 @@
 #define EDICTS_SWEEP_FREE 640
 #define EDICTS_SWEEP_MAX 16
 #define EDICTS_LOG_EVERY 300
+#define EDICTS_WORLD_LOGS 10
 
 int g_iEdFreed[EDICTS_LOCK_TICKS];
 int g_iEdSlot;
@@ -44,6 +50,9 @@ int g_iEdLockedNow;
 // Off from map end to map start: the teardown frees every edict at once.
 bool g_bEdLive;
 bool g_bEdBlock;
+bool g_bEdWorldGuard;
+Address g_pEdWorld;
+int g_iEdWorldSaves;
 int g_iEdPeak;
 int g_iEdPeakUsed;
 int g_iEdPeakLocked;
@@ -66,8 +75,7 @@ void Edicts_Init()
 	// for tf_projectile_jar, through the Wheel of Doom's jar rain.
 	static const char refuse[][] = {
 		"tf_ammo_pack", "tf_dropped_weapon", "tf_ragdoll", "halloween_souls_pack",
-		"tf_halloween_pickup", "info_particle_system",
-		"prop_physics_override", "prop_dynamic_override"
+		"tf_halloween_pickup"
 	};
 	g_smEdRefuse = new StringMap();
 	for (int i = 0; i < sizeof(refuse); i++)
@@ -93,7 +101,13 @@ static void Edicts_HookCreate()
 		return;
 	}
 	DynamicDetour detour = DynamicDetour.FromConf(conf, "CEntityFactoryDictionary::Create");
+	DynamicDetour remove = DynamicDetour.FromConf(conf, "UTIL_Remove");
 	delete conf;
+	g_bEdWorldGuard = remove != null && remove.Enable(Hook_Pre, Detour_EdictsRemove);
+	if (!g_bEdWorldGuard)
+	{
+		LogError("Edict guard: UTIL_Remove not hooked, a plugin can delete the world entity");
+	}
 	if (detour == null || !detour.Enable(Hook_Pre, Detour_EdictsCreate))
 	{
 		LogError("Edict guard: CEntityFactoryDictionary::Create not hooked, spawns are not refused near the limit");
@@ -124,8 +138,24 @@ public MRESReturn Detour_EdictsCreate(Address factory, DHookReturn result, DHook
 	return MRES_Supercede;
 }
 
+/** The map's own cleanup removes the world another way, so this only sees plugins and map inputs. */
+public MRESReturn Detour_EdictsRemove(DHookParam params)
+{
+	if (!g_bEdLive || g_pEdWorld == Address_Null || params.Get(1) != g_pEdWorld)
+	{
+		return MRES_Ignored;
+	}
+	if (++g_iEdWorldSaves <= EDICTS_WORLD_LOGS)
+	{
+		LogStackTrace("Stopped the removal of the world entity (%d this map)", g_iEdWorldSaves);
+	}
+	return MRES_Supercede;
+}
+
 void Edicts_OnMapStart()
 {
+	g_pEdWorld = GetEntityAddress(0);
+	g_iEdWorldSaves = 0;
 	for (int i = 0; i < EDICTS_LOCK_TICKS; i++)
 	{
 		g_iEdFreed[i] = 0;
@@ -231,8 +261,9 @@ int Edicts_Sweep(int max)
 
 public Action Command_Edicts(int client, int args)
 {
-	ReplyToCommand(client, "[titan] Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn guard: %s, %d refused this map.",
+	ReplyToCommand(client, "[titan] Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn guard: %s, %d refused this map. World guard: %s, %d removals stopped.",
 		g_iEdUsed, g_iEdLocked, GetMaxEntities() - g_iEdUsed - g_iEdLocked, GetMaxEntities(), g_iEdMaxUsed,
-		g_bEdBlock ? "on" : "off (see the error log)", g_iEdRefused);
+		g_bEdBlock ? "on" : "off (see the error log)", g_iEdRefused,
+		g_bEdWorldGuard ? "on" : "off (see the error log)", g_iEdWorldSaves);
 	return Plugin_Handled;
 }
