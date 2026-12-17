@@ -247,3 +247,17 @@ mvm_wulingyuan_a1b
 mvm_yiresa_rc5a
 mvm_yucatan_rc4
 mvm_zythe72hr_b4
+// Newer community maps from the Steam Workshop and TF2Maps (titantf/titan#703), from FastDL. In the
+// 17 Dec bot sweep each loaded, wave 1 started and robots spawned and walked; credits in
+// game/custom/mvm/README.md.
+mvm_bigsnow
+mvm_charon_b11
+mvm_derelict_rc4
+mvm_new_zealand
+mvm_paradigm_rc5
+mvm_refinery
+mvm_rustvalley_rc7a
+mvm_scallops_rc11a
+mvm_snowpine_rc4_fix1
+mvm_ventus_rc3
+mvm_watermine_rc17

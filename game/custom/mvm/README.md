@@ -14,6 +14,37 @@ edited (`mvm_pu_engineer.txt`, `mvm_pu_demoman.txt`: one wrong attribute name ea
 - `population-community/`: missions of the old titan MvM servers' community maps (titantf/titan#59), by their
   original authors, with the templates they `#base`. Installed into the same folder. Missions that need
   the sigsegv extension, or that have a wave no robot can spawn for, are left out.
+  Newer community maps (titantf/titan#703) come from the Steam Workshop, with the missions their
+  authors released there or on potato.tf ([ArchiveAssets](https://github.com/potato-tf/ArchiveAssets)).
+  All credit goes to the mappers and mission writers; the files are kept as released:
+  - `mvm_bigsnow`: map by ALIEN31ITA ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1587002624)), 3 missions.
+    The Workshop page links the missions as a mega.nz download; the 3 here are the copies packed
+    inside the Workshop map file (`scripts/population/`).
+  - `mvm_charon_b11`: map by Sntr ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3474110476)),
+    Crash Landing by ZombieF1ghter.
+  - `mvm_derelict_rc4`: map by Sntr ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=737002136)),
+    whose page names BlazingDiancie and Nuke as writers of its survival and expert missions (not used here);
+    Blast Bevy by tabbyseraph, Spade Segregation by Fortune_Clover, and 2 more missions from potato.tf.
+  - `mvm_new_zealand`: map by Fireshock and BigTrainWhistle ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3557330316)),
+    Thunder Down Under by Fireshock.
+  - `mvm_paradigm_rc5`: map by "the abstract concept of love" and E-Arkham
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3531674073)), Dendritic Destruction by Freyja.
+  - `mvm_refinery`: map and mission by "random" ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3557377583)).
+  - `mvm_rustvalley_rc7a`: map by Sntr ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3555346141)),
+    2 missions and `robot_rustvalley.pop` from potato.tf.
+  - `mvm_scallops_rc11a`: map by Bazooks ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3215178726)),
+    Seafood Slaughter by Conga Dispenser, and 3 more missions and `robot_scallops.pop` from potato.tf.
+  - `mvm_snowpine_rc4_fix1`: map by Gian and UltimentM ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1699389870));
+    Permafrost Panic and Alpine Assault by Gian, Shattered Iceshard by CreatorForce, Raid Resort by zombie.
+    The map file is potato.tf's copy (`mvm_snowpine_rc4_fix1.bsp` from ArchiveAssets), not the
+    Workshop's `mvm_snowpine_rc4.bsp`.
+  - `mvm_ventus_rc3`: map by "the abstract concept of love"
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3556397782)), Beachside Blitz by Freyja.
+  - `mvm_watermine_rc17`: map by Charlie, Andrew Xtreme, PDA Expert and Lumine
+    ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2503856863)), Hydrophobia by A+drew.
+
+  These map and mission files belong to their authors and are not covered by the repo's AGPL-3.0 licence.
+  They are removed on request, by opening an issue on titantf/titan.
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps
   name them (`SetCustomUpgradesFile`), so the server needs them in `tf/scripts/ma_pu/`; players get
   the same files from the FastDL. The game sends a bought upgrade as its place in the file and skips
