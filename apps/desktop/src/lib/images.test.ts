@@ -48,7 +48,7 @@ describe("launcher images", () => {
 		]);
 	});
 
-	test("the window CSP allows exactly these hosts", () => {
+	test("the window CSP lets Feed pictures from any https host load, as titan.tf does", () => {
 		const conf = JSON.parse(
 			readFileSync(
 				join(import.meta.dir, "../../src-tauri/tauri.conf.json"),
@@ -56,10 +56,11 @@ describe("launcher images", () => {
 			)
 		) as { app: { security: { csp: { "img-src": string } } } };
 		const imgSrc = conf.app.security.csp["img-src"].split(" ");
-		expect(imgSrc).toEqual([
-			"'self'",
-			"data:",
-			...IMAGE_HOSTS.map((host) => `https://${host}`),
-		]);
+		// No plain http: pictures, no blob: from other origins.
+		expect(imgSrc).toEqual(["'self'", "data:", "https:"]);
+		// The chat filter's hosts stay https and inside that.
+		for (const host of IMAGE_HOSTS) {
+			expect(shownImage(`https://${host}/a.png`)).toBe(`https://${host}/a.png`);
+		}
 	});
 });

@@ -9,6 +9,12 @@
 export type SiteFetch = (path: string, init?: RequestInit) => Promise<Response>;
 
 export interface Platform {
+	/**
+	 * A picture in a post that can't load: `hide` takes it out (the website,
+	 * where many old posts link expired uploads), `retry` puts a retry button in
+	 * its place.
+	 */
+	failedPicture: "hide" | "retry";
 	fetch: SiteFetch;
 	/**
 	 * Opens a video's page. Null where players run in the page (the website);
@@ -22,6 +28,7 @@ export interface Platform {
 }
 
 const site: Platform = {
+	failedPicture: "hide",
 	// Looked up on each call, so a test can stand in for the global.
 	fetch: (path, init) => fetch(path, init),
 	openVideo: null,

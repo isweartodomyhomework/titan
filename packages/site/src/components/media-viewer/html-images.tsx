@@ -12,6 +12,7 @@ import { flushSync } from "react-dom";
 
 import { useVideoLinkCards } from "@/components/site/video-link-cards";
 import { isSubmitEnter } from "@/lib/keys";
+import { platform } from "@/lib/platform";
 import { videoFacades } from "@/lib/video-facade";
 
 import {
@@ -20,6 +21,7 @@ import {
 	type ViewerItem,
 	ViewerOrigin,
 } from "./media-viewer";
+import { dropRetry, offerRetry } from "./picture-retry";
 
 /** Emotes, icons and linked pictures stay as they are: only pictures open. */
 const SKIP = "img.emote, img.fm-emote, a img";
@@ -70,7 +72,8 @@ export function goneEmoteText(img: { alt: string; className: string }): string {
 
 /**
  * A gone picture leaves the post, with its figure when nothing else is in it.
- * A gone emote becomes its name, in italics.
+ * A gone emote becomes its name, in italics. Where the platform asks for it
+ * (the launcher), a retry button takes the picture's place instead.
  */
 function hideGone(img: HTMLImageElement) {
 	const name = goneEmoteText(img);
@@ -82,10 +85,21 @@ function hideGone(img: HTMLImageElement) {
 	}
 	img.dataset.gone = "";
 	img.hidden = true;
+	if (platform().failedPicture === "retry") {
+		offerRetry(img);
+		return;
+	}
 	const figure = img.closest("figure");
 	if (figure && !figure.querySelector("img:not([data-gone])")) {
 		figure.hidden = true;
 	}
+}
+
+/** A picture that loaded after a retry is back in its post. */
+function showAgain(img: HTMLImageElement) {
+	delete img.dataset.gone;
+	img.hidden = false;
+	dropRetry(img);
 }
 
 /** Pictures that fail now or later leave the post and the viewer's pages. */
@@ -95,7 +109,16 @@ function watchGonePictures(node: HTMLElement): () => void {
 			hideGone(event.target);
 		}
 	};
+	const onLoad = (event: Event) => {
+		if (
+			event.target instanceof HTMLImageElement &&
+			"gone" in event.target.dataset
+		) {
+			showAgain(event.target);
+		}
+	};
 	node.addEventListener("error", onError, true);
+	node.addEventListener("load", onLoad, true);
 	for (const img of Array.from(node.querySelectorAll("img"))) {
 		if (isGonePicture(img)) {
 			// decode() also rejects a picture with no file, and passes an
@@ -103,7 +126,13 @@ function watchGonePictures(node: HTMLElement): () => void {
 			img.decode().catch(() => hideGone(img));
 		}
 	}
-	return () => node.removeEventListener("error", onError, true);
+	return () => {
+		node.removeEventListener("error", onError, true);
+		node.removeEventListener("load", onLoad, true);
+		for (const img of Array.from(node.querySelectorAll("img"))) {
+			dropRetry(img);
+		}
+	};
 }
 
 /** Makes a picture a button that opens the viewer. */

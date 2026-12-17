@@ -64,6 +64,8 @@ function signIn() {
 /** Once, before the first of the website's components renders. */
 export function installLauncherPlatform() {
 	setPlatform({
+		// A post with only a picture would look empty without it (#743).
+		failedPicture: "retry",
 		fetch: launcherFetch,
 		// The window can't play other sites' videos: they open in the browser.
 		openVideo: (url) => {

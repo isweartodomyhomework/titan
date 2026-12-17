@@ -1,6 +1,7 @@
 // Browser-only stand-in for the site's API behind `site_api` (vite dev and
 // the e2e suite, like lib/mock.ts): a small feed held in memory, so the Feed
-// page can be used and screenshotted. `?mock=signed-in` signs the viewer in.
+// page can be used and screenshotted. `?mock=signed-in` signs the viewer in;
+// `?mock=feed-pictures` adds posts with pictures on other hosts.
 import type { SiteAnswer, SiteCall } from "./answer";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
@@ -94,8 +95,40 @@ function announcement(id: string, kind: string, minutes: number): Post {
 }
 type Comment = Record<string, unknown> & { id: string; postId: string };
 
+const mocked = (flag: string) =>
+	new URLSearchParams(window.location.search)
+		.get("mock")
+		?.split(",")
+		.includes(flag) ?? false;
+
+/** A post as players write them on titan.tf: Markdown pictures on any host. */
+function pictures(
+	id: string,
+	who: ReturnType<typeof author>,
+	text: string,
+	minutes: number,
+	sources: string[]
+): Post {
+	const made = post(id, who, text, minutes);
+	const imgs = sources.map((src) => `<p><img alt="" src="${src}"></p>`);
+	return { ...made, html: (text ? made.html : "") + imgs.join("") };
+}
+
+/** `?mock=feed-pictures` (#743): pictures from other hosts, one a dead link. */
+const PICTURE_POSTS: Post[] = [
+	pictures("pp1", PUSHER, "", 30, [
+		"https://media.discordapp.net/attachments/1/2/upward.png",
+		"https://media1.tenor.com/m/a/speed.gif",
+	]),
+	pictures("pp2", MEDIC, "Our crest for the Thunder Mountain opening.", 60, [
+		"https://media.titan.tf/posts/crest.webp",
+	]),
+	pictures("pp3", PUSHER, "", 80, ["https://i.imgur.com/gone.png"]),
+];
+
 const posts: Post[] = [
 	post("p3", MEDIC, "Uber ready on the second point, who is pushing?", 12, 4),
+	...(mocked("feed-pictures") ? PICTURE_POSTS : []),
 	post(
 		"p2",
 		PUSHER,
@@ -109,11 +142,7 @@ const posts: Post[] = [
 const comments: Comment[] = [];
 let nextId = 10;
 
-const signedIn = () =>
-	new URLSearchParams(window.location.search)
-		.get("mock")
-		?.split(",")
-		.includes("signed-in") ?? false;
+const signedIn = () => mocked("signed-in");
 
 function viewer() {
 	return {

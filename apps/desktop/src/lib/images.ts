@@ -1,10 +1,13 @@
-// Which remote images the launcher may load. Chat emotes are any https URL a
-// player pasted, so loading them as-is would hand every viewer's IP address
-// to whoever hosts the picture. The window's CSP (`img-src` in
-// src-tauri/tauri.conf.json, kept equal to IMAGE_HOSTS by images.test.ts)
-// blocks every other host; this filter keeps such pictures off the page
-// entirely, so an emote from elsewhere stays its `:name:` text and an avatar
-// from elsewhere shows initials instead of a broken image.
+// Which remote images the launcher's own chat and avatars load. Chat emotes
+// are any https URL a player pasted, so loading them as-is would hand every
+// viewer's IP address to whoever hosts the picture; this filter keeps such
+// pictures off the page, so an emote from elsewhere stays its `:name:` text
+// and an avatar from elsewhere shows initials instead of a broken image.
+//
+// Feed posts are the website's own: their pictures are https links to any
+// host (Discord, Tenor, Reddit...), shown as on titan.tf. So the window's CSP
+// (`img-src` in src-tauri/tauri.conf.json) allows any https picture, as the
+// site's does (#743); images.test.ts holds it to that.
 
 /** titan's media host, YouTube's video stills and Steam's avatar hosts, https only. */
 export const IMAGE_HOSTS: readonly string[] = [
