@@ -239,7 +239,9 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	}
 	if (route === "/api/social/feed") {
 		const after = query.get("after");
-		const items = after ? [] : posts.map((p) => ({ ...p }));
+		const inScope = (p: (typeof posts)[number]) =>
+			query.get("scope") !== "trending" || p.likeCount > 0;
+		const items = after ? [] : posts.filter(inScope).map((p) => ({ ...p }));
 		return json(200, { items, nextCursor: null });
 	}
 	const commentsOf = route.match(COMMENTS_ROUTE);

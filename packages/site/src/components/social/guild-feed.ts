@@ -1,7 +1,7 @@
 "use client";
 
-// Guild posts in the home feed (issue #741): the viewer's guild, the post
-// fields the guild adds, and the tab the feed remembers for Back.
+// Guild posts in the home feed (issue #741): the viewer's guild and the post
+// fields the guild adds.
 import { switchesFrom } from "@hype/contracts/feature-switches";
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { MyGuilds } from "@hype/contracts/guilds";
@@ -58,16 +58,4 @@ export function useViewerGuild(): ViewerGuild | null | undefined {
 	}
 	const { color, name, tag } = membership.guild;
 	return { color, name, rank: membership.rank, tag };
-}
-
-/*
- * The tab last picked on the home feed, so Back from a guild page or a post
- * opens the same one. Kept for the visit (a reload starts at Everything).
- */
-let lastScope: string | null = null;
-
-export const rememberedScope = (): string | null => lastScope;
-
-export function rememberScope(scope: string): void {
-	lastScope = scope;
 }

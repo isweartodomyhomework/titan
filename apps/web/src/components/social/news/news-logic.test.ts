@@ -164,6 +164,14 @@ const prefs = (over: Partial<NewsPrefs> = {}): NewsPrefs => ({
 });
 
 describe("showsInFeed", () => {
+	test("the ranked feeds show all three kinds", () => {
+		for (const scope of ["foryou", "trending"] as const) {
+			for (const post of [player, system, news("a")]) {
+				expect(showsInFeed(post, scope, prefs())).toBe(true);
+			}
+		}
+	});
+
 	test("Everything shows all three kinds", () => {
 		for (const post of [news("a"), player, system]) {
 			expect(showsInFeed(post, "all", prefs())).toBe(true);

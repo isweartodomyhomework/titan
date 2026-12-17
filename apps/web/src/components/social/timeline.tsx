@@ -12,6 +12,7 @@ import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
 import { PageHeader } from "@/components/site/page-header";
 import { ActivityFeed } from "@/components/social/feed";
+import { feedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
 import type { FeedPage, HomePanel } from "@/components/social/types";
 import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { apiGet, apiGetOrNull } from "@/lib/api";
@@ -33,11 +34,20 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
  * `/activity` share it, both titled Home. Signed-out visitors of `/` get the
  * landing page instead (components/landing); `/activity` is their way to the feed.
  */
-export async function Timeline({ variant }: { variant: "home" | "activity" }) {
-	const [me, home, initial, panel, servers, advent] = await Promise.all([
-		getMe(),
+export async function Timeline({
+	tab,
+	variant,
+}: {
+	/** `?tab=` of the address: the feed's tab to start with. */
+	tab?: unknown;
+	variant: "home" | "activity";
+}) {
+	const me = await getMe();
+	const scope =
+		TAB_SCOPE[feedTab(tab, { guild: undefined, signedIn: Boolean(me) })];
+	const [home, initial, panel, servers, advent] = await Promise.all([
 		apiGetOrNull<HomeResponse>("/api/core/home"),
-		safe(() => apiGet<FeedPage>("/api/social/feed", { limit: 25 })),
+		safe(() => apiGet<FeedPage>("/api/social/feed", { limit: 25, scope })),
 		safe(() => apiGet<HomePanel>("/api/social/home")),
 		safe(() => apiGet<BrowserResponse>("/api/servers")),
 		safe(() => apiGet<AdventState>("/api/advent")),
@@ -147,7 +157,7 @@ export async function Timeline({ variant }: { variant: "home" | "activity" }) {
 				) : null}
 				<ActivityFeed
 					initial={initial ?? undefined}
-					newsScope
+					initialScope={scope}
 					showComposer
 					showScope
 				/>

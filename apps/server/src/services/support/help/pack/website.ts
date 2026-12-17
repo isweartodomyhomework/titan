@@ -25,10 +25,12 @@ A post can be up to 5,000 characters and a comment up to 2,000. Both support [fo
 
 | Tab | Shows |
 | --- | --- |
-| **Everything** | Player posts, new forum threads and posts the site makes for you |
-| **Following** | Posts from players you follow, plus your own (signed in only) |
-| **Players** | Player posts |
-| **News** | Posts of news bots, such as the TF2 Blog |
+| **For You** | Posts close to you: players you follow, your guild, players on the servers you play on, and popular posts (signed in only) |
+| **Trending** | Posts with the most likes and comments, newer ones first |
+| **Recent** | Everything, newest first, with new forum threads |
+| **Guild** | Your guild's posts (guild members only) |
+
+The filter button beside the tabs narrows **Recent** to **Following** (signed in only), **Players** or **News**. Press **Recent** to see everything again.
 
 The site posts things like new blog posts and patch notes, giveaways, lottery results, new parties and Titan+ purchases.
 
@@ -48,7 +50,7 @@ Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/act
 		featured: false,
 		legacy: false,
 		number: 197,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-17T17:30:00.000Z",
 		slug: "website-activity-feed",
 		title: "How does the feed work?",
 	},

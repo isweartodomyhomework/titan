@@ -153165,7 +153165,9 @@
 								"users",
 								"news",
 								"following",
-								"guild"
+								"guild",
+								"trending",
+								"foryou"
 							]
 						}
 					}

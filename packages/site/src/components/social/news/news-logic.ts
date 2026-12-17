@@ -129,6 +129,9 @@ export interface FeedEntryLike {
 	news?: { bot: { id: string } } | null;
 }
 
+/** The scopes that show what the site posts by itself. */
+const MIXED: readonly FeedScope[] = ["all", "foryou", "trending"];
+
 /**
  * Whether a post shows for this scope and these choices. "Hide all news" and
  * a muted bot win over every scope; "users" keeps what players wrote.
@@ -149,7 +152,7 @@ export function showsInFeed(
 	if (scope === "news") {
 		return false;
 	}
-	return scope === "all" || !post.event;
+	return !post.event || MIXED.includes(scope);
 }
 
 /** How many different bots wrote these posts. */

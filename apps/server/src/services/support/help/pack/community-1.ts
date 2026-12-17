@@ -393,7 +393,7 @@ Choose **Follow** on a player's profile. Following is one way, like on most soci
 
 - You can follow up to 1,000 players.
 - A player is told when you follow them, at most once a day from the same person.
-- The **Following** tab on the [feed](/activity) shows posts from the people you follow.
+- **For You** on the [feed](/activity) includes posts from the people you follow. The **Following** filter there shows only theirs.
 
 ## Privacy
 
@@ -407,7 +407,7 @@ Related: [Feed](/activity) · [Feed docs](https://titan.tf/docs/community/activi
 		featured: false,
 		legacy: false,
 		number: 191,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-17T17:30:00.000Z",
 		slug: "community-profiles-and-following",
 		title: "How do profiles and following work?",
 	},

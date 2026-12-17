@@ -31,10 +31,16 @@ describe("activity feed docs quote the follow rules", () => {
 		expect(page).toContain("at most **once a day** from the same player");
 	});
 
-	test("the feed has a Following tab", () => {
-		expect(FEED_SCOPES).toContain("following");
+	test("the feed has the tabs and filters the page names", () => {
+		for (const scope of ["foryou", "trending", "all", "guild"] as const) {
+			expect(FEED_SCOPES).toContain(scope);
+		}
 		expect(page).toContain(
-			"**Everything**, **Following**, **Players** and **News**"
+			"**For You**, **Trending**, **Recent** and **Guild**"
 		);
+		for (const scope of ["following", "users", "news"] as const) {
+			expect(FEED_SCOPES).toContain(scope);
+		}
+		expect(page).toContain("**Following**, **Players** or **News**");
 	});
 });

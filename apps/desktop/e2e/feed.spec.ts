@@ -6,6 +6,10 @@ import { expect, test } from "@playwright/test";
 import { open, seriousViolations, watch } from "./helpers";
 
 const FIRST_POST = "Uber ready on the second point, who is pushing?";
+const TRENDING_URL = /[?&]tab=trending#feed$/u;
+const RECENT_URL = /[?&]tab=recent#feed$/u;
+const PLAYERS_URL = /[?&]tab=players#feed$/u;
+const NEWS_URL = /[?&]tab=news#feed$/u;
 const card = (page: Page, text: string) =>
 	page.locator("article").filter({ hasText: text });
 
@@ -35,6 +39,89 @@ test("signed out, the composer asks to sign in", async ({ page }) => {
 	await open(page, "feed", ["no-auto-update"]);
 	await expect(page.getByText(FIRST_POST)).toBeVisible();
 	await expect(page.locator("#compose")).toHaveCount(0);
+});
+
+const tab = (page: Page, name: string) =>
+	page
+		.getByRole("tablist", { name: "Show in the feed" })
+		.getByRole("tab", { name });
+
+test("the tab stays in the address, Back returns to the one before", async ({
+	page,
+}) => {
+	const problems = watch(page);
+	await open(page, "feed", ["no-auto-update", "signed-in"]);
+	await expect(tab(page, "For You")).toHaveAttribute("aria-selected", "true");
+	await expect(page.getByText(FIRST_POST)).toBeVisible();
+
+	await tab(page, "Trending").click();
+	await expect(tab(page, "Trending")).toHaveAttribute("aria-selected", "true");
+	await expect(page).toHaveURL(TRENDING_URL);
+	await tab(page, "Recent").click();
+	await expect(page).toHaveURL(RECENT_URL);
+
+	await page.goBack();
+	await expect(tab(page, "Trending")).toHaveAttribute("aria-selected", "true");
+	await page.reload();
+	await expect(tab(page, "Trending")).toHaveAttribute("aria-selected", "true");
+	expect(problems).toEqual([]);
+});
+
+test("signed out, the feed starts at Trending", async ({ page }) => {
+	await open(page, "feed", ["no-auto-update"]);
+	await expect(tab(page, "Trending")).toHaveAttribute("aria-selected", "true");
+	await expect(tab(page, "For You")).toHaveCount(0);
+	await expect(page.getByText(FIRST_POST)).toBeVisible();
+});
+
+test("the filter narrows Recent, pressing Recent shows it all", async ({
+	page,
+}) => {
+	const problems = watch(page);
+	await open(page, "feed", ["no-auto-update", "signed-in"]);
+	await page.getByRole("button", { name: "Filter posts" }).click();
+	const menu = page.getByRole("menu");
+	await expect(menu.getByRole("menuitemradio")).toHaveText([
+		"Everything",
+		"Following",
+		"Players",
+		"News",
+	]);
+	await shot(page, "filter");
+	expect(await seriousViolations(page, "[role=menu]")).toEqual([]);
+	await menu.getByRole("menuitemradio", { name: "Players" }).click();
+	await expect(menu).toHaveCount(0);
+	await expect(page).toHaveURL(PLAYERS_URL);
+	await expect(tab(page, "Recent")).toHaveAttribute("aria-selected", "true");
+	await expect(
+		page.getByRole("button", { name: "Filter posts: Players" })
+	).toBeVisible();
+
+	await tab(page, "Recent").click();
+	await expect(page).toHaveURL(RECENT_URL);
+	await expect(
+		page.getByRole("button", { exact: true, name: "Filter posts" })
+	).toBeVisible();
+	expect(problems).toEqual([]);
+});
+
+test.describe("on a phone-wide screen with touch", () => {
+	test.use({ hasTouch: true, viewport: { height: 740, width: 390 } });
+
+	test("the filter opens as a drawer and closes on a pick", async ({
+		page,
+	}) => {
+		await open(page, "feed", ["no-auto-update", "signed-in"]);
+		await page.getByRole("button", { name: "Filter posts" }).tap();
+		const drawer = page.getByRole("dialog", { name: "Recent posts" });
+		await expect(drawer).toBeVisible();
+		await shot(page, "filter-phone");
+		const box = await drawer.boundingBox();
+		expect(box?.height ?? 999).toBeLessThan(740 * 0.6);
+		await drawer.getByRole("button", { name: "News" }).tap();
+		await expect(drawer).toHaveCount(0);
+		await expect(page).toHaveURL(NEWS_URL);
+	});
 });
 
 for (const theme of ["light", "dark"] as const) {

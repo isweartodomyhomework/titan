@@ -165,6 +165,12 @@ export function useSetFollow(steamId: string) {
 				predicate: (query) => query.queryKey[3] === "following",
 				queryKey: FEED,
 			});
+			// For You is only marked old: it must not reorder while it is read.
+			queryClient.invalidateQueries({
+				predicate: (query) => query.queryKey[3] === "foryou",
+				queryKey: FEED,
+				refetchType: "none",
+			});
 		},
 	});
 }

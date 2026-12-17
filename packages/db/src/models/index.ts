@@ -72,6 +72,7 @@ export * from "./servers";
 export * from "./servers-heartbeat";
 export * from "./servers-registry";
 export * from "./social";
+export * from "./social-feed-rankings";
 export * from "./social-follows";
 export * from "./staff-email";
 export * from "./stats/classic-mvm";

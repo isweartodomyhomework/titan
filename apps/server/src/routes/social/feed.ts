@@ -79,7 +79,10 @@ let homeCache: { at: number; data: unknown } | null = null;
 const HOME_TTL_MS = 60_000;
 
 export const feedRoutes = new Hono<AppEnv>()
-	/** GET /feed?cursor&limit&scope&author — newest first; `after=<postId>` polls for newer posts. */
+	/**
+	 * GET /feed?cursor&limit&scope&author — newest first, or ranked (`trending`,
+	 * `foryou`); `after=<postId>` polls for newer posts.
+	 */
 	.get("/feed", validate("query", feedQuery), async (c) => {
 		const q = c.req.valid("query");
 		const viewer = viewerOf(c);

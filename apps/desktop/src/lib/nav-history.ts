@@ -40,8 +40,13 @@ export function pushPage(hash: string) {
 	if (window.location.hash === `#${hash}`) {
 		return;
 	}
+	pushUrl(`#${hash}`);
+}
+
+/** Another address of the open page, such as a tab of the feed (`?tab=`). */
+export function pushUrl(href: string) {
 	const idx = stateIdx() + 1;
-	window.history.pushState({ idx }, "", `#${hash}`);
+	window.history.pushState({ idx }, "", href);
 	furthest = idx;
 	publish();
 }
@@ -62,3 +67,7 @@ const subscribe = (notify: () => void) => {
 
 export const useHistoryPlace = () =>
 	useSyncExternalStore(subscribe, () => place);
+
+/** The address's `?query`, following pushUrl, Back and Forward. */
+export const useHistorySearch = () =>
+	useSyncExternalStore(subscribe, () => window.location.search);

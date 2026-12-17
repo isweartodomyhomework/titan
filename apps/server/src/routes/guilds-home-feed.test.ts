@@ -169,6 +169,8 @@ describe("everyone else", () => {
 		"limit=50&scope=users",
 		"limit=50&scope=following",
 		"limit=50&scope=guild",
+		"limit=50&scope=trending",
+		"limit=50&scope=foryou",
 		`after=${anchor}`,
 		`after=${anchor}&scope=guild`,
 		`author=${member.steamId}`,

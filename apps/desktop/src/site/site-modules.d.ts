@@ -8,7 +8,7 @@ declare module "@hype/site/components/social/feed" {
 
 	export const ActivityFeed: ComponentType<{
 		author?: string;
-		newsScope?: boolean;
+		initialScope?: string;
 		showComposer?: boolean;
 		showScope?: boolean;
 	}>;
@@ -25,6 +25,7 @@ declare module "@hype/site/lib/platform" {
 		fetch: SiteFetch;
 		openVideo: ((url: string) => void) | null;
 		origin: () => string;
+		pushUrl: (href: string) => void;
 		signIn: (url: string) => void;
 	}
 

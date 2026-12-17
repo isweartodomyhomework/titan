@@ -2,20 +2,11 @@
 
 import { Button } from "@hype/ui/components/button";
 import {
-	Empty,
-	EmptyContent,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
-import {
 	ArrowUpRightIcon,
 	ChevronDownIcon,
 	ChevronUpIcon,
 	NewspaperIcon,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { countLabel } from "@/lib/format";
@@ -23,7 +14,6 @@ import { countLabel } from "@/lib/format";
 import { TimeAgo } from "../time-ago";
 import { BotAvatar } from "./bot-mark";
 import { OUTSIDE_LINK } from "./news-clipping";
-import { useNewsLinks } from "./news-links";
 import {
 	displayHost,
 	externalHref,
@@ -162,30 +152,5 @@ export function NewsGroup({
 				</div>
 			</div>
 		</article>
-	);
-}
-
-/** The News scope with nothing in it. */
-export function NewsEmpty() {
-	const links = useNewsLinks();
-	return (
-		<Empty>
-			<EmptyHeader>
-				<EmptyTitle>No news to show</EmptyTitle>
-				<EmptyDescription>
-					News bots have not posted yet, or you have hidden or muted them.
-				</EmptyDescription>
-			</EmptyHeader>
-			<EmptyContent>
-				<Button
-					nativeButton={false}
-					render={<Link href={links.settings as Route} />}
-					size="sm"
-					variant="outline"
-				>
-					News settings
-				</Button>
-			</EmptyContent>
-		</Empty>
 	);
 }

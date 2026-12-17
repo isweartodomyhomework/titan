@@ -6,6 +6,7 @@
 import { setPlatform } from "@hype/site/lib/platform";
 import { toast } from "sonner";
 
+import { pushUrl } from "../lib/nav-history";
 import { call, errorMessage, isTauri } from "../lib/tauri";
 import {
 	abortable,
@@ -74,6 +75,7 @@ export function installLauncherPlatform() {
 			);
 		},
 		origin: siteOrigin,
+		pushUrl,
 		signIn,
 	});
 }

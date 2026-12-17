@@ -119,6 +119,8 @@ const surfaces = (): string[] => [
 	"/api/social/feed?limit=50&scope=users",
 	"/api/social/feed?limit=50&scope=following",
 	"/api/social/feed?limit=50&scope=guild",
+	"/api/social/feed?limit=50&scope=trending",
+	"/api/social/feed?limit=50&scope=foryou",
 	`/api/social/feed?after=${anchor}`,
 	`/api/social/feed?after=${anchor}&scope=guild`,
 	"/api/social/feed/latest",
@@ -178,6 +180,7 @@ describe("reading", () => {
 		const paths = [
 			"/feed?limit=50",
 			"/feed?limit=50&scope=guild",
+			"/feed?limit=50&scope=foryou",
 			`/feed?author=${member.steamId}`,
 		];
 		for (const user of [member, officer, owner]) {

@@ -54,7 +54,9 @@ export type NewsItem = z.infer<typeof newsItemSchema>;
  * What the feed shows. "users" is what players wrote, "news" what bots
  * posted, "following" the posts of the viewer and the players they follow
  * (like X's Following tab; empty when signed out), "guild" the posts and the
- * founding post of the viewer's guild (empty without a guild).
+ * founding post of the viewer's guild (empty without a guild). "trending" and
+ * "foryou" are ranked, not by date: the posts with the most likes and
+ * comments lately, and posts close to the viewer (Trending when signed out).
  */
 export const FEED_SCOPES = [
 	"all",
@@ -62,6 +64,8 @@ export const FEED_SCOPES = [
 	"news",
 	"following",
 	"guild",
+	"trending",
+	"foryou",
 ] as const;
 export type FeedScope = (typeof FEED_SCOPES)[number];
 

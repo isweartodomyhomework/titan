@@ -7,6 +7,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import type { SampleFeedsState } from "@/components/admin/feeds/sample-feeds-source";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { ActivityFeed } from "@/components/social/feed";
+import { firstTab, TAB_SCOPE } from "@/components/social/feed-tabs";
 import {
 	type NewsLinks,
 	NewsLinksProvider,
@@ -50,7 +51,7 @@ const TRY: Record<PreviewView, string[]> = {
 	admin: [],
 	feed: [
 		"Open a news post's menu and mute its bot. Undo is in the toast.",
-		"Switch to News or Players at the top.",
+		"Pick News or Players in the filter menu at the top.",
 		"Unfold the group of four news posts, then fold it again.",
 		"Like a news post: no gems. Like a player's post: 1 gem, once.",
 		"Reply under a news post.",
@@ -71,9 +72,25 @@ const ask = <T,>(sample: SampleApi, path: string): T =>
  * (a state initialiser, so it is never a remembered copy): a mute made on
  * another view is already in it.
  */
-function FeedView({ sample }: { sample: SampleApi }) {
-	const [initial] = useState(() => ask<FeedPage>(sample, "/api/social/feed"));
-	return <ActivityFeed initial={initial} newsScope showComposer showScope />;
+function FeedView({
+	sample,
+	signedIn,
+}: {
+	sample: SampleApi;
+	signedIn: boolean;
+}) {
+	const scope = TAB_SCOPE[firstTab(signedIn)];
+	const [initial] = useState(() =>
+		ask<FeedPage>(sample, `/api/social/feed?scope=${scope}`)
+	);
+	return (
+		<ActivityFeed
+			initial={initial}
+			initialScope={scope}
+			showComposer
+			showScope
+		/>
+	);
 }
 
 function ProfileView({ sample, slug }: { sample: SampleApi; slug: string }) {
@@ -170,7 +187,7 @@ export function NewsPreview({
 						Public activity
 					</h1>
 				</div>
-				<FeedView sample={sample} />
+				<FeedView sample={sample} signedIn={options.signedIn} />
 			</Columns>
 		);
 	} else if (view === "profile") {

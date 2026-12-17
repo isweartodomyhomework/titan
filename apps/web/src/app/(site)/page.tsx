@@ -20,10 +20,14 @@ const LANDING_READS: LandingReads = {
 };
 
 /** Home: the timeline when signed in, the landing page for everyone else. */
-export default async function HomePage() {
+export default async function HomePage({
+	searchParams,
+}: {
+	searchParams: Promise<{ tab?: string | string[] }>;
+}) {
 	const me = await getMe();
 	if (me) {
-		return <Timeline variant="home" />;
+		return <Timeline tab={(await searchParams).tab} variant="home" />;
 	}
 	const flags = await getFeatureFlags();
 	return <Landing arcade={flags.arcade} reads={LANDING_READS} />;
