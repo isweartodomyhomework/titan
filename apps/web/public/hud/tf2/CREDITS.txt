@@ -1,0 +1,47 @@
+TF2's own HUD pictures (HUD builder at titan.tf/hud)
+
+Team Fortress 2 HUD textures by Valve Corporation. Team Fortress 2 and its
+art are trademarks or copyrights of Valve Corporation. titan.tf is a free
+fan site and is not affiliated with or endorsed by Valve.
+
+Source: the Team Fortress 2 game files, tf/tf2_textures_dir.vpk, converted
+from VTF to WebP. The panel backgrounds are drawn from their mask and
+gradient with the edge and shadow their VMT sets, as the game draws them.
+All files are under materials/vgui unless another folder is named.
+
+ammo-*                hud/ammo_area_mask, hud/gradient_*
+charge-*              hud/charge_area_mask, hud/gradient_*
+metal-*               hud/misc_ammo_area_mask, hud/gradient_*
+meter-*               hud/misc_ammo_area_mask_horiz1, hud/gradient_*
+clock-*               hud/clock_area_mask, hud/gradient_*
+class-*, model-*      hud/class_bg_mask, hud/class_bg_mask_clipped
+score-*               hud/leaderboard_area_team, hud/gradient_*_solid
+flag-left, -right     hud/objectives_flagpanel_mask_left, _right
+flag-outline          hud/objectives_flagpanel_mask_bg
+playing-to            hud/objectives_flagpanel_mask_text
+compass-*             hud/objectives_flagpanel_compass_*
+briefcase             hud/objectives_flagpanel_briefcase
+flag-home             hud/objectives_flagpanel_ico_flag_home
+timer-*               hud/objectives_timepanel_*
+health-*              hud/health_bg, health_color, health_over_bg
+uber-cluster, metal   hud/ico_health_cluster, hud/ico_metal
+color-panel-brown     hud/color_panel_brown
+building-*            hud/eng_status_area_*, hud/hud_obj_status_*_64
+sentry-3, dispenser,
+entrance, exit        hud/hud_obj_status_*
+upgrade-*             hud/hud_upgrade_*
+team-*                hud/team_*
+class/*               hud/class_*
+kills/*               hud/d_images, hud/dneg_images
+portrait/*            class_portraits/*
+logo                  logo/new_tf2_logo
+resist-blu            materials/effects/defense_buff_bullet_blue
+point-*               materials/sprites/obj_icons/icon_obj_*
+
+Maps: screenshots from the Official Team Fortress Wiki
+(wiki.teamfortress.com), scaled to 1600 by 900.
+
+maps/2fort            File:Ctf_2fort_bridge_ss.png
+maps/upward           File:Upward2.png
+maps/mannworks        File:Mannworks_left_lane.png
+maps/badlands         File:Viaduct_point.png

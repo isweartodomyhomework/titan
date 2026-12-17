@@ -1,33 +1,30 @@
 // Turns a validated layout into the files of an installable custom HUD:
-// tf/custom/<folder>/ with info.vdf, the changed panels laid over pristine
-// copies of TF2's files (#base, so a TF2 update only means a rebuild), the
-// scheme, animations, fonts and materials.
+// tf/custom/<folder>/ with info.vdf and TF2's own HUD files. A file the layout
+// does not change is TF2's file byte for byte; a change is written into the
+// file it belongs to. Fonts and the see-through material are added when used.
 
 import type { HudBase } from "../base/base-dir";
 import { HUDLAYOUT } from "../catalogue/define";
-import { relativeTo } from "../paths";
+import { normalisePath } from "../paths";
 import { toVdfColour } from "../schema/colour";
 import type { HudLayout, ThemeColour } from "../schema/layout";
 import { hitmarkerEnabled } from "../schema/visibility";
-import { block } from "../vdf/model";
-import { writeVdf } from "../vdf/write";
-import {
-	ANIMATION_MANIFEST,
-	animationFile,
-	animationManifest,
-	buildAnimations,
-	TITAN_ANIMATIONS,
-} from "./animations";
+import { editVdf } from "../vdf/edit";
+import { encodeLike } from "../vdf/text";
+import { editAnimations } from "./animations";
 import { BaseView } from "./base-view";
 import { applyElements, type ElementContext, restingColour } from "./elements";
 import { loadFonts } from "./fonts";
-import { infoFile, readmeFile } from "./info";
+import { infoFile } from "./info";
 import { Overrides } from "./overrides";
 import { PanelWriter } from "./panel-writer";
 import { SchemeBuilder } from "./scheme";
 
-/** Where the pristine copies of TF2's files go inside the HUD. */
-export const PRISTINE_ROOT = "_titan/tf2";
+/**
+ * Lists of engine events next to the HUD files in resource/. They are not HUD
+ * files, and an old copy in tf/custom would outlive a game update.
+ */
+const EVENT_LIST = /^resource\/(?:game|hltv|mod|replay|server)events\.res$/;
 const REFRACT_MATERIAL = "materials/vgui/replay/thumbnails/titan_refract.vmt";
 const NOT_FOLDER = /[^a-z0-9]+/g;
 /**
@@ -54,7 +51,7 @@ export interface CompileOptions {
 
 export interface CompiledHud {
 	/** Game paths inside the HUD folder, sorted, to their contents. */
-	files: Map<string, string | Uint8Array>;
+	files: Map<string, Uint8Array>;
 	/** The folder name to put in tf/custom. */
 	folder: string;
 }
@@ -120,26 +117,14 @@ function themeColours(
 	return names;
 }
 
-/** Every changed file as a #base layer over its pristine copy, plus the copies. */
-function layeredFiles(
-	base: BaseView,
-	out: Overrides,
-	files: Map<string, string | Uint8Array>
-): void {
-	for (const [file, pairs] of out.files()) {
-		const pristine = `${PRISTINE_ROOT}/${file}`;
-		const doc = {
-			directives: [{ kind: "base" as const, path: relativeTo(file, pristine) }],
-			pairs: [block(base.rootName(file), pairs)],
-		};
-		files.set(
-			file,
-			`// Made by titan.tf: only the changes; TF2's file is in ${PRISTINE_ROOT}.\r\n${writeVdf(doc)}`
-		);
-		for (const original of base.baseChain(file)) {
-			files.set(`${PRISTINE_ROOT}/${original}`, base.text(original));
-		}
-	}
+/** TF2's own HUD files, every one exactly as the game ships it. */
+function ownFiles(base: BaseView): Map<string, Uint8Array> {
+	return new Map(
+		base
+			.paths()
+			.filter((path) => !EVENT_LIST.test(path))
+			.map((path) => [path, base.bytes(path)])
+	);
 }
 
 export function compileHud(
@@ -174,21 +159,24 @@ export function compileHud(
 	scheme.write(base, out);
 
 	const folder = hudFolderName(layout.name);
-	const files = new Map<string, string | Uint8Array>();
-	files.set("info.vdf", infoFile(folder));
-	files.set("readme.txt", readmeFile(layout, base.patchVersion));
-	layeredFiles(base, out, files);
-	const events = buildAnimations(base, {
+	const encoder = new TextEncoder();
+	const files = ownFiles(base);
+	const change = (path: string, text: string) =>
+		files.set(normalisePath(path), encodeLike(base.bytes(path), text));
+	for (const [file, pairs] of out.files()) {
+		change(file, editVdf(base.text(file), pairs, file));
+	}
+	const animations = editAnimations(base, {
 		colours,
 		hitmarker: hitmarkerEnabled(layout),
 		resting: (panel) => restingColour(ctx, panel),
 	});
-	if (events.length > 0) {
-		files.set(TITAN_ANIMATIONS, animationFile(events));
-		files.set(ANIMATION_MANIFEST, animationManifest(base));
+	for (const [file, text] of animations) {
+		change(file, text);
 	}
+	files.set("info.vdf", encoder.encode(infoFile(folder)));
 	if (layout.toggles.transparent) {
-		files.set(REFRACT_MATERIAL, REFRACT_VMT);
+		files.set(REFRACT_MATERIAL, encoder.encode(REFRACT_VMT));
 	}
 	for (const font of scheme.usedFiles()) {
 		files.set(font.path, font.bytes);

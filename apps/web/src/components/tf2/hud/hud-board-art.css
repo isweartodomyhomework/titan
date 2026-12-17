@@ -24,63 +24,52 @@
 	flex: none;
 	gap: calc(var(--u) * 3);
 	align-items: center;
-	padding: 0 calc(var(--u) * 4);
+	padding: 0 calc(100cqw / 64);
 	background-color: rgb(0 0 0 / 0.6);
 }
 
 .hb-feed__icon {
+	position: relative;
+	flex: none;
+}
+
+/* Teammates and enemies along the top: a portrait each, with its health under it. */
+.hb-portrait {
+	background:
+		linear-gradient(#54bf3a, #54bf3a) bottom / 100% calc(var(--u) * 2) no-repeat;
+}
+
+.hb-portrait--blu {
+	background-color: #3e5165;
+}
+
+.hb-portrait--red {
+	background-color: #773e3d;
+}
+
+/* A bar that fills from the bottom: a building's health. */
+.hb-upright {
 	display: flex;
-	align-items: center;
-	color: var(--hb-tan);
+	align-items: flex-end;
+	background: rgb(250 234 201 / 0.2);
 }
 
-.hb-feed__icon .hb-icon {
-	width: auto;
-	height: 100%;
-	aspect-ratio: 1;
+.hb-upright > i {
+	flex: 1;
+	background: #fbebca;
 }
 
-/* Teammates and enemies along the top, a coin each. */
-.hb-team {
-	display: flex;
-	gap: calc(var(--u) * 1);
-}
-
-.hb-team .hb-coin {
-	flex: 1 1 0;
-	min-width: 0;
-	padding: calc(var(--u) * 1);
-	border-radius: calc(var(--u) * 2);
-}
-
-.hb-team--blu .hb-coin {
-	background: var(--hb-blu);
-}
-
-.hb-team--red .hb-coin {
-	background: var(--hb-red);
-}
-
-/* The Engineer's buildings and the weapon slots. */
-.hb-building,
 .hb-slot {
 	gap: calc(var(--u) * 4);
 	min-height: calc(var(--u) * 18);
 	padding: calc(var(--u) * 3) calc(var(--u) * 5);
 }
 
-.hb-building > .hb-bar {
-	flex: 1 1 auto;
-}
-
-/* The class you play, standing in for the 3D model. */
-.hb-model {
-	color: var(--hb-tan);
-	opacity: 0.9;
-}
-
-.hb-model .hb-coin {
+/* The class you play, on the screens that show its 3D model. */
+.hb-model > span {
+	position: relative;
 	height: min(100%, calc(var(--u) * 120));
+	aspect-ratio: 1;
 }
 
 /* The last lines of chat, from the bottom up. */
@@ -102,57 +91,35 @@
 	color: #ff3f3f;
 }
 
-/* Control points by owner; a point being capped fills up. */
+/* A round timer: TF2's disc, with the time that has gone in the dark tone. */
+.hb-ring {
+	--hb-ring-on: #fbebca;
+	--hb-ring-off: #34302d;
+	position: absolute;
+	inset: 0;
+	-webkit-mask:
+		url("/hud/tf2/timer-progress.webp") center / 100% 100% no-repeat;
+	mask: url("/hud/tf2/timer-progress.webp") center / 100% 100% no-repeat;
+}
+
+/* Control points by owner; a point being capped fills up from the left. */
 .hb-points {
 	display: flex;
-	gap: calc(var(--u) * 4);
-	justify-content: center;
+	gap: calc(var(--u) * 9);
 }
 
 .hb-point {
-	box-sizing: border-box;
+	position: relative;
 	display: block;
 	flex: none;
-	width: calc(var(--u) * 24);
-	height: calc(var(--u) * 24);
-	background: #8c857a;
-	border: calc(var(--u) * 2) solid rgb(0 0 0 / 0.5);
-	border-radius: 50%;
+	width: calc(var(--u) * 33);
+	height: calc(var(--u) * 33);
 }
 
-.hb-point--neutral {
-	background: #8c857a;
-}
-
-.hb-point--blu {
-	background: var(--hb-blu);
-}
-
-.hb-point--red {
-	background: var(--hb-red);
-}
-
-.hb-point.is-capping {
-	background: conic-gradient(var(--hb-blu) 0 40%, #8c857a 40% 100%);
-}
-
-/* A flag on its pole, in its team's colour. */
-.hb-flag {
-	display: block;
-	max-width: 100%;
-	height: 70%;
-	aspect-ratio: 1;
-	color: var(--hb-tan);
-	background: currentColor;
-	clip-path: polygon(14% 0, 92% 22%, 24% 46%, 24% 100%, 14% 100%);
-}
-
-.hb-flag--blu {
-	color: var(--hb-blu);
-}
-
-.hb-flag--red {
-	color: var(--hb-red);
+.hb-point__taken {
+	position: absolute;
+	inset: 0;
+	clip-path: inset(0 60% 0 0);
 }
 
 /* The scoreboard's player rows, in the column widths it sets. */

@@ -8,6 +8,26 @@ function startsWith(bytes: Uint8Array, mark: readonly number[]): boolean {
 	return mark.every((value, index) => bytes[index] === value);
 }
 
+/**
+ * Edited text as the bytes of its file: the byte order mark and encoding stay
+ * those of the original.
+ */
+export function encodeLike(original: Uint8Array, text: string): Uint8Array {
+	if (startsWith(original, UTF16_LE_MARK)) {
+		const out = new Uint8Array(2 + text.length * 2);
+		out.set(UTF16_LE_MARK);
+		const view = new DataView(out.buffer);
+		for (let index = 0; index < text.length; index += 1) {
+			view.setUint16(2 + index * 2, text.charCodeAt(index), true);
+		}
+		return out;
+	}
+	const bytes = new TextEncoder().encode(text);
+	return startsWith(original, UTF8_MARK)
+		? new Uint8Array([...UTF8_MARK, ...bytes])
+		: bytes;
+}
+
 export function decodeText(bytes: Uint8Array): string {
 	if (startsWith(bytes, UTF16_LE_MARK)) {
 		return new TextDecoder("utf-16le").decode(bytes.subarray(2));

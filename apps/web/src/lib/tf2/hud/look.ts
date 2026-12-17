@@ -42,6 +42,8 @@ export const SCREEN_SHORT: Readonly<Record<ScreenId, string>> = {
 
 const BUILD_STACK = '"TF2 Build", "Arial Narrow", sans-serif';
 const SECONDARY_STACK = '"TF2 Secondary", "TF2 Build", sans-serif';
+/** TF2's thin numbers; its secondary face is the nearest the site serves. */
+const TF2_STACK = `"TF2", ${SECONDARY_STACK}`;
 
 /** The built in fonts the board can draw; each is offered. */
 const STACKS: Partial<Record<BuiltinFontId, string>> = {
@@ -86,7 +88,7 @@ export function fontName(source: FontSource): string {
 /** The CSS stack for a family TF2's scheme names. */
 const FAMILY_STACKS: Readonly<Record<string, string>> = {
 	"arial black": '"Arial Black", Arial, sans-serif',
-	tf2: BUILD_STACK,
+	tf2: TF2_STACK,
 	"tf2 build": BUILD_STACK,
 	"tf2 secondary": SECONDARY_STACK,
 	verdana: "Verdana, sans-serif",
@@ -94,6 +96,27 @@ const FAMILY_STACKS: Readonly<Record<string, string>> = {
 
 export function familyStack(family: string): string {
 	return FAMILY_STACKS[family.toLowerCase()] ?? "Verdana, sans-serif";
+}
+
+/**
+ * How tall a line of each family is for a font size of 1. TF2 sizes a font by
+ * its line (GDI's cell height), CSS by its em.
+ */
+const LINE_HEIGHTS: Readonly<Record<string, number>> = {
+	arial: 1.117,
+	"arial black": 1.41,
+	"courier new": 1.133,
+	tahoma: 1.207,
+	tf2: 1.119,
+	"tf2 build": 1.054,
+	"tf2 secondary": 1.119,
+	"trebuchet ms": 1.161,
+	verdana: 1.215,
+};
+
+/** The line height of a family; an uploaded font's is not known, so its em. */
+export function lineHeight(family: string): number {
+	return LINE_HEIGHTS[family.toLowerCase()] ?? 1;
 }
 
 /** The font role a scheme family belongs to, as the compiler swaps them. */

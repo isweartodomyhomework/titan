@@ -1,6 +1,7 @@
 // Starting points for the builder, each a complete layout that builds into a
-// good HUD as it is: TF2's look with modern touches, a minimal competitive
-// layout, health and ammo centred under the crosshair, and a large print one.
+// good HUD as it is: TF2's own HUD with nothing changed, TF2's look with
+// modern touches, a minimal competitive layout, health and ammo centred under
+// the crosshair, and a large print one.
 
 import {
 	type HudLayout,
@@ -15,6 +16,12 @@ import {
 	TF2_FONTS,
 	YELLOW_DAMAGE,
 } from "./shared";
+
+/** Changes nothing: its download is TF2's own files. */
+const TF2_DEFAULT: HudLayoutInput = {
+	name: "TF2 Default",
+	schemaVersion: 1,
+};
 
 const TF2_LIKE: HudLayoutInput = {
 	fonts: TF2_FONTS,
@@ -197,7 +204,13 @@ export interface HudPreset {
 	layout: HudLayout;
 }
 
+/** The first one is what the builder opens with. */
 export const HUD_PRESETS: readonly HudPreset[] = [
+	{
+		description: "TF2's own HUD, exactly as the game ships it.",
+		id: "tf2default",
+		layout: TF2_DEFAULT,
+	},
 	{
 		description:
 			"TF2's own HUD with yellow damage numbers, a hitmarker and your last hit.",

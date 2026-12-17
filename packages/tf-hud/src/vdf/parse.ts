@@ -15,12 +15,24 @@ const DIRECTIVES: Record<string, KvDirective["kind"]> = {
 	"#include": "include",
 };
 
+export interface ParseOptions extends TokenizeOptions {
+	/** Keep where every pair stands in the text (KvPair.at), for edits in place. */
+	spans?: boolean;
+}
+
 class Reader {
+	readonly spans: boolean;
 	readonly #tokens: Token[];
 	#index = 0;
 
-	constructor(tokens: Token[]) {
+	constructor(tokens: Token[], spans: boolean) {
 		this.#tokens = tokens;
+		this.spans = spans;
+	}
+
+	/** Where the last token taken ends. */
+	end(): number {
+		return this.#tokens[this.#index - 1]?.end ?? 0;
 	}
 
 	peek(): Token | undefined {
@@ -57,36 +69,39 @@ function readPairs(reader: Reader): KvPair[] {
 		if (token.kind !== "string") {
 			throw new VdfSyntaxError(`Expected a key, got ${token.kind}`, token.line);
 		}
-		pairs.push(readPair(reader, token.value, token.line));
+		pairs.push(readPair(reader, token));
 	}
 	throw new VdfSyntaxError("Missing }", reader.lastLine());
 }
 
-function readPair(reader: Reader, key: string, line: number): KvPair {
+function readPair(
+	reader: Reader,
+	keyToken: Extract<Token, { kind: "string" }>
+): KvPair {
+	const { start, value: key } = keyToken;
 	const keyCondition = takeCondition(reader);
 	const token = reader.next();
-	if (!token) {
-		throw new VdfSyntaxError(`Key "${key}" has no value`, line);
+	if (token?.kind !== "open" && token?.kind !== "string") {
+		throw new VdfSyntaxError(
+			`Key "${key}" has no value`,
+			(token ?? keyToken).line
+		);
 	}
-	if (token.kind === "open") {
-		const pair: KvPair = { key, value: readPairs(reader) };
-		const condition = keyCondition ?? takeCondition(reader);
-		return condition ? { condition, ...pair } : pair;
-	}
-	if (token.kind !== "string") {
-		throw new VdfSyntaxError(`Key "${key}" has no value`, token.line);
-	}
+	const value = token.kind === "open" ? readPairs(reader) : token.value;
+	const valueEnd = reader.end();
 	const condition = keyCondition ?? takeCondition(reader);
-	return condition
-		? { condition, key, value: token.value }
-		: { key, value: token.value };
+	return {
+		...(condition ? { condition } : {}),
+		...(reader.spans
+			? { at: { end: reader.end(), start, valueEnd, valueStart: token.start } }
+			: {}),
+		key,
+		value,
+	};
 }
 
-export function parseVdf(
-	text: string,
-	options: TokenizeOptions = {}
-): KvDocument {
-	const reader = new Reader(tokenize(text, options));
+export function parseVdf(text: string, options: ParseOptions = {}): KvDocument {
+	const reader = new Reader(tokenize(text, options), options.spans ?? false);
 	const directives: KvDirective[] = [];
 	const pairs: KvPair[] = [];
 	for (let token = reader.next(); token; token = reader.next()) {
@@ -97,7 +112,7 @@ export function parseVdf(
 			? undefined
 			: DIRECTIVES[token.value.toLowerCase()];
 		if (!kind) {
-			pairs.push(readPair(reader, token.value, token.line));
+			pairs.push(readPair(reader, token));
 			continue;
 		}
 		const path = reader.next();

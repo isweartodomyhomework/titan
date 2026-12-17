@@ -6,8 +6,16 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
-import { inMoment, STATE_VALUES } from "@/lib/tf2/hud/moment";
-import { faceFont, panelColour, panelFont, units } from "@/lib/tf2/hud/paint";
+import { inMoment, playerHealth } from "@/lib/tf2/hud/moment";
+import {
+	faceFont,
+	panelColour,
+	panelFont,
+	pictureColour,
+	textStyle,
+	units,
+} from "@/lib/tf2/hud/paint";
+import { classFile } from "@/lib/tf2/hud/pictures";
 import { PLAYERS, sampleText } from "@/lib/tf2/hud/samples";
 import {
 	settingBool,
@@ -16,30 +24,27 @@ import {
 	settingNumber,
 	settingText,
 } from "@/lib/tf2/hud/setting-values";
-
+import { Buildings } from "./building-art";
 import type { ArtProps, ArtTable } from "./context";
 import { Icon } from "./icons";
-import {
-	at,
-	Bar,
-	Coin,
-	FACES,
-	FaceWords,
-	HealthCross,
-	Plate,
-	Words,
-} from "./kit";
-import { OBJECTIVE_ART } from "./objective-art";
+import { at, Bar, FACES, FaceWords, HealthCross, Plate, Words } from "./kit";
+import { OBJECTIVE_ART, TimerRing } from "./objective-art";
+import { Picture } from "./pictures";
 import { PanelText } from "./text";
 
 const KILLS = [
-	{ killer: 0, team: "red", victim: 1, weapon: "gun" },
-	{ killer: 2, team: "blu", victim: 3, weapon: "skull" },
-	{ killer: 4, team: "red", victim: 5, weapon: "gun" },
-	{ killer: 6, local: true, team: "blu", victim: 7, weapon: "star" },
-	{ killer: 8, team: "red", victim: 9, weapon: "gun" },
-	{ killer: 10, team: "blu", victim: 11, weapon: "skull" },
+	{ icon: "scattergun", killer: 0, team: "red", victim: 1 },
+	{ icon: "sentry", killer: 3, team: "blu", victim: 11 },
+	{ icon: "headshot", killer: 7, team: "red", victim: 5 },
+	{ icon: "rocket", killer: 6, local: true, team: "blu", victim: 9 },
+	{ icon: "minigun", killer: 8, team: "red", victim: 2 },
+	{ icon: "shotgun", killer: 10, team: "blu", victim: 4 },
 ] as const;
+
+/** The size of each kill icon in TF2's texture. */
+const ICON_WIDTHS = { headshot: 42 } as const;
+const ICON_WIDE = 96;
+const ICON_TALL = 32;
 
 const MAX_LINES = 12;
 
@@ -56,6 +61,9 @@ function KillFeed({ ctx, element }: ArtProps) {
 		blu: settingColour(element, "blue"),
 		red: settingColour(element, "red"),
 	};
+	const iconColour = element.style?.settings?.icon
+		? settingColour(element, "icon")
+		: undefined;
 	const rows = Array.from({ length: lines }, (_, index) => {
 		const kill = KILLS[index % KILLS.length];
 		return { ...kill, key: index };
@@ -87,11 +95,17 @@ function KillFeed({ ctx, element }: ArtProps) {
 						<span
 							className="hb-feed__icon"
 							style={{
-								color: settingColour(element, local ? "localText" : "icon"),
-								height: units(lineHeight * (iconScale / 0.35) * 0.75),
+								height: units(ICON_TALL * iconScale),
+								width: units(
+									iconScale *
+										(row.icon === "headshot" ? ICON_WIDTHS.headshot : ICON_WIDE)
+								),
 							}}
 						>
-							<Icon name={row.weapon} />
+							<Picture
+								colour={iconColour}
+								name={`kills/${row.icon}${local ? "-local" : ""}`}
+							/>
 						</span>
 						<Words
 							colour={local ? settingColour(element, "localText") : other}
@@ -118,11 +132,7 @@ function Glyph({ ctx, element, panel }: ArtProps) {
 				colour={panelColour(panel, ctx.layout, ctx.state)}
 				ctx={ctx}
 				face={GLYPH_FACE}
-				style={
-					font
-						? { fontFamily: font.family, fontSize: units(font.size) }
-						: undefined
-				}
+				style={textStyle(font, undefined)}
 			>
 				{settingText(element, "glyph", "+")}
 			</FaceWords>
@@ -169,6 +179,15 @@ function TargetPlate({ ctx }: ArtProps) {
 	);
 }
 
+/** The health cross beside a player's name. */
+function TargetHealth({ ctx }: ArtProps) {
+	return (
+		<span className="hb-centre hb-fill">
+			<HealthCross ctx={ctx} value={playerHealth(ctx.state).health} />
+		</span>
+	);
+}
+
 /** Units the game leaves between a target ID's avatar and the name. */
 const AVATAR_GAP = 3;
 
@@ -185,30 +204,6 @@ export function TargetName(props: ArtProps) {
 	return <PanelText {...props} indent={Math.max(0, indent)} />;
 }
 
-const BUILDINGS = [
-	{ fill: 0.9, icon: "gun", level: 3, name: "Sentry" },
-	{ fill: 0.7, icon: "wrench", level: 2, name: "Dispenser" },
-	{ fill: 1, icon: "star", level: 1, name: "Entrance" },
-	{ fill: 0.4, icon: "star", level: 1, name: "Exit" },
-] as const;
-
-/** The Engineer's building list, down the top left of the screen. */
-function Buildings({ ctx }: ArtProps) {
-	return (
-		<span className="hb-stack" style={at(6, 60, 110)}>
-			{BUILDINGS.map((building) => (
-				<Plate className="hb-building" key={building.name}>
-					<Icon name={building.icon} />
-					<FaceWords ctx={ctx} face={FACES.label}>
-						{building.name} {building.level}
-					</FaceWords>
-					<Bar fill={building.fill} />
-				</Plate>
-			))}
-		</span>
-	);
-}
-
 /** A meter on its own: the bow and the boss bars. */
 function Meter({ element }: ArtProps) {
 	return <Bar fill={element.def.id === "bowCharge" ? 0.7 : 0.55} />;
@@ -223,29 +218,82 @@ const TEAM_CLASSES = [
 	"sniper",
 ] as const;
 
-/** Every teammate and enemy along the top, either side of the timer. */
+/** hudmatchstatus.res: where each team's row starts from the middle, a tile and the gap in 6v6. */
+const TEAM_ROW = { blu: -45, red: 47 } as const;
+const TILE = 19;
+const TILE_GAP = 4;
+
+/** Every teammate and enemy along the top, either side of the timer, with their health. */
 function TeamStatus({ panel }: ArtProps) {
 	const middle = panel.frame.wide / 2;
-	const tile = 16;
-	return (
-		<>
-			{(["blu", "red"] as const).map((team) => (
+	return (["blu", "red"] as const).map((team) =>
+		TEAM_CLASSES.map((cls, index) => {
+			const step = index * (TILE + TILE_GAP);
+			const left =
+				team === "blu"
+					? middle + TEAM_ROW.blu - TILE - step
+					: middle + TEAM_ROW.red + step;
+			return (
 				<span
-					className={`hb-team hb-team--${team}`}
-					key={team}
-					style={at(
-						team === "blu" ? middle - 64 - tile * 6 : middle + 64,
-						4,
-						tile * 6,
-						tile
-					)}
+					className={`hb-portrait hb-portrait--${team}`}
+					key={`${team}-${cls}`}
+					style={at(left, 0, TILE, TILE + 2)}
 				>
-					{TEAM_CLASSES.map((cls) => (
-						<Coin cls={cls} key={cls} />
-					))}
+					<Picture
+						name={`portrait/${classFile(cls, team)}`}
+						style={at(0, 0, TILE, TILE)}
+					/>
 				</span>
-			))}
-		</>
+			);
+		})
+	);
+}
+
+/** The colour TF2 gives the glow behind a hurt player's cross. */
+const DYING = "#ff0000";
+/** How far the glow behind the cross reaches past it, at full overheal or near death. */
+const GLOW_REACH = 35 / 2.25;
+const HURT_AT = 0.49;
+
+/** The cross fills from the bottom with the health that is left. */
+function HealthFill({ ctx, panel }: ArtProps) {
+	const { health, max } = playerHealth(ctx.state);
+	const gone = Math.max(0, 1 - health / max);
+	return (
+		<Picture
+			colour={pictureColour(panel, ctx.layout, ctx.state)}
+			name="health-color"
+			style={{ clipPath: `inset(${Math.round(gone * 100)}% 0 0)` }}
+		/>
+	);
+}
+
+/** The cross behind the cross: white and larger while overhealed, red near death. */
+function HealthGlow({ ctx, panel }: ArtProps) {
+	const { health, max } = playerHealth(ctx.state);
+	const over = health > max;
+	const share = over
+		? (health - max) / (max / 2)
+		: 1 - health / (max * HURT_AT);
+	const reach = units(-GLOW_REACH * Math.min(1, Math.max(0, share)));
+	const colour = pictureColour(panel, ctx.layout, ctx.state);
+	return (
+		<Picture
+			colour={colour ?? (over ? undefined : DYING)}
+			name="health-over-bg"
+			style={{ inset: reach }}
+		/>
+	);
+}
+
+/** The red panel that pulses out from behind a nearly empty ammo panel. */
+function LowAmmo({ ctx, panel }: ArtProps) {
+	return (
+		<Picture
+			colour={pictureColour(panel, ctx.layout, ctx.state)}
+			name="ammo-red"
+			style={{ inset: units(-5) }}
+		/>
 	);
 }
 
@@ -331,11 +379,26 @@ function ChatInput({ ctx }: ArtProps) {
 	);
 }
 
-/** The class you play, standing in for the 3D model. */
+/** The model panel's picture: TF2 stands the 3D model on the panel's lower edge. */
+const MODEL = { left: 10, size: 85, top: 115 };
+
+/** The class you play, where TF2 draws its 3D model. */
+function PlayerModel({ ctx }: ArtProps) {
+	return (
+		<Picture
+			name={`class/${classFile(ctx.state.cls, "blu")}`}
+			style={at(MODEL.left, MODEL.top, MODEL.size, MODEL.size)}
+		/>
+	);
+}
+
+/** The class you play on the other screens, as large as the panel allows. */
 export function ClassModel({ ctx }: ArtProps) {
 	return (
 		<span className="hb-centre hb-fill hb-model">
-			<Coin cls={ctx.state.cls} />
+			<span>
+				<Picture name={`class/${classFile(ctx.state.cls, "blu")}`} />
+			</span>
 		</span>
 	);
 }
@@ -374,29 +437,30 @@ function WeaponModel() {
 export const GAME_ART: ArtTable = {
 	...OBJECTIVE_ART,
 	"game:alert": Notice,
+	"game:ammo.low": LowAmmo,
 	"game:bowCharge": Meter,
 	"game:buildings": Buildings,
 	"game:chat.history": ChatLines,
 	"game:chat.input": ChatInput,
 	"game:crosshair": Glyph,
 	"game:damage": DamageNumbers,
+	"game:disguise.health": TargetHealth,
 	"game:disguise.model": WeaponModel,
+	"game:health.bonus": HealthGlow,
+	"game:health.cross": HealthFill,
 	"game:healTarget": TargetPlate,
 	"game:hint": Notice,
 	"game:hitmarker": Glyph,
 	"game:inspect": ItemSlots,
 	"game:killfeed": KillFeed,
-	"game:playerClass.model": ClassModel,
+	"game:playerClass.model": PlayerModel,
 	"game:quickSwitch": ItemSlots,
 	"game:spectatorTargetId": TargetPlate,
 	"game:streak": Notice,
-	"game:targetId.health": ({ ctx }) => (
-		<span className="hb-centre hb-fill">
-			<HealthCross ctx={ctx} value={STATE_VALUES.health.normal} />
-		</span>
-	),
+	"game:targetId.health": TargetHealth,
 	"game:targetId.name": TargetName,
 	"game:teamStatus": TeamStatus,
+	"game:timer.progress": () => <TimerRing gone={0.5} />,
 	"game:voice": Voice,
 	"game:weaponSelection": WeaponSelection,
 };

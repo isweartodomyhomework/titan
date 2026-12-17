@@ -11,6 +11,7 @@ import { useMutation } from "@tanstack/react-query";
 import { DownloadIcon } from "lucide-react";
 
 import { compileLayout, saveFile } from "@/lib/tf2/hud/api";
+import { installNotes } from "@/lib/tf2/hud/install-notes";
 import { fontName } from "@/lib/tf2/hud/look";
 
 import { SfmStep } from "../sfm/sfm-step";
@@ -67,13 +68,14 @@ export function DownloadStep({
 			) : null}
 			{build.isSuccess ? (
 				<p className="text-sm" role="status">
-					Saved {build.data.name}. Unzip it into tf/custom and restart TF2.
+					Saved {build.data.name}.
 				</p>
-			) : (
-				<p className="text-muted-foreground text-sm">
-					Unzip the download into tf/custom and restart TF2.
-				</p>
-			)}
+			) : null}
+			<div className="space-y-1 text-muted-foreground text-sm">
+				{installNotes(layout).map((note) => (
+					<p key={note}>{note}</p>
+				))}
+			</div>
 		</SfmStep>
 	);
 }

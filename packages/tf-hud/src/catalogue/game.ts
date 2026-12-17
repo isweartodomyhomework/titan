@@ -227,6 +227,9 @@ export const GAME_SCREEN: ScreenDef = {
 				part("meter3", "Vaccinator bar 3", "ChargeMeter3", "text"),
 				part("meter4", "Vaccinator bar 4", "ChargeMeter4", "text"),
 				part("resist", "Resist icon", "ResistIcon", "image"),
+				part("clusterIcon", "Medic crosses", "HealthClusterIcon", "image", {
+					decor: true,
+				}),
 				part("bg", "Background", "Background", "image", { decor: true }),
 			],
 			partsFile: ui("hudmediccharge"),

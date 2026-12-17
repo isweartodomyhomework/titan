@@ -1,7 +1,6 @@
-// The HUD's own animation file. Colour states (overheal, low health, low
-// ammo, full charge) and the hitmarker hang off events the client fires; an
-// event in a file listed earlier in the manifest replaces TF2's event, so
-// each one here starts from TF2's commands and adds or swaps its own.
+// The HUD animation scripts. Colour states (overheal, low health, low ammo,
+// full charge) and the hitmarker hang off events the client fires; each change
+// is written into TF2's own event, in the file TF2 keeps it in.
 
 import {
 	type AnimCommand,
@@ -9,15 +8,22 @@ import {
 	findEvent,
 	parseAnimations,
 	writeAnimations,
+	writeCommand,
 } from "../animations/script";
 import { STATE_PANELS } from "../schema/state-panels";
-import { block, leaf, rootBlock, sameKey } from "../vdf/model";
+import {
+	applySplices,
+	endOfBlock,
+	newlineOf,
+	type Splice,
+	wholeLine,
+} from "../vdf/edit";
+import { PLATFORMS } from "../vdf/merge";
+import { rootBlock, sameKey } from "../vdf/model";
 import { parseVdf } from "../vdf/parse";
-import { writeVdf } from "../vdf/write";
 import type { BaseView } from "./base-view";
 
 export const ANIMATION_MANIFEST = "scripts/hudanimations_manifest.txt";
-export const TITAN_ANIMATIONS = "scripts/hudanimations_titan.txt";
 export const HITMARKER_PANEL = "TitanHitmarker";
 
 const CHARGE_PANELS = STATE_PANELS.uberCharged;
@@ -52,20 +58,89 @@ function isColourOf(command: AnimCommand, panels: readonly string[]): boolean {
 	);
 }
 
-class EventBuilder {
-	readonly #defaults: AnimEvent[][];
-	readonly events: AnimEvent[] = [];
+interface AnimationFile {
+	events: AnimEvent[];
+	path: string;
+	splices: Splice[];
+	text: string;
+}
 
-	constructor(defaults: AnimEvent[][]) {
-		this.#defaults = defaults;
+/** The animation files TF2's manifest lists, in order, with the edits to each. */
+class AnimationEditor {
+	readonly #files: AnimationFile[];
+
+	constructor(base: BaseView) {
+		const manifest = rootBlock(parseVdf(base.text(ANIMATION_MANIFEST)));
+		this.#files = manifest.value.flatMap((pair) => {
+			if (typeof pair.value !== "string" || !sameKey(pair.key, "file")) {
+				return [];
+			}
+			const text = base.text(pair.value);
+			const events = parseAnimations(text, { spans: true });
+			return [{ events, path: pair.value, splices: [], text }];
+		});
+	}
+
+	/** The definitions of an event the game uses: one, unless platforms differ. */
+	#used(name: string): AnimEvent[] {
+		const events = this.#files.map((file) => file.events);
+		const found = PLATFORMS.flatMap(
+			(platform) => findEvent(events, name, platform) ?? []
+		);
+		return [...new Set(found)];
 	}
 
 	/** TF2's event with some of its commands dropped and new ones added. */
 	extend(name: string, add: AnimCommand[], drop: readonly string[] = []): void {
-		const commands = (findEvent(this.#defaults, name)?.commands ?? []).filter(
-			(command) => !isColourOf(command, drop)
+		const used = this.#used(name);
+		for (const event of used) {
+			const file = this.#files.find((entry) => entry.events.includes(event));
+			if (file) {
+				this.#edit(file, event, add, drop);
+			}
+		}
+		const last = this.#files.at(-1);
+		if (used.length === 0 && last) {
+			const newline = newlineOf(last.text);
+			const text = writeAnimations([{ commands: add, name }]);
+			last.splices.push({
+				end: last.text.length,
+				start: last.text.length,
+				text: `${newline}${text.replaceAll("\r\n", newline)}`,
+			});
+		}
+	}
+
+	#edit(
+		{ splices, text }: AnimationFile,
+		event: AnimEvent,
+		add: readonly AnimCommand[],
+		drop: readonly string[]
+	): void {
+		for (const command of event.commands) {
+			if (command.at && isColourOf(command, drop)) {
+				const { end, start } = command.at;
+				splices.push({ ...wholeLine(text, start, end), text: "" });
+			}
+		}
+		const close = (event.at?.end ?? 0) - 1;
+		const newline = newlineOf(text);
+		const end = endOfBlock(text, close);
+		const added = add.map((command) => `\t${writeCommand(command)}${newline}`);
+		splices.push({
+			end: end?.at ?? close,
+			start: end?.at ?? close,
+			text: `${end ? "" : newline}${added.join("")}`,
+		});
+	}
+
+	/** The files with a change, by path. */
+	changed(): Map<string, string> {
+		return new Map(
+			this.#files
+				.filter((file) => file.splices.length > 0)
+				.map((file) => [file.path, applySplices(file.text, file.splices)])
 		);
-		this.events.push({ commands: [...commands, ...add], name });
 	}
 
 	/** A pulse event that tints panels, and its stop event that tints them back. */
@@ -91,61 +166,47 @@ class EventBuilder {
 	}
 }
 
-/** TF2's manifest: its root name and the animation files it lists, in order. */
-function readManifest(base: BaseView): { files: string[]; name: string } {
-	const manifest = rootBlock(parseVdf(base.text(ANIMATION_MANIFEST)));
-	const files = manifest.value.flatMap((pair) =>
-		typeof pair.value === "string" && sameKey(pair.key, "file")
-			? [pair.value]
-			: []
-	);
-	return { files, name: manifest.key };
-}
-
-/** The events this layout needs; empty when it changes no animation. */
-export function buildAnimations(
+/** The animation files this layout changes; empty when it changes none. */
+export function editAnimations(
 	base: BaseView,
 	input: AnimationInput
-): AnimEvent[] {
-	const defaults = readManifest(base).files.map((file) =>
-		parseAnimations(base.text(file))
-	);
-	const builder = new EventBuilder(defaults);
+): Map<string, string> {
+	const editor = new AnimationEditor(base);
 	const { colours, resting } = input;
-	builder.state(
+	editor.state(
 		"HudHealthBonusPulse",
 		colours.healthBuffed,
 		STATE_PANELS.healthBuffed,
 		resting
 	);
-	builder.state(
+	editor.state(
 		"HudHealthDyingPulse",
 		colours.healthLow,
 		STATE_PANELS.healthLow,
 		resting
 	);
-	builder.state(
+	editor.state(
 		"HudLowAmmoPulse",
 		colours.ammoLow,
 		STATE_PANELS.ammoLow,
 		resting
 	);
 	if (colours.uberCharged) {
-		builder.extend(
+		editor.extend(
 			"HudMedicCharged",
 			CHARGE_PANELS.map((panel) =>
 				setColour(panel, colours.uberCharged ?? "", "0.1")
 			),
 			CHARGE_PANELS
 		);
-		builder.extend(
+		editor.extend(
 			"HudMedicChargedStop",
 			CHARGE_PANELS.map((panel) => setColour(panel, resting(panel))),
 			CHARGE_PANELS
 		);
 	}
 	if (input.hitmarker) {
-		builder.extend("DamagedPlayer", [
+		editor.extend("DamagedPlayer", [
 			{
 				args: ["Animate", HITMARKER_PANEL, "Alpha", "255", "Linear", "0", "0"],
 			},
@@ -162,18 +223,5 @@ export function buildAnimations(
 			},
 		]);
 	}
-	return builder.events;
-}
-
-export function animationFile(events: readonly AnimEvent[]): string {
-	return `// Made by titan.tf: colour states and hitmarker.\r\n${writeAnimations(events)}`;
-}
-
-/** TF2's manifest with the HUD's own file first, so its events win. */
-export function animationManifest(base: BaseView): string {
-	const { files, name } = readManifest(base);
-	const entries = [TITAN_ANIMATIONS, ...files].map((file) =>
-		leaf("file", file)
-	);
-	return writeVdf({ directives: [], pairs: [block(name, entries)] });
+	return editor.changed();
 }

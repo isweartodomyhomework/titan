@@ -18,7 +18,8 @@ const ESCAPE_OF: Record<string, string> = {
 	"\t": "\\t",
 };
 
-function quote(text: string, escapes: boolean): string {
+/** One quoted token. */
+export function quote(text: string, escapes: boolean): string {
 	if (escapes) {
 		return `"${text.replace(ESCAPED, (char) => ESCAPE_OF[char] ?? char)}"`;
 	}

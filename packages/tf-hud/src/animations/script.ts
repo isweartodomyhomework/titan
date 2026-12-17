@@ -7,13 +7,23 @@ import { conditionHolds, type Platform } from "../vdf/merge";
 import { sameKey } from "../vdf/model";
 import { type Token, tokenize, VdfSyntaxError } from "../vdf/tokens";
 
+/** Where something stands in the text of its file. */
+export interface TextSpan {
+	end: number;
+	start: number;
+}
+
 export interface AnimCommand {
 	/** The command and its arguments: ["Animate", "Panel", "Alpha", "255", ...]. */
 	args: string[];
+	/** Only when parsed with `spans`: the command without its line. */
+	at?: TextSpan;
 	condition?: string;
 }
 
 export interface AnimEvent {
+	/** Only when parsed with `spans`: from the event keyword past its }. */
+	at?: TextSpan;
 	commands: AnimCommand[];
 	/** Platform condition on the event line, like "$WIN32". */
 	condition?: string;
@@ -22,7 +32,31 @@ export interface AnimEvent {
 
 type StringToken = Extract<Token, { kind: "string" }>;
 
-function readCommands(tokens: Token[], start: number): [AnimCommand[], number] {
+function openCommand(token: StringToken, spans: boolean): AnimCommand {
+	const at = { end: token.end, start: token.start };
+	return { args: [token.value], ...(spans ? { at } : {}) };
+}
+
+/** Adds the next word or the condition of a command. */
+function growCommand(
+	command: AnimCommand,
+	token: Extract<Token, { value: string }>
+): void {
+	if (token.kind === "condition") {
+		command.condition = token.value;
+	} else {
+		command.args.push(token.value);
+	}
+	if (command.at) {
+		command.at.end = token.end;
+	}
+}
+
+function readCommands(
+	tokens: Token[],
+	start: number,
+	spans: boolean
+): [AnimCommand[], number] {
 	const commands: AnimCommand[] = [];
 	let index = start;
 	let current: AnimCommand | undefined;
@@ -39,14 +73,14 @@ function readCommands(tokens: Token[], start: number): [AnimCommand[], number] {
 			if (!current) {
 				throw new VdfSyntaxError("Condition before any command", token.line);
 			}
-			current.condition = token.value;
+			growCommand(current, token);
 			continue;
 		}
 		if (current && token.line === line) {
-			current.args.push(token.value);
+			growCommand(current, token);
 			continue;
 		}
-		current = { args: [token.value] };
+		current = openCommand(token, spans);
 		({ line } = token);
 		commands.push(current);
 	}
@@ -56,7 +90,10 @@ function readCommands(tokens: Token[], start: number): [AnimCommand[], number] {
 	);
 }
 
-export function parseAnimations(text: string): AnimEvent[] {
+export function parseAnimations(
+	text: string,
+	{ spans = false }: { spans?: boolean } = {}
+): AnimEvent[] {
 	const tokens = tokenize(text);
 	const events: AnimEvent[] = [];
 	let index = 0;
@@ -79,9 +116,20 @@ export function parseAnimations(text: string): AnimEvent[] {
 		if (tokens[index]?.kind !== "open") {
 			throw new VdfSyntaxError(`Event ${name.value} has no {`, name.line);
 		}
-		const [commands, next] = readCommands(tokens, index + 1);
-		const event: AnimEvent = { commands, name: (name as StringToken).value };
-		events.push(condition === undefined ? event : { ...event, condition });
+		const [commands, next] = readCommands(tokens, index + 1, spans);
+		events.push({
+			...(spans
+				? {
+						at: {
+							end: (tokens[next - 1] as Token).end,
+							start: keyword.start,
+						},
+					}
+				: {}),
+			commands,
+			...(condition === undefined ? {} : { condition }),
+			name: (name as StringToken).value,
+		});
 		index = next;
 	}
 	return events;
@@ -96,14 +144,18 @@ function formatArg(arg: string): string {
 	return BARE.test(arg) ? arg : `"${arg}"`;
 }
 
+export function writeCommand(command: AnimCommand): string {
+	const suffix = command.condition ? ` [${command.condition}]` : "";
+	return `${command.args.map(formatArg).join("\t")}${suffix}`;
+}
+
 export function writeAnimations(events: readonly AnimEvent[]): string {
 	const out: string[] = [];
 	for (const event of events) {
 		const condition = event.condition ? ` [${event.condition}]` : "";
 		out.push(`event ${formatArg(event.name)}${condition}`, "{");
 		for (const command of event.commands) {
-			const suffix = command.condition ? ` [${command.condition}]` : "";
-			out.push(`\t${command.args.map(formatArg).join("\t")}${suffix}`);
+			out.push(`\t${writeCommand(command)}`);
 		}
 		out.push("}", "");
 	}

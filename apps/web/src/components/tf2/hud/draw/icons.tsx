@@ -1,5 +1,5 @@
-// The filled icons the board draws TF2's emblems and buttons with: weapons
-// in the kill feed, the main menu's buttons, the buildings, MvM's robots.
+// The filled icons the board draws TF2's small emblems and buttons with: the
+// weapon slots, the main menu's buttons and MvM's robots.
 // One path each on a 24 unit box, drawn in the current colour.
 
 const ICONS = {
@@ -21,7 +21,6 @@ const ICONS = {
 	skull:
 		"M12 2a9 9 0 0 1 9 9v4l-3 2v4H6v-4l-3-2v-4a9 9 0 0 1 9-9zm-4 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
 	speaker: "M3 9h4l5-5v16l-5-5H3zm12-1a5 5 0 0 1 0 8l-1-2a3 3 0 0 0 0-4z",
-	star: "M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z",
 	trophy:
 		"M6 2h12v3h3v3a5 5 0 0 1-5 5 5 5 0 0 1-3 2v3h3v3H8v-3h3v-3a5 5 0 0 1-3-2 5 5 0 0 1-5-5V5h3zm0 5H5v1a3 3 0 0 0 1 2zm12 0v3a3 3 0 0 0 1-2V7z",
 	tv: "M3 5h18v12H3zm6 14h6v2H9z",

@@ -1,10 +1,14 @@
-// The two pictures the board draws: a class emblem (where the game shows a
-// class, from the site's class sprites) and the map a screen is drawn over
-// (the TF2 main menu art the server covers use). CSS sets the shown size; width and height
-// only give the browser the shape before the file arrives.
+// The pictures the board draws: TF2's own HUD textures (lib/tf2/hud/pictures),
+// a class emblem from the site's class sprites where the game shows a small
+// class icon, and the map a screen is drawn over. CSS sets the shown size;
+// width and height only give the browser the shape before the file arrives.
 
 import type { TfClass } from "@hype/tf-stage";
+import { cn } from "@hype/ui/lib/utils";
 import Image from "next/image";
+import type { CSSProperties } from "react";
+
+import { isCornered, pictureUrl } from "@/lib/tf2/hud/pictures";
 
 export function ClassEmblem({ cls }: { cls: TfClass }) {
 	return (
@@ -14,16 +18,32 @@ export function ClassEmblem({ cls }: { cls: TfClass }) {
 	);
 }
 
-/** The server cover each screen's map set is drawn over. */
-const COVERS: Readonly<Record<string, string>> = {
-	"2fort": "classic",
-	badlands: "koth",
-	mannworks: "mvm",
-	upward: "payload",
-};
-
-function coverOf(set: string): string {
-	return `/servers/covers/${COVERS[set] ?? "classic"}.webp`;
+/** One of TF2's HUD pictures, filling its box; a colour multiplies it, as TF2's draw colour does. */
+export function Picture({
+	colour,
+	name,
+	style,
+}: {
+	colour?: string;
+	name: string;
+	style?: CSSProperties;
+}) {
+	return (
+		<i
+			className={cn(
+				"hb-pic",
+				colour && "is-tinted",
+				isCornered(name) && "is-cornered"
+			)}
+			style={
+				{
+					"--pic": `url("${pictureUrl(name)}")`,
+					...(colour ? { color: colour } : {}),
+					...style,
+				} as CSSProperties
+			}
+		/>
+	);
 }
 
 /** The map a screen is drawn over; the builder's own board loads it first. */
@@ -40,11 +60,11 @@ export function MapBackdrop({
 		<Image
 			alt=""
 			className={className}
-			height={720}
+			height={900}
 			loading={eager ? "eager" : "lazy"}
-			src={coverOf(set)}
+			src={pictureUrl(`maps/${set}`)}
 			unoptimized
-			width={1280}
+			width={1600}
 		/>
 	);
 }

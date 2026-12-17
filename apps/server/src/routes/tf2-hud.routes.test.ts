@@ -12,6 +12,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { rateLimitSubjectIp } from "@hype/contracts/client-ip";
@@ -34,6 +35,12 @@ import { setTestEnv } from "../testing/test-env";
 
 /** TF2's HUD files as far as these checks need them. */
 const HUD_BASE_DIR = join(import.meta.dir, "../services/tf2/hud/testing/base");
+const HUD_BASE_FILES = [
+	"resource/ui/hudplayerhealth.res",
+	"scripts/hudanimations.txt",
+	"scripts/hudanimations_manifest.txt",
+	"scripts/hudanimations_tf.txt",
+];
 const PATCH_VERSION = "8835751";
 /** The buckets of both HUD limits. */
 const HUD_LIMIT_KEYS = /^tf2\.hud\./;
@@ -279,13 +286,16 @@ describe("POST /api/hud/compile", () => {
 			expect(res.headers.get("content-disposition")).toBe(
 				'attachment; filename="test-hud-hud.zip"'
 			);
-			const files = [
-				...readZip(new Uint8Array(await res.arrayBuffer())).keys(),
-			];
-			expect(files.length).toBeGreaterThan(0);
-			expect(files.every((path) => path.startsWith("test-hud-hud/"))).toBe(
-				true
+			const files = readZip(new Uint8Array(await res.arrayBuffer()));
+			// A layout that changes nothing is TF2's own files and info.vdf.
+			expect([...files.keys()].toSorted()).toEqual(
+				["info.vdf", ...HUD_BASE_FILES].map((path) => `test-hud-hud/${path}`)
 			);
+			for (const path of HUD_BASE_FILES) {
+				expect(files.get(`test-hud-hud/${path}`)).toEqual(
+					new Uint8Array(readFileSync(join(HUD_BASE_DIR, path)))
+				);
+			}
 		}
 	});
 

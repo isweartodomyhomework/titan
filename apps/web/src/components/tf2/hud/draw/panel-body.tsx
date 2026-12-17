@@ -1,8 +1,7 @@
 // One panel drawn the way the game draws it: a drawing of its own when TF2
 // draws it in code (the kill feed, the class buttons), else by how it paints:
-// a label in its scheme font and colour, a progress bar, an image TF2 ships
-// (drawn as its shape, since the game's own images stay out of this site),
-// or a plain fill.
+// a label in its scheme font and colour, a progress bar, the picture TF2's
+// file names (a plain shape where it names none), or a plain fill.
 
 import type { PanelDef, ScreenId } from "@hype/tf-hud";
 import type { CSSProperties } from "react";
@@ -10,51 +9,26 @@ import type { CSSProperties } from "react";
 import type { BoardPanel } from "@/lib/tf2/hud/frames";
 import { panelKey } from "@/lib/tf2/hud/layout";
 import type { PreviewState } from "@/lib/tf2/hud/moment";
-import { panelColour, units } from "@/lib/tf2/hud/paint";
+import { panelColour, pictureColour, units } from "@/lib/tf2/hud/paint";
+import { panelPicture } from "@/lib/tf2/hud/pictures";
 import { barFill, isBar, PLAYERS } from "@/lib/tf2/hud/samples";
 
 import type { ArtProps } from "./context";
 import { GAME_ART } from "./game-art";
 import { Bar, Coin } from "./kit";
+import { Picture } from "./pictures";
 import { SCREEN_ART } from "./screen-art";
 import { PanelText } from "./text";
 
 const ART = { ...GAME_ART, ...SCREEN_ART };
 
-type Shape =
-	| "avatar"
-	| "blu"
-	| "coin"
-	| "cross"
-	| "cross-bg"
-	| "glow"
-	| "line"
-	| "logo"
-	| "low"
-	| "marker"
-	| "plate"
-	| "red"
-	| "ring";
+type Shape = "avatar" | "coin" | "line" | "plate";
 
 const SHAPES: Readonly<Record<string, Shape>> = {
-	active: "marker",
-	bar: "line",
-	blueBg: "blu",
-	blueImage: "blu",
-	bonus: "glow",
-	classImage: "coin",
-	cross: "cross",
-	crossBg: "cross-bg",
 	divider: "line",
 	footerLine: "line",
-	image: "coin",
 	line: "line",
 	line2: "line",
-	logo: "logo",
-	low: "low",
-	progress: "ring",
-	redBg: "red",
-	redImage: "red",
 	you: "coin",
 };
 
@@ -77,31 +51,32 @@ function shapeOf(def: PanelDef): Shape {
 	return SHAPES[def.id] ?? "plate";
 }
 
-/** An image panel as the shape the game's image has. */
+/** An image panel: the picture TF2's file names, else the shape of what the game fills in. */
 function PanelImage({
 	colour,
-	def,
+	panel,
 	screen,
 	state,
+	tint,
 }: {
 	colour?: string;
-	def: PanelDef;
+	panel: BoardPanel;
 	screen: ScreenId;
 	state: PreviewState;
+	/** The colour the layout sets, over a picture's own. */
+	tint?: string;
 }) {
+	const picture = panelPicture(panel, state.cls);
+	if (picture) {
+		return <Picture colour={tint} name={picture} />;
+	}
+	const { def } = panel;
 	const shape = shapeOf(def);
 	const style = colour ? { color: colour } : undefined;
 	if (shape === "coin") {
 		return (
 			<span className="hb-img hb-img--coin" style={style}>
 				<Coin cls={state.cls} />
-			</span>
-		);
-	}
-	if (shape === "logo") {
-		return (
-			<span className="hb-img hb-img--logo" style={style}>
-				Team Fortress 2
 			</span>
 		);
 	}
@@ -112,9 +87,7 @@ function PanelImage({
 			</span>
 		);
 	}
-	return (
-		<i className={`hb-img hb-img--${shape} is-${state.health}`} style={style} />
-	);
+	return <i className={`hb-img hb-img--${shape}`} style={style} />;
 }
 
 /** An element or a part, drawn by its own drawing or by how it paints. */
@@ -136,9 +109,10 @@ export function PanelBody(props: ArtProps) {
 			return (
 				<PanelImage
 					colour={colour}
-					def={panel.def}
+					panel={panel}
 					screen={ctx.screen}
 					state={ctx.state}
+					tint={pictureColour(panel, ctx.layout, ctx.state)}
 				/>
 			);
 		case "fill":

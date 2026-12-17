@@ -58,15 +58,51 @@ export const STATE_PICKS = {
 	}[];
 };
 
-/** The numbers each state shows. */
-export const STATE_VALUES = {
-	ammo: { full: { clip: 6, reserve: 32 }, low: { clip: 1, reserve: 4 } },
-	health: { buffed: 185, low: 38, normal: 125 },
-	uber: { charging: 64, full: 100 },
-} as const;
+/** Each class's health, and its first weapon's clip and the ammo it carries. */
+const CLASS_NUMBERS: Readonly<
+	Record<TfClass, { clip?: number; health: number; reserve: number }>
+> = {
+	demoman: { clip: 4, health: 175, reserve: 16 },
+	engineer: { clip: 6, health: 125, reserve: 32 },
+	heavy: { health: 300, reserve: 200 },
+	medic: { clip: 40, health: 150, reserve: 150 },
+	pyro: { health: 175, reserve: 200 },
+	scout: { clip: 6, health: 125, reserve: 32 },
+	sniper: { health: 125, reserve: 25 },
+	soldier: { clip: 4, health: 200, reserve: 20 },
+	spy: { clip: 6, health: 125, reserve: 24 },
+};
+
+const HEALTH_SHARE = { buffed: 1.5, low: 0.2, normal: 1 } as const;
+
+/** Your health and the most your class starts with. */
+export function playerHealth({ cls, health }: PreviewState): {
+	health: number;
+	max: number;
+} {
+	const max = CLASS_NUMBERS[cls].health;
+	return { health: Math.round(max * HEALTH_SHARE[health]), max };
+}
+
+/** The ammo your class's first weapon shows; one without a clip has only the reserve. */
+export function playerAmmo({ ammo, cls }: PreviewState): {
+	clip?: number;
+	reserve: number;
+} {
+	const { clip, reserve } = CLASS_NUMBERS[cls];
+	if (ammo === "full") {
+		return { clip, reserve };
+	}
+	return { clip: clip && 1, reserve: Math.round(reserve * 0.1) };
+}
+
+/** How full the ÜberCharge is, in percent. */
+export const UBER = { charging: 64, full: 100 } as const;
 
 type Shows = boolean | ((state: PreviewState) => boolean);
 
+const hasClip = (state: PreviewState) =>
+	CLASS_NUMBERS[state.cls].clip !== undefined;
 const onPoints = (state: PreviewState) => state.objective !== "ctf";
 const playing =
 	(...classes: TfClass[]) =>
@@ -83,10 +119,10 @@ const MOMENTS: Readonly<Record<string, Shows>> = {
 	"freezecam:screenshot": true,
 	"freezecam:weapon": true,
 	"game:ammo": (state) => state.cls !== "medic",
-	"game:ammo.clip": true,
+	"game:ammo.clip": hasClip,
 	"game:ammo.low": (state) => state.ammo === "low",
-	"game:ammo.noClip": false,
-	"game:ammo.reserve": true,
+	"game:ammo.noClip": (state) => !hasClip(state),
+	"game:ammo.reserve": hasClip,
 	"game:bossHealth": false,
 	"game:bowCharge": playing("sniper"),
 	"game:buildings": playing("engineer"),
@@ -96,17 +132,22 @@ const MOMENTS: Readonly<Record<string, Shows>> = {
 	"game:controlPoints": onPoints,
 	"game:demoCharge": playing("demoman"),
 	"game:disguise": playing("spy"),
+	"game:disguise.model": false,
 	"game:flags": (state) => state.objective === "ctf",
 	"game:flags.carried": false,
 	"game:health.bonus": (state) => state.health !== "normal",
+	// TF2 writes the most your class has only while you have less.
+	"game:health.max": (state) => state.health === "low",
 	"game:itemMeter": playing("scout"),
 	"game:kothTimer": (state) => state.objective === "koth",
 	"game:metal": playing("engineer"),
+	// The 3D model is TF2's default, so the flat picture stays off.
 	"game:playerClass.image": false,
+	"game:playerClass.imageBg": false,
 	"game:playerClass.spy": false,
 	"game:roundCounter": false,
 	"game:streak": false,
-	"game:targetId": true,
+	"game:targetId": false,
 	"game:targetId.health": false,
 	"game:timer": (state) => state.objective !== "koth",
 	"game:timer.overtime": false,

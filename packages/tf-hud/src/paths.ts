@@ -25,22 +25,6 @@ export function resolveRelative(fromFile: string, relative: string): string {
 	return normalisePath(folder ? `${folder}/${relative}` : relative);
 }
 
-/** The relative path from one file's folder to another file, for #base lines. */
-export function relativeTo(fromFile: string, toFile: string): string {
-	const from = normalisePath(fromFile).split("/").slice(0, -1);
-	const to = normalisePath(toFile).split("/");
-	let shared = 0;
-	while (
-		shared < from.length &&
-		shared < to.length - 1 &&
-		from[shared] === to[shared]
-	) {
-		shared += 1;
-	}
-	const up = from.slice(shared).map(() => "..");
-	return [...up, ...to.slice(shared)].join("/");
-}
-
 /**
  * True for a file's own name with no folder in it: no slash, backslash or
  * drive colon, and not "." or "..". An uploaded file is named this way, so a

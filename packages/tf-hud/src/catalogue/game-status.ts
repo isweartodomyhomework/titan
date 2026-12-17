@@ -95,6 +95,7 @@ export const STATUS_ELEMENTS: readonly ElementDef[] = [
 		parts: [
 			part("name", "Disguise name", "DisguiseNameLabel", "text"),
 			part("weapon", "Disguise weapon", "WeaponNameLabel", "text"),
+			part("health", "Health", "SpectatorGUIHealth", "none"),
 			part("model", "Weapon model", "itemmodelpanel", "none"),
 			part("bg", "Background", "DisguiseStatusBG", "image", { decor: true }),
 		],
@@ -163,6 +164,13 @@ export const STATUS_ELEMENTS: readonly ElementDef[] = [
 				part("playingToBg", "Playing to background", "PlayingToBG", "image", {
 					decor: true,
 				}),
+				part("leftBg", "BLU background", "LeftSideBG", "image", {
+					decor: true,
+				}),
+				part("rightBg", "RED background", "RightSideBG", "image", {
+					decor: true,
+				}),
+				part("outline", "Outline", "OutlineBG", "image", { decor: true }),
 				part("blueFlag", "BLU flag", "BlueFlag", "none"),
 				part("redFlag", "RED flag", "RedFlag", "none"),
 				part("carried", "Carried flag", "CaptureFlag", "none"),

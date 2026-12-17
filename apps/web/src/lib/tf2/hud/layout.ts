@@ -42,8 +42,9 @@ export function panelKey(
 	return part ? `${screen}:${element}.${part}` : `${screen}:${element}`;
 }
 
-export const DEFAULT_NAME = "My HUD";
+export const DEFAULT_NAME = "TF2 Default";
 
+/** TF2's own HUD with nothing changed, the same as the first preset. */
 export function emptyLayout(name = DEFAULT_NAME): HudLayout {
 	return {
 		fonts: [],

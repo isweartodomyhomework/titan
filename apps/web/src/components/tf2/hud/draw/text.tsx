@@ -35,9 +35,25 @@ export function PanelText({
 	const part = panel === element ? undefined : panel.def;
 	const wraps =
 		font !== undefined && panel.frame.tall >= font.size * WRAP_LINES;
+	const text = sampleText(ctx.screen, element.def, part, ctx.state);
+	const { shadow } = panel;
 	return (
-		<span className={wraps ? "hb-text is-wrap" : "hb-text"} style={style}>
-			{sampleText(ctx.screen, element.def, part, ctx.state)}
-		</span>
+		<>
+			{shadow ? (
+				<span
+					className={wraps ? "hb-text is-wrap" : "hb-text"}
+					style={{
+						...style,
+						color: shadow.colour,
+						transform: `translate(${units(shadow.left)}, ${units(shadow.top)})`,
+					}}
+				>
+					{text}
+				</span>
+			) : null}
+			<span className={wraps ? "hb-text is-wrap" : "hb-text"} style={style}>
+				{text}
+			</span>
+		</>
 	);
 }

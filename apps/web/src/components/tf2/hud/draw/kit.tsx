@@ -1,6 +1,6 @@
 // The small pieces the board draws TF2's panels with: text in a scheme font
-// (with the theme's role font swapped in), plates, bars, class coins and the
-// health cross. Every length is in TF2's units (units()), so a drawing scales
+// (with the theme's role font swapped in), plates, bars, class emblems and
+// the health cross. Every length is in TF2's units (units()), so a drawing scales
 // with the board the way the HUD scales with the screen.
 
 import type { SchemeFontDefaults } from "@hype/tf-hud/server";
@@ -16,20 +16,24 @@ import {
 } from "@/lib/tf2/hud/paint";
 
 import type { DrawContext } from "./context";
-import { ClassEmblem } from "./pictures";
+import { ClassEmblem, Picture } from "./pictures";
 
 /** Scheme faces the drawings use where a panel names none in TF2's files. */
 export const FACES = {
+	/** HudFontMediumSmall: the round timers. */
+	clock: { family: "TF2", tall: 18, weight: 500 },
 	/** HudFontSmallest: small labels. */
 	label: { family: "TF2 Secondary", tall: 11, weight: 500 },
-	/** HudFontMediumSmall: names and headings. */
+	/** HudFontSmall: names and headings. */
 	name: { family: "TF2 Secondary", tall: 14, weight: 500 },
 	/** HudFontMedium: big numbers. */
-	number: { family: "TF2 Build", tall: 24, weight: 500 },
+	number: { family: "TF2", tall: 24, weight: 500 },
 	/** Default: Verdana bold, the kill feed and small print. */
-	small: { family: "Verdana", tall: 8, weight: 900 },
+	small: { family: "Verdana", tall: 8.9, weight: 900 },
 	/** HudFontSmallBold: short numbers. */
 	smallNumber: { family: "TF2 Build", tall: 14, weight: 500 },
+	/** SpectatorVerySmall: the number in a small health cross. */
+	tiny: { family: "Verdana", tall: 7, weight: 400 },
 } as const satisfies Record<string, SchemeFontDefaults>;
 
 /** Text in a font as the board draws it. */
@@ -129,9 +133,6 @@ export function Coin({ cls }: { cls: TfClass | "random" }) {
 	);
 }
 
-/** TF2's health cross: arms two fifths of its size, wide enough for the number. */
-const CROSS = "M7.2 0h9.6v7.2H24v9.6h-7.2V24H7.2v-7.2H0V7.2h7.2z";
-
 /** The health cross with a number on it, as target IDs and the freeze panel show it. */
 export function HealthCross({
 	ctx,
@@ -142,10 +143,9 @@ export function HealthCross({
 }) {
 	return (
 		<span className="hb-cross">
-			<svg aria-hidden="true" viewBox="0 0 24 24">
-				<path d={CROSS} />
-			</svg>
-			<FaceWords ctx={ctx} face={FACES.smallNumber}>
+			<Picture name="health-bg" />
+			<Picture name="health-color" style={{ inset: "4%" }} />
+			<FaceWords ctx={ctx} face={FACES.tiny}>
 				{value}
 			</FaceWords>
 		</span>

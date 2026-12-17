@@ -2,7 +2,17 @@
 // files a key can repeat with different [conditions], and block order is
 // draw and merge order.
 
+/** Where a pair stands in its text: the key, and its value or whole block. */
+export interface KvSpan {
+	end: number;
+	start: number;
+	valueEnd: number;
+	valueStart: number;
+}
+
 export interface KvPair {
+	/** Only when parsed with `spans`. */
+	at?: KvSpan;
 	/** Platform condition without brackets, like "$WIN32" or "!$X360". */
 	condition?: string;
 	key: string;

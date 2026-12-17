@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-import { hasHudBase, NO_BASE_REASON, testBase } from "../../test/base";
-import { seenPanel, seenValue, text } from "../../test/compiled";
+import {
+	HUD_BASE_DIR,
+	hasHudBase,
+	NO_BASE_REASON,
+	testBase,
+} from "../../test/base";
+import { changedFiles, seenPanel, seenValue, text } from "../../test/compiled";
 import { everythingLayout } from "../../test/everything";
 import { findScreen, HUD_SCREENS, partFile } from "../catalogue";
 import { formatPos } from "../coords/coords";
@@ -10,10 +18,17 @@ import { hudLayoutSchema, type PlacementChange } from "../schema/layout";
 import { findValue, isBlock } from "../vdf/model";
 import { parseVdf } from "../vdf/parse";
 import { readZip } from "../zip/zip";
-import { compileHud, hudFolderName, PRISTINE_ROOT } from "./compile";
+import { compileHud, hudFolderName } from "./compile";
 import { packHud } from "./package";
 
-const BASE_LINE = /^#base "(.+)"$/m;
+/** Lists of engine events, which a HUD must not freeze. */
+const EVENT_LIST = /events\.res$/;
+const COMMENT = /\/\/.*$/;
+const XPOS_90 = /^\s*"xpos(?:_minmode)?"\s+"90"/;
+
+function sha256(bytes: Uint8Array | undefined): string | undefined {
+	return bytes && createHash("sha256").update(bytes).digest("hex");
+}
 
 function expectPlaced(
 	hud: ReturnType<typeof compileHud>,
@@ -66,31 +81,60 @@ describe.skipIf(!hasHudBase)(`compileHud (${NO_BASE_REASON})`, () => {
 	const build = (layout: unknown) =>
 		compileHud(hudLayoutSchema.parse(layout), { base: testBase() });
 
-	test("an empty layout is a valid HUD of just info.vdf and a readme", () => {
-		const hud = build({ name: "Plain", schemaVersion: 1 });
-		expect([...hud.files.keys()]).toEqual(["info.vdf", "readme.txt"]);
-		expect(text(hud, "info.vdf")).toContain('"ui_version"\t"3"');
-		expect(text(hud, "readme.txt")).toContain(base?.patchVersion ?? "");
+	test("TF2 Default downloads as TF2's own files, byte for byte", () => {
+		const layout = HUD_PRESETS[0]?.layout;
+		if (!layout) {
+			throw new Error("No first preset");
+		}
+		const zip = readZip(packHud(compileHud(layout, { base: testBase() })));
+		const root = "tf2-default-hud/";
+		const info = zip.get(`${root}info.vdf`);
+		expect(new TextDecoder().decode(info)).toContain('"ui_version"\t"3"');
+		zip.delete(`${root}info.vdf`);
+		// Read from disk, not through the base reader the compiler uses.
+		const own = testBase()
+			.paths()
+			.filter((path) => !EVENT_LIST.test(path));
+		expect([...zip.keys()].sort()).toEqual(
+			own.map((path) => `${root}${path}`).sort()
+		);
+		for (const path of own) {
+			expect([path, sha256(zip.get(`${root}${path}`))]).toEqual([
+				path,
+				sha256(readFileSync(join(HUD_BASE_DIR, path))),
+			]);
+		}
+		for (const path of [
+			"resource/clientscheme.res",
+			"resource/ui/hudplayerhealth.res",
+			"scripts/hudanimations_manifest.txt",
+			"scripts/hudanimations_tf.txt",
+			"scripts/hudlayout.res",
+		]) {
+			expect(own).toContain(path);
+		}
 	});
 
 	for (const preset of HUD_PRESETS) {
-		test(`preset ${preset.id} builds, layers every file over its default, and zips`, () => {
+		test(`preset ${preset.id} holds every TF2 file, changed in place, and zips`, () => {
 			const hud = compileHud(preset.layout, { base: testBase() });
-			expect(hud.files.has("info.vdf")).toBe(true);
-			expect(hud.files.has("scripts/hudlayout.res")).toBe(true);
-			for (const [path, content] of hud.files) {
-				if (path.startsWith(PRISTINE_ROOT) || !path.endsWith(".res")) {
-					continue;
+			const changed = changedFiles(hud);
+			expect(changed.length === 0).toBe(preset.id === "tf2default");
+			expect([...hud.files.keys()].filter((path) => !base?.has(path))).toEqual([
+				"info.vdf",
+			]);
+			for (const path of changed) {
+				const was = base?.read(path) ?? "";
+				const now = text(hud, path);
+				if (path.endsWith(".res")) {
+					const doc = parseVdf(now);
+					// No #base line but the ones TF2's own file has.
+					expect(doc.directives).toEqual(parseVdf(was).directives);
 				}
-				const target = BASE_LINE.exec(String(content))?.[1];
-				expect([path, target]).toEqual([
-					path,
-					expect.stringContaining(`${PRISTINE_ROOT}/${path}`),
-				]);
-				expect(hud.files.get(`${PRISTINE_ROOT}/${path}`)).toBe(
-					base?.read(path)
-				);
-				expect(() => parseVdf(String(content))).not.toThrow();
+				// TF2's comments and blank lines are all still there.
+				const kept = (file: string) =>
+					file.split("\n").filter((line) => !line.replace(COMMENT, "").trim());
+				expect(kept(now)).toEqual(kept(was));
 			}
 			const zip = readZip(packHud(hud));
 			expect([...zip.keys()].sort()).toEqual(
@@ -101,6 +145,34 @@ describe.skipIf(!hasHudBase)(`compileHud (${NO_BASE_REASON})`, () => {
 			).toContain(hud.folder);
 		});
 	}
+
+	test("one change touches one file, and only its own lines", () => {
+		const hud = build({
+			name: "One",
+			schemaVersion: 1,
+			screens: {
+				game: {
+					elements: {
+						health: {
+							parts: {
+								value: { placement: { x: { align: "start", offset: 90 } } },
+							},
+						},
+					},
+				},
+			},
+		});
+		const file = "resource/ui/hudplayerhealth.res";
+		expect(changedFiles(hud)).toEqual([file]);
+		const was = (base?.read(file) ?? "").split("\n");
+		const now = text(hud, file).split("\n");
+		expect(now).toHaveLength(was.length);
+		const lines = now.filter((line, index) => line !== was[index]);
+		expect(lines.length).toBeGreaterThan(0);
+		for (const line of lines) {
+			expect(line).toMatch(XPOS_90);
+		}
+	});
 
 	test("the same layout always gives the same zip", () => {
 		const layout = HUD_PRESETS[1]?.layout;

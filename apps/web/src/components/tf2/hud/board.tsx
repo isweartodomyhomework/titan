@@ -129,23 +129,6 @@ function Picked({ panel }: { panel: BoardPanel }) {
 	);
 }
 
-/** Your weapon in first person, under the HUD; see-through with the switch. */
-function Viewmodel({ clear }: { clear: boolean }) {
-	return (
-		<svg
-			aria-hidden="true"
-			className={cn("hb-viewmodel", clear && "is-clear")}
-			preserveAspectRatio="none"
-			viewBox="0 0 200 140"
-		>
-			<path d="M18 60 150 6l14 34L42 112Z" fill="#4b4642" />
-			<path d="M18 60l24 52-10 6-22-50Z" fill="#2a2725" />
-			<path d="M96 70h44l40 70H100Z" fill="#c4956a" />
-			<path d="M120 80l16-6 10 22-16 6Z" fill="#33302c" />
-		</svg>
-	);
-}
-
 export interface BoardHandlers {
 	onPointerCancel: (event: PointerEvent<HTMLElement>) => void;
 	onPointerDown: (event: PointerEvent<HTMLElement>) => void;
@@ -202,9 +185,6 @@ export function HudBoard({
 		>
 			<MapBackdrop className="hb-board__set" eager={!still} set={screen.set} />
 			<div className="hb">
-				{screen.id === "game" ? (
-					<Viewmodel clear={ctx.layout.toggles.transparent} />
-				) : null}
 				{drawOrder(elements).map((element) => (
 					<ElementBox
 						ctx={ctx}

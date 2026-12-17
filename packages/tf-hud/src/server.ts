@@ -15,7 +15,6 @@ export {
 	type CompileOptions,
 	compileHud,
 	hudFolderName,
-	PRISTINE_ROOT,
 } from "./compile/compile";
 export {
 	describeDefaults,

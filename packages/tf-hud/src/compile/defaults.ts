@@ -23,6 +23,8 @@ const KEYS = [
 	"font",
 	"fgcolor",
 	"textAlignment",
+	"image",
+	"zpos",
 ] as const;
 
 export type PanelDefaults = Partial<Record<(typeof KEYS)[number], string>> & {
@@ -30,6 +32,8 @@ export type PanelDefaults = Partial<Record<(typeof KEYS)[number], string>> & {
 	colour?: string;
 	/** The scheme font that `font` names. */
 	face?: SchemeFontDefaults;
+	/** The label's shadow: the same text in a second panel, a little lower. */
+	shadow?: PanelDefaults;
 };
 
 /** A setting as TF2 sets it, with a colour or font name resolved. */
@@ -62,11 +66,14 @@ function panelKeys(
 	return panel ? (key) => findValue(panel, key) : undefined;
 }
 
+/** A shadow has no shadow of its own. */
+const SHADOW: Pick<PanelDef, "create" | "shadow"> = {};
+
 function read(
 	base: BaseView,
 	scheme: SchemeLookup,
 	ref: PanelRef,
-	def: PanelDef
+	def: Pick<PanelDef, "create" | "shadow">
 ): PanelDefaults | undefined {
 	const keys = panelKeys(base, ref, def.create);
 	if (!keys) {
@@ -81,10 +88,14 @@ function read(
 	}
 	const face = values.font && scheme.font(ref.file, values.font);
 	const colour = values.fgcolor && scheme.colour(ref.file, values.fgcolor);
+	const shadow =
+		def.shadow &&
+		read(base, scheme, { file: ref.file, panel: def.shadow }, SHADOW);
 	return {
 		...values,
 		...(face ? { face } : {}),
 		...(colour ? { colour } : {}),
+		...(shadow ? { shadow } : {}),
 	};
 }
 

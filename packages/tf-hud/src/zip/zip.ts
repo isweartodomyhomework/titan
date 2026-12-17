@@ -38,13 +38,33 @@ interface Packed {
 	size: number;
 }
 
+/**
+ * What each entry's bytes pack to, kept while those bytes live: every HUD
+ * holds the same few hundred TF2 files, which the base keeps in memory.
+ */
+const packedBytes = new WeakMap<
+	Uint8Array,
+	Pick<Packed, "crc" | "data" | "method">
+>();
+
+function packBytes(data: Uint8Array): Pick<Packed, "crc" | "data" | "method"> {
+	let packed = packedBytes.get(data);
+	if (!packed) {
+		const deflated = deflateRawSync(data, { level: 9 });
+		const useDeflate = deflated.length < data.length;
+		packed = {
+			crc: crc32(data),
+			data: useDeflate ? new Uint8Array(deflated) : data,
+			method: useDeflate ? DEFLATED : STORED,
+		};
+		packedBytes.set(data, packed);
+	}
+	return packed;
+}
+
 function pack(entry: ZipEntry, offset: number): Packed {
-	const deflated = deflateRawSync(entry.data, { level: 9 });
-	const useDeflate = deflated.length < entry.data.length;
 	return {
-		crc: crc32(entry.data),
-		data: useDeflate ? new Uint8Array(deflated) : entry.data,
-		method: useDeflate ? DEFLATED : STORED,
+		...packBytes(entry.data),
 		name: new TextEncoder().encode(entry.path),
 		offset,
 		size: entry.data.length,

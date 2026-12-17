@@ -6,7 +6,12 @@ import { findBlock, findValue, isBlock, type KvPair } from "../vdf/model";
 import type { BaseView } from "./base-view";
 import { schemeFor } from "./scheme";
 
-/** A scheme font as a 480 line tall screen draws it (its first entry). */
+/** The screen height the builder draws TF2 at, where an entry names a range. */
+const SCREEN_TALL = 1080;
+const UNITS_TALL = 480;
+const SPACES = /\s+/;
+
+/** A scheme font as a 1080 line screen draws it. */
 export interface SchemeFontDefaults {
 	family: string;
 	/** Height in 480 units. */
@@ -16,6 +21,23 @@ export interface SchemeFontDefaults {
 }
 
 const RGBA = /^\s*\d+\s+\d+\s+\d+(?:\s+\d+)?\s*$/;
+
+/**
+ * The height of a font entry in 480 units, or undefined when it is for other
+ * screens. vgui scales an entry with the screen unless it names a "yres"
+ * range; then its height is in pixels.
+ */
+function entryTall(entry: readonly KvPair[]): number | undefined {
+	const tall = Number(findValue(entry, "tall") ?? 0);
+	const range = findValue(entry, "yres");
+	if (!range) {
+		return tall;
+	}
+	const [from = 0, to = 0] = range.trim().split(SPACES).map(Number);
+	return from <= SCREEN_TALL && SCREEN_TALL <= to
+		? (tall * UNITS_TALL) / SCREEN_TALL
+		: undefined;
+}
 
 export class SchemeLookup {
 	readonly #base: BaseView;
@@ -35,19 +57,14 @@ export class SchemeLookup {
 	/** The font a panel of this file names, or undefined when its scheme lacks it. */
 	font(file: string, name: string): SchemeFontDefaults | undefined {
 		const font = findBlock(this.#section(file, "Fonts"), name);
-		const entry = font?.find(isBlock);
-		if (!(entry && isBlock(entry))) {
-			return;
+		for (const { value } of font?.filter(isBlock) ?? []) {
+			const family = findValue(value, "name");
+			const tall = entryTall(value);
+			if (family && tall !== undefined) {
+				const weight = Number(findValue(value, "weight") ?? 0);
+				return { family, tall, weight };
+			}
 		}
-		const family = findValue(entry.value, "name");
-		if (!family) {
-			return;
-		}
-		return {
-			family,
-			tall: Number(findValue(entry.value, "tall") ?? 0),
-			weight: Number(findValue(entry.value, "weight") ?? 0),
-		};
 	}
 
 	/** A colour as "R G B A": written out already, or a name in the scheme. */

@@ -27,6 +27,8 @@ export interface HudBaseManifest {
 }
 
 export interface HudBase {
+	/** One default file exactly as TF2 ships it, by lower case game path. */
+	bytes: (path: string) => Uint8Array | undefined;
 	has: (path: string) => boolean;
 	patchVersion: string;
 	paths: () => string[];
@@ -73,22 +75,38 @@ export function openHudBaseDir(dir: string): HudBase {
 			);
 		}
 	}
+	const raw = new Map<string, Uint8Array>();
 	const cache = new Map<string, string>();
 
-	function read(path: string): string | undefined {
+	function bytes(path: string): Uint8Array | undefined {
 		const key = normalisePath(path);
 		if (!known.has(key)) {
 			return;
 		}
+		let content = raw.get(key);
+		if (!content) {
+			content = new Uint8Array(readFileSync(join(dir, key)));
+			raw.set(key, content);
+		}
+		return content;
+	}
+
+	function read(path: string): string | undefined {
+		const key = normalisePath(path);
 		let text = cache.get(key);
 		if (text === undefined) {
-			text = decodeText(readFileSync(join(dir, key)));
+			const content = bytes(key);
+			if (!content) {
+				return;
+			}
+			text = decodeText(content);
 			cache.set(key, text);
 		}
 		return text;
 	}
 
 	return {
+		bytes,
 		has: (path) => known.has(normalisePath(path)),
 		patchVersion: manifest.patchVersion,
 		paths: () => [...known],

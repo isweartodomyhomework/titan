@@ -16,7 +16,13 @@ import type { SchemeFontDefaults } from "@hype/tf-hud/server";
 import type { CSSProperties } from "react";
 
 import type { BoardPanel } from "./frames";
-import { familyRole, familyStack, fontStack } from "./look";
+import {
+	familyRole,
+	familyStack,
+	fontName,
+	fontStack,
+	lineHeight,
+} from "./look";
 import type { PreviewState } from "./moment";
 import { cssWeight, isTanLight, rgbaColour } from "./scheme";
 
@@ -87,9 +93,20 @@ export function panelColour(
 	return rgbaColour(panel.defaults?.colour);
 }
 
+/** The colour a picture is multiplied with: none keeps TF2's own colours. */
+export function pictureColour(
+	panel: BoardPanel,
+	layout: HudLayout,
+	state: PreviewState
+): string | undefined {
+	return stateColour(panel, layout, state) ?? panel.style?.colour;
+}
+
 export interface PanelFont {
 	family: string;
-	/** Height in TF2's units. */
+	/** A line's height for a font size of 1. */
+	line: number;
+	/** A line's height in TF2's units. */
 	size: number;
 	weight: number;
 }
@@ -98,11 +115,20 @@ function sourceOf(layout: HudLayout, id: string): FontSource | undefined {
 	return layout.fonts.find((font) => font.id === id);
 }
 
+/** The line height of the font drawn: the layout's own, or this family. */
+function sourceLine(source: FontSource | undefined, family: string): number {
+	if (!source) {
+		return lineHeight(family);
+	}
+	return source.kind === "upload" ? 1 : lineHeight(fontName(source));
+}
+
 /** A layout font style as the board draws it. */
 export function styleFont(style: FontStyle, layout: HudLayout): PanelFont {
 	const source = sourceOf(layout, style.font);
 	return {
 		family: source ? fontStack(source) : familyStack(""),
+		line: sourceLine(source, "Verdana"),
 		size: style.size,
 		weight: style.weight ?? cssWeight(0),
 	};
@@ -118,6 +144,7 @@ export function faceFont(
 	const source = id ? sourceOf(layout, id) : undefined;
 	return {
 		family: source ? fontStack(source) : familyStack(face.family),
+		line: sourceLine(source, face.family),
 		size: face.tall,
 		weight: cssWeight(face.weight),
 	};
@@ -143,8 +170,9 @@ export function textStyle(
 		...(font
 			? {
 					fontFamily: font.family,
-					fontSize: units(font.size),
+					fontSize: units(font.size / font.line),
 					fontWeight: font.weight,
+					lineHeight: font.line,
 				}
 			: {}),
 	};

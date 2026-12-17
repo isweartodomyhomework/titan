@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { hasHudBase, NO_BASE_REASON, testBase } from "../../test/base";
-import { gameRead, seenValue, text } from "../../test/compiled";
+import { changedFiles, gameRead, seenValue, text } from "../../test/compiled";
 import { fakeFont } from "../../test/font";
+import { findEvent, parseAnimations } from "../animations/script";
 import { type HudLayoutInput, hudLayoutSchema } from "../schema/layout";
 import { findBlock, findValue, isBlock } from "../vdf/model";
 import { resolveFile } from "../vdf/resolve";
@@ -208,7 +209,7 @@ describe.skipIf(!hasHudBase)(`compiled styles (${NO_BASE_REASON})`, () => {
 		expect(findValue(giant, "name")).toBe("Verdana");
 	});
 
-	test("state colours and the hitmarker become animation events listed first", () => {
+	test("state colours and the hitmarker go into TF2's own animation events", () => {
 		const hud = build({
 			theme: {
 				colours: { healthBuffed: "#3399ff", uberCharged: "#ff00ff" },
@@ -221,19 +222,31 @@ describe.skipIf(!hasHudBase)(`compiled styles (${NO_BASE_REASON})`, () => {
 				transparent: false,
 			},
 		});
-		const events = text(hud, "scripts/hudanimations_titan.txt");
-		expect(events).toContain("event HudHealthBonusPulse\r\n");
-		expect(events).toContain(
-			"Animate\tPlayerStatusHealthValue\tFgColor\tTitanHealthBuff"
+		const file = "scripts/hudanimations_tf.txt";
+		const events = parseAnimations(text(hud, file));
+		const commands = (name: string) =>
+			findEvent([events], name)?.commands.map(({ args }) => args.join(" "));
+		expect(commands("HudHealthBonusPulse")).toEqual([
+			"Animate PlayerStatusHealthBonusImage Alpha 255 Linear 0.0 0.2",
+			"Animate PlayerStatusHealthBonusImage Alpha 0 Linear 0.2 0.4",
+			"RunEvent HudHealthBonusPulseLoop 0.4",
+			"Animate PlayerStatusHealthValue FgColor TitanHealthBuff Linear 0 0",
+		]);
+		expect(commands("HudHealthBonusPulseStop")).toContain(
+			"Animate PlayerStatusHealthValue FgColor TanDark Linear 0 0"
 		);
-		expect(events).toContain(
-			"Animate\tPlayerStatusHealthValue\tFgColor\tTanDark"
-		);
-		expect(events).toContain("Animate\tChargeMeter\tFgColor\tTitanUberCharged");
-		expect(events).toContain("event DamagedPlayer");
-		const manifest = text(hud, "scripts/hudanimations_manifest.txt");
-		expect(manifest.indexOf("hudanimations_titan.txt")).toBeLessThan(
-			manifest.indexOf("hudanimations_tf.txt")
+		// TF2's own colours of the charge meter make way for the chosen one.
+		expect(
+			commands("HudMedicCharged")?.filter((line) => line.includes("FgColor"))
+		).toEqual([
+			"Animate ChargeLabel FgColor TitanUberCharged Linear 0 0.1",
+			"Animate ChargeMeter FgColor TitanUberCharged Linear 0 0.1",
+		]);
+		expect(commands("DamagedPlayer")).toHaveLength(2);
+		const own = parseAnimations(testBase().read(file) ?? "");
+		expect(events.map(({ name }) => name)).toEqual(own.map(({ name }) => name));
+		expect(changedFiles(hud)).not.toContain(
+			"scripts/hudanimations_manifest.txt"
 		);
 		expect(seenValue(hud, HUDLAYOUT, ["TitanHitmarker"], "alpha")).toBe("0");
 	});

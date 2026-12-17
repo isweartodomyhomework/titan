@@ -3,9 +3,8 @@
 
 import type { HudBase } from "../base/base-dir";
 import type { PanelRef } from "../catalogue/types";
-import { normalisePath, resolveRelative } from "../paths";
-import { findPath, type KvPair, rootBlock } from "../vdf/model";
-import { parseVdf } from "../vdf/parse";
+import { normalisePath } from "../paths";
+import { findPath, type KvPair } from "../vdf/model";
 import { resolveFile } from "../vdf/resolve";
 
 export class BaseView {
@@ -16,12 +15,22 @@ export class BaseView {
 		this.#base = base;
 	}
 
-	get patchVersion(): string {
-		return this.#base.patchVersion;
-	}
-
 	has(file: string): boolean {
 		return this.#base.has(file);
+	}
+
+	/** Every file of the base, as game paths. */
+	paths(): string[] {
+		return this.#base.paths();
+	}
+
+	/** A default file exactly as TF2 ships it. */
+	bytes(file: string): Uint8Array {
+		const bytes = this.#base.bytes(file);
+		if (!bytes) {
+			throw new Error(`TF2's HUD has no ${file}`);
+		}
+		return bytes;
 	}
 
 	/** The raw text of a default file; throws when TF2 has no such file. */
@@ -50,29 +59,5 @@ export class BaseView {
 			return;
 		}
 		return findPath(this.resolved(ref.file), ref.panel);
-	}
-
-	/** The name of the file's root block, such as "Resource/UI/HudPlayerHealth.res". */
-	rootName(file: string): string {
-		return rootBlock(parseVdf(this.text(file))).key;
-	}
-
-	/** The file and every file it pulls in through #base, recursively. */
-	baseChain(file: string): string[] {
-		const chain: string[] = [];
-		const visit = (path: string) => {
-			const key = normalisePath(path);
-			if (chain.includes(key) || !this.has(key)) {
-				return;
-			}
-			chain.push(key);
-			for (const directive of parseVdf(this.text(key)).directives) {
-				if (directive.kind === "base") {
-					visit(resolveRelative(key, directive.path));
-				}
-			}
-		};
-		visit(file);
-		return chain;
 	}
 }

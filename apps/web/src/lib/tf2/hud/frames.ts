@@ -20,13 +20,22 @@ import type {
 	PanelDefaults,
 } from "@hype/tf-hud/server";
 
-import { type Extent, elementFrame, type Frame, panelRect } from "./geometry";
+import {
+	type Extent,
+	elementFrame,
+	type Frame,
+	panelRect,
+	screenExtent,
+} from "./geometry";
 import { elementStyle, sameTarget, type Target } from "./layout";
+import { rgbaColour } from "./scheme";
 
 export interface BoardPanel {
 	def: PanelDef;
 	defaults: PanelDefaults | undefined;
 	frame: Frame;
+	/** The shadow under a label: how far it lies from the text, and its colour. */
+	shadow: { colour: string | undefined; left: number; top: number } | undefined;
 	/** Whether the HUD draws it with this layout. */
 	shown: boolean;
 	style: PanelStyle | undefined;
@@ -38,6 +47,23 @@ export interface BoardElement extends BoardPanel {
 	defaults: ElementDefaults | undefined;
 	parts: BoardPanel[];
 	style: ElementStyle | undefined;
+}
+
+/** Where TF2 puts a label's shadow, measured from the label. */
+function shadowOf(
+	defaults: PanelDefaults | undefined,
+	parent: Extent
+): BoardPanel["shadow"] {
+	if (!defaults?.shadow) {
+		return;
+	}
+	const text = panelRect(defaults, undefined, parent);
+	const under = panelRect(defaults.shadow, undefined, parent);
+	return {
+		colour: rgbaColour(defaults.shadow.colour),
+		left: under.left - text.left,
+		top: under.top - text.top,
+	};
 }
 
 function partPanels(
@@ -64,6 +90,7 @@ function partPanels(
 				parentTop: frame.top,
 				top: frame.top + rect.top,
 			},
+			shadow: shadowOf(partDefaults, parent),
 			shown: panelShown(part, partStyle, layout.toggles, screen.id),
 			style: partStyle,
 			target: { element: def.id, part: part.id, screen: screen.id },
@@ -93,6 +120,7 @@ export function screenPanels(
 			defaults: element,
 			frame,
 			parts: partPanels(def, frame, layout, screen, element),
+			shadow: shadowOf(element, screenExtent(ratio)),
 			shown: panelShown(def, style, layout.toggles, screen.id, forced),
 			style,
 			target: { element: def.id, screen: screen.id },
@@ -166,15 +194,19 @@ const PAINT_LAYER: Readonly<Record<Paint, number>> = {
 	text: 3,
 };
 
+/** A panel's zpos; vgui reads a missing one as 0. */
+function depth(part: BoardPanel): number {
+	return Number.parseFloat(part.defaults?.zpos ?? "") || 0;
+}
+
 function layer(part: BoardPanel): number {
 	return PAINT_LAYER[part.def.paint] - (UNDER.test(part.def.id) ? 0.5 : 0);
 }
 
 /**
- * The order the board stacks an element's parts in: fills, then images,
- * then text on top, backgrounds under the rest, as TF2's files stack them
- * with zpos.
+ * The order the board stacks an element's parts in: by TF2's own zpos; parts
+ * on one level stack fills, then images, then text.
  */
 export function partOrder(parts: readonly BoardPanel[]): BoardPanel[] {
-	return parts.toSorted((a, b) => layer(a) - layer(b));
+	return parts.toSorted((a, b) => depth(a) - depth(b) || layer(a) - layer(b));
 }

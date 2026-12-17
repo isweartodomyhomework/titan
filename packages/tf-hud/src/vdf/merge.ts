@@ -5,8 +5,11 @@
 
 import { isBlock, type KvPair, sameKey } from "./model";
 
+/** The platforms TF2 runs on. */
+export const PLATFORMS = ["windows", "linux", "mac"] as const;
+
 /** The platform tags a PC client sees; everything else is false. */
-export type Platform = "windows" | "linux" | "mac";
+export type Platform = (typeof PLATFORMS)[number];
 
 const PLATFORM_TAGS: Record<Platform, readonly string[]> = {
 	linux: ["$WIN32", "$LINUX", "$POSIX"],
@@ -27,6 +30,14 @@ export function conditionHolds(condition: string, platform: Platform): boolean {
 	return condition
 		.split("||")
 		.some((any) => any.split("&&").every((term) => termHolds(term, tags)));
+}
+
+/** Whether something with this condition (or none) counts on a platform. */
+export function holdsOn(
+	condition: string | undefined,
+	platform: Platform
+): boolean {
+	return condition === undefined || conditionHolds(condition, platform);
 }
 
 /** Drops pairs whose condition fails and strips the ones that pass. */

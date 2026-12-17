@@ -1,5 +1,5 @@
-// The keys a layout changes, per file and panel. Each file ends up as a small
-// KeyValues document holding only those keys, laid over the default with #base.
+// The keys a layout changes, per file and panel: what the compiler then writes
+// into TF2's own files.
 
 import { normalisePath } from "../paths";
 import { isBlock, type KvPair, sameKey } from "../vdf/model";

@@ -106,7 +106,21 @@ describe.skipIf(!hasHudBase)(
 			// Chat panels read their fonts from chatscheme.res, not clientscheme.res.
 			expect(defaults.game.chat?.parts.history?.face).toMatchObject({
 				family: "Verdana",
-				tall: 12,
+			});
+			// A font with an entry per screen height is read at 1080 lines.
+			expect(defaults.game.killfeed?.settings.font?.face?.tall).toBeCloseTo(
+				20 / 2.25
+			);
+			expect(defaults.game.chat?.parts.history?.face?.tall).toBeCloseTo(
+				17 / 2.25
+			);
+			// The builder draws TF2's own pictures and text shadows from these.
+			expect(defaults.game.health?.parts.crossBg).toMatchObject({
+				image: "../hud/health_bg",
+				zpos: "3",
+			});
+			expect(defaults.game.flags?.parts.blueScore?.shadow).toMatchObject({
+				fgcolor: "Black",
 			});
 			expect(defaults.game.crosshair?.colour).toBe("242 242 242 255");
 			expect(defaults.game.killfeed?.settings).toMatchObject({

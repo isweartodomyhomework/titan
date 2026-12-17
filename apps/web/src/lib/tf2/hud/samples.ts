@@ -5,7 +5,7 @@
 import type { ElementDef, PanelDef, ScreenId } from "@hype/tf-hud";
 
 import { panelKey } from "./layout";
-import { type PreviewState, STATE_VALUES } from "./moment";
+import { type PreviewState, playerAmmo, playerHealth, UBER } from "./moment";
 
 type Sample = string | ((state: PreviewState) => string);
 
@@ -35,19 +35,19 @@ const TEXT: Readonly<Record<string, Sample>> = {
 	"freezecam:killer.name": "le_sapeur",
 	"freezecam:screenshot": "F5 saves a screenshot",
 	"game:alert": "Your team captured the point",
-	"game:ammo.clip": (state) => String(STATE_VALUES.ammo[state.ammo].clip),
-	"game:ammo.noClip": (state) => String(STATE_VALUES.ammo[state.ammo].reserve),
-	"game:ammo.reserve": (state) => String(STATE_VALUES.ammo[state.ammo].reserve),
+	"game:ammo.clip": (state) => String(playerAmmo(state).clip ?? ""),
+	"game:ammo.noClip": (state) => String(playerAmmo(state).reserve),
+	"game:ammo.reserve": (state) => String(playerAmmo(state).reserve),
 	"game:chat.filters": "Filters",
 	"game:countdown": "5",
 	"game:damage.lastDamage": "62",
-	"game:disguise.name": "Disguised as Scout",
+	"game:disguise.name": "batters_up",
 	"game:disguise.weapon": "Scattergun",
-	"game:flags.blueScore": "2",
-	"game:flags.playingTo": "Playing to 3",
-	"game:flags.redScore": "1",
-	"game:health.max": "150",
-	"game:health.value": (state) => String(STATE_VALUES.health[state.health]),
+	"game:flags.blueScore": "1",
+	"game:flags.playingTo": "Playing to: 3",
+	"game:flags.redScore": "2",
+	"game:health.max": (state) => String(playerHealth(state).max),
+	"game:health.value": (state) => String(playerHealth(state).health),
 	"game:hint": "Press E to call for a Medic",
 	"game:itemMeter.label": "Charge",
 	"game:metal.value": "200",
@@ -61,7 +61,7 @@ const TEXT: Readonly<Record<string, Sample>> = {
 	"game:timer.value": "4:59",
 	"game:timer.waiting": "Waiting for players",
 	"game:uber.count": "2",
-	"game:uber.label": (state) => `ÜberCharge ${STATE_VALUES.uber[state.uber]}%`,
+	"game:uber.label": (state) => `ÜberCharge ${UBER[state.uber]}%`,
 	"mvm:credits.value": "$400",
 	"scores:scoreboard.blueCount": "12 players",
 	"scores:scoreboard.blueName": "BLU",
@@ -154,7 +154,7 @@ export function isBar(part: PanelDef): boolean {
 /** How full a bar is in the preview, from 0 to 1. */
 export function barFill(element: string, state: PreviewState): number {
 	if (element === "uber") {
-		return STATE_VALUES.uber[state.uber] / 100;
+		return UBER[state.uber] / 100;
 	}
 	return element === "itemMeter" ? 1 : 0.6;
 }

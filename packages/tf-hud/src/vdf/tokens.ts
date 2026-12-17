@@ -3,11 +3,15 @@
 // Escape sequences are off by default, as for .res files: a backslash is a
 // plain character there (paths like "replay\thumbnails" must survive).
 
-export type Token =
+/** A token before its place in the text is known. */
+type Read =
 	| { kind: "open"; line: number }
 	| { kind: "close"; line: number }
 	| { kind: "condition"; line: number; value: string }
 	| { kind: "string"; line: number; quoted: boolean; value: string };
+
+/** `start` and `end` bound the token in the text, quotes and brackets included. */
+export type Token = Read & { end: number; start: number };
 
 export interface TokenizeOptions {
 	/** Turn \n, \t, \\ and \" into characters, like KeyValues with escapes on. */
@@ -44,7 +48,7 @@ interface Scan {
 	readonly text: string;
 }
 
-function readCondition(scan: Scan): Token {
+function readCondition(scan: Scan): Read {
 	const end = scan.text.indexOf("]", scan.index);
 	if (end === -1) {
 		throw new VdfSyntaxError("Unclosed condition", scan.line);
@@ -54,7 +58,7 @@ function readCondition(scan: Scan): Token {
 	return { kind: "condition", line: scan.line, value };
 }
 
-function readQuoted(scan: Scan, escapes: boolean): Token {
+function readQuoted(scan: Scan, escapes: boolean): Read {
 	const { text } = scan;
 	const start = scan.line;
 	let value = "";
@@ -81,7 +85,7 @@ function readQuoted(scan: Scan, escapes: boolean): Token {
 	return { kind: "string", line: start, quoted: true, value };
 }
 
-function readWord(scan: Scan): Token {
+function readWord(scan: Scan): Read {
 	const start = scan.index;
 	while (
 		scan.index < scan.text.length &&
@@ -113,7 +117,7 @@ function skipBlank(scan: Scan): boolean {
 	return true;
 }
 
-function readToken(scan: Scan, escapes: boolean): Token {
+function readToken(scan: Scan, escapes: boolean): Read {
 	const char = scan.text.charAt(scan.index);
 	if (char === "{" || char === "}") {
 		scan.index += 1;
@@ -134,7 +138,9 @@ export function tokenize(text: string, options: TokenizeOptions = {}): Token[] {
 	const tokens: Token[] = [];
 	while (scan.index < text.length) {
 		if (!skipBlank(scan)) {
-			tokens.push(readToken(scan, escapes));
+			const start = scan.index;
+			const token = readToken(scan, escapes);
+			tokens.push({ ...token, end: scan.index, start });
 		}
 	}
 	return tokens;
