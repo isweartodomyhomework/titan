@@ -56,10 +56,21 @@ stock int Titan_GetEntityCount()
 	return count;
 }
 
-/** More than `reserve` edicts are still free below the engine's limit. */
+/**
+ * Edicts freed in about the last second. The engine hands a freed edict out
+ * again only after that, so they still count against the limit (#730).
+ * titan-server publishes the number; 0 when it is not loaded.
+ */
+stock int Titan_LockedEdicts()
+{
+	ConVar locked = FindConVar("titan_edicts_locked");
+	return locked == null ? 0 : locked.IntValue;
+}
+
+/** More than `reserve` edicts are still free below the engine's limit, counting recently freed ones as used. */
 stock bool Titan_EntityRoom(int reserve = TITAN_ENTITY_RESERVE)
 {
-	return GetMaxEntities() - Titan_GetEntityCount() > reserve;
+	return GetMaxEntities() - Titan_GetEntityCount() - Titan_LockedEdicts() > reserve;
 }
 
 stock bool Titan_CanSpawnEntity()

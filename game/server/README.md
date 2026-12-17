@@ -52,7 +52,7 @@ run `setup.sh` again.
 | Key | Default | |
 |---|---|---|
 | `TITAN_HOSTNAME` | `titan.tf \| Test Server` | |
-| `TITAN_PORT`, `TITAN_MAXPLAYERS`, `TITAN_MAP` | `27015`, `24`, `ctf_2fort` | |
+| `TITAN_PORT`, `TITAN_MAXPLAYERS`, `TITAN_MAP` | `27015`, `24`, `ctf_2fort` | The public x1000 and MvM servers run `32` slots, the most TF2 takes without `-unrestricted_maxplayers` (do not use that flag). Slots are a start argument: a change needs `--restart`, a map change is not enough. Check `systemctl cat titan-tf2` for a drop-in that sets its own `ExecStart`, because it wins over this file. At 32 on x1000 keep the edict guard loaded ("Edict guard" below) |
 | `TITAN_PLUGINS` | `titan-api titan-law titan-modes titan-server titan-chat titan-maps titan-seasonal titan-mvm` | the set that is safe without a Game API key; `titan-admin` is skipped while there is no key (`secrets/api-token` and `TITAN_API_URL`; it kicks every player without ban data), and built when the key is installed in the same run |
 | `TITAN_SUPPLY` | `1` (not written to the file) | supply drops, vaults, chests, faucets and oddities: `setup.sh` adds `titan-supply` whenever `TITAN_PLUGINS` has `titan-economy` or `titan-consumables`; `0` keeps it off |
 | `TITAN_SM_STOCK` | the `keep` list of `game/vendor/stock-plugins.json` plus `mapchooser nominations rockthevote` | |
@@ -333,6 +333,18 @@ then `plugins/disabled/`, then `plugins/disabled/archive/multi-mod/`, `archive/a
 `archive/freak-fortress/` (`tf2_modelmanager`, `!mm`, reads `configs/tf2modelmanager/`). `trailgun` needs
 the VPhysics extension: setup-addons.sh installs the pinned build (gaejuck/vphysics v1.0.0-r100) when the
 list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs unload it for their map.
+
+### Edict guard
+
+The engine has 2048 edicts and hands a freed one out again only about a second later. On x1000,
+rockets, pipes, syringes, ragdolls and drops can free several hundred a second, so a full server can
+crash with `ED_Alloc: no free edicts` while far fewer are in use (a 32-player bot test did, titantf/titan#730).
+`titan-server` counts the edicts freed in the last 1.3 s every 0.1 s and publishes the number as
+`titan_edicts_locked`: `Titan_EntityRoom()` counts them as used, so titan's cosmetic and loot spawns
+stop early. It also raises Edict Limiter's `ed_lowedict_block_threshold` by the same number, so the
+engine's own spawns are refused for a moment instead of crashing, and it clears dropped weapons and
+ammo packs while fewer than 400 edicts are free. `sm_edicts` shows the numbers; each map's
+highest use is in the SourceMod log (`Edicts on this map: up to ...`). Keep `EdictLimiter` in `TITAN_HUB_PLUGINS`.
 `tf2-comp-fixes` has every fix off by default. `tf_econ_data` and `tf2items_giveweapon` stay out of the
 list: the mode configs load them and `unload_gamemodes.cfg` unloads them.
 

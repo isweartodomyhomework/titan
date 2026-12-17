@@ -11,7 +11,8 @@
 // team auto-assign, class panel, join welcome window and empty-server reload
 // (join.sp, pure.sp), and the
 // stock broadcast suppression / custom broadcasts of titan/function/block.sp
-// and broadcast.sp (gameevents.sp).
+// and broadcast.sp (gameevents.sp). The edict watchdog (edicts.sp) keeps the
+// engine from running out of edicts on busy x1000 servers.
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -20,6 +21,7 @@
 
 #include <sourcemod>
 #include <sdktools>
+#include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
 #include <ripext>
@@ -60,6 +62,7 @@
 #include "titan-server/join.sp"
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"
+#include "titan-server/edicts.sp"
 
 public Plugin myinfo =
 {
@@ -96,12 +99,14 @@ public void OnPluginStart()
 	Broadcast_Init();
 	Join_Init();
 	GameEvents_Init();
+	Edicts_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
 public void OnPluginEnd()
 {
 	Cvars_OnPluginEnd();
+	Edicts_OnPluginEnd();
 }
 
 public void OnAllPluginsLoaded()
@@ -139,11 +144,18 @@ public void OnMapStart()
 	Join_OnMapStart();
 	GameEvents_OnMapStart();
 	MapPool_OnMapStart();
+	Edicts_OnMapStart();
 }
 
 public void OnMapEnd()
 {
 	Status_OnMapEnd();
+	Edicts_OnMapEnd();
+}
+
+public void OnEntityDestroyed(int entity)
+{
+	Edicts_OnEntityDestroyed(entity);
 }
 
 public void OnConfigsExecuted()
