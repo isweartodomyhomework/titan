@@ -25,6 +25,7 @@ export function HqView({
 	headerActions,
 	hq,
 	links,
+	postsSlot,
 }: {
 	/** Picking and pinning contracts; absent, the HQ is read only. */
 	actions?: HqActions;
@@ -34,6 +35,8 @@ export function HqView({
 	headerActions?: ReactNode;
 	hq: GuildHq;
 	links: GuildLinks;
+	/** The guild's posts, drawn above the panels. */
+	postsSlot?: ReactNode;
 }) {
 	const [pickOpen, setPickOpen] = useState(false);
 	const nowMs = new Date(hq.now).getTime();
@@ -65,6 +68,7 @@ export function HqView({
 						week={week}
 					/>
 				) : null}
+				{postsSlot}
 				<HqPanels
 					actions={actions}
 					hq={hq}

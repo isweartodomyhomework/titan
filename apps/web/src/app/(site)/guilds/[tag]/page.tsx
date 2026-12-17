@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { GuildHqLive } from "@/components/guilds-hq/live/guild-hq-live";
+import type { GuildPostsPage } from "@/components/guilds-hq/live/guild-posts";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
@@ -14,6 +15,9 @@ const TAG_RE = /^[A-Za-z0-9]{2,5}$/;
 
 /** Lines of the guild log on the page; the whole log is on /activity. */
 const LOG_LINES = 8;
+
+/** Guild posts on the page; as GUILD_POSTS_FIRST of the list. */
+const POSTS = 5;
 
 const MINUTE_MS = 60_000;
 
@@ -41,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * /guilds/[tag]: the guild HQ (banner, all time numbers, picked contracts,
- * members, log). Members, invites, ranks and settings are on /guilds/[tag]/manage.
+ * posts, members, log). Members, invites, ranks and settings are on /guilds/[tag]/manage.
  */
 export default async function GuildPage({ params }: Props) {
 	const detail = await load((await params).tag);
@@ -49,11 +53,12 @@ export default async function GuildPage({ params }: Props) {
 	const nowMs = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
 	// The week's picked contracts are for members only.
 	const api = `/api/guilds/${encodeURIComponent(detail.guild.tag)}`;
-	const [contracts, activity, board] = await Promise.all([
+	const [contracts, activity, posts, board] = await Promise.all([
 		detail.viewer.rank
 			? apiGetOrNull<GuildContractWeek>(`${api}/contracts`)
 			: null,
 		apiGetOrNull<GuildActivity>(`${api}/activity`, { limit: LOG_LINES }),
+		apiGetOrNull<GuildPostsPage>(`${api}/posts`, { limit: POSTS }),
 		// Only its total is used: "#3 of 24 guilds".
 		apiGetOrNull<PageResult<GuildSummary>>("/api/guilds", { limit: 1 }),
 	]);
@@ -64,6 +69,7 @@ export default async function GuildPage({ params }: Props) {
 			contracts={contracts}
 			detail={detail}
 			nowMs={nowMs}
+			posts={posts}
 		/>
 	);
 }

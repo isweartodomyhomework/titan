@@ -13,6 +13,7 @@ import type { GuildLinks } from "../guilds-nav";
 import { HqView } from "../hq/hq-view";
 import { activityFrom } from "./activity-from";
 import { GuildContractsLive } from "./guild-contracts-live";
+import { GuildPosts, type GuildPostsPage } from "./guild-posts";
 import { hqFromDetail } from "./hq-from-detail";
 
 const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
@@ -32,6 +33,7 @@ export function GuildHqLive({
 	contracts = null,
 	detail,
 	nowMs,
+	posts = null,
 }: {
 	/** The newest lines of the guild log; null when it was not read. */
 	activity?: GuildActivity | null;
@@ -41,6 +43,8 @@ export function GuildHqLive({
 	contracts?: GuildContractWeek | null;
 	detail: GuildDetail;
 	nowMs: number;
+	/** The newest guild posts; null when they were not read. */
+	posts?: GuildPostsPage | null;
 }) {
 	const { guild, viewer } = detail;
 	const hq = useMemo(
@@ -90,6 +94,7 @@ export function GuildHqLive({
 			headerActions={header}
 			hq={hq}
 			links={links}
+			postsSlot={posts ? <GuildPosts initial={posts} tag={guild.tag} /> : null}
 		/>
 	);
 }
