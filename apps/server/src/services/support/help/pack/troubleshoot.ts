@@ -105,7 +105,7 @@ Custom item sounds switch on for your account once the content has downloaded. Y
 
 ## Other downloads
 
-The [Downloads](/downloads) page also has HUDs and mods for Machine Attacks, the mysthud2 HUD, sprays, the brand kit and wallpapers. HUDs and mods go in your \`tf/custom\` folder. See [How do I find my tf folder?](/help/article/26) if you are not sure where that is.
+The [Downloads](/downloads) page also has HUDs and mods for Machine Attacks, the mysthud HUD, sprays, the brand kit and wallpapers. HUDs and mods go in your \`tf/custom\` folder. See [How do I find my tf folder?](/help/article/26) if you are not sure where that is.
 
 Install guides for each download are in the [Downloads docs](https://titan.tf/docs/help/downloads).
 

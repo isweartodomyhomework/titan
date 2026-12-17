@@ -49,7 +49,7 @@ export const MODS: Record<string, ModInfo> = {
 		art: artIn("/extras/mysthud", 2, "/packs/hud.webp"),
 		by: "myst",
 		kind: "HUD",
-		links: [["Website", "https://mysthud2.titan.tf"]],
+		links: [["Website", "https://mysthud.titan.tf"]],
 		note: "TF2 uses one HUD at a time. Files you edit in its folder stay when it updates.",
 		team: "brand",
 	},

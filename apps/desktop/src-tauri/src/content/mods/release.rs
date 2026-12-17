@@ -15,10 +15,10 @@ use crate::state::AppState;
 const LATEST: &str = if cfg!(test) {
     "http://127.0.0.1:9/latest"
 } else {
-    "https://api.github.com/repos/titantf/mysthud2/releases/latest"
+    "https://api.github.com/repos/titantf/mysthud/releases/latest"
 };
 const ASSET: &str = "mysthud.zip";
-const ASSET_PREFIX: &str = "https://github.com/titantf/mysthud2/releases/download/";
+const ASSET_PREFIX: &str = "https://github.com/titantf/mysthud/releases/download/";
 const MAX_ASSET: u64 = 200 * 1024 * 1024;
 const MAX_JSON: u64 = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(6);

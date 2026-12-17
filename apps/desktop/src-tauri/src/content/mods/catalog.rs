@@ -52,7 +52,7 @@ pub const MODS: &[Mod] = &[
         group: Some(Group::Hud),
         version: "1.0.7",
         published_at: "2026-12-16T06:54:55Z",
-        url: "https://github.com/titantf/mysthud2/releases/download/v1.0.7/mysthud.zip",
+        url: "https://github.com/titantf/mysthud/releases/download/v1.0.7/mysthud.zip",
         size: 12_378_818,
         sha256: "8d242df0e779bd25473ac8aa523da7d1ea368cbfaeebaeac64ddb68248433a49",
         format: Format::Zip { strip: "" },

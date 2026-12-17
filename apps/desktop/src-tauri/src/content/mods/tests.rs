@@ -331,7 +331,7 @@ fn release_json(digest: &str, url: &str) -> release::Release {
 
 #[tokio::test]
 async fn mysthud_follows_its_releases() {
-    let url = "https://github.com/titantf/mysthud2/releases/download/v1.0.9/mysthud.zip";
+    let url = "https://github.com/titantf/mysthud/releases/download/v1.0.9/mysthud.zip";
     let digest = format!("sha256:{}", "a".repeat(64));
     assert!(release::offer(release_json("sha1:aa", url)).is_none());
     assert!(release::offer(release_json(&digest, "https://example.com/mysthud.zip")).is_none());
