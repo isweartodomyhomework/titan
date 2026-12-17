@@ -19,6 +19,7 @@ import {
 	GemIcon,
 	GlobeIcon,
 	KeyRoundIcon,
+	ListOrderedIcon,
 	type LucideIcon,
 	MailIcon,
 	MapIcon,
@@ -260,6 +261,13 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				queue: "mapRequests",
 				title: "Maps",
+			},
+			{
+				description: "Named map rotations and the servers that play them",
+				href: "/admin/servers/map-pools",
+				icon: ListOrderedIcon,
+				minRole: "mod",
+				title: "Map pools",
 			},
 			{
 				description: "Chat commands shown on /commands",

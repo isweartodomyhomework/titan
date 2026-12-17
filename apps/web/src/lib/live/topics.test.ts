@@ -80,6 +80,7 @@ const OWN_KEYS = new Set([
 	"components/secret-santa/chat-thread.tsx",
 	"components/secret-santa/use-santa.ts",
 	"components/servers/admin/builds-panel.tsx",
+	"components/servers/admin/map-pools/pool-queries.ts",
 	"components/servers/server-lobby.tsx",
 	"components/stats/item-counter.tsx",
 	"components/supply/admin/orders-queue.tsx",
