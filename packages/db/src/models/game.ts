@@ -384,6 +384,8 @@ const gameMotdTokenSchema = new Schema(
 		expiresAt: { required: true, type: Date },
 		redirect: { default: "/", type: String },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		/** sha256 of the server key that made it (as on `GameServer.apiKeyHash`); a token whose key was revoked is refused. */
+		serverKeyHash: { type: String },
 		steamId: { required: true, type: String },
 		/** sha256 of the token; the token itself is never stored. */
 		tokenHash: { required: true, type: String },

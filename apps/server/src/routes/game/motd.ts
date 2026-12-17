@@ -20,6 +20,8 @@ import {
 	logMotdRefusal,
 	MOTD_SESSION_SECONDS,
 	mintMotdLink,
+	motdServerAllowed,
+	serverKeyHashOf,
 	signCookieValue,
 	webOrigin,
 } from "../../services/game/core/motd";
@@ -44,7 +46,8 @@ export const motdTokenRoutes = new Hono<GameEnv>().post(
 			await mintMotdLink(
 				gameServer(c),
 				c.req.valid("param").steamId64,
-				c.req.valid("json").redirect
+				c.req.valid("json").redirect,
+				serverKeyHashOf(c.req.header("authorization"))
 			)
 		)
 );
@@ -84,6 +87,15 @@ export const motdPublicRoutes = new Hono<AppEnv>().get(
 		const claimed = await claimMotdToken(c.req.param("token"));
 		if (!claimed) {
 			logMotdRefusal("unknown_or_used");
+			return c.redirect(expired, 302);
+		}
+		// The server's key may have been revoked, or the server suspended,
+		// disabled or re-tiered, since it made the token.
+		if (!(await motdServerAllowed(claimed))) {
+			logMotdRefusal("server", {
+				serverId: claimed.serverId,
+				steamId: claimed.steamId,
+			});
 			return c.redirect(expired, 302);
 		}
 		// The account may have changed since the token was made.

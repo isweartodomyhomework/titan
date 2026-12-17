@@ -27,7 +27,10 @@ import { z } from "zod";
 import { validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import { SITE_ORIGIN } from "../../../lib/site";
-import { mintMotdLink } from "../../../services/game/core/motd";
+import {
+	mintMotdLink,
+	serverKeyHashOf,
+} from "../../../services/game/core/motd";
 import { pollGameChat } from "../../../services/game/players-chat/chat";
 import {
 	leaderboardNations,
@@ -80,7 +83,8 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 				await mintMotdLink(
 					gameServer(c),
 					c.req.valid("param").steamId64,
-					c.req.valid("query").redirect
+					c.req.valid("query").redirect,
+					serverKeyHashOf(c.req.header("authorization"))
 				)
 			);
 		}

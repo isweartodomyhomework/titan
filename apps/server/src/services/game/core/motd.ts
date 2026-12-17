@@ -10,13 +10,17 @@
 // - only for the account already linked to that SteamID (`user.steamId`),
 //   checked when the token is made and again when it is used. Nothing here
 //   creates an account or links a SteamID;
-// - every refusal is logged (`motd.signin.refused`); the token never is.
+// - every refusal is logged (`motd.signin.refused`); the token never is;
+// - a token is bound to the server key that made it: when that key is
+//   revoked, or the server is suspended, disabled or loses `sso`, its open
+//   tokens stop at once (checked in MongoDB at every landing).
 import { createHash, createHmac, randomBytes } from "node:crypto";
 
 import { hasRole } from "@hype/auth";
 import {
 	GameMotdTokenModel,
 	GamePresenceModel,
+	GameServerModel,
 	RoleGrantModel,
 	UserModel,
 } from "@hype/db";
@@ -25,8 +29,10 @@ import { ENV } from "../../../env.server";
 import { logEvent } from "../../../lib/request-log";
 import { getActiveBan } from "../../core/bans";
 import { isGrantActive, roleFromFlags } from "../../core/roles";
+import { hashServerToken } from "../../servers/tokens";
 import { GameRejection } from "./errors";
 import { isMotdSignInOn } from "./motd-flag";
+import { hasCapability, toServerCtx } from "./trust";
 import type { GameServerCtx } from "./types";
 
 export const MOTD_TOKEN_TTL_SECONDS = 60;
@@ -54,6 +60,7 @@ export type MotdRefusal =
 	| "not_present"
 	| "off"
 	| "rate_limited"
+	| "server"
 	| "staff"
 	| "steam_mismatch"
 	| "unknown_or_used";
@@ -141,10 +148,53 @@ const ACCOUNT_REJECTIONS: Record<
 	steam_mismatch: ["NO_ACCOUNT", "No account is linked to this SteamID", 404],
 };
 
+/** sha256 of the request's `Authorization: Bearer` server key (as on `GameServer.apiKeyHash`). */
+export function serverKeyHashOf(authorization: string | undefined): string {
+	const header = authorization ?? "";
+	return hashServerToken(
+		header.startsWith("Bearer ") ? header.slice(7).trim() : ""
+	);
+}
+
+/**
+ * Whether the server that made a token may still sign players in: its row is
+ * enabled, the key that made the token is still accepted (the current one, or
+ * the previous one inside its rotation grace), it is not suspended and it
+ * still has `sso`. Read from MongoDB at every landing, never from the token
+ * cache, so a change made by any API process applies at once.
+ */
+export async function motdServerAllowed(
+	ticket: { serverId: unknown; serverKeyHash?: string | null },
+	now = new Date()
+): Promise<boolean> {
+	if (!ticket.serverKeyHash) {
+		return false;
+	}
+	const server = await GameServerModel.findOne({
+		$or: [
+			{ apiKeyHash: ticket.serverKeyHash },
+			{
+				previousApiKeyHash: ticket.serverKeyHash,
+				previousKeyExpiresAt: { $gt: now },
+			},
+		],
+		_id: ticket.serverId,
+		enabled: true,
+	})
+		.select("address alias capabilities locked suspendedAt trust")
+		.lean();
+	if (!server) {
+		return false;
+	}
+	const ctx = toServerCtx(server);
+	return !ctx.suspended && hasCapability(ctx, "sso");
+}
+
 export async function mintMotdToken(
 	server: GameServerCtx,
 	steamId: string,
 	redirect: string | undefined,
+	serverKeyHash: string,
 	now = new Date()
 ): Promise<{ expiresAt: Date; token: string }> {
 	const where = { serverId: server._id, steamId };
@@ -201,6 +251,7 @@ export async function mintMotdToken(
 		expiresAt,
 		redirect: safeRedirect(redirect),
 		serverId: server._id,
+		serverKeyHash,
 		steamId,
 		tokenHash: hashToken(token),
 		userId: presence.userId,
@@ -224,9 +275,15 @@ export const webOrigin = () =>
 export async function mintMotdLink(
 	server: GameServerCtx,
 	steamId: string,
-	redirect: string | undefined
+	redirect: string | undefined,
+	serverKeyHash: string
 ): Promise<{ expiresAt: number; url: string }> {
-	const { expiresAt, token } = await mintMotdToken(server, steamId, redirect);
+	const { expiresAt, token } = await mintMotdToken(
+		server,
+		steamId,
+		redirect,
+		serverKeyHash
+	);
 	return {
 		expiresAt: Math.floor(expiresAt.getTime() / 1000),
 		url: `${webOrigin()}/api/game/v1/public/motd/${token}`,
