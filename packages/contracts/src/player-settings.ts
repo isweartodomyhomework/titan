@@ -291,6 +291,9 @@ export const PLAYER_SETTINGS = [
 		flag("globalChat", "Global Chat", true),
 		flag("hideChat", "Server Chat", false, { inverted: true }),
 		flag("botChat", "Bot Chat", true),
+		flag("voiceChat", "Voice Commands", true, {
+			description: "Show teammates' voice commands in chat.",
+		}),
 		flag("chatBubbles", "Chat Bubbles", true, {
 			description: "Show chat bubbles above other players.",
 		}),

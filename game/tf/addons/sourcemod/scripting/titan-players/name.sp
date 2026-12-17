@@ -10,6 +10,34 @@ static Handle g_hNameTimer[MAXPLAYERS + 1];
 void Name_Init()
 {
 	HookEvent("player_changename", Event_ChangeName, EventHookMode_Post);
+	HookUserMessage(GetUserMessageId("SayText2"), Hook_NameChangeLine, true);
+}
+
+/**
+ * The game prints "* X changed name to AFK | X" when the idle handler adds the
+ * AFK tag, and the reverse when it goes. Those two lines are hidden; a real
+ * name change still shows (#747).
+ */
+public Action Hook_NameChangeLine(UserMsg id, BfRead msg, const int[] players, int count, bool reliable, bool init)
+{
+	msg.ReadByte();
+	msg.ReadByte();
+	char format[32];
+	msg.ReadString(format, sizeof(format));
+	if (StrContains(format, "Name_Change") == -1)
+	{
+		return Plugin_Continue;
+	}
+	char from[MAX_NAME_LENGTH], to[MAX_NAME_LENGTH];
+	msg.ReadString(from, sizeof(from));
+	msg.ReadString(to, sizeof(to));
+	if (StrContains(from, AFK_PREFIX) != 0 && StrContains(to, AFK_PREFIX) != 0)
+	{
+		return Plugin_Continue;
+	}
+	Name_Clean(from, sizeof(from));
+	Name_Clean(to, sizeof(to));
+	return StrEqual(from, to) ? Plugin_Handled : Plugin_Continue;
 }
 
 void Name_OnDisconnect(int client)

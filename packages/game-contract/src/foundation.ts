@@ -74,6 +74,7 @@ export const GAME_SETTINGS_SHAPE = {
 	thirdPerson: flag,
 	tips: flag,
 	unreadNotifications: flag,
+	voiceChat: flag,
 	volume: z.number().int().min(0).max(100),
 	waveNotifications: flag,
 } as const;

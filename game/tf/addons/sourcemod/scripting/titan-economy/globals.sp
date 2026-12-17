@@ -32,7 +32,6 @@ bool g_bAutoConvert[MAXPLAYERS + 1];
 
 /** Display estimates (milli-XP) since the round started / in the last 3.5 s. */
 int g_iRoundXpMilli[MAXPLAYERS + 1];
-int g_iLastXpMilli[MAXPLAYERS + 1];
 float g_flLastFunCommand[MAXPLAYERS + 1];
 
 /** Legacy `sm_servertype` (owned by the server plugins); "" when absent. */
@@ -67,7 +66,6 @@ void Player_Reset(int client)
 	g_bItemNotify[client] = true;
 	g_bAutoConvert[client] = false;
 	g_iRoundXpMilli[client] = 0;
-	g_iLastXpMilli[client] = 0;
 	g_flLastFunCommand[client] = 0.0;
 }
 

@@ -52,6 +52,7 @@ export const gameSettingsSchema = new Schema(
 		thirdPerson: { default: false, type: Boolean }, // thirdperson
 		tips: { default: true, type: Boolean }, // tips
 		unreadNotifications: { default: true, type: Boolean }, // unreadnotifications
+		voiceChat: { default: true, type: Boolean }, // (new) teammates' voice commands in chat
 		volume: { default: 100, max: 100, min: 0, type: Number }, // volume (legacy DECIMAL 0.0–1.0 → integer percent 0–100)
 		waveNotifications: { default: true, type: Boolean }, // wavenotifications
 	},

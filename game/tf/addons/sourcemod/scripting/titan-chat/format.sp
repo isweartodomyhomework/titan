@@ -96,6 +96,26 @@ void Format_Name(int client, char[] out, int maxlen)
 	}
 }
 
+/** TitanChat_FormatName (include/titan/chat.inc): Format_Name for other plugins. */
+void Format_RegisterNatives()
+{
+	CreateNative("TitanChat_FormatName", Native_FormatName);
+}
+
+public any Native_FormatName(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client < 1 || client > MaxClients || !IsClientInGame(client))
+	{
+		return false;
+	}
+	char name[CHAT_MAX_NAME];
+	Format_Name(client, name, sizeof(name));
+	StrCat(name, sizeof(name), C_WHITE);
+	SetNativeString(2, name, GetNativeCell(3));
+	return true;
+}
+
 /** Level-tier prefix (legacy tier 1–8 colours + stars, then prestige ranges). */
 static void Format_LevelTier(int level, char[] out, int maxlen)
 {

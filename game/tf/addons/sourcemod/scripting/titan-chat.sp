@@ -50,6 +50,7 @@
 #include "titan-chat/bots.sp"
 #include "titan-chat/wedding.sp"
 #include "titan-chat/posts.sp"
+#include "titan-chat/voice.sp"
 
 public Plugin myinfo =
 {
@@ -63,6 +64,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Capture_RegisterNatives();
+	Format_RegisterNatives();
 	Bots_MarkOptionalNatives();
 	Wedding_MarkOptionalNatives();
 	RegPluginLibrary("titan-chat");
@@ -81,6 +83,7 @@ public void OnPluginStart()
 	Posts_Init();
 	ItemMessages_Init();
 	Bubbles_Init();
+	Voice_Init();
 
 	for (int client = 1; client <= MaxClients; client++)
 	{

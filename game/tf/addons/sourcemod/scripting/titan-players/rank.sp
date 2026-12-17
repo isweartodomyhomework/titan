@@ -108,10 +108,12 @@ public void OnRank(int status, JSON body, const char[] error, any userid)
 	Titan_FormatNumber(g_Player[client].rankGlobal, place, sizeof(place));
 	Titan_FormatNumber(g_Player[client].rankGlobalTotal, total, sizeof(total));
 	Titan_FormatNumber(g_Player[client].score, score, sizeof(score));
-	PrintToChatAll("\x01%s%N's Level: \x07CCCCCC%s", C_WHITE, client, level);
+	char name[MAX_NAME_LENGTH * 4];
+	TitanChat_StyledName(client, name, sizeof(name), C_GREEN);
+	PrintToChatAll("\x01%s%s's Level: \x07CCCCCC%s", name, C_WHITE, level);
 	PrintToChatAll("\x01%s%s %s %s%s \x07CCCCCC(%s%02.1f%%\x07CCCCCC)", C_WHITE, xp, bar, C_WHITE, spanText, C_WHITE,
 		g_Player[client].levelProgress * 100.0);
-	PrintToChatAll("%s (Progression) %s%N %sis ranked %s%s/%s %swith a total of %s%s %sXP.", CHAT_TAG, C_GREEN, client, C_WHITE,
+	PrintToChatAll("%s (Progression) %s %sis ranked %s%s/%s %swith a total of %s%s %sXP.", CHAT_TAG, name, C_WHITE,
 		C_BLUE, place, total, C_WHITE, C_BLUE, score, C_WHITE);
 }
 
@@ -128,7 +130,9 @@ public void OnNationalRank(int status, JSON body, const char[] error, any userid
 	TitanAPI_SanitizeRemoteText(country, sizeof(country));
 	Titan_FormatNumber(rank.GetInt("national"), place, sizeof(place));
 	Titan_FormatNumber(rank.GetInt("nationalTotal"), total, sizeof(total));
-	PrintToChatAll("%s (Progression) %s%N %sis ranked %s%s/%s %sin %s.", CHAT_TAG, C_GREEN, client, C_WHITE, C_BLUE, place, total,
+	char name[MAX_NAME_LENGTH * 4];
+	TitanChat_StyledName(client, name, sizeof(name), C_GREEN);
+	PrintToChatAll("%s (Progression) %s %sis ranked %s%s/%s %sin %s.", CHAT_TAG, name, C_WHITE, C_BLUE, place, total,
 		C_WHITE, country[0] != '\0' ? country : "Unknown Country");
 }
 

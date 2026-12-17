@@ -188,7 +188,9 @@ public void OnNetWorth(int status, JSON body, const char[] error, int userid)
 	JSONObject data = view_as<JSONObject>(body);
 	char total[32];
 	Titan_FormatNumber(data.GetInt("totalDollars"), total, sizeof(total));
-	Titan_PrintToChatAll("(Currency) \x07CF7336%N\x07FFFFFF's net worth is around \x074BDEFF$%s\x07FFFFFF.", client, total);
+	char name[MAX_NAME_LENGTH * 4];
+	TitanChat_StyledName(client, name, sizeof(name), "\x07CF7336");
+	Titan_PrintToChatAll("(Currency) %s\x07FFFFFF's net worth is around \x074BDEFF$%s\x07FFFFFF.", name, total);
 }
 
 public Action Command_Economy(int client, int args)

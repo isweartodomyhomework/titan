@@ -17,11 +17,14 @@
 // Modules (titan-economy/*.sp): globals, gamemode, display,
 // boosts (display mirror, sm_boosts, daily raid), awards, natives,
 // progression (kills/rounds/waves), round, supercharge, levelup, wallet
-// (drop notices + commands), hud.
+// (drop notices + commands).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
 #include <tf2>
@@ -51,7 +54,6 @@
 #include "titan-economy/supercharge.sp"
 #include "titan-economy/levelup.sp"
 #include "titan-economy/wallet.sp"
-#include "titan-economy/hud.sp"
 
 public Plugin myinfo =
 {
@@ -75,7 +77,6 @@ public void OnPluginStart()
 	Round_Init();
 	Wallet_Init();
 	Boosts_Init();
-	Hud_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -141,7 +142,6 @@ public void OnMapStart()
 	Supercharge_OnMapStart();
 	Wallet_OnMapStart();
 	Boosts_OnMapStart();
-	Hud_OnMapStart();
 	LevelUp_Precache();
 }
 

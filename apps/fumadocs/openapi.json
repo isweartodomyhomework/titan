@@ -46959,6 +46959,10 @@
 													"type": "boolean",
 													"description": "Bot Chat. Used by: game."
 												},
+												"voiceChat": {
+													"type": "boolean",
+													"description": "Voice Commands. Show teammates' voice commands in chat. Used by: game."
+												},
 												"chatBubbles": {
 													"type": "boolean",
 													"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
@@ -47228,6 +47232,7 @@
 												"globalChat",
 												"hideChat",
 												"botChat",
+												"voiceChat",
 												"chatBubbles",
 												"tips",
 												"chatPrefix",
@@ -47561,6 +47566,10 @@
 													"type": "boolean",
 													"description": "Bot Chat. Used by: game."
 												},
+												"voiceChat": {
+													"type": "boolean",
+													"description": "Voice Commands. Show teammates' voice commands in chat. Used by: game."
+												},
 												"chatBubbles": {
 													"type": "boolean",
 													"description": "Chat Bubbles. Show chat bubbles above other players. Used by: game."
@@ -47830,6 +47839,7 @@
 												"globalChat",
 												"hideChat",
 												"botChat",
+												"voiceChat",
 												"chatBubbles",
 												"tips",
 												"chatPrefix",
@@ -48141,6 +48151,10 @@
 									"botChat": {
 										"type": "boolean",
 										"description": "Bot Chat. Used by: game."
+									},
+									"voiceChat": {
+										"type": "boolean",
+										"description": "Voice Commands. Show teammates' voice commands in chat. Used by: game."
 									},
 									"chatBubbles": {
 										"type": "boolean",
@@ -50754,6 +50768,9 @@
 										"type": "boolean"
 									},
 									"chatBubbles": {
+										"type": "boolean"
+									},
+									"voiceChat": {
 										"type": "boolean"
 									},
 									"challengeNotifications": {

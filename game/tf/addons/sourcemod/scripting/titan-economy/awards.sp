@@ -38,7 +38,6 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 		Format(note, sizeof(note), " (-%d％ AFK)", 100 - AWARDS_AFK_KEEP_PCT);
 	}
 	g_iRoundXpMilli[client] += estimate;
-	g_iLastXpMilli[client] += estimate;
 	// The same "+N" on the level HUD (a titan-hud built before TitanHud_AddLevelXp lacks it).
 	if (g_bHud && estimate > 0 && GetFeatureStatus(FeatureType_Native, "TitanHud_AddLevelXp") == FeatureStatus_Available)
 	{

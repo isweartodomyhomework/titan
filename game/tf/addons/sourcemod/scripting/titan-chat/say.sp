@@ -147,12 +147,100 @@ static bool Say_IsSpam(int client, const char[] message)
 	return false;
 }
 
-/** @mentions: centre text to the mentioned player and their name highlighted (legacy CP_OnChatMessage). */
+/** A name as a mention matches it: without the idle handler's "AFK | " tag. */
+static void Say_MentionName(int client, char[] name, int maxlen)
+{
+	GetClientName(client, name, maxlen);
+	if (StrContains(name, CHAT_AFK_TAG) == 0)
+	{
+		strcopy(name, maxlen, name[strlen(CHAT_AFK_TAG)]);
+	}
+}
+
+static bool Say_IsWordChar(int c)
+{
+	return c > 127 || IsCharAlpha(c) || IsCharNumeric(c) || c == '_';
+}
+
+/**
+ * Who `text` (what follows an @) names, and how many characters of it the name
+ * used. A full name wins, spaces and symbols included (the longest if several
+ * fit); else one word that is part of exactly one name; else "#userid".
+ */
+static int Say_MatchMention(const char[] text, int &used)
+{
+	used = 0;
+	if (text[0] == '\0' || IsCharSpace(text[0]))
+	{
+		return 0;
+	}
+	char name[MAX_NAME_LENGTH];
+	int best = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!IsClientInGame(i))
+		{
+			continue;
+		}
+		Say_MentionName(i, name, sizeof(name));
+		int len = strlen(name);
+		if (len > used && strncmp(text, name, len, false) == 0 && !Say_IsWordChar(text[len]))
+		{
+			best = i;
+			used = len;
+		}
+	}
+	if (best > 0)
+	{
+		return best;
+	}
+	char word[MAX_NAME_LENGTH];
+	int len = 0;
+	while (text[len] != '\0' && !IsCharSpace(text[len]) && len < sizeof(word) - 1)
+	{
+		word[len] = text[len];
+		len++;
+	}
+	word[len] = '\0';
+	// "@ryu," and "@ryu!" mention ryu; the mark stays in the message.
+	while (len > 1 && FindCharInString(",.!?:;)", word[len - 1]) != -1)
+	{
+		word[--len] = '\0';
+	}
+	if (word[0] == '#')
+	{
+		best = Chat_FindTarget(word);
+		used = best > 0 ? len : 0;
+		return best;
+	}
+	int count = 0;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (!IsClientInGame(i))
+		{
+			continue;
+		}
+		Say_MentionName(i, name, sizeof(name));
+		if (StrContains(name, word, false) != -1)
+		{
+			best = i;
+			count++;
+		}
+	}
+	if (count != 1)
+	{
+		return 0;
+	}
+	used = len;
+	return best;
+}
+
+/** @mentions: the mentioned player's chat name in the line, and "X has mentioned you." for them (legacy CP_OnChatMessage). */
 static void Say_Mentions(int client, char[] message, int maxlen)
 {
-	int mentions = Titan_CountChar(message, '@');
+	bool told[MAXPLAYERS + 1];
 	int from = 0;
-	for (int m = 0; m < mentions; m++)
+	while (from < maxlen && message[from] != '\0')
 	{
 		int at = StrContains(message[from], "@");
 		if (at == -1)
@@ -160,22 +248,19 @@ static void Say_Mentions(int client, char[] message, int maxlen)
 			return;
 		}
 		at += from;
-		char pattern[MAX_NAME_LENGTH];
-		int len = 0;
-		for (int j = at + 1; message[j] != '\0' && !IsCharSpace(message[j]) && len < sizeof(pattern) - 1; j++)
+		int used;
+		int target = Say_MatchMention(message[at + 1], used);
+		if (target <= 0)
 		{
-			pattern[len++] = message[j];
-		}
-		pattern[len] = '\0';
-		from = at + 1;
-		int target = Chat_FindTarget(pattern);
-		if (target <= 0 || len == 0)
-		{
+			from = at + 1;
 			continue;
 		}
-		PrintCenterText(target, "%N has mentioned you.", client);
-		char needle[MAX_NAME_LENGTH + 1], replacement[CHAT_MAX_NAME];
-		Format(needle, sizeof(needle), "@%s", pattern);
+		if (target != client && !told[target])
+		{
+			told[target] = true;
+			PrintCenterText(target, "%N has mentioned you.", client);
+		}
+		char replacement[CHAT_MAX_NAME], rest[CHAT_MAX_FORMATTED];
 		Format_Name(target, replacement, sizeof(replacement));
 		if (g_Cache[client].chatDye[0] != '\0')
 		{
@@ -185,12 +270,10 @@ static void Say_Mentions(int client, char[] message, int maxlen)
 		{
 			Format(replacement, sizeof(replacement), "%s%s", replacement, C_WHITE);
 		}
-		ReplaceStringEx(message, maxlen, needle, replacement, -1, -1, false);
+		strcopy(rest, sizeof(rest), message[at + 1 + used]);
+		message[at] = '\0';
+		Format(message, maxlen, "%s%s%s", message, replacement, rest);
 		from = at + strlen(replacement);
-		if (from >= strlen(message))
-		{
-			return;
-		}
 	}
 }
 

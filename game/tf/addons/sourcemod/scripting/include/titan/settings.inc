@@ -178,6 +178,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "globalChat", "Global Chat", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "hideChat", "Server Chat", 4, TitanSetting_Boolean, TitanAccess_Everyone, 0, true, 0, 0, 0, "", 0, 0 },
 	{ "botChat", "Bot Chat", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
+	{ "voiceChat", "Voice Commands", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "chatBubbles", "Chat Bubbles", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "tips", "Tips", 4, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0 },
 	{ "chatPrefix", "Chat Prefix", 4, TitanSetting_Choice, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 28, 27 },

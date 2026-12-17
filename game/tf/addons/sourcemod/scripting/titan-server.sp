@@ -20,6 +20,9 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
 #include <tf2>

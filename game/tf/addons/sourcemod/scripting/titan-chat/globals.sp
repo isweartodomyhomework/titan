@@ -1,5 +1,6 @@
 // titan-chat: shared state.
 
+#define CHAT_AFK_TAG "AFK | " // titan-players/idle.sp AFK_PREFIX
 #define CHAT_MAX_MESSAGE 256
 #define CHAT_MAX_FORMATTED 512
 #define CHAT_MAX_NAME 192
@@ -87,6 +88,7 @@ enum struct ChatCache
 	bool tips;
 	bool botChat;
 	bool bubbles;
+	bool voiceChat;
 }
 
 ChatCache g_Cache[MAXPLAYERS + 1];

@@ -16,6 +16,7 @@ void Cache_Reset(int client)
 	empty.tips = true;
 	empty.botChat = true;
 	empty.bubbles = true;
+	empty.voiceChat = true;
 	g_Cache[client] = empty;
 }
 
@@ -165,6 +166,7 @@ void Cache_RefreshSettings(int client)
 	g_Cache[client].tips = Cache_Setting(client, "tips", true);
 	g_Cache[client].botChat = Cache_Setting(client, "botChat", true);
 	g_Cache[client].bubbles = Cache_Setting(client, "chatBubbles", true);
+	g_Cache[client].voiceChat = Cache_Setting(client, "voiceChat", true);
 }
 
 /** Every connected human's settings (before a broadcast). */
