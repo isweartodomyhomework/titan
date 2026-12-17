@@ -19,6 +19,8 @@ on:
       - game/vendor/**
       - game/scripts/compile.sh
       - game/scripts/plugin-release.sh
+      - game/scripts/vendor.sh
+      - .github/workflows/plugin-release.yml
   workflow_dispatch:
     inputs:
       promote:
