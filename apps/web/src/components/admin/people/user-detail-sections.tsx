@@ -25,6 +25,9 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { formatUtcDate } from "@/lib/utc";
 
+import { isAllServers, scopeText } from "./server-scope";
+import { useServerChoices } from "./server-scope-picker";
+
 type Detail = AdminUserDetail;
 
 const CURRENCY_LABEL: Record<string, string> = {
@@ -165,6 +168,8 @@ const ROW = "rounded-lg bg-tint p-3";
 
 export function BanHistoryPanel({ data }: { data: Detail }) {
 	const bans = data.bans ?? [];
+	// Names for scoped rows; no request when every ban covers all servers.
+	const choices = useServerChoices(bans.some((b) => !isAllServers(b.servers)));
 	return (
 		<ListPanel
 			empty={bans.length === 0 ? "No bans on record." : null}
@@ -185,7 +190,8 @@ export function BanHistoryPanel({ data }: { data: Detail }) {
 							<div className="min-w-0 space-y-1">
 								<p className="break-words">{b.reason || "No reason given"}</p>
 								<p className="text-muted-foreground text-xs tabular-nums">
-									Ban ID {b.legacyId ?? b.id}
+									Ban ID {b.legacyId ?? b.id},{" "}
+									{scopeText(b.servers, choices.data).toLowerCase()}
 								</p>
 							</div>
 							<div className="flex items-center gap-3 text-sm">

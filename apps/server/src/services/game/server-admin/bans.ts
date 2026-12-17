@@ -17,6 +17,7 @@ import {
 	UserModel,
 } from "@hype/db";
 import { activeBanFilter, raiseUserBan } from "@hype/db/lib/bans";
+import { isAllServers, type ScopedServer } from "@hype/db/lib/server-scope";
 import {
 	ADMIN_ACTOR_MIN_SESSION_SECONDS,
 	ADMIN_BAN_TARGET_WINDOW_SECONDS,
@@ -42,12 +43,16 @@ import { toUnix } from "./util";
 
 type BansBody = z.infer<typeof BansSection>;
 
-/** Load the `bans` section of a player. */
+/**
+ * Load the `bans` section of a player on `server`: bans for every server and
+ * the ones limited to servers that include it (no server: every-server bans only).
+ */
 export async function loadBans(
 	steamId: string,
-	now = new Date()
+	now = new Date(),
+	server?: ScopedServer
 ): Promise<BansBody> {
-	const ban = await getActiveBan(steamId, now);
+	const ban = await getActiveBan(steamId, now, server ?? "site");
 	if (!ban) {
 		return { active: null, banned: false };
 	}
@@ -57,6 +62,7 @@ export async function loadBans(
 			expiresAt: ban.permanent ? null : toUnix(ban.expiresAt),
 			permanent: ban.permanent,
 			reason: ban.reason,
+			servers: ban.servers,
 		},
 		banned: true,
 	};
@@ -172,33 +178,177 @@ async function mirrorUserBan(
 	return { note: banCleanupNote(closed), userId: user._id };
 }
 
+type Actor = ReturnType<typeof actorOf>;
+
+/**
+ * Who may ban whom: not yourself, only with a ban right here, only a target
+ * the actor outranks who was on this server lately, and only from an
+ * established session. Returns the actor's rights and the target's account.
+ */
+async function assertMayBan(
+	ctx: EventCtx,
+	actor: Actor,
+	targetSteamId: string,
+	session: mongoose.ClientSession
+) {
+	if (targetSteamId === actor.steamId) {
+		ctx.reject("SELF", "You cannot ban yourself");
+	}
+	const [rights, targetUser] = await Promise.all([
+		staffRights(actor.steamId, actor.id, ctx.occurredAt, ctx.server),
+		UserModel.findOne({ steamId: targetSteamId })
+			.select({ _id: 1 })
+			.session(session)
+			.lean(),
+	]);
+	if (!rights.ban) {
+		ctx.reject("FORBIDDEN", "The actor has no ban right");
+	}
+	const targetRights = await staffRights(
+		targetSteamId,
+		targetUser?._id ?? null,
+		ctx.occurredAt,
+		ctx.server
+	);
+	if (!canTarget(rights, targetRights)) {
+		ctx.reject("TARGET_IMMUNE", "The target is immune to this actor");
+	}
+	await assertTargetWasHere(ctx, targetSteamId);
+	await assertActorEstablished(ctx, actor.id as mongoose.Types.ObjectId);
+	return { rights, targetUserId: targetUser?._id };
+}
+
+/**
+ * The website side of a ban for every server: mirror it on the user, stop
+ * card renewals and email the player after the commit. Returns the audit
+ * note of what was closed ("" when the SteamID has no website account).
+ */
+async function applySiteBan(
+	ctx: EventCtx,
+	banId: mongoose.Types.ObjectId,
+	targetSteamId: string,
+	ban: { expiresAt: Date; reason: string },
+	session: mongoose.ClientSession
+): Promise<string> {
+	const { note, userId } = await mirrorUserBan(
+		targetSteamId,
+		ban,
+		ctx.occurredAt,
+		session
+	);
+	if (userId) {
+		await requestRenewalStop({ banId, userId }, session);
+		// After the event transaction commits (a retried attempt queues nothing).
+		ctx.afterCommit(() =>
+			emailBanNotice({
+				banId,
+				expiresAt: ban.expiresAt,
+				reason: ban.reason,
+				userId,
+			})
+		);
+	}
+	return note;
+}
+
+/**
+ * Revoke the actor's own active bans of the target (a forged staff session can
+ * not lift someone else's, or a website, ban network-wide). `siteBanStays`:
+ * the website ban (the user mirror) follows the bans for every server only, so
+ * one that is left keeps it, and lifting a ban limited to some servers never
+ * clears it.
+ */
+async function liftOwnBans(
+	ctx: EventCtx,
+	targetSteamId: string,
+	actorId: Actor["id"],
+	session: mongoose.ClientSession
+) {
+	const active = activeBanFilter(targetSteamId, ctx.occurredAt, "any");
+	const own = await BanModel.find({ ...active, bannedById: actorId })
+		.select({ servers: 1 })
+		.session(session)
+		.lean();
+	const res = await BanModel.updateMany(
+		{ _id: { $in: own.map((b) => b._id) }, revokedAt: { $exists: false } },
+		{ $set: { revokedAt: ctx.occurredAt } },
+		{ session }
+	);
+	const others = await BanModel.exists(active).session(session);
+	const siteBanLeft = await BanModel.exists(
+		activeBanFilter(targetSteamId, ctx.occurredAt)
+	).session(session);
+	const liftedSiteBan = own.some((b) => isAllServers(b.servers));
+	return {
+		liftedSiteBan,
+		ownCount: own.length,
+		revoked: res.modifiedCount,
+		siteBanStays: Boolean(siteBanLeft || (others && !liftedSiteBan)),
+	};
+}
+
+/** Clear the website ban mirrored on the user; true when one was cleared. */
+async function clearUserBan(
+	targetSteamId: string,
+	session: mongoose.ClientSession
+): Promise<boolean> {
+	const user = await UserModel.findOneAndUpdate(
+		{ banned: true, steamId: targetSteamId },
+		{
+			$set: {
+				banExpires: null,
+				banned: false,
+				banReason: null,
+				updatedAt: new Date(),
+			},
+		},
+		{ projection: { _id: 1 }, session }
+	).lean();
+	return Boolean(user);
+}
+
+/** Staff log, the actor's notice and the admin Discord post of an in-game unban. */
+async function announceUnban(
+	ctx: EventCtx,
+	actor: Actor,
+	targetSteamId: string,
+	reason: string,
+	session: mongoose.ClientSession
+): Promise<void> {
+	await logStaffAction(actor, `unbanned "${targetSteamId}"${reason}`, {
+		hostname: ctx.server.name,
+		session,
+	});
+	await notifyActor({
+		actorId: actor.id,
+		message: `"${targetSteamId}" was unbanned in your name on ${ctx.server.name}${reason}`,
+		payload: { href: "/admin", serverId: String(ctx.server._id) },
+		session,
+		title: "Unban issued in your name",
+		type: "admin.unban.issued",
+	});
+	ctx.afterCommit(async () => {
+		await postAdminDiscord(
+			"In-game unban",
+			`${actor.name} (${actor.steamId}) unbanned "${targetSteamId}" on ${ctx.server.name}${reason}`
+		);
+	});
+}
+
 export function registerBanEvents(): void {
 	registerEvent(adminBan, async (ctx, p, session) => {
 		const actor = actorOf(ctx, p.name);
-		if (p.targetSteamId === actor.steamId) {
-			ctx.reject("SELF", "You cannot ban yourself");
-		}
-		const [rights, targetUser] = await Promise.all([
-			staffRights(actor.steamId, actor.id, ctx.occurredAt),
-			UserModel.findOne({ steamId: p.targetSteamId })
-				.select({ _id: 1 })
-				.session(session)
-				.lean(),
-		]);
-		if (!rights.ban) {
-			ctx.reject("FORBIDDEN", "The actor has no ban right");
-		}
-		const targetRights = await staffRights(
+		const { rights, targetUserId } = await assertMayBan(
+			ctx,
+			actor,
 			p.targetSteamId,
-			targetUser?._id ?? null,
-			ctx.occurredAt
+			session
 		);
-		if (!canTarget(rights, targetRights)) {
-			ctx.reject("TARGET_IMMUNE", "The target is immune to this actor");
-		}
-		await assertTargetWasHere(ctx, p.targetSteamId);
-		await assertActorEstablished(ctx, actor.id as mongoose.Types.ObjectId);
 
+		// Staff limited to some servers ban on those servers only: the ban takes
+		// the scope of their grant and never reaches the website (no user
+		// mirror, sign-out, trading closure, renewal stop or email).
+		const scoped = !isAllServers(rights.servers);
 		// In-game bans are capped; longer or permanent bans are a website action.
 		const capped = p.minutes === 0 || p.minutes > ADMIN_INGAME_BAN_MAX_MINUTES;
 		const minutes = capped ? ADMIN_INGAME_BAN_MAX_MINUTES : p.minutes;
@@ -213,8 +363,9 @@ export function registerBanEvents(): void {
 					lengthSeconds: minutes * 60,
 					permanent,
 					reason: p.reason,
+					servers: scoped ? rights.servers : undefined,
 					steamId: p.targetSteamId,
-					userId: targetUser?._id,
+					userId: targetUserId,
 				},
 			],
 			{ session }
@@ -222,37 +373,24 @@ export function registerBanEvents(): void {
 		if (!ban) {
 			return ctx.retry("BAN_NOT_CREATED");
 		}
-		const mirrored = await mirrorUserBan(
-			p.targetSteamId,
-			{ expiresAt, reason: p.reason },
-			ctx.occurredAt,
-			session
-		);
-		const bannedUserId = mirrored.userId;
-		const closed = mirrored.note;
-		if (bannedUserId) {
-			await requestRenewalStop(
-				{ banId: ban._id, userId: bannedUserId },
-				session
-			);
-			// After the event transaction commits (a retried attempt queues nothing).
-			ctx.afterCommit(() =>
-				emailBanNotice({
-					banId: ban._id,
-					expiresAt,
-					reason: p.reason,
-					userId: bannedUserId,
-				})
-			);
-		}
+		const closed = scoped
+			? ""
+			: await applySiteBan(
+					ctx,
+					ban._id,
+					p.targetSteamId,
+					{ expiresAt, reason: p.reason },
+					session
+				);
 
 		const target = p.targetName
 			? `"${p.targetSteamId}" (${p.targetName})`
 			: `"${p.targetSteamId}"`;
 		const via = p.source === "sbpp" ? " [SourceBans]" : "";
+		const where = scoped ? " on the servers of their grant only" : "";
 		await logStaffAction(
 			actor,
-			`banned ${target} ${lengthText(minutes)} (${p.reason})${via}${closed}`,
+			`banned ${target}${where} ${lengthText(minutes)} (${p.reason})${via}${closed}`,
 			{ hostname: ctx.server.name, session }
 		);
 		const message = `A ban of ${target} ${lengthText(minutes)} was issued in your name on ${ctx.server.name}: ${p.reason}`;
@@ -289,65 +427,44 @@ export function registerBanEvents(): void {
 
 	registerEvent(adminUnban, async (ctx, p, session) => {
 		const actor = actorOf(ctx, p.name);
-		const rights = await staffRights(actor.steamId, actor.id, ctx.occurredAt);
+		const rights = await staffRights(
+			actor.steamId,
+			actor.id,
+			ctx.occurredAt,
+			ctx.server
+		);
 		if (!rights.unban) {
 			ctx.reject("FORBIDDEN", "The actor has no unban right");
 		}
-		const active = activeBanFilter(p.targetSteamId, ctx.occurredAt);
-		// Only the actor's own bans: a forged staff session can not lift
-		// someone else's (or a website) ban network-wide.
-		const res = await BanModel.updateMany(
-			{ ...active, bannedById: actor.id },
-			{ $set: { revokedAt: ctx.occurredAt } },
-			{ session }
-		);
-		const others = await BanModel.exists(active).session(session);
-		if (others) {
-			if (res.modifiedCount === 0) {
+		const lifted = await liftOwnBans(ctx, p.targetSteamId, actor.id, session);
+		if (lifted.siteBanStays) {
+			if (lifted.revoked === 0) {
 				ctx.reject(
 					"WEB_UNBAN_REQUIRED",
 					"This ban was issued by someone else; lift it on the website"
 				);
 			}
 			ctx.touch(p.targetSteamId, "bans");
-			return { revoked: res.modifiedCount };
+			return { revoked: lifted.revoked };
 		}
-		const user = await UserModel.findOneAndUpdate(
-			{ banned: true, steamId: p.targetSteamId },
-			{
-				$set: {
-					banExpires: null,
-					banned: false,
-					banReason: null,
-					updatedAt: new Date(),
-				},
-			},
-			{ projection: { _id: 1 }, session }
-		).lean();
-		const revoked =
-			res.modifiedCount + (user && res.modifiedCount === 0 ? 1 : 0);
+		// Reached with a lifted ban for every server, or with no Ban row at all
+		// (a ban that only exists on the user document). Staff limited to some
+		// servers never clear such a website ban.
+		if (lifted.ownCount === 0 && !isAllServers(rights.servers)) {
+			ctx.reject(
+				"WEB_UNBAN_REQUIRED",
+				"This ban was not issued by you; lift it on the website"
+			);
+		}
+		const cleared =
+			(lifted.liftedSiteBan || lifted.ownCount === 0) &&
+			(await clearUserBan(p.targetSteamId, session));
+		const revoked = lifted.revoked + (cleared && lifted.revoked === 0 ? 1 : 0);
 		if (revoked === 0) {
 			ctx.reject("NOT_BANNED", "The player has no active ban");
 		}
 		const reason = p.reason ? ` (${p.reason})` : "";
-		await logStaffAction(actor, `unbanned "${p.targetSteamId}"${reason}`, {
-			hostname: ctx.server.name,
-			session,
-		});
-		await notifyActor({
-			actorId: actor.id,
-			message: `"${p.targetSteamId}" was unbanned in your name on ${ctx.server.name}${reason}`,
-			payload: { href: "/admin", serverId: String(ctx.server._id) },
-			session,
-			title: "Unban issued in your name",
-			type: "admin.unban.issued",
-		});
-		ctx.afterCommit(async () => {
-			await postAdminDiscord(
-				"In-game unban",
-				`${actor.name} (${actor.steamId}) unbanned "${p.targetSteamId}" on ${ctx.server.name}${reason}`
-			);
-		});
+		await announceUnban(ctx, actor, p.targetSteamId, reason, session);
 		ctx.touch(p.targetSteamId, "bans");
 		ctx.audit({ targetSteamId: p.targetSteamId });
 		return { revoked };

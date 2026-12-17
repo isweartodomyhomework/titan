@@ -41,6 +41,7 @@ const metaOf = (member: StaffRow): StaffMeta => ({
 	flags: member.flags,
 	nickname: member.nickname,
 	role: highestRole(member.role),
+	servers: member.servers,
 });
 
 /** Team (legacy manage.php): who is staff, what the role allows, when it ends. Root only. */
@@ -175,6 +176,7 @@ export function StaffManager({ viewerId }: { viewerId: string }) {
 							flags: "",
 							nickname: u.name,
 							role: u.role,
+							servers: ["*"],
 						};
 					}
 					setEditing({ current, id: u.id, name: u.name });

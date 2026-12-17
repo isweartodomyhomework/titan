@@ -3,7 +3,8 @@
 // read, the nickname and the expiry. The site role on `user.role` is derived
 // from the flags by `syncRoleGrant` ('z' root, 'b' admin, 'o' mod), and the
 // core `core-expire-role-grants` job demotes expired grants — there is no
-// second staff store or expiry job.
+// second staff store or expiry job. `RoleGrant.servers` limits where the
+// in-game flags apply (docs/game/STAFF-SYNC.md); root is always every server.
 import {
 	type mongoose,
 	RoleGrantModel,
@@ -11,12 +12,14 @@ import {
 	type StaffRole,
 	UserModel,
 } from "@hype/db";
+import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 
 import {
 	clearGrantExpiryCache,
 	parseFlags,
 	syncRoleGrant,
 } from "../core/roles";
+import { assertScopeExists } from "./ban-scope";
 import { AdminError } from "./errors";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -67,14 +70,37 @@ export interface StaffInput {
 	flags: string;
 	nickname: string;
 	role: StaffRole;
+	/** Where the in-game flags apply; undefined keeps the current scope. */
+	servers?: string[];
 }
 
 export interface StaffRecord {
 	expiresAt: Date | null;
 	flags: string;
 	nickname: string;
+	/**
+	 * Where the player had staff flags before the change (refresh those
+	 * servers too): the old grant's scope, every server for a site role
+	 * without one, empty for a player who was not staff.
+	 */
+	previousServers: string[];
 	role: StaffRole;
+	servers: string[];
 	steamId: string;
+}
+
+/** The servers where `steamId` has staff flags now (see StaffRecord.previousServers). */
+async function staffScopeBefore(userId: Id, steamId: string) {
+	const [grant, user] = await Promise.all([
+		RoleGrantModel.findOne({ steamId }).select({ flags: 1, servers: 1 }).lean(),
+		UserModel.findById(userId).select({ role: 1 }).lean(),
+	]);
+	// STAFF_LETTERS_RE strips everything but Titan+ 'r': a change means staff flags.
+	if (grant && grant.flags.replace(STAFF_LETTERS_RE, "") !== grant.flags) {
+		return { grant, servers: normalizeServers(grant.servers) };
+	}
+	const staff = !!user?.role && user.role !== "user";
+	return { grant, servers: staff ? normalizeServers([]) : [] };
 }
 
 /**
@@ -89,16 +115,40 @@ export async function upsertStaff(
 	if (!steamId) {
 		throw new AdminError(400, "NO_STEAM_ID", "This user has no SteamID");
 	}
-	const { flags, immunity } = flagsForRole(input.flags, input.role);
-	const update: Record<string, unknown> = {
-		$set: { flags, immunity, nickname: input.nickname, userId },
-	};
-	if (input.expiresAt) {
-		(update.$set as Record<string, unknown>).expiresAt = input.expiresAt;
-	} else {
-		update.$unset = { expiresAt: 1 };
+	if (input.role !== "root") {
+		await assertScopeExists(input.servers);
 	}
-	await RoleGrantModel.updateOne({ steamId }, update, { upsert: true });
+	const { flags, immunity } = flagsForRole(input.flags, input.role);
+	const before = await staffScopeBefore(userId, steamId);
+	const prev = before.grant;
+	const previousServers = before.servers;
+	const servers =
+		input.role === "root"
+			? normalizeServers([])
+			: normalizeServers(input.servers ?? prev?.servers);
+	// Every server is stored as no field.
+	const set: Record<string, unknown> = {
+		flags,
+		immunity,
+		nickname: input.nickname,
+		userId,
+	};
+	const unset: Record<string, 1> = {};
+	if (isAllServers(servers)) {
+		unset.servers = 1;
+	} else {
+		set.servers = servers;
+	}
+	if (input.expiresAt) {
+		set.expiresAt = input.expiresAt;
+	} else {
+		unset.expiresAt = 1;
+	}
+	await RoleGrantModel.updateOne(
+		{ steamId },
+		{ $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
+		{ upsert: true }
+	);
 	clearGrantExpiryCache(steamId);
 	const { role } = await syncRoleGrant(steamId, new Date(), {
 		authoritative: true,
@@ -107,7 +157,9 @@ export async function upsertStaff(
 		expiresAt: input.expiresAt,
 		flags: formatFlags(flags, immunity),
 		nickname: input.nickname,
+		previousServers,
 		role: role as StaffRole,
+		servers,
 		steamId,
 	};
 }
@@ -115,17 +167,23 @@ export async function upsertStaff(
 /**
  * Remove a staff role: staff flags are dropped (a Titan+ 'r' flag survives,
  * otherwise the grant row is deleted — game servers must not keep kick/ban
- * flags) and the user goes back to "user".
+ * flags) and the user goes back to "user". Returns the removed grant's
+ * server scope (null without a grant) so those servers can be refreshed.
  */
-export async function removeStaff(userId: Id, steamId: string | undefined) {
+export async function removeStaff(
+	userId: Id,
+	steamId: string | undefined
+): Promise<string[] | null> {
+	let servers: string[] | null = null;
 	if (steamId) {
 		const grant = await RoleGrantModel.findOne({ steamId }).lean();
 		if (grant) {
+			servers = normalizeServers(grant.servers);
 			const rest = grant.flags.replace(STAFF_LETTERS_RE, "");
 			if (rest) {
 				await RoleGrantModel.updateOne(
 					{ _id: grant._id },
-					{ $set: { flags: rest, immunity: 0 } }
+					{ $set: { flags: rest, immunity: 0 }, $unset: { servers: 1 } }
 				);
 			} else {
 				await RoleGrantModel.deleteOne({ _id: grant._id });
@@ -136,13 +194,21 @@ export async function removeStaff(userId: Id, steamId: string | undefined) {
 		{ _id: userId, role: { $in: STAFF_ROLES } },
 		{ $set: { role: "user", updatedAt: new Date() } }
 	);
+	return servers;
 }
 
 /** Staff metadata (flags, nickname, expiry) for a set of SteamIDs. */
 export async function staffGrantsBySteamId(steamIds: string[]) {
 	const grants = await RoleGrantModel.find(
 		{ steamId: { $in: steamIds } },
-		{ expiresAt: 1, flags: 1, immunity: 1, nickname: 1, steamId: 1 }
+		{
+			expiresAt: 1,
+			flags: 1,
+			immunity: 1,
+			nickname: 1,
+			servers: 1,
+			steamId: 1,
+		}
 	).lean();
 	return new Map(
 		grants.map((g) => [
@@ -151,6 +217,7 @@ export async function staffGrantsBySteamId(steamIds: string[]) {
 				expiresAt: g.expiresAt ?? null,
 				flags: formatFlags(g.flags, g.immunity),
 				nickname: g.nickname,
+				servers: normalizeServers(g.servers),
 			},
 		])
 	);

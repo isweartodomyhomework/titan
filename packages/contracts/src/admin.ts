@@ -119,11 +119,36 @@ export const discordAnnounceSchema = discordEmbedSchema.extend({
 });
 export type DiscordAnnounceInput = z.input<typeof discordAnnounceSchema>;
 
+/**
+ * Where a ban or an admin grant applies (docs/game/STAFF-SYNC.md): `["*"]`
+ * (or omitted) for every server, else game server ids and `tag:<mode>` entries
+ * (every server carrying that registry tag). Matches @hype/db/lib/server-scope.
+ * An empty list is refused: every server has to be asked for by name.
+ */
+export const serverScopeSchema = z
+	.array(
+		z
+			.string()
+			.trim()
+			.regex(/^(?:\*|[a-f0-9]{24}|tag:[a-z0-9_-]{1,32})$/, "Invalid server")
+	)
+	.min(1)
+	.max(100);
+
 /** POST /api/admin/users/:id/ban */
 export const banInputSchema = z.object({
 	/** Omit (or 0) for a permanent ban. */
 	expiresInDays: z.coerce.number().int().min(0).max(3650).optional(),
+	/** Custom length in minutes; wins over `expiresInDays` when set. */
+	expiresInMinutes: z.coerce
+		.number()
+		.int()
+		.min(1)
+		.max(3650 * 24 * 60)
+		.optional(),
 	reason: z.string().trim().min(1).max(500),
+	/** Omitted/`["*"]`: every server and the website; else those game servers only. */
+	servers: serverScopeSchema.optional(),
 });
 export type BanInput = z.input<typeof banInputSchema>;
 
@@ -163,6 +188,8 @@ export const staffInputSchema = z.object({
 	flags: z.string().trim().regex(STAFF_FLAGS_RE, "Invalid flags").optional(),
 	nickname: z.string().trim().max(64).default(""),
 	role: z.enum(STAFF_ROLE_VALUES),
+	/** Where the in-game flags apply; omitted keeps the current scope (new: every server). */
+	servers: serverScopeSchema.optional(),
 });
 export type StaffInput = z.input<typeof staffInputSchema>;
 
@@ -263,6 +290,26 @@ export interface StaffMeta {
 	flags: string;
 	nickname: string;
 	role: string;
+	/** In-game scope of the flags: `["*"]` every server (see serverScopeSchema). */
+	servers: string[];
+}
+
+/** GET /api/admin/staff/servers — choices of the server scope pickers. */
+export interface StaffServerOption {
+	/** Game server id (scope entry). */
+	id: string;
+	/** Short registry label (legacy id or the last 4 characters of the id). */
+	label: string;
+	live: boolean;
+	name: string;
+	region: string;
+	tags: string[];
+}
+
+export interface StaffServerChoices {
+	/** Registry tags as `tag:<tag>` scope entries, with how many servers carry them. */
+	modes: { count: number; id: string; label: string }[];
+	servers: StaffServerOption[];
 }
 
 /**
@@ -288,6 +335,8 @@ export interface BanHistoryRow {
 	permanent: boolean;
 	reason: string;
 	revokedAt: string | null;
+	/** `["*"]`: every server and the website; else those game servers only. */
+	servers: string[];
 }
 
 export interface AdminUserDetail {
@@ -312,6 +361,12 @@ export interface AdminUserDetail {
 		status: string;
 		steamId: string;
 		username: string | null;
+	} | null;
+	/** Active ban limited to some game servers (the site ban is `user.banned`). */
+	serverBan?: {
+		expiresAt: string | null;
+		reason: string;
+		servers: string[];
 	} | null;
 	sessionDetails: boolean;
 	sessions: AdminSessionRow[];

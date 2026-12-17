@@ -16,7 +16,16 @@
 // permanent one) opens a staff vote in the same transaction (./ban-reviews.ts).
 // The ban holds while staff vote; if enough of them vote to lift it, it is
 // lifted.
+//
+// A ban limited to some game servers (`servers`, docs/game/STAFF-SYNC.md) is a
+// game-only ban: the Ban row (history, staff vote, game `bans` section on the
+// servers it covers) and nothing on the website (no user mirror, sign-out,
+// renewal stop, trading closure or email). Either kind is pushed to the
+// online servers it covers (./staff-sync.ts through `resyncBans`).
+// Staff whose own grant is limited to some servers can only ban inside it,
+// and a scope must name servers and modes that exist (./ban-scope.ts).
 import { BanModel, type mongoose, SessionModel, UserModel } from "@hype/db";
+import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { requestRenewalStop } from "../commerce/renewal-stops";
@@ -29,84 +38,162 @@ import {
 } from "../market/ban-cleanup";
 import { liftActiveBans, mirrorActiveBan, resyncBans } from "./ban-lift";
 import { reviewNewBan, voidOpenReview } from "./ban-review-cases";
+import { assertBanWithinScope, assertScopeExists } from "./ban-scope";
+import { AdminError } from "./errors";
 import { logStaffAction, type StaffActor } from "./logs";
+import { scopeLabel } from "./server-choices";
 
 type Id = string | mongoose.Types.ObjectId;
 
 export interface WebBanInput {
 	expiresInDays?: number;
+	/** Custom length; wins over `expiresInDays`. */
+	expiresInMinutes?: number;
 	reason: string;
+	/** Unset/`["*"]`: every server and the website; else those game servers only. */
+	servers?: string[];
 	target: { id: Id; label: string; steamId: string | null };
+}
+
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/** "for 3 days", "for 90 minutes", "permanently" (audit log wording). */
+export function banLengthText(lengthSeconds: number): string {
+	if (lengthSeconds <= 0) {
+		return "permanently";
+	}
+	const minutes = Math.round(lengthSeconds / 60);
+	if (minutes % 1440 === 0) {
+		return `for ${plural(minutes / 1440, "day")}`;
+	}
+	if (minutes % 60 === 0) {
+		return `for ${plural(minutes / 60, "hour")}`;
+	}
+	return `for ${plural(minutes, "minute")}`;
+}
+
+/** Ban length in seconds (0 = permanent). */
+export const banLengthSeconds = (
+	input: Pick<WebBanInput, "expiresInDays" | "expiresInMinutes">
+): number =>
+	input.expiresInMinutes
+		? input.expiresInMinutes * 60
+		: (input.expiresInDays ?? 0) * 86_400;
+
+interface BanWrite {
+	actor: StaffActor;
+	expiresAt: Date | null;
+	lengthSeconds: number;
+	now: Date;
+	reason: string;
+	servers: string[];
+	siteWide: boolean;
+	target: WebBanInput["target"];
+}
+
+/** The Ban row (and, site-wide, the user mirror); returns the ban id. */
+async function writeBan(w: BanWrite, session: mongoose.ClientSession) {
+	const { target } = w;
+	if (!target.steamId) {
+		// No SteamID (should not happen for Steam users): mirror only.
+		await UserModel.updateOne(
+			{ _id: target.id },
+			{
+				$set: {
+					banExpires: w.expiresAt,
+					banned: true,
+					banReason: w.reason,
+					updatedAt: w.now,
+				},
+			},
+			{ session }
+		);
+		return null;
+	}
+	const [ban] = await BanModel.create(
+		[
+			{
+				bannedById: w.actor.id,
+				createdAt: w.now,
+				expiresAt: w.expiresAt ?? undefined,
+				lengthSeconds: w.lengthSeconds,
+				permanent: w.lengthSeconds === 0,
+				reason: w.reason,
+				servers: w.siteWide ? undefined : w.servers,
+				steamId: target.steamId,
+				userId: target.id,
+			},
+		],
+		{ session }
+	);
+	if (w.siteWide) {
+		await mirrorActiveBan(target.id, target.steamId, w.now, session);
+	}
+	return ban ? String(ban._id) : null;
+}
+
+/** Website side of a site-wide ban: renewal stop, sign-out, trading closed. */
+async function endWebsiteAccess(
+	w: BanWrite,
+	banId: string | null,
+	session: mongoose.ClientSession
+): Promise<BanCleanup> {
+	const { target } = w;
+	await requestRenewalStop({ banId, userId: target.id }, session, w.now);
+	await SessionModel.deleteMany({ userId: target.id }, { session });
+	return await closeTradingOnBan({
+		now: w.now,
+		permanent: w.lengthSeconds === 0,
+		session,
+		staffId: w.actor.id,
+		target: { steamId: target.steamId, userId: target.id },
+	});
 }
 
 /**
  * Ban from the website: Ban row + user mirror + renewal stop + sessions
- * revoked, audited.
+ * revoked, audited. A ban limited to some servers writes the Ban row only.
  */
 export async function banFromWebsite(
 	actor: StaffActor,
 	input: WebBanInput,
 	now = new Date()
-): Promise<{ banId: string; reviewId: string | null }> {
-	const { expiresInDays, reason, target } = input;
-	const lengthSeconds = expiresInDays ? expiresInDays * 86_400 : 0;
+): Promise<{ banId: string; refreshed: number; reviewId: string | null }> {
+	const { reason, target } = input;
+	const servers = normalizeServers(input.servers);
+	const siteWide = isAllServers(servers);
+	if (!(siteWide || target.steamId)) {
+		throw new AdminError(400, "NO_STEAM_ID", "This user has no SteamID");
+	}
+	await assertBanWithinScope(actor, servers);
+	await assertScopeExists(servers);
+	const lengthSeconds = banLengthSeconds(input);
+	const expiresAt = lengthSeconds
+		? new Date(now.getTime() + lengthSeconds * 1000)
+		: null;
+	const w: BanWrite = {
+		actor,
+		expiresAt,
+		lengthSeconds,
+		now,
+		reason,
+		servers,
+		siteWide,
+		target,
+	};
+	const where = siteWide ? "" : ` on ${await scopeLabel(servers)}`;
 	let closed: BanCleanup | null = null;
 	let reviewId: string | null = null;
 	const banId = await withTransaction(async (session) => {
-		let id: string | null = null;
-		if (target.steamId) {
-			const [ban] = await BanModel.create(
-				[
-					{
-						bannedById: actor.id,
-						createdAt: now,
-						expiresAt: lengthSeconds
-							? new Date(now.getTime() + lengthSeconds * 1000)
-							: undefined,
-						lengthSeconds,
-						permanent: lengthSeconds === 0,
-						reason,
-						steamId: target.steamId,
-						userId: target.id,
-					},
-				],
-				{ session }
-			);
-			id = ban ? String(ban._id) : null;
-			await mirrorActiveBan(target.id, target.steamId, now, session);
-		} else {
-			// No SteamID (should not happen for Steam users): mirror only.
-			await UserModel.updateOne(
-				{ _id: target.id },
-				{
-					$set: {
-						banExpires: lengthSeconds
-							? new Date(now.getTime() + lengthSeconds * 1000)
-							: null,
-						banned: true,
-						banReason: reason,
-						updatedAt: now,
-					},
-				},
-				{ session }
-			);
-		}
-		await requestRenewalStop({ banId: id, userId: target.id }, session, now);
-		await SessionModel.deleteMany({ userId: target.id }, { session });
-		closed = await closeTradingOnBan({
-			now,
-			permanent: lengthSeconds === 0,
-			session,
-			staffId: actor.id,
-			target: { steamId: target.steamId, userId: target.id },
-		});
+		const id = await writeBan(w, session);
+		closed = siteWide ? await endWebsiteAccess(w, id, session) : null;
 		await logStaffAction(
 			actor,
-			`banned ${target.label} ${expiresInDays ? `for ${expiresInDays} days` : "permanently"} (${reason})${banCleanupNote(closed)}`,
+			`banned ${target.label}${where} ${banLengthText(lengthSeconds)} (${reason})${closed ? banCleanupNote(closed) : ""}`,
 			{ session }
 		);
 		reviewId = await reviewNewBan(
-			{ days: expiresInDays ?? null, target },
+			{ days: lengthSeconds ? lengthSeconds / 86_400 : null, target },
 			now,
 			session
 		);
@@ -115,16 +202,11 @@ export async function banFromWebsite(
 	if (closed) {
 		afterBanCleanup(closed);
 	}
-	await resyncBans(target.steamId, now);
-	emailBanNotice({
-		banId,
-		expiresAt: lengthSeconds
-			? new Date(now.getTime() + lengthSeconds * 1000)
-			: null,
-		reason,
-		userId: target.id,
-	});
-	return { banId, reviewId };
+	const refreshed = await resyncBans(target.steamId, now, [servers]);
+	if (siteWide) {
+		emailBanNotice({ banId, expiresAt, reason, userId: target.id });
+	}
+	return { banId, refreshed, reviewId };
 }
 
 /**
@@ -175,6 +257,7 @@ export interface BanHistoryRow {
 	permanent: boolean;
 	reason: string;
 	revokedAt: Date | null;
+	servers: string[];
 }
 
 /** Ban history of a player (newest first), for /admin/users/:id. */
@@ -198,5 +281,6 @@ export async function banHistory(
 		permanent: r.permanent,
 		reason: r.reason,
 		revokedAt: r.revokedAt ?? null,
+		servers: normalizeServers(r.servers),
 	}));
 }

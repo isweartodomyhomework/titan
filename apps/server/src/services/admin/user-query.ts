@@ -1,20 +1,54 @@
 // Pieces of the staff player lookup shared by the players list, the player
 // page and the subscribers list.
+import { parsePlayerQuery } from "@hype/contracts/tf2-steam";
 import { DeviceSessionModel, mongoose, SessionModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
 import { caseInsensitivePrefix } from "../core/text-search";
+import { defaultSteamReader } from "../tf2/steam/default-reader";
+
+/** `steamcommunity.com/profiles/<SteamID64>` (a pasted Steam profile link). */
+const STEAM_PROFILE_URL_RE =
+	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/profiles\/(\d{17})\/?(?:[?#].*)?$/i;
+
+/**
+ * A pasted `steamcommunity.com/id/<name>` link becomes the SteamID64 Steam
+ * has for that custom profile name (one ResolveVanityURL call, only when the
+ * server has its Steam Web API key). Anything else, or a failed lookup, is
+ * returned as typed.
+ */
+export async function resolveProfileLink(
+	raw: string | undefined,
+	resolveVanity: (name: string) => Promise<string | null> = (name) => {
+		const steam = defaultSteamReader();
+		return steam.configured()
+			? steam.resolveVanity(name)
+			: Promise.resolve(null);
+	}
+): Promise<string | undefined> {
+	const q = raw?.trim();
+	const ref = q ? parsePlayerQuery(q) : null;
+	if (ref?.kind !== "vanity") {
+		return raw;
+	}
+	try {
+		return (await resolveVanity(ref.vanity)) ?? raw;
+	} catch {
+		return raw;
+	}
+}
 
 /**
  * Profile filter for a free-text query: name or username (case-insensitive
- * prefix), a SteamID in any format (exact), or a user id. Empty query → `{}`.
+ * prefix), a SteamID in any format or a /profiles/ link (exact), or a user
+ * id. Empty query → `{}`.
  */
 export function profileQuery(raw?: string): Record<string, unknown> {
 	const q = raw?.trim();
 	if (!q) {
 		return {};
 	}
-	const steamId = tryToSteamId64(q);
+	const steamId = tryToSteamId64(STEAM_PROFILE_URL_RE.exec(q)?.[1] ?? q);
 	// Case-insensitive *prefix* ranges (indexed), never an unanchored regex
 	// over every profile (CONVENTIONS → Performance guards).
 	return {

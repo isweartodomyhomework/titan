@@ -2,19 +2,46 @@
 // not revoked and is permanent or not yet expired (legacy rule: length = 0,
 // or date + length > now). Website bans, in-game bans, the sign-in mirror and
 // the transfer refusal (apps/server services/core/bans.ts) all read this.
+//
+// A ban can be limited to some game servers (`servers`, ./server-scope.ts).
+// The website (sign-in mirror, trading, transfers) only counts bans for every
+// server; a game server counts the bans that cover it.
 import type { ClientSession, Types } from "mongoose";
 
 import { UserModel } from "../models/auth.model";
 import { BanModel } from "../models/core";
+import {
+	allServersFilter,
+	onServerFilter,
+	type ScopedServer,
+} from "./server-scope";
 
 type Id = string | Types.ObjectId;
+
+/**
+ * Which bans count: `site` (default) only bans for every server, `any` every
+ * active row whatever its scope (lifting, reviews), or the bans that cover
+ * one game server.
+ */
+export type BanScope = "site" | "any" | ScopedServer;
+
+const scopeClause = (scope: BanScope) => {
+	if (scope === "any") {
+		return [];
+	}
+	return [scope === "site" ? allServersFilter() : onServerFilter(scope)];
+};
 
 /** Filter of the active ban rows of one SteamID64 or of several. */
 export const activeBanFilter = (
 	steamId: string | { $in: string[] },
-	now: Date
+	now: Date,
+	scope: BanScope = "site"
 ) => ({
-	$or: [{ permanent: true }, { expiresAt: { $gt: now } }],
+	$and: [
+		{ $or: [{ permanent: true }, { expiresAt: { $gt: now } }] },
+		...scopeClause(scope),
+	],
 	revokedAt: { $exists: false },
 	steamId,
 });
@@ -26,6 +53,7 @@ export interface ActiveBanRow {
 	legacyId?: number | string | null;
 	permanent: boolean;
 	reason: string;
+	servers?: string[] | null;
 	steamId: string;
 }
 
@@ -33,10 +61,11 @@ export interface ActiveBanRow {
 export async function longestActiveBan(
 	steamId: string,
 	now: Date,
-	session?: ClientSession | null
+	session?: ClientSession | null,
+	scope: BanScope = "site"
 ): Promise<ActiveBanRow | null> {
 	const [row] = await BanModel.find(
-		activeBanFilter(steamId, now),
+		activeBanFilter(steamId, now, scope),
 		null,
 		session ? { session } : {}
 	)

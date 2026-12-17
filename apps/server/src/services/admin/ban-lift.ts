@@ -1,12 +1,14 @@
 // The writes behind lifting a ban, shared by the website unban (./bans.ts)
 // and the staff vote that lifts one (./ban-reviews.ts): revoke the active
 // Ban rows, re-mirror what is left onto the user, and have the game servers
-// re-read the player's bans after the commit.
+// re-read the player's bans after the commit (rev bump for the player, and
+// `sm_reloadadmins` queued on the online servers concerned, ./staff-sync.ts).
 import { BanModel, type mongoose, UserModel } from "@hype/db";
 import { activeBanFilter, longestActiveBan } from "@hype/db/lib/bans";
 
 import { logEvent } from "../../lib/request-log";
 import { bumpRevs, revFromDate } from "../game/core/revs";
+import { queueStaffRefresh } from "./staff-sync";
 
 type Session = mongoose.ClientSession;
 type Id = string | mongoose.Types.ObjectId;
@@ -38,19 +40,25 @@ export async function mirrorActiveBan(
 	);
 }
 
-/** Game servers re-read the player's `bans` section (also done by the rev watcher). */
+/**
+ * Game servers re-read the player's `bans` section (also done by the rev
+ * watcher), and the online servers of `scopes` (default every server) recheck
+ * their connected players. Returns how many servers were queued.
+ */
 export async function resyncBans(
 	steamId: string | null,
-	now: Date
-): Promise<void> {
+	now: Date,
+	scopes: readonly (readonly string[] | null)[] = [null]
+): Promise<number> {
 	if (!steamId) {
-		return;
+		return 0;
 	}
 	await bumpRevs(steamId, ["bans"], revFromDate(now)).catch(
 		(error: unknown) => {
 			logEvent("warn", { action: "admin.ban.rev_bump_failed" }, error);
 		}
 	);
+	return (await queueStaffRefresh(scopes, {}, now.getTime())).length;
 }
 
 /**
@@ -74,7 +82,7 @@ export async function liftActiveBans(
 		return 0;
 	}
 	const filter = {
-		...activeBanFilter(target.steamId, now),
+		...activeBanFilter(target.steamId, now, "any"),
 		...(input.issuedUpTo ? { createdAt: { $lte: input.issuedUpTo } } : {}),
 	};
 	const res = await BanModel.updateMany(

@@ -18,10 +18,13 @@ import { avatarAt } from "@/lib/avatar";
 import { toast } from "@/lib/toast";
 import { formatUtcDateTime } from "@/lib/utc";
 
+import { BanDialog } from "./ban-dialog";
 import { CreatorTagCard } from "./creator-tag-card";
 import { RolePill, StatusPill } from "./kit/status-pill";
 import { Panel, StatTile } from "./kit/surface";
 import { plusState } from "./people/people-format";
+import { scopeText } from "./people/server-scope";
+import { useServerChoices } from "./people/server-scope-picker";
 import { AboutPanel, StaffRolePanel } from "./people/user-detail-about";
 import {
 	BanHistoryPanel,
@@ -33,7 +36,7 @@ import {
 } from "./people/user-detail-sections";
 import { UserTicketsPanel } from "./people/user-tickets-panel";
 import { StaffRoleDialog } from "./staff-role-dialog";
-import { BalanceDialog, BanDialog } from "./user-actions";
+import { BalanceDialog } from "./user-actions";
 
 type Detail = AdminUserDetail;
 
@@ -47,6 +50,16 @@ function PlusPill({ profile }: { profile: Detail["profile"] }) {
 		return <StatusPill tone="accent">Titan+</StatusPill>;
 	}
 	return null;
+}
+
+function BanPill({ data }: { data: Detail }) {
+	if (data.user.banned) {
+		return <StatusPill tone="bad">Banned</StatusPill>;
+	}
+	if (data.serverBan) {
+		return <StatusPill tone="bad">Game ban</StatusPill>;
+	}
+	return <StatusPill>Active</StatusPill>;
 }
 
 function Identity({ data }: { data: Detail }) {
@@ -64,11 +77,7 @@ function Identity({ data }: { data: Detail }) {
 				</h1>
 				<div className="flex flex-wrap items-center gap-1.5">
 					<RolePill role={user.role} />
-					{user.banned ? (
-						<StatusPill tone="bad">Banned</StatusPill>
-					) : (
-						<StatusPill>Active</StatusPill>
-					)}
+					<BanPill data={data} />
 					<PlusPill profile={profile} />
 				</div>
 				{user.steamId ? (
@@ -111,6 +120,9 @@ function ActionsBar({
 	const canModerate =
 		!isSelf && (hasRole(viewerRole, "root") || outranks(viewerRole, user.role));
 	const isRoot = hasRole(viewerRole, "root");
+	// A game-only ban (chosen servers) leaves the website open: Unban lifts
+	// it, Ban can still widen it to every server.
+	const banned = user.banned || !!data.serverBan;
 	const setDialog = onDialog;
 	const unban = useMutation({
 		mutationFn: (reason: string) =>
@@ -139,7 +151,7 @@ function ActionsBar({
 	});
 	// Ban ↔ Unban replace each other: keep keyboard focus on the toggle.
 	const actionsRef = useRef<HTMLDivElement>(null);
-	useRefocusOnChange(user.banned, () =>
+	useRefocusOnChange(banned, () =>
 		actionsRef.current?.querySelector<HTMLElement>("[data-ban-toggle]")
 	);
 	return (
@@ -154,7 +166,7 @@ function ActionsBar({
 					Ban
 				</Button>
 			) : null}
-			{canModerate && user.banned ? (
+			{canModerate && banned ? (
 				<ReasonDialog
 					confirmLabel="Unban"
 					description={
@@ -205,19 +217,43 @@ function ActionsBar({
 	);
 }
 
-function BanNotice({ user }: { user: Detail["user"] }) {
-	if (!user.banned) {
+function BanNotice({ data }: { data: Detail }) {
+	const { serverBan, user } = data;
+	const choices = useServerChoices(!user.banned && !!serverBan);
+	if (user.banned) {
+		return (
+			<BanBox
+				reason={user.banReason}
+				title={
+					user.banExpires
+						? `Banned until ${formatUtcDateTime(user.banExpires)}`
+						: "Banned for good"
+				}
+			/>
+		);
+	}
+	if (!serverBan) {
 		return null;
 	}
+	const where = scopeText(serverBan.servers, choices.data).toLowerCase();
+	return (
+		<BanBox
+			reason={serverBan.reason}
+			title={
+				serverBan.expiresAt
+					? `Banned on ${where} until ${formatUtcDateTime(serverBan.expiresAt)}`
+					: `Banned on ${where} for good`
+			}
+		/>
+	);
+}
+
+function BanBox({ reason, title }: { reason?: string | null; title: string }) {
 	return (
 		<div className="rounded-xl bg-destructive/12 p-4 text-sm" role="status">
-			<p className="font-semibold text-destructive">
-				{user.banExpires
-					? `Banned until ${formatUtcDateTime(user.banExpires)}`
-					: "Banned for good"}
-			</p>
+			<p className="font-semibold text-destructive">{title}</p>
 			<p className="mt-1 break-words">
-				{user.banReason ? `Reason: ${user.banReason}` : "No reason was given."}
+				{reason ? `Reason: ${reason}` : "No reason was given."}
 			</p>
 		</div>
 	);
@@ -229,7 +265,13 @@ function roleDialogCurrent(data: Detail) {
 	}
 	return data.user.role === "user"
 		? null
-		: { expiresAt: null, flags: "", nickname: "", role: data.user.role };
+		: {
+				expiresAt: null,
+				flags: "",
+				nickname: "",
+				role: data.user.role,
+				servers: ["*"],
+			};
 }
 
 export function UserDetail({
@@ -265,7 +307,7 @@ export function UserDetail({
 					viewerRole={viewerRole}
 				/>
 			</Panel>
-			<BanNotice user={user} />
+			<BanNotice data={data} />
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
 				{Object.entries(data.balances).map(([currency, amount]) => (
 					<StatTile

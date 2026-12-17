@@ -6,6 +6,7 @@
 // custom sounds toggle), so "muted" cannot be checked; see the report.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
 import { BanModel, type mongoose, ProfileModel, UserModel } from "@hype/db";
+import { allServersFilter } from "@hype/db/lib/server-scope";
 
 import { calculateLevel } from "../core/level";
 
@@ -59,6 +60,8 @@ export async function standingOf(
 					{ $or: [{ userId }, { steamId: profile.steamId }] },
 					{ $or: [{ permanent: true }, { expiresAt: { $gt: now } }] },
 					{ revokedAt: null },
+					// A ban limited to some game servers is game-only.
+					allServersFilter(),
 				],
 			}).session(session ?? null);
 	return {

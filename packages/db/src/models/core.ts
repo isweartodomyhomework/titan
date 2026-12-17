@@ -334,10 +334,9 @@ export const ActivityModel = defineModel("Activity", activitySchema);
 export type Activity = InferSchemaType<typeof activitySchema>;
 
 /* -------------------------------------------------------------------------- */
-/* Ban — legacy `ban` table (site/game bans, history kept).                    */
-/* A ban is active when `permanent` or `expiresAt > now`. The admin package    */
-/* mirrors the active ban onto User.banned/banReason/banExpires (Better Auth   */
-/* admin plugin blocks sign-in); this collection keeps the full history.       */
+/* Ban — legacy `ban` table (site/game bans, history kept). Active when       */
+/* `permanent` or `expiresAt > now`; an all-servers ban is mirrored onto       */
+/* User.banned/banReason/banExpires (Better Auth blocks sign-in).              */
 /* -------------------------------------------------------------------------- */
 const banSchema = new Schema(
 	{
@@ -349,6 +348,7 @@ const banSchema = new Schema(
 		permanent: { default: false, type: Boolean }, // length = 0
 		reason: { default: "", type: String }, // reason
 		revokedAt: { type: Date }, // (new) unban
+		servers: { default: undefined, type: [String] }, // (new) unset/["*"]: every server and the site; else game servers only (@hype/db/lib/server-scope)
 		revokedById: { ref: "User", type: ObjectId }, // (new) staff member who lifted it (website unban)
 		sbppId: { type: Number }, // SourceBans++ `bid` of an imported legacy in-game ban; set only by the import (packages/migrate/src/sbpp.ts), which upserts by it
 		steamId: { required: true, type: String }, // steamid (Steam3 → SteamID64)
@@ -376,8 +376,7 @@ export * from "./referral";
 
 /* -------------------------------------------------------------------------- */
 /* RoleGrant — legacy `role` table (SourceMod-style admin flags).              */
-/* Game servers still consume the raw flags, so they are kept verbatim.        */
-/* Derived site state: 'z' → root, 'b' → admin, 'o' → mod (User.role);        */
+/* Game servers consume the raw flags verbatim; site role: 'z' root, 'b' admin, 'o' mod (User.role); */
 /* 'r' (and any staff flag) → Titan+ (Profile.plusUntil). A grant is active    */
 /* when `expiresAt` is unset (legacy expire = 0) or in the future.             */
 /* -------------------------------------------------------------------------- */
@@ -388,6 +387,7 @@ const roleGrantSchema = new Schema(
 		flags: { default: "", type: String }, // flags (letters only, e.g. "rt")
 		immunity: { default: 0, type: Number }, // flags ":N" suffix (e.g. "rt:2" → 2)
 		nickname: { default: "", type: String }, // nickname
+		servers: { default: undefined, type: [String] }, // (new) where the flags apply in game; unset/["*"] = every server
 		steamId: { required: true, type: String, unique: true }, // steamid (one row per player)
 		userId: { ref: "User", type: ObjectId }, // resolved from steamid
 	},

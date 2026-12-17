@@ -63,8 +63,15 @@ export const SERVER_CONTENT_PAGE_SIZE = 80;
 /** Titan+ perks in game are SourceMod flags custom4 (`r`) and custom6 (`t`). */
 export const PLUS_GAME_FLAGS = "rt";
 
-/** `admin.log` kinds: a staff action (`LogAction`) or a fail-open ban check (§7.5). */
-export const ADMIN_LOG_KINDS = ["action", "banCheckSkipped"] as const;
+/**
+ * `admin.log` kinds: a staff action (`LogAction`), a fail-open ban check
+ * (§7.5) or a join without a live `roles` answer (last cached flags kept).
+ */
+export const ADMIN_LOG_KINDS = [
+	"action",
+	"banCheckSkipped",
+	"rolesCheckSkipped",
+] as const;
 export type AdminLogKind = (typeof ADMIN_LOG_KINDS)[number];
 
 /** Where a ban came from: the titan-admin commands / basebans forwards, or the SBPP mirror. */
@@ -84,7 +91,7 @@ export type ContentFileType = (typeof CONTENT_FILE_TYPES)[number];
 export const AdminLogPayload = z
 	.object({
 		kind: z.enum(ADMIN_LOG_KINDS),
-		/** The `LogAction` text (or a short reason for `banCheckSkipped`). */
+		/** The `LogAction` text (or a short reason for the `*CheckSkipped` kinds). */
 		message: cleanString(512),
 		/** Display name of the actor at the time. */
 		name: optionalText(64),
@@ -92,7 +99,7 @@ export const AdminLogPayload = z
 		targetSteamId: SteamId64.nullable().default(null),
 	})
 	.strict()
-	.refine((p) => p.kind === "banCheckSkipped" || p.message.length > 0, {
+	.refine((p) => p.kind !== "action" || p.message.length > 0, {
 		message: "message is required",
 	});
 
@@ -277,6 +284,12 @@ export const RolesSection = z
 		/** Admin group to look up (legacy `FindAdmGroup(flags)`); "" = apply `flags`. */
 		group: z.string(),
 		immunity: z.number().int().min(0).max(100),
+		/**
+		 * Where the player's staff grant applies (`["*"]` = every server, else
+		 * GameServer ids and `tag:<mode>` entries). `flags` only ever holds what
+		 * applies on the calling server (docs/game/STAFF-SYNC.md).
+		 */
+		servers: z.array(z.string()),
 		/** Website role (`user | mod | admin | root`), always present. */
 		siteRole: z.string(),
 	})
@@ -284,7 +297,7 @@ export const RolesSection = z
 
 export const rolesSection = defineSection({
 	description:
-		"SourceMod admin flags of the player: active core `RoleGrant` (legacy `role` table; the single staff record written by /admin/staff, `User.role` derived from it by `syncRoleGrant`) + site role fallback + Titan+ (`rt` while `plusUntil` is in the future). Applied by `titan-admin` in `OnClientPreAdminCheck`.",
+		"SourceMod admin flags of the player on the calling server: active core `RoleGrant` (legacy `role` table; the single staff record written by /admin/staff, `User.role` derived from it by `syncRoleGrant`) when its `servers` scope covers this server, + site role fallback (all-servers grants only) + Titan+ (`rt` while `plusUntil` is in the future). Applied by `titan-admin` in `OnClientPreAdminCheck`; the cached flags stay when the API is down.",
 	domain: "server-admin",
 	name: "roles",
 	schema: RolesSection,
@@ -299,6 +312,8 @@ export const BansSection = z
 				expiresAt: UnixSeconds.nullable(),
 				permanent: z.boolean(),
 				reason: z.string(),
+				/** `["*"]`: every server (and the website); else the servers it covers, this one included. */
+				servers: z.array(z.string()),
 			})
 			.strict()
 			.nullable(),
@@ -309,7 +324,7 @@ export const BansSection = z
 
 export const bansSection = defineSection({
 	description:
-		"Active website ban of the player (`Ban`, authoritative; falls back to `User.banned`). Enforced by `titan-admin` at join and on every update.",
+		"Active website ban of the player on the calling server (`Ban`, authoritative, bans for every server plus the ones whose `servers` scope covers this server; falls back to `User.banned`). Enforced by `titan-admin` at join and on every update.",
 	domain: "server-admin",
 	name: "bans",
 	schema: BansSection,

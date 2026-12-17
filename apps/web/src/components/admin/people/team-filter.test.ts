@@ -19,6 +19,7 @@ const member = (
 	name,
 	nickname: "",
 	role,
+	servers: ["*"],
 	steamId: `7656119800000000${id}`,
 	...extra,
 });

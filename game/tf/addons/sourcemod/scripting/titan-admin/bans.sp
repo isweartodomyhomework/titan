@@ -102,8 +102,17 @@ static bool Bans_KickIfActive(int client)
 	{
 		return false;
 	}
-	char reason[256], until[64];
+	char reason[256], until[64], scope[48];
 	TitanAPI_GetString(client, "bans.active.reason", reason, sizeof(reason));
+	// A ban limited to some servers (`bans.active.servers`, not "*") says so.
+	if (TitanAPI_GetString(client, "bans.active.servers.0", scope, sizeof(scope)) && !StrEqual(scope, "*"))
+	{
+		strcopy(scope, sizeof(scope), " on this server");
+	}
+	else
+	{
+		scope[0] = '\0';
+	}
 	TitanAPI_SanitizeRemoteText(reason, sizeof(reason));
 	if (permanent || !hasExpiry)
 	{
@@ -116,7 +125,7 @@ static bool Bans_KickIfActive(int client)
 		Titan_FormatUtcDateTime(expiresAt, when, sizeof(when));
 		Format(until, sizeof(until), "until %s", when);
 	}
-	KickClient(client, "You are banned from Titan (%s): %s. Appeal at titan.tf/support", until, reason[0] != '\0' ? reason : "no reason given");
+	KickClient(client, "You are banned from Titan%s (%s): %s. Appeal at titan.tf/support", scope, until, reason[0] != '\0' ? reason : "no reason given");
 	return true;
 }
 

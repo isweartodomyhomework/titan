@@ -26,7 +26,15 @@ import {
 } from "@/lib/utc";
 
 import { inDaysIso } from "./people/people-format";
-import { immunitySummary, staffFlagsSummary } from "./people/sourcemod-flags";
+import { isAllServers, scopeProblem, scopeValue } from "./people/server-scope";
+import { ServerScopePicker } from "./people/server-scope-picker";
+import { parseStaffFlags, staffFlagsSummary } from "./people/sourcemod-flags";
+import { StaffFlagPicker } from "./people/staff-flag-picker";
+import {
+	formatGrantFlags,
+	ROLE_PRESETS,
+	type StaffRoleKey,
+} from "./people/staff-presets";
 import { SimpleSelect } from "./simple-select";
 
 const ROLE_OPTIONS = [
@@ -34,7 +42,6 @@ const ROLE_OPTIONS = [
 	{ label: "Admin", value: "admin" },
 	{ label: "Owner (root)", value: "root" },
 ] as const;
-type StaffRoleKey = (typeof ROLE_OPTIONS)[number]["value"];
 
 /** "stops being a moderator". */
 const ROLE_PHRASE: Record<string, string> = {
@@ -52,6 +59,8 @@ const END_CHOICES = [
 ] as const;
 
 const END_FIELD = "staff-exp";
+const SCOPE_FIELD = "staff-servers";
+const IMMUNITY_FIELD = "staff-immunity";
 
 /** Why the typed end cannot be saved, or null. Empty = permanent. */
 function endProblem(value: string): string | null {
@@ -86,20 +95,36 @@ function EndPreview({ value }: { value: string }) {
 	);
 }
 
-/** The flags in plain words, as typed. */
-function FlagsPreview({ flags }: { flags: string }) {
-	const typed = flags.trim();
+/** What the ticked flags allow, and the stored form. */
+function FlagsPreview({ stored }: { stored: string }) {
 	return (
 		<FieldDescription>
-			{typed
-				? [staffFlagsSummary(typed), immunitySummary(typed)]
-						.filter(Boolean)
-						.join(" ")
-				: "Empty uses the default, abcfjkot:80. The number after the colon is the immunity."}{" "}
-			When you save, the letter of the chosen role is added and letters of a
-			higher role are dropped.
+			{staffFlagsSummary(stored)} Saved as{" "}
+			<span className="font-mono">{stored}</span>. Changing the role loads its
+			preset.
 		</FieldDescription>
 	);
+}
+
+/** Why the immunity cannot be saved, or null. */
+function immunityProblem(value: string): string | null {
+	const n = Number(value);
+	return value.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= 100
+		? null
+		: "Enter a whole number from 0 to 100.";
+}
+
+/** The starting flags: the current grant, or the role's preset. */
+function initialFlags(current: StaffMeta | null, role: StaffRoleKey) {
+	if (!current) {
+		const preset = ROLE_PRESETS[role];
+		return { immunity: String(preset.immunity), letters: preset.letters };
+	}
+	const parsed = parseStaffFlags(current.flags);
+	return {
+		immunity: String(parsed.immunity ?? 0),
+		letters: parsed.letters,
+	};
 }
 
 /** Add or edit a staff role (legacy manage.php). Root only. */
@@ -123,10 +148,26 @@ export function StaffRoleDialog({
 		ROLE_OPTIONS.find((r) => r.value === current?.role)?.value ?? "mod"
 	);
 	const [nickname, setNickname] = useState(current?.nickname ?? userName);
-	const [flags, setFlags] = useState(current?.flags ?? "");
+	const [letters, setLetters] = useState(
+		() => initialFlags(current, role).letters
+	);
+	const [immunity, setImmunity] = useState(
+		() => initialFlags(current, role).immunity
+	);
+	const [allServers, setAllServers] = useState(isAllServers(current?.servers));
+	const [picked, setPicked] = useState<string[]>(
+		isAllServers(current?.servers) ? [] : (current?.servers ?? [])
+	);
+	const stored = formatGrantFlags(role, letters, Number(immunity) || 0);
 	// `datetime-local` value read as UTC; empty = permanent.
 	const [ends, setEnds] = useState(toUtcInputValue(current?.expiresAt));
 	const form = useFormErrors();
+	const changeRole = (next: StaffRoleKey) => {
+		setRole(next);
+		setLetters(ROLE_PRESETS[next].letters);
+		setImmunity(String(ROLE_PRESETS[next].immunity));
+		form.clear(IMMUNITY_FIELD);
+	};
 	const setEnd = (value: string) => {
 		setEnds(value);
 		form.clear(END_FIELD);
@@ -136,13 +177,14 @@ export function StaffRoleDialog({
 		mutationFn: () =>
 			api.put(`/api/admin/staff/${userId}`, {
 				expiresAt: ends ? fromUtcInputValue(ends) : null,
-				flags: flags.trim() || undefined,
+				flags: stored,
 				nickname: nickname.trim(),
 				role,
+				servers: role === "root" ? ["*"] : scopeValue(allServers, picked),
 			}),
 		onError: (e) => toast.error(errorMessage(e)),
 		onSuccess: () => {
-			toast.success("Role saved");
+			toast.success("Role saved. Online game servers reload their admins.");
 			onOpenChange(false);
 			onDone();
 		},
@@ -160,7 +202,7 @@ export function StaffRoleDialog({
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
+			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>
 						{current
@@ -168,8 +210,9 @@ export function StaffRoleDialog({
 							: `Add ${userName} to the team`}
 					</DialogTitle>
 					<DialogDescription>
-						One role per player. It works on the website and on the game
-						servers, and comes with Titan+ while it lasts.
+						One role per player. It works on the website, gives the ticked flags
+						on the chosen game servers, and comes with Titan+ while it lasts.
+						Every change goes in the staff audit log.
 					</DialogDescription>
 				</DialogHeader>
 				{/* The footer stays outside the form: the "Remove role" dialog has a
@@ -180,14 +223,19 @@ export function StaffRoleDialog({
 					noValidate
 					onSubmit={form.onSubmit(
 						() => save.mutate(),
-						() => ({ [END_FIELD]: endProblem(ends) })
+						() => ({
+							[END_FIELD]: endProblem(ends),
+							[IMMUNITY_FIELD]: immunityProblem(immunity),
+							[SCOPE_FIELD]:
+								role === "root" ? null : scopeProblem(allServers, picked),
+						})
 					)}
 				>
 					<Field>
 						<FieldLabel htmlFor="staff-role">Role</FieldLabel>
 						<SimpleSelect
 							id="staff-role"
-							onChange={setRole}
+							onChange={changeRole}
 							options={ROLE_OPTIONS}
 							value={role}
 						/>
@@ -202,20 +250,40 @@ export function StaffRoleDialog({
 						/>
 					</Field>
 					<Field className="sm:col-span-2">
-						<FieldLabel htmlFor="staff-flags">
+						<FieldLabel id={`${formId}-flags`}>
 							Game server flags (SourceMod)
 						</FieldLabel>
-						<Input
-							autoCapitalize="none"
-							autoComplete="off"
-							className="tabular-nums"
-							id="staff-flags"
-							onChange={(e) => setFlags(e.target.value)}
-							placeholder="abcfjkot:80"
-							spellCheck={false}
-							value={flags}
+						<StaffFlagPicker
+							idPrefix={`${formId}-flag`}
+							letters={letters}
+							onChange={setLetters}
+							role={role}
 						/>
-						<FlagsPreview flags={flags} />
+						<FlagsPreview stored={stored} />
+					</Field>
+					<Field>
+						<FieldLabel htmlFor={IMMUNITY_FIELD}>
+							Immunity (0 to 100)
+						</FieldLabel>
+						<Input
+							className="tabular-nums"
+							id={IMMUNITY_FIELD}
+							inputMode="numeric"
+							max={100}
+							min={0}
+							onChange={(e) => {
+								setImmunity(e.target.value);
+								form.clear(IMMUNITY_FIELD);
+							}}
+							type="number"
+							value={immunity}
+							{...form.invalid(IMMUNITY_FIELD)}
+						/>
+						{form.error(IMMUNITY_FIELD) ?? (
+							<FieldDescription>
+								Staff with a lower number cannot kick or ban this player.
+							</FieldDescription>
+						)}
 					</Field>
 					<Field className="sm:col-span-2">
 						<FieldLabel htmlFor={END_FIELD}>Ends (UTC)</FieldLabel>
@@ -245,6 +313,31 @@ export function StaffRoleDialog({
 							))}
 						</div>
 						{form.error(END_FIELD) ?? <EndPreview value={ends} />}
+					</Field>
+					<Field className="sm:col-span-2">
+						<FieldLabel id={SCOPE_FIELD}>Game servers</FieldLabel>
+						{role === "root" ? (
+							<FieldDescription>
+								Owners have every server, now and later.
+							</FieldDescription>
+						) : (
+							<ServerScopePicker
+								all={allServers}
+								allHint="The flags work on every game server, now and later."
+								error={form.error(SCOPE_FIELD)}
+								idPrefix={`${formId}-scope`}
+								onAllChange={(all) => {
+									setAllServers(all);
+									form.clear(SCOPE_FIELD);
+								}}
+								onPickedChange={(next) => {
+									setPicked(next);
+									form.clear(SCOPE_FIELD);
+								}}
+								picked={picked}
+								someHint="Only on the modes and servers ticked below. Elsewhere this player has no flags."
+							/>
+						)}
 					</Field>
 				</form>
 				<DialogFooter className="sm:justify-between">

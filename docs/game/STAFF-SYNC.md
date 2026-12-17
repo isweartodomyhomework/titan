@@ -1,0 +1,135 @@
+# Staff sync: server admins and bans from titan.tf
+
+Staff manage server admins and bans on titan.tf only. Every game server takes them from the API,
+so nobody edits `admins_simple.ini` or `admins.cfg` on a server again. Same data rules as
+renown.tf (shared spec `staff-sync-spec.md`, titan section); titan keeps its own per-player
+transport (snapshot sections), Renown mirrors the shape below with `GET /api/game/staff`.
+
+Code: website `apps/server/src/routes/admin/staff.ts`, `routes/admin/users.ts` (ban),
+`services/admin/staff.ts`, `services/admin/bans.ts`, `services/admin/staff-sync.ts` (push);
+game side `services/game/server-admin/roles.ts`, `bans.ts`, `log.ts`; scope rules
+`packages/db/src/lib/server-scope.ts`; contract `packages/game-contract/src/domains/server-admin.ts`
+(generated reference: [api/server-admin.md](api/server-admin.md)); plugin
+`game/tf/addons/sourcemod/scripting/titan-admin.sp` with `titan-admin/roles.sp` and `bans.sp`.
+
+## Data rules
+
+| Field | Rule |
+| --- | --- |
+| `flags` | SourceMod admin flag letters (`abcdefghijklmnortz`), stored on the core `RoleGrant` with the immunity as `letters:N` (`abcdefgjk:80`) |
+| `immunity` | Integer 0 to 100 |
+| `expiresAt` | Unix seconds in the game sections; `null` means permanent |
+| `servers` | Where a grant or a ban applies. `["*"]` = every server (stored as no field). Otherwise a list of entries, each a `GameServer` id (24 hex) or a mode `tag:<tag>` (every server whose registry `tags` hold the tag, also servers added to it later). At most 100 entries |
+
+Role presets (web form, flags editable per person after picking the role). The role's own letter
+is always set and letters of a higher role are dropped on save:
+
+| Role | Letter that makes the role | Preset flags | Immunity |
+| --- | --- | --- | --- |
+| `root` (owner) | `z` | `z` | 100 |
+| `admin` | `b` | `abcdefgjk` | 80 |
+| `mod` | `o` | `acdejko` | 50 |
+
+`root` always has every server. Ban rights in game: `d` (or `z`, or site role mod and up)
+bans, `e` (or `z`, or site role admin and up) unbans. On the website mods and up may ban and
+unban players they outrank (unchanged).
+
+Staff whose grant is limited to some servers ban inside it only:
+
+- On the website they must pick servers their grant covers (an entry of the grant, or a server
+  one of its modes covers). A ban for every server, which is also the website ban, is refused
+  with `OUTSIDE_STAFF_SCOPE` (403).
+- In game their ban takes the scope of their grant and is game only (no user mirror, sign-out,
+  trading closure, renewal stop or email). Their unban never clears a website ban.
+- An expired grant keeps its scope: until the expiry job has demoted the site role it gives no
+  rights on servers it did not cover.
+- The other staff tools of the website follow the site role (mod, admin), not the scope.
+
+A scope may only name registered servers and modes at least one server carries; anything else
+is refused with `UNKNOWN_SERVER` (400), and an empty list is refused by the schema.
+
+A ban for every server is also a website ban: it is mirrored onto `User.banned*`, signs the
+player out, closes trading and stops renewals. A ban limited to some servers is game only: the
+`Ban` row, the staff vote and the `bans` section of the servers it covers, nothing on the website.
+In-game bans (`admin.ban` / `admin.unban` events) by staff with a grant for every server are for
+every server.
+
+## Game-facing shape (snapshot sections, private)
+
+`roles`, computed for the calling server:
+
+```json
+{
+  "flags": "abcdefgjkrt",
+  "group": "",
+  "immunity": 80,
+  "expiresAt": null,
+  "servers": ["*"],
+  "siteRole": "admin"
+}
+```
+
+- `flags` only holds what applies on the calling server. A grant limited to other servers gives
+  no staff flags there and no site-role fallback either; Titan+ (`rt`) still applies.
+- `servers` is the grant's scope, informational for the plugin.
+
+`bans`, computed for the calling server:
+
+```json
+{
+  "banned": true,
+  "active": {
+    "banId": "6650f1c2a9e4b1d2c3e4f5a6",
+    "reason": "Cheating",
+    "permanent": false,
+    "expiresAt": 1765900000,
+    "servers": ["tag:mvm"]
+  }
+}
+```
+
+- Only bans for every server and the ones whose scope covers the calling server are returned.
+- The plugin kicks with the reason and end time, adding "on this server" when `servers` is not `["*"]`.
+
+Renown's flat `GET /api/game/staff` list maps one to one: `admins[]` = `roles` per player
+(`flags`, `immunity`, `role` = `siteRole`, `servers`), `bans[]` = `bans.active` per player
+(`reason`, `expiresAt`, `servers`).
+
+## Refresh
+
+1. Plugin start and every map change: titan-api reloads the player's cached snapshot from SQLite
+   and fetches a fresh one (`Players_LoadCache` then `Players_FetchSnapshot` at
+   `OnClientAuthorized`, which runs again for every player on a map change).
+2. After every website change (grant added, edited or removed, ban, unban, ban lifted by a vote):
+   the player's `roles`/`bans` revs are bumped (the long poll pushes them), and
+   `sm_reloadadmins` is queued through the RCON command queue (`RconCommand`, issuer job
+   `staff-sync`) on every ONLINE server the change covers, old and new scope both. titan-admin
+   answers it by refetching `roles,bans` for every connected player: new flags apply, a newly
+   banned player is kicked. A server with the command already waiting is not queued twice.
+   Offline servers need nothing: they fetch fresh sections when players join.
+
+## Fail open
+
+- A join is never blocked on an API error. Without a live `bans` answer the player joins,
+  `banCheckSkipped` is logged and alerted, and the check retries in the background.
+- Without a live `roles` answer the player keeps the flags of the last good snapshot cached in
+  titan-api's SQLite store (`snapshot_values`; a failed section leaves the cached rows alone,
+  caches older than 30 days are purged at map start), or none on a first join. The join is
+  logged once per player as `admin.log {kind: "rolesCheckSkipped"}`, which opens the server's
+  `rolesCheckSkipped` alert (staff game API page and the staff Discord channel), the same path
+  as `banCheckSkipped`.
+- Tests: `scripts/game/staff-sync.test.ts` (roles with the API down keep the cached flags, in
+  real SQLite with titan-api's own statements), `apps/server/src/services/game/server-admin/staff-scope.test.ts`,
+  `apps/server/src/routes/admin/staff-sync.routes.test.ts`.
+
+## Audit
+
+Every add, edit, remove, ban and unban on the website writes the staff audit log
+(`logStaffAction`, `ServerLog` with hostname `Website`), shown on /admin/logs, with the scope
+in words ("on mode mvm", "on server #12"). Unbans are logged with their reason.
+
+## Plugin safety
+
+titan-admin only uses SourceMod's admin API (`CreateAdmin`, `SetAdminFlag`,
+`OnClientPreAdminCheck`, `NotifyPostAdminCheck`) and `KickClient`. No hooks into movement,
+damage, client memory or anything anti-cheat related.

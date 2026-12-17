@@ -71,7 +71,7 @@ async function sweepOne(
 ): Promise<keyof SweepResult | null> {
 	const stillBanned = doc.steamId
 		? await BanModel.exists({
-				...activeBanFilter(doc.steamId, now),
+				...activeBanFilter(doc.steamId, now, "any"),
 				createdAt: { $lte: doc.openedAt },
 			})
 		: null;

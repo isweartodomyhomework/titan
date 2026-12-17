@@ -10,6 +10,11 @@
 // - Titan+ (`Profile.plusUntil` in the future → custom4 + custom6, `rt`).
 // Expired grants contribute nothing (legacy `isActive(expire)`; the core
 // `core-expire-role-grants` job demotes `User.role` once they expire).
+// A grant limited to other servers (`RoleGrant.servers`, docs/game/STAFF-SYNC.md)
+// gives no flags on the calling server, and no site-role fallback either. That
+// holds for an expired grant too: until the expiry job has demoted the site
+// role, it never gives rights on a server the grant did not cover. The calling
+// server is required, so no caller can read rights without a scope check.
 import {
 	hasRole,
 	highestRole,
@@ -22,6 +27,12 @@ import {
 	RoleGrantModel,
 	UserModel,
 } from "@hype/db";
+import {
+	ALL_SERVERS,
+	normalizeServers,
+	type ScopedServer,
+	scopeCovers,
+} from "@hype/db/lib/server-scope";
 import { PLUS_GAME_FLAGS, type RolesSection } from "@hype/game-contract";
 import type { z } from "zod";
 import { DEFAULT_STAFF_FLAGS } from "../../admin/staff";
@@ -61,6 +72,8 @@ function siteRoleFlags(role: Role): string {
 
 export interface RolesInput {
 	profile?: { plusUntil?: Date | null; userId?: unknown } | null;
+	/** The calling game server: only rights that cover it are returned. */
+	server: ScopedServer;
 	steamId: string;
 	userId?: mongoose.Types.ObjectId | string | null;
 }
@@ -92,15 +105,20 @@ export async function loadRoles(
 	let immunity = 0;
 	let group = "";
 	let expiresAt: Date | null = null;
+	const active = grant ? isGrantActive(grant, now) : false;
+	// The scope of the grant row, active or not: an expired grant for one
+	// server must not turn into the site-role fallback on every server.
+	const servers = grant ? normalizeServers(grant.servers) : [ALL_SERVERS];
+	const scopedOut = !scopeCovers(servers, input.server);
 
-	if (grant && isGrantActive(grant, now)) {
+	if (grant && active && !scopedOut) {
 		const parsed = parseFlags(grant.flags);
 		letters = mergeLetters(letters, parsed.flags);
 		immunity = Math.max(immunity, grant.immunity ?? 0, parsed.immunity);
 		group = parsed.flags;
 		expiresAt = earliest(expiresAt, grant.expiresAt);
 	}
-	if (!letters && siteRole !== "user") {
+	if (!(letters || scopedOut) && siteRole !== "user") {
 		const parsed = parseFlags(siteRoleFlags(siteRole));
 		letters = parsed.flags;
 		immunity = Math.max(immunity, parsed.immunity);
@@ -117,6 +135,7 @@ export async function loadRoles(
 		// meaningful while the grant is the only source.
 		group: group === letters ? group : "",
 		immunity: Math.min(immunity, 100),
+		servers,
 		siteRole,
 	};
 }
@@ -126,26 +145,35 @@ export interface StaffRights {
 	flags: string;
 	immunity: number;
 	root: boolean;
+	/** Where the rights come from: ["*"], or the entries of a limited grant. */
+	servers: string[];
 	siteRole: Role;
 	unban: boolean;
 }
 
-/** In-game staff rights (SourceMod: `d` ban, `e` unban, `z` root; or the site role). */
+/**
+ * In-game staff rights (SourceMod: `d` ban, `e` unban, `z` root; or the site
+ * role). On `server`, a grant limited to other servers gives no rights there.
+ */
 export async function staffRights(
 	steamId: string,
 	userId: mongoose.Types.ObjectId | string | null,
-	now = new Date()
+	now: Date,
+	server: ScopedServer
 ): Promise<StaffRights> {
-	const roles = await loadRoles({ steamId, userId }, now);
+	const roles = await loadRoles({ server, steamId, userId }, now);
 	const siteRole = highestRole(roles.siteRole);
-	const root = roles.flags.includes("z") || hasRole(siteRole, "root");
+	const covered = scopeCovers(roles.servers, server);
+	const rank = (min: Role) => covered && hasRole(siteRole, min);
+	const root = roles.flags.includes("z") || rank("root");
 	return {
-		ban: root || roles.flags.includes("d") || hasRole(siteRole, "mod"),
+		ban: root || roles.flags.includes("d") || rank("mod"),
 		flags: roles.flags,
 		immunity: roles.immunity,
 		root,
+		servers: roles.servers,
 		siteRole,
-		unban: root || roles.flags.includes("e") || hasRole(siteRole, "admin"),
+		unban: root || roles.flags.includes("e") || rank("admin"),
 	};
 }
 

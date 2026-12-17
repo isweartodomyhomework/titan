@@ -210,6 +210,8 @@ export const getCounterPrefixHandler = (prefix: string) =>
 
 export interface SectionLoadCtx {
 	profile: GameProfile | null;
+	/** The calling server (a section that differs per server, like `roles`, reads it). */
+	server: GameServerCtx;
 	steamId: string;
 	userId: ObjectId | null;
 }

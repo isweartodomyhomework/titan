@@ -118,7 +118,11 @@ export const usersRoutes = new Hono<AppEnv>()
 			return c.json(detail);
 		}
 	)
-	/** POST /api/admin/users/:id/ban { reason, expiresInDays? } — mod+ (revokes sessions). */
+	/**
+	 * POST /api/admin/users/:id/ban { reason, expiresInDays?, expiresInMinutes?, servers? }
+	 * — mod+. Every server (default) also revokes sessions; a ban limited to
+	 * some servers is game-only. Online servers it covers recheck their players.
+	 */
 	.post(
 		"/users/:id/ban",
 		requireRole("mod"),
@@ -128,21 +132,24 @@ export const usersRoutes = new Hono<AppEnv>()
 		validate("json", banInputSchema),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const { reason, expiresInDays } = c.req.valid("json");
+			const { reason, expiresInDays, expiresInMinutes, servers } =
+				c.req.valid("json");
 			const target = await loadTarget(id);
 			assertCanModerate(c, target);
 			// Ban row (history) + User mirror + sessions revoked, one transaction;
 			// a long ban also opens a staff vote (services/admin/ban-reviews.ts).
-			const { banId, reviewId } = await banFromWebsite(actorOf(c), {
+			const { banId, refreshed, reviewId } = await banFromWebsite(actorOf(c), {
 				expiresInDays: expiresInDays || undefined,
+				expiresInMinutes: expiresInMinutes || undefined,
 				reason,
+				servers,
 				target: {
 					id,
 					label: targetLabel(target, id),
 					steamId: target.steamId ?? null,
 				},
 			});
-			return c.json({ ...ok, banId, reviewId });
+			return c.json({ ...ok, banId, refreshed, reviewId });
 		}
 	)
 	/**

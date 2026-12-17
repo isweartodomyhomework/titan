@@ -80,7 +80,8 @@ function Results({
 			data={data}
 			empty={
 				<p className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
-					No players found. Check the spelling, or paste the SteamID.
+					No players found. Check the spelling, or paste the SteamID or Steam
+					profile link.
 				</p>
 			}
 			isEmpty={(page) => page.items.length === 0}
@@ -152,10 +153,10 @@ export function PlayerPicker({
 					</DialogDescription>
 				</DialogHeader>
 				<Input
-					aria-label="Find a player by name or SteamID"
+					aria-label="Find a player by name, SteamID or Steam profile link"
 					autoFocus
 					onChange={(e) => setText(e.target.value)}
-					placeholder="Name, [U:1:39738593], STEAM_0:1:19869296 or 7656119…"
+					placeholder="Name, SteamID or steamcommunity.com link"
 					type="search"
 					value={text}
 				/>
@@ -170,7 +171,8 @@ export function PlayerPicker({
 					/>
 				) : (
 					<p className="text-muted-foreground text-sm">
-						Type at least 2 characters. A SteamID works in any format.
+						Type at least 2 characters. A SteamID in any format or a Steam
+						profile link works too.
 					</p>
 				)}
 			</DialogContent>

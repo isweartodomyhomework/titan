@@ -20,6 +20,8 @@ import { Panel } from "@/components/admin/kit/surface";
 import { Num } from "@/components/core/num";
 
 import { dayCount, roleEnd } from "./people-format";
+import { scopeText } from "./server-scope";
+import { useServerChoices } from "./server-scope-picker";
 import { immunitySummary, staffFlagsSummary } from "./sourcemod-flags";
 
 /** The team in the order it is shown: owners first. */
@@ -51,8 +53,9 @@ function RoleEnds({ expiresAt }: { expiresAt: string | null }) {
 	);
 }
 
-/** What the flags allow in words, with the raw string small underneath. */
-function GameRights({ flags }: { flags: string }) {
+/** What the flags allow in words, with the raw string and the servers underneath. */
+function GameRights({ flags, servers }: { flags: string; servers: string[] }) {
+	const choices = useServerChoices();
 	if (!flags) {
 		return (
 			<span className="text-muted-foreground">
@@ -68,7 +71,7 @@ function GameRights({ flags }: { flags: string }) {
 				className="text-muted-foreground text-xs tabular-nums"
 				title={immunity ?? undefined}
 			>
-				Flags {flags}
+				Flags {flags} on {scopeText(servers, choices.data).toLowerCase()}
 			</p>
 		</div>
 	);
@@ -123,7 +126,7 @@ function TeamTable({
 							<RolePill role={highestRole(m.role)} />
 						</TableCell>
 						<TableCell className="hidden lg:table-cell">
-							<GameRights flags={m.flags} />
+							<GameRights flags={m.flags} servers={m.servers} />
 						</TableCell>
 						<TableCell>
 							<RoleEnds expiresAt={m.expiresAt} />

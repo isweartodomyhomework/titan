@@ -2,9 +2,11 @@ import { DomainError } from "@hype/contracts/errors";
 import { BanModel, type mongoose, UserModel } from "@hype/db";
 import {
 	activeBanFilter,
+	type BanScope,
 	longestActiveBan,
 	userMirrorBanned,
 } from "@hype/db/lib/bans";
+import { ALL_SERVERS, normalizeServers } from "@hype/db/lib/server-scope";
 
 type Id = string | mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -17,18 +19,23 @@ export interface BanInfo {
 	legacyId: number | string | null;
 	permanent: boolean;
 	reason: string;
+	/** `["*"]`: every server and the website; else only those game servers. */
+	servers: string[];
 }
 
 /**
  * Active ban of a player. Legacy rule: a row is active if length = 0
  * (permanent) or date + length > now; a permanent ban takes precedence.
  * Falls back to the Better Auth admin-plugin ban on the user document.
+ * `scope`: the website (default) only counts bans for every server; a game
+ * server passes itself and also gets the bans limited to it.
  */
 export async function getActiveBan(
 	steamId: string,
-	now = new Date()
+	now = new Date(),
+	scope: BanScope = "site"
 ): Promise<BanInfo | null> {
-	const row = await longestActiveBan(steamId, now);
+	const row = await longestActiveBan(steamId, now, null, scope);
 	if (row) {
 		return {
 			createdAt: row.createdAt,
@@ -37,6 +44,7 @@ export async function getActiveBan(
 			legacyId: row.legacyId ?? null,
 			permanent: row.permanent,
 			reason: row.reason,
+			servers: normalizeServers(row.servers),
 		};
 	}
 	const user = await UserModel.findOne({ steamId })
@@ -52,6 +60,7 @@ export async function getActiveBan(
 		legacyId: null,
 		permanent: !user.banExpires,
 		reason: user.banReason ?? "",
+		servers: [ALL_SERVERS],
 	};
 }
 

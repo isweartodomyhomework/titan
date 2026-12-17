@@ -11,120 +11,22 @@ import {
 } from "@hype/ui/components/dialog";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { balanceRequest } from "./balance-request";
 import { SimpleSelect } from "./simple-select";
 
-// The role dialog lives in ./staff-role-dialog.tsx.
+// The role dialog lives in ./staff-role-dialog.tsx, the ban dialog in
+// ./ban-dialog.tsx.
 
 interface DialogProps {
 	onDone: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	userId: string;
-}
-
-const BAN_DURATIONS = [
-	{ label: "Permanent", value: "0" },
-	{ label: "1 day", value: "1" },
-	{ label: "3 days", value: "3" },
-	{ label: "7 days", value: "7" },
-	{ label: "30 days", value: "30" },
-	{ label: "90 days", value: "90" },
-	{ label: "1 year", value: "365" },
-] as const;
-
-export function BanDialog({ open, onOpenChange, userId, onDone }: DialogProps) {
-	const [reason, setReason] = useState("");
-	const [days, setDays] =
-		useState<(typeof BAN_DURATIONS)[number]["value"]>("0");
-	const form = useFormErrors();
-	const mutation = useMutation({
-		mutationFn: () =>
-			api.post(`/api/admin/users/${userId}/ban`, {
-				expiresInDays: Number(days) || undefined,
-				reason: reason.trim(),
-			}),
-		onError: (e) => toast.error(errorMessage(e)),
-		onSuccess: () => {
-			toast.success("Player banned and signed out");
-			setReason("");
-			onOpenChange(false);
-			onDone();
-		},
-	});
-	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				{/* useFormErrors: Ban stays enabled; an empty reason is explained
-				    inline and focused instead of a silently disabled button. */}
-				<form
-					className="grid gap-4"
-					noValidate
-					onSubmit={form.onSubmit(
-						() => mutation.mutate(),
-						() => ({ "ban-reason": reason.trim() ? null : "Give a reason." })
-					)}
-				>
-					<DialogHeader>
-						<DialogTitle>Ban user</DialogTitle>
-						<DialogDescription>
-							A banned player is signed out everywhere and cannot sign in. The
-							ban and its reason stay in the ban history.
-						</DialogDescription>
-					</DialogHeader>
-					<div className="space-y-4">
-						<Field>
-							<FieldLabel htmlFor="ban-reason">Reason</FieldLabel>
-							<Textarea
-								id="ban-reason"
-								maxLength={500}
-								onChange={(e) => {
-									setReason(e.target.value);
-									form.clear("ban-reason");
-								}}
-								rows={3}
-								value={reason}
-								{...form.invalid("ban-reason")}
-							/>
-							{form.error("ban-reason")}
-						</Field>
-						<Field>
-							<FieldLabel htmlFor="ban-duration">Duration</FieldLabel>
-							<SimpleSelect
-								id="ban-duration"
-								onChange={setDays}
-								options={BAN_DURATIONS}
-								value={days}
-							/>
-						</Field>
-					</div>
-					<DialogFooter>
-						<Button
-							onClick={() => onOpenChange(false)}
-							type="button"
-							variant="outline"
-						>
-							Cancel
-						</Button>
-						<Button
-							disabled={mutation.isPending}
-							type="submit"
-							variant="destructive"
-						>
-							Ban
-						</Button>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
-	);
 }
 
 const CURRENCIES = [

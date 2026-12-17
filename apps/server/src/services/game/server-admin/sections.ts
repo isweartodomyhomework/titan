@@ -33,12 +33,12 @@ const str = (v: unknown): string | undefined =>
 
 export function registerServerAdminSections(): void {
 	registerSnapshotSection(rolesSection.name as "roles", {
-		load: ({ profile, steamId, userId }) =>
-			loadRoles({ profile, steamId, userId }),
+		load: ({ profile, server, steamId, userId }) =>
+			loadRoles({ profile, server, steamId, userId }),
 		visibility: "private",
 	});
 	registerSnapshotSection(bansSection.name as "bans", {
-		load: ({ steamId }) => loadBans(steamId),
+		load: ({ server, steamId }) => loadBans(steamId, new Date(), server),
 		visibility: "private",
 	});
 

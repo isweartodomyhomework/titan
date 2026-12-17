@@ -246,6 +246,7 @@ export async function buildSnapshot(
 	const stored = revsBySteamId[steamId] ?? {};
 	const ctx = {
 		profile,
+		server,
 		steamId,
 		userId: (profile?.userId as ObjectId | undefined) ?? null,
 	};

@@ -55,13 +55,13 @@ export interface ReviewCase {
 	votes: { choice: string; voterId: ObjectId }[];
 }
 
-/** The player's active Ban rows. */
+/** The player's active Ban rows (any server scope). */
 export async function activeBanRows(
 	steamId: string,
 	now: Date,
 	session: Session
 ): Promise<ActiveBanRow[]> {
-	return await BanModel.find(activeBanFilter(steamId, now), {
+	return await BanModel.find(activeBanFilter(steamId, now, "any"), {
 		bannedById: 1,
 		createdAt: 1,
 		expiresAt: 1,

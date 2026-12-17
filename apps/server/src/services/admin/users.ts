@@ -12,6 +12,7 @@ import {
 	ServerLogModel,
 	UserModel,
 } from "@hype/db";
+import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
 import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
 
 import { isLifetime } from "../commerce/plus";
@@ -26,7 +27,7 @@ import {
 	userFilter,
 	userSort,
 } from "./user-filters";
-import { loadSessions, profileQuery } from "./user-query";
+import { loadSessions, profileQuery, resolveProfileLink } from "./user-query";
 
 export const USER_SEARCH_LIMIT = 50;
 
@@ -169,7 +170,7 @@ export async function searchUsers(
 ): Promise<{ items: UserRow[]; total: number }> {
 	const skip = (input.page - 1) * input.limit;
 	const profileFilter = {
-		...profileQuery(input.q),
+		...profileQuery(await resolveProfileLink(input.q)),
 		...(await userFilter(input, now)),
 	};
 	const page = ProfileModel.find(profileFilter, PROFILE_FIELDS)
@@ -264,6 +265,12 @@ export async function getUserDetail(
 	const balances = Object.fromEntries(
 		CURRENCY_FIELDS.map((c) => [c, profile?.[c] ?? 0])
 	);
+	// An active ban limited to some servers (newest first); site bans are `user.banned`.
+	const serverBan = bans.find(
+		(b) =>
+			!(b.revokedAt || isAllServers(b.servers)) &&
+			(b.permanent || (b.expiresAt !== null && b.expiresAt > now))
+	);
 	return {
 		balances,
 		bans,
@@ -295,6 +302,13 @@ export async function getUserDetail(
 					username: profile.username ?? null,
 				}
 			: null,
+		serverBan: serverBan
+			? {
+					expiresAt: serverBan.permanent ? null : serverBan.expiresAt,
+					reason: serverBan.reason,
+					servers: serverBan.servers,
+				}
+			: null,
 		sessionDetails,
 		sessions,
 		staff: grant
@@ -303,6 +317,7 @@ export async function getUserDetail(
 					flags: formatFlags(grant.flags, grant.immunity),
 					nickname: grant.nickname,
 					role: user.role ?? "user",
+					servers: normalizeServers(grant.servers),
 				}
 			: null,
 		user: {
@@ -341,6 +356,7 @@ export async function listStaff() {
 			name: u.name,
 			nickname: g?.nickname ?? "",
 			role: u.role ?? "user",
+			servers: g?.servers ?? ["*"],
 			steamId: u.steamId ?? "",
 		};
 	});

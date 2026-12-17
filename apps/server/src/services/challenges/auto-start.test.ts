@@ -25,6 +25,7 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { loadChallengesSection } from "../game/challenges-contracts/challenges";
+import type { GameServerCtx } from "../game/core/types";
 import { disableSet, redeemEventCode } from "./activation";
 import {
 	planPlayerStart,
@@ -37,6 +38,11 @@ import { gamePriority, startsOnItsOwn } from "./rules";
 setDefaultTimeout(60_000);
 
 const HOUR = 3_600_000;
+/** The section read here is the same on every server: any server will do. */
+const TEST_SERVER = {
+	_id: new mongoose.Types.ObjectId(),
+	tags: [],
+} as unknown as GameServerCtx;
 // The game section reads the clock, so the sets are placed around it.
 const NOW = new Date();
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
@@ -399,6 +405,7 @@ describe("startLiveSets", () => {
 
 		const section = await loadChallengesSection({
 			profile: null,
+			server: TEST_SERVER,
 			steamId: player.steamId,
 			userId: player.userId,
 		});

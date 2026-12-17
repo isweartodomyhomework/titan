@@ -12332,6 +12332,13 @@
 													"role": {
 														"type": "string"
 													},
+													"servers": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														},
+														"description": "Where the in-game flags apply: [\"*\"] every server, else server ids and tag:<mode>"
+													},
 													"steamId": {
 														"type": "string"
 													}
@@ -12344,6 +12351,7 @@
 													"name",
 													"nickname",
 													"role",
+													"servers",
 													"steamId"
 												],
 												"additionalProperties": false
@@ -12608,6 +12616,15 @@
 											"admin",
 											"root"
 										]
+									},
+									"servers": {
+										"minItems": 1,
+										"maxItems": 100,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^(?:\\*|[a-f0-9]{24}|tag:[a-z0-9_-]{1,32})$"
+										}
 									}
 								},
 								"required": [
@@ -12624,6 +12641,137 @@
 					}
 				],
 				"x-required-role": "root"
+			}
+		},
+		"/api/admin/staff/servers": {
+			"get": {
+				"operationId": "get_api_admin_staff_servers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"modes": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"count": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 9007199254740991,
+														"description": "Listed servers carrying the tag"
+													},
+													"id": {
+														"type": "string",
+														"description": "Scope entry, tag:<tag>"
+													},
+													"label": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"count",
+													"id",
+													"label"
+												],
+												"additionalProperties": false
+											}
+										},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"description": "Game server id (scope entry)"
+													},
+													"label": {
+														"type": "string"
+													},
+													"live": {
+														"type": "boolean"
+													},
+													"name": {
+														"type": "string"
+													},
+													"region": {
+														"type": "string"
+													},
+													"tags": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													}
+												},
+												"required": [
+													"id",
+													"label",
+													"live",
+													"name",
+													"region",
+													"tags"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"modes",
+										"servers"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"admin"
+				],
+				"summary": "Servers and modes a ban or an admin grant can be limited to",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/admin/tickets/settings": {
@@ -13935,10 +14083,24 @@
 										"minimum": 0,
 										"maximum": 3650
 									},
+									"expiresInMinutes": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 5256000
+									},
 									"reason": {
 										"type": "string",
 										"minLength": 1,
 										"maxLength": 500
+									},
+									"servers": {
+										"minItems": 1,
+										"maxItems": 100,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^(?:\\*|[a-f0-9]{24}|tag:[a-z0-9_-]{1,32})$"
+										}
 									}
 								},
 								"required": [

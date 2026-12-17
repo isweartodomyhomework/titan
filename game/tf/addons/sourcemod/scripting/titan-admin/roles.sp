@@ -10,11 +10,19 @@
 // NotifyPostAdminCheck lets reserved slots, immunity, basecomm and
 // admin-only commands see the right roles. Without a cached section (API down
 // on first join) the player gets no website flags.
+//
+// Fail open (docs/game/STAFF-SYNC.md): when the live `roles` section did not
+// arrive (API down, section error), the join goes on with the flags cached
+// from an earlier snapshot (none on a first join), and the skip is sent once
+// per player as `admin.log {kind: rolesCheckSkipped, message: reason}`; the
+// API opens a `rolesCheckSkipped` alert for staff. The API only sends the
+// flags meant for this server (a grant limited to other servers gives none).
 
 #define ROLES_WAIT_SECONDS 3.0
 #define ROLES_WAIT_ONLINE_SECONDS 10.0
 
 bool g_bRolesPending[MAXPLAYERS + 1];
+bool g_bRolesSkipLogged[MAXPLAYERS + 1];
 float g_flRolesSince[MAXPLAYERS + 1];
 AdminId g_RolesAdmin[MAXPLAYERS + 1] = { INVALID_ADMIN_ID, ... };
 
@@ -26,6 +34,7 @@ void Roles_Init()
 void Roles_Reset(int client)
 {
 	g_bRolesPending[client] = false;
+	g_bRolesSkipLogged[client] = false;
 	g_flRolesSince[client] = 0.0;
 	// Temp admins are freed by SourceMod on disconnect.
 	g_RolesAdmin[client] = INVALID_ADMIN_ID;
@@ -122,7 +131,66 @@ static void Roles_Finish(int client)
 	{
 		return; // kicked
 	}
+	Roles_CheckLive(client);
 	NotifyPostAdminCheck(client);
+}
+
+/** Joined without a live `roles` section: log it once with the reason (cached flags stay). */
+static void Roles_CheckLive(int client)
+{
+	if (g_bRolesSkipLogged[client] || Bans_Restricted(client))
+	{
+		return;
+	}
+	char error[64];
+	JSONObject section = view_as<JSONObject>(TitanAPI_GetJSON(client, "roles"));
+	if (section != null)
+	{
+		if (section.HasKey("error"))
+		{
+			section.GetString("error", error, sizeof(error));
+		}
+		bool live = !section.HasKey("error");
+		delete section;
+		if (live)
+		{
+			return;
+		}
+	}
+	else if (TitanAPI_GetState() == TitanApi_Online && TitanAPI_IsPlayerFromCache(client))
+	{
+		return; // joined on the cached copy; the live answer is on its way
+	}
+	char reason[96];
+	if (error[0] != '\0')
+	{
+		strcopy(reason, sizeof(reason), error);
+	}
+	else
+	{
+		switch (TitanAPI_GetState())
+		{
+			case TitanApi_Degraded: strcopy(reason, sizeof(reason), "API unreachable (timeout or 5xx)");
+			case TitanApi_Misconfigured: strcopy(reason, sizeof(reason), "API refused the server (401/403)");
+			case TitanApi_Starting: strcopy(reason, sizeof(reason), "API not answered yet");
+			default: strcopy(reason, sizeof(reason), "section missing");
+		}
+	}
+	StrCat(reason, sizeof(reason), Roles_Available(client) ? ", cached flags kept" : ", no cached flags");
+	g_bRolesSkipLogged[client] = true;
+	LogMessage("rolesCheckSkipped: %L joined without a live roles answer (%s)", client, reason);
+	if (!Admin_CanEmit())
+	{
+		return;
+	}
+	char name[MAX_NAME_LENGTH];
+	GetClientName(client, name, sizeof(name));
+	JSONObject payload = new JSONObject();
+	payload.SetString("kind", "rolesCheckSkipped");
+	payload.SetString("message", reason);
+	payload.SetString("name", name);
+	TitanAPI_Emit(client, TITAN_EV_ADMIN_LOG, payload, TITAN_EV_ADMIN_LOG_FLAGS);
+	delete payload;
 }
 
 /** Merge the website flags into the client's admin (creating a temp admin when needed). */

@@ -46,7 +46,32 @@ export const staffListSchema = z.object({
 			name: z.string(),
 			nickname: z.string(),
 			role: z.string(),
+			servers: z
+				.array(z.string())
+				.describe(
+					'Where the in-game flags apply: ["*"] every server, else server ids and tag:<mode>'
+				),
 			steamId: z.string(),
+		})
+	),
+});
+
+export const staffServerChoicesSchema = z.object({
+	modes: z.array(
+		z.object({
+			count: count.describe("Listed servers carrying the tag"),
+			id: z.string().describe("Scope entry, tag:<tag>"),
+			label: z.string(),
+		})
+	),
+	servers: z.array(
+		z.object({
+			id: z.string().describe("Game server id (scope entry)"),
+			label: z.string(),
+			live: z.boolean(),
+			name: z.string(),
+			region: z.string(),
+			tags: z.array(z.string()),
 		})
 	),
 });

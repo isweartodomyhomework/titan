@@ -116,7 +116,8 @@ Payload:
       "type": "string",
       "enum": [
         "action",
-        "banCheckSkipped"
+        "banCheckSkipped",
+        "rolesCheckSkipped"
       ]
     },
     "message": {
@@ -696,7 +697,7 @@ _None declared yet._
 
 ### Section `bans` (private)
 
-Active website ban of the player (`Ban`, authoritative; falls back to `User.banned`). Enforced by `titan-admin` at join and on every update.
+Active website ban of the player on the calling server (`Ban`, authoritative, bans for every server plus the ones whose `servers` scope covers this server; falls back to `User.banned`). Enforced by `titan-admin` at join and on every update.
 
 Hot paths: none
 
@@ -729,13 +730,20 @@ Hot paths: none
             },
             "reason": {
               "type": "string"
+            },
+            "servers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [
             "banId",
             "expiresAt",
             "permanent",
-            "reason"
+            "reason",
+            "servers"
           ],
           "additionalProperties": false
         },
@@ -758,7 +766,7 @@ Hot paths: none
 
 ### Section `roles` (private)
 
-SourceMod admin flags of the player: active core `RoleGrant` (legacy `role` table; the single staff record written by /admin/staff, `User.role` derived from it by `syncRoleGrant`) + site role fallback + Titan+ (`rt` while `plusUntil` is in the future). Applied by `titan-admin` in `OnClientPreAdminCheck`.
+SourceMod admin flags of the player on the calling server: active core `RoleGrant` (legacy `role` table; the single staff record written by /admin/staff, `User.role` derived from it by `syncRoleGrant`) when its `servers` scope covers this server, + site role fallback (all-servers grants only) + Titan+ (`rt` while `plusUntil` is in the future). Applied by `titan-admin` in `OnClientPreAdminCheck`; the cached flags stay when the API is down.
 
 Hot paths: none
 
@@ -789,6 +797,12 @@ Hot paths: none
       "minimum": 0,
       "maximum": 100
     },
+    "servers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "siteRole": {
       "type": "string"
     }
@@ -798,6 +812,7 @@ Hot paths: none
     "flags",
     "group",
     "immunity",
+    "servers",
     "siteRole"
   ],
   "additionalProperties": false
