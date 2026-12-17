@@ -43863,6 +43863,40 @@
 						},
 						"description": "Success"
 					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`AGE_ANSWER_NEEDS_FULL_SIGN_IN`: Under 16 from an in-game session: sign in with Steam on the website to answer",
+						"x-error-codes": [
+							"AGE_ANSWER_NEEDS_FULL_SIGN_IN"
+						]
+					},
 					"409": {
 						"content": {
 							"application/json": {

@@ -1,5 +1,6 @@
 "use client";
 
+import { AGE_NEEDS_FULL_SIGN_IN_CODE } from "@hype/contracts/age";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -15,8 +16,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { sendAgeAnswer } from "@/lib/age-answer";
-import { errorMessage } from "@/lib/api-client";
+import { ApiError, errorMessage } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import { steamSignInUrl } from "@/lib/steam-sign-in";
 import type { Me } from "@/lib/types";
 
 /** Ends this browser's session; the server already ended it after "under 16". */
@@ -59,6 +61,40 @@ function Restricted() {
 }
 
 /**
+ * "Under 16" from the limited in-game sign-in (#481): the server refuses it,
+ * since that answer is final and ends every session. The limited session
+ * cannot start a Steam sign-in, so it signs out here first.
+ */
+function NeedsFullSignIn({ onBack }: { onBack: () => void }) {
+	const [pending, setPending] = useState(false);
+	async function signIn() {
+		setPending(true);
+		const here = `${window.location.pathname}${window.location.search}`;
+		await signOutHere();
+		window.location.assign(steamSignInUrl(here));
+	}
+	return (
+		<Frame>
+			<CardHeader>
+				<CardTitle>Sign in with Steam first</CardTitle>
+				<CardDescription>
+					You are signed in from the game, which gives limited access. To tell
+					us you are under 16, sign in with Steam here, then answer again.
+				</CardDescription>
+			</CardHeader>
+			<CardFooter className="flex-wrap gap-2">
+				<Button disabled={pending} onClick={() => signIn()}>
+					Sign in with Steam
+				</Button>
+				<Button disabled={pending} onClick={onBack} variant="outline">
+					Back
+				</Button>
+			</CardFooter>
+		</Frame>
+	);
+}
+
+/**
  * The 16+ confirmation (components/age/age-gate.tsx decides when): one
  * answer, stored with its time on the account. "Under 16" signs the player
  * out everywhere and flags the account for staff.
@@ -74,9 +110,13 @@ export function AgeConfirm({
 	const router = useRouter();
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [needsSignIn, setNeedsSignIn] = useState(false);
 
 	if (restricted) {
 		return <Restricted />;
+	}
+	if (needsSignIn) {
+		return <NeedsFullSignIn onBack={() => setNeedsSignIn(false)} />;
 	}
 
 	async function answer(value: "16plus" | "under16") {
@@ -94,6 +134,10 @@ export function AgeConfirm({
 			// Server-rendered parts of the page were read before the answer.
 			router.refresh();
 		} catch (e) {
+			if (e instanceof ApiError && e.code === AGE_NEEDS_FULL_SIGN_IN_CODE) {
+				setNeedsSignIn(true);
+				return;
+			}
 			setError(errorMessage(e));
 		} finally {
 			setPending(false);

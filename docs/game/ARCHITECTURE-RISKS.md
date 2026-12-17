@@ -59,3 +59,23 @@ Section 17 of [ARCHITECTURE.md](ARCHITECTURE.md); the section numbers (§) point
   needs its own token, a fresh `titan_local.sq3` and the right trust tier). Legacy
   `core.sp`/`titan-core.sp` are removed after the last server switches; SBPP is retired at
   the same time.
+- **In-game sign-in (MOTD, §9.5, #481): switching off and incidents.** The switch is the
+  `feature_flags` row `{ key: "motdSignIn" }` (on only with `enabled: true`, read with a 5 s
+  cache). Switching it off stops new tickets and new landings, but scoped sessions already
+  made live on for up to 2 h from creation. In an incident, switch off and also delete those
+  sessions in the app database. There is no admin page or route for this yet:
+
+  ```js
+  db.session.deleteMany({ scope: "game-motd" })
+  ```
+
+  Full web sessions are not touched. The affected players can sign in again with Steam.
+- **In-game sign-in: the game server vouches for the player.** A ticket is made on the word
+  of an official server's key (capability `sso`). That key can also report any player as
+  present on its server, so a stolen official server key can sign in as any linked account
+  that is not staff and not banned. The session it gets is scoped, lasts at most 2 h and
+  has role `user`. Mitigations: keep official server keys in safe custody, and on suspicion
+  revoke the key at once (`POST /api/servers/admin/registry/:id/token` with
+  `{ "revoke": true }`, admin) or suspend the server or lower its trust so it loses `sso`.
+  Each API process keeps a resolved key for up to 5 s (`SERVER_TOKEN_CACHE_MS`), so the
+  change takes effect within 5 s.

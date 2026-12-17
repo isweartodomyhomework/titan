@@ -3,9 +3,12 @@
 // before the casino, crates, the arcade and card checkouts). The answer is
 // stored on the user row with its time (contracts/age.ts). "Under 16" signs
 // the player out everywhere and flags the account for staff
-// (`ageRestrictedAt`); nothing is deleted.
+// (`ageRestrictedAt`); nothing is deleted. A limited in-game session (scope
+// `game-motd`, #481) may confirm 16+, but not answer "under 16": that answer
+// is final and ends every session, so it needs the full Steam sign-in.
 import {
 	AGE_ANSWERS,
+	AGE_NEEDS_FULL_SIGN_IN_CODE,
 	type AgeBracket,
 	type AgeStatus,
 	isAgeBracket,
@@ -19,6 +22,7 @@ import {
 	type AppEnv,
 	currentUser,
 	HttpError,
+	MOTD_SCOPE,
 	rateLimit,
 	requireUser,
 	validate,
@@ -68,6 +72,12 @@ export const ageRoutes = new Hono<AppEnv>().post(
 				description: "The answer conflicts with one already given",
 				status: 409,
 			},
+			{
+				code: AGE_NEEDS_FULL_SIGN_IN_CODE,
+				description:
+					"Under 16 from an in-game session: sign in with Steam on the website to answer",
+				status: 403,
+			},
 		],
 		response: z.object({ age: ageStatusSchema, signedOut: z.boolean() }),
 		summary: "Answer the 16+ confirmation or the 18+ gate",
@@ -78,6 +88,14 @@ export const ageRoutes = new Hono<AppEnv>().post(
 	async (c) => {
 		const user = currentUser(c);
 		const { answer } = c.req.valid("json");
+		const session = c.get("session") as { scope?: string | null } | null;
+		if (answer === "under16" && session?.scope === MOTD_SCOPE) {
+			throw new HttpError(
+				403,
+				AGE_NEEDS_FULL_SIGN_IN_CODE,
+				"Sign in with Steam on the website to answer that you are under 16."
+			);
+		}
 		const row = await UserModel.findById(user.id, {
 			adultConfirmedAt: 1,
 			ageBracket: 1,

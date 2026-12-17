@@ -210,9 +210,13 @@ const skipsWebSession = (method: string, path: string): boolean =>
  */
 const SCOPE_ALLOW: readonly { method: string; prefix: string }[] = [
 	{ method: "GET", prefix: "/api/core/me" },
+	// The web shell's "who is signed in" (same DTO as /me). Also matches
+	// /api/core/viewer/..., so keep that path free of other routes.
+	{ method: "GET", prefix: "/api/core/viewer" },
 	{ method: "GET", prefix: "/api/core/notifications" },
 	{ method: "POST", prefix: "/api/core/notifications/read" },
 	// The 16+ confirmation, so a player first seen in game can answer it there.
+	// "Under 16" is refused here (routes/core/age.ts): it needs a full sign-in.
 	{ method: "POST", prefix: "/api/core/age" },
 	{ method: "GET", prefix: "/api/social/profiles" },
 	{ method: "GET", prefix: "/api/stats" },

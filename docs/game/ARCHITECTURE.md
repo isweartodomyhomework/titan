@@ -1305,9 +1305,9 @@ implements the UI):
   session (a scoped cookie cannot block the next MOTD exchange), and the exchange replaces
   the browser's previous scoped session. `sessionMiddleware` (foundation change in `apps/server/src/lib/http.ts`)
   treats a scoped session as role `user` (so `requireRole` always fails) and a global guard
-  allows it only on an **allow-list** of read-only route prefixes (`GET /api/core/me`,
-  `GET /api/core/notifications`, `POST /api/core/notifications/read`, `GET` profile, stats,
-  leaderboards, inventory view, quests/challenges view, help). Everything else — every other
+  allows it only on an **allow-list** of read-only route prefixes (`GET /api/core/me`, `GET /api/core/viewer`,
+  `GET /api/core/notifications`, `POST /api/core/notifications/read`, `GET` profile, stats, leaderboards, inventory view, quests/challenges view, help, and the 16+ answer `POST /api/core/age`,
+  where "under 16" answers 403 `AGE_ANSWER_NEEDS_FULL_SIGN_IN`; incidents and server keys: [risks](./ARCHITECTURE-RISKS.md)). Everything else — every other
   mutation, wallet transfers, market, trading, casino, settings, billing portal, account
   linking under `/api/auth/*` (except `sign-out` and `get-session`), trade secrets and all
   `/api/admin/**` — returns 403 `SCOPE`, with a "sign in with Steam" prompt for a full
