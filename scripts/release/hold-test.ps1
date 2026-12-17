@@ -97,9 +97,9 @@ function Clear-App {
 	Remove-Item $links -Force -ErrorAction SilentlyContinue
 }
 
-function Start-Holder([string] $Kind, [string] $As, [int] $Seconds) {
+function Start-Holder([string] $Kind, [string] $As, [int] $Seconds, [string] $File = $exe) {
 	Remove-Item $ready -Force -ErrorAction SilentlyContinue
-	$arguments = "-NoProfile -File `"$PSCommandPath`" -Hold `"$exe`" -Kind $Kind -Seconds $Seconds -Ready `"$ready`""
+	$arguments = "-NoProfile -File `"$PSCommandPath`" -Hold `"$File`" -Kind $Kind -Seconds $Seconds -Ready `"$ready`""
 	if ($As -eq 'SYSTEM') {
 		$action = New-ScheduledTaskAction -Execute $pwsh -Argument $arguments
 		$null = Register-ScheduledTask -TaskName 'TitanHold' -Action $action -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest -Force
@@ -115,6 +115,20 @@ function Start-Holder([string] $Kind, [string] $As, [int] $Seconds) {
 	$said = Get-Content $ready
 	if ($said -notmatch '^\d+$') { throw "the $Kind holder $said" }
 	[int] $said
+}
+
+# First which ways of holding keep a copy of the app from being deleted at all.
+Clear-App
+$run = Start-Process $setup -ArgumentList '/S' -PassThru
+$run.WaitForExit()
+$probe = Join-Path $env:SystemRoot 'Temp\titan-probe.exe'
+foreach ($kind in 'view', 'image', 'handle') {
+	Copy-Item $exe $probe -Force
+	$holder = Start-Holder $kind 'user' 3 $probe
+	$said = try { Remove-Item $probe -Force; 'deleted' } catch { "not deleted: $($_.Exception.Message)" }
+	Write-Host ("{0,-42} {1}" -f "a copy, $kind, held", $said)
+	while (Get-Process -Id $holder -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 100 }
+	Remove-Item $probe -Force -ErrorAction SilentlyContinue
 }
 
 $trials = @(

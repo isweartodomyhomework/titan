@@ -159,6 +159,8 @@ FunctionEnd
   ${Else}
     !insertmacro TITAN_REMOVE_OLD_MSI
   ${EndIf}
+  ; The install checks for the running app the same way: TITAN_WAIT_FOR_READERS.
+  !insertmacro TITAN_WAIT_FOR_READERS "$INSTDIR\${MAINBINARYNAME}.exe"
 !macroend
 
 ; The template writes no CompanyName into setup.exe and uninstall.exe, so their
@@ -180,10 +182,10 @@ VIAddVersionKey "CompanyName" "titan.tf"
 
 ; Right after an install Windows reads the new app: Explorer extracts its icon
 ; and the Application Experience inventory (compattelrunner.exe) its version.
-; Each maps titan-desktop.exe for a moment, and a mapped file cannot be
-; deleted, so an uninstall then would keep the app without a word (#737). The
-; file is tried again for up to 5 seconds; one still held after that goes at
-; the next restart.
+; Each opens titan-desktop.exe and maps it for a moment, and a file loaded as
+; an image cannot be deleted, so an uninstall then would keep the app without
+; a word (#737). The file is tried again for up to 5 seconds; one still held
+; after that goes at the next restart.
 !macro TITAN_DELETE_APP FILE
   Push $R9
   StrCpy $R9 0
@@ -197,6 +199,52 @@ VIAddVersionKey "CompanyName" "titan.tf"
     IntOp $R9 $R9 + 1
   ${Loop}
   Pop $R9
+!macroend
+
+; The template's check for a running app comes next: it asks the Restart
+; Manager who has the app open and closes them. One it may not close, such as
+; that inventory, which runs as SYSTEM, makes a silent run stop at once (exit
+; code 2) with nothing removed or installed, and a run with a window asks the
+; player to close the app. So wait up to 5 seconds for such a reader to let go.
+; The app itself, run by the player, the check closes as before, without the
+; wait.
+!macro TITAN_WAIT_FOR_READERS FILE
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $R9
+  StrCpy $R9 0
+  ${Do}
+    StrCpy $3 0
+    !insertmacro RestartManager_StartSession $RestartManagerSession
+    ${If} $RestartManagerSession != ""
+      !insertmacro RestartManager_RegisterFile $RestartManagerSession "${FILE}"
+      ${If} $0 = 0
+        ; `$3`: why the processes using the file cannot be closed, 0 if they can.
+        System::Call 'RSTRTMGR::RmGetList(p $RestartManagerSession, *i .r1, *i .r2, p 0, *i .r3) i .r0'
+        ${If} $0 <> ${ERROR_MORE_DATA}
+          StrCpy $3 0
+        ${EndIf}
+      ${EndIf}
+      !insertmacro RestartManager_EndSession $RestartManagerSession
+    ${EndIf}
+    ${If} $3 = 0
+    ${OrIf} $R9 >= 50
+      ${ExitDo}
+    ${EndIf}
+    Sleep 100
+    IntOp $R9 $R9 + 1
+  ${Loop}
+  Pop $R9
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+!macroend
+
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro TITAN_WAIT_FOR_READERS "$INSTDIR\${MAINBINARYNAME}.exe"
 !macroend
 
 ; The template has deleted the app by now, unless something held it.
