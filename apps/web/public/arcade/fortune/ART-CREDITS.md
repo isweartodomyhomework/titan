@@ -56,6 +56,7 @@ Each map's own 2D skybox, its four side faces joined into one strip.
 | `badwater.webp` | `materials/skybox/sky_hydro_01{ft,rt,bk,lf}.vtf` |
 | `gravelpit.webp` | `materials/skybox/sky_gravel_01{ft,rt,bk,lf}.vtf` |
 | `dustbowl.webp` | `materials/skybox/sky_dustbowl_01side.vtf` (and its mirror image) |
+| `upward.webp` | `materials/skybox/sky_upwardside.vtf` (and its mirror image) |
 
 ## Ground (`ground/`)
 
@@ -69,6 +70,7 @@ The base texture of each map's main ground material.
 | `badwater.webp` | `materials/nature/blendgroundtogravel005.vmt` (`$basetexture`) |
 | `gravelpit.webp` | `materials/nature/gravelground001.vmt` (`$basetexture`) |
 | `dustbowl.webp` | `materials/nature/rockground002.vmt` (`$basetexture`) |
+| `upward.webp` | `materials/coalmines/blendgroundtograss_coalmines.vmt` (`$basetexture`) |
 
 ## Landmarks (`maps/<map>/`)
 
@@ -109,6 +111,11 @@ part of the map kept, in Source units `[x0, y0, z0, x1, y1, z1]`.
 | | `dustbowl/factory` The Factory | `[-2720, -1520, -150, -1230, -900, 1300]` |
 | | `dustbowl/balcony-house` Balcony House | `[-340, -620, -10, 440, 60, 1300]` |
 | | `dustbowl/middle-building` Middle Building | `[-1180, -2460, -80, -320, -1400, 1300]` |
+| `maps/pl_upward.bsp` | `upward/house` The House | `[700, -2600, 0, 1680, -1720, 1000]` |
+| | `upward/spiral-bridge` Spiraling Bridge | `[-1650, 400, 200, -220, 1700, 1400]` |
+| | `upward/tiles-building` Tiles Building | `[-560, -2080, 40, 850, -1040, 1400]` |
+| | `upward/b-hut` B Hut | `[1450, 1150, 200, 2250, 1750, 1400]` |
+| | `upward/pit` The Pit | `[-50, -820, 360, 1060, 100, 780]` |
 
 Scenery that is never built:
 

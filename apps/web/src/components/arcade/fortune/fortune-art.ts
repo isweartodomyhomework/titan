@@ -124,6 +124,19 @@ const SCENES: Readonly<Record<string, FortuneSceneArt>> = {
 		},
 		sky: "#665f66",
 	},
+	upward: {
+		decor: [],
+		ground: "#75604e",
+		haze: "#a8bec8",
+		pieces: {
+			"b-hut": piece(29, 960, 796, 31, 75),
+			house: piece(30, 960, 822, 18, 39),
+			pit: piece(31, 960, 775, 69, 76),
+			"spiral-bridge": piece(27, 850, 775, 50, 37),
+			"tiles-building": piece(29, 950, 960, 82, 40),
+		},
+		sky: "#5d7f9a",
+	},
 	well: {
 		decor: [],
 		ground: "#6f7442",
