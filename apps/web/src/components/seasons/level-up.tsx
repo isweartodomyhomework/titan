@@ -5,6 +5,7 @@ import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { LevelNum } from "@/components/core/num";
 import { toast } from "@/lib/toast";
 import { LevelBadge } from "./level-badge";
+import { climbedFrom, type SeenLevel } from "./level-memory";
 import { tierFor } from "./season-look";
 
 /**
@@ -24,7 +25,7 @@ export function LevelUpCard({
 	const tier = tierFor(level);
 	const newMetal = from !== undefined && tierFor(from).id !== tier.id;
 	return (
-		<div className="level-up flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg">
+		<div className="level-up flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 font-sans text-popover-foreground shadow-lg">
 			<span className="relative inline-flex">
 				<ConfettiBurst count={18} spread={70} />
 				<LevelBadge level={level} pop size="md" />
@@ -47,6 +48,9 @@ export function showLevelUp(level: number, season: number, from?: number) {
 		() => <LevelUpCard from={from} level={level} season={season} />,
 		{
 			duration: 5000,
+			// The card is the whole toast: without this the shared capsule
+			// (toast.css) draws its padding, shadow and fuse around it.
+			style: { background: "transparent", boxShadow: "none", padding: 0 },
 		}
 	);
 }
@@ -54,28 +58,26 @@ export function showLevelUp(level: number, season: number, from?: number) {
 const KEY = "titan-season-level";
 
 /**
- * Watches the player's season level and shows the level-up toast when it
- * goes up since this browser last saw it (one toast per climb, the newest
- * level). The first sighting of a season only remembers it.
+ * Watches the player's season level and shows the level-up toast when it is
+ * higher than this browser last saw it (one toast per climb, the newest
+ * level). The first sighting of a player or a season only remembers it.
+ * Renders nothing.
  */
-export function useLevelUpToast(season: number | null, level: number | null) {
+export function LevelUpWatch({ level, player, season }: SeenLevel) {
 	useEffect(() => {
-		if (season === null || level === null) {
-			return;
-		}
-		let seen: { level: number; season: number } | null = null;
 		try {
-			seen = JSON.parse(localStorage.getItem(KEY) ?? "null");
+			const from = climbedFrom(localStorage.getItem(KEY), {
+				level,
+				player,
+				season,
+			});
+			localStorage.setItem(KEY, JSON.stringify({ level, player, season }));
+			if (from !== null) {
+				showLevelUp(level, season, from);
+			}
 		} catch {
-			seen = null;
+			// Storage is blocked: no level memory, so no toast.
 		}
-		if (seen && seen.season === season && level > seen.level) {
-			showLevelUp(level, season, seen.level);
-		}
-		try {
-			localStorage.setItem(KEY, JSON.stringify({ level, season }));
-		} catch {
-			// Private mode: no toast memory, nothing else changes.
-		}
-	}, [season, level]);
+	}, [level, player, season]);
+	return null;
 }

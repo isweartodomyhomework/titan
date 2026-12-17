@@ -14,6 +14,7 @@ import {
 	SeasonPicker,
 	SeasonTable,
 } from "@/components/progression/seasons";
+import { LevelUpWatch } from "@/components/seasons/level-up";
 import { LevelMetals, SeasonBadges } from "@/components/seasons/season-badges";
 import { SeasonHero } from "@/components/seasons/season-hero";
 import { SeasonPodium } from "@/components/seasons/season-podium";
@@ -124,6 +125,13 @@ export default async function SeasonsPage({
 				signedIn={me !== null}
 				standing={mine?.standing ?? null}
 			/>
+			{me?.user.steamId && mine?.standing && !frozen ? (
+				<LevelUpWatch
+					level={mine.standing.level}
+					player={me.user.steamId}
+					season={season.number}
+				/>
+			) : null}
 			<section aria-labelledby="season-board" className="min-w-0 space-y-4">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<h2 className="font-bold text-lg" id="season-board">
