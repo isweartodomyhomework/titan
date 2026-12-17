@@ -97,12 +97,15 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 					slot.completing = true;
 					TitanAPI_FlushCounters(client, true);
 				}
-				char points[16], progress[16], goal[16];
-				Objective_Number(amount, points, sizeof(points));
-				Objective_Number(current, progress, sizeof(progress));
-				Objective_Number(slot.goal, goal, sizeof(goal));
-				Format(challengeHint, sizeof(challengeHint), "Challenge: %s +%s [%s/%s]", slot.name, points, progress, goal);
-				ticked = true;
+				if (Progress_HintDue(client, slot.id, current - amount, current, slot.goal))
+				{
+					char points[16], progress[16], goal[16];
+					Objective_Number(amount, points, sizeof(points));
+					Objective_Number(current, progress, sizeof(progress));
+					Objective_Number(slot.goal, goal, sizeof(goal));
+					Format(challengeHint, sizeof(challengeHint), "Challenge: %s +%s [%s/%s]", slot.name, points, progress, goal);
+					ticked = true;
+				}
 			}
 			g_hSlots[client].SetArray(i, slot, sizeof(slot));
 		}
@@ -127,4 +130,33 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		EmitSoundToClient(client, SND_CHALLENGE_TICK);
 	}
+}
+
+/**
+ * A running counter (distance every half second, play time every minute)
+ * would show a hint and a tick every time. Show them at most once per
+ * CHALLENGE_HINT_GAP seconds for each player and challenge, but always at
+ * once when progress enters a new step (a tenth of the goal) or reaches the
+ * goal. Only the hint and the tick wait; every point is still counted.
+ */
+bool Progress_HintDue(int client, const char[] id, int before, int current, int goal)
+{
+	if (g_hHintNext[client] == null)
+	{
+		g_hHintNext[client] = new StringMap();
+	}
+	float now = GetEngineTime();
+	float next;
+	bool step = current >= goal || Progress_Step(before, goal) != Progress_Step(current, goal);
+	if (!step && g_hHintNext[client].GetValue(id, next) && now < next)
+	{
+		return false;
+	}
+	g_hHintNext[client].SetValue(id, now + CHALLENGE_HINT_GAP);
+	return true;
+}
+
+static int Progress_Step(int value, int goal)
+{
+	return goal > 0 ? RoundToFloor(float(value) * float(CHALLENGE_HINT_STEPS) / float(goal)) : 0;
 }

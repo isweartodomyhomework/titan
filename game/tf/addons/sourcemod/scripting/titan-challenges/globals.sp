@@ -9,6 +9,11 @@
 #define SND_CHALLENGE_TICK "ui/quest_status_tick_novice.wav"
 #define SND_CHALLENGE_COMPLETE "ui/quest_status_tick_novice_complete.wav"
 
+// Progress hint and tick of one challenge: at most one per CHALLENGE_HINT_GAP
+// seconds, but always at once on a new step (a tenth of the goal) or the goal.
+#define CHALLENGE_HINT_GAP 30.0
+#define CHALLENGE_HINT_STEPS 10
+
 /** One active challenge of a player (snapshot `challenges.items.<index>`). */
 enum struct ChallengeSlot
 {
@@ -49,6 +54,9 @@ int g_iView[MAXPLAYERS + 1];
 char g_sViewCategory[MAXPLAYERS + 1][32];
 char g_sViewSet[MAXPLAYERS + 1][32];
 bool g_bSyncRequested[MAXPLAYERS + 1];
+
+/** Challenge id (or the community key) -> engine time its next progress hint may show. */
+StringMap g_hHintNext[MAXPLAYERS + 1];
 
 // catalog (GET /challenges/catalog): id → name / description
 StringMap g_hCatalogName;
@@ -125,6 +133,7 @@ void Globals_ResetClient(int client)
 	g_sViewCategory[client][0] = '\0';
 	g_sViewSet[client][0] = '\0';
 	g_bSyncRequested[client] = false;
+	delete g_hHintNext[client];
 }
 
 bool Challenges_IsHuman(int client)

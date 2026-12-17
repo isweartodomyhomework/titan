@@ -104,7 +104,10 @@ void Community_FormatLine(int client, char[] out, int maxlen)
 		Community_Total() >= g_iCommunityGoal ? "✔ " : "", g_sCommunityName, total, goal, mine, left);
 }
 
-/** Law progress toward the community challenge; returns true when points counted. */
+/**
+ * Law progress toward the community challenge; returns true when points
+ * counted. The hint stays empty while it waits (Progress_HintDue).
+ */
 bool Community_OnLaw(int client, const char[] code, int amount, int client2, int extra, char[] hint, int hintLen)
 {
 	if (!g_bCommunityLocal || !Community_Active() || !StrEqual(code, g_sCommunityModule))
@@ -121,6 +124,11 @@ bool Community_OnLaw(int client, const char[] code, int amount, int client2, int
 	}
 	TitanAPI_AddCounter(client, g_sCommunityKey, amount);
 	g_iCommunityAdded += amount;
+	int reached = Community_Total();
+	if (!Progress_HintDue(client, "#community", reached - amount, reached, g_iCommunityGoal))
+	{
+		return true;
+	}
 	char points[16], total[16], goal[16];
 	Objective_Number(amount, points, sizeof(points));
 	Objective_Number(Community_Total(), total, sizeof(total));
