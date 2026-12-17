@@ -33,6 +33,8 @@ describe("activity feed docs quote the follow rules", () => {
 
 	test("the feed has a Following tab", () => {
 		expect(FEED_SCOPES).toContain("following");
-		expect(page).toContain("**Everything**, **Following** and **Posts only**");
+		expect(page).toContain(
+			"**Everything**, **Following**, **Players** and **News**"
+		);
 	});
 });

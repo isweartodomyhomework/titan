@@ -140,7 +140,12 @@ export async function Timeline({ variant }: { variant: "home" | "activity" }) {
 						/>
 					</Link>
 				</OpenSection>
-				<ActivityFeed initial={initial ?? undefined} showComposer showScope />
+				<ActivityFeed
+					initial={initial ?? undefined}
+					newsScope
+					showComposer
+					showScope
+				/>
 			</div>
 			<aside className="hidden w-[380px] shrink-0 xl:block" data-side-panel="">
 				<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] overflow-y-auto overscroll-contain pr-1.5 pl-5 [scrollbar-gutter:stable]">

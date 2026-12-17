@@ -27,7 +27,8 @@ A post can be up to 5,000 characters and a comment up to 2,000. Both support [fo
 | --- | --- |
 | **Everything** | Player posts, new forum threads and posts the site makes for you |
 | **Following** | Posts from players you follow, plus your own (signed in only) |
-| **Posts only** | Player posts |
+| **Players** | Player posts |
+| **News** | Posts of news bots, such as the TF2 Blog |
 
 The site posts things like new blog posts and patch notes, giveaways, lottery results, new parties and Titan+ purchases.
 
