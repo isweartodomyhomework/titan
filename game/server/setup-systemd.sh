@@ -69,6 +69,11 @@ UNIT
 cat > /etc/cron.d/titan-tf2-clean <<'CRON'
 30 4 * * * tf2 find /srv/tf2/server/tf/demos /srv/tf2/server/tf/logs /srv/tf2/server/tf/addons/sourcemod/logs -type f -mtime +7 -delete 2>/dev/null; /usr/bin/python3 /srv/titan/bin/mapfetch.py evict >/dev/null 2>&1
 CRON
+# Map guard (#724): every 6 h, at low priority, maps players cannot download (or whose FastDL copy is
+# not the server's map) leave mapcycle.txt and umc_mapcycle.txt. Lines in the journal: titan-map-guard.
+cat > /etc/cron.d/titan-map-guard <<'CRON'
+17 */6 * * * tf2 nice -n 19 ionice -c3 /usr/bin/python3 /srv/titan/bin/mapguard.py --apply 2>&1 >/dev/null | logger -t titan-map-guard
+CRON
 systemctl daemon-reload
 systemctl enable -q titan-mapfetch.service titan-tf2.service titan-tf2-update.timer
 systemctl restart titan-mapfetch.service
