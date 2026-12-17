@@ -2,12 +2,11 @@
 
 import { Button } from "@hype/ui/components/button";
 import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
-import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
+	Tabs,
+	TabsList,
+	TabsScroller,
+	TabsTrigger,
+} from "@hype/ui/components/tabs";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	type InfiniteData,
@@ -16,10 +15,8 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { SpinSettle } from "@/components/core/micro/spin-settle";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryState } from "@/components/site/query-state";
@@ -27,9 +24,16 @@ import { api } from "@/lib/api-client";
 import { socialFreshKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
+import { emptyFor, FindGuild, feedScopes, type ScopeTab } from "./feed-scopes";
 import { FeedSkeleton } from "./feed-skeleton";
 import { useViewerSteamId } from "./follow-queries";
-import { NewsEmpty, NewsGroup } from "./news/news-group";
+import {
+	guildOf,
+	rememberedScope,
+	rememberScope,
+	useViewerGuild,
+} from "./guild-feed";
+import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
 import type { FeedScope, NewsPost } from "./news/types";
 import { PendingPosts } from "./pending-posts";
@@ -45,6 +49,12 @@ import type { FeedPage, FeedPost, ThreadCard as ThreadCardT } from "./types";
  */
 const Composer = dynamic(() => import("./composer").then((m) => m.Composer));
 
+/* Only guild posts get the guild's line (#741), so it is a chunk of its own. */
+const GuildPostStrip = dynamic(
+	() => import("./guild-post-strip").then((m) => m.GuildPostStrip),
+	{ loading: () => <div aria-hidden="true" className="-mb-2 h-9" /> }
+);
+
 /**
  * Legacy: 25 posts on first load, then 30 per page; new posts polled every
  * 10 s (now asked for on each live hint, polled only without the stream).
@@ -52,35 +62,6 @@ const Composer = dynamic(() => import("./composer").then((m) => m.Composer));
 const FIRST_PAGE = 25;
 const NEXT_PAGE = 30;
 const POLL_MS = 10_000;
-
-type Scope = FeedScope;
-
-const SCOPES: { label: string; value: Scope }[] = [
-	{ label: "Everything", value: "all" },
-	{ label: "Posts only", value: "users" },
-];
-
-/** With news bots: what players wrote, or what the bots brought in. */
-const NEWS_SCOPES: { label: string; value: Scope }[] = [
-	{ label: "Everything", value: "all" },
-	{ label: "Players", value: "users" },
-	{ label: "News", value: "news" },
-];
-
-/** Signed in only: posts by you and the players you follow (like X). */
-const FOLLOWING_SCOPE: { label: string; value: Scope } = {
-	label: "Following",
-	value: "following",
-};
-
-/** The tabs of the feed: Following comes second, for signed-in viewers. */
-function feedScopes(news: boolean, signedIn: boolean) {
-	const [first, ...rest] = news ? NEWS_SCOPES : SCOPES;
-	if (!(first && signedIn)) {
-		return news ? NEWS_SCOPES : SCOPES;
-	}
-	return [first, FOLLOWING_SCOPE, ...rest];
-}
 
 const isNewsEntry = (entry: Entry): boolean =>
 	entry.kind === "post" && Boolean(entry.post.news);
@@ -104,49 +85,6 @@ function mergeEntries(posts: FeedPost[], threads: ThreadCardT[]): Entry[] {
 		}
 	}
 	return list.sort((a, b) => b.at.localeCompare(a.at));
-}
-
-function FeedEmpty({ profile }: { profile: boolean }) {
-	return (
-		<Empty>
-			<EmptyHeader>
-				<EmptyTitle>No posts found</EmptyTitle>
-				<EmptyDescription>
-					{profile
-						? "This player has not posted yet."
-						: "Be the first to post something."}
-				</EmptyDescription>
-			</EmptyHeader>
-		</Empty>
-	);
-}
-
-function FollowingEmpty() {
-	return (
-		<Empty>
-			<EmptyHeader>
-				<EmptyTitle>Nothing here yet</EmptyTitle>
-				<EmptyDescription>
-					Posts by the players you follow show up here. Open a player's profile
-					and press Follow, or{" "}
-					<Link className="underline" href={"/profiles" as Route}>
-						find players
-					</Link>
-					.
-				</EmptyDescription>
-			</EmptyHeader>
-		</Empty>
-	);
-}
-
-function emptyFor(scope: Scope, profile: boolean): ReactNode {
-	if (scope === "news") {
-		return <NewsEmpty />;
-	}
-	if (scope === "following" && !profile) {
-		return <FollowingEmpty />;
-	}
-	return <FeedEmpty profile={profile} />;
 }
 
 /**
@@ -195,39 +133,43 @@ function ScopeToggle({
 	value,
 	onChange,
 }: {
-	scopes: { label: string; value: Scope }[];
-	value: Scope;
-	onChange: (scope: Scope) => void;
+	scopes: ScopeTab[];
+	value: FeedScope;
+	onChange: (scope: FeedScope) => void;
 }) {
 	return (
 		// Line tabs, the same as the profile's: the chosen scope is underlined.
+		// Too many to fit a phone: they scroll sideways.
 		<Tabs
 			className="min-w-0 flex-1"
-			onValueChange={(next) => onChange(next as Scope)}
+			onValueChange={(next) => onChange(next as FeedScope)}
 			value={value}
 		>
-			<TabsList
-				aria-label="Show in the feed"
-				className="w-full group-data-horizontal/tabs:h-11"
-				data-quiet-tabs=""
-				variant="line"
-			>
-				{scopes.map((scope) => (
-					<TabsTrigger
-						className="text-[15px] data-active:font-bold"
-						key={scope.value}
-						value={scope.value}
-					>
-						{scope.label}
-					</TabsTrigger>
-				))}
-			</TabsList>
+			<TabsScroller>
+				<TabsList
+					aria-label="Show in the feed"
+					className="w-full min-w-max group-data-horizontal/tabs:h-11"
+					data-quiet-tabs=""
+					variant="line"
+				>
+					{scopes.map((scope) => (
+						<TabsTrigger
+							className="px-2.5 text-[15px] data-active:font-bold"
+							key={scope.value}
+							value={scope.value}
+						>
+							{scope.label}
+						</TabsTrigger>
+					))}
+				</TabsList>
+			</TabsScroller>
 		</Tabs>
 	);
 }
 
 /** The scope toggle (or the "Posts" heading) and the refresh button. */
 function FeedBar({
+	extra,
 	showScope,
 	scopes,
 	scope,
@@ -235,11 +177,13 @@ function FeedBar({
 	fetching,
 	onRefresh,
 }: {
+	/** Shown before the refresh button (the way to a guild). */
+	extra?: ReactNode;
 	showScope: boolean;
 	/** The tabs to offer (feedScopes). */
-	scopes: { label: string; value: Scope }[];
-	scope: Scope;
-	onScope: (scope: Scope) => void;
+	scopes: ScopeTab[];
+	scope: FeedScope;
+	onScope: (scope: FeedScope) => void;
 	fetching: boolean;
 	onRefresh: () => void;
 }) {
@@ -258,6 +202,7 @@ function FeedBar({
 					Posts
 				</span>
 			)}
+			{extra}
 			<Button
 				aria-busy={fetching}
 				aria-label="Refresh"
@@ -341,10 +286,25 @@ export function ActivityFeed({
 	newsScope?: boolean;
 }) {
 	const queryClient = useQueryClient();
-	const scopes = feedScopes(newsScope, Boolean(useViewerSteamId()));
-	const [chosen, setScope] = useState<Scope>("all");
+	const signedIn = Boolean(useViewerSteamId());
+	const guild = useViewerGuild();
+	// The home feed: guild posts get a tab, and Back keeps the tab.
+	const home = showScope && !author;
+	const scopes = feedScopes(newsScope, signedIn, home && Boolean(guild));
+	const [chosen, setChosen] = useState<FeedScope>(
+		() => (home ? (rememberedScope() as FeedScope | null) : null) ?? "all"
+	);
+	const setScope = (next: FeedScope) => {
+		setChosen(next);
+		if (home) {
+			rememberScope(next);
+		}
+	};
 	// After signing out the Following tab is gone: fall back to Everything.
-	const scope = scopes.some((s) => s.value === chosen) ? chosen : "all";
+	// The Guild tab waits while the viewer's guild is still loading.
+	const waiting = chosen === "guild" && signedIn && guild === undefined;
+	const known = waiting || scopes.some((s) => s.value === chosen);
+	const scope = known ? chosen : "all";
 	const key = ["social", "feed", author ?? "all", scope] as const;
 
 	const feed = useInfiniteQuery({
@@ -395,13 +355,17 @@ export function ActivityFeed({
 		);
 	};
 
-	const renderPost = (post: FeedPost) => (
-		<PostCard
-			key={post.id}
-			onDeleted={(id) => update((list) => list.filter((p) => p.id !== id))}
-			post={post}
-		/>
-	);
+	const drop = (id: string) =>
+		update((list) => list.filter((p) => p.id !== id));
+	const renderPost = (post: FeedPost) =>
+		guildOf(post) ? (
+			<Fragment key={post.id}>
+				<GuildPostStrip onRemoved={drop} post={post} />
+				<PostCard onDeleted={drop} post={post} />
+			</Fragment>
+		) : (
+			<PostCard key={post.id} onDeleted={drop} post={post} />
+		);
 
 	const items = data?.pages.flatMap((p) => p.items) ?? [];
 	const entries = mergeEntries(
@@ -413,6 +377,7 @@ export function ActivityFeed({
 		<div className="relative">
 			{showScope ? <PullToRefresh onRefresh={() => feed.refetch()} /> : null}
 			<FeedBar
+				extra={home && guild === null ? <FindGuild /> : null}
 				fetching={feed.isFetching}
 				onRefresh={() => feed.refetch()}
 				onScope={setScope}

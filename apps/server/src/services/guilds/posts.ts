@@ -3,7 +3,8 @@
 // reports and staff tools are those of every post (services/social). Here is
 // what the guild adds:
 // - posting: members (`guildCan(rank, "post")`), for the guild only or for
-//   everyone (a public one is also in the main feed);
+//   everyone; both are in the home feed too, a guild-only one for members
+//   alone (services/social/feed);
 // - reading: ./post-access; the list leaves guild-only posts out for others;
 // - pinning: officers and the owner (`moderate`), one post per guild;
 // - removing: officers and the owner, for ranks they may kick (a former
@@ -64,7 +65,7 @@ const postNotFound = () =>
 
 /** Ranks in the guild of the given players (absent: not a member). */
 async function ranksOf(
-	guild: GuildLean,
+	guild: Pick<GuildLean, "_id">,
 	ids: (string | ObjectId)[],
 	session?: Session
 ): Promise<Ranks> {
@@ -102,6 +103,49 @@ async function withRights(
 			canPin: mine !== undefined && guildCan(mine, "moderate"),
 			canRemove:
 				authorId !== viewer?.id && mayRemove(mine, ranks.get(authorId)),
+		};
+	});
+}
+
+/**
+ * The home feed (#741): posts of the reader's own guild get the rights they
+ * have on the guild page, so officers pin and remove them there too.
+ */
+export async function withFeedGuildRights(
+	posts: PostLean[],
+	items: FeedPost[],
+	viewer: Viewer | null
+): Promise<(FeedPost & Partial<GuildPostRights>)[]> {
+	const guildIds = new Set(posts.flatMap((p) => p.guildId ?? []).map(String));
+	if (!viewer || guildIds.size === 0) {
+		return items;
+	}
+	const me = await GuildMemberModel.findOne(
+		{
+			guildId: { $in: [...guildIds].map((id) => oid(id)) },
+			userId: oid(viewer.id),
+		},
+		"guildId rank"
+	).lean<{ guildId: ObjectId; rank: GuildRank }>();
+	if (!me) {
+		return items;
+	}
+	const ours = posts.filter((p) => String(p.guildId) === String(me.guildId));
+	const ranks = await ranksOf(
+		{ _id: me.guildId },
+		ours.flatMap((p) => p.authorId ?? [])
+	);
+	return items.map((post, i) => {
+		const doc = posts[i];
+		if (!doc || String(doc.guildId) !== String(me.guildId)) {
+			return post;
+		}
+		const authorId = String(doc.authorId);
+		return {
+			...post,
+			canPin: guildCan(me.rank, "moderate"),
+			canRemove:
+				authorId !== viewer.id && mayRemove(me.rank, ranks.get(authorId)),
 		};
 	});
 }

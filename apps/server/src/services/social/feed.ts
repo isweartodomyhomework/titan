@@ -1,9 +1,16 @@
 // Activity feed listing (load_posts / load_new_posts / load_user_posts /
 // get_latest_postid).
 import type { FeedScope } from "@hype/contracts/news";
-import { DELETED, mongoose, PostModel } from "@hype/db";
+import {
+	DELETED,
+	GuildMemberModel,
+	mongoose,
+	PostModel,
+	WITH_GUILD_ONLY,
+} from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { hiddenPostKinds } from "../core/flag-hidden";
+import { withFeedGuildRights } from "../guilds/posts";
 import { followingFeedAuthors } from "./follow-lists";
 import { loadNewsPrefs, newsFeedFilter } from "./news/prefs";
 import { displayablePostFilter } from "./post-visibility";
@@ -26,35 +33,91 @@ export interface FeedQuery {
 	/**
 	 * "all" (default), "users" (user posts only, legacy load_posts / rss),
 	 * "news" (news bot posts only) or "following" (posts by the viewer and the
-	 * players they follow, like X; nothing when signed out).
+	 * players they follow, like X; nothing when signed out) or "guild" (the
+	 * posts and the founding post of the viewer's guild).
 	 */
 	scope?: FeedScope;
 }
 
+type ObjectIdT = mongoose.Types.ObjectId;
+
 /** A filter no post matches (the Following feed of a signed-out viewer). */
 const NOTHING = { _id: { $exists: false } };
+
+interface FeedFilter {
+	filter: Record<string, unknown>;
+	/** WITH_GUILD_ONLY when the filter keeps others' guild-only posts out. */
+	options: Record<string, unknown>;
+}
+
+/** The guilds the viewer is a member of right now (one at most today). */
+async function guildsOf(viewer: Viewer | null): Promise<ObjectIdT[]> {
+	if (!viewer) {
+		return [];
+	}
+	const rows = await GuildMemberModel.find(
+		{ userId: new ObjectId(viewer.id) },
+		"guildId"
+	).lean<{ guildId: ObjectIdT }[]>();
+	return rows.map((row) => row.guildId);
+}
+
+/**
+ * Guild posts in the feed (#741). A guild-only post shows to the members its
+ * guild has right now and to nobody else, staff included (they read them on
+ * the guild page). The Guild scope is the viewer's guild alone: its posts and
+ * the post about its founding.
+ */
+function guildClauses(
+	scope: FeedScope,
+	guilds: ObjectIdT[]
+): Record<string, unknown>[] {
+	const mine = { guildId: { $in: guilds } };
+	const clauses: Record<string, unknown>[] = [
+		{ $or: [{ guildOnly: { $ne: true } }, mine] },
+	];
+	if (scope === "guild") {
+		const founded = {
+			kind: "guild_founded",
+			refId: { $in: guilds.map(String) },
+		};
+		clauses.push({ $or: [mine, founded] });
+	}
+	return clauses;
+}
 
 /** Visible posts of the scope, minus what the viewer hid (news choices). */
 async function feedFilter(
 	q: Pick<FeedQuery, "authorId" | "scope">,
 	viewer: Viewer | null
-): Promise<Record<string, unknown>> {
-	const following = q.scope === "following";
-	if (following && !viewer) {
-		return NOTHING;
+): Promise<FeedFilter> {
+	const scope = q.scope ?? "all";
+	const following = scope === "following";
+	if ((following || scope === "guild") && !viewer) {
+		return { filter: NOTHING, options: {} };
 	}
-	const [prefs, authors, hidden] = await Promise.all([
+	const [prefs, authors, hidden, guilds] = await Promise.all([
 		loadNewsPrefs(viewer?.id ?? null),
 		// A profile timeline (`authorId`) is one author whatever the scope.
 		following && viewer && !q.authorId ? followingFeedAuthors(viewer) : null,
 		hiddenPostKinds(),
+		guildsOf(viewer),
 	]);
+	if (scope === "guild" && guilds.length === 0) {
+		return { filter: NOTHING, options: {} };
+	}
 	return {
-		deleted: DELETED.visible,
-		...displayablePostFilter(hidden),
-		...newsFeedFilter(q.scope ?? "all", prefs),
-		...(authors ? { authorId: { $in: authors } } : {}),
-		...(q.authorId ? { authorId: new ObjectId(q.authorId) } : {}),
+		filter: {
+			deleted: DELETED.visible,
+			...displayablePostFilter(hidden),
+			...newsFeedFilter(scope, prefs),
+			...(authors ? { authorId: { $in: authors } } : {}),
+			...(q.authorId ? { authorId: new ObjectId(q.authorId) } : {}),
+			// Under $and: the cursor and `after` reads bring an $or of their own.
+			...(guilds.length > 0 ? { $and: guildClauses(scope, guilds) } : {}),
+		},
+		// Without guilds the model leaves every guild-only post out by itself.
+		options: guilds.length > 0 ? WITH_GUILD_ONLY : {},
 	};
 }
 
@@ -67,13 +130,14 @@ export async function listFeed(
 	nextCursor: string | null;
 	threads: ThreadCard[];
 }> {
-	const docs = await PostModel.find({
-		...(await feedFilter(q, viewer)),
-		...cursorFilter(q.cursor, "createdAt", -1),
-	})
+	const { filter, options } = await feedFilter(q, viewer);
+	const docs = await PostModel.find(
+		{ ...filter, ...cursorFilter(q.cursor, "createdAt", -1) },
+		POST_FIELDS,
+		options
+	)
 		.sort("-createdAt -_id")
 		.limit(q.limit + 1)
-		.select(POST_FIELDS)
 		.lean<PostLean[]>();
 	const page = cursorPage(docs, q.limit, (d) => ({
 		id: d._id,
@@ -85,7 +149,9 @@ export async function listFeed(
 	const newest = q.cursor ? (page.items[0]?.createdAt ?? null) : null;
 	const withThreads = !q.authorId && (q.scope ?? "all") === "all" && oldest;
 	const [items, threads] = await Promise.all([
-		serializePosts(page.items, viewer),
+		serializePosts(page.items, viewer).then((posts) =>
+			withFeedGuildRights(page.items, posts, viewer)
+		),
 		withThreads ? threadsInWindow(oldest, newest) : Promise.resolve([]),
 	]);
 	return { items, nextCursor: page.nextCursor, threads };
@@ -107,18 +173,22 @@ export async function listFeedAfter(
 	if (!anchor) {
 		return [];
 	}
-	const docs = await PostModel.find({
-		...(await feedFilter(q, viewer)),
-		$or: [
-			{ createdAt: { $gt: anchor.createdAt } },
-			{ _id: { $gt: anchor._id }, createdAt: anchor.createdAt },
-		],
-	})
+	const { filter, options } = await feedFilter(q, viewer);
+	const docs = await PostModel.find(
+		{
+			...filter,
+			$or: [
+				{ createdAt: { $gt: anchor.createdAt } },
+				{ _id: { $gt: anchor._id }, createdAt: anchor.createdAt },
+			],
+		},
+		POST_FIELDS,
+		options
+	)
 		.sort("-createdAt -_id")
 		.limit(50)
-		.select(POST_FIELDS)
 		.lean<PostLean[]>();
-	return serializePosts(docs, viewer);
+	return withFeedGuildRights(docs, await serializePosts(docs, viewer), viewer);
 }
 
 /** get_latest_postid.php equivalent. */

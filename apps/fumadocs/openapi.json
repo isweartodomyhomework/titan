@@ -150248,7 +150248,8 @@
 								"all",
 								"users",
 								"news",
-								"following"
+								"following",
+								"guild"
 							]
 						}
 					}

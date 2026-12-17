@@ -118,7 +118,9 @@ const surfaces = (): string[] => [
 	"/api/social/feed?limit=50",
 	"/api/social/feed?limit=50&scope=users",
 	"/api/social/feed?limit=50&scope=following",
+	"/api/social/feed?limit=50&scope=guild",
 	`/api/social/feed?after=${anchor}`,
+	`/api/social/feed?after=${anchor}&scope=guild`,
 	"/api/social/feed/latest",
 	`/api/social/feed?author=${member.steamId}`,
 	`/api/social/feed?author=${left.steamId}`,
@@ -172,12 +174,22 @@ describe("reading", () => {
 		}
 	});
 
-	test("the main feed stays without it for members too", async () => {
-		for (const path of ["/feed?limit=50", `/feed?author=${member.steamId}`]) {
-			// biome-ignore lint/performance/noAwaitInLoops: two pages
-			const res = await social("GET", path, member);
-			expect(leaks(await res.text())).toBe(false);
+	test("members meet it in the home feed, moderators outside do not (#741)", async () => {
+		const paths = [
+			"/feed?limit=50",
+			"/feed?limit=50&scope=guild",
+			`/feed?author=${member.steamId}`,
+		];
+		for (const user of [member, officer, owner]) {
+			for (const path of paths) {
+				// biome-ignore lint/performance/noAwaitInLoops: one page after another
+				const res = await social("GET", path, user);
+				const body = await res.text();
+				expect([path, body.includes(post)]).toEqual([path, true]);
+			}
 		}
+		const res = await social("GET", "/feed?limit=50", mod);
+		expect(leaks(await res.text())).toBe(false);
 	});
 
 	test("every read of the model leaves it out unless it opts in", async () => {

@@ -53,9 +53,16 @@ export type NewsItem = z.infer<typeof newsItemSchema>;
 /**
  * What the feed shows. "users" is what players wrote, "news" what bots
  * posted, "following" the posts of the viewer and the players they follow
- * (like X's Following tab; empty when signed out).
+ * (like X's Following tab; empty when signed out), "guild" the posts and the
+ * founding post of the viewer's guild (empty without a guild).
  */
-export const FEED_SCOPES = ["all", "users", "news", "following"] as const;
+export const FEED_SCOPES = [
+	"all",
+	"users",
+	"news",
+	"following",
+	"guild",
+] as const;
 export type FeedScope = (typeof FEED_SCOPES)[number];
 
 /** The player's own news choices. */

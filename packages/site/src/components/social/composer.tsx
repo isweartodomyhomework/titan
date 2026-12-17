@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { COMPOSER_ID } from "@/components/site/anchors";
@@ -12,6 +12,7 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 import { AuthorAvatar } from "./author";
 import { errorToast, rewardToast } from "./feedback";
+import { useViewerGuild } from "./guild-feed";
 import { MarkdownEditor } from "./markdown-editor";
 import { rulesAgreementDue, rulesAgreementKey } from "./posting-rules-key";
 import { SignInPrompt } from "./sign-in-prompt";
@@ -19,15 +20,24 @@ import type { DailyReward, FeedPost } from "./types";
 
 export const POST_MAX_LENGTH = 5000;
 
+/** Who reads a new post: everyone, or the writer's guild (#741). */
+export type PostAudience = "guild" | "guild-public" | "public";
+
 /* Shown about once a week, so the rules dialog is a chunk of its own. */
 const PostingRulesDialog = dynamic(
 	() => import("./posting-rules").then((m) => m.PostingRulesDialog),
 	{ ssr: false }
 );
 
+/* Only members of a guild pick who reads a post; the menu loads for them. */
+const AudiencePicker = dynamic(() =>
+	import("./post-audience").then((m) => m.AudiencePicker)
+);
+
 /**
  * Activity post composer. About once a week it shows the posting rules before
  * a post goes out: one "Agree and post" button, remembered in this browser.
+ * A member of a guild may post to it instead (the guild page's endpoint).
  */
 export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 	const me = useMe();
@@ -40,13 +50,26 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 		rulesAgreementKey(me.data?.user.id ?? "guest")
 	);
 
+	const queryClient = useQueryClient();
+	const guild = useViewerGuild();
+	const [picked, setAudience] = useState<PostAudience>("public");
+	// Left the guild meanwhile: back to everyone.
+	const audience = guild ? picked : "public";
+	const guildPath = guild
+		? `/api/guilds/${encodeURIComponent(guild.tag)}/posts`
+		: null;
+	const body =
+		audience === "public"
+			? { content }
+			: { content, guildOnly: audience === "guild" };
+
 	const attempt = useAttemptKey();
 	const create = useMutation({
 		mutationFn: () =>
 			api.post<{ post: FeedPost; reward: DailyReward | null }>(
-				"/api/social/posts",
-				{ content },
-				{ idempotencyKey: attempt.keyFor({ content }) }
+				guildPath && audience !== "public" ? guildPath : "/api/social/posts",
+				body,
+				{ idempotencyKey: attempt.keyFor({ audience, content }) }
 			),
 		onError: (error) =>
 			errorToast(error, "An error occurred while adding your new post."),
@@ -56,6 +79,11 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 			setEditorKey((k) => k + 1);
 			onPosted(post);
 			toast.success("Posted");
+			if (guild && audience !== "public") {
+				queryClient.invalidateQueries({
+					queryKey: ["guilds", guild.tag, "posts"],
+				});
+			}
 			rewardToast(reward);
 			if (reward) {
 				invalidateMe();
@@ -134,6 +162,13 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 					rows={1}
 					value={content}
 				/>
+				{guild ? (
+					<AudiencePicker
+						guild={guild}
+						onChange={setAudience}
+						value={audience}
+					/>
+				) : null}
 			</div>
 			{rulesMounted ? (
 				<PostingRulesDialog
