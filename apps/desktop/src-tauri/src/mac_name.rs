@@ -8,12 +8,16 @@
 //! When the move isn't possible (no write access, a Mac that runs the app from
 //! a read-only copy, or a second copy with the new name), it keeps the old one.
 
+#[cfg(any(target_os = "macos", test))]
 use std::path::{Path, PathBuf};
 
+#[cfg(any(target_os = "macos", test))]
 const OLD_BUNDLE: &str = "Titan Desktop.app";
+#[cfg(any(target_os = "macos", test))]
 const NEW_BUNDLE: &str = "Titan Launcher.app";
 
 /// The bundle `exe` runs from and its new place, when it has the old name.
+#[cfg(any(target_os = "macos", test))]
 fn renamed(exe: &Path) -> Option<(PathBuf, PathBuf)> {
     let contents = exe.parent().filter(|dir| dir.ends_with("Contents/MacOS"))?;
     let bundle = contents.parent()?.parent()?;
@@ -25,6 +29,7 @@ fn renamed(exe: &Path) -> Option<(PathBuf, PathBuf)> {
 
 /// Moves the bundle and starts it with `start`; true when the new one runs.
 /// Puts the old name back when it doesn't start.
+#[cfg(any(target_os = "macos", test))]
 fn adopt(exe: &Path, start: impl FnOnce(&Path) -> bool) -> bool {
     let Some((old, new)) = renamed(exe) else {
         return false;
