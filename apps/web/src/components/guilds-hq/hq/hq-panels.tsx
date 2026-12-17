@@ -1,4 +1,5 @@
 import { guildLevel } from "@hype/contracts/guilds-rules";
+import { weekEnd } from "@hype/contracts/guilds-week";
 import type { GuildHq, HqActions } from "../types";
 import { ActivityLog } from "./activity-log";
 import { canLead } from "./contracts-section";
@@ -19,6 +20,8 @@ import { TrophyShelf } from "./trophy-shelf";
  * The HQ's lower panels: the members, then the rival, the level, the
  * trophies, the log and the officer tools when the guild weekly system has
  * sent them. Without a member week the members are ranked by their XP.
+ * The rival and the trophies come from their own read (rivals.ts on the
+ * server) and stand without the rest of the weekly system or guild levels.
  */
 export function HqPanels({
 	actions,
@@ -37,6 +40,7 @@ export function HqPanels({
 	onOpenPick: () => void;
 }) {
 	const { activity, contracts, guild, offer, rival, trophies, week } = hq;
+	const weekEndsAt = week?.endsAt ?? new Date(weekEnd(nowMs)).toISOString();
 	const { xp } = guild;
 	const level = xp === undefined ? null : guildLevel(xp).level;
 	const members = weekMembers(hq.members);
@@ -49,23 +53,24 @@ export function HqPanels({
 	const panels: ShownPanels = {
 		activity: activity !== undefined,
 		level: level !== null,
-		rival: rival !== undefined && week !== undefined,
+		rival: rival !== undefined,
 		tools: tools !== null,
-		trophies: trophies !== undefined && level !== null,
+		trophies: trophies !== undefined,
 	};
 	const place = panelPlacement(panels);
 	return (
 		// Phone order is the source order; the desktop grid places each.
 		<div className="grid gap-4 lg:grid-cols-3">
-			{rival !== undefined && week ? (
+			{rival === undefined ? null : (
 				<RivalCard
 					className={place.rival}
 					flag={guild}
 					nowMs={nowMs}
+					picked={hq.rivalPicked}
 					rival={rival}
-					weekEndsAt={week.endsAt}
+					weekEndsAt={weekEndsAt}
 				/>
-			) : null}
+			)}
 			{members ? (
 				<MembersBoard
 					className={place.members}
@@ -84,7 +89,7 @@ export function HqPanels({
 			{xp === undefined ? null : (
 				<LevelCard className={place.level} flag={guild} xp={xp} />
 			)}
-			{trophies && level !== null ? (
+			{trophies ? (
 				<TrophyShelf
 					className={place.trophies}
 					level={level}

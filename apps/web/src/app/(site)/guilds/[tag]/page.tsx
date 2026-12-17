@@ -1,4 +1,5 @@
 import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
+import type { GuildRivalTrophies } from "@hype/contracts/guild-rivals";
 import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail, GuildSummary } from "@hype/contracts/guilds";
 import type { PageResult } from "@hype/contracts/pagination";
@@ -45,18 +46,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * /guilds/[tag]: the guild HQ (banner, all time numbers, picked contracts,
- * posts, members, log). Members, invites, ranks and settings are on /guilds/[tag]/manage.
+ * rival and trophies for members, posts, members, log). Members, invites, ranks and settings are on /guilds/[tag]/manage.
  */
 export default async function GuildPage({ params }: Props) {
 	const detail = await load((await params).tag);
 	// One clock for the server render and the browser (whole minutes).
 	const nowMs = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS;
-	// The week's picked contracts are for members only.
+	// The week's picked contracts, the rival and the trophies are for members.
 	const api = `/api/guilds/${encodeURIComponent(detail.guild.tag)}`;
-	const [contracts, activity, posts, board] = await Promise.all([
-		detail.viewer.rank
-			? apiGetOrNull<GuildContractWeek>(`${api}/contracts`)
-			: null,
+	const member = Boolean(detail.viewer.rank);
+	const [contracts, rivalTrophies, activity, posts, board] = await Promise.all([
+		member ? apiGetOrNull<GuildContractWeek>(`${api}/contracts`) : null,
+		member ? apiGetOrNull<GuildRivalTrophies>(`${api}/rival-trophies`) : null,
 		apiGetOrNull<GuildActivity>(`${api}/activity`, { limit: LOG_LINES }),
 		apiGetOrNull<GuildPostsPage>(`${api}/posts`, { limit: POSTS }),
 		// Only its total is used: "#3 of 24 guilds".
@@ -70,6 +71,7 @@ export default async function GuildPage({ params }: Props) {
 			detail={detail}
 			nowMs={nowMs}
 			posts={posts}
+			rivalTrophies={rivalTrophies}
 		/>
 	);
 }

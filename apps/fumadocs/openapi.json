@@ -80438,6 +80438,62 @@
 												"additionalProperties": false
 											}
 										},
+										"rival": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"guild": {
+															"type": "object",
+															"properties": {
+																"color": {
+																	"type": "string"
+																},
+																"emblem": {
+																	"type": "string"
+																},
+																"id": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"tag": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"color",
+																"emblem",
+																"id",
+																"name",
+																"tag"
+															],
+															"additionalProperties": false
+														},
+														"ourScore": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"theirScore": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"guild",
+														"ourScore",
+														"theirScore"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"scores": {
 											"type": "object",
 											"properties": {
@@ -80627,6 +80683,67 @@
 											],
 											"additionalProperties": false
 										},
+										"trophies": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"contract": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"id": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"week-1",
+															"week-2",
+															"week-3",
+															"gold-contract",
+															"rival-cup"
+														]
+													},
+													"of": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"rivalTag": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"weekStart": {
+														"type": "string"
+													},
+													"wonAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"contract",
+													"id",
+													"kind",
+													"of",
+													"rivalTag",
+													"weekStart",
+													"wonAt"
+												],
+												"additionalProperties": false
+											}
+										},
 										"weekEnd": {
 											"type": "string"
 										},
@@ -80636,7 +80753,9 @@
 									},
 									"required": [
 										"contracts",
+										"rival",
 										"scores",
+										"trophies",
 										"weekEnd",
 										"weekStart"
 									],
@@ -84177,6 +84296,333 @@
 						"schema": {
 							"format": "uuid",
 							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/guilds/{tag}/rival-trophies": {
+			"get": {
+				"operationId": "get_api_guilds_tag_rival_trophies",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"matched": {
+											"type": "boolean"
+										},
+										"rival": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"guild": {
+															"type": "object",
+															"properties": {
+																"color": {
+																	"type": "string"
+																},
+																"emblem": {
+																	"type": "string"
+																},
+																"id": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"tag": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"color",
+																"emblem",
+																"id",
+																"name",
+																"tag"
+															],
+															"additionalProperties": false
+														},
+														"matchedOn": {
+															"type": "object",
+															"properties": {
+																"ourActive": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"ourAverage": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"theirActive": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"theirAverage": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"ourActive",
+																"ourAverage",
+																"theirActive",
+																"theirAverage"
+															],
+															"additionalProperties": false
+														},
+														"memberCount": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"ourScore": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"theirScore": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"guild",
+														"matchedOn",
+														"memberCount",
+														"ourScore",
+														"theirScore"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"trophies": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"contract": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"id": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"week-1",
+															"week-2",
+															"week-3",
+															"gold-contract",
+															"rival-cup"
+														]
+													},
+													"of": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"rivalTag": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"weekStart": {
+														"type": "string"
+													},
+													"wonAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"contract",
+													"id",
+													"kind",
+													"of",
+													"rivalTag",
+													"weekStart",
+													"wonAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"week": {
+											"type": "object",
+											"properties": {
+												"endsAt": {
+													"type": "string"
+												},
+												"number": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"startsAt": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"endsAt",
+												"number",
+												"startsAt"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"matched",
+										"rival",
+										"trophies",
+										"week"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`",
+						"x-error-codes": [
+							"NOT_A_MEMBER"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "This week's guild rival and the trophy shelf (member)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
 						}
 					}
 				],

@@ -23,6 +23,7 @@ import {
 } from "./contract-bars";
 import { logGuildEvent } from "./events";
 import { loadGuildByTag, requireMember } from "./guards";
+import { guildRivalResult, guildTrophies } from "./rivals";
 import { guildWeekResults, recordGuildWeekScore } from "./week-scores";
 
 /** Ended weeks closed per job run. */
@@ -98,8 +99,9 @@ export async function closeEndedGuildContractWeeks(
 }
 
 /**
- * GET /:tag/contracts/last-week: last week's frozen bars, and the guild's
- * place, score and best member (week-scores.ts), members only.
+ * GET /:tag/contracts/last-week: last week's frozen bars, the guild's place,
+ * score and best member (week-scores.ts), and its rivalry and the trophies
+ * that week won (rivals.ts), members only.
  */
 export async function guildContractLastWeek(
 	tag: string,
@@ -119,13 +121,17 @@ export async function guildContractLastWeek(
 			return [String(contractId), bar];
 		})
 	);
-	const [contracts, scores] = await Promise.all([
+	const [contracts, scores, rival, trophies] = await Promise.all([
 		week ? toDtos(week, bars) : [],
 		guildWeekResults(guild._id, start, viewerId),
+		guildRivalResult(guild._id, start),
+		guildTrophies(guild._id, start),
 	]);
 	return {
 		contracts,
+		rival,
 		scores,
+		trophies,
 		weekEnd: iso(start + WEEK_MS),
 		weekStart: iso(start),
 	};

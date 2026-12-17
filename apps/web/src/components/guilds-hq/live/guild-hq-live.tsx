@@ -1,6 +1,7 @@
 "use client";
 
 import type { GuildContractWeek } from "@hype/contracts/guild-contracts";
+import type { GuildRivalTrophies } from "@hype/contracts/guild-rivals";
 import type { GuildActivity } from "@hype/contracts/guild-social";
 import type { GuildDetail } from "@hype/contracts/guilds";
 import { Button } from "@hype/ui/components/button";
@@ -15,6 +16,7 @@ import { activityFrom } from "./activity-from";
 import { GuildContractsLive } from "./guild-contracts-live";
 import { GuildPosts, type GuildPostsPage } from "./guild-posts";
 import { hqFromDetail } from "./hq-from-detail";
+import { hqRivalParts } from "./rival-trophies";
 
 const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
 
@@ -22,10 +24,10 @@ const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
  * /guilds/[tag]: the guild HQ for a real guild. The guild, its owner, its
  * members and the viewer come from the API; members also get the week's
  * picked guild contracts (pick and pin for officers and the owner). The log
- * is what the server recorded, newest lines only. The week's points, rival,
- * trophies and level are absent until the guild weekly system sends them, so
- * the page draws none of them. `nowMs` comes from the server so
- * both renders match.
+ * is what the server recorded, newest lines only. Members also get this
+ * week's rival and the trophy shelf (looks only). The week's points and the
+ * level are absent until the guild weekly system sends them, so the page
+ * draws neither. `nowMs` comes from the server so both renders match.
  */
 export function GuildHqLive({
 	activity = null,
@@ -34,6 +36,7 @@ export function GuildHqLive({
 	detail,
 	nowMs,
 	posts = null,
+	rivalTrophies = null,
 }: {
 	/** The newest lines of the guild log; null when it was not read. */
 	activity?: GuildActivity | null;
@@ -45,17 +48,22 @@ export function GuildHqLive({
 	nowMs: number;
 	/** The newest guild posts; null when they were not read. */
 	posts?: GuildPostsPage | null;
+	/** This week's rival and the shelf; null for a viewer who is not a member. */
+	rivalTrophies?: GuildRivalTrophies | null;
 }) {
 	const { guild, viewer } = detail;
 	const hq = useMemo(
 		() =>
 			hqFromDetail(
 				detail,
-				activity ? { activity: activityFrom(activity.items) } : {},
+				{
+					...(activity ? { activity: activityFrom(activity.items) } : {}),
+					...(rivalTrophies ? hqRivalParts(rivalTrophies) : {}),
+				},
 				nowMs,
 				boardTotal
 			),
-		[activity, boardTotal, detail, nowMs]
+		[activity, boardTotal, detail, nowMs, rivalTrophies]
 	);
 	const links: GuildLinks = {
 		board: "/guilds",

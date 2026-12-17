@@ -172,9 +172,9 @@ export interface GuildTotals {
 	xp: number;
 }
 
+/** This week's rival. Looks only: the Rival Cup is a trophy, it pays nothing. */
 export interface Rival {
 	guild: GuildFlag;
-	level: number;
 	/** What the match was made on: 4-week average score and active members. */
 	matchedOn: {
 		ourActive: number;
@@ -184,7 +184,6 @@ export interface Rival {
 	};
 	memberCount: number;
 	ourScore: number;
-	prizeGuildXp: number;
 	theirScore: number;
 }
 
@@ -279,8 +278,10 @@ export interface HqWeekly {
 	contracts: GuildContract[];
 	/** Present until an officer picks the third weekly contract. */
 	offer: ContractOffer | null;
-	/** Null in a guild's first week: rivals are matched on Monday. */
+	/** Null before this week's pairing, or when no guild was close enough. */
 	rival: Rival | null;
+	/** True once this week's rivals were picked: a null `rival` is then final. */
+	rivalPicked?: boolean;
 	season: { endsAt: string; name: string };
 	/** Null until the guild scores its first point of the week. */
 	standing: Standing | null;

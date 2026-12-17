@@ -8,10 +8,15 @@ import { TROPHY_NAMES, TrophyArt } from "./trophy-art";
 
 const PLANK = "border-foreground/20 border-b-[5px]";
 
+/** Places a row holds on a wide screen; without levels rows fill up to it. */
+const OPEN_SHELF = 8;
+
 /**
  * What the guild has won, as objects standing on a shelf: weekly podium
- * stands, Rival Cups, gold contract medals, season wreaths. Empty places are
- * dashed, and the next place a level unlocks is shown locked.
+ * stands, Rival Cups, gold contract medals, season wreaths. Looks only.
+ * Empty places are dashed. With guild levels the shelf has `shelfSlots`
+ * places and the next place a level unlocks is shown locked; without them
+ * (`level` null) every trophy stands and the row is filled up with dashes.
  */
 export function TrophyShelf({
 	className,
@@ -19,19 +24,26 @@ export function TrophyShelf({
 	trophies,
 }: {
 	className?: string;
-	level: number;
+	level: number | null;
 	trophies: Trophy[];
 }) {
-	const slots = shelfSlots(level);
+	const slots =
+		level === null
+			? Math.ceil(Math.max(trophies.length, 1) / OPEN_SHELF) * OPEN_SHELF
+			: shelfSlots(level);
 	const shown = trophies.slice(0, slots);
 	const empty = Math.max(0, slots - shown.length);
-	const more = UNLOCKS.find((u) => u.kind === "shelf" && u.level > level);
+	const more =
+		level === null
+			? undefined
+			: UNLOCKS.find((u) => u.kind === "shelf" && u.level > level);
+	const won = `${trophies.length} won`;
 	return (
 		<Panel
 			aside={
-				trophies.length > 0
-					? `${trophies.length} won · ${slots} places`
-					: `${slots} places`
+				level === null
+					? won
+					: `${trophies.length > 0 ? `${won} · ` : ""}${slots} places`
 			}
 			className={className}
 			id="trophies"

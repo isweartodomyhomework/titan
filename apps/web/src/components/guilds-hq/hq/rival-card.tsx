@@ -76,18 +76,22 @@ function MatchRow({
 
 /**
  * The rival of the week: two banners, one head-to-head bar, the cup the
- * winner takes, and the two numbers the match was made on.
+ * winner takes (a trophy for the shelf, nothing more), and the two numbers
+ * the match was made on. Without a rival it says when one comes.
  */
 export function RivalCard({
 	className,
 	flag,
 	nowMs,
+	picked = false,
 	rival,
 	weekEndsAt,
 }: {
 	className?: string;
 	flag: GuildFlag;
 	nowMs: number;
+	/** This week's rivals were picked, so a missing rival is final. */
+	picked?: boolean;
 	rival: Rival | null;
 	weekEndsAt: string;
 }) {
@@ -99,8 +103,9 @@ export function RivalCard({
 						?
 					</span>
 					<p className="text-muted-foreground text-sm">
-						Your first rival arrives on Monday, picked from guilds of your
-						strength.
+						{picked
+							? "No rival this week. Rivals are picked each Monday from guilds that scored the week before and are close in strength."
+							: "Your rival arrives on Monday, picked from guilds of your strength."}
 					</p>
 				</div>
 			</Panel>
@@ -150,7 +155,7 @@ export function RivalCard({
 				<p className="text-sm">
 					<span className="font-semibold">The winner takes the Rival Cup</span>
 					<span className="block text-muted-foreground text-xs">
-						and <Num value={rival.prizeGuildXp} /> guild XP
+						It goes on your trophy shelf. A draw wins nothing.
 					</span>
 				</p>
 			</div>

@@ -1,12 +1,16 @@
 import type { GuildPickedContract } from "@hype/contracts/guild-contracts";
+import type { GuildRivalResult } from "@hype/contracts/guild-rivals";
 import type { GuildWeekResults } from "@hype/contracts/guild-week-scores";
-import { COUNTED_MEMBERS } from "@hype/contracts/guilds-rules";
+import { COUNTED_MEMBERS, headToHead } from "@hype/contracts/guilds-rules";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
+import { formatNumber } from "@/lib/format";
 
-import { MedalDisc, PlayerFace } from "../parts";
+import { GuildBanner } from "../banner/guild-banner";
+import { MedalDisc, PlayerFace, TagPlate } from "../parts";
+import type { GuildFlag } from "../types";
 import { MEDAL_NAMES, ordinal } from "../words";
 
 /** A block of the recap that rises in, one after the other. Still when motion is reduced. */
@@ -51,6 +55,79 @@ export function Tile({
 			</h2>
 			{children}
 		</section>
+	);
+}
+
+function RivalSide({ flag, score }: { flag: GuildFlag; score: number }) {
+	return (
+		<div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+			<GuildBanner className="w-12" flag={flag} size="md" />
+			<TagPlate tag={flag.tag} />
+			<span className="font-display font-extrabold text-xl tabular-nums leading-none">
+				<Num value={score} />
+			</span>
+		</div>
+	);
+}
+
+/** "Won by 200", "Lost by 50", "A draw". */
+function verdictOf(ours: number, theirs: number): string {
+	if (ours === theirs) {
+		return "A draw";
+	}
+	return ours > theirs
+		? `Won by ${formatNumber(ours - theirs)}`
+		: `Lost by ${formatNumber(theirs - ours)}`;
+}
+
+/** Last week's rival: both banners and scores, the head-to-head bar, who won. */
+export function RivalResult({
+	flag,
+	rival,
+}: {
+	flag: GuildFlag;
+	rival: GuildRivalResult | null;
+}) {
+	if (!rival) {
+		return (
+			<Tile title="Rival">
+				<p className="text-muted-foreground text-sm">
+					No rival that week. Rivals are picked each Monday from guilds that
+					scored the week before.
+				</p>
+			</Tile>
+		);
+	}
+	const { ourScore, theirScore } = rival;
+	const won = ourScore > theirScore;
+	const draw = ourScore === theirScore;
+	return (
+		<Tile title="Rival">
+			<div className="flex items-start gap-2">
+				<RivalSide flag={flag} score={ourScore} />
+				<RivalSide flag={rival.guild} score={theirScore} />
+			</div>
+			<div aria-hidden="true" className="mt-3 flex h-2.5 gap-1">
+				<span
+					className="rounded-l-[3px] bg-(--guild)"
+					style={{ width: `${headToHead(ourScore, theirScore)}%` }}
+				/>
+				<span
+					className="flex-1 rounded-r-[3px]"
+					style={{ backgroundColor: rival.guild.color }}
+				/>
+			</div>
+			<p
+				className={cn(
+					"mt-auto pt-3 text-center font-semibold text-sm",
+					won && "text-success",
+					!(won || draw) && "text-muted-foreground"
+				)}
+			>
+				{verdictOf(ourScore, theirScore)}
+				{won ? " · Rival Cup" : ""}
+			</p>
+		</Tile>
 	);
 }
 

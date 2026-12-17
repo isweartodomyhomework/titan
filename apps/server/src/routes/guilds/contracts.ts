@@ -1,5 +1,6 @@
 // Guild contracts: each week a guild's officers pick up to three staff
-// contracts and may pin one to the HQ; members' runs fill the bars. Mounted
+// contracts and may pin one to the HQ; members' runs fill the bars. Members
+// also read this week's rival and the trophy shelf here. Mounted
 // under /api/guilds by ../guilds.ts (see the route list there). Rank checks
 // happen in services/guilds/contracts.ts inside each transaction.
 
@@ -10,6 +11,7 @@ import {
 	pickGuildContractSchema,
 	pinGuildContractSchema,
 } from "@hype/contracts/guild-contracts";
+import { guildRivalTrophiesSchema } from "@hype/contracts/guild-rivals";
 import { guildTagSchema } from "@hype/contracts/guilds";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -30,6 +32,7 @@ import {
 	pickGuildContract,
 	pinGuildContract,
 } from "../../services/guilds/contracts";
+import { guildRivalTrophies } from "../../services/guilds/rivals";
 import { actorOf, mutationLimit, tagParam } from "./shared";
 
 const pickParam = z.object({ contractId: objectId, tag: guildTagSchema });
@@ -88,6 +91,24 @@ export const guildContractRoutes = new Hono<AppEnv>()
 		async (c) =>
 			c.json(
 				await guildContractLastWeek(c.req.valid("param").tag, currentUser(c).id)
+			)
+	)
+	.get(
+		"/:tag/rival-trophies",
+		describe({
+			errors: [
+				{ code: "GUILD_NOT_FOUND", status: 404 },
+				{ code: "NOT_A_MEMBER", status: 403 },
+			],
+			response: guildRivalTrophiesSchema,
+			summary: "This week's guild rival and the trophy shelf (member)",
+			tags: ["guilds"],
+		}),
+		requireUser,
+		validate("param", tagParam),
+		async (c) =>
+			c.json(
+				await guildRivalTrophies(c.req.valid("param").tag, currentUser(c).id)
 			)
 	)
 	.post(

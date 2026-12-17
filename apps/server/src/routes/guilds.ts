@@ -32,6 +32,7 @@
 //   POST   /:tag/contracts                    pick a contract for this week (officer, owner)
 //   PUT    /:tag/contracts/:contractId/pin    pin or unpin a picked contract (officer, owner)
 //   GET    /:tag/contracts/last-week          last week's final bars (member)
+//   GET    /:tag/rival-trophies               this week's rival and the trophy shelf (member)
 //   PATCH  /admin/:id                         staff rename (mod)
 //   DELETE /admin/:id                         staff disband (admin)
 //

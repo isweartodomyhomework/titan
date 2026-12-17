@@ -2,9 +2,11 @@
 // XP and play time) current. Membership changes refresh their guild at
 // once; this catches up with XP and play time earned in game. Also closes
 // ended guild contract weeks (services/guilds/contracts.ts) and scores and
-// places them (services/guilds/week-scores.ts).
+// places them (services/guilds/week-scores.ts), then settles and pairs guild
+// rivals (services/guilds/rivals.ts).
 
 import { closeEndedGuildContractWeeks } from "../services/guilds/contract-weeks";
+import { runGuildRivals } from "../services/guilds/rivals";
 import { refreshStaleGuilds } from "../services/guilds/stats";
 import { scoreGuildWeeks } from "../services/guilds/week-scores";
 import { defineJob, type Job } from "./types";
@@ -26,7 +28,8 @@ const guildStats = defineJob({
  * Freeze the bars of guild contract weeks that have ended, so last week's
  * results are fixed soon after Monday 00:00 UTC (the results page also
  * closes its own week on first read). Then score the closed weeks that have
- * no score yet and give each guild its place once all are in.
+ * no score yet and give each guild its place once all are in. Once last
+ * week is final, settle its rivalries and pair this week's rivals.
  */
 const guildContractWeeks = defineJob({
 	name: "guild-contract-weeks",
@@ -34,8 +37,10 @@ const guildContractWeeks = defineJob({
 		const now = Date.now();
 		const closed = await closeEndedGuildContractWeeks(now, ctx.signal);
 		const { placed, scored } = await scoreGuildWeeks(now, ctx.signal);
-		ctx.log("closed guild contract weeks", { closed, placed, scored });
-		return { closed, placed, scored };
+		const { matched, settled } = await runGuildRivals(now);
+		const counts = { closed, matched, placed, scored, settled };
+		ctx.log("closed guild contract weeks", counts);
+		return counts;
 	},
 	schedule: "*/10 * * * *",
 });

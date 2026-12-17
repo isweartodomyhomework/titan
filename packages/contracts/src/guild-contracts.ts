@@ -8,6 +8,7 @@
 import { z } from "zod";
 
 import { CONTRACT_CATEGORIES } from "./contract-time";
+import { guildRivalResultSchema, guildTrophySchema } from "./guild-rivals";
 import { guildWeekResultsSchema } from "./guild-week-scores";
 import { guildPlayerSchema } from "./guilds";
 
@@ -116,8 +117,12 @@ export type GuildContractPool = z.infer<typeof guildContractPoolSchema>;
 export const guildContractLastWeekSchema = z.object({
 	/** Final bars, frozen when the week closed; empty when nothing was picked. */
 	contracts: z.array(guildPickedContractSchema),
+	/** How the week's rivalry ended; null when the guild had no rival. */
+	rival: guildRivalResultSchema.nullable(),
 	/** The guild's place, score, the week before and the best member. */
 	scores: guildWeekResultsSchema,
+	/** Trophies won that week (looks only). */
+	trophies: z.array(guildTrophySchema),
 	weekEnd: z.string(),
 	weekStart: z.string(),
 });
