@@ -42,6 +42,7 @@ describe("zod-free contract entry points", () => {
 		"news-limits.ts",
 		"news-text.ts",
 		"player-settings.ts",
+		"rebirth.ts",
 		"request-id.ts",
 		"servers-limits.ts",
 		"social-limits.ts",

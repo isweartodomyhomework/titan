@@ -13,8 +13,8 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 import { isCheatCodeFunction } from "@hype/game-contract";
 
+import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
-import { recordXpEntry } from "../core/xp-ledger";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
 import { InventoryError } from "./errors";
@@ -203,32 +203,25 @@ async function applyGiftCard(ctx: UseContext): Promise<UseResult> {
 	};
 }
 
-/** Item_EXPPack<N>: +N XP. */
+/** Item_EXPPack<N>: +N XP, times the player's rebirth boost. */
 async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	const exp = Number(EXP_RE.exec(ctx.item.function ?? "")?.[1]);
 	if (!(Number.isSafeInteger(exp) && exp > 0)) {
 		throw notUsable();
 	}
 	const used = await consume(ctx.owner, ctx.inventoryId, ctx.session, APPLIED);
-	const after = await ProfileModel.findOneAndUpdate(
-		{ userId: ctx.owner.userId },
-		{ $inc: { score: exp } },
-		{ projection: { score: 1 }, returnDocument: "after", session: ctx.session }
-	).lean<{ score: number }>();
-	if (after) {
-		await recordXpEntry(
-			ctx.owner.userId,
-			exp,
-			after.score,
-			{
-				meta: { itemId: String(ctx.item._id), serial: used.serial ?? null },
-				reason: "inventory.use.exppack",
-				ref: { id: String(ctx.inventoryId), type: "InventoryItem" },
-			},
-			ctx.session
-		);
-	}
-	await recordXpDay(ctx.owner.steamId, exp, ctx.session);
+	const career = await raiseCareerXp({
+		line: {
+			meta: { itemId: String(ctx.item._id), serial: used.serial ?? null },
+			reason: "inventory.use.exppack",
+			ref: { id: String(ctx.inventoryId), type: "InventoryItem" },
+		},
+		milliXp: exp * MILLI_XP,
+		session: ctx.session,
+		userId: ctx.owner.userId,
+	});
+	const xp = career?.xp ?? exp;
+	await recordXpDay(ctx.owner.steamId, xp, ctx.session);
 	await addSeasonXp({
 		now: new Date(),
 		session: ctx.session,
@@ -238,7 +231,7 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	});
 	return {
 		consumed: true,
-		message: `You have applied ${exp} XP onto your account.`,
+		message: `You have applied ${xp} XP onto your account.`,
 	};
 }
 

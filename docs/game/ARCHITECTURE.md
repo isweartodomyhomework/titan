@@ -1516,8 +1516,8 @@ registerXpBoostProvider(fn);                                 // implemented by e
 
 All grants run in the event transaction, write ledger lines with `ref: GameEvent`, emit
 `ctx.hot` values and notices (`economy.levelUp`, `battlepass.levelUp`), and count against the
-server's budgets. `profile.level`/`levelProgress` in the foundation `profile` section come
-from `levelForScore`.
+server's budgets. `profile.level`/`levelProgress` in the foundation `profile` section are
+the level since the last rebirth (`score - rebirth.spentXp`); `score` is lifetime XP.
 
 ## 11. Backend layout
 
@@ -1652,7 +1652,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 
 | Section | Owner | Visibility | Key fields |
 |---|---|---|---|
-| `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, joinedAt, siteRole, description, plus{active, expiresAt}` |
+| `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, rebirth{count, boost, lifetimeLevel, spentXp}, joinedAt, siteRole, description, plus{active, expiresAt}` |
 | `settings` | foundation | private | every `Profile.gameSettings` key (camelCase, as in `core.ts`), incl. `autoConvert` |
 | `social` | players-chat | public | `unreadNotifications, creator{youtube, twitch}, weeklyHours, discordInvited, contentInstalled, rank{global, national}` (rank cached 10 min server-side) |
 | `wallet` | economy | private | `credits` (cents), `gems, luckycoins, tokens` |

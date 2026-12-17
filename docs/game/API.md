@@ -1022,7 +1022,7 @@ _None declared yet._
 
 #### Section `profile` (public)
 
-Identity, XP score and level (from the reward kernel's `levelForScore`), site role, Titan+ status, whether today is the player's birthday and the title they hold right now.
+Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday and the title they hold right now.
 
 Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
 
@@ -1088,6 +1088,36 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
         "expiresAt"
       ]
     },
+    "rebirth": {
+      "type": "object",
+      "properties": {
+        "boost": {
+          "type": "number",
+          "minimum": 1
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "lifetimeLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "spentXp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "boost",
+        "count",
+        "lifetimeLevel",
+        "spentXp"
+      ]
+    },
     "score": {
       "type": "number"
     },
@@ -1132,6 +1162,7 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
     "levelProgress",
     "name",
     "plus",
+    "rebirth",
     "score",
     "siteRole",
     "steamId",

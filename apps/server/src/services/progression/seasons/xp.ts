@@ -1,5 +1,6 @@
 // The season XP hook. Every place that adds profile XP (`Profile.score`) calls
-// `addSeasonXp` with the same whole XP, after boosts, in the same transaction:
+// `addSeasonXp` in the same transaction, with the same XP after boosts but
+// without the rebirth boost (#675), which is for career XP only:
 // - the game reward kernel (`services/game/core/rewards.ts` grantXp), which
 //   every game XP source goes through (xp counters, playtime, loot, quests,
 //   missions, contracts and challenges, seasonal boss, EXP packs used in game);
@@ -29,7 +30,7 @@ export interface SeasonXpInput {
 	session?: ClientSession;
 	steamId: string;
 	userId: mongoose.Types.ObjectId | string;
-	/** Whole XP, exactly what was added to the profile score. */
+	/** Whole XP, what was added to the profile score before the rebirth boost. */
 	xp: number;
 }
 

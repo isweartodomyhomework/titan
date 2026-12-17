@@ -240,6 +240,29 @@ describe("use item", () => {
 		expect(await score()).toBe(250);
 	});
 
+	test("EXP packs and collection XP get the rebirth boost and say so", async () => {
+		await ProfileModel.updateOne(
+			{ userId: owner.userId },
+			{
+				$set: {
+					rebirth: { at: new Date(), count: 1, spentXp: 0 },
+					score: 0,
+				},
+			}
+		);
+		const pack = await makeItem({ function: "Item_EXPPack250" });
+		const [packId] = await grantItems(owner, pack._id);
+		expect((await applyItem(owner, String(packId))).message).toBe(
+			"You have applied 375 XP onto your account."
+		);
+		const emote = await makeItem({ quality: "Epic", type: "Emote" });
+		const [emoteId] = await grantItems(owner, emote._id);
+		const slotted = await slotIntoCollection(owner, String(emoteId));
+		expect(slotted.reward).toBe(750);
+		const profile = await ProfileModel.findOne({ userId: owner.userId }).lean();
+		expect(profile?.score).toBe(1125);
+	});
+
 	test("a cheat code is refused on the website and kept (used in game only)", async () => {
 		const code = await makeItem({
 			function: "Item_CheatCode_helium",

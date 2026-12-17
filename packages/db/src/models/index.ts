@@ -62,6 +62,7 @@ export * from "./news";
 export * from "./platform";
 export * from "./player-contracts";
 export * from "./progression";
+export * from "./rebirths";
 export * from "./reward-tickets";
 export * from "./seasons";
 export * from "./secret-santa";

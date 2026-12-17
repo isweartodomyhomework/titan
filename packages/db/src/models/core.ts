@@ -11,6 +11,7 @@ import { indexProfileSchema } from "./profile-indexes";
 import {
 	birthdaySchema,
 	launcherSettingsSchema,
+	rebirthSchema,
 	siteSettingsSchema,
 	weeklySchema,
 } from "./profile-parts";
@@ -174,7 +175,8 @@ const profileSchema = new Schema(
 		plusUntil: { type: Date }, // role.flags 'r' + role.expire (Titan+)
 		/** Last write per Titan+ customisation key (customTitle, trailType, …) for game LWW (§9.3). */
 		plusUpdatedAt: { default: () => new Map(), of: Date, type: Map },
-		score: { default: 0, type: Number }, // score (XP)
+		rebirth: { required: false, type: rebirthSchema }, // new: level resets (profile-parts.ts)
+		score: { default: 0, type: Number }, // score (lifetime XP; a rebirth never lowers it)
 		secretKey: { select: false, type: String }, // secretkey (per-user API key, regenerate_key.php)
 		/** (new) "New" badge ids this account has opened; add-only, capped (services/core/seen-badges). */
 		seenBadges: { default: () => [], type: [String] },

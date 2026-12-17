@@ -13,9 +13,10 @@ import { isObjectIdString } from "@hype/db/lib/text";
 import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
 import { progressInLevel } from "@hype/game-contract";
 import { ENV } from "../../../env.server";
+import { careerXpOf, raiseCareerXp } from "../../core/career-xp";
 import { levelProgress } from "../../core/level";
 import { recordXpDay } from "../../core/xp-day";
-import { recordXpEntry, type XpLedgerLine } from "../../core/xp-ledger";
+import type { XpLedgerLine } from "../../core/xp-ledger";
 import { itemRefs } from "../../inventory/found";
 import { grantItems } from "../../inventory/items";
 import { addSeasonXp } from "../../progression/seasons/xp";
@@ -41,7 +42,7 @@ export type Reward =
 	 * how it reached the player (default: from the grant reason, ./found).
 	 */
 	| { kind: "item"; itemRef: string; qty: number; found?: FoundVia }
-	/** Base milli-XP; boosts from the registered XP boost providers. */
+	/** Base milli-XP; boosts from the registered XP boost providers, then rebirth. */
 	| { kind: "xp"; baseMilliXp: number; reason: string }
 	| { kind: "battlepassXp"; amount: number }
 	| { kind: "chest"; tier?: string };
@@ -72,8 +73,6 @@ export interface RewardKernel {
 
 /** 0.30 credits per gem when `autoConvert` is on (legacy `titan/currency/gem.sp:129`). */
 export const GEM_AUTOCONVERT_CENTS = 30;
-
-const MILLI = 1000;
 
 /* -------------------------------- level curve ------------------------------ */
 
@@ -176,15 +175,19 @@ async function resolveItem(ref: string, ctx: EventCtx) {
 	return item._id as ObjectId;
 }
 
+interface GrantUser {
+	country: string | null;
+	rebirths: number;
+	steamId: string;
+	userId: ObjectId;
+}
+
 /**
- * The same whole XP also goes to the player's season XP (never to a wallet,
- * never through the level-up hooks); the `season` section's hot paths follow.
+ * The XP without the rebirth boost also goes to the player's season XP (never
+ * to a wallet, never through the level-up hooks); the `season` section's hot
+ * paths follow.
  */
-async function grantSeasonXp(
-	ctx: EventCtx,
-	user: { country: string | null; steamId: string; userId: ObjectId },
-	xp: number
-) {
+async function grantSeasonXp(ctx: EventCtx, user: GrantUser, xp: number) {
 	const season = await addSeasonXp({
 		country: user.country,
 		now: ctx.receivedAt,
@@ -205,7 +208,7 @@ async function grantSeasonXp(
 
 async function grantXp(
 	ctx: EventCtx,
-	user: { country: string | null; steamId: string; userId: ObjectId },
+	user: GrantUser,
 	reward: Extract<Reward, { kind: "xp" }>,
 	summary: GrantSummary,
 	line: XpLedgerLine
@@ -226,60 +229,83 @@ async function grantXp(
 			multiplier *= m;
 		}
 	}
-	const state = await GamePlayerStateModel.findOne(
-		{ steamId: user.steamId },
-		{ accrual: 1 },
-		{ session: ctx.session }
-	).lean<{ accrual?: Record<string, number> }>();
-	const carry = state?.accrual?.xpMilli ?? 0;
-	const total = Math.floor(reward.baseMilliXp * multiplier) + carry;
-	const xp = Math.floor(total / MILLI);
-	await GamePlayerStateModel.updateOne(
-		{ steamId: user.steamId },
-		{
-			$set: { "accrual.xpMilli": total - xp * MILLI, userId: user.userId },
-			$setOnInsert: { steamId: user.steamId },
-		},
-		{ session: ctx.session, upsert: true }
-	);
-	if (xp === 0) {
+	const milliXp = Math.floor(reward.baseMilliXp * multiplier);
+	const settled = await settleXp(ctx, user, milliXp);
+	if (settled.seasonXp > 0) {
+		await grantSeasonXp(ctx, user, settled.seasonXp);
+	}
+	if (settled.careerXp === 0) {
 		return;
 	}
-	const after = await ProfileModel.findOneAndUpdate(
-		{ userId: user.userId },
-		{ $inc: { score: xp } },
-		{ projection: { score: 1 }, returnDocument: "after", session: ctx.session }
-	).lean<{ score: number }>();
-	if (!after) {
+	const career = await raiseCareerXp({
+		carryMilli: settled.carryMilli,
+		line,
+		milliXp,
+		rebirths: user.rebirths,
+		session: ctx.session,
+		userId: user.userId,
+	});
+	if (!career) {
 		throw new GameRejection("PROFILE_NOT_FOUND", "No profile");
 	}
-	await recordXpEntry(user.userId, xp, after.score, line, ctx.session);
+	const { from, level, xp } = career;
 	// The profile activity graph: XP per UTC day, on the server's own clock.
 	await recordXpDay(user.steamId, xp, ctx.session, ctx.receivedAt);
 	summary.xp += xp;
 	ctx.budget("xpOut", xp);
-	await grantSeasonXp(ctx, user, xp);
-	const from = levelForScore(after.score - xp).level;
-	const now = levelForScore(after.score);
-	ctx.hot(user.steamId, "profile.score", after.score);
-	ctx.hot(user.steamId, "profile.level", now.level);
-	ctx.hot(user.steamId, "profile.levelProgress", now.progress);
-	if (now.level > from) {
-		ctx.budget("levelUps", now.level - from);
-		for (let level = from + 1; level <= now.level; level += 1) {
-			summary.levelUps.push(level);
+	ctx.hot(user.steamId, "profile.score", career.score);
+	ctx.hot(user.steamId, "profile.level", level);
+	ctx.hot(user.steamId, "profile.levelProgress", career.progress);
+	if (level > from) {
+		ctx.budget("levelUps", level - from);
+		for (let up = from + 1; up <= level; up += 1) {
+			summary.levelUps.push(up);
 		}
-		ctx.notice(user.steamId, "economy.levelUp", { from, level: now.level });
+		ctx.notice(user.steamId, "economy.levelUp", { from, level });
 		for (const hook of suspendLevelUp ? [] : levelUpHooks) {
 			// biome-ignore lint/performance/noAwaitInLoops: hooks run in order in the transaction
 			await hook(ctx, {
 				from,
 				steamId: user.steamId,
-				to: now.level,
+				to: level,
 				userId: user.userId,
 			});
 		}
 	}
+}
+
+/**
+ * Whole career and season XP of a grant, with the milli-XP left of each kept
+ * for the next one. Without a rebirth both are the same number and share one
+ * remainder; the season's own remainder starts at the first rebirth.
+ */
+async function settleXp(ctx: EventCtx, user: GrantUser, milliXp: number) {
+	const state = await GamePlayerStateModel.findOne(
+		{ steamId: user.steamId },
+		{ accrual: 1 },
+		{ session: ctx.session }
+	).lean<{ accrual?: Record<string, number> }>();
+	const carryMilli = state?.accrual?.xpMilli ?? 0;
+	const career = careerXpOf(milliXp, user.rebirths, carryMilli);
+	const season =
+		user.rebirths > 0
+			? careerXpOf(milliXp, 0, state?.accrual?.seasonXpMilli ?? carryMilli)
+			: career;
+	await GamePlayerStateModel.updateOne(
+		{ steamId: user.steamId },
+		{
+			$set: {
+				"accrual.xpMilli": career.restMilli,
+				...(user.rebirths > 0
+					? { "accrual.seasonXpMilli": season.restMilli }
+					: {}),
+				userId: user.userId,
+			},
+			$setOnInsert: { steamId: user.steamId },
+		},
+		{ session: ctx.session, upsert: true }
+	);
+	return { carryMilli, careerXp: career.xp, seasonXp: season.xp };
 }
 
 /** A reward kind implemented by a domain handler (battle-pass XP, chests). */
@@ -315,7 +341,7 @@ async function grantItemReward(
 		found: GameFound[];
 		opts: GrantOpts;
 		summary: GrantSummary;
-		user: { country: string | null; steamId: string; userId: ObjectId };
+		user: GrantUser;
 	},
 	reward: Extract<Reward, { kind: "item" }>
 ): Promise<void> {
@@ -358,11 +384,12 @@ export async function grantRewards(
 	const userId = new mongoose.Types.ObjectId(String(userIdLike));
 	const profile = await ProfileModel.findOne(
 		{ userId },
-		{ country: 1, gameSettings: 1, steamId: 1 },
+		{ country: 1, gameSettings: 1, "rebirth.count": 1, steamId: 1 },
 		{ session: ctx.session }
 	).lean<{
 		country?: string;
 		gameSettings?: { autoConvert?: boolean };
+		rebirth?: { count?: number };
 		steamId: string;
 	}>();
 	if (!profile) {
@@ -370,6 +397,7 @@ export async function grantRewards(
 	}
 	const user = {
 		country: profile.country ?? null,
+		rebirths: profile.rebirth?.count ?? 0,
 		steamId: profile.steamId,
 		userId,
 	};

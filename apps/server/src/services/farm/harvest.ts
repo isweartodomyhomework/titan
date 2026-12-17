@@ -25,15 +25,17 @@ async function grantXp(
 	userId: ObjectId,
 	xp: number,
 	harvest: { cropId: string; id: ObjectId }
-): Promise<void> {
+): Promise<number> {
 	const line = {
 		meta: { cropId: harvest.cropId, source: ctx.source },
 		reason: "farm.harvest",
 		ref: { id: harvest.id, type: "FarmHarvest" },
 	};
-	if (!(await grantProfileXp(userId, xp, line, ctx.session, ctx.game))) {
+	const granted = await grantProfileXp(userId, xp, line, ctx.session, ctx.game);
+	if (granted === null) {
 		throw FARM_ERRORS.profileNotFound();
 	}
+	return granted;
 }
 
 /**
@@ -92,7 +94,10 @@ export async function harvestCrop(
 		ctx.game?.budget("creditsOutCents", creditsCents);
 		ctx.game?.hot("wallet.credits", balances.credits);
 	}
-	await grantXp(ctx, userId, def.xp, { cropId: def.id, id: harvestId });
+	const xp = await grantXp(ctx, userId, def.xp, {
+		cropId: def.id,
+		id: harvestId,
+	});
 	const item = rollItemDrop(ctx.rng, def)
 		? await rollDropItem(ctx.rng, ctx.session)
 		: null;
@@ -114,7 +119,7 @@ export async function harvestCrop(
 		cropId: def.id,
 		item: item ? { id: String(item.id), name: item.name } : null,
 		seedBack,
-		xp: def.xp,
+		xp,
 	};
 	await FarmHarvestModel.create(
 		[
@@ -129,7 +134,7 @@ export async function harvestCrop(
 				source: ctx.source,
 				userId,
 				week: farmWeek(ctx.now),
-				xp: def.xp,
+				xp,
 			},
 		],
 		{ session: ctx.session }

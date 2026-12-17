@@ -32,6 +32,20 @@ export const birthdaySchema = new Schema(
 );
 
 /**
+ * Rebirth (#675), absent until the first one. The level people see is the
+ * level of `score - spentXp`; `score` itself never drops. Only
+ * `apps/server/src/services/rebirth/rebirth.ts` writes it.
+ */
+export const rebirthSchema = new Schema(
+	{
+		at: { required: true, type: Date }, // the last one
+		count: { min: 1, required: true, type: Number },
+		spentXp: { min: 0, required: true, type: Number },
+	},
+	{ _id: false }
+);
+
+/**
  * Launcher choices that follow the account (`@hype/contracts/player-settings`).
  * No defaults: an absent field means the player never chose, so a launcher can
  * bring in the choice it kept on the PC before.

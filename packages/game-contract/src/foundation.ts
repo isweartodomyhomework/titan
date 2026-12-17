@@ -226,11 +226,27 @@ export const ProfileSectionSchema = z.object({
 	/** Profile status text (legacy `description`). */
 	description: z.string(),
 	joinedAt: UnixSeconds.nullable(),
+	/** The level to show: since the last rebirth, so it starts over at one. */
 	level: z.number().int().min(1),
-	/** 0..1 progress inside the current level. */
+	/** 0..1 progress inside `level`. */
 	levelProgress: z.number().min(0).max(1),
 	name: z.string(),
 	plus: z.object({ active: z.boolean(), expiresAt: UnixSeconds.nullable() }),
+	/**
+	 * Rebirth: the player started their level over for a permanent career XP
+	 * boost. `count` is the R mark next to the level (0 = none, draw no mark),
+	 * `boost` the career XP multiplier (the API applies it, 1 = none),
+	 * `lifetimeLevel` the level of all XP ever earned and `spentXp` the part of
+	 * `score` that no longer counts for `level`: XP inside the shown level is
+	 * worked out from `score - spentXp`.
+	 */
+	rebirth: z.object({
+		boost: z.number().min(1),
+		count: z.number().int().min(0),
+		lifetimeLevel: z.number().int().min(1),
+		spentXp: z.number().int().min(0),
+	}),
+	/** Lifetime XP. A rebirth never lowers it. */
 	score: z.number(),
 	siteRole: z.string(),
 	steamId: SteamId64,
@@ -253,7 +269,7 @@ export type ProfileSection = z.infer<typeof ProfileSectionSchema>;
 
 export const profileSection = defineSection({
 	description:
-		"Identity, XP score and level (from the reward kernel's `levelForScore`), site role, Titan+ status, whether today is the player's birthday and the title they hold right now.",
+		"Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday and the title they hold right now.",
 	domain: "foundation",
 	name: "profile",
 	schema: ProfileSectionSchema,

@@ -1,10 +1,10 @@
 // slot_item.php: move an owned item into the collection book (+XP by rarity).
 import type { SlotResult } from "@hype/contracts/inventory";
-import { CollectionSlotModel, ProfileModel } from "@hype/db";
+import { CollectionSlotModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
-import { recordXpEntry } from "../core/xp-ledger";
 import { addSeasonXp } from "../progression/seasons/xp";
 
 import { toItemDefView } from "./catalog";
@@ -42,26 +42,20 @@ export function slotIntoCollection(
 			{ session }
 		);
 		const reward = COLLECTION_REWARDS[item.quality ?? ""] ?? 0;
+		let xp = reward;
 		if (reward > 0) {
-			const after = await ProfileModel.findOneAndUpdate(
-				{ userId: owner.userId },
-				{ $inc: { score: reward } },
-				{ projection: { score: 1 }, returnDocument: "after", session }
-			).lean<{ score: number }>();
-			if (after) {
-				await recordXpEntry(
-					owner.userId,
-					reward,
-					after.score,
-					{
-						meta: { itemId: String(item._id), serial: slotted.serial ?? null },
-						reason: "inventory.collection",
-						ref: { id: String(inventoryId), type: "InventoryItem" },
-					},
-					session
-				);
-			}
-			await recordXpDay(owner.steamId, reward, session);
+			const career = await raiseCareerXp({
+				line: {
+					meta: { itemId: String(item._id), serial: slotted.serial ?? null },
+					reason: "inventory.collection",
+					ref: { id: String(inventoryId), type: "InventoryItem" },
+				},
+				milliXp: reward * MILLI_XP,
+				session,
+				userId: owner.userId,
+			});
+			xp = career?.xp ?? reward;
+			await recordXpDay(owner.steamId, xp, session);
 			await addSeasonXp({
 				now: new Date(),
 				session,
@@ -70,6 +64,6 @@ export function slotIntoCollection(
 				xp: reward,
 			});
 		}
-		return { item: toItemDefView(item), reward };
+		return { item: toItemDefView(item), reward: xp };
 	});
 }

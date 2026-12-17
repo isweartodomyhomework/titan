@@ -146,20 +146,21 @@ export interface Placed {
 /**
  * Pays the reward of the board's map, just finished for the first time: its
  * XP, and its credits as far as the weekly cap shared with Titan Farm allows
- * (ledger reason `fortune.map_reward`). Returns the credits paid. Throws
+ * (ledger reason `fortune.map_reward`). Returns what was paid. Throws
  * FORTUNE_BUSY when another payout moved the weekly counter at that moment.
  */
 async function payMapReward(
 	ctx: FortuneCtx,
 	board: Board,
 	built: FortuneBuilt
-): Promise<number> {
+): Promise<{ cents: number; xp: number }> {
 	const line = {
 		meta: { mapId: fortuneMap(board.mapIndex).id },
 		reason: "fortune.map_reward",
 		ref: { id: board._id, type: "FortuneBoard" },
 	};
-	if (!(await grantProfileXp(board.userId, built.xp, line, ctx.session))) {
+	const xp = await grantProfileXp(board.userId, built.xp, line, ctx.session);
+	if (xp === null) {
 		throw fortuneError("PROFILE_NOT_FOUND");
 	}
 	const paid = await claimWeeklyCredits(
@@ -183,7 +184,7 @@ async function payMapReward(
 			}
 		);
 	}
-	return paid;
+	return { cents: paid, xp };
 }
 
 /**
@@ -206,7 +207,9 @@ export async function place(
 		kind === "build" ? fortuneBuild(core, index) : fortuneRepair(core, index)
 	);
 	const saved = await saveCore(board, built.core, ctx.session);
-	const paid = built.firstFinish ? await payMapReward(ctx, board, built) : 0;
+	const paid = built.firstFinish
+		? await payMapReward(ctx, board, built)
+		: { cents: 0, xp: 0 };
 	const mapComplete = built.finishedMapIndex !== null;
 	const moved = mapComplete && built.core.mapIndex !== core.mapIndex;
 	return {
@@ -215,7 +218,7 @@ export async function place(
 			landmarkId,
 			mapComplete,
 			nextMapId: moved ? fortuneMap(built.core.mapIndex).id : null,
-			reward: fortuneReward(built, paid),
+			reward: fortuneReward({ ...built, xp: paid.xp }, paid.cents),
 			spentCoins: built.spentCoins,
 			stage: built.stage,
 			stageBefore: built.stageBefore,
