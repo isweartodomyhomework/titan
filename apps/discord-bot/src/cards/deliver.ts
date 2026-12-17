@@ -7,33 +7,27 @@
 // command made, so the user always gets an answer. When too many cards are
 // already on their way, the embed is sent straight away instead.
 import {
-	type Interaction,
 	type InteractionHandler,
 	type InteractionResponse,
 	ResponseType,
 	toWire,
 } from "../interaction";
 import type { Log } from "../server";
+import {
+	canDefer,
+	type Deferrable,
+	editReply,
+	pendingJobs,
+	type WebhookDeps,
+} from "../webhook";
 import type { CardRenderer } from "./render";
 
-export const DISCORD_API = "https://discord.com/api/v10";
-/** Interaction tokens are URL-safe; anything else is not put into a URL. */
-const TOKEN_RE = /^[A-Za-z0-9._~-]{16,1000}$/;
-const SNOWFLAKE = /^\d{15,22}$/;
 const MAX_PENDING = 20;
-const ATTEMPTS = 4;
-/** Discord may not know the deferred reply yet when the edit arrives. */
-const NOT_YET_MS = 600;
-const MAX_RETRY_AFTER_MS = 5000;
-const DRAIN_MS = 10_000;
 
-export interface CardDeliveryDeps {
-	apiBase?: string;
-	fetch?: typeof fetch;
+export interface CardDeliveryDeps extends WebhookDeps {
 	log?: Log;
 	maxPending?: number;
 	renderer: CardRenderer;
-	sleep?: (ms: number) => Promise<void>;
 }
 
 export interface CardDelivery {
@@ -43,75 +37,12 @@ export interface CardDelivery {
 	wrap: (inner: InteractionHandler) => InteractionHandler;
 }
 
-class DiscordError extends Error {
-	constructor(status: number) {
-		super(`discord answered ${status}`);
-		this.name = "DiscordError";
-	}
-}
-
-async function retryAfterMs(res: Response): Promise<number> {
-	const header = Number(res.headers.get("retry-after"));
-	let seconds = Number.isFinite(header) && header > 0 ? header : 1;
-	try {
-		const body = (await res.json()) as { retry_after?: unknown };
-		if (typeof body.retry_after === "number" && body.retry_after > 0) {
-			seconds = body.retry_after;
-		}
-	} catch {
-		// The header is enough.
-	}
-	return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS);
-}
-
 export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
-	const apiBase = deps.apiBase ?? DISCORD_API;
-	const fetchImpl = deps.fetch ?? fetch;
 	const log: Log = deps.log ?? (() => undefined);
-	const sleep =
-		deps.sleep ??
-		((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 	const maxPending = deps.maxPending ?? MAX_PENDING;
-	const jobs = new Set<Promise<void>>();
+	const jobs = pendingJobs();
 
-	/** PATCH the original reply, retrying what Discord says is worth retrying. */
-	async function edit(
-		url: string,
-		body: () => NonNullable<RequestInit["body"]>,
-		json: boolean
-	) {
-		for (let attempt = 1; ; attempt += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: each attempt waits for the one before it
-			const res = await fetchImpl(url, {
-				body: body(),
-				headers: json ? { "Content-Type": "application/json" } : {},
-				method: "PATCH",
-				signal: AbortSignal.timeout(10_000),
-			});
-			if (res.ok) {
-				await res.body?.cancel();
-				return;
-			}
-			const last = attempt >= ATTEMPTS;
-			if (res.status === 429 && !last) {
-				await sleep(await retryAfterMs(res));
-				continue;
-			}
-			await res.body?.cancel();
-			if ((res.status === 404 || res.status >= 500) && !last) {
-				await sleep(NOT_YET_MS);
-				continue;
-			}
-			throw new DiscordError(res.status);
-		}
-	}
-
-	async function deliver(
-		i: Interaction & { application_id: string; token: string },
-		response: InteractionResponse
-	) {
-		// The URL holds the interaction token: it is never logged.
-		const url = `${apiBase}/webhooks/${i.application_id}/${i.token}/messages/@original`;
+	async function deliver(i: Deferrable, response: InteractionResponse) {
 		const { data } = response;
 		const command = i.data?.name ?? null;
 		try {
@@ -128,8 +59,8 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 				content: "",
 				embeds: [],
 			};
-			await edit(
-				url,
+			await editReply(
+				i,
 				() => {
 					const form = new FormData();
 					form.append("payload_json", JSON.stringify(payload));
@@ -140,7 +71,7 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 					);
 					return form;
 				},
-				false
+				deps
 			);
 			return;
 		} catch (err) {
@@ -156,7 +87,7 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 				content: data?.content ?? "",
 				embeds: data?.embeds ?? [],
 			};
-			await edit(url, () => JSON.stringify(fallback), true);
+			await editReply(i, () => fallback, deps);
 		} catch (err) {
 			log("error", "reply not sent", {
 				command,
@@ -165,31 +96,14 @@ export function createCardDelivery(deps: CardDeliveryDeps): CardDelivery {
 		}
 	}
 
-	const canDefer = (
-		i: Interaction
-	): i is Interaction & { application_id: string; token: string } =>
-		typeof i.token === "string" &&
-		TOKEN_RE.test(i.token) &&
-		typeof i.application_id === "string" &&
-		SNOWFLAKE.test(i.application_id);
-
 	return {
-		async drain() {
-			if (jobs.size === 0) {
-				return;
-			}
-			const timeout = new Promise<void>((resolve) => {
-				setTimeout(resolve, DRAIN_MS).unref();
-			});
-			await Promise.race([Promise.allSettled([...jobs]), timeout]);
-		},
+		drain: jobs.drain,
 		wrap: (inner) => async (i, onError) => {
 			const response = await inner(i, onError);
 			if (!(response.card && canDefer(i)) || jobs.size >= maxPending) {
 				return toWire(response);
 			}
-			const job = deliver(i, response).finally(() => jobs.delete(job));
-			jobs.add(job);
+			jobs.add(deliver(i, response));
 			// "Thinking", private when the reply is: a private reply stays private.
 			return {
 				data: {

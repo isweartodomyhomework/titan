@@ -11,6 +11,8 @@ added the app to their own account (user install):
 | `/rank player:name` | Any public player by Steam name, SteamID or profile URL name |
 | `/season` | The current season, your standing and next reward, the top players |
 | `/servers` | Servers that are up, with join buttons |
+| `/bug` | A form that files a bug report, with up to three files (needs a linked account) |
+| `/ticket` | The same for a support ticket |
 | `/link` | Which Steam account your Discord is linked to, or how to link it |
 | `/unlink` | Remove the link between your Discord and Steam accounts |
 | `/sharing [state]` | Let others see your rank with `/rank user`, or stop it. Off by default |
@@ -63,6 +65,12 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
   fails, the reply becomes an embed. Pictures come only from Steam's avatar hosts and from
   `SITE_URL/assets/` (https, 1.5 s, 1 MB, JPEG, PNG or GIF), else the card shows the initial. `IMAGE_CARDS=off`
   turns it all off.
+- **Tickets.** `/bug` and `/ticket` (`src/tickets`) answer with a Discord form (modal,
+  type 9). The sent form is an interaction of its own (type 5): the bot answers "thinking",
+  privately, calls `POST /api/discord/bot/tickets` (up to 60 s) and edits that reply with
+  the ticket's number and link. The API fetches the files itself, only from Discord's file
+  hosts, and keeps pictures, short videos and text logs up to 10 MB each; what it leaves
+  out is named in the reply. At most 20 forms are handled at a time.
 - **No database access.** The bot reads everything from the hype API
   (`/api/discord/bot/*`) with `BOT_API_TOKEN`. The API stores only the token's sha256
   (`DISCORD_BOT_API_TOKEN_SHA256`).
@@ -97,6 +105,7 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 |---|---|
 | Bot | Nothing on disk. In memory: leaderboard rows and drawn cards for 60 s, Steam avatars for 10 minutes, and the ids of answered interactions for about 10 minutes (an interaction id names no user) |
 | Presence service | In memory: the ids of users who got the DM help card in the last 10 minutes (cooldown), nothing else |
+| API database, support tickets | A ticket from `/bug` or `/ticket`: what the member wrote, the files, and that it came from Discord. Kept and deleted like every other ticket |
 | API database, `account` row of the link (written by the website's Discord sign-in) | The Discord id, the website user it belongs to, the Discord OAuth tokens and scope, creation and update time |
 | Same row, written by `/sharing` | `shareRank`, true or false. Absent means off |
 
@@ -104,7 +113,7 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 
 | Where | What | Never |
 |---|---|---|
-| Bot (JSON lines on stdout) | Which command ran, how long it took, whether it failed, and for a failure the backend error ("backend timed out", "backend answered 401"). At start: the backend origin, host and port | Who ran it, what they typed, player names, the token |
+| Bot (JSON lines on stdout) | Which command ran, how long it took, whether it failed, and for a failure the backend error ("backend timed out", "backend answered 401"). For a sent form: bug or ticket, the number of files and the outcome. At start: the backend origin, host and port | Who ran it, what they typed, player names, the token |
 | API request log (one entry per bot call) | Method, path, status, duration and request id. For `/unlink` whether a link was removed, for `/sharing` the resulting state | The Discord id (it travels in the `X-Discord-User-Id` header, never in the path), the token |
 
 The name typed for `/rank player:name` travels in the query string of the API call. The

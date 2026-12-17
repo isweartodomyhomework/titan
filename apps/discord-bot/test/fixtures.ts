@@ -146,6 +146,14 @@ export function fakeBackend() {
 				lookup(visible ? links.get(discordId) : undefined, self)
 			);
 		},
+		openTicket(discordId, { kind }) {
+			calls.push(`openTicket:${discordId}:${kind}`);
+			return Promise.resolve({
+				skipped: [],
+				status: "opened",
+				ticket: { number: 41, url: "https://hype.example.com/tickets/41" },
+			});
+		},
 		player(query) {
 			calls.push(`player:${query}`);
 			const p = [...links.values()].find((c) => c.name === query);

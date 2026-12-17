@@ -11,7 +11,9 @@ import { createCardDelivery } from "./cards/deliver";
 import { createCardRenderer } from "./cards/render";
 import { createCommands } from "./commands";
 import { ConfigError, loadConfig } from "./config";
+import { commandContext } from "./context";
 import { createHandler, type Log, MAX_BODY_BYTES } from "./server";
+import { createTicketForms, TICKET_TIMEOUT_MS } from "./tickets/handler";
 
 const log: Log = (level, msg, fields = {}) => {
 	const line = JSON.stringify({
@@ -45,16 +47,19 @@ function main() {
 		log("warn", warning);
 	}
 
-	const commands = createCommands({
-		backend: httpBackend({
+	const backendWithin = (timeoutMs: number) =>
+		httpBackend({
 			baseUrl: config.BACKEND_URL,
-			timeoutMs: config.BACKEND_TIMEOUT_MS,
+			timeoutMs,
 			token: config.BOT_API_TOKEN,
-		}),
+		});
+	const deps = {
+		backend: backendWithin(config.BACKEND_TIMEOUT_MS),
 		color: Number.parseInt(config.EMBED_COLOR.slice(1), 16),
 		siteName: config.SITE_NAME,
 		siteUrl: config.SITE_URL,
-	});
+	};
+	const commands = createCommands(deps);
 	const cards =
 		config.IMAGE_CARDS === "on"
 			? createCardDelivery({
@@ -62,7 +67,12 @@ function main() {
 					renderer: createCardRenderer({ siteUrl: config.SITE_URL }),
 				})
 			: null;
-	const handle = cards ? cards.wrap(commands) : commands;
+	const tickets = createTicketForms({
+		backend: backendWithin(TICKET_TIMEOUT_MS),
+		context: commandContext(deps),
+		log,
+	});
+	const handle = tickets.wrap(cards ? cards.wrap(commands) : commands);
 
 	const server = serve({
 		fetch: createHandler({
@@ -89,10 +99,10 @@ function main() {
 		stopping = true;
 		log("info", "stopping", { signal });
 		// Let in-flight interactions finish (Discord gives each one 3 s), then
-		// the cards still on their way (at most 10 s).
+		// the cards and tickets still on their way (at most 10 s).
 		server
 			.stop()
-			.then(() => cards?.drain())
+			.then(() => Promise.all([cards?.drain(), tickets.drain()]))
 			.finally(() => process.exit(0));
 	};
 	process.on("SIGTERM", () => stop("SIGTERM"));

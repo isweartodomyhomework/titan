@@ -103,6 +103,18 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
+		description: "Report a bug, with screenshots",
+		name: "bug",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Open a support ticket",
+		name: "ticket",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
 		description: "Link your Discord account to your Steam account",
 		name: "link",
 		type: 1,

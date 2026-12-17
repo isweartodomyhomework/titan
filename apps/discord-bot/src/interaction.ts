@@ -9,10 +9,12 @@ import { cleanName, cleanText, countryCode } from "./text";
 
 /* ------------------------------ Discord types ----------------------------- */
 
-export const InteractionType = { Command: 2, Ping: 1 } as const;
+export const InteractionType = { Command: 2, ModalSubmit: 5, Ping: 1 } as const;
 export const ResponseType = {
 	ChannelMessage: 4,
 	DeferredChannelMessage: 5,
+	/** A form the caller fills in (tickets/modal.ts). */
+	Modal: 9,
 	Pong: 1,
 } as const;
 const EPHEMERAL = 64;
@@ -32,8 +34,13 @@ export const interactionSchema = z.object({
 	application_id: z.string().max(32).nullish(),
 	data: z
 		.object({
-			name: z.string(),
+			/** A sent form only: its fields, which form it is, its files (tickets/modal.ts). */
+			components: z.unknown().optional(),
+			custom_id: z.string().max(100).optional(),
+			/** The command. Empty for a sent form. */
+			name: z.string().default(""),
 			options: z.array(optionSchema).optional(),
+			resolved: z.unknown().optional(),
 		})
 		.optional(),
 	/** The server the command ran in. Absent in a DM. */
@@ -60,11 +67,14 @@ export interface InteractionResponse {
 	 */
 	card?: CardSpec;
 	data?: {
-		allowed_mentions: { parse: never[] };
+		allowed_mentions?: { parse: never[] };
 		components?: unknown[];
 		content?: string;
+		/** A form only: its id and title. */
+		custom_id?: string;
 		embeds?: unknown[];
 		flags?: number;
+		title?: string;
 	};
 	type: number;
 }

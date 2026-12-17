@@ -47,6 +47,7 @@ import {
 	SNOWFLAKE,
 } from "./interaction";
 import { num } from "./text";
+import { ticketCommand } from "./tickets/handler";
 
 export function leaderboardLine(board: Board, r: LeaderboardRow): string {
 	const name = escapeName(r.name);
@@ -250,12 +251,14 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 	}
 
 	const handlers: Record<string, Command> = {
+		bug: ticketCommand(context, "bug"),
 		leaderboard,
 		link,
 		rank,
 		season: seasonCommand(context),
 		servers: serversCommand(context),
 		sharing,
+		ticket: ticketCommand(context, "ticket"),
 		unlink,
 	};
 

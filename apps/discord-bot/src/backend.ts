@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { type Call, type GameBackend, gameBackend } from "./backend-game";
 import type { Board } from "./definitions";
+import { type TicketBackend, ticketBackend } from "./tickets/backend";
 
 const rowSchema = z.object({
 	countryCode: z.string().nullable(),
@@ -58,7 +59,7 @@ const sharingSchema = z.object({ linked: z.boolean(), shared: z.boolean() });
 /** Whether a Discord account is linked, and whether its owner lets others see the rank. */
 export type Sharing = z.infer<typeof sharingSchema>;
 
-export interface Backend extends GameBackend {
+export interface Backend extends GameBackend, TicketBackend {
 	leaderboard: (board: Board) => Promise<LeaderboardRow[]>;
 	/**
 	 * The player linked to a Discord account; `self` = the owner is asking.
@@ -180,6 +181,7 @@ export function httpBackend(options: HttpBackendOptions): Backend {
 
 	return {
 		...gameBackend(call),
+		...ticketBackend(call),
 		async leaderboard(board) {
 			const hit = boards.get(board);
 			if (hit && now() - hit.at < ttl) {
