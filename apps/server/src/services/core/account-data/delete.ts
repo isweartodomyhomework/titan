@@ -8,6 +8,7 @@ import {
 	AccountModel,
 	ChatMessageModel,
 	DeviceSessionModel,
+	GalleryImageModel,
 	type mongoose,
 	ProfileModel,
 	SessionModel,
@@ -129,6 +130,21 @@ async function clearParty(
 	}
 }
 
+/**
+ * A screenshot of theirs on the We Are Titan wall stays, without their name
+ * (the credit is one subdocument, which the plans do not walk).
+ */
+async function clearWallCredit(
+	userId: mongoose.Types.ObjectId,
+	tally: Tally
+): Promise<void> {
+	const { modifiedCount } = await GalleryImageModel.collection.updateMany(
+		{ "credit.userId": idIn(userId) },
+		{ $unset: { credit: 1 } }
+	);
+	bump(tally.anonymised, "gallery_images", modifiedCount);
+}
+
 /** Sign the player out everywhere: site sessions and app/device sessions. */
 async function signOutEverywhere(userId: mongoose.Types.ObjectId) {
 	await Promise.all([
@@ -161,6 +177,11 @@ export async function eraseAccount(
 		} catch {
 			tally.failed.push(plan.collection);
 		}
+	}
+	try {
+		await clearWallCredit(subject.userId, tally);
+	} catch {
+		tally.failed.push("gallery_images");
 	}
 	const ownedFailed = tally.failed.length > 0;
 	if (subject.steamId) {

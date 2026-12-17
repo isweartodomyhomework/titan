@@ -16,10 +16,12 @@ import { z } from "zod";
 import { type AppEnv, currentUser, requireRole } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { countMyOpenReviews } from "../../services/admin/ban-review-views";
+import { countPendingSubmissions } from "../../services/gallery/submissions-admin";
 
 const queuesSchema = z.object({
 	banReviews: z.number().int(),
 	events: z.number().int(),
+	gallerySubmissions: z.number().int().nullable(),
 	helpArticles: z.number().int(),
 	mapRequests: z.number().int(),
 	tickets: z.number().int(),
@@ -30,21 +32,35 @@ const queuesSchema = z.object({
  * Ban reviews count the cases waiting for `viewerId`'s vote.
  */
 export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
-	const [banReviews, events, helpArticles, mapRequests, tickets] =
-		await Promise.all([
-			countMyOpenReviews(viewerId),
-			EventModel.countDocuments({
-				deleted: false,
-				parentId: null,
-				pending: true,
-			}),
-			HelpArticleModel.countDocuments({ status: "pending" }),
-			MapRequestModel.countDocuments({ status: "open" }),
-			SupportTicketModel.countDocuments({
-				status: { $in: [TICKET_STATUS.open, TICKET_STATUS.userReply] },
-			}),
-		]);
-	return { banReviews, events, helpArticles, mapRequests, tickets };
+	const [
+		banReviews,
+		events,
+		gallerySubmissions,
+		helpArticles,
+		mapRequests,
+		tickets,
+	] = await Promise.all([
+		countMyOpenReviews(viewerId),
+		EventModel.countDocuments({
+			deleted: false,
+			parentId: null,
+			pending: true,
+		}),
+		countPendingSubmissions(),
+		HelpArticleModel.countDocuments({ status: "pending" }),
+		MapRequestModel.countDocuments({ status: "open" }),
+		SupportTicketModel.countDocuments({
+			status: { $in: [TICKET_STATUS.open, TICKET_STATUS.userReply] },
+		}),
+	]);
+	return {
+		banReviews,
+		events,
+		gallerySubmissions,
+		helpArticles,
+		mapRequests,
+		tickets,
+	};
 }
 
 export const queuesRoutes = new Hono<AppEnv>()

@@ -7,6 +7,10 @@ import {
 	MIN_CLIENT_VERSIONS,
 } from "@hype/contracts/client";
 import {
+	GALLERY_SUBMISSION_LIMITS,
+	GALLERY_SUBMISSIONS_PATH,
+} from "@hype/contracts/gallery-submissions";
+import {
 	MEDIA_UPLOAD_LIMITS,
 	MEDIA_UPLOADS_PATH,
 } from "@hype/contracts/media-uploads";
@@ -88,13 +92,15 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
  * multipart form; the HUD builder's compile takes a layout and up to four
  * font files (1920 KiB together); the page background is one picture of at
  * most 1.5 MiB; a picture upload (/api/media/uploads) is one file of at most
- * 8 MiB. Every other route keeps its limit above.
+ * 8 MiB, and so is a screenshot for the We Are Titan wall
+ * (/api/gallery/submissions). Every other route keeps its limit above.
  */
 export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[AUDIO_UPLOAD_PATH, AUDIO_UPLOAD_BODY_LIMIT],
 	[TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS.bodyBytes],
 	[PAGE_BACKGROUND_PATH, PAGE_BACKGROUND_LIMITS.bodyBytes],
 	[MEDIA_UPLOADS_PATH, MEDIA_UPLOAD_LIMITS.bodyBytes],
+	[GALLERY_SUBMISSIONS_PATH, GALLERY_SUBMISSION_LIMITS.bodyBytes],
 ];
 /**
  * Bun-level backstop (index.ts `maxRequestBodySize`): above the largest

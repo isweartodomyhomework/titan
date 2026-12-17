@@ -77,6 +77,7 @@ const QUEUES: Queue[] = [
 const SAMPLE_QUEUES: StaffQueues = {
 	banReviews: 0,
 	events: 0,
+	gallerySubmissions: null,
 	helpArticles: 0,
 	mapRequests: 4,
 	tickets: 12,
@@ -105,12 +106,17 @@ export function QueueTiles() {
 
 /** One tile per queue, and a quiet line when nothing waits. */
 function Tiles({ counts }: { counts: StaffQueues }) {
-	const total = QUEUES.reduce((sum, q) => sum + counts[q.key], 0);
+	// A queue without a count is not set up on this server: no tile.
+	const queues = QUEUES.flatMap((q) => {
+		const n = counts[q.key];
+		return n === null ? [] : [{ ...q, n }];
+	});
+	const total = queues.reduce((sum, q) => sum + q.n, 0);
 	return (
 		<div className="space-y-3">
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-				{QUEUES.map((q) => {
-					const n = counts[q.key];
+				{queues.map((q) => {
+					const { n } = q;
 					const busy = n > 0;
 					return (
 						<Link

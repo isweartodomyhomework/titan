@@ -12215,6 +12215,18 @@
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
 										},
+										"gallerySubmissions": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"helpArticles": {
 											"type": "integer",
 											"minimum": -9007199254740991,
@@ -12234,6 +12246,7 @@
 									"required": [
 										"banReviews",
 										"events",
+										"gallerySubmissions",
 										"helpArticles",
 										"mapRequests",
 										"tickets"
@@ -68294,6 +68307,2573 @@
 						}
 					}
 				]
+			}
+		},
+		"/api/gallery/submissions": {
+			"post": {
+				"operationId": "post_api_gallery_submissions",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"caption": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"createdAt": {
+											"type": "string",
+											"description": "ISO 8601 time (UTC)"
+										},
+										"decidedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "ISO 8601 time (UTC)"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"galleryKey": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"height": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"id": {
+											"type": "string"
+										},
+										"imageUrl": {
+											"type": "string"
+										},
+										"map": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"rejectReason": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"showName": {
+											"type": "boolean"
+										},
+										"status": {
+											"type": "string",
+											"enum": [
+												"pending",
+												"accepted",
+												"rejected"
+											]
+										},
+										"width": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"caption",
+										"createdAt",
+										"decidedAt",
+										"galleryKey",
+										"height",
+										"id",
+										"imageUrl",
+										"map",
+										"rejectReason",
+										"showName",
+										"status",
+										"width"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSIONS_BANNED`",
+						"x-error-codes": [
+							"SUBMISSIONS_BANNED"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SCREENSHOT_DUPLICATE`",
+						"x-error-codes": [
+							"SCREENSHOT_DUPLICATE"
+						]
+					},
+					"413": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SCREENSHOT_TOO_LARGE`",
+						"x-error-codes": [
+							"SCREENSHOT_TOO_LARGE"
+						]
+					},
+					"415": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SCREENSHOT_NOT_A_PICTURE`",
+						"x-error-codes": [
+							"SCREENSHOT_NOT_A_PICTURE"
+						]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SCREENSHOT_ANIMATED`; `SCREENSHOT_DIMENSIONS`; `SCREENSHOT_TOO_SMALL`; `SCREENSHOT_UNREADABLE`",
+						"x-error-codes": [
+							"SCREENSHOT_ANIMATED",
+							"SCREENSHOT_DIMENSIONS",
+							"SCREENSHOT_TOO_SMALL",
+							"SCREENSHOT_UNREADABLE"
+						]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSIONS_DAILY_LIMIT`",
+						"x-error-codes": [
+							"SUBMISSIONS_DAILY_LIMIT"
+						]
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSIONS_CLOSED`",
+						"x-error-codes": [
+							"SUBMISSIONS_CLOSED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Send a TF2 screenshot in for the We Are Titan wall",
+				"description": "Multipart: \"file\" (JPG, PNG or still WebP, read by its bytes, at most 8 MB, 1280×720 to 7680 pixels a side), \"caption\" and \"map\" (optional), \"own\"=true, \"showName\"=false to stay unnamed on the wall. Kept privately as WebP without metadata until staff decide. 5 a day (UTC).",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"multipart/form-data": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"caption": {
+										"type": "string",
+										"maxLength": 400
+									},
+									"file": {},
+									"map": {
+										"type": "string",
+										"maxLength": 100
+									},
+									"own": {
+										"type": "string",
+										"enum": [
+											"true",
+											"on"
+										]
+									},
+									"showName": {
+										"type": "string",
+										"enum": [
+											"true",
+											"false"
+										]
+									}
+								},
+								"required": [
+									"file",
+									"own"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/gallery/submissions/{id}/image": {
+			"get": {
+				"operationId": "get_api_gallery_submissions_id_image",
+				"responses": {
+					"200": {
+						"content": {
+							"image/webp": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSION_NOT_FOUND`",
+						"x-error-codes": [
+							"SUBMISSION_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "The picture of a screenshot submission",
+				"description": "Only the uploader and staff. Pending: the kept file. Accepted: a redirect to the wall's picture.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/gallery/submissions/admin": {
+			"get": {
+				"operationId": "get_api_gallery_submissions_admin",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"caption": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"createdAt": {
+														"type": "string",
+														"description": "ISO 8601 time (UTC)"
+													},
+													"decidedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"description": "ISO 8601 time (UTC)"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"galleryKey": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"height": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"id": {
+														"type": "string"
+													},
+													"imageUrl": {
+														"type": "string"
+													},
+													"map": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"rejectReason": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"showName": {
+														"type": "boolean"
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"pending",
+															"accepted",
+															"rejected"
+														]
+													},
+													"width": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"bytes": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"decidedBy": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {
+																		"type": "string"
+																	},
+																	"id": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"steamId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"avatar",
+																	"id",
+																	"name",
+																	"steamId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"fileName": {
+														"type": "string"
+													},
+													"uploader": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"id": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"steamId": {
+																"type": "string"
+															},
+															"banned": {
+																"type": "boolean"
+															},
+															"history": {
+																"type": "object",
+																"properties": {
+																	"accepted": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"pending": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"rejected": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"accepted",
+																	"pending",
+																	"rejected"
+																],
+																"additionalProperties": false
+															}
+														},
+														"required": [
+															"avatar",
+															"id",
+															"name",
+															"steamId",
+															"banned",
+															"history"
+														],
+														"additionalProperties": false
+													}
+												},
+												"required": [
+													"caption",
+													"createdAt",
+													"decidedAt",
+													"galleryKey",
+													"height",
+													"id",
+													"imageUrl",
+													"map",
+													"rejectReason",
+													"showName",
+													"status",
+													"width",
+													"bytes",
+													"decidedBy",
+													"fileName",
+													"uploader"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"pending": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"items",
+										"nextCursor",
+										"pending"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Staff queue of screenshot submissions by status (pending oldest first), with each uploader's history",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 64,
+							"pattern": "^[0-9a-z]+_[0-9a-f]{24}$"
+						}
+					},
+					{
+						"in": "query",
+						"name": "status",
+						"required": false,
+						"schema": {
+							"default": "pending",
+							"type": "string",
+							"enum": [
+								"pending",
+								"accepted",
+								"rejected"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "userId",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/gallery/submissions/admin/{id}/accept": {
+			"post": {
+				"operationId": "post_api_gallery_submissions_admin_id_accept",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"submission": {
+											"type": "object",
+											"properties": {
+												"caption": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"createdAt": {
+													"type": "string",
+													"description": "ISO 8601 time (UTC)"
+												},
+												"decidedAt": {
+													"anyOf": [
+														{
+															"type": "string",
+															"description": "ISO 8601 time (UTC)"
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"galleryKey": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"height": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"id": {
+													"type": "string"
+												},
+												"imageUrl": {
+													"type": "string"
+												},
+												"map": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"rejectReason": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"showName": {
+													"type": "boolean"
+												},
+												"status": {
+													"type": "string",
+													"enum": [
+														"pending",
+														"accepted",
+														"rejected"
+													]
+												},
+												"width": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"bytes": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"decidedBy": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"avatar": {
+																	"type": "string"
+																},
+																"id": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"steamId": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"avatar",
+																"id",
+																"name",
+																"steamId"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"fileName": {
+													"type": "string"
+												},
+												"uploader": {
+													"type": "object",
+													"properties": {
+														"avatar": {
+															"type": "string"
+														},
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"steamId": {
+															"type": "string"
+														},
+														"banned": {
+															"type": "boolean"
+														},
+														"history": {
+															"type": "object",
+															"properties": {
+																"accepted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"pending": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"rejected": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"accepted",
+																"pending",
+																"rejected"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"avatar",
+														"id",
+														"name",
+														"steamId",
+														"banned",
+														"history"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"caption",
+												"createdAt",
+												"decidedAt",
+												"galleryKey",
+												"height",
+												"id",
+												"imageUrl",
+												"map",
+												"rejectReason",
+												"showName",
+												"status",
+												"width",
+												"bytes",
+												"decidedBy",
+												"fileName",
+												"uploader"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"submission"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSION_NOT_FOUND`",
+						"x-error-codes": [
+							"SUBMISSION_NOT_FOUND"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSION_ALREADY_DECIDED`",
+						"x-error-codes": [
+							"SUBMISSION_ALREADY_DECIDED"
+						]
+					},
+					"410": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SCREENSHOT_FILE_GONE`",
+						"x-error-codes": [
+							"SCREENSHOT_FILE_GONE"
+						]
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSIONS_CLOSED`",
+						"x-error-codes": [
+							"SUBMISSIONS_CLOSED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Accept a screenshot submission onto the We Are Titan wall",
+				"description": "Writes the wall's widths and original to the public bucket and adds the picture to the weare wall. caption/map: null clears, absent keeps the player's.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"caption": {
+										"anyOf": [
+											{
+												"type": "string",
+												"maxLength": 400
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"map": {
+										"anyOf": [
+											{
+												"type": "string",
+												"maxLength": 100
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"showName": {
+										"type": "boolean"
+									}
+								}
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/gallery/submissions/admin/{id}/reject": {
+			"post": {
+				"operationId": "post_api_gallery_submissions_admin_id_reject",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"submission": {
+											"type": "object",
+											"properties": {
+												"caption": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"createdAt": {
+													"type": "string",
+													"description": "ISO 8601 time (UTC)"
+												},
+												"decidedAt": {
+													"anyOf": [
+														{
+															"type": "string",
+															"description": "ISO 8601 time (UTC)"
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"galleryKey": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"height": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"id": {
+													"type": "string"
+												},
+												"imageUrl": {
+													"type": "string"
+												},
+												"map": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"rejectReason": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"showName": {
+													"type": "boolean"
+												},
+												"status": {
+													"type": "string",
+													"enum": [
+														"pending",
+														"accepted",
+														"rejected"
+													]
+												},
+												"width": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"bytes": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"decidedBy": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"avatar": {
+																	"type": "string"
+																},
+																"id": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"steamId": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"avatar",
+																"id",
+																"name",
+																"steamId"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"fileName": {
+													"type": "string"
+												},
+												"uploader": {
+													"type": "object",
+													"properties": {
+														"avatar": {
+															"type": "string"
+														},
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"steamId": {
+															"type": "string"
+														},
+														"banned": {
+															"type": "boolean"
+														},
+														"history": {
+															"type": "object",
+															"properties": {
+																"accepted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"pending": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"rejected": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"accepted",
+																"pending",
+																"rejected"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"avatar",
+														"id",
+														"name",
+														"steamId",
+														"banned",
+														"history"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"caption",
+												"createdAt",
+												"decidedAt",
+												"galleryKey",
+												"height",
+												"id",
+												"imageUrl",
+												"map",
+												"rejectReason",
+												"showName",
+												"status",
+												"width",
+												"bytes",
+												"decidedBy",
+												"fileName",
+												"uploader"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"submission"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSION_NOT_FOUND`",
+						"x-error-codes": [
+							"SUBMISSION_NOT_FOUND"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSION_ALREADY_DECIDED`",
+						"x-error-codes": [
+							"SUBMISSION_ALREADY_DECIDED"
+						]
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`SUBMISSIONS_CLOSED`",
+						"x-error-codes": [
+							"SUBMISSIONS_CLOSED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Reject a screenshot submission",
+				"description": "A preset reason (\"other\" needs the note). The player is told why; the pending file is deleted.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"note": {
+										"type": "string",
+										"maxLength": 600
+									},
+									"reason": {
+										"type": "string",
+										"enum": [
+											"not_tf2",
+											"not_own",
+											"duplicate",
+											"low_quality",
+											"menus",
+											"rules",
+											"other"
+										]
+									}
+								},
+								"required": [
+									"reason"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/gallery/submissions/admin/bans": {
+			"get": {
+				"operationId": "get_api_gallery_submissions_admin_bans",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"by": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"avatar": {
+																		"type": "string"
+																	},
+																	"id": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"steamId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"avatar",
+																	"id",
+																	"name",
+																	"steamId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"createdAt": {
+														"type": "string",
+														"description": "ISO 8601 time (UTC)"
+													},
+													"reason": {
+														"type": "string"
+													},
+													"user": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"id": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"steamId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"avatar",
+															"id",
+															"name",
+															"steamId"
+														],
+														"additionalProperties": false
+													}
+												},
+												"required": [
+													"by",
+													"createdAt",
+													"reason",
+													"user"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Players stopped from sending in screenshots",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/gallery/submissions/admin/bans/{userId}": {
+			"delete": {
+				"operationId": "delete_api_gallery_submissions_admin_bans_userId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"banned": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"banned"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Let a player send in screenshots again",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "userId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			},
+			"put": {
+				"operationId": "put_api_gallery_submissions_admin_bans_userId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"banned": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"banned"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAYER_NOT_FOUND`",
+						"x-error-codes": [
+							"PLAYER_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Stop a player from sending in screenshots",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "userId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"reason": {
+										"type": "string",
+										"minLength": 3,
+										"maxLength": 300
+									}
+								},
+								"required": [
+									"reason"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/gallery/submissions/mine": {
+			"get": {
+				"operationId": "get_api_gallery_submissions_mine",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ban": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"reason": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"reason"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"caption": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"createdAt": {
+														"type": "string",
+														"description": "ISO 8601 time (UTC)"
+													},
+													"decidedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"description": "ISO 8601 time (UTC)"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"galleryKey": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"height": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"id": {
+														"type": "string"
+													},
+													"imageUrl": {
+														"type": "string"
+													},
+													"map": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"rejectReason": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"showName": {
+														"type": "boolean"
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"pending",
+															"accepted",
+															"rejected"
+														]
+													},
+													"width": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"caption",
+													"createdAt",
+													"decidedAt",
+													"galleryKey",
+													"height",
+													"id",
+													"imageUrl",
+													"map",
+													"rejectReason",
+													"showName",
+													"status",
+													"width"
+												],
+												"additionalProperties": false
+											}
+										},
+										"limits": {
+											"type": "object",
+											"properties": {
+												"minHeight": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"minWidth": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"perDay": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"uploadBytes": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												}
+											},
+											"required": [
+												"minHeight",
+												"minWidth",
+												"perDay",
+												"uploadBytes"
+											],
+											"additionalProperties": false
+										},
+										"open": {
+											"type": "boolean"
+										},
+										"usedToday": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"ban",
+										"items",
+										"limits",
+										"open",
+										"usedToday"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "The signed-in player's screenshot submissions (newest first), today's count, the limits and any ban",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/gallery/submissions/status": {
+			"get": {
+				"operationId": "get_api_gallery_submissions_status",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"limits": {
+											"type": "object",
+											"properties": {
+												"minHeight": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"minWidth": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"perDay": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"uploadBytes": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												}
+											},
+											"required": [
+												"minHeight",
+												"minWidth",
+												"perDay",
+												"uploadBytes"
+											],
+											"additionalProperties": false
+										},
+										"open": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"limits",
+										"open"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "Whether the We Are Titan wall takes screenshots, and the limits",
+				"description": "open is false when the server has no storage for submissions: the site then links to Discord only."
 			}
 		},
 		"/api/game/v1/admin/events": {

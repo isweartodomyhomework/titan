@@ -78,6 +78,7 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	// Ban history, so a deleted account cannot wash a ban.
 	"bans",
 	"secret_santa_bans",
+	"gallery_submit_bans",
 	// Append-only item histories; their hooks refuse deletes.
 	"item_changes",
 	"item_history",

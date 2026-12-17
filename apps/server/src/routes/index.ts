@@ -26,6 +26,7 @@ import { flairRoutes } from "./flair";
 import { fortuneRoutes } from "./fortune";
 import { forumRoutes } from "./forum";
 import { galleryRoutes } from "./gallery";
+import { gallerySubmissionRoutes } from "./gallery-submissions";
 import { gameV1Routes } from "./game";
 import { githubRoutes } from "./github";
 import { guildsRoutes } from "./guilds";
@@ -147,6 +148,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/media/uploads", mediaUploadRoutes)
 	// The signed-in account's own settings (the sidebar layouts).
 	.route("/me", meRoutes)
+	// Players' screenshots for the wall and their staff queue (#572).
+	.route("/gallery/submissions", gallerySubmissionRoutes)
 	// The picture walls (titan.tf/weare, /history): public reads.
 	.route("/gallery", galleryRoutes);
 

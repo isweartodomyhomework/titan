@@ -7,6 +7,12 @@ export interface StaffQueues {
 	banReviews: number;
 	/** Community events waiting for review (a series counts once). */
 	events: number;
+	/**
+	 * Screenshots sent in for the We Are Titan wall, waiting for a decision.
+	 * Null while the server has no storage for them: the site then hides the
+	 * staff page as well.
+	 */
+	gallerySubmissions: number | null;
 	/** Help articles written by players, waiting for review. */
 	helpArticles: number;
 	/** Open map requests from players. */

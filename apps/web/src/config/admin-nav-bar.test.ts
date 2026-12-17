@@ -144,6 +144,7 @@ describe("waiting counts", () => {
 		const queues = {
 			banReviews: 0,
 			events: 2,
+			gallerySubmissions: null,
 			helpArticles: 3,
 			mapRequests: 4,
 			tickets: 5,
