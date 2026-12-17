@@ -74,6 +74,9 @@ pub fn describe_job(key: &str) -> String {
     } else if key == crate::custom::legacy::JOB_LEGACY {
         "the old Titan 2 DLC cleanup".to_owned()
     } else if let Some(pack) = key.strip_prefix(CONTENT_PREFIX) {
+        if crate::content::mods::gamebanana::record::id_of(pack).is_some() {
+            return "an operation on this GameBanana mod".to_owned();
+        }
         format!("an operation on the {pack} pack")
     } else if let Some(name) = key.strip_prefix("custom:entry:") {
         format!("a change to {name}")

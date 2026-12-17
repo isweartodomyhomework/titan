@@ -21,6 +21,7 @@ use tauri_plugin_opener::OpenerExt;
 use self::detect::{classify, is_chunk_of, is_conflict_candidate, is_vpk_chunk, vpk_dir_stem, vpk_paths, ContentType};
 use self::files::{entry_files, Origin};
 use self::park::{dirs_for, entry_job_key};
+use crate::content::mods::gamebanana::{self, record};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::steam::running::{self, Running};
@@ -46,6 +47,8 @@ pub struct CustomEntry {
     pub enabled: bool,
     pub content_type: ContentType,
     pub origin: Origin,
+    /// The mod's page and picture, when it was installed from GameBanana.
+    pub source: Option<record::Source>,
     pub size: u64,
     pub file_count: u64,
     pub modified: Option<u64>,
@@ -107,13 +110,18 @@ fn scan_folder(path: &Path, name: &str, enabled: bool) -> Scanned {
         }
     }
     let modified = std::fs::metadata(path).ok().and_then(|m| modified_secs(&m));
+    let source = record::read(path).map(record::Source::from);
     Scanned {
         entry: CustomEntry {
             name: name.to_owned(),
             kind: EntryKind::Folder,
             enabled,
             content_type: classify(name, paths.iter().map(String::as_str)),
-            origin: Origin::of_folder(path, name, &paths),
+            origin: source.as_ref().map_or_else(
+                || Origin::of_folder(path, name, &paths),
+                |source| Origin::Gamebanana(source.name.clone()),
+            ),
+            source,
             size,
             file_count: paths.len() as u64,
             modified,
@@ -148,6 +156,7 @@ fn scan_vpk(dir: &Path, name: &str, enabled: bool, siblings: &[String]) -> Scann
             enabled,
             content_type: classify(name, paths.iter().map(String::as_str)),
             origin: Origin::Manual,
+            source: None,
             size,
             file_count: paths.len() as u64,
             modified: meta.as_ref().and_then(modified_secs),
@@ -196,6 +205,7 @@ fn scan_dir(dir: &Path, enabled: bool) -> Vec<Scanned> {
                         enabled,
                         content_type: ContentType::Other,
                         origin: Origin::of_file(name),
+                        source: None,
                         size: meta.as_ref().map_or(0, std::fs::Metadata::len),
                         file_count: 1,
                         modified: meta.as_ref().and_then(modified_secs),
@@ -274,6 +284,7 @@ pub async fn list_custom_entries(state: State<'_, AppState>) -> AppResult<Custom
 /// Moves an entry between `custom/` and `custom_disabled/`.
 #[tauri::command]
 pub async fn set_custom_entry_enabled(state: State<'_, AppState>, name: String, enabled: bool) -> AppResult<()> {
+    gamebanana::check_entry(&name, running::tf2_running)?;
     let tf2 = state.tf2().await?;
     let _guard = state.begin_job(&entry_job_key(&name))?;
     // Currently in the opposite state.
@@ -293,6 +304,7 @@ pub async fn delete_custom_entry(state: State<'_, AppState>, name: String, enabl
 }
 
 async fn delete(state: &AppState, name: String, enabled: bool, running: Running) -> AppResult<()> {
+    gamebanana::check_entry(&name, running)?;
     let tf2 = state.tf2().await?;
     let _guard = state.begin_job(&entry_job_key(&name))?;
     let (dir, _) = dirs_for(&tf2, enabled);

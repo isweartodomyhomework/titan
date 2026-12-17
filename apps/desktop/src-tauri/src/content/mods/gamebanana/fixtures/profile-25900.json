@@ -1,0 +1,100 @@
+{
+    "_idRow": 25900,
+    "_bIsPrivate": false,
+    "_bIsTrashed": false,
+    "_bIsWithheld": false,
+    "_sName": "smiley class portraits",
+    "_tsDateModified": 1597209616,
+    "_tsDateAdded": 1597209616,
+    "_sProfileUrl": "https:\/\/gamebanana.com\/mods\/25900",
+    "_aPreviewMedia": {
+        "_aImages": [
+            {
+                "_sType": "screenshot",
+                "_sBaseUrl": "https:\/\/images.gamebanana.com\/img\/ss\/mods",
+                "_sFile": "5f33794795de2.jpg",
+                "_sFile530": "530-90_5f33794795de2.jpg",
+                "_sFile220": "220-90_5f33794795de2.jpg"
+            },
+            {
+                "_sType": "screenshot",
+                "_sBaseUrl": "https:\/\/images.gamebanana.com\/img\/ss\/mods",
+                "_sFile": "5f33767b093a6.jpg"
+            },
+            {
+                "_sType": "screenshot",
+                "_sBaseUrl": "https:\/\/evil.example\/img",
+                "_sFile": "x.jpg"
+            },
+            {
+                "_sType": "screenshot",
+                "_sBaseUrl": "https:\/\/images.gamebanana.com\/img\/ss\/mods",
+                "_sFile": "..\/..\/x.jpg"
+            }
+        ]
+    },
+    "_sInitialVisibility": "show",
+    "_nDownloadCount": 753,
+    "_aFiles": [
+        {
+            "_idRow": 479947,
+            "_sFile": "smiley_class_portraits.zip",
+            "_nFilesize": 54965743,
+            "_tsDateAdded": 1597208344,
+            "_nDownloadCount": 753,
+            "_sDownloadUrl": "https:\/\/gamebanana.com\/dl\/479947",
+            "_sMd5Checksum": "6AD52C503740BE19FA05FA901F00D012",
+            "_sAnalysisState": "done",
+            "_sAnalysisResult": "ok",
+            "_sAvState": "done",
+            "_sAvResult": "clean",
+            "_bIsArchived": false,
+            "_bHasContents": true
+        },
+        {
+            "_idRow": 479948,
+            "_sFile": "still_scanning.7z",
+            "_nFilesize": "1024",
+            "_sDownloadUrl": "https:\/\/gamebanana.com\/dl\/479948",
+            "_sMd5Checksum": "00000000000000000000000000000000",
+            "_sAnalysisState": "queued",
+            "_sAvState": "queued"
+        },
+        {
+            "_idRow": 479949,
+            "_sFile": "elsewhere.zip",
+            "_sDownloadUrl": "https:\/\/example.com\/dl\/479949",
+            "_sMd5Checksum": "00000000000000000000000000000000",
+            "_sAnalysisResult": "ok",
+            "_sAvResult": "clean"
+        },
+        {
+            "_idRow": 479950,
+            "_sFile": "old.zip",
+            "_sDownloadUrl": "https:\/\/gamebanana.com\/dl\/479950",
+            "_bIsArchived": true
+        }
+    ],
+    "_sLicense": "<a rel=\"license\" href=\"http:\/\/creativecommons.org\/licenses\/by-nc-nd\/4.0\/\"><img alt=\"Creative Commons License\" src=\"https:\/\/i.creativecommons.org\/l\/by-nc-nd\/4.0\/88x31.png\" \/><\/a><br \/>This work is licensed under a <a rel=\"license\" href=\"http:\/\/creativecommons.org\/licenses\/by-nc-nd\/4.0\/\">Creative Commons Attribution-NonCommercial-NoDerivs 4.0 Unported License<\/a>.",
+    "_sText": "<a href=\"https:\/\/www.reddit.com\/r\/tf2\/comments\/i5z7a1\/smiley_boys\/\">original post from r\/tf2<\/a><br>if you want these images to make a poster , use as avatar , as wallpaper , ... then i've put them in the smiley_class_portraits_images folder<br><br>",
+    "_nLikeCount": 31,
+    "_nViewCount": 36447,
+    "_sVersion": "",
+    "_aSubmitter": {
+        "_idRow": 1724515,
+        "_sName": "therealdeal594",
+        "_sProfileUrl": "https:\/\/gamebanana.com\/members\/1724515"
+    },
+    "_aGame": {
+        "_idRow": 297,
+        "_sName": "Team Fortress 2"
+    },
+    "_aCategory": {
+        "_idRow": 1648,
+        "_sName": "Icons"
+    },
+    "_aSuperCategory": {
+        "_idRow": 1644,
+        "_sName": "GUIs"
+    }
+}

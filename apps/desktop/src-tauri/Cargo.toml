@@ -5,7 +5,7 @@ description = "Titan Launcher — TF2 custom content manager for titan.tf"
 authors = ["titan.tf"]
 license = "AGPL-3.0-only"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.93"
 publish = false
 
 [lib]
@@ -42,8 +42,12 @@ walkdir = "2"
 # from 9.0.0; restore never calls extract() but keeps the patched crate.
 zip = { version = "9.0.1", default-features = false, features = ["deflate"] }
 fs4 = "1.1"
-# Pinned: a young crate, only used on archives whose SHA-256 is known.
+# Pinned: a young crate. Files from GameBanana can be anything, so it gets
+# limits there (`content/mods/gamebanana/archive.rs`).
 rar-reader = "=0.1.0"
+sevenz-rust2 = { version = "0.28", default-features = false, features = ["deflate", "ppmd"] }
+# GameBanana lists only the MD5 of its files.
+md-5 = "0.11"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
@@ -62,6 +66,7 @@ winreg = "0.56"
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 tempfile = "3"
+sevenz-rust2 = { version = "0.28", default-features = false, features = ["compress"] }
 tokio = { version = "1", features = ["net"] }
 
 [profile.release]

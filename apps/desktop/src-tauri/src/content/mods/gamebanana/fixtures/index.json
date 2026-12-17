@@ -1,0 +1,67 @@
+{
+    "_aMetadata": { "_nRecordCount": 2736, "_bIsComplete": false, "_nPerpage": 2 },
+    "_aRecords": [
+        {
+            "_idRow": 26852,
+            "_sModelName": "Mod",
+            "_sName": "e.v.e HUD",
+            "_tsDateAdded": 1300000000,
+            "_tsDateModified": 1400000000,
+            "_tsDateUpdated": 1500000000,
+            "_bHasFiles": true,
+            "_aPreviewMedia": {
+                "_aImages": [
+                    {
+                        "_sBaseUrl": "https:\/\/images.gamebanana.com\/img\/ss\/mods",
+                        "_sFile": "530-90_5c7a.jpg",
+                        "_sFile220": "220-90_5c7a.jpg"
+                    }
+                ]
+            },
+            "_aSubmitter": { "_idRow": 1, "_sName": "Someone" },
+            "_aGame": { "_idRow": 297 },
+            "_aRootCategory": { "_sName": "GUIs" },
+            "_sInitialVisibility": "show",
+            "_bHasContentRatings": false,
+            "_nLikeCount": 120,
+            "_nViewCount": "45000"
+        },
+        {
+            "_idRow": 30001,
+            "_sModelName": "Mod",
+            "_sName": "No pictures",
+            "_aPreviewMedia": [],
+            "_aSubmitter": [],
+            "_tsDateAdded": "1600000000"
+        },
+        {
+            "_idRow": 30002,
+            "_sModelName": "Mod",
+            "_sName": "Rated",
+            "_bHasContentRatings": true
+        },
+        {
+            "_idRow": 30003,
+            "_sModelName": "Mod",
+            "_sName": "Warned",
+            "_sInitialVisibility": "warn"
+        },
+        {
+            "_idRow": 30004,
+            "_sModelName": "Tool",
+            "_sName": "A tool"
+        },
+        {
+            "_idRow": 30005,
+            "_sModelName": "Mod",
+            "_sName": "Other game",
+            "_aGame": { "_idRow": 1 }
+        },
+        {
+            "_idRow": 30006,
+            "_sModelName": "Mod",
+            "_sName": "No files yet",
+            "_bHasFiles": false
+        }
+    ]
+}

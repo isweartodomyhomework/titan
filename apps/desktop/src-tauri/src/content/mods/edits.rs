@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use crate::content::download::hash_file_blocking;
+use super::gamebanana::record::RECORD_FILE;
 use crate::content::manifest::{InstallMode, LocalFile, STATE_FILE};
 use crate::error::AppResult;
 
@@ -68,7 +69,7 @@ pub fn carry_over(
             .join("/");
         let lower = path.to_lowercase();
         // TF2 writes its own `sound.cache` files.
-        if lower == STATE_FILE || lower.ends_with(".cache") {
+        if lower == STATE_FILE || lower == RECORD_FILE || lower.ends_with(".cache") {
             continue;
         }
         let (was, now) = (recorded.get(&lower), new.get(&lower));

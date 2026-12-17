@@ -127,6 +127,8 @@ pub struct VpkEntry {
     pub preload: Range<usize>,
     /// The rest; `None` when it is in a separate `_NNN.vpk` file.
     pub data: Option<Range<usize>>,
+    /// That file's number and the bytes in it.
+    pub chunk: Option<(u16, Range<u64>)>,
 }
 
 /// Archive number of files stored behind the directory tree itself.
@@ -183,7 +185,9 @@ pub fn vpk_entries(header_and_tree: &[u8]) -> Result<Vec<VpkEntry>, VpkError> {
                 let preload_at = header_len + pos + 18;
                 let data_at = header_len + tree.len() + u32_at(meta, 8).unwrap_or(0) as usize;
                 let data_len = u32_at(meta, 12).unwrap_or(0) as usize;
-                let here = u16::from_le_bytes([meta[6], meta[7]]) == IN_THIS_FILE;
+                let archive = u16::from_le_bytes([meta[6], meta[7]]);
+                let here = archive == IN_THIS_FILE;
+                let offset = u64::from(u32_at(meta, 8).unwrap_or(0));
                 pos += 18 + preload_len;
                 let mut path = String::new();
                 if dir != " " {
@@ -200,6 +204,7 @@ pub fn vpk_entries(header_and_tree: &[u8]) -> Result<Vec<VpkEntry>, VpkError> {
                     size: (preload_len + data_len) as u64,
                     preload: preload_at..preload_at + preload_len,
                     data: (here || data_len == 0).then_some(if here { data_at..data_at + data_len } else { 0..0 }),
+                    chunk: (!here && data_len > 0).then(|| (archive, offset..offset + data_len as u64)),
                 });
             }
         }
@@ -224,7 +229,7 @@ pub fn vpk_files(path: &Path) -> Result<Vec<PackFile>, VpkError> {
 }
 
 /// Reads only the header + directory tree of a VPK file.
-fn read_tree(path: &Path) -> Result<Vec<u8>, VpkError> {
+pub fn read_tree(path: &Path) -> Result<Vec<u8>, VpkError> {
     use std::io::{Seek, SeekFrom};
 
     let mut file = std::fs::File::open(path)?;

@@ -8,6 +8,7 @@
 
 mod catalog;
 mod edits;
+pub mod gamebanana;
 pub mod release;
 #[cfg(test)]
 mod tests;
@@ -36,6 +37,7 @@ use crate::custom::{huds, park};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::steam::running::{check_closed, tf2_running, Running};
+use crate::tf2::Tf2Install;
 
 /// Space to reserve for unpacking when the files aren't known yet: a HUD zip
 /// unpacks to about three times its size.
@@ -162,49 +164,63 @@ pub async fn files(state: &AppState, m: &Mod) -> AppResult<Vec<PackFile>> {
 
 /* --------------------------- one HUD at a time --------------------------- */
 
-/// Whether `m` and the enabled entry `name` (with these lowercase paths) are
-/// the same kind of HUD. Titan packs from the server never are.
-fn clashes(m: &Mod, name: &str, paths: &[String]) -> bool {
+/// The kind of HUD that files with these lowercase paths are.
+fn group_of(paths: &[String]) -> Option<Group> {
+    if huds::is_full_hud(paths) {
+        return Some(Group::Hud);
+    }
+    paths
+        .iter()
+        .any(|p| p.starts_with("scripts/ma_pu/"))
+        .then_some(Group::UpgradeHud)
+}
+
+/// Whether the enabled entry `name` (with these lowercase paths) is the same
+/// kind of HUD as `group`, which goes in the folder `own`. Titan packs from
+/// the server never are.
+fn clashes(group: Option<Group>, own: &str, name: &str, paths: &[String]) -> bool {
     let name = name.to_ascii_lowercase();
-    if name == pack_dir_name(m.key) {
+    if group.is_none() || name == own {
         return false;
     }
     if huds::is_server_pack(&name, paths) {
         return false;
     }
-    let full = huds::is_full_hud(paths);
-    match m.group {
-        Some(Group::Hud) => full,
-        Some(Group::UpgradeHud) => !full && paths.iter().any(|p| p.starts_with("scripts/ma_pu/")),
-        None => false,
-    }
+    group_of(paths) == group
 }
 
-async fn clashing(state: &AppState, m: &'static Mod) -> AppResult<Vec<String>> {
-    if m.group.is_none() {
+/// Enabled entries to turn off before a HUD goes in the folder `own`.
+async fn clashing_with(tf2: &Tf2Install, group: Option<Group>, own: &str) -> AppResult<Vec<String>> {
+    if group.is_none() {
         return Ok(Vec::new());
     }
-    let tf2 = state.tf2().await?;
-    // It is on already, next to whatever the player turned on since.
-    if PackPaths::new(&tf2, m.key).enabled.exists() {
-        return Ok(Vec::new());
-    }
+    let (tf2, own) = (tf2.clone(), own.to_owned());
     Ok(tokio::task::spawn_blocking(move || {
         park::enabled_entries(&tf2)
             .into_iter()
-            .filter(|(name, paths)| clashes(m, name, paths))
-            .map(|(name, _)| name)
+            .filter(|entry| clashes(group, &own, &entry.name, &entry.paths))
+            .map(|entry| entry.name)
             .collect()
     })
     .await?)
 }
 
+async fn clashing(state: &AppState, m: &'static Mod) -> AppResult<Vec<String>> {
+    let tf2 = state.tf2().await?;
+    // It is on already, next to whatever the player turned on since.
+    if PackPaths::new(&tf2, m.key).enabled.exists() {
+        return Ok(Vec::new());
+    }
+    clashing_with(&tf2, m.group, &pack_dir_name(m.key)).await
+}
+
 /// HUDs to turn off before `key` is installed or turned on (the UI asks).
 #[tauri::command]
 pub async fn list_mod_conflicts(state: State<'_, AppState>, key: String) -> AppResult<Vec<String>> {
-    match find(&key) {
-        Some(m) => clashing(&state, m).await,
-        None => Ok(Vec::new()),
+    match (find(&key), gamebanana::record::id_of(&key)) {
+        (Some(m), _) => clashing(&state, m).await,
+        (None, Some(id)) => gamebanana::turning_on(&state, id).await,
+        (None, None) => Ok(Vec::new()),
     }
 }
 

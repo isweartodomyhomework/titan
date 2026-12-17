@@ -25,6 +25,8 @@ pub enum Origin {
     TitanPack(String),
     /// A HUD or mod installed from Downloads.
     Download(String),
+    /// A mod installed from GameBanana.
+    Gamebanana(String),
     /// Old Titan 2 DLC that the launcher moved aside.
     SetAside,
     /// Made by TF2 itself.
@@ -51,6 +53,14 @@ impl Origin {
             Self::Game
         } else {
             Self::Manual
+        }
+    }
+
+    /// The name it has where it comes from.
+    pub(super) fn label(&self) -> Option<&str> {
+        match self {
+            Self::TitanPack(name) | Self::Download(name) | Self::Gamebanana(name) => Some(name),
+            Self::SetAside | Self::Game | Self::Manual => None,
         }
     }
 
@@ -251,6 +261,10 @@ mod tests {
         assert_eq!(
             json(Origin::TitanPack("Titan Core".to_owned())),
             serde_json::json!({ "kind": "titan_pack", "name": "Titan Core" })
+        );
+        assert_eq!(
+            json(Origin::Gamebanana("Mod".to_owned())),
+            serde_json::json!({ "kind": "gamebanana", "name": "Mod" })
         );
         assert_eq!(json(Origin::SetAside), serde_json::json!({ "kind": "set_aside" }));
     }

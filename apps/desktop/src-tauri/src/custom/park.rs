@@ -5,16 +5,18 @@ use std::path::{Path, PathBuf};
 
 use super::{entry_files, scan_dir};
 use crate::content::manifest::{is_valid_key, PACK_PREFIX};
+use crate::content::mods::gamebanana::record;
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
 use crate::tf2::Tf2Install;
 
-/// Job key for an entry: Titan packs share the content job of their pack so
-/// toggling/deleting one can't race an install; other entries get their own.
+/// Job key for an entry: Titan packs and GameBanana mods share their content job
+/// so toggling/deleting one can't race an install; other entries get their own.
 pub fn entry_job_key(name: &str) -> String {
     let lower = name.to_ascii_lowercase();
     match lower.strip_prefix(PACK_PREFIX) {
         Some(key) if is_valid_key(key) => format!("content:{key}"),
+        _ if record::id_of(&lower).is_some() => format!("content:{lower}"),
         _ => format!("custom:entry:{lower}"),
     }
 }
@@ -27,11 +29,29 @@ pub fn dirs_for(tf2: &Tf2Install, enabled: bool) -> (PathBuf, PathBuf) {
     }
 }
 
-/// Enabled entries with the files they hold (lowercase paths).
-pub fn enabled_entries(tf2: &Tf2Install) -> Vec<(String, Vec<String>)> {
+/// An entry that is turned on, with the files it holds.
+#[derive(Debug, Clone)]
+pub struct Enabled {
+    pub name: String,
+    /// What the player knows it as.
+    pub label: String,
+    /// Lowercase.
+    pub paths: Vec<String>,
+}
+
+pub fn enabled_entries(tf2: &Tf2Install) -> Vec<Enabled> {
     scan_dir(&tf2.custom_dir, true)
         .into_iter()
-        .map(|s| (s.entry.name, s.paths))
+        .map(|s| Enabled {
+            label: s
+                .entry
+                .origin
+                .label()
+                .unwrap_or(&s.entry.name)
+                .to_owned(),
+            name: s.entry.name,
+            paths: s.paths,
+        })
         .collect()
 }
 
@@ -122,5 +142,7 @@ mod tests {
         assert_eq!(entry_job_key("Titan-Maps"), "content:maps");
         assert_eq!(entry_job_key("toonhud"), "custom:entry:toonhud");
         assert_eq!(entry_job_key("titan-"), "custom:entry:titan-");
+        assert_eq!(entry_job_key("GameBanana-25900"), "content:gamebanana-25900");
+        assert_eq!(entry_job_key("gamebanana-hud"), "custom:entry:gamebanana-hud");
     }
 }

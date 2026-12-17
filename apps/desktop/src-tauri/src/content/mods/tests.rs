@@ -13,7 +13,7 @@ use super::*;
 use crate::custom::detect::build_vpk;
 use crate::settings::Settings;
 
-fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
+pub fn zip(files: &[(&str, &[u8])]) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for (name, data) in files {
         zip.start_file(*name, SimpleFileOptions::default())
@@ -27,14 +27,14 @@ fn sha(data: &[u8]) -> String {
     hex::encode(Sha256::digest(data))
 }
 
-struct Player {
+pub struct Player {
     dir: tempfile::TempDir,
-    state: AppState,
-    app: tauri::App<tauri::test::MockRuntime>,
+    pub state: AppState,
+    pub app: tauri::App<tauri::test::MockRuntime>,
 }
 
 impl Player {
-    fn new() -> Self {
+    pub fn new() -> Self {
         let dir = tempfile::tempdir().expect("tempdir");
         std::fs::create_dir_all(dir.path().join("tf/custom")).expect("mkdir");
         std::fs::write(
@@ -54,17 +54,17 @@ impl Player {
         }
     }
 
-    fn tf(&self, path: &str) -> PathBuf {
+    pub fn tf(&self, path: &str) -> PathBuf {
         self.dir.path().join("tf").join(path)
     }
 
-    fn write(&self, path: &str, text: &str) {
+    pub fn write(&self, path: &str, text: &str) {
         let path = self.tf(path);
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
         std::fs::write(path, text).expect("write");
     }
 
-    fn read(&self, path: &str) -> Option<String> {
+    pub fn read(&self, path: &str) -> Option<String> {
         std::fs::read_to_string(self.tf(path)).ok()
     }
 
