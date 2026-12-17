@@ -1,7 +1,7 @@
 // The /leaderboard card: the top rows of one board, as on the website.
 import type { LeaderboardRow } from "../backend";
 import { BOARD_TITLES, type Board } from "../definitions";
-import { cleanName, countryCode, num } from "../text";
+import { cleanName, countryCode, levelText, num } from "../text";
 import {
 	type CardAssets,
 	type CardSpec,
@@ -44,7 +44,7 @@ const COLUMNS: Record<Board, Column[]> = {
 	],
 	overall: [
 		{ head: "XP", value: (r) => num(r.score) },
-		{ head: "Level", value: (r) => num(r.level) },
+		{ head: "Level", value: levelText },
 		{ head: "KDR", value: (r) => (r.kdr ?? 0).toFixed(2) },
 	],
 };

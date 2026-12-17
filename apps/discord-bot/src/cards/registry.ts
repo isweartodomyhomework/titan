@@ -1,6 +1,7 @@
 // Every kind of card: how to build it, how tall it is, the pictures and flags
 // it needs and what to call the file.
 import { BOARD_TITLES } from "../definitions";
+import { levelText } from "../text";
 import type { CardAssets, CardSpec } from "./frame";
 import type { CardNode } from "./h";
 import { leaderboardCard, leaderboardHeight } from "./leaderboard-card";
@@ -44,7 +45,7 @@ const CARDS: {
 	rank: {
 		build: rankCard,
 		describe: ({ player: p }) =>
-			`Rank card: #${p.rank.overall} of ${p.rank.total}, level ${p.level}`,
+			`Rank card: #${p.rank.overall} of ${p.rank.total}, level ${levelText(p)}`,
 		filename: () => "rank.png",
 		flags: (s) => [s.player.country?.code],
 		height: () => RANK_CARD_HEIGHT,

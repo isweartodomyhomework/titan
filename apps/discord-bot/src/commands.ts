@@ -46,7 +46,7 @@ import {
 	reply,
 	SNOWFLAKE,
 } from "./interaction";
-import { num } from "./text";
+import { levelText, num } from "./text";
 import { ticketCommand } from "./tickets/handler";
 
 export function leaderboardLine(board: Board, r: LeaderboardRow): string {
@@ -57,7 +57,7 @@ export function leaderboardLine(board: Board, r: LeaderboardRow): string {
 	if (board === "dodgeball") {
 		return `**${r.rank}.** ${name} · ${num(r.skillRating)} SR · ${num(r.topSpeed)} mph`;
 	}
-	return `**${r.rank}.** ${flag(r.countryCode)}${name} · Lv ${r.level ?? 0} · ${num(r.score)} XP · ${(r.kdr ?? 0).toFixed(2)} KDR`;
+	return `**${r.rank}.** ${flag(r.countryCode)}${name} · Lv ${levelText(r)} · ${num(r.score)} XP · ${(r.kdr ?? 0).toFixed(2)} KDR`;
 }
 
 /* --------------------------------- commands -------------------------------- */
@@ -116,7 +116,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 						},
 					]
 				: []),
-			{ inline: true, name: "Level", value: String(p.level) },
+			{ inline: true, name: "Level", value: levelText(p) },
 			{ inline: true, name: "XP", value: num(p.score) },
 			{ inline: true, name: "Kills", value: num(p.kills) },
 			{ inline: true, name: "KDR", value: p.kdr.toFixed(2) },

@@ -26,6 +26,10 @@ const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 /** A whole number with thousands separators; a missing value is 0. */
 export const num = (n: number | undefined) => whole.format(n ?? 0);
 
+/** The level as every name shows it: `R2 · 12` after two rebirths, else `12`. */
+export const levelText = (p: { level?: number; rebirths?: number }) =>
+	p.rebirths ? `R${p.rebirths} · ${num(p.level)}` : num(p.level);
+
 /** A two-letter country code in lower case, or null when it is not one. */
 export const countryCode = (code: string | null | undefined) =>
 	code && COUNTRY_CODE.test(code) ? code.toLowerCase() : null;

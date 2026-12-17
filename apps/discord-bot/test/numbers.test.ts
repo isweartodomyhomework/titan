@@ -1,7 +1,10 @@
 // Numbers in bot replies are whole: no raw decimals in XP or counts.
 import { describe, expect, test } from "bun:test";
 
+import { cardKind } from "../src/cards/registry";
 import { leaderboardLine } from "../src/commands";
+import { levelText } from "../src/text";
+import { fixturePlayer, SITE_HOST } from "./card-fixtures";
 
 /** A raw decimal in front of "XP". */
 const DECIMAL_XP_RE = /\d\.\d+ XP/;
@@ -31,5 +34,29 @@ describe("leaderboard numbers", () => {
 		});
 		expect(line).toContain("1,429,918,031 XP");
 		expect(line).toContain("1.50 KDR");
+	});
+});
+
+describe("rebirths", () => {
+	test("the level carries the R mark only after a rebirth", () => {
+		expect(levelText({ level: 12, rebirths: 2 })).toBe("R2 · 12");
+		expect(levelText({ level: 1000 })).toBe("1,000");
+		expect(levelText({ level: 12, rebirths: 0 })).toBe("12");
+	});
+
+	test("a leaderboard line and the rank card's description show it", () => {
+		const row = { countryCode: null, name: "Player", rank: 1, score: 10 };
+		expect(
+			leaderboardLine("overall", { ...row, level: 3, rebirths: 1 })
+		).toContain("Lv R1 · 3 ·");
+		expect(leaderboardLine("overall", { ...row, level: 3 })).toContain(
+			"Lv 3 ·"
+		);
+		const spec = {
+			kind: "rank",
+			player: fixturePlayer({ level: 4, rebirths: 2 }),
+			site: SITE_HOST,
+		} as const;
+		expect(cardKind(spec).describe(spec)).toContain("level R2 · 4");
 	});
 });

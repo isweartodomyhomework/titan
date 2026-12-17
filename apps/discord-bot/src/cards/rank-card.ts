@@ -1,5 +1,5 @@
 // The /rank card: who the player is, where they stand and their numbers.
-import { cleanName, countryCode, num } from "../text";
+import { cleanName, countryCode, levelText, num } from "../text";
 import {
 	type CardAssets,
 	type CardSpec,
@@ -104,7 +104,7 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 		h(
 			{ flexDirection: "column", marginTop: "auto" },
 			tiles([
-				{ label: "Level", value: num(p.level) },
+				{ label: "Level", value: levelText(p) },
 				{ label: "XP", value: num(p.score) },
 				{ label: "Kills", value: num(p.kills) },
 				{ label: "Deaths", value: num(p.deaths) },
