@@ -41,6 +41,20 @@ export const hasColourCodes = (text: string | null | undefined): boolean =>
 export const stripColourCodes = (text: string | null | undefined): string =>
 	(text ?? "").replace(CODE, "");
 
+/** Chat colour tags some players keep in their Steam name: `<#ef8141>`. */
+const NAME_TAG = /<#[0-9a-f]{6}(?:[0-9a-f]{2})?>/gi;
+
+/**
+ * A player name as a reader sees it: `<#rrggbb>` tags, colour codes and
+ * chat colour bytes removed, then trimmed. "" when nothing is left, so the
+ * caller picks its placeholder. Names keep their `''` (that escape is only
+ * in legacy item names).
+ */
+export const plainPlayerName = (name: string | null | undefined): string =>
+	stripColourCodes(
+		(name ?? "").replace(NAME_TAG, "").replace(CHAT_BYTES, "")
+	).trim();
+
 /**
  * The text a reader sees: every code removed, the legacy `''` un-doubled.
  * For aria-labels, alt text, page titles, search, notifications and any

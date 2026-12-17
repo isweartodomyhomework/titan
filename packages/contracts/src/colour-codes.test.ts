@@ -4,6 +4,7 @@ import {
 	colourRuns,
 	firstColour,
 	hasColourCodes,
+	plainPlayerName,
 	plainText,
 } from "./colour-codes";
 import { tagFromItem } from "./name-tags";
@@ -106,5 +107,16 @@ describe("colour codes", () => {
 			{ color: "", text: "Engineer's " },
 			{ color: "ff0000", text: "Hat" },
 		]);
+	});
+
+	test("player names lose chat colour tags and codes", () => {
+		expect(plainPlayerName("<#ef8141>Poot Man")).toBe("Poot Man");
+		expect(plainPlayerName("<#EF8141>Red <#00ff00ff>Green")).toBe("Red Green");
+		expect(plainPlayerName("#ef8141Poot Man")).toBe("Poot Man");
+		expect(plainPlayerName("\u0007FF0000Red")).toBe("Red");
+		expect(plainPlayerName("<#ef8141>")).toBe("");
+		expect(plainPlayerName(null)).toBe("");
+		expect(plainPlayerName("<3 Medic #1 <#abc>")).toBe("<3 Medic #1 <#abc>");
+		expect(plainPlayerName("Don''t")).toBe("Don''t");
 	});
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { ClockIcon, UsersIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -40,7 +41,8 @@ function topOf(week: Week): CommunityContributor[] {
 			amount: t.points,
 			avatarUrl: smallAvatar(t.user?.avatar),
 			href: href ?? undefined,
-			name: t.user?.name ?? "Unknown player",
+			// Steam names can carry chat colour tags ("<#ef8141>Name"): show the name only.
+			name: plainPlayerName(t.user?.name) || "Unknown player",
 			rank: i + 1,
 		};
 	});
