@@ -108,6 +108,10 @@ stock void Titan_Truncate(char[] text, int maxlen, int maxChars)
 			return;
 		}
 		chars++;
-		i += bytes;
+		// A lead byte can claim more bytes than are left: stop at the end.
+		while (bytes-- > 0 && text[i] != '\0')
+		{
+			i++;
+		}
 	}
 }

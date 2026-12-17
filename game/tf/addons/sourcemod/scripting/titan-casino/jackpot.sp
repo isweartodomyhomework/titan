@@ -373,6 +373,7 @@ void Jackpot_OnDrawResult(TitanEventStatus status, const char[] code, JSONObject
 		{
 			GetClientName(winner, s_WinnerName, sizeof(s_WinnerName));
 		}
+		Slide_CleanName(s_WinnerName);
 		s_WinnerUserId = winner > 0 ? GetClientUserId(winner) : 0;
 		s_TotalCents = result.GetInt("totalCents");
 		s_WinnerChanceBp = result.GetInt("chanceBp");

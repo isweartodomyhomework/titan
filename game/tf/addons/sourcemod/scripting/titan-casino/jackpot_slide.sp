@@ -19,6 +19,7 @@
 #define SLIDE_MIN_TRAVEL   10     // names that pass the pointer while it runs down
 #define SLIDE_SIDE         2      // names shown on each side of the pointer
 #define SLIDE_NAME_CHARS   12
+#define SLIDE_NAME_BYTES   24     // and bytes: the last frame of five names stays under the 218-byte HUD limit
 #define SLIDE_HOLD         3.0    // a frame stays up until the next one replaces it
 #define SLIDE_WON_HOLD     5.0
 
@@ -70,13 +71,44 @@ void Slide_AddEntrant(int client, const char[] steamId, bool watch)
 		return;
 	}
 	GetClientName(client, s_SlideNames[s_SlideCount], sizeof(s_SlideNames[]));
-	Titan_Truncate(s_SlideNames[s_SlideCount], sizeof(s_SlideNames[]), SLIDE_NAME_CHARS);
+	Slide_FitName(s_SlideNames[s_SlideCount], sizeof(s_SlideNames[]));
 	strcopy(s_SlideSteamIds[s_SlideCount], sizeof(s_SlideSteamIds[]), steamId);
 	s_SlideCount++;
 	if (watch)
 	{
 		s_Viewers[s_ViewerCount++] = GetClientUserId(client);
 	}
+}
+
+/** Control bytes (below 0x20, such as a line break) become spaces: a name stays on its line. */
+void Slide_CleanName(char[] name)
+{
+	for (int i = 0; name[i] != '\0'; i++)
+	{
+		if ((name[i] & 0xFF) < 0x20)
+		{
+			name[i] = ' ';
+		}
+	}
+}
+
+/** A name on the row: SLIDE_NAME_CHARS characters and about SLIDE_NAME_BYTES bytes, cut on a whole character. */
+static void Slide_FitName(char[] name, int maxlen)
+{
+	Slide_CleanName(name);
+	Titan_Truncate(name, maxlen, SLIDE_NAME_CHARS);
+	if (strlen(name) <= SLIDE_NAME_BYTES + 3)
+	{
+		return;
+	}
+	// Back up over UTF-8 continuation bytes (10xxxxxx) to the start of a character.
+	int cut = SLIDE_NAME_BYTES;
+	while (cut > 0 && (name[cut] & 0xC0) == 0x80)
+	{
+		cut--;
+	}
+	name[cut] = '\0';
+	StrCat(name, maxlen, "...");
 }
 
 /** Start gliding with the entrants added since the last Slide_Stop. */
@@ -111,7 +143,7 @@ void Slide_Land(const char[] steamId, const char[] name)
 		// Not on the row (left before the draw): put them on it.
 		winner = s_SlideCount++;
 		strcopy(s_SlideNames[winner], sizeof(s_SlideNames[]), name);
-		Titan_Truncate(s_SlideNames[winner], sizeof(s_SlideNames[]), SLIDE_NAME_CHARS);
+		Slide_FitName(s_SlideNames[winner], sizeof(s_SlideNames[]));
 		s_SlideSteamIds[winner][0] = '\0';
 	}
 	s_Winner = winner < 0 ? 0 : winner;
@@ -171,11 +203,12 @@ public Action Timer_Slide(Handle timer)
 		Slide_Show(false, true);
 		return Plugin_Continue;
 	}
+	// Landed first: the round settles even if the last frame cannot be sent.
 	s_Cell = s_Target;
-	Slide_Show(true, false);
 	s_Phase = Slide_Idle;
 	s_hSlideTimer = null;
 	Jackpot_OnSlideLanded();
+	Slide_Show(true, false);
 	return Plugin_Stop;
 }
 
