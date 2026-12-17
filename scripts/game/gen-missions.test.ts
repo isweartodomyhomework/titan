@@ -15,6 +15,8 @@ import {
 	describePopfile,
 	MISSIONS_PATH,
 	mapOfPopfile,
+	PULLED_PATH,
+	readPulled,
 	renderMissions,
 	tierOf,
 } from "./gen-missions";
@@ -76,14 +78,34 @@ WaveSchedule
 	).toBe(2);
 });
 
+test("pulled missions: a name per line, comments and case ignored", () => {
+	expect(
+		readPulled("// why\nMVM_Alps_adv // hangs\n\n  mvm_alps_exp  \r\n")
+	).toEqual(new Set(["mvm_alps_adv", "mvm_alps_exp"]));
+});
+
 describe("the committed list", () => {
 	const missions = buildMissions();
+	const root = join(import.meta.dir, "..", "..");
 
 	test("is what `bun run game:missions` writes", () => {
-		const path = join(import.meta.dir, "..", "..", MISSIONS_PATH);
+		const path = join(root, MISSIONS_PATH);
 		expect(readFileSync(path, "utf8").replaceAll("\r\n", "\n")).toBe(
 			renderMissions(missions)
 		);
+	});
+
+	test("leaves out the pulled missions (titantf/titan#708)", () => {
+		const pulled = readPulled(readFileSync(join(root, PULLED_PATH), "utf8"));
+		expect(pulled.size).toBeGreaterThan(0);
+		for (const list of missions.values()) {
+			for (const { name } of list) {
+				expect({ name, pulled: pulled.has(name.toLowerCase()) }).toEqual({
+					name,
+					pulled: false,
+				});
+			}
+		}
 	});
 
 	test("has only names a pool can hold, and no separator in them", () => {

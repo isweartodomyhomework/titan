@@ -11,12 +11,17 @@
 // robots (#612). Such a command waits here until those seconds are over.
 //
 // Players change the mission from a menu (catalog.sp, menu.sp, vote.sp).
+//
+// configs/missions-pulled.txt (game/custom/mvm) names missions that are never picked or offered: they crash, hang or
+// stop in a wave (#708). It covers the old servers' missions in tf/custom too, which win over a repo copy.
 
 #define POPULATION_PATH "scripts/population/"
 #define RAFMOD_VOTE_WINDOW 10.5
+#define PULLED_PATH "configs/missions-pulled.txt"
 
 StringMap g_hPopfiles;   // map name → ArrayList of popfile names
 ArrayList g_hMvmMaps;    // known mvm_* maps
+StringMap g_hPulled;     // lower-case popfile names out of play (#708)
 
 static char g_sWaitingPopfile[PLATFORM_MAX_PATH];
 static Handle g_hWaitingPopfile;
@@ -142,6 +147,7 @@ void Mission_GenerateMapData()
 		return;
 	}
 
+	Mission_ReadPulled();
 	for (int i = 0; i < sizeof(g_sStockMissions); i++)
 	{
 		Mission_AddPopfile(g_sStockMissions[i][0]);
@@ -201,6 +207,10 @@ int Mission_FindName(ArrayList list, const char[] name)
  */
 void Mission_AddPopfile(const char[] popfile)
 {
+	if (Mission_Pulled(popfile))
+	{
+		return;
+	}
 	int best = -1;
 	int bestLen = -1;
 	char map[PLATFORM_MAX_PATH];
@@ -224,6 +234,58 @@ void Mission_AddPopfile(const char[] popfile)
 	if (g_hPopfiles.GetValue(map, list) && Mission_FindName(list, popfile) == -1)
 	{
 		list.PushString(popfile);
+	}
+}
+
+/** Reads PULLED_PATH: a popfile name per line, then `//` and why. */
+void Mission_ReadPulled()
+{
+	delete g_hPulled;
+	g_hPulled = new StringMap();
+	char path[PLATFORM_MAX_PATH], line[PLATFORM_MAX_PATH * 2];
+	BuildPath(Path_SM, path, sizeof(path), PULLED_PATH);
+	File file = OpenFile(path, "r");
+	if (file == null)
+	{
+		return;
+	}
+	while (file.ReadLine(line, sizeof(line)))
+	{
+		int comment = StrContains(line, "//");
+		if (comment != -1)
+		{
+			line[comment] = '\0';
+		}
+		TrimString(line);
+		Mission_Lower(line);
+		if (line[0] != '\0')
+		{
+			g_hPulled.SetValue(line, true);
+		}
+	}
+	delete file;
+	LogMessage("%d missions are out of play (%s).", g_hPulled.Size, PULLED_PATH);
+}
+
+/** True for a mission of PULLED_PATH, upper and lower case alike. */
+bool Mission_Pulled(const char[] popfile)
+{
+	if (g_hPulled == null)
+	{
+		return false;
+	}
+	char key[PLATFORM_MAX_PATH];
+	strcopy(key, sizeof(key), popfile);
+	Mission_Lower(key);
+	bool pulled;
+	return g_hPulled.GetValue(key, pulled);
+}
+
+void Mission_Lower(char[] text)
+{
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		text[i] = CharToLower(text[i]);
 	}
 }
 

@@ -7,6 +7,9 @@
  * wave counts follow the in-game mission menu (titan-mvm/catalog.sp), so staff
  * switch off the same missions players see.
  *
+ * Missions of game/custom/mvm/missions-pulled.txt are left out, as titan-mvm
+ * leaves them out (titantf/titan#708).
+ *
  * Run it after adding or removing popfiles. `--check` writes nothing and exits
  * 1 when the committed list is out of date.
  */
@@ -27,6 +30,7 @@ export const MISSIONS_PATH =
 const ROTATION_PATH = "game/server/rotations/mvm.txt";
 const MISSION_SP_PATH =
 	"game/tf/addons/sourcemod/scripting/titan-mvm/mission.sp";
+export const PULLED_PATH = "game/custom/mvm/missions-pulled.txt";
 const POPFILE_FOLDERS = [
 	"game/custom/mvm/population",
 	"game/custom/mvm/population-community",
@@ -144,6 +148,16 @@ function withoutComment(line: string): string {
 	return line;
 }
 
+/** missions-pulled.txt: a popfile name per line, then `//` and why; lower case. */
+export function readPulled(text: string): Set<string> {
+	return new Set(
+		text
+			.split(NEWLINE)
+			.map((line) => withoutComment(line).trim().toLowerCase())
+			.filter(Boolean)
+	);
+}
+
 /** The map a popfile belongs to: the longest one its name starts with. */
 export function mapOfPopfile(
 	maps: readonly string[],
@@ -182,8 +196,12 @@ export function buildMissions(root = ROOT): Map<string, PoolMission[]> {
 		.split(NEWLINE)
 		.map((line) => withoutComment(line).trim())
 		.filter((map) => map.toLowerCase().startsWith("mvm_"));
+	const pulled = readPulled(read(PULLED_PATH));
 	const out = new Map<string, PoolMission[]>();
 	const add = (name: string, describe: (map: string) => PoolMission) => {
+		if (pulled.has(name.toLowerCase())) {
+			return;
+		}
 		const map = mapOfPopfile(maps, name);
 		if (!map) {
 			throw new Error(`No map of ${ROTATION_PATH} for the mission ${name}`);

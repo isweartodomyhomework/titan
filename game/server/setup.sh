@@ -374,7 +374,7 @@ fi
 as_tf2 mkdir -p "$TF"/{custom,scripts/{population,ma_pu}}; as_tf2 find "$TF/custom" -depth -maxdepth 3 -type d -path '*/scripts/ma_pu' -exec mv -T --backup=numbered {} {}.old \;
 [[ -z $(find "$TF/custom" -maxdepth 3 -ipath '*/scripts/ma_pu' -print -quit) ]] || say "WARNING: tf/custom still has a scripts/ma_pu folder: the game reads it instead of this version's upgrade files"
 tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"
-tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"
+tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"; tf2_install "$G/custom/mvm/missions-pulled.txt" "$SM/configs/"   # #708: missions titan-mvm never picks or offers
 tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"
 tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"
 

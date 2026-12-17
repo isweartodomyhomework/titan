@@ -136,14 +136,17 @@ def judge(text):
     for x in lines:
         a = x.split()
         kv = dict(y.split("=", 1) for y in a if "=" in y)
-        if a[0] == "BEGIN":
-            wave, total = int(a[1].split("/")[0]), int(a[1].split("/")[1])
-        elif a[0] == "WAVE":
-            waves.append({"wave": int(a[1]), "state": a[2], **{k: int(v) for k, v in kv.items() if v.isdigit()}})
-        elif a[0] == "MISSION":
-            total = int(kv["waves"]) if kv["waves"].isdigit() else 0
-        elif a[0] == "RESULT":
-            why = x.split("why=", 1)[1]
+        try:
+            if a[0] == "BEGIN":
+                wave, total = int(a[1].split("/")[0]), int(a[1].split("/")[1])
+            elif a[0] == "WAVE":
+                waves.append({"wave": int(a[1]), "state": a[2], **{k: int(v) for k, v in kv.items() if v.isdigit()}})
+            elif a[0] == "MISSION":
+                total = int(kv["waves"]) if kv["waves"].isdigit() else 0
+            elif a[0] == "RESULT":
+                why = x.split("why=", 1)[1]
+        except (IndexError, KeyError, ValueError):  # a line the console cut short, or another one written into it (#708)
+            continue
     won = {w["wave"] for w in waves if w["state"] == "OK"}
     first = next((w for w in waves if w["wave"] == 1), {})
     ended = any(x.startswith("RESULT") for x in lines)
@@ -185,6 +188,11 @@ def worker(slot, jobs, tries):
             r, text = play(slot, job, attempt)
         except Exception as e:  # a fault of the test itself must not look like a passed mission
             r, text = dict(job, status="FAIL", why=f"test fault: {type(e).__name__}: {e}"[:200], attempt=attempt), ""
+            try:  # keep the server's console for the fault, if it is still there
+                with open(f"{ROOT}/w/{slot}/console.log", "rb") as f:
+                    text = IP.sub("[ip]", f.read().decode("utf-8", "replace"))
+            except OSError:
+                pass
         name = f"{job['mission']}.{attempt}"
         with open(f"{OUT}/{name}.json", "w") as f:
             json.dump(r, f)

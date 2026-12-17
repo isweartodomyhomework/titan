@@ -39,3 +39,9 @@ gh workflow run mission-test.yml -f run=run1
 `launch.py` lists the environment it needs. The secret `MISSION_TEST_RESULTS` is the address of the results container
 with a token that can only read it. Servers have no network, so they are never on the server list. No machine holds an
 Azure or GitHub login. Delete the empty scale sets and networks of a run when its table is posted.
+
+## Results
+
+Run mt1217b (17 Dec 2026, [#708](https://github.com/titantf/titan/issues/708)): 1,180 of 1,251 missions passed. The
+missions that crash, hang or stop in a wave are out of play: `game/custom/mvm/missions-pulled.txt` lists each with
+why, and `inventory.py` leaves them out of the next run. Missions that bots only lose stay in play.

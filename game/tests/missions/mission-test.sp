@@ -400,15 +400,22 @@ bool Load()
 			g_asked = g_t;
 			strcopy(g_before, sizeof(g_before), now);
 			Say("BEFORE %s", now);
+			// Emptied, so that the asked mission counts as loaded even when it was the random one and gives
+			// itself a display name (#708: mvm_jungleworks_rc1_exp_nullified_processor).
+			int e = Resource();
+			if (e != -1)
+			{
+				SetEntPropString(e, Prop_Send, "m_iszMvMPopfileName", "");
+			}
 			ServerCommand("tf_mvm_popfile \"%s\"", g_mission);
 		}
 		else if (g_t > 120) Finish("the map did not start");
 		return false;
 	}
 	if (g_t < g_asked + 6) return false;
-	// A mission may give itself a display name, so "other than before" also counts as loaded.
+	// A mission may give itself a display name, so any name since the one emptied above counts as loaded.
 	g_waves = Res("m_nMannVsMachineMaxWaveCount");
-	bool ok = g_waves > 0 && (StrEqual(now, g_mission, false) || !StrEqual(now, g_before, false));
+	bool ok = g_waves > 0 && now[0] != '\0';
 	if (!ok && g_t < g_asked + 20) return false;
 	Say("MISSION %s now=%s waves=%d ents=%d", ok ? "OK" : "FAIL", now, g_waves, GetEntityCount());
 	if (!ok) { Finish("the mission did not load"); return false; }

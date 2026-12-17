@@ -220,7 +220,6 @@ mvm_sealand
 mvm_sequoia_rc4
 mvm_sewer_invasion_b7
 mvm_sewer_invasion_event_b7
-mvm_shadows_b3
 mvm_shank_rc4
 mvm_sharp_rc9
 mvm_shipper_b4

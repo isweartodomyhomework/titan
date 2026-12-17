@@ -14,6 +14,9 @@ edited (`mvm_pu_engineer.txt`, `mvm_pu_demoman.txt`: one wrong attribute name ea
 - `population-community/`: missions of the old titan MvM servers' community maps (titantf/titan#59), by their
   original authors, with the templates they `#base`. Installed into the same folder. Missions that need
   the sigsegv extension, or that have a wave no robot can spawn for, are left out.
+  `missions-pulled.txt` names the missions that `titan-mvm` never picks or offers, each with why (they crash, hang or
+  stop in a wave, titantf/titan#708). It covers the old servers' missions in `tf/custom/titan-mvm-archive` too, which
+  the game reads before a copy here.
   Newer community maps (titantf/titan#703) come from the Steam Workshop, with the missions their
   authors released there or on potato.tf ([ArchiveAssets](https://github.com/potato-tf/ArchiveAssets)).
   All credit goes to the mappers and mission writers; the files are kept as released:
