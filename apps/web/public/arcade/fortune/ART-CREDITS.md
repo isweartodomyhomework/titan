@@ -58,6 +58,7 @@ Each map's own 2D skybox, its four side faces joined into one strip.
 | `dustbowl.webp` | `materials/skybox/sky_dustbowl_01side.vtf` (and its mirror image) |
 | `upward.webp` | `materials/skybox/sky_upwardside.vtf` (and its mirror image) |
 | `thundermountain.webp` | `materials/skybox/sky_alpinestorm_01{ft,rt,bk,lf}.vtf` |
+| `harvest.webp` | `materials/skybox/sky_harvest_01_side.vtf` (and its mirror image) |
 
 ## Ground (`ground/`)
 
@@ -73,6 +74,7 @@ The base texture of each map's main ground material.
 | `dustbowl.webp` | `materials/nature/rockground002.vmt` (`$basetexture`) |
 | `upward.webp` | `materials/coalmines/blendgroundtograss_coalmines.vmt` (`$basetexture`) |
 | `thundermountain.webp` | `materials/nature/blendgroundtograss008.vmt` (`$basetexture2`) |
+| `harvest.webp` | `materials/harvest/ground_to_green_grass_001.vmt` (`$basetexture`) |
 
 ## Landmarks (`maps/<map>/`)
 
@@ -123,6 +125,11 @@ part of the map kept, in Source units `[x0, y0, z0, x1, y1, z1]`.
 | | `thundermountain/sawmill` The Sawmill | `[-4020, 1250, 300, -3050, 2400, 2200]` |
 | | `thundermountain/barn` The Barn | `[-4650, -850, 0, -3250, 260, 2200]` |
 | | `thundermountain/binksi-logging` Binksi Logging | `[2950, 3850, 0, 5000, 5700, 2200]` |
+| `maps/koth_harvest_final.bsp` | `harvest/red-farmhouse` RED Farmhouse | `[-1720, -1870, -400, 270, -230, 1100]` |
+| | `harvest/center-shed` Center Shed | `[-380, -250, -400, 380, 250, 1100]` |
+| | `harvest/blu-farmhouse` BLU Farmhouse | `[-270, 230, -400, 1720, 1870, 1100]` |
+| | `harvest/red-side-shed` RED Side Shed | `[720, -1280, -400, 1180, -770, 1100]` |
+| | `harvest/blu-side-shed` BLU Side Shed | `[-1180, 770, -400, -720, 1280, 1100]` |
 
 Scenery that is never built:
 

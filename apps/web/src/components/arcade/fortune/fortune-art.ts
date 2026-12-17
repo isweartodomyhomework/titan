@@ -124,6 +124,19 @@ const SCENES: Readonly<Record<string, FortuneSceneArt>> = {
 		},
 		sky: "#665f66",
 	},
+	harvest: {
+		decor: [],
+		ground: "#a48454",
+		haze: "#e7ca97",
+		pieces: {
+			"blu-farmhouse": piece(32, 960, 561, 82, 39),
+			"blu-side-shed": piece(27, 960, 662, 69, 75),
+			"center-shed": piece(29, 960, 613, 50, 37),
+			"red-farmhouse": piece(32, 960, 616, 18, 39),
+			"red-side-shed": piece(27, 960, 661, 31, 75),
+		},
+		sky: "#c49f6a",
+	},
 	thundermountain: {
 		decor: [],
 		ground: "#43462f",
