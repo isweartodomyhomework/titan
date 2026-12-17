@@ -12,23 +12,25 @@
 // - publishes the locked count as titan_edicts_locked. Titan_EntityRoom()
 //   (common/entity.inc) counts it as used, so cosmetic and loot spawns stop
 //   while the real table is still safe;
-// - raises Edict Limiter's spawn block (ed_lowedict_block_threshold) by the
-//   same count, so the engine's own spawns are refused for a moment instead
-//   of crashing the server. This must follow each free at once: a boss or a
-//   round of explosions frees and refills hundreds within one tick. Without
-//   that plugin only the first part works;
+// - refuses new short-lived entities (projectiles, drops, ragdolls, effects:
+//   CEntityFactoryDictionary::Create returns nothing, which the game and
+//   plugins handle) while fewer than EDICTS_BLOCK_MARGIN edicts are really
+//   free. Other classes are never refused: the game crashes on some of them
+//   (a map light's beam during a round restart). Edict Limiter's own block
+//   (ed_lowedict_block_threshold) never triggers on our servers: a test with
+//   the threshold at 1,900 and 1,250 free still spawned everything;
 // - removes dropped weapons and ammo packs while fewer than
 //   EDICTS_SWEEP_FREE slots are really free, a few per tick.
 // `sm_edicts` prints the numbers; the map's peak is logged at map end.
 
+#undef REQUIRE_EXTENSIONS
+#include <dhooks>
+#define REQUIRE_EXTENSIONS
+
 #define EDICTS_TICK 0.1
 #define EDICTS_LOCK_TICKS 13
-// Room kept for spawns Edict Limiter never refuses (scenes, viewmodels,
-// info_target and others). 32 players dying in one tick on x1000 needed more
-// than 48.
+// Room kept for the classes that are never refused.
 #define EDICTS_BLOCK_MARGIN 256
-// Edict Limiter's highest accepted block threshold.
-#define EDICTS_BLOCK_MAX 1920
 #define EDICTS_SWEEP_FREE 640
 #define EDICTS_SWEEP_MAX 16
 #define EDICTS_LOG_EVERY 300
@@ -40,19 +42,77 @@ int g_iEdLocked;
 int g_iEdLockedNow;
 // Off from map end to map start: the teardown frees every edict at once.
 bool g_bEdLive;
+bool g_bEdBlock;
 int g_iEdPeak;
 int g_iEdPeakUsed;
 int g_iEdPeakLocked;
 int g_iEdMaxUsed;
 int g_iEdSwept;
+int g_iEdRefused;
 int g_iEdTightTicks;
 ConVar g_cvEdLocked;
-ConVar g_cvEdBlock;
+StringMap g_smEdRefuse;
 
 void Edicts_Init()
 {
 	g_cvEdLocked = CreateConVar("titan_edicts_locked", "0", "Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom().", FCVAR_DONTRECORD);
 	RegAdminCmd("sm_edicts", Command_Edicts, ADMFLAG_GENERIC, "Edicts in use, recently freed and free, and this map's peak.");
+
+	// Refused near the limit, besides every tf_projectile_*: short-lived, and
+	// their creators check for a missing entity.
+	static const char refuse[][] = {
+		"tf_ammo_pack", "tf_dropped_weapon", "tf_ragdoll", "halloween_souls_pack",
+		"tf_halloween_pickup", "info_particle_system", "env_sprite", "env_spritetrail",
+		"prop_physics_override", "prop_dynamic_override"
+	};
+	g_smEdRefuse = new StringMap();
+	for (int i = 0; i < sizeof(refuse); i++)
+	{
+		g_smEdRefuse.SetValue(refuse[i], true);
+	}
+	Edicts_HookCreate();
+}
+
+/** Detours the engine's entity factory so spawns can be refused near the limit. */
+static void Edicts_HookCreate()
+{
+	if (GetFeatureStatus(FeatureType_Native, "DynamicDetour.FromConf") != FeatureStatus_Available)
+	{
+		LogError("Edict guard: DHooks missing, spawns are not refused near the limit");
+		return;
+	}
+	GameData conf = new GameData("tf2.titan");
+	if (conf == null)
+	{
+		LogError("Edict guard: gamedata tf2.titan missing, spawns are not refused near the limit");
+		return;
+	}
+	DynamicDetour detour = DynamicDetour.FromConf(conf, "CEntityFactoryDictionary::Create");
+	delete conf;
+	if (detour == null || !detour.Enable(Hook_Pre, Detour_EdictsCreate))
+	{
+		LogError("Edict guard: CEntityFactoryDictionary::Create not hooked, spawns are not refused near the limit");
+		return;
+	}
+	g_bEdBlock = true;
+}
+
+public MRESReturn Detour_EdictsCreate(Address factory, DHookReturn result, DHookParam params)
+{
+	if (!g_bEdLive || GetMaxEntities() - GetEntityCount() - g_iEdLockedNow >= EDICTS_BLOCK_MARGIN)
+	{
+		return MRES_Ignored;
+	}
+	char classname[64];
+	params.GetString(1, classname, sizeof(classname));
+	bool refuse;
+	if (strncmp(classname, "tf_projectile_", 14) != 0 && !g_smEdRefuse.GetValue(classname, refuse))
+	{
+		return MRES_Ignored;
+	}
+	g_iEdRefused++;
+	result.Value = 0;
+	return MRES_Supercede;
 }
 
 void Edicts_OnMapStart()
@@ -61,8 +121,7 @@ void Edicts_OnMapStart()
 	{
 		g_iEdFreed[i] = 0;
 	}
-	g_iEdPeak = g_iEdPeakUsed = g_iEdPeakLocked = g_iEdMaxUsed = g_iEdSwept = g_iEdTightTicks = 0;
-	g_cvEdBlock = FindConVar("ed_lowedict_block_threshold");
+	g_iEdPeak = g_iEdPeakUsed = g_iEdPeakLocked = g_iEdMaxUsed = g_iEdSwept = g_iEdRefused = g_iEdTightTicks = 0;
 	g_iEdLockedNow = 0;
 	Edicts_Publish(0);
 	g_bEdLive = true;
@@ -75,16 +134,13 @@ void Edicts_OnMapEnd()
 	Edicts_Publish(0);
 	// The recently freed count is an upper bound: round restarts free and
 	// refill hundreds of edicts at once, so the busiest moment can pass the limit.
-	LogMessage("Edicts on this map: up to %d of %d in use; busiest moment %d in use + %d recently freed; %d s near the limit, %d drops cleared",
-		g_iEdMaxUsed, GetMaxEntities(), g_iEdPeakUsed, g_iEdPeakLocked, g_iEdTightTicks / 10, g_iEdSwept);
+	LogMessage("Edicts on this map: up to %d of %d in use; busiest moment %d in use + %d recently freed; %d s near the limit, %d drops cleared, %d spawns refused",
+		g_iEdMaxUsed, GetMaxEntities(), g_iEdPeakUsed, g_iEdPeakLocked, g_iEdTightTicks / 10, g_iEdSwept, g_iEdRefused);
 }
 
 void Edicts_OnPluginEnd()
 {
-	if (g_cvEdBlock != null)
-	{
-		g_cvEdBlock.RestoreDefault();
-	}
+	g_bEdLive = false;
 }
 
 void Edicts_OnEntityDestroyed(int entity)
@@ -97,16 +153,12 @@ void Edicts_OnEntityDestroyed(int entity)
 	}
 }
 
-/** Tell Titan_EntityRoom() and Edict Limiter how many edicts are locked. */
+/** Tell Titan_EntityRoom() how many edicts are locked. */
 static void Edicts_Publish(int locked)
 {
 	if (g_cvEdLocked != null)
 	{
 		g_cvEdLocked.IntValue = locked;
-	}
-	if (g_cvEdBlock != null)
-	{
-		g_cvEdBlock.IntValue = locked + EDICTS_BLOCK_MARGIN < EDICTS_BLOCK_MAX ? locked + EDICTS_BLOCK_MARGIN : EDICTS_BLOCK_MAX;
 	}
 }
 
@@ -144,8 +196,8 @@ public Action Timer_Edicts(Handle timer)
 		g_iEdSwept += Edicts_Sweep(EDICTS_SWEEP_MAX);
 		if (g_iEdTightTicks % EDICTS_LOG_EVERY == 1)
 		{
-			LogMessage("Edicts near the limit: %d in use, %d recently freed, %d free; spawn block below %d free",
-				g_iEdUsed, locked, room, locked + EDICTS_BLOCK_MARGIN);
+			LogMessage("Edicts near the limit: %d in use, %d recently freed, %d free; %d spawns refused so far",
+				g_iEdUsed, locked, room, g_iEdRefused);
 		}
 	}
 	return Plugin_Continue;
@@ -170,8 +222,8 @@ int Edicts_Sweep(int max)
 
 public Action Command_Edicts(int client, int args)
 {
-	ReplyToCommand(client, "[titan] Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn block: %s.",
+	ReplyToCommand(client, "[titan] Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn guard: %s, %d refused this map.",
 		g_iEdUsed, g_iEdLocked, GetMaxEntities() - g_iEdUsed - g_iEdLocked, GetMaxEntities(), g_iEdMaxUsed,
-		g_cvEdBlock != null ? "on" : "Edict Limiter not loaded");
+		g_bEdBlock ? "on" : "off (see the error log)", g_iEdRefused);
 	return Plugin_Handled;
 }

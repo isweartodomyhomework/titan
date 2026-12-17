@@ -23,10 +23,18 @@ describe("edict watchdog", () => {
 		expect(server).toContain("Edicts_OnEntityDestroyed(entity);");
 	});
 
-	test("the watchdog publishes the locked count and keeps Edict Limiter's block above it", () => {
+	test("the watchdog publishes the locked count and refuses short-lived spawns near the limit", () => {
 		const edicts = read("titan-server/edicts.sp");
 		expect(edicts).toContain('"titan_edicts_locked"');
-		expect(edicts).toContain('"ed_lowedict_block_threshold"');
+		expect(edicts).toContain(
+			'DynamicDetour.FromConf(conf, "CEntityFactoryDictionary::Create")'
+		);
+		expect(edicts).toContain('strncmp(classname, "tf_projectile_", 14)');
+		const gamedata = readFileSync(
+			join(SCRIPTING, "..", "gamedata", "tf2.titan.txt"),
+			"utf8"
+		);
+		expect(gamedata).toContain("@_ZN24CEntityFactoryDictionary6CreateEPKc");
 	});
 
 	test("Titan_EntityRoom counts recently freed edicts as used", () => {

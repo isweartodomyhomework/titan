@@ -2,6 +2,25 @@
 {
 	"tf"
 	{
+		"Functions"
+		{
+			// titan-server edict guard (#730): refuses spawns near the edict limit.
+			"CEntityFactoryDictionary::Create"
+			{
+				"signature"	"CEntityFactoryDictionary::Create"
+				"callconv"	"thiscall"
+				"return"	"int"
+				"this"		"address"
+				"arguments"
+				{
+					"pClassName"
+					{
+						"type"	"charptr"
+					}
+				}
+			}
+		}
+		
 		"Offsets"
 		{
 			"EquipWearable"
@@ -25,6 +44,13 @@
 		
 		"Signatures"
 		{
+			"CEntityFactoryDictionary::Create"
+			{
+				"library"	"server"
+				"windows"	"\x55\x8B\xEC\x8B\x01\x56\x8B\x75\x08\x56\xFF\x50\x0C"
+				"linux"		"@_ZN24CEntityFactoryDictionary6CreateEPKc"
+			}
+			
 			"CPopulationManager::UpdateObjectiveResource"
 			{
 				"library"	"server"

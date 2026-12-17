@@ -339,13 +339,15 @@ list names it. `GiveBotsMoreWeapons` stays always-on: some mode configs unload i
 The engine has 2048 edicts and hands a freed one out again only about a second later. On x1000,
 rockets, pipes, syringes, ragdolls and drops can free several hundred a second, so a full server can
 crash with `ED_Alloc: no free edicts` while far fewer are in use (a 32-player bot test did, titantf/titan#730).
-`titan-server` counts the edicts freed in the last 1.3 s every 0.1 s and publishes the number as
+`titan-server` counts the edicts freed in the last 1.3 s and publishes the number as
 `titan_edicts_locked`: `Titan_EntityRoom()` counts them as used, so titan's cosmetic and loot spawns
-stop early. It also sets Edict Limiter's `ed_lowedict_block_threshold` to that number plus 256, so the
-engine's own spawns are refused for a moment instead of crashing, and it clears dropped weapons and
-ammo packs while fewer than 640 edicts are free. The 256 is room for what Edict Limiter never refuses.
-`sm_edicts` shows the numbers; each map's
-highest use is in the SourceMod log (`Edicts on this map: up to ...`). Keep `EdictLimiter` in `TITAN_HUB_PLUGINS`.
+stop early. While fewer than 256 edicts are really free it refuses new projectiles, drops, ragdolls
+and effects (a DHooks detour of `CEntityFactoryDictionary::Create`, in the `tf2.titan` gamedata), and
+it clears dropped weapons and ammo packs while fewer than 640 are free. Other classes are never
+refused: the game crashes on some (a map light's beam during a round restart). Edict Limiter's own
+spawn block never triggers on our servers, so do not rely on `ed_lowedict_block_threshold`.
+`sm_edicts` shows the numbers and the refused spawns; each map's highest use is in the SourceMod
+log (`Edicts on this map: up to ...`).
 `tf2-comp-fixes` has every fix off by default. `tf_econ_data` and `tf2items_giveweapon` stay out of the
 list: the mode configs load them and `unload_gamemodes.cfg` unloads them.
 
