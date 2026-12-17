@@ -1,9 +1,10 @@
 // The game part of the bot's backend API (/api/discord/bot/season, /servers,
-// /profile): the shapes the game commands show, and the calls for them
-// (backend.ts).
+// /profile, and /contracts and /challenge from backend-progress.ts): the
+// shapes the game commands show, and the calls for them (backend.ts).
 import { z } from "zod";
 
 import { playerSchema, type Wanted } from "./backend-player";
+import { type ProgressBackend, progressBackend } from "./backend-progress";
 
 /** One backend call: checked answer or a BackendError (backend.ts). */
 export type Call = <T>(
@@ -118,7 +119,7 @@ export type ProfileLookup = z.infer<typeof profileSchema>;
 
 /* ---------------------------------- calls --------------------------------- */
 
-export interface GameBackend {
+export interface GameBackend extends ProgressBackend {
 	/** A player's profile by name, or behind a Discord account. */
 	profile: (wanted: Wanted) => Promise<ProfileLookup>;
 	/** The current season, its top players and the asker's own standing. */
@@ -131,6 +132,7 @@ export function gameBackend(call: Call): GameBackend {
 	const asker = (discordId: string | null) =>
 		discordId === null ? {} : { discordId };
 	return {
+		...progressBackend(call),
 		profile: (wanted) =>
 			"query" in wanted
 				? call(

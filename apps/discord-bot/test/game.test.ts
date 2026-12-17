@@ -2,52 +2,10 @@
 // there is nothing to show.
 import { describe, expect, test } from "bun:test";
 
-import type { Backend } from "../src/backend";
-import type { PanelSpec } from "../src/cards/panel";
-import { createCommands } from "../src/commands";
-import { interactionSchema } from "../src/interaction";
 import { timeLeft } from "../src/text";
-import { command, fakeBackend, ID } from "./fixtures";
+import { ID } from "./fixtures";
+import { bot, SITE } from "./game-bot";
 import { NOW, SERVER_ID, season, servers, YOU } from "./game-fixtures";
-
-const SITE = "https://hype.example.com";
-const EPHEMERAL = 64;
-
-function bot(over: Partial<Backend> = {}) {
-	const fake = fakeBackend();
-	const handle = createCommands({
-		backend: { ...fake.backend, ...over },
-		color: 0,
-		now: () => NOW,
-		siteName: "Hype",
-		siteUrl: SITE,
-	});
-	const run = async (
-		name: string,
-		id = ID.alpha,
-		options?: { name: string; type: number; value: unknown }[]
-	) => {
-		const res = await handle(
-			interactionSchema.parse(command(name, id, options))
-		);
-		const embed = res.data?.embeds?.[0] as
-			| { description: string; title: string; url: string }
-			| undefined;
-		const buttons = (
-			(res.data?.components?.[0] ?? { components: [] }) as {
-				components: { label: string; url: string }[];
-			}
-		).components;
-		return {
-			buttons,
-			card: res.card as PanelSpec | undefined,
-			content: res.data?.content,
-			embed,
-			private: res.data?.flags === EPHEMERAL,
-		};
-	};
-	return { calls: fake.calls, run };
-}
 
 describe("time left", () => {
 	test("days, then hours, then the end", () => {

@@ -51174,6 +51174,428 @@
 				"summary": "Current user, or null when signed out"
 			}
 		},
+		"/api/discord/bot/challenge": {
+			"get": {
+				"operationId": "get_api_discord_bot_challenge",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"top": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"points": {
+														"type": "number"
+													},
+													"rank": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"name",
+													"points",
+													"rank"
+												],
+												"additionalProperties": false
+											}
+										},
+										"week": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"completedAt": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"format": "date-time",
+																	"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"endsAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														},
+														"goal": {
+															"type": "number"
+														},
+														"name": {
+															"type": "string"
+														},
+														"number": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"participants": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"progress": {
+															"type": "number"
+														},
+														"status": {
+															"type": "string",
+															"enum": [
+																"active",
+																"completed"
+															]
+														}
+													},
+													"required": [
+														"completedAt",
+														"endsAt",
+														"goal",
+														"name",
+														"number",
+														"participants",
+														"progress",
+														"status"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"you": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"points": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"private": {
+															"type": "boolean"
+														},
+														"rank": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"points",
+														"private",
+														"rank"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"top",
+										"week",
+										"you"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "The community challenge for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. This week's community challenge (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no challenge runs, or the challenges flag is off.",
+				"parameters": [
+					{
+						"in": "header",
+						"name": "x-discord-user-id",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{15,22}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/contracts": {
+			"get": {
+				"operationId": "get_api_discord_bot_contracts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"contracts": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"deadline": {
+																"anyOf": [
+																	{
+																		"type": "string",
+																		"format": "date-time",
+																		"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"goal": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"kind": {
+																"type": "string",
+																"enum": [
+																	"job",
+																	"side",
+																	"class",
+																	"quest",
+																	"challenge"
+																]
+															},
+															"name": {
+																"type": "string"
+															},
+															"progress": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"status": {
+																"type": "string",
+																"enum": [
+																	"active",
+																	"complete"
+																]
+															}
+														},
+														"required": [
+															"deadline",
+															"goal",
+															"kind",
+															"name",
+															"progress",
+															"status"
+														],
+														"additionalProperties": false
+													}
+												},
+												"held": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991
+												},
+												"nextRestockAt": {
+													"type": "string",
+													"format": "date-time",
+													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+												},
+												"private": {
+													"type": "boolean"
+												},
+												"quests": {
+													"type": "object",
+													"properties": {
+														"active": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"max": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"active",
+														"max"
+													],
+													"additionalProperties": false
+												},
+												"side": {
+													"type": "object",
+													"properties": {
+														"perDay": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"today": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"perDay",
+														"today"
+													],
+													"additionalProperties": false
+												},
+												"status": {
+													"type": "string",
+													"const": "ok"
+												}
+											},
+											"required": [
+												"contracts",
+												"held",
+												"nextRestockAt",
+												"private",
+												"quests",
+												"side",
+												"status"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"const": "not_linked"
+												}
+											},
+											"required": [
+												"status"
+											],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "The asker's contracts for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The running contracts, quests and challenge packs of the player linked to the Discord account in the header (the contracts hub of GET /api/progression/hub), at most 10 with progress and time limit, and the quest and side contract slots. status \"not_linked\": no linked account. private true means the profile is private: the bot answers the asker only.",
+				"parameters": [
+					{
+						"in": "header",
+						"name": "x-discord-user-id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{15,22}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
 		"/api/discord/bot/leaderboards/{board}": {
 			"get": {
 				"operationId": "get_api_discord_bot_leaderboards_board",

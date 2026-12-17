@@ -3,6 +3,8 @@
 import type { Backend } from "../src/backend";
 import type { CardSpec } from "../src/cards/frame";
 import { type Command, commandContext } from "../src/context";
+import { challengeCommand } from "../src/game/challenge";
+import { contractsCommand } from "../src/game/contracts";
 import { profileCommand } from "../src/game/profile";
 import { seasonCommand } from "../src/game/season";
 import { serversCommand } from "../src/game/servers";
@@ -15,6 +17,7 @@ import {
 	servers,
 	YOU,
 } from "./game-fixtures";
+import { challenge, contracts } from "./progress-fixtures";
 
 type Over = Partial<Backend>;
 type Make = (ctx: ReturnType<typeof commandContext>) => Command;
@@ -56,6 +59,17 @@ export const PANEL_SPECS: Record<string, CardSpec> = {
 					xpForNextLevel: 2000,
 					xpIntoLevel: 0,
 				})
+			),
+	}),
+	challenge: await panel(challengeCommand),
+	"challenge-not-linked": await panel(challengeCommand, {
+		challenge: () => Promise.resolve(challenge({ you: null })),
+	}),
+	contracts: await panel(contractsCommand),
+	"contracts-empty": await panel(contractsCommand, {
+		contracts: () =>
+			Promise.resolve(
+				contracts({ contracts: [], held: 0, quests: { active: 0, max: 5 } })
 			),
 	}),
 	season: await panel(seasonCommand),

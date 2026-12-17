@@ -4,18 +4,26 @@
 //   GET /bot/season    the current season, its top players, the asker's standing
 //   GET /bot/servers   the game servers that are up
 //   GET /bot/profile   a player's profile by name, or behind a Discord account
+//   GET /bot/contracts the asker's running contracts, quests and packs
+//   GET /bot/challenge this week's community challenge and the asker's part
 import { Hono } from "hono";
 import { z } from "zod";
 
 import { badRequest } from "../lib/errors";
 import { type AppEnv, validate } from "../lib/http";
 import { describe } from "../lib/route-meta";
+import { challengeView } from "../services/discord-bot/challenge";
+import { contractsView } from "../services/discord-bot/contracts";
 import {
 	profileLookupSchema,
 	seasonViewSchema,
 	serversViewSchema,
 } from "../services/discord-bot/game-schemas";
 import { profileLookup } from "../services/discord-bot/profile";
+import {
+	challengeViewSchema,
+	contractsViewSchema,
+} from "../services/discord-bot/progress-schemas";
 import {
 	DISCORD_USER_HEADER,
 	discordUserHeaderSchema,
@@ -78,4 +86,28 @@ export const discordGameRoutes = (authNote: string, idNote: string) =>
 					await profileLookup({ discordId, self: self === "true" })
 				);
 			}
+		)
+		.get(
+			"/contracts",
+			describe({
+				description: `${authNote} ${idNote} The running contracts, quests and challenge packs of the player linked to the Discord account in the header (the contracts hub of GET /api/progression/hub), at most 10 with progress and time limit, and the quest and side contract slots. status "not_linked": no linked account. private true means the profile is private: the bot answers the asker only.`,
+				response: contractsViewSchema,
+				summary: "The asker's contracts for the Discord bot",
+				tags: ["discord"],
+			}),
+			validate("header", discordUserHeaderSchema),
+			async (c) =>
+				c.json(await contractsView(c.req.valid("header")[DISCORD_USER_HEADER]))
+		)
+		.get(
+			"/challenge",
+			describe({
+				description: `${authNote} ${idNote} This week's community challenge (GET /api/challenges/community): progress, players, the top 5 contributors and, when the header names a linked Discord account, that player's points and place. week null: no challenge runs, or the challenges flag is off.`,
+				response: challengeViewSchema,
+				summary: "The community challenge for the Discord bot",
+				tags: ["discord"],
+			}),
+			validate("header", askerHeader),
+			async (c) =>
+				c.json(await challengeView(c.req.valid("header")[DISCORD_USER_HEADER]))
 		);

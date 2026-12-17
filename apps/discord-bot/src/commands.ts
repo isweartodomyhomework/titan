@@ -30,6 +30,8 @@ import {
 	SHARING_STATES,
 	type SharingState,
 } from "./definitions";
+import { challengeCommand } from "./game/challenge";
+import { contractsCommand } from "./game/contracts";
 import { nobodyNamed, notShown, wantedPlayer } from "./game/player-option";
 import { profileCommand } from "./game/profile";
 import { seasonCommand } from "./game/season";
@@ -227,6 +229,8 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 
 	const handlers: Record<string, Command> = {
 		bug: ticketCommand(context, "bug"),
+		challenge: challengeCommand(context),
+		contracts: contractsCommand(context),
 		leaderboard,
 		link,
 		profile: profileCommand(context),

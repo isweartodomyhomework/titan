@@ -1,0 +1,87 @@
+// /challenge: this week's community challenge, how far everyone got, the top
+// contributors and the asker's own part.
+import type { ChallengeView } from "../backend-progress";
+import type { PanelBlock } from "../cards/panel";
+import type { Command, CommandContext } from "../context";
+import { invoker, linkButton, reply } from "../interaction";
+import { num, timeLeft } from "../text";
+import { panelReply } from "./panel-reply";
+
+type Week = NonNullable<ChallengeView["week"]>;
+
+const PATH = "/challenges";
+
+function blocksOf({ top, you }: ChallengeView, week: Week): PanelBlock[] {
+	const goal = Math.max(week.goal, 1);
+	const blocks: PanelBlock[] = [
+		{
+			label: `Week ${num(week.number)}`,
+			note:
+				week.status === "completed"
+					? "Goal reached. Well played, everyone."
+					: `${num(Math.max(week.goal - week.progress, 0))} to go`,
+			share: Math.min(week.progress / goal, 1),
+			type: "progress",
+			value: `${num(week.progress)} / ${num(week.goal)}`,
+		},
+		{
+			items: [
+				{ label: "Players", value: num(week.participants) },
+				...(you
+					? [
+							{ label: "Your points", value: num(you.points) },
+							{
+								label: "Your place",
+								value: you.rank ? `#${num(you.rank)}` : "None",
+							},
+						]
+					: []),
+			],
+			type: "tiles",
+		},
+	];
+	if (top.length) {
+		blocks.push({
+			head: "Top players",
+			rows: top.map((r) => ({
+				rank: r.rank,
+				text: r.name,
+				values: [`${num(r.points)} points`],
+			})),
+			type: "rows",
+		});
+	}
+	if (!you) {
+		blocks.push({
+			text: "Link your Steam account with /link to see your own part here.",
+			type: "text",
+		});
+	}
+	return blocks;
+}
+
+export const challengeCommand =
+	(ctx: CommandContext): Command =>
+	async (i) => {
+		const me = invoker(i);
+		const view = await ctx.backend.challenge(me?.id ?? null);
+		const { week } = view;
+		if (!week) {
+			return reply({
+				components: [linkButton("Challenges", ctx.site(PATH))],
+				content: "No community challenge is running right now.",
+			});
+		}
+		return panelReply(ctx, {
+			blocks: blocksOf(view, week),
+			buttons: [["Challenges", PATH]],
+			name: "challenge",
+			// The numbers of a private profile are for its owner only.
+			private: view.you?.private === true,
+			right:
+				week.status === "completed"
+					? "Completed"
+					: timeLeft(week.endsAt, ctx.now()),
+			title: week.name,
+		});
+	};

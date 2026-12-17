@@ -414,6 +414,8 @@ describe("definitions", () => {
 			"rank",
 			"profile",
 			"season",
+			"contracts",
+			"challenge",
 			"servers",
 			"bug",
 			"ticket",

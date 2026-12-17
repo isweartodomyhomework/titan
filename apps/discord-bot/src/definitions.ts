@@ -107,6 +107,18 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
+		description: "Show your running contracts and how far each one is",
+		name: "contracts",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show this week's community challenge and the top players",
+		name: "challenge",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
 		description: "Show the servers that are up, and join one",
 		name: "servers",
 		type: 1,

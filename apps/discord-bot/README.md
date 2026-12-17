@@ -11,6 +11,8 @@ added the app to their own account (user install):
 | `/rank player:name` | Any public player by Steam name, SteamID or profile URL name |
 | `/profile [user] [player]` | Level and XP to the next one, playtime, guild and badges; same lookups and rules as `/rank` |
 | `/season` | The current season, your standing and next reward, the top players |
+| `/contracts` | Your running contracts, quests and challenge packs with progress, and the daily limits (needs a linked account) |
+| `/challenge` | This week's community challenge: progress to the goal, your points and place, the top players |
 | `/servers` | Servers that are up, with join buttons |
 | `/bug` | A form that files a bug report, with up to three files (needs a linked account) |
 | `/ticket` | The same for a support ticket |
