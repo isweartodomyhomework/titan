@@ -16,7 +16,7 @@
 #            (all instances gone: also rm /etc/systemd/system/plugin-pull@.service /etc/systemd/system/plugin-pull@.timer
 #            and rm -r /usr/local/lib/plugin-pull), then systemctl daemon-reload
 set -eu
-# linux amd64, from gh_<version>_checksums.txt of that release. At least 2.107.0: older ones compare only the start
+# linux amd64, from gh_<version>_checksums.txt of that release. At least 2.102.0: older ones compare only the start
 # of --signer-workflow.
 GH_VERSION=2.107.0
 GH_SHA256=3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270
