@@ -28,7 +28,7 @@ const page = (
 describe("nativeConfirmPage", () => {
 	test("names the app and the account and links both ways", async () => {
 		const html = await page().text();
-		expect(html).toContain("Sign in to Titan Desktop?");
+		expect(html).toContain("Sign in to Titan Launcher?");
 		expect(html).toContain("<strong>myst</strong>");
 		expect(html).toContain(">Titan</div>");
 		expect(html).not.toContain("Steam ID");

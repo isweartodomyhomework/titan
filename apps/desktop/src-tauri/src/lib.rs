@@ -1,4 +1,4 @@
-//! Titan Desktop — TF2 custom content manager for titan.tf.
+//! Titan Launcher — TF2 custom content manager for titan.tf.
 //!
 //! Modules:
 //! - `steam`    Steam + library discovery, VDF parser
@@ -14,6 +14,7 @@
 //! - `chat`     Titan chat (channels, messages, send)
 //! - `site_api` the site's API for pages drawn with its components (the feed)
 //! - `site_view` titan.tf pages inside the window (profiles)
+//! - `mac_name` macOS: the app folder takes the new name after an update
 //! - `window_chrome` caption that blends into the app (Orchard's approach)
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
 
@@ -30,8 +31,10 @@ pub mod favorites;
 pub mod fsutil;
 pub mod launcher;
 pub mod live;
+pub mod mac_name;
 pub mod menu;
 pub mod nav_layout;
+pub mod play;
 pub mod settings;
 pub mod site_api;
 pub mod site_view;
@@ -121,11 +124,14 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     updater::spawn_background_checks(app.handle());
-    log::info!("Titan Desktop {} started (site {site})", app.package_info().version);
+    log::info!("Titan Launcher {} started (site {site})", app.package_info().version);
     Ok(())
 }
 
 pub fn run() {
+    if mac_name::moved_to_new_name() {
+        return;
+    }
     let mut context = tauri::generate_context!();
     // Before the builder: the updater plugin reads its install mode at start.
     updater::configure(&mut context);
@@ -185,6 +191,7 @@ pub fn run() {
             content::cancel::cancel_content_operation,
             content::cancel::cancel_all_content_operations,
             custom::list_custom_entries,
+            custom::files::list_custom_entry_files,
             custom::set_custom_entry_enabled,
             custom::delete_custom_entry,
             custom::open_custom_folder,
@@ -200,6 +207,8 @@ pub fn run() {
             live::live_close,
             launcher::connect_server,
             launcher::launch_tf2,
+            play::tf2_state,
+            play::stop_tf2,
             launcher::toggle_favorite,
             auth::start_sign_in,
             auth::cancel_sign_in,
@@ -242,7 +251,7 @@ pub fn run() {
     let app = match app {
         Ok(app) => app,
         Err(e) => {
-            eprintln!("Titan Desktop failed to start: {e}");
+            eprintln!("Titan Launcher failed to start: {e}");
             std::process::exit(1);
         }
     };

@@ -1,4 +1,4 @@
-// Titan Desktop installer art, drawn as SVG (render.mjs turns it into the
+// Titan Launcher installer art, drawn as SVG (render.mjs turns it into the
 // bitmaps the installers read). One scene everywhere: the titan.tf mark on a
 // black night sky, a Titan blue fort wall with its gate, and a capture point
 // in front of it with a RED flag, a supply crate and an ammo box. Flat fills

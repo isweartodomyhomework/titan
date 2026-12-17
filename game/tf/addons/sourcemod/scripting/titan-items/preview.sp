@@ -129,7 +129,7 @@ static void Preview_Sound(int client, const char[] sound)
 	}
 	else if (g_bInstalled[client])
 	{
-		PrintToChat(client, "%sYou can't hear this yet: a content update is out. Get it in game with custom downloads allowed, or with Titan Desktop, then turn Custom Item Sounds on again at titan.tf/settings/game.", C_RED);
+		PrintToChat(client, "%sYou can't hear this yet: a content update is out. Get it in game with custom downloads allowed, or with Titan Launcher, then turn Custom Item Sounds on again at titan.tf/settings/game.", C_RED);
 	}
 	else
 	{

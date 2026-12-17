@@ -331,7 +331,7 @@ export const PLAYER_SETTINGS = [
 	...rows("sounds", GAME, [
 		flag("mute", "Custom Item Sounds", false, {
 			description:
-				"Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop.",
+				"Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Launcher.",
 			inverted: true,
 		}),
 		percent("volume", "Volume", 0),

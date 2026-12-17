@@ -19,7 +19,7 @@ export const SHA_DEB =
 
 /** A feed in the Tauri v2 updater format, as the publish step writes it. */
 export const feed = (platforms: Record<string, unknown>, extra = {}) => ({
-	notes: "First release of Titan Desktop.",
+	notes: "First release of Titan Launcher.",
 	platforms,
 	pub_date: "2026-12-07T02:00:00Z",
 	version: "v0.1.0",

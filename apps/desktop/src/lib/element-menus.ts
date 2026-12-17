@@ -115,7 +115,7 @@ export interface CustomMenuActions {
 	toggle: () => void;
 }
 
-/** A custom-folder entry: Enable or Disable, Show in folder, Delete. */
+/** An entry of the Installations page: Enable or Disable, Show in folder, Delete. */
 export function customMenuItems(
 	entry: { enabled: boolean },
 	actions: CustomMenuActions

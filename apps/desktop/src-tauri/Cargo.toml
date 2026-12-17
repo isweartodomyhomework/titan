@@ -1,7 +1,7 @@
 [package]
 name = "titan-desktop"
-version = "0.2.5"
-description = "Titan Desktop — TF2 custom content manager for titan.tf"
+version = "0.2.6"
+description = "Titan Launcher — TF2 custom content manager for titan.tf"
 authors = ["titan.tf"]
 license = "AGPL-3.0-only"
 edition = "2021"
@@ -56,6 +56,7 @@ tauri-plugin-updater = "2"
 tauri = { version = "2", features = ["unstable"] }
 
 [target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 winreg = "0.56"
 
 [dev-dependencies]

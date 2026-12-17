@@ -122,6 +122,33 @@ textarea,
 	transform: translateY(1px);
 }
 
+/* TF2 is running: the same block, quiet, with Stop in it. */
+.ln-playing {
+	color: var(--foreground);
+	background: color-mix(in oklab, var(--brand) 16%, var(--background));
+}
+.ln-stop {
+	color: var(--background);
+	background: var(--foreground);
+	transition:
+		opacity 160ms ease-out,
+		transform 160ms ease-out;
+}
+.ln-stop:disabled {
+	opacity: 0.5;
+}
+.ln-stop:hover:not(:disabled) {
+	opacity: 0.88;
+}
+.ln-stop:active:not(:disabled) {
+	transform: translateY(1px);
+}
+.ln-play:focus-visible,
+.ln-stop:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+
 /* Windows-style caption buttons (components/title-bar.tsx). */
 .ln-caption-btn {
 	display: inline-flex;

@@ -1,5 +1,5 @@
 // The Home page (issues #570 and #654) against the browser mock: the first
-// page on start, the header with Launch TF2 and Quick connect, live servers,
+// page on start, the header with Play and Quick connect, live servers,
 // downloads with Update all, the account card signed in and out and the
 // release notes.
 import { expect, test } from "@playwright/test";
@@ -18,7 +18,7 @@ test.describe("home", () => {
 		await expect(page.getByRole("region", { name: "Play" })).toBeVisible();
 	});
 
-	test("play: Launch TF2 and Quick connect to the busiest server with a free seat", async ({
+	test("play: Play and Quick connect to the busiest server with a free seat", async ({
 		page,
 	}) => {
 		const problems = watch(page);
@@ -31,7 +31,7 @@ test.describe("home", () => {
 			play.getByRole("heading", { name: "Ready to play" })
 		).toBeVisible();
 		await expect(
-			play.getByRole("button", { name: "Launch TF2" })
+			play.getByRole("button", { exact: true, name: "Play" })
 		).toBeEnabled();
 		await play
 			.getByRole("button", {

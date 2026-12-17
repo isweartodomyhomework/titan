@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tf2-state"
+description = "Enables the tf2_state command without any pre-configured scope."
+commands.allow = ["tf2_state"]
+
+[[permission]]
+identifier = "deny-tf2-state"
+description = "Denies the tf2_state command without any pre-configured scope."
+commands.deny = ["tf2_state"]

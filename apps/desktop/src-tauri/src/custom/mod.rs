@@ -1,8 +1,9 @@
 //! `tf/custom` manager: list entries (folders + VPKs) with type detection, sizes and conflicts;
-//! enable/disable (move to `tf/custom_disabled`); open; delete; backup/restore; old DLC cleanup.
+//! the files of one entry (`files`); enable/disable (move to `tf/custom_disabled`); open; delete; backup/restore; old DLC cleanup.
 
 pub mod backup;
 pub mod detect;
+pub mod files;
 pub mod legacy;
 pub mod park;
 
@@ -15,11 +16,12 @@ use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
 use self::detect::{classify, is_chunk_of, is_conflict_candidate, is_vpk_chunk, vpk_dir_stem, vpk_paths, ContentType};
+use self::files::{entry_files, Origin};
 use crate::content::manifest::{is_valid_key, PACK_PREFIX};
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
 use crate::state::AppState;
-use crate::tf2::{is_plain_name, Tf2Install};
+use crate::tf2::Tf2Install;
 
 /// Max conflict rows returned to the UI (the total is reported separately).
 const MAX_CONFLICTS: usize = 1000;
@@ -40,6 +42,7 @@ pub struct CustomEntry {
     pub kind: EntryKind,
     pub enabled: bool,
     pub content_type: ContentType,
+    pub origin: Origin,
     pub size: u64,
     pub file_count: u64,
     pub modified: Option<u64>,
@@ -107,6 +110,7 @@ fn scan_folder(path: &Path, name: &str, enabled: bool) -> Scanned {
             kind: EntryKind::Folder,
             enabled,
             content_type: classify(name, paths.iter().map(String::as_str)),
+            origin: Origin::of_folder(path, name, &paths),
             size,
             file_count: paths.len() as u64,
             modified,
@@ -140,6 +144,7 @@ fn scan_vpk(dir: &Path, name: &str, enabled: bool, siblings: &[String]) -> Scann
             kind: EntryKind::Vpk,
             enabled,
             content_type: classify(name, paths.iter().map(String::as_str)),
+            origin: Origin::Manual,
             size,
             file_count: paths.len() as u64,
             modified: meta.as_ref().and_then(modified_secs),
@@ -187,6 +192,7 @@ fn scan_dir(dir: &Path, enabled: bool) -> Vec<Scanned> {
                         kind: EntryKind::File,
                         enabled,
                         content_type: ContentType::Other,
+                        origin: Origin::of_file(name),
                         size: meta.as_ref().map_or(0, std::fs::Metadata::len),
                         file_count: 1,
                         modified: meta.as_ref().and_then(modified_secs),
@@ -260,37 +266,6 @@ pub fn overview_blocking(tf2: &Tf2Install) -> CustomOverview {
 pub async fn list_custom_entries(state: State<'_, AppState>) -> AppResult<CustomOverview> {
     let tf2 = state.tf2().await?;
     Ok(tokio::task::spawn_blocking(move || overview_blocking(&tf2)).await?)
-}
-
-/// Paths (entry + VPK chunks) that make up an entry.
-///
-/// `name` must be a plain name *and* exactly match an entry listed in `dir`
-/// (so names Windows would normalise, like `...` → the folder itself, can
-/// never select the folder). Symlinked entries are handled as links.
-fn entry_files(dir: &Path, name: &str) -> AppResult<Vec<PathBuf>> {
-    if !is_plain_name(name) {
-        return Err(AppError::UnsafePath(name.to_owned()));
-    }
-    let listed: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
-        .map(|read| {
-            read.filter_map(Result::ok)
-                .map(|e| (e.file_name().to_string_lossy().into_owned(), e.path()))
-                .collect()
-        })
-        .unwrap_or_default();
-    let Some((_, main)) = listed.iter().find(|(n, _)| n == name) else {
-        return Err(AppError::NotFound(name.to_owned()));
-    };
-    let mut out = vec![main.clone()];
-    if let Some(stem) = vpk_dir_stem(&name.to_ascii_lowercase()) {
-        out.extend(
-            listed
-                .iter()
-                .filter(|(file, _)| is_chunk_of(stem, file))
-                .map(|(_, path)| path.clone()),
-        );
-    }
-    Ok(out)
 }
 
 /// Job key for an entry: Titan packs share the content job of their pack so

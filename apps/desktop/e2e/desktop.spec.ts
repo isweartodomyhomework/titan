@@ -30,14 +30,17 @@ test.describe("every page", () => {
 		});
 	}
 
-	test("the theme toggle switches and persists without errors", async ({
+	test("the theme in Settings switches and persists without errors", async ({
 		page,
 	}) => {
 		const problems = watch(page);
-		await open(page, "content", ["no-auto-update"]);
+		await open(page, "settings", ["no-auto-update"]);
 		const html = page.locator("html");
 		await expect(html).toHaveClass(/dark/u);
-		await page.getByRole("button", { name: "Toggle theme" }).click();
+		await page
+			.getByRole("group", { name: "Theme" })
+			.getByRole("button", { name: "Light" })
+			.click();
 		await expect(html).toHaveClass(/light/u);
 		// A reload while Vite still serves the lazy mock modules aborts them.
 		await page.waitForLoadState("networkidle");
@@ -47,11 +50,11 @@ test.describe("every page", () => {
 	});
 });
 
-test.describe("custom folder", () => {
+test.describe("installations", () => {
 	test("unavailable folder: alert only, actions disabled", async ({ page }) => {
 		await open(page, "custom", ["no-tf2", "no-auto-update"]);
 		await expect(page.getByRole("alert")).toContainText(
-			"Custom folder unavailable"
+			"Installations unavailable"
 		);
 		await expect(page.getByText("Nothing here.")).toHaveCount(0);
 		await expect(page.getByRole("table")).toHaveCount(0);
@@ -439,7 +442,7 @@ test.describe("launcher updates", () => {
 		const problems = watch(page);
 		await open(page, "content", ["no-auto-update", "update-ready"]);
 		const prompt = page.getByRole("region", { name: "Update ready" });
-		await expect(prompt).toContainText("Titan Desktop 0.1.1 is downloaded");
+		await expect(prompt).toContainText("Titan Launcher 0.1.1 is downloaded");
 		expect(await seriousViolations(page)).toEqual([]);
 		await prompt.getByRole("button", { name: "Restart to update" }).click();
 		await expect(prompt).toBeHidden();

@@ -16,6 +16,9 @@ import {
 } from "./home";
 import type { FavoriteServer, Server } from "./types";
 
+/** Titan Desktop until 0.2.4, Titan Launcher since. */
+const NOTES_TITLE = /^Titan (?:Desktop|Launcher) \d/u;
+
 function server(
 	id: string,
 	players: number,
@@ -100,7 +103,7 @@ describe("release notes", () => {
 	test("a file gives its heading and bullet points", () => {
 		expect(parseNotes("0.1.2", files["../../release-notes/0.1.2.md"])).toEqual({
 			items: ["Two", "Bold two"],
-			title: "Titan Desktop 0.1.2",
+			title: "Titan Launcher 0.1.2",
 			version: "0.1.2",
 		});
 	});
@@ -118,7 +121,7 @@ describe("release notes", () => {
 		const dir = join(import.meta.dir, "../../release-notes");
 		for (const file of readdirSync(dir)) {
 			const notes = parseNotes(file, readFileSync(join(dir, file), "utf8"));
-			expect(notes.title).toStartWith("Titan Desktop");
+			expect(notes.title).toMatch(NOTES_TITLE);
 			expect(notes.items.length).toBeGreaterThan(0);
 		}
 	});

@@ -46,6 +46,7 @@ const asCustomEntry = (entry: LegacyEntry, now: number): CustomEntry => ({
 	kind: entry.kind,
 	modified: now - 86_400 * 700,
 	name: entry.name,
+	origin: { kind: "manual" },
 	size: entry.size,
 });
 

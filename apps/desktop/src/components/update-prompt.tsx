@@ -49,7 +49,7 @@ export function UpdatePrompt() {
 			<div className="min-w-0 flex-1">
 				<h2 className="font-semibold text-sm leading-9">Update ready</h2>
 				<p className="text-muted-foreground text-xs">
-					Titan Desktop {status.version} is downloaded. Restart to update, it
+					Titan Launcher {status.version} is downloaded. Restart to update, it
 					takes a few seconds.
 				</p>
 				<div className="mt-3 flex justify-end gap-2">

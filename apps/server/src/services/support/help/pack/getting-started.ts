@@ -144,7 +144,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 
 ## Things to watch out for
 
-- **Custom item sounds** download in game when you allow custom downloads in TF2 (Options, Multiplayer, Allow all custom files from server), or ahead of time with Titan Desktop from [Downloads](/downloads). This switch is on the website only.
+- **Custom item sounds** download in game when you allow custom downloads in TF2 (Options, Multiplayer, Allow all custom files from server), or ahead of time with Titan Launcher from [Downloads](/downloads). This switch is on the website only.
 - **Auto convert gems** turns the gems you earn on the servers into credits straight away.
 - The **Titan+** chat prefix needs an active [Titan+](/plus), and staff prefixes need a staff role.
 - The in-game HUD page can also hide your HUD, health, chat or crosshair. Those toggles are not saved to your account.

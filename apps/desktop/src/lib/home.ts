@@ -124,7 +124,7 @@ export function parseNotes(version: string, markdown: string): ReleaseNotes {
 		items: lines
 			.filter((line) => BULLET.test(line))
 			.map((line) => line.replace(BULLET, "").replaceAll("**", "")),
-		title: heading ? heading.replace(HEADING, "") : `Titan Desktop ${version}`,
+		title: heading ? heading.replace(HEADING, "") : `Titan Launcher ${version}`,
 		version,
 	};
 }

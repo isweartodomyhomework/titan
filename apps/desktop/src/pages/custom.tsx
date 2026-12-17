@@ -1,263 +1,46 @@
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
-import {
-	AlertDialog,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogTrigger,
-} from "@hype/ui/components/alert-dialog";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { Switch } from "@hype/ui/components/switch";
 import { cn } from "cn";
-import {
-	FileIcon,
-	FolderIcon,
-	FolderOpenIcon,
-	PackageIcon,
-	Trash2Icon,
-	TriangleAlertIcon,
-} from "lucide-react";
-import { useMemo, useState } from "react";
+import { FolderOpenIcon } from "lucide-react";
+import { useMemo } from "react";
 import type { BranchedMenuSection } from "../components/branched-menu";
 import { BranchedMenu } from "../components/branched-menu";
-import { ConfirmAction } from "../components/confirm-action";
-import { menuKeys, useContextMenu } from "../components/context-menu";
 import { BackupBar } from "../components/custom-backup-bar";
-import { PageBody, PageHeader, Stat } from "../components/page";
-import { customMenuItems } from "../lib/element-menus";
 import {
-	formatBytes,
-	formatNumber,
-	formatNumberFull,
-	timeAgo,
-} from "../lib/format";
-import { keys, useCommand, useCustom } from "../lib/queries";
+	InstallationRow,
+	MODIFIED_CELL,
+	TYPE_CELL,
+} from "../components/installation-row";
+import { PageBody, PageHeader, Stat } from "../components/page";
+import { formatBytes, formatNumber } from "../lib/format";
+import { filterEntries, type InstallFilter } from "../lib/installs";
+import { rowId, setInstallsView, useInstallsView } from "../lib/installs-view";
+import { useCommand, useCustom } from "../lib/queries";
 import { errorMessage } from "../lib/tauri";
-import type { ContentType, CustomEntry } from "../lib/types";
 
-const TYPE_LABEL: Record<ContentType, string> = {
-	config: "Config",
-	hitsound: "Hitsound",
-	hud: "HUD",
-	map: "Map",
-	other: "Other",
-	skin: "Skin / model",
-	sound: "Sounds",
-	titan_pack: "Titan pack",
-};
-
-/** Type chips in the team colours (index.css `.ln-team`), the rest plain. */
-const TYPE_TEAM: Partial<Record<ContentType, "blu" | "grn" | "red" | "ylw">> = {
-	hitsound: "ylw",
-	hud: "blu",
-	map: "grn",
-	skin: "red",
-};
-
-function TypeChip({ type }: { type: ContentType }) {
-	const team = TYPE_TEAM[type];
-	return (
-		<span
-			className={cn(
-				"inline-block rounded-full px-2.5 py-0.5 font-semibold text-xs",
-				team && "ln-team",
-				!team && type === "titan_pack" && "bg-brand text-brand-foreground",
-				!team && type !== "titan_pack" && "bg-muted text-muted-foreground"
-			)}
-			data-team={team}
-		>
-			{TYPE_LABEL[type]}
-		</span>
-	);
-}
-
-const KIND_ICON = {
-	file: FileIcon,
-	folder: FolderIcon,
-	vpk: PackageIcon,
-} as const;
-
-function EntryRow({ entry }: { entry: CustomEntry }) {
-	const invalidate = [keys.custom, keys.content];
-	const toggle = useCommand("set_custom_entry_enabled", invalidate);
-	const remove = useCommand("delete_custom_entry", invalidate, {
-		success: () => `Deleted ${entry.name}`,
-	});
-	const open = useCommand("open_custom_folder");
-	const menuFor = useContextMenu();
-	// Controlled so the right-click menu's Delete… opens the same question.
-	const [confirming, setConfirming] = useState(false);
-	const Icon = KIND_ICON[entry.kind];
-	const isPack = entry.contentType === "titan_pack";
-	const menuItems = () =>
-		customMenuItems(entry, {
-			delete: isPack ? undefined : () => setConfirming(true),
-			open: () => open.mutate({ enabled: entry.enabled, name: entry.name }),
-			toggle: () =>
-				toggle.mutate({ enabled: !entry.enabled, name: entry.name }),
-		});
-	return (
-		<tr
-			className="transition-colors hover:bg-tint"
-			onContextMenu={menuFor(menuItems, entry.name)}
-			onKeyDown={menuKeys(menuItems)}
-		>
-			<td className="py-2 pr-3 pl-4">
-				<Switch
-					aria-label={
-						entry.enabled ? `Disable ${entry.name}` : `Enable ${entry.name}`
-					}
-					checked={entry.enabled}
-					disabled={toggle.isPending}
-					onCheckedChange={(enabled) =>
-						toggle.mutate({ enabled, name: entry.name })
-					}
-				/>
-			</td>
-			<td className="max-w-0 py-2 pr-3">
-				<div className="flex items-center gap-2">
-					<Icon className="size-4 shrink-0 text-muted-foreground" />
-					<span
-						className={
-							entry.enabled
-								? "truncate"
-								: "truncate text-muted-foreground line-through"
-						}
-					>
-						{entry.name}
-					</span>
-					{entry.chunks.length > 0 ? (
-						<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs max-lg:hidden">
-							+{entry.chunks.length} chunks
-						</span>
-					) : null}
-					{entry.conflicts > 0 ? (
-						<span
-							className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning text-xs [&_svg]:size-3"
-							title="Files also provided by another entry"
-						>
-							<TriangleAlertIcon />
-							{entry.conflicts}
-						</span>
-					) : null}
-				</div>
-			</td>
-			<td className="py-2 pr-3">
-				<TypeChip type={entry.contentType} />
-			</td>
-			<td className="py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums">
-				{formatBytes(entry.size)}
-			</td>
-			<td className="py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums max-lg:hidden">
-				{entry.modified ? timeAgo(entry.modified) : "-"}
-			</td>
-			<td className="py-2 pr-4">
-				<div className="flex justify-end gap-1">
-					<Button
-						aria-label={`Show ${entry.name}`}
-						onClick={() =>
-							open.mutate({ enabled: entry.enabled, name: entry.name })
-						}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<FolderOpenIcon />
-					</Button>
-					{isPack ? (
-						// Titan packs are removed from the Downloads page
-						// (uninstall), so installs and updates stay consistent.
-						<span
-							className="flex size-7 items-center justify-center text-muted-foreground"
-							title="Uninstall from the Downloads page"
-						>
-							<PackageIcon className="size-4" />
-						</span>
-					) : (
-						<AlertDialog onOpenChange={setConfirming} open={confirming}>
-							<AlertDialogTrigger
-								render={
-									<Button
-										aria-label={`Delete ${entry.name}`}
-										size="icon-sm"
-										variant="ghost"
-									/>
-								}
-							>
-								<Trash2Icon />
-							</AlertDialogTrigger>
-							<AlertDialogContent>
-								<AlertDialogHeader>
-									<AlertDialogTitle>Delete {entry.name}?</AlertDialogTitle>
-									<AlertDialogDescription>
-										This permanently removes {formatNumberFull(entry.fileCount)}{" "}
-										files ({formatBytes(entry.size)}) from your custom folder.
-										Consider a backup or disabling it instead.
-									</AlertDialogDescription>
-								</AlertDialogHeader>
-								<AlertDialogFooter>
-									<AlertDialogCancel>Cancel</AlertDialogCancel>
-									<ConfirmAction
-										onClick={() =>
-											remove.mutate({
-												enabled: entry.enabled,
-												name: entry.name,
-											})
-										}
-										variant="destructive"
-									>
-										Delete
-									</ConfirmAction>
-								</AlertDialogFooter>
-							</AlertDialogContent>
-						</AlertDialog>
-					)}
-				</div>
-			</td>
-		</tr>
-	);
-}
-
-type Filter = "all" | "enabled" | "disabled" | "conflicts";
-
-const FILTERS: [Filter, string][] = [
+const FILTERS: [InstallFilter, string][] = [
 	["all", "All"],
 	["enabled", "Enabled"],
 	["disabled", "Disabled"],
 	["conflicts", "Conflicts"],
 ];
 
+const HEAD = "pt-3.5 pr-3 pb-1 font-semibold";
+
 export function CustomPage() {
 	const custom = useCustom();
 	const open = useCommand("open_custom_folder");
-	const [filter, setFilter] = useState<Filter>("all");
-	const [query, setQuery] = useState("");
+	const { filter, query } = useInstallsView();
 	const { data } = custom;
 	// The folder could not be listed (TF2 missing, permissions): nothing to act on.
 	const unavailable = Boolean(custom.error) && !data;
 
-	const entries = useMemo(() => {
-		const q = query.trim().toLowerCase();
-		return (data?.entries ?? []).filter((e) => {
-			if (q && !e.name.toLowerCase().includes(q)) {
-				return false;
-			}
-			if (filter === "enabled") {
-				return e.enabled;
-			}
-			if (filter === "disabled") {
-				return !e.enabled;
-			}
-			if (filter === "conflicts") {
-				return e.conflicts > 0;
-			}
-			return true;
-		});
-	}, [data, filter, query]);
+	const entries = useMemo(
+		() => filterEntries(data?.entries ?? [], filter, query),
+		[data, filter, query]
+	);
 
 	// One branch per entry that ships the file. Entries come sorted the way TF2
 	// searches tf/custom, so the first one is the copy the game loads.
@@ -309,16 +92,16 @@ export function CustomPage() {
 						{data?.customDir ?? "tf/custom"}
 					</span>
 				}
-				title="Custom folder"
+				title="Installations"
 			/>
 			<PageBody className="space-y-4">
 				{custom.error ? (
 					<Alert role="alert" variant="destructive">
-						<AlertTitle>Custom folder unavailable</AlertTitle>
+						<AlertTitle>Installations unavailable</AlertTitle>
 						<AlertDescription>{errorMessage(custom.error)}</AlertDescription>
 					</Alert>
 				) : null}
-				<div className="grid grid-cols-4 gap-3">
+				<div className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
 					<Stat
 						label="Entries"
 						value={data ? formatNumber(data.entries.length) : "-"}
@@ -353,7 +136,7 @@ export function CustomPage() {
 										: "bg-card text-foreground hover:bg-tint-strong"
 								)}
 								key={value}
-								onClick={() => setFilter(value)}
+								onClick={() => setInstallsView({ filter: value })}
 								type="button"
 							>
 								{label}
@@ -363,7 +146,7 @@ export function CustomPage() {
 					<Input
 						aria-label="Filter entries"
 						className="max-w-56 rounded-full"
-						onChange={(e) => setQuery(e.target.value)}
+						onChange={(e) => setInstallsView({ query: e.target.value })}
 						placeholder="Filter…"
 						value={query}
 					/>
@@ -376,22 +159,21 @@ export function CustomPage() {
 								<tr>
 									<th className="w-14 pt-3.5 pb-1 pl-4 font-semibold">On</th>
 									<th className="pt-3.5 pr-3 pb-1 font-semibold">Name</th>
-									<th className="w-32 pt-3.5 pr-3 pb-1 font-semibold">Type</th>
-									<th className="w-24 pt-3.5 pr-3 pb-1 text-right font-semibold">
-										Size
+									<th className={cn(HEAD, "w-32", TYPE_CELL)}>
+										<span className="max-md:hidden">Type</span>
 									</th>
-									<th className="w-24 pt-3.5 pr-3 pb-1 text-right font-semibold max-lg:hidden">
-										Modified
+									<th className={cn(HEAD, "w-24 text-right", TYPE_CELL)}>
+										<span className="max-md:hidden">Size</span>
+									</th>
+									<th className={cn(HEAD, "w-24 text-right", MODIFIED_CELL)}>
+										<span className="max-lg:hidden">Modified</span>
 									</th>
 									<th className="w-24 pt-3.5 pr-4 pb-1" />
 								</tr>
 							</thead>
 							<tbody>
 								{entries.map((entry) => (
-									<EntryRow
-										entry={entry}
-										key={`${entry.enabled}:${entry.name}`}
-									/>
+									<InstallationRow entry={entry} key={rowId(entry)} />
 								))}
 								{entries.length === 0 ? (
 									<tr>

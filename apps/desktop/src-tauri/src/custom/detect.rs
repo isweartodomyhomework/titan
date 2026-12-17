@@ -7,7 +7,8 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::content::manifest::STATE_FILE;
+use crate::content::manifest::{PACK_PREFIX, STATE_FILE};
+use crate::content::{mods, PackFile};
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
@@ -62,7 +63,14 @@ pub fn classify<'a>(name: &str, paths: impl IntoIterator<Item = &'a str>) -> Con
             config = true;
         }
     }
-    if titan && name.to_ascii_lowercase().starts_with("titan-") {
+    // A HUD or mod from Downloads has a state file too, but is what its files
+    // say it is.
+    let titan_pack = titan
+        && name
+            .to_ascii_lowercase()
+            .strip_prefix(PACK_PREFIX)
+            .is_some_and(|key| mods::find(key).is_none());
+    if titan_pack {
         ContentType::TitanPack
     } else if hud {
         ContentType::Hud
@@ -114,6 +122,7 @@ fn u32_at(buf: &[u8], at: usize) -> Option<u32> {
 /// One file in a VPK (lowercase path) and where its bytes are.
 pub struct VpkEntry {
     pub path: String,
+    pub size: u64,
     /// The first bytes, kept inside the directory tree.
     pub preload: Range<usize>,
     /// The rest; `None` when it is in a separate `_NNN.vpk` file.
@@ -188,6 +197,7 @@ pub fn vpk_entries(header_and_tree: &[u8]) -> Result<Vec<VpkEntry>, VpkError> {
                 }
                 out.push(VpkEntry {
                     path: path.to_ascii_lowercase(),
+                    size: (preload_len + data_len) as u64,
                     preload: preload_at..preload_at + preload_len,
                     data: (here || data_len == 0).then_some(if here { data_at..data_at + data_len } else { 0..0 }),
                 });
@@ -197,8 +207,24 @@ pub fn vpk_entries(header_and_tree: &[u8]) -> Result<Vec<VpkEntry>, VpkError> {
     Ok(out)
 }
 
-/// Reads only the header + directory tree of a VPK file.
+/// The paths in a VPK file.
 pub fn vpk_paths(path: &Path) -> Result<Vec<String>, VpkError> {
+    vpk_paths_from_bytes(&read_tree(path)?)
+}
+
+/// The files in a VPK file, with their sizes.
+pub fn vpk_files(path: &Path) -> Result<Vec<PackFile>, VpkError> {
+    Ok(vpk_entries(&read_tree(path)?)?
+        .into_iter()
+        .map(|entry| PackFile {
+            path: entry.path,
+            size: entry.size,
+        })
+        .collect())
+}
+
+/// Reads only the header + directory tree of a VPK file.
+fn read_tree(path: &Path) -> Result<Vec<u8>, VpkError> {
     use std::io::{Seek, SeekFrom};
 
     let mut file = std::fs::File::open(path)?;
@@ -215,7 +241,7 @@ pub fn vpk_paths(path: &Path) -> Result<Vec<String>, VpkError> {
     file.seek(SeekFrom::Start(0))?;
     let mut buf = Vec::with_capacity((header_len + u64::from(tree_size)) as usize);
     file.take(header_len + u64::from(tree_size)).read_to_end(&mut buf)?;
-    vpk_paths_from_bytes(&buf)
+    Ok(buf)
 }
 
 /// `foo_dir.vpk` → Some("foo"); chunk files `foo_000.vpk` → None.
@@ -285,6 +311,7 @@ mod tests {
         assert_eq!(classify("m", ["maps/pl_x.bsp", "materials/x.vtf"]), ContentType::Map);
         assert_eq!(classify("s", ["sound/vo/x.wav"]), ContentType::Sound);
         assert_eq!(classify("titan-core", [".titan-pack.json", "materials/a.vtf"]), ContentType::TitanPack);
+        assert_eq!(classify("titan-mysthud", [".titan-pack.json", "resource/ui/a.res"]), ContentType::Hud);
         assert_eq!(classify("fake", [".titan-pack.json", "materials/a.vtf"]), ContentType::Skin);
         assert_eq!(classify("x", ["readme.txt"]), ContentType::Other);
     }

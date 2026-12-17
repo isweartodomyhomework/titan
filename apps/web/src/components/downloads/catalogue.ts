@@ -26,7 +26,7 @@ const pic = (
  * Static catalogue ported from downloads.php + accounts portal downloads.php.
  * Titan's own content is no longer a manual download: the GitHub DLC, the
  * Ultimate DLC and the file-host mirrors were retired on 11 Dec 2026. It
- * comes in game from the servers, or ahead of time from Titan Desktop (the
+ * comes in game from the servers, or ahead of time from Titan Launcher (the
  * launcher banner above the catalogue).
  */
 export const SECTIONS: DownloadSection[] = [
@@ -57,12 +57,12 @@ export const SECTIONS: DownloadSection[] = [
 					pic("titan-content", "village", "A wave in a village square"),
 				],
 				description:
-					"Titan's custom item sounds, models, particles and maps. They download by themselves when you join a titan server and update the same way. Titan Desktop installs them ahead of time, so joining is quick.",
+					"Titan's custom item sounds, models, particles and maps. They download by themselves when you join a titan server and update the same way. Titan Launcher installs them ahead of time, so joining is quick.",
 				icon: "core",
 				install: [
 					"In TF2, open Options, then Multiplayer, and set custom downloads to Allow all custom files from server.",
 					"Join any titan server. The content downloads while you connect.",
-					"Or install Titan Desktop for Windows or Mac from the top of this page to get it all before you join. It also keeps it up to date.",
+					"Or install Titan Launcher for Windows or Mac from the top of this page to get it all before you join. It also keeps it up to date.",
 				],
 				links: [["Find a server", "/servers"]],
 				name: "Titan content",

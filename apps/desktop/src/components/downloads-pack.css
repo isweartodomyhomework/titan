@@ -177,12 +177,6 @@
 .dl-files-head h2 {
 	margin-bottom: 2px;
 }
-.dl-files-head .dl-search {
-	background: var(--tint);
-}
-.dl-files .dl-btn[data-slot="button"] {
-	margin-top: 12px;
-}
 .dl-facts {
 	display: grid;
 	grid-template-columns: 1fr 1fr;

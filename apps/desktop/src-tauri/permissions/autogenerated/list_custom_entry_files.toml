@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-custom-entry-files"
+description = "Enables the list_custom_entry_files command without any pre-configured scope."
+commands.allow = ["list_custom_entry_files"]
+
+[[permission]]
+identifier = "deny-list-custom-entry-files"
+description = "Denies the list_custom_entry_files command without any pre-configured scope."
+commands.deny = ["list_custom_entry_files"]

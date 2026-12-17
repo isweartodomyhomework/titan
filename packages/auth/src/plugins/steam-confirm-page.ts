@@ -21,7 +21,7 @@ export function schemeOf(url: string): string | null {
 export const NATIVE_APP_NAMES: Record<string, string> = {
 	"exp:": "Expo Go (development build)",
 	"hype:": "the titan.tf app",
-	"titan-desktop:": "Titan Desktop",
+	"titan-desktop:": "Titan Launcher",
 };
 
 /** Schemes of our own apps: only these get the Titan mark on the app tile. */

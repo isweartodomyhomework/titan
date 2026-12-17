@@ -19,7 +19,7 @@
  * text sent players to the retired content distributor and told players who
  * turned the sounds off on purpose that they had not installed them.
  */
-#define MSG_CONTENT_OUTDATED "You can't hear %s yet: a content update is out. Get it in game with custom downloads allowed, or with Titan Desktop, then turn Custom Item Sounds on again at titan.tf/settings/game."
+#define MSG_CONTENT_OUTDATED "You can't hear %s yet: a content update is out. Get it in game with custom downloads allowed, or with Titan Launcher, then turn Custom Item Sounds on again at titan.tf/settings/game."
 #define MSG_CONTENT_MISSING "You can't hear %s because Custom Item Sounds are off. Turn them on at titan.tf/settings/game."
 
 bool g_bApi;

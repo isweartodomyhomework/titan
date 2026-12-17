@@ -111,7 +111,7 @@ export const AUTH_OPENAPI_PATHS: Record<string, Record<string, unknown>> = {
 	"/api/auth/steam/desktop/exchange": {
 		post: {
 			description:
-				"Titan Desktop: redeem the one-time code with its PKCE verifier. Same body as `/steam/exchange`; answers with `Set-Cookie`.",
+				"Titan Launcher: redeem the one-time code with its PKCE verifier. Same body as `/steam/exchange`; answers with `Set-Cookie`.",
 			operationId: "auth_steamDesktopExchange",
 			requestBody: exchangeBody,
 			responses: {

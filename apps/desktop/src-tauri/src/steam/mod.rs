@@ -1,6 +1,7 @@
 //! Steam install + library discovery on Windows, Linux and macOS.
 
 pub mod bottles;
+pub mod running;
 pub mod vdf;
 
 use std::path::{Path, PathBuf};

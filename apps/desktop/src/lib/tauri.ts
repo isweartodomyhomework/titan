@@ -9,7 +9,7 @@ import type { CommandName, Commands, Events } from "./types";
 function mockBackend() {
 	return import.meta.env.DEV
 		? import("./mock")
-		: Promise.reject(new Error("Titan Desktop runs only in its app window."));
+		: Promise.reject(new Error("Titan Launcher runs only in its app window."));
 }
 
 type Args<K extends CommandName> = Commands[K]["args"];

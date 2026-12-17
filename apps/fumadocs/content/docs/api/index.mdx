@@ -1,11 +1,11 @@
 ---
 title: Overview
-description: The titan.tf REST API used by the website, the mobile app, the browser extension, Titan Desktop and the trade bot.
+description: The titan.tf REST API used by the website, the mobile app, the browser extension, Titan Launcher and the trade bot.
 ---
 
 <Figure name="api" />
 
-The website, the mobile app, the browser extension, the Titan Desktop app and the
+The website, the mobile app, the browser extension, the Titan Launcher and the
 trade bot all use the same REST API under `/api` on the main site
 (`https://titan.tf/api/...`).
 
@@ -34,7 +34,7 @@ you which.
 | Game servers | A game server token (`Authorization: Bearer gs_...`) that staff issue per server. |
 
 Changes made with the session cookie are accepted only from origins the server
-trusts (the website, the mobile app and Titan Desktop); from anywhere else they
+trusts (the website, the mobile app and Titan Launcher); from anywhere else they
 get `403 CSRF`. Browsers on other websites cannot read the API with your
 session either, so the reference pages show example requests but do not send
 them.
@@ -98,7 +98,7 @@ that the API still supports:
 ```
 
 The app and the extension check it and ask you to update when they are older.
-Titan Desktop does not send `X-Hype-Client`, so it is not version-gated.
+Titan Launcher does not send `X-Hype-Client`, so it is not version-gated.
 
 Bots and other integrations should read `/api/openapi.json` and follow the
 same rules: ignore unknown fields and switch on error `code`.

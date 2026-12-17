@@ -43,6 +43,8 @@ pub enum AppError {
         #[source]
         source: std::io::Error,
     },
+    #[error("TF2 is running. Close it and try again.")]
+    GameRunning,
     /// A file operation failed; `path` says where.
     #[error("{action} {path}: {source}")]
     Fs {
@@ -90,6 +92,7 @@ impl AppError {
             Self::Busy(_) => "BUSY",
             Self::NotFound(_) => "NOT_FOUND",
             Self::InUse { .. } => "IN_USE",
+            Self::GameRunning => "GAME_RUNNING",
             Self::Fs { .. } => "IO",
             Self::AlreadyExists(_) => "ALREADY_EXISTS",
             Self::NotSignedIn => "NOT_SIGNED_IN",

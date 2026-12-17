@@ -1,5 +1,5 @@
 /**
- * Words of the Titan Desktop promo, in one place for both forms and their
+ * Words of the Titan Launcher promo, in one place for both forms and their
  * tests. Each claim is what apps/desktop does today (apps/desktop/README.md).
  */
 export const LAUNCHER_COPY = {
@@ -7,7 +7,7 @@ export const LAUNCHER_COPY = {
 	button: "Download the launcher",
 	copySha256: "Copy the SHA-256 of the",
 	docsLabel: "What it does",
-	eyebrow: "Titan Desktop",
+	eyebrow: "Titan Launcher",
 	others: "Other platforms",
 	sha256: "SHA-256",
 	title: "The Titan launcher",

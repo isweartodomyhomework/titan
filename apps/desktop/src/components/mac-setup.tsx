@@ -34,7 +34,7 @@ export function MacSetup() {
 			<p className="max-w-prose text-muted-foreground text-sm">
 				Valve stopped the Mac version of TF2 in 2024. You can still play it with
 				an app that runs Windows programs: install one of these, then install
-				Steam and TF2 inside it. Titan Desktop finds TF2 there, and Launch and
+				Steam and TF2 inside it. Titan Launcher finds TF2 there, and Play and
 				Connect start it for you.
 			</p>
 			<ul className="grid @2xl:grid-cols-2 gap-3">

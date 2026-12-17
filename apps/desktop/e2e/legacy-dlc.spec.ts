@@ -15,12 +15,12 @@ test.describe("old Titan 2 DLC", () => {
 		await expect(moved).toBeVisible();
 		expect(await seriousViolations(page)).toEqual([]);
 
-		// No leftover entries on the Custom page.
+		// No leftover entries on the Installations page.
 		await page
-			.getByRole("button", { exact: true, name: "Custom folder" })
+			.getByRole("button", { exact: true, name: "Installations" })
 			.click();
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-			"Custom folder"
+			"Installations"
 		);
 		await expect(page.getByText("Titan DLC", { exact: true })).toHaveCount(0);
 		await expect(page.getByText("Titan-DLC-main", { exact: true })).toHaveCount(

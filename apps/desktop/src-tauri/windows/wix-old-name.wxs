@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher was called Titan Desktop until 0.2.5 (#723). The MSI of the new
+     name replaces the old one (same bundle.windows.wix.upgradeCode), but Tauri's
+     template looks for the install folder and the desktop shortcut under the new
+     name only. This carries both over, so an update stays in its folder, pinned
+     taskbar icons keep working, and a desktop shortcut comes back with the new
+     name. Remove it together with the other old-name code. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <Property Id="TITANOLDDIR" Secure="yes">
+      <RegistrySearch Id="TitanOldDir" Root="HKCU" Key="Software\titan.tf\Titan Desktop" Name="InstallDir" Type="raw" />
+    </Property>
+    <SetProperty Id="INSTALLDIR" Value="[TITANOLDDIR]" After="AppSearch" Sequence="first">TITANOLDDIR AND NOT INSTALLDIR</SetProperty>
+
+    <Property Id="TITANOLDSHORTCUT" Secure="yes">
+      <DirectorySearch Id="TitanOldShortcutDir" Path="[DesktopFolder]" Depth="0">
+        <FileSearch Id="TitanOldShortcutFile" Name="Titan Desktop.lnk" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="DESKTOPSHORTCUTEXISTS" Value="[TITANOLDSHORTCUT]" After="AppSearch" Sequence="first">TITANOLDSHORTCUT AND NOT DESKTOPSHORTCUTEXISTS</SetProperty>
+
+    <!-- A fragment is linked only when the product refers to something in it. -->
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="TitanNameCarriedOver" Guid="*">
+        <RegistryValue Root="HKCU" Key="Software\titan.tf\Titan Launcher" Name="Carried Over" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

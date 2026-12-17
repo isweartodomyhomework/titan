@@ -19,7 +19,7 @@ import { pickZip } from "../lib/tauri";
 import type { BackupProgress } from "../lib/types";
 import { ConfirmAction } from "./confirm-action";
 
-/** Back up or restore the custom folders, with progress (the Custom page header). */
+/** Back up or restore the custom folders, with progress (the Installations page header). */
 export function BackupBar({ unavailable }: { unavailable: boolean }) {
 	const [progress, setProgress] = useState<BackupProgress | null>(null);
 	const onProgress = useCallback((p: BackupProgress) => setProgress(p), []);

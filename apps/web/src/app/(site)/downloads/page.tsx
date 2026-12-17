@@ -17,7 +17,7 @@ export default function DownloadsPage() {
 	return (
 		<PageContainer className="space-y-6">
 			<PageHeader
-				description="Titan content, the Titan Desktop launcher, HUDs, branding, sprays and other community content."
+				description="Titan content, the Titan Launcher, HUDs, branding, sprays and other community content."
 				title="Downloads"
 			/>
 			<LauncherPromo />

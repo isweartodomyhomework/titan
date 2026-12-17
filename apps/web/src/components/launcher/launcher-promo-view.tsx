@@ -43,7 +43,7 @@ export const LAUNCHER_FILL =
 const DOCK =
 	"flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:flex-wrap sm:items-start [&>[data-launcher-main=none]]:hidden";
 
-/** "Titan Desktop · v0.1.1", the small line above the title. */
+/** "Titan Launcher · v0.1.1", the small line above the title. */
 function Eyebrow({ version }: { version: string }) {
 	return (
 		<p className="flex flex-wrap items-center gap-x-1.5 font-bold text-[11px] uppercase tracking-[0.14em]">
@@ -86,7 +86,7 @@ function Shot({ shot }: { shot: LauncherShot }) {
 }
 
 /**
- * The Titan Desktop banner at the top of /downloads, the one place to get the
+ * The Titan Launcher banner at the top of /downloads, the one place to get the
  * launcher. The server renders it only when the release feed is valid.
  */
 export function LauncherPromoView({

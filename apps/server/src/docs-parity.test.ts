@@ -343,7 +343,7 @@ describe("api docs", () => {
 			expect(bytes).toBe(1024 * 1024);
 			expect(page).toContain(`\`${prefix}\``);
 		}
-		expect(page).toContain("Titan Desktop");
+		expect(page).toContain("Titan Launcher");
 	});
 });
 

@@ -9,6 +9,7 @@ export const keys = {
 	custom: ["custom"],
 	files: ["pack-files"],
 	game: ["game"],
+	gameRun: ["game-run"],
 	info: ["info"],
 	legacy: ["legacy"],
 	notifications: ["notifications"],

@@ -104,6 +104,8 @@ const MODS: [
 	],
 ];
 
+export const isMod = (key: string) => MODS.some(([mod]) => mod === key);
+
 export const modPacks = (scenarios: ReadonlySet<string>): PackView[] =>
 	MODS.map(([key, name, description, version, publishedAt, bytes, files]) => {
 		const old = key === "mysthud" && scenarios.has("old-mysthud");
@@ -177,7 +179,7 @@ function dirsOf({ key, target }: PackView): string[] {
 }
 
 /** A download's files: the real names where they are few, else examples. */
-function filesOf(pack: PackView): PackFile[] {
+export function filesOf(pack: PackView): PackFile[] {
 	if (pack.key.startsWith("mvm-upgrades")) {
 		return STATION_FILES.map(([path, size]) => ({ path, size }));
 	}

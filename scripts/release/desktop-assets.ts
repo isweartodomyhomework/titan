@@ -485,7 +485,7 @@ if (import.meta.main) {
 			notes: arg(
 				args,
 				"notes",
-				"See the assets below to download Titan Desktop for your platform."
+				"See the assets below to download Titan Launcher for your platform."
 			),
 			now: new Date(),
 		});

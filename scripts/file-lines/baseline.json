@@ -3,7 +3,6 @@
   "apps/desktop/src-tauri/src/content/download.rs": 500,
   "apps/desktop/src-tauri/src/content/mod.rs": 865,
   "apps/desktop/src-tauri/src/custom/backup.rs": 772,
-  "apps/desktop/src/lib/mock.ts": 520,
   "apps/server/scripts/game-probe/index.ts": 1210,
   "apps/server/scripts/game-sim.ts": 1318,
   "apps/server/scripts/soak/game-soak.ts": 1693,

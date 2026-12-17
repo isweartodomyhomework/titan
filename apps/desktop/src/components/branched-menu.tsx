@@ -41,12 +41,16 @@ interface BranchedMenuProps {
 	indent?: number;
 	/** Draws a section's rows only once it was opened: for long trees. */
 	lazy?: boolean;
+	/** Called with the keys of the open sections when one opens or folds. */
+	onOpenChange?: (open: ReadonlySet<string>) => void;
 	onSelect?: (section: BranchedMenuSection, child: BranchedMenuChild) => void;
 	/** The curve of each branch, in px. */
 	radius?: number;
 	/** Height of a child row, in px. */
 	rowHeight?: number;
 	sections: BranchedMenuSection[];
+	/** Sections open at first, by key, instead of `defaultOpen`. */
+	startOpen?: ReadonlySet<string>;
 	/** The trunk line's x position, in px. */
 	trunk?: number;
 }
@@ -60,14 +64,17 @@ export function BranchedMenu({
 	defaultOpen = [0],
 	indent = 40,
 	lazy = false,
+	onOpenChange,
 	onSelect,
 	radius = 10,
 	rowHeight = 32,
 	sections,
+	startOpen,
 	trunk = 14,
 }: BranchedMenuProps) {
-	const [open, setOpen] = useState<Set<string>>(
+	const [open, setOpen] = useState<ReadonlySet<string>>(
 		() =>
+			startOpen ??
 			new Set(
 				defaultOpen
 					.map((i) => sections[i]?.key)
@@ -78,15 +85,12 @@ export function BranchedMenu({
 	const [drawn, setDrawn] = useState(open);
 	const toggle = (key: string) => {
 		setDrawn((prev) => new Set(prev).add(key));
-		setOpen((prev) => {
-			const next = new Set(prev);
-			if (next.has(key)) {
-				next.delete(key);
-			} else {
-				next.add(key);
-			}
-			return next;
-		});
+		const next = new Set(open);
+		if (!next.delete(key)) {
+			next.add(key);
+		}
+		setOpen(next);
+		onOpenChange?.(next);
 	};
 
 	const r = Math.min(radius, rowHeight / 2 - 2);

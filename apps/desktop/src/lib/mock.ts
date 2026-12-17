@@ -3,9 +3,9 @@
 // exercised and screenshotted with `vite dev`.
 
 import { createAccountMock } from "./mock-account";
-import { seedCustomEntries } from "./mock-custom";
+import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
-import { hasTf2, mockGame } from "./mock-game";
+import { createGameMock, hasTf2, mockGame } from "./mock-game";
 import { createLegacyMock } from "./mock-legacy";
 import { createMockMe } from "./mock-me";
 import { createModsMock } from "./mock-mods";
@@ -49,14 +49,14 @@ export function mockListen<E extends keyof Events>(
 
 /**
  * Preview / e2e scenarios, from `?mock=a,b` on the page URL:
- * - `no-tf2`: TF2 isn't found (content and custom folder unavailable);
+ * - `no-tf2`: TF2 isn't found (content and installations unavailable);
  * - `mac-no-tf2`, `mac-bottles`: see mock-game.ts;
  * - `signed-in`: start with a session;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `account-offline`: a session exists but the API is unreachable;
  * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
  * - `split-pack`, `catalog`, `pictures`, `nothing-installed`: see mock-packs.ts;
- * - `old-mysthud`: see mock-mods.ts;
+ * - `old-mysthud`: see mock-mods.ts; `files-error`: see mock-custom.ts;
  * - `no-packs`, `no-servers`: the API answers with an empty pack / server list;
  * - `notifications-error`: the notifications fail to load (bad response);
  * - `chat-error`, `chat-send-fails`, `chat-offline`: the channels fail to
@@ -257,6 +257,13 @@ const customEntries = {
 	},
 };
 const mods = createModsMock({ custom: customEntries, fail: mockError, packs });
+const installs = createCustomMock({
+	custom: customEntries,
+	fail: mockError,
+	packs,
+	scenarios,
+	tf2NotFound: TF2_NOT_FOUND,
+});
 const legacy = createLegacyMock({
 	custom: customEntries,
 	fail: mockError,
@@ -282,6 +289,7 @@ const servers = createFavoritesMock(scenarios, mockError, settings, emit);
 const impl: Impl = {
 	...servers.commands,
 	...updater.commands,
+	...installs,
 	...legacy.commands,
 	...mods.commands,
 	...signedIn.commands,
@@ -326,10 +334,6 @@ const impl: Impl = {
 		cancelled.add(key);
 		return true;
 	},
-	delete_custom_entry: ({ name }) => {
-		custom = custom.filter((e) => e.name !== name);
-		return null;
-	},
 	detect_game: () => mockGame(scenarios, settings.tf2Path, TF2_NOT_FOUND),
 	get_account: () => {
 		if (scenarios.has("account-offline")) {
@@ -350,7 +354,7 @@ const impl: Impl = {
 			return { ...(await simulateInstall(key, mode)), moved };
 		});
 	},
-	launch_tf2: () => null,
+	...createGameMock(scenarios),
 	list_backups: () => [
 		{
 			created: NOW - 86_400 * 3,
@@ -365,40 +369,6 @@ const impl: Impl = {
 		packs: scenarios.has("no-packs") ? [] : packs,
 		tf2Found: hasTf2(scenarios),
 	}),
-	list_custom_entries: () => {
-		if (!hasTf2(scenarios)) {
-			throw mockError("TF2_NOT_FOUND", TF2_NOT_FOUND);
-		}
-		return {
-			conflictCount: 3,
-			// Owners sorted the way TF2 searches tf/custom: the first one wins.
-			conflicts: [
-				{
-					entries: ["australium-rocket", "toonhud"],
-					path: "resource/ui/hudplayerhealth.res",
-				},
-				{
-					entries: ["australium-rocket", "toonhud"],
-					path: "scripts/hudlayout.res",
-				},
-				{
-					entries: [
-						"australium-rocket",
-						"hitsounds_dir.vpk",
-						"mastercomfig",
-						"toonhud",
-					],
-					path: "scripts/mod_textures.txt",
-				},
-			],
-			customDir:
-				"/home/player/.local/share/Steam/steamapps/common/Team Fortress 2/tf/custom",
-			disabledDir:
-				"/home/player/.local/share/Steam/steamapps/common/Team Fortress 2/tf/custom_disabled",
-			entries: custom,
-			totalSize: custom.reduce((s, e) => s + e.size, 0),
-		};
-	},
 	restore_custom_backup: () => ({
 		files: 500,
 		previous: "tf/titan_staging/pre-restore/1729000000",

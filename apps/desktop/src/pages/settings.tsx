@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { LicensesDialog } from "../components/licenses-dialog";
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { SeasonNote, SeasonPreview } from "../components/season-settings";
+import { ThemePill } from "../components/theme-choice";
 import { useRestartToUpdate } from "../components/update-prompt";
 import { setCustomising } from "../lib/nav-layout-store";
 import {
@@ -244,7 +245,7 @@ export function SettingsPage() {
 					</Row>
 					{g?.install && g.candidates.length > 1 ? (
 						<Row
-							description="TF2 is installed more than once. Downloads, Launch and Connect use this one."
+							description="TF2 is installed more than once. Downloads, Play and Connect use this one."
 							id="tf2-install"
 							label="Which TF2"
 						>
@@ -272,7 +273,7 @@ export function SettingsPage() {
 					) : null}
 					<Separator />
 					<Row
-						description="Passed to TF2 when launching from Titan Desktop or the tray."
+						description="Passed to TF2 when you press Play here or in the tray."
 						id="launch-options"
 						label="Launch options"
 					>
@@ -342,8 +343,12 @@ export function SettingsPage() {
 					<SectionTitle className="@5xl:mt-0 mt-6" id="settings-app">
 						App
 					</SectionTitle>
+					<Row id="theme" label="Theme">
+						<ThemePill id="theme" labelledBy={rowIds("theme").label} />
+					</Row>
+					<Separator />
 					<Row
-						description="Closing the window keeps Titan Desktop in the system tray."
+						description="Closing the window keeps Titan Launcher in the system tray."
 						id="close-to-tray"
 						label="Close to tray"
 					>
@@ -419,7 +424,7 @@ export function SettingsPage() {
 					<Separator />
 					<Row
 						description="Stops downloads and removes the tray icon."
-						label="Quit Titan Desktop"
+						label="Quit Titan Launcher"
 					>
 						<Button onClick={() => quit.mutate(undefined)} variant="outline">
 							<PowerIcon data-icon="inline-start" />

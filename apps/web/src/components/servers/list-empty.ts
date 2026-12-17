@@ -46,7 +46,7 @@ function favoritesCopy(
 	if (saved === 0) {
 		return {
 			action: "all",
-			note: "Press the star on a server to add it. Your favourites show first in the list, here and in Titan Desktop.",
+			note: "Press the star on a server to add it. Your favourites show first in the list, here and in Titan Launcher.",
 			title: "No favourites yet",
 		};
 	}

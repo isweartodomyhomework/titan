@@ -182,8 +182,7 @@ test.describe("resizable sidebar", () => {
 					.getByRole("navigation")
 					.getByRole("button")
 					.all()),
-				sidebar(page).getByRole("button", { name: /Launch TF2/u }),
-				sidebar(page).getByRole("button", { name: "Toggle theme" }),
+				sidebar(page).getByRole("button", { name: /^Play/u }),
 				sidebar(page).getByRole("button", { name: /^Account menu for /u }),
 			];
 			for (const item of items) {

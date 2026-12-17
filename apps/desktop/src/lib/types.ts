@@ -11,7 +11,11 @@ import type {
 import type { SessionItem } from "@hype/contracts/core";
 
 import type { PackFile } from "./files-tree";
+import type { GameCommands } from "./game-run";
+import type { CustomOverview, InstallCommands } from "./installs";
 import type { NavLayout } from "./nav-layout";
+
+export type { ContentType, CustomEntry, CustomOverview } from "./installs";
 
 export interface AppError {
 	code: string;
@@ -167,37 +171,6 @@ export interface VerifyReport {
 	ok: boolean;
 }
 
-export type ContentType =
-	| "titan_pack"
-	| "hud"
-	| "hitsound"
-	| "map"
-	| "skin"
-	| "sound"
-	| "config"
-	| "other";
-
-export interface CustomEntry {
-	chunks: string[];
-	conflicts: number;
-	contentType: ContentType;
-	enabled: boolean;
-	fileCount: number;
-	kind: "folder" | "vpk" | "file";
-	modified: number | null;
-	name: string;
-	size: number;
-}
-
-export interface CustomOverview {
-	conflictCount: number;
-	conflicts: { entries: string[]; path: string }[];
-	customDir: string;
-	disabledDir: string;
-	entries: CustomEntry[];
-	totalSize: number;
-}
-
 /** Old Titan 2 DLC found directly in tf/custom (`scan_legacy_content`). */
 export interface LegacyEntry {
 	/** VPK data chunks moved with the entry. */
@@ -333,7 +306,7 @@ export type UpdateStatus = UpdatePhase & {
 };
 
 /** Every command the UI invokes, with its args and result. */
-export interface Commands {
+export interface Commands extends GameCommands, InstallCommands {
 	app_info: { args: undefined; result: AppInfo };
 	backup_custom_folder: {
 		args: { dest?: string | null; includeTitanPacks?: boolean };
@@ -379,7 +352,6 @@ export interface Commands {
 		result: InstallReport;
 	};
 	install_update: { args: undefined; result: null };
-	launch_tf2: { args: undefined; result: null };
 	list_backups: { args: undefined; result: BackupInfo[] };
 	list_content_packs: { args: undefined; result: ContentOverview };
 	list_custom_entries: { args: undefined; result: CustomOverview };

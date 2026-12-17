@@ -1,0 +1,115 @@
+// What the folders and files of tf/custom are, in words, for the Installations
+// page (pure, unit tested).
+import { fileCount, type PackFile } from "./files-tree";
+
+export type ContentType =
+	| "titan_pack"
+	| "hud"
+	| "hitsound"
+	| "map"
+	| "skin"
+	| "sound"
+	| "config"
+	| "other";
+
+/** Where an entry comes from (src-tauri/src/custom/files.rs). */
+export type Origin =
+	/** A pack, HUD or mod from Downloads, under the name it has there. */
+	| { kind: "download" | "titan_pack"; name: string }
+	/** `set_aside`: old Titan 2 DLC the launcher moved; `game`: made by TF2. */
+	| { kind: "game" | "manual" | "set_aside" };
+
+export interface CustomEntry {
+	chunks: string[];
+	conflicts: number;
+	contentType: ContentType;
+	enabled: boolean;
+	fileCount: number;
+	kind: "folder" | "vpk" | "file";
+	modified: number | null;
+	name: string;
+	origin: Origin;
+	size: number;
+}
+
+export interface CustomOverview {
+	conflictCount: number;
+	conflicts: { entries: string[]; path: string }[];
+	customDir: string;
+	disabledDir: string;
+	entries: CustomEntry[];
+	totalSize: number;
+}
+
+/** Part of `Commands` in types.ts. */
+export interface InstallCommands {
+	/** Every file of one entry: a folder's, or the ones inside a VPK. */
+	list_custom_entry_files: {
+		args: { enabled: boolean; name: string };
+		result: PackFile[];
+	};
+}
+
+export const TYPE_LABEL: Record<ContentType, string> = {
+	config: "Config",
+	hitsound: "Hitsound",
+	hud: "HUD",
+	map: "Map",
+	other: "Other",
+	skin: "Skin / model",
+	sound: "Sounds",
+	titan_pack: "Titan pack",
+};
+
+/** Installed, updated and uninstalled on the Downloads page. */
+export const fromDownloads = ({ origin }: CustomEntry) =>
+	origin.kind === "download" || origin.kind === "titan_pack";
+
+export function originText({ origin }: CustomEntry): string {
+	switch (origin.kind) {
+		case "download":
+		case "titan_pack":
+			return `${origin.name} from Downloads`;
+		case "game":
+			return "Made by TF2";
+		case "set_aside":
+			return "Old Titan 2 DLC, set aside";
+		default:
+			return "Added by hand";
+	}
+}
+
+/** The line under an entry's name: where it comes from and what it holds. */
+export function aboutEntry(entry: CustomEntry): string {
+	const parts = [originText(entry)];
+	if (entry.kind === "folder") {
+		parts.push(fileCount(entry.fileCount));
+	} else if (entry.chunks.length > 0) {
+		parts.push(`VPK in ${entry.chunks.length + 1} parts`);
+	}
+	return parts.join(" · ");
+}
+
+/** The folder an entry is in, as players know it. */
+export const placeOf = ({ enabled }: { enabled: boolean }) =>
+	enabled ? "tf/custom" : "tf/custom_disabled";
+
+export type InstallFilter = "all" | "conflicts" | "disabled" | "enabled";
+
+const KEEP: Record<InstallFilter, (entry: CustomEntry) => boolean> = {
+	all: () => true,
+	conflicts: (entry) => entry.conflicts > 0,
+	disabled: (entry) => !entry.enabled,
+	enabled: (entry) => entry.enabled,
+};
+
+export function filterEntries(
+	entries: readonly CustomEntry[],
+	filter: InstallFilter,
+	query: string
+): CustomEntry[] {
+	const text = query.trim().toLowerCase();
+	return entries.filter(
+		(entry) => KEEP[filter](entry) && entry.name.toLowerCase().includes(text)
+	);
+}

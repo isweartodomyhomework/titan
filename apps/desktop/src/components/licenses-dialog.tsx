@@ -55,7 +55,7 @@ export function LicensesDialog() {
 					<DialogHeader>
 						<DialogTitle>Open-source licenses</DialogTitle>
 						<DialogDescription>
-							Third-party software included in Titan Desktop.
+							Third-party software included in Titan Launcher.
 						</DialogDescription>
 					</DialogHeader>
 					<pre

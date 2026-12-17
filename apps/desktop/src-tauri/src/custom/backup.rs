@@ -312,13 +312,13 @@ fn validate_archive<R: std::io::Read + std::io::Seek>(archive: &mut zip::ZipArch
     let marker: Marker = {
         let file = archive
             .by_name(MARKER)
-            .map_err(|_| AppError::invalid("not a Titan Desktop backup (titan-backup.json is missing)"))?;
+            .map_err(|_| AppError::invalid("not a Titan Launcher backup (titan-backup.json is missing)"))?;
         let mut bytes = Vec::new();
         std::io::Read::read_to_end(&mut std::io::Read::take(file, MAX_MARKER_BYTES), &mut bytes)?;
         serde_json::from_slice(&bytes).map_err(|_| AppError::invalid("titan-backup.json is invalid"))?
     };
     if marker.app != "titan-desktop" {
-        return Err(AppError::invalid("not a Titan Desktop backup"));
+        return Err(AppError::invalid("not a Titan Launcher backup"));
     }
     let mut total_size = 0u64;
     let mut found_custom = false;

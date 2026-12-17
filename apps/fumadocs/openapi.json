@@ -46026,7 +46026,7 @@
 												},
 												"mute": {
 													"type": "boolean",
-													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop. True is off. Used by: game."
+													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
 												},
 												"volume": {
 													"type": "integer",
@@ -46628,7 +46628,7 @@
 												},
 												"mute": {
 													"type": "boolean",
-													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop. True is off. Used by: game."
+													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
 												},
 												"volume": {
 													"type": "integer",
@@ -47209,7 +47209,7 @@
 									},
 									"mute": {
 										"type": "boolean",
-										"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop. True is off. Used by: game."
+										"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
 									},
 									"volume": {
 										"type": "integer",
@@ -188612,7 +188612,7 @@
 		},
 		"/api/auth/steam/desktop/exchange": {
 			"post": {
-				"description": "Titan Desktop: redeem the one-time code with its PKCE verifier. Same body as `/steam/exchange`; answers with `Set-Cookie`.",
+				"description": "Titan Launcher: redeem the one-time code with its PKCE verifier. Same body as `/steam/exchange`; answers with `Set-Cookie`.",
 				"operationId": "auth_steamDesktopExchange",
 				"requestBody": {
 					"content": {

@@ -1,8 +1,8 @@
-# Titan Desktop
+# Titan Launcher
 
 Desktop companion for [titan.tf](https://titan.tf): pre-install and update Titan's
 custom content (materials, models, sounds, maps) so joining a server needs no
-downloads, manage your TF2 `custom` folder, browse live Titan servers and launch TF2.
+downloads, manage your TF2 `custom` folder, browse live Titan servers and play TF2.
 
 Tauri v2 (Rust) + React 19 + Vite + TypeScript, styled with the shared `@hype/ui`
 (shadcn, monochrome, Geist, dark/light).
@@ -13,11 +13,12 @@ Tauri v2 (Rust) + React 19 + Vite + TypeScript, styled with the shared `@hype/ui
 
 | Area | What it does |
 | --- | --- |
-| Game detection | Finds Steam via the registry + `libraryfolders.vdf` (Windows), `~/.steam`, `~/.local/share/Steam`, Flatpak and Snap (Linux), `~/Library/Application Support/Steam` and the Windows Steam inside CrossOver and Whisky bottles, Wine apps (Sikarugir, Kegworks, Wineskin, Porting Kit) and plain Wine (`~/.wine`, other `~/*wine*` folders and `~/Games`) (macOS; Launch and Connect then go to the Steam in that bottle, see `src-tauri/src/steam/bottles.rs`); reads `appmanifest_440.acf`; validates `tf/gameinfo.txt`; manual override in Settings. |
+| Game detection | Finds Steam via the registry + `libraryfolders.vdf` (Windows), `~/.steam`, `~/.local/share/Steam`, Flatpak and Snap (Linux), `~/Library/Application Support/Steam` and the Windows Steam inside CrossOver and Whisky bottles, Wine apps (Sikarugir, Kegworks, Wineskin, Porting Kit) and plain Wine (`~/.wine`, other `~/*wine*` folders and `~/Games`) (macOS; Play and Connect then go to the Steam in that bottle, see `src-tauri/src/steam/bottles.rs`); reads `appmanifest_440.acf`; validates `tf/gameinfo.txt`; manual override in Settings. |
+| Play | PLAY starts TF2 with your launch options. While Steam notes TF2 as running it reads PLAYING with a Stop button (Windows), which posts `WM_CLOSE` to the game's window, the same as its X (`src-tauri/src/play.rs`). The launcher never opens, reads or changes the game's process. |
 | Titan content | Packs from `GET /api/content/packs`; install / update / verify / repair / uninstall into `tf/custom/titan-<pack>/`. Per-file sha256, delta updates (only changed files), parallel downloads with HTTP Range resume and retry + exponential backoff, progress events, cancel, disk-space check (incl. copies on volumes without hard links), reused files re-hashed, atomic swap (stage in `tf/titan_staging/packs/<pack>`, then rename; an interrupted swap is recovered on the next run). |
 | HUDs and mods | mysthud, the Machine Attacks upgrade stations, Particle Reduction, the menu backgrounds and the Titan spray, downloaded from where their authors publish them and checked against known SHA-256 hashes (`src-tauri/src/content/mods/`), then unpacked into `tf/custom/titan-<key>/`. Same install, update, verify, repair and uninstall as the packs; mysthud follows its GitHub releases. A HUD asks before it turns another one off, and files a player edited are kept on update. |
 | Files of a download | Every download's page lists its files as a branch tree with search, before and after install. |
-| Custom folder | Lists folders and `.vpk`s (multi-chunk VPKs grouped) in `tf/custom` + `tf/custom_disabled` with type detection (HUD, hitsound, skin/model, map, sounds, config, Titan pack — VPK directory trees are parsed), sizes, enable/disable, reveal in file manager, delete with confirmation, file-conflict detection, zip backup/restore (only Titan backups; zip-slip and zip-bomb safe; installed Titan packs are kept; the replaced folders go to `tf/titan_staging/pre-restore/<ts>`, newest 3 kept; rollback on failure). Titan pack folders are removed from the content page, and folder changes never race a pack install. |
+| Installations | Lists folders and `.vpk`s (multi-chunk VPKs grouped) in `tf/custom` + `tf/custom_disabled` with type detection (HUD, hitsound, skin/model, map, sounds, config, Titan pack — VPK directory trees are parsed), where each one comes from (a Titan pack or mod from Downloads, TF2 itself, or added by hand), sizes, a branch tree with search of the files in each folder or VPK, read only when its row is opened (`src-tauri/src/custom/files.rs`), enable/disable, reveal in file manager, delete with confirmation, file-conflict detection, zip backup/restore (only Titan backups; zip-slip and zip-bomb safe; installed Titan packs are kept; the replaced folders go to `tf/titan_staging/pre-restore/<ts>`, newest 3 kept; rollback on failure). Titan pack folders are removed from the content page, and folder changes never race a pack install. |
 | Servers | Live list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, region tabs, search, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (the alias only when it is a dialable host; display-name aliases like "titan.tf HK | MvM" use the address, see `src/lib/servers.ts`; saved favourites that stop matching are repaired from the list by server id or name), launch with configurable options (`steam://rungameid/440//<options>`). |
 | Feed and profiles | titan.tf pages inside the window: the feed in the sidebar, and profiles, notifications and other site links wherever the launcher opens one. It is the site itself in its own webview (`src-tauri/src/site_view.rs`), signed in with the launcher's session, with no access to the launcher's commands. Windows and macOS; on Linux these pages open in the browser. |
 | Account | Optional Sign in with Steam through the website; session stored in the OS keyring (Keychain / Credential Manager / Secret Service); balances and unread notifications from `/api/core/me`. |
@@ -83,7 +84,7 @@ with a bare `cargo build`.
 | OS | Output (`src-tauri/target/release/bundle/`) |
 | --- | --- |
 | Windows | `msi/`, `nsis/` |
-| macOS | `macos/Titan Desktop.app`, `dmg/` |
+| macOS | `macos/Titan Launcher.app`, `dmg/` |
 | Linux | `deb/`, `rpm/`, `appimage/` |
 
 CI: `.github/workflows/desktop-check.yml` (called by `ci.yml` on every PR
@@ -170,7 +171,7 @@ src-tauri/src/
   tf2.rs        install validation, tf/custom paths
   content/      manifest types + delta plan, resumable verified downloads, install pipeline
   content/mods/ the HUDs and mods: catalog, archive checks and unpacking, player edits
-  custom/       custom folder listing/conflicts, VPK reader, zip backup/restore
+  custom/       Installations: tf/custom listing, file lists and conflicts, VPK reader, zip backup/restore
   launcher.rs   servers, steam:// connect + launch
   favorites.rs  saved favourite servers, repaired from the server list
   live.rs       live stream (GET /api/live, with the session cookie) passed to the UI over a channel
@@ -201,7 +202,7 @@ Security notes:
   credentials), per-file / per-pack size and file-count caps, response size.
   Every write goes through `join_safe`; downloads never follow https → http
   redirects.
-- Custom-folder commands accept only names listed in the folder (no names
+- The Installations commands accept only names listed in the folder (no names
   Windows would normalise, like `...`).
 - The session cookie lives in the OS keyring, bound to the origin that issued
   it; it never reaches the webview or the deep link (see below).

@@ -38,14 +38,14 @@ claimScratch();
 describe("asset names", () => {
 	test("spaces become dots and the macOS updater tarball gets its arch", () => {
 		expect(
-			releaseAssetName("/b/Titan Desktop_0.1.0_aarch64.dmg", "darwin-aarch64")
-		).toBe("Titan.Desktop_0.1.0_aarch64.dmg");
+			releaseAssetName("/b/Titan Launcher_0.1.0_aarch64.dmg", "darwin-aarch64")
+		).toBe("Titan.Launcher_0.1.0_aarch64.dmg");
 		expect(
-			releaseAssetName("/b/Titan Desktop.app.tar.gz", "darwin-aarch64")
-		).toBe("Titan.Desktop_aarch64.app.tar.gz");
+			releaseAssetName("/b/Titan Launcher.app.tar.gz", "darwin-aarch64")
+		).toBe("Titan.Launcher_aarch64.app.tar.gz");
 		expect(
-			releaseAssetName("/b/Titan Desktop.app.tar.gz.sig", "darwin-x86_64")
-		).toBe("Titan.Desktop_x86_64.app.tar.gz.sig");
+			releaseAssetName("/b/Titan Launcher.app.tar.gz.sig", "darwin-x86_64")
+		).toBe("Titan.Launcher_x86_64.app.tar.gz.sig");
 		expect(() =>
 			releaseAssetName("/b/evil$(id).exe", "windows-x86_64")
 		).toThrow();
@@ -68,15 +68,15 @@ describe("asset names", () => {
 describe("stage + manifest", () => {
 	const assets = join(tmp, "assets");
 	const mac = fakeBuild(join(tmp, "mac-arm"), {
-		"Titan Desktop_0.1.0_aarch64.dmg": "dmg-arm",
-		"Titan Desktop.app.tar.gz": "tar-arm",
-		"Titan Desktop.app.tar.gz.sig": "sig-arm\n",
+		"Titan Launcher_0.1.0_aarch64.dmg": "dmg-arm",
+		"Titan Launcher.app.tar.gz": "tar-arm",
+		"Titan Launcher.app.tar.gz.sig": "sig-arm\n",
 	});
-	mkdirSync(join(tmp, "mac-arm", "Titan Desktop.app"));
+	mkdirSync(join(tmp, "mac-arm", "Titan Launcher.app"));
 	const macIntel = fakeBuild(join(tmp, "mac-x64"), {
-		"Titan Desktop_0.1.0_x64.dmg": "dmg-x64",
-		"Titan Desktop.app.tar.gz": "tar-x64",
-		"Titan Desktop.app.tar.gz.sig": "sig-x64",
+		"Titan Launcher_0.1.0_x64.dmg": "dmg-x64",
+		"Titan Launcher.app.tar.gz": "tar-x64",
+		"Titan Launcher.app.tar.gz.sig": "sig-x64",
 	});
 	// What tauri-cli 2.12.4 signs with createUpdaterArtifacts: every Linux
 	// and Windows bundle, the macOS tarball, never the .dmg.
@@ -89,22 +89,22 @@ describe("stage + manifest", () => {
 		"titan-desktop-0.1.0-1.x86_64.rpm.sig": "sig-rpm",
 	});
 	const windows = fakeBuild(join(tmp, "windows"), {
-		"Titan Desktop_0.1.0_x64-setup.exe": "exe",
-		"Titan Desktop_0.1.0_x64-setup.exe.sig": "sig-exe",
-		"Titan Desktop_0.1.0_x64_en-US.msi": "msi",
-		"Titan Desktop_0.1.0_x64_en-US.msi.sig": "sig-msi",
+		"Titan Launcher_0.1.0_x64-setup.exe": "exe",
+		"Titan Launcher_0.1.0_x64-setup.exe.sig": "sig-exe",
+		"Titan Launcher_0.1.0_x64_en-US.msi": "msi",
+		"Titan Launcher_0.1.0_x64_en-US.msi.sig": "sig-msi",
 	});
 
 	test("stages files only, with an updater fragment per platform", () => {
 		const names = stage(
-			[...mac, join(tmp, "mac-arm", "Titan Desktop.app")],
+			[...mac, join(tmp, "mac-arm", "Titan Launcher.app")],
 			"darwin-aarch64",
 			join(assets, "desktop-darwin-aarch64")
 		);
 		expect(names.sort()).toEqual([
-			"Titan.Desktop_0.1.0_aarch64.dmg",
-			"Titan.Desktop_aarch64.app.tar.gz",
-			"Titan.Desktop_aarch64.app.tar.gz.sig",
+			"Titan.Launcher_0.1.0_aarch64.dmg",
+			"Titan.Launcher_aarch64.app.tar.gz",
+			"Titan.Launcher_aarch64.app.tar.gz.sig",
 		]);
 		stage(macIntel, "darwin-x86_64", join(assets, "desktop-darwin-x86_64"));
 		stage(linux, "linux-x86_64", join(assets, "desktop-linux-x86_64"));
@@ -117,7 +117,7 @@ describe("stage + manifest", () => {
 		);
 		expect(fragment).toEqual({
 			key: "darwin-aarch64",
-			file: "Titan.Desktop_aarch64.app.tar.gz",
+			file: "Titan.Launcher_aarch64.app.tar.gz",
 			signature: "sig-arm",
 		});
 	});
@@ -126,12 +126,12 @@ describe("stage + manifest", () => {
 		const out = join(tmp, "unsigned");
 		stage(
 			fakeBuild(join(tmp, "win"), {
-				"Titan Desktop_0.1.0_x64-setup.exe": "exe",
+				"Titan Launcher_0.1.0_x64-setup.exe": "exe",
 			}),
 			"windows-x86_64",
 			out
 		);
-		expect(readdirSync(out)).toEqual(["Titan.Desktop_0.1.0_x64-setup.exe"]);
+		expect(readdirSync(out)).toEqual(["Titan.Launcher_0.1.0_x64-setup.exe"]);
 	});
 
 	test("writes latest.json and SHA256SUMS over every release file", () => {
@@ -161,7 +161,7 @@ describe("stage + manifest", () => {
 		]);
 		expect(latest.platforms["darwin-x86_64"]).toEqual({
 			signature: "sig-x64",
-			url: "https://github.com/titantf/hype/releases/download/desktop-v0.1.0/Titan.Desktop_x86_64.app.tar.gz",
+			url: "https://github.com/titantf/hype/releases/download/desktop-v0.1.0/Titan.Launcher_x86_64.app.tar.gz",
 			sha256: hex("tar-x64"),
 			size: "tar-x64".length,
 		});
@@ -191,7 +191,7 @@ describe("stage + manifest", () => {
 		expect(platforms["linux-x86_64-rpm"].signature).toBe("sig-rpm");
 		expect(platforms["windows-x86_64-msi"]).toEqual({
 			signature: "sig-msi",
-			url: url("Titan.Desktop_0.1.0_x64_en-US.msi"),
+			url: url("Titan.Launcher_0.1.0_x64_en-US.msi"),
 			sha256: hex("msi"),
 			size: 3,
 		});
@@ -213,10 +213,10 @@ describe("stage + manifest", () => {
 	test("every installer gets a sha256sum sidecar, listed and in SHA256SUMS", () => {
 		const release = join(assets, "release");
 		const installers = [
-			"Titan.Desktop_0.1.0_aarch64.dmg",
-			"Titan.Desktop_0.1.0_x64-setup.exe",
-			"Titan.Desktop_0.1.0_x64.dmg",
-			"Titan.Desktop_0.1.0_x64_en-US.msi",
+			"Titan.Launcher_0.1.0_aarch64.dmg",
+			"Titan.Launcher_0.1.0_x64-setup.exe",
+			"Titan.Launcher_0.1.0_x64.dmg",
+			"Titan.Launcher_0.1.0_x64_en-US.msi",
 			"titan-desktop-0.1.0-1.x86_64.rpm",
 			"titan-desktop_0.1.0_amd64.AppImage",
 			"titan-desktop_0.1.0_amd64.deb",
@@ -347,8 +347,8 @@ describe("stage + manifest", () => {
 describe("--base-url", () => {
 	const builds = {
 		"windows-x86_64": {
-			"Titan Desktop_0.1.0_x64-setup.exe": "exe",
-			"Titan Desktop_0.1.0_x64-setup.exe.sig": "sig-exe",
+			"Titan Launcher_0.1.0_x64-setup.exe": "exe",
+			"Titan Launcher_0.1.0_x64-setup.exe.sig": "sig-exe",
 		},
 	};
 
@@ -356,7 +356,7 @@ describe("--base-url", () => {
 		const dir = stageAll("base-url", builds);
 		manifestOf(dir, { baseUrl: "https://downloads.titan.tf/" });
 		expect(latestOf(dir).platforms["windows-x86_64"].url).toBe(
-			"https://downloads.titan.tf/launcher/releases/0.1.0/Titan.Desktop_0.1.0_x64-setup.exe"
+			"https://downloads.titan.tf/launcher/releases/0.1.0/Titan.Launcher_0.1.0_x64-setup.exe"
 		);
 	});
 
@@ -364,7 +364,7 @@ describe("--base-url", () => {
 		const dir = stageAll("default-url", builds);
 		manifestOf(dir);
 		expect(latestOf(dir).platforms["windows-x86_64"].url).toBe(
-			"https://github.com/titantf/hype/releases/download/desktop-v0.1.0/Titan.Desktop_0.1.0_x64-setup.exe"
+			"https://github.com/titantf/hype/releases/download/desktop-v0.1.0/Titan.Launcher_0.1.0_x64-setup.exe"
 		);
 	});
 

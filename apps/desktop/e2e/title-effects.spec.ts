@@ -152,7 +152,10 @@ test.describe("seasonal effects", () => {
 		).toBeGreaterThanOrEqual(veilBottom);
 		for (const theme of ["dark", "light"] as const) {
 			if (theme === "light") {
-				await page.getByRole("button", { name: "Toggle theme" }).click();
+				await page
+					.getByRole("group", { name: "Theme" })
+					.getByRole("button", { name: "Light" })
+					.click();
 				await expect(page.locator("html")).toHaveClass(/light/);
 			}
 			await expect(seasonSwitch(page)).toBeChecked();

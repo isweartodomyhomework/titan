@@ -1,7 +1,7 @@
 //! Old Titan 2 DLC left in `tf/custom`: find it, show it, and move it into a
 //! dated backup folder so the current content pack can replace it.
 //!
-//! Before Titan Desktop, players installed the Titan DLC by hand (the GitHub
+//! Before Titan Launcher, players installed the Titan DLC by hand (the GitHub
 //! repo `titantf/Titan-DLC`, usually extracted as `tf/custom/Titan DLC`, and
 //! its file-host mirrors). It was retired on 11 Dec 2026 and its files now
 //! come in the `titan-core` pack; a stale copy clashes with newer files.

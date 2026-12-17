@@ -1,8 +1,9 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
-import { FolderIcon, ImageIcon, PlayIcon } from "lucide-react";
+import { FolderIcon, ImageIcon, PlayIcon, SquareIcon } from "lucide-react";
 
 import { useFavorites } from "../lib/favorites";
+import { usePlay } from "../lib/game-run";
 import { bestServer, heroScene } from "../lib/home";
 import { SCENES } from "../lib/home-assets";
 import { keys, useCommand, useGame, useServers } from "../lib/queries";
@@ -50,16 +51,71 @@ function GameLine({
 	);
 }
 
+/** PLAY, or PLAYING with Stop beside it while TF2 runs. */
+function HeroPlay({
+	found,
+	play,
+}: {
+	found: boolean;
+	play: ReturnType<typeof usePlay>;
+}) {
+	if (!play.running) {
+		return (
+			<Button
+				className={cn(
+					PILL,
+					"bg-brand text-brand-foreground uppercase hover:bg-brand/90"
+				)}
+				data-hold-tip=""
+				disabled={!found || play.launching}
+				onClick={play.launch}
+				title={play.status}
+			>
+				<PlayIcon className="fill-current" data-icon="inline-start" />
+				Play
+			</Button>
+		);
+	}
+	return (
+		<>
+			<span
+				className={cn(
+					PILL,
+					"inline-flex items-center gap-2 bg-brand text-brand-foreground uppercase"
+				)}
+				data-hold-tip=""
+				title={play.status}
+			>
+				<span aria-hidden="true" className="size-2 rounded-full bg-current" />
+				{play.stopping ? "Closing" : "Playing"}
+			</span>
+			{play.canStop ? (
+				<Button
+					className={cn(PILL, "bg-white text-black hover:bg-white/85")}
+					data-hold-tip=""
+					disabled={play.stopping}
+					onClick={play.stop}
+					title="Closes TF2, like its X"
+				>
+					<SquareIcon className="fill-current" data-icon="inline-start" />
+					Stop
+				</Button>
+			) : null}
+		</>
+	);
+}
+
 /**
  * Home's header (Designer 2's mock-up, #654): the hand-picked We Are Titan
- * group shot with TF2's state, Launch TF2 and Quick connect to the busiest
- * server with a free seat. Without TF2: Choose TF2 folder and Look again.
+ * group shot with TF2's state, PLAY (PLAYING and Stop while TF2 runs) and
+ * Quick connect to the busiest server with a free seat. Without TF2: Choose
+ * TF2 folder and Look again.
  */
 export function HomeHero() {
 	const game = useGame();
 	const servers = useServers();
 	const { favorites } = useFavorites();
-	const launch = useCommand("launch_tf2");
+	const play = usePlay();
 	const connect = useCommand("connect_server");
 	const save = useCommand("update_settings", [
 		keys.settings,
@@ -83,7 +139,9 @@ export function HomeHero() {
 	};
 
 	let headline = "Looking for TF2";
-	if (install) {
+	if (play.running) {
+		headline = "In game";
+	} else if (install) {
 		headline = "Ready to play";
 	} else if (missing) {
 		headline = "Find your TF2";
@@ -148,17 +206,7 @@ export function HomeHero() {
 					</>
 				) : (
 					<>
-						<Button
-							className={cn(
-								PILL,
-								"bg-brand text-brand-foreground hover:bg-brand/90"
-							)}
-							disabled={!install || launch.isPending}
-							onClick={() => launch.mutate(undefined)}
-						>
-							<PlayIcon className="fill-current" data-icon="inline-start" />
-							Launch TF2
-						</Button>
+						<HeroPlay found={Boolean(install)} play={play} />
 						{best?.state ? (
 							<Button
 								className={cn(

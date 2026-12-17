@@ -1,5 +1,6 @@
-// The files of one download as folders for the branch tree on its page (pure,
-// unit tested).
+// The files of a download or of a folder in tf/custom, grouped by folder for the
+// branch tree that lists them (pure, unit tested).
+import { formatNumber } from "./format";
 
 export interface PackFile {
 	path: string;
@@ -10,11 +11,14 @@ export interface FileFolder {
 	files: { name: string; path: string; size: number }[];
 	/** Files left out of `files`, so a huge folder stays quick to draw. */
 	more: number;
-	/** From the download's own folder; empty for files right in it. */
+	/** From the top folder; empty for files right in it. */
 	path: string;
 	size: number;
 	total: number;
 }
+
+export const fileCount = (n: number) =>
+	`${formatNumber(n)} file${n === 1 ? "" : "s"}`;
 
 /** Rows drawn per folder. */
 export const MAX_ROWS = 300;

@@ -50,7 +50,7 @@ Titan content now downloads in game. The old GitHub and file-host packs are reti
 
 1. In Team Fortress 2, open **Options** > **Multiplayer** and set **When a game server tries to download custom content to your computer** to **Allow all custom files from server**, then click **Apply**.
 2. Join any Titan server. The content downloads while you connect.
-3. Or install it ahead of time with Titan Desktop, from [Downloads](/downloads).
+3. Or install it ahead of time with Titan Launcher, from [Downloads](/downloads).
 
 Once the content has downloaded, custom item sounds switch back on for your account.
 
@@ -97,7 +97,7 @@ Related: [Where can I download the optional DLC?](/help/article/12)
 
 ## Get it ahead of time
 
-Titan Desktop installs the content before you join and keeps it up to date, so joining is quick. Get it from [Downloads](/downloads).
+Titan Launcher installs the content before you join and keeps it up to date, so joining is quick. Get it from [Downloads](/downloads).
 
 ## After it has downloaded
 
@@ -205,7 +205,7 @@ If your ping is only high on Titan servers and not on others in the same region,
 
 ## 2. Get the Titan content
 
-Titan's custom item sounds, particles and models download in game once step 1 is done. To get them before you join, install Titan Desktop from [Downloads](/downloads).
+Titan's custom item sounds, particles and models download in game once step 1 is done. To get them before you join, install Titan Launcher from [Downloads](/downloads).
 
 ## 3. Report it
 
@@ -329,7 +329,7 @@ When you join a Titan server that runs a map you do not have, your game download
 ## Speed it up
 
 1. **Allow all custom files.** In **Options** > **Multiplayer**, set **When a game server tries to download custom content to your computer** to **Allow all custom files from server** and click **Apply**. Other settings can block the files you need.
-2. **Install Titan Desktop.** It installs Titan's custom item sounds, particles and models ahead of time (see [Downloads](/downloads)), so there is less to fetch when you join.
+2. **Install Titan Launcher.** It installs Titan's custom item sounds, particles and models ahead of time (see [Downloads](/downloads)), so there is less to fetch when you join.
 3. **Download big maps ahead.** Open the map in the [Map Database](/maps), press **Download .bsp.bz2**, extract it and put the \`.bsp\` in \`tf/maps\`.
 4. **Check your connection.** Pause other downloads, streams and updates while you join.
 

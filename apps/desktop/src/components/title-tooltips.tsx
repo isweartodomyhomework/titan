@@ -9,7 +9,11 @@ import { createPortal } from "react-dom";
  * `title`, the attribute is lifted off so the system tooltip never appears
  * (it waits about half a second), and this bubble shows the text. When the
  * pointer leaves, the `title` goes back, so the DOM, tests and screen readers
- * see the same markup as before.
+ * see the same markup as before. A hint that changes meanwhile (the TF2 status
+ * on PLAY) changes in the bubble too.
+ *
+ * A finger has no hover: on an element with `data-hold-tip`, a press and hold
+ * shows the hint, and letting go then doesn't press the button.
  */
 
 /** Wait before showing, so moving the pointer across a list doesn't flash. */
@@ -106,14 +110,37 @@ export function TitleTooltips() {
 	useEffect(() => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let current: { el: Element; lifted: Lifted } | null = null;
+		// React sets a new `title` on the lifted element: take that one too.
+		const changes = new MutationObserver(() => {
+			if (!current?.el.hasAttribute("title")) {
+				return;
+			}
+			const { el, lifted: before } = current;
+			if (before.addedLabel) {
+				el.removeAttribute("aria-label");
+			}
+			const lifted = liftTitle(el);
+			if (!lifted) {
+				hide();
+				return;
+			}
+			current = { el, lifted };
+			setShown((now) =>
+				now?.anchor === el ? { anchor: el, text: lifted.text } : now
+			);
+		});
 		const hide = () => {
 			clearTimeout(timer);
+			changes.disconnect();
 			if (current) {
 				restoreTitle(current.el, current.lifted);
 			}
 			current = null;
 			setShown(null);
 		};
+		// A finger: holding on an element, and whether its hint is up.
+		let holding = false;
+		let held = false;
 		const arm = (el: Element) => {
 			if (current?.el === el) {
 				return;
@@ -124,9 +151,11 @@ export function TitleTooltips() {
 				return;
 			}
 			current = { el, lifted };
+			changes.observe(el, { attributeFilter: ["title"] });
 			timer = setTimeout(() => {
 				if (current?.el === el && el.isConnected) {
-					setShown({ anchor: el, text: lifted.text });
+					held = holding;
+					setShown({ anchor: el, text: current.lifted.text });
 				}
 			}, SHOW_DELAY_MS);
 		};
@@ -148,8 +177,31 @@ export function TitleTooltips() {
 				hide();
 			}
 		};
+		const down = (event: PointerEvent) => {
+			hide();
+			held = false;
+			const el =
+				event.pointerType === "touch" && event.target instanceof Element
+					? event.target.closest("[data-hold-tip][title]")
+					: null;
+			holding = el !== null;
+			if (el) {
+				arm(el);
+			}
+		};
+		// The click and the long-press menu that end a hold.
+		const swallow = (event: Event) => {
+			const menu = event.type === "contextmenu";
+			if (menu ? holding : held) {
+				event.preventDefault();
+				event.stopPropagation();
+			}
+			if (!menu) {
+				held = false;
+			}
+		};
 		const focus = (event: FocusEvent) => {
-			const el = hintTarget(event.target);
+			const el = holding ? null : hintTarget(event.target);
 			if (el?.matches(":focus-visible")) {
 				arm(el);
 			}
@@ -157,6 +209,7 @@ export function TitleTooltips() {
 		// Scrolling moves the element, so the bubble follows it instead of closing.
 		const follow = () => setShown((now) => (now ? { ...now } : now));
 		const key = (event: KeyboardEvent) => {
+			holding = false;
 			if (event.key === "Escape") {
 				hide();
 			}
@@ -164,7 +217,9 @@ export function TitleTooltips() {
 		const listeners: [EventTarget, string, EventListener, boolean][] = [
 			[document, "pointerover", over as EventListener, true],
 			[document, "pointerout", out as EventListener, true],
-			[document, "pointerdown", hide, true],
+			[document, "pointerdown", down as EventListener, true],
+			[window, "click", swallow, true],
+			[window, "contextmenu", swallow, true],
 			[document, "focusin", focus as EventListener, true],
 			[document, "focusout", hide, true],
 			[document, "keydown", key as EventListener, true],

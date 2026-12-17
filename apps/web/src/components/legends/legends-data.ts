@@ -145,12 +145,12 @@ export function chapterCopy(chapter: Chapter, festiveOpen: boolean): Chapter {
 
 export const CHAPTERS: readonly Chapter[] = [
 	{
-		// The Titan Desktop (apps/desktop), v0.1.1 on the Downloads page:
+		// The Titan Launcher (apps/desktop), v0.1.1 on the Downloads page:
 		// a Windows installer, an MSI and a Mac (Apple silicon) disk image.
-		body: "Joining a Titan server used to start with a wait while the custom content trickled in. The Titan Desktop installs it before you join, so servers load without downloads. Browse the live servers, manage your tf/custom folder and launch TF2, all from one app.",
-		cta: { href: "/downloads", label: "Get the Titan Desktop" },
+		body: "Joining a Titan server used to start with a wait while the custom content trickled in. The Titan Launcher installs it before you join, so servers load without downloads. Browse the live servers, manage your tf/custom folder and launch TF2, all from one app.",
+		cta: { href: "/downloads", label: "Get the Titan Launcher" },
 		id: "launcher",
-		kicker: "Titan Desktop",
+		kicker: "Titan Launcher",
 		nav: "Launcher",
 		numeral: "II",
 		points: [
@@ -284,7 +284,7 @@ export interface NoteGroup {
 export const PATCH_NOTES: readonly NoteGroup[] = [
 	{
 		items: [
-			"Added the Titan Desktop for Windows and Mac: it installs Titan's custom content before you join, lists the live servers and launches TF2",
+			"Added the Titan Launcher for Windows and Mac: it installs Titan's custom content before you join, lists the live servers and launches TF2",
 			"Moved the forum and the statistics onto the new site",
 			"Added the Loadout: your look, your presets and every cosmetic you earn in one place",
 			"Added seven kinds of cosmetics: hats, frames, backdrops, nameplates, banners, name styles and profile effects",

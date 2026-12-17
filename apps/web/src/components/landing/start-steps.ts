@@ -13,7 +13,7 @@ export const START_STEPS = [
 		title: "Find a server",
 	},
 	{
-		text: "Custom items, sounds and maps download while you connect, once your game allows custom downloads. Titan Desktop can install them ahead of time.",
+		text: "Custom items, sounds and maps download while you connect, once your game allows custom downloads. Titan Launcher can install them ahead of time.",
 		title: "Get the custom content",
 	},
 ] as const;

@@ -1,0 +1,13 @@
+/* The shared file tree (components/file-tree.tsx). */
+.file-tree p {
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--muted-foreground);
+	overflow-wrap: anywhere;
+}
+.file-tree .dl-btn[data-slot="button"] {
+	margin-top: 12px;
+}
+.file-search.dl-search {
+	background: var(--tint);
+}

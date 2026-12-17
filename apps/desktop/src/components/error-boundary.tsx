@@ -58,7 +58,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 			>
 				<h1 className="font-semibold text-lg">Something went wrong</h1>
 				<p className="max-w-md text-muted-foreground text-sm">
-					Titan Desktop hit an unexpected error. Your files were not changed.
+					Titan Launcher hit an unexpected error. Your files were not changed.
 				</p>
 				<div className="flex gap-2">
 					<Button onClick={() => this.setState({ error: null })}>

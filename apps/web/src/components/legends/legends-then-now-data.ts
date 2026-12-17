@@ -94,7 +94,7 @@ export const BRAND_NEW: readonly BrandNew[] = [
 		href: "/downloads",
 		id: "launcher",
 		line: "Installs Titan's content, lists the servers and launches TF2.",
-		name: "Titan Desktop",
+		name: "Titan Launcher",
 	},
 	{
 		href: "/arcade",

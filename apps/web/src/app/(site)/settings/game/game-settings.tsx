@@ -19,7 +19,7 @@ const CARDS = [
 	...gameSections(),
 	{
 		description:
-			"Saved to your account for Titan Desktop. A later version of the app will use them. For now, set them in the app too.",
+			"Saved to your account for Titan Launcher. A later version of the app will use them. For now, set them in the app too.",
 		id: "launcher",
 		settings: settingsIn("launcher"),
 		title: "Launcher",

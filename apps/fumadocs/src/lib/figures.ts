@@ -15,7 +15,7 @@ export interface FigureEntry {
 
 export const figures = {
 	api: {
-		alt: "A junction box on a workbench. Its front panel has a row of five identical sockets, one for each client that uses the same API: the website, the mobile app, the browser extension, Titan Desktop and the trade bot. Cables from a handset and a small desktop unit are plugged into two of them. Its side has five key switches, each with its own key in it: the five server-to-server integrations each use their own token. On top, a dial with four equal steps has its needle on the first step, because the default request size limit is a quarter of the largest one, and a row of five set knobs stands for the five conventions every endpoint follows.",
+		alt: "A junction box on a workbench. Its front panel has a row of five identical sockets, one for each client that uses the same API: the website, the mobile app, the browser extension, Titan Launcher and the trade bot. Cables from a handset and a small desktop unit are plugged into two of them. Its side has five key switches, each with its own key in it: the five server-to-server integrations each use their own token. On top, a dial with four equal steps has its needle on the first step, because the default request size limit is a quarter of the largest one, and a row of five set knobs stands for the five conventions every endpoint follows.",
 		height: 460,
 		width: 720,
 	},

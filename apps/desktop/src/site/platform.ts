@@ -24,7 +24,7 @@ async function siteApi(request: SiteCall): Promise<SiteAnswer> {
 		const { mockSiteApi } = await import("./mock-api");
 		return mockSiteApi(request);
 	}
-	throw new Error("Titan Desktop runs only in its app window.");
+	throw new Error("Titan Launcher runs only in its app window.");
 }
 
 /** The website's `fetch`, for a path on the site, through the launcher. */

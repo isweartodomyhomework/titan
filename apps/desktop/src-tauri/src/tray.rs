@@ -74,9 +74,9 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, favorites: &[FavoriteServer]) -> t
         }
     }
     MenuBuilder::new(app)
-        .item(&MenuItem::with_id(app, "open", "Open Titan Desktop", true, None::<&str>)?)
+        .item(&MenuItem::with_id(app, "open", "Open Titan Launcher", true, None::<&str>)?)
         .item(&quick.build()?)
-        .item(&MenuItem::with_id(app, "launch", "Launch TF2", true, None::<&str>)?)
+        .item(&MenuItem::with_id(app, "launch", "Play TF2", true, None::<&str>)?)
         .item(&PredefinedMenuItem::separator(app)?)
         .item(&MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?)
         .build()
@@ -85,7 +85,7 @@ fn build_menu<R: Runtime>(app: &AppHandle<R>, favorites: &[FavoriteServer]) -> t
 pub fn init(app: &AppHandle, favorites: &[FavoriteServer]) -> tauri::Result<()> {
     let menu = build_menu(app, favorites)?;
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Titan Desktop")
+        .tooltip("Titan Launcher")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| {

@@ -229,7 +229,7 @@ export function createAccountMock(
 	];
 
 	let sessions: SessionItem[] = [
-		["Titan Desktop", "Windows", false, true, 1],
+		["Titan Launcher", "Windows", false, true, 1],
 		["Chrome", "Windows", false, false, 45],
 		["Safari", "iOS", true, false, 3 * 1440],
 	].map(([browser, os, mobile, current, minutes], i) => ({

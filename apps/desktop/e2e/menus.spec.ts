@@ -340,7 +340,7 @@ test.describe("customise the sidebar", () => {
 			"Feed",
 			"Home",
 			"Downloads",
-			"Custom folder",
+			"Installations",
 			"Servers",
 			"Account",
 			"Settings",
