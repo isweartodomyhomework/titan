@@ -166,7 +166,10 @@ export const SECTIONS: DownloadSection[] = [
 				artLayout: "stack",
 				description: "A clean, minimal TF2 HUD.",
 				links: [
-					["Download", "https://github.com/titantf/mysthud/releases/latest/download/mysthud.zip"],
+					[
+						"Download",
+						"https://github.com/titantf/mysthud/releases/latest/download/mysthud.zip",
+					],
 					["Website", "https://mysthud.titan.tf"],
 				],
 				icon: "hud",
