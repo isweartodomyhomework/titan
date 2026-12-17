@@ -9,8 +9,17 @@ const mockBalances = (
 		? { credits: 123_456_789, gems: 48_250, luckycoins: 12_904, tokens: 3 }
 		: { credits: 125_050, gems: 340, luckycoins: 12, tokens: 3 };
 
+/** `age-unanswered`: a new account; `age-under16`: one that said so before. */
+function mockBracket(scenarios: ReadonlySet<string>) {
+	if (scenarios.has("age-unanswered")) {
+		return null;
+	}
+	return scenarios.has("age-under16") ? "under16" : "18plus";
+}
+
 /** The account; `staff` makes it a moderator. */
 export const createMockMe = (scenarios: ReadonlySet<string>): Account => ({
+	age: { bracket: mockBracket(scenarios) },
 	balances: mockBalances(scenarios),
 	level: 42,
 	levelProgress: 0.64,

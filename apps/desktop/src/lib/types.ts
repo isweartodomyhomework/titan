@@ -1,6 +1,7 @@
 // Mirrors of the Rust command payloads (src-tauri/src/**). camelCase on the
 // wire via `#[serde(rename_all = "camelCase")]`. Chat and session payloads
 // are passed through from the site API unchanged, so they use its contracts.
+import type { AgeStatus } from "@hype/contracts/age";
 import type {
 	ChannelList,
 	EmotesResponse,
@@ -248,6 +249,8 @@ export interface Server {
 }
 
 export interface Account {
+	/** The 16+ question: no `bracket` before an answer; null from an older server. */
+	age?: Pick<AgeStatus, "bracket"> | null;
 	balances: Record<string, number>;
 	level: number;
 	/** 0 to 1 inside the level; null from an older server. */
@@ -319,6 +322,8 @@ export type UpdateStatus = UpdatePhase & {
 
 /** Every command the UI invokes, with its args and result. */
 export interface Commands extends GameCommands, HudCommands, InstallCommands {
+	/** `signedOut`: the answer was "under 16". */
+	answer_age: { args: { sixteen: boolean }; result: { signedOut: boolean } };
 	app_info: { args: undefined; result: AppInfo };
 	backup_custom_folder: {
 		args: { dest?: string | null; includeTitanPacks?: boolean };

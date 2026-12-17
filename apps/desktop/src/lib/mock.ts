@@ -53,6 +53,8 @@ export function mockListen<E extends keyof Events>(
  * - `no-tf2`: TF2 isn't found (content and installations unavailable);
  * - `mac-no-tf2`, `mac-bottles`: see mock-game.ts;
  * - `signed-in`: start with a session;
+ * - `age-unanswered`, `age-under16`: see mock-me.ts; `age-fails`: the first
+ *   answer isn't saved;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `account-offline`: a session exists but the API is unreachable;
  * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
@@ -290,6 +292,18 @@ const impl: Impl = {
 	...signedIn.commands,
 	...shell.commands,
 	...createSiteMock(scenarios, emit).commands,
+	answer_age: ({ sixteen }) => {
+		if (scenarios.delete("age-fails")) {
+			throw mockError("NETWORK", "network error: titan.tf didn't answer");
+		}
+		if (sixteen && account) {
+			account = { ...account, age: { bracket: "16plus" } };
+		} else {
+			account = null;
+		}
+		emit("auth://changed", sixteen);
+		return { signedOut: !sixteen };
+	},
 	app_info: () => ({
 		arch: "x86_64",
 		logDir: "~/.local/share/tf.titan.desktop/logs",

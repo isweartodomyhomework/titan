@@ -9,10 +9,12 @@ import {
 } from "lucide-react";
 
 import { AccountSessions } from "../components/account-sessions";
+import { AnswerAge } from "../components/age-question";
 import { AuthorAvatar } from "../components/chat-author";
 import { LevelChip } from "../components/level-chip";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
+import { needsAge } from "../lib/age";
 import {
 	formatCredits,
 	formatCreditsFull,
@@ -117,6 +119,11 @@ export function AccountPage() {
 				title="Account"
 			/>
 			<PageBody className="space-y-4">
+				{needsAge(me) ? (
+					<section className="rounded-3xl bg-card p-5">
+						<AnswerAge />
+					</section>
+				) : null}
 				<section className="flex items-center gap-4 rounded-3xl bg-card p-5">
 					<AuthorAvatar
 						author={{ avatar: me.user.image ?? "", name: me.user.name }}

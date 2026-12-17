@@ -2,11 +2,13 @@ import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { ExternalLinkIcon, RefreshCwIcon, UserIcon } from "lucide-react";
 
+import { needsAge } from "../lib/age";
 import { formatNumber } from "../lib/format";
 import { latestNotes } from "../lib/home";
 import { RELEASE_NOTES } from "../lib/home-assets";
 import { useAccount, useAppInfo } from "../lib/queries";
 import type { Account } from "../lib/types";
+import { AnswerAge } from "./age-question";
 import { AuthorAvatar } from "./chat-author";
 import { Figure, HomeCard, OpenPage } from "./home-card";
 import { LevelChip } from "./level-chip";
@@ -93,17 +95,21 @@ function SignedIn({ me }: { me: Account }) {
 					) : null}
 				</div>
 			</div>
-			<dl className="flex flex-wrap gap-x-10 gap-y-3">
-				<Figure
-					label={credits === 1 ? "credit" : "credits"}
-					value={formatNumber(credits)}
-				/>
-				<Figure
-					label={unread === 1 ? "new notification" : "new notifications"}
-					strong={unread > 0}
-					value={formatNumber(unread)}
-				/>
-			</dl>
+			{needsAge(me) ? (
+				<AnswerAge />
+			) : (
+				<dl className="flex flex-wrap gap-x-10 gap-y-3">
+					<Figure
+						label={credits === 1 ? "credit" : "credits"}
+						value={formatNumber(credits)}
+					/>
+					<Figure
+						label={unread === 1 ? "new notification" : "new notifications"}
+						strong={unread > 0}
+						value={formatNumber(unread)}
+					/>
+				</dl>
+			)}
 		</>
 	);
 }

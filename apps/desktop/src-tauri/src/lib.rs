@@ -11,6 +11,7 @@
 //! - `account_settings` theme, auto-update and launch options on that account
 //! - `live`     live update stream (`GET /api/live`) handed to the webview
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
+//! - `age`      the "16 or older" question titan.tf asks a new account
 //! - `account`  notifications, signed-in devices, site links
 //! - `chat`     Titan chat (channels, messages, send)
 //! - `site_api` the site's API for pages drawn with its components (the feed)
@@ -21,6 +22,7 @@
 
 pub mod account;
 pub mod account_settings;
+pub mod age;
 pub mod api;
 pub mod auth;
 pub mod chat;
@@ -231,6 +233,7 @@ pub fn run() {
             auth::start_sign_in,
             auth::cancel_sign_in,
             auth::get_account,
+            age::answer_age,
             account::get_notifications,
             auth::sign_out,
             account::mark_notifications_read,

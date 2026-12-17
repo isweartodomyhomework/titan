@@ -10,6 +10,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { AgeQuestion } from "./components/age-question";
 import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
 import type { PageId } from "./components/sidebar";
@@ -18,6 +19,7 @@ import { SiteConnect } from "./components/site-connect";
 import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
 import { useAccountSettings } from "./lib/account-settings";
+import { needsAge } from "./lib/age";
 import { useFavoritesListener } from "./lib/favorites";
 import { useLiveUpdates } from "./lib/live";
 import { movedNote } from "./lib/moved-packs";
@@ -179,7 +181,8 @@ export function App() {
 					staleTime: 0,
 				})
 				.then((account) => {
-					if (signedIn && account) {
+					// A new account is welcomed once it confirmed its age.
+					if (signedIn && account && !needsAge(account)) {
 						toast.success(`Signed in as ${account.user.name}`);
 					}
 				})
@@ -264,6 +267,7 @@ export function App() {
 						</div>
 					</div>
 				</div>
+				<AgeQuestion page={page} />
 				<SiteConnect />
 				<UpdatePrompt />
 			</div>

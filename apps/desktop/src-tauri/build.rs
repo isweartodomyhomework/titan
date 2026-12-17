@@ -52,6 +52,7 @@ const COMMANDS: &[&str] = &[
     "start_sign_in",
     "cancel_sign_in",
     "get_account",
+    "answer_age",
     "get_notifications",
     "sign_out",
     "mark_notifications_read",

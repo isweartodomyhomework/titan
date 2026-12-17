@@ -339,6 +339,9 @@ pub struct Account {
     /// 0 to 1 inside the level; none from an older server.
     #[serde(default)]
     pub level_progress: Option<f64>,
+    /// The 16+ question; none from a site that doesn't ask it.
+    #[serde(default)]
+    pub age: Option<crate::age::AccountAge>,
 }
 
 #[tauri::command]

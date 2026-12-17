@@ -74,6 +74,7 @@
     "allow-start-sign-in",
     "allow-cancel-sign-in",
     "allow-get-account",
+    "allow-answer-age",
     "allow-get-notifications",
     "allow-sign-out",
     "allow-mark-notifications-read",

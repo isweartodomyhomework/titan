@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-answer-age"
+description = "Enables the answer_age command without any pre-configured scope."
+commands.allow = ["answer_age"]
+
+[[permission]]
+identifier = "deny-answer-age"
+description = "Denies the answer_age command without any pre-configured scope."
+commands.deny = ["answer_age"]
