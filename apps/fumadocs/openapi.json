@@ -45223,6 +45223,12 @@
 												}
 											]
 										},
+										"rebirths": {
+											"description": "Rebirths so far (absent without one); `level` counts since the last",
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 9007199254740991
+										},
 										"seenBadges": {
 											"type": "array",
 											"items": {
@@ -51036,6 +51042,12 @@
 														}
 													]
 												},
+												"rebirths": {
+													"description": "Rebirths so far (absent without one); `level` counts since the last",
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
+												},
 												"seenBadges": {
 													"type": "array",
 													"items": {
@@ -51191,6 +51203,9 @@
 														"type": "number"
 													},
 													"rank": {
+														"type": "number"
+													},
+													"rebirths": {
 														"type": "number"
 													},
 													"score": {
@@ -51467,6 +51482,9 @@
 																"total"
 															],
 															"additionalProperties": false
+														},
+														"rebirths": {
+															"type": "number"
 														},
 														"score": {
 															"type": "number"
@@ -51883,6 +51901,9 @@
 																"total"
 															],
 															"additionalProperties": false
+														},
+														"rebirths": {
+															"type": "number"
 														},
 														"score": {
 															"type": "number"
@@ -56224,6 +56245,11 @@
 															"officer",
 															"member"
 														]
+													},
+													"rebirths": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
 													},
 													"steamId": {
 														"type": "string"
@@ -78190,6 +78216,11 @@
 															"officer",
 															"member"
 														]
+													},
+													"rebirths": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
 													},
 													"steamId": {
 														"type": "string"
@@ -104353,6 +104384,11 @@
 															"nameColor": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
 															"steamId": {
 																"type": "string"
 															},
@@ -104871,6 +104907,11 @@
 												},
 												"nameColor": {
 													"type": "string"
+												},
+												"rebirths": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
 												},
 												"steamId": {
 													"type": "string"
@@ -105425,6 +105466,11 @@
 												},
 												"nameColor": {
 													"type": "string"
+												},
+												"rebirths": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
 												},
 												"steamId": {
 													"type": "string"
@@ -105989,6 +106035,11 @@
 												"nameColor": {
 													"type": "string"
 												},
+												"rebirths": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
+												},
 												"steamId": {
 													"type": "string"
 												},
@@ -106454,6 +106505,11 @@
 												},
 												"nameColor": {
 													"type": "string"
+												},
+												"rebirths": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
 												},
 												"steamId": {
 													"type": "string"
@@ -107356,6 +107412,11 @@
 														"nameColor": {
 															"type": "string"
 														},
+														"rebirths": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														},
 														"steamId": {
 															"type": "string"
 														},
@@ -107787,6 +107848,11 @@
 												},
 												"nameColor": {
 													"type": "string"
+												},
+												"rebirths": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
 												},
 												"steamId": {
 													"type": "string"
@@ -108427,6 +108493,11 @@
 															},
 															"nameColor": {
 																"type": "string"
+															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
 															},
 															"steamId": {
 																"type": "string"
@@ -112003,6 +112074,820 @@
 									"sections",
 									"updatedAt",
 									"version"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/me/rebirth": {
+			"get": {
+				"operationId": "get_api_me_rebirth",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"badges": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"earnedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"rebirths": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"earnedAt",
+													"rebirths"
+												],
+												"additionalProperties": false
+											}
+										},
+										"boost": {
+											"type": "number",
+											"minimum": 1,
+											"description": "Career XP multiplier now, 1 without a rebirth"
+										},
+										"count": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991,
+											"description": "Rebirths so far"
+										},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {
+														"type": "string",
+														"format": "date-time",
+														"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+													},
+													"boost": {
+														"type": "number",
+														"minimum": 1
+													},
+													"chests": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 9007199254740991
+													},
+													"from": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 9007199254740991
+													},
+													"levelAfter": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
+													},
+													"levelBefore": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
+													},
+													"spentXp": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 9007199254740991
+													},
+													"to": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"at",
+													"boost",
+													"chests",
+													"from",
+													"levelAfter",
+													"levelBefore",
+													"spentXp",
+													"to"
+												],
+												"additionalProperties": false
+											},
+											"description": "Newest first"
+										},
+										"level": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 9007199254740991,
+											"description": "Level since the last rebirth, the one people see"
+										},
+										"lifetimeLevel": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 9007199254740991
+										},
+										"lifetimeXp": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991,
+											"description": "All XP ever earned, never resets"
+										},
+										"next": {
+											"type": "object",
+											"properties": {
+												"boost": {
+													"type": "number",
+													"minimum": 1
+												},
+												"level": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
+												},
+												"number": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
+												},
+												"xp": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991
+												}
+											},
+											"required": [
+												"boost",
+												"level",
+												"number",
+												"xp"
+											],
+											"additionalProperties": false
+										},
+										"plan": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"boost": {
+															"type": "number",
+															"minimum": 1
+														},
+														"chests": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"levelAfter": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														},
+														"spentXp": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"to": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"boost",
+														"chests",
+														"levelAfter",
+														"spentXp",
+														"to"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "What a confirm does now, null while the level is too low"
+										},
+										"xp": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 9007199254740991,
+											"description": "XP since the last rebirth"
+										}
+									},
+									"required": [
+										"badges",
+										"boost",
+										"count",
+										"history",
+										"level",
+										"lifetimeLevel",
+										"lifetimeXp",
+										"next",
+										"plan",
+										"xp"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"me"
+				],
+				"summary": "Your rebirth",
+				"description": "Level since the last rebirth, lifetime level, the next rebirth, what a confirm would do now (null while the level is too low), badges and the last confirms.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_me_rebirth",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"rebirth": {
+											"type": "object",
+											"properties": {
+												"at": {
+													"type": "string",
+													"format": "date-time",
+													"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+												},
+												"boost": {
+													"type": "number",
+													"minimum": 1
+												},
+												"chests": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991
+												},
+												"from": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991
+												},
+												"levelAfter": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
+												},
+												"levelBefore": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
+												},
+												"spentXp": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991
+												},
+												"to": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991
+												}
+											},
+											"required": [
+												"at",
+												"boost",
+												"chests",
+												"from",
+												"levelAfter",
+												"levelBefore",
+												"spentXp",
+												"to"
+											],
+											"additionalProperties": false
+										},
+										"status": {
+											"type": "object",
+											"properties": {
+												"badges": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"earnedAt": {
+																"anyOf": [
+																	{
+																		"type": "string",
+																		"format": "date-time",
+																		"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															}
+														},
+														"required": [
+															"earnedAt",
+															"rebirths"
+														],
+														"additionalProperties": false
+													}
+												},
+												"boost": {
+													"type": "number",
+													"minimum": 1,
+													"description": "Career XP multiplier now, 1 without a rebirth"
+												},
+												"count": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991,
+													"description": "Rebirths so far"
+												},
+												"history": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"at": {
+																"type": "string",
+																"format": "date-time",
+																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+															},
+															"boost": {
+																"type": "number",
+																"minimum": 1
+															},
+															"chests": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"from": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"levelAfter": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
+															"levelBefore": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
+															"spentXp": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"to": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															}
+														},
+														"required": [
+															"at",
+															"boost",
+															"chests",
+															"from",
+															"levelAfter",
+															"levelBefore",
+															"spentXp",
+															"to"
+														],
+														"additionalProperties": false
+													},
+													"description": "Newest first"
+												},
+												"level": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991,
+													"description": "Level since the last rebirth, the one people see"
+												},
+												"lifetimeLevel": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 9007199254740991
+												},
+												"lifetimeXp": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991,
+													"description": "All XP ever earned, never resets"
+												},
+												"next": {
+													"type": "object",
+													"properties": {
+														"boost": {
+															"type": "number",
+															"minimum": 1
+														},
+														"level": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														},
+														"number": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														},
+														"xp": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"boost",
+														"level",
+														"number",
+														"xp"
+													],
+													"additionalProperties": false
+												},
+												"plan": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"boost": {
+																	"type": "number",
+																	"minimum": 1
+																},
+																"chests": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991
+																},
+																"levelAfter": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 9007199254740991
+																},
+																"spentXp": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991
+																},
+																"to": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"boost",
+																"chests",
+																"levelAfter",
+																"spentXp",
+																"to"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "What a confirm does now, null while the level is too low"
+												},
+												"xp": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 9007199254740991,
+													"description": "XP since the last rebirth"
+												}
+											},
+											"required": [
+												"badges",
+												"boost",
+												"count",
+												"history",
+												"level",
+												"lifetimeLevel",
+												"lifetimeXp",
+												"next",
+												"plan",
+												"xp"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"rebirth",
+										"status"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PROFILE_NOT_FOUND`",
+						"x-error-codes": [
+							"PROFILE_NOT_FOUND"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`LEVEL_TOO_LOW`; `REBIRTH_CHANGED`",
+						"x-error-codes": [
+							"LEVEL_TOO_LOW",
+							"REBIRTH_CHANGED"
+						]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`RATE_LIMITED`",
+						"x-error-codes": [
+							"RATE_LIMITED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"me"
+				],
+				"summary": "Rebirth",
+				"description": "Does every rebirth the XP since the last one pays for, in one step: the level starts over, career XP is boosted for good, and each rebirth gives one Legendary chest. Lifetime XP, items and currencies stay. `from` is the rebirth count the player saw; a repeat with the same `from` answers with the first result and changes nothing.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"from": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 9007199254740991,
+										"description": "Rebirths the player had when they confirmed; a repeat with the same number changes nothing"
+									}
+								},
+								"required": [
+									"from"
 								],
 								"additionalProperties": false
 							}
@@ -145901,6 +146786,11 @@
 															"name": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
 															"steamId": {
 																"type": "string"
 															}
@@ -148356,6 +149246,11 @@
 											"minimum": 1,
 											"maximum": 9007199254740991
 										},
+										"careerLifetime": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 9007199254740991
+										},
 										"items": {
 											"anyOf": [
 												{
@@ -148380,6 +149275,11 @@
 													"type": "null"
 												}
 											]
+										},
+										"rebirths": {
+											"type": "integer",
+											"minimum": 1,
+											"maximum": 9007199254740991
 										},
 										"season": {
 											"anyOf": [
@@ -154803,6 +155703,12 @@
 															"steamId"
 														],
 														"additionalProperties": false
+													},
+													"rebirths": {
+														"description": "Rebirths so far (absent without one); `level` counts since the last",
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
 													}
 												},
 												"required": [
@@ -155016,6 +155922,12 @@
 															"steamId"
 														],
 														"additionalProperties": false
+													},
+													"rebirths": {
+														"description": "Rebirths so far (absent without one); `level` counts since the last",
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 9007199254740991
 													}
 												},
 												"required": [
@@ -159559,6 +160471,11 @@
 															"nameColor": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
 															"steamId": {
 																"type": [
 																	"string",
@@ -159797,6 +160714,11 @@
 														"nameColor": {
 															"type": "string"
 														},
+														"rebirths": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														},
 														"steamId": {
 															"type": [
 																"string",
@@ -159893,6 +160815,11 @@
 															"nameColor": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
 															"steamId": {
 																"type": [
 																	"string",
@@ -159956,6 +160883,11 @@
 															},
 															"nameColor": {
 																"type": "string"
+															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
 															},
 															"steamId": {
 																"type": [
@@ -187737,6 +188669,11 @@
 															"nameColor": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
 															"steamId": {
 																"type": [
 																	"string",
@@ -188278,6 +189215,11 @@
 														"nameColor": {
 															"type": "string"
 														},
+														"rebirths": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														},
 														"steamId": {
 															"type": [
 																"string",
@@ -188404,6 +189346,11 @@
 																			},
 																			"nameColor": {
 																				"type": "string"
+																			},
+																			"rebirths": {
+																				"type": "integer",
+																				"minimum": 1,
+																				"maximum": 9007199254740991
 																			},
 																			"steamId": {
 																				"type": [
@@ -189908,6 +190855,11 @@
 															"nameColor": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
 															"steamId": {
 																"type": [
 																	"string",
@@ -190182,6 +191134,11 @@
 															"nameColor": {
 																"type": "string"
 															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
+															},
 															"steamId": {
 																"type": [
 																	"string",
@@ -190376,6 +191333,11 @@
 															},
 															"nameColor": {
 																"type": "string"
+															},
+															"rebirths": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
 															},
 															"steamId": {
 																"type": [

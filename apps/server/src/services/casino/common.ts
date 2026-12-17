@@ -346,9 +346,10 @@ export const rconSafe = (text: string) =>
  * inserted sm_ga_chat / sm_ga_center rows into `rcon` per heartbeat node). Runs
  * inside the caller's transaction so a rolled-back win announces nothing.
  * `chat` may contain colour tags (callers pass user text through `rconSafe`).
+ * Without `center` only the chat line is sent.
  */
 export async function queueInGameBroadcast(
-	message: { chat: string; center: string },
+	message: { chat: string; center?: string },
 	session?: Session
 ): Promise<number> {
 	const servers = await GameServerModel.find(
@@ -367,12 +368,16 @@ export async function queueInGameBroadcast(
 			issuerJob: "website_job",
 			serverId: server._id,
 		},
-		{
-			command: `sm_ga_center ${rconSafe(message.center)}`,
-			createdAt: now,
-			issuerJob: "website_job",
-			serverId: server._id,
-		},
+		...(message.center
+			? [
+					{
+						command: `sm_ga_center ${rconSafe(message.center)}`,
+						createdAt: now,
+						issuerJob: "website_job",
+						serverId: server._id,
+					},
+				]
+			: []),
 	]);
 	await RconCommandModel.insertMany(docs, { session });
 	return docs.length;
