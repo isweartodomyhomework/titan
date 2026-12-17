@@ -15,6 +15,8 @@
 //   GET    /bot/season and more       what the game commands show (./discord-game.ts)
 //   POST   /bot/tickets, /bot/relays/*  tickets from Discord and the staff replies to them
 //                                     (./discord-tickets.ts)
+//   POST   /bot/roles/*, /bot/activity  roles and activity credits in the community
+//                                     server, both off by default (./discord-community.ts)
 //
 // The link routes take the Discord id in the X-Discord-User-Id header, never
 // in the path: the request log records every path, and it must not name who
@@ -35,6 +37,7 @@ import {
 	removeLink,
 	setLinkSharing,
 } from "../services/discord-bot/data";
+import { checkRolesSoon } from "../services/discord-bot/role-sync";
 import {
 	BOARDS,
 	DISCORD_USER_HEADER,
@@ -50,6 +53,11 @@ import {
 	parseBotTokenHashes,
 } from "../services/discord-bot/token";
 import { tokenMatches } from "../services/tradebot/signing";
+import {
+	discordCommunityRoutes,
+	reportDiscordCommunityConfig,
+	rolesEnabled,
+} from "./discord-community";
 import { discordGameRoutes } from "./discord-game";
 import { discordTicketRoutes } from "./discord-tickets";
 import { discordWorldRoutes } from "./discord-world";
@@ -63,6 +71,7 @@ export function reportDiscordBotConfig(): void {
 	if (warning) {
 		logEvent("warn", { ...warning });
 	}
+	reportDiscordCommunityConfig();
 }
 
 const AUTH_NOTE =
@@ -157,9 +166,11 @@ bot.delete(
 	}),
 	validate("header", discordUserHeaderSchema),
 	async (c) => {
-		const removed = await removeLink(
-			c.req.valid("header")[DISCORD_USER_HEADER]
-		);
+		const discordId = c.req.valid("header")[DISCORD_USER_HEADER];
+		const removed = await removeLink(discordId);
+		if (rolesEnabled) {
+			await checkRolesSoon(discordId);
+		}
 		// What happened, never to whom.
 		c.get("log")?.set({ discord: { unlink: { removed } } });
 		return c.json({ removed });
@@ -190,10 +201,11 @@ bot.put(
 	validate("header", discordUserHeaderSchema),
 	validate("json", setSharingSchema),
 	async (c) => {
-		const state = await setLinkSharing(
-			c.req.valid("header")[DISCORD_USER_HEADER],
-			c.req.valid("json").shared
-		);
+		const discordId = c.req.valid("header")[DISCORD_USER_HEADER];
+		const state = await setLinkSharing(discordId, c.req.valid("json").shared);
+		if (rolesEnabled) {
+			await checkRolesSoon(discordId);
+		}
 		// What happened, never to whom.
 		c.get("log")?.set({ discord: { sharing: state } });
 		return c.json(state);
@@ -204,5 +216,6 @@ bot.route("/", discordTicketRoutes(AUTH_NOTE, ID_NOTE));
 
 bot.route("/", discordGameRoutes(AUTH_NOTE, ID_NOTE));
 bot.route("/", discordWorldRoutes(AUTH_NOTE, ID_NOTE));
+bot.route("/", discordCommunityRoutes(AUTH_NOTE));
 
 export const discordRoutes = new Hono<AppEnv>().route("/bot", bot);

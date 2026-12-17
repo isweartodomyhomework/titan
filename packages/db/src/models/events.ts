@@ -8,6 +8,8 @@ import { type InferSchemaType, Schema } from "mongoose";
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 
+// The community server: roles and activity credits.
+export * from "./discord-community";
 // The outbox those report jobs (and the site's other Discord feeds) post from.
 export * from "./discord-feeds";
 

@@ -203,6 +203,9 @@ connection and does nothing else. It is the same client as Renown's presence ser
 | `DISCORD_DM_HELP` | no | `on` (default): answer plain DMs with the help card. `off`: no intents, no DMs |
 | `BACKEND_URL` | no | The API origin, as for the command bot. Together with the next one it turns staff answers on |
 | `BOT_API_TOKEN_FILE` | no | File with the command bot's `BOT_API_TOKEN` (or `BOT_API_TOKEN` itself for local runs, not both) |
+| `DISCORD_COMMUNITY_GUILD_ID` | no | The community server's id, needed by the next two |
+| `DISCORD_ROLE_SYNC` | no | `off` (default) or `on`: keep the roles of linked players |
+| `DISCORD_ACTIVITY` | no | `off` (default) or `on`: count who is active, for credits |
 | `HOST`, `PORT` | no | Health server, default `127.0.0.1:3020` |
 
 **Staff answers as DMs** (`src/dm-relay.ts`): every 15 s the service asks the API for staff
@@ -210,11 +213,29 @@ replies and closes on tickets that came from Discord, sends each as a DM and rep
 it arrived. Off when neither setting is there. A wrong setting turns only this part off and
 logs a warning; the bot stays online.
 
+**Community server** (`src/community.ts`), both parts off by default. Each needs its switch
+above, the backend settings, and its own setting in the API:
+
+- **Roles** (`src/role-sync.ts`, API `DISCORD_ROLE_RULES`): once a minute the API names up to
+  25 linked members and the roles each should have: the highest level tier reached, Titan+,
+  donor, and the best season rank tier. The service compares that with Discord and changes
+  only what differs, and only roles the rules name. Needs the Manage Roles permission and a
+  bot role above the ones it gives. Only members who ran `/sharing state:On` get roles, never
+  a private profile or a banned player; turning sharing off or `/unlink` takes them back in
+  a minute or two, everything else is looked at again every 6 hours. Taking a role out of the
+  rules, or switching the part off, leaves the roles already given where they are.
+- **Activity** (`src/activity.ts`, API `DISCORD_ACTIVITY_CREDITS`): asks for `GUILD_MESSAGES`
+  and keeps in memory, per five minutes and channel, only the ids of who wrote. A channel
+  counts when at least two people wrote in it. The API pays a linked player once per five
+  minutes up to a daily cap, if the Discord account is older than 30 days and the player is
+  level 5 or higher and not banned. It stores per player and day the amount and the paid
+  slots, for three days.
+
 Run it locally with `bun run presence` (token in the environment, never in a file in the
 repository). Image: `docker build -f apps/discord-bot/Dockerfile.presence -t
 hype-discord-presence .` from the repository root (one bundled script on the Bun base,
 nothing installed). Tests: `test/presence.test.ts`, `test/presence-gateway.test.ts`
-(fake socket and fake clock) and `test/dm-relay.test.ts`.
+(fake socket and fake clock), `test/dm-relay.test.ts` and `test/community.test.ts`.
 
 ## Setup with Discord (once)
 

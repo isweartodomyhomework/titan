@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 # The bot's presence service (src/presence.ts): one Discord Gateway connection
 # so the bot shows as online. It uses only Bun's own WebSocket and HTTP
-# server, so nothing is installed: Bun bundles its six source files into one
+# server, so nothing is installed: Bun bundles its ten source files into one
 # script on the same Bun base as the bot image. Build from the repository root:
 #   docker build -f apps/discord-bot/Dockerfile.presence -t hype-discord-presence .
 # Only the bundled script enters the image; Dockerfile.presence.dockerignore
@@ -11,7 +11,9 @@ FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a4203
 WORKDIR /src
 COPY apps/discord-bot/src/presence.ts apps/discord-bot/src/presence-gateway.ts \
      apps/discord-bot/src/dm-reply.ts apps/discord-bot/src/dm-relay.ts \
-     apps/discord-bot/src/origin.ts apps/discord-bot/src/definitions.ts ./
+     apps/discord-bot/src/origin.ts apps/discord-bot/src/definitions.ts \
+     apps/discord-bot/src/community.ts apps/discord-bot/src/role-sync.ts \
+     apps/discord-bot/src/activity.ts apps/discord-bot/src/backend-post.ts ./
 RUN bun build presence.ts --target=bun --outfile=/out/presence.js
 
 FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS runtime

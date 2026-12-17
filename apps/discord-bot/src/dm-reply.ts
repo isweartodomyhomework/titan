@@ -18,7 +18,7 @@ export const GLOBAL_PER_MINUTE = 20;
 const MAX_TRACKED_USERS = 5000;
 const SNOWFLAKE = /^\d{15,22}$/;
 /** A default message (0) or a reply (19); everything else is a system message. */
-const USER_MESSAGE_TYPES = new Set([0, 19]);
+export const USER_MESSAGE_TYPES = new Set([0, 19]);
 /** Titan blue (cards/theme.ts). */
 const BRAND_COLOR = 0x4b_de_ff;
 
@@ -41,13 +41,13 @@ export interface DmHelp {
 	settled: () => Promise<void>;
 }
 
-function field(value: unknown, key: string): unknown {
+export function field(value: unknown, key: string): unknown {
 	return value && typeof value === "object"
 		? (value as Record<string, unknown>)[key]
 		: undefined;
 }
 
-const snowflake = (value: unknown): string | null =>
+export const snowflake = (value: unknown): string | null =>
 	typeof value === "string" && SNOWFLAKE.test(value) ? value : null;
 
 /** The help card. `ids` maps command names to their ids for clickable mentions. */

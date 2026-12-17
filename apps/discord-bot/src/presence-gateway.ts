@@ -48,6 +48,8 @@ export const RESUME_CLOSE_CODE = 4000;
 export const Intent = {
 	/** 1 << 12: MESSAGE_CREATE in DMs with the bot (DMs only, not servers). */
 	DirectMessages: 4096,
+	/** 1 << 9: MESSAGE_CREATE in servers, without the text (activity.ts). */
+	GuildMessages: 512,
 } as const;
 
 export const BACKOFF_BASE_MS = 1000;

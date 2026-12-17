@@ -19,6 +19,9 @@
 //                           card; off asks for no intents at all
 //   BACKEND_URL, BOT_API_TOKEN_FILE
 //                           optional: sends staff answers as DMs (dm-relay.ts)
+//   DISCORD_COMMUNITY_GUILD_ID, DISCORD_ROLE_SYNC, DISCORD_ACTIVITY
+//                           optional, off: roles and activity credits in the
+//                           community server (community.ts)
 //   HOST, PORT              health server, default 127.0.0.1:3020
 //
 // GET /health answers {"connected":true} with 200 while the bot is online,
@@ -32,7 +35,13 @@ import { readFileSync, statSync } from "node:fs";
 
 import { serve } from "bun";
 
-import { createDmRelay, type DmRelay, relayConfig } from "./dm-relay";
+import { type Community, communityConfig, createCommunity } from "./community";
+import {
+	createDmRelay,
+	type DmRelay,
+	type RelayConfig,
+	relayConfig,
+} from "./dm-relay";
 import { createDmHelp } from "./dm-reply";
 import {
 	type Activity,
@@ -192,8 +201,8 @@ function log(line: string): void {
 	console.log(`${new Date().toISOString()} ${line}`);
 }
 
-/** Starts sending staff answers as DMs, when it is set up. */
-function startRelay(botToken: string): DmRelay | null {
+/** Where the backend is and the token for it, when that is set up. */
+function readBackend(): RelayConfig | null {
 	const relay = relayConfig(process.env, defaultIo);
 	if ("problem" in relay) {
 		log(`presence: warning: staff answers are off: ${relay.problem}`);
@@ -201,12 +210,40 @@ function startRelay(botToken: string): DmRelay | null {
 	}
 	if (!relay.config) {
 		log("presence: staff answers are off");
+	}
+	return relay.config;
+}
+
+/** Starts sending staff answers as DMs. */
+function startRelay(backend: RelayConfig, botToken: string): DmRelay {
+	const started = createDmRelay({ ...backend, botToken, log });
+	started.start();
+	log(`presence: staff answers come from ${backend.baseUrl}`);
+	return started;
+}
+
+/** The roles and activity parts for the community server, when switched on. */
+function readCommunity(
+	backend: RelayConfig | null,
+	botToken: string
+): Community | null {
+	const community = communityConfig(process.env);
+	if ("problem" in community) {
+		log(`presence: warning: roles and activity are off: ${community.problem}`);
 		return null;
 	}
-	const started = createDmRelay({ ...relay.config, botToken, log });
-	started.start();
-	log(`presence: staff answers come from ${relay.config.baseUrl}`);
-	return started;
+	const { config } = community;
+	if (!config) {
+		return null;
+	}
+	if (!backend) {
+		log("presence: warning: roles and activity are off: no backend is set");
+		return null;
+	}
+	log(
+		`presence: community server: roles ${config.roles ? "on" : "off"}, activity ${config.activity ? "on" : "off"}`
+	);
+	return createCommunity(config, { backend, botToken, log });
 }
 
 function main(): void {
@@ -236,11 +273,18 @@ function main(): void {
 	const dmHelp = config.dmHelp
 		? createDmHelp({ log, token: config.token })
 		: null;
+	const backend = readBackend();
+	const community = readCommunity(backend, config.token);
 	const client = new GatewayClient(
 		{
 			activity: config.activity,
-			intents: dmHelp ? Intent.DirectMessages : 0,
-			onEvent: dmHelp?.onEvent,
+			intents:
+				(dmHelp ? Intent.DirectMessages : 0) +
+				(community?.onEvent ? Intent.GuildMessages : 0),
+			onEvent: (type, data) => {
+				dmHelp?.onEvent(type, data);
+				community?.onEvent?.(type, data);
+			},
 			token: config.token,
 		},
 		deps
@@ -259,11 +303,13 @@ function main(): void {
 		`presence: health on ${config.host}:${config.port}/health; activity type ${config.activity.type} "${config.activity.name}"; DM help ${config.dmHelp ? "on" : "off"}`
 	);
 
-	const relay = startRelay(config.token);
+	const relay = backend ? startRelay(backend, config.token) : null;
+	community?.start();
 
 	const shutdown = (signal: string) => {
 		log(`presence: ${signal}, going offline`);
 		relay?.stop();
+		community?.stop();
 		client.stop();
 		server.stop(true);
 		// A moment for the close frame to leave, so Discord shows the bot
