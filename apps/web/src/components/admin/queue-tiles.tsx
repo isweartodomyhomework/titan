@@ -7,6 +7,7 @@ import {
 	BookOpenIcon,
 	CalendarIcon,
 	CircleCheckIcon,
+	ImageIcon,
 	type LucideIcon,
 	MapIcon,
 	ScaleIcon,
@@ -46,6 +47,15 @@ const QUEUES: Queue[] = [
 		key: "events",
 		title: "Events",
 		waiting: (n) => (n === 1 ? "event to review" : "events to review"),
+	},
+	{
+		empty: "No screenshots to review",
+		href: "/admin/gallery" as Route,
+		icon: ImageIcon,
+		key: "gallerySubmissions",
+		title: "Screenshots",
+		waiting: (n) =>
+			n === 1 ? "screenshot to review" : "screenshots to review",
 	},
 	{
 		empty: "No open requests",
@@ -114,7 +124,7 @@ function Tiles({ counts }: { counts: StaffQueues }) {
 	const total = queues.reduce((sum, q) => sum + q.n, 0);
 	return (
 		<div className="space-y-3">
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
 				{queues.map((q) => {
 					const { n } = q;
 					const busy = n > 0;
@@ -146,7 +156,7 @@ function Tiles({ counts }: { counts: StaffQueues }) {
 								/>
 							</span>
 							{busy ? (
-								<span className="flex items-baseline gap-2">
+								<span className="items-baseline-last flex gap-2">
 									<span className="font-display font-extrabold text-4xl text-warning tabular-nums leading-none">
 										<Num value={n} />
 									</span>

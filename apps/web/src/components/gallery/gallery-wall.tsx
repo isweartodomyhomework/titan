@@ -5,7 +5,7 @@ import { type ComponentProps, useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
 
 import { GalleryPage } from "./gallery-page";
-import { readWall } from "./read-wall";
+import { readWall, withNewPictures } from "./read-wall";
 import type { GallerySet } from "./types";
 
 /**
@@ -22,7 +22,7 @@ export function GalleryWall({
 	const [loading, setLoading] = useState(partial);
 	const [attempt, setAttempt] = useState(0);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` reads again after a failure
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` reads again after a failure; `set` and the linked picture are those of the page
 	useEffect(() => {
 		if (!partial) {
 			return;
@@ -33,7 +33,15 @@ export function GalleryWall({
 			api.get(path, query, { signal: stop.signal })
 		)
 			.then((wall) => {
-				setFull(wall);
+				// The linked picture stays, even when this read is an older one.
+				setFull(
+					withNewPictures(wall, {
+						...set,
+						images: set.images.filter(
+							(image) => image.id === page.initialPhoto
+						),
+					})
+				);
 				setLoading(false);
 			})
 			.catch(() => {

@@ -1,11 +1,11 @@
-import { GALLERY_SETS } from "@hype/contracts/gallery";
+import { GALLERY_SETS, type GalleryPage } from "@hype/contracts/gallery";
 import type { Route } from "next";
 
-import { apiGetPublicForPage } from "@/lib/api";
+import { apiGetPublic, apiGetPublicForPage } from "@/lib/api";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
 import { GalleryWall } from "./gallery-wall";
-import { readWall } from "./read-wall";
+import { readWall, withNewPictures } from "./read-wall";
 import type { GallerySet, GallerySetId } from "./types";
 import { topOfShuffle } from "./wall-layout";
 
@@ -19,6 +19,25 @@ const TABS: Record<GallerySetId, { href: Route; title: string }> = {
 	history: { href: "/history" as Route, title: "Titan history" },
 	weare: { href: "/weare" as Route, title: "We are Titan" },
 };
+
+/**
+ * The wall with the picture `photo` links to. Not on the shared copy: it can
+ * be minutes old, so the newest pictures are read again, past the cache
+ * (public, no cookies). When that fails the wall opens without it.
+ */
+async function withLinked(set: GallerySet, photo?: string) {
+	if (!photo || set.images.some((image) => image.id === photo)) {
+		return set;
+	}
+	const fresh = await apiGetPublic<GalleryPage>(
+		`/api/gallery/${set.id}`,
+		{ limit: FIRST },
+		{ revalidate: 0 }
+	).catch(() => null);
+	return fresh?.images.some((image) => image.id === photo)
+		? withNewPictures(set, fresh)
+		: set;
+}
 
 /**
  * /weare and /history: one picture wall, with the other as a tab. "We are
@@ -36,7 +55,10 @@ export async function WallPage({
 		// Through the shared cache of public reads (@hype/contracts/public-reads).
 		GALLERY_SETS.map((wall) => readWall(wall, apiGetPublicForPage))
 	);
-	const set = walls.find((wall) => wall.id === id) as GallerySet;
+	const set = await withLinked(
+		walls.find((wall) => wall.id === id) as GallerySet,
+		photo
+	);
 	const seed = Math.floor(Date.now() / 3_600_000);
 	const linked = set.images.some((image) => image.id === photo)
 		? photo
@@ -56,7 +78,7 @@ export async function WallPage({
 			tabs={walls.map((wall) => ({
 				...TABS[wall.id],
 				current: wall.id === id,
-				total: wall.total,
+				total: wall.id === id ? set.total : wall.total,
 			}))}
 		/>
 	);

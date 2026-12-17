@@ -18,6 +18,7 @@ import {
 	GaugeIcon,
 	GemIcon,
 	GlobeIcon,
+	ImageIcon,
 	KeyRoundIcon,
 	ListOrderedIcon,
 	type LucideIcon,
@@ -197,6 +198,14 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				queue: "events",
 				title: "Events",
+			},
+			{
+				description: "Players' screenshots for the We Are Titan wall",
+				href: "/admin/gallery",
+				icon: ImageIcon,
+				minRole: "mod",
+				queue: "gallerySubmissions",
+				title: "Screenshots",
 			},
 			{
 				description: "Challenge factory: packs, challenges, rewards",

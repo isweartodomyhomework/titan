@@ -6,6 +6,7 @@ import { Num } from "@/components/core/num";
 
 import type { GalleryTab } from "./gallery-hero";
 import { GalleryView } from "./gallery-view";
+import { WallSubmit } from "./submit/wall-submit";
 import type { GalleryOrder, GallerySet, GallerySetId } from "./types";
 
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
@@ -43,7 +44,10 @@ export function GalleryPage({
 	base: string;
 	initialPhoto?: string;
 	seed?: number;
-	/** Where players send their own pictures (the old page linked Discord). */
+	/**
+	 * Our Discord, where players send their own pictures while they cannot do
+	 * it on the page (see `WallSubmit`). Left out: the wall takes none.
+	 */
 	submitHref?: string;
 	/** The rest of the wall is being read. */
 	loading?: boolean;
@@ -65,19 +69,7 @@ export function GalleryPage({
 							<Num value={set.total} /> screenshots and artwork from our
 							community{span ? `, ${span}` : ""}.
 						</p>
-						{submitHref ? (
-							<p>
-								Want yours on the wall?{" "}
-								<a
-									className="font-medium text-brand-text underline-offset-4 hover:underline"
-									href={submitHref}
-									rel="noopener"
-									target="_blank"
-								>
-									Send it in on Discord.
-								</a>
-							</p>
-						) : null}
+						{submitHref ? <WallSubmit discordHref={submitHref} /> : null}
 					</>
 				) : (
 					<p>

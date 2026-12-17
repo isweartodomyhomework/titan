@@ -1,0 +1,161 @@
+/**
+ * The browser's side of "Send a screenshot"
+ * (`@hype/contracts/gallery-submissions`): a check before anything is sent,
+ * the upload, and what to say when it fails. The server reads the type, the
+ * size and the pixels from the file itself and has the last word.
+ */
+import {
+	GALLERY_SUBMISSION_FIELDS as FIELDS,
+	GALLERY_SUBMISSION_TYPES,
+	GALLERY_SUBMISSIONS_PATH,
+	GALLERY_SUBMISSION_LIMITS as LIMITS,
+} from "@hype/contracts/gallery-submissions";
+import type {
+	GalleryMySubmissions,
+	GallerySubmission,
+	GallerySubmissionsOpen,
+} from "@hype/contracts/gallery-submissions-schemas";
+import {
+	fetchWithTimeout,
+	isUnauthorized,
+	RequestTimeoutError,
+} from "@hype/contracts/http-client";
+import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
+
+import {
+	ApiError,
+	api,
+	newIdempotencyKey,
+	parseApiResponse,
+} from "@/lib/api-client";
+
+/** 8 MB on a slow connection needs longer than a normal request. */
+const UPLOAD_TIMEOUT_MS = 180_000;
+const MB = 1024 * 1024;
+
+export const SCREENSHOT_ACCEPT = GALLERY_SUBMISSION_TYPES.join(",");
+
+/** The limits the server gives (`GET /status` and `GET /mine`). */
+export type ScreenshotLimits = GallerySubmissionsOpen["limits"];
+
+/** What a picture must be, as the form lists it. */
+export const screenshotRules = (limits: ScreenshotLimits) => [
+	`JPG, PNG or WebP, up to ${limits.uploadBytes / MB} MB and at least ${limits.minWidth} × ${limits.minHeight}`,
+	"Your own TF2 screenshot",
+	"No chat, scoreboard or menus over the picture",
+];
+
+/**
+ * Whether the wall takes screenshots now. Closed while the server has no
+ * storage for them: the page then links to Discord only.
+ */
+export const submissionsStatusQuery = {
+	queryFn: () =>
+		api.get<GallerySubmissionsOpen>(`${GALLERY_SUBMISSIONS_PATH}/status`),
+	queryKey: ["gallery", "submissions", "status"],
+	staleTime: 60_000,
+} as const;
+
+export const mySubmissionsQuery = {
+	queryFn: () =>
+		api.get<GalleryMySubmissions>(`${GALLERY_SUBMISSIONS_PATH}/mine`),
+	queryKey: ["gallery", "submissions", "mine"],
+	staleTime: 30_000,
+} as const;
+
+/** Why a file cannot be sent, or null. An unknown type is the server's call. */
+export function fileProblem(
+	file: Pick<File, "size" | "type">,
+	limits: Pick<ScreenshotLimits, "uploadBytes">
+): string | null {
+	if (
+		file.type &&
+		!(GALLERY_SUBMISSION_TYPES as readonly string[]).includes(file.type)
+	) {
+		return "Use a JPG, PNG or WebP picture.";
+	}
+	if (file.size === 0) {
+		return "This file is empty.";
+	}
+	if (file.size > limits.uploadBytes) {
+		return `This picture is too large. The limit is ${limits.uploadBytes / MB} MB.`;
+	}
+	return null;
+}
+
+/** Why a picture of this size in pixels cannot be sent, or null. */
+export function pixelProblem(
+	width: number,
+	height: number,
+	limits: Pick<ScreenshotLimits, "minHeight" | "minWidth">
+): string | null {
+	if (width < limits.minWidth || height < limits.minHeight) {
+		return `This picture is ${width} × ${height}. It must be at least ${limits.minWidth} × ${limits.minHeight}.`;
+	}
+	if (
+		Math.max(width, height) > LIMITS.maxEdge ||
+		width * height > LIMITS.maxPixels
+	) {
+		return `This picture is ${width} × ${height}, which is too large for the wall.`;
+	}
+	return null;
+}
+
+/** How many screenshots the player may still send today (UTC). */
+export const leftToday = (
+	mine: Pick<GalleryMySubmissions, "limits" | "usedToday">
+): number => Math.max(0, mine.limits.perDay - mine.usedToday);
+
+export interface ScreenshotToSend {
+	caption: string;
+	file: File;
+	/** BSP name, or null when the player named no map. */
+	map: string | null;
+	showName: boolean;
+}
+
+/**
+ * Send one screenshot for review. `key` stays the same when the same picture
+ * is sent again after a failure, so a lost answer never makes two of it.
+ */
+export async function sendScreenshot(
+	{ caption, file, map, showName }: ScreenshotToSend,
+	key: string = newIdempotencyKey()
+): Promise<GallerySubmission> {
+	const body = new FormData();
+	body.set(FIELDS.file, file);
+	body.set(FIELDS.own, "true");
+	body.set(FIELDS.showName, String(showName));
+	if (caption.trim()) {
+		body.set(FIELDS.caption, caption.trim());
+	}
+	if (map) {
+		body.set(FIELDS.map, map);
+	}
+	const res = await fetchWithTimeout(
+		fetch,
+		GALLERY_SUBMISSIONS_PATH,
+		{
+			body,
+			credentials: "include",
+			headers: { Accept: "application/json", [IDEMPOTENCY_HEADER]: key },
+			method: "POST",
+		},
+		UPLOAD_TIMEOUT_MS
+	);
+	return parseApiResponse<GallerySubmission>(res);
+}
+
+/** Why sending failed, in words: the server's own reason when it gave one. */
+export function sendErrorText(error: unknown): string {
+	if (isUnauthorized(error)) {
+		return "Sign in to send a screenshot.";
+	}
+	if (error instanceof ApiError && !error.code.startsWith("HTTP_")) {
+		return error.message;
+	}
+	if (error instanceof RequestTimeoutError) {
+		return "Sending took too long. Check your connection and try again.";
+	}
+	return "The screenshot could not be sent. Try again.";
+}

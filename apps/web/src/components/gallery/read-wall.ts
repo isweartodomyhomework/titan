@@ -28,3 +28,28 @@ export async function readWall(
 	const { from, to, total, years } = page;
 	return { from, id, images, to, total, years };
 }
+
+/**
+ * `wall` with the pictures of `fresh`, a newer read, that it does not have
+ * yet. Reads of a wall are shared for minutes, so the link to a picture staff
+ * just accepted would open a wall without it.
+ */
+export function withNewPictures(
+	wall: GallerySet,
+	fresh: Omit<GallerySet, "id">
+): GallerySet {
+	const known = new Set(wall.images.map((image) => image.id));
+	const added = fresh.images.filter((image) => !known.has(image.id));
+	if (added.length === 0) {
+		return wall;
+	}
+	const { from, to, total, years } = fresh;
+	return {
+		...wall,
+		from,
+		images: [...added, ...wall.images],
+		to,
+		total,
+		years,
+	};
+}

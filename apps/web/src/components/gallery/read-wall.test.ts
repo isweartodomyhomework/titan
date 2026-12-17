@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { GalleryPage } from "@hype/contracts/gallery";
 
-import { readWall } from "./read-wall";
+import { readWall, withNewPictures } from "./read-wall";
 
 const page = (ids: string[], nextCursor: string | null): GalleryPage => ({
 	from: "2017-01-01T00:00:00.000Z",
@@ -39,5 +39,19 @@ describe("readWall", () => {
 		expect(
 			readWall("weare", () => Promise.reject(new Error("offline")))
 		).rejects.toThrow("offline");
+	});
+});
+
+describe("withNewPictures", () => {
+	const wall = { ...page(["b", "a"], null), id: "weare" as const, total: 2 };
+
+	test("adds what the older read does not have, with the newer totals", () => {
+		const set = withNewPictures(wall, page(["c", "b"], "next"));
+		expect(set.images.map((image) => image.id)).toEqual(["c", "b", "a"]);
+		expect(set.total).toBe(3);
+	});
+
+	test("nothing new leaves the wall as it is", () => {
+		expect(withNewPictures(wall, page(["b"], null))).toBe(wall);
 	});
 });
