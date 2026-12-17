@@ -178,6 +178,35 @@ VIAddVersionKey "CompanyName" "titan.tf"
   ${EndIf}
 !macroend
 
+; Right after an install Windows reads the new app: Explorer extracts its icon
+; and the Application Experience inventory (compattelrunner.exe) its version.
+; Each maps titan-desktop.exe for a moment, and a mapped file cannot be
+; deleted, so an uninstall then would keep the app without a word (#737). The
+; file is tried again for up to 5 seconds; one still held after that goes at
+; the next restart.
+!macro TITAN_DELETE_APP FILE
+  Push $R9
+  StrCpy $R9 0
+  ${DoWhile} ${FileExists} "${FILE}"
+    ${If} $R9 >= 50
+      Delete /REBOOTOK "${FILE}"
+      ${ExitDo}
+    ${EndIf}
+    Sleep 100
+    Delete "${FILE}"
+    IntOp $R9 $R9 + 1
+  ${Loop}
+  Pop $R9
+!macroend
+
+; The template has deleted the app by now, unless something held it.
+!macro NSIS_HOOK_POSTUNINSTALL
+  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    !insertmacro TITAN_DELETE_APP "$INSTDIR\${MAINBINARYNAME}.exe"
+    RMDir "$INSTDIR"
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
   Push $0
   Push $1
@@ -190,6 +219,8 @@ VIAddVersionKey "CompanyName" "titan.tf"
   ${AndIf} ${FileExists} "$0\uninstall.exe"
     ExecWait '"$0\uninstall.exe" /S _?=$0' $1
     ${If} $1 = 0
+      ; That uninstaller is of the old release, without the retry above.
+      !insertmacro TITAN_DELETE_APP "$0\${TITAN_OLD_EXE}"
       Delete "$0\uninstall.exe"
       RMDir "$0"
     ${EndIf}
