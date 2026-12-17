@@ -49147,6 +49147,14 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"contributorTitle": {
+											"type": "string",
+											"enum": [
+												"auto",
+												"always",
+												"off"
+											]
+										},
 										"showOnProfile": {
 											"type": "boolean"
 										}
@@ -49229,8 +49237,8 @@
 				"tags": [
 					"core"
 				],
-				"summary": "Show a linked account on your profile",
-				"description": "Show or hide a linked Discord or GitHub account on your public profile. 404 when that account is not linked.",
+				"summary": "Change how a linked account shows",
+				"description": "Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
 				"parameters": [
 					{
 						"in": "path",
@@ -49251,13 +49259,18 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"contributorTitle": {
+										"type": "string",
+										"enum": [
+											"auto",
+											"always",
+											"off"
+										]
+									},
 									"showOnProfile": {
 										"type": "boolean"
 									}
 								},
-								"required": [
-									"showOnProfile"
-								],
 								"additionalProperties": false
 							}
 						}

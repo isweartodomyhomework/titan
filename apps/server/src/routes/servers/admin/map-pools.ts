@@ -24,6 +24,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import { assertServersWithinScope } from "../../../services/admin/server-scope";
 import {
 	createPool,
 	deletePool,
@@ -223,7 +224,9 @@ export const mapPoolRoutes = new Hono<AppEnv>()
 				await setPoolServers(
 					c.req.valid("param").id,
 					c.req.valid("json").serverIds,
-					logAs(c)
+					logAs(c),
+					// Staff limited to some servers assign only those.
+					(changed) => assertServersWithinScope(staffActorOf(c), changed)
 				)
 			)
 	)

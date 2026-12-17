@@ -1,6 +1,10 @@
 "use client";
 
 import {
+	CONTRIBUTOR_TITLE_LABELS,
+	CONTRIBUTOR_TITLE_MODES,
+	type ContributorTitleMode,
+	contributorTitleMode,
 	LINKED_ACCOUNT_NAMES,
 	type LinkedAccountProvider,
 } from "@hype/contracts/linked-accounts";
@@ -11,7 +15,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
+import {
+	OptionSelect,
+	SettingRow,
+	SettingsCard,
+} from "@/components/core/setting-controls";
 import type { Connections, LinkedAccount } from "@/components/core/types";
 import { errorMessage } from "@/components/core/use-settings";
 import { DiscordIcon, GitHubIcon } from "@/components/site/brand-icons";
@@ -65,6 +73,7 @@ const SAMPLE_CONNECTIONS: Connections = {
 	github: {
 		accountId: "1234567",
 		contributions: [],
+		contributorTitle: "auto",
 		linkedAt: "2024-03-02T12:00:00.000Z",
 		showOnProfile: true,
 		syncedAt: null,
@@ -132,6 +141,62 @@ function ContributorStatus({
 			No commits to a public titantf repository yet (checked{" "}
 			{formatDate(github.syncedAt)}). Checked again every 6 hours.
 		</span>
+	);
+}
+
+const TITLE_OPTIONS = CONTRIBUTOR_TITLE_MODES.map((value) => ({
+	label: CONTRIBUTOR_TITLE_LABELS[value],
+	value,
+}));
+
+/** What the saved choice means, in the toast. */
+const TITLE_SAVED: Record<ContributorTitleMode, string> = {
+	always: "You always wear the Contributor title",
+	auto: "You wear the Contributor title when you hold no other title",
+	off: "You don't wear the Contributor title",
+};
+
+/** Where a Contributor wears the title; a row only for a Contributor. */
+function ContributorTitleRow({
+	github,
+}: {
+	github: NonNullable<Connections["github"]>;
+}) {
+	const queryClient = useQueryClient();
+	const save = useMutation({
+		mutationFn: (contributorTitle: ContributorTitleMode) =>
+			api.patch("/api/core/settings/connections/github", { contributorTitle }),
+		onError: (failure) => toast.error(errorMessage(failure)),
+		onSuccess: async (_result, contributorTitle) => {
+			toast.success(TITLE_SAVED[contributorTitle]);
+			await queryClient.invalidateQueries({ queryKey: KEY });
+		},
+	});
+	if (github.contributions.length === 0) {
+		return null;
+	}
+	return (
+		<SettingRow
+			description={
+				github.showOnProfile
+					? "The Contributor tag in game chat and the badge on your profile."
+					: "The Contributor tag in game chat. The badge on your profile needs GitHub shown on your profile."
+			}
+			label="Contributor title"
+		>
+			<OptionSelect
+				aria-label="Contributor title"
+				className="min-w-64"
+				disabled={save.isPending}
+				onChange={(next) => save.mutate(contributorTitleMode(String(next)))}
+				options={TITLE_OPTIONS}
+				value={
+					save.isPending && save.variables
+						? save.variables
+						: github.contributorTitle
+				}
+			/>
+		</SettingRow>
 	);
 }
 
@@ -290,6 +355,9 @@ export function ConnectionsSettings() {
 								<ContributorStatus github={value.github} />
 							) : null}
 						</LinkedAccountRow>
+						{value.github ? (
+							<ContributorTitleRow github={value.github} />
+						) : null}
 					</div>
 				)}
 			</QueryView>

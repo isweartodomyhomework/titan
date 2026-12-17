@@ -1,5 +1,7 @@
 // Staff views of the game API (ARCHITECTURE.md §8): cookie session +
-// `requireRole("admin")`, mounted before the Bearer middleware.
+// `requireRole("admin")`, mounted before the Bearer middleware. Staff whose
+// grant is limited to some servers see and change only those
+// (docs/game/STAFF-SYNC.md).
 import { GameServerModel } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { EVENT_CLASSES, SteamId64, TRUST_TIERS } from "@hype/game-contract";
@@ -16,10 +18,17 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { logStaffAction } from "../../services/admin/logs";
+import {
+	assertServersWithinScope,
+	staffServerIds,
+} from "../../services/admin/server-scope";
 import { listEvents, serverSync } from "../../services/game/core/audit";
 import { unsuspendServer } from "../../services/game/core/budgets";
 import { resolveDevServerAlert } from "../../services/game/core/dev-guard";
-import { rebindInstall } from "../../services/game/core/install";
+import {
+	installServerId,
+	rebindInstall,
+} from "../../services/game/core/install";
 import { assertDevTrustAllowed } from "../../services/servers/dev-trust";
 import { forgetServerTokens } from "../../services/servers/tokens";
 import { actorOf } from "../admin/shared";
@@ -66,12 +75,24 @@ export const adminGameRoutes = new Hono<AppEnv>()
 				type: z.string().max(64).optional(),
 			})
 		),
-		async (c) => c.json(await listEvents(c.req.valid("query")))
+		async (c) => {
+			const query = c.req.valid("query");
+			const actor = actorOf(c);
+			if (query.serverId) {
+				await assertServersWithinScope(actor, [query.serverId]);
+				return c.json(await listEvents(query));
+			}
+			const serverIds = await staffServerIds(actor);
+			return c.json(
+				await listEvents(serverIds ? { ...query, serverIds } : query)
+			);
+		}
 	)
 	.get(
 		"/servers/:id/sync",
 		validate("param", z.object({ id: objectId })),
 		async (c) => {
+			await assertServersWithinScope(actorOf(c), [c.req.valid("param").id]);
 			const view = await serverSync(c.req.valid("param").id);
 			if (!view) {
 				throw notFound("Server not found");
@@ -96,6 +117,7 @@ export const adminGameRoutes = new Hono<AppEnv>()
 		),
 		async (c) => {
 			const body = c.req.valid("json");
+			await assertServersWithinScope(actorOf(c), [c.req.valid("param").id]);
 			if (body.trust && !body.reason) {
 				throw new HttpError(
 					400,
@@ -155,6 +177,7 @@ export const adminGameRoutes = new Hono<AppEnv>()
 		validate("param", z.object({ id: objectId })),
 		async (c) => {
 			const { id } = c.req.valid("param");
+			await assertServersWithinScope(actorOf(c), [id]);
 			if (!(await unsuspendServer(id))) {
 				throw notFound("Server not found");
 			}
@@ -173,6 +196,13 @@ export const adminGameRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { serverId } = c.req.valid("json");
 			const { installId } = c.req.valid("param");
+			const actor = actorOf(c);
+			// Both ends: the server it moves to and the one it is bound to now.
+			const from = await installServerId(installId);
+			await assertServersWithinScope(actor, [
+				serverId,
+				...(from ? [from] : []),
+			]);
 			const label = await serverLabel(serverId);
 			if (!label) {
 				throw notFound("Server not found");

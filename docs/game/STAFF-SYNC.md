@@ -6,7 +6,8 @@ renown.tf (shared spec `staff-sync-spec.md`, titan section); titan keeps its own
 transport (snapshot sections), Renown mirrors the shape below with `GET /api/game/staff`.
 
 Code: website `apps/server/src/routes/admin/staff.ts`, `routes/admin/users.ts` (ban),
-`services/admin/staff.ts`, `services/admin/bans.ts`, `services/admin/staff-sync.ts` (push);
+`services/admin/staff.ts`, `services/admin/bans.ts`, `services/admin/ban-scope.ts`,
+`services/admin/server-scope.ts` (website tools), `services/admin/staff-sync.ts` (push);
 game side `services/game/server-admin/roles.ts`, `bans.ts`, `log.ts`; scope rules
 `packages/db/src/lib/server-scope.ts`; contract `packages/game-contract/src/domains/server-admin.ts`
 (generated reference: [api/server-admin.md](api/server-admin.md)); plugin
@@ -43,7 +44,28 @@ Staff whose grant is limited to some servers ban inside it only:
   trading closure, renewal stop or email). Their unban never clears a website ban.
 - An expired grant keeps its scope: until the expiry job has demoted the site role it gives no
   rights on servers it did not cover.
-- The other staff tools of the website follow the site role (mod, admin), not the scope.
+
+The website tools that act on one game server follow the same server limit
+(`services/admin/server-scope.ts`). Staff whose grant is limited to some servers use them on
+the servers the grant covers only; anything else is refused with `OUTSIDE_STAFF_SCOPE` (403),
+also for a server id that is not in the registry. Lists show only the covered servers.
+
+| Tool | Route | With a limited grant |
+| --- | --- | --- |
+| Console commands | `GET`, `POST /api/servers/admin/rcon` | Picker and recent commands of the covered servers; commands go to those only |
+| Registry | `GET /api/servers/admin/registry`, `PATCH /registry/:id` | Lists and edits the covered servers |
+| New server | `POST /api/servers/admin/registry` | Refused: a new server is in no grant yet |
+| Plugin token | `POST /api/servers/admin/registry/:id/token` | Covered servers only |
+| Map pool servers | `PUT /api/servers/admin/map-pools/:id/servers` | Adds and removes covered servers only; the others stay as they are |
+| Game API events | `GET /api/game/v1/admin/events` | Events of the covered servers |
+| Game API sync, trust, unsuspend | `GET /api/game/v1/admin/servers/:id/sync`, `POST .../trust`, `POST .../unsuspend` | Covered servers only |
+| Install binding | `POST /api/game/v1/admin/installs/:installId/bind` | Both the server it is bound to now and the new one must be covered |
+
+Not limited by the grant, because they are not about one server: the root only tools (remove
+a server, integration settings, plugin version, staff), shared content (commands list, maps,
+builds, news, map requests, the maps of a pool) and the read lists for mods (seeds, connects).
+These follow the site role (mod, admin) alone. A grant for every server, and staff with no
+grant row, are never limited.
 
 A scope may only name registered servers and modes at least one server carries; anything else
 is refused with `UNKNOWN_SERVER` (400), and an empty list is refused by the schema.
@@ -52,7 +74,8 @@ A ban for every server is also a website ban: it is mirrored onto `User.banned*`
 player out, closes trading and stops renewals. A ban limited to some servers is game only: the
 `Ban` row, the staff vote and the `bans` section of the servers it covers, nothing on the website.
 In-game bans (`admin.ban` / `admin.unban` events) by staff with a grant for every server are for
-every server.
+every server. The title races (`services/titles/scores.ts`) follow the same rule: only a ban
+for every server takes a player out of them.
 
 ## Game-facing shape (snapshot sections, private)
 
@@ -120,7 +143,9 @@ Renown's flat `GET /api/game/staff` list maps one to one: `admins[]` = `roles` p
   as `banCheckSkipped`.
 - Tests: `scripts/game/staff-sync.test.ts` (roles with the API down keep the cached flags, in
   real SQLite with titan-api's own statements), `apps/server/src/services/game/server-admin/staff-scope.test.ts`,
-  `apps/server/src/routes/admin/staff-sync.routes.test.ts`.
+  `apps/server/src/routes/admin/staff-sync.routes.test.ts`,
+  `apps/server/src/routes/servers/admin/staff-server-scope.routes.test.ts` (website tools and
+  the server limit), `apps/server/src/services/titles/region.test.ts` (title races and bans).
 
 ## Audit
 

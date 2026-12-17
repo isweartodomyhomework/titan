@@ -243,6 +243,23 @@ describe("who owns a region", () => {
 		const races = await regionScores(RANKED, NOW);
 		const everybody = [...races.values()].flat().map((r) => r.userId);
 		expect(everybody).toEqual([hidden.id]);
+		// A ban limited to some game servers is not a site ban: still in the race.
+		const oneServer = await t.makePlayer({ country: "JP" });
+		const oneMode = await t.makePlayer({ country: "JP" });
+		await week(oneServer, 700);
+		await week(oneMode, 600);
+		await t.banBySteam(oneServer, ["64b000000000000000000001"]);
+		await t.banBySteam(oneMode, ["tag:mvm"]);
+		const japan = (await regionScores(RANKED, NOW)).get("asia") ?? [];
+		expect(japan.map((r) => r.userId)).toEqual([
+			hidden.id,
+			oneServer.id,
+			oneMode.id,
+		]);
+		await t.banBySteam(oneMode, ["*"]);
+		expect(
+			((await regionScores(RANKED, NOW)).get("asia") ?? []).map((r) => r.userId)
+		).toEqual([hidden.id, oneServer.id]);
 		expect(races.get("asia")?.[0]?.isPrivate).toBe(true);
 		await awardWeek(HELD, NOW);
 		expect(String((await rowOf("asia"))?.userId)).toBe(hidden.id);

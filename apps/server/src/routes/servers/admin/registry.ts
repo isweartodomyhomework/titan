@@ -1,4 +1,6 @@
-// Game-server registry + plugin tokens, and integration config.
+// Game-server registry + plugin tokens, and integration config. Staff whose
+// grant is limited to some servers see, edit and rotate only those, and do
+// not register new ones (docs/game/STAFF-SYNC.md).
 
 import {
 	GameServerModel,
@@ -20,6 +22,11 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import {
+	assertEveryServerScope,
+	assertServersWithinScope,
+	staffServerScope,
+} from "../../../services/admin/server-scope";
 import { assertDevTrustAllowed } from "../../../services/servers/dev-trust";
 import {
 	getServersConfig,
@@ -45,10 +52,13 @@ import {
 export const registryRoutes = new Hono<AppEnv>()
 	/* -------------------------------- registry ------------------------------ */
 	.get("/registry", requireRole("admin"), async (c) => {
-		const servers = await GameServerModel.find({})
-			.sort({ region: 1, address: 1 })
-			.select("+apiKeyHash")
-			.lean();
+		const scope = await staffServerScope(staffActorOf(c));
+		const servers = (
+			await GameServerModel.find({})
+				.sort({ region: 1, address: 1 })
+				.select("+apiKeyHash")
+				.lean()
+		).filter(scope.covers);
 		const live = await loadLive(servers.map((s) => s._id));
 		const now = new Date();
 		return c.json({
@@ -70,6 +80,7 @@ export const registryRoutes = new Hono<AppEnv>()
 		validate("json", serverSchema),
 		async (c) => {
 			const body = c.req.valid("json");
+			await assertEveryServerScope(staffActorOf(c));
 			if (await GameServerModel.exists({ address: body.address })) {
 				throw new HttpError(
 					409,
@@ -99,6 +110,7 @@ export const registryRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const body = c.req.valid("json");
+			await assertServersWithinScope(staffActorOf(c), [id]);
 			if (
 				body.address &&
 				(await GameServerModel.exists({
@@ -172,6 +184,7 @@ export const registryRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const { revoke } = c.req.valid("json");
+			await assertServersWithinScope(staffActorOf(c), [id]);
 			const token = await rotateServerToken(
 				id,
 				revoke ? 0 : TOKEN_GRACE_SECONDS

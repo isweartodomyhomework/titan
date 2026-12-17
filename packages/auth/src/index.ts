@@ -5,6 +5,7 @@ import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
+import { withoutOAuthTokens } from "./lib/oauth-tokens";
 import { getTrustedOrigins, isProductionEnv } from "./lib/origins";
 import { createPolarClient } from "./lib/payments";
 import {
@@ -347,6 +348,9 @@ export function createAuth(
 		databaseHooks: {
 			account: {
 				create: {
+					// Nothing reads a provider token after the link: none is stored.
+					before: (account) =>
+						Promise.resolve({ data: withoutOAuthTokens(account, true) }),
 					after: async (account) => {
 						const providerId = LINKED_PROVIDERS.find(
 							(id) => id === account.providerId
@@ -363,6 +367,10 @@ export function createAuth(
 							logError("onAccountLinked failed", error);
 						}
 					},
+				},
+				update: {
+					before: (account) =>
+						Promise.resolve({ data: withoutOAuthTokens(account, false) }),
 				},
 			},
 			session: {

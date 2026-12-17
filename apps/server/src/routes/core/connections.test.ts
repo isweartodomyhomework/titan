@@ -183,6 +183,7 @@ describe("/api/core/settings/connections", () => {
 		expect(body.github).toEqual({
 			accountId: "gh-a",
 			contributions: [{ commits: 4, repo: "titantf/hype" }],
+			contributorTitle: "auto",
 			linkedAt: now.toISOString(),
 			showOnProfile: true,
 			syncedAt: now.toISOString(),
@@ -227,7 +228,10 @@ describe("/api/core/settings/connections", () => {
 			{ showOnProfile: false }
 		);
 		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ showOnProfile: false });
+		expect(await res.json()).toEqual({
+			contributorTitle: "auto",
+			showOnProfile: false,
+		});
 		const mine = await AccountModel.findOne({ accountId: "gh-patch-a" }).lean();
 		expect(mine?.showOnProfile).toBe(false);
 		const theirs = await AccountModel.findOne({
@@ -260,6 +264,82 @@ describe("/api/core/settings/connections", () => {
 			{ accountId: "x", showOnProfile: true }
 		);
 		expect(extra.status).toBe(400);
+	});
+
+	test("PATCH /connections/github stores where I wear the Contributor title", async () => {
+		const a = await makeUser();
+		const b = await makeUser();
+		const now = new Date();
+		const row = (owner: TestUser, accountId: string, providerId: string) => ({
+			accountId,
+			contributions: [{ commits: 2, repo: "titantf/hype" }],
+			createdAt: now,
+			providerId,
+			updatedAt: now,
+			userId: new mongoose.Types.ObjectId(owner.id),
+			username: accountId,
+		});
+		await AccountModel.collection.insertMany([
+			row(a, "gh-wear-a", "github"),
+			row(b, "gh-wear-b", "github"),
+			row(a, "d-wear-a", "discord"),
+		]);
+		const path = "/api/core/settings/connections/github";
+		const stored = async (accountId: string) =>
+			(await AccountModel.findOne({ accountId }).lean())?.contributorTitle;
+
+		const off = await call("PATCH", path, a, { contributorTitle: "off" });
+		expect(off.status).toBe(200);
+		expect(await off.json()).toEqual({
+			contributorTitle: "off",
+			showOnProfile: true,
+		});
+		expect(await stored("gh-wear-a")).toBe("off");
+		expect(await stored("gh-wear-b")).toBeUndefined();
+		const listed = (await (
+			await call("GET", "/api/core/settings/connections", a)
+		).json()) as Connections;
+		expect(listed.github?.contributorTitle).toBe("off");
+		// The public profile follows: the badge is off, the login stays.
+		const { getProfileView } = await import("../../services/social/profiles");
+		const profile = (await getProfileView(a.steamId, null)) as {
+			contributor: unknown;
+			links: { github: { login: string } | null };
+		};
+		expect(profile.contributor).toBeNull();
+		expect(profile.links.github?.login).toBe("gh-wear-a");
+
+		// Both settings in one save; the other keeps its value otherwise.
+		const both = await call("PATCH", path, a, {
+			contributorTitle: "always",
+			showOnProfile: false,
+		});
+		expect(await both.json()).toEqual({
+			contributorTitle: "always",
+			showOnProfile: false,
+		});
+		const shown = await call("PATCH", path, a, { showOnProfile: true });
+		expect(await shown.json()).toEqual({
+			contributorTitle: "always",
+			showOnProfile: true,
+		});
+
+		for (const [provider, body] of [
+			["github", { contributorTitle: "sometimes" }],
+			["github", {}],
+			["discord", { contributorTitle: "off" }],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: three calls in order
+			const res = await call(
+				"PATCH",
+				`/api/core/settings/connections/${provider}`,
+				a,
+				body
+			);
+			expect({ body, status: res.status }).toEqual({ body, status: 400 });
+		}
+		expect(await stored("d-wear-a")).toBeUndefined();
+		expect(await stored("gh-wear-a")).toBe("always");
 	});
 
 	test("DELETE /connections/github removes my GitHub link and its Contributor data; Steam can't be unlinked", async () => {

@@ -1,6 +1,7 @@
 // What a public profile shows of linked accounts: the GitHub login unless the
 // owner hides it, the Discord username only when the owner shows it, the
-// Contributor badge, and never an account id.
+// Contributor badge (hidden with the GitHub link or by "Don't wear it"), and
+// never an account id.
 //   cd apps/server && bun test src/services/social/profile-links.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { AccountModel, mongoose, ProfileModel, UserModel } from "@hype/db";
@@ -114,14 +115,40 @@ describe("linked accounts on a public profile", () => {
 			discord: { username: "octo.discord" },
 			github: null,
 		});
-		// The badge is earned, not a link: it stays when GitHub is hidden.
-		expect(view.contributor?.repos).toHaveLength(2);
+		// The badge names the GitHub work: it goes when GitHub is hidden.
+		expect(view.contributor).toBeNull();
+		expect(JSON.stringify(view)).not.toContain("titantf/hype");
+		await setShown(owner._id, "github", true);
+		expect((await publicView(owner.steamId)).contributor?.repos).toHaveLength(
+			2
+		);
 
 		// No account id or provider internals anywhere in the public answer.
 		const json = JSON.stringify(view);
 		expect(json).not.toContain(`github-${owner.id}`);
 		expect(json).not.toContain(`discord-${owner.id}`);
 		expect(json).not.toContain("accountId");
+	});
+
+	test('"Don\'t wear it" takes the badge off the profile and keeps the login', async () => {
+		const owner = await makeUser("Modest");
+		await link(owner._id, "github", {
+			contributions: [{ commits: 3, repo: "titantf/hype" }],
+			contributorTitle: "off",
+			username: "modest-cat",
+		});
+		let view = await publicView(owner.steamId);
+		expect(view.contributor).toBeNull();
+		expect(view.links.github?.login).toBe("modest-cat");
+
+		await AccountModel.updateOne(
+			{ providerId: "github", userId: owner._id },
+			{ $set: { contributorTitle: "always" } }
+		);
+		view = await publicView(owner.steamId);
+		expect(view.contributor?.repos).toEqual([
+			{ commits: 3, repo: "titantf/hype" },
+		]);
 	});
 
 	test("nothing linked: no chips and no badge", async () => {

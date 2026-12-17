@@ -38,6 +38,8 @@ export interface EventQuery {
 	flagged?: boolean;
 	limit: number;
 	serverId?: string;
+	/** Only events of these servers (staff limited to some servers). */
+	serverIds?: readonly string[];
 	status?: "applied" | "rejected" | "expired";
 	steamId?: string;
 	type?: string;
@@ -47,6 +49,10 @@ export async function listEvents(q: EventQuery) {
 	const filter: Record<string, unknown> = {};
 	if (q.serverId) {
 		filter.serverId = new mongoose.Types.ObjectId(q.serverId);
+	} else if (q.serverIds) {
+		filter.serverId = {
+			$in: q.serverIds.map((id) => new mongoose.Types.ObjectId(id)),
+		};
 	}
 	if (q.steamId) {
 		filter.steamId = q.steamId;

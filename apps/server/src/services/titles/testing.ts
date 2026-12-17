@@ -62,11 +62,12 @@ export async function makePlayers<N extends number>(
 }
 
 /** An active game ban (the legacy ban table). */
-export const banBySteam = (player: TestPlayer) =>
+export const banBySteam = (player: TestPlayer, servers?: string[]) =>
 	BanModel.collection.insertOne({
 		createdAt: new Date(),
 		permanent: true,
 		reason: "test",
+		...(servers ? { servers } : {}),
 		steamId: player.steamId,
 		userId: player.userId,
 	});

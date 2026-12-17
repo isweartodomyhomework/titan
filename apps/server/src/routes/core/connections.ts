@@ -1,9 +1,11 @@
 // Settings > Connections (legacy settings_connections): Steam, the account
 // itself, and the Discord and GitHub accounts linked to it. Linking happens
-// through Better Auth's /link-social; showing and unlinking happen here, so an
-// unlink also refreshes the in-game Contributor tag.
+// through Better Auth's /link-social; showing, the Contributor title choice
+// and unlinking happen here, so they also refresh the in-game Contributor tag.
 import { linkedProvidersEnabled } from "@hype/auth";
 import {
+	CONTRIBUTOR_TITLE_MODES,
+	contributorTitleMode,
 	LINKED_ACCOUNT_PROVIDERS,
 	LINKED_ACCOUNT_SHOWN_BY_DEFAULT,
 	type LinkedAccountProvider,
@@ -15,6 +17,7 @@ import { z } from "zod";
 import { ENV } from "../../env.server";
 import {
 	type AppEnv,
+	badRequest,
 	currentUser,
 	HttpError,
 	rateLimit,
@@ -49,6 +52,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				accountId: 1,
 				contributions: 1,
 				contributionsSyncedAt: 1,
+				contributorTitle: 1,
 				createdAt: 1,
 				providerId: 1,
 				showOnProfile: 1,
@@ -84,6 +88,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 							commits: r.commits,
 							repo: r.repo,
 						})),
+						contributorTitle: contributorTitleMode(github.row.contributorTitle),
 						syncedAt: github.row.contributionsSyncedAt?.toISOString() ?? null,
 					}
 				: null,
@@ -96,35 +101,71 @@ export const connectionsRoutes = new Hono<AppEnv>()
 		});
 	})
 	/**
-	 * PATCH /api/core/settings/connections/:provider { showOnProfile } → show or
-	 * hide a linked Discord or GitHub account on the public profile.
+	 * PATCH /api/core/settings/connections/:provider { showOnProfile?,
+	 * contributorTitle? } → show or hide a linked Discord or GitHub account on
+	 * the public profile; on GitHub also where a Contributor wears the title.
 	 */
 	.patch(
 		"/connections/:provider",
 		describe({
 			description:
-				"Show or hide a linked Discord or GitHub account on your public profile. 404 when that account is not linked.",
+				"Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
 			errors: [{ code: "NOT_LINKED", status: 404 }],
-			response: z.object({ showOnProfile: z.boolean() }),
-			summary: "Show a linked account on your profile",
+			response: z.object({
+				contributorTitle: z.enum(CONTRIBUTOR_TITLE_MODES).optional(),
+				showOnProfile: z.boolean(),
+			}),
+			summary: "Change how a linked account shows",
 			tags: ["core"],
 		}),
 		requireUser,
 		connectionsLimit,
 		validate("param", connectionParam),
-		validate("json", z.object({ showOnProfile: z.boolean() }).strict()),
+		validate(
+			"json",
+			z
+				.object({
+					contributorTitle: z.enum(CONTRIBUTOR_TITLE_MODES).optional(),
+					showOnProfile: z.boolean().optional(),
+				})
+				.strict()
+		),
 		async (c) => {
 			const user = currentUser(c);
 			const { provider } = c.req.valid("param");
-			const { showOnProfile } = c.req.valid("json");
-			const result = await AccountModel.updateOne(
+			const { contributorTitle, showOnProfile } = c.req.valid("json");
+			if (contributorTitle === undefined && showOnProfile === undefined) {
+				throw badRequest("Nothing to change");
+			}
+			if (contributorTitle !== undefined && provider !== "github") {
+				throw badRequest("Only a GitHub link has a Contributor title");
+			}
+			const row = await AccountModel.findOneAndUpdate(
 				{ providerId: provider, userId: user.id },
-				{ $set: { showOnProfile } }
-			);
-			if (result.matchedCount === 0) {
+				{
+					$set: {
+						...(contributorTitle === undefined ? {} : { contributorTitle }),
+						...(showOnProfile === undefined ? {} : { showOnProfile }),
+					},
+				},
+				{ returnDocument: "after" }
+			)
+				.select({ contributorTitle: 1, showOnProfile: 1 })
+				.lean();
+			if (!row) {
 				throw new HttpError(404, "NOT_LINKED", "This account is not linked");
 			}
-			return c.json({ showOnProfile });
+			if (contributorTitle !== undefined) {
+				// The chat tag in game follows the choice at once.
+				await refreshGameTitles([user.steamId as string | undefined]);
+			}
+			return c.json({
+				...(provider === "github"
+					? { contributorTitle: contributorTitleMode(row.contributorTitle) }
+					: {}),
+				showOnProfile:
+					row.showOnProfile ?? LINKED_ACCOUNT_SHOWN_BY_DEFAULT[provider],
+			});
 		}
 	)
 	/**

@@ -1,6 +1,7 @@
 // The linked accounts a profile shows (GitHub login, Discord username) and the
 // Contributor badge. Public: only handles the owner chose to show, never an
-// account id or a token.
+// account id or a token. The badge names the GitHub work, so it shows only
+// while the GitHub link is shown.
 import {
 	type ContributorRepo,
 	contributorTitleMode,
@@ -16,7 +17,10 @@ export interface ProfileLinks {
 }
 
 export interface ProfileLinksView {
-	/** Has commits in a public titantf repository and wears the title (services/github). */
+	/**
+	 * Has commits in a public titantf repository, shows the GitHub link and
+	 * wears the title (services/github).
+	 */
 	contributor: { repos: ContributorRepo[] } | null;
 	links: ProfileLinks;
 }
@@ -56,7 +60,8 @@ export async function profileLinksOf(
 		repo: r.repo,
 	}));
 	return {
-		contributor: repos.length > 0 && wears ? { repos } : null,
+		contributor:
+			repos.length > 0 && wears && shown(github, "github") ? { repos } : null,
 		links: {
 			discord:
 				discord?.username && shown(discord, "discord")

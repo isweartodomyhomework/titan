@@ -223,3 +223,13 @@ export async function rebindInstall(installId: string, serverId: string) {
 	}
 	return res.matchedCount === 1;
 }
+
+/** The server an install is bound to now, or null for an unknown install. */
+export async function installServerId(
+	installId: string
+): Promise<string | null> {
+	const doc = await GameInstallModel.findOne({ installId })
+		.select("serverId")
+		.lean();
+	return doc?.serverId ? String(doc.serverId) : null;
+}

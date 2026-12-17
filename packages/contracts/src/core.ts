@@ -3,6 +3,7 @@
 // mappers (`services/core/dto.ts`): ids are strings, never `_id` / `__v`.
 import type { AgeStatus } from "./age";
 import type { FlairLoadout } from "./flair-catalog";
+import type { ContributorTitleMode } from "./linked-accounts";
 import type { NameTags } from "./name-tags";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
@@ -232,6 +233,8 @@ export interface Connections {
 		| (LinkedAccount & {
 				/** Commits per public titantf repository; empty = not a Contributor. */
 				contributions: { commits: number; repo: string }[];
+				/** Where a Contributor wears the title (Settings > Connections). */
+				contributorTitle: ContributorTitleMode;
 				/** Last Contributor check, null before the first one. */
 				syncedAt: string | null;
 		  })

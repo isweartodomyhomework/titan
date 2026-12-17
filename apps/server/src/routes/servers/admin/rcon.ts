@@ -1,6 +1,7 @@
 // RCON queue (legacy external/admin/rcon.php + _list_rcon.php). Admin+ (legacy
 // also allowed moderators): arbitrary console commands on every server are
-// not a moderation tool — see docs/staff-roles.md.
+// not a moderation tool — see docs/staff-roles.md. Staff whose grant is
+// limited to some servers see and reach only those (docs/game/STAFF-SYNC.md).
 
 import { GameServerModel, ProfileModel, RconCommandModel } from "@hype/db";
 import { Hono } from "hono";
@@ -18,6 +19,10 @@ import {
 import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { logStaffAction } from "../../../services/admin/logs";
+import {
+	assertServersWithinScope,
+	staffServerScope,
+} from "../../../services/admin/server-scope";
 import { cleanHostname } from "../../../services/servers/format";
 import { queueRconCommand } from "../../../services/servers/game";
 import { getLivePings, serverLabel } from "../../../services/servers/live";
@@ -30,9 +35,15 @@ export const rconRoutes = new Hono<AppEnv>()
 	 * hostname ASC) + the 10 most recent staff commands.
 	 */
 	.get("/rcon", requireRole("admin"), async (c) => {
-		const nodes = await GameServerModel.find({})
-			.select("address countryId region legacyId")
-			.lean();
+		const scope = await staffServerScope({
+			id: currentUser(c).id,
+			steamId: currentProfile(c).steamId,
+		});
+		const nodes = (
+			await GameServerModel.find({})
+				.select("address countryId region legacyId tags")
+				.lean()
+		).filter(scope.covers);
 		const pings = await getLivePings(
 			Date.now(),
 			nodes.map((n) => n._id)
@@ -61,6 +72,7 @@ export const rconRoutes = new Hono<AppEnv>()
 			);
 		const recent = await RconCommandModel.find({
 			issuerJob: { $exists: false },
+			...(scope.all ? {} : { serverId: { $in: nodes.map((n) => n._id) } }),
 		})
 			.sort({ createdAt: -1 })
 			.limit(10)
@@ -130,6 +142,10 @@ export const rconRoutes = new Hono<AppEnv>()
 			const user = currentUser(c);
 			const profile = currentProfile(c);
 			const { serverId, command } = c.req.valid("json");
+			await assertServersWithinScope(
+				{ id: user.id, steamId: profile.steamId },
+				[serverId]
+			);
 			const server = await GameServerModel.findById(serverId)
 				.select("legacyId")
 				.lean();

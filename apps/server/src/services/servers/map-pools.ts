@@ -347,12 +347,14 @@ export function deletePool(id: string, log: LogSave): Promise<void> {
 /**
  * The servers that play this pool, as a whole list. A server has one pool, so
  * naming it here takes it off the pool it had; a server left out goes back to
- * its own rotation file.
+ * its own rotation file. `mayChange` gets the servers that would be put on or
+ * taken off the pool and throws to refuse (staff limited to some servers).
  */
 export async function setPoolServers(
 	id: string,
 	serverIds: readonly string[],
-	log: LogSave
+	log: LogSave,
+	mayChange?: (changed: string[]) => Promise<void>
 ): Promise<MapPool> {
 	const wanted = [...new Set(serverIds)];
 	const servers = await GameServerModel.find().select("address").lean();
@@ -374,6 +376,7 @@ export async function setPoolServers(
 		const had = new Set(links.map((link) => String(link.serverId)));
 		const on = wanted.filter((server) => !had.has(server));
 		const off = [...had].filter((server) => !wanted.includes(server));
+		await mayChange?.([...on, ...off]);
 		if (off.length > 0) {
 			await MapPoolServerModel.updateMany(
 				{ poolId: pool._id, serverId: { $in: off } },

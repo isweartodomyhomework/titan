@@ -5,6 +5,8 @@ import { describe, expect, test } from "bun:test";
 
 import { mongoose } from "@hype/db";
 
+import { OAUTH_TOKEN_FIELDS } from "../src/lib/oauth-tokens";
+
 import {
 	AUTH,
 	auth,
@@ -91,11 +93,44 @@ export function linkedAccountCases() {
 				.collection("account")
 				.findOne({ accountId: "4242", providerId: "github" });
 			expect(row?.username).toBe("octo-link");
+			// Only the id and the login are kept: no provider token is stored.
+			for (const field of OAUTH_TOKEN_FIELDS) {
+				expect({ field, value: row?.[field] ?? null }).toEqual({
+					field,
+					value: null,
+				});
+			}
+			expect(JSON.stringify(row)).not.toContain("gho-");
 			expect(linkedCalls).toEqual([
 				{ providerId: "github", userId: String(steam?.userId) },
 			]);
 			// No second user: GitHub joined the Steam account.
 			expect(await users()).toBe(usersBefore);
+		});
+
+		test("a later change of a linked account stores no token and leaves the other fields alone", async () => {
+			const ctx = await auth.$context;
+			const accounts = mongoose.connection.collection("account");
+			const key = { accountId: "4242", providerId: "github" };
+			const linked = await ctx.internalAdapter.findAccountByKey(key);
+			// A row from before tokens stopped being stored.
+			await accounts.updateOne(key, { $set: { accessToken: "gho-old" } });
+
+			await ctx.internalAdapter.updateAccount(linked?.id ?? "", {
+				scope: "read:user",
+			});
+			expect((await accounts.findOne(key))?.accessToken).toBe("gho-old");
+
+			await ctx.internalAdapter.updateAccount(linked?.id ?? "", {
+				accessToken: "gho-new",
+				refreshToken: "ghr-new",
+				scope: "read:user",
+			});
+			const row = await accounts.findOne(key);
+			expect(row?.accessToken ?? null).toBeNull();
+			expect(row?.refreshToken ?? null).toBeNull();
+			expect(row?.scope).toBe("read:user");
+			expect(row?.username).toBe("octo-link");
 		});
 
 		test("a GitHub round trip that is not a link creates no account and signs no one in", async () => {

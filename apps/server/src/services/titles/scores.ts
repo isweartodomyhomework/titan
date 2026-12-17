@@ -1,7 +1,8 @@
 // From raw numbers to a ranked list of players who may win.
 //
 // Not eligible: a number without a site profile (a player who never signed
-// in), and banned players (an active site ban or game ban). A private
+// in), and banned players (an active site ban, or a game ban for every
+// server; a ban limited to some game servers does not count). A private
 // profile is eligible and is shown as "a private player".
 import {
 	type PlayerRegion,
@@ -20,6 +21,8 @@ import {
 	ProfileModel,
 	UserModel,
 } from "@hype/db";
+
+import { activeBanFilter } from "@hype/db/lib/bans";
 
 import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
 import { countryCode } from "../stats/countries";
@@ -98,11 +101,10 @@ async function eligibleProfiles(
 		})
 			.select({ _id: 1 })
 			.lean<{ _id: mongoose.Types.ObjectId }[]>(),
-		BanModel.find({
-			$or: [{ permanent: true }, { expiresAt: { $gt: now } }],
-			revokedAt: { $exists: false },
-			steamId: { $in: profiles.map((p) => p.steamId) },
-		})
+		// Bans for every server only: a ban on one game server is not a site ban.
+		BanModel.find(
+			activeBanFilter({ $in: profiles.map((p) => p.steamId) }, now, "site")
+		)
 			.select({ steamId: 1 })
 			.lean<{ steamId: string }[]>(),
 	]);
