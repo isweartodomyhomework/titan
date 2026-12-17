@@ -104,7 +104,7 @@ Until you finish setup, you see a **Welcome to the new site** screen at [/setup]
 
 ## Then explore
 
-- Say hello on the [activity feed](/) and follow players you know.
+- Say hello on the [feed](/) and follow players you know.
 - Read the [Rules](/rules).
 - Press **Ctrl K** to search for players, servers, items and pages.
 
@@ -181,12 +181,12 @@ The rules page is split into sections:
 
 - Not knowing a rule is not an excuse. Please read the page before you play or post.
 - Titan+ does not exempt you from any rule.
-- The activity feed has its own short posting rules: no spamming, no NSFW or gore, no advertising and be nice. You agree to them before your first post.
+- The feed has its own short posting rules: no spamming, no NSFW or gore, no advertising and be nice. You agree to them before your first post.
 - By signing in you also agree to the [Terms of Service](/terms) and the [Privacy Policy](/privacy).
 
 ## Reporting a player
 
-Report a player at [Support, Report](/support/report) while signed in. Add their name and Steam identity, your evidence, what happened and any files that show it. Each report becomes a ticket for staff. For a post on the activity feed, you can also use **Report** in the post menu.
+Report a player at [Support, Report](/support/report) while signed in. Add their name and Steam identity, your evidence, what happened and any files that show it. Each report becomes a ticket for staff. For a post on the feed, you can also use **Report** in the post menu.
 
 ## If you were banned
 
@@ -263,7 +263,7 @@ Our servers run our own plugins, and your progress follows you from server to se
 ## What the website offers
 
 - A [Shop](/shop) and a player market for trading items
-- An [activity feed](/) where you can post, comment and follow other players
+- A [feed](/) where you can post, comment and follow other players
 - A [forum](/forum), events and leaderboards
 - Player [profiles](/profiles) with your stats, items and achievements
 - A [help center](/help) and [support tickets](/tickets/new)

@@ -60,7 +60,7 @@ export async function activityRss(origin: string) {
 		loadContentRenderContext(posts),
 	]);
 	return renderRss({
-		description: "Latest posts from the activity feed.",
+		description: "Latest posts from the feed.",
 		items: posts.map((p) => ({
 			description: contentExcerpt(p, 500, context),
 			link: `${origin}/activity/${p._id}`,

@@ -26,7 +26,7 @@ Codes already tried by anyone are crossed out and can't be tried again. The page
 
 ## Winning
 
-The player who enters the right code gets the whole pot as credits. The win is announced on the game servers and in the activity feed, and a new safe appears.
+The player who enters the right code gets the whole pot as credits. The win is announced on the game servers and in the feed, and a new safe appears.
 
 ## When the safe explodes
 
@@ -106,7 +106,7 @@ You can enter each giveaway once, and you can't enter your own. There is no leve
 
 1. On [Giveaways](/arcade/giveaways), press **New giveaway**.
 2. Fill in the form and pick the items to give away.
-3. Press **Create**. Your items leave your inventory and the giveaway is posted to the activity feed.
+3. Press **Create**. Your items leave your inventory and the giveaway is posted to the feed.
 
 | Field | Options |
 | --- | --- |

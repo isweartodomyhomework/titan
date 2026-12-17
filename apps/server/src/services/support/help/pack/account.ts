@@ -128,7 +128,7 @@ Below the header, tabs show more detail:
 
 | Tab | Shows |
 | --- | --- |
-| **Activity** | Your posts on the activity feed |
+| **Activity** | Your posts on the feed |
 | **Forum** | Your forum threads |
 | **Achievements** | Your years of service and coins |
 | **Statistics** | Your game statistics |

@@ -94,7 +94,7 @@ export function announcePost(postId: string): void {
 	postInBackground(
 		"activity",
 		`post:${postId}`,
-		cardMessage({ title: "New activity post", url: `/activity/${postId}` })
+		cardMessage({ title: "New post", url: `/activity/${postId}` })
 	);
 }
 

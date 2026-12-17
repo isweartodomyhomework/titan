@@ -170,7 +170,7 @@ Your activity score counts what you do on the [Activity](/activity) feed and the
 | Action | Points |
 | --- | --- |
 | Forum thread | 20 |
-| Activity post | 10 |
+| Post | 10 |
 | Like received on a post | 5 |
 | Like given on a post | 2 |
 | Activity comment or forum comment | 1 |

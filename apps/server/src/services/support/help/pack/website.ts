@@ -4,7 +4,7 @@ import type { HelpPackArticle } from "./types";
 export const websiteArticles: HelpPackArticle[] = [
 	{
 		category: "website",
-		content: `The activity feed is the stream of posts on the [home page](/) where players share updates, comment and like. Sign in, type in the box at the top and click **Post**.
+		content: `The feed is the stream of posts on the [home page](/) where players share updates, comment and like. Sign in, type in the box at the top and click **Post**.
 
 ## Writing a post
 
@@ -42,14 +42,14 @@ The site posts things like new blog posts and patch notes, giveaways, lottery re
 
 You are subscribed to your own posts and every post you comment on, so you get a notification for new comments. To stop, open the post's menu and choose **Unsubscribe**.
 
-Related: [Help center](/help) · [Activity feed docs](https://titan.tf/docs/community/activity-feed) · [Rules](/rules)
+Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/activity-feed) · [Rules](/rules)
 `,
 		featured: false,
 		legacy: false,
 		number: 197,
 		revised: "2026-12-12T15:30:00.000Z",
 		slug: "website-activity-feed",
-		title: "How does the activity feed work?",
+		title: "How does the feed work?",
 	},
 	{
 		category: "website",
@@ -65,15 +65,15 @@ Related: [Help center](/help) · [Activity feed docs](https://titan.tf/docs/comm
 
 ## Get new posts as they come out
 
-- **Activity feed**: every new blog post and patch note is announced on the [activity feed](/), so you see them while scrolling.
+- **Feed**: every new blog post and patch note is announced on the [feed](/), so you see them while scrolling.
 - **RSS**: click **RSS** at the top of the [Blog](/updates?type=blog) to add the feed to your RSS reader.
 - **Search**: press **Ctrl K** and type a few words. Blog posts and patch notes have their own result sections.
 
 ## Who writes the blog?
 
-Blog posts and patch notes are written by the Titan team. Players cannot publish blog posts. If you want to share news with the community, write a post on the [activity feed](/) or start a thread on the [Forum](/forum).
+Blog posts and patch notes are written by the Titan team. Players cannot publish blog posts. If you want to share news with the community, write a post on the [feed](/) or start a thread on the [Forum](/forum).
 
-Related: [Patch notes](/updates?type=patch) · [Activity feed](/) · [Forum](/forum)
+Related: [Patch notes](/updates?type=patch) · [Feed](/) · [Forum](/forum)
 `,
 		featured: false,
 		legacy: false,
@@ -121,7 +121,7 @@ Comments cannot be edited. To change a comment, delete it and write a new one: o
 
 If a post breaks the [Rules](/rules), a moderator can remove it. It then shows "This post was deleted by an administrator." If you think that was a mistake, open a [support ticket](/tickets/new).
 
-Related: [Help center](/help) · [Activity feed docs](https://titan.tf/docs/community/activity-feed)
+Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/activity-feed)
 `,
 		featured: false,
 		legacy: false,
@@ -156,14 +156,14 @@ A single line break is kept, so you do not need empty lines between short lines.
 - **Emotes**: type the emote name between colons, like \`:Name:\`. See [Emotes](/emotes) for the list.
 - **Images**: use \`![description](https://address)\`. The address must start with https.
 - **Forum threads and items**: \`!thread <id>\` and \`!item <id>\` turn into links to that thread or item.
-- **Mentions**: type \`@\` and a player's username. On the activity feed, up to 10 mentioned players per post or comment get a notification.
+- **Mentions**: type \`@\` and a player's username. On the feed, up to 10 mentioned players per post or comment get a notification.
 
 ## Where each kind of formatting works
 
 | Where | What works |
 | --- | --- |
 | Forum threads and forum comments | Everything, including spoilers, coloured text, centred text and YouTube videos |
-| Activity posts and comments, bios, support tickets and more | Markdown, emotes, \`!thread\` and \`!item\` |
+| Posts and comments, bios, support tickets and more | Markdown, emotes, \`!thread\` and \`!item\` |
 | Website chat | Plain text and emotes only |
 
 The forum only tags are \`[spoiler]\`, \`[color: red]\` (also green, orange, blue, dark or light), \`[center]\` and \`[video]\`. Close each one with its matching end tag, such as \`[/spoiler]\`.
@@ -240,7 +240,7 @@ Notifications are sorted into categories, each with its own count. Pick one from
 
 **Trading**, **Market**, **Items**, **Forum**, **Activity**, **Arcade**, **Store**, **Support** and **Titan**.
 
-For example, when someone follows you or @mentions you on the activity feed, you get a notification.
+For example, when someone follows you or @mentions you on the feed, you get a notification.
 
 ## Finding and tidying notifications
 
@@ -258,7 +258,7 @@ Type \`!notifications\` in chat to open your website notifications from the serv
 
 In [Settings > Game](/settings/game), the **Unread Inbox** option under **Notifications** reminds you in game when you have unread notifications.
 
-Related: [Activity feed](/) · [Commands](/commands)
+Related: [Feed](/) · [Commands](/commands)
 `,
 		featured: false,
 		legacy: false,
@@ -269,7 +269,7 @@ Related: [Activity feed](/) · [Commands](/commands)
 	},
 	{
 		category: "website",
-		content: `A post you deleted yourself cannot be restored, not by you and not by our staff. Deleting a post wipes it from the activity feed for good.
+		content: `A post you deleted yourself cannot be restored, not by you and not by our staff. Deleting a post wipes it from the feed for good.
 
 ## Why there is no undo
 
@@ -292,7 +292,7 @@ Staff decide based on the [Rules](/rules), so a post that breaks them will stay 
 - Need to fix a typo? Use **Edit** in the post menu instead of deleting. Edited posts show "edited" next to the time.
 - Comments cannot be edited, only deleted, so check them before you send.
 
-Related: [Help center](/help) · [Activity feed docs](https://titan.tf/docs/community/activity-feed)
+Related: [Help center](/help) · [Feed docs](https://titan.tf/docs/community/activity-feed)
 `,
 		featured: false,
 		legacy: true,

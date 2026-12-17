@@ -118,7 +118,7 @@ describe("Discord announcements (parity2-blog-patch-discord-announce-missing)", 
 		expect(res.status).toBe(201);
 		const relay = await waitForPost(webhook.posted, "/activity");
 		expect(relay.body.allowed_mentions).toEqual({ parse: [] });
-		expect(cardOf(relay)?.title).toBe("New activity post");
+		expect(cardOf(relay)?.title).toBe("New post");
 	});
 
 	test("staff alerts log non-2xx answers (parity2-support-webhook-bypasses-postJsonWebhook)", async () => {

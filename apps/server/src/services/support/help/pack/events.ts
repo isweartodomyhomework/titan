@@ -115,7 +115,7 @@ Some events come back at the same time every year:
 
 - **Advent calendar** (1 to 25 December): open one door a day on the [Advent](/advent) page by playing 30 minutes that day.
 - **Christmas**: a recurring system event on the [Events](/events) calendar over the winter holidays.
-- **Temperature of Love** (February): once a day, you get 5 gems for each like on the activity posts you made in the last 24 hours.
+- **Temperature of Love** (February): once a day, you get 5 gems for each like on the posts you made in the last 24 hours.
 
 ## Major updates
 

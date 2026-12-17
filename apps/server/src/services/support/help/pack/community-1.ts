@@ -113,7 +113,7 @@ The website has its own community spaces too:
 
 - [Chat](/chat) with the Global channel
 - The [forum](/forum)
-- The [activity feed](/activity)
+- The [feed](/activity)
 - [Parties](/servers/parties) to find a party
 
 Related: [How do I contact the staff?](/help)
@@ -157,7 +157,7 @@ For **Background**, the button reads **Set as background**. You can change how d
 - Everything is made and saved in your browser, so you do not need an account.
 - Team Fortress 2 and its characters belong to Valve. titan.tf is a fan site and is not part of Valve.
 
-Share your best shots on the [activity feed](/activity) or the [forum](/forum).
+Share your best shots on the [feed](/activity) or the [forum](/forum).
 
 Related: [Studio](/sfm)
 `,
@@ -170,7 +170,7 @@ Related: [Studio](/sfm)
 	},
 	{
 		category: "community",
-		content: `Emotes are custom images anyone can use by typing \`:name:\` in the website [chat](/chat) or in an activity post. You can make your own on the [Emotes](/emotes) page.
+		content: `Emotes are custom images anyone can use by typing \`:name:\` in the website [chat](/chat) or in a post. You can make your own on the [Emotes](/emotes) page.
 
 ## Creating an emote
 
@@ -342,7 +342,7 @@ A microphone icon means the party requires voice chat.
 6. **Tags**: up to 20, for what you want to play.
 7. Choose **Create party**.
 
-Your party is also announced on the [activity feed](/activity). It stays on the board for 6 hours.
+Your party is also announced on the [feed](/activity). It stays on the board for 6 hours.
 
 ## Tags
 
@@ -393,7 +393,7 @@ Choose **Follow** on a player's profile. Following is one way, like on most soci
 
 - You can follow up to 1,000 players.
 - A player is told when you follow them, at most once a day from the same person.
-- The **Following** tab on the [activity feed](/activity) shows posts from the people you follow.
+- The **Following** tab on the [feed](/activity) shows posts from the people you follow.
 
 ## Privacy
 
@@ -402,7 +402,7 @@ Under [Settings, Privacy](/settings/privacy) you can turn on:
 - **Private profile**: only you and moderators can see your profile. Your follower and following lists are hidden too, though the counts still show.
 - **Private inventory**: only you and moderators can see your inventory, and you cannot receive trade offers.
 
-Related: [Activity feed](/activity) · [Activity feed docs](https://titan.tf/docs/community/activity-feed)
+Related: [Feed](/activity) · [Feed docs](https://titan.tf/docs/community/activity-feed)
 `,
 		featured: false,
 		legacy: false,

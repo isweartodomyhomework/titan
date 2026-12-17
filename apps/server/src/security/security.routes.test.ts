@@ -186,7 +186,7 @@ describe("activity relay carries no raw user Markdown (security-discord-activity
 		const postId = ((await res.json()) as { post: { id: string } }).post.id;
 		const relay = await waitForPost(posted, "/activity");
 		expect(relay.body.allowed_mentions).toEqual({ parse: [] });
-		expect(cardOf(relay)?.title).toBe("New activity post");
+		expect(cardOf(relay)?.title).toBe("New post");
 		expect(cardOf(relay)?.url).toEndWith(`/activity/${postId}`);
 		expect(JSON.stringify(relay.body)).not.toContain("evil");
 		expect(JSON.stringify(relay.body)).not.toContain("Staff");

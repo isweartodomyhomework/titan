@@ -96,7 +96,7 @@ Related: [What happens after I report?](/help) · [Reporting docs](https://titan
 
 ## What you can report this way
 
-- Posts and comments on the [activity feed](/activity)
+- Posts and comments on the [feed](/activity)
 - Comments on player profiles
 - [Forum](/forum) threads and forum comments
 - Trade posts and player jobs

@@ -154,7 +154,7 @@ const DAILY = [
 		verb: "beat",
 	},
 	{
-		how: "Get likes on your activity posts from the most different players.",
+		how: "Get likes on your posts from the most different players.",
 		icon: "heart",
 		id: "crowd-pleaser",
 		minimum: 5,

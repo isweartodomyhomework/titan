@@ -347,7 +347,7 @@ Mystery box prices have no price cap, and you cannot see the contents before you
 
 1. Sign in and press **Create a mystery box** on the Marketplace.
 2. Give it a name, a message and a price, then pick items from your inventory.
-3. The items leave your inventory while the box is for sale, and a post about it appears in the activity feed.
+3. The items leave your inventory while the box is for sale, and a post about it appears in the feed.
 
 When the box sells, you get the full price and a **Mystery Box Sold** notification. There is no fee. You can **Withdraw** an unsold box to put the items back into your inventory.
 

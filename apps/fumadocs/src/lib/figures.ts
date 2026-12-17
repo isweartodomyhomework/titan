@@ -125,7 +125,7 @@ export const figures = {
 		width: 533,
 	},
 	progression: {
-		alt: "A stepped stand on a workbench: a stair of seven steps, one for each day of the activity post streak. Every step has a tray with as many gem seats as its day, one on the first step up to seven on the top step, because each day pays more than the day before. A player pawn stands on the fourth step, which is lit. The seats of the three steps behind it are empty, and the gems of the fourth step and the steps above still wait in their seats. At the foot of the stair, a tray with five card slots holds four cards: a player can hold up to five quests at once.",
+		alt: "A stepped stand on a workbench: a stair of seven steps, one for each day of the post streak. Every step has a tray with as many gem seats as its day, one on the first step up to seven on the top step, because each day pays more than the day before. A player pawn stands on the fourth step, which is lit. The seats of the three steps behind it are empty, and the gems of the fourth step and the steps above still wait in their seats. At the foot of the stair, a tray with five card slots holds four cards: a player can hold up to five quests at once.",
 		height: 460,
 		width: 720,
 	},

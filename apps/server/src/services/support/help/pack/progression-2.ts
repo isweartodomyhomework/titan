@@ -19,7 +19,7 @@ Each daily title goes to the player who did the most of something the day before
 | Task Master | Complete the most challenges | 3 challenges |
 | Arms Dealer | Sell on the market to the most different buyers | 3 buyers |
 | Coin Shark | Win coinflips against the most different players | 3 players |
-| Crowd Pleaser | Get likes on your activity posts from the most different players | 5 players |
+| Crowd Pleaser | Get likes on your posts from the most different players | 5 players |
 | Helping Hand | Get likes on your forum replies from the most different players | 3 players |
 
 ## Region owner
