@@ -34,6 +34,37 @@ export interface SeasonHeroStanding {
 	xpIntoLevel: number;
 }
 
+/**
+ * Mona Sans ExtraBold capitals take about 0.75em a letter ("CHRISTMAS" is
+ * 6.75em); a little more leaves room for wider words ("MIDSUMMER").
+ */
+const EM_PER_LETTER = 0.8;
+const WORDS = /\s+/;
+
+/**
+ * The part of the header's content box the title may not use
+ * (`--crest-room`): the banner from its right offset, less the right
+ * padding, and a 12px gap between title and banner.
+ * Phones: 20 + 92 - 24 + 12. From `sm`: 48 + 128 - 40 + 12.
+ */
+const CREST_ROOM = "[--crest-room:100px] sm:[--crest-room:148px]";
+
+/**
+ * The largest title size at which the title's longest word still ends 12px
+ * before the banner: the header's content width (`cqi`, the header is the
+ * `@container`) less `--crest-room`, over the word's width in em. A word
+ * cannot wrap, so a long season name gets smaller type instead of running
+ * into the banner (#746). Desktop has room to spare and keeps its size.
+ */
+export function titleFit(name: string): string {
+	const longest = Math.max(
+		1,
+		...name.split(WORDS).map((word) => [...word].length)
+	);
+	const ems = (longest * EM_PER_LETTER).toFixed(2);
+	return `calc((100cqi - var(--crest-room, 100px)) / ${ems})`;
+}
+
 function useTimeLeft(iso: string): string | null {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
@@ -72,7 +103,8 @@ export function SeasonHero({
 	return (
 		<header
 			className={cn(
-				"season-hero relative isolate overflow-hidden rounded-3xl px-6 pt-8 pb-7 text-white sm:px-10 sm:py-11",
+				"season-hero @container relative isolate overflow-hidden rounded-3xl px-6 pt-8 pb-7 text-white sm:px-10 sm:py-11",
+				CREST_ROOM,
 				className
 			)}
 			data-season-motif={theme.motif ?? undefined}
@@ -105,7 +137,10 @@ export function SeasonHero({
 				<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
 					Season {season.number}
 				</p>
-				<h1 className="season-hero-title font-display font-extrabold text-[clamp(2.6rem,10vw,4.5rem)] uppercase leading-[0.88]">
+				<h1
+					className="season-hero-title font-display font-extrabold text-[length:min(clamp(2.6rem,10vw,4.5rem),var(--title-fit))] uppercase leading-[0.88]"
+					style={{ "--title-fit": titleFit(theme.name) } as CSSProperties}
+				>
 					{theme.name}
 				</h1>
 				{xmas ? (

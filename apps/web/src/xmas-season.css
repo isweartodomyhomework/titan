@@ -43,8 +43,10 @@
 	top: 3.25rem;
 }
 
+/* No larger than `--title-fit` (season-hero.tsx): the longest word ends 12px
+   before the banner (#746). */
 .season-hero[data-season-motif="xmas"] .season-hero-title {
-	font-size: clamp(2rem, 8.4vw, 4.25rem);
+	font-size: min(clamp(2rem, 8.4vw, 4.25rem), var(--title-fit, 100vw));
 	text-wrap: balance;
 	text-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
 }
