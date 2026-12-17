@@ -1,7 +1,8 @@
 // Parts every card shares: the black page, the card surface and the header
 // with the Titan mark and wordmark.
 
-import type { LeaderboardRow, PlayerCard } from "../backend";
+import type { LeaderboardRow } from "../backend";
+import type { PlayerCard } from "../backend-player";
 import type { Board } from "../definitions";
 import { type CardNode, type Child, h, img } from "./h";
 import type { PanelSpec } from "./panel";

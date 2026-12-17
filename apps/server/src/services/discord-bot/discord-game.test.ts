@@ -175,7 +175,7 @@ describe("GET /servers and the join link", () => {
 		const { body, status } = await get<ServersView>("/servers");
 		expect(status).toBe(200);
 		expect(serversViewSchema.parse(body)).toEqual(body);
-		expect(body.online).toBe(6);
+		expect(body.online).toBe(10);
 		expect(body.servers).toEqual([
 			{
 				bots: 4,

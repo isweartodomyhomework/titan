@@ -9,13 +9,14 @@ added the app to their own account (user install):
 | `/rank` | Your own rank, level, XP, kills and KDR (needs a linked account) |
 | `/rank user:@member` | The rank of a member who linked their account and turned sharing on |
 | `/rank player:name` | Any public player by Steam name, SteamID or profile URL name |
+| `/profile [user] [player]` | Level and XP to the next one, playtime, guild and badges; same lookups and rules as `/rank` |
 | `/season` | The current season, your standing and next reward, the top players |
 | `/servers` | Servers that are up, with join buttons |
 | `/bug` | A form that files a bug report, with up to three files (needs a linked account) |
 | `/ticket` | The same for a support ticket |
 | `/link` | Which Steam account your Discord is linked to, or how to link it |
 | `/unlink` | Remove the link between your Discord and Steam accounts |
-| `/sharing [state]` | Let others see your rank with `/rank user`, or stop it. Off by default |
+| `/sharing [state]` | Let others see your rank and profile with the `user` option, or stop it. Off by default |
 
 Commands that show something answer with a PNG card in titan.tf's look (`src/cards`); errors,
 notices and the link commands stay text. `/rank` and `/leaderboard` have a card of their own.
@@ -87,14 +88,14 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 
 ## Privacy
 
-- **Sharing is opt-in.** `/rank user:@member` shows a member's Steam name, SteamID and
-  stats only after that member ran `/sharing state:On`. A new link starts with sharing
+- **Sharing is opt-in.** `/rank user:@member` and `/profile user:@member` show a member's
+  Steam name, SteamID, stats, guild and badges only after that member ran `/sharing state:On`. A new link starts with sharing
   off, and so does every link that existed before this command.
 - **One answer for everything hidden.** Not linked, sharing off and a private profile all
   get the same reply, so the bot never tells whether a member linked a Steam account.
   The API enforces this, not the bot: it answers `not_found` in all three cases.
 - **Private profiles stay private.** The API returns a private profile only to its owner,
-  and then the reply is visible to them alone. `/rank player:name` answers "No player
+  and then the reply is visible to them alone. `/rank player:name` and `/profile player:name` answer "No player
   found" for a private profile, as for a name nobody has.
 - **`/unlink` removes the sharing choice with the link.** Linking again starts with
   sharing off.

@@ -1,4 +1,4 @@
-// The five slash commands against an in-memory backend.
+// The leaderboard, rank and account commands against an in-memory backend.
 import { describe, expect, test } from "bun:test";
 
 import { BackendError } from "../src/backend";
@@ -412,6 +412,7 @@ describe("definitions", () => {
 		expect(COMMAND_DEFINITIONS.map((d) => d.name)).toEqual([
 			"leaderboard",
 			"rank",
+			"profile",
 			"season",
 			"servers",
 			"bug",

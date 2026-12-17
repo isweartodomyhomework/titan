@@ -16,14 +16,9 @@ import {
 } from "../src/cards/render";
 import { createCommands } from "../src/commands";
 import { type Interaction, interactionSchema } from "../src/interaction";
-import {
-	AVATAR_URL,
-	fixturePlayer,
-	SAMPLE_SPECS,
-	SITE_HOST,
-	TINY_PNG,
-} from "./card-fixtures";
+import { SAMPLE_SPECS, SITE_HOST, TINY_PNG } from "./card-fixtures";
 import { command, fakeBackend, ID } from "./fixtures";
+import { AVATAR_URL, fixturePlayer } from "./player-fixtures";
 
 const PNG_NAME_RE = /^[a-z-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

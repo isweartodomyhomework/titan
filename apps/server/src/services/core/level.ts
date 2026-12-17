@@ -36,21 +36,30 @@ export function xpForLevel(level: number): number {
 }
 
 /**
- * Level and 0..1 progress inside it (rounded to 4 dp). Level 1 spans
- * 0–1 999 XP because the curve's minimum level is 1.
+ * The level, the XP earned inside it and the XP the whole level takes. Level 1
+ * spans 0–1 999 XP because the curve's minimum level is 1, and level 25 spans
+ * 20 000 from exactly 25 000 XP on.
  */
-export function levelProgress(score: number): {
+export function levelXp(score: number): {
+	into: number;
 	level: number;
-	progress: number;
+	span: number;
 } {
 	const xp = Math.max(0, Math.floor(score || 0));
 	const level = calculateLevel(xp);
 	const { linearPerLevel, linearUntil, perLevelAfter } = LEVEL_CURVE;
-	const start = xpForLevel(level);
 	let span: number = perLevelAfter;
-	if (xp <= linearUntil) {
+	if (xp < linearUntil) {
 		span = level <= 1 ? 2 * linearPerLevel : linearPerLevel;
 	}
-	const progress = Math.min(1, Math.max(0, (xp - start) / span));
-	return { level, progress: Math.round(progress * 10_000) / 10_000 };
+	return { into: xp - xpForLevel(level), level, span };
+}
+
+/** Level and 0..1 progress inside it (rounded to 4 dp). */
+export function levelProgress(score: number): {
+	level: number;
+	progress: number;
+} {
+	const { into, level, span } = levelXp(score);
+	return { level, progress: Math.round((into / span) * 10_000) / 10_000 };
 }

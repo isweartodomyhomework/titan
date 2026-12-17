@@ -1,5 +1,11 @@
 // What the backend answers the game commands with, for tests and sample cards.
-import type { GameBackend, SeasonView, ServersView } from "../src/backend-game";
+import type {
+	GameBackend,
+	ProfileLookup,
+	SeasonView,
+	ServersView,
+} from "../src/backend-game";
+import { fixturePlayer } from "./player-fixtures";
 
 export const SERVER_ID = "65f000000000000000000001";
 /** Half way through the fixture season. */
@@ -46,7 +52,7 @@ export const season = (over: Partial<SeasonView> = {}): SeasonView => ({
 });
 
 export const servers = (over: Partial<ServersView> = {}): ServersView => ({
-	online: 31,
+	online: 24,
 	servers: [
 		{
 			bots: 4,
@@ -62,7 +68,32 @@ export const servers = (over: Partial<ServersView> = {}): ServersView => ({
 	...over,
 });
 
+type Profile = Extract<ProfileLookup, { status: "ok" }>["profile"];
+
+export const PROFILE: Profile = {
+	badges: ["Fixture Season 1 badge", "Fixture event badge"].map((name) => ({
+		image: null,
+		name,
+	})),
+	badgesOwned: 7,
+	guild: { name: "Fixture Guild", tag: "FIX" },
+	hoursPlayed: 142.5,
+	title: "Titan+",
+	xpForNextLevel: 20_000,
+	xpIntoLevel: 8210,
+};
+
+export const profile = (over: Partial<Profile> = {}): ProfileLookup => ({
+	player: fixturePlayer(),
+	profile: { ...PROFILE, ...over },
+	status: "ok",
+});
+
 export const fakeGameBackend = (calls: string[]): GameBackend => ({
+	profile(wanted) {
+		calls.push(`profile:${JSON.stringify(wanted)}`);
+		return Promise.resolve(profile());
+	},
 	season(discordId) {
 		calls.push(`season:${discordId}`);
 		return Promise.resolve(season());

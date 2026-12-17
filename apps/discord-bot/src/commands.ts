@@ -12,15 +12,16 @@
 // link through the backend, and can remove the caller's own link or change
 // the caller's own sharing setting.
 //
-// Privacy: /rank user shows another user only after that user turned sharing
-// on (/sharing, off by default). Not linked, sharing off and a private profile
-// all get the same reply, so the reply says nothing about the user. With user
-// install, /rank user also works in DMs, so sharing means "anyone who uses
-// /rank user on you", and the wording says so.
+// Privacy: /rank user and /profile user show another user only after that user
+// turned sharing on (/sharing, off by default). Not linked, sharing off and a
+// private profile all get the same reply (game/player-option.ts), so the reply
+// says nothing about the user. With user install both also work in DMs, so
+// sharing means "anyone who uses them on you", and the wording says so.
 //
 // Every reply sets allowed_mentions to none and escapes player names, so a
 // name can never ping @everyone or carry a masked link.
-import type { LeaderboardRow, PlayerCard, Sharing } from "./backend";
+import type { LeaderboardRow, Sharing } from "./backend";
+import type { PlayerCard } from "./backend-player";
 import { type Command, type CommandDeps, commandContext } from "./context";
 import {
 	BOARD_TITLES,
@@ -29,6 +30,8 @@ import {
 	SHARING_STATES,
 	type SharingState,
 } from "./definitions";
+import { nobodyNamed, notShown, wantedPlayer } from "./game/player-option";
+import { profileCommand } from "./game/profile";
 import { seasonCommand } from "./game/season";
 import { serversCommand } from "./game/servers";
 import {
@@ -44,7 +47,6 @@ import {
 	option,
 	ResponseType,
 	reply,
-	SNOWFLAKE,
 } from "./interaction";
 import { levelText, num } from "./text";
 import { ticketCommand } from "./tickets/handler";
@@ -140,46 +142,19 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		return { ...response, card: { kind: "rank", player: p, site: siteHost } };
 	}
 
-	async function rankByName(raw: string): Promise<InteractionResponse> {
-		const query = raw.slice(0, 64);
-		const found = await backend.player(query);
-		// One answer for "no such player" and "private profile".
-		return found.status === "ok"
-			? rankEmbed(found.player)
-			: notice(
-					`No player found for "${escapeName(query)}". Private profiles are not shown.`
-				);
-	}
-
 	async function rank(i: Interaction): Promise<InteractionResponse> {
-		const me = invoker(i);
-		const userOpt = option(i, "user");
-		const playerOpt = option(i, "player");
-
-		if (typeof playerOpt === "string" && playerOpt.trim()) {
-			return rankByName(playerOpt.trim());
+		const wanted = wantedPlayer(i);
+		if (!wanted) {
+			return nobodyNamed();
 		}
-
-		const targetId = typeof userOpt === "string" ? userOpt : me?.id;
-		if (!(targetId && SNOWFLAKE.test(targetId))) {
-			return notice("Tell me which player: use the user or player option.");
-		}
-		const self = targetId === me?.id;
-		const found = await backend.linked(targetId, self);
-		if (found.status === "ok") {
-			// The owner of a private profile still sees their own numbers, privately.
-			return rankEmbed(found.player, found.player.private);
-		}
-		if (self) {
-			return notLinked(
-				"Your Discord is not linked to a Steam account yet. You can also look someone up with the player option."
-			);
-		}
-		// The same words whether the user is not linked, keeps sharing off or
-		// has a private profile: the reply must not tell which.
-		return notice(
-			`There is no rank to show for <@${targetId}>. Someone shows up here only after linking a Steam account and turning sharing on with /sharing, and never with a private profile.`
-		);
+		const found =
+			"query" in wanted
+				? await backend.player(wanted.query)
+				: await backend.linked(wanted.discordId, wanted.self);
+		// The owner of a private profile still sees their own numbers, privately.
+		return found.status === "ok"
+			? rankEmbed(found.player, found.player.private)
+			: notShown(context, wanted, "rank");
 	}
 
 	async function link(i: Interaction): Promise<InteractionResponse> {
@@ -193,7 +168,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 			return reply(
 				{
 					components: [linkButton("View profile", site(`/u/${p.steamId}`))],
-					content: `Your Discord is linked to **${escapeName(p.name)}** (SteamID ${p.steamId}). Others can see it with /rank user only if you turn sharing on with /sharing. Use /unlink to remove the link.`,
+					content: `Your Discord is linked to **${escapeName(p.name)}** (SteamID ${p.steamId}). Others can see it with /rank user and /profile user only if you turn sharing on with /sharing. Use /unlink to remove the link.`,
 				},
 				true
 			);
@@ -201,7 +176,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		return reply(
 			{
 				components: [linkButton("Link my accounts", settingsUrl)],
-				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Nobody can look you up with /rank user until you turn sharing on with /sharing.`,
+				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Nobody can look you up by your Discord name until you turn sharing on with /sharing.`,
 			},
 			true
 		);
@@ -229,8 +204,8 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		}
 		return notice(
 			state.shared
-				? "Sharing is on. Anyone who uses /rank user on you, in a server or a DM, sees your Steam name, SteamID and stats. A private profile stays hidden. Turn it off with /sharing state:Off."
-				: "Sharing is off. Nobody can look you up with /rank user. Turn it on with /sharing state:On."
+				? "Sharing is on. Anyone who uses /rank user or /profile user on you, in a server or a DM, sees your Steam name, SteamID, stats, guild and badges. A private profile stays hidden. Turn it off with /sharing state:Off."
+				: "Sharing is off. Nobody can look you up with /rank user or /profile user. Turn it on with /sharing state:On."
 		);
 	};
 
@@ -254,6 +229,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		bug: ticketCommand(context, "bug"),
 		leaderboard,
 		link,
+		profile: profileCommand(context),
 		rank,
 		season: seasonCommand(context),
 		servers: serversCommand(context),

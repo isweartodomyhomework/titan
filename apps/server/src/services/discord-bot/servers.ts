@@ -13,10 +13,8 @@ export const serversView = (): Promise<ServersView> =>
 			v.state ? [{ ...v, state: v.state }] : []
 		);
 		return {
-			online: up.reduce(
-				(sum, { state }) => sum + Math.max(0, state.players - state.bots),
-				0
-			),
+			// `players` counts people only: the servers report bots apart.
+			online: up.reduce((sum, { state }) => sum + state.players, 0),
 			servers: up
 				.slice(0, SHOWN)
 				.map(({ countryId, flagId, serverId, state }) => ({

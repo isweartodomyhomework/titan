@@ -51,6 +51,23 @@ const EVERYWHERE = {
 	integration_types: [Integration.GuildInstall, Integration.UserInstall],
 } as const;
 
+/** The options of every command about one player (game/player-option.ts). */
+const PLAYER_OPTIONS = [
+	{
+		description: "A Discord user who linked Steam and turned sharing on",
+		name: "user",
+		required: false,
+		type: OPTION_USER,
+	},
+	{
+		description: "Player name, SteamID or profile URL name",
+		max_length: 64,
+		name: "player",
+		required: false,
+		type: OPTION_STRING,
+	},
+] as const;
+
 /** Body for PUT /applications/{id}/commands (register.ts). */
 export const COMMAND_DEFINITIONS = [
 	{
@@ -72,21 +89,14 @@ export const COMMAND_DEFINITIONS = [
 		...EVERYWHERE,
 		description: "Show a player's rank and stats",
 		name: "rank",
-		options: [
-			{
-				description: "A Discord user who linked Steam and turned sharing on",
-				name: "user",
-				required: false,
-				type: OPTION_USER,
-			},
-			{
-				description: "Player name, SteamID or profile URL name",
-				max_length: 64,
-				name: "player",
-				required: false,
-				type: OPTION_STRING,
-			},
-		],
+		options: PLAYER_OPTIONS,
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show a player's level, playtime, guild and badges",
+		name: "profile",
+		options: PLAYER_OPTIONS,
 		type: 1,
 	},
 	{
@@ -127,7 +137,7 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
-		description: "Let others see your rank with /rank user, or stop it",
+		description: "Let others see your rank and profile, or stop it",
 		name: "sharing",
 		options: [
 			{

@@ -3,10 +3,18 @@
 import type { Backend } from "../src/backend";
 import type { CardSpec } from "../src/cards/frame";
 import { type Command, commandContext } from "../src/context";
+import { profileCommand } from "../src/game/profile";
 import { seasonCommand } from "../src/game/season";
 import { serversCommand } from "../src/game/servers";
 import { type Interaction, interactionSchema } from "../src/interaction";
-import { fakeGameBackend, NOW, season, servers, YOU } from "./game-fixtures";
+import {
+	fakeGameBackend,
+	NOW,
+	profile,
+	season,
+	servers,
+	YOU,
+} from "./game-fixtures";
 
 type Over = Partial<Backend>;
 type Make = (ctx: ReturnType<typeof commandContext>) => Command;
@@ -35,6 +43,21 @@ async function panel(make: Make, over: Over = {}): Promise<CardSpec> {
 const [server] = servers().servers;
 
 export const PANEL_SPECS: Record<string, CardSpec> = {
+	profile: await panel(profileCommand),
+	"profile-new-player": await panel(profileCommand, {
+		profile: () =>
+			Promise.resolve(
+				profile({
+					badges: [],
+					badgesOwned: 0,
+					guild: null,
+					hoursPlayed: null,
+					title: null,
+					xpForNextLevel: 2000,
+					xpIntoLevel: 0,
+				})
+			),
+	}),
 	season: await panel(seasonCommand),
 	"season-not-linked": await panel(seasonCommand, {
 		season: () => Promise.resolve(season({ you: null })),
@@ -60,6 +83,7 @@ export const PANEL_SPECS: Record<string, CardSpec> = {
 		servers: () =>
 			Promise.resolve(
 				servers({
+					online: 24 + 19 + 14 + 9,
 					servers: ["HK", "DE", "US", null].map((countryCode, i) => ({
 						...(server as NonNullable<typeof server>),
 						countryCode,

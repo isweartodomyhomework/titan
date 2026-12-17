@@ -14,7 +14,7 @@ const LABEL_MAX = 34;
 
 type Server = ServersView["servers"][number];
 
-const players = (s: Server) => `${num(s.players - s.bots)} / ${num(s.slots)}`;
+const players = (s: Server) => `${num(s.players)} / ${num(s.slots)}`;
 
 const joinLabel = (name: string) => {
 	const label = `Join ${name}`;

@@ -1,12 +1,12 @@
 import type {
 	Backend,
 	LeaderboardRow,
-	PlayerCard,
 	PlayerLookup,
 	Sharing,
 } from "../src/backend";
+import type { PlayerCard, Wanted } from "../src/backend-player";
 import type { Board } from "../src/definitions";
-import { fakeGameBackend } from "./game-fixtures";
+import { fakeGameBackend, PROFILE } from "./game-fixtures";
 
 const toHex = (b: ArrayBuffer) => Buffer.from(b).toString("hex");
 
@@ -133,6 +133,16 @@ export function fakeBackend() {
 		linked: links.has(discordId),
 		shared: links.has(discordId) && shared.has(discordId),
 	});
+	const byDiscord = (discordId: string, self: boolean) =>
+		lookup(
+			self || shared.has(discordId) ? links.get(discordId) : undefined,
+			self
+		);
+	const byName = (query: string) =>
+		lookup(
+			[...links.values()].find((c) => c.name === query),
+			false
+		);
 	const backend: Backend = {
 		...fakeGameBackend(calls),
 		leaderboard(board) {
@@ -141,10 +151,7 @@ export function fakeBackend() {
 		},
 		linked(discordId, self) {
 			calls.push(`linked:${discordId}:${self}`);
-			const visible = self || shared.has(discordId);
-			return Promise.resolve(
-				lookup(visible ? links.get(discordId) : undefined, self)
-			);
+			return Promise.resolve(byDiscord(discordId, self));
 		},
 		openTicket(discordId, { kind }) {
 			calls.push(`openTicket:${discordId}:${kind}`);
@@ -156,8 +163,17 @@ export function fakeBackend() {
 		},
 		player(query) {
 			calls.push(`player:${query}`);
-			const p = [...links.values()].find((c) => c.name === query);
-			return Promise.resolve(lookup(p, false));
+			return Promise.resolve(byName(query));
+		},
+		profile(wanted: Wanted) {
+			calls.push(`profile:${JSON.stringify(wanted)}`);
+			const found =
+				"query" in wanted
+					? byName(wanted.query)
+					: byDiscord(wanted.discordId, wanted.self);
+			return Promise.resolve(
+				found.status === "ok" ? { ...found, profile: PROFILE } : found
+			);
 		},
 		setSharing(discordId, on) {
 			calls.push(`setSharing:${discordId}:${on}`);

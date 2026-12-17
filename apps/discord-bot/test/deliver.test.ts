@@ -3,7 +3,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { createCardDelivery } from "../src/cards/deliver";
-import type { RenderedCard } from "../src/cards/render";
+import {
+	type CardRenderer,
+	createCardRenderer,
+	type RenderedCard,
+} from "../src/cards/render";
 import { createCommands } from "../src/commands";
 import {
 	type Interaction,
@@ -35,7 +39,7 @@ function setup(
 	opts: {
 		answers?: number[];
 		maxPending?: number;
-		render?: () => Promise<RenderedCard>;
+		render?: CardRenderer["render"];
 	} = {}
 ) {
 	const sent: Sent[] = [];
@@ -122,6 +126,38 @@ describe("card replies", () => {
 		await delivery.drain();
 		expect(sent[0]?.url).toBe(ORIGINAL);
 	});
+
+	test("a DM gets the drawn card as a PNG file, not a link or an embed", async () => {
+		const renderer = createCardRenderer({
+			fetch: (() =>
+				Promise.resolve(
+					new Response(null, { status: 404 })
+				)) as unknown as typeof fetch,
+		});
+		const { delivery, run, sent } = setup({ render: renderer.render });
+		for (const name of ["rank", "profile", "season", "servers"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+			await run(
+				command(name, ID.alpha, undefined, {
+					...withToken,
+					guild_id: undefined,
+					member: undefined,
+					user: { id: ID.alpha },
+				})
+			);
+			await delivery.drain();
+			const form = sent.at(-1)?.body as FormData;
+			const { embeds } = JSON.parse(String(form.get("payload_json")));
+			expect(embeds).toEqual([]);
+			const file = form.get("files[0]") as File;
+			expect(file.name).toBe(`${name}.png`);
+			const png = Buffer.from(await file.arrayBuffer());
+			expect(png.subarray(1, 4).toString("ascii")).toBe("PNG");
+			// Drawn at double size: wide enough to read on a phone.
+			expect(png.readUInt32BE(16)).toBe(1600);
+		}
+		expect(sent).toHaveLength(4);
+	}, 30_000);
 
 	test("Discord not knowing the deferral yet (404) or a 5xx is retried", async () => {
 		const { delivery, run, sent, sleeps } = setup({ answers: [404, 502, 200] });

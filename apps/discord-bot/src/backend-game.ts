@@ -1,6 +1,9 @@
-// The game part of the bot's backend API (/api/discord/bot/season, /servers):
-// the shapes the game commands show, and the calls for them (backend.ts).
+// The game part of the bot's backend API (/api/discord/bot/season, /servers,
+// /profile): the shapes the game commands show, and the calls for them
+// (backend.ts).
 import { z } from "zod";
+
+import { playerSchema, type Wanted } from "./backend-player";
 
 /** One backend call: checked answer or a BackendError (backend.ts). */
 export type Call = <T>(
@@ -87,9 +90,37 @@ const serversSchema = z.object({
 });
 export type ServersView = z.infer<typeof serversSchema>;
 
+/* --------------------------------- profile -------------------------------- */
+
+const profileSchema = z.discriminatedUnion("status", [
+	z.object({
+		player: playerSchema,
+		profile: z.object({
+			/** The newest badges the player owns. */
+			badges: z
+				.array(z.object({ image: z.string().nullable(), name: z.string() }))
+				.max(4),
+			badgesOwned: z.number(),
+			guild: z.object({ name: z.string(), tag: z.string() }).nullable(),
+			/** Null: never played on the servers. */
+			hoursPlayed: z.number().nullable(),
+			/** "Titan+" or a staff role. */
+			title: z.string().nullable(),
+			xpForNextLevel: z.number().positive(),
+			xpIntoLevel: z.number(),
+		}),
+		status: z.literal("ok"),
+	}),
+	// Also everything the asker may not see, as in a rank lookup (backend.ts).
+	z.object({ status: z.literal("not_found") }),
+]);
+export type ProfileLookup = z.infer<typeof profileSchema>;
+
 /* ---------------------------------- calls --------------------------------- */
 
 export interface GameBackend {
+	/** A player's profile by name, or behind a Discord account. */
+	profile: (wanted: Wanted) => Promise<ProfileLookup>;
 	/** The current season, its top players and the asker's own standing. */
 	season: (discordId: string | null) => Promise<SeasonView>;
 	/** Servers that are up, fullest first. */
@@ -100,6 +131,16 @@ export function gameBackend(call: Call): GameBackend {
 	const asker = (discordId: string | null) =>
 		discordId === null ? {} : { discordId };
 	return {
+		profile: (wanted) =>
+			"query" in wanted
+				? call(
+						"GET",
+						`/profile?q=${encodeURIComponent(wanted.query)}`,
+						profileSchema
+					)
+				: call("GET", `/profile?self=${wanted.self}`, profileSchema, {
+						discordId: wanted.discordId,
+					}),
 		season: (discordId) =>
 			call("GET", "/season", seasonSchema, asker(discordId)),
 		servers: () => call("GET", "/servers", serversSchema),

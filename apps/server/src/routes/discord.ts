@@ -12,7 +12,7 @@
 //   DELETE /bot/link                  remove that link (the bot only sends the caller's own id)
 //   GET    /bot/link/sharing          whether the owner lets other members see the rank
 //   PUT    /bot/link/sharing          turn that on or off (the bot only sends the caller's own id)
-//   GET    /bot/season, /bot/servers  what the game commands show (./discord-game.ts)
+//   GET    /bot/season and more       what the game commands show (./discord-game.ts)
 //   POST   /bot/tickets, /bot/relays/*  tickets from Discord and the staff replies to them
 //                                     (./discord-tickets.ts)
 //

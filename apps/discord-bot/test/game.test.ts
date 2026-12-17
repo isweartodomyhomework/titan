@@ -61,6 +61,77 @@ describe("time left", () => {
 	});
 });
 
+describe("/profile", () => {
+	const user = (value: string) => [{ name: "user", type: 6, value }];
+
+	test("without options: the asker's own level, playtime, guild and badges", async () => {
+		const { calls, run } = bot();
+		const res = await run("profile");
+		expect(calls).toEqual([
+			`profile:${JSON.stringify({ discordId: ID.alpha, self: true })}`,
+		]);
+		expect(res.private).toBe(false);
+		expect(res.card?.blocks.map((b) => b.type)).toEqual([
+			"hero",
+			"tiles",
+			"progress",
+			"rows",
+		]);
+		const text = res.embed?.description;
+		expect(text).toContain("Alpha");
+		expect(text).toContain("Level 12");
+		expect(text).toContain("\\[FIX\\] Fixture Guild");
+		expect(text).toContain("Playtime **142.5 h**");
+		expect(text).toContain("8,210 / 20,000 XP");
+		expect(text).toContain("11,790 XP to go");
+		expect(text).toContain("Fixture event badge");
+		expect(res.buttons.map((b) => b.url)).toEqual([
+			`${SITE}/u/76561198300000001`,
+			`${SITE}/guilds/FIX`,
+		]);
+	});
+
+	test("a member who shares is shown, a name is looked up", async () => {
+		const { run } = bot();
+		const bravo = await run("profile", ID.nobody, user(ID.bravo));
+		expect(bravo.card?.blocks[0]).toMatchObject({ type: "hero" });
+		const alpha = await run("profile", ID.nobody, [
+			{ name: "player", type: 3, value: " Alpha " },
+		]);
+		expect(alpha.embed?.description).toContain("Alpha");
+	});
+
+	test("a private profile is answered privately to its owner only", async () => {
+		const { run } = bot();
+		const own = await run("profile", ID.hidden);
+		expect(own.private).toBe(true);
+		expect(own.card?.private).toBe(true);
+		const other = await run("profile", ID.nobody, user(ID.hidden));
+		expect(other.private).toBe(true);
+		expect(other.card).toBeUndefined();
+	});
+
+	test("not linked, not shared and private read the same to others", async () => {
+		const { run } = bot();
+		const replies: (string | undefined)[] = [];
+		for (const id of [ID.alpha, ID.hidden, ID.nobody]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+			const res = await run("profile", ID.bravo, user(id));
+			expect(res.private).toBe(true);
+			replies.push(res.content?.replaceAll(id, "ID"));
+		}
+		expect(new Set(replies).size).toBe(1);
+		expect(replies[0]).toContain("There is no profile to show");
+	});
+
+	test("an unlinked asker is told how to link", async () => {
+		const res = await bot().run("profile", ID.nobody);
+		expect(res.private).toBe(true);
+		expect(res.content).toContain("not linked");
+		expect(res.buttons[0]?.url).toBe(`${SITE}/settings/connections`);
+	});
+});
+
 describe("/season", () => {
 	test("shows the asker's standing, the time left and the top players", async () => {
 		const { calls, run } = bot();
@@ -131,9 +202,9 @@ describe("/season", () => {
 describe("/servers", () => {
 	test("lists the servers with people on them and a join button each", async () => {
 		const res = await bot().run("servers");
-		expect(res.card?.right).toBe("31 players online");
-		// Bots do not count as players.
-		expect(res.embed?.description).toContain("20 / 32");
+		expect(res.card?.right).toBe("24 players online");
+		// The backend counts people and bots apart, so nothing is taken off here.
+		expect(res.embed?.description).toContain("24 / 32");
 		expect(res.embed?.description).toContain("Payload Badwater");
 		expect(res.buttons.map((b) => b.url)).toEqual([
 			`${SITE}/servers`,

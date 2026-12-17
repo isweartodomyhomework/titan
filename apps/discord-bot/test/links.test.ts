@@ -77,6 +77,7 @@ describe("links in replies", () => {
 			command("link", ID.alpha),
 			command("link", ID.nobody),
 			command("sharing", ID.nobody),
+			command("profile", ID.alpha),
 			command("season", ID.alpha),
 			command("servers", ID.nobody),
 		];
@@ -103,6 +104,7 @@ describe("links in replies", () => {
 			paths.map((p) => p.replace(STEAM_ID_AT_END, ":steamId"))
 		);
 		expect([...kinds].sort()).toEqual([
+			"/guilds/FIX",
 			"/leaderboards",
 			"/leaderboards/countries",
 			"/leaderboards/dodgeball",

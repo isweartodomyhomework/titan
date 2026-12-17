@@ -1,0 +1,139 @@
+// GET /api/discord/bot/profile through the real app and a test database: what
+// a profile shows, and that nobody sees more of a hidden player than /rank
+// would show.
+import { beforeAll, describe, expect, test } from "bun:test";
+
+import { GUILD_COLORS, GUILD_EMBLEMS } from "@hype/contracts/guilds-limits";
+
+import { SERVER_TEST_DB_URL } from "../../testing/db";
+import { type ProfileLookup, profileLookupSchema } from "./game-schemas";
+import { bootBotApi, ID, NOT_FOUND, TOKEN_HASHES } from "./test-helpers";
+
+process.env.DATABASE_URL = SERVER_TEST_DB_URL;
+process.env.JOBS_ENABLED = "false";
+process.env.DISCORD_BOT_API_TOKEN_SHA256 = TOKEN_HASHES;
+
+const { call, steamIds, userIds } = await bootBotApi();
+const {
+	GuildMemberModel,
+	GuildModel,
+	InventoryItemModel,
+	ProfileModel,
+	ServerPlaytimeModel,
+	StoreItemModel,
+} = await import("@hype/db");
+
+async function profile(path: string, discordId?: string) {
+	const { body, status } = await call(`/profile${path}`, { discordId });
+	return { body: body as unknown as ProfileLookup, status };
+}
+
+describe("GET /profile", () => {
+	beforeAll(async () => {
+		await ProfileModel.updateOne(
+			{ userId: userIds.Bravo },
+			{ $set: { plusUntil: new Date(Date.now() + 86_400_000) } }
+		);
+		await ServerPlaytimeModel.create({
+			blu: 1800,
+			red: 1800,
+			steamId: steamIds.Bravo,
+			total: 5400,
+		});
+		const guild = await GuildModel.create({
+			color: GUILD_COLORS[0],
+			emblem: GUILD_EMBLEMS[0],
+			memberCount: 1,
+			name: "Fixture Guild",
+			nameKey: "fixture guild",
+			ownerId: userIds.Bravo,
+			tag: "FIX",
+		});
+		await GuildMemberModel.create({
+			guildId: guild._id,
+			rank: "owner",
+			steamId: steamIds.Bravo,
+			userId: userIds.Bravo,
+		});
+		const items = await StoreItemModel.insertMany([
+			...Array.from({ length: 5 }, (_, i) => ({
+				image: "badge.png",
+				name: `Badge ${i + 1}`,
+				type: "Badge",
+			})),
+			{ image: "hat.png", name: "A hat", type: "Hat" },
+		]);
+		await InventoryItemModel.insertMany(
+			items.map((item) => ({
+				itemId: item._id,
+				quantity: 1,
+				userId: userIds.Bravo,
+			}))
+		);
+	});
+
+	test("by name: level progress, playtime, guild and badges", async () => {
+		const { body, status } = await profile("?q=Bravo");
+		expect(status).toBe(200);
+		expect(profileLookupSchema.parse(body)).toEqual(body);
+		expect(body).toMatchObject({
+			player: { level: 5, name: "Bravo", score: 5000 },
+			profile: {
+				badgesOwned: 5,
+				guild: { name: "Fixture Guild", tag: "FIX" },
+				hoursPlayed: 1.5,
+				title: "Titan+",
+				xpForNextLevel: 1000,
+				xpIntoLevel: 0,
+			},
+			status: "ok",
+		});
+		const badges = body.status === "ok" ? body.profile.badges : [];
+		expect(badges).toHaveLength(4);
+		expect(badges.every((b) => b.name.startsWith("Badge "))).toBe(true);
+	});
+
+	test("a player with nothing extra: empty, not an error", async () => {
+		const { body } = await profile("?self=true", ID.alpha);
+		expect(body).toMatchObject({
+			player: { name: "Alpha" },
+			profile: {
+				badges: [],
+				badgesOwned: 0,
+				guild: null,
+				hoursPlayed: null,
+				title: null,
+			},
+		});
+	});
+
+	test("a member who shares is shown to others", async () => {
+		const { body } = await profile("", ID.bravo);
+		expect(body).toMatchObject({ player: { name: "Bravo" }, status: "ok" });
+	});
+
+	test("the owner of a private profile sees it, marked private", async () => {
+		const { body } = await profile("?self=true", ID.hidden);
+		expect(body).toMatchObject({ player: { name: "Hidden", private: true } });
+	});
+
+	test("not linked, not shared, private and unknown all answer the same", async () => {
+		for (const [path, id] of [
+			["", ID.alpha],
+			["", ID.hidden],
+			["", ID.nobody],
+			["?q=Hidden", undefined],
+			["?q=Nobody%20at%20all", undefined],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+			const { body, status } = await profile(path, id);
+			expect(status).toBe(200);
+			expect(body as unknown).toEqual(NOT_FOUND);
+		}
+	});
+
+	test("nobody named: 400. No token: 401", async () => {
+		expect((await profile("")).status).toBe(400);
+		expect((await call("/profile?q=Bravo", { token: null })).status).toBe(401);
+	});
+});

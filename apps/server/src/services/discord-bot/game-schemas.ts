@@ -2,6 +2,8 @@
 // files next to this one are typed from them.
 import { z } from "zod";
 
+import { playerCardSchema } from "./schemas";
+
 /* --------------------------------- /season -------------------------------- */
 
 export const seasonViewSchema = z.object({
@@ -69,7 +71,7 @@ export const serversViewSchema = z.object({
 			/** The map, or the mission in Mann vs. Machine. */
 			map: z.string(),
 			name: z.string(),
-			/** Everyone on the server, bots included. */
+			/** People on the server; its bots are counted in `bots` only. */
 			players: z.number().int(),
 			slots: z.number().int(),
 		})
@@ -78,3 +80,29 @@ export const serversViewSchema = z.object({
 	statusKnown: z.boolean(),
 });
 export type ServersView = z.infer<typeof serversViewSchema>;
+
+/* -------------------------------- /profile -------------------------------- */
+
+/** "not_found" means the same as in playerLookupSchema (schemas.ts). */
+export const profileLookupSchema = z.discriminatedUnion("status", [
+	z.object({
+		player: playerCardSchema,
+		profile: z.object({
+			/** The newest badges the player owns, at most 4. */
+			badges: z.array(
+				z.object({ image: z.string().nullable(), name: z.string() })
+			),
+			badgesOwned: z.number().int(),
+			guild: z.object({ name: z.string(), tag: z.string() }).nullable(),
+			/** Null: never played on the servers. */
+			hoursPlayed: z.number().nullable(),
+			/** "Titan+" or the staff role. Null: neither. */
+			title: z.string().nullable(),
+			xpForNextLevel: z.number().int(),
+			xpIntoLevel: z.number().int(),
+		}),
+		status: z.literal("ok"),
+	}),
+	z.object({ player: z.null(), status: z.literal("not_found") }),
+]);
+export type ProfileLookup = z.infer<typeof profileLookupSchema>;

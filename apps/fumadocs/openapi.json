@@ -52031,6 +52031,338 @@
 				"x-required-role": "discord-bot"
 			}
 		},
+		"/api/discord/bot/profile": {
+			"get": {
+				"operationId": "get_api_discord_bot_profile",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"player": {
+													"type": "object",
+													"properties": {
+														"avatar": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
+														"country": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"code": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"code",
+																		"name"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"deaths": {
+															"type": "number"
+														},
+														"kdr": {
+															"type": "number"
+														},
+														"kills": {
+															"type": "number"
+														},
+														"level": {
+															"type": "number"
+														},
+														"name": {
+															"type": "string"
+														},
+														"private": {
+															"type": "boolean"
+														},
+														"rank": {
+															"type": "object",
+															"properties": {
+																"country": {
+																	"type": [
+																		"number",
+																		"null"
+																	]
+																},
+																"overall": {
+																	"type": "number"
+																},
+																"region": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"name": {
+																					"type": "string"
+																				},
+																				"rank": {
+																					"type": "number"
+																				}
+																			},
+																			"required": [
+																				"name",
+																				"rank"
+																			],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"total": {
+																	"type": "number"
+																}
+															},
+															"required": [
+																"country",
+																"overall",
+																"region",
+																"total"
+															],
+															"additionalProperties": false
+														},
+														"score": {
+															"type": "number"
+														},
+														"steamId": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"avatar",
+														"country",
+														"deaths",
+														"kdr",
+														"kills",
+														"level",
+														"name",
+														"private",
+														"rank",
+														"score",
+														"steamId"
+													],
+													"additionalProperties": false
+												},
+												"profile": {
+													"type": "object",
+													"properties": {
+														"badges": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"image": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"name": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"image",
+																	"name"
+																],
+																"additionalProperties": false
+															}
+														},
+														"badgesOwned": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"guild": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"name": {
+																			"type": "string"
+																		},
+																		"tag": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"name",
+																		"tag"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"hoursPlayed": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"title": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
+														"xpForNextLevel": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"xpIntoLevel": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"badges",
+														"badgesOwned",
+														"guild",
+														"hoursPlayed",
+														"title",
+														"xpForNextLevel",
+														"xpIntoLevel"
+													],
+													"additionalProperties": false
+												},
+												"status": {
+													"type": "string",
+													"const": "ok"
+												}
+											},
+											"required": [
+												"player",
+												"profile",
+												"status"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"player": {
+													"type": "null"
+												},
+												"status": {
+													"type": "string",
+													"const": "not_found"
+												}
+											},
+											"required": [
+												"player",
+												"status"
+											],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "A player's profile for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. A player's profile: the rank card of GET /api/discord/bot/players with playtime, guild, badges and the XP to the next level. With q the player is looked up by profile handle, SteamID or exact Steam name; without it the player is the one linked to the Discord account in the header, with the same self rule as GET /api/discord/bot/link. Everything the asker may not see answers status \"not_found\".",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						}
+					},
+					{
+						"in": "query",
+						"name": "self",
+						"required": false,
+						"schema": {
+							"default": "false",
+							"type": "string",
+							"enum": [
+								"true",
+								"false"
+							]
+						}
+					},
+					{
+						"in": "header",
+						"name": "x-discord-user-id",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{15,22}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
 		"/api/discord/bot/relays/{id}": {
 			"post": {
 				"operationId": "post_api_discord_bot_relays_id",

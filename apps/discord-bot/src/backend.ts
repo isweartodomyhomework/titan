@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { type Call, type GameBackend, gameBackend } from "./backend-game";
+import { playerSchema } from "./backend-player";
 import type { Board } from "./definitions";
 import { type TicketBackend, ticketBackend } from "./tickets/backend";
 
@@ -24,29 +25,6 @@ const rowSchema = z.object({
 export type LeaderboardRow = z.infer<typeof rowSchema>;
 
 const leaderboardSchema = z.object({ rows: z.array(rowSchema).max(50) });
-
-const playerSchema = z.object({
-	avatar: z.string().nullable(),
-	country: z.object({ code: z.string(), name: z.string() }).nullable(),
-	deaths: z.number(),
-	kdr: z.number(),
-	kills: z.number(),
-	level: z.number(),
-	name: z.string(),
-	private: z.boolean(),
-	rank: z.object({
-		country: z.number().nullable(),
-		overall: z.number(),
-		// nullish: an older backend does not send it yet.
-		region: z.object({ name: z.string(), rank: z.number() }).nullish(),
-		total: z.number(),
-	}),
-	/** Rebirths so far: the R mark beside the level. Absent without one. */
-	rebirths: z.number().optional(),
-	score: z.number(),
-	steamId: z.string().regex(/^\d{17}$/),
-});
-export type PlayerCard = z.infer<typeof playerSchema>;
 
 // "not_found" also covers what the asker may not see: a private profile, and
 // a linked member who did not turn sharing on. The backend gives one answer

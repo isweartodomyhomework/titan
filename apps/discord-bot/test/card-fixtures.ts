@@ -1,9 +1,10 @@
 // Fixture data for the image cards: the shapes the backend sends, with names
 // in several scripts and edge cases (long names, no country, private).
-import type { LeaderboardRow, PlayerCard } from "../src/backend";
+import type { LeaderboardRow } from "../src/backend";
 import type { CardSpec } from "../src/cards/frame";
 import type { Board } from "../src/definitions";
 import { PANEL_SPECS } from "./panel-fixtures";
+import { fixturePlayer } from "./player-fixtures";
 
 export const SITE_HOST = "hype.titan.tf";
 
@@ -12,29 +13,6 @@ export const TINY_PNG = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
 	"base64"
 );
-
-export const AVATAR_URL =
-	"https://avatars.steamstatic.com/0000000000000000000000000000000000000001_full.jpg";
-
-export const fixturePlayer = (over: Partial<PlayerCard> = {}): PlayerCard => ({
-	avatar: AVATAR_URL,
-	country: { code: "DE", name: "Germany" },
-	deaths: 4210,
-	kdr: 2.31,
-	kills: 9725,
-	level: 87,
-	name: "Fixture Player",
-	private: false,
-	rank: {
-		country: 3,
-		overall: 12,
-		region: { name: "Europe", rank: 9 },
-		total: 48_213,
-	},
-	score: 1_284_530,
-	steamId: "76561198000000001",
-	...over,
-});
 
 const NAMES = [
 	"Fixture Alpha",
