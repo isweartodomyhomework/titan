@@ -48,7 +48,7 @@ function SignedOut() {
 			</p>
 			<div>
 				<Button
-					className="h-9 rounded-full bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90"
+					className="h-9 rounded-full bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90 has-data-[icon=inline-start]:pl-4"
 					disabled={signIn.pending}
 					onClick={signIn.start}
 				>

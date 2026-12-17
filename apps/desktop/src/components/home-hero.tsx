@@ -13,7 +13,8 @@ import { pickFolder } from "../lib/tauri";
 
 const SCENE = heroScene(SCENES);
 
-const PILL = "h-11 rounded-full px-5 text-[15px] font-semibold";
+const PILL =
+	"h-11 rounded-full px-5 has-data-[icon=inline-start]:pl-5 text-[15px] font-semibold";
 
 /** TF2's state on the picture: a coloured dot and one line. */
 function GameLine({
@@ -230,7 +231,7 @@ export function HomeHero() {
 			</div>
 			{SCENE ? (
 				<Button
-					className="@lg:absolute @lg:right-4 @lg:bottom-4 @max-lg:mt-4 h-8 @lg:max-w-56 max-w-full @max-lg:self-start rounded-full bg-black/55 px-3 font-semibold text-white text-xs backdrop-blur hover:bg-black/70 hover:text-white"
+					className="@lg:absolute @lg:right-4 @lg:bottom-4 @max-lg:mt-4 h-8 @lg:max-w-56 max-w-full @max-lg:self-start rounded-full bg-black/55 px-3 font-semibold text-white text-xs backdrop-blur hover:bg-black/70 hover:text-white has-data-[icon=inline-start]:pl-3"
 					onClick={() => openSitePage("/weare")}
 					title="See the whole picture wall on titan.tf"
 					variant="ghost"

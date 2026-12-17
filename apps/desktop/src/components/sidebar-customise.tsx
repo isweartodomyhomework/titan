@@ -286,7 +286,7 @@ export function SidebarCustomise({
 						Reset
 					</Button>
 					<Button
-						className="rounded-full bg-brand px-3.5 text-brand-foreground hover:bg-brand/90"
+						className="rounded-full bg-brand px-3.5 text-brand-foreground hover:bg-brand/90 has-data-[icon=inline-start]:pl-3.5"
 						onClick={() => setCustomising(false)}
 						size="sm"
 					>

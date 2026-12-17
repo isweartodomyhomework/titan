@@ -164,7 +164,7 @@ function FirstRun({ s }: { s: DownloadsSummary }) {
 				<PackLine
 					action={
 						<Button
-							className="h-9 shrink-0 rounded-full bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90"
+							className="h-9 shrink-0 rounded-full bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90 has-data-[icon=inline-start]:pl-4"
 							disabled={s.running || !canFetchPack(core, s.tf2)}
 							onClick={() => s.enqueue([core.key])}
 						>
@@ -252,7 +252,7 @@ export function DownloadsCard({ onGo }: { onGo: (page: string) => void }) {
 	const action =
 		s.toUpdate.length > 0 ? (
 			<Button
-				className="h-9 rounded-full px-4 font-semibold"
+				className="h-9 rounded-full px-4 font-semibold has-data-[icon=inline-start]:pl-4"
 				disabled={s.running}
 				onClick={() => s.enqueue(s.toUpdate.map((p) => p.key))}
 				variant="secondary"
