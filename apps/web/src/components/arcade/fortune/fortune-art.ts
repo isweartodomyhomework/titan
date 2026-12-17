@@ -124,6 +124,19 @@ const SCENES: Readonly<Record<string, FortuneSceneArt>> = {
 		},
 		sky: "#665f66",
 	},
+	thundermountain: {
+		decor: [],
+		ground: "#43462f",
+		haze: "#575c64",
+		pieces: {
+			barn: piece(31, 960, 805, 31, 75),
+			"binksi-logging": piece(33, 960, 659, 69, 75),
+			"log-house": piece(30, 891, 670, 18, 39),
+			sawmill: piece(30, 960, 852, 82, 40),
+			spiral: piece(25, 801, 890, 50, 37),
+		},
+		sky: "#3a4148",
+	},
 	upward: {
 		decor: [],
 		ground: "#75604e",

@@ -57,6 +57,7 @@ Each map's own 2D skybox, its four side faces joined into one strip.
 | `gravelpit.webp` | `materials/skybox/sky_gravel_01{ft,rt,bk,lf}.vtf` |
 | `dustbowl.webp` | `materials/skybox/sky_dustbowl_01side.vtf` (and its mirror image) |
 | `upward.webp` | `materials/skybox/sky_upwardside.vtf` (and its mirror image) |
+| `thundermountain.webp` | `materials/skybox/sky_alpinestorm_01{ft,rt,bk,lf}.vtf` |
 
 ## Ground (`ground/`)
 
@@ -71,6 +72,7 @@ The base texture of each map's main ground material.
 | `gravelpit.webp` | `materials/nature/gravelground001.vmt` (`$basetexture`) |
 | `dustbowl.webp` | `materials/nature/rockground002.vmt` (`$basetexture`) |
 | `upward.webp` | `materials/coalmines/blendgroundtograss_coalmines.vmt` (`$basetexture`) |
+| `thundermountain.webp` | `materials/nature/blendgroundtograss008.vmt` (`$basetexture2`) |
 
 ## Landmarks (`maps/<map>/`)
 
@@ -116,6 +118,11 @@ part of the map kept, in Source units `[x0, y0, z0, x1, y1, z1]`.
 | | `upward/tiles-building` Tiles Building | `[-560, -2080, 40, 850, -1040, 1400]` |
 | | `upward/b-hut` B Hut | `[1450, 1150, 200, 2250, 1750, 1400]` |
 | | `upward/pit` The Pit | `[-50, -820, 360, 1060, 100, 780]` |
+| `maps/pl_thundermountain.bsp` | `thundermountain/log-house` Log House | `[-330, -2420, 60, 380, -1600, 1400]` |
+| | `thundermountain/spiral` The Spiral | `[3250, 2900, 40, 4100, 3600, 2200]` |
+| | `thundermountain/sawmill` The Sawmill | `[-4020, 1250, 300, -3050, 2400, 2200]` |
+| | `thundermountain/barn` The Barn | `[-4650, -850, 0, -3250, 260, 2200]` |
+| | `thundermountain/binksi-logging` Binksi Logging | `[2950, 3850, 0, 5000, 5700, 2200]` |
 
 Scenery that is never built:
 
