@@ -159,21 +159,12 @@ FunctionEnd
   ${Else}
     !insertmacro TITAN_REMOVE_OLD_MSI
   ${EndIf}
-  ; The install checks for the running app the same way: TITAN_WAIT_FOR_READERS.
-  Push $R8
-  !insertmacro TITAN_WAIT_FOR_READERS "$INSTDIR\${MAINBINARYNAME}.exe"
   ; The template's File then writes over the app, and fails when Explorer has
   ; just mapped it to draw its icon: the running-app check itself makes Explorer
   ; look, a few milliseconds before. A silent update then keeps the old app and
-  ; exits 0, a passive one waits on an Abort, Retry, Ignore box (#737). A mapped
-  ; file can still be renamed, so with no process on the app, the old one moves
-  ; aside and File writes a new file; POSTINSTALL deletes the old one.
-  ${If} $R8 = 0
-  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
-    Delete "$INSTDIR\${MAINBINARYNAME}.old"
-    Rename "$INSTDIR\${MAINBINARYNAME}.exe" "$INSTDIR\${MAINBINARYNAME}.old"
-  ${EndIf}
-  Pop $R8
+  ; exits 0, a passive one waits on an Abort, Retry, Ignore box (#737). So the
+  ; old app moves aside first, and File writes a new file.
+  !insertmacro TITAN_MOVE_APP_ASIDE
 !macroend
 
 ; The template writes no CompanyName into setup.exe and uninstall.exe, so their
@@ -182,13 +173,28 @@ FunctionEnd
 VIAddVersionKey "CompanyName" "titan.tf"
 
 ; A shortcut of the old name becomes the new one, or goes when that is there.
-; Pinned taskbar icons keep working: they open the same file.
+; Pinned taskbar icons keep working: they open the same file. Explorer may be
+; reading the shortcut just then, as it draws the one the template has just
+; made, so a rename is tried again for up to 5 seconds too (#737).
 !macro TITAN_RENAME_SHORTCUT DIR
   ${If} ${FileExists} "${DIR}\${TITAN_OLD_NAME}.lnk"
     ${If} ${FileExists} "${DIR}\${PRODUCTNAME}.lnk"
-      Delete "${DIR}\${TITAN_OLD_NAME}.lnk"
+      !insertmacro TITAN_DELETE "${DIR}\${TITAN_OLD_NAME}.lnk"
     ${Else}
-      Rename "${DIR}\${TITAN_OLD_NAME}.lnk" "${DIR}\${PRODUCTNAME}.lnk"
+      Push $R9
+      StrCpy $R9 0
+      ${Do}
+        ClearErrors
+        Rename "${DIR}\${TITAN_OLD_NAME}.lnk" "${DIR}\${PRODUCTNAME}.lnk"
+        ${If} ${Errors}
+        ${AndIf} $R9 < 50
+          Sleep 100
+          IntOp $R9 $R9 + 1
+        ${Else}
+          ${ExitDo}
+        ${EndIf}
+      ${Loop}
+      Pop $R9
     ${EndIf}
   ${EndIf}
 !macroend
@@ -199,7 +205,7 @@ VIAddVersionKey "CompanyName" "titan.tf"
 ; an image cannot be deleted, so an uninstall then would keep the app without
 ; a word (#737). The file is tried again for up to 5 seconds; one still held
 ; after that goes at the next restart.
-!macro TITAN_DELETE_APP FILE
+!macro TITAN_DELETE FILE
   Push $R9
   StrCpy $R9 0
   ${DoWhile} ${FileExists} "${FILE}"
@@ -214,47 +220,59 @@ VIAddVersionKey "CompanyName" "titan.tf"
   Pop $R9
 !macroend
 
-; The template's check for a running app comes next: it asks the Restart
-; Manager who has the app open and closes them. One it may not close, such as
-; that inventory, which runs as SYSTEM, makes a silent run stop at once (exit
-; code 2) with nothing removed or installed, and a run with a window asks the
-; player to close the app. So wait up to 5 seconds for such a reader to let go.
-; The app itself, run by the player, the check closes as before, without the
-; wait. Sets $R8 to 0 when the last look found no process using the file at
-; all, else to 1.
-!macro TITAN_WAIT_FOR_READERS FILE
+; Both the install and the uninstall check for the running app next: the
+; template asks the Restart Manager who has titan-desktop.exe open and closes
+; them. One it may not close, such as that inventory, which runs as SYSTEM,
+; makes a silent run stop at once (exit code 2) with nothing removed or
+; installed, and a run with a window asks the player to close the app; Explorer
+; it would close too. So first wait up to 5 seconds for whoever has the app
+; open to let go: an app that is quitting for an update is gone by then, one
+; still running the check closes as before. With no one left, the app is
+; renamed to titan-desktop.old, which works while a reader has it mapped, so
+; one who comes back between this and the check holds no file the check finds,
+; and the install writes a new file. The old one is deleted after the install
+; or uninstall (TITAN_DELETE).
+!macro TITAN_MOVE_APP_ASIDE
   Push $0
   Push $1
   Push $2
   Push $3
+  Push $R8
   Push $R9
   StrCpy $R9 0
   ${Do}
-    StrCpy $3 0
+    ; 1 till the Restart Manager says no process uses the app.
     StrCpy $R8 1
     !insertmacro RestartManager_StartSession $RestartManagerSession
     ${If} $RestartManagerSession != ""
-      !insertmacro RestartManager_RegisterFile $RestartManagerSession "${FILE}"
+      !insertmacro RestartManager_RegisterFile $RestartManagerSession "$INSTDIR\${MAINBINARYNAME}.exe"
       ${If} $0 = 0
-        ; `$3`: why the processes using the file cannot be closed, 0 if they can.
+        ; ERROR_MORE_DATA: some process uses it.
         System::Call 'RSTRTMGR::RmGetList(p $RestartManagerSession, *i .r1, *i .r2, p 0, *i .r3) i .r0'
         ${If} $0 = 0
           StrCpy $R8 0
-        ${EndIf}
-        ${If} $0 <> ${ERROR_MORE_DATA}
-          StrCpy $3 0
+        ${ElseIf} $0 <> ${ERROR_MORE_DATA}
+          StrCpy $R9 50
         ${EndIf}
       ${EndIf}
       !insertmacro RestartManager_EndSession $RestartManagerSession
+    ${Else}
+      StrCpy $R9 50
     ${EndIf}
-    ${If} $3 = 0
+    ${If} $R8 = 0
     ${OrIf} $R9 >= 50
       ${ExitDo}
     ${EndIf}
     Sleep 100
     IntOp $R9 $R9 + 1
   ${Loop}
+  ${If} $R8 = 0
+  ${AndIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    Delete "$INSTDIR\${MAINBINARYNAME}.old"
+    Rename "$INSTDIR\${MAINBINARYNAME}.exe" "$INSTDIR\${MAINBINARYNAME}.old"
+  ${EndIf}
   Pop $R9
+  Pop $R8
   Pop $3
   Pop $2
   Pop $1
@@ -262,25 +280,23 @@ VIAddVersionKey "CompanyName" "titan.tf"
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  Push $R8
-  !insertmacro TITAN_WAIT_FOR_READERS "$INSTDIR\${MAINBINARYNAME}.exe"
-  Pop $R8
+  !insertmacro TITAN_MOVE_APP_ASIDE
 !macroend
 
-; The template has deleted the app by now, unless something held it. An old app
-; an install could not delete yet (PREINSTALL) goes too.
+; The template has deleted the app by now, unless something held it, and the
+; old app goes that TITAN_MOVE_APP_ASIDE renamed.
 !macro NSIS_HOOK_POSTUNINSTALL
   ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
   ${OrIf} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.old"
-    !insertmacro TITAN_DELETE_APP "$INSTDIR\${MAINBINARYNAME}.exe"
-    !insertmacro TITAN_DELETE_APP "$INSTDIR\${MAINBINARYNAME}.old"
+    !insertmacro TITAN_DELETE "$INSTDIR\${MAINBINARYNAME}.exe"
+    !insertmacro TITAN_DELETE "$INSTDIR\${MAINBINARYNAME}.old"
     RMDir "$INSTDIR"
   ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  ; The old app PREINSTALL moved aside.
-  !insertmacro TITAN_DELETE_APP "$INSTDIR\${MAINBINARYNAME}.old"
+  ; The old app TITAN_MOVE_APP_ASIDE renamed.
+  !insertmacro TITAN_DELETE "$INSTDIR\${MAINBINARYNAME}.old"
   Push $0
   Push $1
   ; The player picked another folder: the old app goes, with its shortcuts. Its
@@ -293,7 +309,7 @@ VIAddVersionKey "CompanyName" "titan.tf"
     ExecWait '"$0\uninstall.exe" /S _?=$0' $1
     ${If} $1 = 0
       ; That uninstaller is of the old release, without the retry above.
-      !insertmacro TITAN_DELETE_APP "$0\${TITAN_OLD_EXE}"
+      !insertmacro TITAN_DELETE "$0\${TITAN_OLD_EXE}"
       Delete "$0\uninstall.exe"
       RMDir "$0"
     ${EndIf}
