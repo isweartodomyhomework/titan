@@ -247,6 +247,7 @@ try {
 } catch {
 	Write-Host "Defender: no status ($_)"
 }
+Write-Host "Explorer: $(if (Get-Process explorer -ErrorAction SilentlyContinue) { 'running' } else { 'not running' })"
 
 Test-Update 'New install, setup' { Invoke-Installer $setup '/S' } "$local\Titan Launcher"
 Test-Update 'New install, MSI' { Invoke-Installer $msi '/quiet' } "$programs\Titan Launcher"

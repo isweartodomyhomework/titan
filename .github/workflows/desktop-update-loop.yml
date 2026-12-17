@@ -2,9 +2,11 @@ name: Desktop update test, repeated
 
 # scripts/release/update-test.ps1, run again and again over the Windows bundles
 # of a published release, on several clean runners at once: for failures that
-# come one run in a few. Builds nothing, holds no secret, changes no release.
+# come one run in a few (#737). Builds nothing, holds no secret, changes no
+# release. With trace on, Process Monitor records every access to
+# titan-desktop.exe, and a failed run prints them (scripts/release/file-trace.py).
 #
-#   gh workflow run desktop-update-loop.yml -f tag=desktop-v0.2.6 -f runs=5 -f runners=4
+#   gh workflow run desktop-update-loop.yml -f tag=desktop-v0.2.6 -f runs=5 -f runners=4 -f trace=true
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +19,10 @@ on:
       runners:
         description: Runners at once (1 to 8)
         default: "4"
+      trace:
+        description: Record the accesses to titan-desktop.exe with Process Monitor
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -60,19 +66,49 @@ jobs:
           if ($env:TAG -notmatch '^desktop-v\d+\.\d+\.\d+$') { throw "$env:TAG is not a desktop-v<x.y.z> tag" }
           gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --dir bundles --pattern '*-setup.exe' --pattern '*.msi'
           Get-ChildItem bundles | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }
+      - name: Process Monitor
+        if: inputs.trace
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\procmon"
+          Invoke-WebRequest https://download.sysinternals.com/files/ProcessMonitor.zip -OutFile "$dir.zip"
+          Expand-Archive "$dir.zip" $dir
+          $sign = Get-AuthenticodeSignature "$dir\Procmon64.exe"
+          if ($sign.Status -ne 'Valid' -or $sign.SignerCertificate.Subject -notlike '*O=Microsoft Corporation*') { throw "Procmon64.exe is not signed by Microsoft: $($sign.Status)" }
+          python -m pip install --quiet --disable-pip-version-check procmon-parser==0.4.0
+          python scripts/release/file-trace.py config "$dir\titan.pmc"
       - name: Update test, every run
         shell: pwsh
         env:
           TAG: ${{ inputs.tag }}
           RUNS: ${{ inputs.runs }}
+          TRACE: ${{ inputs.trace }}
+          RUNNER_NO: ${{ matrix.runner }}
         run: |
           if ($env:RUNS -notmatch '^\d{1,2}$' -or [int]$env:RUNS -lt 1) { throw 'runs must be 1 to 99' }
           $version = $env:TAG -replace '^desktop-v', ''
+          $procmon = "$env:RUNNER_TEMP\procmon\Procmon64.exe"
           $failed = @()
           foreach ($run in 1..[int]$env:RUNS) {
-            Write-Host "::notice::runner ${{ matrix.runner }}, run $run of $env:RUNS"
+            Write-Host "::notice::runner $env:RUNNER_NO, run $run of $env:RUNS"
+            $log = "$env:RUNNER_TEMP\run$run.pml"
+            if ($env:TRACE -eq 'true') {
+              Start-Process $procmon -ArgumentList '/AcceptEula', '/Quiet', '/Minimized', '/BackingFile', $log, '/LoadConfig', "$env:RUNNER_TEMP\procmon\titan.pmc"
+              & $procmon /AcceptEula /WaitForIdle
+            }
             pwsh -NoProfile -File scripts/release/update-test.ps1 -Bundles bundles -Version $version
-            if ($LASTEXITCODE) { $failed += $run }
+            $code = $LASTEXITCODE
+            if ($env:TRACE -eq 'true') {
+              & $procmon /AcceptEula /Terminate
+              while (Get-Process Procmon64 -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 200 }
+              # Run 1 always, to see what a good run looks like.
+              if ($code -or $run -eq 1) {
+                Write-Host "::group::run $run, accesses to titan-desktop.exe"
+                python scripts/release/file-trace.py show $log
+                Write-Host '::endgroup::'
+              }
+            }
+            if ($code) { $failed += $run }
           }
           if ($failed) { throw "runs $($failed -join ', ') of $env:RUNS failed" }
           Write-Host "all $env:RUNS runs passed"
