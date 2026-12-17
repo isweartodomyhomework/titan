@@ -49,6 +49,8 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 
+import { HOSTS_NAV_ITEM } from "@/components/servers/admin/hosts/hosts-nav";
+
 /** Work waiting for staff, counted by GET /api/admin/queues. */
 export type AdminQueueKey = StaffQueueKey;
 
@@ -278,6 +280,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				title: "Map pools",
 			},
+			HOSTS_NAV_ITEM,
 			{
 				description: "Chat commands shown on /commands",
 				href: "/admin/servers/commands",

@@ -1,0 +1,102 @@
+"use client";
+
+import {
+	HOST_KIND_LABELS,
+	type ServerHost,
+} from "@hype/contracts/staff-server-hosts";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRightIcon, ServerIcon } from "lucide-react";
+import Link from "next/link";
+
+import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { countLabel } from "@/lib/format";
+
+import { LoadError, SkeletonRows } from "../staff-list-parts";
+import { hostHref, hostListQuery } from "./host-queries";
+
+/** "Connected", "Read only" or "Not connected", with its colour. */
+export function hostState(host: ServerHost): { label: string; tone: Tone } {
+	if (host.problem) {
+		return { label: "Not connected", tone: "neutral" };
+	}
+	return host.writes
+		? { label: "Connected", tone: "good" }
+		: { label: "Read only", tone: "wait" };
+}
+
+function HostRow({ host }: { host: ServerHost }) {
+	const state = hostState(host);
+	const via = host.kind ? HOST_KIND_LABELS[host.kind] : null;
+	return (
+		<li>
+			<Link
+				className="flex items-center gap-3 rounded-lg px-2 py-2.5 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+				href={hostHref(host.id)}
+			>
+				<div className="min-w-0 flex-1">
+					<p className="break-all font-medium text-sm">
+						{host.name}{" "}
+						<span className="font-normal text-muted-foreground">
+							{host.region}
+						</span>
+					</p>
+					<p className="text-muted-foreground text-sm">
+						{host.problem ?? `Through ${via}`}
+					</p>
+				</div>
+				<StatusPill dot tone={state.tone}>
+					{state.label}
+				</StatusPill>
+				<ChevronRightIcon
+					aria-hidden
+					className="size-4 shrink-0 text-muted-foreground"
+				/>
+			</Link>
+		</li>
+	);
+}
+
+/** Every registered game server and whether its machine can be managed here. */
+export function HostsView() {
+	const hosts = useQuery(hostListQuery);
+	const { data } = hosts;
+	if (!data) {
+		return hosts.error ? (
+			<LoadError
+				error={hosts.error}
+				onRetry={() => hosts.refetch()}
+				title="Could not load the servers"
+			/>
+		) : (
+			<SkeletonRows className="h-14 rounded-xl" count={4} />
+		);
+	}
+	if (data.items.length === 0) {
+		return (
+			<EmptyState
+				hint="Add a game server under Game servers first."
+				icon={ServerIcon}
+				title="No game servers are registered"
+			/>
+		);
+	}
+	const connected = data.items.filter((host) => !host.problem).length;
+	return (
+		<Panel aria-label="Servers">
+			<PanelTitle
+				hint={
+					connected > 0
+						? `${countLabel(connected, "server")} connected.`
+						: "None are connected yet. A server is connected once the titan server has its panel's address and key."
+				}
+				title={countLabel(data.items.length, "server")}
+			/>
+			<ul className="mt-2">
+				{data.items.map((host) => (
+					<HostRow host={host} key={host.id} />
+				))}
+			</ul>
+		</Panel>
+	);
+}

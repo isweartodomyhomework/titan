@@ -1,8 +1,9 @@
 // Staff tooling for the servers package (/api/servers/admin/*):
 // RCON queue (./admin/rcon); in-game news, plugin version, commands, newest
 // maps, map requests (./admin/content); server registry + plugin tokens,
-// integration config (./admin/registry); servers on Alchemy: create, power,
-// register, remove (./admin/alchemy); seed + connect logs (./admin/logs);
+// integration config (./admin/registry); the machines the servers run on:
+// status, console, power, files, backups (./admin/hosts, ./admin/hosts-files);
+// seed + connect logs (./admin/logs);
 // the plugin build each server reports (./admin/builds); map pools: rotation
 // and missions per server (./admin/map-pools); mode packs and server configs
 // (./admin/configs).
@@ -12,6 +13,8 @@ import type { AppEnv } from "../../lib/http";
 import { buildsRoutes } from "./admin/builds";
 import { configRoutes } from "./admin/configs";
 import { contentRoutes } from "./admin/content";
+import { hostRoutes } from "./admin/hosts";
+import { hostFileRoutes } from "./admin/hosts-files";
 import { logsRoutes } from "./admin/logs";
 import { mapPoolRoutes } from "./admin/map-pools";
 import { rconRoutes } from "./admin/rcon";
@@ -23,5 +26,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", registryRoutes)
 	.route("/", mapPoolRoutes)
 	.route("/", configRoutes)
+	.route("/", hostRoutes)
+	.route("/", hostFileRoutes)
 	.route("/", buildsRoutes)
 	.route("/", logsRoutes);
