@@ -269,6 +269,21 @@ there once setup writes them.
   screen and in chat, from `game/custom/mvm/maps_translation/<map>.cfg` (installed into
   `configs/maps_translation/`). The AcceptInput offset is SourceMod's own, so the old
   `gamedata/translationhook.txt` (offset 37, TF2 now has 39) is not used.
+- `titan-episodes` (titantf/titan#643): the next Machine Attacks episode starts when one ends. The map
+  asks for it with a console command (`changelevel mvm_ma_ep8_3`), which `titan-lock` refuses, and
+  under a name without the version. The plugin reads the ask, runs nothing of it, and five seconds later
+  changes to the rotation's map of that episode (`mvm_ma_ep8_3_v4`). Only an `mvm_ma_` map can ask, and
+  only for an episode in the rotation (the episodes branch, so not only the next one); the last one,
+  16b, asks for episode 1. `nextmap` shows the next episode. The winner of a map vote or the map of
+  `sm_setnextmap` goes first; the change waits for a vote that runs and for a picked map's download.
+  A picked name that is not a plain map name (letters, digits, `_`, `-`, `.`) is logged and skipped.
+  Of the settings the maps send, the plugin sets only `tf_spells_enabled` and `tf_grapplinghook_enable`
+  to 0 or 1 (spells in episode 10b, the grappling hook in episode 13), and the MvM
+  `unload_gamemodes.cfg` turns both off on every map. A setting or an unknown episode is logged only
+  when it changes. The plugin blocks nothing itself: every other command of a map stays refused
+  because `titan-lock` (`TITAN_LOCK=1`) keeps `sv_allow_point_servercommand` at `disallow`. It reads
+  the AcceptInput value with the 32-bit layout, so on a 64-bit server it stops at load
+  (`gamedata/titan-episodes.txt`).
 
 ## Game modes (old Hub)
 

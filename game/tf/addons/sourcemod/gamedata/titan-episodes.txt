@@ -1,0 +1,19 @@
+// titan-episodes (game/server/plugins/titan-episodes.sp, titantf/titan#643) reads the value of
+// CBaseEntity::AcceptInput with the 32-bit layout of variant_t (20 bytes, its type at 16). It stops
+// unless this is 4, so a 64-bit server never runs it with the wrong layout.
+"Games"
+{
+	"tf"
+	{
+		"Offsets"
+		{
+			"sizeof(void *)"
+			{
+				"windows"	"4"
+				"linux"		"4"
+				"windows64"	"8"
+				"linux64"	"8"
+			}
+		}
+	}
+}

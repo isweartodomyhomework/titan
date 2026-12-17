@@ -267,8 +267,8 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
 # !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
-# titantf/titan#593: MvM headshots and Machine Attacks subtitles; !fov; x10 for the Hub's vsh_ maps.
-[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook)
+# titantf/titan#593: MvM headshots, Machine Attacks subtitles and next episode (#643); !fov; x10 for the Hub's vsh_ maps.
+[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes)
 for p in unrestricted_fov addcond; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware)   # TF2Ware Ultimate without sv_cheats (titantf/titan#636)

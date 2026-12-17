@@ -59,6 +59,7 @@ edited (`mvm_pu_engineer.txt`, `mvm_pu_demoman.txt`: one wrong attribute name ea
   episode 13.
   Their configs also load `blockweapons_ma` (titantf/titan#593). `unload_gamemodes.cfg` runs on every map and
   keeps `sig_perf_sendprop_optimize` off, a memory leak of the sigsegv extension (titantf/titan#691).
+  It also turns off the spells and the grappling hook that episodes 10b and 13 turn on (titantf/titan#643).
 - `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine
   Attacks servers.
 - `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old titan MvM servers,

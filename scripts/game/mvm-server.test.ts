@@ -26,6 +26,12 @@ const STAC_INTERP_OFF = /^stac_max_interp_ms "0"$/mu;
 const CHANNEL_LIMIT = /^net_chan_limit_msec "1000"$/mu;
 const COMMAND_LIMIT = /^sv_maxusrcmdprocessticks "24"$/mu;
 const AOT_MAP = /^(cp|ctf|koth|pl)_[a-z0-9_]+$/;
+// titan-episodes: the settings a map may set itself (#643).
+const SETTINGS_LIST = /g_sSettings\[\]\[\] = \{(?<names>[^}]*)\}/u;
+const QUOTED = /"(?<name>\w+)"/gu;
+// gamedata/titan-episodes.txt: the pointer size of each server (#643).
+const POINTER_32 = /"linux"\s+"4"/u;
+const POINTER_64 = /"linux64"\s+"8"/u;
 const rotation = read("server/rotations/mvm.txt")
 	.split("\n")
 	.map((line) => line.split("//")[0].trim())
@@ -34,6 +40,12 @@ const popfiles = readdirSync(join(GAME, "custom/mvm/population"))
 	.filter((name) => name.endsWith(".pop"))
 	.map((name) => name.slice(0, -".pop".length));
 const machineAttacks = rotation.filter((map) => map.startsWith("mvm_ma_"));
+// A SourcePawn function from its head to its closing brace.
+const body = (source: string, head: string) => {
+	const at = source.indexOf(head);
+	expect(at).toBeGreaterThan(-1);
+	return source.slice(at, source.indexOf("\n}\n", at));
+};
 
 describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 	test("the stock MvM maps, then hamn's 21 Machine Attacks maps, each once", () => {
@@ -190,6 +202,8 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			'sm_servertype "Attack on Teufort"',
 			"sm plugins unload disabled/blockweapons_ma",
 			"sig_perf_sendprop_optimize 0",
+			"tf_spells_enabled 0",
+			"tf_grapplinghook_enable 0",
 		]);
 		for (const prefix of prefixes) {
 			expect(lines(`custom/mvm/map-cfg/${prefix}.cfg`)).toEqual([
@@ -291,12 +305,80 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	});
 
 	// titantf/titan#593: headshots and the Machine Attacks subtitles of the old MvM servers.
-	test("setup.sh builds the MvM headshots and subtitles", () => {
+	test("setup.sh builds the MvM headshots, subtitles and next episode", () => {
 		expect(setup).toContain(
-			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook)"
+			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes)"
 		);
 		expect(setup).toContain(
 			'"$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"'
+		);
+	});
+
+	// titantf/titan#643: the map asks for an episode of the rotation, the plugin never runs its text.
+	test("titan-episodes changes the map to the rotation's own name only", () => {
+		const source = read("server/plugins/titan-episodes.sp");
+		expect(source.match(/ServerCommand\(.*/gu)).toEqual([
+			'ServerCommand("changelevel %s", map);',
+		]);
+		expect(source).toContain('strncmp(map, "mvm_ma_", 7) == 0 && EpisodeOf(');
+		expect(source).not.toContain("sv_allow_point_servercommand");
+		const ids = machineAttacks.map((map) => map.split("_")[2]);
+		expect(new Set(ids).size).toBe(machineAttacks.length);
+	});
+
+	// Only the spells (10b) and the grappling hook (13), and every map turns them off again.
+	test("titan-episodes lets a map set only its two settings, to 0 or 1 (#643)", () => {
+		const source = read("server/plugins/titan-episodes.sp");
+		const list = source.match(SETTINGS_LIST)?.groups?.names ?? "";
+		const names = [...list.matchAll(QUOTED)].map((m) => m.groups?.name);
+		expect(names).toEqual(["tf_spells_enabled", "tf_grapplinghook_enable"]);
+		const reset = lines("custom/mvm/map-cfg/unload_gamemodes.cfg");
+		for (const name of names) {
+			expect(reset).toContain(`${name} 0`);
+		}
+		expect(source).toContain(
+			'|| !(StrEqual(parts[1], "0") || StrEqual(parts[1], "1")))'
+		);
+		expect(source).toContain("setting.SetString(parts[1]);");
+	});
+
+	// A picked name comes from data/titan-map.txt or sm_nextmap: only a map name reaches changelevel.
+	test("titan-episodes changes only to a map name, by titan-mapfetch's rule", () => {
+		const source = read("server/plugins/titan-episodes.sp");
+		const rule = "bool ValidName(const char[] map)";
+		expect(body(source, rule)).toBe(
+			body(read("server/plugins/titan-mapfetch.sp"), rule)
+		);
+		const change = body(source, "public Action Timer_Change(");
+		expect(change.indexOf("if (!ValidName(map))")).toBeGreaterThan(-1);
+		expect(change.indexOf("if (!ValidName(map))")).toBeLessThan(
+			change.indexOf("ServerCommand(")
+		);
+		expect(body(source, "bool PickedMap(")).toContain("if (!ValidName(name))");
+	});
+
+	// The AcceptInput value is read with the 32-bit layout, so a 64-bit server stops the plugin.
+	test("titan-episodes runs only on the 32-bit server", () => {
+		const source = read("server/plugins/titan-episodes.sp");
+		const gamedata = read("tf/addons/sourcemod/gamedata/titan-episodes.txt");
+		expect(gamedata).toMatch(POINTER_32);
+		expect(gamedata).toMatch(POINTER_64);
+		const start = body(source, "public void OnPluginStart()");
+		expect(start).toContain('new GameData("titan-episodes")');
+		expect(start).toContain('layout.GetOffset("sizeof(void *)")');
+		expect(start.indexOf("if (pointer != 4)")).toBeLessThan(
+			start.indexOf("new DynamicHook(")
+		);
+	});
+
+	// A map that sends the same text again and again is logged once.
+	test("titan-episodes logs a setting or an unknown episode only when it changes", () => {
+		const source = read("server/plugins/titan-episodes.sp");
+		expect(body(source, "bool Setting(")).toContain(
+			"if (setting.IntValue != StringToInt(parts[1]))"
+		);
+		expect(body(source, "void EpisodeEnded(")).toContain(
+			"if (!StrEqual(ask, g_sUnknown))"
 		);
 	});
 
