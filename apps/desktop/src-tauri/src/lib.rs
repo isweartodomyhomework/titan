@@ -123,6 +123,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             auth::handle_deep_links(&handle, launch_urls);
         }
     });
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move { custom::huds::recover(&handle.state::<AppState>()).await });
     updater::spawn_background_checks(app.handle());
     log::info!("Titan Launcher {} started (site {site})", app.package_info().version);
     Ok(())
@@ -195,6 +197,11 @@ pub fn run() {
             custom::set_custom_entry_enabled,
             custom::delete_custom_entry,
             custom::open_custom_folder,
+            custom::huds::list_huds,
+            custom::huds::tf2_running,
+            custom::huds::use_hud,
+            custom::huds::park_hud,
+            custom::huds::save_hud_file,
             content::pictures::open_pictures_folder,
             custom::backup::backup_custom_folder,
             custom::backup::restore_custom_backup,

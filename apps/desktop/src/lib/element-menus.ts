@@ -3,6 +3,7 @@
 // menu never does anything its row's own buttons don't.
 import {
 	ArrowDownIcon,
+	ArrowLeftRightIcon,
 	ArrowUpIcon,
 	CopyIcon,
 	DownloadIcon,
@@ -11,6 +12,7 @@ import {
 	PlayIcon,
 	PowerIcon,
 	RefreshCwIcon,
+	SaveIcon,
 	ShieldCheckIcon,
 	SlidersHorizontalIcon,
 	StarIcon,
@@ -144,6 +146,55 @@ export function customMenuItems(
 			run: actions.delete,
 		});
 	}
+	return entries;
+}
+
+export interface HudMenuActions {
+	/** Asks first. */
+	delete: () => void;
+	open: () => void;
+	/** Absent for a parked one. */
+	park?: () => void;
+	save: () => void;
+	/** Absent for the only one in use. */
+	use?: () => void;
+}
+
+/** A HUD on the HUDs page: the same steps as its buttons. */
+export function hudMenuItems(actions: HudMenuActions): MenuEntry[] {
+	const entries: MenuEntry[] = [
+		{ icon: SaveIcon, id: "save", label: "Save as file", run: actions.save },
+		{
+			icon: FolderIcon,
+			id: "open",
+			label: "Show in folder",
+			run: actions.open,
+		},
+	];
+	if (actions.use) {
+		entries.unshift({
+			icon: ArrowLeftRightIcon,
+			id: "use",
+			label: "Use this",
+			run: actions.use,
+		});
+	}
+	if (actions.park) {
+		entries.push({
+			icon: PowerIcon,
+			id: "park",
+			label: "Turn off",
+			run: actions.park,
+		});
+	}
+	entries.push(separator("delete"), {
+		danger: true,
+		icon: Trash2Icon,
+		id: "delete",
+		keys: { key: "Delete" },
+		label: "Delete",
+		run: actions.delete,
+	});
 	return entries;
 }
 

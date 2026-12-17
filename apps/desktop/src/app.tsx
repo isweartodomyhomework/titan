@@ -41,6 +41,7 @@ import { ChatPage } from "./pages/chat";
 import { ContentPage } from "./pages/content";
 import { CustomPage } from "./pages/custom";
 import { HomePage } from "./pages/home";
+import { HudsPage } from "./pages/huds";
 import { ServersPage } from "./pages/servers";
 import { SettingsPage } from "./pages/settings";
 import { SitePage } from "./pages/site";
@@ -107,7 +108,8 @@ function useAutoUpdate() {
 						description: movedNote(moved),
 					});
 				} catch (error) {
-					if (errorCode(error) !== "CANCELLED") {
+					// A HUD waits for TF2 to close: the next start updates it.
+					if (!["CANCELLED", "GAME_RUNNING"].includes(errorCode(error) ?? "")) {
 						toast.error(`Couldn't update ${pack.name}: ${errorMessage(error)}`);
 					}
 				}
@@ -215,6 +217,7 @@ export function App() {
 								<LegacyDlc />
 								{page === "home" && <HomePage onGo={go} />}
 								{page === "downloads" && <ContentPage item={item} onGo={go} />}
+								{page === "huds" && <HudsPage onGo={go} />}
 								{page === "custom" && <CustomPage />}
 								{page === "servers" && <ServersPage />}
 								{page === "chat" && <ChatPage />}

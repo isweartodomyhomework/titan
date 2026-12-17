@@ -25,6 +25,21 @@ export const useCustom = () =>
 		queryKey: keys.custom,
 		retry: false,
 	});
+export const useHuds = () =>
+	useQuery({
+		queryFn: () => call("list_huds"),
+		queryKey: keys.huds,
+		retry: false,
+	});
+/** Asked every 2 s while a HUD waits for TF2 to close. */
+export const useTf2Running = (enabled: boolean) =>
+	useQuery({
+		enabled,
+		queryFn: () => call("tf2_running"),
+		queryKey: keys.tf2Running,
+		refetchInterval: 2000,
+		staleTime: 0,
+	});
 /** Old Titan 2 DLC in tf/custom; scanned only once TF2 is found. */
 export const useLegacy = (enabled: boolean) =>
 	useQuery({

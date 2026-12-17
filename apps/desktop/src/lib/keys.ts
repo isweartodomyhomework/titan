@@ -10,12 +10,15 @@ export const keys = {
 	files: ["pack-files"],
 	game: ["game"],
 	gameRun: ["game-run"],
+	/** Refreshed with the custom folder. */
+	huds: ["custom", "huds"],
 	info: ["info"],
 	legacy: ["legacy"],
 	notifications: ["notifications"],
 	servers: ["servers"],
 	sessions: ["sessions"],
 	settings: ["settings"],
+	tf2Running: ["tf2-running"],
 	update: ["update"],
 	windowChrome: ["window-chrome"],
 } as const satisfies Record<string, QueryKey>;

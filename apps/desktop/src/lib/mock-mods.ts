@@ -2,6 +2,7 @@
 // download's file list (content/files.rs), split out of mock.ts. Scenario:
 // - `old-mysthud`: an older mysthud is installed, so it has an update.
 import type { PackFile } from "./files-tree";
+import { createHudsMock } from "./mock-huds";
 import type { Commands, CustomEntry, PackView } from "./types";
 
 const KB = 1024;
@@ -220,10 +221,12 @@ export function createModsMock({
 	custom,
 	fail,
 	packs,
+	scenarios,
 }: {
 	custom: { get: () => CustomEntry[]; set: (next: CustomEntry[]) => void };
 	fail: (code: string, message: string) => Error;
 	packs: PackView[];
+	scenarios: ReadonlySet<string>;
 }) {
 	const find = (key: string) => packs.find((p) => p.key === key);
 	const isOn = (key: string) => {
@@ -261,7 +264,17 @@ export function createModsMock({
 		}
 	};
 
-	const commands: ModCommands = {
+	const huds = createHudsMock({
+		custom,
+		enable,
+		fail,
+		isOn,
+		packs,
+		scenarios,
+	});
+
+	const commands: ModCommands & typeof huds = {
+		...huds,
 		list_mod_conflicts: ({ key }) => conflicts(key),
 		list_pack_files: ({ key }) => {
 			const pack = find(key);

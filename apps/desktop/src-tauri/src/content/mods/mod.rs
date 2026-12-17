@@ -25,16 +25,17 @@ pub use self::catalog::find;
 use self::catalog::{Contents, Group, Mod, MODS};
 pub use self::unpack::join;
 use super::manifest::{
-    self, pack_dir_name, InstallMode, LocalFile, LocalPack, ManifestFile, PackSummary, PackTarget, PACK_PREFIX,
-    STATE_FILE,
+    self, pack_dir_name, InstallMode, LocalFile, LocalPack, ManifestFile, PackSummary, PackTarget,
 };
 use super::{
     available_space, emit, fetch, is_staged, job_key, local_info, now_secs, read_local, remove_dir_if_exists,
     swap_into_place, write_state, InstallReport, PackFile, PackPaths, PackView, Phase, ProgressEvent, DISK_MARGIN, TICK,
 };
-use crate::custom::park;
+use crate::custom::swap::{Incoming, Swap};
+use crate::custom::{huds, park};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
+use crate::steam::running::{check_closed, tf2_running, Running};
 
 /// Space to reserve for unpacking when the files aren't known yet: a HUD zip
 /// unpacks to about three times its size.
@@ -168,15 +169,10 @@ fn clashes(m: &Mod, name: &str, paths: &[String]) -> bool {
     if name == pack_dir_name(m.key) {
         return false;
     }
-    let titan_pack = name
-        .strip_prefix(PACK_PREFIX)
-        .is_some_and(|key| find(key).is_none());
-    if titan_pack && paths.iter().any(|p| p == STATE_FILE) {
+    if huds::is_server_pack(&name, paths) {
         return false;
     }
-    let full = paths
-        .iter()
-        .any(|p| p == "resource/clientscheme.res" || p == "scripts/hudlayout.res");
+    let full = huds::is_full_hud(paths);
     match m.group {
         Some(Group::Hud) => full,
         Some(Group::UpgradeHud) => !full && paths.iter().any(|p| p.starts_with("scripts/ma_pu/")),
@@ -239,6 +235,17 @@ pub async fn install<R: Runtime>(
     mode: InstallMode,
     cancel: &CancellationToken,
 ) -> AppResult<InstallReport> {
+    install_when(app, state, m, mode, cancel, tf2_running).await
+}
+
+async fn install_when<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    m: &'static Mod,
+    mode: InstallMode,
+    cancel: &CancellationToken,
+    running: Running,
+) -> AppResult<InstallReport> {
     let key = m.key;
     let tf2 = state.tf2().await?;
     let paths = PackPaths::new(&tf2, key);
@@ -262,6 +269,12 @@ pub async fn install<R: Runtime>(
         return Ok(report);
     };
     report.version.clone_from(&offer.version);
+    // TF2 may have its files open: a HUD waits until the game is closed. One
+    // that is turned off can be updated any time.
+    let waits = m.group.is_some() && !paths.current().1;
+    if waits {
+        check_closed(running)?;
+    }
 
     emit(app, ProgressEvent::new(key, Phase::Planning));
     tokio::fs::create_dir_all(&paths.staging).await?;
@@ -320,11 +333,22 @@ pub async fn install<R: Runtime>(
     if !paths.current().1 {
         report.turned_off = clashing(state, m).await?;
     }
-    let parked = park::turn_off(state, &tf2, &report.turned_off).await?;
-    if let Err(e) = swap_into_place(&next, &target, &paths.old).await {
-        parked.undo().await;
-        return Err(e);
+    if waits {
+        check_closed(running)?;
     }
+    let swap = if report.turned_off.is_empty() {
+        None
+    } else {
+        let incoming = Incoming::Download(pack_dir_name(key));
+        Some(Swap::start(state, &tf2, running, &report.turned_off, incoming).await?)
+    };
+    let moved = swap_into_place(&next, &target, &paths.old).await;
+    match (swap, &moved) {
+        (Some(swap), Ok(_)) => swap.finish().await,
+        (Some(swap), Err(_)) => swap.undo().await,
+        (None, _) => {}
+    }
+    moved?;
     if let Err(e) = remove_dir_if_exists(&paths.staging).await {
         log::warn!("could not remove {}: {e}", paths.staging.display());
     }

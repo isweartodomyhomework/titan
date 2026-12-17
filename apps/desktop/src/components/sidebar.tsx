@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import {
+	CrosshairIcon,
 	DownloadIcon,
 	FolderOpenIcon,
 	HomeIcon,
@@ -23,6 +24,7 @@ export const PAGES = [
 	{ icon: HomeIcon, id: "home", label: "Home" },
 	{ icon: NewspaperIcon, id: "feed", label: "Feed" },
 	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
+	{ icon: CrosshairIcon, id: "huds", label: "HUDs" },
 	{ icon: FolderOpenIcon, id: "custom", label: "Installations" },
 	{ icon: ServerIcon, id: "servers", label: "Servers" },
 	{ icon: MessagesSquareIcon, id: "chat", label: "Chat" },

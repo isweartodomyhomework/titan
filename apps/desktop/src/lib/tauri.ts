@@ -71,14 +71,17 @@ export async function pickFolder(
 	return typeof result === "string" ? result : null;
 }
 
-export async function pickZip(save: boolean): Promise<string | null> {
+export async function pickZip(
+	save: boolean,
+	name = "titan-custom-backup.zip"
+): Promise<string | null> {
 	if (import.meta.env.DEV && !isTauri()) {
-		return "/home/player/titan-custom-backup.zip";
+		return `/home/player/${name}`;
 	}
 	const dialog = await import("@tauri-apps/plugin-dialog");
 	const filters = [{ extensions: ["zip"], name: "Zip archive" }];
 	if (save) {
-		return dialog.save({ defaultPath: "titan-custom-backup.zip", filters });
+		return dialog.save({ defaultPath: name, filters });
 	}
 	const result = await dialog.open({ filters, multiple: false });
 	return typeof result === "string" ? result : null;

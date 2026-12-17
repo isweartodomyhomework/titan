@@ -250,28 +250,22 @@ type Impl = {
 
 const updater = createUpdaterMock(scenarios, emit, mockError);
 const shell = createShellMock(scenarios);
-const customEntries = {
-	get: () => custom,
-	set: (next: CustomEntry[]) => {
-		custom = next;
+const onDisk = {
+	custom: {
+		get: () => custom,
+		set: (next: CustomEntry[]) => {
+			custom = next;
+		},
 	},
-};
-const mods = createModsMock({ custom: customEntries, fail: mockError, packs });
-const installs = createCustomMock({
-	custom: customEntries,
-	fail: mockError,
-	packs,
-	scenarios,
-	tf2NotFound: TF2_NOT_FOUND,
-});
-const legacy = createLegacyMock({
-	custom: customEntries,
 	fail: mockError,
 	now: NOW,
 	packs,
 	scenarios,
 	tf2NotFound: TF2_NOT_FOUND,
-});
+};
+const installs = createCustomMock(onDisk);
+const mods = createModsMock(onDisk);
+const legacy = createLegacyMock(onDisk);
 const signedIn = createAccountMock(scenarios, mockError, {
 	account: () => account,
 	signIn: () => {

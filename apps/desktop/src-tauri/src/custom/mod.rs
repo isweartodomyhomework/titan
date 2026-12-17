@@ -1,11 +1,14 @@
 //! `tf/custom` manager: list entries (folders + VPKs) with type detection, sizes and conflicts;
 //! the files of one entry (`files`); enable/disable (move to `tf/custom_disabled`); open; delete; backup/restore; old DLC cleanup.
 
+mod archive;
 pub mod backup;
 pub mod detect;
 pub mod files;
+pub mod huds;
 pub mod legacy;
 pub mod park;
+pub mod swap;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -17,10 +20,10 @@ use tauri_plugin_opener::OpenerExt;
 
 use self::detect::{classify, is_chunk_of, is_conflict_candidate, is_vpk_chunk, vpk_dir_stem, vpk_paths, ContentType};
 use self::files::{entry_files, Origin};
-use crate::content::manifest::{is_valid_key, PACK_PREFIX};
+use self::park::{dirs_for, entry_job_key};
 use crate::error::{AppError, AppResult};
-use crate::fsutil;
 use crate::state::AppState;
+use crate::steam::running::{self, Running};
 use crate::tf2::Tf2Install;
 
 /// Max conflict rows returned to the UI (the total is reported separately).
@@ -268,24 +271,6 @@ pub async fn list_custom_entries(state: State<'_, AppState>) -> AppResult<Custom
     Ok(tokio::task::spawn_blocking(move || overview_blocking(&tf2)).await?)
 }
 
-/// Job key for an entry: Titan packs share the content job of their pack so
-/// toggling/deleting one can't race an install; other entries get their own.
-fn entry_job_key(name: &str) -> String {
-    let lower = name.to_ascii_lowercase();
-    match lower.strip_prefix(PACK_PREFIX) {
-        Some(key) if is_valid_key(key) => format!("content:{key}"),
-        _ => format!("custom:entry:{lower}"),
-    }
-}
-
-fn dirs_for(tf2: &Tf2Install, enabled: bool) -> (PathBuf, PathBuf) {
-    if enabled {
-        (tf2.custom_dir.clone(), tf2.disabled_dir())
-    } else {
-        (tf2.disabled_dir(), tf2.custom_dir.clone())
-    }
-}
-
 /// Moves an entry between `custom/` and `custom_disabled/`.
 #[tauri::command]
 pub async fn set_custom_entry_enabled(state: State<'_, AppState>, name: String, enabled: bool) -> AppResult<()> {
@@ -294,7 +279,8 @@ pub async fn set_custom_entry_enabled(state: State<'_, AppState>, name: String, 
     // Currently in the opposite state.
     let (from, to) = dirs_for(&tf2, !enabled);
     tokio::task::spawn_blocking(move || -> AppResult<()> {
-        park::move_entry(&from, &to, &name, false)?;
+        huds::check_closed(&from, &name, running::tf2_running)?;
+        park::move_entry(&from, &to, &name)?;
         log::info!("custom: {name} {}", if enabled { "enabled" } else { "disabled" });
         Ok(())
     })
@@ -303,20 +289,18 @@ pub async fn set_custom_entry_enabled(state: State<'_, AppState>, name: String, 
 
 #[tauri::command]
 pub async fn delete_custom_entry(state: State<'_, AppState>, name: String, enabled: bool) -> AppResult<()> {
+    delete(&state, name, enabled, running::tf2_running).await
+}
+
+async fn delete(state: &AppState, name: String, enabled: bool, running: Running) -> AppResult<()> {
     let tf2 = state.tf2().await?;
     let _guard = state.begin_job(&entry_job_key(&name))?;
     let (dir, _) = dirs_for(&tf2, enabled);
     tokio::task::spawn_blocking(move || -> AppResult<()> {
-        for file in entry_files(&dir, &name)? {
-            // `symlink_metadata`: a symlinked folder is removed as a link,
-            // never followed.
-            let is_real_dir = std::fs::symlink_metadata(&file).is_ok_and(|m| m.is_dir());
-            if is_real_dir {
-                std::fs::remove_dir_all(&file).map_err(|e| fsutil::wrap("cannot delete", &file, e))?;
-            } else {
-                fsutil::remove_file(&file)?;
-            }
+        if enabled {
+            huds::check_closed(&dir, &name, running)?;
         }
+        park::delete_entry(&tf2, &dir, &name)?;
         log::info!("custom: deleted {name}");
         Ok(())
     })
@@ -462,13 +446,5 @@ mod tests {
         let o = overview_blocking(&tf2);
         assert_eq!(o.entries.len(), 1);
         assert_eq!(o.entries[0].chunks, ["MyHud_000.vpk"]);
-    }
-
-    #[test]
-    fn titan_pack_entries_share_the_content_job() {
-        assert_eq!(entry_job_key("titan-core"), "content:core");
-        assert_eq!(entry_job_key("Titan-Maps"), "content:maps");
-        assert_eq!(entry_job_key("toonhud"), "custom:entry:toonhud");
-        assert_eq!(entry_job_key("titan-"), "custom:entry:titan-");
     }
 }

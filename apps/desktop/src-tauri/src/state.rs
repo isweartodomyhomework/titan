@@ -16,6 +16,8 @@ use crate::tf2::{self, Tf2Install};
 /// Job key of backup + restore. It touches the whole custom folder, so it
 /// excludes every content and custom-folder job (and vice versa).
 pub const JOB_BACKUP: &str = "custom:backup";
+/// Job key of switching HUDs: one switch at a time.
+pub const JOB_SWAP: &str = "custom:huds";
 const CONTENT_PREFIX: &str = "content:";
 const CUSTOM_PREFIX: &str = "custom:";
 
@@ -67,6 +69,8 @@ fn jobs_conflict(a: &str, b: &str) -> bool {
 pub fn describe_job(key: &str) -> String {
     if key == JOB_BACKUP {
         "a backup or restore".to_owned()
+    } else if key == JOB_SWAP {
+        "switching HUDs".to_owned()
     } else if key == crate::custom::legacy::JOB_LEGACY {
         "the old Titan 2 DLC cleanup".to_owned()
     } else if let Some(pack) = key.strip_prefix(CONTENT_PREFIX) {

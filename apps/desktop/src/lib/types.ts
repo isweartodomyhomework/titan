@@ -12,6 +12,7 @@ import type { SessionItem } from "@hype/contracts/core";
 
 import type { PackFile } from "./files-tree";
 import type { GameCommands } from "./game-run";
+import type { HudCommands } from "./huds";
 import type { CustomOverview, InstallCommands } from "./installs";
 import type { NavLayout } from "./nav-layout";
 
@@ -306,7 +307,7 @@ export type UpdateStatus = UpdatePhase & {
 };
 
 /** Every command the UI invokes, with its args and result. */
-export interface Commands extends GameCommands, InstallCommands {
+export interface Commands extends GameCommands, HudCommands, InstallCommands {
 	app_info: { args: undefined; result: AppInfo };
 	backup_custom_folder: {
 		args: { dest?: string | null; includeTitanPacks?: boolean };
@@ -355,7 +356,6 @@ export interface Commands extends GameCommands, InstallCommands {
 	list_backups: { args: undefined; result: BackupInfo[] };
 	list_content_packs: { args: undefined; result: ContentOverview };
 	list_custom_entries: { args: undefined; result: CustomOverview };
-	list_mod_conflicts: { args: { key: string }; result: string[] };
 	list_pack_files: { args: { key: string }; result: PackFile[] };
 	list_servers: { args: undefined; result: Server[] };
 	list_sessions: { args: undefined; result: SessionList };

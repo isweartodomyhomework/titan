@@ -7,17 +7,15 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
-use zip::write::SimpleFileOptions;
-use zip::CompressionMethod;
 
+use super::archive;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
+use crate::steam::running;
 use crate::tf2::{Tf2Install, CUSTOM_DIR, DISABLED_DIR};
 
 pub const EVENT_BACKUP: &str = "custom://backup";
 const MARKER: &str = "titan-backup.json";
-/// Already-compressed formats are stored, everything else deflated.
-const STORED_EXTENSIONS: [&str; 7] = ["vpk", "vtf", "mp3", "ogg", "bsp", "zip", "bz2"];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -93,8 +91,6 @@ fn write_zip(
 ) -> AppResult<u64> {
     let files = collect(&tf2.tf_dir, include_titan);
     let total = files.len() as u64;
-    let tmp = dest.with_extension("zip.tmp");
-    let mut zip = zip::ZipWriter::new(BufWriter::new(File::create(&tmp)?));
     let marker = serde_json::json!({
         "app": "titan-desktop",
         "version": env!("CARGO_PKG_VERSION"),
@@ -102,30 +98,8 @@ fn write_zip(
         "files": total,
         "includesTitanPacks": include_titan,
     });
-    zip.start_file(MARKER, SimpleFileOptions::default())?;
-    zip.write_all(&serde_json::to_vec_pretty(&marker)?)?;
-    for (i, (path, name)) in files.iter().enumerate() {
-        let ext = Path::new(name)
-            .extension()
-            .map(|e| e.to_string_lossy().to_ascii_lowercase())
-            .unwrap_or_default();
-        let method = if STORED_EXTENSIONS.contains(&ext.as_str()) {
-            CompressionMethod::Stored
-        } else {
-            CompressionMethod::Deflated
-        };
-        let options = SimpleFileOptions::default()
-            .compression_method(method)
-            .large_file(std::fs::metadata(path).map(|m| m.len() >= u64::from(u32::MAX)).unwrap_or(false));
-        zip.start_file(name.as_str(), options)?;
-        std::io::copy(&mut BufReader::new(File::open(path)?), &mut zip)?;
-        if i % 25 == 0 {
-            progress(i as u64, total);
-        }
-    }
-    zip.finish()?.flush()?;
-    std::fs::rename(&tmp, dest)?;
-    progress(total, total);
+    let marker = serde_json::to_vec_pretty(&marker)?;
+    archive::write(dest, &files, Some((MARKER, marker)), progress)?;
     Ok(total)
 }
 
@@ -141,8 +115,7 @@ pub async fn backup_custom_folder(
     let tf2 = state.tf2().await?;
     let _guard = state.begin_job(crate::state::JOB_BACKUP)?;
     let dest = match dest {
-        Some(path) if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) => path,
-        Some(_) => return Err(AppError::invalid("backup file must end with .zip")),
+        Some(path) => archive::check_dest(&path).map(|()| path)?,
         None => backups_dir(&app)?.join(format!("custom-{}.zip", now_secs())),
     };
     if let Some(parent) = dest.parent() {
@@ -525,6 +498,8 @@ pub async fn restore_custom_backup(app: AppHandle, state: State<'_, AppState>, p
     let _guard = state.begin_job(crate::state::JOB_BACKUP)?;
     let emitter = app.clone();
     let report = tokio::task::spawn_blocking(move || {
+        // It brings back the HUDs of the backup.
+        running::check_closed(running::tf2_running)?;
         restore_blocking(&tf2, &path, |files_done, files_total| {
             let _ = emitter.emit(
                 EVENT_BACKUP,
@@ -543,6 +518,9 @@ pub async fn restore_custom_backup(app: AppHandle, state: State<'_, AppState>, p
 
 #[cfg(test)]
 mod tests {
+    use zip::write::SimpleFileOptions;
+    use zip::CompressionMethod;
+
     use super::*;
 
     fn fake_tf2(root: &Path) -> Tf2Install {

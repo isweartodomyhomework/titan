@@ -851,7 +851,7 @@ pub async fn uninstall_content_pack(state: State<'_, AppState>, key: String) -> 
     if pictures::is_recorded(&state, &key).await {
         return pictures::uninstall(&state, &key).await;
     }
-    let tf2 = state.tf2().await?;
+    let tf2 = crate::custom::huds::to_uninstall(&state, &key).await?;
     let paths = PackPaths::new(&tf2, &key);
     for dir in [&paths.enabled, &paths.disabled, &paths.staging, &paths.old] {
         remove_dir_if_exists(dir).await?;

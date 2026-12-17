@@ -9,6 +9,7 @@ const PAGES = [
 	"home",
 	"feed",
 	"downloads",
+	"huds",
 	"custom",
 	"servers",
 	"chat",

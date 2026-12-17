@@ -3,6 +3,7 @@
 
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 use zip::write::SimpleFileOptions;
@@ -69,15 +70,26 @@ impl Player {
 
     /// Puts the archive where a finished download would be, then installs.
     async fn install(&self, m: &'static Mod, archive: &[u8], mode: InstallMode) -> AppResult<InstallReport> {
+        self.install_when(m, archive, mode, || Some(false)).await
+    }
+
+    async fn install_when(
+        &self,
+        m: &'static Mod,
+        archive: &[u8],
+        mode: InstallMode,
+        running: Running,
+    ) -> AppResult<InstallReport> {
         let staging = self.tf(&format!("titan_staging/packs/{}", m.key));
         std::fs::create_dir_all(&staging).expect("mkdir");
         std::fs::write(staging.join("archive"), archive).expect("archive");
-        install(
+        super::install_when(
             self.app.handle(),
             &self.state,
             m,
             mode,
             &CancellationToken::new(),
+            running,
         )
         .await
     }
@@ -267,6 +279,42 @@ async fn a_first_install_turns_the_other_hud_off() {
 
     let upgrade = listed("test-up", Some(Group::UpgradeHud), Format::Zip { strip: "" }, &archive, &files);
     assert_eq!(clashing(&player.state, upgrade).await.expect("clashes"), ["other"]);
+}
+
+/// TF2 starts while the HUD is downloading.
+fn starts_later() -> Option<bool> {
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    Some(CALLS.fetch_add(1, Ordering::SeqCst) > 0)
+}
+
+#[tokio::test]
+async fn a_new_hud_waits_until_tf2_is_closed() {
+    let player = Player::new();
+    player.write("custom/toonhud/resource/clientscheme.res", "x");
+    let files: [(&str, &[u8]); 1] = [("scripts/hudlayout.res", b"a")];
+    let archive = zip(&files);
+    let m = listed("test-hud", Some(Group::Hud), Format::Zip { strip: "" }, &archive, &files);
+    for running in [(|| Some(true)) as Running, starts_later] {
+        let refused = player.install_when(m, &archive, InstallMode::Install, running).await;
+        assert!(matches!(refused, Err(AppError::GameRunning)));
+        assert!(player.tf("custom/toonhud").exists());
+        assert!(!player.tf("custom/titan-test-hud").exists());
+    }
+
+    // Steam doesn't say: the window has asked the player.
+    let report = player.install_when(m, &archive, InstallMode::Install, || None).await;
+    assert_eq!(report.expect("install").turned_off, ["toonhud"]);
+    // Its files don't change under a running game either, unless it is off.
+    let repair = || player.install_when(m, &archive, InstallMode::Repair, || Some(true));
+    assert!(matches!(repair().await, Err(AppError::GameRunning)));
+    std::fs::rename(
+        player.tf("custom/titan-test-hud"),
+        player.tf("custom_disabled/titan-test-hud"),
+    )
+    .expect("rename");
+    assert!(repair().await.is_ok());
+    assert!(!player.tf("custom/titan-test-hud").exists());
+    assert!(!player.tf("titan_staging/hud-swap.json").exists());
 }
 
 fn release_json(digest: &str, url: &str) -> release::Release {

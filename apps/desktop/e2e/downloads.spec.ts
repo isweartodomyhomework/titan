@@ -242,14 +242,12 @@ test.describe("downloads", () => {
 		const install = mods.getByRole("button", { name: "mysthud: install" });
 		await install.click();
 		const question = page.getByRole("alertdialog");
-		await expect(question).toContainText("Turn off toonhud?");
+		await expect(question).toContainText("toonhud is in use now");
 		expect(await seriousViolations(page)).toEqual([]);
 		await question.getByRole("button", { name: "Cancel" }).click();
 		await expect(question).toHaveCount(0);
 		await install.click();
-		await question
-			.getByRole("button", { name: "Turn off and install" })
-			.click();
+		await question.getByRole("button", { name: "Install and use" }).click();
 		await expect(
 			page.getByRole("progressbar", { name: /mysthud/u })
 		).toBeVisible();
@@ -284,18 +282,16 @@ test.describe("downloads", () => {
 		);
 		await button("Install").click();
 		const question = page.getByRole("alertdialog");
-		await expect(question).toContainText("Turn off Enhanced MvM Upgrade HUD?");
-		await question
-			.getByRole("button", { name: "Turn off and install" })
-			.click();
+		await expect(question).toContainText(
+			"Enhanced MvM Upgrade HUD is in use now"
+		);
+		await question.getByRole("button", { name: "Install and use" }).click();
 		await expect(button("Uninstall")).toBeVisible({ timeout: 20_000 });
 
 		await goTo("downloads/mvm-upgrades");
 		await button("Turn on").click();
-		await expect(question).toContainText("Turn off Premium Upgrades HUD?");
-		await question
-			.getByRole("button", { name: "Turn off and turn on" })
-			.click();
+		await expect(question).toContainText("Premium Upgrades HUD is in use now");
+		await question.getByRole("button", { name: "Turn on and use" }).click();
 		await expect(
 			page.getByText(
 				"Enhanced MvM Upgrade HUD is on. Turned off: Premium Upgrades HUD."

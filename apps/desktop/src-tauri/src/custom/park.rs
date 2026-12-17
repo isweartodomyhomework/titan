@@ -1,15 +1,31 @@
 //! Moves entries between `tf/custom` and `tf/custom_disabled`.
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use super::{dirs_for, entry_files, entry_job_key, scan_dir};
+use super::{entry_files, scan_dir};
+use crate::content::manifest::{is_valid_key, PACK_PREFIX};
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
-use crate::state::AppState;
 use crate::tf2::Tf2Install;
 
-/// Where a file was and where it is now.
-type Move = (PathBuf, PathBuf);
+/// Job key for an entry: Titan packs share the content job of their pack so
+/// toggling/deleting one can't race an install; other entries get their own.
+pub fn entry_job_key(name: &str) -> String {
+    let lower = name.to_ascii_lowercase();
+    match lower.strip_prefix(PACK_PREFIX) {
+        Some(key) if is_valid_key(key) => format!("content:{key}"),
+        _ => format!("custom:entry:{lower}"),
+    }
+}
+
+pub fn dirs_for(tf2: &Tf2Install, enabled: bool) -> (PathBuf, PathBuf) {
+    if enabled {
+        (tf2.custom_dir.clone(), tf2.disabled_dir())
+    } else {
+        (tf2.disabled_dir(), tf2.custom_dir.clone())
+    }
+}
 
 /// Enabled entries with the files they hold (lowercase paths).
 pub fn enabled_entries(tf2: &Tf2Install) -> Vec<(String, Vec<String>)> {
@@ -19,83 +35,61 @@ pub fn enabled_entries(tf2: &Tf2Install) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
-/// Moves `name` (and its VPK chunks) from one folder to the other. With
-/// `rename`, a name that is taken there gets a number in front; else that is
-/// an error. Returns the moves made.
-pub fn move_entry(from: &Path, to: &Path, name: &str, rename: bool) -> AppResult<Vec<Move>> {
-    let files: Vec<(PathBuf, String)> = entry_files(from, name)?
+/// Moves `name` (and its VPK chunks) from one folder to the other: all of it,
+/// or nothing. A name that is taken there is an error.
+pub fn move_entry(from: &Path, to: &Path, name: &str) -> AppResult<()> {
+    let moves: Vec<(PathBuf, PathBuf)> = entry_files(from, name)?
         .into_iter()
         .filter_map(|file| {
-            let name = file.file_name()?.to_string_lossy().into_owned();
-            Some((file, name))
+            let target = to.join(file.file_name()?);
+            Some((file, target))
         })
         .collect();
     std::fs::create_dir_all(to)?;
-    let taken = |prefix: &str| {
-        files
-            .iter()
-            .find(|(_, name)| to.join(format!("{prefix}{name}")).exists())
-    };
-    let mut prefix = String::new();
-    if let Some((_, name)) = taken("") {
-        prefix = (2..100)
-            .map(|n| format!("{n} "))
-            .find(|p| rename && taken(p).is_none())
-            .ok_or_else(|| AppError::AlreadyExists(name.clone()))?;
+    if let Some((_, taken)) = moves.iter().find(|(_, target)| target.exists()) {
+        let name = taken.file_name().unwrap_or_default().to_string_lossy();
+        return Err(AppError::AlreadyExists(name.into_owned()));
     }
-    let mut done: Vec<Move> = Vec::new();
-    for (file, name) in &files {
-        let target = to.join(format!("{prefix}{name}"));
-        if let Err(e) = fsutil::rename_retry(file, &target) {
-            put_back(&done);
+    for (done, (file, target)) in moves.iter().enumerate() {
+        if let Err(e) = fsutil::rename_retry(file, target) {
+            for (file, target) in moves[..done].iter().rev() {
+                if let Err(e) = fsutil::rename_retry(target, file) {
+                    log::error!("could not move {} back: {e}", target.display());
+                }
+            }
             return Err(e);
         }
-        done.push((file.clone(), target));
     }
-    Ok(done)
+    Ok(())
 }
 
-fn put_back(moves: &[Move]) {
-    for (from, to) in moves.iter().rev() {
-        if let Err(e) = fsutil::rename_retry(to, from) {
-            log::error!("could not move {} back: {e}", to.display());
-        }
-    }
-}
-
-/// Entries that were turned off, so a failed install can turn them on again.
-pub struct Parked(Vec<Move>);
-
-impl Parked {
-    pub async fn undo(self) {
-        if let Err(e) = tokio::task::spawn_blocking(move || put_back(&self.0)).await {
-            log::error!("could not turn entries on again: {e}");
-        }
-    }
-}
-
-/// Turns entries off: all of them, or none when one can't be moved.
-pub async fn turn_off(state: &AppState, tf2: &Tf2Install, names: &[String]) -> AppResult<Parked> {
-    let mut parked = Parked(Vec::new());
-    let (from, to) = dirs_for(tf2, true);
-    for name in names {
-        let moved = match state.begin_job(&entry_job_key(name)) {
-            Ok(_guard) => {
-                let (from, to, name) = (from.clone(), to.clone(), name.clone());
-                tokio::task::spawn_blocking(move || move_entry(&from, &to, &name, true)).await?
+/// Deletes `name` (and its VPK chunks) from `dir`, and nothing else. It moves
+/// out of the folder first, so a file that another program has open stops the
+/// delete before anything is gone, not halfway.
+pub fn delete_entry(tf2: &Tf2Install, dir: &Path, name: &str) -> AppResult<()> {
+    let files = entry_files(dir, name)?;
+    let bin = tf2.staging_dir().join("deleted").join(name);
+    fsutil::remove_dir_if_exists(&bin)?;
+    match move_entry(dir, &bin, name) {
+        Ok(()) => {
+            if let Err(e) = fsutil::remove_dir_if_exists(&bin) {
+                log::warn!("custom: {name} is gone, but not all of it from the disk: {e}");
             }
-            Err(e) => Err(e),
-        };
-        match moved {
-            Ok(moves) => parked.0.extend(moves),
-            Err(e) => {
-                parked.undo().await;
-                return Err(e);
-            }
+            Ok(())
         }
-        log::info!("custom: {name} turned off");
+        // `tf/custom` is a link to another drive: one file at a time.
+        Err(AppError::Fs { source, .. }) if source.kind() == ErrorKind::CrossesDevices => {
+            files.iter().try_for_each(|file| {
+                // A linked folder is removed as a link, never followed.
+                if std::fs::symlink_metadata(file).is_ok_and(|m| m.is_dir()) {
+                    fsutil::remove_dir_if_exists(file)
+                } else {
+                    fsutil::remove_file(file)
+                }
+            })
+        }
+        Err(e) => Err(e),
     }
-    Ok(parked)
 }
 
 #[cfg(test)]
@@ -103,30 +97,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_taken_name_gets_a_number_and_chunks_stay_together() {
+    fn chunks_move_together_and_a_taken_name_stops_it() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let (from, to) = (
-            dir.path().join("custom"),
-            dir.path().join("custom_disabled"),
-        );
-        for (root, name) in [
-            (&from, "hud_dir.vpk"),
-            (&from, "hud_000.vpk"),
-            (&to, "hud_000.vpk"),
-        ] {
+        let (from, to) = (dir.path().join("custom"), dir.path().join("custom_disabled"));
+        for (root, name) in [(&from, "hud_dir.vpk"), (&from, "hud_000.vpk"), (&to, "hud_000.vpk")] {
             std::fs::create_dir_all(root).expect("mkdir");
             std::fs::write(root.join(name), name).expect("write");
         }
         assert!(matches!(
-            move_entry(&from, &to, "hud_dir.vpk", false),
+            move_entry(&from, &to, "hud_dir.vpk"),
             Err(AppError::AlreadyExists(_))
         ));
         assert!(from.join("hud_dir.vpk").exists(), "nothing moved");
 
-        let moves = move_entry(&from, &to, "hud_dir.vpk", true).expect("move");
-        assert!(to.join("2 hud_dir.vpk").exists() && to.join("2 hud_000.vpk").exists());
-        put_back(&moves);
-        assert!(from.join("hud_dir.vpk").exists() && from.join("hud_000.vpk").exists());
-        assert!(to.join("hud_000.vpk").exists(), "the older copy stays");
+        std::fs::remove_file(to.join("hud_000.vpk")).expect("remove");
+        move_entry(&from, &to, "hud_dir.vpk").expect("move");
+        assert!(to.join("hud_dir.vpk").exists() && to.join("hud_000.vpk").exists());
+        assert!(!from.join("hud_dir.vpk").exists() && !from.join("hud_000.vpk").exists());
+    }
+
+    #[test]
+    fn titan_pack_entries_share_the_content_job() {
+        assert_eq!(entry_job_key("titan-core"), "content:core");
+        assert_eq!(entry_job_key("Titan-Maps"), "content:maps");
+        assert_eq!(entry_job_key("toonhud"), "custom:entry:toonhud");
+        assert_eq!(entry_job_key("titan-"), "custom:entry:titan-");
     }
 }

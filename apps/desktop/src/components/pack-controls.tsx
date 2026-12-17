@@ -118,7 +118,7 @@ export function usePackControls(
 				cancel.mutate({ key });
 			}
 		},
-		install: () => hud.ask("install", () => install.mutate({ key })),
+		install: () => hud.ask("Install", () => install.mutate({ key })),
 		openFolder: () =>
 			isPicturesPack(pack)
 				? openPictures.mutate({ key })

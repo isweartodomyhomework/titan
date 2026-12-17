@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 const PAGES = [
 	"home",
 	"downloads",
+	"huds",
 	"custom",
 	"servers",
 	"chat",

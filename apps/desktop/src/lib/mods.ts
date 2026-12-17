@@ -73,6 +73,13 @@ export const MODS: Record<string, ModInfo> = {
 
 export const isMod = (key: string) => Object.hasOwn(MODS, key);
 
+/** One that changes the whole screen: the HUDs page lists it. */
+export const isHud = (key: string) => MODS[key]?.kind === "HUD";
+
+/** TF2 uses one of these at a time: HUDs and upgrade stations. */
+export const isOneAtATime = (key: string) =>
+	isHud(key) || MODS[key]?.kind === "Upgrade station";
+
 /** What to call a `tf/custom` entry: a mod's name, else the entry's own. */
 export function entryName(
 	entry: string,

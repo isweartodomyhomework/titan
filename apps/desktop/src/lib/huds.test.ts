@@ -1,0 +1,53 @@
+/// <reference types="bun" />
+import { describe, expect, test } from "bun:test";
+
+import type { Hud } from "./huds";
+import { hudName, hudSource, makesRoom, splitHuds } from "./huds";
+
+const hud = (
+	name: string,
+	enabled: boolean,
+	pack: string | null = null
+): Hud => ({
+	enabled,
+	fileCount: 3,
+	name,
+	pack,
+	size: 1024 * 1024,
+});
+const PACKS = [{ key: "mysthud", name: "mysthud" }];
+
+describe("huds", () => {
+	test("names come from Downloads, else from the folder or VPK", () => {
+		expect(hudName(hud("titan-mysthud", true, "mysthud"), PACKS)).toBe(
+			"mysthud"
+		);
+		expect(hudName(hud("rayshud", true), PACKS)).toBe("rayshud");
+		expect(hudName(hud("packed_dir.vpk", true), PACKS)).toBe("packed");
+	});
+
+	test("the first enabled HUD is in use, the rest are on or parked", () => {
+		const [a, b, c] = [hud("a", true), hud("b", true), hud("c", false)];
+		expect(splitHuds([a, b, c])).toEqual({
+			alsoOn: [b],
+			inUse: a,
+			parked: [c],
+		});
+		expect(splitHuds([])).toEqual({ alsoOn: [], inUse: null, parked: [] });
+	});
+
+	test("says which ones make room", () => {
+		expect(makesRoom([])).toEqual([]);
+		expect(makesRoom(["toonhud"])[0]?.title).toBe("toonhud is in use now");
+		expect(makesRoom(["a", "b"])[0]?.title).toBe("a, b are in use now");
+	});
+
+	test("says where it came from", () => {
+		expect(hudSource(hud("titan-mysthud", true, "mysthud"))).toStartWith(
+			"From Downloads"
+		);
+		expect(hudSource(hud("x", true))).toStartWith(
+			"Found in your custom folder"
+		);
+	});
+});
