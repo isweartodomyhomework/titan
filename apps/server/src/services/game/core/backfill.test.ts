@@ -19,6 +19,7 @@ import {
 	mongoose,
 	QuestModel,
 } from "@hype/db";
+import { isUnreadableFilter, type LawFilter } from "@hype/game-contract";
 
 import { importContractDefs } from "../challenges-contracts/import";
 import { importMissionDefs, importQuestDefs } from "../quests-law/import";
@@ -106,6 +107,38 @@ describe("quests-law backfill", () => {
 		expect(second.defs).toBe(0);
 		expect(second.filters).toBe(0);
 		expect(await GameQuestDefModel.countDocuments()).toBe(3);
+	});
+
+	test("a quest left on the default rule with no 2019 rule is retired and counts nothing (#776)", async () => {
+		const unset = new ObjectId();
+		await QuestModel.collection.insertOne({
+			_id: unset,
+			description: "Default columns only",
+			enabled: true,
+			// What an earlier import wrote: "absorb damage, any map, any mode".
+			filter: { v: 1 },
+			legacyExtra: {
+				law_module: 1,
+				quest_module_gamemode: "",
+				quest_module_map: "",
+				quest_module_parameters: "",
+				quest_removed: 0,
+				quest_type: "PvP",
+			},
+			legacyId: 999_999,
+			points: 1,
+		});
+
+		const first = await importQuestDefs();
+		expect(first.filters).toBe(1);
+		const def = await GameQuestDefModel.findOne({ questId: unset }).lean();
+		expect(def?.retired).toBe(true);
+		const quest = await QuestModel.findById(unset).lean();
+		expect(isUnreadableFilter(quest?.filter as LawFilter)).toBe(true);
+
+		const second = await importQuestDefs();
+		expect(second.defs).toBe(0);
+		expect(second.filters).toBe(0);
 	});
 });
 

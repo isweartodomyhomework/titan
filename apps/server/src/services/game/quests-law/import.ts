@@ -18,7 +18,13 @@ import {
 	MvmMissionCompletionModel,
 	QuestModel,
 } from "@hype/db";
-import { legacyBehaviourChanges, readLegacyLaw } from "@hype/game-contract";
+import {
+	isUnreadableFilter,
+	type LawFilter,
+	legacyBehaviourChanges,
+	readLegacyLaw,
+	UNREADABLE_FILTER,
+} from "@hype/game-contract";
 
 import type { ObjectId } from "../core/types";
 import { legacyQuestRule, UNSET_LAW_MODULE } from "./legacy-quest-rules";
@@ -91,7 +97,13 @@ function questLaw(x: Record<string, unknown>, legacyId: number) {
 		own.map === "" &&
 		own.gamemode === "";
 	const coded = unset ? legacyQuestRule(legacyId) : null;
-	return coded ? { ...coded, module: "" } : { code: null, ...own };
+	if (coded) {
+		return { ...coded, module: "", noRule: false };
+	}
+	// An unset quest without a 2019 rule has no game event today: it must not
+	// be handed out, and its default columns ("absorb damage, anywhere") must
+	// never count (titantf/titan#776).
+	return { code: null, ...own, noRule: unset };
 }
 
 /**
@@ -117,6 +129,35 @@ async function writeQuestDef(
 		{ upsert: true }
 	);
 	return true;
+}
+
+/** Writes a quest's filter; returns 1 when the stored filter changed. */
+async function writeQuestFilter(
+	questId: ObjectId,
+	current: unknown,
+	noRule: boolean,
+	filter: LawFilter
+): Promise<number> {
+	if (noRule) {
+		// Skip a filter that is already unreadable: updatedAt would change
+		// and the import would count it again on every run.
+		if (isUnreadableFilter(current as LawFilter)) {
+			return 0;
+		}
+		const set = await QuestModel.updateOne(
+			{ _id: questId },
+			{ $set: { filter: UNREADABLE_FILTER } }
+		);
+		return set.modifiedCount;
+	}
+	if (current !== undefined && current !== null) {
+		return 0;
+	}
+	const set = await QuestModel.updateOne(
+		{ _id: questId, filter: { $in: [null] } },
+		{ $set: { filter } }
+	);
+	return set.modifiedCount;
 }
 
 export async function importQuestDefs(): Promise<QuestImportReport> {
@@ -155,19 +196,18 @@ export async function importQuestDefs(): Promise<QuestImportReport> {
 		const written = await writeQuestDef(quest._id, {
 			code: module?.code ?? "",
 			lawModuleId: module?._id ?? null,
-			retired: truthy(x.quest_removed),
+			retired: truthy(x.quest_removed) || law.noRule,
 			type: str(x.quest_type),
 		});
 		if (written) {
 			report.defs += 1;
 		}
-		if (quest.filter === undefined || quest.filter === null) {
-			const set = await QuestModel.updateOne(
-				{ _id: quest._id, filter: { $in: [null] } },
-				{ $set: { filter: parsed.filter } }
-			);
-			report.filters += set.modifiedCount;
-		}
+		report.filters += await writeQuestFilter(
+			quest._id,
+			quest.filter,
+			law.noRule,
+			parsed.filter
+		);
 	}
 	report.unknownTokens = [...unknown].sort();
 	return report;

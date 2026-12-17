@@ -14,6 +14,11 @@ describe("filterOf", () => {
 		expect(isUnreadableFilter(filterOf({ filter: { v: 2 } }))).toBe(true);
 	});
 
+	it("counts nothing for a stored filter with a key it doesn't know", () => {
+		const filter = { gamemodes: { any: ["zombie mod"] }, mode: "x", v: 1 };
+		expect(isUnreadableFilter(filterOf({ filter }))).toBe(true);
+	});
+
 	it("reads the mode of legacy columns", () => {
 		const filter = filterOf({
 			gamemode: "Zombie Mod",
