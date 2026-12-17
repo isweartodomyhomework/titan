@@ -153,15 +153,13 @@ export async function Timeline({
 				</OpenSection>
 				{/* The right column's season and Titles cards, short, in the page
 				    flow. */}
+				<SeasonRailCard
+					className="mx-4 mb-2 xl:hidden"
+					compact
+					signedIn={Boolean(me)}
+				/>
 				{variant === "home" ? (
-					<>
-						<SeasonRailCard
-							className="mx-4 mb-2 xl:hidden"
-							compact
-							signedIn={Boolean(me)}
-						/>
-						<TitlesBoardCard className="mx-4 mb-2 xl:hidden" compact />
-					</>
+					<TitlesBoardCard className="mx-4 mb-2 xl:hidden" compact />
 				) : null}
 				<ActivityFeed
 					initial={initial ?? undefined}

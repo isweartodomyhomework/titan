@@ -288,12 +288,8 @@ export function HomeRail({
 				</RailBlock>
 			) : null}
 
-			{announcements === "home" ? (
-				<>
-					<SeasonRailCard signedIn={signedIn} />
-					<TitlesBoardCard />
-				</>
-			) : null}
+			<SeasonRailCard signedIn={signedIn} />
+			{announcements === "home" ? <TitlesBoardCard /> : null}
 
 			{home ? (
 				<RailBlock title="The community">
