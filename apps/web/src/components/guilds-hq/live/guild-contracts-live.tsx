@@ -13,13 +13,22 @@ import {
 } from "@hype/ui/components/dialog";
 import { Spinner } from "@hype/ui/components/spinner";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { useGuildAction } from "@/components/guilds/use-guild-action";
 import { api, errorMessage } from "@/lib/api-client";
 
-import { PickContractList } from "./pick-contract-list";
-import { PickedContracts } from "./picked-contracts";
+/*
+ * Only members see the week's contracts and only officers pick, so both are
+ * chunks of their own (the cards still render on the server).
+ */
+const PickedContracts = dynamic(() =>
+	import("./picked-contracts").then((m) => m.PickedContracts)
+);
+const PickContractList = dynamic(() =>
+	import("./pick-contract-list").then((m) => m.PickContractList)
+);
 
 const base = (tag: string) =>
 	`/api/guilds/${encodeURIComponent(tag)}/contracts`;

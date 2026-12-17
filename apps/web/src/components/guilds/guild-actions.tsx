@@ -14,16 +14,32 @@ import {
 	AlertDialogTrigger,
 } from "@hype/ui/components/alert-dialog";
 import { Button } from "@hype/ui/components/button";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";
 
-import { SettingsDialog } from "./guild-dialogs";
-import { StaffDisband, StaffRename } from "./guild-staff-actions";
-import { InviteDialog } from "./invite-dialog";
 import { useGuildAction } from "./use-guild-action";
+
+/*
+ * Invite, settings and the staff tools are for a few viewers only, so each
+ * is a chunk of its own (still rendered on the server): the guild page's
+ * first load stays inside the bundle budget.
+ */
+const InviteDialog = dynamic(() =>
+	import("./invite-dialog").then((m) => m.InviteDialog)
+);
+const SettingsDialog = dynamic(() =>
+	import("./guild-dialogs").then((m) => m.SettingsDialog)
+);
+const StaffRename = dynamic(() =>
+	import("./guild-staff-actions").then((m) => m.StaffRename)
+);
+const StaffDisband = dynamic(() =>
+	import("./guild-staff-actions").then((m) => m.StaffDisband)
+);
 
 type Detail = GuildDetail;
 
