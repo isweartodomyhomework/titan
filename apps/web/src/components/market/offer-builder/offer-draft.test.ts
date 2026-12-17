@@ -12,6 +12,8 @@ import {
 	type OfferDraft,
 	offerBlocker,
 	sendOfferBody,
+	sideCount,
+	withItems,
 } from "./offer-draft";
 
 const entry = (
@@ -90,12 +92,51 @@ describe("offer draft", () => {
 	});
 
 	test("auto add needs a positive whole count within the available items", () => {
-		expect(autoAddError("3", 5)).toBeNull();
-		expect(autoAddError("5", 5)).toBeNull();
-		expect(autoAddError("6", 5)).toBe("Not enough items to add.");
-		expect(autoAddError("0", 5)).toBe("Invalid input specified.");
-		expect(autoAddError("1.5", 5)).toBe("Invalid input specified.");
-		expect(autoAddError("", 5)).toBe("Invalid input specified.");
+		expect(autoAddError("3", 5, 0)).toBeNull();
+		expect(autoAddError("5", 5, 0)).toBeNull();
+		expect(autoAddError("6", 5, 0)).toBe("Not enough items to add.");
+		expect(autoAddError("0", 5, 0)).toBe("Invalid input specified.");
+		expect(autoAddError("1.5", 5, 0)).toBe("Invalid input specified.");
+		expect(autoAddError("", 5, 0)).toBe("Invalid input specified.");
+	});
+});
+
+describe("at most 200 items per side", () => {
+	const ids = (n: number, from = 0) =>
+		Array.from({ length: n }, (_, i) => `i${from + i}`);
+
+	test("a side takes items up to the limit and no further", () => {
+		expect(withItems(ids(199), ["last"])).toHaveLength(200);
+		expect(withItems(ids(200), ["over"])).toEqual(ids(200));
+		expect(withItems(ids(150), ids(100, 150))).toEqual(ids(200));
+		expect(sideCount(200)).toBe("200 / 200 items");
+	});
+
+	test("auto add: exactly the room left, one over, and a full side", () => {
+		expect(autoAddError("200", 500, 0)).toBeNull();
+		expect(autoAddError("201", 500, 0)).toBe(
+			"At most 200 items per side: you can add 200 more."
+		);
+		expect(autoAddError("5", 500, 195)).toBeNull();
+		expect(autoAddError("6", 500, 195)).toBe(
+			"At most 200 items per side: you can add 5 more."
+		);
+		expect(autoAddError("1", 500, 200)).toContain("Limit reached: at most 200");
+	});
+
+	test("200 on either side can be sent; one over says which side to change", () => {
+		expect(offerBlocker(draft({ mine: { items: ids(200) } }))).toBeNull();
+		expect(
+			offerBlocker(
+				draft({ mine: { items: ids(200) }, theirs: { items: ids(200) } })
+			)
+		).toBeNull();
+		expect(offerBlocker(draft({ mine: { items: ids(201) } }))).toBe(
+			"At most 200 items per side. Remove 1 from your side."
+		);
+		expect(offerBlocker(draft({ theirs: { items: ids(203) } }))).toBe(
+			"At most 200 items per side. Remove 3 from their side."
+		);
 	});
 });
 

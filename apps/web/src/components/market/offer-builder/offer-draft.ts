@@ -1,6 +1,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import {
 	CREDITS_FOR_GEMS_MESSAGE,
+	TRADE_MAX_ITEMS_PER_SIDE,
 	tradesCreditsForGems,
 } from "@hype/contracts/market-limits";
 // Pure model of a trade offer being built (unit-tested in offer-draft.test.ts).
@@ -45,10 +46,33 @@ export const lockedAmounts = (draft: OfferDraft, side: Side) => ({
 	gems: hasAmount(draft[otherSide(side)].credits),
 });
 
+/** How many more items a side that holds `count` can take. */
+export const roomFor = (count: number) =>
+	Math.max(0, TRADE_MAX_ITEMS_PER_SIDE - count);
+
+/** A side's items with `ids` after them, stopping at the limit per side. */
+export const withItems = (items: string[], ids: string[]): string[] => [
+	...items,
+	...ids.slice(0, roomFor(items.length)),
+];
+
+/** "12 / 200 items" of one side. */
+export const sideCount = (count: number) =>
+	`${count} / ${TRADE_MAX_ITEMS_PER_SIDE} items`;
+
+/** Said where items are picked once the side is full. */
+export const SIDE_FULL = `Limit reached: at most ${TRADE_MAX_ITEMS_PER_SIDE} items per side. Remove one to add another.`;
+
 /** Why the offer cannot be sent as it is, or null when it can. */
 export function offerBlocker(draft: OfferDraft): string | null {
 	if (isOfferEmpty(draft)) {
 		return "Add an item, credits or gems to either side first.";
+	}
+	for (const side of ["mine", "theirs"] as const) {
+		const over = draft[side].items.length - TRADE_MAX_ITEMS_PER_SIDE;
+		if (over > 0) {
+			return `At most ${TRADE_MAX_ITEMS_PER_SIDE} items per side. Remove ${over} from ${side === "mine" ? "your" : "their"} side.`;
+		}
 	}
 	const amount = (value: string) => (hasAmount(value) ? Number(value) : 0);
 	if (
@@ -98,14 +122,28 @@ export function availableEntries(
 	);
 }
 
-/** Why "Auto add" cannot add `raw` items out of `available`, or null when it can. */
-export function autoAddError(raw: string, available: number): string | null {
+/**
+ * Why "Auto add" cannot add `raw` items out of `available` to a side that
+ * holds `count` already, or null when it can.
+ */
+export function autoAddError(
+	raw: string,
+	available: number,
+	count: number
+): string | null {
 	const n = Number(raw);
 	if (!Number.isInteger(n) || n <= 0) {
 		return "Invalid input specified.";
 	}
 	if (n > available) {
 		return "Not enough items to add.";
+	}
+	const room = roomFor(count);
+	if (room === 0) {
+		return SIDE_FULL;
+	}
+	if (n > room) {
+		return `At most ${TRADE_MAX_ITEMS_PER_SIDE} items per side: you can add ${room} more.`;
 	}
 	return null;
 }

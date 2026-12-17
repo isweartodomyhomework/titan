@@ -5,11 +5,13 @@
 // enforces auth / rate limits / idempotency and shapes responses. Domain
 // errors (CasinoError extends DomainError) are rendered by the global onError.
 import {
+	casinoStakeGroupsSchema,
 	casinoStakeItemsSchema,
 	type GiveawayDetail,
 } from "@hype/contracts/casino";
 import { SAFE_OUTCOMES, WON_WHO } from "@hype/contracts/casino-history";
 import { optionValues } from "@hype/contracts/list-options";
+import { ITEM_IDS_MAX } from "@hype/contracts/market-limits";
 import { GIVEAWAY_RULES, LOTTERY_RULES } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
@@ -29,7 +31,6 @@ import { idempotent } from "../lib/idempotency";
 import { historySort, listFilter } from "../lib/list-options-query";
 import { listSearchQ } from "../lib/list-search-query";
 import { describe } from "../lib/route-meta";
-import { stakeableItems } from "../services/casino/common";
 import {
 	createGiveaway,
 	giveawayDetail,
@@ -55,6 +56,7 @@ import {
 	safeHistory,
 	verifySafe,
 } from "../services/casino/safe-reads";
+import { stakeableGroups, stakeablePage } from "../services/casino/stake-list";
 
 const hashSchema = z.object({
 	hash: z
@@ -78,6 +80,8 @@ const lotteryHistorySchema = roundHistorySchema.extend({
 	who: listFilter(optionValues(WON_WHO)),
 });
 
+const stakeSearch = z.object({ search: z.string().max(100).optional() });
+
 const viewerOf = (c: AppContext) => {
 	const u = c.get("user");
 	return u ? { id: u.id } : null;
@@ -97,7 +101,7 @@ export const casinoRoutes = new Hono<AppEnv>()
 		cacheFor(c, 60);
 		return c.json({ items });
 	})
-	/** GET /api/casino/stake-items?search=: the caller's inventory items a game can take (pickers). */
+	/** GET /api/casino/stake-items?search=&cursor=&limit=: the caller's inventory items a game can take (pickers), in pages. */
 	.get(
 		"/stake-items",
 		describe({
@@ -105,13 +109,23 @@ export const casinoRoutes = new Hono<AppEnv>()
 			summary: "Inventory items for the lottery pot or a giveaway",
 		}),
 		requireUser,
-		validate("query", z.object({ search: z.string().max(100).optional() })),
-		async (c) => {
-			const { search } = c.req.valid("query");
-			return c.json({
-				items: await stakeableItems(currentUser(c).id, search),
-			});
-		}
+		validate("query", cursorQuerySchema.extend(stakeSearch.shape)),
+		async (c) =>
+			c.json(await stakeablePage(currentUser(c).id, c.req.valid("query")))
+	)
+	/** GET /api/casino/stake-items/all?search=: every match as ids per item ("Select all"). */
+	.get(
+		"/stake-items/all",
+		describe({
+			response: casinoStakeGroupsSchema,
+			summary: "All inventory items that match, for picking them at once",
+		}),
+		requireUser,
+		validate("query", stakeSearch),
+		async (c) =>
+			c.json(
+				await stakeableGroups(currentUser(c).id, c.req.valid("query").search)
+			)
 	)
 
 	/* ----------------------------- break the safe ---------------------------- */
@@ -254,7 +268,14 @@ export const casinoRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "casino.lottery.contribute", max: 20, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
-		validate("json", z.object({ itemIds: z.array(objectId).min(1).max(200) })),
+		validate(
+			"json",
+			z.object({
+				// More than LOTTERY_RULES.maxItems is refused by the service, with a
+				// message that names the limit.
+				itemIds: z.array(objectId).min(1).max(ITEM_IDS_MAX),
+			})
+		),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const { itemIds } = c.req.valid("json");

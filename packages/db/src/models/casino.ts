@@ -46,6 +46,8 @@ export const LOTTERY_RULES = {
 	gridSize: 2000,
 	/** Max tickets per request (legacy was unbounded; capped to keep requests small). */
 	maxBatch: 10_000,
+	/** Items one contribution can add to the pot. The form reads it with the lottery. */
+	maxItems: 200,
 	/** Ticket numbers are displayed zero-padded to 8 digits → max 99,999,999. */
 	maxTicket: 99_999_999,
 	/** Lucky coins per ticket. */

@@ -29,10 +29,23 @@ export const casinoItemSchema = z.object({
 });
 export type CasinoItem = z.infer<typeof casinoItemSchema>;
 
-/** `GET /api/casino/stake-items`: the inventory items a casino game can take. */
+/** `GET /api/casino/stake-items`: a page of the inventory items a casino game can take. */
 export const casinoStakeItemsSchema = z.object({
 	items: z.array(casinoItemSchema),
+	nextCursor: z.string().nullable(),
+	/** How many match in all; sent with the first page. */
+	total: z.number().int().optional(),
 });
+
+/** `GET /api/casino/stake-items/all`: all that match, each item once with the ids of its copies. */
+export const casinoStakeGroupsSchema = z.object({
+	groups: z.array(
+		z.object({ ids: z.array(z.string()), item: casinoItemSchema })
+	),
+	/** How many match in all; more than the ids sent when a giveaway cannot hold them. */
+	total: z.number().int(),
+});
+export type CasinoStakeGroups = z.infer<typeof casinoStakeGroupsSchema>;
 
 export interface SafeInfo {
 	attemptCount: number;
@@ -133,7 +146,13 @@ export interface LotteryView {
 	lottery: LotteryInfo;
 	luckycoins: number | null;
 	myTickets: number;
-	rules: { gridSize: number; maxBatch: number; maxTicket: number };
+	rules: {
+		gridSize: number;
+		maxBatch: number;
+		/** Items one contribution can hold. */
+		maxItems: number;
+		maxTicket: number;
+	};
 }
 
 export interface BuyTicketsResult {

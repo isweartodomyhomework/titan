@@ -17,13 +17,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { ItemView } from "@/components/coinflip/types";
 import { api } from "@/lib/api-client";
 import { GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
+import { CasinoItemPicker } from "./casino-item-picker";
 import { formatLength } from "./format";
 import { itemsLine } from "./pick-limit";
-import { StakeItemPicker, useInvalidateStakeItems } from "./stake-item-picker";
+import { useInvalidateStakeItems } from "./stake-item-picker";
 import type { GiveawayOptions } from "./types";
 
 export function NewGiveawayDialog({
@@ -40,7 +42,7 @@ export function NewGiveawayDialog({
 	const [message, setMessage] = useState("");
 	const [entries, setEntries] = useState("0");
 	const [length, setLength] = useState("3600");
-	const [items, setItems] = useState<string[]>([]);
+	const [items, setItems] = useState<ItemView[]>([]);
 	const options = useQuery({
 		enabled: open,
 		queryFn: () => api.get<GiveawayOptions>("/api/casino/giveaways/options"),
@@ -50,7 +52,7 @@ export function NewGiveawayDialog({
 	const create = useMutation({
 		mutationFn: () =>
 			api.post<{ id: string; number: number }>("/api/casino/giveaways", {
-				itemIds: items,
+				itemIds: items.map((item) => item.id),
 				durationSec: Number(length),
 				maxEntries: Number(entries || 0),
 				message,
@@ -136,12 +138,11 @@ export function NewGiveawayDialog({
 						</div>
 					</div>
 					{open ? (
-						<StakeItemPicker
+						<CasinoItemPicker
 							bulk
-							from="casino"
 							maxItems={maxItems}
 							onChange={setItems}
-							selected={items}
+							picked={items}
 						/>
 					) : null}
 				</div>

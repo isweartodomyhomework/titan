@@ -25,7 +25,6 @@ import { absoluteSiteUrl } from "../../lib/site";
 import { postJsonWebhook } from "../../lib/webhook";
 import { loadProfileCards } from "../core/user-cards";
 import { itemImageUrl } from "../inventory/catalog";
-import { stakeableRows } from "../inventory/stakeable";
 import type { ObjectId, Session } from "./types";
 
 type Id = ObjectId | string;
@@ -163,7 +162,7 @@ export const cleanItemText = (text: string | null | undefined): string =>
 
 export interface ItemView {
 	description: string;
-	/** The held copy in a pot; the inventory row in a picker (`stakeableItems`). */
+	/** The held copy in a pot; the inventory row in a picker (./stake-list.ts). */
 	id: string;
 	image: string;
 	name: string;
@@ -174,7 +173,7 @@ export interface ItemView {
 }
 
 /** Rows (held copies or inventory rows) with catalog details, price desc then name (legacy order). */
-async function itemViewsOf(
+export async function itemViewsOf(
 	rows: readonly { _id: Id; itemId: Id }[],
 	session?: Session
 ): Promise<ItemView[]> {
@@ -244,19 +243,6 @@ export async function groupedItemViews(
 		list.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
 	}
 	return out;
-}
-
-/** The caller's inventory items a round can take (pickers), name asc. */
-export async function stakeableItems(
-	userId: Id,
-	search?: string
-): Promise<ItemView[]> {
-	const views = await itemViewsOf(await stakeableRows(userId));
-	const q = search?.trim().toUpperCase();
-	const filtered = q
-		? views.filter((v) => `${v.quality} ${v.name}`.toUpperCase().includes(q))
-		: views;
-	return filtered.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /* ---------------------------------- time ---------------------------------- */

@@ -4,7 +4,6 @@
 // document.
 import { staffReasonSchema } from "@hype/contracts/admin";
 import {
-	BIRTHDAY_GIFT_MAX_ITEMS,
 	BIRTHDAY_GIFT_NOTE_MAX,
 	BIRTHDAY_GIFT_RETURN_REASONS,
 	BIRTHDAY_GIFT_STATES,
@@ -12,6 +11,7 @@ import {
 	BIRTHDAY_WRAPS,
 	DEFAULT_BIRTHDAY_WRAP,
 } from "@hype/contracts/birthday-gifts";
+import { ITEM_IDS_MAX } from "@hype/contracts/market-limits";
 import { steamId64Schema } from "@hype/contracts/tf2-trading/steam";
 import { cursorQuerySchema, pageQuerySchema } from "@hype/db/lib/pagination";
 import { z } from "zod";
@@ -22,7 +22,8 @@ import { objectId } from "../../lib/http";
 
 /** POST / : inventory items only (no currency). */
 export const sendBody = z.object({
-	items: z.array(objectId).min(1).max(BIRTHDAY_GIFT_MAX_ITEMS),
+	/** The service refuses more than BIRTHDAY_GIFT_MAX_ITEMS, by name. */
+	items: z.array(objectId).min(1).max(ITEM_IDS_MAX),
 	note: z
 		.string()
 		.max(BIRTHDAY_GIFT_NOTE_MAX * 2)

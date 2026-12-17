@@ -3,10 +3,10 @@
 // them, and these schemas document the same shapes in the OpenAPI document.
 import { staffReasonSchema } from "@hype/contracts/admin";
 import { isoDateTimeSchema } from "@hype/contracts/dates";
+import { ITEM_IDS_MAX } from "@hype/contracts/market-limits";
 import {
 	SANTA_CARD_MAX,
 	SANTA_CHAT_MAX,
-	SANTA_GIFT_MAX_ITEMS,
 	SANTA_LIKES_MAX,
 	SANTA_PAPERS,
 	SANTA_REPORT_MAX,
@@ -36,7 +36,8 @@ export const entryBody = z.object({
 
 export const giftBody = z.object({
 	card: z.string().max(SANTA_CARD_MAX).default(""),
-	items: z.array(objectId).min(1).max(SANTA_GIFT_MAX_ITEMS),
+	/** The service refuses more than SANTA_GIFT_MAX_ITEMS, by name. */
+	items: z.array(objectId).min(1).max(ITEM_IDS_MAX),
 	paper: z.enum(SANTA_PAPERS),
 });
 

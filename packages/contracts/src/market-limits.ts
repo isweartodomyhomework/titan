@@ -8,6 +8,12 @@ export const MYSTERYBOX_NAME_MAX = 64;
 export const MYSTERYBOX_MESSAGE_MAX = 500;
 export const TRADE_MAX_ITEMS_PER_SIDE = 200;
 export const TRADE_MESSAGE_MAX = 1000;
+/**
+ * The most item ids one request body may carry: a safety cap far above every
+ * limit of a form (trade side, lottery, mystery box, gift), so the service
+ * that knows the limit refuses with a message that names it.
+ */
+export const ITEM_IDS_MAX = 2000;
 
 /**
  * Credits never buy gems, not even from another player: a trade offer or a

@@ -275,6 +275,25 @@ describe("/api/birthday-gifts", () => {
 		expect(long.json.gift.note).toHaveLength(140);
 	});
 
+	test("10 items fit in a gift; 11 → the limit in words, nothing is taken", async () => {
+		const kid = await makeUser({ birthdayToday: true });
+		const pal = await makeUser();
+		await befriend(kid, pal);
+		const ids = await giveItems(pal, 11);
+		const over = await call("POST", "", pal, { body: itemGift(kid, ids) });
+		expect(over.status).toBe(400);
+		expect(over.json.error).toMatchObject({
+			code: "GIFT_SIZE",
+			message: "A gift holds 1 to 10 items.",
+		});
+		expect(await heldBy(pal)).toHaveLength(11);
+		const ok = await call("POST", "", pal, {
+			body: itemGift(kid, ids.slice(1)),
+		});
+		expect(ok.status).toBe(201);
+		expect(await heldBy(pal)).toHaveLength(1);
+	});
+
 	test("the trade transfer check: a banned friend gets nothing (409)", async () => {
 		const kid = await makeUser({ birthdayToday: true });
 		const pal = await makeUser();

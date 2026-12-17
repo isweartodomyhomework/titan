@@ -10,7 +10,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ListChecksIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
+import { RefreshCwIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { ItemTile } from "@/components/coinflip/bits";
 import type { ItemView } from "@/components/coinflip/types";
@@ -20,26 +20,24 @@ import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
-import { addAll } from "./pick-limit";
 
 /**
- * Which game the items are for: the casino games (lottery, giveaways), a
- * coinflip, or the jackpot (only items with a value).
+ * Which game the items are for: a coinflip, or the jackpot (only items with
+ * a value). The lottery and giveaways use ./casino-item-picker.tsx.
  */
-type StakeFor = "casino" | "coinflip" | "jackpot";
+type StakeFor = "coinflip" | "jackpot";
 
-const STAKE_ITEMS_KEY = ["stake-items"] as const;
+/** Every picker's list starts with this key. */
+export const STAKE_ITEMS_KEY = ["stake-items"] as const;
 
 /** The inventory items a game can take, for `from` (shared with the picker). */
 export function useStakeItems(from: StakeFor, enabled = true) {
 	return useQuery({
 		enabled,
 		queryFn: () =>
-			from === "casino"
-				? api.get<{ items: ItemView[] }>("/api/casino/stake-items")
-				: api.get<{ items: ItemView[] }>("/api/coinflip/stake-items", {
-						for: from,
-					}),
+			api.get<{ items: ItemView[] }>("/api/coinflip/stake-items", {
+				for: from,
+			}),
 		queryKey: [...STAKE_ITEMS_KEY, from],
 	});
 }
@@ -77,14 +75,11 @@ export function StakeItemPicker({
 	selected,
 	onChange,
 	maxItems,
-	bulk = false,
 }: {
 	from: StakeFor;
 	selected: string[];
 	onChange: (ids: string[]) => void;
 	maxItems?: number;
-	/** "Select all" and "Clear" buttons, for games that take many items (giveaways). */
-	bulk?: boolean;
 }) {
 	const [search, setSearch] = useState("");
 	const [capHit, setCapHit] = useState(false);
@@ -99,7 +94,6 @@ export function StakeItemPicker({
 	const chosen = pickedItems(items, selected);
 	const picked = new Set(selected);
 	const atCap = maxItems !== undefined && selected.length >= maxItems;
-	const unpickedShown = filtered.filter((i) => !picked.has(i.id)).length;
 
 	const toggle = (id: string) => {
 		if (picked.has(id)) {
@@ -110,11 +104,6 @@ export function StakeItemPicker({
 		} else {
 			setCapHit(true);
 		}
-	};
-	const selectAll = () => {
-		const next = addAll(selected, filtered, maxItems);
-		setCapHit(next.left > 0);
-		onChange(next.ids);
 	};
 
 	if (query.isPending) {
@@ -151,7 +140,7 @@ export function StakeItemPicker({
 				capHit={capHit}
 				chosen={chosen}
 				maxItems={maxItems}
-				onToggle={toggle}
+				onToggle={(item) => toggle(item.id)}
 				showLimit={atCap || capHit}
 			/>
 
@@ -179,19 +168,6 @@ export function StakeItemPicker({
 					<RefreshCwIcon />
 				</Button>
 			</div>
-			{bulk ? (
-				<BulkBar
-					canClear={selected.length > 0}
-					canSelect={unpickedShown > 0 && !atCap}
-					onClear={() => {
-						setCapHit(false);
-						onChange([]);
-					}}
-					onSelectAll={selectAll}
-					searching={q !== ""}
-					shown={filtered.length}
-				/>
-			) : null}
 
 			<div className="flex max-h-80 flex-wrap gap-2 overflow-y-auto">
 				{filtered.map((item) => (
@@ -210,7 +186,7 @@ export function StakeItemPicker({
 }
 
 /** "Selected items (n / max)", their value, the limit note and the picked tiles. */
-function PickedBox({
+export function PickedBox({
 	chosen,
 	maxItems,
 	showLimit,
@@ -221,7 +197,7 @@ function PickedBox({
 	maxItems?: number;
 	showLimit: boolean;
 	capHit: boolean;
-	onToggle: (id: string) => void;
+	onToggle: (item: ItemView) => void;
 }) {
 	const count = formatNumberFull(chosen.items.length);
 	const limit = maxItems === undefined ? "" : formatNumberFull(maxItems);
@@ -258,7 +234,7 @@ function PickedBox({
 							<ItemTile
 								item={item}
 								key={item.id}
-								onClick={() => onToggle(item.id)}
+								onClick={() => onToggle(item)}
 								selected
 							/>
 						))}
@@ -270,44 +246,6 @@ function PickedBox({
 					</div>
 				)}
 			</div>
-		</div>
-	);
-}
-
-/** "Select all" / "Clear" and how many items the list shows (giveaways). */
-function BulkBar({
-	shown,
-	searching,
-	canSelect,
-	canClear,
-	onSelectAll,
-	onClear,
-}: {
-	shown: number;
-	searching: boolean;
-	canSelect: boolean;
-	canClear: boolean;
-	onSelectAll: () => void;
-	onClear: () => void;
-}) {
-	return (
-		<div className="flex flex-wrap items-center gap-2">
-			<Button
-				disabled={!canSelect}
-				onClick={onSelectAll}
-				size="sm"
-				variant="outline"
-			>
-				<ListChecksIcon />
-				{searching ? "Select all found" : "Select all"}
-			</Button>
-			<Button disabled={!canClear} onClick={onClear} size="sm" variant="ghost">
-				Clear
-			</Button>
-			<span className="ml-auto text-muted-foreground text-xs tabular-nums">
-				{formatNumberFull(shown)} {shown === 1 ? "item" : "items"}
-				{searching ? " found" : " in your inventory"}
-			</span>
 		</div>
 	);
 }

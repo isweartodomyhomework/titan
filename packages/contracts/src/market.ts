@@ -11,9 +11,8 @@ import {
 	LISTING_WANT_MAX_QUANTITY,
 } from "./market-exchange-limits";
 import {
-	MYSTERYBOX_MAX_ITEMS,
+	ITEM_IDS_MAX,
 	MYSTERYBOX_NAME_MAX,
-	TRADE_MAX_ITEMS_PER_SIDE,
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
 
@@ -56,8 +55,11 @@ export const createListingSchema = z.object({
 export type CreateListingBody = z.input<typeof createListingSchema>;
 
 export const createMysteryboxSchema = z.object({
-	/** Inventory rows of the seller; the box holds them until it is sold or withdrawn. */
-	itemIds: z.array(marketId).min(1).max(MYSTERYBOX_MAX_ITEMS),
+	/**
+	 * Inventory rows of the seller; the box holds them until it is sold or
+	 * withdrawn. The service refuses more than MYSTERYBOX_MAX_ITEMS.
+	 */
+	itemIds: z.array(marketId).min(1).max(ITEM_IDS_MAX),
 	// Raw input may be longer; the server strips markup and truncates.
 	message: z.string().max(2000).default(""),
 	name: z.string().trim().min(1).max(MYSTERYBOX_NAME_MAX),
@@ -77,13 +79,14 @@ export const sendOfferSchema = tradePartnerQuerySchema.extend({
 		.default(""),
 	myCredits: dollarAmountSchema.default(0),
 	myGems: z.number().int().min(0).max(1e12).default(0),
-	myItems: z.array(marketId).max(TRADE_MAX_ITEMS_PER_SIDE).default([]),
+	/** The service refuses more than TRADE_MAX_ITEMS_PER_SIDE on either side. */
+	myItems: z.array(marketId).max(ITEM_IDS_MAX).default([]),
 	// May be empty for an offer that asks for nothing ("Send"): the server
 	// then requires that the partner lets anyone send them gifts.
 	secret: z.string().trim().max(64).default(""),
 	theirCredits: dollarAmountSchema.default(0),
 	theirGems: z.number().int().min(0).max(1e12).default(0),
-	theirItems: z.array(marketId).max(TRADE_MAX_ITEMS_PER_SIDE).default([]),
+	theirItems: z.array(marketId).max(ITEM_IDS_MAX).default([]),
 });
 export type SendOfferBody = z.input<typeof sendOfferSchema>;
 

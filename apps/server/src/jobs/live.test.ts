@@ -12,28 +12,32 @@ import {
 } from "bun:test";
 
 import {
+	BankItemModel,
 	DelayedJobModel,
 	EventModel,
 	GameRevCursorModel,
 	GiveawayModel,
 	HeartbeatPingModel,
+	InventoryItemModel,
 	JobRunModel,
 	mongoose,
 	NotificationModel,
 } from "@hype/db";
 
 import { createGiveaway } from "../services/casino/giveaway";
+import { joinGiveaway } from "../services/casino/giveaway-join";
 import {
 	clearCollections,
 	makeStakeItems,
 	makeUser,
 	setupTestDb,
 } from "../services/casino/test-helpers";
+import { job as drawGiveaways } from "./draw-giveaways";
 import { type LiveJobs, startLiveJobs } from "./live";
 import { QUEUE_SAFETY_WAKE_MS } from "./queue/dispatcher";
 import { DUE_MARGIN_MS } from "./stream/arming";
 import { seedingTransitions, TRIGGER_KEY } from "./stream/triggers";
-import { queueRows, until } from "./test-helpers";
+import { fireTogether, queueRows, until } from "./test-helpers";
 
 setupTestDb("jobs_live");
 
@@ -91,6 +95,67 @@ describe("delayed jobs from the job stream", () => {
 		);
 		await until(async () => (await queueRows("draw-giveaways")).length === 0);
 	}, 20_000);
+
+	test("1,200 items go to the winner when the time runs out, each one once", async () => {
+		const host = await makeUser();
+		const entrants = [await makeUser(), await makeUser(), await makeUser()];
+		const items = await makeStakeItems(
+			host,
+			Array.from({ length: 1200 }, () => 100)
+		);
+		const defs = (
+			await InventoryItemModel.find({ _id: { $in: items } }, { itemId: 1 })
+		).map((row) => String(row.itemId));
+		const g = await createGiveaway(host, {
+			itemIds: items,
+			durationSec: 3600,
+			maxEntries: 0,
+			message: "",
+			title: "Big one",
+		});
+		expect(await InventoryItemModel.countDocuments({})).toBe(0);
+		for (const entrant of entrants) {
+			// biome-ignore lint/performance/noAwaitInLoops: one entry after another
+			await joinGiveaway(entrant, g.id);
+		}
+		await GiveawayModel.updateOne(
+			{ _id: g.id },
+			{ $set: { endsAt: new Date(Date.now() + 1500) } }
+		);
+		await until(
+			async () =>
+				(await GiveawayModel.findById(g.id).lean())?.status === "ended",
+			20_000,
+			"the draw"
+		);
+		const prizes = async () =>
+			(await InventoryItemModel.find({}).sort({ _id: 1 }).lean()).map(
+				(row) => ({
+					copies: row.quantity,
+					id: String(row._id),
+					item: String(row.itemId),
+					owner: String(row.userId),
+				})
+			);
+		const done = await GiveawayModel.findById(g.id).lean();
+		const winner = String(done?.winnerId);
+		expect(entrants.map((entrant) => entrant.id)).toContain(winner);
+		const won = await prizes();
+		expect(won.map((row) => row.item).sort()).toEqual([...defs].sort());
+		expect(new Set(won.map((row) => row.owner))).toEqual(new Set([winner]));
+		expect(new Set(won.map((row) => row.copies))).toEqual(new Set([1]));
+		expect(
+			await BankItemModel.countDocuments({ deleted: false, locked: true })
+		).toBe(0);
+
+		// The hourly backstop and a second run find nothing left to hand out.
+		await until(async () => (await queueRows("draw-giveaways")).length === 0);
+		await fireTogether(drawGiveaways);
+		expect(await prizes()).toEqual(won);
+		expect(
+			await NotificationModel.countDocuments({ type: "casino.giveaway.won" })
+		).toBe(1);
+	}, 60_000);
 
 	test("an event edit moves its report and reminder rows; deleting it cancels them", async () => {
 		const startAt = new Date(Date.now() + 2 * 3_600_000);

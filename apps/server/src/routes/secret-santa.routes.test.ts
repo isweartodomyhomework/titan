@@ -141,10 +141,16 @@ describe("signed out and not eligible", () => {
 		expect((await put({ likes: [], wish: "hi" }, key)).status).toBe(200);
 		expect(await SecretSantaEntryModel.countDocuments({})).toBe(1);
 		const gift = (body: unknown) => santa("PUT", "/gift", player, { body });
-		const six = Array.from({ length: 6 }, () => "0123456789abcdef01234567");
-		expect((await gift({ card: "", items: six, paper: "kraft" })).status).toBe(
-			400
+		const six = Array.from(
+			{ length: 6 },
+			(_, i) => `0123456789abcdef0123456${i}`
 		);
+		const over = await gift({ card: "", items: six, paper: "kraft" });
+		expect(over.status).toBe(400);
+		expect(over.json.error).toMatchObject({
+			code: "GIFT_SIZE",
+			message: "A gift holds 1 to 5 items.",
+		});
 		expect((await gift({ card: "", items: [], paper: "kraft" })).status).toBe(
 			400
 		);
@@ -168,6 +174,21 @@ describe("signed out and not eligible", () => {
 });
 
 describe("an event from sign-up to opening", () => {
+	test("5 items fit in a parcel; 6 do not and nothing is taken", async () => {
+		const { giver } = await matchedTrio();
+		const items = await giveItems(giver, 6);
+		const wrap = (ids: string[]) =>
+			santa("PUT", "/gift", giver, {
+				body: { card: "", items: ids, paper: "pine" },
+			});
+		const over = await wrap(items);
+		expect(over.status).toBe(400);
+		expect(over.json.error.code).toBe("GIFT_SIZE");
+		const ok = await wrap(items.slice(1));
+		expect(ok.status).toBe(200);
+		expect(ok.json.viewer.outgoing.items).toHaveLength(5);
+	});
+
 	test("no response names the Santa before the recipient opens the parcel", async () => {
 		const { giver, players, recipient, third } = await matchedTrio();
 		// Matched: the giver sees the recipient, the recipient sees nothing of the giver.

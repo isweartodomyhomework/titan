@@ -9,7 +9,7 @@ import { Credits } from "@/components/core/num";
 
 import { ItemImage, ItemTooltip, UserChip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
-import { hasAmount, type SideDraft } from "./offer-draft";
+import { hasAmount, type SideDraft, sideCount } from "./offer-draft";
 
 /** Credits or gems on a side of the offer; a click takes the amount out. */
 function CurrencyChip({
@@ -69,8 +69,8 @@ export function OfferSidePanel({
 		<div className="min-w-0 flex-1 space-y-2 rounded-lg border p-3">
 			<div className="flex items-center justify-between gap-2 text-sm">
 				{user ? <UserChip user={user} /> : <span>{title}</span>}
-				<span className="text-muted-foreground text-xs">
-					{entries.length} {entries.length === 1 ? "item" : "items"}
+				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+					{sideCount(side.items.length)}
 				</span>
 			</div>
 			<section

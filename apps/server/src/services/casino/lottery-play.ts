@@ -176,6 +176,15 @@ export async function contributeItems(
 	user: { id: string; steamId?: string | null },
 	input: { lotteryId: string; itemIds: string[] }
 ) {
+	const picked = new Set(input.itemIds).size;
+	const { maxItems } = LOTTERY_RULES;
+	if (picked > maxItems) {
+		throw new CasinoError(
+			400,
+			"TOO_MANY_ITEMS",
+			`You can contribute at most ${maxItems} items at once. You picked ${picked}: remove ${picked - maxItems} to contribute.`
+		);
+	}
 	const result = await withTransaction(async (session) => {
 		const lottery = await LotteryModel.findOne(
 			{ _id: input.lotteryId, status: "open" },

@@ -17,7 +17,7 @@ import {
 	marketUserSchema,
 	TRADE_STATUSES,
 } from "./market";
-import { TRADE_MESSAGE_MAX } from "./market-limits";
+import { ITEM_IDS_MAX, TRADE_MESSAGE_MAX } from "./market-limits";
 import {
 	TRADE_POST_CLOSE_REASONS,
 	TRADE_POST_MAX_GEMS,
@@ -113,7 +113,8 @@ export const sendPostOfferSchema = z.object({
 		.default(""),
 	myCredits: dollarAmountSchema.default(0),
 	myGems: gemsAmount.default(0),
-	myItems: z.array(postId).max(200).default([]),
+	/** The service refuses more than TRADE_MAX_ITEMS_PER_SIDE. */
+	myItems: z.array(postId).max(ITEM_IDS_MAX).default([]),
 	theirCredits: dollarAmountSchema.default(0),
 	theirGems: gemsAmount.default(0),
 	theirItems: z.array(postId).max(TRADE_POST_MAX_HAS).default([]),

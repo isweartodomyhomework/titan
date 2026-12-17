@@ -24,6 +24,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import type { ItemView } from "@/components/coinflip/types";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
@@ -35,10 +36,12 @@ import { formatCredits, formatCreditsFull, formatNumber } from "@/lib/format";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
+import { CasinoItemPicker } from "./casino-item-picker";
 import { Countdown } from "./countdown";
 import { formatDateTime, maxTicketPurchase, padTicket } from "./format";
 import { ItemTile } from "./item-tile";
-import { StakeItemPicker, useInvalidateStakeItems } from "./stake-item-picker";
+import { CONTRIBUTION, itemsLine } from "./pick-limit";
+import { useInvalidateStakeItems } from "./stake-item-picker";
 import type { BuyTicketsResult, LotteryView } from "./types";
 
 /** Tickets per grid page (2,000-number grid → 10 pages; ~50 rows on a phone). */
@@ -46,21 +49,24 @@ const PAGE = 200;
 
 function ContributeDialog({
 	lotteryId,
+	maxItems,
 	open,
 	onOpenChange,
 }: {
 	lotteryId: string;
+	/** Items one contribution can hold (the server's limit). */
+	maxItems: number;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
 	const queryClient = useQueryClient();
 	const invalidateStakeItems = useInvalidateStakeItems();
-	const [selected, setSelected] = useState<string[]>([]);
+	const [selected, setSelected] = useState<ItemView[]>([]);
 	const contribute = useMutation({
 		mutationFn: () =>
 			api.post<{ items: number; pot: number; sum: number }>(
 				`/api/casino/lottery/${lotteryId}/contribute`,
-				{ itemIds: selected }
+				{ itemIds: selected.map((item) => item.id) }
 			),
 		onError: (error) => toast.error(error.message),
 		onSuccess: (res) => {
@@ -74,6 +80,7 @@ function ContributeDialog({
 			invalidateStakeItems();
 		},
 	});
+	const tooMany = selected.length > maxItems;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-2xl">
@@ -85,19 +92,26 @@ function ContributeDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{open ? (
-					<StakeItemPicker
-						from="casino"
+					<CasinoItemPicker
+						maxItems={maxItems}
 						onChange={setSelected}
-						selected={selected}
+						picked={selected}
 					/>
 				) : null}
-				<DialogFooter>
+				<DialogFooter className="sm:items-center">
 					<Button
-						disabled={selected.length === 0 || contribute.isPending}
+						disabled={selected.length === 0 || tooMany || contribute.isPending}
 						onClick={() => contribute.mutate()}
 					>
 						Contribute
 					</Button>
+					{/* Last in the column so a phone shows it above the button. */}
+					<p
+						className="text-muted-foreground text-xs sm:order-first sm:mr-auto"
+						role={tooMany ? "alert" : undefined}
+					>
+						{itemsLine(selected.length, maxItems, CONTRIBUTION)}
+					</p>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
@@ -415,6 +429,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 
 			<ContributeDialog
 				lotteryId={view.lottery.id}
+				maxItems={view.rules.maxItems}
 				onOpenChange={setContributeOpen}
 				open={contributeOpen}
 			/>

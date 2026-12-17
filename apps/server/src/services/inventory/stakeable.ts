@@ -9,7 +9,10 @@ import { InventoryItemModel, type mongoose } from "@hype/db";
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
 
-/** Rows a picker loads at most (the newest ones). */
+/**
+ * Rows a picker loads at most (the newest ones). The lottery and giveaway
+ * picker has no such cut: it pages (services/casino/stake-list.ts).
+ */
 export const STAKE_LIST_MAX = 2000;
 
 export interface StakeableRow {
@@ -18,6 +21,14 @@ export interface StakeableRow {
 	steamId?: string | null;
 	userId: ObjectId;
 }
+
+/** What makes one of the user's rows stakeable. */
+export const stakeableFilter = (userId: Id) => ({
+	favourite: { $ne: true },
+	// An empty stack is no copy (an imported row may have no quantity).
+	quantity: { $not: { $lt: 1 } },
+	userId,
+});
 
 /**
  * The user's stakeable inventory rows, newest first. With `ids`: only those
@@ -31,10 +42,7 @@ export function stakeableRows(
 	return InventoryItemModel.find(
 		{
 			...(ids ? { _id: { $in: ids } } : {}),
-			favourite: { $ne: true },
-			// An empty stack is no copy (an imported row may have no quantity).
-			quantity: { $not: { $lt: 1 } },
-			userId,
+			...stakeableFilter(userId),
 		},
 		{ itemId: 1, steamId: 1, userId: 1 }
 	)

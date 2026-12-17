@@ -7,10 +7,14 @@ import {
 	LedgerEntryModel,
 	mongoose,
 	ProfileModel,
+	TradeItemModel,
 	TradeOfferModel,
 } from "@hype/db";
 
-import { giveItem } from "../../services/market/market.fixtures";
+import {
+	giveItem,
+	giveStakeItems,
+} from "../../services/market/market.fixtures";
 import type { SessionUser } from "../../testing/session-users";
 import { errorCode } from "../../testing/test-client";
 import {
@@ -254,4 +258,44 @@ describe("trade partner checks", () => {
 		expect(empty.status).toBe(403);
 		expect(await errorCode(empty)).toBe("SECRET_MISMATCH");
 	});
+});
+
+describe("at most 200 items per side", () => {
+	test("200 on both sides are sent; 201 on either side → the limit in words, no offer", async () => {
+		const [alice, bob] = [await makeUser(), await makeUser()];
+		const item = await makeRouteItem();
+		const mine = await giveStakeItems(ownerOf(alice), item._id, 201);
+		const theirs = await giveStakeItems(ownerOf(bob), item._id, 201);
+		const url = (await (
+			await call("GET", "/trades/url", { user: bob })
+		).json()) as { partner: string; secret: string };
+		const send = (myItems: string[], theirItems: string[]) =>
+			call("POST", "/trades", {
+				body: { ...url, myItems, theirItems },
+				user: alice,
+			});
+		const sides = [
+			[mine, theirs.slice(1)],
+			[mine.slice(1), theirs],
+		] as const;
+		for (const [myItems, theirItems] of sides) {
+			// biome-ignore lint/performance/noAwaitInLoops: one offer after another
+			const over = await send(myItems, theirItems);
+			expect(over.status).toBe(400);
+			const { error } = (await over.json()) as {
+				error: { code: string; message: string };
+			};
+			expect(error).toMatchObject({
+				code: "TOO_MANY_ITEMS",
+				message: "At most 200 items per side.",
+			});
+		}
+		expect(await TradeOfferModel.countDocuments({ senderId: alice.id })).toBe(
+			0
+		);
+		const ok = await send(mine.slice(1), theirs.slice(1));
+		expect(ok.status).toBe(201);
+		const { id } = (await ok.json()) as { id: string };
+		expect(await TradeItemModel.countDocuments({ tradeId: id })).toBe(400);
+	}, 60_000);
 });

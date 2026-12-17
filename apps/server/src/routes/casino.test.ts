@@ -10,11 +10,14 @@ import {
 	GIVEAWAY_RULES,
 	GiveawayEntryModel,
 	GiveawayModel,
+	InventoryItemModel,
+	LOTTERY_RULES,
 	LotteryModel,
 	LotteryTicketModel,
 	mongoose,
 	SafeAttemptModel,
 	SafeModel,
+	StoreItemModel,
 } from "@hype/db";
 
 import { buildTestClient, errorCode } from "../services/casino/test-app";
@@ -70,6 +73,122 @@ describe("GET /stake-items", () => {
 		});
 		expect(res.status).toBe(200);
 		expect(await list()).toEqual([b]);
+	});
+
+	interface StakePage {
+		items: { id: string; name: string }[];
+		nextCursor: string | null;
+		total?: number;
+	}
+	interface StakeGroups {
+		groups: { ids: string[]; item: { id: string; name: string } }[];
+		total: number;
+	}
+	/** Every page after `cursor`, one after the other. */
+	const pagesFrom = async (
+		userId: string,
+		query: string,
+		cursor?: string
+	): Promise<StakePage[]> => {
+		const at = cursor ? `&cursor=${cursor}` : "";
+		const res = await get(`/stake-items?limit=100${query}${at}`, userId);
+		expect(res.status).toBe(200);
+		const page = (await res.json()) as StakePage;
+		return page.nextCursor
+			? [page, ...(await pagesFrom(userId, query, page.nextCursor))]
+			: [page];
+	};
+
+	test("a player with 2,450 items reaches every one: in pages, by search and all at once", async () => {
+		const u = await makeUser();
+		const other = await makeUser();
+		await makeStakeItems(other, [100]);
+		const singles = await makeStakeItems(
+			u,
+			Array.from({ length: 2200 }, () => 50)
+		);
+		// A pile of one item, so pages end in the middle of its copies.
+		const [first] = await makeStakeItems(u, [900]);
+		const pile = await InventoryItemModel.findById(first).lean();
+		const copies = await InventoryItemModel.insertMany(
+			Array.from({ length: 249 }, () => ({
+				itemId: pile?.itemId,
+				steamId: u.steamId,
+				userId: u.userId,
+			}))
+		);
+		await StoreItemModel.updateOne(
+			{ _id: pile?.itemId },
+			{ $set: { name: "#FFCC00Golden Pan", quality: "Unusual" } }
+		);
+		const pan = [String(first), ...copies.map((c) => String(c._id))];
+		// A favourite is protected: never offered.
+		const [kept] = await makeStakeItems(u, [100]);
+		await InventoryItemModel.updateOne(
+			{ _id: kept },
+			{ $set: { favourite: true } }
+		);
+
+		const pages = await pagesFrom(u.id, "");
+		expect(pages).toHaveLength(25);
+		expect(pages[0]?.total).toBe(2450);
+		expect(pages[1]?.total).toBeUndefined();
+		const ids = pages.flatMap((p) => p.items.map((i) => i.id));
+		expect(ids).toHaveLength(2450);
+		expect([...ids].sort()).toEqual([...singles, ...pan].sort());
+		expect(pages[0]?.items[0]?.name).toBe("Golden Pan");
+
+		const found = await pagesFrom(u.id, "&search=unusual%20golden");
+		expect(found).toHaveLength(3);
+		expect(found[0]?.total).toBe(250);
+		expect(new Set(found.flatMap((p) => p.items.map((i) => i.id)))).toEqual(
+			new Set(pan)
+		);
+		// The oldest row, which a list of the newest 2,000 never showed.
+		const [oldest] = await pagesFrom(u.id, "&search=item%200");
+		expect(oldest?.items.map((i) => i.id)).toEqual([singles[0] as string]);
+
+		const all = (await (
+			await get("/stake-items/all", u.id)
+		).json()) as StakeGroups;
+		expect(all.total).toBe(2450);
+		expect(all.groups).toHaveLength(2201);
+		expect(all.groups[0]?.ids).toHaveLength(250);
+		expect(all.groups[0]?.ids).toContain(all.groups[0]?.item.id as string);
+		expect(all.groups.flatMap((g) => g.ids)).toEqual(ids);
+	}, 120_000);
+
+	test("picking all stops at what a giveaway holds: 5,000 of 5,001", async () => {
+		const u = await makeUser();
+		const [first] = await makeStakeItems(u, [900]);
+		const row = await InventoryItemModel.findById(first).lean();
+		await InventoryItemModel.insertMany(
+			Array.from({ length: GIVEAWAY_RULES.maxItems - 1 }, () => ({
+				itemId: row?.itemId,
+				steamId: u.steamId,
+				userId: u.userId,
+			}))
+		);
+		const all = async () =>
+			(await (await get("/stake-items/all", u.id)).json()) as StakeGroups;
+		const full = await all();
+		expect(full.total).toBe(5000);
+		expect(full.groups[0]?.ids).toHaveLength(5000);
+		await makeStakeItems(u, [100]);
+		const over = await all();
+		expect(over.total).toBe(5001);
+		expect(over.groups.flatMap((g) => g.ids)).toHaveLength(5000);
+	}, 60_000);
+
+	test("needs a session; a broken cursor is an error, not page one again", async () => {
+		const u = await makeUser();
+		expect((await get("/stake-items/all")).status).toBe(401);
+		const res = await get("/stake-items?cursor=nonsense", u.id);
+		expect(res.status).toBe(400);
+		expect(await errorCode(res)).toBe("INVALID_CURSOR");
+		expect(await pagesFrom(u.id, "")).toEqual([
+			{ items: [], nextCursor: null, total: 0 },
+		]);
 	});
 });
 
@@ -164,6 +283,29 @@ describe("POST /lottery/:id/tickets and /contribute", () => {
 		expect((await LotteryModel.findById(lottery._id).lean())?.pot).toBe(700);
 		expect(await inventoryOf(u.userId)).toHaveLength(0);
 	});
+
+	test("200 items go in at once; 201 → a message that names the limit, nothing is taken", async () => {
+		const u = await makeUser();
+		const lottery = await ensureOpenLottery();
+		const path = `/lottery/${lottery._id}/contribute`;
+		expect(LOTTERY_RULES.maxItems).toBe(200);
+		const items = await makeStakeItems(
+			u,
+			Array.from({ length: 201 }, () => 10)
+		);
+		const over = await post(path, u.id, { itemIds: items });
+		expect(over.status).toBe(400);
+		const { error } = (await over.json()) as { error: ErrorBody };
+		expect(error.code).toBe("TOO_MANY_ITEMS");
+		expect(error.message).toContain("at most 200 items");
+		expect(error.message).toContain("You picked 201: remove 1");
+		expect(await inventoryOf(u.userId)).toHaveLength(201);
+
+		const ok = await post(path, u.id, { itemIds: items.slice(1) });
+		expect(ok.status).toBe(200);
+		expect(await inventoryOf(u.userId)).toHaveLength(1);
+		expect((await LotteryModel.findById(lottery._id).lean())?.pot).toBe(2000);
+	}, 60_000);
 });
 
 describe("POST /giveaways and /giveaways/:id/join", () => {

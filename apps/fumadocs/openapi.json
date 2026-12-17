@@ -18463,7 +18463,7 @@
 								"properties": {
 									"items": {
 										"minItems": 1,
-										"maxItems": 10,
+										"maxItems": 2000,
 										"type": "array",
 										"items": {
 											"type": "string",
@@ -20781,7 +20781,7 @@
 								"properties": {
 									"itemIds": {
 										"minItems": 1,
-										"maxItems": 200,
+										"maxItems": 2000,
 										"type": "array",
 										"items": {
 											"type": "string",
@@ -21688,10 +21688,22 @@
 												],
 												"additionalProperties": false
 											}
+										},
+										"nextCursor": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"total": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
 										}
 									},
 									"required": [
-										"items"
+										"items",
+										"nextCursor"
 									],
 									"additionalProperties": false
 								}
@@ -21735,6 +21747,162 @@
 					"casino"
 				],
 				"summary": "Inventory items for the lottery pot or a giveaway",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 512
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 20,
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100
+						}
+					},
+					{
+						"in": "query",
+						"name": "search",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 100
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/casino/stake-items/all": {
+			"get": {
+				"operationId": "get_api_casino_stake_items_all",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"groups": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"ids": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
+													"item": {
+														"type": "object",
+														"properties": {
+															"description": {
+																"type": "string"
+															},
+															"id": {
+																"type": "string"
+															},
+															"image": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"price": {
+																"type": "number"
+															},
+															"quality": {
+																"type": "string"
+															},
+															"type": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"description",
+															"id",
+															"image",
+															"name",
+															"price",
+															"quality",
+															"type"
+														],
+														"additionalProperties": false
+													}
+												},
+												"required": [
+													"ids",
+													"item"
+												],
+												"additionalProperties": false
+											}
+										},
+										"total": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"groups",
+										"total"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"casino"
+				],
+				"summary": "All inventory items that match, for picking them at once",
 				"parameters": [
 					{
 						"in": "query",
@@ -97645,7 +97813,7 @@
 								"properties": {
 									"itemIds": {
 										"minItems": 1,
-										"maxItems": 50,
+										"maxItems": 2000,
 										"type": "array",
 										"items": {
 											"type": "string",
@@ -102182,7 +102350,7 @@
 									},
 									"myItems": {
 										"default": [],
-										"maxItems": 200,
+										"maxItems": 2000,
 										"type": "array",
 										"items": {
 											"type": "string",
@@ -105270,7 +105438,7 @@
 									},
 									"myItems": {
 										"default": [],
-										"maxItems": 200,
+										"maxItems": 2000,
 										"type": "array",
 										"items": {
 											"type": "string",
@@ -105297,7 +105465,7 @@
 									},
 									"theirItems": {
 										"default": [],
-										"maxItems": 200,
+										"maxItems": 2000,
 										"type": "array",
 										"items": {
 											"type": "string",
@@ -127627,7 +127795,7 @@
 									},
 									"items": {
 										"minItems": 1,
-										"maxItems": 5,
+										"maxItems": 2000,
 										"type": "array",
 										"items": {
 											"type": "string",

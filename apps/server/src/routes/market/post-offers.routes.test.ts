@@ -7,8 +7,10 @@ import { describe, expect, test } from "bun:test";
 import {
 	call,
 	codeOf,
+	type ErrorBody,
 	makePost,
 	makeUser,
+	ownItem,
 	type PostBody,
 	SECRET,
 	setupAppDatabase,
@@ -73,6 +75,33 @@ describe("offers and reports over HTTP", () => {
 			String((await InventoryItemModel.findById(hat.inv).lean())?.userId)
 		).toBe(sender.id);
 	});
+
+	test("an offer from a post: 200 items of mine go, 201 → the limit in words", async () => {
+		const owner = await makeUser();
+		const sender = await makeUser();
+		const { post } = await makePost(owner);
+		const { item } = await ownItem(owner, "Pile Hat");
+		const rows = await InventoryItemModel.insertMany(
+			Array.from({ length: 201 }, () => ({
+				itemId: item,
+				steamId: sender.steamId,
+				userId: sender.id,
+			}))
+		);
+		const mine = rows.map((r) => String(r._id));
+		const send = (myItems: string[]) =>
+			call("POST", `/market/posts/${post.id}/offers`, {
+				body: { myItems },
+				user: sender,
+			});
+		const over = await send(mine);
+		expect(over.status).toBe(400);
+		expect(((await over.json()) as ErrorBody).error).toMatchObject({
+			code: "TOO_MANY_ITEMS",
+			message: "At most 200 items per side.",
+		});
+		expect((await send(mine.slice(1))).status).toBe(201);
+	}, 60_000);
 
 	test("the ordinary trade route ignores a postId in its body: the secret check stays", async () => {
 		const owner = await makeUser();

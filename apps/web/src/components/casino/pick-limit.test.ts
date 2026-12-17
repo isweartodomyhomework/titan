@@ -1,30 +1,63 @@
 import { describe, expect, test } from "bun:test";
 
-import { addAll, itemsLine } from "./pick-limit";
+import {
+	addAll,
+	CONTRIBUTION,
+	copiesOf,
+	itemsLine,
+	shownLine,
+	togglePick,
+} from "./pick-limit";
 
 const rows = (n: number, from = 0) =>
 	Array.from({ length: n }, (_, i) => ({ id: `i${from + i}` }));
 
 describe("addAll", () => {
-	test("adds every shown item that is not picked yet, in order", () => {
-		expect(addAll(["i1"], rows(3))).toEqual({
-			ids: ["i1", "i0", "i2"],
-			left: 0,
-		});
+	test("adds every found item that is not picked yet, in order", () => {
+		expect(addAll(rows(1, 1), rows(3)).map((i) => i.id)).toEqual([
+			"i1",
+			"i0",
+			"i2",
+		]);
 	});
 
-	test("stops at the limit and says how many did not fit", () => {
-		const picked = rows(1190).map((r) => r.id);
-		const out = addAll(picked, rows(1300), 1200);
-		expect(out.ids).toHaveLength(1200);
-		expect(new Set(out.ids).size).toBe(1200);
-		expect(out.left).toBe(100);
+	test("stops at the limit", () => {
+		const out = addAll(rows(1190), rows(1300), 1200);
+		expect(out).toHaveLength(1200);
+		expect(new Set(out.map((i) => i.id)).size).toBe(1200);
 	});
 
-	test("1,200 items fit under the giveaway limit at once", () => {
-		const out = addAll([], rows(1200), 5000);
-		expect(out.ids).toHaveLength(1200);
-		expect(out.left).toBe(0);
+	test("5,000 items fit in a giveaway at once, the next one does not", () => {
+		expect(addAll([], rows(5000), 5000)).toHaveLength(5000);
+		expect(addAll(rows(5000), rows(1, 5000), 5000)).toHaveLength(5000);
+	});
+});
+
+describe("togglePick", () => {
+	test("adds up to the limit, takes out at any time", () => {
+		const full = togglePick(rows(199), { id: "i199" }, 200);
+		expect(full).toHaveLength(200);
+		expect(togglePick(full, { id: "over" }, 200)).toEqual(full);
+		expect(togglePick(full, { id: "i0" }, 200)).toHaveLength(199);
+	});
+});
+
+describe("copiesOf", () => {
+	test("one item per copy, with the copy's id", () => {
+		const hat = { id: "a1", name: "Hat" };
+		expect(copiesOf([{ ids: ["a1", "a2"], item: hat }])).toEqual([
+			{ id: "a1", name: "Hat" },
+			{ id: "a2", name: "Hat" },
+		]);
+	});
+});
+
+describe("shownLine", () => {
+	test("says how many are shown while some are not", () => {
+		expect(shownLine(100, 2431, false)).toBe("Showing 100 of 2,431 items");
+		expect(shownLine(100, 312, true)).toBe("Showing 100 of 312 items found");
+		expect(shownLine(2431, 2431, false)).toBe("2,431 items");
+		expect(shownLine(1, 1, true)).toBe("1 item found");
 	});
 });
 
@@ -37,6 +70,13 @@ describe("itemsLine", () => {
 	test("says what to remove above the limit", () => {
 		expect(itemsLine(5025, 5000)).toBe(
 			"A giveaway can hold at most 5,000 items. Remove 25 to create it."
+		);
+	});
+
+	test("a lottery contribution: exactly at its limit, and one over", () => {
+		expect(itemsLine(200, 200, CONTRIBUTION)).toBe("200 of up to 200 items");
+		expect(itemsLine(201, 200, CONTRIBUTION)).toBe(
+			"A contribution can hold at most 200 items. Remove 1 to send it."
 		);
 	});
 

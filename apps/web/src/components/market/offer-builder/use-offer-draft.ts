@@ -7,6 +7,7 @@ import {
 	type OfferDraft,
 	type Side,
 	type SideDraft,
+	withItems,
 } from "./offer-draft";
 
 /**
@@ -21,9 +22,9 @@ export function useOfferDraft(theirs: readonly string[] = []) {
 	const update = (side: Side, change: (s: SideDraft) => Partial<SideDraft>) =>
 		setDraft((d) => ({ ...d, [side]: { ...d[side], ...change(d[side]) } }));
 	return {
-		/** Adds inventory items to a side (after the ones already offered). */
+		/** Adds inventory items to a side, after the ones already offered, up to the limit. */
 		add: (side: Side, ids: string[]) =>
-			update(side, (s) => ({ items: [...s.items, ...ids] })),
+			update(side, (s) => ({ items: withItems(s.items, ids) })),
 		draft,
 		remove: (side: Side, id: string) =>
 			update(side, (s) => ({ items: s.items.filter((x) => x !== id) })),

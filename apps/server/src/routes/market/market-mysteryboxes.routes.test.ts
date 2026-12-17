@@ -118,6 +118,32 @@ describe("mystery box items from the inventory", () => {
 		);
 	});
 
+	test("50 items fill a box; 51 → the limit in words, nothing is taken", async () => {
+		const seller = await makeUser();
+		const item = await makeRouteItem();
+		const ids = await giveStakeItems(ownerOf(seller), item._id, 51);
+		const create = (itemIds: string[]) =>
+			call("POST", "/mysteryboxes", {
+				body: { itemIds, name: "Full", price: 1 },
+				user: seller,
+			});
+		const over = await create(ids);
+		expect(over.status).toBe(400);
+		expect(
+			((await over.json()) as { error: { message: string } }).error
+		).toMatchObject({
+			code: "MAX_ITEMS",
+			message: "A mystery box can hold at most 50 items.",
+		});
+		expect(await InventoryItemModel.countDocuments({ userId: seller.id })).toBe(
+			51
+		);
+		expect((await create(ids.slice(1))).status).toBe(201);
+		expect(await InventoryItemModel.countDocuments({ userId: seller.id })).toBe(
+			1
+		);
+	});
+
 	test("a withdrawn box gives the items back to the seller's inventory", async () => {
 		const seller = await makeUser();
 		const boxId = await makeBox(seller, 5);

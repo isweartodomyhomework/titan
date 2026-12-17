@@ -12,7 +12,13 @@ import { toast } from "@/lib/toast";
 
 import { ItemImage, ItemTooltip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
-import { autoAddError, availableEntries, type Side } from "./offer-draft";
+import {
+	autoAddError,
+	availableEntries,
+	roomFor,
+	SIDE_FULL,
+	type Side,
+} from "./offer-draft";
 
 /** The inventory query of the open tab. */
 interface InventorySource {
@@ -53,8 +59,10 @@ export function OfferInventoryPicker({
 		[source.data, search, selected]
 	);
 
+	const full = roomFor(selected.length) === 0;
+
 	const autoAdd = () => {
-		const error = autoAddError(autoCount, available.length);
+		const error = autoAddError(autoCount, available.length, selected.length);
 		if (error) {
 			toast.error(error);
 			return;
@@ -114,6 +122,11 @@ export function OfferInventoryPicker({
 				</div>
 			</div>
 			{children}
+			{full ? (
+				<p className="px-2 pt-2 text-muted-foreground text-xs" role="status">
+					{SIDE_FULL}
+				</p>
+			) : null}
 			<ScrollArea className="h-80">
 				{source.isPending ? (
 					<div className={GRID}>
@@ -143,9 +156,12 @@ export function OfferInventoryPicker({
 							key={e.inventoryItemId}
 							trigger={
 								<button
+									aria-disabled={full}
 									aria-label={`Add ${e.item.quality} ${plainText(e.item.name)}`}
-									className="rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-									onClick={() => addAt(e.inventoryItemId, i)}
+									className="rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+									onClick={() =>
+										full ? undefined : addAt(e.inventoryItemId, i)
+									}
 									type="button"
 								/>
 							}
