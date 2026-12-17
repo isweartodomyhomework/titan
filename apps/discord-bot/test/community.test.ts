@@ -266,9 +266,10 @@ describe("the activity count", () => {
 	});
 
 	test("keeps a slot the backend did not take for an hour, and logs it once", async () => {
-		const backend = { up: false };
+		// A set, so the check below reads the state at call time.
+		const outage = new Set(["503"]);
 		const { counter, later, logs, sent, write } = activitySetup(() => {
-			if (!backend.up) {
+			if (outage.has("503")) {
 				throw new Error("backend answered 503");
 			}
 			return { enabled: true };
@@ -284,7 +285,7 @@ describe("the activity count", () => {
 		expect(logs).toEqual([
 			"presence: activity is waiting: backend answered 503",
 		]);
-		backend.up = true;
+		outage.clear();
 		later(8);
 		await counter.flush();
 		// The first slot is 14 slots old by now and is dropped.
