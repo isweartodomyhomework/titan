@@ -1,18 +1,30 @@
 name: Desktop update test, repeated
 
 # scripts/release/update-test.ps1, run again and again over the Windows bundles
-# of a published release, on several clean runners at once: for failures that
-# come one run in a few (#737). Builds nothing, holds no secret, changes no
-# release. With trace on, Process Monitor records every access to
-# titan-desktop.exe, and a failed run prints them (scripts/release/file-trace.py).
+# of a published release, or of a Desktop release run started by hand (build),
+# on several clean runners at once: for failures that come one run in a few
+# (#737). Builds nothing, holds no secret, changes no release. With trace on,
+# Process Monitor records every access to titan-desktop.exe, and a failed run
+# prints them (scripts/release/file-trace.py). test=hold runs
+# scripts/release/hold-test.ps1 instead: the uninstaller while another process
+# holds the app.
 #
 #   gh workflow run desktop-update-loop.yml -f tag=desktop-v0.2.6 -f runs=5 -f runners=4 -f trace=true
+#   gh workflow run desktop-update-loop.yml -f build=<run id> -f test=hold
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: Release tag whose setup and MSI are tested
         default: desktop-v0.2.6
+      build:
+        description: Or the id of a Desktop release run whose Windows bundles are tested
+        default: ""
+      test:
+        description: update (update-test.ps1) or hold (hold-test.ps1)
+        type: choice
+        options: [update, hold]
+        default: update
       runs:
         description: Runs of the test on each runner
         default: "5"
@@ -46,6 +58,7 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -57,15 +70,24 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/release
           sparse-checkout-cone-mode: false
-      - name: Setup and MSI of the release
+      - name: Setup and MSI
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          BUILD: ${{ inputs.build }}
         run: |
-          if ($env:TAG -notmatch '^desktop-v\d+\.\d+\.\d+$') { throw "$env:TAG is not a desktop-v<x.y.z> tag" }
-          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --dir bundles --pattern '*-setup.exe' --pattern '*.msi'
+          if ($env:BUILD) {
+            if ($env:BUILD -notmatch '^\d+$') { throw "$env:BUILD is not a run id" }
+            gh run download $env:BUILD --repo $env:GITHUB_REPOSITORY --name desktop-windows-x86_64 --dir bundles
+          } else {
+            if ($env:TAG -notmatch '^desktop-v\d+\.\d+\.\d+$') { throw "$env:TAG is not a desktop-v<x.y.z> tag" }
+            gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --dir bundles --pattern '*-setup.exe' --pattern '*.msi'
+          }
           Get-ChildItem bundles | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }
+          $setup = Get-ChildItem bundles -Filter '*-setup.exe'
+          if ($setup.Name -notmatch '_(\d+\.\d+\.\d+)_') { throw "no version in $($setup.Name)" }
+          "VERSION=$($Matches[1])" >> $env:GITHUB_ENV
       - name: Process Monitor
         if: inputs.trace
         shell: pwsh
@@ -77,16 +99,28 @@ jobs:
           if ($sign.Status -ne 'Valid' -or $sign.SignerCertificate.Subject -notlike '*O=Microsoft Corporation*') { throw "Procmon64.exe is not signed by Microsoft: $($sign.Status)" }
           python -m pip install --quiet --disable-pip-version-check procmon-parser==0.4.0
           python scripts/release/file-trace.py config "$dir\titan.pmc"
-      - name: Update test, every run
+      - name: Hold test, every run
+        if: inputs.test == 'hold'
         shell: pwsh
         env:
-          TAG: ${{ inputs.tag }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if ($env:RUNS -notmatch '^\d{1,2}$' -or [int]$env:RUNS -lt 1) { throw 'runs must be 1 to 99' }
+          foreach ($run in 1..[int]$env:RUNS) {
+            Write-Host "::group::run $run of $env:RUNS"
+            pwsh -NoProfile -File scripts/release/hold-test.ps1 -Bundles bundles
+            if ($LASTEXITCODE) { throw "run $run failed" }
+            Write-Host '::endgroup::'
+          }
+      - name: Update test, every run
+        if: inputs.test == 'update'
+        shell: pwsh
+        env:
           RUNS: ${{ inputs.runs }}
           TRACE: ${{ inputs.trace }}
           RUNNER_NO: ${{ matrix.runner }}
         run: |
           if ($env:RUNS -notmatch '^\d{1,2}$' -or [int]$env:RUNS -lt 1) { throw 'runs must be 1 to 99' }
-          $version = $env:TAG -replace '^desktop-v', ''
           $procmon = "$env:RUNNER_TEMP\procmon\Procmon64.exe"
           $failed = @()
           foreach ($run in 1..[int]$env:RUNS) {
@@ -96,7 +130,7 @@ jobs:
               Start-Process $procmon -ArgumentList '/AcceptEula', '/Quiet', '/Minimized', '/BackingFile', $log, '/LoadConfig', "$env:RUNNER_TEMP\procmon\titan.pmc"
               & $procmon /AcceptEula /WaitForIdle
             }
-            pwsh -NoProfile -File scripts/release/update-test.ps1 -Bundles bundles -Version $version
+            pwsh -NoProfile -File scripts/release/update-test.ps1 -Bundles bundles -Version $env:VERSION
             $code = $LASTEXITCODE
             if ($env:TRACE -eq 'true') {
               & $procmon /AcceptEula /Terminate
