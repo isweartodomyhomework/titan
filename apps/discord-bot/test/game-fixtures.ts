@@ -85,8 +85,11 @@ export const PROFILE: Profile = {
 	xpIntoLevel: 8210,
 };
 
-export const profile = (over: Partial<Profile> = {}): ProfileLookup => ({
-	player: fixturePlayer(),
+export const profile = (
+	over: Partial<Profile> = {},
+	name?: string
+): ProfileLookup => ({
+	player: fixturePlayer(name ? { name } : {}),
 	profile: { ...PROFILE, ...over },
 	status: "ok",
 });

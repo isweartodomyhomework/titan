@@ -9,7 +9,7 @@ import {
 	page,
 } from "./frame";
 import { type CardNode, h, type Style } from "./h";
-import { oneLine, picture, tiles } from "./parts";
+import { NAME_LINE, oneLine, picture, tiles } from "./parts";
 import { COLORS, FONT } from "./theme";
 
 export const RANK_CARD_HEIGHT = 400;
@@ -54,13 +54,13 @@ export function rankCard(spec: RankSpec, assets: CardAssets): CardNode {
 			{ alignItems: "center", gap: 24, marginTop: 26 },
 			picture(assets.image(p.avatar), name, AVATAR),
 			h(
-				{ flexDirection: "column", flexGrow: 1, gap: 10, minWidth: 0 },
+				{ flexDirection: "column", flexGrow: 1, gap: 5, minWidth: 0 },
 				h(
 					{
 						color: COLORS.foreground,
 						fontSize: name.length > 16 ? 28 : 40,
 						fontWeight: 700,
-						lineHeight: 1.1,
+						lineHeight: NAME_LINE,
 						maxWidth: 400,
 						overflow: "hidden",
 						textOverflow: "ellipsis",

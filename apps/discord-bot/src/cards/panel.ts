@@ -8,6 +8,7 @@ import { type CardNode, h } from "./h";
 import {
 	bar,
 	column,
+	NAME_LINE,
 	oneLine,
 	picture,
 	rankCell,
@@ -183,7 +184,7 @@ function hero(
 				flexBasis: 0,
 				flexDirection: "column",
 				flexGrow: 1,
-				gap: 6,
+				gap: 2,
 				minWidth: 0,
 			},
 			h(
@@ -193,7 +194,7 @@ function hero(
 					color: COLORS.foreground,
 					fontSize: 32,
 					fontWeight: 700,
-					lineHeight: 1.15,
+					lineHeight: NAME_LINE,
 				})
 			),
 			...b.lines.map((line) => oneLine(line, MUTED))

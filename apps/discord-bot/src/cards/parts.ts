@@ -4,6 +4,13 @@ import { CONTENT_WIDTH, label } from "./frame";
 import { type CardNode, type Child, h, img, type Style } from "./h";
 import { COLORS, FONT } from "./theme";
 
+/**
+ * Line height of a player's or guild's name. The fallback font of Cyrillic and
+ * Greek is taller than the brand's: below 1.37 the box cuts off the tails of
+ * letters like "у" and "ф".
+ */
+export const NAME_LINE = 1.4;
+
 /** Text that keeps to one line and ends in "..." when the column is too narrow. */
 export function oneLine(text: string, style: Style = {}): CardNode {
 	return h(

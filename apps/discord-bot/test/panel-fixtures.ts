@@ -66,15 +66,18 @@ export const PANEL_SPECS: Record<string, CardSpec> = {
 	"profile-new-player": await panel(profileCommand, {
 		profile: () =>
 			Promise.resolve(
-				profile({
-					badges: [],
-					badgesOwned: 0,
-					guild: null,
-					hoursPlayed: null,
-					title: null,
-					xpForNextLevel: 2000,
-					xpIntoLevel: 0,
-				})
+				profile(
+					{
+						badges: [],
+						badgesOwned: 0,
+						guild: null,
+						hoursPlayed: null,
+						title: null,
+						xpForNextLevel: 2000,
+						xpIntoLevel: 0,
+					},
+					"Друг Фёдора"
+				)
 			),
 	}),
 	challenge: await panel(challengeCommand),
