@@ -207,15 +207,20 @@ export function App() {
 					<Sidebar caption={caption} onNavigate={go} page={page} />
 					<div
 						className={cn(
-							"flex min-w-0 flex-1 flex-col",
+							"relative flex min-w-0 flex-1 flex-col",
 							caption === "native" && "pt-2"
 						)}
 					>
+						{/* #710: the page runs up behind the window buttons (Windows)
+						    or the top of the window (macOS), which floats over it
+						    as a drag region; pages leave --ln-caption of room. */}
 						{caption === "custom" ? <TitleBar /> : null}
 						{caption === "overlay" ? (
-							// macOS: the strip above the page moves the window, like
-							// the title bar the overlay replaces.
-							<div className="h-8 shrink-0" data-tauri-drag-region />
+							<div
+								className="absolute inset-x-0 top-0 z-30 h-(--ln-caption)"
+								data-slot="window-caption"
+								data-tauri-drag-region
+							/>
 						) : null}
 						<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
 							<main

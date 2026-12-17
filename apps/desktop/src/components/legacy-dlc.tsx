@@ -91,7 +91,7 @@ async function downloadFresh(packs: PackView[]) {
 
 function Notice({ actions, text }: { actions: ReactNode; text: string }) {
 	return (
-		<div className="shrink-0 px-8 pt-5">
+		<div className="ln-legacy shrink-0 px-8">
 			<Alert role="status">
 				<div className="flex min-w-0 items-center gap-3">
 					<ArchiveIcon aria-hidden className="size-4 shrink-0" />

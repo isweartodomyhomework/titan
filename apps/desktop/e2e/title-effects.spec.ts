@@ -44,7 +44,9 @@ async function saveTheme(page: Page, theme: "light" | "dark") {
 
 /** Top of the box, px from the top of the window. */
 async function top(page: Page, selector: string): Promise<number> {
-	const box = await page.locator(selector).first().boundingBox();
+	const target = page.locator(selector).first();
+	await expect(target).toBeVisible();
+	const box = await target.boundingBox();
 	if (!box) {
 		throw new Error(`${selector} is not on screen`);
 	}
@@ -52,7 +54,9 @@ async function top(page: Page, selector: string): Promise<number> {
 }
 
 async function bottom(page: Page, selector: string): Promise<number> {
-	const box = await page.locator(selector).first().boundingBox();
+	const target = page.locator(selector).first();
+	await expect(target).toBeVisible();
+	const box = await target.boundingBox();
 	if (!box) {
 		throw new Error(`${selector} is not on screen`);
 	}
@@ -181,11 +185,16 @@ test.describe("seasonal effects", () => {
 });
 
 test.describe("pages scroll under a header veil", () => {
-	for (const id of PAGES) {
-		test(`${id}: the veil is there and the content starts below it`, async ({
+	for (const [id, caption] of PAGES.flatMap((p) =>
+		(["native", "caption-custom", "caption-overlay"] as const).map(
+			(c) => [p, c] as const
+		)
+	)) {
+		test(`${id} (${caption}): the veil is there and the content starts below it`, async ({
 			page,
 		}) => {
-			await open(page, id, ["no-auto-update", "signed-in"]);
+			const mocks = ["no-auto-update", "signed-in"];
+			await open(page, id, caption === "native" ? mocks : [...mocks, caption]);
 			await expect(veil(page)).toHaveCount(1);
 			await expect(veil(page)).toHaveCSS("pointer-events", "none");
 			const veilBottom = await bottom(page, "[data-slot='page-veil']:visible");

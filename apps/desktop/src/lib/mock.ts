@@ -65,7 +65,8 @@ export function mockListen<E extends keyof Events>(
  * - `chat-empty`, `chat-no-channels`: Global alone and quiet; no channels;
  * - `emotes-error`: the emote menu fails to load;
  * - `staff`: a moderator (may delete chat lines); `big-balances`: a huge wallet;
- * - `caption-custom`: the UI draws the window caption (Windows 10);
+ * - `caption-custom`: the UI draws the window buttons over the page
+ *   (Windows); `caption-overlay`: macOS's traffic lights over the app;
  * - `no-auto-update`: auto-update content is off;
  * - `legacy-dlc`: see mock-legacy.ts;
  * - `update-downloading`, `update-ready`: see mock-updates.ts;

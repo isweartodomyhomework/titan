@@ -261,6 +261,7 @@ pub fn run() {
             chat::chat_stream_close,
             window_chrome::window_chrome,
             window_chrome::set_window_chrome,
+            window_chrome::snap_layouts,
             updater::update_status,
             updater::check_for_update,
             updater::install_update,

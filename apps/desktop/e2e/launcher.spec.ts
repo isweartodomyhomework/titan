@@ -1,5 +1,6 @@
 // Signed-in launcher features against the browser mock (src/lib/mock-account.ts):
-// chat, the bell, the account menu and devices, and the drawn window caption.
+// chat, the bell, the account menu and devices. The window caption has its
+// own file (window-caption.spec.ts).
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -403,26 +404,5 @@ test.describe("sidebar account", () => {
 		await expect(
 			page.getByRole("button", { name: "Sign in with titan" })
 		).toBeVisible();
-	});
-});
-
-test.describe("window caption", () => {
-	test("Windows 11 keeps the system caption: no drawn buttons", async ({
-		page,
-	}) => {
-		await open(page, "content", []);
-		await expect(page.getByRole("button", { name: "Minimise" })).toHaveCount(0);
-	});
-
-	test("Windows 10 draws the caption in the app header", async ({ page }) => {
-		await open(page, "content", ["caption-custom"]);
-		await expect(page.getByRole("button", { name: "Minimise" })).toBeVisible();
-		await expect(page.getByRole("button", { name: "Close" })).toBeVisible();
-		await page.getByRole("button", { name: "Maximise" }).click();
-		await expect(page.getByRole("button", { name: "Restore" })).toBeVisible();
-		const close = page.getByRole("button", { name: "Close" });
-		await close.hover();
-		// Windows 10's close red, #E81123 (design spec).
-		await expect(close).toHaveCSS("background-color", "rgb(232, 17, 35)");
 	});
 });

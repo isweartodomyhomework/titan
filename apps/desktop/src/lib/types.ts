@@ -281,9 +281,11 @@ export interface SessionList {
 }
 
 /**
- * How the window frame is drawn (`window_chrome`): `tinted` = the Windows 11
- * caption painted in the app's colours, `custom` = the UI draws the caption
- * (Windows 10), `native` = the platform's own title bar.
+ * How the window frame is drawn (`window_chrome`): `custom` = the UI draws
+ * the window buttons over the page (Windows, #710), `overlay` = macOS's
+ * traffic lights over the app, `native` = the platform's own title bar
+ * (Linux), `tinted` = the Windows 11 caption painted in the app's colours
+ * (only when forced with TITAN_CAPTION).
  */
 export type CaptionMode = "tinted" | "custom" | "overlay" | "native";
 
@@ -439,6 +441,7 @@ export interface Commands extends GameCommands, HudCommands, InstallCommands {
 	site_view_place: { args: { area: SiteArea | null }; result: null };
 	site_view_reload: { args: undefined; result: null };
 	site_view_theme: { args: { dark: boolean }; result: null };
+	snap_layouts: { args: undefined; result: boolean };
 	start_sign_in: { args: undefined; result: null };
 	toggle_favorite: {
 		args: { address: string; name: string; serverId?: string };

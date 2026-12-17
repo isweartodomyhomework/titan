@@ -104,6 +104,7 @@
     "allow-chat-stream-close",
     "allow-window-chrome",
     "allow-set-window-chrome",
+    "allow-snap-layouts",
     "allow-update-status",
     "allow-check-for-update",
     "allow-install-update"

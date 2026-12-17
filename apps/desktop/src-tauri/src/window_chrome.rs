@@ -1,19 +1,23 @@
-//! A window frame that blends into the app, the way Orchard does it
-//! (jiaweing/orchard, `UI/WindowCaption.cs`):
+//! A window frame that is part of the page, the way Backstage and Ground do
+//! it (#710): no solid strip along the top, the pages run up to the top edge
+//! of the window and scroll under the window buttons, with only the page's
+//! progressive blur (`components/page.css`) behind them.
 //!
-//! - Windows 11: the native caption stays (snap layouts, double-click to
-//!   maximise, native button states) but DWM paints it in the app's own
-//!   frame colour, with dark-mode glyphs, no title text, no icon and no
-//!   border line.
-//! - Windows 10: the native caption can't be coloured, so the window drops
-//!   it and the UI draws its own caption strip with the three buttons
-//!   (`src/components/title-bar.tsx`); dragging, Aero snap and double-click
-//!   go through Windows itself (`startDragging`).
+//! - Windows (10 and 11): the window drops the native caption and the UI
+//!   draws the three buttons over the page (`src/components/title-bar.tsx`);
+//!   dragging, Aero snap and double-click go through Windows itself
+//!   (`startDragging`). On Windows 11 a hover on Maximise opens the snap
+//!   layouts (`snap_layouts`), as the native button does, and the corners
+//!   stay round.
 //! - macOS: the title bar is transparent over the app (`titleBarStyle:
 //!   Overlay`, `hiddenTitle` and `trafficLightPosition` in tauri.conf.json),
 //!   so the traffic lights sit on the sidebar; the UI leaves room for them and
-//!   makes the top strip a drag region.
+//!   makes the top of the page a drag region.
 //! - Linux keeps its native title bar, following the app theme.
+//!
+//! `tinted` (Windows 11 only, never the default since #710) keeps the native
+//! caption and has DWM paint it in the page colour, as Orchard does
+//! (jiaweing/orchard, `UI/WindowCaption.cs`).
 //!
 //! `TITAN_CAPTION=custom|tinted|native` forces a mode on Windows (tests,
 //! screenshots).
@@ -35,9 +39,9 @@ const REVEAL_FALLBACK: Duration = Duration::from_secs(5);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CaptionMode {
-    /// Native caption coloured by DWM (Windows 11).
+    /// Native caption coloured by DWM (Windows 11, only when forced).
     Tinted,
-    /// No native caption: the UI draws it (Windows 10).
+    /// No native caption: the UI draws the buttons over the page (Windows).
     Custom,
     /// macOS: transparent title bar, traffic lights over the sidebar.
     Overlay,
@@ -79,11 +83,13 @@ pub fn reveal_once<R: Runtime>(window: &Window<R>) -> bool {
     first
 }
 
-/// First Windows build whose DWM can colour the caption (Windows 11 21H2).
+/// First Windows build whose DWM can colour the caption and that has snap
+/// layouts (Windows 11 21H2).
 pub const FIRST_TINTABLE_BUILD: u32 = 22000;
 
 /// Mode for this platform / Windows build, unless `forced` names one.
 /// macOS always overlays: its title bar style is fixed in tauri.conf.json.
+/// Every Windows build draws its own caption over the page (#710).
 pub fn choose_mode(windows_build: Option<u32>, macos: bool, forced: Option<&str>) -> CaptionMode {
     if macos {
         return CaptionMode::Overlay;
@@ -95,7 +101,6 @@ pub fn choose_mode(windows_build: Option<u32>, macos: bool, forced: Option<&str>
         _ => {}
     }
     match windows_build {
-        Some(build) if build >= FIRST_TINTABLE_BUILD => CaptionMode::Tinted,
         Some(_) => CaptionMode::Custom,
         None => CaptionMode::Native,
     }
@@ -171,6 +176,21 @@ mod dwm {
             xor_bits: *const u8,
         ) -> *mut c_void;
         fn SendMessageW(hwnd: *mut c_void, msg: u32, wparam: usize, lparam: isize) -> isize;
+        fn keybd_event(vk: u8, scan: u8, flags: u32, extra: usize);
+    }
+    const VK_LWIN: u8 = 0x5B;
+    const VK_Z: u8 = 0x5A;
+    const KEYEVENTF_KEYUP: u32 = 0x2;
+
+    /// Win+Z: the snap layouts of the focused window (Windows 11).
+    pub fn press_win_z() {
+        // SAFETY: plain virtual-key events, pressed and released in order.
+        unsafe {
+            keybd_event(VK_LWIN, 0, 0, 0);
+            keybd_event(VK_Z, 0, 0, 0);
+            keybd_event(VK_Z, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0);
+        }
     }
     const WM_SETICON: u32 = 0x0080;
     const ICON_SMALL: usize = 0;
@@ -262,6 +282,14 @@ pub fn init<R: Runtime>(window: &Window<R>) -> CaptionMode {
             // Keeps the drop shadow (and the Windows 10 1px frame) around
             // the undecorated window.
             let _ = window.set_shadow(true);
+            #[cfg(windows)]
+            if windows_build().is_some_and(|b| b >= FIRST_TINTABLE_BUILD) {
+                if let Ok(hwnd) = window.hwnd() {
+                    if !dwm::set_u32(hwnd.0, dwm::DWMWA_WINDOW_CORNER_PREFERENCE, dwm::DWMWCP_ROUND) {
+                        log::debug!("DWM refused the corner preference");
+                    }
+                }
+            }
         }
         CaptionMode::Tinted => {
             #[cfg(windows)]
@@ -281,11 +309,33 @@ pub fn init<R: Runtime>(window: &Window<R>) -> CaptionMode {
     mode
 }
 
-/// How the window frame is drawn: the UI draws its own caption strip only for
+/// How the window frame is drawn: the UI draws its own window buttons only for
 /// `custom`.
 #[tauri::command]
 pub fn window_chrome(slot: State<'_, ChromeSlot>) -> CaptionMode {
     slot.0
+}
+
+/// Opens the Windows 11 snap layouts for this window (Win+Z), as a hover on
+/// the native Maximise button does; the drawn Maximise button asks for it
+/// after a short hover. Does nothing on Windows 10, other systems and the
+/// other caption modes. Only keyboard input to Windows itself: the shortcut
+/// acts on the focused window, which is this one while its button is hovered.
+#[tauri::command]
+pub fn snap_layouts<R: Runtime>(window: Window<R>, slot: State<'_, ChromeSlot>) -> bool {
+    if slot.0 != CaptionMode::Custom || !windows_build().is_some_and(|b| b >= FIRST_TINTABLE_BUILD) {
+        return false;
+    }
+    if !window.is_focused().unwrap_or(false) {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        dwm::press_win_z();
+        true
+    }
+    #[cfg(not(windows))]
+    false
 }
 
 /// Follows the app theme: `dark` for the caption glyphs (and the native title
@@ -361,8 +411,9 @@ mod tests {
 
     #[test]
     fn mode_follows_the_windows_build() {
-        assert_eq!(choose_mode(Some(26100), false, None), CaptionMode::Tinted);
-        assert_eq!(choose_mode(Some(22000), false, None), CaptionMode::Tinted);
+        // #710: every Windows build draws its caption over the page.
+        assert_eq!(choose_mode(Some(26100), false, None), CaptionMode::Custom);
+        assert_eq!(choose_mode(Some(22000), false, None), CaptionMode::Custom);
         assert_eq!(choose_mode(Some(19045), false, None), CaptionMode::Custom);
         assert_eq!(choose_mode(None, false, None), CaptionMode::Native);
     }
@@ -380,7 +431,8 @@ mod tests {
         assert_eq!(choose_mode(Some(26100), false, Some("native")), CaptionMode::Native);
         assert_eq!(choose_mode(Some(19045), false, Some("tinted")), CaptionMode::Custom);
         assert_eq!(choose_mode(None, false, Some("custom")), CaptionMode::Native);
-        assert_eq!(choose_mode(Some(26100), false, Some("bogus")), CaptionMode::Tinted);
+        assert_eq!(choose_mode(Some(26100), false, Some("tinted")), CaptionMode::Tinted);
+        assert_eq!(choose_mode(Some(26100), false, Some("bogus")), CaptionMode::Custom);
     }
 
     #[test]

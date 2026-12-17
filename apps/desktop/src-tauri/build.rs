@@ -82,6 +82,7 @@ const COMMANDS: &[&str] = &[
     "chat_stream_close",
     "window_chrome",
     "set_window_chrome",
+    "snap_layouts",
     "update_status",
     "check_for_update",
     "install_update",

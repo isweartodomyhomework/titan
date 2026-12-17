@@ -2,7 +2,8 @@
 // window_chrome}.rs), split out of mock.ts. Scenarios: `notifications-error`,
 // `chat-error`, `chat-offline`, `chat-send-fails`, `chat-empty`,
 // `chat-no-channels`, `emotes-error`, `caption-custom` (the UI draws the
-// window caption), `big-balances`.
+// window buttons over the page, Windows), `caption-overlay` (macOS),
+// `big-balances`.
 import type { ChatAuthor, ChatMessage } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
@@ -25,6 +26,7 @@ type Names =
 	| "revoke_session"
 	| "set_window_chrome"
 	| "sign_out"
+	| "snap_layouts"
 	| "start_sign_in"
 	| "window_chrome";
 
@@ -467,14 +469,23 @@ export function createAccountMock(
 			session.signOut();
 			return null;
 		},
+		// Windows 11's snap layouts: marked on the page for the tests.
+		snap_layouts: () => {
+			document.documentElement.setAttribute("data-mock-snap", "shown");
+			return true;
+		},
 		start_sign_in: () => {
 			if (!scenarios.has("sign-in-waits")) {
 				setTimeout(session.signIn, 800);
 			}
 			return null;
 		},
-		window_chrome: () =>
-			scenarios.has("caption-custom") ? "custom" : "native",
+		window_chrome: () => {
+			if (scenarios.has("caption-custom")) {
+				return "custom";
+			}
+			return scenarios.has("caption-overlay") ? "overlay" : "native";
+		},
 	};
 	return { commands };
 }

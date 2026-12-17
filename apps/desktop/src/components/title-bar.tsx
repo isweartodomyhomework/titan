@@ -1,14 +1,20 @@
-// The window caption the UI draws itself where the platform can't tint its
-// own (Windows 10, `window_chrome` = "custom"): a drag strip in the frame
-// colour with Windows-style 46×32 minimise / maximise / close buttons and
-// the system's own Segoe MDL2 glyphs, like Orchard's caption. Double-clicking
-// the strip maximises (Tauri's drag region handles it). The window has no
-// frame to grab then, so thin strips along its edges resize it.
+// The window caption on Windows (`window_chrome` = "custom", #710): no strip
+// of its own. Like Backstage and Ground, the page runs up to the top of the
+// window and scrolls under it; only the page's progressive blur (page.css)
+// sits behind the Windows-style 46×32 minimise / maximise / close buttons,
+// drawn with the system's own Segoe MDL2 glyphs. The top of the page is the
+// drag region: dragging, Aero snap and double-click to maximise go through
+// Windows. A hover on Maximise opens Windows 11's snap layouts, as on the
+// native button. The window has no frame to grab, so thin strips along its
+// edges resize it.
 import type { Window as AppWindow } from "@tauri-apps/api/window";
 import { cn } from "cn";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { isTauri } from "../lib/tauri";
+import { call, isTauri } from "../lib/tauri";
+
+/** Hover time on Maximise before the snap layouts open (Windows 11's own). */
+const SNAP_HOVER_MS = 600;
 
 async function appWindow(): Promise<AppWindow | null> {
 	if (!isTauri()) {
@@ -98,14 +104,36 @@ function ResizeEdges() {
 	));
 }
 
+/** Windows 11's snap layouts after a hover on Maximise; cancelled on leave. */
+function useSnapHover() {
+	const timer = useRef<number | undefined>(undefined);
+	const cancel = () => {
+		window.clearTimeout(timer.current);
+		timer.current = undefined;
+	};
+	useEffect(() => () => window.clearTimeout(timer.current), []);
+	const start = () => {
+		cancel();
+		timer.current = window.setTimeout(() => {
+			timer.current = undefined;
+			call("snap_layouts").catch(() => {
+				// Optional: the button still maximises.
+			});
+		}, SNAP_HOVER_MS);
+	};
+	return { cancel, start };
+}
+
 export function TitleBar() {
 	const { focused, maximized, setMaximized } = useWindowState();
+	const snap = useSnapHover();
 	const run = (action: (win: AppWindow) => Promise<void>) => {
 		appWindow().then((win) => (win ? action(win) : undefined));
 	};
 	return (
 		<div
-			className="flex h-8 shrink-0 items-stretch"
+			className="absolute inset-x-0 top-0 z-30 flex h-(--ln-caption) items-stretch"
+			data-slot="window-caption"
 			data-tauri-drag-region
 			data-window-focused={focused}
 		>
@@ -122,11 +150,16 @@ export function TitleBar() {
 			<button
 				aria-label={maximized ? "Restore" : "Maximise"}
 				className="ln-caption-btn"
-				onClick={() =>
-					isTauri()
-						? run((win) => win.toggleMaximize())
-						: setMaximized((value) => !value)
-				}
+				onClick={() => {
+					snap.cancel();
+					if (isTauri()) {
+						run((win) => win.toggleMaximize());
+					} else {
+						setMaximized((value) => !value);
+					}
+				}}
+				onPointerEnter={snap.start}
+				onPointerLeave={snap.cancel}
 				type="button"
 			>
 				<Glyph code={maximized ? GLYPH.restore : GLYPH.maximize} />

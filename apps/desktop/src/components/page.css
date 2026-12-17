@@ -11,14 +11,35 @@ main:has(> .ln-page) {
 	isolation: isolate;
 }
 
-/* The header's height and 1.6rem more under a header (`--ln-header-room`).
-   A page without a header starts at the title bar, and its own top padding
-   (at least 1rem) is where the veil fades out. */
+/* #710: on Windows and macOS there is no title bar strip. The page runs up to
+   the top of the window, under the window buttons (components/title-bar.tsx)
+   or the traffic lights' drag region, which float over it; only the veil
+   below sits behind them. Pages keep `--ln-caption-room` free at their top,
+   where what scrolls passes under. The old Titan 2 DLC notice, when it
+   shows, takes that room above the page instead. */
+[data-caption="custom"],
+[data-caption="overlay"] {
+	--ln-caption: 2rem;
+}
+main {
+	--ln-caption-room: var(--ln-caption, 0px);
+}
+main:has(> .ln-legacy) {
+	--ln-caption-room: 0px;
+}
+.ln-legacy {
+	padding-top: calc(var(--ln-caption, 0px) + 1.25rem);
+}
+
+/* The header's height and 1.6rem more under a header (`--ln-header-room`,
+   the window buttons' room included). A page without a header keeps the
+   window buttons' room, and its own top padding (at least 1rem) is where
+   the veil fades out. */
 .ln-page-veil {
 	position: absolute;
 	inset: 0 0 auto;
 	z-index: 1;
-	height: 1rem;
+	height: calc(var(--ln-caption-room, 0px) + 1rem);
 	pointer-events: none;
 	background: linear-gradient(
 		to bottom,
@@ -83,6 +104,29 @@ main:has(> .ln-page) {
 	flex: none;
 	grid-column: 1 / -1;
 	height: var(--ln-header-room);
+	content: "";
+}
+
+/* A page without a header: the window buttons' room at the start of its
+   scroll area, the same way. */
+[data-caption="custom"]
+	.ln-page:not([data-under-header])
+	> [data-slot="page-body"],
+[data-caption="overlay"]
+	.ln-page:not([data-under-header])
+	> [data-slot="page-body"] {
+	scroll-padding-top: var(--ln-caption-room);
+}
+[data-caption="custom"]
+	.ln-page:not([data-under-header])
+	> [data-slot="page-body"]::before,
+[data-caption="overlay"]
+	.ln-page:not([data-under-header])
+	> [data-slot="page-body"]::before {
+	display: block;
+	flex: none;
+	grid-column: 1 / -1;
+	height: var(--ln-caption-room);
 	content: "";
 }
 

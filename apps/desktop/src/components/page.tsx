@@ -17,7 +17,8 @@ import "./page.css";
 /*
  * Pages scroll under their header, as in Backstage: the header floats over
  * the top of the page body, and a veil (page.css) fades and blurs what
- * passes under it. The header's height is measured here and added back as
+ * passes under it. On Windows and macOS the page also runs up under the
+ * window buttons (#710): the header starts `--ln-caption-room` lower. The header's height is measured here and added back as
  * room at the top of the scroll area, so the content starts fully in view.
  * One page shows at a time, so one height is kept: 0 while none has a header.
  */
@@ -63,7 +64,9 @@ export function PageHeader({
 			setHeaderHeight(Math.ceil(header.getBoundingClientRect().height));
 		measure();
 		const observer = new ResizeObserver(measure);
-		observer.observe(header);
+		// The border box: the window buttons' room is top padding, which
+		// grows when the caption mode arrives (a content-box watch misses it).
+		observer.observe(header, { box: "border-box" });
 		return () => {
 			observer.disconnect();
 			setHeaderHeight(0);
@@ -71,7 +74,7 @@ export function PageHeader({
 	}, []);
 	return (
 		<header
-			className="ln-header relative z-[2] flex items-end justify-between gap-4 px-8 pt-8"
+			className="ln-header relative z-[2] flex items-end justify-between gap-4 px-8 pt-[calc(var(--ln-caption-room,0px)+2rem)]"
 			ref={ref}
 			style={{ marginBottom: -height }}
 		>
@@ -98,8 +101,8 @@ export function PageHeader({
  * matches the element it is on); classes inside it match PageBody.
  *
  * It sits in a frame that holds the veil over its top edge: the header's
- * height and 1.6rem more under a header, a short fade into the title bar on
- * a page without one.
+ * height and 1.6rem more under a header, the window buttons' room and a short
+ * fade on a page without one.
  */
 export function PageBody({
 	children,

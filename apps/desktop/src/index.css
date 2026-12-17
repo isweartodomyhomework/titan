@@ -43,8 +43,9 @@
 
 /*
  * The window is one surface right up to the frame: the sidebar has no fill of
- * its own, the page has no panel, and the Windows 11 caption is tinted the
- * same (src-tauri/src/window_chrome.rs), so the sidebar runs the full height.
+ * its own, the page has no panel, and there is no title bar strip: the page
+ * runs up under the window buttons (#710, src-tauri/src/window_chrome.rs),
+ * so the sidebar and the page both run the full height.
  * No page gutter either (the site's `scrollbar-gutter: stable` left a 10 px
  * strip at the right edge).
  */
