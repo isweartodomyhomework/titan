@@ -7,8 +7,10 @@ import { MODE_AMOUNT_CODES } from "./mode-amount-codes";
  * Law module codes whose points are amounts (damage, healing, distance, money…)
  * rather than occurrences: the ONE list behind every progress plausibility
  * cap (§9.3), for `quest:*` (`lawModuleClass`) and `challenge:*` / `community:*` /
- * `contract:*` (`progressCapPerMinute`), so the same objective is capped the
- * same way everywhere.
+ * `contract:*` (`progressCap`), so the same objective is capped the
+ * same way everywhere. Codes the plugin sends at a fixed pace (`play_time`,
+ * `distance`, `distance_air`) also have their own lower rate cap for
+ * `challenge:*` / `community:*` / `contract:*` (`LAW_PROGRESS_RATE_CAPS`).
  */
 export const LAW_AMOUNT_CODES = [
 	"absorb_damage",

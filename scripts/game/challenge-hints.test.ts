@@ -1,8 +1,8 @@
 // Challenge progress hints (titan-challenges): distance counts every half
 // second and play time every minute, so the hint and the tick wait at least
-// 30 s per player and challenge. A new step (a tenth of the goal) and the goal
-// show at once, and every point is still counted. Source pins: there is no
-// SourcePawn VM in CI.
+// 30 s per player and challenge. A new step (a tenth of the goal) and reaching
+// the goal show at once, and every point is still counted. Source pins: there
+// is no SourcePawn VM in CI.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,10 +33,24 @@ describe("challenge progress hints", () => {
 	test("a new step or the goal shows at once", () => {
 		const due = between(progress, "bool Progress_HintDue", "\n}\n");
 		expect(due).toContain(
-			"bool step = current >= goal || Progress_Step(before, goal) != Progress_Step(current, goal);"
+			"bool reached = goal > 0 && before < goal && current >= goal;"
+		);
+		expect(due).toContain(
+			"bool step = reached || Progress_Step(before, goal) != Progress_Step(current, goal);"
 		);
 		expect(due).toContain("if (!step && ");
 		expect(due).toContain("now + CHALLENGE_HINT_GAP");
+	});
+
+	test("past the goal or with no goal, every point waits for the gap (#727)", () => {
+		// A community week keeps counting after its goal: crossing the goal shows
+		// once, then there are no more steps (the step stops at the goal) and a
+		// goal of 0 has none at all.
+		const step = between(progress, "static int Progress_Step", "\n}\n");
+		expect(step).toContain("if (goal <= 0)\n\t{\n\t\treturn 0;\n\t}");
+		expect(step).toContain("return value >= goal ? CHALLENGE_HINT_STEPS : ");
+		const due = between(progress, "bool Progress_HintDue", "\n}\n");
+		expect(due).not.toContain("bool step = current >= goal");
 	});
 
 	test("each challenge waits on its own, and the counter is added first", () => {

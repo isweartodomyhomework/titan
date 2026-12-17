@@ -137,7 +137,9 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
  * would show a hint and a tick every time. Show them at most once per
  * CHALLENGE_HINT_GAP seconds for each player and challenge, but always at
  * once when progress enters a new step (a tenth of the goal) or reaches the
- * goal. Only the hint and the tick wait; every point is still counted.
+ * goal. Past the goal (a community week keeps counting) and with no goal there
+ * are no more steps, so the gap applies. Only the hint and the tick wait;
+ * every point is still counted.
  */
 bool Progress_HintDue(int client, const char[] id, int before, int current, int goal)
 {
@@ -147,7 +149,8 @@ bool Progress_HintDue(int client, const char[] id, int before, int current, int 
 	}
 	float now = GetEngineTime();
 	float next;
-	bool step = current >= goal || Progress_Step(before, goal) != Progress_Step(current, goal);
+	bool reached = goal > 0 && before < goal && current >= goal;
+	bool step = reached || Progress_Step(before, goal) != Progress_Step(current, goal);
 	if (!step && g_hHintNext[client].GetValue(id, next) && now < next)
 	{
 		return false;
@@ -158,5 +161,9 @@ bool Progress_HintDue(int client, const char[] id, int before, int current, int 
 
 static int Progress_Step(int value, int goal)
 {
-	return goal > 0 ? RoundToFloor(float(value) * float(CHALLENGE_HINT_STEPS) / float(goal)) : 0;
+	if (goal <= 0)
+	{
+		return 0;
+	}
+	return value >= goal ? CHALLENGE_HINT_STEPS : RoundToFloor(float(value) * float(CHALLENGE_HINT_STEPS) / float(goal));
 }

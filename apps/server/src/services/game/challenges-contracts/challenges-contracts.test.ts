@@ -26,6 +26,7 @@ import {
 	ChallengesSectionSchema,
 	CommunitySectionSchema,
 	CommunityServerSectionSchema,
+	LIMITS,
 } from "@hype/game-contract";
 
 import { createSimServer } from "../testing/sim";
@@ -266,7 +267,7 @@ describe("challenges.quick.win", () => {
 
 /* -------------------------------- community -------------------------------- */
 
-async function seedWeek(goal = 100) {
+async function seedWeek(goal = 100, module = "kill") {
 	const challenge = await CommunityChallengeModel.create({
 		name: "Kill 100 robots",
 		points: goal,
@@ -274,7 +275,7 @@ async function seedWeek(goal = 100) {
 	await GameCommunityLawModel.create({
 		challengeId: challenge._id,
 		filter: { v: 1 },
-		module: "kill",
+		module,
 	});
 	const week = await CommunityChallengeWeekModel.create({
 		challengeId: challenge._id,
@@ -404,6 +405,62 @@ describe("community", () => {
 		}).lean();
 		expect(event?.clamped).toBe(true);
 	});
+
+	// #727: play_time and distance are amount codes, but the plugin sends them
+	// at a fixed pace, so they have their own cap instead of 50 000/min.
+	for (const { burst, module, perMinute } of [
+		{ burst: 2, module: "play_time", perMinute: 1 },
+		{ burst: 120, module: "distance", perMinute: 120 },
+		{ burst: 120, module: "distance_air", perMinute: 120 },
+	]) {
+		test(`${module}: a burst over its own cap is clamped`, async () => {
+			await join(A);
+			const weekId = await seedWeek(1_000_000, module);
+			suite.sim.counter(A, `community:${weekId}`, 999_999);
+			suite.sim.flushCounters(A, {
+				from: suite.sim.now() - 15,
+				to: suite.sim.now(),
+			});
+			await suite.sim.flush();
+			// perMinute × 0.25 min + burst (not the 50 000/min magnitude cap).
+			const week = await CommunityChallengeWeekModel.findById(weekId).lean();
+			expect(week?.progress).toBe(Math.floor(perMinute / 4 + burst));
+			const event = await GameEventModel.findOne({
+				type: "counters.delta",
+			}).lean();
+			expect(event?.clamped).toBe(true);
+		});
+
+		test(`${module}: the plugin's full honest rate is never clamped`, async () => {
+			// 9 minutes on a team, flushed every 30 s at the plugin's top pace
+			// (play_time 1/min, distance 2/s). The session starts as far back as
+			// a new install's first event may (firstSeenSlackSeconds).
+			const start = suite.sim.now() - (LIMITS.firstSeenSlackSeconds - 10);
+			suite.sim.connect(A, undefined, start);
+			await suite.sim.drain();
+			const weekId = await seedWeek(1_000_000, module);
+			const flushes = 18;
+			for (let i = 0; i < flushes; i += 1) {
+				const from = start + i * 30;
+				// play_time: one point at the end of every full minute.
+				const delta = perMinute === 1 ? i % 2 : perMinute / 2;
+				if (delta > 0) {
+					suite.sim.counter(A, `community:${weekId}`, delta);
+				}
+				suite.sim.flushCounters(A, { from, to: from + 30 });
+				// biome-ignore lint/performance/noAwaitInLoops: flushes are sequential
+				await suite.sim.flush();
+			}
+			const week = await CommunityChallengeWeekModel.findById(weekId).lean();
+			expect(week?.progress).toBe((perMinute * flushes) / 2);
+			expect(
+				await GameEventModel.countDocuments({
+					clamped: true,
+					type: "counters.delta",
+				})
+			).toBe(0);
+		});
+	}
 
 	test("server section and expired weeks", async () => {
 		await join(A);

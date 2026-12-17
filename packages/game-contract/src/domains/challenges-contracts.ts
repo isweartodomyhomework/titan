@@ -15,7 +15,7 @@
 import { z } from "zod";
 
 import { ObjectIdString, UnixSeconds } from "../common";
-import { LAW_AMOUNT_CODES, LawFilterSchema } from "../law";
+import { LawFilterSchema } from "../law";
 import {
 	defineCounterPrefix,
 	defineEvent,
@@ -108,33 +108,19 @@ export const QUICK_CHALLENGE_PRIZE_CENTS = { max: 3000, min: 1000 } as const;
 /** Quick challenge wins paid per server and rolling hour (plausibility). */
 export const QUICK_CHALLENGE_MAX_PER_SERVER_HOUR = 12;
 
-/**
- * Law modules whose `amount` is a magnitude get the high progress cap; every
- * other module counts events (§9.3 item 5). The same list as `quest:*`
- * (`LAW_AMOUNT_CODES`).
- */
-export const LAW_MAGNITUDE_MODULES = LAW_AMOUNT_CODES;
-
-/** Progress caps per minute of counter window (+ one minute of burst). */
-export const LAW_PROGRESS_CAPS = { count: 120, magnitude: 50_000 } as const;
-
-export const progressCapPerMinute = (module: string): number =>
-	(LAW_MAGNITUDE_MODULES as readonly string[]).includes(module)
-		? LAW_PROGRESS_CAPS.magnitude
-		: LAW_PROGRESS_CAPS.count;
-
-/**
- * Score contracts count qualifying HITS (legacy added the task CP on every
- * law event): magnitude modules fire once per damage/heal instance (a
- * flamethrower or minigun many times a second), count modules once per
- * occurrence. Hits per minute of counter window (+ one minute of burst).
- */
-export const SCORE_HIT_CAPS = { count: 120, magnitude: 1200 } as const;
-
-export const scoreHitsPerMinute = (module: string): number =>
-	(LAW_MAGNITUDE_MODULES as readonly string[]).includes(module)
-		? SCORE_HIT_CAPS.magnitude
-		: SCORE_HIT_CAPS.count;
+// Progress plausibility caps of `challenge:*` / `community:*` / `contract:*`
+// (§9.3 item 5); they live in law/progress-caps.ts.
+export {
+	LAW_MAGNITUDE_MODULES,
+	LAW_PROGRESS_CAPS,
+	LAW_PROGRESS_RATE_CAPS,
+	type ProgressCap,
+	progressCap,
+	progressCapPerMinute,
+	SCORE_HIT_CAPS,
+	scoreHitCap,
+	scoreHitsPerMinute,
+} from "../law/progress-caps";
 
 /* --------------------------------- rewards --------------------------------- */
 
@@ -258,7 +244,7 @@ export const contractsTurnIn = defineEvent({
 
 export const challengeCounterPrefix = defineCounterPrefix({
 	description:
-		"`challenge:<userChallengeId>` — law points toward one of the player's active challenges. Capped at the goal; completion grants the challenge rewards and, when the set requirement is reached, the set bonus (notice `challenges.completed`). Rate-capped per law module class (120/min count modules, 50 000/min magnitude modules).",
+		"`challenge:<userChallengeId>` — law points toward one of the player's active challenges. Capped at the goal; completion grants the challenge rewards and, when the set requirement is reached, the set bonus (notice `challenges.completed`). Rate-capped per law module class (120/min count modules, 50 000/min magnitude modules; play_time 1/min, distance and distance_air 120/min).",
 	domain: "challenges-contracts",
 	examples: ["challenge:65f1c0ffee0000000000abcd"],
 	ownedId: true,

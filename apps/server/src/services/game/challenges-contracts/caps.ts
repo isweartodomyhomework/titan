@@ -1,11 +1,12 @@
 // Plausibility caps of the progress counters (ARCHITECTURE.md §9.3 item 5):
 // `challenge:*`, `community:*` and `contract:*` deltas may not exceed
-// `perMinute × window minutes + one minute of burst`, where `perMinute`
-// depends on the law module class (count vs magnitude modules). Over-limit
-// deltas are clamped and the event is audited `clamped`.
+// `perMinute × window minutes + burst`, where the cap depends on the law
+// module (`progressCap`: count vs magnitude class, or the code's own rate cap
+// for `play_time` / `distance` / `distance_air`). Over-limit deltas are
+// clamped and the event is audited `clamped`.
 import { LawModuleModel, type mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
-import { progressCapPerMinute } from "@hype/game-contract";
+import { type ProgressCap, progressCap } from "@hype/game-contract";
 import type { CounterWindow, EventCtx } from "../core/registry";
 
 /** Longest counter window credited (the plugin flushes every 10–30 s). */
@@ -15,13 +16,13 @@ const MAX_WINDOW_SECONDS = 15 * 60;
 export function allowedDelta(
 	module: string,
 	window: { from: Date; to: Date },
-	perMinute: number = progressCapPerMinute(module)
+	cap: ProgressCap = progressCap(module)
 ): number {
 	const seconds = Math.min(
 		MAX_WINDOW_SECONDS,
 		Math.max(0, (window.to.getTime() - window.from.getTime()) / 1000)
 	);
-	return Math.floor(perMinute * (seconds / 60) + perMinute);
+	return Math.floor(cap.perMinute * (seconds / 60) + cap.burst);
 }
 
 /**
@@ -35,11 +36,11 @@ export function clampDelta(
 	delta: number,
 	module: string,
 	window: CounterWindow,
-	perMinute: number = progressCapPerMinute(module)
+	cap: ProgressCap = progressCap(module)
 ): number {
-	let allowed = Math.min(delta, allowedDelta(module, window, perMinute));
+	let allowed = Math.min(delta, allowedDelta(module, window, cap));
 	if (window.allow) {
-		allowed = window.allow(key, allowed, perMinute, perMinute);
+		allowed = window.allow(key, allowed, cap.perMinute, cap.burst);
 	}
 	if (delta <= allowed) {
 		return delta;

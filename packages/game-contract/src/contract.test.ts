@@ -24,9 +24,11 @@ import {
 	makeEventId,
 	newLawGateState,
 	parseEventId,
+	progressCap,
 	progressCapPerMinute,
 	SNAPSHOT_SECTIONS,
 	STORE_USE_KINDS,
+	scoreHitCap,
 	scoreHitsPerMinute,
 } from "./index";
 
@@ -160,6 +162,31 @@ describe("legacy LAW behaviour changes (§16.2 I22)", () => {
 		expect(scoreHitsPerMinute("damage")).toBeGreaterThan(
 			scoreHitsPerMinute("kill")
 		);
+	});
+
+	test("fixed-pace codes get their own low cap, not the magnitude one (#727)", () => {
+		expect(progressCap("play_time")).toEqual({ burst: 2, perMinute: 1 });
+		for (const code of ["distance", "distance_air"]) {
+			expect(lawModuleClass(code)).toBe("amount");
+			expect(progressCap(code)).toEqual({ burst: 120, perMinute: 120 });
+			expect(scoreHitCap(code)).toEqual(progressCap(code));
+		}
+		expect(scoreHitsPerMinute("play_time")).toBe(1);
+		expect(progressCap("damage")).toEqual({
+			burst: LAW_PROGRESS_CAPS.magnitude,
+			perMinute: LAW_PROGRESS_CAPS.magnitude,
+		});
+		expect(progressCap("kill")).toEqual({
+			burst: LAW_PROGRESS_CAPS.count,
+			perMinute: LAW_PROGRESS_CAPS.count,
+		});
+		// Prototype keys are not codes with their own cap.
+		for (const code of ["__proto__", "constructor", "toString"]) {
+			expect(progressCap(code)).toEqual({
+				burst: LAW_PROGRESS_CAPS.count,
+				perMinute: LAW_PROGRESS_CAPS.count,
+			});
+		}
 	});
 });
 

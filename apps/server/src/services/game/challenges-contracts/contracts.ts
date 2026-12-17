@@ -22,7 +22,7 @@ import {
 	type contractsAbandon,
 	type contractsAccept,
 	type contractsTurnIn,
-	scoreHitsPerMinute,
+	scoreHitCap,
 } from "@hype/game-contract";
 import type { z } from "zod";
 
@@ -358,14 +358,14 @@ function accumulate(
 		const module = modules.get(String(task.lawModuleId)) ?? "";
 		if (info.scoreGoal > 0) {
 			// Each qualifying hit is worth the task's CP (legacy: score += task points);
-			// hits are capped by the hit rate of the task's module class.
+			// hits are capped by the hit rate of the task's module (scoreHitCap).
 			const hits = clampDelta(
 				ctx,
 				entry.key,
 				entry.delta,
 				module,
 				window,
-				scoreHitsPerMinute(module)
+				scoreHitCap(module)
 			);
 			out.score = Math.min(info.scoreGoal, out.score + hits * goal);
 		} else {
