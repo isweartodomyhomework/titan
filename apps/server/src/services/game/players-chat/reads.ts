@@ -8,7 +8,7 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
-import { calculateLevel } from "../../core/level";
+import { levelTag, type ShownLevelSource } from "../../core/shown-level";
 import { VISIBLE } from "../../events/access";
 import { effectiveEnd, isLive } from "../../events/schedule";
 import { activeNews } from "../../servers/game";
@@ -161,6 +161,9 @@ export interface LeaderboardRow {
 	level: number;
 	name: string;
 	rank: number;
+	/** Rebirths so far (#675): `level` counts since the last. Absent without one. */
+	rebirths?: number;
+	/** Lifetime XP, what the board is ranked by. */
 	score: number;
 	steamId: string;
 }
@@ -197,6 +200,7 @@ async function readLeaderboardPlayers(input: {
 	const rows = await ProfileModel.find(filter, {
 		country: 1,
 		name: 1,
+		rebirth: 1,
 		score: 1,
 		steamId: 1,
 	})
@@ -207,7 +211,11 @@ async function readLeaderboardPlayers(input: {
 		.skip(skip)
 		.limit(input.size + 1)
 		.lean<
-			{ country?: string; name?: string; score?: number; steamId: string }[]
+			(ShownLevelSource & {
+				country?: string;
+				name?: string;
+				steamId: string;
+			})[]
 		>();
 	return {
 		hasMore: rows.length > input.size,
@@ -215,7 +223,7 @@ async function readLeaderboardPlayers(input: {
 			country: p.country
 				? countryName(countryCode(p.country) ?? p.country)
 				: "",
-			level: calculateLevel(p.score ?? 0),
+			...levelTag(p),
 			name: stripGameMarkup(p.name || p.steamId, 64),
 			rank: skip + i + 1,
 			score: Math.floor(p.score ?? 0),

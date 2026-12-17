@@ -16,9 +16,10 @@
 //   or a link that does not exist.
 import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
 
+import { levelTag, type ShownLevelSource } from "../core/shown-level";
 import { cached } from "../stats/cache";
 import { countryCode, countryName } from "../stats/countries";
-import { calculateLevel, kdr } from "../stats/formulas";
+import { kdr } from "../stats/formulas";
 import {
 	countryLeaderboard,
 	dodgeballLeaderboard,
@@ -71,6 +72,7 @@ export async function leaderboardRows(board: Board): Promise<LeaderboardRow[]> {
 		level: r.level,
 		name: r.player.name,
 		rank: r.rank,
+		rebirths: r.rebirths,
 		score: r.score,
 	}));
 }
@@ -81,6 +83,7 @@ interface RankProfile {
 	avatar?: string;
 	country?: string;
 	name?: string;
+	rebirth?: ShownLevelSource["rebirth"];
 	score?: number;
 	settings?: { privateProfile?: boolean } | null;
 	stats?: Record<string, number | undefined>;
@@ -91,6 +94,7 @@ const RANK_PROJECTION = {
 	avatar: 1,
 	country: 1,
 	name: 1,
+	rebirth: 1,
 	score: 1,
 	"settings.privateProfile": 1,
 	"stats.deaths": 1,
@@ -114,7 +118,7 @@ async function card(p: RankProfile): Promise<PlayerCard> {
 		deaths,
 		kdr: kdr(kills, deaths),
 		kills,
-		level: calculateLevel(score),
+		...levelTag(p),
 		name: p.name || p.steamId,
 		private: Boolean(p.settings?.privateProfile),
 		rank: {

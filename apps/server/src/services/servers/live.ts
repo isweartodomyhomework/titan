@@ -12,9 +12,9 @@ import {
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { hasPlus } from "../core/badges";
+import { levelTag } from "../core/shown-level";
 import { countryCodeOf } from "./countries";
 import {
-	calculateLevel,
 	cleanHostname,
 	connectTarget,
 	isSeeding,
@@ -61,6 +61,8 @@ export interface LivePlayer {
 	name: string;
 	plus: boolean;
 	profileId: string | null;
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths?: number;
 	sessionMinutes: number;
 	steamId: string;
 	team: "red" | "blu" | "spectator";
@@ -143,7 +145,7 @@ async function loadPlayers(pings: PingDoc[], now = Date.now()) {
 	const profiles = await ProfileModel.find({
 		steamId: { $in: [...new Set(rows.map((r) => r.steamId))] },
 	})
-		.select("steamId name avatar score country plusUntil userId")
+		.select("steamId name avatar score rebirth country plusUntil userId")
 		.lean();
 	const users = await UserModel.find({
 		_id: { $in: profiles.map((p) => p.userId) },
@@ -165,7 +167,7 @@ async function loadPlayers(pings: PingDoc[], now = Date.now()) {
 			avatar: p.avatar ?? "",
 			className: HEARTBEAT_TF2_CLASSES[row.class ?? 0] ?? "scout",
 			country: countryCodeOf(p.country),
-			level: calculateLevel(p.score ?? 0),
+			...levelTag(p),
 			name: p.name ?? "",
 			// Live list: staff count as Titan+ (legacy; core/badges).
 			plus: hasPlus(p.plusUntil, role, { now, staffImpliesPlus: true }),

@@ -13,9 +13,9 @@ import {
 } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { toMeProfileDto } from "../services/core/dto";
-import { levelProgress } from "../services/core/level";
 import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
+import { rebirthsOf, shownLevel } from "../services/core/shown-level";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
 import { clientErrorRoutes } from "./core/client-errors";
@@ -45,7 +45,7 @@ export const balancesOf = (profile: ProfileDoc | null) =>
 async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const user = currentUser(c);
 	const profile = c.get("profile");
-	const { level, progress } = levelProgress(profile?.score ?? 0);
+	const { level, progress } = shownLevel(profile);
 	const [unreadNotifications, unviewedNotifications] = await Promise.all([
 		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
 		NotificationModel.countDocuments({
@@ -60,6 +60,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		levelProgress: progress,
 		plus: isPlus(profile, user.role),
 		profile: profile ? toMeProfileDto(profile) : null,
+		...rebirthsOf(profile),
 		seenBadges: seenBadgesOf(profile),
 		unreadNotifications,
 		unviewedNotifications,

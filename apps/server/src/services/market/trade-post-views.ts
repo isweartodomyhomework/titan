@@ -58,6 +58,7 @@ const toPostUser = (card: UserCard): TradePostUser => ({
 	level: card.level,
 	name: card.name || "Unknown",
 	nameColor: card.nameColor,
+	rebirths: card.rebirths,
 	steamId: card.steamId,
 	userId: card.userId,
 	username: card.username,

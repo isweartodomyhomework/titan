@@ -135,6 +135,14 @@ const overallRow = z.object({
 			"Region and country boards: the place on the Global board (null beyond 10,000)"
 		),
 	player: playerRef,
+	rebirths: z
+		.number()
+		.int()
+		.min(1)
+		.optional()
+		.describe(
+			"Rebirths so far (absent without one); `level` counts since the last"
+		),
 });
 
 const activityRow = z.object({

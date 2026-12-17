@@ -11,7 +11,7 @@ import {
 	isBirthdayToday,
 	type StoredBirthday,
 } from "../core/birthday";
-import { calculateLevel } from "../core/level";
+import { levelTag, type ShownLevelSource } from "../core/shown-level";
 import {
 	isPlusActive,
 	loadUserCards,
@@ -58,6 +58,8 @@ export interface AuthorSummary {
 	name: string;
 	nameColor: string;
 	plus: boolean;
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths?: number;
 	role: Role;
 	steamId: string;
 	/** Name tags of the active loadout preset (null when none is worn). */
@@ -76,6 +78,7 @@ interface ProfileLean {
 	name?: string;
 	nameColor?: string;
 	plusUntil?: Date | null;
+	rebirth?: ShownLevelSource["rebirth"];
 	score?: number;
 	settings?: { timezone?: string | null } | null;
 	steamId: string;
@@ -83,7 +86,7 @@ interface ProfileLean {
 	username?: string | null;
 }
 
-export const AUTHOR_PROFILE_FIELDS = `userId steamId name avatar nameColor score plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+export const AUTHOR_PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 export function toAuthorSummary(
 	profile: ProfileLean,
@@ -100,7 +103,7 @@ export function toAuthorSummary(
 		flair: flairRefOf(profile),
 		id: String(profile.userId),
 		legacyId: profile.legacyId ?? null,
-		level: calculateLevel(profile.score ?? 0),
+		...levelTag(profile),
 		name: profile.name || fallback?.name || "Unknown",
 		nameColor: profile.nameColor ?? "",
 		plus,
@@ -154,6 +157,7 @@ export async function loadAuthors(
 				name: card.name,
 				nameColor: card.nameColor,
 				plus: card.plus,
+				rebirths: card.rebirths,
 				role: card.role,
 				steamId: card.steamId,
 				tags: card.tags,

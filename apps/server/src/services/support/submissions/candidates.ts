@@ -55,6 +55,7 @@ const toPerson = (p: PersonSummary): CandidatePerson => ({
 	level: p.level,
 	name: p.name,
 	nameColor: p.nameColor,
+	rebirths: p.rebirths,
 	steamId: p.steamId,
 });
 

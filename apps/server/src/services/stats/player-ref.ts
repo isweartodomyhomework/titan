@@ -26,6 +26,7 @@ export interface ProfileLean {
 	gems?: number;
 	name?: string;
 	nameColor?: string;
+	rebirth?: { count?: number; spentXp?: number } | null;
 	score?: number;
 	settings?: { timezone?: string | null } | null;
 	stats?: Record<string, number | undefined>;

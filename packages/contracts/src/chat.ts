@@ -123,6 +123,8 @@ export interface ChatAuthor {
 	name: string;
 	/** Hex colour without "#" (legacy namecolor_site), "" for default. */
 	nameColor: string;
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths?: number;
 	steamId: string;
 	/** Name tags of the active loadout preset (`null` when none is worn). */
 	tags?: NameTags | null;

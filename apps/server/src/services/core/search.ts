@@ -1,5 +1,6 @@
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NameTags } from "@hype/contracts/name-tags";
+import { rebirthMark } from "@hype/contracts/rebirth";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import { ProfileModel } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
@@ -13,7 +14,7 @@ import {
 	isBirthdayToday,
 	type StoredBirthday,
 } from "./birthday";
-import { calculateLevel } from "./level";
+import { levelTag, type ShownLevelSource } from "./shown-level";
 import {
 	CASE_INSENSITIVE,
 	caseInsensitivePrefix,
@@ -38,6 +39,8 @@ export interface UserSearchHit {
 	level: number;
 	name: string;
 	nameColor: string;
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths?: number;
 	steamId: string;
 	/** Name tags of the active loadout preset (`toUserHits`; null when none). */
 	tags?: NameTags | null;
@@ -55,6 +58,7 @@ interface ProfileLike {
 	legacyId?: unknown;
 	name?: string | null;
 	nameColor?: string | null;
+	rebirth?: ShownLevelSource["rebirth"];
 	score?: number | null;
 	settings?: { timezone?: string | null } | null;
 	steamId: string;
@@ -67,7 +71,7 @@ export const toUserHit = (p: ProfileLike): UserSearchHit => ({
 	birthday: isBirthdayToday(p),
 	flair: flairRefOf(p),
 	legacyId: typeof p.legacyId === "number" ? p.legacyId : null,
-	level: calculateLevel(p.score ?? 0),
+	...levelTag(p),
 	name: p.name ?? "",
 	nameColor: HEX_COLOR_RE.test(p.nameColor ?? "") ? (p.nameColor ?? "") : "",
 	steamId: p.steamId,
@@ -101,6 +105,7 @@ export const USER_HIT_FIELDS = {
 	legacyId: 1,
 	name: 1,
 	nameColor: 1,
+	rebirth: 1,
 	score: 1,
 	steamId: 1,
 	userId: 1,
@@ -214,7 +219,7 @@ registerSearchProvider({
 	order: 20,
 	search: async (q, limit) =>
 		(await searchUsers(q, limit)).map((u) => ({
-			description: `Lvl ${u.level} · ${u.steamId}`,
+			description: `${u.rebirths ? `${rebirthMark(u.rebirths)} · ` : ""}Lvl ${u.level} · ${u.steamId}`,
 			href: `/u/${u.steamId}`,
 			id: u.steamId,
 			image: u.avatar,

@@ -28,6 +28,8 @@ export const leaderboardRowSchema = z.object({
 	name: z.string(),
 	players: z.number().optional(),
 	rank: z.number(),
+	/** Rebirths so far: the R mark beside the level. Absent without one. */
+	rebirths: z.number().optional(),
 	score: z.number().optional(),
 	skillRating: z.number().optional(),
 	topSpeed: z.number().optional(),
@@ -55,6 +57,8 @@ export const playerCardSchema = z.object({
 		region: z.object({ name: z.string(), rank: z.number() }).nullable(),
 		total: z.number(),
 	}),
+	/** Rebirths so far: the R mark beside the level. Absent without one. */
+	rebirths: z.number().optional(),
 	score: z.number(),
 	steamId: z.string(),
 });

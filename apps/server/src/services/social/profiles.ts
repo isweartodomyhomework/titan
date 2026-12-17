@@ -15,7 +15,7 @@ import {
 import { isSteamId64, tryToSteamId64 } from "@hype/db/lib/steamid";
 import { renderContentMarkdown, resolveMentions } from "../core/format";
 
-import { calculateLevel } from "../core/level";
+import { type CareerLevel, careerLevel } from "../core/shown-level";
 import { factionTagOfUser } from "../factions/tags";
 import { guildTagOfUser } from "../guilds/tags";
 import { itemImageUrl } from "../inventory/catalog";
@@ -280,7 +280,7 @@ export interface ProfileView {
 	presence: Presence;
 	/** Overall, region ("#12 in Southeast Asia") and country rank. */
 	ranking: StandingRanks;
-	stats: {
+	stats: CareerLevel & {
 		credits: number;
 		deaths: number;
 		dodgeball: {
@@ -297,7 +297,6 @@ export interface ProfileView {
 		hoursPlayed: number | null;
 		kdr: number;
 		kills: number;
-		level: number;
 		questsCompleted: number;
 		robotAssists: number;
 		robotDeaths: number;
@@ -371,7 +370,7 @@ function buildStats(
 		// Legacy: KDR = kills / max(deaths, 1), 3 dp.
 		kdr: Math.round((kills / Math.max(deaths, 1)) * 1000) / 1000,
 		kills,
-		level: calculateLevel(score),
+		...careerLevel(profile),
 		questsCompleted: stats.questsCompleted ?? 0,
 		robotAssists: stats.robotAssists ?? 0,
 		robotDeaths: stats.robotDeaths ?? 0,

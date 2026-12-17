@@ -21,7 +21,7 @@ import {
 	isBirthdayToday,
 	type StoredBirthday,
 } from "./birthday";
-import { calculateLevel } from "./level";
+import { levelTag, type ShownLevelSource } from "./shown-level";
 
 export {
 	isPlusActive,
@@ -41,14 +41,18 @@ export interface UserCard {
 	/** False when only the auth user exists (no Profile row yet). */
 	hasProfile: boolean;
 	legacyId: number | string | null;
+	/** Level since the last rebirth (core/shown-level.ts). */
 	level: number;
 	name: string;
 	nameColor: string;
 	plus: boolean;
 	plusUntil: Date | null;
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths?: number;
 	role: Role;
 	/** Stored role string as-is (for package-specific rules). */
 	roleRaw: string | null;
+	/** Lifetime XP. */
 	score: number;
 	steamId: string;
 	/** Name tags of the active loadout preset, null when none is worn. */
@@ -68,6 +72,7 @@ interface ProfileRow {
 	name?: string;
 	nameColor?: string;
 	plusUntil?: Date | null;
+	rebirth?: ShownLevelSource["rebirth"];
 	score?: number;
 	settings?: { timezone?: string | null } | null;
 	steamId: string;
@@ -83,7 +88,7 @@ interface UserRow {
 	steamId?: string | null;
 }
 
-const PROFILE_FIELDS = `userId steamId name avatar nameColor score plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
+const PROFILE_FIELDS = `userId steamId name avatar nameColor score rebirth plusUntil username legacyId ${FLAIR_PROFILE_FIELD} ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`;
 
 function toCard(
 	userId: string,
@@ -101,7 +106,7 @@ function toCard(
 		flair: flairRefOf(profile),
 		hasProfile: Boolean(profile),
 		legacyId: profile?.legacyId ?? null,
-		level: calculateLevel(score),
+		...levelTag(profile),
 		name: profile?.name || user?.name || "Unknown",
 		nameColor: profile?.nameColor ?? "",
 		plus: isPlusActive(plusUntil, now),

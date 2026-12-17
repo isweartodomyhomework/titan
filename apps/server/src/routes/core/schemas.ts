@@ -39,6 +39,14 @@ export const meResponse = z.object({
 			username: z.string().nullable(),
 		})
 		.nullable(),
+	rebirths: z
+		.number()
+		.int()
+		.min(1)
+		.optional()
+		.describe(
+			"Rebirths so far (absent without one); `level` counts since the last"
+		),
 	seenBadges: z
 		.array(z.string())
 		.describe('"New" badge ids this account has opened'),

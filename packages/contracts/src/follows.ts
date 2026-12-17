@@ -52,6 +52,8 @@ const followListEntrySchema = z.object({
 		avatar: z.string(),
 		level: z.number(),
 		name: z.string(),
+		/** Rebirths so far: the R mark beside the level (#675). */
+		rebirths: z.number().int().min(1).optional(),
 		steamId: z.string(),
 	}),
 	/** When this follow was made. */

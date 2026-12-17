@@ -160,6 +160,8 @@ export const guildMemberSchema = z.object({
 	name: z.string(),
 	nameColor: z.string(),
 	rank: rankEnum,
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths: z.number().int().min(1).optional(),
 	steamId: z.string(),
 	userId: z.string(),
 	xp: z.number(),

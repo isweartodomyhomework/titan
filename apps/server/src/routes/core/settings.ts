@@ -29,7 +29,6 @@ import {
 	birthdaySettings,
 	type StoredBirthday,
 } from "../../services/core/birthday";
-import { calculateLevel } from "../../services/core/level";
 import {
 	assertMayChange,
 	savePlayerSettings,
@@ -45,6 +44,7 @@ import {
 	privacySettingsSchema,
 	updateProfileUnique,
 } from "../../services/core/settings";
+import { levelTag } from "../../services/core/shown-level";
 import { cleanPersonaName, fetchSteamSummary } from "../../services/core/steam";
 
 /** `{ a: 1 }` under prefix "settings" → `{ "settings.a": 1 }` (partial nested update). */
@@ -137,7 +137,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				avatar: p.avatar,
 				joinedAt: p.joinedAt,
 				legacyId: publicId,
-				level: calculateLevel(p.score),
+				...levelTag(p),
 				name: p.name,
 				steam2: toSteam2(p.steamId),
 				steam3: toSteam3(p.steamId),

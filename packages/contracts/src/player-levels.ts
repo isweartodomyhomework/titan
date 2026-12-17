@@ -23,10 +23,17 @@ export const playerLevelsResponseSchema = z.object({
 	battlepass: z.number().int().min(1).nullable(),
 	/** Trading-card collector level (cards owned in the inventory). */
 	cards: collectorLevelSchema.nullable(),
-	/** Career level from total XP (always public, like the author chips). */
+	/**
+	 * Career level since the last rebirth, as every name shows it (always
+	 * public, like the author chips).
+	 */
 	career: z.number().int().min(1),
+	/** Career level of all XP ever earned. Only after a rebirth (#675). */
+	careerLifetime: z.number().int().min(1).optional(),
 	/** Item collector level (the collection book). */
 	items: collectorLevelSchema.nullable(),
+	/** Rebirths so far: the R mark beside the career level. Absent without one. */
+	rebirths: z.number().int().min(1).optional(),
 	/** Level in the running season. */
 	season: z.number().int().nullable(),
 });

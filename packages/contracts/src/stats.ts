@@ -51,6 +51,8 @@ export interface OverallRow {
 	player: PlayerRef;
 	questsCompleted: number;
 	rank: number;
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths?: number;
 	roundsWon: number;
 	score: number;
 }

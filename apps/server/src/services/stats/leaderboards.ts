@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/stats";
 import { type mongoose, ProfileModel } from "@hype/db";
 
+import { levelTag } from "../core/shown-level";
 import { countryCode, countryName, isUnknownCountry } from "./countries";
 import { calculateLevel, kdr } from "./formulas";
 import { globalRankIndex } from "./global-rank";
@@ -36,7 +37,7 @@ export async function overallLeaderboard(
 	const [profiles, globalRanks] = await Promise.all([
 		topProfilesByScore(
 			limit,
-			{ country: 1, credits: 1, gems: 1, score: 1, stats: 1 },
+			{ country: 1, credits: 1, gems: 1, rebirth: 1, score: 1, stats: 1 },
 			scopeFilter(scope)
 		),
 		scope.kind === "global" ? null : globalRankIndex(),
@@ -57,7 +58,8 @@ export async function overallLeaderboard(
 				: {}),
 			kdr: kdr(kills, deaths),
 			kills,
-			level: calculateLevel(p.score ?? 0),
+			// Ranked by lifetime XP, shown with the level names carry.
+			...levelTag(p),
 			player: playerRef(p),
 			questsCompleted: stat(p, "questsCompleted"),
 			rank: i + 1,

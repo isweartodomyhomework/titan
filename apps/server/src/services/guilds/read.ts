@@ -143,6 +143,7 @@ async function membersOf(guild: GuildLean): Promise<GuildMemberDto[]> {
 				name: card?.name ?? "Unknown",
 				nameColor: safeColor(card?.nameColor),
 				rank: r.rank,
+				rebirths: card?.rebirths,
 				steamId,
 				userId: String(r.userId),
 				xp: card?.score ?? 0,

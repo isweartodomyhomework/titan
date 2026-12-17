@@ -8,6 +8,8 @@ export interface PersonSummary {
 	level: number;
 	name: string;
 	nameColor: string;
+	/** Rebirths so far: the R mark beside the level (#675). Absent without one. */
+	rebirths?: number;
 	role: string;
 	steamId: string | null;
 }
@@ -63,6 +65,7 @@ export async function loadPeople(
 						level: card.level,
 						name: card.name,
 						nameColor: card.nameColor,
+						rebirths: card.rebirths,
 						role: card.roleRaw ?? "user",
 						steamId: card.steamId || null,
 					}

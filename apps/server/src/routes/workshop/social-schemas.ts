@@ -78,6 +78,7 @@ const author = z.object({
 	level: z.number(),
 	name: z.string(),
 	nameColor: z.string(),
+	rebirths: z.number().int().min(1).optional(),
 	steamId: z.string().nullable(),
 });
 

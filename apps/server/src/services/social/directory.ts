@@ -53,7 +53,7 @@ async function queryProfiles(
 			.skip((page - 1) * limit)
 			.limit(limit)
 			.select(
-				`userId steamId name avatar nameColor score plusUntil username legacyId country lastSeenWebAt status flair ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
+				`userId steamId name avatar nameColor score rebirth plusUntil username legacyId country lastSeenWebAt status flair ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
 			)
 			.lean(),
 		// No filter: the collection count from metadata, not a full scan.
@@ -104,7 +104,7 @@ export async function onlineWebUsers(limit = 48) {
 		.sort("-lastSeenWebAt")
 		.limit(limit)
 		.select(
-			`userId steamId name avatar nameColor score plusUntil username legacyId flair ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
+			`userId steamId name avatar nameColor score rebirth plusUntil username legacyId flair ${BIRTHDAY_PROFILE_FIELDS} ${NAME_TAG_PROFILE_FIELD}`
 		)
 		.lean();
 	const total = await ProfileModel.countDocuments({

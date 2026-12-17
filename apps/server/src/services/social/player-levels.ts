@@ -13,6 +13,11 @@ import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { calculateLevel } from "../core/level";
+import {
+	levelTag,
+	SHOWN_LEVEL_FIELDS,
+	type ShownLevelSource,
+} from "../core/shown-level";
 import { runningPassLevel } from "../flair/earn";
 import { collectionSetCounts } from "../inventory/collection-sections";
 import { listCardSeries } from "../inventory/queries";
@@ -28,13 +33,24 @@ export const PLAYER_LEVELS_TTL_MS = 60_000;
 const cacheKey = (userId: mongoose.Types.ObjectId) =>
 	`social:levels:${String(userId)}`;
 
-interface LevelsProfile {
-	score?: number | null;
+interface LevelsProfile extends ShownLevelSource {
 	settings?: {
 		privateInventory?: boolean;
 		privateProfile?: boolean;
 	} | null;
 	userId: mongoose.Types.ObjectId;
+}
+
+/** The career level as names show it. With a rebirth: its count and the level of all XP. */
+function careerOf(profile: LevelsProfile) {
+	const { level, rebirths } = levelTag(profile);
+	return rebirths
+		? {
+				career: level,
+				careerLifetime: calculateLevel(profile.score ?? 0),
+				rebirths,
+			}
+		: { career: level };
 }
 
 /** The levels of a player with every part visible, read fresh. */
@@ -55,7 +71,7 @@ async function readLevels(
 			"cards",
 			cardSeries.map((s) => ({ owned: s.owned, total: s.total }))
 		),
-		career: calculateLevel(profile.score ?? 0),
+		...careerOf(profile),
 		items: collectorLevel("items", itemSets),
 		season: seasons.current?.standing?.level ?? null,
 	};
@@ -73,7 +89,7 @@ export async function playerLevelsFor(
 ): Promise<{ body: PlayerLevelsResponse; shared: boolean }> {
 	const profile = await ProfileModel.findOne({ steamId })
 		.select({
-			score: 1,
+			...SHOWN_LEVEL_FIELDS,
 			"settings.privateInventory": 1,
 			"settings.privateProfile": 1,
 			userId: 1,
@@ -82,7 +98,7 @@ export async function playerLevelsFor(
 	if (!profile) {
 		throw socialNotFound("This profile does not exist.");
 	}
-	const career = calculateLevel(profile.score ?? 0);
+	const career = careerOf(profile);
 	const shared =
 		canViewProfile(profile, null) && !profile.settings?.privateInventory;
 	if (!canViewProfile(profile, viewer)) {
@@ -90,7 +106,7 @@ export async function playerLevelsFor(
 			body: {
 				battlepass: null,
 				cards: null,
-				career,
+				...career,
 				items: null,
 				season: null,
 			},
@@ -109,7 +125,7 @@ export async function playerLevelsFor(
 	);
 	const showCards = isOwner || !profile.settings?.privateInventory;
 	return {
-		body: { ...levels, career, cards: showCards ? levels.cards : null },
+		body: { ...levels, ...career, cards: showCards ? levels.cards : null },
 		shared,
 	};
 }
