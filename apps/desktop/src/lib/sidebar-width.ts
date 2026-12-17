@@ -10,7 +10,19 @@ export const SIDEBAR_MAX_SHARE = 0.4;
 /** Arrow key step; with Shift the step is `SIDEBAR_STEP * 4`. */
 export const SIDEBAR_STEP = 16;
 
+/**
+ * Under this window width the sidebar is a rail of icons (issue #736), the
+ * same line where menus turn into drawers (`useIsMobile` in @hype/ui).
+ */
+export const SIDEBAR_RAIL_BELOW = 768;
+/** The rail's width: the icons and the round PLAY, nothing else. */
+export const SIDEBAR_RAIL = 72;
+
 const STORAGE_KEY = "sidebar-width";
+
+/** Whether a window `windowWidth` px wide shows the sidebar as a rail. */
+export const isRailWindow = (windowWidth: number): boolean =>
+	windowWidth < SIDEBAR_RAIL_BELOW;
 
 /** The widest the sidebar may be in a window `windowWidth` px wide. */
 export function sidebarMaxFor(windowWidth: number): number {

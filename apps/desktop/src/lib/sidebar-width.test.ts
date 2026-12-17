@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	clampSidebarWidth,
+	isRailWindow,
 	readSidebarWidth,
 	SIDEBAR_DEFAULT,
 	SIDEBAR_MAX,
@@ -26,6 +27,16 @@ function memoryStorage(initial: Record<string, string> = {}) {
 		values,
 	};
 }
+
+describe("isRailWindow", () => {
+	test("a rail of icons only under 768 px (issue #736)", () => {
+		expect(isRailWindow(520)).toBe(true);
+		expect(isRailWindow(767)).toBe(true);
+		expect(isRailWindow(768)).toBe(false);
+		// tauri.conf.json's minWidth keeps the full sidebar.
+		expect(isRailWindow(900)).toBe(false);
+	});
+});
 
 describe("sidebarMaxFor", () => {
 	test("caps at 420 px on wide windows", () => {

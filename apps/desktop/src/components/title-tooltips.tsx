@@ -24,19 +24,31 @@ const EDGE = 8;
 
 export interface Placement {
 	left: number;
-	side: "top" | "bottom";
+	side: "top" | "bottom" | "right";
 	top: number;
 }
 
 /**
  * Where the bubble goes: centred above the element, below it when there is no
- * room above, and kept inside the window.
+ * room above, and kept inside the window. `prefer: "right"` (an element with
+ * `data-tip-side="right"`, such as the sidebar rail's icons) puts it beside
+ * the element, vertically centred, while it fits there.
  */
 export function placeTip(
 	anchor: { top: number; bottom: number; left: number; width: number },
 	tip: { width: number; height: number },
-	view: { width: number; height: number }
+	view: { width: number; height: number },
+	prefer: "top" | "right" = "top"
 ): Placement {
+	const right = anchor.left + anchor.width + GAP;
+	if (prefer === "right" && right + tip.width <= view.width - EDGE) {
+		const middle = (anchor.top + anchor.bottom) / 2 - tip.height / 2;
+		const top = Math.min(
+			Math.max(middle, EDGE),
+			Math.max(EDGE, view.height - EDGE - tip.height)
+		);
+		return { left: right, side: "right", top };
+	}
 	const above = anchor.top - GAP - tip.height;
 	const side = above >= EDGE ? "top" : "bottom";
 	const top = side === "top" ? above : anchor.bottom + GAP;
@@ -249,8 +261,12 @@ export function TitleTooltips() {
 			!shown.anchor.isConnected ||
 			anchor.bottom <= 0 ||
 			anchor.top >= view.height;
+		const prefer =
+			shown.anchor.getAttribute("data-tip-side") === "right" ? "right" : "top";
 		setPlace(
-			outOfView ? null : placeTip(anchor, node.getBoundingClientRect(), view)
+			outOfView
+				? null
+				: placeTip(anchor, node.getBoundingClientRect(), view, prefer)
 		);
 	}, [shown]);
 

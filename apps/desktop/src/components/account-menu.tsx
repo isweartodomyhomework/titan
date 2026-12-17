@@ -41,7 +41,10 @@ const SHEET_ROW =
 const PLUS_PILL =
 	"shrink-0 rounded-full bg-brand/15 px-1.5 py-px font-semibold text-[11px] text-brand-text leading-4";
 const TRIGGER =
-	"flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full py-1 pr-3 pl-1.5 text-left outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-foreground/[0.06]";
+	"flex h-12 min-w-0 items-center gap-2.5 rounded-full py-1 text-left outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-foreground/[0.06]";
+/** The row beside the bell, or the picture alone in the sidebar's rail (#736). */
+const triggerClass = (rail: boolean) =>
+	cn(TRIGGER, rail ? "size-12 justify-center" : "flex-1 pr-3 pl-1.5");
 
 interface MenuPage {
 	icon: LucideIcon;
@@ -54,7 +57,7 @@ const authorOf = (me: Account) => ({
 	name: me.user.name,
 });
 
-function Face({ me }: { me: Account }) {
+function Face({ me, rail = false }: { me: Account; rail?: boolean }) {
 	return (
 		<>
 			{/* The name is the visible label (axe label-content-name-mismatch);
@@ -62,7 +65,7 @@ function Face({ me }: { me: Account }) {
 			<span aria-hidden="true" className="shrink-0">
 				<AuthorAvatar author={authorOf(me)} className="size-9" />
 			</span>
-			<span className="min-w-0 flex-1">
+			<span className={rail ? "sr-only" : "min-w-0 flex-1"}>
 				<span className="block truncate font-bold text-sm leading-5">
 					<span className="sr-only">Account menu for </span>
 					{me.user.name}
@@ -99,15 +102,16 @@ function Head({ me }: { me: Account }) {
 interface MenuProps {
 	me: Account;
 	pages: MenuPage[];
+	rail: boolean;
 	signingOut: boolean;
 	signOut: () => void;
 }
 
-function AccountDropdown({ me, pages, signingOut, signOut }: MenuProps) {
+function AccountDropdown({ me, pages, rail, signingOut, signOut }: MenuProps) {
 	return (
 		<DropdownMenu modal={false}>
-			<DropdownMenuTrigger className={TRIGGER}>
-				<Face me={me} />
+			<DropdownMenuTrigger className={triggerClass(rail)}>
+				<Face me={me} rail={rail} />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-80 p-1.5" side="top">
 				{/* A menu may only hold menu rows, so this is for the eye: the row
@@ -154,18 +158,20 @@ function AccountDropdown({ me, pages, signingOut, signOut }: MenuProps) {
 	);
 }
 
-function AccountSheet({ me, pages, signingOut, signOut }: MenuProps) {
+function AccountSheet({ me, pages, rail, signingOut, signOut }: MenuProps) {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
 			<button
 				aria-expanded={open}
 				aria-haspopup="dialog"
-				className={TRIGGER}
+				className={triggerClass(rail)}
+				data-tip-side={rail ? "right" : undefined}
 				onClick={() => setOpen(true)}
+				title={rail ? me.user.name : undefined}
 				type="button"
 			>
-				<Face me={me} />
+				<Face me={me} rail={rail} />
 			</button>
 			<BottomSheet onOpenChange={setOpen} open={open} title="Account">
 				<SheetBody className="px-3 pt-1 pb-4">
@@ -222,10 +228,13 @@ export function AccountMenu({
 	me,
 	onOpenAccount,
 	onOpenSettings,
+	rail = false,
 }: {
 	me: Account;
 	onOpenAccount: () => void;
 	onOpenSettings: () => void;
+	/** The picture alone, in the sidebar's rail. */
+	rail?: boolean;
 }) {
 	const phone = useIsMobile();
 	const signOut = useCommand("sign_out", [keys.account]);
@@ -248,6 +257,7 @@ export function AccountMenu({
 		<Menu
 			me={me}
 			pages={pages}
+			rail={rail}
 			signingOut={signOut.isPending}
 			signOut={() => signOut.mutate(undefined)}
 		/>

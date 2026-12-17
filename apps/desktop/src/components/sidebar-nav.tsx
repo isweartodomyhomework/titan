@@ -28,10 +28,13 @@ export function SidebarNav({
 	current,
 	items,
 	onGo,
+	rail = false,
 }: {
 	current: string;
 	items: readonly NavItem[];
 	onGo: (id: string) => void;
+	/** Icons only (a narrow window, #736): the name is the tooltip. */
+	rail?: boolean;
 }) {
 	const layout = useNavLayout();
 	const customising = useCustomising();
@@ -55,7 +58,10 @@ export function SidebarNav({
 	return (
 		<nav
 			aria-label="Pages"
-			className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3"
+			className={cn(
+				"flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3",
+				rail && "items-center"
+			)}
 		>
 			{shown.map((item, at) => {
 				const nav = byId.get(item.id);
@@ -78,19 +84,22 @@ export function SidebarNav({
 					<button
 						aria-current={current === item.id ? "page" : undefined}
 						className={cn(
-							"ln-nav-row flex h-10 min-w-0 shrink-0 items-center gap-3 rounded-full px-4 text-left text-[15px] transition-colors",
+							"ln-nav-row flex h-10 min-w-0 shrink-0 items-center gap-3 rounded-full text-left text-[15px] transition-colors",
+							rail ? "w-11 justify-center" : "px-4",
 							current === item.id
 								? "bg-foreground/[0.06] font-semibold text-foreground"
 								: "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
 						)}
+						data-tip-side={rail ? "right" : undefined}
 						key={item.id}
 						onClick={() => onGo(item.id)}
 						onContextMenu={menuFor(menuItems, nav.label)}
 						onKeyDown={menuKeys(menuItems)}
+						title={rail ? nav.label : undefined}
 						type="button"
 					>
 						<nav.icon className="size-[18px] shrink-0" />
-						<span className="truncate">{nav.label}</span>
+						<span className={rail ? "sr-only" : "truncate"}>{nav.label}</span>
 					</button>
 				);
 			})}

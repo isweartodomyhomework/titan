@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
 	clampSidebarWidth,
+	isRailWindow,
 	readSidebarWidth,
 	SIDEBAR_DEFAULT,
 	SIDEBAR_MIN,
@@ -48,6 +49,9 @@ export interface ResizableSidebar {
 		onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
 		onPointerUp: (event: ReactPointerEvent<HTMLElement>) => void;
 	};
+	/** The window is too narrow for the full sidebar: show the icon rail. */
+	rail: boolean;
+	/** The full sidebar's width (the rail has its own, fixed width). */
 	width: number;
 }
 
@@ -146,6 +150,7 @@ export function useResizableSidebar(): ResizableSidebar {
 				endDrag();
 			},
 		},
+		rail: isRailWindow(windowWidth),
 		width,
 	};
 }

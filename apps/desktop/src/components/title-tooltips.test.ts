@@ -31,6 +31,33 @@ describe("placeTip", () => {
 		expect(at(0)).toBe(8);
 		expect(at(980)).toBe(1000 - 8 - 120);
 	});
+
+	test("beside the element when it prefers the right (the sidebar rail)", () => {
+		const place = placeTip(
+			{ bottom: 240, left: 14, top: 200, width: 44 },
+			tip,
+			view,
+			"right"
+		);
+		expect(place).toEqual({ left: 14 + 44 + 6, side: "right", top: 220 - 14 });
+	});
+
+	test("on the right but inside the window, else above", () => {
+		const low = placeTip(
+			{ bottom: 700, left: 14, top: 690, width: 44 },
+			tip,
+			view,
+			"right"
+		);
+		expect(low.top).toBe(700 - 8 - 28);
+		const edge = placeTip(
+			{ bottom: 240, left: 900, top: 200, width: 44 },
+			tip,
+			view,
+			"right"
+		);
+		expect(edge.side).toBe("top");
+	});
 });
 
 /** `liftTitle`, failing the test when nothing was lifted. */

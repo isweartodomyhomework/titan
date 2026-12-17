@@ -22,7 +22,11 @@ const placeOf = (server: Server) =>
 	PLACE_IN_BRACKETS.exec(server.regionName)?.[1] ??
 	(server.regionName || server.region);
 
-/** One server: star, map picture, name, map and place, players, Connect. */
+/**
+ * One server: star, map picture, name, map and place, players, Connect. In a
+ * narrow card the players move under the name and then the picture goes, so
+ * the name always keeps its room (#736).
+ */
 function ServerRow({
 	connect,
 	pending,
@@ -54,7 +58,7 @@ function ServerRow({
 			>
 				<StarIcon className={cn(favourite && "fill-brand text-brand")} />
 			</Button>
-			<div className="h-11 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-muted">
+			<div className="@max-sm:hidden h-11 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-muted">
 				{art ? (
 					<Picture
 						alt=""
@@ -78,8 +82,13 @@ function ServerRow({
 						/>
 					) : null}
 				</div>
-				<div className="truncate text-muted-foreground text-sm" title={map}>
-					{map} · {placeOf(server)}
+				<div className="flex min-w-0 gap-1 text-muted-foreground text-sm">
+					<span className="truncate" title={map}>
+						{map} · {placeOf(server)}
+					</span>
+					<span className="@md:hidden shrink-0 tabular-nums">
+						· {players}/{slots}
+					</span>
 				</div>
 			</div>
 			<div className="@max-md:hidden w-28 shrink-0">

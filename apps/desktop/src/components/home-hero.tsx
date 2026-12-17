@@ -109,7 +109,9 @@ function HeroPlay({
  * Home's header (Designer 2's mock-up, #654): the hand-picked We Are Titan
  * group shot with TF2's state, PLAY (PLAYING and Stop while TF2 runs) and
  * Quick connect to the busiest server with a free seat. Without TF2: Choose
- * TF2 folder and Look again.
+ * TF2 folder and Look again. The photo credit sits in the bottom corner,
+ * with room kept for it beside the buttons; in a narrow header (under 32rem)
+ * it goes under them instead, so it never covers one (#736).
  */
 export function HomeHero() {
 	const game = useGame();
@@ -150,7 +152,7 @@ export function HomeHero() {
 	return (
 		<section
 			aria-label="Play"
-			className="relative isolate flex min-h-[16.5rem] flex-col justify-end overflow-hidden rounded-3xl bg-black px-7 pt-10 pb-6 text-white"
+			className="@container relative isolate flex min-h-[16.5rem] flex-col justify-end overflow-hidden rounded-3xl bg-black px-7 pt-10 pb-6 text-white"
 		>
 			{SCENE ? (
 				// biome-ignore lint/performance/noImgElement: a Vite app, no next/image; bundled art
@@ -179,7 +181,7 @@ export function HomeHero() {
 			<h1 className="mt-2 font-display font-extrabold text-[2.6rem] uppercase leading-none tracking-tight">
 				{headline}
 			</h1>
-			<div className="mt-5 flex flex-wrap items-center gap-2 pr-56">
+			<div className="mt-5 flex flex-wrap items-center gap-2 @lg:pr-56">
 				{missing ? (
 					<>
 						<Button
@@ -228,13 +230,15 @@ export function HomeHero() {
 			</div>
 			{SCENE ? (
 				<Button
-					className="absolute right-4 bottom-4 h-8 rounded-full bg-black/55 px-3 font-semibold text-white text-xs backdrop-blur hover:bg-black/70 hover:text-white"
+					className="@lg:absolute @lg:right-4 @lg:bottom-4 @max-lg:mt-4 h-8 @lg:max-w-56 max-w-full @max-lg:self-start rounded-full bg-black/55 px-3 font-semibold text-white text-xs backdrop-blur hover:bg-black/70 hover:text-white"
 					onClick={() => openSitePage("/weare")}
 					title="See the whole picture wall on titan.tf"
 					variant="ghost"
 				>
 					<ImageIcon data-icon="inline-start" />
-					{SCENE.caption ? `${SCENE.caption} · ` : ""}We Are Titan
+					<span className="truncate">
+						{SCENE.caption ? `${SCENE.caption} · ` : ""}We Are Titan
+					</span>
 				</Button>
 			) : null}
 		</section>

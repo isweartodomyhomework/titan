@@ -1,9 +1,39 @@
 import { Button } from "@hype/ui/components/button";
-import { CloudOffIcon, LogInIcon } from "lucide-react";
+import { cn } from "cn";
+import { CloudOffIcon, LogInIcon, type LucideIcon } from "lucide-react";
 
 import { useAccount } from "../lib/queries";
 import { AccountMenu } from "./account-menu";
 import { NotificationsBell } from "./notifications-bell";
+
+/** A footer button: icon and words, or the icon alone in the rail (#736). */
+function FooterButton({
+	icon: Icon,
+	label,
+	onClick,
+	rail,
+}: {
+	icon: LucideIcon;
+	label: string;
+	onClick: () => void;
+	rail: boolean;
+}) {
+	return (
+		<Button
+			className={cn(
+				"h-12 rounded-full",
+				rail ? "w-12 justify-center px-0" : "w-full justify-start"
+			)}
+			data-tip-side={rail ? "right" : undefined}
+			onClick={onClick}
+			title={rail ? label : undefined}
+			variant="ghost"
+		>
+			<Icon data-icon={rail ? undefined : "inline-start"} />
+			<span className={rail ? "sr-only" : undefined}>{label}</span>
+		</Button>
+	);
+}
 
 /**
  * Sidebar footer: who is signed in, with the bell beside them and a menu to
@@ -13,9 +43,12 @@ import { NotificationsBell } from "./notifications-bell";
 export function SidebarAccount({
 	onOpenAccount,
 	onOpenSettings,
+	rail = false,
 }: {
 	onOpenAccount: () => void;
 	onOpenSettings: () => void;
+	/** Icons only, stacked (a narrow window). */
+	rail?: boolean;
 }) {
 	const account = useAccount();
 	const me = account.data;
@@ -28,34 +61,31 @@ export function SidebarAccount({
 	// would replace a working session (same rule as the Account page).
 	if (account.isError && me === undefined) {
 		return (
-			<Button
-				className="h-12 w-full justify-start rounded-full"
+			<FooterButton
+				icon={CloudOffIcon}
+				label="Can't reach Titan"
 				onClick={onOpenAccount}
-				variant="ghost"
-			>
-				<CloudOffIcon data-icon="inline-start" />
-				Can't reach Titan
-			</Button>
+				rail={rail}
+			/>
 		);
 	}
 	if (!me) {
 		return (
-			<Button
-				className="h-12 w-full justify-start rounded-full"
+			<FooterButton
+				icon={LogInIcon}
+				label="Sign in"
 				onClick={onOpenAccount}
-				variant="ghost"
-			>
-				<LogInIcon data-icon="inline-start" />
-				Sign in
-			</Button>
+				rail={rail}
+			/>
 		);
 	}
 	return (
-		<div className="flex items-center gap-1">
+		<div className={cn("flex items-center gap-1", rail && "flex-col")}>
 			<AccountMenu
 				me={me}
 				onOpenAccount={onOpenAccount}
 				onOpenSettings={onOpenSettings}
+				rail={rail}
 			/>
 			<NotificationsBell unread={me.unreadNotifications} />
 		</div>

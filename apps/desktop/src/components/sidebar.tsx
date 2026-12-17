@@ -11,6 +11,8 @@ import {
 	UserIcon,
 } from "lucide-react";
 
+import { useCustomising } from "../lib/nav-layout-store";
+import { SIDEBAR_RAIL } from "../lib/sidebar-width";
 import { isTauri } from "../lib/tauri";
 import type { CaptionMode } from "../lib/types";
 import { useResizableSidebar } from "../lib/use-resizable-sidebar";
@@ -53,7 +55,9 @@ const SIDEBAR_TOP: Record<CaptionMode, string> = {
 /**
  * The left rail: brand, navigation, PLAY and the account.
  * Resizable by its right edge; under 14.5rem (232 px, its narrow end) the
- * play block tightens so every label still fits on one line.
+ * play block tightens so every label still fits on one line. In a window
+ * under 768 px it is a rail of icons with their names as tooltips (#736),
+ * full width again while the player arranges it.
  */
 export function Sidebar({
 	caption,
@@ -65,44 +69,55 @@ export function Sidebar({
 	page: PageId;
 }) {
 	const sidebar = useResizableSidebar();
+	const customising = useCustomising();
+	const rail = sidebar.rail && !customising;
 	return (
 		<aside
 			aria-label="Sidebar"
 			className="@container relative flex shrink-0 flex-col"
+			data-rail={rail || undefined}
 			id={SIDEBAR_ID}
-			style={{ width: sidebar.width }}
+			style={{ width: rail ? SIDEBAR_RAIL : sidebar.width }}
 		>
 			<div
 				className={cn(
-					"flex items-center gap-2.5 px-5 pb-5 [&_*]:pointer-events-none",
+					"flex items-center gap-2.5 pb-5 [&_*]:pointer-events-none",
+					rail ? "justify-center px-3" : "px-5",
 					SIDEBAR_TOP[caption]
 				)}
 				data-tauri-drag-region
 			>
 				<TitanMark className="h-9" small />
-				<div className="leading-none">
-					<div className="font-display font-extrabold text-[15px] uppercase tracking-tight">
-						titan
+				{rail ? null : (
+					<div className="leading-none">
+						<div className="font-display font-extrabold text-[15px] uppercase tracking-tight">
+							titan
+						</div>
+						<div className="mt-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
+							Launcher
+						</div>
 					</div>
-					<div className="mt-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
-						Launcher
-					</div>
-				</div>
+				)}
 			</div>
-			<SidebarNav current={page} items={PAGES} onGo={onNavigate} />
-			<div className="space-y-3 p-4 @max-[14.5rem]:px-3">
-				<PlayButton />
+			<SidebarNav current={page} items={PAGES} onGo={onNavigate} rail={rail} />
+			<div
+				className={cn("space-y-3 p-4", rail ? "px-3" : "@max-[14.5rem]:px-3")}
+			>
+				<PlayButton rail={rail} />
 				<SidebarAccount
 					onOpenAccount={() => onNavigate("account")}
 					onOpenSettings={() => onNavigate("settings")}
+					rail={rail}
 				/>
-				{import.meta.env.DEV && !isTauri() ? (
+				{import.meta.env.DEV && !isTauri() && !rail ? (
 					<p className="truncate px-1 text-[11px] text-muted-foreground">
 						Browser preview · mocked backend
 					</p>
 				) : null}
 			</div>
-			<SidebarResizeHandle controls={SIDEBAR_ID} sidebar={sidebar} />
+			{rail ? null : (
+				<SidebarResizeHandle controls={SIDEBAR_ID} sidebar={sidebar} />
+			)}
 		</aside>
 	);
 }

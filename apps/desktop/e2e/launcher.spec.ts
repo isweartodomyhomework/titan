@@ -278,7 +278,8 @@ test.describe("chat", () => {
 	test("too narrow for both: the list first, a channel with a back button", async ({
 		page,
 	}) => {
-		await page.setViewportSize({ height: 600, width: 760 });
+		// Under 768 px the sidebar is a rail of icons (#736): 600 px leaves the page under 560.
+		await page.setViewportSize({ height: 600, width: 600 });
 		await open(page, "chat", ["signed-in"]);
 		const nav = page.getByRole("navigation", { name: "Chat channels" });
 		await channelsOf(page)
