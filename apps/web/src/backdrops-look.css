@@ -39,6 +39,12 @@
 		object-fit: contain;
 		object-position: 50% 100%;
 	}
+	/* A bust already cut to the frame (worn-look/bust-cut.ts). */
+	.worn-avatar[data-figure="cut"] > img {
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
 
 	.flair-backdrop {
 		/* A shade at the feet: every look stands on something. */

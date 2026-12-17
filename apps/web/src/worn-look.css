@@ -239,6 +239,15 @@
 		color: white;
 		background: oklch(0.5 0.09 240);
 	}
+	/* On a card: no outline, a fill one step off the card. */
+	.worn-chip-flat {
+		background: var(--tint);
+		border-color: transparent;
+	}
+	.worn-chip-flat:not([aria-pressed="true"]):hover {
+		background: var(--tint-strong);
+		border-color: transparent;
+	}
 	.worn-chip-icon {
 		padding: 0.4rem;
 	}
@@ -255,17 +264,73 @@
 
 	/* The profile's "Worn in game" card: a small stage in the card. */
 	.worn-card-stage {
-		--figure-inset: 4% 0 6%;
+		--skullet-base: oklch(1 0 0 / 0.08);
+		--skullet-highlight: oklch(1 0 0 / 0.16);
 		position: relative;
 		aspect-ratio: 4 / 5;
 		overflow: hidden;
+		background: radial-gradient(
+			ellipse 60% 46% at 50% 36%,
+			var(--wall-spot) 0%,
+			var(--wall-mid) 46%,
+			var(--wall-edge) 100%
+		);
 		border-radius: 0.875rem;
-	}
-	.worn-card-stage .worn-stage-hint {
-		display: none;
+		isolation: isolate;
 	}
 	.worn-card-stage .worn-stage-floor {
-		bottom: 4%;
+		bottom: 3%;
+	}
+	/* The backdrops are drawn for a square; the stage shows its middle. */
+	.worn-card-backdrop {
+		--backdrop-radius: 0;
+		position: absolute;
+		top: 0;
+		left: 50%;
+		height: 100%;
+		aspect-ratio: 1;
+		translate: -50% 0;
+	}
+	.worn-card-canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		touch-action: pan-y;
+		cursor: grab;
+	}
+	.worn-card-canvas:active {
+		cursor: grabbing;
+	}
+	.worn-card-cover {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	/* No 3D: the class face in a round, as in the server lists. */
+	.worn-card-failed {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.875rem;
+		align-items: center;
+		justify-content: center;
+		padding: 1.25rem;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		line-height: 1.35;
+		color: white;
+		text-align: center;
+		text-shadow: 0 1px 6px oklch(0 0 0 / 0.6);
+	}
+	.worn-card-failed-face {
+		width: 46%;
+		aspect-ratio: 1;
+		overflow: hidden;
+		color: oklch(1 0 0 / 0.6);
+		background: oklch(0 0 0 / 0.22);
+		border-radius: 9999px;
 	}
 
 	/*

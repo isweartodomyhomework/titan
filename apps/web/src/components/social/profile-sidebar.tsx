@@ -1,3 +1,4 @@
+import type { WornLooks } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -9,10 +10,12 @@ import { PlugIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
+import { WornCardSlot } from "@/components/worn-look/worn-card-slot";
 import { steamProfileUrl } from "./profile-links";
 
 function PresenceText({ presence }: { presence: Presence }) {
@@ -99,7 +102,14 @@ const DOT: Record<Presence["state"], string> = {
 };
 
 /** Left column of the profile (status panel, badge showcase, status, featured items); the bio sits in the header. */
-export function ProfileSidebar({ profile }: { profile: ProfileView }) {
+export function ProfileSidebar({
+	profile,
+	worn = null,
+}: {
+	profile: ProfileView;
+	/** What they last wore on our servers; no look, no card. */
+	worn?: WornLooks | null;
+}) {
 	const { presence, user } = profile;
 	return (
 		<div className="space-y-3">
@@ -131,6 +141,15 @@ export function ProfileSidebar({ profile }: { profile: ProfileView }) {
 					</div>
 				</CardContent>
 			</Card>
+			{worn?.looks.length ? (
+				<WornCardSlot
+					backdrop={wornId(user.flair, "backdrop")}
+					name={user.name}
+					own={profile.isOwner}
+					steamId={user.steamId}
+					worn={worn}
+				/>
+			) : null}
 			{profile.badgeShowcase ? (
 				<Card size="sm">
 					<CardHeader>

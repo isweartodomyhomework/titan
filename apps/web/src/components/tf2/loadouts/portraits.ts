@@ -65,11 +65,17 @@ const nextFrame = () =>
 		requestAnimationFrame(() => resolve());
 	});
 
-async function shoot(spec: MercSpec, light: LightId): Promise<string | null> {
+async function shoot(
+	spec: MercSpec,
+	light: LightId,
+	scale: number
+): Promise<string | null> {
 	const open = await openBooth();
 	if (!open) {
 		return null;
 	}
+	open.canvas.style.width = `${PORTRAIT_WIDTH * scale}px`;
+	open.canvas.style.height = `${PORTRAIT_HEIGHT * scale}px`;
 	open.stage.setLight(light);
 	if (!(await open.stage.setMerc(spec))) {
 		return null;
@@ -85,13 +91,15 @@ async function shoot(spec: MercSpec, light: LightId): Promise<string | null> {
 
 /**
  * A still of this merc in this light, as an address an img can show. The
- * same merc is drawn once a visit. Answers null where 3D cannot be drawn.
+ * same merc is drawn once a visit. `scale` draws a larger picture, for a part
+ * cut out of it. Answers null where 3D cannot be drawn.
  */
 export function portraitOf(
 	spec: MercSpec,
-	light: LightId = "studio"
+	light: LightId = "studio",
+	scale = 1
 ): Promise<string | null> {
-	const key = JSON.stringify([spec, light]);
+	const key = JSON.stringify([spec, light, scale]);
 	const known = stills.get(key);
 	if (known) {
 		return known;
@@ -101,7 +109,7 @@ export function portraitOf(
 	}
 	window.clearTimeout(closing);
 	waiting += 1;
-	const still = line.then(() => shoot(spec, light)).catch(() => null);
+	const still = line.then(() => shoot(spec, light, scale)).catch(() => null);
 	line = still.then(() => {
 		waiting -= 1;
 		if (waiting === 0) {

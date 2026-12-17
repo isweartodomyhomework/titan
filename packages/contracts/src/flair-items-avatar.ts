@@ -1,6 +1,7 @@
 // Flair items worn on the avatar: hats, frames and backdrops, in catalogue
 // order. Art is drawn by the web app (apps/web/src/components/flair).
 import { CHRISTMAS_2026, type FlairItem, flairItem } from "./flair-item";
+import { LOOK_BACKDROPS } from "./flair-items-look";
 
 export const AVATAR_FLAIR: readonly FlairItem[] = [
 	// Hats: sit on top of the round avatar.
@@ -414,4 +415,5 @@ export const AVATAR_FLAIR: readonly FlairItem[] = [
 			quality: "Rare",
 		}
 	),
+	...LOOK_BACKDROPS,
 ];

@@ -51,6 +51,7 @@ export {
 	fetchCatalog,
 	type Outfit,
 	outfitFor,
+	toItems,
 } from "./catalog";
 export {
 	CLASS_HEIGHTS,

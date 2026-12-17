@@ -1,265 +1,357 @@
 "use client";
 
+// The backdrop picker of the "Worn in game" card: the player's own look on
+// every backdrop they can list, a large try-on and one button to wear it. A
+// dialog on a computer, a sheet of half the screen on a phone. The backdrops
+// are Flair items: owned, worn and earned as in the Loadout.
+
+import type { FlairItem } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
+import type { MercSpec } from "@hype/tf-stage";
+import {
+	BottomSheet,
+	SheetBody,
+	SheetFooter,
+} from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "@hype/ui/components/dialog";
+import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { SkeletonBox } from "skullet/react";
 
-import { RelativeTime } from "@/components/site/relative-time";
-import { BACKDROP_HOURS, BACKDROPS, backdropById } from "./backdrops";
+import { wornId } from "@/components/flair/flair-model";
+import {
+	listedFlairOfKind,
+	lockedLabel,
+	lockedReason,
+	type SeasonProgressMap,
+	seasonProgressMap,
+} from "@/components/flair/flair-preview";
+import { useMyFlair } from "@/components/flair/use-my-flair";
+import { portraitOf } from "@/components/tf2/loadouts/portraits";
+import { cutBust } from "./bust-cut";
 import { WornAvatar } from "./worn-avatar";
 
-interface Choice {
-	animated: boolean;
-	blurb: string;
-	id: string | null;
-	name: string;
-	quality: string | null;
+type Team = "red" | "blu";
+
+/** The bust is under half of the figure and fills the large try-on. */
+const STILL_SCALE = 2;
+
+const TILES = "grid grid-cols-3 gap-x-2.5 gap-y-3 md:grid-cols-5 md:gap-x-3";
+const SAMPLE_TILES = Array.from({ length: 15 }, (_, i) => `tile-${i}`);
+
+/** The player's head and shoulders on nothing, drawn once in the browser. */
+function useStill(spec: MercSpec | null): string | null {
+	const [still, setStill] = useState<string | null>(null);
+	useEffect(() => {
+		if (!spec) {
+			return;
+		}
+		let live = true;
+		portraitOf(spec, "studio", STILL_SCALE)
+			.then((url) => (url ? cutBust(url) : null))
+			.catch(() => null)
+			.then((bust) => {
+				if (live) {
+					setStill(bust);
+				}
+			});
+		return () => {
+			live = false;
+		};
+	}, [spec]);
+	return still;
 }
 
-/** No item: the team wall everyone has. */
-const TEAM_WALL: Choice = {
-	animated: false,
-	blurb: "The studio wall in your team's colour. Everyone has it.",
-	id: null,
-	name: "Team colours",
-	quality: null,
-};
+/** How to get a locked backdrop. */
+const howToGet = (item: FlairItem, progress: SeasonProgressMap): string =>
+	item.source.kind === "shop"
+		? "Not in the Shop yet."
+		: lockedReason(item, progress.get(item.id));
 
-const CHOICES: Choice[] = [TEAM_WALL, ...BACKDROPS];
-
-/**
- * The backdrop picker (Settings and the Loadout's Cosmetics): the player's own saved
- * look on every backdrop, a large try-on with the two places other players
- * see it, and one button to wear it. `owned` and `worn` come from the Flair
- * loadout; `onWear` saves the choice (null takes the backdrop off).
- */
-export function BackdropPicker({
-	name,
-	onWear,
-	owned,
-	savedAt,
+function Tile({
+	item,
+	lock,
+	onPick,
+	picked,
 	still,
-	team = "red",
-	worn,
+	team,
+	wearing,
 }: {
-	name: string;
-	onWear?: (id: string | null) => void;
-	owned: readonly string[];
-	/** When the look in `still` was saved (the player's last game). */
-	savedAt?: string;
-	still: string;
-	team?: "red" | "blu";
-	worn: string | null;
+	/** None: the team wall, which everyone has. */
+	item: FlairItem | null;
+	/** The goal, in a few words ("" for none); null when the player has it. */
+	lock: string | null;
+	onPick: () => void;
+	picked: boolean;
+	still: string | null;
+	team: Team;
+	wearing: boolean;
 }) {
-	const [wearing, setWearing] = useState(backdropById(worn)?.id ?? null);
-	const [picked, setPicked] = useState(wearing);
-	const choice = CHOICES.find((c) => c.id === picked) ?? TEAM_WALL;
-	const has = (id: string | null) => id === null || owned.includes(id);
-	const wear = (id: string | null) => {
-		setWearing(id);
-		onWear?.(id);
-	};
-
+	const name = item?.name ?? "Team colours";
+	const state = wearing ? ", wearing" : "";
 	return (
-		<div className="grid gap-6 md:grid-cols-[17rem_1fr] md:gap-8">
-			<div className="space-y-4">
-				<div className="flex items-center gap-4 md:block md:space-y-4">
+		<li className="min-w-0">
+			<button
+				aria-label={`${name}${lock === null ? state : ", locked"}`}
+				aria-pressed={picked}
+				className="group/tile block w-full text-left focus-visible:outline-none"
+				onClick={onPick}
+				type="button"
+			>
+				<span
+					className={cn(
+						"relative block rounded-[20%] p-1 group-focus-visible/tile:ring-2 group-focus-visible/tile:ring-ring",
+						picked && "ring-2 ring-foreground"
+					)}
+				>
 					<WornAvatar
-						backdrop={choice.id}
-						className="size-28 md:size-44"
-						context="profile"
-						name={name}
+						backdrop={item?.id}
+						className="block aspect-square w-full"
+						figure="cut"
+						shape="tile"
 						size={0}
 						still={still}
 						team={team}
 					/>
-					<div className="min-w-0 space-y-1.5">
-						<p className="font-bold font-display text-xl leading-tight">
-							{choice.name}
-						</p>
-						{choice.quality ? (
-							<p className="flex items-center gap-1.5 font-semibold text-xs">
-								<span
-									aria-hidden="true"
-									className="size-2 rounded-full"
-									style={{ background: qualityColor(choice.quality) }}
-								/>
-								{choice.quality}
-								{choice.animated ? (
-									<span className="font-medium text-muted-foreground">
-										Moves
-									</span>
-								) : null}
-							</p>
-						) : (
-							<p className="font-semibold text-muted-foreground text-xs">
-								Free
-							</p>
-						)}
-						<p className="text-muted-foreground text-sm">{choice.blurb}</p>
-					</div>
-				</div>
-
-				<PickerAction
-					choice={choice}
-					has={has(choice.id)}
-					onWear={wear}
-					wearing={wearing === choice.id}
-				/>
-
-				<div className="space-y-2 rounded-xl bg-muted/60 p-3">
-					<p className="font-medium text-muted-foreground text-xs">
-						How others see you
-					</p>
-					<div
-						className="flex items-center gap-2.5 text-sm"
-						data-flair-context="list"
-					>
-						<span className="w-4 text-center font-semibold text-muted-foreground tabular-nums">
-							1
+					{wearing ? (
+						<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-foreground text-background">
+							<CheckIcon aria-hidden="true" className="size-3.5" />
 						</span>
-						<WornAvatar
-							backdrop={choice.id}
-							size={32}
-							still={still}
-							team={team}
-						/>
-						<span className="min-w-0 flex-1 truncate font-semibold">
-							{name}
+					) : null}
+					{lock === null ? null : (
+						<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-black/70 text-white">
+							<LockIcon aria-hidden="true" className="size-3" />
 						</span>
-						<span className="font-semibold tabular-nums">12,480</span>
-					</div>
-					<div className="flex items-start gap-2 text-sm">
-						<WornAvatar
-							backdrop={choice.id}
-							size={24}
-							still={still}
-							team={team}
-						/>
-						<p className="min-w-0">
-							<span className="font-semibold">{name}</span>{" "}
-							<span className="text-muted-foreground">gg, one more?</span>
-						</p>
-					</div>
-				</div>
-
-				{savedAt ? (
-					<p className="text-muted-foreground text-xs">
-						Your look was saved <RelativeTime date={savedAt} withTitle />, from
-						your last game. A backdrop changes at once. The look itself updates
-						the next time you spawn on a titan server.
-					</p>
+					)}
+				</span>
+				<span className="mt-1 block truncate px-1 font-medium text-xs">
+					{name}
+				</span>
+				{lock ? (
+					<span className="block px-1 text-muted-foreground text-xs">
+						{lock}
+					</span>
 				) : null}
-			</div>
+			</button>
+		</li>
+	);
+}
 
-			<ul className="grid grid-cols-3 content-start gap-x-3 gap-y-4 sm:grid-cols-4 lg:grid-cols-5">
-				{CHOICES.map((c) => (
-					<li key={c.id ?? "team"}>
-						<button
-							aria-label={`${c.name}${wearing === c.id ? ", wearing" : ""}${has(c.id) ? "" : `, ${BACKDROP_HOURS} hours of play`}`}
-							aria-pressed={picked === c.id}
-							className="group/tile block w-full rounded-2xl text-left focus-visible:outline-none"
-							onClick={() => setPicked(c.id)}
-							type="button"
-						>
-							<span
-								className={cn(
-									"relative block rounded-[20%] p-1 transition-shadow",
-									"group-focus-visible/tile:ring-2 group-focus-visible/tile:ring-ring",
-									picked === c.id
-										? "ring-2 ring-foreground"
-										: "ring-1 ring-border group-hover/tile:ring-foreground/40"
-								)}
-							>
-								<WornAvatar
-									backdrop={c.id}
-									className="block aspect-square w-full"
-									shape="tile"
-									size={0}
-									still={still}
-									team={team}
-								/>
-								{wearing === c.id ? (
-									<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-foreground text-background">
-										<CheckIcon aria-hidden="true" className="size-3.5" />
-									</span>
-								) : null}
-								{has(c.id) ? null : (
-									<span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 font-semibold text-[11px] text-white">
-										<LockIcon aria-hidden="true" className="size-3" />
-										{BACKDROP_HOURS} h
-									</span>
-								)}
-							</span>
-							<span className="mt-1.5 flex items-center gap-1.5 px-1">
-								{c.quality ? (
-									<span
-										aria-hidden="true"
-										className="size-2 shrink-0 rounded-full"
-										style={{ background: qualityColor(c.quality) }}
-									/>
-								) : null}
-								<span className="truncate font-medium text-[13px]">
-									{c.name}
-								</span>
-							</span>
-						</button>
-					</li>
-				))}
-			</ul>
+/** The picked backdrop's name, quality and where it comes from. */
+function About({
+	item,
+	note,
+}: {
+	item: FlairItem | null;
+	note: string | null;
+}) {
+	return (
+		<div className="min-w-0 space-y-1">
+			<p className="truncate font-display font-extrabold text-lg leading-tight">
+				{item?.name ?? "Team colours"}
+			</p>
+			{item ? (
+				<p className="flex items-center gap-1.5 font-semibold text-xs">
+					<span
+						aria-hidden="true"
+						className="size-2 rounded-full"
+						style={{ background: qualityColor(item.quality) }}
+					/>
+					{item.quality}
+					{item.animated ? (
+						<span className="font-medium text-muted-foreground">Moves</span>
+					) : null}
+				</p>
+			) : null}
+			<p className="text-muted-foreground text-sm max-md:text-xs">
+				{note ?? item?.blurb ?? "The wall in your team's colour."}
+			</p>
 		</div>
 	);
 }
 
-function PickerAction({
-	choice,
-	has,
-	onWear,
-	wearing,
+export function BackdropPicker({
+	onOpenChange,
+	onWorn,
+	open,
+	spec,
+	team,
 }: {
-	choice: Choice;
-	has: boolean;
-	onWear: (id: string | null) => void;
-	wearing: boolean;
+	onOpenChange: (open: boolean) => void;
+	/** Called once the choice is saved; null took the backdrop off. */
+	onWorn: (id: string | null) => void;
+	open: boolean;
+	/** The player's look; null while its items load. */
+	spec: MercSpec | null;
+	team: Team;
 }) {
-	if (wearing) {
-		return (
-			<div className="flex items-center gap-2">
-				<Button className="flex-1" disabled size="lg">
-					<CheckIcon aria-hidden="true" />
-					Wearing
+	const phone = useIsMobile();
+	const still = useStill(spec);
+	const { equip, mine } = useMyFlair();
+	// What is tried on; undefined: what they wear.
+	const [trying, setTrying] = useState<string | null | undefined>();
+	const close = (next: boolean) => {
+		if (!next) {
+			setTrying(undefined);
+		}
+		onOpenChange(next);
+	};
+
+	const wearing = wornId(mine.data?.equipped, "backdrop") ?? null;
+	const picked = trying === undefined ? wearing : trying;
+	const owned = new Set(mine.data?.owned);
+	const progress = seasonProgressMap(mine.data?.seasonProgress);
+	const listed = mine.data
+		? listedFlairOfKind("backdrop", owned, progress)
+		: [];
+	const items = [
+		...listed.filter((choice) => owned.has(choice.id)),
+		...listed.filter((choice) => !owned.has(choice.id)),
+	];
+	const item = items.find((i) => i.id === picked) ?? null;
+	const locked = item !== null && !owned.has(item.id);
+	const wear = (id: string | null) =>
+		equip.mutate(
+			{ itemId: id, kind: "backdrop" },
+			{
+				onSuccess: () => {
+					setTrying(undefined);
+					onWorn(id);
+				},
+			}
+		);
+
+	let grid = (
+		<ul aria-busy="true" className={TILES}>
+			{SAMPLE_TILES.map((key) => (
+				<li key={key}>
+					<SkeletonBox
+						className="aspect-square"
+						height="auto"
+						radius={14}
+						width="100%"
+					/>
+				</li>
+			))}
+		</ul>
+	);
+	if (mine.isError) {
+		grid = (
+			<div className="space-y-3 py-6 text-center">
+				<p className="text-muted-foreground text-sm">
+					Your backdrops could not be loaded.
+				</p>
+				<Button onClick={() => mine.refetch()} size="sm" variant="outline">
+					Try again
 				</Button>
-				{choice.id ? (
-					<Button onClick={() => onWear(null)} size="lg" variant="outline">
-						Take off
-					</Button>
-				) : null}
 			</div>
 		);
+	} else if (mine.data) {
+		grid = (
+			<ul className={TILES}>
+				{[null, ...items].map((choice) => {
+					const id = choice?.id ?? null;
+					const has = choice === null || owned.has(choice.id);
+					const goal =
+						choice && choice.source.kind !== "shop"
+							? lockedLabel(choice, progress.get(choice.id))
+							: "";
+					return (
+						<Tile
+							item={choice}
+							key={id ?? "team"}
+							lock={has ? null : goal}
+							onPick={() => setTrying(id)}
+							picked={picked === id}
+							still={still}
+							team={team}
+							wearing={wearing === id}
+						/>
+					);
+				})}
+			</ul>
+		);
 	}
-	if (has) {
-		return (
-			<Button className="w-full" onClick={() => onWear(choice.id)} size="lg">
-				Wear
+
+	const about = (
+		<About
+			item={item}
+			note={item && locked ? howToGet(item, progress) : null}
+		/>
+	);
+	const isWorn = picked === wearing;
+	let action = (
+		<Button
+			disabled={!mine.data || equip.isPending || isWorn || locked}
+			onClick={() => wear(picked)}
+		>
+			{isWorn ? <CheckIcon aria-hidden="true" /> : null}
+			{isWorn ? "Wearing" : "Wear"}
+		</Button>
+	);
+	if (locked) {
+		action = (
+			<Button disabled>
+				<LockIcon aria-hidden="true" />
+				Locked
 			</Button>
+		);
+	} else if (isWorn && wearing) {
+		action = (
+			<Button
+				disabled={equip.isPending}
+				onClick={() => wear(null)}
+				variant="outline"
+			>
+				Take off
+			</Button>
+		);
+	}
+
+	if (phone) {
+		return (
+			<BottomSheet onOpenChange={close} open={open} title="Backdrop">
+				<SheetBody className="px-4 py-3">{grid}</SheetBody>
+				<SheetFooter className="flex items-center justify-between gap-3 px-4">
+					{about}
+					<div className="shrink-0">{action}</div>
+				</SheetFooter>
+			</BottomSheet>
 		);
 	}
 	return (
-		<div className="space-y-1.5">
-			<Button
-				className="w-full"
-				nativeButton={false}
-				render={<Link href="/loadout?tab=cosmetics" />}
-				size="lg"
-			>
-				Get it in Cosmetics
-			</Button>
-			<p className="text-center text-muted-foreground text-xs">
-				{BACKDROP_HOURS} hours of play
-			</p>
-		</div>
+		<Dialog onOpenChange={close} open={open}>
+			<DialogContent className="gap-5 p-6 sm:max-w-4xl">
+				<DialogHeader>
+					<DialogTitle>Backdrop</DialogTitle>
+				</DialogHeader>
+				<div className="grid min-h-0 grid-cols-[13rem_minmax(0,1fr)] gap-8">
+					<div className="space-y-4">
+						<WornAvatar
+							backdrop={picked}
+							className="block aspect-square w-full"
+							context="profile"
+							figure="cut"
+							size={0}
+							still={still}
+							team={team}
+						/>
+						{about}
+						<div className="grid">{action}</div>
+					</div>
+					<div className="-m-1 max-h-[min(34rem,70dvh)] overflow-y-auto overscroll-contain p-1">
+						{grid}
+					</div>
+				</div>
+			</DialogContent>
+		</Dialog>
 	);
 }

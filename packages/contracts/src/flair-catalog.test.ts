@@ -55,12 +55,12 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (86 items to buy or earn, 1 season item, 8 event banners, 2 medals, 5 birthday hats)", () => {
+	test("counts per kind (97 items to buy or earn, 1 season item, 8 event banners, 2 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
 		expect(counts).toEqual({
-			backdrop: 19,
+			backdrop: 30,
 			banner: 15,
 			effect: 10,
 			frame: 6,
@@ -69,8 +69,8 @@ describe("flair catalogue", () => {
 			nameStyle: 6,
 			nameplate: 6,
 		});
-		expect(FLAIR).toHaveLength(102);
-		expect(FLAIR.filter(regular)).toHaveLength(86);
+		expect(FLAIR).toHaveLength(113);
+		expect(FLAIR.filter(regular)).toHaveLength(97);
 	});
 
 	test("items are spread over every source", () => {
@@ -86,7 +86,7 @@ describe("flair catalogue", () => {
 			legacy: 2,
 			playtime: 9,
 			season: 1,
-			shop: 45,
+			shop: 56,
 		});
 		// Every sold kind can be earned somewhere, not only bought.
 		for (const kind of SOLD_FLAIR_KINDS) {
@@ -349,6 +349,7 @@ describe("flair catalogue", () => {
 			"./flair-birthday.ts",
 			"./flair-item.ts",
 			"./flair-items-avatar.ts",
+			"./flair-items-look.ts",
 			"./flair-items-profile.ts",
 			"./flair-legacy.ts",
 			"./flair-legends.ts",

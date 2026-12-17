@@ -1,17 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { FLAIR_KINDS, flairOfKind } from "@hype/contracts/flair-catalog";
-
 import {
 	bannerClass,
 	flairSlug,
 	nameStyleClass,
 } from "@/components/flair/flair-model";
+import { readStylesheet } from "@/lib/read-stylesheet";
 
 const NETWORK_URL_RE = /url\(["']?https?:/;
 
-const css = ["../../flair.css", "../../flair-warpaints.css"]
-	.map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))
+const css = ["flair.css", "flair-warpaints.css", "backdrops.css"]
+	.map((f) => readStylesheet(join(import.meta.dir, "..", "..", f)))
 	.join("\n");
 
 describe("avatar backdrops", () => {

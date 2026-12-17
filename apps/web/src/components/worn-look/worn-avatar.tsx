@@ -15,6 +15,7 @@ export function WornAvatar({
 	backdrop,
 	className,
 	context = "list",
+	figure = "bust",
 	name,
 	shape = "circle",
 	size = 40,
@@ -25,19 +26,22 @@ export function WornAvatar({
 	backdrop?: string | null;
 	className?: string;
 	context?: "list" | "profile";
+	/** What `still` is: a bust with room around it, or one cut to the frame. */
+	figure?: "bust" | "cut";
 	/** The player's name, for the picture's description. Empty: decorative. */
 	name?: string;
 	shape?: "circle" | "tile";
 	/** Width and height in px; leave to `className` with 0. */
 	size?: number;
-	/** The saved picture of the look (see-through). */
-	still: string;
+	/** The picture of the look (see-through); null while it is drawn. */
+	still: string | null;
 	team?: "red" | "blu";
 }) {
 	const item = backdropById(backdrop);
 	return (
 		<span
 			className={cn("worn-avatar", className)}
+			data-figure={figure}
 			data-flair-context={context}
 			data-shape={shape}
 			data-team={team}
@@ -54,16 +58,18 @@ export function WornAvatar({
 					data-flair-art=""
 				/>
 			) : null}
-			{/* biome-ignore lint/performance/noImgElement: a saved render at a fixed size from the asset store. */}
-			<img
-				alt={name ? `${name}'s in-game look` : ""}
-				decoding="async"
-				draggable={false}
-				height={320}
-				loading="lazy"
-				src={still}
-				width={320}
-			/>
+			{still ? (
+				// biome-ignore lint/performance/noImgElement: a saved render at a fixed size, or one drawn in this browser.
+				<img
+					alt={name ? `${name}'s in-game look` : ""}
+					decoding="async"
+					draggable={false}
+					height={320}
+					loading="lazy"
+					src={still}
+					width={320}
+				/>
+			) : null}
 		</span>
 	);
 }

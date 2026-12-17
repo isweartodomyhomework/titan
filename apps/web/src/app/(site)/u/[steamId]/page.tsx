@@ -1,5 +1,6 @@
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
 import type { FollowCounts } from "@hype/contracts/follows";
+import type { WornLooks } from "@hype/contracts/worn-look";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { LockIcon } from "lucide-react";
 import type { Metadata } from "next";
@@ -87,8 +88,8 @@ export default async function UserProfilePage({
 	const tab = parseProfileTab(query.tab);
 	// The activity tab's first page renders with the profile, so the sidebar
 	// below it (phones) does not jump when the feed arrives.
-	const [data, follows, feed, activity, switches, received] = await Promise.all(
-		[
+	const [data, follows, feed, activity, switches, received, worn] =
+		await Promise.all([
 			load(steamId),
 			STEAMID64_RE.test(steamId)
 				? apiGet<FollowCounts>(`/api/social/follows/${steamId}/counts`).catch(
@@ -112,8 +113,13 @@ export default async function UserProfilePage({
 			getFeatureSwitches(),
 			// The owner's presents from friends (birthday banner), first page.
 			ownPresents(steamId),
-		]
-	);
+			// What they last wore on our servers; no look, no card.
+			STEAMID64_RE.test(steamId)
+				? apiGet<WornLooks>(`/api/worn-look/players/${steamId}`).catch(
+						() => null
+					)
+				: null,
+		]);
 	if (!data) {
 		notFound();
 	}
@@ -189,7 +195,7 @@ export default async function UserProfilePage({
 			) : null}
 			<div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
 				<aside className="order-2 lg:order-1">
-					<ProfileSidebar profile={data} />
+					<ProfileSidebar profile={data} worn={worn} />
 				</aside>
 				<div className="order-1 min-w-0 lg:order-2">
 					<ProfileTabs
