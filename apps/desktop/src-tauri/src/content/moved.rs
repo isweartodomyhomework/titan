@@ -21,8 +21,11 @@ use crate::state::AppState;
 use crate::tf2::Tf2Install;
 
 /// A pack continues another one when at least one in this many of its files
-/// comes from it; a single shared file must not pull in a whole pack.
+/// comes from it, or when it takes this many files, however large it is
+/// (Freak Fortress: 34 of 321, #713). Fewer than that can be one stray sound
+/// or model that two packs share, which must not pull in a whole pack.
 const MOVED_SHARE: usize = 4;
+const MOVED_FILES: usize = 10;
 
 /// The installed pack whose files a new pack takes over.
 pub struct Donor {
@@ -48,7 +51,7 @@ pub fn leaving_paths<'a>(files: &'a [LocalFile], next: &Manifest) -> HashSet<&'a
 /// Whether `pack` took over files that are `leaving` another pack.
 fn takes_over(pack: &Manifest, leaving: &HashSet<&str>) -> bool {
     let moved = pack.files.iter().filter(|f| leaving.contains(f.path.as_str())).count();
-    moved > 0 && moved * MOVED_SHARE >= pack.files.len()
+    moved >= MOVED_FILES || (moved > 0 && moved * MOVED_SHARE >= pack.files.len())
 }
 
 /// Remembers whether the player uninstalled `key`: such a pack is not brought

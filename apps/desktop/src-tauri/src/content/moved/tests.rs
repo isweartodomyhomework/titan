@@ -67,6 +67,19 @@ fn one_shared_file_does_not_pull_in_a_pack() {
 }
 
 #[test]
+fn a_large_pack_takes_over_a_small_share() {
+    // A shared model is a handful of files; the live Freak Fortress pack took 34.
+    let pack: Vec<String> = (0..321).map(|i| format!("models/freak_fortress/{i}.mdl")).collect();
+    let pack: Vec<&str> = pack.iter().map(String::as_str).collect();
+    let ff2 = manifest("mode-ff2", &pack);
+    let leaving = |count: usize| pack[..count].iter().copied().collect::<HashSet<_>>();
+    assert!(takes_over(&ff2, &leaving(34)));
+    assert!(takes_over(&ff2, &leaving(MOVED_FILES)));
+    assert!(!takes_over(&ff2, &leaving(MOVED_FILES - 1)));
+    assert!(!takes_over(&ff2, &leaving(0)));
+}
+
+#[test]
 fn an_update_that_drops_nothing_moves_nothing() {
     let files = installed(&["a.wav"]);
     assert!(leaving_paths(&files, &manifest("core", &["a.wav", "b.wav"])).is_empty());
@@ -220,6 +233,33 @@ async fn an_update_moves_the_files_to_the_new_pack() {
     assert!(!player.has("custom/titan-core/models/freak_fortress/boss.mdl"));
 
     // The new pack is a normal one: up to date, and gone after an uninstall.
+    assert!(player.install("mode-ff2").await.expect("check").up_to_date);
+}
+
+/// The live split (#713): 34 of the new pack's 321 files were in Titan Core,
+/// 12 of them with other contents.
+#[tokio::test]
+async fn a_small_share_of_a_large_pack_moves_too() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    let paths: Vec<String> = (0..321).map(|i| format!("models/freak_fortress/{i}.mdl")).collect();
+    let new: Vec<String> = (0..321).map(|i| format!("boss {i}")).collect();
+    let old: Vec<String> = (0..34).map(|i| if i < 12 { format!("old boss {i}") } else { new[i].clone() }).collect();
+    let ff2: Vec<(&str, &str)> = paths.iter().zip(&new).map(|(p, c)| (p.as_str(), c.as_str())).collect();
+    let mut core = vec![SOUND];
+    core.extend(paths.iter().zip(&old).map(|(p, c)| (p.as_str(), c.as_str())));
+
+    site.publish(&[("core", "1", &core), ("mode-ff2", "1", &ff2)]);
+    player.install("core").await.expect("first install");
+    site.publish(&[("core", "2", &[SOUND]), ("mode-ff2", "1", &ff2)]);
+    let before = site.downloads();
+    let report = player.install("core").await.expect("update");
+    assert_eq!(report.moved, [MovedPack { key: "mode-ff2".into(), name: "mode-ff2 pack".into() }]);
+    assert_eq!(site.downloads() - before, 321 - 22, "the 22 files with the same contents are reused");
+    for path in &paths {
+        assert!(player.has(&format!("custom/titan-mode-ff2/{path}")), "{path}");
+        assert!(!player.has(&format!("custom/titan-core/{path}")), "{path}");
+    }
     assert!(player.install("mode-ff2").await.expect("check").up_to_date);
 }
 
