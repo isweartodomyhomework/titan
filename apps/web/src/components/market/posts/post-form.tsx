@@ -147,6 +147,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 					level: me.level,
 					name: me.profile?.name ?? me.user.name,
 					nameColor: me.profile?.nameColor ?? "",
+					rebirths: me.rebirths,
 					steamId: me.user.steamId ?? "",
 					userId: me.user.id,
 					username: me.profile?.username ?? null,

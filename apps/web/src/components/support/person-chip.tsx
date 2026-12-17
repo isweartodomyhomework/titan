@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { LevelNum } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { smallAvatar } from "@/lib/avatar";
 
 const COLOR = /^[0-9a-f]{3,8}$/i;
@@ -54,7 +55,8 @@ export function PersonChip({
 					) : null}
 				</div>
 				<div className="text-muted-foreground text-xs">
-					Level <LevelNum value={person.level} />
+					<RebirthMark count={person.rebirths} /> Level{" "}
+					<LevelNum value={person.level} />
 					{meta ? <> · {meta}</> : null}
 				</div>
 			</div>

@@ -42,7 +42,12 @@ export function hqFromDetail(
 				userId: m.userId,
 			},
 			rank: m.rank,
-			stats: { hours: m.hoursPlayed, level: m.level, xp: m.xp },
+			stats: {
+				hours: m.hoursPlayed,
+				level: m.level,
+				rebirths: m.rebirths,
+				xp: m.xp,
+			},
 			...(week ? { week } : {}),
 		};
 	});

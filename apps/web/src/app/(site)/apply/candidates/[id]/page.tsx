@@ -18,6 +18,7 @@ import {
 import { SupportActions } from "@/components/apply/support-actions";
 import { LevelNum } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { SIDE_TITLE } from "@/components/site/section-title";
@@ -168,7 +169,8 @@ export default async function CandidatePage({
 											<p className="truncate font-medium text-sm">
 												{s.person.name}{" "}
 												<span className="font-normal text-muted-foreground text-xs">
-													Level <LevelNum value={s.person.level} />
+													<RebirthMark count={s.person.rebirths} /> Level{" "}
+													<LevelNum value={s.person.level} />
 												</span>
 											</p>
 											{s.note ? (

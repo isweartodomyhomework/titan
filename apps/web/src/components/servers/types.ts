@@ -14,6 +14,7 @@ export interface LivePlayer {
 	name: string;
 	plus: boolean;
 	profileId: string | null;
+	rebirths?: number;
 	sessionMinutes: number;
 	steamId: string;
 	team: "red" | "blu" | "spectator";

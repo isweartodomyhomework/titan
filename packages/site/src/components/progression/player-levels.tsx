@@ -4,6 +4,7 @@ import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { LevelNum } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { api } from "@/lib/api-client";
 
 import { badgeLabel, LevelBadge, type LevelKind } from "./level-badge";
@@ -36,9 +37,11 @@ const STALE_MS = 5 * 60_000;
  */
 export function usePlayerLevels({
 	career,
+	rebirths,
 	steamId,
 }: {
 	career: number;
+	rebirths?: number;
 	steamId: string | null;
 }): PlayerLevel[] {
 	const levels = useQuery({
@@ -53,7 +56,7 @@ export function usePlayerLevels({
 	});
 	return levels.data
 		? levelsFromResponse(levels.data)
-		: [{ kind: "career", level: career }];
+		: [{ kind: "career", level: career, rebirths }];
 }
 
 /**
@@ -89,12 +92,18 @@ export function PlayerLevelChips({
 						size={16}
 					/>
 					<span className="text-muted-foreground">{NAMES[l.kind]}</span>
+					<RebirthMark count={l.rebirths} />
 					<span className="text-foreground tabular-nums">
 						<span className="text-muted-foreground">Lv </span>
 						<span className="font-semibold">
 							<LevelNum value={chipLevel(l)} />
 						</span>
 					</span>
+					{l.lifetime ? (
+						<span className="text-muted-foreground tabular-nums">
+							<LevelNum value={l.lifetime} /> lifetime
+						</span>
+					) : null}
 				</li>
 			))}
 		</ul>
@@ -106,14 +115,16 @@ export function PlayerLevels({
 	career,
 	className,
 	onMuted,
+	rebirths,
 	steamId,
 }: {
 	career: number;
 	className?: string;
 	onMuted?: boolean;
+	rebirths?: number;
 	steamId: string | null;
 }) {
-	const levels = usePlayerLevels({ career, steamId });
+	const levels = usePlayerLevels({ career, rebirths, steamId });
 	return (
 		<PlayerLevelChips className={className} levels={levels} onMuted={onMuted} />
 	);

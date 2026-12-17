@@ -4,6 +4,7 @@ import {
 	CalendarIcon,
 	CastleIcon,
 	CrownIcon,
+	FlameIcon,
 	Gamepad2Icon,
 	HammerIcon,
 	HouseIcon,
@@ -392,6 +393,12 @@ export const navGroups: NavGroup[] = [
 				icon: CalendarCheckIcon,
 				keywords: ["daily", "rewards"],
 				title: "Dailies",
+			},
+			{
+				href: "/rebirth",
+				icon: FlameIcon,
+				keywords: ["prestige", "level", "xp boost", "reset"],
+				title: "Rebirth",
 			},
 			{
 				children: [{ auth: true, href: "/settings/plus", title: "Settings" }],

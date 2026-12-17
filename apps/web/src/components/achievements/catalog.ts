@@ -153,7 +153,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
 		group: "field",
 		id: "climbing-the-ladder",
 		name: "Climbing the Ladder",
-		read: (p) => p.stats.level,
+		read: (p) => p.stats.lifetimeLevel,
 		task: "Reach level {n}",
 		unit: "level",
 	},

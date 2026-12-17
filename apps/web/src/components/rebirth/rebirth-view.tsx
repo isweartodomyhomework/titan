@@ -1,0 +1,190 @@
+"use client";
+
+import {
+	REBIRTH_PATH,
+	type RebirthInput,
+	type RebirthResult,
+	type RebirthStatus,
+} from "@hype/contracts/rebirth";
+import { Button } from "@hype/ui/components/button";
+import { Progress } from "@hype/ui/components/progress";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Route } from "next";
+import Link from "next/link";
+import { useState } from "react";
+
+import { LevelNum, Num } from "@/components/core/num";
+import { LevelBadge } from "@/components/progression/level-badge";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { useInvalidateMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
+import { errorMessage } from "@/lib/error-message";
+import { toast } from "@/lib/toast";
+import { RebirthConfirm } from "./rebirth-confirm";
+import { RebirthBadges, RebirthHistory, RebirthRules } from "./rebirth-parts";
+
+const QUERY_KEY = ["me", "rebirth"] as const;
+
+/** The level people see, with the R mark and the lifetime level beside it. */
+function YourLevel({ status }: { status: RebirthStatus }) {
+	return (
+		<div className="flex items-center gap-4">
+			<LevelBadge kind="career" level={status.level} size={72} />
+			<div className="min-w-0 space-y-1.5">
+				<p className="flex flex-wrap items-center gap-2 font-display font-extrabold text-3xl uppercase leading-none">
+					<RebirthMark count={status.count} size="lg" />
+					<span>
+						Level <LevelNum value={status.level} />
+					</span>
+				</p>
+				<p className="text-muted-foreground text-sm">
+					Lifetime level <LevelNum value={status.lifetimeLevel} /> ·{" "}
+					<Num suffix=" XP" value={status.lifetimeXp} />
+				</p>
+				<p className="font-semibold text-sm">{status.boost}x career XP now</p>
+			</div>
+		</div>
+	);
+}
+
+/** How far the next rebirth is, or what one confirm does now. */
+function NextRebirth({
+	onOpen,
+	status,
+}: {
+	onOpen: () => void;
+	status: RebirthStatus;
+}) {
+	const { next, plan } = status;
+	if (plan) {
+		const steps = plan.to - status.count;
+		return (
+			<div className="space-y-3 rounded-xl bg-tint-strong p-4">
+				<p className="text-sm">
+					{steps === 1 ? (
+						<>You can rebirth.</>
+					) : (
+						<>
+							Your XP pays for{" "}
+							<span className="font-semibold">{steps} rebirths</span> at once.
+						</>
+					)}{" "}
+					You become{" "}
+					<RebirthMark className="mx-0.5" count={plan.to} size="md" /> at level{" "}
+					<span className="font-semibold">
+						<LevelNum value={plan.levelAfter} />
+					</span>{" "}
+					with <span className="font-semibold">{plan.boost}x career XP</span>{" "}
+					for good.
+				</p>
+				<Button
+					className="w-full sm:w-auto"
+					data-rebirth-open=""
+					onClick={onOpen}
+					size="lg"
+				>
+					Rebirth
+				</Button>
+			</div>
+		);
+	}
+	return (
+		<div className="space-y-2">
+			<p className="flex items-baseline justify-between gap-3 text-sm">
+				<span>
+					Rebirth {next.number} needs level{" "}
+					<span className="font-semibold">
+						<LevelNum value={next.level} />
+					</span>
+				</span>
+				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+					<Num value={status.xp} /> / <Num value={next.xp} /> XP
+				</span>
+			</p>
+			<Progress
+				aria-label="XP towards the next rebirth"
+				value={Math.min(100, (status.xp / next.xp) * 100)}
+			/>
+			<p className="text-muted-foreground text-sm">
+				It gives you {next.boost}x career XP
+				{next.boost === status.boost ? ", as now" : " for good"}, a Legendary
+				chest and the R{next.number} mark.
+			</p>
+		</div>
+	);
+}
+
+/** The signed-in rebirth page: status, confirm, rules, badges and history. */
+export function RebirthView({ initial }: { initial: RebirthStatus }) {
+	const queryClient = useQueryClient();
+	const invalidateMe = useInvalidateMe();
+	const [open, setOpen] = useState(false);
+	const { data: status } = useQuery({
+		initialData: initial,
+		queryFn: () => api.get<RebirthStatus>(REBIRTH_PATH),
+		queryKey: QUERY_KEY,
+	});
+	const confirm = useMutation({
+		mutationFn: (input: RebirthInput) =>
+			api.post<RebirthResult>(REBIRTH_PATH, input),
+		onError: (error) => {
+			toast.error(errorMessage(error, "Could not rebirth. Try again."));
+			// The level or the count changed since this page was read.
+			queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+		},
+		onSettled: () => setOpen(false),
+		onSuccess: ({ rebirth, status: after }) => {
+			queryClient.setQueryData(QUERY_KEY, after);
+			invalidateMe();
+			queryClient.invalidateQueries({ queryKey: ["social", "profiles"] });
+			toast.success(`You are R${rebirth.to} now`, {
+				description: `${rebirth.boost}x career XP from here on. ${
+					rebirth.chests === 1
+						? "A Legendary chest is"
+						: `${rebirth.chests} Legendary chests are`
+				} in your inventory.`,
+			});
+		},
+	});
+	const { plan } = status;
+	return (
+		<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+			<div className="space-y-4">
+				<section
+					aria-label="Your level"
+					className="space-y-5 rounded-2xl bg-card p-4 sm:p-5"
+				>
+					<YourLevel status={status} />
+					<NextRebirth onOpen={() => setOpen(true)} status={status} />
+				</section>
+				<RebirthRules next={status.next.number} />
+			</div>
+			<div className="space-y-4">
+				<RebirthBadges badges={status.badges} />
+				<RebirthHistory rows={status.history} />
+				<p className="px-1 text-muted-foreground text-sm">
+					<Link
+						className="font-semibold text-brand-text hover:underline"
+						href={"/docs/progression/rebirth" as Route}
+					>
+						How rebirth works
+					</Link>
+				</p>
+			</div>
+			{plan ? (
+				<RebirthConfirm
+					onConfirm={() => confirm.mutate({ from: status.count })}
+					onOpenChange={(next) => {
+						if (!confirm.isPending) {
+							setOpen(next);
+						}
+					}}
+					open={open}
+					pending={confirm.isPending}
+					plan={plan}
+					status={status}
+				/>
+			) : null}
+		</div>
+	);
+}

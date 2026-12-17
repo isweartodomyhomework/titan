@@ -88,6 +88,7 @@ function sample(
 			kdr: 2.1,
 			kills: n(128_400),
 			level: n(64),
+			lifetimeLevel: n(64),
 			questsCompleted: n(88),
 			robotAssists: n(3100),
 			robotDeaths: n(900),

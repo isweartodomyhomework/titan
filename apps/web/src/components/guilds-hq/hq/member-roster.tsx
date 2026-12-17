@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 import { LevelNum, Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { Panel, PlayerFace } from "../parts";
 import { CountedFigures } from "../rules-drawn/figures";
@@ -12,7 +13,7 @@ import { RANK_NAMES } from "../words";
 
 const SHORT = 10;
 const GRID =
-	"grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 sm:grid-cols-[1.75rem_minmax(0,1fr)_5rem_3rem_4.5rem_5rem] sm:gap-x-3";
+	"grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 sm:grid-cols-[1.75rem_minmax(0,1fr)_5rem_4.5rem_4.5rem_5rem] sm:gap-x-3";
 const SIDE =
 	"text-right text-muted-foreground text-xs tabular-nums max-sm:hidden";
 
@@ -56,7 +57,8 @@ function Row({
 						) : null}
 					</span>
 					<span className="block text-muted-foreground text-xs tabular-nums sm:hidden">
-						Lv <LevelNum value={stats.level} />
+						<RebirthMark count={stats.rebirths} /> Lv{" "}
+						<LevelNum value={stats.level} />
 						{hours === null ? null : (
 							<>
 								{" "}
@@ -79,6 +81,7 @@ function Row({
 			</span>
 			<span className={SIDE}>
 				<span className="sr-only">Level </span>
+				<RebirthMark className="mr-1" count={stats.rebirths} />
 				<LevelNum value={stats.level} />
 			</span>
 			<span className={SIDE}>

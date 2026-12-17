@@ -13,6 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Credits, Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { useMe } from "@/hooks/use-me";
 import { boardHref } from "./board-scope";
 import { type Column, DataTable } from "./data-table";
@@ -137,6 +138,23 @@ const globalRank: Column<OverallRow> = {
 	sort: (r) => r.globalRank ?? null,
 };
 
+/**
+ * The level people see, with the R mark: it counts from the last rebirth. The
+ * board itself ranks by lifetime XP, so a rebirth never costs a place.
+ */
+const levelColumn: Column<OverallRow> = {
+	align: "right",
+	cell: (r) => (
+		<span className="inline-flex items-center justify-end gap-1.5">
+			<RebirthMark count={r.rebirths} />
+			{numCell(r.level)}
+		</span>
+	),
+	header: "Level",
+	id: "level",
+	sort: (r) => r.level,
+};
+
 export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 	const me = useMySteamId();
 	const columns: Column<OverallRow>[] = [
@@ -151,7 +169,7 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 			sort: (r) => r.country.name,
 		},
 		num("score", "Score", (r) => r.score),
-		num("level", "Level", (r) => r.level),
+		levelColumn,
 		num(
 			"credits",
 			"Currency",

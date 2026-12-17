@@ -6,6 +6,7 @@ import { LevelNum } from "@/components/core/num";
 import type { UserHit } from "@/components/core/types";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
@@ -62,7 +63,8 @@ export function UserChip({
 			</PlayerName>
 			{showLevel ? (
 				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-					Lvl <LevelNum value={user.level} />
+					<RebirthMark count={user.rebirths} /> Lvl{" "}
+					<LevelNum value={user.level} />
 				</span>
 			) : null}
 		</PlayerLink>

@@ -34,6 +34,7 @@ import { useState } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { LevelNum, Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -338,8 +339,9 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 									{RANK_LABELS[m.rank]}
 								</Badge>
 							)}
-							<span className="hidden w-28 text-right text-muted-foreground text-xs tabular-nums sm:inline">
-								Lv <LevelNum value={m.level} /> · <Num value={m.xp} /> XP
+							<span className="hidden w-32 text-right text-muted-foreground text-xs tabular-nums sm:inline">
+								<RebirthMark count={m.rebirths} /> Lv{" "}
+								<LevelNum value={m.level} /> · <Num value={m.xp} /> XP
 							</span>
 							<MemberMenu
 								member={m}

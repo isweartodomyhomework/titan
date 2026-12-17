@@ -12,6 +12,7 @@ import Link from "next/link";
 
 import { wornId } from "@/components/flair/flair-model";
 import { ItemTile } from "@/components/inventory/item-tile";
+import { RebirthProfileCard } from "@/components/rebirth/rebirth-profile-card";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { Presence, ProfileView } from "@/components/social/types";
@@ -165,6 +166,11 @@ export function ProfileSidebar({
 					</CardContent>
 				</Card>
 			) : null}
+			<RebirthProfileCard
+				isOwner={profile.isOwner}
+				lifetimeLevel={profile.stats.lifetimeLevel}
+				rebirths={profile.stats.rebirths}
+			/>
 			<Card size="sm">
 				<CardHeader>
 					<CardTitle>Status</CardTitle>

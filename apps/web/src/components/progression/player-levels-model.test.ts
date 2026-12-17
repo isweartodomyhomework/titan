@@ -33,6 +33,20 @@ describe("levelsFromResponse", () => {
 		]);
 	});
 
+	test("after a rebirth the career chip carries the mark and the lifetime level", () => {
+		expect(
+			levelsFromResponse({
+				battlepass: null,
+				cards: null,
+				career: 245,
+				careerLifetime: 1200,
+				items: null,
+				rebirths: 4,
+				season: null,
+			})
+		).toEqual([{ kind: "career", level: 245, lifetime: 1200, rebirths: 4 }]);
+	});
+
 	test("no season chip below level 1", () => {
 		const kinds = levelsFromResponse({
 			battlepass: null,

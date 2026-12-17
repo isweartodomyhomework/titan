@@ -13,9 +13,9 @@ import {
 import { findNavLink } from "./site-links";
 
 // Pages with a place of their own outside the rail and the account menu:
-// the logo (Home), the search field, the Play button and Dailies (reached
-// from its cards and the command palette).
-const OWN_PLACE = new Set(["/", "/search", PLAY_HREF, "/dailies"]);
+// the logo (Home), the search field, the Play button, Dailies and Rebirth
+// (reached from their cards and the command palette).
+const OWN_PLACE = new Set(["/", "/search", PLAY_HREF, "/dailies", "/rebirth"]);
 
 describe("site navigation", () => {
 	test("the rail lists the sections in order after the bell", () => {

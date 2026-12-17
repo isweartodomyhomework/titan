@@ -9,6 +9,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import type { ProfileView } from "@/components/social/types";
 import { boardHref } from "@/components/stats/board-scope";
 import { formatNumberFull } from "@/lib/format";
@@ -88,7 +89,18 @@ export function ProfileStats({ profile }: { profile: ProfileView }) {
 	return (
 		<div className="space-y-3">
 			<Section title="General">
-				<Stat label="Level" value={n(stats.level)} />
+				<Stat
+					label="Level"
+					value={
+						<span className="inline-flex items-center gap-1.5">
+							<RebirthMark count={stats.rebirths} size="md" />
+							{n(stats.level)}
+						</span>
+					}
+				/>
+				{stats.rebirths ? (
+					<Stat label="Lifetime level" value={n(stats.lifetimeLevel)} />
+				) : null}
 				<Stat label="Experience" value={n(stats.xp)} />
 				<Stat
 					label="Titan Credits"

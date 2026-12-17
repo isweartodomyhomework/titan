@@ -22,6 +22,7 @@ import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Flag } from "@/components/core/flag";
 import { LevelNum, Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -195,6 +196,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 											</PlayerLink>
 										</TableCell>
 										<TableCell className="font-mono text-xs">
+											<RebirthMark className="mr-1" count={p.rebirths} />
 											<LevelNum value={p.level} />
 										</TableCell>
 										<TableCell>{titleCase(p.className)}</TableCell>

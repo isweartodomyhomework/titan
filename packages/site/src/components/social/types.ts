@@ -28,6 +28,8 @@ export interface AuthorSummary {
 	name: string;
 	nameColor: string;
 	plus: boolean;
+	/** Rebirths so far: the R mark before the level. Absent without one. */
+	rebirths?: number;
 	role: Role;
 	steamId: string;
 	/** Name tags of the current preset (front and back), when the server sends them. */
@@ -337,8 +339,12 @@ export interface ProfileView extends ProfileBirthday {
 		hoursPlayed: number | null;
 		kdr: number;
 		kills: number;
+		/** Level since the last rebirth, the one every name shows. */
 		level: number;
+		/** Level of all XP ever earned. Never drops. */
+		lifetimeLevel: number;
 		questsCompleted: number;
+		rebirths?: number;
 		robotAssists: number;
 		robotDeaths: number;
 		robotKills: number;

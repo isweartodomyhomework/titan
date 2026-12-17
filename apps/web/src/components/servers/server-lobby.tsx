@@ -87,6 +87,7 @@ export function ServerLobby({
 					name: profile.name,
 					nameColor: profile.nameColor || null,
 					plus: viewer.plus,
+					rebirths: viewer.rebirths,
 					steamId: profile.steamId,
 				}
 			: null;

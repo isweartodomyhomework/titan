@@ -49,6 +49,7 @@ export interface NameSelf {
 	name: string;
 	/** Site name colour (Titan+), hex without "#". */
 	nameColor?: string | null;
+	rebirths?: number;
 	steamId: string;
 }
 

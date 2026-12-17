@@ -117,6 +117,7 @@ export function NameLoadout({
 		level: me.level,
 		name: profile.name,
 		nameColor: profile.nameColor,
+		rebirths: me.rebirths,
 		steamId: profile.steamId,
 	};
 	const dyes = dyesOfSlots(views);

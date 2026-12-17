@@ -17,6 +17,7 @@ import type {
 	NameSelf,
 	NameTags,
 } from "@/components/name-tags/types";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { KillFeedLine, type Team, Tf2Chat } from "./tf2-chat";
 
 const TEAMS: { dot: string; id: Team; label: string }[] = [
@@ -138,7 +139,8 @@ export function NamePreview({
 								</p>
 								{self.level ? (
 									<p className="text-muted-foreground text-xs">
-										Level <LevelNum value={self.level} />
+										<RebirthMark count={self.rebirths} /> Level{" "}
+										<LevelNum value={self.level} />
 									</p>
 								) : null}
 							</div>

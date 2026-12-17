@@ -1,3 +1,4 @@
+import { rebirthMark } from "@hype/contracts/rebirth";
 import type {
 	CandidateBoard,
 	CandidateSummary,
@@ -33,7 +34,12 @@ const YEAR = new Intl.DateTimeFormat("en-GB", {
 
 export function candidateFacts(c: CandidateSummary): string[] {
 	return [
-		`Level ${formatNumberFull(c.person.level)}`,
+		[
+			rebirthMark(c.person.rebirths),
+			`Level ${formatNumberFull(c.person.level)}`,
+		]
+			.filter(Boolean)
+			.join(" "),
 		`${formatNumber(c.hours)} h played`,
 		...(c.memberSince
 			? [`Joined ${YEAR.format(new Date(c.memberSince))}`]

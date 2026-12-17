@@ -8,6 +8,7 @@ import { LevelNum } from "@/components/core/num";
 import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -111,7 +112,8 @@ export function AuthorLine({
 						levelClassName
 					)}
 				>
-					Lv <LevelNum value={author.level} />
+					<RebirthMark count={author.rebirths} /> Lv{" "}
+					<LevelNum value={author.level} />
 				</span>
 			) : null}
 		</span>

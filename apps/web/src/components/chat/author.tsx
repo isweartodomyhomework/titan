@@ -4,7 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
-import { LevelChip } from "@/components/progression/level-badge";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { avatarFor } from "@/lib/avatar";
@@ -66,7 +66,7 @@ export function RoleBadge({ badge }: { badge: ChatBadge }) {
 
 /** The author's career level: our own badge with the number beside it. */
 export function LevelPill({ author }: { author: ChatAuthor }) {
-	return <LevelChip level={author.level} />;
+	return <CareerLevelChip level={author.level} rebirths={author.rebirths} />;
 }
 
 /** Linked player name in their site name colour. */

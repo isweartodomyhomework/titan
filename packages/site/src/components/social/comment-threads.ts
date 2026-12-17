@@ -110,6 +110,7 @@ export function viewerAuthor(me: Me, items: FeedComment[]): AuthorSummary {
 		name: profile?.name || user.name,
 		nameColor: profile?.nameColor ?? "",
 		plus: me.plus,
+		rebirths: me.rebirths,
 		role: ROLES.find((r) => r === user.role) ?? "user",
 		steamId: profile?.steamId ?? user.steamId ?? "",
 		username: profile?.username ?? null,

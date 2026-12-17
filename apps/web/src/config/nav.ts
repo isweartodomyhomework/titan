@@ -83,13 +83,13 @@ const MORE_TITLES: Record<string, string> = {
  * Pages kept off the rail but not moved anywhere: they are reached from the
  * cards and tasks that lead to them, and the command palette still finds them.
  */
-const RAIL_HIDDEN = new Set<string>(["/dailies"]);
+const RAIL_HIDDEN = new Set<string>(["/dailies", "/rebirth"]);
 
 /**
  * The groups of the "More" section: every entry that is not first level,
  * except the server list (Play leads there; its Random join is a button on
  * that page), the pages of the account menu ("Explore" signed
- * out) and Dailies. Today that leaves nothing, so the rail shows no "More";
+ * out), Dailies and Rebirth. Today that leaves nothing, so the rail shows no "More";
  * a new catalog page lands here until it gets a place. The command palette
  * still lists them all.
  */

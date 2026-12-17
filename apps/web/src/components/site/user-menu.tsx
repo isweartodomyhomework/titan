@@ -38,6 +38,7 @@ import { type ReactElement, type ReactNode, useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { LevelNum } from "@/components/core/num";
 import { PlayerLevels } from "@/components/progression/player-levels";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref } from "@/components/site/user-chip";
 import { useLook } from "@/hooks/use-look";
@@ -117,6 +118,7 @@ function Levels({ className, me }: { className: string; me: Me }) {
 			career={me.level}
 			className={className}
 			onMuted
+			rebirths={me.rebirths}
 			steamId={me.user.steamId}
 		/>
 	);
@@ -170,6 +172,7 @@ export function UserMenu({
 							{me.user.name}
 						</span>
 						<span className="block truncate font-normal text-muted-foreground text-xs">
+							<RebirthMark className="mr-1" count={me.rebirths} />
 							Level <LevelNum value={me.level} />
 							{me.plus ? " · Titan+" : ""}
 						</span>

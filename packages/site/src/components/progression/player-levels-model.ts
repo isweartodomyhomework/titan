@@ -10,12 +10,23 @@ export interface PlayerLevel {
 	complete?: boolean;
 	kind: LevelKind;
 	level: number;
+	/** Career level of all XP ever earned, after a rebirth. */
+	lifetime?: number;
+	/** Rebirths so far: the R mark before the career level. */
+	rebirths?: number;
 }
 
 /** The chips for one answer of the levels read, in a fixed order. */
 export function levelsFromResponse(res: PlayerLevelsResponse): PlayerLevel[] {
-	return [
-		{ kind: "career", level: res.career },
+	const levels: (PlayerLevel | null)[] = [
+		res.rebirths
+			? {
+					kind: "career",
+					level: res.career,
+					lifetime: res.careerLifetime,
+					rebirths: res.rebirths,
+				}
+			: { kind: "career", level: res.career },
 		res.season === null || res.season < 1
 			? null
 			: { kind: "season", level: res.season },
@@ -26,5 +37,6 @@ export function levelsFromResponse(res: PlayerLevelsResponse): PlayerLevel[] {
 		res.cards
 			? { complete: res.cards.complete, kind: "cards", level: res.cards.level }
 			: null,
-	].filter((l): l is PlayerLevel => l !== null);
+	];
+	return levels.filter((l) => l !== null);
 }

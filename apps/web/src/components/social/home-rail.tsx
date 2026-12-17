@@ -1,4 +1,5 @@
 import type { AdventState } from "@hype/contracts/advent";
+import { rebirthMark } from "@hype/contracts/rebirth";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
@@ -12,6 +13,7 @@ import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import type { HomeResponse } from "@/components/core/types";
 import { LegendsBanner } from "@/components/legends/legends-banner";
+import { RebirthReadyCard } from "@/components/rebirth/rebirth-ready-card";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { AuthorAvatar } from "@/components/social/author";
@@ -241,6 +243,7 @@ export function HomeRail({
 
 			{signedIn ? (
 				<>
+					<RebirthReadyCard />
 					<DailyCard />
 					<PlusUpsell />
 				</>
@@ -299,7 +302,13 @@ export function HomeRail({
 										aria-label={u.name}
 										key={u.steamId}
 										steamId={u.steamId}
-										title={`${u.name} · Level ${formatNumberFull(u.level)}`}
+										title={[
+											u.name,
+											rebirthMark(u.rebirths),
+											`Level ${formatNumberFull(u.level)}`,
+										]
+											.filter(Boolean)
+											.join(" · ")}
 									>
 										<AuthorAvatar author={{ ...u, plus: false }} />
 									</PlayerLink>

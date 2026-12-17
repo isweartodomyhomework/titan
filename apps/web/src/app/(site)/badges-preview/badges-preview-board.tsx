@@ -1,5 +1,6 @@
 "use client";
 
+import { REBIRTH_BADGES } from "@hype/contracts/rebirth";
 import type { ReactNode } from "react";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { LevelBadge, LevelChip } from "@/components/progression/level-badge";
@@ -9,6 +10,9 @@ import {
 	METALS,
 	tierNumeral,
 } from "@/components/progression/level-badge-model";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
+import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 /** First level of a grade in a tier (levelup.sp). */
@@ -188,6 +192,29 @@ export function BadgesPreviewBoard() {
 							]}
 						/>
 					</div>
+				</div>
+			</Section>
+
+			<Section
+				note="The mark before a level after a rebirth, and the badges at 1, 2, 3, 4, 5, 10, 25 and 50 rebirths."
+				shot="rebirth"
+				title="Rebirth"
+			>
+				<div className="flex flex-wrap items-center gap-4">
+					<RebirthMark count={1} />
+					<RebirthMark count={4} size="md" />
+					<RebirthMark count={12} size="lg" />
+					<CareerLevelChip level={245} rebirths={4} />
+				</div>
+				<div className="flex flex-wrap gap-4">
+					{REBIRTH_BADGES.map((count) => (
+						<Cell key={count} label={String(count)}>
+							<RebirthBadgeArt rebirths={count} />
+						</Cell>
+					))}
+					<Cell label="Not earned">
+						<RebirthBadgeArt earned={false} rebirths={50} />
+					</Cell>
 				</div>
 			</Section>
 

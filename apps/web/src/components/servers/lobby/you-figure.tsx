@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { PlayerName } from "@/components/flair/player-name";
 import { useMyFlair } from "@/components/flair/use-my-flair";
 import { LevelBadge } from "@/components/progression/level-badge";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { WornLook3D } from "@/components/worn-look/worn-look-3d";
 import { CLASS_NAME, TeamToggle } from "@/components/worn-look/worn-look-stage";
@@ -25,6 +26,7 @@ export interface LobbyMe {
 	name: string;
 	nameColor: string | null;
 	plus: boolean;
+	rebirths?: number;
 	steamId: string;
 }
 
@@ -35,6 +37,7 @@ function Nameplate({ me }: { me: LobbyMe }) {
 	const { mine } = useMyFlair();
 	return (
 		<p className="flex flex-wrap items-center justify-center gap-2">
+			<RebirthMark count={me.rebirths} size="md" />
 			<LevelBadge kind="career" level={me.level} size={30} />
 			<PlayerName
 				className="font-display font-extrabold text-3xl uppercase leading-none md:text-4xl"

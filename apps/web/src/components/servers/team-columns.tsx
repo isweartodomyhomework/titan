@@ -1,5 +1,5 @@
 import { Num } from "@/components/core/num";
-import { LevelChip } from "@/components/progression/level-badge";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { isTfClass } from "@/lib/class-avatar";
 import { ClassIcon, PlayerFace, PlusBadge } from "./player-faces";
@@ -42,7 +42,7 @@ function PlayerLine({ player }: { player: LivePlayer }) {
 					<Num value={player.sessionMinutes} /> min on
 				</span>
 			</span>
-			<LevelChip level={player.level} />
+			<CareerLevelChip level={player.level} rebirths={player.rebirths} />
 		</li>
 	);
 }

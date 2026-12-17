@@ -243,6 +243,7 @@ export function ProfileHeader({
 					    only the career level. */}
 					<PlayerLevels
 						career={user.level}
+						rebirths={user.rebirths}
 						steamId={view ? user.steamId : null}
 					/>
 					{view?.bio.html ? (

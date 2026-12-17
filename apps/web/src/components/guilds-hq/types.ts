@@ -134,6 +134,8 @@ export interface MemberStats {
 	/** Hours played; null when never tracked. */
 	hours: number | null;
 	level: number;
+	/** Rebirths so far: the R mark before the level. */
+	rebirths?: number;
 	xp: number;
 }
 

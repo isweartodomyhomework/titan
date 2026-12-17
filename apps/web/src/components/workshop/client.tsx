@@ -19,6 +19,7 @@ import {
 } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -168,7 +169,12 @@ export function CommentsSection({
 								<div className="flex items-center justify-between gap-2">
 									<AuthorChip
 										author={c.author}
-										subtitle={`Level ${formatNumberFull(c.author.level)}`}
+										subtitle={
+											<>
+												<RebirthMark count={c.author.rebirths} /> Level{" "}
+												{formatNumberFull(c.author.level)}
+											</>
+										}
 									/>
 									<time
 										className="shrink-0 text-muted-foreground text-xs"

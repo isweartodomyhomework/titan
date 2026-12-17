@@ -15,6 +15,7 @@ import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { LevelNum, Num } from "@/components/core/num";
+import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { Prose } from "@/components/site/prose";
 import { SkeletonList } from "@/components/site/query-state";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -409,7 +410,8 @@ function PlainPostCard(props: PostCardProps) {
 							{stacked && author ? (
 								<p className="flex items-center gap-1 text-muted-foreground text-xs sm:hidden">
 									<span className="tabular-nums">
-										Lv <LevelNum value={author.level} /> ·
+										<RebirthMark count={author.rebirths} /> Lv{" "}
+										<LevelNum value={author.level} /> ·
 									</span>
 									<PostWhen post={post} />
 								</p>
