@@ -6,6 +6,9 @@ GameBanana pages. All credit for the maps and missions goes to the two of them a
 Attacks team. The files here are kept as released, with LF line endings; only two upgrade files were
 edited (`mvm_pu_engineer.txt`, `mvm_pu_demoman.txt`: one wrong attribute name each, titantf/titan#643).
 
+The map and mission files in this folder belong to their authors and are not covered by the repo's
+AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/titan.
+
 - `population/`: the 21 mission files (popfiles), one per map. They `#base` only the stock
   `robot_standard.pop` and `robot_giant.pop`. `game/server/setup.sh` installs them into
   `tf/scripts/population/` on every server, and `titan-mvm` picks a random mission of the current
@@ -45,9 +48,6 @@ edited (`mvm_pu_engineer.txt`, `mvm_pu_demoman.txt`: one wrong attribute name ea
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3556397782)), Beachside Blitz by Freyja.
   - `mvm_watermine_rc17`: map by Charlie, Andrew Xtreme, PDA Expert and Lumine
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2503856863)), Hydrophobia by A+drew.
-
-  These map and mission files belong to their authors and are not covered by the repo's AGPL-3.0 licence.
-  They are removed on request, by opening an issue on titantf/titan.
 - `scripts/ma_pu/`: the upgrade stations that episodes 7 and 8 switch to, one per class. The maps
   name them (`SetCustomUpgradesFile`), so the server needs them in `tf/scripts/ma_pu/`; players get
   the same files from the FastDL. The game sends a bought upgrade as its place in the file and skips
