@@ -13,7 +13,7 @@
 // emits the server-scoped `casino.mapEnd`, which refunds open jackpot
 // deposits and unfinished tower stakes and cancels open duels.
 //
-// Modules (titan-casino/*.sp): globals, menu (hub + rules), jackpot, duels_*
+// Modules (titan-casino/*.sp): globals, menu (hub + rules), jackpot (+ slide), duels_*
 // (coinflip + rps: state, entry, challenge, opponent, results), towers +
 // towers_panel, results (dispatch).
 #pragma semicolon 1
@@ -37,6 +37,7 @@
 #include "titan-casino/globals.sp"
 #include "titan-casino/menu.sp"
 #include "titan-casino/jackpot.sp"
+#include "titan-casino/jackpot_slide.sp"
 #include "titan-casino/duels.sp"
 #include "titan-casino/duels_entry.sp"
 #include "titan-casino/duels_challenge.sp"

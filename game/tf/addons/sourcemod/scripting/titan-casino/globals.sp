@@ -5,6 +5,7 @@
 #define SND_DUEL                  "ui/duel_event.wav"
 #define SND_DUEL_REJECTED         "ui/duel_challenge_rejected.wav"
 #define SND_JACKPOT_SHUFFLE       "ui/itemcrate_shuffle.wav"
+#define SND_JACKPOT_TICK          "ui/buttonrollover.wav"   // each step of the slowing jackpot row
 
 bool g_bApi;
 
@@ -24,6 +25,7 @@ void Globals_Precache()
 	PrecacheSound(SND_DUEL, true);
 	PrecacheSound(SND_DUEL_REJECTED, true);
 	PrecacheSound(SND_JACKPOT_SHUFFLE, true);
+	PrecacheSound(SND_JACKPOT_TICK, true);
 	PrecacheSound(CASINO_SND_CHEER, true);
 	PrecacheSound(CASINO_SND_BOO, true);
 }

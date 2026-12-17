@@ -4,12 +4,11 @@
 // escrowed `casino.jackpot.deposit`; the countdown (15 s after the 2nd entrant,
 // reset by every deposit) ends with the server-scoped `casino.jackpot.draw`.
 // The server picks the winner (provably fair, weighted by deposit) and pays the
-// pot; the plugin spins the names for 4 s, reveals the winner and resets the
-// round 5 s later. A plugin reload re-adopts the open round from
-// `GET /casino/jackpot/current`.
+// pot; the plugin slides the names to the winner (jackpot_slide.sp), reveals
+// them and resets the round 5 s later. A plugin reload re-adopts the open
+// round from `GET /casino/jackpot/current`.
 
 #define JACKPOT_COUNTDOWN     15
-#define JACKPOT_SPIN_SECONDS  4.0
 #define JACKPOT_RESET_SECONDS 5.0
 #define JACKPOT_MAX_DRAW_TRIES 6
 
@@ -21,7 +20,7 @@ static bool s_Selecting;
 static bool s_HasWinner;
 static int s_WinnerUserId;
 static char s_WinnerName[MAX_NAME_LENGTH];
-static float s_SelectStartedAt;
+static int s_WinnerChanceBp;
 static int s_DrawTries;
 static StringMap s_Deposits;            // steamId64 → cents (entrants of the open round)
 static bool s_PendingDeposit[MAXPLAYERS + 1];
@@ -38,6 +37,9 @@ void Jackpot_Init()
 	}
 	s_Deposits = new StringMap();
 	s_hHud = CreateHudSynchronizer();
+#if defined JACKPOT_SLIDE_TEST
+	RegServerCmd("sm_jackpot_slidetest", Command_SlideTest, "<winner userid> <result after seconds> (test builds only)");
+#endif
 	Jackpot_Reset(false);
 }
 
@@ -65,6 +67,7 @@ void Jackpot_Reset(bool announce)
 	s_WinnerName[0] = '\0';
 	s_DrawTries = 0;
 	s_Deposits.Clear();
+	Slide_Stop();
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		s_PendingDeposit[i] = false;
@@ -302,47 +305,27 @@ public Action Timer_JackpotHud(Handle timer)
 			SetHudTextParams(0.02, -1.0, 1.1, 255, 255, 255, 255);
 			ShowSyncHudText(i, s_hHud, "Timeleft: %i seconds\nJackpot: $%s\nPlayers: %i\nChance: %.2f%% ($%s)", s_TimeLeft < 0 ? 0 : s_TimeLeft, total, s_Players, Jackpot_Chance(deposit), mine);
 		}
-		else if (!s_HasWinner)
-		{
-			int shown = Jackpot_RandomEntrant();
-			if (shown > 0)
-			{
-				SetHudTextParams(-1.0, 0.3, 1.1, 255, 255, 255, 255);
-				ShowSyncHudText(i, s_hHud, "▼\n%N", shown);
-			}
-		}
 	}
 	return Plugin_Continue;
-}
-
-/** A random in-game entrant (the spinning names of the draw animation). */
-static int Jackpot_RandomEntrant()
-{
-	int candidates[MAXPLAYERS + 1];
-	int count = 0;
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (Casino_IsHuman(i) && Jackpot_DepositOf(i) > 0)
-		{
-			candidates[count++] = i;
-		}
-	}
-	return count == 0 ? 0 : candidates[GetRandomInt(0, count - 1)];
 }
 
 static void Jackpot_BeginDraw()
 {
 	s_Selecting = true;
-	s_SelectStartedAt = GetEngineTime();
 	Casino_ClearTimer(s_hCountdown);
+	// The row of names on screen: every entrant still here, who also watches it.
+	Slide_Stop();
+	char steamId[32];
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Casino_IsHuman(i) && Jackpot_DepositOf(i) > 0)
+		if (Casino_IsHuman(i) && Jackpot_DepositOf(i) > 0 && TitanAPI_GetSteamId64(i, steamId, sizeof(steamId)))
 		{
+			Slide_AddEntrant(i, steamId, true);
 			Casino_SoundTo(i, SND_JACKPOT_SHUFFLE);
 			Casino_SoundTo(i, SND_JACKPOT_SHUFFLE);
 		}
 	}
+	Slide_Start(s_hHud);
 	Jackpot_EmitDraw();
 }
 
@@ -392,9 +375,8 @@ void Jackpot_OnDrawResult(TitanEventStatus status, const char[] code, JSONObject
 		}
 		s_WinnerUserId = winner > 0 ? GetClientUserId(winner) : 0;
 		s_TotalCents = result.GetInt("totalCents");
-		float waited = GetEngineTime() - s_SelectStartedAt;
-		float delay = JACKPOT_SPIN_SECONDS - waited;
-		CreateTimer(delay < 0.1 ? 0.1 : delay, Timer_JackpotReveal, result.GetInt("chanceBp"), TIMER_FLAG_NO_MAPCHANGE);
+		s_WinnerChanceBp = result.GetInt("chanceBp");
+		Slide_Land(winnerSteamId, s_WinnerName);
 		return;
 	}
 	if (status == TitanEvent_Rejected && (StrEqual(code, "ROUND_CLOSED") || StrEqual(code, "ROUND_NOT_FOUND") || StrEqual(code, "NOT_ENOUGH_ENTRANTS")))
@@ -413,31 +395,23 @@ void Jackpot_OnDrawResult(TitanEventStatus status, const char[] code, JSONObject
 	}
 }
 
-public Action Timer_JackpotReveal(Handle timer, int chanceBp)
+/** The row stopped on the winner (jackpot_slide.sp): tell everyone. */
+void Jackpot_OnSlideLanded()
 {
 	if (s_HasWinner || !s_Selecting)
 	{
-		return Plugin_Stop;
+		return;
 	}
 	s_HasWinner = true;
 	char total[24];
 	Casino_Money(s_TotalCents, total, sizeof(total));
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (Casino_IsHuman(i) && Jackpot_DepositOf(i) > 0 && Casino_NotInScore(i))
-		{
-			SetHudTextParams(-1.0, 0.3, 5.0, 255, 255, 255, 255);
-			ShowSyncHudText(i, s_hHud, "▼\n%s", s_WinnerName);
-		}
-	}
-	Casino_ChatAll("JACKPOT! %s%s %shas won the jackpot of %s$%s %swith a %.2f%% chance of winning! Jackpot resets in 5 seconds..", CASINO_GREEN, s_WinnerName, CASINO_WHITE, CASINO_BLUE, total, CASINO_WHITE, float(chanceBp) / 100.0);
+	Casino_ChatAll("JACKPOT! %s%s %shas won the jackpot of %s$%s %swith a %.2f%% chance of winning! Jackpot resets in 5 seconds..", CASINO_GREEN, s_WinnerName, CASINO_WHITE, CASINO_BLUE, total, CASINO_WHITE, float(s_WinnerChanceBp) / 100.0);
 	int winner = GetClientOfUserId(s_WinnerUserId);
 	if (winner > 0)
 	{
 		Casino_SoundFrom(winner, CASINO_SND_CHEER);
 	}
 	CreateTimer(JACKPOT_RESET_SECONDS, Timer_JackpotReset, _, TIMER_FLAG_NO_MAPCHANGE);
-	return Plugin_Stop;
 }
 
 public Action Timer_JackpotReset(Handle timer)
@@ -493,3 +467,23 @@ public void Jackpot_OnCurrent(int httpStatus, JSON body, const char[] error, any
 		Jackpot_StartCountdown();
 	}
 }
+
+#if defined JACKPOT_SLIDE_TEST
+/** Test builds only (jackpot_slide.sp): an open round of `players` that is being drawn. */
+void Jackpot_TestDraw(int players)
+{
+	Jackpot_Reset(false);
+	strcopy(s_RoundId, sizeof(s_RoundId), "slidetest");
+	s_Selecting = true;
+	s_TotalCents = 1000;
+	s_Players = players;
+}
+
+/** Test builds only: the draw result, as Jackpot_OnDrawResult takes it from the API. */
+void Jackpot_TestWinner(int userId, const char[] name)
+{
+	strcopy(s_WinnerName, sizeof(s_WinnerName), name);
+	s_WinnerUserId = userId;
+	s_WinnerChanceBp = 10000 / (s_Players > 0 ? s_Players : 1);
+}
+#endif
