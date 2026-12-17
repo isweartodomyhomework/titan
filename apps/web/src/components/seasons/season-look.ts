@@ -69,14 +69,10 @@ const STOPS: [number, number, number, number][] = [
 	[1, 0.831, 0.139, 72],
 ];
 
-/**
- * The season's one solid colour: the middle of the stretch of gradient that
- * `.season-paint` shows for it (the paint is six boxes wide), mixed in oklch
- * along the shorter hue arc like the CSS gradient. For fills that need a flat
- * colour, such as the level bar and its wave.
- */
-export function seasonColor(season: Pick<SeasonLook, "startsAt">): string {
-	const at = (seasonAt(season) / 100) * (5 / 6) + 1 / 12;
+type Oklch = readonly [l: number, c: number, h: number];
+
+/** The gradient's colour at `at` (0 to 1), mixed in oklch along the shorter hue arc. */
+function gradientAt(at: number): Oklch {
 	let i = 0;
 	while (i < STOPS.length - 2 && at > (STOPS[i + 1]?.[0] ?? 1)) {
 		i += 1;
@@ -84,13 +80,52 @@ export function seasonColor(season: Pick<SeasonLook, "startsAt">): string {
 	const a = STOPS[i] ?? STOPS[0];
 	const b = STOPS[i + 1] ?? a;
 	if (!(a && b)) {
-		return "oklch(0.831 0.139 72)";
+		return [0.831, 0.139, 72];
 	}
 	const t = b[0] === a[0] ? 0 : (at - a[0]) / (b[0] - a[0]);
 	const turn = ((b[3] - a[3] + 540) % 360) - 180;
 	const mix = (x: number, y: number) => x + (y - x) * t;
-	const hue = (a[3] + turn * t + 360) % 360;
-	return `oklch(${mix(a[1], b[1]).toFixed(3)} ${mix(a[2], b[2]).toFixed(3)} ${hue.toFixed(1)})`;
+	return [mix(a[1], b[1]), mix(a[2], b[2]), (a[3] + turn * t + 360) % 360];
+}
+
+/** The middle of the stretch of gradient that `.season-paint` shows (six boxes wide). */
+const spotOf = (season: Pick<SeasonLook, "startsAt">): number =>
+	(seasonAt(season) / 100) * (5 / 6) + 1 / 12;
+
+/**
+ * The season's one solid colour: the middle of the stretch of gradient that
+ * `.season-paint` shows for it, mixed in oklch along the shorter hue arc like
+ * the CSS gradient. For fills that need a flat colour, such as the level bar
+ * and its wave.
+ */
+export function seasonColor(season: Pick<SeasonLook, "startsAt">): string {
+	const [l, c, h] = gradientAt(spotOf(season));
+	return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`;
+}
+
+/**
+ * The season's colour and its two neighbours on its stretch of the gradient,
+ * as oklch numbers, for art that shades in the season's own colours (the
+ * season rank badge).
+ */
+export function seasonPaintAt(season: Pick<SeasonLook, "startsAt">): {
+	after: Oklch;
+	at: Oklch;
+	before: Oklch;
+} {
+	const at = spotOf(season);
+	const clamp = (n: number) => Math.min(1, Math.max(0, n));
+	return {
+		after: gradientAt(clamp(at + 1 / 18)),
+		at: gradientAt(at),
+		before: gradientAt(clamp(at - 1 / 18)),
+	};
+}
+
+/** "2026", from the season's start. */
+export function seasonYear(season: Pick<SeasonLook, "startsAt">): string {
+	const d = new Date(season.startsAt);
+	return Number.isNaN(d.getTime()) ? "" : String(d.getUTCFullYear());
 }
 
 const MONTHS = [
