@@ -320,20 +320,34 @@ export function CommentItem({
 					<div className="flex items-center justify-between gap-2">
 						<div
 							className={cn(
-								"flex min-w-0 items-center gap-1.5 text-muted-foreground",
+								"flex min-w-0 items-center gap-1.5 text-muted-foreground max-sm:flex-1 max-sm:flex-wrap max-sm:gap-y-0",
 								metaText
 							)}
 						>
+							{/* Phones: the name and time on the first line (the name cut
+							    with "…" only when both do not fit), the staff badge, level
+							    and Author badge on a second line. */}
 							<AuthorLine
 								author={comment.author}
+								className="max-sm:contents max-sm:[&>:first-child]:max-w-max max-sm:[&>:first-child]:grow max-sm:[&>:first-child]:basis-0 max-sm:[&>:not(:first-child)]:order-2"
 								// A reply's row is narrow on phones: the name comes first.
 								levelClassName={nested ? "max-sm:hidden" : undefined}
 							/>
-							{comment.byPostAuthor ? <PostAuthorBadge /> : null}
-							<span aria-hidden="true">·</span>
-							<TimeAgo
-								className="shrink-0 whitespace-nowrap"
-								date={comment.createdAt}
+							{comment.byPostAuthor ? (
+								<span className="flex shrink-0 max-sm:order-2">
+									<PostAuthorBadge />
+								</span>
+							) : null}
+							<span className="flex shrink-0 items-center gap-1.5">
+								<span aria-hidden="true">·</span>
+								<TimeAgo
+									className="shrink-0 whitespace-nowrap"
+									date={comment.createdAt}
+								/>
+							</span>
+							<span
+								aria-hidden="true"
+								className="hidden max-sm:order-1 max-sm:block max-sm:basis-full"
 							/>
 						</div>
 						<CommentMenu
