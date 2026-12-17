@@ -84,7 +84,7 @@
       "wix": {
         "upgradeCode": "2a51b72d-5d9c-5d80-a5a0-650e54228279",
         "fragmentPaths": ["windows/wix-old-name.wxs"],
-        "componentRefs": ["TitanNameCarriedOver"],
+        "componentRefs": ["TitanNameCarriedOver", "TitanOldShortcutsRemoved"],
         "bannerPath": "windows/wix-banner.bmp",
         "dialogImagePath": "windows/wix-dialog.bmp",
         "language": {

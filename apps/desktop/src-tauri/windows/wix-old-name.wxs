@@ -4,7 +4,10 @@
      template looks for the install folder and the desktop shortcut under the new
      name only. This carries both over, so an update stays in its folder, pinned
      taskbar icons keep working, and a desktop shortcut comes back with the new
-     name. Remove it together with the other old-name code. -->
+     name. Tauri's template keeps shortcuts during an upgrade (RemoveShortcuts
+     runs only without UPGRADINGPRODUCTCODE), so the old product leaves its
+     Titan Desktop shortcuts behind; TitanOldShortcutsRemoved deletes them.
+     Remove it together with the other old-name code. -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Fragment>
     <Property Id="TITANOLDDIR" Secure="yes">
@@ -24,6 +27,20 @@
       <Component Id="TitanNameCarriedOver" Guid="*">
         <RegistryValue Root="HKCU" Key="Software\titan.tf\Titan Launcher" Name="Carried Over" Type="integer" Value="1" KeyPath="yes" />
       </Component>
+    </DirectoryRef>
+
+    <!-- The old Start menu folder, its shortcut, the old desktop shortcut and the
+         old uninstall shortcut in the install folder. -->
+    <DirectoryRef Id="PerMachineProgramMenuFolder">
+      <Directory Id="TitanOldProgramsFolder" Name="Titan Desktop">
+        <Component Id="TitanOldShortcutsRemoved" Guid="*">
+          <RemoveFile Id="TitanOldStartMenuShortcut" Name="Titan Desktop.lnk" On="install" />
+          <RemoveFolder Id="TitanOldProgramsFolder" On="install" />
+          <RemoveFile Id="TitanOldDesktopShortcut" Directory="PerMachineDesktopFolder" Name="Titan Desktop.lnk" On="install" />
+          <RemoveFile Id="TitanOldUninstallShortcut" Directory="INSTALLDIR" Name="Uninstall Titan Desktop.lnk" On="install" />
+          <RegistryValue Root="HKMU" Key="Software\titan.tf\Titan Launcher" Name="Old Shortcuts Removed" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
     </DirectoryRef>
   </Fragment>
 </Wix>

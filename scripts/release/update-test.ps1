@@ -114,6 +114,7 @@ function Uninstall-App {
 	$left = @("$env:LOCALAPPDATA\Titan Desktop", "$env:LOCALAPPDATA\Titan Launcher", "$env:ProgramFiles\Titan Desktop", "$env:ProgramFiles\Titan Launcher", 'C:\Games\Titan')
 	$left | Where-Object { Test-Path $_ } | ForEach-Object {
 		Assert-That (-not (Get-ChildItem $_ -Recurse -Filter 'titan-desktop.exe')) "no app left in $_"
+		Assert-That (-not (Get-ChildItem $_ -Recurse -Filter '*.lnk')) "no shortcut left in $_"
 		Remove-Item $_ -Recurse -Force
 	}
 	Remove-Item 'HKCU:\Software\titan.tf', 'HKCU:\Software\titan' -Recurse -Force -ErrorAction SilentlyContinue
