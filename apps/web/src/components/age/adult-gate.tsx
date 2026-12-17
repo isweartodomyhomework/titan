@@ -1,12 +1,17 @@
 "use client";
 
-import type { AgeStatus } from "@hype/contracts/age";
+import {
+	AGE_NEEDS_FULL_SIGN_IN_CODE,
+	type AgeStatus,
+} from "@hype/contracts/age";
 import { Button } from "@hype/ui/components/button";
 import Link from "next/link";
 import { useState } from "react";
 
 import { sendAgeAnswer } from "@/lib/age-answer";
-import { errorMessage } from "@/lib/api-client";
+import { ApiError, errorMessage } from "@/lib/api-client";
+
+import { signInWithSteamFromGame } from "./age-confirm";
 
 /** Where each game shows how its results are drawn (the provably fair pages). */
 const FAIRNESS = [
@@ -62,6 +67,36 @@ export function AdultGateBody({
 }) {
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [needsSignIn, setNeedsSignIn] = useState(false);
+
+	if (needsSignIn) {
+		return (
+			<div className="space-y-4 text-sm">
+				<p>
+					You are signed in from the game, which gives limited access. To answer
+					this, sign in with Steam here, then answer again.
+				</p>
+				<div className="flex flex-wrap gap-2">
+					<Button
+						disabled={pending}
+						onClick={() => {
+							setPending(true);
+							signInWithSteamFromGame().catch(() => setPending(false));
+						}}
+					>
+						Sign in with Steam
+					</Button>
+					<Button
+						disabled={pending}
+						onClick={() => setNeedsSignIn(false)}
+						variant="outline"
+					>
+						Back
+					</Button>
+				</div>
+			</div>
+		);
+	}
 
 	async function answer(value: "18plus" | "under18") {
 		setPending(true);
@@ -69,6 +104,11 @@ export function AdultGateBody({
 		try {
 			onAnswered((await sendAgeAnswer(value)).age);
 		} catch (e) {
+			// The limited in-game sign-in may only confirm 16+ (#481).
+			if (e instanceof ApiError && e.code === AGE_NEEDS_FULL_SIGN_IN_CODE) {
+				setNeedsSignIn(true);
+				return;
+			}
 			setError(errorMessage(e));
 		} finally {
 			setPending(false);

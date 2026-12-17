@@ -43892,7 +43892,7 @@
 								}
 							}
 						},
-						"description": "`AGE_ANSWER_NEEDS_FULL_SIGN_IN`: Under 16 from an in-game session: sign in with Steam on the website to answer",
+						"description": "`AGE_ANSWER_NEEDS_FULL_SIGN_IN`: Any answer but 16 or older from an in-game session: sign in with Steam on the website to answer",
 						"x-error-codes": [
 							"AGE_ANSWER_NEEDS_FULL_SIGN_IN"
 						]

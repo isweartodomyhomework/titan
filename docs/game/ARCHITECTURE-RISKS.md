@@ -75,7 +75,21 @@ Section 17 of [ARCHITECTURE.md](ARCHITECTURE.md); the section numbers (§) point
   present on its server, so a stolen official server key can sign in as any linked account
   that is not staff and not banned. The session it gets is scoped, lasts at most 2 h and
   has role `user`. Mitigations: keep official server keys in safe custody, and on suspicion
-  revoke the key at once (`POST /api/servers/admin/registry/:id/token` with
-  `{ "revoke": true }`, admin) or suspend the server or lower its trust so it loses `sso`.
-  Each API process keeps a resolved key for up to 5 s (`SERVER_TOKEN_CACHE_MS`), so the
-  change takes effect within 5 s.
+  revoke the key at once (runbook below) or lower the server's trust so it loses `sso`.
+  A rotate without `revoke: true` keeps the stolen key working for 15 minutes
+  (`TOKEN_GRACE_SECONDS` in `services/servers/tokens.ts`; measured: last accepted at
+  874.5 s), so after a theft always use `revoke: true`. `motd-token` is a POST and
+  resolves the key fresh, so a revoke stops new tickets at once; game reads that use the
+  cached key (`SERVER_TOKEN_CACHE_MS`) stop within 5 s.
+- **In-game sign-in: after a server key theft.** In this order:
+  1. Rotate the key with revoke: `POST /api/servers/admin/registry/:id/token` with
+     `{ "revoke": true }` (admin role, logged to the staff log). The old key is refused at
+     once.
+  2. If sign-ins may have happened with it, switch `motdSignIn` off (new tickets stop
+     within 5 s).
+  3. Delete the limited sessions: `db.session.deleteMany({ scope: "game-motd" })`.
+  4. Put the new key on the game server.
+
+  Suspending is not a step here. There is no admin route to suspend a server today (only
+  `/unsuspend` exists; a suspend is a database write done by Infra; a suspend route is
+  planned in #731), and the stolen key works again after an unsuspend.

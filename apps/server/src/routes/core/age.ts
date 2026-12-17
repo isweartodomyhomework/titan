@@ -4,8 +4,9 @@
 // stored on the user row with its time (contracts/age.ts). "Under 16" signs
 // the player out everywhere and flags the account for staff
 // (`ageRestrictedAt`); nothing is deleted. A limited in-game session (scope
-// `game-motd`, #481) may confirm 16+, but not answer "under 16": that answer
-// is final and ends every session, so it needs the full Steam sign-in.
+// `game-motd`, #481) may only confirm 16+. Every other answer needs the full
+// Steam sign-in: "under 16" is final and ends every session, "under 18" is
+// final too, and "18 or older" is an adult declaration.
 import {
 	AGE_ANSWERS,
 	AGE_NEEDS_FULL_SIGN_IN_CODE,
@@ -75,7 +76,7 @@ export const ageRoutes = new Hono<AppEnv>().post(
 			{
 				code: AGE_NEEDS_FULL_SIGN_IN_CODE,
 				description:
-					"Under 16 from an in-game session: sign in with Steam on the website to answer",
+					"Any answer but 16 or older from an in-game session: sign in with Steam on the website to answer",
 				status: 403,
 			},
 		],
@@ -89,11 +90,11 @@ export const ageRoutes = new Hono<AppEnv>().post(
 		const user = currentUser(c);
 		const { answer } = c.req.valid("json");
 		const session = c.get("session") as { scope?: string | null } | null;
-		if (answer === "under16" && session?.scope === MOTD_SCOPE) {
+		if (answer !== "16plus" && session?.scope === MOTD_SCOPE) {
 			throw new HttpError(
 				403,
 				AGE_NEEDS_FULL_SIGN_IN_CODE,
-				"Sign in with Steam on the website to answer that you are under 16."
+				"Sign in with Steam on the website to give that answer."
 			);
 		}
 		const row = await UserModel.findById(user.id, {

@@ -1,7 +1,8 @@
 // The limited in-game session (scope `game-motd`, #481) and the age answer:
 // it may confirm 16+ and read who is signed in (`GET /api/core/viewer`), but
-// "under 16" (final, ends every session) needs the full Steam sign-in, so it
-// is refused and changes nothing. A full session answers as before.
+// every other answer ("under 16", "under 18", "18 or older") needs the full
+// Steam sign-in, so it is refused and changes nothing. A full session answers
+// as before.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { setAgeChecksForTests } from "../../lib/age-checks";
@@ -73,6 +74,7 @@ interface ViewerBody {
 }
 
 interface AgeRow {
+	adultConfirmedAt?: Date | null;
 	ageBracket?: string | null;
 	ageConfirmedAt?: Date | null;
 	ageRestrictedAt?: Date | null;
@@ -106,6 +108,25 @@ describe("age answer from a limited in-game session", () => {
 		expect((await call(limited, "GET", "/api/core/me")).status).toBe(200);
 		expect((await call(user.cookie, "GET", "/api/core/me")).status).toBe(200);
 	});
+
+	for (const value of ["under18", "18plus"]) {
+		test(`${value} is refused the same way and nothing is set or deleted`, async () => {
+			const user = await makeUser("user");
+			const limited = await limitedCookie(user.id);
+			expect((await answer(limited, "16plus")).status).toBe(200);
+
+			const res = await answer(limited, value);
+			expect(res.status).toBe(403);
+			const body = (await res.json()) as { error?: { code?: string } };
+			expect(body.error?.code).toBe("AGE_ANSWER_NEEDS_FULL_SIGN_IN");
+
+			const row = await ageRow(user);
+			expect(row?.ageBracket).toBe("16plus");
+			expect(row?.adultConfirmedAt ?? null).toBeNull();
+			expect(row?.ageRestrictedAt ?? null).toBeNull();
+			expect(await sessionCount(user)).toBe(2);
+		});
+	}
 
 	test("16 or older is saved and keeps the sessions", async () => {
 		const user = await makeUser("user");

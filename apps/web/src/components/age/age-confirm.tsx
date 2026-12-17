@@ -31,6 +31,17 @@ async function signOutHere() {
 	}
 }
 
+/**
+ * Leaves the limited in-game sign-in (#481) for the full Steam sign-in, back
+ * to this page. The limited session cannot start a Steam sign-in, so it signs
+ * out here first.
+ */
+export async function signInWithSteamFromGame() {
+	const here = `${window.location.pathname}${window.location.search}`;
+	await signOutHere();
+	window.location.assign(steamSignInUrl(here));
+}
+
 function Frame({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="flex min-h-svh items-center justify-center p-4">
@@ -62,16 +73,13 @@ function Restricted() {
 
 /**
  * "Under 16" from the limited in-game sign-in (#481): the server refuses it,
- * since that answer is final and ends every session. The limited session
- * cannot start a Steam sign-in, so it signs out here first.
+ * since that answer is final and ends every session.
  */
 function NeedsFullSignIn({ onBack }: { onBack: () => void }) {
 	const [pending, setPending] = useState(false);
 	async function signIn() {
 		setPending(true);
-		const here = `${window.location.pathname}${window.location.search}`;
-		await signOutHere();
-		window.location.assign(steamSignInUrl(here));
+		await signInWithSteamFromGame();
 	}
 	return (
 		<Frame>

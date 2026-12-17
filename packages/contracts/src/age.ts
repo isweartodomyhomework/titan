@@ -80,8 +80,9 @@ export function nextAgeBracket(
 export const AGE_REQUIRED_CODE = "AGE_CONFIRMATION_REQUIRED";
 /**
  * The error code when a limited in-game session (signed in from the game's
- * MOTD) answers "under 16". That answer is final and signs the player out
- * everywhere, so it needs the full Steam sign-in on the website.
+ * MOTD) gives any answer but "16 or older". "Under 16" and "under 18" are
+ * final and "18 or older" is an adult declaration, so they need the full
+ * Steam sign-in on the website.
  */
 export const AGE_NEEDS_FULL_SIGN_IN_CODE = "AGE_ANSWER_NEEDS_FULL_SIGN_IN";
 /** The error code of an 18+ feature for a player without the 18+ confirmation. */
