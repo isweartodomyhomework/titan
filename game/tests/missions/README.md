@@ -1,0 +1,41 @@
+# Mission test
+
+Plays every MvM mission of the live rotation from its first to its last wave, with bots only, on throwaway Azure
+machines ([#708](https://github.com/titantf/titan/issues/708)). Once started, it needs nobody and no computer of ours.
+
+| File | What it does |
+| --- | --- |
+| `copy-live.sh` | Copies the live server's files, without secrets, to the test store. Read only, at low priority |
+| `inventory.py` | Lists every mission of the rotation's maps from the live server's files |
+| `launch.py` | Splits the list over the machines and starts them |
+| `azure.json` | One machine. Azure deletes it, with its disk, network card and address, after 10 minutes without work, and at the end time in any case |
+| `start.sh` | First boot: gets the server's files and runs `run.py` |
+| `run.py` | Starts one fresh offline server per mission, reads its console, uploads the result and the log |
+| `mission-test.sp` | Plays a mission at 4 times speed |
+| `story-test.sp` | Plays a Machine Attacks story map (`mvm_ma_*`) to its own end |
+| `report.py` | Reads the results. The workflow `mission-test.yml` runs it and posts the table |
+
+## What a pass means
+
+- The map and the mission load, and wave 1 starts.
+- Robots come and walk away from their spawn.
+- Every wave ends by itself and the mission completes. The test kills a robot once it has walked, so a wave can only
+  end when the mission has sent every robot that the wave needs.
+
+A mission that fails is played once more on a fresh server at normal speed, and only that result counts. Scripts,
+settings and speed are the same in every run. The game picks its random numbers anew each time.
+
+It does not test how hard a mission is, how it looks, or what happens with more than three defenders.
+
+## A run
+
+```sh
+STORE=... SAS=... bash copy-live.sh             # on the live server
+python3 inventory.py mapcycle.txt allmaps.txt pops.txt tf2_misc_dir.vpk > missions.json
+python3 launch.py run1 missions.json 5 16 8      # 5 machines, 16 servers on each, gone after 8 hours at most
+gh workflow run mission-test.yml -f run=run1
+```
+
+`launch.py` lists the environment it needs. The secret `MISSION_TEST_RESULTS` is the address of the results container
+with a token that can only read it. Servers have no network, so they are never on the server list. No machine holds an
+Azure or GitHub login. Delete the empty scale sets and networks of a run when its table is posted.
