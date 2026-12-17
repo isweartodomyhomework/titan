@@ -2,17 +2,20 @@
 
 Every repo below builds itself with titantf/.github sourcemod-plugin.yml. A release has the .smx files and
 manifest.json (path, size, sha256 per file); the release `plugins-stable` holds the manifest of the stable one.
+manifest.sigstore.json in each release is GitHub's signed build provenance (attestation) of that manifest.json.
 
 What stops a bad release, strongest first:
   - the sources file (root's, /etc/plugin-pull/<instance>.sources) says `updates off` unless an operator turns it on;
   - only the repos in REPOS, only over https, redirects only to GitHub's download hosts;
   - a repo can replace only the plugin names written here for it, and only files the server already has;
   - `delay <minutes>`: a release must be up that long, unchanged, before it is taken;
-  - a source line may name one release tag, or the sha256 of its manifest (then nothing on GitHub can change it).
-The sha256 in the manifest proves a whole, unchanged download. It does not prove who made the release: somebody who
-can push to a repo can publish a release with matching hashes. Use a pinned sha256 where that matters.
+  - a source line with the sha256 of its manifest takes exactly that release: nothing on GitHub can change it;
+  - any other line needs the attestation: the manifest was made by SIGNER, for that repo, from its default branch, on a
+    GitHub-hosted runner. No checked gh (plugin-pull-install.sh puts it in GH), no or a wrong attestation: refused.
+The attestation stops a release that was made or changed by hand or from another branch. It does not stop somebody who
+can push to the default branch of a repo, nor an older attested release being put back. Pin the sha256 where that matters.
 """
-import hashlib, json, os, re, time, urllib.parse, urllib.request
+import hashlib, json, os, re, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request
 
 GITHUB = "https://github.com"
 HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
@@ -24,6 +27,11 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.smx$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_MANIFEST = 1024 * 1024
 MAX_FILE = 32 * 1024 * 1024
+GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at install), never a gh from PATH
+SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
+OWNER_ID = "33184906"  # the number of the titantf organisation: a name can be taken over, the number cannot
+BUNDLE = "manifest.sigstore.json"
+MAIN = {"titan", "Freak-Fortress-x10", "Weapon-Multipliers"}  # default branch main, the other repos have master
 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
@@ -90,9 +98,38 @@ def read_sources(path):
     return on, delay, sources
 
 
+def attested(repo, raw, bundle):
+    """Raises unless `bundle` is GitHub's attestation of these manifest bytes, from SIGNER and the default branch."""
+    ref = f"refs/heads/{'main' if repo in MAIN else 'master'}"
+    with tempfile.TemporaryDirectory(prefix="plugin-pull-") as tmp:
+        paths = [os.path.join(tmp, n) for n in ("manifest.json", BUNDLE)]
+        for path, data in zip(paths, (raw, bundle)):
+            with open(path, "wb") as f:
+                f.write(data)
+        # With --bundle gh needs no token. It fetches the Sigstore and GitHub trust roots (TUF) into HOME: a fresh one.
+        r = subprocess.run([GH, "attestation", "verify", paths[0], "--bundle", paths[1], "--repo", f"{OWNER}/{repo}",
+                            "--signer-workflow", SIGNER, "--source-ref", ref, "--deny-self-hosted-runners", "--format", "json"],
+                           env={"HOME": tmp, "GH_CONFIG_DIR": tmp, "PATH": "/usr/bin:/bin", "GH_TELEMETRY": "false",
+                                "GH_NO_UPDATE_NOTIFIER": "1", "GH_PROMPT_DISABLED": "1"},
+                           stdin=subprocess.DEVNULL, capture_output=True, timeout=45)
+    if r.returncode:
+        raise ValueError(f"attestation refused: {' '.join(r.stderr.decode(errors='replace').split())[-300:]}")
+    want = {"sourceRepositoryURI": f"https://github.com/{OWNER}/{repo}", "sourceRepositoryRef": ref,
+            "sourceRepositoryOwnerIdentifier": OWNER_ID, "runnerEnvironment": "github-hosted"}
+    for result in json.loads(r.stdout) or [{}]:  # once more here, so that an exit 0 alone is never enough
+        cert = result["verificationResult"]["signature"]["certificate"]
+        wrong = [k for k, v in want.items() if cert.get(k) != v]
+        if wrong or not str(cert.get("buildSignerURI")).startswith(f"https://github.com/{SIGNER}@"):
+            raise ValueError(f"attestation refused: wrong {', '.join(wrong) or 'buildSignerURI'}")
+
+
 def load(source, sources, plugins_dir, timeout):
-    """The manifest of one source as {key, version, sha, files, notes}; every file has name, size, sha256, url."""
+    """The manifest of one source as {key, version, sha, files, notes, pinned, verify}; a file has name, size, sha256,
+    url. verify() must pass before anything in it is used."""
     repo, channel, pin = source
+    if not pin and not os.access(GH, os.X_OK):
+        raise ValueError(f"no {GH}, so attestations cannot be checked: run plugin-pull-install.sh again, or pin this line "
+                         "(<repo> <tag> sha256=<sha256 of its manifest.json>)")
     base = f"{GITHUB}/{OWNER}/{repo}/releases/download"
     raw = get(f"{base}/{STABLE_TAG if channel == 'stable' else channel}/manifest.json", MAX_MANIFEST, timeout)
     sha = hashlib.sha256(raw).hexdigest()
@@ -128,7 +165,17 @@ def load(source, sources, plugins_dir, timeout):
             local = os.path.join(plugins_dir, "..", path[len("addons/sourcemod/"):])
             if not os.path.isfile(local) or hashlib.sha256(open(local, "rb").read()).hexdigest() != digest:
                 notes.append(path[len("addons/sourcemod/"):])
-    return {"key": f"github/{repo}", "version": tag, "sha": sha, "files": files, "notes": notes, "pinned": bool(pin)}
+
+    def verify():
+        if pin:
+            return
+        try:
+            bundle = get(f"{base}/{tag}/{BUNDLE}", MAX_MANIFEST, timeout)
+        except urllib.error.HTTPError as e:
+            raise ValueError(f"no attestation: HTTP {e.code} for {BUNDLE} of {tag}") from None
+        attested(repo, raw, bundle)
+    return {"key": f"github/{repo}", "version": tag, "sha": sha, "files": files, "notes": notes, "pinned": bool(pin),
+            "verify": verify}
 
 
 def wait(seen, key, sha, delay):

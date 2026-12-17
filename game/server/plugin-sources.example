@@ -6,10 +6,11 @@ updates off
 delay 30
 
 # One line per repo: <repo> <stable or a release tag> [sha256=<sha256 of the manifest.json of that release>]
-# Only plugins that are already in plugins/ are replaced. With a sha256 nothing changed on GitHub reaches the server.
+# Only plugins that are already in plugins/ are replaced. With a sha256 nothing changed on GitHub reaches the server:
+# use that in production. Without one the release must have a good GitHub attestation, or the line is refused.
 # titan replaces .smx files only: a release that needs new translations or gamedata needs setup.sh first.
+# Teleport-on-Kill v1.0.12 sha256=<64 hex>
 # Teleport-on-Kill stable
 # titan stable
-# Teleport-on-Kill v1.0.12 sha256=<64 hex>
 # Not Weapon-Multipliers on a server that setup.sh built: its tf2x10/tf2x1000 need the TF2Items extension, titan's own
 # builds (game/server/plugins) do not.

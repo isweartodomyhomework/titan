@@ -15,6 +15,25 @@ spec = importlib.util.spec_from_file_location("plugin_pull", os.path.join(HERE, 
 pull = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pull)
 REPO, NAME = "Teleport-on-Kill", "teleport-on-kill.smx"
+BUNDLE = "manifest.sigstore.json"
+# In place of gh: the stub's bundle says what it signs, this answers as `gh attestation verify` does for it. The real
+# gh needs a real signature and the internet.
+FAKE_GH = f"""#!{sys.executable}
+import hashlib, json, os, sys
+a = sys.argv[1:]
+assert a[:2] == ["attestation", "verify"] and not [k for k in os.environ if "TOKEN" in k], "no token is passed on"
+o = {{k: a[a.index(k) + 1] for k in ("--bundle", "--repo", "--signer-workflow", "--source-ref", "--format")}}
+assert "--deny-self-hosted-runners" in a and o["--format"] == "json" and o["--bundle"].endswith(".json")
+b = json.load(open(o["--bundle"]))
+good = (b["sha"] == hashlib.sha256(open(a[2], "rb").read()).hexdigest() and b["repo"] == o["--repo"]
+        and b["signer"] == o["--signer-workflow"] and b["ref"] == o["--source-ref"] and b["runner"] == "github-hosted")
+if not good and not b.get("exit0"):
+    sys.exit("Error: policy not met")
+print(json.dumps([{{"verificationResult": {{"signature": {{"certificate": {{
+    "sourceRepositoryURI": "https://github.com/" + b["repo"], "sourceRepositoryRef": b["ref"],
+    "sourceRepositoryOwnerIdentifier": b["owner"], "runnerEnvironment": b["runner"],
+    "buildSignerURI": "https://github.com/" + b["signer"] + "@" + "a" * 40}}}}}}}}] if not b.get("empty") else []))
+"""
 
 
 def sha(data):
@@ -56,6 +75,10 @@ class GithubTest(unittest.TestCase):
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.url = f"https://localhost:{cls.server.server_port}"
         github.HOSTS = github.HOSTS | {"localhost"}
+        cls.gh = os.path.join(cls.tmp, "gh")
+        with open(cls.gh, "w") as f:
+            f.write(FAKE_GH)
+        os.chmod(cls.gh, 0o755)
 
     @classmethod
     def tearDownClass(cls):
@@ -65,7 +88,7 @@ class GithubTest(unittest.TestCase):
 
     def setUp(self):
         Stub.files, Stub.half, Stub.moved = {}, set(), {}
-        github.GITHUB = self.url
+        github.GITHUB, github.GH = self.url, self.gh
         self.root = tempfile.mkdtemp(dir=self.tmp)
         self.plugins = os.path.join(self.root, "sourcemod", "plugins")
         os.makedirs(self.plugins)
@@ -80,7 +103,8 @@ class GithubTest(unittest.TestCase):
         with open(os.path.join(self.plugins, name), "rb") as f:
             return f.read()
 
-    def release(self, repo, tag, files, change=None, stable=True):
+    def release(self, repo, tag, files, change=None, stable=True, signed=None):
+        """signed: what is different in the attestation, False for a release without one."""
         base = f"titantf/{repo}/releases/download"
         manifest = {"schema": 1, "repo": f"titantf/{repo}", "tag": tag, "files": [
             {"path": f"addons/sourcemod/plugins/{n}", "asset": n, "size": len(d), "sha256": sha(d)} for n, d in files.items()]}
@@ -90,6 +114,10 @@ class GithubTest(unittest.TestCase):
         for name, data in files.items():
             Stub.files[f"{base}/{tag}/{name}"] = data
         Stub.files[f"{base}/{tag}/manifest.json"] = raw
+        bundle = {"sha": sha(raw), "repo": f"titantf/{repo}", "signer": "titantf/.github/.github/workflows/sourcemod-plugin.yml",
+                  "ref": "refs/heads/main" if repo in ("titan", "Weapon-Multipliers") else "refs/heads/master",
+                  "runner": "github-hosted", "owner": "33184906", **(signed or {})}
+        Stub.files[f"{base}/{tag}/{BUNDLE}"] = None if signed is False else json.dumps(bundle).encode()
         if stable:
             Stub.files[f"{base}/plugins-stable/manifest.json"] = raw
         return sha(raw)
@@ -213,6 +241,50 @@ class GithubTest(unittest.TestCase):
         self.release(REPO, "v1.0.3", {NAME: b"fixed"})
         self.run_pull()
         self.assertEqual(self.read(), b"fixed")
+
+    def test_attestation(self):
+        files = {NAME: b"new"}
+        other = "titantf/.github/.github/workflows/other.yml"
+        for what, signed in {
+            "missing": False, "other bytes": {"sha": "0" * 64}, "wrong repo": {"repo": "titantf/Bowling"},
+            "wrong owner": {"repo": f"someone/{REPO}"}, "wrong workflow": {"signer": other},
+            "own workflow": {"signer": f"titantf/{REPO}/.github/workflows/build.yml"},
+            "wrong branch": {"ref": "refs/heads/test"}, "pull request": {"ref": "refs/pull/7/merge"},
+            "self-hosted": {"runner": "self-hosted"},
+            # gh says yes and the certificate says something else: an exit 0 alone is not enough
+            "exit 0, repo": {"repo": "titantf/Bowling", "exit0": 1}, "exit 0, workflow": {"signer": other, "exit0": 1},
+            "exit 0, branch": {"ref": "refs/heads/test", "exit0": 1}, "exit 0, owner": {"owner": "1"},
+            "exit 0, nothing verified": {"empty": 1},
+        }.items():
+            for channel in ("stable", "v1.0.2"):
+                with self.subTest(what, channel=channel):
+                    self.release(REPO, "v1.0.2", files, signed=signed)
+                    code, out = self.run_pull(f"updates on\n{REPO} {channel}\n")
+                    self.assertEqual((code, self.read()), (1, b"old teleport"), out)
+                    self.assertIn("nothing swapped", out)
+        Stub.files[f"titantf/{REPO}/releases/download/v1.0.2/{BUNDLE}"] = b"<html>busy</html>"
+        self.assertEqual((self.run_pull()[0], self.read()), (1, b"old teleport"))
+        self.release(REPO, "v1.0.2", files)
+        code, out = self.run_pull()
+        self.assertEqual((code, self.read()), (0, b"new"), out)
+        self.assertIn("attestation ok", out)
+
+    def test_a_bad_attestation_does_not_start_the_delay(self):
+        self.release(REPO, "v1.0.2", {NAME: b"new"}, signed={"ref": "refs/heads/test"})
+        self.assertEqual(self.run_pull(f"updates on\ndelay 30\n{REPO} stable\n")[0], 1)
+        self.assertEqual(pull.read_json(os.path.join(self.root, "sourcemod", "plugin-pull-backup", "seen.json")), {})
+
+    def test_without_the_tool_only_pinned_lines_work(self):
+        self.write("titan-api.smx", b"old api")
+        self.release("titan", "plugins-v3.1.0.2", {"titan-api.smx": b"new api"})
+        pin = self.release(REPO, "v1.0.2", {NAME: b"new"}, signed=False)
+        github.GH = os.path.join(self.root, "no-gh")
+        for line in ("stable", "v1.0.2"):
+            code, out = self.run_pull(f"updates on\n{REPO} {line}\n")
+            self.assertEqual((code, self.read()), (1, b"old teleport"), out)
+            self.assertIn("pin this line", out)
+        code, out = self.run_pull(f"updates on\ntitan stable\n{REPO} v1.0.2 sha256={pin}\n")
+        self.assertEqual((code, self.read("titan-api.smx"), self.read()), (1, b"old api", b"new"), out)
 
     def test_github_down_or_broken_changes_nothing(self):
         self.assertEqual((self.run_pull()[0], self.read()), (2, b"old teleport"))

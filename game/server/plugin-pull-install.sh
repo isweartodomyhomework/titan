@@ -6,7 +6,8 @@
 # GitHub Releases of the titantf plugin repos instead of plugins.titan.tf (one or the other per plugins folder):
 #   sudo sh plugin-pull-install.sh <instance> github <plugins dir> [user]
 #   then list the repos in /etc/plugin-pull/<instance>.sources and set `updates on` there (it starts as `updates off`,
-#   and setting it back to off stops the updates at once).
+#   and setting it back to off stops the updates at once). This target also gets the GitHub CLI below, pinned by sha256:
+#   it checks who built a release (no token needed). Without it only lines with a sha256= are updated.
 #
 # Turn on:   sudo systemctl enable --now plugin-pull@<instance>.timer     (pulls every 5 min)
 # Run once:  sudo systemctl start plugin-pull@<instance>.service; journalctl -u plugin-pull@<instance> -n 30
@@ -15,6 +16,10 @@
 #            (all instances gone: also rm /etc/systemd/system/plugin-pull@.service /etc/systemd/system/plugin-pull@.timer
 #            and rm -r /usr/local/lib/plugin-pull), then systemctl daemon-reload
 set -eu
+# linux amd64, from gh_<version>_checksums.txt of that release. At least 2.107.0: older ones compare only the start
+# of --signer-workflow.
+GH_VERSION=2.107.0
+GH_SHA256=3ff57ee1d323cf8ccb836f8fa4e59b9490aec0ebf596478e90f2ddd796bbb270
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 2; }
 [ $# -ge 3 ] || { sed -n '2,11p' "$0"; exit 2; }
 inst=$1 target=$2 dir=$3 user=${4:-tf2}
@@ -38,6 +43,19 @@ EOF
 if [ "$target" = github ] && [ ! -f /etc/plugin-pull/"$inst".sources ]; then
 	install -m 644 "$here/plugin-sources.example" /etc/plugin-pull/"$inst".sources
 fi
+if [ "$target" = github ]; then
+	tmp=$(mktemp -d)
+	trap 'rm -rf "$tmp"' EXIT
+	gh=gh_${GH_VERSION}_linux_amd64
+	if curl -fsSL --proto '=https' --retry 3 -o "$tmp/gh.tar.gz" "https://github.com/cli/cli/releases/download/v$GH_VERSION/$gh.tar.gz" \
+		&& echo "$GH_SHA256  $tmp/gh.tar.gz" | sha256sum -c --quiet -; then
+		tar -xzf "$tmp/gh.tar.gz" -C "$tmp" --no-same-owner "$gh/bin/gh"
+		install -m 755 "$tmp/$gh/bin/gh" /usr/local/lib/plugin-pull/gh
+	else
+		rm -f /usr/local/lib/plugin-pull/gh
+		echo "WARNING: no checked gh $GH_VERSION: lines without sha256= will be refused. Run this again." >&2
+	fi
+fi
 
 cat > /etc/systemd/system/plugin-pull@.service <<'EOF'
 [Unit]
@@ -54,7 +72,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=read-only
-TimeoutStartSec=300
+TimeoutStartSec=900
 EOF
 
 cat > /etc/systemd/system/plugin-pull@.timer <<'EOF'

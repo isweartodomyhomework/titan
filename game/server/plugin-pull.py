@@ -153,6 +153,9 @@ def stage(a, sources, fetch, delay=0):
                 log(f"{m['key']} {m['version']}: rolled back here before, not taken again (held.json)")
                 continue
             todo = changed(a, m)
+            if todo and "verify" in m:
+                m["verify"]()
+                log("  attestation ok" if not m["pinned"] else "  pinned sha256 ok")
             left = github.wait(seen, m["key"], m["sha"], delay) if todo and delay and not m["pinned"] else 0
             if left:
                 log(f"  new here, waits another {left // 60 + 1} min")
