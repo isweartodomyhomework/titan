@@ -1,9 +1,10 @@
-# What the silent uninstaller does while another process reads titan-desktop.exe
-# (#737). Right after an install, Explorer extracts the app's icon and the
-# Application Experience inventory (compattelrunner.exe) reads its version: both
-# open the file and map it for a moment. Each trial installs the setup, lets a
-# helper process hold the file the way they do, runs the uninstaller meanwhile,
-# and tells what it left. Changes this machine: for a throwaway runner only.
+# What the silent setup and uninstaller do while another process reads
+# titan-desktop.exe (#737). Right after an install, Explorer extracts the app's
+# icon and the Application Experience inventory (compattelrunner.exe) reads its
+# version: both open the file and map it for a moment. Each trial installs the
+# setup, lets a helper process hold the file the way they do, runs the setup or
+# the uninstaller meanwhile, and tells what it left. Changes this machine: for a
+# throwaway runner only.
 #
 #   pwsh scripts/release/hold-test.ps1 -Bundles <folder>
 #
@@ -117,18 +118,65 @@ function Start-Holder([string] $Kind, [string] $As, [int] $Seconds, [string] $Fi
 	[int] $said
 }
 
-# First which ways of holding keep a copy of the app from being deleted at all.
+# First what each way of holding keeps from a copy of the app: being written
+# over the way NSIS's File does (CREATE_ALWAYS, GENERIC_WRITE, sharing read),
+# renamed, deleted.
 Clear-App
 $run = Start-Process $setup -ArgumentList '/S' -PassThru
 $run.WaitForExit()
+$appHash = (Get-FileHash $exe).Hash
 $probe = Join-Path $env:SystemRoot 'Temp\titan-probe.exe'
+$moved = Join-Path $env:SystemRoot 'Temp\titan-probe.old'
 foreach ($kind in 'view', 'image', 'handle') {
+	Remove-Item $moved -Force -ErrorAction SilentlyContinue
 	Copy-Item $exe $probe -Force
 	$holder = Start-Holder $kind 'user' 3 $probe
-	$said = try { Remove-Item $probe -Force; 'deleted' } catch { "not deleted: $($_.Exception.Message)" }
-	Write-Host ("{0,-42} {1}" -f "a copy, $kind, held", $said)
+	$said = @(
+		try {
+			[IO.File]::Open($probe, [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::Read).Dispose()
+			'written over'
+		} catch { "not written over: $($_.Exception.InnerException.Message)" }
+		try { Move-Item $probe $moved; 'renamed' } catch { "not renamed: $($_.Exception.Message)" }
+		$file = if (Test-Path $moved) { $moved } else { $probe }
+		try { Remove-Item $file -Force; 'deleted' } catch { "not deleted: $($_.Exception.Message)" }
+	)
+	Write-Host ("{0,-42} {1}" -f "a copy, $kind, held", ($said -join '; '))
 	while (Get-Process -Id $holder -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 100 }
-	Remove-Item $probe -Force -ErrorAction SilentlyContinue
+	Remove-Item $probe, $moved -Force -ErrorAction SilentlyContinue
+}
+
+# Then a setup run over the app while it is held. The app is first swapped for
+# another program (uninstall.exe), so a run that keeps it shows.
+foreach ($trial in @(
+		@{ Kind = ''; As = '' },
+		@{ Kind = 'view'; As = 'user' },
+		@{ Kind = 'image'; As = 'user' },
+		@{ Kind = 'image'; As = 'SYSTEM' },
+		@{ Kind = 'handle'; As = 'SYSTEM' }
+	)) {
+	Clear-App
+	$run = Start-Process $setup -ArgumentList '/S' -PassThru
+	$run.WaitForExit()
+	if ($run.ExitCode) { throw "the setup exited with $($run.ExitCode)" }
+	Copy-Item "$folder\uninstall.exe" $exe -Force
+	Start-Sleep -Seconds 5
+	$name = if ($trial.Kind) { "setup, $($trial.Kind), held 3 s by $($trial.As)" } else { 'setup, nothing held' }
+	$holder = if ($trial.Kind) { Start-Holder $trial.Kind $trial.As 3 }
+	$clock = [Diagnostics.Stopwatch]::StartNew()
+	$run = Start-Process $setup -ArgumentList '/S' -PassThru
+	$null = $run.Handle
+	if (-not $run.WaitForExit(120000)) { throw 'the setup did not finish' }
+	$took = $clock.ElapsedMilliseconds
+	$alive = $holder -and (Get-Process -Id $holder -ErrorAction SilentlyContinue)
+	$app = if (-not (Test-Path $exe)) { 'no app' } elseif ((Get-FileHash $exe).Hash -eq $appHash) { 'new app' } else { 'OLD APP KEPT' }
+	$extra = @(Get-ChildItem $folder -Name | Where-Object { $_ -notin 'titan-desktop.exe', 'uninstall.exe' })
+	Write-Host ("{0,-42} exit {1}, {2,5} ms, holder {3}, {4}, other files: {5}" -f $name, $run.ExitCode, $took,
+		$(if (-not $holder) { '-' } elseif ($alive) { 'still there' } else { 'gone' }), $app,
+		$(if ($extra) { $extra -join ', ' } else { 'none' }))
+	if ($holder) {
+		while (Get-Process -Id $holder -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 100 }
+	}
+	Unregister-ScheduledTask -TaskName 'TitanHold' -Confirm:$false -ErrorAction SilentlyContinue
 }
 
 $trials = @(
