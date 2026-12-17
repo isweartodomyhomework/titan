@@ -55,7 +55,7 @@ void Advert_OnList(bool usable)
 	{
 		return;
 	}
-	Titan_PrintToChatAll("%s%s%s has %d %s on %s with %d free %s. Type %s!hop%s to join.",
+	Titan_PrintPlainAll("%s%s%s has %d %s on %s with %d free %s. Type %s!hop%s to join.",
 		TITAN_COLOR_GOLD, server.name, TITAN_COLOR_DEFAULT,
 		server.players, server.players == 1 ? "player" : "players", server.map,
 		server.free, server.free == 1 ? "slot" : "slots",

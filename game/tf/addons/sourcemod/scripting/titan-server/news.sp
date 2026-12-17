@@ -122,7 +122,7 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 			if (News_IsAllowedCommand(link))
 			{
 				FakeClientCommand(client, "%s", link);
-				Titan_PrintToChat(client, "Type !news to open the list of recent news again.");
+				Titan_PrintPlain(client, "\x0799CCFFType !news to open the list of recent news again.");
 			}
 			else if (strncmp(link, "https://", 8) == 0 || strncmp(link, "http://", 7) == 0)
 			{

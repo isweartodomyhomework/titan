@@ -164,12 +164,12 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	}
 	else if (StrEqual(code, "NOT_OWNED"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You do not have any %ss.", name[0] != '\0' ? name : "item");
+		Titan_PrintPlain(client, "\x07FF4040You do not have any %ss.", name[0] != '\0' ? name : "item");
 		TitanAPI_RefreshPlayer(client, "inventory,loadout");
 	}
 	else if (status == TitanEvent_Rejected)
 	{
-		Titan_PrintToChat(client, "\x07FF4040This item is not meant to be used here. The item was not consumed. (%s)", code);
+		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed. (%s)", code);
 	}
 }
 
@@ -197,7 +197,7 @@ static void Results_ShowGrants(int client, const char[] fn, JSONArray grants)
 	}
 	if (others > 0)
 	{
-		Titan_PrintToChatAll("%N shared a %s with %d other player%s!", client,
+		Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFshared a %s with %d other player%s!", client,
 			StrEqual(fn, "Item_StackOfChests") ? "Stack of Chests" : "Basket of Eggs", others, others == 1 ? "" : "s");
 	}
 }
@@ -244,7 +244,7 @@ void Results_OnRefund(const char[] steamId64, TitanEventStatus status, const cha
 	}
 	if (status == TitanEvent_Applied)
 	{
-		Titan_PrintToChat(client, "Your unused consumable was returned to your inventory.");
+		Titan_PrintPlain(client, "Your unused consumable was returned to your inventory.");
 		Slots_Load(client);
 	}
 	else if (status == TitanEvent_Rejected && !StrEqual(code, "ALREADY_REFUNDED"))

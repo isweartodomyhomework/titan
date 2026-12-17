@@ -1,8 +1,8 @@
 // titan-seasonal: shared state, cached settings, game-mode checks, optional
 // law / economy wrappers and small entity helpers.
 
-#define SEASONAL_TAG "\x07B5B5B5titan.tf | \x01"
-#define TIP_TAG      "\x07FFD700Tip | \x01"
+#define SEASONAL_TAG TITAN_TAG
+#define TIP_TAG      "\x07C8CBC2Tip | \x07FFFFFF"
 
 bool g_bApi;
 bool g_bLaw;

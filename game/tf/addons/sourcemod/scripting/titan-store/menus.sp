@@ -119,7 +119,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		else if (StrEqual(key, "Search"))
 		{
 			Menus_ShowMain(client);
-			Titan_PrintToChat(client, "Type \x0700BFFF/ss <item name>\x01 to search for an item in the item shop.");
+			Titan_PrintToChat(client, "Type \x074BDEFF/ss <item name>\x07FFFFFF to search for an item in the item shop.");
 		}
 		else
 		{

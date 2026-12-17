@@ -103,16 +103,16 @@ public Action Root_ServerCommand(int client, int args)
 	ServerCommandEx(output, sizeof(output), "%s", command);
 	if (strlen(output) > 255)
 	{
-		ReplyToCommand(client, "See console for output.");
+		ReplyToCommand(client, "%sSee console for output.", GetCmdReplySource() == SM_REPLY_TO_CHAT ? "\x07FFFFFF" : "");
 		PrintToConsole(client, "%s", output);
 	}
 	else if (output[0] != '\0')
 	{
-		ReplyToCommand(client, "%s", output);
+		ReplyToCommand(client, "%s%s", GetCmdReplySource() == SM_REPLY_TO_CHAT ? "\x07FFFFFF" : "", output);
 	}
 	else
 	{
-		ReplyToCommand(client, "No response.");
+		ReplyToCommand(client, "%sNo response.", GetCmdReplySource() == SM_REPLY_TO_CHAT ? "\x07C8CBC2" : "");
 	}
 	return Plugin_Handled;
 }

@@ -41,14 +41,14 @@ static void Plus_Remind(int client)
 	}
 	if (active && !hasExpiry)
 	{
-		PrintToChat(client, "%sYour Titan Plus subscription is granted for \x0732CD32lifetime\x01.", TITAN_CHAT_TAG);
+		PrintToChat(client, "%sYour Titan Plus subscription is granted for \x0764E765lifetime\x07FFFFFF.", TITAN_CHAT_TAG);
 	}
 	else if (active)
 	{
-		PrintToChat(client, "%sYour Titan Plus subscription will end on \x0700BFFF%s\x01.", TITAN_CHAT_TAG, date);
+		PrintToChat(client, "%sYour Titan Plus subscription will end on \x074BDEFF%s\x07FFFFFF.", TITAN_CHAT_TAG, date);
 	}
 	else if (hasExpiry)
 	{
-		PrintToChat(client, "%sYour Titan Plus subscription expired on \x0732CD32%s\x01. Consider renewing to enjoy the great benefits!", TITAN_CHAT_TAG, date);
+		PrintToChat(client, "%sYour Titan Plus subscription expired on \x07CF7336%s\x07FFFFFF. Consider renewing to enjoy the great benefits!", TITAN_CHAT_TAG, date);
 	}
 }

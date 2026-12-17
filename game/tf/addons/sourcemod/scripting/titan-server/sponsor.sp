@@ -48,6 +48,6 @@ void Sponsor_OnClientJoined(int client)
 
 static void Sponsor_Tip(int client)
 {
-	PrintToChat(client, "\x07FFFFFFThis server was sponsored and a startup by \x07FF69B4%s\x07FFFFFF. The sponsor has the right to request gameplay modifications to this server such as maps, bosses, and custom edits to existing features like x10.\n \n", g_sSponsorName);
-	PrintToChat(client, "\x07AAAAAA*Gameplay experience may differ from other standard Titan servers hosting the same gamemode.");
+	PrintToChat(client, "\x07FFFFFFThis server was sponsored and a startup by \x07EF4293%s\x07FFFFFF. The sponsor has the right to request gameplay modifications to this server such as maps, bosses, and custom edits to existing features like x10.\n \n", g_sSponsorName);
+	PrintToChat(client, "\x07C8CBC2*Gameplay experience may differ from other standard Titan servers hosting the same gamemode.");
 }

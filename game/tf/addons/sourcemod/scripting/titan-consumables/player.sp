@@ -237,7 +237,7 @@ bool Player_Designer(int client)
 	panel.DrawItem("The next message you send to the server\nwill be printed on everyone's hud.", ITEMDRAW_RAWLINE);
 	panel.Send(client, Titan_MenuHandler_Close, 5);
 	delete panel;
-	Titan_PrintToChat(client, "The next message you send to the server will be printed on everyone's hud.");
+	Titan_PrintPlain(client, "The next message you send to the server will be printed on everyone's hud.");
 	return true;
 }
 

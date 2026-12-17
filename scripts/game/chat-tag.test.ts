@@ -15,6 +15,130 @@ const PHRASES =
 const COLOUR = /\{(?<name>titan[a-z0-9]*)\}/gu;
 const names = PHRASES.exec(addons)?.groups?.names.split(",") ?? [];
 
+// Lines without a tag in the old plugins: rewards, level-ups, drops, unboxes, game events, red refusals.
+const PLAIN: [file: string, text: string][] = [
+	[
+		"titan-economy/supercharge.sp",
+		"You have unlocked the final %s Supercharge XP",
+	],
+	["titan-economy/supercharge.sp", "You have unlocked %s Supercharge XP"],
+	["titan-economy/supercharge.sp", "The next supercharge level unlocks at"],
+	["titan-economy/levelup.sp", '"\\x01%s\\x07%s%s", prefix, color, tier'],
+	["titan-economy/display.sp", '"\\x01%s", text'],
+	["titan-players/found.sp", "You have %s: "],
+	["titan-players/found.sp", "has sent you: "],
+	["titan-supply/loot.sp", "You have %s: "],
+	["titan-supply/util.sp", "has %s: "],
+	["titan-supply/oddity.sp", "has earned from collecting an oddity"],
+	["titan-store/globals.sp", "has %s: "],
+	["titan-store/reveal.sp", "is now on Titan Plus!"],
+	["titan-store/reveal.sp", "used the cheat code"],
+	["titan-store/use.sp", "You do not have this item anymore."],
+	[
+		"titan-store/use.sp",
+		"Please wait for your previous item to finish opening.",
+	],
+	["titan-consumables/globals.sp", "has %s: "],
+	["titan-consumables/slots.sp", "You cannot use this item while alive."],
+	["titan-consumables/results.sp", "shared a %s with"],
+	["titan-consumables/reanimate.sp", "You have successfully reanimated."],
+	["titan-farm.sp", "You found a %s%s%s seed while playing!"],
+	["titan-farm/actions.sp", "You harvested %s%s%s"],
+	["titan-farm/actions.sp", "The harvest also dropped a"],
+	["titan-seasonal/boss.sp", "Boss Defeated: "],
+	["titan-missions/notices.sp", "Team contract rewards need more players"],
+	["titan-mvm/scale.sp", "Robots at %d%% health"],
+	["titan-hop/advert.sp", "Type %s!hop%s to join."],
+	["titan-admin/bans.sp", "has been struck by the ban hammer"],
+	["titan-server/version.sp", "A mandatory server patch has been released"],
+];
+// Command answers and errors: "[SM]" or "[Titan]" in the old plugins.
+const TAGGED: [file: string, text: string][] = [
+	["titan-economy/wallet.sp", "Wallet Balance: "],
+	["titan-store/menus.sp", "to search for an item in the item shop."],
+	["titan-admin/plus.sp", "Your Titan Plus subscription will end on"],
+];
+const CALL = /\b(?<name>[A-Z]\w*(?:Print|Reply)\w*|(?:Print|Reply)\w*)\(/gu;
+const COMMENT = /^\s*(?:\/\/|\/?\*).*$/gmu;
+const UNTAGGED_CALLS = [
+	"PrintToChat",
+	"PrintToChatAll",
+	"Titan_PrintPlain",
+	"Titan_PrintPlainAll",
+];
+const NOT_CHAT = /^(?:PrintCenter|PrintHint|Log)/u;
+const TAG = /(?<!TITAN_COLOR)_TAG(?:_PLAIN)?\b|titan\.tf \|/u;
+
+/** Every chat call with this text (not the hint, centre or log line): the function and the statement. */
+function calls(file: string, text: string) {
+	const source = read(`tf/addons/sourcemod/scripting/${file}`).replace(
+		COMMENT,
+		""
+	);
+	const found: { name: string; statement: string }[] = [];
+	for (
+		let at = source.indexOf(text);
+		at !== -1;
+		at = source.indexOf(text, at + 1)
+	) {
+		const call = [...source.slice(0, at).matchAll(CALL)].at(-1);
+		const start = call?.index ?? at;
+		found.push({
+			name: call?.groups?.name ?? "",
+			statement: source.slice(start, source.indexOf(");", at)),
+		});
+	}
+	return found.filter(({ name }) => !NOT_CHAT.test(name));
+}
+
+describe("only lines that had a tag have one", () => {
+	for (const [file, text] of PLAIN) {
+		test(`no tag: ${file} "${text}"`, () => {
+			const found = calls(file, text);
+			expect(found.length).toBeGreaterThan(0);
+			for (const { name, statement } of found) {
+				expect(UNTAGGED_CALLS).toContain(name);
+				expect(statement).not.toMatch(TAG);
+			}
+		});
+	}
+
+	for (const [file, text] of TAGGED) {
+		test(`tag: ${file} "${text}"`, () => {
+			const [line] = calls(file, text);
+			expect(
+				line?.name === "Titan_PrintToChat" || TAG.test(line?.statement ?? "")
+			).toBe(true);
+		});
+	}
+
+	test("the helpers for lines without a tag write none", () => {
+		const chat = read(
+			"tf/addons/sourcemod/scripting/include/titan/common/chat.inc"
+		);
+		for (const name of [
+			"Titan_PrintPlain",
+			"Titan_PrintPlainAll",
+			"Titan_PrintRemote",
+		]) {
+			const start = chat.indexOf(`stock void ${name}(`);
+			expect(start).toBeGreaterThan(0);
+			expect(chat.slice(start, chat.indexOf("\n}", start))).not.toMatch(TAG);
+		}
+	});
+
+	test("titan-chattag leaves a line without a tag alone", () => {
+		expect(plugin).toContain("int body = SkipTags(text);\n\tif (body == 0 && ");
+		// The {titan...} colours of a phrase are sent again, without the tag.
+		const plain = plugin.slice(
+			plugin.indexOf("if (body == 0)\n"),
+			plugin.indexOf("\telse\n")
+		);
+		expect(plain).toContain("StrCat(result, sizeof(result), text);");
+		expect(plain).not.toMatch(TAG);
+	});
+});
+
 describe("chat tag and wording", () => {
 	test("setup.sh always builds titan-chattag", () => {
 		expect(setup).toContain("own=(titan-mapfetch titan-chattag)");

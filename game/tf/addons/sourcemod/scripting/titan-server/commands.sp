@@ -229,7 +229,7 @@ public int Commands_ListHandler(Menu menu, MenuAction action, int client, int it
 			if (g_CommandsView[client].descriptions != null && i >= 0 && i < g_CommandsView[client].descriptions.Length)
 			{
 				g_CommandsView[client].descriptions.GetString(i, description, sizeof(description));
-				PrintToChat(client, "\x07AAAAAACommand Description: \x01%s", description);
+				PrintToChat(client, "\x07C8CBC2Command Description: \x07FFFFFF%s", description);
 			}
 			g_iCommandsPosition[client] = menu.Selection;
 			Commands_Show(client);

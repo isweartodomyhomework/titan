@@ -3,10 +3,10 @@
 #define DB_MIN_PLAYERS 4
 #define DB_MAX_SR      5000
 #define DB_MAX_MPH     3000
-#define DB_TAG         "\x07B5B5B5titan.tf | \x01"
-#define DB_GREEN       "\x0732CD32"
-#define DB_BLUE        "\x0799CCFF"
-#define DB_WHITE       "\x01"
+#define DB_TAG         TITAN_TAG
+#define DB_GREEN       "\x07CF7336"
+#define DB_BLUE        "\x074BDEFF"
+#define DB_WHITE       "\x07FFFFFF"
 
 bool g_bApi;
 Handle g_hSkillRatingHud;
@@ -81,7 +81,7 @@ void Db_Name(int client, char[] out, int maxlen)
 		strcopy(out, maxlen, "Unknown");
 		return;
 	}
-	Format(out, maxlen, "%s%N%s", GetClientTeam(client) == view_as<int>(TFTeam_Blue) ? DB_BLUE : "\x07FF4040", client, DB_WHITE);
+	Format(out, maxlen, "%s%N%s", GetClientTeam(client) == view_as<int>(TFTeam_Blue) ? "\x0799CCFF" : "\x07FF4040", client, DB_WHITE);
 }
 
 void Db_PrintToChat(int client, const char[] format, any ...)

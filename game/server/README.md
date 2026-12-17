@@ -76,7 +76,9 @@ to `0`, `0`, `disallow` and `0`, logging once per map when something changed the
 
 ### Chat tag and wording
 
-Every chat line starts with `titan.tf | `. Our own plugins write it (`TITAN_TAG` in
+Chat lines that had a tag in the old plugins start with `titan.tf | `: command answers and errors.
+Rewards, level-ups, drops, unboxes and game events had none, so they have none (`Titan_PrintPlain` in
+`include/titan/common/chat.inc`). Our own plugins write the tag (`TITAN_TAG` in
 `include/titan/common/tag.inc`); stock and third-party plugins have `[SM]` in their code, so
 `titan-chattag` (`plugins/titan-chattag.sp`, always loaded) changes the tag on the way to the players.
 Server log, error log and console keep `[SM]`, scripts read it there.

@@ -1,5 +1,6 @@
-// The titan.tf chat tag (titantf/titan#664): every server chat line starts with "titan.tf | ",
-// in titan's old colours (titangrey tag, titanwhite text). No natives: game/server/plugins use it too.
+// The titan.tf chat tag (titantf/titan#664): "titan.tf | " starts the lines that had a tag in the old
+// plugins, command answers and errors, not rewards, drops and game events. Titan's old colours (titangrey
+// tag, titanwhite text). No natives: game/server/plugins use it too.
 // titan-chattag puts it in place of "[SM] " and the old "[Titan] " tags on lines from other plugins.
 #if defined _titan_common_tag_included
  #endinput

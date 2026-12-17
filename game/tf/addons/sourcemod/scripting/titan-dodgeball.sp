@@ -25,6 +25,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/common/tag>
 #include <titan/version>
 #include <titan/loading>
 #include <titan/events/presentation-gamemodes>

@@ -140,7 +140,7 @@ public Action Command_Balance(int client, int args)
 	}
 	char credits[32];
 	Titan_FormatCredits(g_iCredits[client], credits, sizeof(credits));
-	Titan_PrintToChat(client, "Wallet Balance: \x0700BFFF%s\x01.", credits);
+	Titan_PrintToChat(client, "Wallet Balance: \x074BDEFF%s\x07FFFFFF.", credits);
 	return Plugin_Handled;
 }
 
@@ -188,7 +188,7 @@ public void OnNetWorth(int status, JSON body, const char[] error, int userid)
 	JSONObject data = view_as<JSONObject>(body);
 	char total[32];
 	Titan_FormatNumber(data.GetInt("totalDollars"), total, sizeof(total));
-	Titan_PrintToChatAll("(Currency) \x0732CD32%N\x01's net worth is around \x0700BFFF$%s\x01.", client, total);
+	Titan_PrintToChatAll("(Currency) \x07CF7336%N\x07FFFFFF's net worth is around \x074BDEFF$%s\x07FFFFFF.", client, total);
 }
 
 public Action Command_Economy(int client, int args)
@@ -225,5 +225,5 @@ public void OnEconomySummary(int status, JSON body, const char[] error, int user
 	Titan_FormatNumber(data.GetInt("totalDollars"), total, sizeof(total));
 	Titan_FormatNumber(data.GetInt("currencyDollars"), currency, sizeof(currency));
 	Titan_FormatNumber(data.GetInt("itemsDollars"), items, sizeof(items));
-	Titan_PrintToChatAll("(Currency) The economy is valued at approximately \x0700BFFF$%s\x01 with $%s in currency and $%s in item value.", total, currency, items);
+	Titan_PrintToChatAll("(Currency) The economy is valued at approximately \x074BDEFF$%s\x07FFFFFF with $%s in currency and $%s in item value.", total, currency, items);
 }

@@ -143,51 +143,51 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	bool alive = IsPlayerAlive(client);
 	if (boss && reanimate && Reanimate_TeamLimitReached())
 	{
-		Titan_PrintToChat(client, "\x07FF4040The team has reached the reanimator limit this round.");
+		Titan_PrintPlain(client, "\x07FF4040The team has reached the reanimator limit this round.");
 	}
 	else if (boss && StrEqual(fn, "Item_PocketRTD"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use this item here.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use this item here.");
 	}
 	else if (boss && reanimate && Reanimate_UsedThisRound(client))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You can only use this item once per round.");
+		Titan_PrintPlain(client, "\x07FF4040You can only use this item once per round.");
 	}
 	else if (boss && Reanimate_IsPending(client))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You have a pending reanimation.");
+		Titan_PrintPlain(client, "\x07FF4040You have a pending reanimation.");
 	}
 	else if (alive && reanimate)
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use this item while alive.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use this item while alive.");
 	}
 	else if (Gamemode_IsJailbreak())
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use this item here.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use this item here.");
 	}
 	else if (Slots_IsAoe(fn) && !alive)
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use this item while dead.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use this item while dead.");
 	}
 	else if (Slots_IsAoe(fn) && Aoe_IsActive(client, fn))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot spawn another one until your previous one wears off.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot spawn another one until your previous one wears off.");
 	}
 	else if (StrEqual(fn, "Item_SpaceWarp") && (Gamemode_IsFF2() || Gamemode_IsVSH()) && TF2_GetClientTeam(client) == TFTeam_Blue)
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use this item as a boss.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use this item as a boss.");
 	}
 	else if (StrEqual(fn, "Item_SpaceWarp") && Player_IsTeleporting(client))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You are already phasing away..");
+		Titan_PrintPlain(client, "\x07FF4040You are already phasing away..");
 	}
 	else if (StrEqual(fn, "Item_SpaceWarp") && alive && GetEntPropEnt(client, Prop_Send, "m_hGroundEntity") == -1)
 	{
-		Titan_PrintToChat(client, "\x07FF4040You must be on the ground to use this.");
+		Titan_PrintPlain(client, "\x07FF4040You must be on the ground to use this.");
 	}
 	else if (StrEqual(fn, "Item_SpaceWarp") && !alive)
 	{
-		Titan_PrintToChat(client, "\x07FF4040You must be alive to use this.");
+		Titan_PrintPlain(client, "\x07FF4040You must be alive to use this.");
 	}
 	else if (!Cons_CanSpawnEntity(client))
 	{
@@ -195,11 +195,11 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	}
 	else if (!Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use consumables while a round is not running.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use consumables while a round is not running.");
 	}
 	else if (!Slots_ModeAllows(fn))
 	{
-		Titan_PrintToChat(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
 	}
 	else
 	{
@@ -258,12 +258,12 @@ void Slots_Use(int client, int slot)
 	int index = slot - 1;
 	if (g_sSlotRef[client][index][0] == '\0')
 	{
-		Titan_PrintToChat(client, "\x07FF4040You do not have any items equipped in this slot.");
+		Titan_PrintPlain(client, "\x07FF4040You do not have any items equipped in this slot.");
 		return;
 	}
 	if (Slots_Count(client, index) <= 0)
 	{
-		Titan_PrintToChat(client, "\x07FF4040You do not have any %ss.", g_sSlotName[client][index]);
+		Titan_PrintPlain(client, "\x07FF4040You do not have any %ss.", g_sSlotName[client][index]);
 		return;
 	}
 	if (!Slots_CheckUsable(client, g_sSlotFunction[client][index]))

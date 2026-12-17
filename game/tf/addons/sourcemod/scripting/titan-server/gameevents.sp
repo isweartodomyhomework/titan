@@ -105,7 +105,7 @@ public Action Event_BuybackBroadcast(Event event, const char[] name, bool dontBr
 	int client = GameEvents_PlayerIndex(event);
 	if (client != 0)
 	{
-		PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas bought back to life for \x0799CCFF%d\x07FFFFFF credits!", client, event.GetInt("cost"));
+		PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas bought back to life for \x074BDEFF%d\x07FFFFFF credits!", client, event.GetInt("cost"));
 		EmitSoundToAll(SOUND_BUYBACK);
 	}
 	return Plugin_Continue;
@@ -133,7 +133,7 @@ public Action Event_CanteenBroadcast(Event event, const char[] name, bool dontBr
 		case 5: strcopy(kind, sizeof(kind), "UPGRADE BUILDINGS");
 		default: strcopy(kind, sizeof(kind), "POWER UP");
 	}
-	PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas used their \x0732CD32%s \x07FFFFFFPower Up Canteen!", client, kind);
+	PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas used their \x07CF7336%s \x07FFFFFFPower Up Canteen!", client, kind);
 	EmitSoundToAll(SOUND_POWERUP, _, _, _, _, 0.2, 100);
 	return Plugin_Continue;
 }

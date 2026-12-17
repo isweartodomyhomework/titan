@@ -13,7 +13,7 @@ void Restart_OnMapStart()
 static void Restart_Announce(const char[] message)
 {
 	PrintCenterTextAll("%s", message);
-	PrintToChatAll("%s\x07FF4040%s", TITAN_CHAT_TAG, message);
+	PrintToChatAll("\x07FF4040%s", message);
 }
 
 public Action Timer_DailyRestart(Handle timer)

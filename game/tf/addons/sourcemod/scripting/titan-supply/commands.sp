@@ -22,7 +22,7 @@ static bool Commands_InGame(int client)
 {
 	if (!Titan_IsValidClient(client, false))
 	{
-		ReplyToCommand(client, "[Titan] In-game only.");
+		ReplyToCommand(client, "%sIn-game only.", TITAN_TAG_PLAIN);
 		return false;
 	}
 	return true;

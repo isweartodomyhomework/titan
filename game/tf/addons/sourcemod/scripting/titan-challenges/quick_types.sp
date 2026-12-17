@@ -378,7 +378,7 @@ public int Qc_MenuHandler(Menu menu, MenuAction action, int client, int param)
 	{
 		if (g_iQcType < 9 || g_iQcType > 12)
 		{
-			PrintToChat(client, "\x07FFF8B0Too late.. the challenge has already expired.");
+			PrintToChat(client, "\x07E0DA66Too late.. the challenge has already expired.");
 			return 0;
 		}
 		char info[256];
@@ -390,7 +390,7 @@ public int Qc_MenuHandler(Menu menu, MenuAction action, int client, int param)
 		}
 		char name[MAX_NAME_LENGTH + 16];
 		Objective_ChatName(client, name, sizeof(name));
-		PrintToChat(client, "\x07FFF8B0Oops.. that wasn't the correct answer.");
+		PrintToChat(client, "\x07E0DA66Oops.. that wasn't the correct answer.");
 		PrintCenterText(client, "Ooops.. that wasn't the correct answer.");
 		PrintToChatAll("%s did not get the answer!", name);
 	}

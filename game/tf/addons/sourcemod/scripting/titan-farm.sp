@@ -89,6 +89,6 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	char name[FARM_NAME_LEN];
 	data.GetString("cropName", name, sizeof(name));
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
-	Titan_PrintToChat(client, "You found a %s%s%s seed while playing! Plant it with %s!farm%s.",
+	Titan_PrintPlain(client, "You found a %s%s%s seed while playing! Plant it with %s!farm%s.",
 		TITAN_COLOR_GOOD, name, TITAN_COLOR_DEFAULT, TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 }

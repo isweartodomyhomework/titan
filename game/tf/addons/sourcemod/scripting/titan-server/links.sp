@@ -71,7 +71,7 @@ public Action Command_Link(int client, int args)
 	Server_OpenWeb(client, g_Links[index].url);
 	if (StrEqual(g_Links[index].url, "https://steamcommunity.com/groups/titantf"))
 	{
-		PrintToChat(client, "\x07AAAAAAPlease reconnect to the server after joining our Steam group to gain access to our exclusive group member perks. Thank you for your support <3");
+		PrintToChat(client, "\x07CCCCCCPlease reconnect to the server after joining our Steam group to gain access to our exclusive group member perks. Thank you for your support <3");
 	}
 	return Plugin_Handled;
 }
@@ -112,6 +112,6 @@ public void Links_OnOnline(int httpStatus, JSON body, const char[] error, any us
 	{
 		char count[16];
 		Titan_FormatNumber(players, count, sizeof(count));
-		Titan_PrintToChat(client, "Online in Titan: \x0700BFFF%s", count);
+		Titan_PrintToChat(client, "Online in Titan: \x074BDEFF%s", count);
 	}
 }

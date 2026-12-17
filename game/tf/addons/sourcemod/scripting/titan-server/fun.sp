@@ -302,11 +302,11 @@ public Action Command_PayRespect(int client, int args)
 	}
 	if (GetRandomInt(0, 1) == 0)
 	{
-		PrintToChatAll("\x07AAAAAA%N paid their respects.", client);
+		PrintToChatAll("\x07C8CBC2%N paid their respects.", client);
 	}
 	else
 	{
-		PrintToChatAll("\x07AAAAAA%N pressed F to pay respects.", client);
+		PrintToChatAll("\x07C8CBC2%N pressed F to pay respects.", client);
 	}
 	char sound[PLATFORM_MAX_PATH];
 	FormatEx(sound, sizeof(sound), "player/taunt_v0%d.wav", GetRandomInt(1, 7));

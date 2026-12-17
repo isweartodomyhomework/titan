@@ -9,17 +9,20 @@
 #include <titan/api>
 #include <titan/common/tag>
 
-/** "\x07RRGGBB" color escapes (TF2 SayText2). */
-#define TITAN_COLOR_TAG     "\x0700BFFF"
-#define TITAN_COLOR_DEFAULT "\x01"
-#define TITAN_COLOR_GOOD    "\x0732CD32"
+/** "\x07RRGGBB" color escapes (TF2 SayText2): the old titanblue, titanwhite, titangreen2, red and titanlightyellow. */
+#define TITAN_COLOR_TAG     "\x074BDEFF"
+#define TITAN_COLOR_DEFAULT "\x07FFFFFF"
+#define TITAN_COLOR_GOOD    "\x0764E765"
 #define TITAN_COLOR_BAD     "\x07FF4040"
-#define TITAN_COLOR_GOLD    "\x07FFD700"
+#define TITAN_COLOR_GOLD    "\x07E0DA66"
 
 /** "titan.tf | " (titantf/titan#664), the one chat tag: titan/common/tag.inc. */
 #define TITAN_CHAT_TAG TITAN_TAG
 
-/** Tagged chat message to one client (format is plugin-controlled text only). */
+/**
+ * Chat message with the tag: the answer to a command, or an error. The format is plugin text only.
+ * Rewards, unlocks, drops and game events had no tag in the old plugins: Titan_PrintPlain*.
+ */
 stock void Titan_PrintToChat(int client, const char[] format, any ...)
 {
 	char buffer[254];
@@ -42,10 +45,33 @@ stock void Titan_PrintToChatAll(const char[] format, any ...)
 	}
 }
 
+/** Chat message without the tag (rewards, unlocks, drops, game events), in titanwhite. */
+stock void Titan_PrintPlain(int client, const char[] format, any ...)
+{
+	char buffer[254];
+	SetGlobalTransTarget(client);
+	VFormat(buffer, sizeof(buffer), format, 3);
+	PrintToChat(client, "\x01%s%s", TITAN_TAG_TEXT_COLOR, buffer);
+}
+
+stock void Titan_PrintPlainAll(const char[] format, any ...)
+{
+	char buffer[254];
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client))
+		{
+			SetGlobalTransTarget(client);
+			VFormat(buffer, sizeof(buffer), format, 2);
+			PrintToChat(client, "\x01%s%s", TITAN_TAG_TEXT_COLOR, buffer);
+		}
+	}
+}
+
 /**
  * Print website text (news, global chat, welcome, sponsor) safely: sanitised
  * with TitanAPI_SanitizeRemoteText and passed as an argument, never a format.
- * `client` 0 = everyone.
+ * `client` 0 = everyone. No tag, as in the old plugins.
  */
 stock void Titan_PrintRemote(int client, const char[] prefix, const char[] remoteText)
 {
@@ -54,11 +80,11 @@ stock void Titan_PrintRemote(int client, const char[] prefix, const char[] remot
 	TitanAPI_SanitizeRemoteText(text, sizeof(text));
 	if (client == 0)
 	{
-		PrintToChatAll("%s%s%s%s", TITAN_CHAT_TAG, prefix, TITAN_COLOR_DEFAULT, text);
+		PrintToChatAll("\x01%s%s%s", prefix, TITAN_COLOR_DEFAULT, text);
 	}
 	else
 	{
-		PrintToChat(client, "%s%s%s%s", TITAN_CHAT_TAG, prefix, TITAN_COLOR_DEFAULT, text);
+		PrintToChat(client, "\x01%s%s%s", prefix, TITAN_COLOR_DEFAULT, text);
 	}
 }
 

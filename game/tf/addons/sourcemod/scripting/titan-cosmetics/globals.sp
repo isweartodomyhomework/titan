@@ -2,7 +2,7 @@
 // status), game-mode checks, gamedata SDK calls and the `cosmetics.set`
 // emitter with its optimistic local patch.
 
-#define COS_TAG "\x07B5B5B5titan.tf | \x01"
+#define COS_TAG TITAN_TAG
 #define SKIN_VALUE_MAX 128
 
 bool g_bApi;

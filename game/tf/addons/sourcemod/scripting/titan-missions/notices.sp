@@ -34,19 +34,19 @@ void Notices_OnResult(TitanEventStatus status, const char[] code)
 		LogMessage("missions.complete not rewarded: %s", code);
 		if (StrEqual(code, "TOO_SOON"))
 		{
-			Titan_PrintToChatAll("Team contract rewards are limited to one contract every 30 minutes.");
+			Titan_PrintPlainAll("Team contract rewards are limited to one contract every 30 minutes.");
 		}
 		else if (StrEqual(code, "NOT_ENOUGH_PLAYERS"))
 		{
-			Titan_PrintToChatAll("Team contract rewards need more players on the server.");
+			Titan_PrintPlainAll("Team contract rewards need more players on the server.");
 		}
 		else if (StrEqual(code, "GOAL_TOO_LOW"))
 		{
-			Titan_PrintToChatAll("Team contract rewards could not be granted: the goal was below the one for the players on the server.");
+			Titan_PrintPlainAll("Team contract rewards could not be granted: the goal was below the one for the players on the server.");
 		}
 		else
 		{
-			Titan_PrintToChatAll("Team contract rewards could not be granted.");
+			Titan_PrintPlainAll("Team contract rewards could not be granted.");
 		}
 	}
 }

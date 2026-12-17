@@ -89,7 +89,7 @@ void Shared_End()
 		return;
 	}
 	Shared_Unapply();
-	Titan_PrintToChatAll("The shared cheat code %s has ended.", g_sCheatNames[g_iShared]);
+	Titan_PrintPlainAll("The shared cheat code %s has ended.", g_sCheatNames[g_iShared]);
 	g_iShared = CHEAT_NONE;
 	g_iSharedUntil = 0;
 	g_sSharedBy[0] = '\0';

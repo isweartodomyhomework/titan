@@ -118,7 +118,7 @@ void Faucet_Create(const float origin[3], int tier, const char[] rollId, const c
 	Titan_CreateParticleAt("merasmus_spawn", pos, 2.0);
 	if (!special)
 	{
-		PrintToChatAll("\x07FFF4A3Loot the supply faucet for your team and every member in your team will receive the XP reward.");
+		PrintToChatAll("\x07E0DA66Loot the supply faucet for your team and every member in your team will receive the XP reward.");
 	}
 	pos[2] += g_flFaucetOffset[tier];
 

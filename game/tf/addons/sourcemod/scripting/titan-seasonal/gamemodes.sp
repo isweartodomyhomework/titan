@@ -92,7 +92,7 @@ public void Event_MachineAttacksWave(Event event, const char[] name, bool dontBr
 	{
 		return;
 	}
-	PrintToChatAll("%sInstall the premium upgrades hud to get free access to more upgrades. Type \x0799CCFF/pu\x01 into chat to download and install it from our website.", SEASONAL_TAG);
+	PrintToChatAll("%sInstall the premium upgrades hud to get free access to more upgrades. Type \x074BDEFF/pu\x07FFFFFF into chat to download and install it from our website.", SEASONAL_TAG);
 	if (Seasonal_MapContains("mvm_ma_ep13_") || Seasonal_MapContains("mvm_ma_ep14_") || Seasonal_MapContains("mvm_ma_ep15_")
 		|| Seasonal_MapContains("mvm_ma_ep16_") || Seasonal_MapContains("mvm_ma_ep16b_"))
 	{

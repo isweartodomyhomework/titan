@@ -7,7 +7,7 @@
 #define LOST_VALUE_MAX 64
 
 #define PLUS_COLOR "\x0799CCFF"
-#define PLUS_TAG   "\x07B5B5B5titan.tf | \x01"
+#define PLUS_TAG   TITAN_TAG
 
 bool g_bApi;
 bool g_bChat;

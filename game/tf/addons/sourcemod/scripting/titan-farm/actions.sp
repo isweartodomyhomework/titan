@@ -103,19 +103,19 @@ static void Actions_Announce(int client, const char[] type, JSONObject result)
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(item, sizeof(item));
 		Titan_FormatCredits(result.GetInt("creditsCents"), money, sizeof(money));
-		Titan_PrintToChat(client, "You harvested %s%s%s: %s%s%s and %d XP.", TITAN_COLOR_GOOD, name, TITAN_COLOR_DEFAULT,
+		Titan_PrintPlain(client, "You harvested %s%s%s: %s%s%s and %d XP.", TITAN_COLOR_GOOD, name, TITAN_COLOR_DEFAULT,
 			TITAN_COLOR_GOLD, money, TITAN_COLOR_DEFAULT, result.GetInt("xp"));
 		if (result.GetInt("cappedCents") > 0)
 		{
-			Titan_PrintToChat(client, "You reached this week's farm credit limit. Credits return on Monday (UTC).");
+			Titan_PrintPlain(client, "You reached this week's farm credit limit. Credits return on Monday (UTC).");
 		}
 		if (result.GetBool("seedBack"))
 		{
-			Titan_PrintToChat(client, "Lucky! You got a %s seed back.", name);
+			Titan_PrintPlain(client, "Lucky! You got a %s seed back.", name);
 		}
 		if (item[0] != '\0')
 		{
-			Titan_PrintToChat(client, "The harvest also dropped a %s%s%s!", TITAN_COLOR_GOLD, item, TITAN_COLOR_DEFAULT);
+			Titan_PrintPlain(client, "The harvest also dropped a %s%s%s!", TITAN_COLOR_GOLD, item, TITAN_COLOR_DEFAULT);
 		}
 	}
 }

@@ -144,5 +144,5 @@ void Scale_Announce()
 	{
 		return;
 	}
-	Titan_PrintToChatAll("Robots at %d%% health and %d%% damage for %d defender%s.", health, damage, g_iScaleDefenders, g_iScaleDefenders == 1 ? "" : "s");
+	Titan_PrintPlainAll("Robots at %d%% health and %d%% damage for %d defender%s.", health, damage, g_iScaleDefenders, g_iScaleDefenders == 1 ? "" : "s");
 }

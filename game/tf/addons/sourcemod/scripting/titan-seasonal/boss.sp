@@ -109,12 +109,12 @@ void Boss_Spawn(const float pos[3], const char[] type)
 	SDKHook(entity, SDKHook_OnTakeDamage, Hook_BossDamage);
 	if (monoculus)
 	{
-		PrintToChatAll("\x01Beware! \x078650ACMONOCULUS!\x01 is lurking about...");
+		PrintToChatAll("\x07FFFFFFBeware! \x078650ACMONOCULUS!\x07FFFFFF is lurking about...");
 		Seasonal_HudAll(134, 80, 172, "Beware! MONOCULUS is lurking about...");
 	}
 	else
 	{
-		PrintToChatAll("\x07ADFF2FMERASMUS!\x01 has appeared!");
+		PrintToChatAll("\x07ADFF2FMERASMUS!\x07FFFFFF has appeared!");
 		Seasonal_HudAll(173, 255, 47, "MERASMUS has appeared!");
 	}
 }
@@ -235,7 +235,7 @@ void Boss_OnResult(TitanEventStatus status, JSONObject result)
 		int client = TitanAPI_FindClientBySteamId64(steamId);
 		if (Seasonal_IsHuman(client))
 		{
-			Seasonal_Reply(client, "Boss Defeated: +%d XP", xp);
+			PrintToChat(client, "\x07FFFFFFBoss Defeated: +%d XP", xp);
 		}
 	}
 	delete rewarded;

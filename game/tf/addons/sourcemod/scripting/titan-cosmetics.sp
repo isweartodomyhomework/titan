@@ -29,6 +29,7 @@
 #include <titan/version>
 #include <titan/common/entity>
 #include <titan/common/color>
+#include <titan/common/tag>
 #include <titan/events/presentation-gamemodes>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>

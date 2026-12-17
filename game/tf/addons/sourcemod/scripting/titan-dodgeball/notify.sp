@@ -14,31 +14,31 @@ void Notify_Rank(int client, char[] out, int maxlen)
 	int sr = (client > 0 && client <= MaxClients) ? g_iSr[client] : 0;
 	if (sr <= 1499)
 	{
-		Format(out, maxlen, "\x079f5538Bronze %d\x01", sr);
+		Format(out, maxlen, "\x079f5538Bronze %d\x07FFFFFF", sr);
 	}
 	else if (sr <= 1999)
 	{
-		Format(out, maxlen, "\x07afbdc3Silver %d\x01", sr);
+		Format(out, maxlen, "\x07afbdc3Silver %d\x07FFFFFF", sr);
 	}
 	else if (sr <= 2499)
 	{
-		Format(out, maxlen, "\x07cca917Gold %d\x01", sr);
+		Format(out, maxlen, "\x07cca917Gold %d\x07FFFFFF", sr);
 	}
 	else if (sr <= 2999)
 	{
-		Format(out, maxlen, "\x0730405fPlatinum %d\x01", sr);
+		Format(out, maxlen, "\x0730405fPlatinum %d\x07FFFFFF", sr);
 	}
 	else if (sr <= 3499)
 	{
-		Format(out, maxlen, "\x078b8bfdDiamond %d\x01", sr);
+		Format(out, maxlen, "\x078b8bfdDiamond %d\x07FFFFFF", sr);
 	}
 	else if (sr <= 3999)
 	{
-		Format(out, maxlen, "\x07ffff00Master %d\x01", sr);
+		Format(out, maxlen, "\x07ffff00Master %d\x07FFFFFF", sr);
 	}
 	else
 	{
-		Format(out, maxlen, "\x07f8ffffGrandmaster %d\x01", sr);
+		Format(out, maxlen, "\x07f8ffffGrandmaster %d\x07FFFFFF", sr);
 	}
 }
 
@@ -65,25 +65,25 @@ public Action Command_DeathNotify(int args)
 
 	if (victim == 0 && deflections == 0)
 	{
-		PrintToChatAll("%s was killed by a spawn %s travelling at %s%d \x01mph!", victimName, rocket, DB_BLUE, mph);
+		PrintToChatAll("%s was killed by a spawn %s travelling at %s%d \x07FFFFFFmph!", victimName, rocket, DB_BLUE, mph);
 	}
 	else if (attacker == 0 && deflections == 0)
 	{
-		PrintToChatAll("%s (%s) was killed by a spawn %s travelling at %s%d \x01mph!", victimName, victimRank, rocket, DB_BLUE, mph);
+		PrintToChatAll("%s (%s) was killed by a spawn %s travelling at %s%d \x07FFFFFFmph!", victimName, victimRank, rocket, DB_BLUE, mph);
 	}
 	else if (attackerValid && IsFakeClient(attacker))
 	{
-		PrintToChatAll("%s (%s) was killed by a bot with a %s travelling at %s%d \x01mph after %d deflection%s!", victimName,
+		PrintToChatAll("%s (%s) was killed by a bot with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,
 			victimRank, rocket, DB_BLUE, mph, deflections, deflections > 1 ? "s" : "");
 	}
 	else if (victimValid && IsFakeClient(victim))
 	{
-		PrintToChatAll("A bot was killed by %s (%s) with a %s travelling at %s%d \x01mph after %d deflection%s!", attackerName,
+		PrintToChatAll("A bot was killed by %s (%s) with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", attackerName,
 			attackerRank, rocket, DB_BLUE, mph, deflections, deflections > 1 ? "s" : "");
 	}
 	else
 	{
-		PrintToChatAll("%s (%s) was killed by %s (%s) with a %s travelling at %s%d \x01mph after %d deflection%s!", victimName,
+		PrintToChatAll("%s (%s) was killed by %s (%s) with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,
 			victimRank, attackerName, attackerRank, rocket, DB_BLUE, mph, deflections, deflections > 1 ? "s" : "");
 	}
 	return Plugin_Handled;

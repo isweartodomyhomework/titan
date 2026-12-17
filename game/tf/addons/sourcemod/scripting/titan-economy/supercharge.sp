@@ -42,12 +42,12 @@ void Supercharge_Announce(int client, int tier)
 {
 	if (tier == SUPERCHARGE_TIERS - 1)
 	{
-		Titan_PrintToChat(client, "\x07ADFF2FYou have unlocked the final %s Supercharge XP for playing more than %s on the server.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
+		Titan_PrintPlain(client, "\x07ADFF2FYou have unlocked the final %s Supercharge XP for playing more than %s on the server.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
 	}
 	else
 	{
-		Titan_PrintToChat(client, "\x07ADFF2FYou have unlocked %s Supercharge XP for playing more than %s on the server.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
-		Titan_PrintToChat(client, "\x07FFF4A3The next supercharge level unlocks at %s which multiplies at %s.", g_sSuperDuration[tier + 1], g_sSuperLabel[tier + 1]);
+		Titan_PrintPlain(client, "\x07ADFF2FYou have unlocked %s Supercharge XP for playing more than %s on the server.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
+		Titan_PrintPlain(client, "\x07E0DA66The next supercharge level unlocks at %s which multiplies at %s.", g_sSuperDuration[tier + 1], g_sSuperLabel[tier + 1]);
 	}
 	char color[16], text[160], prefix[96];
 	Display_RarityColor(g_sSuperRarity[tier], color, sizeof(color));

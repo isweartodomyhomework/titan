@@ -175,18 +175,18 @@ bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char
 	UseKind kind = Use_KindOf(fn);
 	if (kind == Use_None && !force)
 	{
-		Titan_PrintToChat(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
 		return false;
 	}
 	float elapsed = GetEngineTime() - g_flLastUse[client];
 	if (g_flLastUse[client] > 0.0 && elapsed < USE_COOLDOWN)
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use another item for %.1f seconds. For faster chest openings, go to /chests.", USE_COOLDOWN - elapsed);
+		Titan_PrintPlain(client, "\x07FF4040You cannot use another item for %.1f seconds. For faster chest openings, go to /chests.", USE_COOLDOWN - elapsed);
 		return false;
 	}
 	if (g_iUseCountdown[client] > 0 || g_sUseEvent[client][0] != '\0')
 	{
-		Titan_PrintToChat(client, "\x07FF4040Please wait for your previous item to finish opening.");
+		Titan_PrintPlain(client, "\x07FF4040Please wait for your previous item to finish opening.");
 		return false;
 	}
 	if (kind == Use_Chest && !TitanArcade_CanPlay(client))
@@ -195,7 +195,7 @@ bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char
 	}
 	if (kind == Use_CheatCode && !LibraryExists(USE_CHEATS_LIBRARY))
 	{
-		Titan_PrintToChat(client, "\x07FF4040Cheat codes cannot be used on this server. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040Cheat codes cannot be used on this server. The item was not consumed.");
 		return false;
 	}
 	if (!Store_RequireOnline(client))
@@ -345,23 +345,23 @@ static void Use_ShowFailure(int client, TitanEventStatus status, const char[] co
 	}
 	else if (StrEqual(code, "COOLDOWN"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use another item yet. For faster chest openings, go to /chests.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use another item yet. For faster chest openings, go to /chests.");
 	}
 	else if (StrEqual(code, "NOT_OWNED") || StrEqual(code, "ITEM_NOT_FOUND") || StrEqual(code, "ITEM_GONE"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You do not have this item anymore.");
+		Titan_PrintPlain(client, "\x07FF4040You do not have this item anymore.");
 	}
 	else if (StrEqual(code, "BACKPACK_LIMIT"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040You cannot use this item as it will exceed the maximum backpack slot limit of 30,000. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use this item as it will exceed the maximum backpack slot limit of 30,000. The item was not consumed.");
 	}
 	else if (StrEqual(code, "CHEST_EMPTY"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040This chest has no possible contents right now. It was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040This chest has no possible contents right now. It was not consumed.");
 	}
 	else if (StrEqual(code, "SHARED_ACTIVE"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040A shared cheat code is already running on this server. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040A shared cheat code is already running on this server. The item was not consumed.");
 	}
 	else if (StrEqual(code, "SHARED_COOLDOWN"))
 	{
@@ -369,23 +369,23 @@ static void Use_ShowFailure(int client, TitanEventStatus status, const char[] co
 		int left = g_bApi && TitanAPI_GetServerInt("cheats.cooldownUntil", until) ? until - TitanAPI_Now() : 0;
 		if (left > 0)
 		{
-			Titan_PrintToChat(client, "\x07FF4040Another shared cheat code can be used on this server in %d seconds. The item was not consumed.", left);
+			Titan_PrintPlain(client, "\x07FF4040Another shared cheat code can be used on this server in %d seconds. The item was not consumed.", left);
 		}
 		else
 		{
-			Titan_PrintToChat(client, "\x07FF4040Another shared cheat code cannot be used on this server yet. The item was not consumed.");
+			Titan_PrintPlain(client, "\x07FF4040Another shared cheat code cannot be used on this server yet. The item was not consumed.");
 		}
 	}
 	else if (StrEqual(code, "SHARED_DISABLED"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040Shared cheat codes are switched off on this server. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040Shared cheat codes are switched off on this server. The item was not consumed.");
 	}
 	else if (StrEqual(code, "CHEAT_CAPPED"))
 	{
-		Titan_PrintToChat(client, "\x07FF4040This cheat code is already active for the longest time allowed (60 minutes). The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040This cheat code is already active for the longest time allowed (60 minutes). The item was not consumed.");
 	}
 	else
 	{
-		Titan_PrintToChat(client, "\x07FF4040This item is not meant to be used here. The item was not consumed. (%s)", code);
+		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed. (%s)", code);
 	}
 }

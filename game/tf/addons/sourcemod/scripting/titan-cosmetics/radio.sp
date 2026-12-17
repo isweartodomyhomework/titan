@@ -124,7 +124,7 @@ public Action Command_RadioVolume(int client, int args)
 	}
 	if (args < 1)
 	{
-		Cosmetics_Reply(client, "Radio volume: \x0732CD32%d%%\x01. Change it with !radiovolume <%d-%d>.",
+		Cosmetics_Reply(client, "Radio volume: \x0764E765%d%%\x07FFFFFF. Change it with !radiovolume <%d-%d>.",
 			Radio_GetVolume(client), RADIO_VOLUME_MIN, RADIO_VOLUME_MAX);
 		return Plugin_Handled;
 	}
@@ -137,7 +137,7 @@ public Action Command_RadioVolume(int client, int args)
 		return Plugin_Handled;
 	}
 	Radio_SetVolume(client, percent);
-	Cosmetics_Reply(client, "Radio volume: \x0732CD32%d%%\x01", g_iRadioVolume[client]);
+	Cosmetics_Reply(client, "Radio volume: \x0764E765%d%%\x07FFFFFF", g_iRadioVolume[client]);
 	return Plugin_Handled;
 }
 
@@ -326,7 +326,7 @@ public Action Timer_PlayRadio(Handle timer, int userid)
 	int song = g_iRadioSong[client];
 	char duration[16];
 	Radio_Duration(song, duration, sizeof(duration));
-	Cosmetics_Reply(client, "Now Playing: \x0799CCFF%s\x01 - %s (\x0732CD32%s\x01)", g_sRadioNames[song], g_sRadioArtists[song], duration);
+	Cosmetics_Reply(client, "Now Playing: \x074BDEFF%s\x07FFFFFF - %s (\x0764E765%s\x07FFFFFF)", g_sRadioNames[song], g_sRadioArtists[song], duration);
 	PrecacheSound(g_sRadioFiles[song]);
 	EmitSoundToClient(client, g_sRadioFiles[song], SOUND_FROM_PLAYER, SNDCHAN_AUTO, SNDLEVEL_NORMAL, SND_NOFLAGS,
 		float(Radio_GetVolume(client)) / 100.0);

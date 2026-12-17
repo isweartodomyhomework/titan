@@ -217,7 +217,7 @@ static void Bans_LogSkipped(int client, const char[] reason)
 /** Legacy titan/event.sp ban message. */
 static void Bans_Announce(int target)
 {
-	PrintToChatAll("%s%N has been struck by the ban hammer", TITAN_CHAT_TAG, target);
+	PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas been struck by the ban hammer", target);
 	PrintCenterTextAll("%N has been struck by the ban hammer", target);
 }
 

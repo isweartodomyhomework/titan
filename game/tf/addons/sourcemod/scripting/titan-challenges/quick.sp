@@ -181,7 +181,7 @@ void Quick_Begin(bool ignorePlayers)
 	}
 	else
 	{
-		PrintToChatAll("\x07FFF8B0A new quick challenge is being selected.. Be the first one to complete it and win!");
+		PrintToChatAll("\x07E0DA66A new quick challenge is being selected.. Be the first one to complete it and win!");
 		EmitSoundToAll(SND_QC_SELECTING);
 	}
 	Quick_ClearTimer(g_hQcSpinner);
@@ -218,7 +218,7 @@ public Action Quick_Timer_Start(Handle timer)
 	}
 	if (g_bQcMath)
 	{
-		PrintToChatAll("\x07FFF8B0Round up to next highest integer if needed.");
+		PrintToChatAll("\x07E0DA66Round up to next highest integer if needed.");
 	}
 	return Plugin_Stop;
 }
@@ -376,7 +376,7 @@ void Qc_EndRound(int client)
 	PrintToChatAll("%s was the first player to complete the quick challenge!", who);
 	if (g_bQcMath)
 	{
-		PrintToChatAll("\x07FFFFFFThe correct answer was \x074FA5FF%s\x07FFFFFF!", g_sQcAnswer);
+		PrintToChatAll("\x07FFFFFFThe correct answer was \x074BDEFF%s\x07FFFFFF!", g_sQcAnswer);
 	}
 	if (g_bApi)
 	{

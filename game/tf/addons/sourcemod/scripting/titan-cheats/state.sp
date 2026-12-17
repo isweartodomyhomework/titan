@@ -116,7 +116,7 @@ public Action Timer_CheatTick(Handle timer)
 			{
 				g_iPersonalUntil[client][i] = 0;
 				Personal_Remove(client, i);
-				Titan_PrintToChat(client, "Your cheat code %s has worn off.", g_sCheatNames[i]);
+				Titan_PrintPlain(client, "Your cheat code %s has worn off.", g_sCheatNames[i]);
 			}
 		}
 	}

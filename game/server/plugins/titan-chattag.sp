@@ -4,7 +4,8 @@
 // own code, so the text is changed on its way to the players: a chat line that starts with one of those
 // tags starts with "titan.tf | " instead (TITAN_TAG). It also turns the {titan...} colour names of the
 // phrase files into colours (titantf/titan#682). Only chat messages change: server log, error log and
-// console keep "[SM]", scripts read it there. Player chat is left alone.
+// console keep "[SM]", scripts read it there. Player chat is left alone, and a
+// line without a tag stays without one.
 //
 // A message cannot be changed in its hook, nor a new one sent from there. So the line is blocked and
 // sent again in the next frame; chat lines that follow in the same frame wait too, so the order stays.
@@ -47,7 +48,7 @@ public Plugin myinfo =
 {
 	name        = "Titan Chat Tag",
 	author      = "titan.tf",
-	description = "Every plugin's chat lines start with titan.tf |",
+	description = "Plugin chat lines with a tag start with titan.tf |",
 	version     = "1.0.0",
 	url         = "https://titan.tf"
 };

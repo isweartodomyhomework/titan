@@ -113,7 +113,7 @@ public int Reanimate_MenuHandler(Menu menu, MenuAction action, int client, int p
 		int target = GetClientOfUserId(targetUserId);
 		if (target == 0 || !Reanimate_CanTarget(target))
 		{
-			Titan_PrintToChat(client, "\x07FF4040This player can no longer be reanimated. The item was not consumed.");
+			Titan_PrintPlain(client, "\x07FF4040This player can no longer be reanimated. The item was not consumed.");
 		}
 		else
 		{
@@ -173,7 +173,7 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality)
 	g_hReanimateTimer[target] = CreateTimer(delay, Timer_Reanimate, GetClientUserId(target), TIMER_FLAG_NO_MAPCHANGE);
 	if (target != client)
 	{
-		Titan_PrintToChatAll("%N has used their %s Reanimator on %N!", client, quality, target);
+		Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFhas used their %s Reanimator on \x0799CCFF%N\x07FFFFFF!", client, quality, target);
 		PrintCenterText(target, "%N has used their %s Reanimator on you!", client, quality);
 	}
 	return true;
@@ -198,7 +198,7 @@ public Action Timer_Reanimate(Handle timer, int userid)
 	}
 	TF2_RespawnPlayer(client);
 	EmitSoundToAll(SOUND_REANIMATED, client, SNDCHAN_BODY);
-	Titan_PrintToChat(client, "\x0732CD32You have successfully reanimated.");
+	Titan_PrintPlain(client, "\x0764E765You have successfully reanimated.");
 	if (!(GetClientButtons(client) & IN_SCORE))
 	{
 		SetHudTextParams(-1.0, -1.0, 2.0, 255, 255, 255, 255);
@@ -222,20 +222,20 @@ public Action Timer_ReanimateHud(Handle timer)
 		{
 			g_flReanimateTime[client] = 0.0;
 			Titan_ClearTimer(g_hReanimateTimer[client]);
-			Titan_PrintToChat(client, "\x07FF4040You failed to reanimate in time.");
+			Titan_PrintPlain(client, "\x07FF4040You failed to reanimate in time.");
 			if (!(GetClientButtons(client) & IN_SCORE))
 			{
 				SetHudTextParams(-1.0, -1.0, 5.0, 255, 255, 255, 255);
 				ShowSyncHudText(client, g_hReanimateHud, "You failed to reanimate in time.");
 			}
-			Titan_PrintToChatAll("%N failed to reanimate in time.", client);
+			Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFfailed to reanimate in time.", client);
 			continue;
 		}
 		if (IsPlayerAlive(client))
 		{
 			g_flReanimateTime[client] = 0.0;
 			Titan_ClearTimer(g_hReanimateTimer[client]);
-			Titan_PrintToChat(client, "\x07FF4040The reanimator was cancelled because you respawned.");
+			Titan_PrintPlain(client, "\x07FF4040The reanimator was cancelled because you respawned.");
 			continue;
 		}
 		if (!(GetClientButtons(client) & IN_SCORE))

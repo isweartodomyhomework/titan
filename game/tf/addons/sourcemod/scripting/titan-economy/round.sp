@@ -72,7 +72,7 @@ public void Event_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 		{
 			char xp[24];
 			Display_Xp(g_iRoundXpMilli[client], xp, sizeof(xp));
-			Titan_PrintToChat(client, "You earned \x0700BFFF%s XP\x01 this %s after %s.", xp, mvm ? "wave" : "round", elapsed);
+			Titan_PrintToChat(client, "You earned \x074BDEFF%s XP\x07FFFFFF this %s after %s.", xp, mvm ? "wave" : "round", elapsed);
 		}
 		g_iRoundXpMilli[client] = 0;
 		if (!mvm && IsPlayerAlive(client) && Round_IsProtectedStaff(client))

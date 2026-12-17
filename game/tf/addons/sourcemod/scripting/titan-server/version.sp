@@ -135,39 +135,40 @@ public Action Command_Version(int client, int args)
 {
 	// The commit the plugins were built from (compile.sh --commit, version.inc), 12 characters
 	// like setup.sh's build name; not repeated when the build is named after it.
+	bool chat = client > 0 && GetCmdReplySource() == SM_REPLY_TO_CHAT;
 	char commit[13];
 	strcopy(commit, sizeof(commit), TITAN_COMMIT);
 	if (commit[0] != '\0' && !StrEqual(commit, TITAN_VERSION))
 	{
-		ReplyToCommand(client, "%sServer is running on build %s (commit %s)", client > 0 ? TITAN_CHAT_TAG : "", TITAN_VERSION, commit);
+		ReplyToCommand(client, "%sServer is running on build %s%s (commit %s)", client > 0 ? TITAN_CHAT_TAG : "", chat ? "\x074BDEFF" : "", TITAN_VERSION, commit);
 	}
 	else
 	{
-		ReplyToCommand(client, "%sServer is running on build %s", client > 0 ? TITAN_CHAT_TAG : "", TITAN_VERSION);
+		ReplyToCommand(client, "%sServer is running on build %s%s", client > 0 ? TITAN_CHAT_TAG : "", chat ? "\x074BDEFF" : "", TITAN_VERSION);
 	}
 	bool dev = Version_IsDev();
 	if (dev)
 	{
-		ReplyToCommand(client, "[!] Server is running on a development build.");
+		ReplyToCommand(client, "%s[!] Server is running on a development build.", chat ? "\x07CF7336" : "");
 	}
 	if (!g_bVersionKnown)
 	{
-		ReplyToCommand(client, "Attempting to discover newer builds on the global network..");
+		ReplyToCommand(client, "%sAttempting to discover newer builds on the global network..", chat ? "\x0799CCFF" : "");
 	}
 	else if (Version_Compare() > 0)
 	{
-		ReplyToCommand(client, "A %s build was found on the network - Titan %s (%s). The server will automatically %s.",
+		ReplyToCommand(client, "%sA %s build was found on the network - Titan %s (%s). The server will automatically %s.", chat ? "\x07E0DA66" : "",
 			dev ? "stable" : "newer", g_sVersionGlobal, g_sVersionCommit,
 			dev ? "revert to a stable build when it's ready" : "update when it's ready");
 	}
 	else if (Version_Compare() < 0)
 	{
 		// Running a build newer than the published one (a test build): nothing to install.
-		ReplyToCommand(client, "Server is running a build newer than the network's (Titan %s).", g_sVersionGlobal);
+		ReplyToCommand(client, "%sServer is running a build newer than the network's (Titan %s).", chat ? "\x07E0DA66" : "", g_sVersionGlobal);
 	}
 	else
 	{
-		ReplyToCommand(client, "Server is running the latest build on the network.");
+		ReplyToCommand(client, "%s✔ Server is running the latest build on the network.", chat ? "\x0764E765" : "");
 	}
 	return Plugin_Handled;
 }
@@ -258,7 +259,7 @@ static void Version_Evaluate()
 	}
 	else if (s_bVersionRequired)
 	{
-		PrintToChatAll("%sA mandatory server patch has been released (%s -> %s). Reloading the map to apply the update..", TITAN_CHAT_TAG, TITAN_VERSION, g_sVersionGlobal);
+		PrintToChatAll("\x07FF4040A mandatory server patch has been released (%s -> %s). Reloading the map to apply the update..", TITAN_VERSION, g_sVersionGlobal);
 		PrintCenterTextAll("A mandatory server patch has been released (%s -> %s). Reloading the map to apply the update..", TITAN_VERSION, g_sVersionGlobal);
 		LogMessage("A mandatory server patch has been released (%s -> %s). Reloading the map.", TITAN_VERSION, g_sVersionGlobal);
 		s_hVersionRestart = CreateTimer(5.0, Timer_VersionRestartMap, true, TIMER_FLAG_NO_MAPCHANGE);
