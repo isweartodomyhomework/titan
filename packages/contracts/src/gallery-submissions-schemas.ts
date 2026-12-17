@@ -197,5 +197,8 @@ export type GalleryBans = z.infer<typeof galleryBansSchema>;
 
 export const galleryBanResultSchema = z.object({ banned: z.boolean() });
 
+/** DELETE /:id: the player's own submission and its kept file are gone. */
+export const galleryDeleteResultSchema = z.object({ deleted: z.literal(true) });
+
 export const gallerySubmissionIdParamSchema = z.object({ id: objectId });
 export const galleryBanParamSchema = z.object({ userId: objectId });

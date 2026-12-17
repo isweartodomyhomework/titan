@@ -206,7 +206,10 @@ export function SubmitDialog({
 			open={open}
 		>
 			<DialogContent className={canSend ? "sm:max-w-3xl" : "sm:max-w-md"}>
-				<DialogHeader>
+				{/* Phone drawer: the pinned header takes the gap below it (pb, and
+				    -mb so nothing moves), so the form scrolls out of sight there
+				    instead of right under the description. */}
+				<DialogHeader className="max-sm:-mb-4 max-sm:pb-4">
 					<DialogTitle>Send a screenshot</DialogTitle>
 					<DialogDescription>
 						It joins the We Are Titan wall after staff accept it.

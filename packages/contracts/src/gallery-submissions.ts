@@ -13,6 +13,7 @@
  *   GET    /mine                     the caller's submissions, limits, ban
  *   POST   /                         multipart: file, caption?, map?, own, showName?
  *   GET    /:id/image                the picture (uploader or staff)
+ *   DELETE /:id                      take back your own, pending or turned down
  *   GET    /admin                    staff queue (mod)
  *   POST   /admin/:id/accept         put it on the wall (mod)
  *   POST   /admin/:id/reject         reject with a reason (mod)

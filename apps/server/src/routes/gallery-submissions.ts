@@ -7,6 +7,8 @@
 //   GET    /mine                  the caller's submissions        signed in
 //   POST   /                      send a screenshot (multipart)   signed in, not banned
 //   GET    /:id/image             the picture                     uploader or staff
+//   DELETE /:id                   take back a pending or          uploader
+//                                 turned down one
 //   GET    /admin                 the staff queue                 mod
 //   POST   /admin/:id/accept      onto the weare wall             mod
 //   POST   /admin/:id/reject      turn down with a reason         mod
@@ -28,6 +30,7 @@ import {
 	galleryBanResultSchema,
 	galleryBansSchema,
 	galleryDecisionSchema,
+	galleryDeleteResultSchema,
 	galleryMySubmissionsSchema,
 	galleryRejectBodySchema,
 	gallerySubmissionIdParamSchema,
@@ -67,6 +70,7 @@ import {
 	acceptSubmission,
 	rejectSubmission,
 } from "../services/gallery/submissions-decide";
+import { deleteMySubmission } from "../services/gallery/submissions-delete";
 import { assertNotBanned } from "./chat/context";
 
 const tags = ["gallery"];
@@ -84,6 +88,12 @@ export const GALLERY_SUBMISSION_RATE_LIMITS = {
 	image: {
 		key: "gallery.submission-image",
 		max: 120,
+		store: "memory",
+		windowMs: MINUTE_MS,
+	},
+	remove: {
+		key: "gallery.submission-delete",
+		max: 30,
 		store: "memory",
 		windowMs: MINUTE_MS,
 	},
@@ -223,6 +233,29 @@ const playerRoutes = new Hono<AppEnv>()
 			c.header("X-Content-Type-Options", "nosniff");
 			c.header("Content-Disposition", 'inline; filename="screenshot.webp"');
 			return c.body(image.bytes, 200);
+		}
+	)
+	.delete(
+		"/:id",
+		describe({
+			description:
+				"Only your own. One waiting for staff leaves the queue and its kept file is deleted; a turned down one leaves your list. One on the wall stays (409).",
+			errors: [
+				{ code: "VALIDATION_ERROR", status: 400 },
+				{ code: CODES.notFound, status: 404 },
+				{ code: CODES.alreadyDecided, status: 409 },
+			],
+			response: galleryDeleteResultSchema,
+			summary: "Delete your own pending or turned down screenshot submission",
+			tags,
+		}),
+		requireUser,
+		rateLimit(GALLERY_SUBMISSION_RATE_LIMITS.remove),
+		idempotent(),
+		validate("param", gallerySubmissionIdParamSchema),
+		async (c) => {
+			await deleteMySubmission(currentUser(c).id, c.req.valid("param").id);
+			return c.json({ deleted: true as const });
 		}
 	);
 

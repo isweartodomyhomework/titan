@@ -13,17 +13,20 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { useQuery } from "@tanstack/react-query";
-import { ImageOffIcon } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ImageOffIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import { ConfirmButton } from "@/components/core/confirm-button";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
+import { errorMessage } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
 
-import { leftToday, mySubmissionsQuery } from "./submissions";
+import { deleteSubmission, leftToday, mySubmissionsQuery } from "./submissions";
 import { MINE_HASH, signInReturn } from "./use-page-hash";
 
 const STATUS: Record<
@@ -70,12 +73,49 @@ export function SubmissionThumb({
 	);
 }
 
-function Row({
-	onAgain,
+/** Delete a pending or turned down one, after a yes. One on the wall stays. */
+function DeleteButton({
+	deleting,
+	onDelete,
 	submission,
 }: {
+	deleting: boolean;
+	onDelete: () => void;
+	submission: GallerySubmission;
+}) {
+	const waiting = submission.status === "pending";
+	return (
+		<ConfirmButton
+			className="-ml-2 text-muted-foreground"
+			confirmLabel="Delete"
+			description={
+				waiting
+					? "Staff won't see it, and the picture is deleted."
+					: "It goes from your list."
+			}
+			destructive
+			disabled={deleting}
+			onConfirm={onDelete}
+			size="xs"
+			title="Delete this screenshot?"
+			variant="ghost"
+		>
+			<Trash2Icon aria-hidden />
+			{deleting ? "Deleting…" : "Delete"}
+		</ConfirmButton>
+	);
+}
+
+function Row({
+	deleting,
+	onAgain,
+	onDelete,
+	submission,
+}: {
+	deleting: boolean;
 	/** Opens the form; missing while nothing can be sent. */
 	onAgain?: () => void;
+	onDelete: () => void;
 	submission: GallerySubmission;
 }) {
 	const { label, tone } = STATUS[submission.status];
@@ -127,6 +167,13 @@ function Row({
 						) : null}
 					</p>
 				) : null}
+				{submission.status === "accepted" ? null : (
+					<DeleteButton
+						deleting={deleting}
+						onDelete={onDelete}
+						submission={submission}
+					/>
+				)}
 			</div>
 		</li>
 	);
@@ -158,6 +205,14 @@ export function MySubmissionsDialog({
 }) {
 	const { data: me } = useMe();
 	const mine = useQuery({ ...mySubmissionsQuery, enabled: open && !!me });
+	const queryClient = useQueryClient();
+	const remove = useMutation({
+		mutationFn: deleteSubmission,
+		onError: (error) => toast.error(errorMessage(error)),
+		onSettled: () =>
+			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey }),
+		onSuccess: () => toast.success("Deleted."),
+	});
 	const canSend = mine.data?.open && !mine.data.ban && leftToday(mine.data) > 0;
 	const send = canSend ? onSubmit : undefined;
 	let body: ReactNode;
@@ -177,7 +232,13 @@ export function MySubmissionsDialog({
 			>
 				<ul className="space-y-2">
 					{mine.data?.items.map((submission) => (
-						<Row key={submission.id} onAgain={send} submission={submission} />
+						<Row
+							deleting={remove.isPending && remove.variables === submission.id}
+							key={submission.id}
+							onAgain={send}
+							onDelete={() => remove.mutate(submission.id)}
+							submission={submission}
+						/>
 					))}
 				</ul>
 			</QueryState>
@@ -195,7 +256,9 @@ export function MySubmissionsDialog({
 			open={open}
 		>
 			<DialogContent className="sm:max-w-2xl">
-				<DialogHeader>
+				{/* As in the send form: the list scrolls out of sight below the
+				    pinned header on a phone, not right under its words. */}
+				<DialogHeader className="max-sm:-mb-4 max-sm:pb-4">
 					<DialogTitle>My submissions</DialogTitle>
 					<DialogDescription>
 						{me ? summary(mine.data) : "Sign in to see what you sent in."}

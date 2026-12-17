@@ -63,6 +63,12 @@ export const mySubmissionsQuery = {
 	staleTime: 30_000,
 } as const;
 
+/** Delete the player's own pending or turned down submission. */
+export const deleteSubmission = (id: string) =>
+	api.delete<{ deleted: true }>(
+		`${GALLERY_SUBMISSIONS_PATH}/${encodeURIComponent(id)}`
+	);
+
 /** Why a file cannot be sent, or null. An unknown type is the server's call. */
 export function fileProblem(
 	file: Pick<File, "size" | "type">,
