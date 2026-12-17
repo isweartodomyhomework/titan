@@ -14,11 +14,10 @@ import { useId } from "react";
 
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
-import { formatNumberFull } from "@/lib/format";
 
 import { TITLES_PATH } from "./query";
 import { TitleChip } from "./title-chip";
@@ -62,10 +61,7 @@ function BoardRow({ compact, row }: { compact: boolean; row: TitlesBoardRow }) {
 						{player.name}
 					</PlayerName>
 				</PlayerLink>
-				<span className="inline-flex items-center gap-1 text-muted-foreground text-xs leading-none">
-					<RebirthMark count={player.rebirths} />
-					Level {formatNumberFull(player.level)}
-				</span>
+				<CareerLevelChip level={player.level} rebirths={player.rebirths} />
 			</span>
 			<span className="flex shrink-0 flex-col items-end gap-1">
 				<span className="font-bold text-sm tabular-nums leading-none">

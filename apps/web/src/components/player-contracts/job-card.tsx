@@ -1,18 +1,16 @@
 // One job as the Player Jobs board shows it; the designer's preview renders
 // the same card from the draft, so the author sees exactly what players see.
 import type { PlayerContractSummary } from "@hype/contracts/player-contracts";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, TimerIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { RelativeTime } from "@/components/site/relative-time";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 
 import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
 
@@ -63,12 +61,9 @@ export function JobCard({
 						{job.name || "Untitled job"}
 					</h2>
 					<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-						<Avatar className="size-4">
-							<AvatarImage alt="" src={smallAvatar(job.author.avatar)} />
-							<ClassAvatarFallback seed={job.author.name} />
-							<AvatarFire steamId={job.author.steamId} />
-						</Avatar>
+						<PlayerPicture className="size-4" player={job.author} />
 						<span className="truncate">by {job.author.name}</span>
+						<PlayerLevel steamId={job.author.steamId} />
 					</div>
 				</div>
 				<div className="shrink-0 text-right">

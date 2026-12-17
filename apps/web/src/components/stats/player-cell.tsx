@@ -1,31 +1,27 @@
 import type { PlayerRef } from "@hype/contracts/stats";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { GuildTag } from "@/components/guilds/guild-tag";
-import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 
-/** Avatar + coloured name linking to the profile (name colour adjusted for contrast). */
-export function PlayerCell({ player }: { player: PlayerRef }) {
+/**
+ * Avatar, coloured name (adjusted for contrast) and level, linking to the
+ * profile. `showLevel` is off in a table with a level column of its own.
+ */
+export function PlayerCell({
+	player,
+	showLevel = true,
+}: {
+	player: PlayerRef;
+	showLevel?: boolean;
+}) {
 	return (
 		<PlayerLink
 			className="flex min-w-0 items-center gap-2 hover:underline"
 			steamId={player.steamId}
 		>
-			<PlayerAvatar flair={player.flair} steamId={player.steamId}>
-				<Avatar className="size-6">
-					{player.avatar ? (
-						<AvatarImage alt="" src={smallAvatar(player.avatar)} />
-					) : null}
-					<ClassAvatarFallback seed={player.name} />
-					<SantaHat />
-					<AvatarFire steamId={player.steamId} />
-				</Avatar>
-			</PlayerAvatar>
+			<PlayerPicture className="size-6" player={player} />
 			<GuildTag guild={player.guild} link={false} />
 			<PlayerName
 				birthday={player.birthday}
@@ -37,6 +33,7 @@ export function PlayerCell({ player }: { player: PlayerRef }) {
 			>
 				{player.name}
 			</PlayerName>
+			{showLevel ? <PlayerLevel steamId={player.steamId} /> : null}
 		</PlayerLink>
 	);
 }

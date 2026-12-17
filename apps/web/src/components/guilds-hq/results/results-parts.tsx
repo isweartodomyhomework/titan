@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
+import { PlayerLevel } from "@/components/player/player-level";
 import { formatNumber } from "@/lib/format";
 
 import { GuildBanner } from "../banner/guild-banner";
@@ -189,9 +190,10 @@ export function BestMemberTile({
 							MVP
 						</span>
 					</span>
-					<p className="font-semibold">
+					<p className="flex items-center gap-1.5 font-semibold">
 						{best.player.name}
 						{best.player.userId === viewerId ? " (you)" : ""}
+						<PlayerLevel steamId={best.player.steamId} />
 					</p>
 					<p className="font-display font-extrabold text-2xl tabular-nums leading-none">
 						<Num value={best.points} />

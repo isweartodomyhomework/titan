@@ -4,6 +4,7 @@ import { ChevronRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { PlayerLevel } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { TitleChip } from "./title-chip";
@@ -61,8 +62,11 @@ export function TitlesBand({
 							/>
 							<span className="flex min-w-0 flex-col items-start gap-1">
 								<TitleChip label title={{ id: holder.id }} />
-								<span className="max-w-36 truncate font-medium text-[13px] leading-none">
-									{holder.player.name}
+								<span className="flex items-center gap-1.5">
+									<span className="max-w-36 truncate font-medium text-[13px] leading-none">
+										{holder.player.name}
+									</span>
+									<PlayerLevel steamId={holder.player.steamId} />
 								</span>
 							</span>
 						</PlayerLink>

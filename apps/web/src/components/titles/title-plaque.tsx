@@ -9,6 +9,7 @@ import { LockIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerLevel } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { TitleGlyph, titleToneClass } from "./title-chip";
@@ -70,6 +71,7 @@ function Player({
 			>
 				{player.name}
 			</PlayerName>
+			<PlayerLevel steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

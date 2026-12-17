@@ -3,20 +3,17 @@
 // What the profile hover card shows (profile-hover.tsx): who the player is,
 // their levels, a few stats and the follow / view actions. Every field comes
 // from the profile API and is left out when the player has none.
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { api } from "@/lib/api-client";
-import { avatarAt } from "@/lib/avatar";
 import { formatNumber } from "@/lib/format";
 import { ContributorBadge } from "./contributor-badge";
 import { FollowButton } from "./follow-button";
@@ -189,11 +186,10 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 		<div className="text-sm">
 			<div className="flex items-start justify-between gap-3">
 				<Link aria-label={user.name} href={href} prefetch={false}>
-					<Avatar className="size-14">
-						<AvatarImage alt="" src={avatarAt(user.avatar, 56)} />
-						<ClassAvatarFallback seed={user.name} />
-						<AvatarFire steamId={steamId} />
-					</Avatar>
+					<PlayerPicture
+						className="size-14"
+						player={{ avatar: user.avatar, name: user.name, steamId }}
+					/>
 				</Link>
 				<FollowButton steamId={steamId} />
 			</div>

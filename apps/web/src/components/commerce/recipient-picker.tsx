@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Spinner } from "@hype/ui/components/spinner";
@@ -8,10 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { api } from "@/lib/api-client";
-import { smallAvatar } from "@/lib/avatar";
 import type { Recipient } from "./types";
 
 /** Gift recipient search (3+ characters, like the legacy dropdown). */
@@ -44,12 +42,11 @@ export function RecipientPicker({
 	if (value) {
 		return (
 			<div className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
-				<Avatar className="size-6">
-					<AvatarImage alt="" src={smallAvatar(value.avatar)} />
-					<ClassAvatarFallback seed={value.name} />
-					<AvatarFire steamId={value.steamId} />
-				</Avatar>
-				<span className="min-w-0 flex-1 truncate text-sm">{value.name}</span>
+				<PlayerPicture className="size-6" player={value} />
+				<span className="flex min-w-0 flex-1 items-center gap-2">
+					<span className="truncate text-sm">{value.name}</span>
+					<PlayerLevel steamId={value.steamId} />
+				</span>
 				<Button
 					aria-label="Clear recipient"
 					onClick={() => onChange(null)}
@@ -92,12 +89,9 @@ export function RecipientPicker({
 								}}
 								type="button"
 							>
-								<Avatar className="size-6">
-									<AvatarImage alt="" src={smallAvatar(r.avatar)} />
-									<ClassAvatarFallback seed={r.name} />
-									<AvatarFire steamId={r.steamId} />
-								</Avatar>
+								<PlayerPicture className="size-6" player={r} />
 								<span className="truncate">{r.name}</span>
+								<PlayerLevel steamId={r.steamId} />
 								<span className="ml-auto font-mono text-muted-foreground text-xs">
 									{r.steamId}
 								</span>

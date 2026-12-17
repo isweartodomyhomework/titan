@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { PlayerLevel } from "@/components/player/player-level";
 import { Prose } from "@/components/site/prose";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -104,6 +105,7 @@ export function Comments({ eventId }: { eventId: string }) {
 									<span className="font-medium">
 										{c.author?.name ?? "Unknown"}
 									</span>
+									<PlayerLevel steamId={c.author?.steamId} />
 									<span
 										className="text-muted-foreground"
 										suppressHydrationWarning

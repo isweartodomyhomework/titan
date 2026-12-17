@@ -1,10 +1,8 @@
 import { placesMoved } from "@hype/contracts/guilds-rules";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { GuildBanner } from "./banner/guild-banner";
 import type { GuildFlag, HqPlayer, Medal } from "./types";
 import { MEDAL_NAMES } from "./words";
@@ -56,13 +54,7 @@ export function PlayerFace({
 	className?: string;
 	player: HqPlayer;
 }) {
-	return (
-		<Avatar className={cn("size-6", className)}>
-			<AvatarImage alt="" src={player.avatar} />
-			<ClassAvatarFallback seed={player.name} />
-			<AvatarFire steamId={player.steamId} />
-		</Avatar>
-	);
+	return <PlayerPicture className={cn("size-6", className)} player={player} />;
 }
 
 /** The guild tag as a small plate: "SAP". */

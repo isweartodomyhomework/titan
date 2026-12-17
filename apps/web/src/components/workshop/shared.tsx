@@ -1,14 +1,12 @@
 // Presentational pieces shared by the workshop + votes pages (server-safe).
 import { stripColourCodes } from "@hype/contracts/colour-codes";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
 import type { Author, ReviewResult } from "./types";
 
@@ -24,16 +22,20 @@ export function AuthorChip({
 	const nameStyle = nameColorStyle(author.nameColor);
 	const inner = (
 		<span className="flex min-w-0 items-center gap-2">
-			<Avatar className={size === "sm" ? "size-6" : "size-8"}>
-				{author.avatar ? (
-					<AvatarImage alt="" src={smallAvatar(author.avatar)} />
-				) : null}
-				<ClassAvatarFallback seed={author.name} />
-				<AvatarFire steamId={author.steamId} />
-			</Avatar>
+			<PlayerPicture
+				className={size === "sm" ? "size-6" : "size-8"}
+				player={author}
+			/>
 			<span className="min-w-0">
-				<span className="block truncate font-medium text-sm" style={nameStyle}>
-					{author.name}
+				<span className="flex items-center gap-1.5">
+					<span className="truncate font-medium text-sm" style={nameStyle}>
+						{author.name}
+					</span>
+					<PlayerLevel
+						level={author.level}
+						rebirths={author.rebirths}
+						steamId={author.steamId}
+					/>
 				</span>
 				{subtitle ? (
 					<span className="block text-muted-foreground text-xs">

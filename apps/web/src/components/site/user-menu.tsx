@@ -1,7 +1,6 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -35,15 +34,13 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactElement, type ReactNode, useState } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { LevelNum } from "@/components/core/num";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
-import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref } from "@/components/site/user-chip";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
-import { smallAvatar } from "@/lib/avatar";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
 import {
@@ -79,11 +76,14 @@ async function signOut() {
 
 function AccountAvatar({ className, me }: { className: string; me: Me }) {
 	return (
-		<Avatar className={className}>
-			<AvatarImage alt="" src={smallAvatar(me.user.image)} />
-			<ClassAvatarFallback seed={me.user.name} />
-			<SantaHat />
-		</Avatar>
+		<PlayerPicture
+			className={className}
+			player={{
+				avatar: me.user.image,
+				name: me.user.name,
+				steamId: me.user.steamId,
+			}}
+		/>
 	);
 }
 

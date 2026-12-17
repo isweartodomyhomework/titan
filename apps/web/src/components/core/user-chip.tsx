@@ -1,15 +1,10 @@
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import type { UserHit } from "@/components/core/types";
-import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
-import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
-import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 
 export const profileHref = (steamId: string) => `/u/${steamId}` as Route;
 
@@ -21,22 +16,13 @@ export function UserAvatar({
 		Partial<Pick<UserHit, "flair" | "steamId">>;
 	className?: string;
 }) {
-	return (
-		<PlayerAvatar flair={user.flair} steamId={user.steamId}>
-			<Avatar className={cn("size-7", className)}>
-				<AvatarImage alt="" src={smallAvatar(user.avatar)} />
-				<ClassAvatarFallback seed={user.name} />
-				<SantaHat />
-				<AvatarFire steamId={user.steamId} />
-			</Avatar>
-		</PlayerAvatar>
-	);
+	return <PlayerPicture className={cn("size-7", className)} player={user} />;
 }
 
-/** Avatar + name (+ level) linking to the profile. Name colours only apply to valid hex values. */
+/** Avatar, name and level, linking to the profile. Name colours only apply to valid hex values. */
 export function UserChip({
 	user,
-	showLevel = false,
+	showLevel = true,
 	className,
 }: {
 	user: UserHit;
@@ -63,7 +49,11 @@ export function UserChip({
 				{user.name || user.steamId}
 			</PlayerName>
 			{showLevel ? (
-				<CareerLevelChip level={user.level} rebirths={user.rebirths} />
+				<PlayerLevel
+					level={user.level}
+					rebirths={user.rebirths}
+					steamId={user.steamId}
+				/>
 			) : null}
 		</PlayerLink>
 	);

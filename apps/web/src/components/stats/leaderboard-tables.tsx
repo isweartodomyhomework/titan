@@ -44,20 +44,24 @@ export const rank = <T extends { rank: number }>(): Column<T> => ({
 	sort: (r) => r.rank,
 });
 
-/** Avatar and name; the viewer's own row also says "You" (not only a tint). */
+/**
+ * Avatar, name and level; the viewer's own row also says "You" (not only a
+ * tint). A board with its own level column passes `showLevel` false.
+ */
 export const player = <T extends PlayerRow>(
-	steamId: string | null
+	steamId: string | null,
+	showLevel = true
 ): Column<T> => ({
 	cell: (r) =>
 		steamId && r.player.steamId === steamId ? (
 			<span className="flex min-w-0 items-center gap-2">
-				<PlayerCell player={r.player} />
+				<PlayerCell player={r.player} showLevel={showLevel} />
 				<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
 					You
 				</span>
 			</span>
 		) : (
-			<PlayerCell player={r.player} />
+			<PlayerCell player={r.player} showLevel={showLevel} />
 		),
 	className: "max-w-56",
 	header: "Name",
@@ -162,7 +166,7 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 		rank(),
 		// Region and country boards: the rank above runs from 1 inside the scope.
 		...(where ? [globalRank] : []),
-		player(me),
+		player(me, false),
 		{
 			cell: (r) => <CountryCell country={r.country} />,
 			header: "Country",

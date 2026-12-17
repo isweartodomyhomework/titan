@@ -11,6 +11,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { LevelNum, Num } from "@/components/core/num";
 import { ItemImg } from "@/components/items/item-image";
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 import { MedalDisc, PlayerFace } from "../parts";
@@ -19,13 +20,16 @@ import { MEDAL_NAMES } from "../words";
 
 const ICON = "size-6 shrink-0 rounded-full bg-tint-strong p-1";
 
-/** A player in a line: the name, with the profile behind it. */
+/** A player in a line: the name, with the profile behind it, and the level. */
 function Who({ player }: { player: HqPlayer }) {
 	const name = <b className="font-semibold">{player.name}</b>;
 	return player.steamId ? (
-		<PlayerLink className="hover:underline" steamId={player.steamId}>
-			{name}
-		</PlayerLink>
+		<>
+			<PlayerLink className="hover:underline" steamId={player.steamId}>
+				{name}
+			</PlayerLink>{" "}
+			<PlayerLevel className="align-middle" steamId={player.steamId} />
+		</>
 	) : (
 		name
 	);

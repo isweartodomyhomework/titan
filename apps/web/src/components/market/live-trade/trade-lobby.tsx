@@ -1,16 +1,15 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { ArrowLeftRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { avatarSrc } from "@/components/market/item-tile";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { SignInRequired } from "@/components/site/sign-in-required";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import type { InviteCandidate, TradePlayer } from "./types";
@@ -159,14 +158,14 @@ export function LiveTradeLobby({
 									key={user.userId}
 								>
 									<div className="flex min-w-0 items-center gap-3">
-										<Avatar className="size-9 shrink-0">
-											<AvatarImage alt="" src={avatarSrc(user.avatar)} />
-											<ClassAvatarFallback seed={user.name} />
-											<AvatarFire steamId={user.steamId} />
-										</Avatar>
+										<PlayerPicture
+											className="size-9"
+											player={{ ...user, avatar: avatarSrc(user.avatar) }}
+										/>
 										<div className="min-w-0">
-											<p className="truncate font-medium text-sm">
-												{user.name}
+											<p className="flex items-center gap-1.5 font-medium text-sm">
+												<span className="truncate">{user.name}</span>
+												<PlayerLevel steamId={user.steamId} />
 											</p>
 											<p className="truncate text-muted-foreground text-xs">
 												{note}

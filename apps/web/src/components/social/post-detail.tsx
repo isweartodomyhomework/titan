@@ -14,6 +14,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { AuthorAvatar } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
 import { POST_MAX_LENGTH } from "@/components/social/composer";
@@ -172,6 +173,10 @@ export function PostDetail({
 										>
 											{user.name}
 										</PlayerLink>
+										<CareerLevelChip
+											level={user.level}
+											rebirths={user.rebirths}
+										/>
 										{count > 1 ? (
 											<Badge className="ml-auto" variant="secondary">
 												{count}

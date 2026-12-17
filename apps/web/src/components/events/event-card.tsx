@@ -15,7 +15,7 @@ import {
 	XIcon,
 } from "lucide-react";
 import Link from "next/link";
-
+import { PlayerLevel } from "@/components/player/player-level";
 import { EventBanner, LiveBadge } from "./event-banner";
 import { HostAvatar } from "./host-avatar";
 import type { EventItem, RsvpResponse } from "./types";
@@ -122,7 +122,10 @@ export function EventCard({
 					<span className="flex min-w-0 items-center gap-1.5">
 						<HostAvatar profile={event.host} />
 						{event.host ? (
-							<span className="truncate">by {event.host.name}</span>
+							<>
+								<span className="truncate">by {event.host.name}</span>
+								<PlayerLevel steamId={event.host.steamId} />
+							</>
 						) : null}
 					</span>
 					<span className="shrink-0" suppressHydrationWarning>

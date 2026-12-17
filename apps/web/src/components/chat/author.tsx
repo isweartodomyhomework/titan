@@ -1,14 +1,9 @@
 import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
-import { SantaHat } from "@/components/seasonal/santa-hat";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { avatarFor } from "@/lib/avatar";
 
 const BADGE_LABEL: Record<Exclude<ChatBadge, null>, string> = {
 	admin: "Admin",
@@ -30,21 +25,7 @@ export function AuthorAvatar({
 	size?: "default" | "sm" | "lg";
 	className?: string;
 }) {
-	return (
-		<PlayerAvatar flair={author.flair} steamId={author.steamId}>
-			<Avatar className={className} size={size}>
-				{author.avatar ? (
-					<AvatarImage
-						alt={author.name}
-						src={avatarFor(author.avatar, size, className)}
-					/>
-				) : null}
-				<ClassAvatarFallback seed={author.name} />
-				<SantaHat />
-				<AvatarFire steamId={author.steamId} />
-			</Avatar>
-		</PlayerAvatar>
-	);
+	return <PlayerPicture className={className} player={author} size={size} />;
 }
 
 /** Staff / Titan+ badge (legacy precedence: Chief Admin > Admin > Mod > Titan+). */

@@ -19,7 +19,6 @@ import {
 } from "@tanstack/react-query";
 import { type ReactElement, useState } from "react";
 import { Num } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -28,7 +27,6 @@ import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
 import { MarkdownEditor as CommentEditor } from "@/components/social/markdown-editor";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatNumberFull } from "@/lib/format";
 import { isTagEnd } from "@/lib/keys";
 import { toast } from "@/lib/toast";
 import { AuthorChip } from "./shared";
@@ -167,15 +165,7 @@ export function CommentsSection({
 						{items.map((c) => (
 							<li className="space-y-2 p-3" key={c.id}>
 								<div className="flex items-center justify-between gap-2">
-									<AuthorChip
-										author={c.author}
-										subtitle={
-											<>
-												<RebirthMark count={c.author.rebirths} /> Level{" "}
-												{formatNumberFull(c.author.level)}
-											</>
-										}
-									/>
+									<AuthorChip author={c.author} />
 									<time
 										className="shrink-0 text-muted-foreground text-xs"
 										dateTime={c.createdAt}

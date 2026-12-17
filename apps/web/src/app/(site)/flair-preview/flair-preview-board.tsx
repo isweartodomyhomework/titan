@@ -250,7 +250,7 @@ function ListRows() {
 					<p className="mb-3 font-medium text-sm">Who is online</p>
 					<div className="flex flex-wrap gap-x-4 gap-y-3">
 						{PLAYERS.map((p, i) => (
-							<UserChip key={p.steamId} showLevel user={asUser(p, 5 + i * 7)} />
+							<UserChip key={p.steamId} user={asUser(p, 5 + i * 7)} />
 						))}
 					</div>
 				</div>

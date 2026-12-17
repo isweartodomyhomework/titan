@@ -1,17 +1,15 @@
 import type { HistoryItem, HistoryPlayer } from "@hype/contracts/item-history";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { EyeOffIcon } from "lucide-react";
 import type { CSSProperties } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Credits } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { QualityDot } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { profileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 import { qualityColor } from "@/lib/items";
 import type { Part } from "./event-text";
 
@@ -44,11 +42,7 @@ export function HistoryPlayerChip({
 	}
 	const face = (
 		<>
-			<Avatar className="size-5 shrink-0">
-				<AvatarImage alt="" src={smallAvatar(player.avatar)} />
-				<ClassAvatarFallback seed={player.name} />
-				<AvatarFire steamId={player.steamId} />
-			</Avatar>
+			<PlayerPicture className="size-5" player={player} />
 			<PlayerName
 				className="truncate font-semibold"
 				nameColor={player.nameColor}
@@ -56,6 +50,7 @@ export function HistoryPlayerChip({
 			>
 				{player.name}
 			</PlayerName>
+			<PlayerLevel steamId={player.steamId} />
 		</>
 	);
 	const chip =

@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { profileHref, UserAvatar } from "@/components/core/user-chip";
+import { PlayerLevel } from "@/components/player/player-level";
 
 import type { LoadoutSummary } from "./loadout-queries";
 
@@ -31,6 +32,7 @@ export function OwnerChip({
 				}}
 			/>
 			<span className="truncate font-medium text-sm">{owner.name}</span>
+			<PlayerLevel steamId={owner.steamId} />
 		</>
 	);
 	return owner.steamId ? (

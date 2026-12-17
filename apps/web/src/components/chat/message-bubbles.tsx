@@ -195,7 +195,9 @@ export function PresenceLine({ ev }: { ev: ChatPresence }) {
 			<span aria-hidden="true">
 				<AuthorAvatar author={ev.author} className="size-4" size="sm" />
 			</span>
-			{ev.author.name} {verb}
+			{ev.author.name}
+			<LevelPill author={ev.author} />
+			{verb}
 			{ev.serverName ? ` ${ev.serverName}` : ""}.
 		</p>
 	);

@@ -14,6 +14,7 @@ import { ClassSilhouette } from "@/components/core/class-avatar";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { Credits } from "@/components/core/num";
+import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { avatarAt } from "@/lib/avatar";
 import { playSfx } from "@/lib/sfx";
 import { playTf2Sound, warmTf2Sounds } from "@/lib/tf2-sound-player";
@@ -43,32 +44,39 @@ export interface DrawnRound {
 
 type Phase = "gliding" | "landing" | "landed";
 
+/**
+ * One square picture of the strip, not a PlayerPicture: the strip repeats the
+ * pot many times over, so only the winner's pictures burn, once it has
+ * stopped. The winner is then named below with their level.
+ */
 function SlotAvatar({
+	lit,
 	player,
 	mine,
 }: {
+	lit: boolean;
 	player: PlayerCard | null;
 	mine: boolean;
 }) {
 	const src = avatarAt(player?.avatar, AVATAR_SIZE_PX);
-	const shape = cn(
-		"h-11 w-full max-w-11 rounded-lg",
-		mine && "ring-2 ring-foreground"
-	);
+	const shape = cn("h-11 w-full rounded-lg", mine && "ring-2 ring-foreground");
 	return (
 		<span className="flex min-w-0 flex-1 justify-center px-0.5">
-			{src ? (
-				// biome-ignore lint/performance/noImgElement: a small remote avatar, as in <Avatar>
-				<img
-					alt=""
-					className={cn("object-cover", shape)}
-					height={AVATAR_SIZE_PX}
-					src={src}
-					width={AVATAR_SIZE_PX}
-				/>
-			) : (
-				<ClassSilhouette className={shape} seed={player?.name} />
-			)}
+			<span className="relative isolate block w-full max-w-11">
+				{src ? (
+					// biome-ignore lint/performance/noImgElement: a small remote avatar, as in <Avatar>
+					<img
+						alt=""
+						className={cn("object-cover", shape)}
+						height={AVATAR_SIZE_PX}
+						src={src}
+						width={AVATAR_SIZE_PX}
+					/>
+				) : (
+					<ClassSilhouette className={shape} seed={player?.name} />
+				)}
+				{lit ? <AvatarFire steamId={player?.steamId} /> : null}
+			</span>
 		</span>
 	);
 }
@@ -113,6 +121,7 @@ function PotStrip({
 									<SlotAvatar
 										// biome-ignore lint/suspicious/noArrayIndexKey: the same avatar, repeated
 										key={n}
+										lit={phase === "landed" && userId === winnerId}
 										mine={viewerId !== null && userId === viewerId}
 										player={participant.player}
 									/>

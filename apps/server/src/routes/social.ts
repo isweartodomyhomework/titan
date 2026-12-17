@@ -8,6 +8,7 @@ import type { AppEnv } from "../lib/http";
 import { blogRoutes } from "./social/blog";
 import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
+import { levelRoutes } from "./social/levels";
 import { newsRoutes } from "./social/news";
 import { profileRoutes } from "./social/profiles";
 import { rssRoutes } from "./social/rss";
@@ -22,6 +23,7 @@ export const socialRoutes = new Hono<AppEnv>()
 	.route("/follows", followRoutes)
 	.route("/profiles", profileRoutes)
 	.route("/rss", rssRoutes)
+	.route("/levels", levelRoutes)
 	.route("/streaks", streakRoutes)
 	// Staff console posts manager (mod and up).
 	.route("/staff", socialStaffRoutes)

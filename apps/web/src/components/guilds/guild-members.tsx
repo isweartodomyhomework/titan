@@ -20,7 +20,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -32,15 +31,14 @@ import {
 import { MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Num } from "@/components/core/num";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { api } from "@/lib/api-client";
-import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
 import { useGuildAction } from "./use-guild-action";
 
@@ -56,11 +54,14 @@ function Player({
 	avatar,
 	name,
 	nameColor,
+	showLevel = false,
 	steamId,
 }: {
 	avatar: string;
 	name: string;
 	nameColor?: string;
+	/** Where the row has no level of its own. */
+	showLevel?: boolean;
 	steamId: string;
 }) {
 	return (
@@ -68,17 +69,14 @@ function Player({
 			className="flex min-w-0 items-center gap-2 hover:underline"
 			steamId={steamId}
 		>
-			<Avatar className="size-7">
-				{avatar ? <AvatarImage alt="" src={smallAvatar(avatar)} /> : null}
-				<ClassAvatarFallback seed={name} />
-				<AvatarFire steamId={steamId} />
-			</Avatar>
+			<PlayerPicture className="size-7" player={{ avatar, name, steamId }} />
 			<span
 				className="truncate font-medium"
 				style={nameColorStyle(nameColor ?? "")}
 			>
 				{name}
 			</span>
+			{showLevel ? <PlayerLevel steamId={steamId} /> : null}
 		</PlayerLink>
 	);
 }
@@ -254,6 +252,7 @@ function PendingRows({
 							<Player
 								avatar={row.player.avatar}
 								name={row.player.name}
+								showLevel
 								steamId={row.player.steamId}
 							/>
 							<p className="mt-0.5 text-muted-foreground text-xs">

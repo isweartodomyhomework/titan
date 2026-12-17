@@ -1,12 +1,9 @@
 import type { Person } from "@hype/contracts/support";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { LevelNum } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
-import { smallAvatar } from "@/lib/avatar";
+import { PlayerPicture } from "@/components/player/player-picture";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 
 const COLOR = /^[0-9a-f]{3,8}$/i;
 
@@ -14,17 +11,10 @@ export function PersonAvatar({
 	person,
 	className,
 }: {
-	person: Pick<Person, "avatar" | "name">;
+	person: Pick<Person, "avatar" | "name"> & Partial<Pick<Person, "steamId">>;
 	className?: string;
 }) {
-	return (
-		<Avatar className={cn("size-8", className)}>
-			{person.avatar ? (
-				<AvatarImage alt={person.name} src={smallAvatar(person.avatar)} />
-			) : null}
-			<ClassAvatarFallback seed={person.name} />
-		</Avatar>
-	);
+	return <PlayerPicture className={cn("size-8", className)} player={person} />;
 }
 
 /** Avatar + name (legacy name colour) + level / staff badge. */
@@ -54,10 +44,9 @@ export function PersonChip({
 						</Badge>
 					) : null}
 				</div>
-				<div className="text-muted-foreground text-xs">
-					<RebirthMark count={person.rebirths} /> Level{" "}
-					<LevelNum value={person.level} />
-					{meta ? <> · {meta}</> : null}
+				<div className="flex items-center gap-1 text-muted-foreground text-xs">
+					<CareerLevelChip level={person.level} rebirths={person.rebirths} />
+					{meta ? <span>· {meta}</span> : null}
 				</div>
 			</div>
 		</div>

@@ -1,13 +1,9 @@
-import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-} from "@hype/ui/components/avatar";
+import { AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { SearchSection } from "@/components/core/types";
 import { PlayerName } from "@/components/flair/player-name";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 
 type SearchItem = SearchSection["items"][number];
 
@@ -29,24 +25,34 @@ export function SearchResultBody({
 	avatarClassName?: string;
 	titleClassName?: string;
 }) {
+	const steamId = playerOf(item);
 	return (
 		<>
 			{item.image === undefined ? null : (
-				<Avatar className={cn("size-7", avatarClassName)}>
-					<AvatarImage alt="" src={smallAvatar(item.image)} />
-					<AvatarFallback>
-						{item.title.slice(0, 1).toUpperCase()}
-					</AvatarFallback>
-					<AvatarFire steamId={playerOf(item)} />
-				</Avatar>
+				<PlayerPicture
+					className={cn("size-7", avatarClassName)}
+					// A server's picture is in the same circle, with its first letter.
+					fallback={
+						steamId ? undefined : (
+							<AvatarFallback>
+								{item.title.slice(0, 1).toUpperCase()}
+							</AvatarFallback>
+						)
+					}
+					hat={steamId !== undefined}
+					player={{ avatar: item.image, name: item.title, steamId }}
+				/>
 			)}
 			<span className="min-w-0">
-				<PlayerName
-					className={cn("block truncate", titleClassName)}
-					tags={item.tags}
-				>
-					{item.title}
-				</PlayerName>
+				<span className="flex min-w-0 items-center gap-1.5">
+					<PlayerName
+						className={cn("block truncate", titleClassName)}
+						tags={item.tags}
+					>
+						{item.title}
+					</PlayerName>
+					<PlayerLevel steamId={steamId} />
+				</span>
 				{item.description ? (
 					<span className="block truncate font-mono text-muted-foreground text-xs">
 						{item.description}

@@ -2,6 +2,7 @@ import { guildLevel } from "@hype/contracts/guilds-rules";
 import { cn } from "@hype/ui/lib/utils";
 import { LevelNum } from "@/components/core/num";
 import { GuildEst } from "@/components/guilds/guild-est";
+import { PlayerLevel } from "@/components/player/player-level";
 import { DetailHero } from "@/components/site/detail-hero";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { GuildBanner } from "../banner/guild-banner";
@@ -65,7 +66,11 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 								steamId={guild.owner.steamId}
 							>
 								{guild.owner.name}
-							</PlayerLink>
+							</PlayerLink>{" "}
+							<PlayerLevel
+								className="align-middle"
+								steamId={guild.owner.steamId}
+							/>
 						</span>
 					) : null}
 				</p>

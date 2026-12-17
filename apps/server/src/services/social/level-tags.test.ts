@@ -1,0 +1,86 @@
+// GET /api/social/levels: the career level beside player names, for many
+// players at once. It is public for a private profile too, as on its own page.
+//   cd apps/server && bun test src/services/social/level-tags.test.ts
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { LevelTags } from "@hype/contracts/social";
+import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
+import { mongoose, ProfileModel } from "@hype/db";
+import { Hono } from "hono";
+
+import { type AppEnv, onError } from "../../lib/http";
+import { levelRoutes } from "../../routes/social/levels";
+import {
+	clearTestDatabase,
+	resetTestDatabase,
+	SERVER_TEST_DB_URL,
+} from "../../testing/db";
+import { calculateLevel } from "../core/level";
+import { readLevelTags } from "./level-tags";
+
+// The shown level starts again at a rebirth (core/shown-level.ts).
+const LEVEL_1 = { level: calculateLevel(90_000) };
+const LEVEL_2 = { level: calculateLevel(10_000), rebirths: 3 };
+
+const id = (n: number) => String(76_561_198_750_000_000n + BigInt(n));
+
+async function player(n: number, fields: Record<string, unknown>) {
+	await ProfileModel.collection.insertOne({
+		name: `L${n}`,
+		steamId: id(n),
+		userId: new mongoose.Types.ObjectId(),
+		...fields,
+	});
+}
+
+beforeAll(async () => {
+	if (mongoose.connection.readyState !== 1) {
+		await mongoose.connect(SERVER_TEST_DB_URL);
+	}
+	await resetTestDatabase();
+	await player(1, { score: 90_000 });
+	await player(2, { rebirth: { count: 3, spentXp: 80_000 }, score: 90_000 });
+	await player(3, { score: 30_000, settings: { privateProfile: true } });
+}, 60_000);
+
+afterAll(async () => {
+	await clearTestDatabase();
+	await mongoose.disconnect();
+});
+
+test("reads every player at once; an unknown player is left out", async () => {
+	expect(await readLevelTags([id(1), id(2), id(9)])).toEqual({
+		levels: { [id(1)]: LEVEL_1, [id(2)]: LEVEL_2 },
+	});
+	expect(await readLevelTags([])).toEqual({ levels: {} });
+});
+
+test("a private profile gives its level and nothing else", async () => {
+	expect(await readLevelTags([id(3)])).toEqual({
+		levels: { [id(3)]: { level: calculateLevel(30_000) } },
+	});
+});
+
+describe("the route", () => {
+	const app = new Hono<AppEnv>().route("/", levelRoutes).onError(onError);
+	const get = (ids: string) => app.request(`/?ids=${ids}`);
+
+	test("answers a list, cached for everybody", async () => {
+		const res = await get(`${id(2)},${id(1)},${id(2)}`);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toContain("public");
+		const { levels } = (await res.json()) as LevelTags;
+		expect(Object.keys(levels).sort()).toEqual([id(1), id(2)]);
+		expect(await (await app.request("/")).json()).toEqual({
+			levels: {},
+		});
+	});
+
+	test("takes SteamID64s only, and not too many", async () => {
+		const many = (n: number) =>
+			Array.from({ length: n }, (_, i) => id(i)).join(",");
+		expect((await get("me")).status).toBe(400);
+		expect((await get(`${id(1)},{$ne:1}`)).status).toBe(400);
+		expect((await get(many(LEVEL_TAGS_MAX))).status).toBe(200);
+		expect((await get(many(LEVEL_TAGS_MAX + 1))).status).toBe(400);
+	});
+});

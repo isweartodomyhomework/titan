@@ -24,8 +24,7 @@ export function ThreadCard({ thread }: { thread: ThreadCardT }) {
 				<div className="flex items-start justify-between gap-2">
 					<div className="min-w-0">
 						<p className="text-muted-foreground text-sm">
-							<AuthorLine author={thread.author} showLevel={false} /> posted in
-							the forum
+							<AuthorLine author={thread.author} /> posted in the forum
 						</p>
 						<Link
 							className="mt-0.5 flex items-center gap-1.5 font-bold text-[17px] leading-snug hover:underline"

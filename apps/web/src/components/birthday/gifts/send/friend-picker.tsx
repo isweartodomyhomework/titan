@@ -21,6 +21,7 @@ import {
 } from "@/components/birthday/birthday";
 import { BirthdayBadge } from "@/components/birthday/birthday-badge";
 import { UserAvatar } from "@/components/core/user-chip";
+import { PlayerLevel } from "@/components/player/player-level";
 
 import { daysLeftText } from "../friend-rules";
 
@@ -45,6 +46,7 @@ export function FriendSummary({ friend }: { friend: BirthdayFriend }) {
 						{friend.name || friend.steamId}
 					</span>
 					{friend.birthdayToday ? <BirthdayBadge /> : null}
+					<PlayerLevel steamId={friend.steamId} />
 				</span>
 				<span className="block text-muted-foreground text-xs">
 					{birthdayLine(friend)}

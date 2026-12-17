@@ -153955,6 +153955,97 @@
 				]
 			}
 		},
+		"/api/social/levels": {
+			"get": {
+				"operationId": "get_api_social_levels",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"levels": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "object",
+												"properties": {
+													"level": {
+														"type": "number"
+													},
+													"rebirths": {
+														"type": "number"
+													}
+												},
+												"required": [
+													"level"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"levels"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Career level and rebirths by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "ids",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string",
+							"maxLength": 1800
+						}
+					}
+				]
+			}
+		},
 		"/api/social/news/media/{id}": {
 			"get": {
 				"operationId": "get_api_social_news_media_id",

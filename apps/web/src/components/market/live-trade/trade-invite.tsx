@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -9,9 +8,9 @@ import {
 	UserPlusIcon,
 } from "lucide-react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { avatarSrc } from "@/components/market/item-tile";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { formatClock, joinedText } from "./table-view";
 import {
 	INVITE_TTL_MS,
@@ -27,7 +26,7 @@ import {
 	type TradePlayer,
 } from "./types";
 
-function PlayerAvatar({
+function SeatPicture({
 	className,
 	player,
 }: {
@@ -35,11 +34,10 @@ function PlayerAvatar({
 	player: TradePlayer;
 }) {
 	return (
-		<Avatar className={className}>
-			<AvatarImage alt="" src={avatarSrc(player.avatar)} />
-			<ClassAvatarFallback seed={player.name} />
-			<AvatarFire steamId={player.steamId} />
-		</Avatar>
+		<PlayerPicture
+			className={className}
+			player={{ ...player, avatar: avatarSrc(player.avatar) }}
+		/>
 	);
 }
 
@@ -79,7 +77,7 @@ function SeatCard({
 			data-ready={lit ? "" : undefined}
 			data-team={seat}
 		>
-			<PlayerAvatar
+			<SeatPicture
 				className={cn("size-14 shrink-0 sm:size-20", !lit && "opacity-60")}
 				player={player}
 			/>
@@ -87,8 +85,11 @@ function SeatCard({
 				<p className="trade-team-text font-bold text-xs tracking-wide">
 					{TEAM_NAME[seat]}
 				</p>
-				<p className="truncate font-display font-extrabold text-2xl uppercase leading-none sm:text-3xl">
-					{name}
+				<p className="flex items-center gap-2 sm:justify-center">
+					<span className="truncate font-display font-extrabold text-2xl uppercase leading-none sm:text-3xl">
+						{name}
+					</span>
+					<PlayerLevel steamId={player.steamId} />
 				</p>
 				<p className="text-muted-foreground text-sm">{caption}</p>
 			</div>
@@ -192,10 +193,12 @@ export function IncomingInvite({
 			<div className="trade-team-fill h-1" />
 			<div className="space-y-3 p-4">
 				<div className="flex items-center gap-3">
-					<PlayerAvatar className="size-11 shrink-0" player={from} />
+					<SeatPicture className="size-11 shrink-0" player={from} />
 					<div className="min-w-0">
 						<p className="font-semibold leading-tight">
-							{from.name} invites you to a live trade
+							{from.name}{" "}
+							<PlayerLevel className="align-middle" steamId={from.steamId} />{" "}
+							invites you to a live trade
 						</p>
 						<p className="text-muted-foreground text-sm">
 							You both put items on one table. Nothing moves until you both

@@ -23,7 +23,16 @@ const columns = (me: string | null): Column<TitlesBoardRow>[] => [
 		id: "place",
 		sort: (r) => r.place,
 	},
-	player(me),
+	// The level has its own column here.
+	player(me, false),
+	// Before the level: the board ranks by it, and a phone cuts off the far columns.
+	{
+		align: "right",
+		cell: (r) => <Num value={r.count} />,
+		header: "Titles",
+		id: "count",
+		sort: (r) => r.count,
+	},
 	{
 		align: "right",
 		cell: (r) => (
@@ -35,13 +44,6 @@ const columns = (me: string | null): Column<TitlesBoardRow>[] => [
 		header: "Level",
 		id: "level",
 		sort: (r) => r.player.level,
-	},
-	{
-		align: "right",
-		cell: (r) => <Num value={r.count} />,
-		header: "Titles",
-		id: "count",
-		sort: (r) => r.count,
 	},
 	{
 		cell: (r) => (

@@ -12,6 +12,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Num } from "@/components/core/num";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
@@ -69,6 +70,10 @@ export default async function HelpArticlePage({
 									<span className="inline-flex items-center gap-2 text-foreground">
 										<PersonAvatar className="size-5" person={article.author} />
 										{article.author.name}
+										<CareerLevelChip
+											level={article.author.level}
+											rebirths={article.author.rebirths}
+										/>
 									</span>
 									<span>
 										Updated <RelativeTime date={article.editedAt} />

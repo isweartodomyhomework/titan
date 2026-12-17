@@ -25,6 +25,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PlayerFace } from "@/components/guilds-hq/parts";
+import { PlayerLevel } from "@/components/player/player-level";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api, errorMessage } from "@/lib/api-client";
 
@@ -47,8 +48,9 @@ function CandidateRow({
 	return (
 		<li className="flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-tint">
 			<PlayerFace className="size-8" player={player} />
-			<span className="min-w-0 flex-1 truncate font-medium text-sm">
-				{player.name}
+			<span className="flex min-w-0 flex-1 items-center gap-1.5">
+				<span className="truncate font-medium text-sm">{player.name}</span>
+				<PlayerLevel steamId={player.steamId} />
 			</span>
 			{player.status === "free" ? (
 				<Button

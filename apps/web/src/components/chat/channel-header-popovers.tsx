@@ -13,7 +13,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Flag } from "@/components/core/flag";
 import { OpenSection } from "@/components/core/open-section";
 
-import { AuthorAvatar, AuthorName } from "./author";
+import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 import { countryCode, slotsLabel, slotsText } from "./channel-identity";
 
 /*
@@ -56,6 +56,7 @@ export function ChannelPlayersPopover({
 									author={player}
 									className="min-w-0 truncate text-sm"
 								/>
+								<LevelPill author={player} />
 							</li>
 						))}
 					</ul>

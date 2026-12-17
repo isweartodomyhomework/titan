@@ -1,6 +1,7 @@
 import type { MapDetail } from "@hype/contracts/maps";
 import { Num } from "@/components/core/num";
 import { UserAvatar } from "@/components/core/user-chip";
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { formatDate } from "@/lib/format";
 import { formatHours } from "../shared/format";
@@ -26,6 +27,7 @@ function MapPlayer({ player }: { player: Player }) {
 				}}
 			/>
 			<span className="truncate">{player.name || player.steamId}</span>
+			<PlayerLevel steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

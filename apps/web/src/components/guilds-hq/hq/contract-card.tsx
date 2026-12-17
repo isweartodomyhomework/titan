@@ -16,6 +16,7 @@ import {
 	UsersIcon,
 } from "lucide-react";
 import { Num } from "@/components/core/num";
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerFace } from "../parts";
 import type { ContractMetric, GuildContract } from "../types";
 import { amount, contractSentence, MEDAL_NAMES } from "../words";
@@ -58,6 +59,7 @@ function Contributors({
 					<li className="flex items-center gap-1.5" key={player.userId}>
 						<PlayerFace className="size-5" player={player} />
 						<span className="font-medium">{player.name}</span>
+						<PlayerLevel steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
 							{amount(added)}
 						</span>

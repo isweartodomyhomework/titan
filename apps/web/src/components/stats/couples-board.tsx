@@ -20,7 +20,7 @@ import {
 import { HeartIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { AuthorAvatar, AuthorName } from "@/components/chat/author";
+import { AuthorAvatar, AuthorName, LevelPill } from "@/components/chat/author";
 import { Num } from "@/components/core/num";
 import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
@@ -88,10 +88,12 @@ function CouplesTable({ items }: { items: CouplesResponse["items"] }) {
 											/>
 											<AuthorAvatar author={b} />
 										</div>
-										<span className="min-w-0 truncate">
+										<span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
 											<AuthorName author={a} />
-											<span className="text-muted-foreground"> & </span>
+											<LevelPill author={a} />
+											<span className="text-muted-foreground">&</span>
 											<AuthorName author={b} />
+											<LevelPill author={b} />
 										</span>
 									</div>
 								</TableCell>

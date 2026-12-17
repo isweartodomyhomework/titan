@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MicIcon, PlusIcon, UserPlusIcon } from "lucide-react";
 import Link from "next/link";
 
-import { AuthorAvatar } from "@/components/chat/author";
+import { AuthorAvatar, LevelPill } from "@/components/chat/author";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -20,8 +20,12 @@ function PartyRow({ party }: { party: LfgParty }) {
 			<AuthorAvatar author={party.leader} size="sm" />
 			<div className="min-w-0 flex-1">
 				<p className="truncate font-medium text-sm">{party.title}</p>
-				<p className="flex items-center gap-1.5 truncate text-muted-foreground text-xs">
-					{party.leader.name} · {countLabel(party.players, "player")}
+				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+					<span className="truncate">{party.leader.name}</span>
+					<LevelPill author={party.leader} />
+					<span className="shrink-0">
+						· {countLabel(party.players, "player")}
+					</span>
 					{party.voice ? (
 						<MicIcon aria-label="Voice chat" className="size-3.5 shrink-0" />
 					) : null}

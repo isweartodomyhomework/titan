@@ -82,7 +82,7 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 									aria-label={u.name}
 									key={u.id}
 									steamId={u.steamId}
-									title={u.name}
+									title={`${u.name}, level ${u.level}`}
 								>
 									<AuthorAvatar author={u} size="sm" />
 								</PlayerLink>

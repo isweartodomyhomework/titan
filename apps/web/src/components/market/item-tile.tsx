@@ -1,17 +1,15 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ItemHover } from "@/components/items/preview/item-hover";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 import type { MarketItem, MarketUser } from "./types";
 
 export function ItemImage({
@@ -116,12 +114,12 @@ export function UserChip({
 	const chip = cn("inline-flex min-w-0 items-center gap-1.5", className);
 	const face = (
 		<>
-			<Avatar className={size === "sm" ? "size-5" : "size-8"}>
-				<AvatarImage alt="" src={smallAvatar(avatarSrc(user.avatar))} />
-				<ClassAvatarFallback seed={user.name} />
-				<AvatarFire steamId={user.steamId} />
-			</Avatar>
+			<PlayerPicture
+				className={size === "sm" ? "size-5" : "size-8"}
+				player={{ ...user, avatar: avatarSrc(user.avatar) }}
+			/>
 			<span className="truncate">{user.name}</span>
+			<PlayerLevel steamId={user.steamId} />
 		</>
 	);
 	return user.steamId ? (

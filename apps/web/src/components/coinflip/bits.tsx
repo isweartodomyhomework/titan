@@ -1,20 +1,15 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-} from "@hype/ui/components/avatar";
+import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Credits } from "@/components/core/num";
 import { ItemImg } from "@/components/items/item-image";
 import { ItemHover } from "@/components/items/preview/item-hover";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle, SIDE_DOT, SIDE_LABEL } from "./lib";
 import type { ItemView, PlayerCard, Side } from "./types";
 
@@ -58,20 +53,11 @@ export function PlayerAvatar({
 	size?: "sm" | "default" | "lg";
 }) {
 	const sizeClass = { default: "size-8", lg: "size-16", sm: "size-6" }[size];
-	return (
+	return player ? (
+		<PlayerPicture className={sizeClass} player={player} />
+	) : (
 		<Avatar className={sizeClass}>
-			{player?.avatar ? (
-				<AvatarImage
-					alt=""
-					src={size === "lg" ? player.avatar : smallAvatar(player.avatar)}
-				/>
-			) : null}
-			{player ? (
-				<ClassAvatarFallback seed={player.name} />
-			) : (
-				<AvatarFallback className="text-[10px]">?</AvatarFallback>
-			)}
-			<AvatarFire steamId={player?.steamId} />
+			<AvatarFallback className="text-[10px]">?</AvatarFallback>
 		</Avatar>
 	);
 }
@@ -114,6 +100,7 @@ export function PlayerChip({
 		<span className="inline-flex min-w-0 items-center gap-2">
 			<PlayerAvatar player={player} size={size} />
 			<PlayerName player={player} words={words} />
+			<PlayerLevel steamId={player?.steamId} />
 		</span>
 	);
 }

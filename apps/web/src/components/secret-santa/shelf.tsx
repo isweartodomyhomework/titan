@@ -5,7 +5,6 @@ import type {
 	SantaIncomingView,
 	SantaPerson,
 } from "@hype/contracts/secret-santa";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
@@ -17,10 +16,11 @@ import {
 	useState,
 } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { announce } from "@/lib/a11y";
-import { smallAvatar } from "@/lib/avatar";
+import { steamIdOfHref } from "@/lib/profile-href";
 
 import { countdownText, countdownTo, utcStamp } from "./format";
 import { GiftItem } from "./gift-builder";
@@ -38,13 +38,15 @@ export function PersonLine({
 	person: SantaPerson;
 	className?: string;
 }) {
+	const steamId = steamIdOfHref(person.profileHref);
 	const body = (
 		<span className="inline-flex min-w-0 items-center gap-2">
-			<Avatar className="size-8">
-				<AvatarImage alt="" src={smallAvatar(person.avatar || undefined)} />
-				<ClassAvatarFallback seed={person.name} />
-			</Avatar>
+			<PlayerPicture
+				className="size-8"
+				player={{ avatar: person.avatar, name: person.name, steamId }}
+			/>
 			<span className="truncate font-bold">{person.name}</span>
+			<PlayerLevel steamId={steamId} />
 		</span>
 	);
 	return person.profileHref ? (

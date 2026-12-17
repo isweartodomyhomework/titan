@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import {
 	Card,
@@ -19,17 +18,15 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { Flag } from "@/components/core/flag";
-import { LevelNum, Num } from "@/components/core/num";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { Num } from "@/components/core/num";
+import { PlayerPicture } from "@/components/player/player-picture";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
-import { smallAvatar } from "@/lib/avatar";
 import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
@@ -185,11 +182,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												className="flex items-center gap-2 hover:underline"
 												steamId={p.steamId}
 											>
-												<Avatar size="sm">
-													<AvatarImage alt="" src={smallAvatar(p.avatar)} />
-													<ClassAvatarFallback seed={p.name} />
-													<AvatarFire steamId={p.steamId} />
-												</Avatar>
+												<PlayerPicture player={p} size="sm" />
 												<Flag code={p.country} />
 												{p.name}
 												{p.plus ? (
@@ -197,9 +190,8 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												) : null}
 											</PlayerLink>
 										</TableCell>
-										<TableCell className="font-mono text-xs">
-											<RebirthMark className="mr-1" count={p.rebirths} />
-											<LevelNum value={p.level} />
+										<TableCell>
+											<CareerLevelChip level={p.level} rebirths={p.rebirths} />
 										</TableCell>
 										<TableCell>{titleCase(p.className)}</TableCell>
 										<TableCell>

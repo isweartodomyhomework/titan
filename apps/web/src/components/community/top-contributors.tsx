@@ -1,8 +1,12 @@
+import { AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Num } from "@/components/core/num";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
+import { steamIdOfHref } from "@/lib/profile-href";
 import { formatWhole } from "./logic";
 import type { CommunityContributor } from "./types";
 
@@ -54,6 +58,7 @@ export function TopContributors({
 				<ol className="mt-3 space-y-1">
 					{rows.map((r) => {
 						const metal = METALS[r.rank - 1];
+						const steamId = steamIdOfHref(r.href);
 						const name = r.href ? (
 							<Link className="hover:underline" href={r.href as Route}>
 								{r.name}
@@ -83,17 +88,22 @@ export function TopContributors({
 										{r.rank}
 									</span>
 								)}
-								<span aria-hidden="true" className="cg-avatar">
-									{r.avatarUrl ? (
-										// biome-ignore lint/performance/noImgElement: small remote avatars
-										<img alt="" height={32} src={r.avatarUrl} width={32} />
-									) : (
-										initials(r.name)
-									)}
-								</span>
+								<PlayerPicture
+									aria-hidden="true"
+									className="size-8"
+									fallback={
+										<AvatarFallback className="font-bold text-[0.6875rem]">
+											{initials(r.name)}
+										</AvatarFallback>
+									}
+									player={{ avatar: r.avatarUrl, name: r.name, steamId }}
+								/>
 								<span className="min-w-0 flex-1">
-									<span className="block truncate font-semibold text-sm">
-										{name}
+									<span className="flex items-center gap-1.5">
+										<span className="truncate font-semibold text-sm">
+											{name}
+										</span>
+										<PlayerLevel steamId={steamId} />
 									</span>
 									<span aria-hidden="true" className="cg-share" />
 								</span>

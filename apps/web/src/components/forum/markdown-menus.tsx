@@ -14,6 +14,8 @@ import {
 } from "@hype/ui/components/popover";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, type ReactNode, useState } from "react";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import type { MentionSuggestion } from "./types";
@@ -143,17 +145,9 @@ export function MentionSearch({
 							}}
 							type="button"
 						>
-							{s.avatar ? (
-								// biome-ignore lint/performance/noImgElement: Steam avatar URLs
-								<img
-									alt=""
-									className="size-5 rounded-full"
-									height={20}
-									src={s.avatar}
-									width={20}
-								/>
-							) : null}
+							<PlayerPicture className="size-5" player={s} />
 							<span className="truncate">{s.name}</span>
+							<PlayerLevel steamId={s.steamId} />
 						</button>
 					))}
 				</div>

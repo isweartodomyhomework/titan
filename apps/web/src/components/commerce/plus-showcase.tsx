@@ -2,7 +2,6 @@
 
 // What the plus page shows off: the community goal, the perk grid by rarity
 // and the top subscribers.
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import {
 	Card,
 	CardContent,
@@ -12,11 +11,10 @@ import {
 } from "@hype/ui/components/card";
 import { Progress } from "@hype/ui/components/progress";
 import { TrophyIcon } from "lucide-react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { CardArt } from "@/components/site/card-art";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
 import { formatUsd, goalSummary } from "./format";
 import type { Perk } from "./plus-perks";
@@ -95,16 +93,15 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 					<span className="w-6 text-center font-mono text-muted-foreground text-sm">
 						{r.rank <= 3 ? <TrophyIcon className="mx-auto size-4" /> : r.rank}
 					</span>
-					<Avatar className="size-8">
-						<AvatarImage alt="" src={smallAvatar(r.avatar)} />
-						<ClassAvatarFallback seed={r.name} />
-						<AvatarFire steamId={r.steamId} />
-					</Avatar>
-					<span
-						className="flex-1 truncate font-medium text-sm"
-						style={nameColorStyle(r.nameColor)}
-					>
-						{r.name}
+					<PlayerPicture className="size-8" player={r} />
+					<span className="flex min-w-0 flex-1 items-center gap-2">
+						<span
+							className="truncate font-medium text-sm"
+							style={nameColorStyle(r.nameColor)}
+						>
+							{r.name}
+						</span>
+						<PlayerLevel steamId={r.steamId} />
 					</span>
 					<span className="font-mono text-sm tabular-nums">
 						{formatUsd(r.totalCents)}

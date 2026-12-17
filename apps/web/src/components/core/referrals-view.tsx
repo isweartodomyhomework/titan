@@ -115,7 +115,7 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 		<li className="space-y-2 rounded-lg px-2.5 py-2.5 hover:bg-tint">
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				{item.user ? (
-					<UserChip showLevel user={item.user} />
+					<UserChip user={item.user} />
 				) : (
 					<span className="text-muted-foreground text-sm">
 						A player who left

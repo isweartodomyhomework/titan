@@ -1,9 +1,7 @@
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 import { readableColor } from "@/lib/name-color";
 import type { CasinoUser } from "./types";
 
@@ -24,7 +22,7 @@ export function avatarUrl(
 	}
 }
 
-/** Avatar + coloured name linking to the profile. */
+/** Avatar, coloured name and level, linking to the profile. */
 export function UserChip({
 	user,
 	className,
@@ -46,14 +44,14 @@ export function UserChip({
 			)}
 			steamId={user.steamId}
 		>
-			<Avatar className={size === "sm" ? "size-5" : "size-7"}>
-				<AvatarImage alt="" src={smallAvatar(avatarUrl(user.avatar))} />
-				<ClassAvatarFallback seed={user.name} />
-				<AvatarFire steamId={user.steamId} />
-			</Avatar>
+			<PlayerPicture
+				className={size === "sm" ? "size-5" : "size-7"}
+				player={{ ...user, avatar: avatarUrl(user.avatar) }}
+			/>
 			<span className="truncate font-medium" style={{ color }}>
 				{user.name || "Unnamed"}
 			</span>
+			<PlayerLevel steamId={user.steamId} />
 		</PlayerLink>
 	);
 }

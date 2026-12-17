@@ -1,18 +1,13 @@
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import type { FlairContext } from "@/components/flair/flair-model";
-import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
-import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { avatarFor } from "@/lib/avatar";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
 
 /** Shared /u/<steamId> link; unknown authors (no SteamID) fall back to the directory. */
@@ -33,21 +28,12 @@ export function AuthorAvatar({
 	context?: FlairContext;
 }) {
 	return (
-		<PlayerAvatar
+		<PlayerPicture
+			className={cn(author.plus && "ring-1 ring-foreground/40", className)}
 			context={context}
-			flair={author.flair}
-			steamId={author.steamId}
-		>
-			<Avatar
-				className={cn(author.plus && "ring-1 ring-foreground/40", className)}
-				size={size}
-			>
-				<AvatarImage alt="" src={avatarFor(author.avatar, size, className)} />
-				<ClassAvatarFallback seed={author.name} />
-				<SantaHat />
-				<AvatarFire steamId={author.steamId} />
-			</Avatar>
-		</PlayerAvatar>
+			player={author}
+			size={size}
+		/>
 	);
 }
 

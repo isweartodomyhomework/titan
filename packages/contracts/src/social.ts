@@ -6,6 +6,7 @@ import { z } from "zod";
 
 export {
 	COMMENT_MAX_LENGTH,
+	LEVEL_TAGS_MAX,
 	POST_MAX_LENGTH,
 	PROFILE_COMMENT_MAX_LENGTH,
 } from "./social-limits";
@@ -102,6 +103,15 @@ export interface ProfileActivity {
 export interface PlayStreaks {
 	/** Days played in a row by SteamID64; only 2 days and up, public profiles only. */
 	streaks: Record<string, number>;
+}
+
+/** `GET /api/social/levels?ids=`: the level next to player pictures and names. */
+export interface LevelTags {
+	/**
+	 * Career level by SteamID64, with the rebirth count of players who have one.
+	 * A player without a profile is not in it.
+	 */
+	levels: Record<string, { level: number; rebirths?: number }>;
 }
 
 /** One row of `GET /api/social/profiles/:steamId/sessions` (cursor page). */

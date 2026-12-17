@@ -1,14 +1,10 @@
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
-import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 import type { ForumAuthor, ForumBadge } from "./types";
 
 const BADGE_LABEL: Record<ForumBadge, string> = {
@@ -52,16 +48,7 @@ export function AuthorAvatar({
 	author: ForumAuthor;
 	className?: string;
 }) {
-	return (
-		<PlayerAvatar flair={author.flair} steamId={author.steamId}>
-			<Avatar className={cn("size-5", className)}>
-				<AvatarImage alt="" src={smallAvatar(author.avatar)} />
-				<ClassAvatarFallback seed={author.name} />
-				<SantaHat />
-				<AvatarFire steamId={author.steamId} />
-			</Avatar>
-		</PlayerAvatar>
-	);
+	return <PlayerPicture className={cn("size-5", className)} player={author} />;
 }
 
 export function AuthorChip({
@@ -94,6 +81,7 @@ export function AuthorChip({
 				{author.name}
 			</PlayerName>
 			<RoleBadge badge={author.badge} />
+			<PlayerLevel steamId={author.steamId} />
 		</>
 	);
 	return author.steamId ? (

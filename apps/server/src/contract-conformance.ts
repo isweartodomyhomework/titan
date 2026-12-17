@@ -81,6 +81,7 @@ import type {
 	QuestsResponse,
 } from "@hype/contracts/progression";
 import type {
+	LevelTags,
 	PlayStreaks,
 	ProfileActivity,
 	ProfileAnalysis,
@@ -248,6 +249,7 @@ export type ContractConformance = [
 	Expect<
 		Check<Json<"/social/profiles/:steamId/activity", "$get">, ProfileActivity>
 	>,
+	Expect<Check<Json<"/social/levels", "$get">, LevelTags>>,
 	Expect<Check<Json<"/social/streaks", "$get">, PlayStreaks>>,
 	// stats
 	Expect<

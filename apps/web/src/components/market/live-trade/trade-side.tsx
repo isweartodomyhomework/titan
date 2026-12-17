@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	CheckIcon,
@@ -11,13 +10,12 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { avatarSrc } from "@/components/market/item-tile";
 import { describeSide } from "@/components/market/offer-summary";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { avatarAt } from "@/lib/avatar";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { countLabel } from "@/lib/format";
 
 import { OfferAmounts, OfferRows, OfferTiles } from "./table-items";
@@ -127,16 +125,16 @@ export function TradeSide({
 			tabIndex={-1}
 		>
 			<header className="trade-side-head flex items-center gap-3 px-3 pt-3.5 pb-2.5 sm:px-4">
-				<Avatar className="size-9 shrink-0 sm:size-10">
-					<AvatarImage alt="" src={avatarAt(avatarSrc(player.avatar), 40)} />
-					<ClassAvatarFallback seed={player.name} />
-					<AvatarFire steamId={player.steamId} />
-				</Avatar>
+				<PlayerPicture
+					className="size-9 sm:size-10"
+					player={{ ...player, avatar: avatarSrc(player.avatar) }}
+				/>
 				<div className="min-w-0 flex-1">
 					<p className="flex items-center gap-2">
 						<span className="truncate font-semibold">
 							{mine ? "You" : player.name}
 						</span>
+						<PlayerLevel steamId={player.steamId} />
 						<span className="trade-team-text rounded border border-current/50 px-1 font-bold text-[10px] leading-4 tracking-wide">
 							{TEAM_NAME[seat]}
 						</span>

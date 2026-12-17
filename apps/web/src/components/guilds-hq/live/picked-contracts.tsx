@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { Num } from "@/components/core/num";
+import { PlayerLevel } from "@/components/player/player-level";
 
 import { MedalBar } from "../hq/medal-bar";
 import { ShareBar } from "../hq/share-bar";
@@ -105,6 +106,7 @@ export function ContractContributors({
 					<li className="flex items-center gap-1.5" key={player.userId}>
 						<PlayerFace className="size-5" player={player} />
 						<span className="font-medium">{player.name}</span>
+						<PlayerLevel steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
 							{amount(added)}
 						</span>

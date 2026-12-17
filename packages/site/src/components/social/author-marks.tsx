@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import {
 	Tooltip,
@@ -10,9 +9,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
+import { PlayerPicture } from "@/components/player/player-picture";
 
 import type { AuthorSummary } from "./types";
 
@@ -59,11 +56,7 @@ export function AuthorLiked({
 					/>
 				}
 			>
-				<Avatar className="size-5">
-					<AvatarImage alt="" src={smallAvatar(author.avatar)} />
-					<ClassAvatarFallback seed={author.name} />
-					<AvatarFire steamId={author.steamId} />
-				</Avatar>
+				<PlayerPicture className="size-5" hat={false} player={author} />
 				<span className="absolute -right-1.5 -bottom-1 flex size-3.5 items-center justify-center rounded-full bg-background">
 					<HeartIcon
 						aria-hidden="true"

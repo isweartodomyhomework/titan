@@ -1,4 +1,3 @@
-import { rebirthMark } from "@hype/contracts/rebirth";
 import type {
 	CandidateBoard,
 	CandidateSummary,
@@ -7,8 +6,9 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PersonAvatar } from "@/components/support/person-chip";
-import { formatNumber, formatNumberFull } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { ROLES } from "./staff-roles";
 import { SupportActions } from "./support-actions";
 
@@ -34,12 +34,6 @@ const YEAR = new Intl.DateTimeFormat("en-GB", {
 
 export function candidateFacts(c: CandidateSummary): string[] {
 	return [
-		[
-			rebirthMark(c.person.rebirths),
-			`Level ${formatNumberFull(c.person.level)}`,
-		]
-			.filter(Boolean)
-			.join(" "),
 		`${formatNumber(c.hours)} h played`,
 		...(c.memberSince
 			? [`Joined ${YEAR.format(new Date(c.memberSince))}`]
@@ -142,8 +136,12 @@ export function CandidateCard({
 					>
 						{c.person.name}
 					</p>
-					<p className="truncate text-muted-foreground text-xs">
-						{candidateFacts(c).join(" · ")}
+					<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+						<CareerLevelChip
+							level={c.person.level}
+							rebirths={c.person.rebirths}
+						/>
+						<span className="truncate">· {candidateFacts(c).join(" · ")}</span>
 					</p>
 				</div>
 			</Link>

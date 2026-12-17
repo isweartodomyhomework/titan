@@ -7,7 +7,6 @@ import { ShieldAlertIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
 import { SupportRulesNote } from "@/components/apply/apply-intro";
 import {
 	candidateFacts,
@@ -16,9 +15,8 @@ import {
 	SupportMeter,
 } from "@/components/apply/candidate-card";
 import { SupportActions } from "@/components/apply/support-actions";
-import { LevelNum } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
-import { RebirthMark } from "@/components/rebirth/rebirth-mark";
+import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { SIDE_TITLE } from "@/components/site/section-title";
@@ -88,8 +86,12 @@ export default async function CandidatePage({
 										{c.person.name}
 									</PlayerName>
 								</h1>
-								<p className="text-muted-foreground text-sm">
-									{candidateFacts(c).join(" · ")}
+								<p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-sm">
+									<CareerLevelChip
+										level={c.person.level}
+										rebirths={c.person.rebirths}
+									/>
+									<span>· {candidateFacts(c).join(" · ")}</span>
 								</p>
 							</div>
 						</div>
@@ -166,12 +168,12 @@ export default async function CandidatePage({
 									<li className="flex gap-3" key={s.person.id}>
 										<PersonAvatar person={s.person} />
 										<div className="min-w-0">
-											<p className="truncate font-medium text-sm">
-												{s.person.name}{" "}
-												<span className="font-normal text-muted-foreground text-xs">
-													<RebirthMark count={s.person.rebirths} /> Level{" "}
-													<LevelNum value={s.person.level} />
-												</span>
+											<p className="flex items-center gap-1.5 font-medium text-sm">
+												<span className="truncate">{s.person.name}</span>
+												<CareerLevelChip
+													level={s.person.level}
+													rebirths={s.person.rebirths}
+												/>
 											</p>
 											{s.note ? (
 												<p className="text-sm">{s.note}</p>

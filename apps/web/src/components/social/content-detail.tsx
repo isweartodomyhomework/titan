@@ -85,7 +85,7 @@ export function ContentDetail({
 								</span>
 								<AuthorAvatar author={author} size="sm" />
 								<span className="text-muted-foreground">by</span>
-								<AuthorLine author={author} showLevel={false} />
+								<AuthorLine author={author} />
 							</>
 						) : null}
 					</div>

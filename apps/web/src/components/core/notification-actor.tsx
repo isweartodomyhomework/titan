@@ -1,19 +1,14 @@
 "use client";
 
-import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-} from "@hype/ui/components/avatar";
+import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { type LucideIcon, UserRoundIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import type { NotificationActor } from "@/components/core/types";
+import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
 // The player side of a notification row: the actor's face with the type
 // icon on its corner, the stacked faces of a grouped row, and the message
 // with the name(s) linked. Every face and name of a known player opens the
@@ -28,23 +23,24 @@ const ABOVE_ROW = "pointer-events-auto relative z-10";
 function Face({
 	actor,
 	className,
+	hat,
 }: {
 	actor: NotificationActor | null;
 	className?: string;
+	/** Off in a stack, where the hats would cover the next face. */
+	hat?: boolean;
 }) {
-	return (
+	return actor?.steamId ? (
+		<PlayerPicture
+			className={className}
+			hat={hat}
+			player={{ ...actor, name: actor.name ?? actor.steamId }}
+		/>
+	) : (
 		<Avatar className={className}>
-			{actor?.steamId ? (
-				<>
-					<AvatarImage alt="" src={smallAvatar(actor.avatar)} />
-					<ClassAvatarFallback seed={actor.name ?? actor.steamId} />
-				</>
-			) : (
-				<AvatarFallback>
-					<UserRoundIcon aria-hidden="true" className="size-1/2" />
-				</AvatarFallback>
-			)}
-			<AvatarFire steamId={actor?.steamId} />
+			<AvatarFallback>
+				<UserRoundIcon aria-hidden="true" className="size-1/2" />
+			</AvatarFallback>
 		</Avatar>
 	);
 }
@@ -130,7 +126,7 @@ export function ActorStack({
 					style={{ zIndex: 13 - index }}
 					tabIndex={-1}
 				>
-					<Face actor={actor} className="size-6" />
+					<Face actor={actor} className="size-6" hat={false} />
 				</PlayerLink>
 			))}
 		</span>
@@ -147,16 +143,19 @@ function NameLink({
 	onFollow?: () => void;
 }) {
 	return (
-		<PlayerLink
-			className={cn(
-				ABOVE_ROW,
-				"font-semibold text-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
-			)}
-			onClick={onFollow}
-			steamId={actor.steamId}
-		>
-			{nameOf(actor)}
-		</PlayerLink>
+		<>
+			<PlayerLink
+				className={cn(
+					ABOVE_ROW,
+					"font-semibold text-foreground underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
+				)}
+				onClick={onFollow}
+				steamId={actor.steamId}
+			>
+				{nameOf(actor)}
+			</PlayerLink>{" "}
+			<PlayerLevel className="align-middle" steamId={actor.steamId} />
+		</>
 	);
 }
 

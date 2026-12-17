@@ -1,13 +1,10 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
-import type { CSSProperties } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { AvatarFire } from "@/components/streaks/avatar-fire";
-import { smallAvatar } from "@/lib/avatar";
+import { PlayerPicture } from "@/components/player/player-picture";
 import type { TfClass } from "@/lib/class-avatar";
 
 import type { LivePlayer } from "./types";
@@ -57,28 +54,29 @@ export function PlayerFace({
 	player,
 	size = "sm",
 	className,
+	...picture
 }: {
 	player: Pick<LivePlayer, "avatar" | "name" | "steamId" | "team">;
-	size?: "sm" | "default" | "lg";
-	className?: string;
-}) {
+} & Pick<
+	ComponentProps<typeof PlayerPicture>,
+	"className" | "hat" | "size" | "title"
+>) {
 	return (
-		<Avatar
+		<PlayerPicture
+			{...picture}
 			aria-hidden="true"
 			className={cn("player-face", className)}
 			data-team={player.team}
+			player={player}
 			size={size}
-		>
-			<AvatarImage alt="" src={smallAvatar(player.avatar)} />
-			<ClassAvatarFallback seed={player.name} />
-			<AvatarFire steamId={player.steamId} />
-		</Avatar>
+		/>
 	);
 }
 
 /**
  * Up to `max` overlapping faces of the people on a server, the rest folded
  * into "+N". A face that arrives fades in (reduced motion: it is just there).
+ * There is no room for level badges here: each face says its level in its title.
  * Screen readers hear `label` once instead of every face.
  */
 export function FaceStack({
@@ -100,7 +98,12 @@ export function FaceStack({
 	return (
 		<span aria-label={label} className={cn("face-stack", className)} role="img">
 			{shown.map((p) => (
-				<PlayerFace key={p.steamId} player={p} />
+				<PlayerFace
+					hat={false}
+					key={p.steamId}
+					player={p}
+					title={`${p.name}, level ${p.level}`}
+				/>
 			))}
 			{more > 0 ? (
 				<span aria-hidden="true" className="face-stack-more tabular-nums">

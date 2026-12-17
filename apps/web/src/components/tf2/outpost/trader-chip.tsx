@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { profileHref, UserAvatar } from "@/components/core/user-chip";
+import { PlayerLevel } from "@/components/player/player-level";
 
 export function TraderChip({
 	className,
@@ -31,6 +32,7 @@ export function TraderChip({
 				}}
 			/>
 			<span className="truncate">{trader.name || trader.steamId}</span>
+			<PlayerLevel steamId={trader.steamId} />
 		</Link>
 	);
 }
