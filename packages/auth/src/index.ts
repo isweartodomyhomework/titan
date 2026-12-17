@@ -26,6 +26,8 @@ export interface AuthConfig {
 	CORS_ORIGIN: string;
 	DISCORD_CLIENT_ID?: string | undefined;
 	DISCORD_CLIENT_SECRET?: string | undefined;
+	GITHUB_CLIENT_ID?: string | undefined;
+	GITHUB_CLIENT_SECRET?: string | undefined;
 	/** `production` disables the Expo Go / Metro dev origins. */
 	NODE_ENV?: string | undefined;
 	POLAR_ACCESS_TOKEN?: string | undefined;
@@ -77,6 +79,9 @@ const BLOCKED_HTTP_PATHS = [
 	// an attacker-chosen OAuth state cookie. Unused (the native app signs in
 	// with Steam PKCE), so it is an open redirect from our origin only.
 	"/expo-authorization-proxy",
+	// Discord and GitHub are linked to a Steam account (/link-social), never
+	// used to sign in: Steam (/sign-in/steam) is the only way in.
+	"/sign-in/social",
 ];
 
 /** Exported for tests. */
@@ -87,15 +92,89 @@ export const isBlockedAuthPath = (
 	if (BLOCKED_HTTP_PATHS.some((p) => path === p || path.startsWith(p))) {
 		return "not-found";
 	}
-	// Steam is the account; it can never be unlinked (Discord can).
-	if (
-		path === "/unlink-account" &&
-		(body as { providerId?: unknown } | undefined)?.providerId === "steam"
-	) {
-		return "forbidden";
+	// Steam is the account; it can never be unlinked. Discord and GitHub are
+	// unlinked through DELETE /api/core/settings/connections/:provider, which
+	// also refreshes the in-game tag, so Better Auth's own route stays closed.
+	if (path === "/unlink-account") {
+		return (body as { providerId?: unknown } | undefined)?.providerId ===
+			"steam"
+			? "forbidden"
+			: "not-found";
 	}
 	return null;
 };
+
+/** Providers a player can link to their Steam account (never to sign in). */
+export const LINKED_PROVIDERS = ["discord", "github"] as const;
+export type LinkedProvider = (typeof LINKED_PROVIDERS)[number];
+
+/** Which linked providers this server has OAuth keys for. */
+export const linkedProvidersEnabled = (
+	env: Pick<
+		AuthConfig,
+		| "DISCORD_CLIENT_ID"
+		| "DISCORD_CLIENT_SECRET"
+		| "GITHUB_CLIENT_ID"
+		| "GITHUB_CLIENT_SECRET"
+	>
+): Record<LinkedProvider, boolean> => ({
+	discord: Boolean(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET),
+	github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
+});
+
+/**
+ * The public handle of the linked account, kept on the account row
+ * (`account.username`) for the profile chip: the GitHub login, the Discord
+ * username. Read from the profile the provider already returned, so linking
+ * costs no extra request.
+ */
+const handleOf = (value: unknown): { handle?: string } =>
+	typeof value === "string" && value.length > 0 && value.length <= 64
+		? { handle: value }
+		: {};
+const accountHandle = (_tokens: unknown, userInfo: object) => {
+	// `userInfo` carries what mapProfileToUser added.
+	const { handle } = userInfo as { handle?: unknown };
+	return typeof handle === "string" ? { username: handle } : null;
+};
+
+/** Link-only social providers, each only when its keys are set. */
+function linkedSocialProviders(env: AuthConfig) {
+	const enabled = linkedProvidersEnabled(env);
+	const linkOnly = {
+		// Linking only: never create a user, never sign in with it.
+		disableImplicitSignUp: true,
+		disableSignUp: true,
+		getAccountFields: accountHandle,
+	} as const;
+	return {
+		...(enabled.discord
+			? {
+					discord: {
+						...linkOnly,
+						clientId: env.DISCORD_CLIENT_ID as string,
+						clientSecret: env.DISCORD_CLIENT_SECRET as string,
+						mapProfileToUser: (profile: { username?: unknown }) =>
+							handleOf(profile.username),
+					},
+				}
+			: {}),
+		...(enabled.github
+			? {
+					github: {
+						...linkOnly,
+						clientId: env.GITHUB_CLIENT_ID as string,
+						clientSecret: env.GITHUB_CLIENT_SECRET as string,
+						// Public profile only: no email, no repositories.
+						disableDefaultScope: true,
+						mapProfileToUser: (profile: { login?: unknown }) =>
+							handleOf(profile.login),
+						scope: ["read:user"],
+					},
+				}
+			: {}),
+	};
+}
 
 /**
  * Where Better Auth's own log lines go (the API server forwards them to evlog
@@ -115,9 +194,19 @@ export function createAuth(
 	desktopOrigins: readonly string[] = [],
 	{
 		logger,
+		onAccountLinked,
 		onFirstSignIn,
 	}: {
 		logger?: AuthLogger;
+		/**
+		 * Runs after a Discord or GitHub account is linked (the API server's
+		 * Contributor check). Failures are logged, never thrown: the link
+		 * stands either way.
+		 */
+		onAccountLinked?: (account: {
+			providerId: LinkedProvider;
+			userId: string;
+		}) => Promise<void>;
 		/**
 		 * Runs once per player, on the Steam sign-in that created their login
 		 * (the API server's welcome notification). Failures are logged, never
@@ -139,14 +228,23 @@ export function createAuth(
 
 	const isProduction = isProductionEnv(env);
 
+	const logError = (message: string, error: unknown) =>
+		logger
+			? logger.log("error", message, error)
+			: console.error(message, error);
+
 	return betterAuth({
 		account: {
 			accountLinking: {
-				// Steam users have a synthetic email, so Discord's email never matches.
+				// Steam users have a synthetic email, so a linked email never matches.
 				allowDifferentEmails: true,
 				enabled: true,
-				trustedProviders: ["steam", "discord"],
+				trustedProviders: ["steam", ...LINKED_PROVIDERS],
 				updateUserInfoOnLink: false,
+			},
+			additionalFields: {
+				// Public handle of a linked account (GitHub login, Discord username).
+				username: { required: false, type: "string" },
 			},
 		},
 		advanced: {
@@ -242,21 +340,31 @@ export function createAuth(
 			window: 60,
 		},
 		secret: env.BETTER_AUTH_SECRET,
-		socialProviders:
-			env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
-				? {
-						discord: {
-							clientId: env.DISCORD_CLIENT_ID,
-							clientSecret: env.DISCORD_CLIENT_SECRET,
-							disableImplicitSignUp: true,
-							// Linking only: never create a user from Discord.
-							disableSignUp: true,
-						},
-					}
-				: {},
+		// Discord and GitHub, linking only, each when its keys are set.
+		socialProviders: linkedSocialProviders(env),
 		// Web origins + hype:// + titan-desktop://auth (+ Expo Go / Metro outside production only).
 		trustedOrigins: [...getTrustedOrigins(env), ...desktopOrigins],
 		databaseHooks: {
+			account: {
+				create: {
+					after: async (account) => {
+						const providerId = LINKED_PROVIDERS.find(
+							(id) => id === account.providerId
+						);
+						if (!(providerId && onAccountLinked)) {
+							return;
+						}
+						try {
+							await onAccountLinked({
+								providerId,
+								userId: String(account.userId),
+							});
+						} catch (error) {
+							logError("onAccountLinked failed", error);
+						}
+					},
+				},
+			},
 			session: {
 				update: {
 					/**

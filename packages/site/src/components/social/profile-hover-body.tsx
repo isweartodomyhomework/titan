@@ -17,6 +17,7 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { api } from "@/lib/api-client";
 import { avatarAt } from "@/lib/avatar";
 import { formatNumber } from "@/lib/format";
+import { ContributorBadge } from "./contributor-badge";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
 import type {
@@ -57,7 +58,13 @@ function presenceText(presence: Presence): string | null {
 	return presence.state === "online" ? "Online now" : null;
 }
 
-function Identity({ user }: { user: AuthorSummary }) {
+function Identity({
+	contributor,
+	user,
+}: {
+	contributor: ProfileView["contributor"];
+	user: AuthorSummary;
+}) {
 	return (
 		<div className="min-w-0">
 			<p className="flex min-w-0 items-center gap-1.5">
@@ -76,6 +83,7 @@ function Identity({ user }: { user: AuthorSummary }) {
 						{user.badge.label}
 					</span>
 				) : null}
+				<ContributorBadge contributor={contributor} />
 			</p>
 			{user.username ? (
 				<p className="truncate text-muted-foreground text-xs">
@@ -188,7 +196,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 				<FollowButton steamId={steamId} />
 			</div>
 			<div className="mt-2.5">
-				<Identity user={user} />
+				<Identity contributor={view?.contributor} user={user} />
 			</div>
 			{presence ? (
 				<p className="mt-1 text-emerald-600 text-xs dark:text-emerald-400">

@@ -18,9 +18,11 @@ import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { PlayerLevels } from "@/components/progression/player-levels";
+import { DiscordIcon, GitHubIcon } from "@/components/site/brand-icons";
 import { Prose } from "@/components/site/prose";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { AuthorAvatar, RoleBadge } from "@/components/social/author";
+import { ContributorBadge } from "@/components/social/contributor-badge";
 import {
 	FollowButton,
 	FollowsYouBadge,
@@ -28,6 +30,7 @@ import {
 import type {
 	Presence,
 	PrivateProfile,
+	ProfileLinks,
 	ProfileView,
 } from "@/components/social/types";
 import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
@@ -71,6 +74,40 @@ function Meta({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 const LINK = "truncate text-primary hover:underline";
+
+/** A linked account the owner shows: a small chip with the service's logo. */
+const CHIP =
+	"inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-foreground text-xs [&_svg]:size-3.5 [&_svg]:shrink-0";
+
+/**
+ * The GitHub login (links to github.com) and Discord username the owner
+ * chose to show. Only handles, never account ids.
+ */
+function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
+	return (
+		<>
+			{links?.github ? (
+				<a
+					aria-label={`GitHub: ${links.github.login}`}
+					className={cn(CHIP, "hover:bg-muted")}
+					href={links.github.url}
+					rel="noopener noreferrer nofollow"
+					target="_blank"
+				>
+					<GitHubIcon />
+					<span className="truncate">{links.github.login}</span>
+				</a>
+			) : null}
+			{links?.discord ? (
+				<span className={CHIP} title="Discord username">
+					<DiscordIcon />
+					<span className="sr-only">Discord: </span>
+					<span className="truncate">{links.discord.username}</span>
+				</span>
+			) : null}
+		</>
+	);
+}
 
 /**
  * The profile header, laid out like an X profile: the banner across the top,
@@ -194,6 +231,7 @@ export function ProfileHeader({
 								{user.name}
 							</PlayerName>
 							<RoleBadge badge={user.badge} />
+							<ContributorBadge contributor={view?.contributor} />
 							<StreakChip author={user} days={streak} />
 							<FollowsYouBadge steamId={user.steamId} />
 						</h1>
@@ -247,6 +285,7 @@ export function ProfileHeader({
 								Steam profile
 							</a>
 						</Meta>
+						<LinkedAccountChips links={view?.links} />
 					</p>
 					{/* Keyed by player: an open list closes on the next profile. */}
 					<FollowCountsLine

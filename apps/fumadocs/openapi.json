@@ -49038,14 +49038,25 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/core/settings/connections/discord": {
+		"/api/core/settings/connections/{provider}": {
 			"delete": {
-				"operationId": "delete_api_core_settings_connections_discord",
+				"operationId": "delete_api_core_settings_connections_provider",
 				"responses": {
 					"200": {
 						"content": {
 							"application/json": {
-								"schema": {}
+								"schema": {
+									"type": "object",
+									"properties": {
+										"removed": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"removed"
+									],
+									"additionalProperties": false
+								}
 							}
 						},
 						"description": "Success"
@@ -49085,6 +49096,155 @@
 				"tags": [
 					"core"
 				],
+				"summary": "Unlink an account",
+				"description": "Unlink a Discord or GitHub account. Steam can never be unlinked. Unlinking GitHub removes the Contributor badge. Unlinking what is not linked changes nothing.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "provider",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"discord",
+								"github"
+							]
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			},
+			"patch": {
+				"operationId": "patch_api_core_settings_connections_provider",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"showOnProfile": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"showOnProfile"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_LINKED`",
+						"x-error-codes": [
+							"NOT_LINKED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"core"
+				],
+				"summary": "Show a linked account on your profile",
+				"description": "Show or hide a linked Discord or GitHub account on your public profile. 404 when that account is not linked.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "provider",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"discord",
+								"github"
+							]
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"showOnProfile": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"showOnProfile"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [
 					{
 						"session": []
@@ -74077,6 +74237,111 @@
 					}
 				],
 				"x-required-role": "game-server"
+			}
+		},
+		"/api/github/webhook": {
+			"post": {
+				"operationId": "post_api_github_webhook",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {
+											"type": "string",
+											"enum": [
+												"pong",
+												"duplicate",
+												"recorded",
+												"not_linked",
+												"ignored"
+											]
+										}
+									},
+									"required": [
+										"status"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`UNAUTHORIZED`",
+						"x-error-codes": [
+							"UNAUTHORIZED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"github"
+				],
+				"summary": "GitHub webhook of the Contributor badge",
+				"description": "Called by GitHub only (the organisation webhook, content type application/json, event Pull requests). The body is accepted when X-Hub-Signature-256 is the HMAC-SHA256 of the raw body with the shared secret. A merged pull request into the default branch of a public repository gives its author the Contributor badge when that GitHub account is linked to a player. A delivery is acted on once. While the webhook is switched off every request is answered 401.",
+				"security": [],
+				"x-required-role": "github-webhook"
 			}
 		},
 		"/api/guilds": {

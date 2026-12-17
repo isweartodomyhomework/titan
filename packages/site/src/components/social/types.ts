@@ -1,6 +1,7 @@
 // Response shapes of the social API (apps/server/src/routes/social/*).
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { GuildTagRef } from "@hype/contracts/guilds";
+import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
@@ -269,6 +270,11 @@ export interface ActivityCounts {
 	threadsSubscribed: number;
 }
 
+export interface ProfileLinks {
+	discord: { username: string } | null;
+	github: { login: string; url: string } | null;
+}
+
 /**
  * Birthday fields (components/birthday/birthday.ts). Optional: the profile
  * API adds them with the birthday system, and the UI stays hidden until then.
@@ -281,6 +287,8 @@ export interface ProfileView extends ProfileBirthday {
 	canComment: boolean;
 	canEdit: boolean;
 	casino: CasinoStats;
+	/** Contributor badge (commits to titantf on GitHub), null when not one. */
+	contributor?: { repos: ContributorRepo[] } | null;
 	/** Display name ("Singapore"), '' when unknown. */
 	country: string;
 	/** ISO2 code for the flag, null when unknown. */
@@ -292,6 +300,8 @@ export interface ProfileView extends ProfileBirthday {
 	guild?: GuildTagRef | null;
 	isOwner: boolean;
 	isPrivate: boolean;
+	/** Linked accounts the owner shows on the profile. No account ids. */
+	links?: ProfileLinks;
 	presence: Presence;
 	ranking: {
 		/** `code` is null for a legacy country name the site's list does not have. */

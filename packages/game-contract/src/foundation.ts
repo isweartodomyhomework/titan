@@ -236,7 +236,9 @@ export const ProfileSectionSchema = z.object({
 	steamId: SteamId64,
 	/**
 	 * The title the player holds right now (a title of the day or a region
-	 * owner title): the chat tag before the name. `name` is "" without one,
+	 * owner title), else "Contributor" for a player with commits to titan.tf's
+	 * public GitHub repositories: the chat tag before the name. `name` is ""
+	 * without one,
 	 * `color` is the tag's RRGGBB, `xpBoostPct` the holder's XP bonus in
 	 * percent on top of every other boost (0 = none).
 	 */

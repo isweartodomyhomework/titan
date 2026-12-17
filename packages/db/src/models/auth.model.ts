@@ -84,13 +84,54 @@ const accountSchema = new Schema(
 		 * purpose: removing the link removes the consent with it.
 		 */
 		shareRank: { type: Boolean },
+		/**
+		 * Discord and GitHub rows: show this link on the public profile. Absent
+		 * = the provider's default (GitHub shown, Discord hidden, see
+		 * @hype/contracts/linked-accounts). Removed with the link.
+		 */
+		showOnProfile: { type: Boolean },
+		/**
+		 * GitHub rows only: where a Contributor wears the title ("auto",
+		 * "always", "off"; @hype/contracts/linked-accounts). Absent = "auto".
+		 */
+		contributorTitle: { type: String },
+		/**
+		 * GitHub rows only (apps/server/src/services/github): the player's
+		 * commits per public repository of the titan GitHub organisation, from
+		 * the last sync. At least one = Contributor. Removed with the link.
+		 */
+		contributions: {
+			default: undefined,
+			type: [
+				{
+					_id: false,
+					commits: { min: 1, required: true, type: Number },
+					repo: { required: true, type: String },
+				},
+			],
+		},
+		/**
+		 * GitHub rows only: a merge reported by the GitHub webhook put a row in
+		 * `contributions` that GitHub's own lists may not show yet. Until this
+		 * time the sync adds to the rows instead of replacing them.
+		 */
+		contributionsHeldUntil: { type: Date },
+		contributionsSyncedAt: { type: Date },
 		updatedAt: { default: Date.now, required: true, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId },
+		/**
+		 * Public handle of a linked account (GitHub login, Discord username),
+		 * written by Better Auth at link time (`getAccountFields`) and by the
+		 * GitHub sync. Never the account id.
+		 */
+		username: { type: String },
 	},
 	{ collection: "account" }
 );
 accountSchema.index({ accountId: 1, providerId: 1 }, { unique: true });
 accountSchema.index({ userId: 1 });
+// The Contributor sync walks the GitHub links.
+accountSchema.index({ providerId: 1, userId: 1 });
 
 const verificationSchema = new Schema(
 	{

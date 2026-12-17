@@ -208,9 +208,30 @@ export interface SessionItem {
 	os: string;
 }
 
+/** A linked Discord or GitHub account, as its owner sees it. */
+export interface LinkedAccount {
+	accountId: string;
+	linkedAt: string;
+	/** Shown as a chip on the public profile. */
+	showOnProfile: boolean;
+	/** GitHub login or Discord username, null until known. */
+	username: string | null;
+}
+
 export interface Connections {
-	discord: { accountId: string; linkedAt: string } | null;
+	discord: LinkedAccount | null;
+	/** Discord linking is set up on this server (else the row is hidden). */
 	discordEnabled: boolean;
+	github:
+		| (LinkedAccount & {
+				/** Commits per public titantf repository; empty = not a Contributor. */
+				contributions: { commits: number; repo: string }[];
+				/** Last Contributor check, null before the first one. */
+				syncedAt: string | null;
+		  })
+		| null;
+	/** GitHub linking is set up on this server (else the row is hidden). */
+	githubEnabled: boolean;
 	steam: { linkedAt: string | null; steamId: string | null };
 }
 

@@ -40,7 +40,6 @@ export const REVIEWED_UNLIMITED: Record<string, string> = {
 	"DELETE /api/core/sessions/:id": "own sessions only",
 	"PATCH /api/core/sessions/:id": "own device nickname",
 	"POST /api/core/sessions/revoke-others": "own sessions only",
-	"DELETE /api/core/settings/connections/discord": "own account link",
 	"PATCH /api/core/settings/customization":
 		"own profile settings (whitelisted values)",
 	"PATCH /api/core/settings/game": "own in-game settings",

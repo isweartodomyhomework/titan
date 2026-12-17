@@ -11,6 +11,7 @@ import {
 import { ENV } from "../env.server";
 import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
+import { syncContributors } from "../services/github/contributors";
 import { runTitleAwards } from "../services/titles/award";
 import { defineJob, type Job } from "./types";
 
@@ -179,9 +180,31 @@ export const runAccountDeletions = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
+/**
+ * The Contributor badge (services/github/contributors.ts): every 6 hours,
+ * reads the public repositories of the titantf GitHub organisation and their
+ * contributors, and gives or takes the badge of every linked GitHub account.
+ * Unchanged pages cost a 304 (ETag). Uses GITHUB_SYNC_TOKEN when set, else
+ * runs unauthenticated. A GitHub error fails the run before any badge changes.
+ */
+export const syncGithubContributors = defineJob({
+	name: "github-contributors",
+	async run(ctx) {
+		const result = await syncContributors({
+			now: ctx.startedAt,
+			signal: ctx.signal,
+		});
+		ctx.log("contributors synced", { ...result });
+		return result;
+	},
+	schedule: "17 */6 * * *",
+	timeoutMs: 10 * 60_000,
+});
+
 export const coreJobs: Job[] = [
 	expireRoleGrants,
 	pruneDeviceSessions,
 	awardTitles,
 	runAccountDeletions,
+	syncGithubContributors,
 ];

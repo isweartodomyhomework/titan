@@ -6,7 +6,6 @@
   "DELETE /api/commerce/cart/items/{id}",
   "DELETE /api/content/packs/{key}",
   "DELETE /api/core/sessions/{id}",
-  "DELETE /api/core/settings/connections/discord",
   "DELETE /api/events/comments/{commentId}",
   "DELETE /api/forum/categories/{id}",
   "DELETE /api/forum/comments/{id}",

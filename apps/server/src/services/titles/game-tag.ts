@@ -1,11 +1,20 @@
 // The title in the game snapshot (`profile.title`): the chat tag before the
 // name and the XP bonus the boosts panel shows. One tag at most: the
-// highest-priority title, like the chip on the website.
+// highest-priority title, like the chip on the website, else Contributor
+// (or Contributor first, when that is what the player picked).
+import {
+	CONTRIBUTOR_NAME,
+	CONTRIBUTOR_TAG_COLOR,
+	type ContributorTitleMode,
+	contributorTitleMode,
+} from "@hype/contracts/linked-accounts";
 import {
 	REGION_OWNER_XP_BOOST_PCT,
 	TITLE_TONE_HEX,
 	titleDef,
 } from "@hype/contracts/titles-catalog";
+
+import { AccountModel, mongoose } from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
 import { bumpRevs, revFromDate } from "../game/core/revs";
@@ -44,6 +53,37 @@ export async function refreshGameTitles(
 	);
 }
 
+/**
+ * The Contributor tag (services/github/contributors.ts), for a player who
+ * holds no title of the day or region: titles are won for a while, so they
+ * show first. No XP bonus.
+ */
+export const CONTRIBUTOR_GAME_TITLE: GameTitle = {
+	color: CONTRIBUTOR_TAG_COLOR,
+	name: CONTRIBUTOR_NAME,
+	xpBoostPct: 0,
+};
+
+/**
+ * How this player wears the Contributor title, null when they are not a
+ * Contributor (no linked GitHub account with commits in titantf).
+ */
+async function contributorModeOf(
+	userId: string
+): Promise<ContributorTitleMode | null> {
+	if (!mongoose.isValidObjectId(userId)) {
+		return null;
+	}
+	const row = await AccountModel.findOne({
+		"contributions.0": { $exists: true },
+		providerId: "github",
+		userId: new mongoose.Types.ObjectId(userId),
+	})
+		.select({ contributorTitle: 1 })
+		.lean();
+	return row ? contributorTitleMode(row.contributorTitle) : null;
+}
+
 export async function gameTitleOf(
 	userId: unknown,
 	now: Date = new Date()
@@ -51,15 +91,19 @@ export async function gameTitleOf(
 	const key = String(userId);
 	const mine = (await currentHolders(now)).filter((row) => row.userId === key);
 	const top = mine.map((row) => titleDef(row.titleId)).find(Boolean);
+	const mode = await contributorModeOf(key);
+	// The XP bonus of a won title stays whichever tag is worn.
+	const xpBoostPct = top
+		? Math.min(
+				REGION_OWNER_XP_BOOST_PCT,
+				mine.reduce((best, row) => Math.max(best, row.boostPct), 0)
+			)
+		: 0;
+	if (mode === "always" || (mode === "auto" && !top)) {
+		return { ...CONTRIBUTOR_GAME_TITLE, xpBoostPct };
+	}
 	if (!top) {
 		return NO_GAME_TITLE;
 	}
-	return {
-		color: TITLE_TONE_HEX[top.tone],
-		name: top.name,
-		xpBoostPct: Math.min(
-			REGION_OWNER_XP_BOOST_PCT,
-			mine.reduce((best, row) => Math.max(best, row.boostPct), 0)
-		),
-	};
+	return { color: TITLE_TONE_HEX[top.tone], name: top.name, xpBoostPct };
 }

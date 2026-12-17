@@ -27,6 +27,7 @@ import { fortuneRoutes } from "./fortune";
 import { forumRoutes } from "./forum";
 import { galleryRoutes } from "./gallery";
 import { gameV1Routes } from "./game";
+import { githubRoutes } from "./github";
 import { guildsRoutes } from "./guilds";
 import { inventoryRoutes } from "./inventory";
 import { itemsRoutes } from "./items";
@@ -101,6 +102,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.use("/climb/*", arcadeGate)
 	.route("/climb", climbRoutes)
 	.route("/discord", discordRoutes)
+	.route("/github", githubRoutes)
 	// Off until the security review of factions (FACTIONS_API_ENABLED, fails closed).
 	.use("/factions/*", featureGate("FACTIONS_API_ENABLED"))
 	.route("/factions", factionsRoutes)

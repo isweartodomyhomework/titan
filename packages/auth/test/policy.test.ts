@@ -2,7 +2,7 @@
 // Better Auth HTTP paths the app blocks.
 import { describe, expect, test } from "bun:test";
 
-import { isBlockedAuthPath } from "../src/index";
+import { isBlockedAuthPath, linkedProvidersEnabled } from "../src/index";
 import {
 	DEV_NATIVE_ORIGINS,
 	getTrustedOrigins,
@@ -110,19 +110,46 @@ describe("blocked Better Auth paths", () => {
 			"/delete-user",
 			"/set-password",
 			"/expo-authorization-proxy",
+			// Discord and GitHub link to an account; they never sign anyone in.
+			"/sign-in/social",
 		]) {
 			expect(isBlockedAuthPath(path)).toBe("not-found");
 		}
 	});
 
-	test("Steam cannot be unlinked, Discord can", () => {
+	test("Steam cannot be unlinked; Discord and GitHub only through the settings route", () => {
 		expect(isBlockedAuthPath("/unlink-account", { providerId: "steam" })).toBe(
 			"forbidden"
 		);
-		expect(
-			isBlockedAuthPath("/unlink-account", { providerId: "discord" })
-		).toBeNull();
+		for (const providerId of ["discord", "github"]) {
+			expect(isBlockedAuthPath("/unlink-account", { providerId })).toBe(
+				"not-found"
+			);
+		}
+		expect(isBlockedAuthPath("/link-social")).toBeNull();
 		expect(isBlockedAuthPath("/get-session")).toBeNull();
 		expect(isBlockedAuthPath("/sign-in/steam")).toBeNull();
+	});
+});
+
+describe("linked providers", () => {
+	test("each provider is on only with both of its keys", () => {
+		expect(linkedProvidersEnabled({})).toEqual({
+			discord: false,
+			github: false,
+		});
+		expect(
+			linkedProvidersEnabled({
+				DISCORD_CLIENT_ID: "1",
+				DISCORD_CLIENT_SECRET: "s",
+				GITHUB_CLIENT_ID: "Iv1",
+			})
+		).toEqual({ discord: true, github: false });
+		expect(
+			linkedProvidersEnabled({
+				GITHUB_CLIENT_ID: "Iv1",
+				GITHUB_CLIENT_SECRET: "s",
+			})
+		).toEqual({ discord: false, github: true });
 	});
 });

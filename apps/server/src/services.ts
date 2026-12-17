@@ -42,6 +42,16 @@ export const auth = createAuth(ENV, db, [], {
 			);
 		},
 	},
+	// A new GitHub link: check the Contributor badge now (in the background,
+	// services/github/contributors.ts) instead of at the next 6-hour sync.
+	onAccountLinked: async ({ providerId, userId }) => {
+		if (providerId === "github") {
+			const { syncContributorAfterLink } = await import(
+				"./services/github/contributors"
+			);
+			syncContributorAfterLink(userId);
+		}
+	},
 	// The welcome notification, once per player (services/core/welcome.ts).
 	onFirstSignIn: async ({ user }) => {
 		await welcomeNewPlayer(user.id);

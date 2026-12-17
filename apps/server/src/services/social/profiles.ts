@@ -34,6 +34,11 @@ import { socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { playtimeOf } from "./profile-analysis";
 import { type CasinoStats, casinoStats } from "./profile-extras";
+import {
+	type ProfileLinks,
+	type ProfileLinksView,
+	profileLinksOf,
+} from "./profile-links";
 import type { Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -255,6 +260,8 @@ export interface ProfileView {
 	canComment: boolean;
 	canEdit: boolean;
 	casino: CasinoStats;
+	/** The Contributor badge (commits to titantf on GitHub), null when not one. */
+	contributor: ProfileLinksView["contributor"];
 	/** Display name ("Singapore"), '' when unknown. */
 	country: string;
 	/** ISO2 code for the flag, null when unknown. */
@@ -268,6 +275,8 @@ export interface ProfileView {
 	guild: { color: string; name: string; tag: string } | null;
 	isOwner: boolean;
 	isPrivate: boolean;
+	/** Linked accounts the owner shows (GitHub login, Discord username). */
+	links: ProfileLinks;
 	presence: Presence;
 	/** Overall, region ("#12 in Southeast Asia") and country rank. */
 	ranking: StandingRanks;
@@ -448,6 +457,7 @@ export async function getProfileView(
 		guild,
 		faction,
 		bioSource,
+		linked,
 	] = await Promise.all([
 		profileAggregates(profile, isOwner),
 		featuredItems(profile.userId),
@@ -456,12 +466,14 @@ export async function getProfileView(
 		factionTagOfUser(profile.userId),
 		// @name and @<profile id> in the bio link to that player, as in posts.
 		resolveMentions(profile.bio ?? ""),
+		profileLinksOf(profile.userId),
 	]);
 	return {
 		activity: { ...activity, score: activityScore(activity) },
 		background: profile.background ?? "",
 		badgeShowcase: badge,
 		casino,
+		contributor: linked.contributor,
 		bio: {
 			html: renderContentMarkdown(bioSource),
 			markdown: profile.bio ?? "",
@@ -477,6 +489,7 @@ export async function getProfileView(
 		guild,
 		isOwner,
 		isPrivate: Boolean(profile.settings?.privateProfile),
+		links: linked.links,
 		presence: presenceOf(profile),
 		ranking: ranks,
 		stats: buildStats(profile, playtime?.total ?? null),

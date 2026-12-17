@@ -399,6 +399,8 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 export const CLIENT_ERRORS_PATH = "/api/core/client-errors";
 /** One-click unsubscribe (RFC 8058): mail providers POST it with no origin. */
 export const EMAIL_UNSUBSCRIBE_PATH = "/api/core/email/unsubscribe";
+/** GitHub's webhook (routes/github.ts): no origin, signed body. */
+export const GITHUB_WEBHOOK_PATH = "/api/github/webhook";
 const ALLOWED_CONTENT_TYPES = ["application/json", "multipart/form-data"];
 
 /** See `csrfOriginsFor`: web origins exact, our own native apps by scheme. */
@@ -437,6 +439,11 @@ export const csrf = createMiddleware<AppEnv>((c, next) => {
 	// One-click unsubscribe: a mail provider posts a form body with no
 	// cookie; the signed token in the URL is the only credential read.
 	if (!headers.has("cookie") && c.req.path === EMAIL_UNSUBSCRIBE_PATH) {
+		return next();
+	}
+	// GitHub's webhook: no cookie is read; the HMAC of the body in
+	// X-Hub-Signature-256 is the only credential (checked by the route).
+	if (!headers.has("cookie") && c.req.path === GITHUB_WEBHOOK_PATH) {
 		return next();
 	}
 	const origin =

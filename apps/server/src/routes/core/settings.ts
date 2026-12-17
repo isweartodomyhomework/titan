@@ -1,7 +1,7 @@
 // Account settings (legacy settings.php + accounts portal settings_general /
-// settings_customization / settings_game / settings_privacy / settings_connections,
+// settings_customization / settings_game / settings_privacy,
 // session.php naming lives in ./sessions.ts, regenerate_key.php trade secret here).
-import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
+import { type mongoose, ProfileModel } from "@hype/db";
 import { toSteam2, toSteam3 } from "@hype/db/lib/steamid";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -417,35 +417,4 @@ export const settingsRoutes = new Hono<AppEnv>()
 			});
 			return c.json({ avatar, name });
 		}
-	)
-	/** GET /api/core/settings/connections → Steam (permanent) + Discord link state. */
-	.get("/connections", requireUser, async (c) => {
-		const user = currentUser(c);
-		const accounts = await AccountModel.find({ userId: user.id })
-			.select({ accountId: 1, createdAt: 1, providerId: 1 })
-			.lean();
-		const discord = accounts.find((a) => a.providerId === "discord");
-		const steam = accounts.find((a) => a.providerId === "steam");
-		return c.json({
-			discord: discord
-				? { accountId: discord.accountId, linkedAt: discord.createdAt }
-				: null,
-			discordEnabled: Boolean(
-				ENV.DISCORD_CLIENT_ID && ENV.DISCORD_CLIENT_SECRET
-			),
-			steam: {
-				linkedAt: steam?.createdAt ?? null,
-				steamId:
-					(user.steamId as string | undefined) ?? steam?.accountId ?? null,
-			},
-		});
-	})
-	/** DELETE /api/core/settings/connections/discord — unlink Discord (Steam can never be unlinked). */
-	.delete("/connections/discord", requireUser, async (c) => {
-		const user = currentUser(c);
-		const result = await AccountModel.deleteOne({
-			providerId: "discord",
-			userId: user.id,
-		});
-		return c.json({ removed: result.deletedCount > 0 });
-	});
+	);

@@ -91,9 +91,14 @@ const SECTIONS: LegalDocSection[] = [
 							"The features they belong to",
 						],
 						[
-							"Discord: account id, sign-in tokens Discord gives us, and whether the Discord bot may show your stats",
+							"Discord: account id, username, sign-in tokens Discord gives us, whether the Discord bot may show your stats, and whether your profile shows your username",
 							"Discord, when you link your account",
 							"Linked Discord features",
+						],
+						[
+							"GitHub: account id, login, sign-in tokens GitHub gives us (public profile access only), whether your profile shows your login, and your commits to titan.tf's public GitHub repositories",
+							"GitHub, when you link your account, and GitHub's public API",
+							"Your profile and the Contributor badge",
 						],
 						[
 							"Payments: Polar order and subscription ids, product, amount, status and refunds; for key payments, the Steam trade offer and item ids",
@@ -156,13 +161,14 @@ const SECTIONS: LegalDocSection[] = [
 							"Legitimate interest: keeping titan fair and safe for everyone on it",
 						],
 						[
-							"Linking Discord and letting the Discord bot show your stats, mobile push notifications, the optional contact email, and staff applications",
+							"Linking Discord or GitHub, letting the Discord bot show your stats, mobile push notifications, the optional contact email, and staff applications",
 							"Consent: these happen only when you choose them",
 						],
 					]}
 				/>
 				<p>
-					You can take back consent where a way exists today: unlink Discord in{" "}
+					You can take back consent where a way exists today: unlink Discord or
+					GitHub in{" "}
 					<Link href="/settings/connections">Settings, Connections</Link>, turn
 					off bot sharing with the Discord bot's /sharing command, sign out of
 					the mobile app to remove its push token, or clear your contact email
@@ -239,6 +245,11 @@ const SECTIONS: LegalDocSection[] = [
 							"Discord",
 							"When you link Discord: the sign-in. In staff channels: report, ticket and application titles with nicknames and short excerpts, in-game ban notices with SteamIDs and reasons, and names in some forum, activity, casino and server notices.",
 							"Linked account, staff alerts",
+						],
+						[
+							"GitHub",
+							"When you link GitHub: the sign-in. To check the Contributor badge we read the public contributor lists of titan.tf's public repositories; nothing about you is sent.",
+							"Linked account, Contributor badge",
 						],
 						[
 							"Expo",
@@ -355,7 +366,7 @@ const SECTIONS: LegalDocSection[] = [
 						],
 						[
 							"hype.state (with a __Secure- prefix on https)",
-							"Protects linking a Discord account",
+							"Protects linking a Discord or GitHub account",
 							"5 minutes",
 						],
 						[
@@ -422,7 +433,7 @@ const SECTIONS: LegalDocSection[] = [
 						<Link href="/settings/sessions">Settings, Sessions</Link>.
 					</li>
 					<li>
-						Unlink Discord in{" "}
+						Unlink Discord or GitHub, or hide them from your profile, in{" "}
 						<Link href="/settings/connections">Settings, Connections</Link>.
 					</li>
 					<li>Change or clear your contact email and other settings.</li>
@@ -470,7 +481,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-11"
+			updated="2026-12-14"
 		/>
 	);
 }

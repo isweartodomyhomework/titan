@@ -40,6 +40,8 @@ export * from "./game-presentation-gamemodes";
 export * from "./game-quests-law";
 export * from "./game-server-admin";
 export * from "./game-store";
+// Contributor sync: cached GitHub API answers.
+export * from "./github";
 export * from "./guilds";
 export * from "./inventory";
 export * from "./item-changes";

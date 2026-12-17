@@ -19,6 +19,7 @@ import { isPlus } from "../services/core/settings";
 import { accountDataRoutes } from "./core/account-data";
 import { ageRoutes, ageStatusOf } from "./core/age";
 import { clientErrorRoutes } from "./core/client-errors";
+import { connectionsRoutes } from "./core/connections";
 import { emailSettingsRoutes, emailUnsubscribeRoutes } from "./core/email";
 import { emailHatRoutes } from "./core/email-hat";
 import { flagsRoutes } from "./core/flags";
@@ -104,6 +105,7 @@ export const coreRoutes = new Hono<AppEnv>()
 	.route("/email", emailHatRoutes)
 	.route("/settings", settingsRoutes)
 	.route("/player-settings", playerSettingsRoutes)
+	.route("/settings", connectionsRoutes)
 	.route("/seen-badges", seenBadgesRoutes)
 	.route("/sessions", sessionsRoutes)
 	.route("/account", accountDataRoutes)
