@@ -120,6 +120,17 @@ end-of-map `changelevel` and UMC's own change are held, with a chat line every 1
 the winner once it is on disk. If the download fails, the server stays on the current map (it
 becomes the next map) and the chat says why.
 
+Workshop maps never come from the FastDL. The Hub's `umc_mapcycle.txt` lists them as
+`"workshop_<id>" { "display" "<map> (Group)" }`; when one of the commands above (or `sm_fetchmap`)
+names such a map by its name, in any letter case and with or without the group suffix, the plugin
+runs it again with the id (`workshop/<id>`, or `workshop_<id>` for `sm_nominate`), and the game
+downloads the map from the Steam Workshop before it loads (`[TF Workshop] ... download queued`).
+`workshop_<id>` and `workshop/<id>` work as typed. A map already on disk under exactly the typed
+name loads from disk. `sm_workshopmaps` (change-map flag) lists every Workshop name the plugin knows
+with its id; it rereads the map cycle and the Workshop folder at most every 10 seconds. A name that
+is not on disk, not on FastDL and not in the Workshop list gets "no map has that name on this
+server, the titan FastDL or the Workshop map list".
+
 Players without the change-map admin flag can only make the server fetch a map of the mapcycle,
 through `sm_nominate`, once per `titan_mapfetch_player_cooldown` seconds (default 60); any other
 name goes to `nominations.smx`, which refuses it. A player's download message goes only to that

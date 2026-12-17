@@ -26,6 +26,9 @@
 // Any other name goes straight to nominations.smx, which refuses it. A player's fetch is
 // announced only to that player; admin, console and vote fetches are announced to everyone.
 //
+// Workshop maps (titan-mapfetch/workshop.sp, titantf/titan#719) are never fetched from FastDL: a
+// command that names one by its map name runs again with its Workshop id, and the game downloads it.
+//
 // Standalone: needs only SourceMod 1.12 and REST in Pawn (game/vendor/lock.json).
 #pragma semicolon 1
 #pragma newdecls required
@@ -40,7 +43,7 @@ public Plugin myinfo =
 	name = "Titan Map Fetch",
 	author = "Titan",
 	description = "Fetches a missing map from FastDL before a map change",
-	version = "1.2.0",
+	version = "1.3.0",
 	url = "https://titan.tf"
 };
 
@@ -56,6 +59,7 @@ float g_fNextPlayerFetch[MAXPLAYERS + 1];
 char g_sCurrent[MAP_LEN];
 
 #include "titan-mapfetch/queue.sp"
+#include "titan-mapfetch/workshop.sp"
 
 public void OnPluginStart()
 {
@@ -68,7 +72,8 @@ public void OnPluginStart()
 	AddCommandListener(Listen_Admin, "sm_setnextmap");
 	AddCommandListener(Listen_Admin, "sm_votemap");
 	AddCommandListener(Listen_Nominate, "sm_nominate");
-	RegAdminCmd("sm_fetchmap", Command_FetchMap, ADMFLAG_CHANGEMAP, "sm_fetchmap <map>: download a map from FastDL without changing to it");
+	RegAdminCmd("sm_fetchmap", Command_FetchMap, ADMFLAG_CHANGEMAP, "sm_fetchmap <map>: download a map (FastDL, or the Steam Workshop for a Workshop map) without changing to it");
+	Workshop_Start();
 }
 
 public void OnConfigsExecuted()
@@ -181,7 +186,7 @@ static bool MapOnDisk(const char[] map)
 
 bool NeedsFetch(const char[] map)
 {
-	return ValidName(map) && !MapOnDisk(map);
+	return ValidName(map) && !Workshop_Known(map) && !MapOnDisk(map);
 }
 
 static void ReportPlayed()
@@ -307,6 +312,10 @@ public Action Listen_Changelevel(int client, const char[] command, int argc)
 		PrintToServer("[titan-mapfetch] changelevel %s replaces the vote's %s", maps[0], g_sVoted);
 		g_sVoted[0] = '\0';
 	}
+	if (Workshop_Redirect(client, command, argc))
+	{
+		return Plugin_Stop;
+	}
 	if (argc < 1)
 	{
 		return Plugin_Continue;
@@ -321,6 +330,10 @@ public Action Listen_Admin(int client, const char[] command, int argc)
 	if (argc < 1 || (client > 0 && !CheckCommandAccess(client, command, StrEqual(command, "sm_votemap") ? ADMFLAG_VOTE : ADMFLAG_CHANGEMAP)))
 	{
 		return Plugin_Continue;
+	}
+	if (Workshop_Redirect(client, command, argc))
+	{
+		return Plugin_Stop;
 	}
 	int count = argc > JOB_MAPS ? JOB_MAPS : argc;
 	char maps[JOB_MAPS][MAP_LEN], line[CMD_LEN];
@@ -346,6 +359,10 @@ public Action Listen_Nominate(int client, const char[] command, int argc)
 	if (client <= 0 || argc < 1)
 	{
 		return Plugin_Continue;
+	}
+	if (Workshop_Redirect(client, command, argc))
+	{
+		return Plugin_Stop;
 	}
 	char maps[1][MAP_LEN], line[CMD_LEN];
 	GetCmdArg(1, maps[0], sizeof(maps[]));
@@ -397,6 +414,10 @@ public Action Command_FetchMap(int client, int args)
 	}
 	char map[MAP_LEN];
 	GetCmdArg(1, map, sizeof(map));
+	if (Workshop_Fetch(client, map))
+	{
+		return Plugin_Handled;
+	}
 	if (!NeedsFetch(map))
 	{
 		ReplyToCommand(client, "%s%s is already on the server (or not a valid map name).", TITAN_TAG_PLAIN, map);

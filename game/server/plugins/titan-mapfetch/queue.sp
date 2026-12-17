@@ -157,7 +157,7 @@ public void OnEnsureResponse(HTTPResponse response, any value, const char[] erro
 	{
 		if (StrEqual(status, "not_found"))
 		{
-			strcopy(reason, sizeof(reason), "it is not on the titan FastDL");
+			strcopy(reason, sizeof(reason), "no map has that name on this server, the titan FastDL or the Workshop map list");
 		}
 		else if (StrEqual(status, "no_space"))
 		{
@@ -177,6 +177,13 @@ public void OnEnsureResponse(HTTPResponse response, any value, const char[] erro
 		return;
 	}
 	PrintToServer("[titan-mapfetch] %s: %s", map, status);
+	if (NeedsFetch(map))
+	{
+		// The helper has the file but the game does not see it: asking again would never end.
+		Done(job, false, "the game does not see the downloaded file");
+		Pump();
+		return;
+	}
 	g_iPos++;
 	Pump();
 }
