@@ -45,6 +45,7 @@ export * from "./game-store";
 export * from "./github";
 export * from "./guilds";
 export * from "./inventory";
+export * from "./ip-bans";
 export * from "./item-changes";
 export * from "./item-history";
 export * from "./items";

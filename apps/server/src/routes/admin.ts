@@ -18,6 +18,7 @@
 //   POST   /users/:id/ban|unban          mod     bans (Better Auth admin plugin); long bans and
 //                                                 unbans of others' bans go to a staff vote
 //   /ban-reviews/*                        mod     staff votes on bans, see ./admin/ban-reviews.ts
+//   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/balance            root    wallet adjustment (ledger reason "admin", Idempotency-Key = ledger ref)
 //   GET    /users/:id/creator            mod     creator tag (YouTuber / Twitch Streamer chat prefix)
@@ -49,6 +50,7 @@ import { economyAdminRoutes } from "./admin/economy";
 import { emailRoutes } from "./admin/email";
 import { feedsRoutes } from "./admin/feeds";
 import { flagsAdminRoutes } from "./admin/flags";
+import { ipBanRoutes } from "./admin/ip-bans";
 import { ledgerAdminRoutes } from "./admin/ledger";
 import { queuesRoutes } from "./admin/queues";
 import { isRoot } from "./admin/shared";
@@ -97,6 +99,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
+	.route("/", ipBanRoutes)
 	.route("/", creatorRoutes)
 	.route("/", staffRoutes)
 	.route("/", feedsRoutes)

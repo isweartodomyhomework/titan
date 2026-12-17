@@ -8,7 +8,11 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 
 | type | domain | class | immediate |
 |---|---|---|---|
+| `admin.anticheat.ban` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.anticheat.ipban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.ban` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.ip.ban` | [server-admin](./api/server-admin.md) | `admin` | no |
+| `admin.ip.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.log` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `admin.unban` | [server-admin](./api/server-admin.md) | `admin` | no |
 | `casino.bounty.claim` | [casino](./api/casino.md) | `casino` | yes |

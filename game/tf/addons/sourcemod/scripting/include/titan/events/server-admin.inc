@@ -10,10 +10,30 @@
 
 // ---- event types (use with TitanAPI_Emit*) ----
 
+// admin.anticheat.ban [admin], v1
+#define TITAN_EV_ADMIN_ANTICHEAT_BAN "admin.anticheat.ban"
+#define TITAN_EV_ADMIN_ANTICHEAT_BAN_CLASS "admin"
+#define TITAN_EV_ADMIN_ANTICHEAT_BAN_FLAGS TitanEmit_Default
+
+// admin.anticheat.ipban [admin] server-scoped, v1
+#define TITAN_EV_ADMIN_ANTICHEAT_IPBAN "admin.anticheat.ipban"
+#define TITAN_EV_ADMIN_ANTICHEAT_IPBAN_CLASS "admin"
+#define TITAN_EV_ADMIN_ANTICHEAT_IPBAN_FLAGS (TitanEmit_ServerScoped)
+
 // admin.ban [admin], v1
 #define TITAN_EV_ADMIN_BAN "admin.ban"
 #define TITAN_EV_ADMIN_BAN_CLASS "admin"
 #define TITAN_EV_ADMIN_BAN_FLAGS TitanEmit_Default
+
+// admin.ip.ban [admin], v1
+#define TITAN_EV_ADMIN_IP_BAN "admin.ip.ban"
+#define TITAN_EV_ADMIN_IP_BAN_CLASS "admin"
+#define TITAN_EV_ADMIN_IP_BAN_FLAGS TitanEmit_Default
+
+// admin.ip.unban [admin], v1
+#define TITAN_EV_ADMIN_IP_UNBAN "admin.ip.unban"
+#define TITAN_EV_ADMIN_IP_UNBAN_CLASS "admin"
+#define TITAN_EV_ADMIN_IP_UNBAN_FLAGS TitanEmit_Default
 
 // admin.log [admin], v1
 #define TITAN_EV_ADMIN_LOG "admin.log"

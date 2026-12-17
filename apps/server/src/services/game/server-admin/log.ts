@@ -11,8 +11,9 @@ import type { mongoose } from "@hype/db";
 import { GameAlertModel, ServerLogModel } from "@hype/db";
 import { adminLog } from "@hype/game-contract";
 
-import { registerEvent } from "../core/registry";
+import { registerEvent, storePayloadAs } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
+import { hideIps, hidePayloadIps } from "./ip-bans";
 import { postAdminDiscord } from "./notify";
 
 type SkipKind = "banCheckSkipped" | "rolesCheckSkipped";
@@ -79,15 +80,19 @@ export const flagBanCheckSkipped = (
 	flagCheckSkipped("banCheckSkipped", server, reason, at, session);
 
 export function registerAdminLog(): void {
+	// The game events view keeps these 400 days: no address in a message.
+	storePayloadAs(adminLog, hidePayloadIps);
 	registerEvent(adminLog, async (ctx, p, session) => {
 		if (!ctx.steamId) {
 			return ctx.reject("NO_ACTOR");
 		}
 		const name = p.name || ctx.profile?.name || "";
 		const skip = isSkipKind(p.kind) ? p.kind : null;
+		// Moderators read this log: no address, wherever the plugin left one (#673).
+		const text = hideIps(p.message);
 		const message = skip
-			? `"${name} <${ctx.steamId}><>" ${SKIPS[skip].log}${p.message ? `: ${p.message}` : ""}`
-			: p.message;
+			? `"${name} <${ctx.steamId}><>" ${SKIPS[skip].log}${text ? `: ${text}` : ""}`
+			: text;
 		const [doc] = await ServerLogModel.create(
 			[
 				{
@@ -104,18 +109,12 @@ export function registerAdminLog(): void {
 		);
 		const opened =
 			!!skip &&
-			(await flagCheckSkipped(
-				skip,
-				ctx.server,
-				p.message,
-				ctx.occurredAt,
-				session
-			));
+			(await flagCheckSkipped(skip, ctx.server, text, ctx.occurredAt, session));
 		if (skip && opened) {
 			// Best effort, outside the transaction's fate: never throws.
 			postAdminDiscord(
 				SKIPS[skip].title,
-				`${ctx.server.name}: ${SKIPS[skip].discord.replace("%s", p.message || "unknown")}`
+				`${ctx.server.name}: ${SKIPS[skip].discord.replace("%s", text || "unknown")}`
 			).catch(() => undefined);
 		}
 		ctx.audit({

@@ -12,6 +12,8 @@
 //   servers only): the SourceBans++ `SBPP_OnBanPlayer` mirror until SBPP is
 //   retired, and the basebans `OnBanClient`/`OnBanIdentity`/`OnRemoveBan`
 //   forwards after cutover. Ban hammer announcement (legacy titan/event.sp);
+// - StAC anti-cheat bans and IP bans (`sm_banip`) go to the website too; a
+//   banned address is refused at connect, also while the API is down (#673);
 // - staff actions logged with `LogAction` become `admin.log` (OnLogAction);
 // - Titan+ expiry reminder at round end (legacy role.sp);
 // - admin commands of legacy titan/admin/* and sm_hiddenurl.
@@ -37,13 +39,20 @@
 #include <sourcebanspp>
 #define REQUIRE_PLUGIN
 
+#include "titan-api/sha256.sp"
 #include "titan-admin/globals.sp"
 #include "titan-admin/steamid.sp"
 #include "titan-admin/roles.sp"
 #include "titan-admin/bans.sp"
+#include "titan-admin/ipbans.sp"
+#include "titan-admin/anticheat.sp"
 #include "titan-admin/log.sp"
 #include "titan-admin/plus.sp"
 #include "titan-admin/commands.sp"
+#if defined TITAN_LIVETEST
+#include <titan/test>
+#include "titan-admin/livetest.sp"
+#endif
 
 public Plugin myinfo =
 {
@@ -58,8 +67,13 @@ public void OnPluginStart()
 {
 	LoadTranslations("common.phrases");
 	Roles_Init();
+	IpBans_Init();
+	Anticheat_Init();
 	Plus_Init();
 	AdminCommands_Init();
+#if defined TITAN_LIVETEST
+	LiveTest_Init();
+#endif
 	AutoExecConfig(true, "titan-admin");
 }
 
@@ -74,6 +88,7 @@ public void OnAllPluginsLoaded()
 		{
 			Roles_Apply(client);
 			Bans_Check(client, false);
+			IpBans_Check(client);
 		}
 	}
 }
@@ -122,6 +137,7 @@ public void OnClientPostAdminCheck(int client)
 	{
 		LogError("banCheckSkipped: titan-api is not loaded, %L joined without a ban check", client);
 	}
+	IpBans_Check(client);
 }
 
 public Action OnClientPreAdminCheck(int client)
@@ -135,6 +151,11 @@ public void OnRebuildAdminCache(AdminCachePart part)
 	{
 		Roles_OnAdminCacheRebuilt();
 	}
+}
+
+public void TitanAPI_OnBootstrap()
+{
+	IpBans_OnBootstrap();
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

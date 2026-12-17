@@ -34,6 +34,7 @@ import {
 	ScrollTextIcon,
 	ServerIcon,
 	SettingsIcon,
+	ShieldBanIcon,
 	ShieldIcon,
 	ShoppingCartIcon,
 	SparklesIcon,
@@ -121,6 +122,13 @@ export const adminNavGroups: AdminNavGroup[] = [
 				minRole: "mod",
 				queue: "banReviews",
 				title: "Ban reviews",
+			},
+			{
+				description: "Addresses kept off the game servers",
+				href: "/admin/ip-bans",
+				icon: ShieldBanIcon,
+				minRole: "mod",
+				title: "IP bans",
 			},
 			{
 				description: "Who has Titan+ now, since when and until when",
@@ -469,30 +477,3 @@ export function visibleAdminNavGroups(
 		}))
 		.filter((g) => g.items.length > 0);
 }
-
-const ALL_ADMIN_HREFS: string[] = adminNavGroups.flatMap((g) =>
-	g.items.map((i) => i.href as string)
-);
-
-const matches = (pathname: string, href: string) =>
-	href === "/admin"
-		? pathname === "/admin"
-		: pathname === href || pathname.startsWith(`${href}/`);
-
-/**
- * The nav entry for `pathname`: the longest matching href, so
- * /admin/servers/logs highlights "Server logs" only, not "Game servers".
- * (/admin/servers/news is an old address that redirects to News.)
- */
-export function activeAdminHref(pathname: string): string | null {
-	let best: string | null = null;
-	for (const href of ALL_ADMIN_HREFS) {
-		if (matches(pathname, href) && (!best || href.length > best.length)) {
-			best = href;
-		}
-	}
-	return best;
-}
-
-export const isActiveAdminPath = (pathname: string, href: string): boolean =>
-	activeAdminHref(pathname) === href;

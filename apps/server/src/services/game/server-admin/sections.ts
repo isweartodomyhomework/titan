@@ -5,6 +5,7 @@ import {
 	bansSection,
 	commandsSection,
 	contentSection,
+	ipBansSection,
 	rolesSection,
 	serverInfoSection,
 	sponsorSection,
@@ -18,6 +19,7 @@ import {
 	registerSnapshotSection,
 } from "../core/registry";
 import { loadBans } from "./bans";
+import { ipBansSectionBody } from "./ip-bans";
 import {
 	commandsSectionBody,
 	contentSectionBody,
@@ -59,6 +61,9 @@ export function registerServerAdminSections(): void {
 	});
 	registerServerSection(contentSection.name, {
 		load: () => contentSectionBody(),
+	});
+	registerServerSection(ipBansSection.name, {
+		load: ({ server }) => ipBansSectionBody(server),
 	});
 
 	// Website edits reach connected players without waiting for the 10 min revalidation.

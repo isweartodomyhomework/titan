@@ -7,6 +7,158 @@ Owned by this domain. Contract source:
 
 ## Events
 
+### `admin.anticheat.ban`
+
+StAC banned the event's player. The player must be on the calling server now or less than 1 h ago, and a server may write at most 20 StAC bans per hour (`RATE_LIMITED`). Writes a website `Ban` without an issuing staff member and with the reason prefixed `[StAC]`; `withIp` also bans the public IP of the player's join record (`IpBan`, staff-only). Permanent or longer bans are capped to 7 days like in-game staff bans (`capped`). Mirrors the ban onto `User.banned*`, revokes web sessions, logs a `ServerLog` (name "StAC") and posts to the staff Discord webhook. Lifting the ban frees the SteamID and the IP.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | player | 1 | 2/min per player, 10/min per server | 400 d | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5256000
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "targetName": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "withIp": {
+      "default": true,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "minutes",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "banId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "capped": {
+      "default": false,
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "permanent": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "banId",
+    "expiresAt",
+    "permanent"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `admin.anticheat.ipban`
+
+StAC banned a client whose SteamID it could not verify (its `sm_addban` / `sm_banip` fallback): only the IP is banned, for at most 7 days, because an unverified SteamID may belong to someone else. Counts towards the server's 20 StAC bans per hour. Private addresses are `rejected BAD_IP`.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | server | 1 | 10/min per server | 400 d, payload 24 h | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ip": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[0-9a-fA-F.:]+$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5256000
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1024
+    }
+  },
+  "required": [
+    "ip",
+    "minutes",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "capped": {
+      "default": false,
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ipBanId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "expiresAt",
+    "ipBanId"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### `admin.ban`
 
 In-game ban by the event's player (the actor). Requires the ban right (`User.role` ≥ mod or SourceMod flag `d`/`z` from the core `RoleGrant`, the single staff record that `User.role` is derived from), the actor's session on the calling server open for at least 2 min (`ADMIN_ACTOR_MIN_SESSION_SECONDS`), the target on that server now or less than 1 h ago, and at most 10 in-game bans per actor and hour (`RATE_LIMITED`). Permanent or longer bans are capped to 7 days (`ADMIN_INGAME_BAN_MAX_MINUTES`; the result says `capped`); extending them is a website action. Writes the authoritative website `Ban`, mirrors it onto `User.banned*`, revokes the target's web sessions, logs a `ServerLog` and notifies the actor (notification + optional Discord webhook `GAME_ADMIN_DISCORD_WEBHOOK`).
@@ -48,6 +200,10 @@ Payload:
     },
     "targetSteamId": {
       "type": "string"
+    },
+    "withIp": {
+      "default": false,
+      "type": "boolean"
     }
   },
   "required": [
@@ -93,6 +249,137 @@ Result:
     "banId",
     "expiresAt",
     "permanent"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `admin.ip.ban`
+
+In-game IP ban by the event's player (`sm_banip` with an address that is not exactly one connected player; a connected player gets `admin.ban {withIp}`). Needs the ban right on every server (an IP ban reaches them all; `OUTSIDE_STAFF_SCOPE` for staff limited to some), a session of at least 2 min and at most 10 IP bans per actor and hour. Capped to 7 days like `admin.ban`. Writes an `IpBan`; the staff log and Discord name it by id, never by address.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | player | 1 | 10/min per player, 60/min per server | 400 d, payload 24 h | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ip": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[0-9a-fA-F.:]+$"
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5256000
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1024
+    }
+  },
+  "required": [
+    "ip",
+    "minutes",
+    "reason"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "capped": {
+      "default": false,
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ipBanId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "expiresAt",
+    "ipBanId"
+  ],
+  "additionalProperties": false
+}
+```
+
+### `admin.ip.unban`
+
+In-game IP unban by the event's player (`sm_unban <ip>`; needs the unban right). Lifts the IP bans the actor issued; a player's own ban stays. One issued by someone else or by StAC is lifted on the website (`WEB_UNBAN_REQUIRED`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `admin` | no | – | player | 1 | 10/min per player, 60/min per server | 400 d, payload 24 h | titan-admin |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ip": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[0-9a-fA-F.:]+$"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 1024
+    }
+  },
+  "required": [
+    "ip"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "revoked": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "revoked"
   ],
   "additionalProperties": false
 }
@@ -866,6 +1153,37 @@ Rev of the download/precache list (`GameContentFile`, legacy `file`); the list i
   "required": [
     "files",
     "rev"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Server section `ipbans`
+
+Active IP bans (`IpBan`, at most 500: staff bans and the longest first, StAC's last) as salted hashes, sent only to servers with the `admin` capability (official). `titan-admin` refuses a joining player whose IP hash is listed, also while the API is down (cached bootstrap).
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "hashes": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4102444800
+      }
+    },
+    "salt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hashes",
+    "salt"
   ],
   "additionalProperties": false
 }

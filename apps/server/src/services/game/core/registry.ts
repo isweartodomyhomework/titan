@@ -149,6 +149,33 @@ export function registerGameEventHandler<P extends z.ZodType>(
 export const getEventHandler = (type: string): RegisteredEvent | undefined =>
 	events.get(type);
 
+/** The payload copy a type's `GameEvent` row keeps (applied or terminal). */
+export type StoredPayload = (
+	payload: Record<string, unknown>
+) => Record<string, unknown>;
+
+const storedPayloads = new Map<string, StoredPayload>();
+
+/**
+ * Trim what the `GameEvent` rows of an event type keep of its payload (e.g.
+ * addresses out of staff texts). The handler still gets the payload as sent.
+ */
+export function storePayloadAs(
+	def: { type: string },
+	keep: StoredPayload
+): void {
+	storedPayloads.set(def.type, keep);
+}
+
+/** What the `GameEvent` row of a `type` event keeps of its payload. */
+export function storedPayload(
+	type: string,
+	payload: Record<string, unknown>
+): Record<string, unknown> {
+	const keep = storedPayloads.get(type);
+	return keep ? keep(payload) : payload;
+}
+
 /* -------------------------------- counters -------------------------------- */
 
 export interface CounterEntryInput {

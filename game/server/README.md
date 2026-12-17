@@ -194,6 +194,13 @@ The settings are `game/server/cfg/stac.cfg`, installed again on each run. x1000 
 plugins change fire rates, speed and view angles, which a strict setting would take for cheats. Its
 `webcon` extension is left out.
 
+If a limit in `stac.cfg` is turned on, StAC's bans go to the website through `titan-admin`, not to
+`banned_user.cfg` (titantf/titan#673): 7 days for the account and the player's IP address, with a reason that starts
+with `[StAC]`. Staff see and lift them on titan.tf/admin. `titan_anticheat_ban_ip 0` in
+`cfg/sourcemod/titan-admin.cfg` leaves the address out. An admin's `sm_banip` and `sm_unban <ip>` in game use the
+same list (titan.tf/admin/ip-bans); in the server console they stay local to that server.
+If the ban event cannot be queued (the website is offline, or titan-api is not loaded), SourceMod's own `sm_banip` runs with the typed length, which can be permanent: after an outage, check `listip` in the server console.
+
 ## MvM x1000 server
 
 Mann vs. Machine with TF2x1000, up to 10 defenders, and the Machine Attacks campaign (redmyclan's

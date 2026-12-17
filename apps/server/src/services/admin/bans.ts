@@ -49,6 +49,11 @@ export interface WebBanInput {
 	expiresInDays?: number;
 	/** Custom length; wins over `expiresInDays`. */
 	expiresInMinutes?: number;
+	/** More writes in the ban's own transaction (the IP ban of ./ip-bans.ts). */
+	inTransaction?: (
+		banId: string,
+		session: mongoose.ClientSession
+	) => Promise<void>;
 	reason: string;
 	/** Unset/`["*"]`: every server and the website; else those game servers only. */
 	servers?: string[];
@@ -197,6 +202,7 @@ export async function banFromWebsite(
 			now,
 			session
 		);
+		await input.inTransaction?.(id ?? String(target.id), session);
 		return id ?? String(target.id);
 	});
 	if (closed) {

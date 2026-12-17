@@ -338,6 +338,14 @@ export const SUITES: Suite[] = [
 	},
 	{
 		about:
+			"titan-admin hides every IP address in staff log lines and ban reasons",
+		name: "ipmask",
+		async run(ctx) {
+			await pluginSuite(ctx, "ipmask", "sm_titantest_ipmask", 30_000);
+		},
+	},
+	{
+		about:
 			"on an mvm_ map, the !mission menu lists the map's missions and RED bots vote the mission over (passed, failed, cooldown, during a wave, admin)",
 		name: "mvm",
 		async run(ctx) {

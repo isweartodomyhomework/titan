@@ -9,12 +9,18 @@ import {
 	BanModel,
 	GameAlertModel,
 	GameServerModel,
+	IpBanModel,
 	RoleGrantModel,
 	UserModel,
 } from "@hype/db";
 
 import type { App } from "../../../app";
 import { banFromWebsite } from "../../admin/bans";
+import {
+	banIpFromWebsite,
+	banPlayerWithIp,
+	liftIpBan,
+} from "../../admin/ip-bans";
 import { upsertStaff } from "../../admin/staff";
 import { createSimServer, type SimServer } from "../testing/sim";
 import { staffRights } from "./roles";
@@ -274,6 +280,46 @@ describe("bans by staff limited to some servers", () => {
 			.select({ banned: 1 })
 			.lean();
 		expect(user?.banned ?? false).toBe(false);
+	});
+
+	test("an IP ban reaches every server: staff limited to some can't set or lift one", async () => {
+		await limitedMod();
+		const actor = { id: await userIdOf(MOD), name: "Mod", steamId: MOD };
+		const ip = "192.0.2.10";
+		expect(
+			await codeOf(
+				banIpFromWebsite(actor, { expiresInDays: 7, ip, reason: "Evasion" })
+			)
+		).toBe("OUTSIDE_STAFF_SCOPE");
+		expect(
+			await codeOf(
+				banPlayerWithIp(actor, {
+					expiresInDays: 1,
+					reason: "Cheating",
+					target: {
+						id: String(await userIdOf(PLAYER)),
+						label: "Victim",
+						steamId: PLAYER,
+					},
+				})
+			)
+		).toBe("OUTSIDE_STAFF_SCOPE");
+		expect(await IpBanModel.countDocuments()).toBe(0);
+		expect(await BanModel.countDocuments({ steamId: PLAYER })).toBe(0);
+
+		// Set by someone else (here: by nobody, as a StAC ban is).
+		const other = await IpBanModel.create({
+			ip,
+			reason: "Evasion",
+			source: "stac",
+		});
+		expect(
+			await codeOf(
+				liftIpBan({ ...actor, role: "admin" }, String(other._id), "Appeal")
+			)
+		).toBe("OUTSIDE_STAFF_SCOPE");
+		const row = await IpBanModel.findById(other._id).lean();
+		expect(row?.revokedAt ?? null).toBeNull();
 	});
 
 	test("staff limited to a mode may ban on a server of that mode", async () => {

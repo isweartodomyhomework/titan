@@ -125,6 +125,11 @@ export const AdminBanPayload = z
 		source: z.enum(ADMIN_BAN_SOURCES).default("titan"),
 		targetName: optionalText(64),
 		targetSteamId: SteamId64,
+		/**
+		 * Also ban the IP of the target's join record (`sm_banip` on a player).
+		 * Ignored for staff limited to some servers: an IP ban reaches them all.
+		 */
+		withIp: z.boolean().default(false),
 	})
 	.strict();
 

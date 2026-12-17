@@ -39,7 +39,7 @@ import { handleFailure } from "./event-failure";
 import { checkInTransaction, checkLimits } from "./event-limits";
 import { payloadHash } from "./event-payload";
 import { eventRowFields } from "./event-rows";
-import { getEventHandler } from "./registry";
+import { getEventHandler, storedPayload } from "./registry";
 import { answerStored, findStoredRow } from "./stored-answers";
 import { runEventTransaction } from "./tx";
 import type { ObjectId } from "./types";
@@ -112,8 +112,12 @@ export async function applyEvent(
 							...row,
 							_id: gameEventId,
 							appliedAt: b.receivedAt,
-							// The parsed payload (unknown keys stripped by the contract schema).
-							payload: payload as Record<string, unknown>,
+							// The parsed payload (unknown keys stripped by the contract
+							// schema), trimmed by the type's `storedPayload`.
+							payload: storedPayload(
+								env.type,
+								payload as Record<string, unknown>
+							),
 							status: "applied",
 						},
 					],

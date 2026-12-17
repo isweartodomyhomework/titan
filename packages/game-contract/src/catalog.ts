@@ -100,6 +100,8 @@ export const SERVER_SECTIONS = {
 	community: "challenges-contracts",
 	content: "server-admin",
 	dodgeball: "presentation-gamemodes",
+	/** Salted hashes of banned IPs (official servers only). */
+	ipbans: "server-admin",
 	law: "quests-law",
 	seasonal: "presentation-gamemodes",
 	server: "server-admin",

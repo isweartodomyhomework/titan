@@ -20,9 +20,13 @@
 // (`OnBanClient`, `OnBanIdentity`, `OnRemoveBan`) become `admin.ban` /
 // `admin.unban` of the acting admin. A basebans ban that the website accepts
 // is not stored locally (so a website unban lifts it); when the website
-// rejects it the local ban is written as a fallback.
+// cannot be reached the local ban is written as a fallback (Bans_Fallback);
+// a refusal bans nothing here. Bans by address go through ipbans.sp, StAC's
+// own bans through anticheat.sp.
 
 #define BAN_FALLBACK_COMMAND "titan-admin-fallback"
+/** A local fallback ban of an address ends: 7 days at most (ADMIN_INGAME_BAN_MAX_MINUTES). */
+#define BAN_FALLBACK_IP_MAX_MINUTES 10080
 #define BAN_DEV_RESTRICTED "DEV_SERVER_RESTRICTED"
 #define BAN_RETRY_FIRST_SECONDS 15.0
 #define BAN_RETRY_MAX_TRIES 5
@@ -232,9 +236,10 @@ static void Bans_Announce(int target)
 
 /**
  * Queue `admin.ban` for `target` by `actor`. `fallbackAuth` (Steam2) is
- * banned locally when the website rejects it ("" = no fallback).
+ * banned locally when the website cannot be reached ("" = no fallback). `withIp` bans
+ * the target's address too (sm_banip); the fallback is then that address.
  */
-static bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] targetName, int minutes, const char[] reason, const char[] source, const char[] fallbackAuth)
+bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] targetName, int minutes, const char[] reason, const char[] source, const char[] fallbackAuth, bool withIp = false)
 {
 	if (!Admin_IsHuman(actor) || !Admin_CanEmit())
 	{
@@ -242,12 +247,7 @@ static bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] tar
 	}
 	char name[MAX_NAME_LENGTH], text[256];
 	GetClientName(actor, name, sizeof(name));
-	strcopy(text, sizeof(text), reason);
-	TrimString(text);
-	if (text[0] == '\0')
-	{
-		strcopy(text, sizeof(text), "No reason given");
-	}
+	Bans_Reason(reason, text, sizeof(text));
 	JSONObject payload = new JSONObject();
 	payload.SetString("targetSteamId", targetSteamId);
 	payload.SetString("targetName", targetName);
@@ -255,11 +255,11 @@ static bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] tar
 	payload.SetString("reason", text);
 	payload.SetString("source", source);
 	payload.SetString("name", name);
-	DataPack pack = new DataPack();
-	pack.WriteCell(GetClientUserId(actor));
-	pack.WriteCell(minutes);
-	pack.WriteString(fallbackAuth);
-	pack.WriteString(text);
+	if (withIp)
+	{
+		payload.SetBool("withIp", true);
+	}
+	DataPack pack = Bans_Pack(actor, minutes, fallbackAuth, text);
 	bool queued = TitanAPI_EmitWithCallback(actor, TITAN_EV_ADMIN_BAN, payload, TITAN_EV_ADMIN_BAN_FLAGS, Bans_OnBanResult, pack);
 	delete payload;
 	if (!queued)
@@ -267,6 +267,29 @@ static bool Bans_EmitBan(int actor, const char[] targetSteamId, const char[] tar
 		delete pack;
 	}
 	return queued;
+}
+
+/** The reason an event carries: never empty, no IP address. */
+void Bans_Reason(const char[] reason, char[] text, int maxlen)
+{
+	strcopy(text, maxlen, reason);
+	IpBans_Redact(text, maxlen);
+	TrimString(text);
+	if (text[0] == '\0')
+	{
+		strcopy(text, maxlen, "No reason given");
+	}
+}
+
+/** What Bans_OnBanResult reads. `fallback`: Steam2 id or address to ban locally while the website is offline. */
+DataPack Bans_Pack(int actor, int minutes, const char[] fallback, const char[] reason)
+{
+	DataPack pack = new DataPack();
+	pack.WriteCell(GetClientUserId(actor));
+	pack.WriteCell(minutes);
+	pack.WriteString(fallback);
+	pack.WriteString(reason);
+	return pack;
 }
 
 public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any data)
@@ -279,6 +302,7 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 	pack.ReadString(fallback, sizeof(fallback));
 	pack.ReadString(reason, sizeof(reason));
 	delete pack;
+	IpBans_Settle(fallback, status);
 	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
 	{
 		if (actor > 0)
@@ -303,10 +327,26 @@ public void Bans_OnBanResult(TitanEventStatus status, const char[] eventId, cons
 	{
 		PrintToChat(actor, "%sThe website did not record the ban (%s).", TITAN_CHAT_TAG, code[0] != '\0' ? code : "offline");
 	}
-	if (fallback[0] != '\0')
+	Bans_Fallback(status, fallback, minutes, reason, actor);
+}
+
+/**
+ * The local SourceMod ban, only when the website could not be reached
+ * (offline, expired, dropped). A refusal (no right, RATE_LIMITED, BAD_IP)
+ * bans nothing. An address is banned for 7 days at most.
+ */
+void Bans_Fallback(TitanEventStatus status, const char[] identity, int minutes, const char[] reason, int actor)
+{
+	if (status == TitanEvent_Rejected || identity[0] == '\0')
 	{
-		BanIdentity(fallback, minutes, BANFLAG_AUTHID, reason, BAN_FALLBACK_COMMAND, actor);
+		return;
 	}
+	bool byIp = IpBans_IsPublic(identity);
+	if (byIp && (minutes <= 0 || minutes > BAN_FALLBACK_IP_MAX_MINUTES))
+	{
+		minutes = BAN_FALLBACK_IP_MAX_MINUTES;
+	}
+	BanIdentity(identity, minutes, byIp ? BANFLAG_IP : BANFLAG_AUTHID, reason, BAN_FALLBACK_COMMAND, actor);
 }
 
 static void Bans_EmitUnban(int actor, const char[] targetSteamId)
@@ -334,6 +374,11 @@ public void SBPP_OnBanPlayer(int admin, int target, int time, const char[] reaso
 		return;
 	}
 	Bans_Announce(target);
+	if (Anticheat_IsBan(admin, "", reason))
+	{
+		Anticheat_BanClient(target, time, reason);
+		return;
+	}
 	char steamId[32], targetName[MAX_NAME_LENGTH];
 	if (g_bApi && TitanAPI_GetSteamId64(target, steamId, sizeof(steamId)))
 	{
@@ -352,6 +397,10 @@ public Action OnBanClient(int client, int time, int flags, const char[] reason, 
 		return Plugin_Continue;
 	}
 	Bans_Announce(client);
+	if (Anticheat_IsBan(view_as<int>(source), command, reason))
+	{
+		return Anticheat_BanClient(client, time, reason) ? Plugin_Handled : Plugin_Continue;
+	}
 	char steamId[32], steam2[64], targetName[MAX_NAME_LENGTH];
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId))
 		|| !GetClientAuthId(client, AuthId_Steam2, steam2, sizeof(steam2)))
@@ -368,6 +417,14 @@ public Action OnBanIdentity(const char[] identity, int time, int flags, const ch
 	if (g_bSbpp || StrEqual(command, BAN_FALLBACK_COMMAND))
 	{
 		return Plugin_Continue;
+	}
+	if (Anticheat_IsBan(view_as<int>(source), command, reason))
+	{
+		return Anticheat_BanIdentity(identity, time, reason) ? Plugin_Handled : Plugin_Continue;
+	}
+	if (flags & BANFLAG_IP)
+	{
+		return IpBans_OnStaffBan(view_as<int>(source), identity, time, reason) ? Plugin_Handled : Plugin_Continue;
 	}
 	char steamId[32];
 	if (SteamId_To64(identity, steamId, sizeof(steamId)))
@@ -388,6 +445,10 @@ public Action OnRemoveBan(const char[] identity, int flags, const char[] command
 	if (SteamId_To64(identity, steamId, sizeof(steamId)))
 	{
 		Bans_EmitUnban(view_as<int>(source), steamId);
+	}
+	else if (flags & BANFLAG_IP)
+	{
+		IpBans_OnStaffUnban(view_as<int>(source), identity);
 	}
 	return Plugin_Continue;
 }

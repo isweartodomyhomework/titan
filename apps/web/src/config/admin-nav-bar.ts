@@ -5,11 +5,8 @@ import {
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { Route } from "next";
 
-import {
-	type AdminNavGroup,
-	activeAdminHref,
-	visibleAdminNavGroups,
-} from "./admin-nav";
+import { type AdminNavGroup, visibleAdminNavGroups } from "./admin-nav";
+import { activeAdminHref } from "./admin-nav-active";
 
 /**
  * The staff console's phone bar (below `md`, components/admin/

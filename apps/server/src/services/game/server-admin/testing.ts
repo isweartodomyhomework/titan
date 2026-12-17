@@ -17,6 +17,7 @@ export const SERVER_ADMIN_MODELS = [
 	"GameContentFile",
 	"GameWelcome",
 	"HeartbeatSeed",
+	"IpBan",
 	"RconCommand",
 	"RoleGrant",
 	"ServerCommand",

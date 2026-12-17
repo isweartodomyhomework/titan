@@ -15,6 +15,7 @@ import type { BatchState } from "./batch-state";
 import { isDuplicateKey } from "./errors";
 import { payloadHash, terminalPayload } from "./event-payload";
 import { DAY_MS, HOUR_MS } from "./rate-windows";
+import { storedPayload } from "./registry";
 import { answerExisting, findStoredRow } from "./stored-answers";
 import type { ObjectId } from "./types";
 
@@ -124,6 +125,7 @@ export async function storeTerminal(
 	env: RowEnvelope & Pick<EventEnvelope, "occurredAt" | "payload">,
 	input: TerminalInput
 ): Promise<EventResult> {
+	const kept = terminalPayload(env.payload);
 	const doc = {
 		...eventRowFields(b, env, {
 			...input,
@@ -132,7 +134,7 @@ export async function storeTerminal(
 		code: input.code,
 		extra: input.extra,
 		message: input.message?.slice(0, 500),
-		payload: terminalPayload(env.payload),
+		payload: kept && storedPayload(env.type, kept),
 		status: input.status,
 	};
 	try {

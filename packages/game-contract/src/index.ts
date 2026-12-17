@@ -19,6 +19,7 @@ export * from "./domains/players-chat";
 export * from "./domains/presentation-gamemodes";
 export * from "./domains/quests-law";
 export * from "./domains/server-admin";
+export * from "./domains/server-admin-anticheat";
 export * from "./domains/server-hop";
 export * from "./domains/server-status";
 export * from "./domains/store";

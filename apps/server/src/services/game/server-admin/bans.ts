@@ -36,7 +36,8 @@ import { getActiveBan } from "../../core/bans";
 import { emailBanNotice } from "../../email/triggers";
 import { banCleanupNote, closeTradingOnBan } from "../../market/ban-cleanup";
 import type { EventCtx } from "../core/registry";
-import { registerEvent } from "../core/registry";
+import { registerEvent, storePayloadAs } from "../core/registry";
+import { banStaffJoinIp, hideIps, hidePayloadIps } from "./ip-bans";
 import { notifyActor, postAdminDiscord } from "./notify";
 import { canTarget, staffRights } from "./roles";
 import { toUnix } from "./util";
@@ -69,7 +70,7 @@ export async function loadBans(
 }
 
 /** The actor of an admin event (the event's player). */
-function actorOf(ctx: EventCtx, name: string) {
+export function actorOf(ctx: EventCtx, name: string) {
 	if (!(ctx.steamId && ctx.userId)) {
 		return ctx.reject("NO_ACTOR", "Admin events need an acting player");
 	}
@@ -81,7 +82,7 @@ function actorOf(ctx: EventCtx, name: string) {
 }
 
 /** The target was on the calling server at `occurredAt` or left it < 1 h before. */
-async function assertTargetWasHere(
+export async function assertTargetWasHere(
 	ctx: EventCtx,
 	targetSteamId: string
 ): Promise<void> {
@@ -113,7 +114,7 @@ async function assertTargetWasHere(
  * established (not opened in the same breath as the ban), and one actor may
  * only issue a few in-game bans per hour.
  */
-async function assertActorEstablished(
+export async function assertActorEstablished(
 	ctx: EventCtx,
 	actorId: mongoose.Types.ObjectId
 ): Promise<void> {
@@ -152,7 +153,7 @@ function lengthText(minutes: number): string {
  * (null and "" for a SteamID that has no website account yet: the ban is
  * mirrored at their first sign-in).
  */
-async function mirrorUserBan(
+export async function mirrorUserBan(
 	targetSteamId: string,
 	ban: { expiresAt: Date; reason: string },
 	now: Date,
@@ -336,7 +337,11 @@ async function announceUnban(
 }
 
 export function registerBanEvents(): void {
-	registerEvent(adminBan, async (ctx, p, session) => {
+	// The game events view keeps these 400 days: no address in a reason.
+	storePayloadAs(adminBan, hidePayloadIps);
+	storePayloadAs(adminUnban, hidePayloadIps);
+	registerEvent(adminBan, async (ctx, payload, session) => {
+		const p = { ...payload, reason: hideIps(payload.reason) };
 		const actor = actorOf(ctx, p.name);
 		const { rights, targetUserId } = await assertMayBan(
 			ctx,
@@ -383,10 +388,16 @@ export function registerBanEvents(): void {
 					session
 				);
 
+		const ipNote = await banStaffJoinIp(
+			ctx,
+			p,
+			{ banId: ban._id, bannedById: actor.id, expiresAt },
+			scoped
+		);
 		const target = p.targetName
 			? `"${p.targetSteamId}" (${p.targetName})`
 			: `"${p.targetSteamId}"`;
-		const via = p.source === "sbpp" ? " [SourceBans]" : "";
+		const via = `${p.source === "sbpp" ? " [SourceBans]" : ""}${ipNote}`;
 		const where = scoped ? " on the servers of their grant only" : "";
 		await logStaffAction(
 			actor,
@@ -463,7 +474,7 @@ export function registerBanEvents(): void {
 		if (revoked === 0) {
 			ctx.reject("NOT_BANNED", "The player has no active ban");
 		}
-		const reason = p.reason ? ` (${p.reason})` : "";
+		const reason = p.reason ? ` (${hideIps(p.reason)})` : "";
 		await announceUnban(ctx, actor, p.targetSteamId, reason, session);
 		ctx.touch(p.targetSteamId, "bans");
 		ctx.audit({ targetSteamId: p.targetSteamId });

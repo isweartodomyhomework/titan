@@ -68,7 +68,7 @@ const SECTIONS: LegalDocSection[] = [
 						[
 							"IP address and country when you join a game server",
 							"The game server, using a country database stored on the server",
-							"The country is shown to players when you join. The IP address arrives with the join record; nothing on our side reads it.",
+							"The country is shown to players when you join. The IP address arrives with the join record. Staff can ban it together with the account of a player who broke the rules, and our anti-cheat does so for a cheater; then we keep it to refuse joins from it.",
 						],
 						[
 							"Game history: when you join and leave which server and map, why you left, playtime, levels, stats and items",
@@ -308,6 +308,10 @@ const SECTIONS: LegalDocSection[] = [
 							"IP address and country from joining a game server",
 							"24 hours, inside the join record; the record itself is deleted after 30 days",
 						],
+						[
+							"A banned IP address",
+							"While the ban runs (a year at most) and 30 days after it ends. Only our admins can see it; game servers get a coded form.",
+						],
 						["Live presence on game servers", "90 days after you leave"],
 						[
 							"Chat lines",
@@ -481,7 +485,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-14"
+			updated="2026-12-17"
 		/>
 	);
 }

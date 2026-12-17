@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { activeAdminHref } from "@/config/admin-nav";
+import { activeAdminHref } from "@/config/admin-nav-active";
 import {
 	activeAdminSection,
 	adminBar,
