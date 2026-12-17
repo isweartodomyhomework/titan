@@ -51596,6 +51596,744 @@
 				"x-required-role": "discord-bot"
 			}
 		},
+		"/api/discord/bot/events": {
+			"get": {
+				"operationId": "get_api_discord_bot_events",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"events": {
+											"maxItems": 8,
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"allDay": {
+														"type": "boolean"
+													},
+													"endAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"going": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"id": {
+														"type": "string"
+													},
+													"live": {
+														"type": "boolean"
+													},
+													"startAt": {
+														"type": "string"
+													},
+													"title": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"allDay",
+													"endAt",
+													"going",
+													"id",
+													"live",
+													"startAt",
+													"title"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"events"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "Events for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Approved events (GET /api/events/range): the ones on now, then the next ones of the coming 14 days, at most 8.",
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/guild": {
+			"get": {
+				"operationId": "get_api_discord_bot_guild",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"guild": {
+													"type": "object",
+													"properties": {
+														"createdAt": {
+															"type": "string"
+														},
+														"description": {
+															"type": "string"
+														},
+														"joinMode": {
+															"type": "string"
+														},
+														"memberCap": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"memberCount": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"name": {
+															"type": "string"
+														},
+														"owner": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
+														"playtimeHours": {
+															"type": "number"
+														},
+														"position": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"score": {
+															"type": "number"
+														},
+														"tag": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"createdAt",
+														"description",
+														"joinMode",
+														"memberCap",
+														"memberCount",
+														"name",
+														"owner",
+														"playtimeHours",
+														"position",
+														"score",
+														"tag"
+													],
+													"additionalProperties": false
+												},
+												"lastWeek": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"of": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"place": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"score": {
+																	"type": "number"
+																}
+															},
+															"required": [
+																"of",
+																"place",
+																"score"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"top": {
+													"maxItems": 5,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"level": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"name": {
+																"type": "string"
+															},
+															"rank": {
+																"type": "string"
+															},
+															"xp": {
+																"type": "number"
+															}
+														},
+														"required": [
+															"level",
+															"name",
+															"rank",
+															"xp"
+														],
+														"additionalProperties": false
+													}
+												},
+												"status": {
+													"type": "string",
+													"const": "ok"
+												}
+											},
+											"required": [
+												"guild",
+												"lastWeek",
+												"top",
+												"status"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"const": "not_found"
+												}
+											},
+											"required": [
+												"status"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"const": "off"
+												}
+											},
+											"required": [
+												"status"
+											],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "A guild for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. A guild by tag, in any case (GET /api/guilds/{tag}): its summary, owner, top 5 members by XP and last week's guild contracts score. status \"off\": guilds are switched off on this site.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 16
+						}
+					}
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/inventory": {
+			"get": {
+				"operationId": "get_api_discord_bot_inventory",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"held": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"top": {
+													"maxItems": 5,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"count": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"image": {
+																"type": [
+																	"string",
+																	"null"
+																]
+															},
+															"name": {
+																"type": "string"
+															},
+															"price": {
+																"type": "number"
+															},
+															"quality": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"count",
+															"image",
+															"name",
+															"price",
+															"quality"
+														],
+														"additionalProperties": false
+													}
+												},
+												"total": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"valueCents": {
+													"type": "number"
+												},
+												"steamId": {
+													"type": "string"
+												},
+												"status": {
+													"type": "string",
+													"const": "ok"
+												}
+											},
+											"required": [
+												"held",
+												"top",
+												"total",
+												"valueCents",
+												"steamId",
+												"status"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"const": "not_linked"
+												}
+											},
+											"required": [
+												"status"
+											],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "The asker's inventory for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The inventory of the player linked to the Discord account in the header: items in all, held copies, shop value in cents and the 5 most valuable items. Owner only: the bot shows it to the asker alone, whatever the inventory privacy. status \"not_linked\": no linked account.",
+				"parameters": [
+					{
+						"in": "header",
+						"name": "x-discord-user-id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{15,22}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/item": {
+			"get": {
+				"operationId": "get_api_discord_bot_item",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"also": {
+													"maxItems": 5,
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"item": {
+													"type": "object",
+													"properties": {
+														"description": {
+															"type": "string"
+														},
+														"id": {
+															"type": "string"
+														},
+														"image": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
+														"name": {
+															"type": "string"
+														},
+														"quality": {
+															"type": "string"
+														},
+														"shopPrice": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"type": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"description",
+														"id",
+														"image",
+														"name",
+														"quality",
+														"shopPrice",
+														"type"
+													],
+													"additionalProperties": false
+												},
+												"market": {
+													"type": "object",
+													"properties": {
+														"change7dPct": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"listings": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"lowestListing": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"median7d": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"median24h": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"orderCount": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"ordersWanted": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"topOrder": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"volume7d": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"volume24h": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"change7dPct",
+														"listings",
+														"lowestListing",
+														"median7d",
+														"median24h",
+														"orderCount",
+														"ordersWanted",
+														"topOrder",
+														"volume7d",
+														"volume24h"
+													],
+													"additionalProperties": false
+												},
+												"status": {
+													"type": "string",
+													"const": "ok"
+												}
+											},
+											"required": [
+												"also",
+												"item",
+												"market",
+												"status"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"const": "not_found"
+												}
+											},
+											"required": [
+												"status"
+											],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "An item and its market for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. A catalogue item by exact or partial name, ObjectId or legacy id, with its shop price and market numbers (GET /api/market/items/{ref}/summary) and the count of listings for credits. Prices are in cents. also: other names that matched.",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "q",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 64
+						}
+					}
+				],
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
 		"/api/discord/bot/leaderboards/{board}": {
 			"get": {
 				"operationId": "get_api_discord_bot_leaderboards_board",
@@ -53578,6 +54316,133 @@
 					},
 					"required": true
 				},
+				"security": [
+					{
+						"bearer": []
+					}
+				],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/wallet": {
+			"get": {
+				"operationId": "get_api_discord_bot_wallet",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"const": "ok"
+												},
+												"wallets": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"balance": {
+																"type": "number"
+															},
+															"change24h": {
+																"type": "number"
+															},
+															"currency": {
+																"type": "string",
+																"enum": [
+																	"credits",
+																	"gems",
+																	"luckycoins",
+																	"tokens"
+																]
+															}
+														},
+														"required": [
+															"balance",
+															"change24h",
+															"currency"
+														],
+														"additionalProperties": false
+													}
+												}
+											},
+											"required": [
+												"status",
+												"wallets"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "object",
+											"properties": {
+												"status": {
+													"type": "string",
+													"const": "not_linked"
+												}
+											},
+											"required": [
+												"status"
+											],
+											"additionalProperties": false
+										}
+									]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"discord"
+				],
+				"summary": "The asker's wallet for the Discord bot",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. The balances of the player linked to the Discord account in the header (GET /api/commerce/wallets without the history): credits in cents, gems, lucky coins and tokens, each with its change of the last 24 hours. Owner only: the bot shows it to the asker alone. status \"not_linked\": no linked account.",
+				"parameters": [
+					{
+						"in": "header",
+						"name": "x-discord-user-id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{15,22}$"
+						}
+					}
+				],
 				"security": [
 					{
 						"bearer": []

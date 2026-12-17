@@ -13,12 +13,19 @@ added the app to their own account (user install):
 | `/season` | The current season, your standing and next reward, the top players |
 | `/contracts` | Your running contracts, quests and challenge packs with progress, and the daily limits (needs a linked account) |
 | `/challenge` | This week's community challenge: progress to the goal, your points and place, the top players |
+| `/guild tag` | A guild by tag: members, XP, playtime, last week's place and the top members |
+| `/item name` | An item found by name: shop price, cheapest listing, other matches |
+| `/market name` | An item's market: listings, top buy order, medians and sales |
+| `/inventory` | Your item count, value and most valuable items (always private; needs a linked account) |
+| `/wallet` | Your credits, gems, lucky coins and daily tokens with the 24 hour change (always private) |
+| `/events` | Events running now and the next ones in the coming two weeks |
 | `/servers` | Servers that are up, with join buttons |
 | `/bug` | A form that files a bug report, with up to three files (needs a linked account) |
 | `/ticket` | The same for a support ticket |
 | `/link` | Which Steam account your Discord is linked to, or how to link it |
 | `/unlink` | Remove the link between your Discord and Steam accounts |
 | `/sharing [state]` | Let others see your rank and profile with the `user` option, or stop it. Off by default |
+| `/help` | Every command with what it does (private) |
 
 Commands that show something answer with a PNG card in titan.tf's look (`src/cards`); errors,
 notices and the link commands stay text. `/rank` and `/leaderboard` have a card of their own.

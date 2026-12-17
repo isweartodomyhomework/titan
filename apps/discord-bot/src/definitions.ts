@@ -68,6 +68,15 @@ const PLAYER_OPTIONS = [
 	},
 ] as const;
 
+/** The option of /item and /market. */
+const ITEM_OPTION = {
+	description: "The item's name, or part of it",
+	max_length: 64,
+	name: "name",
+	required: true,
+	type: OPTION_STRING,
+} as const;
+
 /** Body for PUT /applications/{id}/commands (register.ts). */
 export const COMMAND_DEFINITIONS = [
 	{
@@ -119,6 +128,53 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
+		description: "Show a guild: members, XP and its top members",
+		name: "guild",
+		options: [
+			{
+				description: "The guild's tag, like TTN",
+				max_length: 8,
+				name: "tag",
+				required: true,
+				type: OPTION_STRING,
+			},
+		],
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show an item and its shop price",
+		name: "item",
+		options: [ITEM_OPTION],
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show an item's market: listings, buy orders and sales",
+		name: "market",
+		options: [ITEM_OPTION],
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show your items and what they are worth (only you see it)",
+		name: "inventory",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show your credits, gems and coins (only you see it)",
+		name: "wallet",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "Show the events running now and the next ones",
+		name: "events",
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
 		description: "Show the servers that are up, and join one",
 		name: "servers",
 		type: 1,
@@ -164,6 +220,12 @@ export const COMMAND_DEFINITIONS = [
 				type: OPTION_STRING,
 			},
 		],
+		type: 1,
+	},
+	{
+		...EVERYWHERE,
+		description: "List the bot's commands",
+		name: "help",
 		type: 1,
 	},
 ] as const;

@@ -1,0 +1,235 @@
+// /guild, /item, /market and /events: what each one shows and what it says
+// when there is nothing to show. /inventory and /wallet are in holdings.test.ts.
+import { describe, expect, test } from "bun:test";
+
+import { bot, SITE } from "./game-bot";
+import { EVENT_ID, events, guild, ITEM_ID, item } from "./world-fixtures";
+
+const STRING = 3;
+const opt = (name: string, value: string) => [{ name, type: STRING, value }];
+const links = (buttons: { label: string; url: string }[]) =>
+	buttons.map(({ label, url }) => ({ label, url }));
+
+describe("/guild", () => {
+	test("a guild by tag: summary, last week and the top members", async () => {
+		const { calls, run } = bot();
+		const res = await run("guild", undefined, opt("tag", " fix "));
+		expect(calls).toEqual(["guild:fix"]);
+		expect(res.private).toBe(false);
+		expect(links(res.buttons)).toEqual([
+			{ label: "Guild page", url: `${SITE}/guilds/FIX` },
+		]);
+		expect(res.card?.right).toBe("[FIX]");
+		const [hero, tiles, members] = res.card?.blocks ?? [];
+		expect(hero).toMatchObject({
+			figure: { label: "Place", value: "#3" },
+			lines: [
+				"[FIX] · Owner Fixture Alpha",
+				"Payload every night. Friendly, loud, and [x](https://e.x).",
+			],
+			name: "Fixture Guild",
+		});
+		expect(tiles).toEqual({
+			items: [
+				{ label: "Members", value: "14 / 20" },
+				{ label: "XP", value: "1,204,500" },
+				{ label: "Playtime", value: "1,834 h" },
+				{ label: "Last week", value: "#5 of 42" },
+			],
+			type: "tiles",
+		});
+		if (members?.type !== "rows") {
+			throw new Error("no member rows");
+		}
+		expect(members.rows[0]).toEqual({
+			note: "Owner · Level 50",
+			rank: 1,
+			text: "Fixture Alpha",
+			values: ["354,840 XP"],
+		});
+		expect(res.embed?.description).toContain("\\@every");
+		expect(res.embed?.description).not.toContain("](https://e.x)");
+	});
+
+	test("unknown tag, guilds off, and no tag at all", async () => {
+		const none = bot({
+			guild: () => Promise.resolve({ status: "not_found" }),
+		});
+		const missing = await none.run("guild", undefined, opt("tag", "N*PE"));
+		expect(missing.private).toBe(true);
+		expect(missing.content).toContain('"N\\*PE"');
+		const off = bot({ guild: () => Promise.resolve({ status: "off" }) });
+		expect((await off.run("guild", undefined, opt("tag", "FIX"))).content).toBe(
+			"Guilds are not open on the website yet."
+		);
+		const { calls, run } = bot();
+		expect((await run("guild", undefined, opt("tag", "  "))).private).toBe(
+			true
+		);
+		expect(calls).toEqual([]);
+	});
+
+	test("a guild that took no part last week and has no place", async () => {
+		const base = guild();
+		if (base.status !== "ok") {
+			throw new Error("fixture");
+		}
+		const { run } = bot({
+			guild: () =>
+				Promise.resolve({
+					...base,
+					guild: { ...base.guild, position: null },
+					lastWeek: null,
+					top: [],
+				}),
+		});
+		const res = await run("guild", undefined, opt("tag", "FIX"));
+		const [hero, tiles, rest] = res.card?.blocks ?? [];
+		expect(hero).toMatchObject({ figure: { value: "None" } });
+		expect(tiles).toMatchObject({
+			items: [{}, {}, {}, { label: "Last week", value: "No score" }],
+		});
+		expect(rest).toBeUndefined();
+	});
+});
+
+describe("/item and /market", () => {
+	test("/item: the shop price, the cheapest listing and other matches", async () => {
+		const { calls, run } = bot();
+		const res = await run("item", undefined, opt("name", "fixture hat"));
+		expect(calls).toEqual(["item:fixture hat"]);
+		expect(res.private).toBe(false);
+		expect(res.card?.title).toBe("Item");
+		expect(res.card?.right).toBe("Rare");
+		expect(links(res.buttons)).toEqual([
+			{ label: "Market", url: `${SITE}/market/${ITEM_ID}` },
+			{ label: "Shop", url: `${SITE}/shop` },
+		]);
+		const [hero, tiles, also] = res.card?.blocks ?? [];
+		expect(hero).toMatchObject({
+			figure: { label: "Shop", value: "$15.00" },
+			lines: ["Rare Hat", "A hat for fixtures."],
+			name: "Fixture Hat",
+			picture: null,
+		});
+		expect(tiles).toEqual({
+			items: [
+				{ label: "Lowest listing", value: "$13.25" },
+				{ label: "Listings", value: "12" },
+				{ label: "Sold in 7 days", value: "48" },
+			],
+			type: "tiles",
+		});
+		expect(also).toEqual({
+			text: "Also found: Fixture Hat Deluxe, Fixture Hat Mini. Type the full name to pick one.",
+			type: "text",
+		});
+	});
+
+	test("/market: listings, buy orders and sales", async () => {
+		const { run } = bot();
+		const res = await run("market", undefined, opt("name", "Fixture Hat"));
+		expect(res.card?.title).toBe("Market");
+		const [hero, orders, sales] = res.card?.blocks ?? [];
+		expect(hero).toMatchObject({
+			figure: { label: "Lowest", value: "$13.25" },
+		});
+		expect(orders).toEqual({
+			items: [
+				{ label: "Listings", value: "12" },
+				{ label: "Top buy order", value: "$12.00" },
+				{ label: "Buy orders", value: "3 for 7" },
+			],
+			type: "tiles",
+		});
+		expect(sales).toEqual({
+			items: [
+				{ label: "Median 24 hours", value: "$13.50" },
+				{ label: "Median 7 days", value: "$13.90" },
+				{ label: "Sold 24 h / 7 d", value: "6 / 48" },
+				{ label: "7 day change", value: "-4.2%" },
+			],
+			type: "tiles",
+		});
+	});
+
+	test("not in the shop, never sold, and nothing found", async () => {
+		const quiet = item();
+		if (quiet.status !== "ok") {
+			throw new Error("fixture");
+		}
+		const { run } = bot({
+			item: () =>
+				Promise.resolve({
+					...quiet,
+					also: [],
+					item: { ...quiet.item, shopPrice: null },
+					market: {
+						...quiet.market,
+						change7dPct: null,
+						lowestListing: null,
+						median7d: null,
+						median24h: null,
+						topOrder: null,
+					},
+				}),
+		});
+		const res = await run("market", undefined, opt("name", "x"));
+		expect(res.card?.blocks).toHaveLength(3);
+		expect(JSON.stringify(res.card?.blocks)).toContain('"No sales"');
+		const shopless = await run("item", undefined, opt("name", "x"));
+		expect(links(shopless.buttons).map((b) => b.label)).toEqual(["Market"]);
+		const none = bot({ item: () => Promise.resolve({ status: "not_found" }) });
+		const missing = await none.run("item", undefined, opt("name", "[zz]"));
+		expect(missing.private).toBe(true);
+		expect(missing.content).toContain('"\\[zz\\]"');
+	});
+});
+
+describe("/events", () => {
+	test("live first with its end, then the next ones with the going count", async () => {
+		const { calls, run } = bot();
+		const res = await run("events");
+		expect(calls).toEqual(["events"]);
+		expect(res.card?.right).toBe("1 live");
+		const [list] = res.card?.blocks ?? [];
+		if (list?.type !== "rows") {
+			throw new Error("no event rows");
+		}
+		expect(list.rows.map((r) => [r.text, r.note, r.values])).toEqual([
+			[
+				"Fixture Payload Night",
+				"Live until Tue 15 Dec, 14:00 UTC",
+				["18 going"],
+			],
+			["Fixture [x](https://e.x) @everyone", "Starts Sun 20 Dec", ["4 going"]],
+			["Fixture MvM", "Starts Mon 21 Dec, 18:00 UTC", ["0 going"]],
+		]);
+		expect(links(res.buttons)).toEqual([
+			{ label: "Events", url: `${SITE}/events` },
+			{ label: "Fixture Payload Night", url: `${SITE}/events/${EVENT_ID}` },
+			{
+				label: "Fixture [x](https://e.x) @everyone",
+				url: `${SITE}/events/65f0000000000000000000e2`,
+			},
+		]);
+		expect(res.embed?.description).toContain("\\@every");
+	});
+
+	test("nothing planned", async () => {
+		const { run } = bot({
+			events: () => Promise.resolve(events({ events: [] })),
+		});
+		const res = await run("events");
+		expect(res.card?.right).toBeNull();
+		expect(res.card?.blocks).toEqual([
+			{
+				text: "No events in the next two weeks. Plan one on the website.",
+				type: "text",
+			},
+		]);
+		expect(links(res.buttons)).toEqual([
+			{ label: "Events", url: `${SITE}/events` },
+		]);
+	});
+});

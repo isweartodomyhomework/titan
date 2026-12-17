@@ -53,3 +53,33 @@ export function timeLeft(end: string, now: number): string {
 		? count(Math.floor(ms / HOUR_MS), "hour")
 		: "Less than an hour left";
 }
+
+const dollars = new Intl.NumberFormat("en-US", {
+	currency: "USD",
+	style: "currency",
+});
+
+/** Credits from cents, as the website writes them: "$1,234.50". */
+export const credits = (cents: number) => dollars.format(cents / 100);
+
+const dateTime = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	hour: "2-digit",
+	hourCycle: "h23",
+	minute: "2-digit",
+	month: "short",
+	timeZone: "UTC",
+	weekday: "short",
+});
+const dateOnly = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	month: "short",
+	timeZone: "UTC",
+	weekday: "short",
+});
+
+/** "Sat 20 Dec, 18:00 UTC", or "Sat 20 Dec" for a whole day. */
+export const utcTime = (iso: string, wholeDay = false) =>
+	wholeDay
+		? dateOnly.format(new Date(iso))
+		: `${dateTime.format(new Date(iso))} UTC`;

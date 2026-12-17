@@ -416,12 +416,19 @@ describe("definitions", () => {
 			"season",
 			"contracts",
 			"challenge",
+			"guild",
+			"item",
+			"market",
+			"inventory",
+			"wallet",
+			"events",
 			"servers",
 			"bug",
 			"ticket",
 			"link",
 			"unlink",
 			"sharing",
+			"help",
 		]);
 		for (const def of COMMAND_DEFINITIONS) {
 			expect(def.contexts).toEqual([0, 1, 2]);

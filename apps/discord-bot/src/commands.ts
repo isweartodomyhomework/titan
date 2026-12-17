@@ -32,6 +32,11 @@ import {
 } from "./definitions";
 import { challengeCommand } from "./game/challenge";
 import { contractsCommand } from "./game/contracts";
+import { eventsCommand } from "./game/events";
+import { guildCommand } from "./game/guild";
+import { helpCommand } from "./game/help";
+import { inventoryCommand, walletCommand } from "./game/inventory";
+import { itemCommand } from "./game/item";
 import { nobodyNamed, notShown, wantedPlayer } from "./game/player-option";
 import { profileCommand } from "./game/profile";
 import { seasonCommand } from "./game/season";
@@ -231,8 +236,14 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		bug: ticketCommand(context, "bug"),
 		challenge: challengeCommand(context),
 		contracts: contractsCommand(context),
+		events: eventsCommand(context),
+		guild: guildCommand(context),
+		help: helpCommand(context),
+		inventory: inventoryCommand(context),
+		item: itemCommand(context, "item"),
 		leaderboard,
 		link,
+		market: itemCommand(context, "market"),
 		profile: profileCommand(context),
 		rank,
 		season: seasonCommand(context),
@@ -240,6 +251,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		sharing,
 		ticket: ticketCommand(context, "ticket"),
 		unlink,
+		wallet: walletCommand(context),
 	};
 
 	/** Answer one verified interaction. Never throws: failures become a private notice. */

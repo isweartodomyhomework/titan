@@ -52,6 +52,7 @@ import {
 import { tokenMatches } from "../services/tradebot/signing";
 import { discordGameRoutes } from "./discord-game";
 import { discordTicketRoutes } from "./discord-tickets";
+import { discordWorldRoutes } from "./discord-world";
 
 /** Accepted token hashes ("new,old" during a rotation). Empty = bot API off. */
 const botTokens = parseBotTokenHashes(ENV.DISCORD_BOT_API_TOKEN_SHA256);
@@ -202,5 +203,6 @@ bot.put(
 bot.route("/", discordTicketRoutes(AUTH_NOTE, ID_NOTE));
 
 bot.route("/", discordGameRoutes(AUTH_NOTE, ID_NOTE));
+bot.route("/", discordWorldRoutes(AUTH_NOTE));
 
 export const discordRoutes = new Hono<AppEnv>().route("/bot", bot);

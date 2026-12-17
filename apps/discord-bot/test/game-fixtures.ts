@@ -7,6 +7,7 @@ import type {
 } from "../src/backend-game";
 import { fixturePlayer } from "./player-fixtures";
 import { fakeProgressBackend } from "./progress-fixtures";
+import { fakeWorldBackend } from "./world-fixtures";
 
 export const SERVER_ID = "65f000000000000000000001";
 /** Half way through the fixture season. */
@@ -92,6 +93,7 @@ export const profile = (over: Partial<Profile> = {}): ProfileLookup => ({
 
 export const fakeGameBackend = (calls: string[]): GameBackend => ({
 	...fakeProgressBackend(calls),
+	...fakeWorldBackend(calls),
 	profile(wanted) {
 		calls.push(`profile:${JSON.stringify(wanted)}`);
 		return Promise.resolve(profile());

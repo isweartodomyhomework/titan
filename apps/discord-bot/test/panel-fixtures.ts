@@ -5,6 +5,10 @@ import type { CardSpec } from "../src/cards/frame";
 import { type Command, commandContext } from "../src/context";
 import { challengeCommand } from "../src/game/challenge";
 import { contractsCommand } from "../src/game/contracts";
+import { eventsCommand } from "../src/game/events";
+import { guildCommand } from "../src/game/guild";
+import { inventoryCommand, walletCommand } from "../src/game/inventory";
+import { itemCommand } from "../src/game/item";
 import { profileCommand } from "../src/game/profile";
 import { seasonCommand } from "../src/game/season";
 import { serversCommand } from "../src/game/servers";
@@ -18,11 +22,16 @@ import {
 	YOU,
 } from "./game-fixtures";
 import { challenge, contracts } from "./progress-fixtures";
+import { inventory } from "./world-fixtures";
 
 type Over = Partial<Backend>;
 type Make = (ctx: ReturnType<typeof commandContext>) => Command;
 
-async function panel(make: Make, over: Over = {}): Promise<CardSpec> {
+async function panel(
+	make: Make,
+	over: Over = {},
+	options?: Record<string, string>
+): Promise<CardSpec> {
 	const ctx = commandContext({
 		backend: { ...fakeGameBackend([]), ...over } as Backend,
 		color: 0,
@@ -31,7 +40,14 @@ async function panel(make: Make, over: Over = {}): Promise<CardSpec> {
 		siteUrl: "https://titan.tf",
 	});
 	const interaction: Interaction = interactionSchema.parse({
-		data: { name: "sample" },
+		data: {
+			name: "sample",
+			options: Object.entries(options ?? {}).map(([name, value]) => ({
+				name,
+				type: 3,
+				value,
+			})),
+		},
 		id: "200000000000000001",
 		type: 2,
 		user: { id: "100000000000000001" },
@@ -72,6 +88,16 @@ export const PANEL_SPECS: Record<string, CardSpec> = {
 				contracts({ contracts: [], held: 0, quests: { active: 0, max: 5 } })
 			),
 	}),
+	events: await panel(eventsCommand),
+	guild: await panel(guildCommand, {}, { tag: "FIX" }),
+	inventory: await panel(inventoryCommand),
+	"inventory-empty": await panel(inventoryCommand, {
+		inventory: () =>
+			Promise.resolve(inventory({ held: 0, top: [], total: 0, valueCents: 0 })),
+	}),
+	item: await panel((ctx) => itemCommand(ctx, "item"), {}, { name: "hat" }),
+	market: await panel((ctx) => itemCommand(ctx, "market"), {}, { name: "hat" }),
+	wallet: await panel(walletCommand),
 	season: await panel(seasonCommand),
 	"season-not-linked": await panel(seasonCommand, {
 		season: () => Promise.resolve(season({ you: null })),

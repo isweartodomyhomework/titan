@@ -6,6 +6,8 @@
 //   GET /bot/profile   a player's profile by name, or behind a Discord account
 //   GET /bot/contracts the asker's running contracts, quests and packs
 //   GET /bot/challenge this week's community challenge and the asker's part
+//   GET /bot/inventory the asker's item count, value and most valuable items
+//   GET /bot/wallet    the asker's balances
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -19,6 +21,11 @@ import {
 	seasonViewSchema,
 	serversViewSchema,
 } from "../services/discord-bot/game-schemas";
+import { inventoryView, walletView } from "../services/discord-bot/holdings";
+import {
+	inventoryViewSchema,
+	walletViewSchema,
+} from "../services/discord-bot/holdings-schemas";
 import { profileLookup } from "../services/discord-bot/profile";
 import {
 	challengeViewSchema,
@@ -110,4 +117,28 @@ export const discordGameRoutes = (authNote: string, idNote: string) =>
 			validate("header", askerHeader),
 			async (c) =>
 				c.json(await challengeView(c.req.valid("header")[DISCORD_USER_HEADER]))
+		)
+		.get(
+			"/inventory",
+			describe({
+				description: `${authNote} ${idNote} The inventory of the player linked to the Discord account in the header: items in all, held copies, shop value in cents and the 5 most valuable items. Owner only: the bot shows it to the asker alone, whatever the inventory privacy. status "not_linked": no linked account.`,
+				response: inventoryViewSchema,
+				summary: "The asker's inventory for the Discord bot",
+				tags: ["discord"],
+			}),
+			validate("header", discordUserHeaderSchema),
+			async (c) =>
+				c.json(await inventoryView(c.req.valid("header")[DISCORD_USER_HEADER]))
+		)
+		.get(
+			"/wallet",
+			describe({
+				description: `${authNote} ${idNote} The balances of the player linked to the Discord account in the header (GET /api/commerce/wallets without the history): credits in cents, gems, lucky coins and tokens, each with its change of the last 24 hours. Owner only: the bot shows it to the asker alone. status "not_linked": no linked account.`,
+				response: walletViewSchema,
+				summary: "The asker's wallet for the Discord bot",
+				tags: ["discord"],
+			}),
+			validate("header", discordUserHeaderSchema),
+			async (c) =>
+				c.json(await walletView(c.req.valid("header")[DISCORD_USER_HEADER]))
 		);
