@@ -104,7 +104,7 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 | Where | What |
 |---|---|
 | Bot | Nothing on disk. In memory: leaderboard rows and drawn cards for 60 s, Steam avatars for 10 minutes, and the ids of answered interactions for about 10 minutes (an interaction id names no user) |
-| Presence service | In memory: the ids of users who got the DM help card in the last 10 minutes (cooldown), nothing else |
+| Presence service | In memory: the ids of users who got the DM help card in the last 10 minutes (cooldown). With staff answers on, the few it is sending right now |
 | API database, support tickets | A ticket from `/bug` or `/ticket`: what the member wrote, the files, and that it came from Discord. Kept and deleted like every other ticket |
 | API database, `account` row of the link (written by the website's Discord sign-in) | The Discord id, the website user it belongs to, the Discord OAuth tokens and scope, creation and update time |
 | Same row, written by `/sharing` | `shareRank`, true or false. Absent means off |
@@ -190,13 +190,20 @@ connection and does nothing else. It is the same client as Renown's presence ser
 | `DISCORD_PRESENCE_TEXT` | no | Activity line, default `titan.tf`, cut at 128 characters |
 | `DISCORD_PRESENCE_TYPE` | no | `0` Playing (default), `2` Listening, `3` Watching, `5` Competing |
 | `DISCORD_DM_HELP` | no | `on` (default): answer plain DMs with the help card. `off`: no intents, no DMs |
+| `BACKEND_URL` | no | The API origin, as for the command bot. Together with the next one it turns staff answers on |
+| `BOT_API_TOKEN_FILE` | no | File with the command bot's `BOT_API_TOKEN` (or `BOT_API_TOKEN` itself for local runs, not both) |
 | `HOST`, `PORT` | no | Health server, default `127.0.0.1:3020` |
+
+**Staff answers as DMs** (`src/dm-relay.ts`): every 15 s the service asks the API for staff
+replies and closes on tickets that came from Discord, sends each as a DM and reports whether
+it arrived. Off when neither setting is there. A wrong setting turns only this part off and
+logs a warning; the bot stays online.
 
 Run it locally with `bun run presence` (token in the environment, never in a file in the
 repository). Image: `docker build -f apps/discord-bot/Dockerfile.presence -t
 hype-discord-presence .` from the repository root (one bundled script on the Bun base,
-nothing installed). Tests: `test/presence.test.ts` and `test/presence-gateway.test.ts`
-(fake socket and fake clock).
+nothing installed). Tests: `test/presence.test.ts`, `test/presence-gateway.test.ts`
+(fake socket and fake clock) and `test/dm-relay.test.ts`.
 
 ## Setup with Discord (once)
 

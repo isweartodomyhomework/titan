@@ -2,7 +2,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { BackendError, DISCORD_USER_HEADER, httpBackend } from "../src/backend";
-import { ConfigError, isSafeOrigin, loadConfig } from "../src/config";
+import { ConfigError, loadConfig } from "../src/config";
+import { isSafeOrigin } from "../src/origin";
 import { card, ID } from "./fixtures";
 
 const TOKEN = "t".repeat(40);

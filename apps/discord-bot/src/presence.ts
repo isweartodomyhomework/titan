@@ -4,7 +4,8 @@
 // looks offline. It is the only part of the bot that holds the Discord bot
 // token. It also answers plain DMs to the bot with a help card listing the
 // commands (dm-reply.ts), for which it asks for the DIRECT_MESSAGES intent;
-// it reads nothing else from Discord.
+// it reads nothing else from Discord. Staff answers on tickets opened with
+// /bug and /ticket go out as DMs from here too (dm-relay.ts).
 //
 //   bun run presence      (from apps/discord-bot)
 //
@@ -16,6 +17,8 @@
 //                           3 Watching, 5 Competing
 //   DISCORD_DM_HELP         optional: on (default) answers DMs with the help
 //                           card; off asks for no intents at all
+//   BACKEND_URL, BOT_API_TOKEN_FILE
+//                           optional: sends staff answers as DMs (dm-relay.ts)
 //   HOST, PORT              health server, default 127.0.0.1:3020
 //
 // GET /health answers {"connected":true} with 200 while the bot is online,
@@ -29,6 +32,7 @@ import { readFileSync, statSync } from "node:fs";
 
 import { serve } from "bun";
 
+import { createDmRelay, type DmRelay, relayConfig } from "./dm-relay";
 import { createDmHelp } from "./dm-reply";
 import {
 	type Activity,
@@ -188,6 +192,23 @@ function log(line: string): void {
 	console.log(`${new Date().toISOString()} ${line}`);
 }
 
+/** Starts sending staff answers as DMs, when it is set up. */
+function startRelay(botToken: string): DmRelay | null {
+	const relay = relayConfig(process.env, defaultIo);
+	if ("problem" in relay) {
+		log(`presence: warning: staff answers are off: ${relay.problem}`);
+		return null;
+	}
+	if (!relay.config) {
+		log("presence: staff answers are off");
+		return null;
+	}
+	const started = createDmRelay({ ...relay.config, botToken, log });
+	started.start();
+	log(`presence: staff answers come from ${relay.config.baseUrl}`);
+	return started;
+}
+
 function main(): void {
 	const result = presenceConfig(process.env);
 	if ("problem" in result) {
@@ -238,8 +259,11 @@ function main(): void {
 		`presence: health on ${config.host}:${config.port}/health; activity type ${config.activity.type} "${config.activity.name}"; DM help ${config.dmHelp ? "on" : "off"}`
 	);
 
+	const relay = startRelay(config.token);
+
 	const shutdown = (signal: string) => {
 		log(`presence: ${signal}, going offline`);
+		relay?.stop();
 		client.stop();
 		server.stop(true);
 		// A moment for the close frame to leave, so Discord shows the bot
