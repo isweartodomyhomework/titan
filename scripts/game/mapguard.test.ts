@@ -1,8 +1,8 @@
 // Map guard (game/server/mapguard.py, titantf/titan#724): a map that players cannot download
 // from FastDL, or whose FastDL copy is not the server's map, disconnects them ("Map is missing").
 // The guard keeps such maps out of mapcycle.txt and umc_mapcycle.txt, never the running map, never
-// the last map of a list, and never on a FastDL that does not answer. Stock maps (in the game's own
-// pack) and Workshop entries (#719) always stay. The FastDL here is a local server.
+// the last map of a list, and never on a FastDL that does not answer. Stock maps (items_game.txt
+// master_maps_list) and Workshop entries (#719) always stay. The FastDL here is a local server.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
@@ -27,22 +27,20 @@ function bsp(tag: number): Buffer {
 	return b;
 }
 
-// tf2_misc_dir.vpk with one stock map, maps/ctf_2fort.bsp (VPK 1 directory tree)
-function vpk(): Buffer {
-	const entry = Buffer.alloc(18);
-	entry.writeUInt16LE(0x7f_ff, 6);
-	entry.writeUInt16LE(0xff_ff, 16);
-	const tree = Buffer.concat([
-		Buffer.from("bsp\0maps\0ctf_2fort\0", "latin1"),
-		entry,
-		Buffer.from("\0\0\0", "latin1"),
-	]);
-	const head = Buffer.alloc(12);
-	head.writeUInt32LE(0x55_aa_12_34, 0);
-	head.writeUInt32LE(1, 4);
-	head.writeUInt32LE(tree.length, 8);
-	return Buffer.concat([head, tree]);
+// scripts/items/items_game.txt naming one stock map, ctf_2fort (a loose maps/ file, as in TF2)
+const ITEMS_GAME = `"items_game"
+{
+	"maps" { "name" "not_a_map_list" }
+	"master_maps_list"
+	{
+		"1"
+		{
+			"name"	"ctf_2fort"
+			"tags" { "name" "nested_not_a_map" }
+		}
+	}
 }
+`;
 
 async function bzip2(data: Buffer): Promise<Buffer> {
 	const p = spawn(
@@ -61,6 +59,7 @@ async function bzip2(data: Buffer): Promise<Buffer> {
 
 let root = "";
 let maps = "";
+let items = "";
 let state = "";
 let down = false;
 let server: ReturnType<typeof serve>;
@@ -129,18 +128,21 @@ beforeAll(async () => {
 	mkdirSync(maps, { recursive: true });
 	mkdirSync(join(root, "tf", "cfg"), { recursive: true });
 	mkdirSync(join(root, "state"), { recursive: true });
-	writeFileSync(join(root, "tf", "tf2_misc_dir.vpk"), vpk());
+	items = join(root, "tf", "scripts", "items");
+	mkdirSync(items, { recursive: true });
+	writeFileSync(join(items, "items_game.txt"), ITEMS_GAME);
 	writeFileSync(
 		state,
 		JSON.stringify({ current: "koth_running", maps: {}, navs: {} })
 	);
-	// on the server: good (same as FastDL), nodl (FastDL lacks it), differs, running and lonely (no FastDL)
+	// on the server: good (same as FastDL), nodl (FastDL lacks it), differs, running, lonely and stock (no FastDL)
 	for (const [m, tag] of [
 		["koth_good", 1],
 		["koth_nodl", 2],
 		["koth_differs", 3],
 		["koth_running", 4],
 		["koth_lonely", 5],
+		["ctf_2fort", 7],
 	] as const) {
 		writeFileSync(join(maps, `${m}.bsp`), bsp(tag));
 	}
@@ -235,6 +237,20 @@ describe("mapfetch guard", () => {
 		lists();
 		const rep = JSON.parse((await helper(["--quick"])).out);
 		expect(rep.would_drop).toEqual({ koth_nodl: "no_download" });
+	});
+
+	test("without the stock map list a missing FastDL copy takes nothing out", async () => {
+		lists();
+		const file = join(items, "items_game.txt");
+		rmSync(file);
+		try {
+			const rep = JSON.parse((await helper(["--apply", "--quick"])).out);
+			expect(rep.dropped).toEqual({});
+			expect(Object.keys(rep.unknown)).toContain("ctf_2fort");
+			expect(cycle()).toBe(CYCLE);
+		} finally {
+			writeFileSync(file, ITEMS_GAME);
+		}
 	});
 
 	test("a FastDL that does not answer never takes a map out", async () => {

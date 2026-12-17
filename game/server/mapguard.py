@@ -8,7 +8,7 @@ every player who does not have it ("Map is missing" / "Map differs from server's
       Checks every map of cfg/mapcycle.txt and umc_mapcycle.txt (the vote and nominate menus read
       them): FastDL has <map>.bsp.bz2 and (not --quick) its unpacked copy is the server's map,
       compared once per change of either file (cache next to the state file).
-      Stock maps (read from tf2_misc_dir.vpk) and Workshop entries (#719) pass.
+      Stock maps (items_game.txt master_maps_list) and Workshop entries (#719) pass.
       --apply takes failing maps out of both lists: never the running or next map, never the last map
       of a list, never when FastDL does not answer. Report: rotation-guard.json next to the state
       file. Prints the report; exit 1 when a map fails.
@@ -21,7 +21,6 @@ import hashlib
 import json
 import os
 import shutil
-import struct
 import sys
 import tempfile
 import time
@@ -39,34 +38,27 @@ GUARD_CACHE = CFG.get("TITAN_GUARD_CACHE", os.path.join(os.path.dirname(STATE), 
 
 
 def stock_maps():
-    """Map names inside the game's own tf2_misc_dir.vpk (every player has them). Empty when unreadable."""
-    out = set()
+    """Valve's own maps: "master_maps_list" of scripts/items/items_game.txt. TF2 ships them as loose
+    maps/*.bsp files that every player has, so FastDL needs no copy. Empty when unreadable."""
     try:
-        with open(os.path.join(TF, "tf2_misc_dir.vpk"), "rb") as f:
-            sig, ver, tree = struct.unpack("<III", f.read(12))
-            if sig != 0x55AA1234 or ver not in (1, 2):
-                return out
-            if ver == 2:
-                f.read(16)
-            data = f.read(tree)
-        i = 0
-
-        def cstr():
-            nonlocal i
-            j = data.index(b"\0", i)
-            s = data[i:j].decode("latin-1")
-            i = j + 1
-            return s
-
-        while ext := cstr():
-            while path := cstr():
-                while name := cstr():
-                    preload = struct.unpack_from("<H", data, i + 4)[0]  # crc, preload, archive, offset, len, end
-                    i += 18 + preload
-                    if ext == "bsp" and path.lower() == "maps":
-                        out.add(name.lower())
-    except (OSError, ValueError, struct.error):
+        with open(os.path.join(TF, "scripts", "items", "items_game.txt"), encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
         return set()
+    at = text.find('"master_maps_list"')
+    out, depth, prev = set(), 0, ""
+    if at < 0:
+        return out
+    for kind, val, _, _ in umc_tokens(text[at + len('"master_maps_list"'):]):
+        if kind == "{":
+            depth += 1
+        elif kind == "}":
+            depth -= 1
+            if depth <= 0:
+                break
+        elif depth == 2 and prev == "name":
+            out.add(val.lower())
+        prev = val.lower() if kind == "s" and prev != "name" else ""
     return out
 
 
@@ -188,17 +180,15 @@ def check_map(name, stock, cache, deep):
     """"ok" | "workshop" | "stock" | "unknown" (FastDL did not answer) | "no_download" | "differs"."""
     if name.lower().startswith("workshop"):
         return "workshop", ""
+    if name.lower() in stock:
+        return "stock", ""
     local = bsp_path(name)
     has_local = os.path.isfile(local)
-    if not has_local and name.lower() in stock:
-        return "stock", ""
     url = FASTDL + name + ".bsp.bz2"
     code, etag, length = remote_head(url)
     if code == 404:
-        if name.lower() in stock:
-            return "stock", ""
-        if not stock and not has_local:
-            return "unknown", "game pack unreadable, cannot tell a stock map"
+        if not stock:
+            return "unknown", "stock map list unreadable, cannot tell a stock map"
         return "no_download", "FastDL has no " + name + ".bsp.bz2"
     if code != 200:
         return "unknown", f"FastDL answered {code or 'nothing'}"
