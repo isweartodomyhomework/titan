@@ -115733,9 +115733,10 @@
 								}
 							}
 						},
-						"description": "`MEDIA_NOT_SET_UP`",
+						"description": "`MEDIA_NOT_SET_UP`; `MEDIA_STORAGE_FULL`",
 						"x-error-codes": [
-							"MEDIA_NOT_SET_UP"
+							"MEDIA_NOT_SET_UP",
+							"MEDIA_STORAGE_FULL"
 						]
 					},
 					"default": {
@@ -115774,7 +115775,7 @@
 					"media"
 				],
 				"summary": "Upload a picture",
-				"description": "Multipart with one file field \"file\": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most 8 MB and is stored as WebP at most 4096 pixels a side, without metadata. An animated GIF or WebP is at most 5 MB and is kept as sent, less its metadata. Each account may store 30 pictures an hour and 100 a day.",
+				"description": "Multipart with one file field \"file\": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most 8 MB and is stored as WebP at most 4096 pixels a side, without metadata. An animated GIF or WebP is at most 5 MB and is kept as sent, less its metadata. Each account may store 30 pictures an hour and 100 a day. All pictures together have a limit too: at it the answer is MEDIA_STORAGE_FULL until pictures are removed or the limit is raised.",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -116163,7 +116164,7 @@
 					"media"
 				],
 				"summary": "Whether picture uploads are set up, and their limits",
-				"description": "enabled is false when the server has no media bucket: the site then offers the link box only."
+				"description": "enabled is false when the server has no media bucket or no limit for all pictures together: the site then offers the link box only."
 			}
 		},
 		"/api/openapi.json": {

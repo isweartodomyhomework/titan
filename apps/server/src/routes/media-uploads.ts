@@ -6,9 +6,11 @@
 //   POST    /        multipart "file": check, convert, store       signed in, not banned
 //   DELETE  /:id     remove a picture                              uploader or staff
 //
-// With no bucket configured (any of MEDIA_S3_* or MEDIA_PUBLIC_URL unset) POST and DELETE answer 503
+// With no bucket (any of MEDIA_S3_* or MEDIA_PUBLIC_URL unset) or no limit for
+// all pictures together (MEDIA_UPLOADS_CAP_MB), POST answers 503
 // MEDIA_NOT_SET_UP and /status says enabled: false, so every field falls back
-// to its link box. The upload has its own body limit (UPLOAD_BODY_LIMITS in
+// to its link box. Pictures can be removed as long as there is a bucket. At
+// the limit POST answers 503 MEDIA_STORAGE_FULL. The upload has its own body limit (UPLOAD_BODY_LIMITS in
 // app.ts); the type is read from the bytes (services/media/prepare).
 
 import { hasRole } from "@hype/auth";
@@ -41,8 +43,11 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import { logStaffAction } from "../services/admin/logs";
-import { mediaBucket } from "../services/media/storage";
-import { removeMedia, uploadMedia } from "../services/media/uploads";
+import {
+	removeMedia,
+	uploadMedia,
+	uploadsEnabled,
+} from "../services/media/uploads";
 import { assertNotBanned } from "./chat/context";
 
 const MINUTE_MS = 60_000;
@@ -67,7 +72,7 @@ export const MEDIA_UPLOAD_RATE_LIMITS = {
 } as const;
 
 const status = (): MediaUploadStatus => ({
-	enabled: mediaBucket() !== null,
+	enabled: uploadsEnabled(),
 	limits: {
 		animatedBytes: LIMITS.animatedBytes,
 		perDay: LIMITS.perDay,
@@ -81,7 +86,7 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 		"/status",
 		describe({
 			description:
-				"enabled is false when the server has no media bucket: the site then offers the link box only.",
+				"enabled is false when the server has no media bucket or no limit for all pictures together: the site then offers the link box only.",
 			errors: [{ code: "VALIDATION_ERROR", status: 400 }],
 			response: mediaUploadStatusSchema,
 			summary: "Whether picture uploads are set up, and their limits",
@@ -96,7 +101,7 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 	.post(
 		"/",
 		describe({
-			description: `Multipart with one file field "${MEDIA_UPLOAD_FIELD}": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most ${LIMITS.stillBytes / MB} MB and is stored as WebP at most ${LIMITS.storedEdge} pixels a side, without metadata. An animated GIF or WebP is at most ${LIMITS.animatedBytes / MB} MB and is kept as sent, less its metadata. Each account may store ${LIMITS.perHour} pictures an hour and ${LIMITS.perDay} a day.`,
+			description: `Multipart with one file field "${MEDIA_UPLOAD_FIELD}": PNG, JPEG, WebP or GIF, read by its bytes. A still picture is at most ${LIMITS.stillBytes / MB} MB and is stored as WebP at most ${LIMITS.storedEdge} pixels a side, without metadata. An animated GIF or WebP is at most ${LIMITS.animatedBytes / MB} MB and is kept as sent, less its metadata. Each account may store ${LIMITS.perHour} pictures an hour and ${LIMITS.perDay} a day. All pictures together have a limit too: at it the answer is MEDIA_STORAGE_FULL until pictures are removed or the limit is raised.`,
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: CODES.tooLarge, status: 413 },
@@ -107,6 +112,7 @@ export const mediaUploadRoutes = new Hono<AppEnv>()
 				{ code: CODES.dailyCap, status: 429 },
 				{ code: CODES.storageFailed, status: 502 },
 				{ code: CODES.notSetUp, status: 503 },
+				{ code: CODES.storageFull, status: 503 },
 			],
 			request: z.object({
 				[MEDIA_UPLOAD_FIELD]: z

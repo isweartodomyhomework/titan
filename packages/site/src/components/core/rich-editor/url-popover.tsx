@@ -22,6 +22,7 @@ export function AddressForm({
 	action,
 	placeholder = "https://",
 	autoFocus,
+	roomy,
 	onPick,
 }: {
 	/** Names the field, such as "Link address". */
@@ -30,6 +31,8 @@ export function AddressForm({
 	action: string;
 	placeholder?: string;
 	autoFocus?: boolean;
+	/** Finger-sized, in a drawer. */
+	roomy?: boolean;
 	onPick: (url: string) => void;
 }) {
 	const [url, setUrl] = useState("");
@@ -52,14 +55,19 @@ export function AddressForm({
 			</label>
 			<Input
 				autoFocus={autoFocus}
-				className="h-8"
+				className={roomy ? "h-11" : "h-8"}
 				id={fieldId}
 				inputMode="url"
 				onChange={(event) => setUrl(event.target.value)}
 				placeholder={placeholder}
 				value={url}
 			/>
-			<Button disabled={!trimmed} size="sm" type="submit">
+			<Button
+				className={roomy ? "h-11" : undefined}
+				disabled={!trimmed}
+				size="sm"
+				type="submit"
+			>
 				{action}
 			</Button>
 		</form>

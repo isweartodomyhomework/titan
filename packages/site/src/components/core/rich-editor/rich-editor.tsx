@@ -236,6 +236,7 @@ export function RichEditor({
 	"aria-invalid": invalid,
 	className,
 	typography = POST_TYPOGRAPHY,
+	onPictures,
 	onReady,
 }: RichEditorProps) {
 	const editor = usePlateEditor({
@@ -258,7 +259,7 @@ export function RichEditor({
 		}
 	}, [editor, value]);
 
-	const picturePaste = usePicturePaste(editor);
+	const picturePaste = usePicturePaste(editor, onPictures);
 	const handle = useMemo(() => createHandle(editor), [editor]);
 	// Before paint, so the composer swaps its placeholder for the editor in
 	// one frame.

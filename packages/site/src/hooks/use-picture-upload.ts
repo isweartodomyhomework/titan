@@ -17,7 +17,7 @@ import {
 export function usePictureUpload(onUploaded: (upload: MediaUpload) => void) {
 	const status = useQuery(mediaUploadStatusQuery);
 	const upload = useMutation({
-		mutationFn: uploadPicture,
+		mutationFn: (file: File) => uploadPicture(file),
 		onSuccess: onUploaded,
 	});
 	return {

@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { useMe } from "@/hooks/use-me";
 
@@ -22,7 +22,8 @@ export function CommentBox({
 	sheet,
 	className,
 	id,
-}: {
+	...drop
+}: Pick<ComponentProps<"div">, "onDragOver" | "onDrop"> & {
 	children: ReactNode;
 	/** The smaller card of a comment list opened under a feed post. */
 	compact?: boolean;
@@ -47,6 +48,7 @@ export function CommentBox({
 				)}
 				data-comment-composer=""
 				id={id}
+				{...drop}
 			>
 				<div className="min-w-0 flex-1">{children}</div>
 			</div>
@@ -61,6 +63,7 @@ export function CommentBox({
 			)}
 			data-comment-composer=""
 			id={id}
+			{...drop}
 		>
 			<AuthorAvatar
 				author={{

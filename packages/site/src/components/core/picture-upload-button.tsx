@@ -8,12 +8,16 @@ import { type ComponentProps, useRef } from "react";
 
 import { PICTURE_UPLOAD_NOTE } from "@/lib/media-upload";
 
-/** A button that opens the file picker and hands over the chosen picture. */
+/**
+ * A button that opens the file picker and hands over the chosen picture, or
+ * several when it is given `onFiles`.
+ */
 export function PictureUploadButton({
 	iconOnly,
 	label,
 	pending,
 	onFile,
+	onFiles,
 	...button
 }: Omit<
 	ComponentProps<typeof Button>,
@@ -22,7 +26,9 @@ export function PictureUploadButton({
 	/** The icon alone; `label` still names the button. */
 	iconOnly?: boolean;
 	label: string;
-	onFile: (file: File | undefined) => void;
+	onFile?: (file: File | undefined) => void;
+	/** The picker lets several be chosen at once. */
+	onFiles?: (files: File[]) => void;
 	pending: boolean;
 }) {
 	const input = useRef<HTMLInputElement>(null);
@@ -47,8 +53,13 @@ export function PictureUploadButton({
 				accept={MEDIA_UPLOAD_ACCEPT}
 				aria-label={label}
 				className="hidden"
+				multiple={onFiles !== undefined}
 				onChange={(event) => {
-					onFile(event.target.files?.[0]);
+					const files = Array.from(event.target.files ?? []);
+					onFile?.(files[0]);
+					if (files.length > 0) {
+						onFiles?.(files);
+					}
 					// The same file can be picked again after a refusal.
 					event.target.value = "";
 				}}

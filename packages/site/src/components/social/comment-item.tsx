@@ -21,6 +21,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Prose } from "@/components/site/prose";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { api } from "@/lib/api-client";
+import { splitPictures } from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { AuthorLiked, PostAuthorBadge } from "./author-marks";
@@ -197,6 +198,33 @@ function CommentActions({
 	);
 }
 
+/** A comment on its way: its words as they were typed, its pictures below. */
+export function PendingMessage({ message }: { message: string }) {
+	const { text, urls } = splitPictures(message);
+	return (
+		<>
+			{text ? (
+				<p className="mt-0.5 whitespace-pre-wrap break-words text-sm">{text}</p>
+			) : null}
+			{urls.length > 0 ? (
+				<div className="mt-1.5 flex flex-wrap gap-2">
+					{urls.map((url) => (
+						// biome-ignore lint/performance/noImgElement: the player's own upload, shown for a moment
+						<img
+							alt=""
+							className="size-24 rounded-xl bg-muted object-cover"
+							height={96}
+							key={url}
+							src={url}
+							width={96}
+						/>
+					))}
+				</div>
+			) : null}
+		</>
+	);
+}
+
 export function CommentItem({
 	comment,
 	layout,
@@ -264,9 +292,7 @@ export function CommentItem({
 						<span aria-hidden="true">·</span>
 						<span>Posting…</span>
 					</div>
-					<p className="mt-0.5 whitespace-pre-wrap break-words text-sm">
-						{comment.message}
-					</p>
+					<PendingMessage message={comment.message} />
 				</div>
 			</li>
 		);

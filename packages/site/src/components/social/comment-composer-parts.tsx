@@ -1,6 +1,9 @@
 "use client";
 
 import { XIcon } from "lucide-react";
+import dynamic from "next/dynamic";
+
+import type { PictureAttachments } from "@/hooks/use-picture-attachments";
 
 import { CommentBox, CommentSendArrow } from "./comment-box";
 import { replyLabel } from "./comment-threads";
@@ -8,6 +11,27 @@ import { MarkdownEditor } from "./markdown-editor";
 import type { FeedComment } from "./types";
 
 export const COMMENT_MAX_LENGTH = 2000;
+
+/* Shown once a picture is picked. */
+const PictureStrip = dynamic(
+	() => import("./picture-strip").then((m) => m.PictureStrip),
+	{ ssr: false }
+);
+
+/** The picture props of a comment's editor, for both composers. */
+export const pictureProps = (pictures: PictureAttachments) => ({
+	maxLength: COMMENT_MAX_LENGTH - pictures.length,
+	onPictures: pictures.add,
+	pictures: pictures.has ? (
+		<PictureStrip className="pt-1 pb-1.5" pictures={pictures} />
+	) : null,
+});
+
+/** Something to send: words, or pictures that are all there. */
+export const canSendDraft = (
+	draft: string,
+	pictures: PictureAttachments
+): boolean => pictures.ready && (pictures.has || draft.trim().length > 0);
 
 /** Who the draft answers, and the mention it was started with. */
 export interface ReplyTarget {
@@ -54,6 +78,7 @@ export function SheetComposer({
 	draft,
 	onChange,
 	onSend,
+	pictures,
 	reply,
 }: {
 	editorKey: number;
@@ -61,6 +86,7 @@ export function SheetComposer({
 	draft: string;
 	onChange: (value: string) => void;
 	onSend: () => void;
+	pictures: PictureAttachments;
 	reply: ReplyTarget | null;
 }) {
 	return (
@@ -68,7 +94,6 @@ export function SheetComposer({
 			<MarkdownEditor
 				autoFocus={autoFocus}
 				key={editorKey}
-				maxLength={COMMENT_MAX_LENGTH}
 				minimal
 				onChange={onChange}
 				placeholder={
@@ -77,13 +102,15 @@ export function SheetComposer({
 				trailing={
 					<CommentSendArrow
 						canSend={
-							draft.trim().length > 0 && draft.length <= COMMENT_MAX_LENGTH
+							canSendDraft(draft, pictures) &&
+							draft.length + pictures.length <= COMMENT_MAX_LENGTH
 						}
 						label={reply ? "Post reply" : "Post comment"}
 						onSend={onSend}
 					/>
 				}
 				value={draft}
+				{...pictureProps(pictures)}
 			/>
 		</CommentBox>
 	);

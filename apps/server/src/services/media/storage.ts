@@ -3,6 +3,7 @@
 // MEDIA_PUBLIC_URL in .env.schema) and neither has a default, so nothing is
 // switched on by accident. With any of the five unset there is no bucket: the
 // upload routes answer 503 MEDIA_NOT_SET_UP and the site keeps its link boxes.
+// A bucket alone does not open uploads: they also need a limit (./space).
 
 import { ENV } from "../../env.server";
 import { s3Storage } from "../../lib/s3-storage";

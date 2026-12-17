@@ -28,6 +28,11 @@ export interface RichEditorProps {
 	className?: string;
 	id?: string;
 	onChange: (markdown: string) => void;
+	/**
+	 * Takes pasted and dropped pictures instead of the editor, which then does
+	 * not put them in the text: a composer that shows them below it.
+	 */
+	onPictures?: (files: File[]) => void;
 	/** The editor's commands, for a toolbar outside it. */
 	onReady?: (handle: RichEditorHandle) => void;
 	placeholder?: string;

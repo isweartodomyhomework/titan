@@ -64,10 +64,12 @@ export const MEDIA_UPLOAD_ERROR_CODES = {
 	notAPicture: "MEDIA_NOT_A_PICTURE",
 	/** No such picture, or it was removed. */
 	notFound: "MEDIA_NOT_FOUND",
-	/** The server has no media bucket configured. */
+	/** The server has no media bucket, or no limit for all pictures together. */
 	notSetUp: "MEDIA_NOT_SET_UP",
 	/** The bucket did not take the file; nothing was kept. */
 	storageFailed: "MEDIA_STORAGE_FAILED",
+	/** All pictures together are at the server's limit; links still work. */
+	storageFull: "MEDIA_STORAGE_FULL",
 	/** The file is over its size limit. */
 	tooLarge: "MEDIA_TOO_LARGE",
 	/** The picture is damaged and could not be read. */

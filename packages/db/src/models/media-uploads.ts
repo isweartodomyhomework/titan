@@ -37,5 +37,21 @@ const mediaUploadSchema = new Schema(
 mediaUploadSchema.index({ userId: 1, createdAt: -1 });
 mediaUploadSchema.index({ key: 1 }, { unique: true });
 
+/**
+ * The space the pictures take together: one document, `uploads`. Written in
+ * the same transaction as the rows above (services/media/space.ts).
+ */
+const mediaUsageSchema = new Schema(
+	{
+		_id: { required: true, type: String },
+		/** When staff were told that the pictures are near the limit. */
+		alertedAt: { type: Date },
+		bytes: { default: 0, required: true, type: Number },
+	},
+	{ collection: "media_usage", versionKey: false }
+);
+
+export const MediaUsageModel = defineModel("MediaUsage", mediaUsageSchema);
+
 export const MediaUploadModel = defineModel("MediaUpload", mediaUploadSchema);
 export type MediaUploadRow = InferSchemaType<typeof mediaUploadSchema>;

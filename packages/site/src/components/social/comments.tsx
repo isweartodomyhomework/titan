@@ -13,13 +13,17 @@ import { replyCheck } from "@/components/composer/composer-state";
 import { QueryView } from "@/components/site/query-state";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
+import { usePictureAttachments } from "@/hooks/use-picture-attachments";
 import { scrollBehavior } from "@/lib/a11y";
-import { api } from "@/lib/api-client";
+import { api, outcomeUncertain } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { errorMessage } from "@/lib/error-message";
+import { type AttachedPicture, withPictures } from "@/lib/picture-attachments";
 import { CommentBox, CommentBoxActions } from "./comment-box";
 import {
 	COMMENT_MAX_LENGTH,
+	canSendDraft,
+	pictureProps,
 	ReplyingTo,
 	type ReplyTarget,
 	SheetComposer,
@@ -81,6 +85,7 @@ interface PostedComment {
 interface SentComment {
 	draft: string;
 	pendingId: string;
+	pictures: readonly AttachedPicture[];
 	reply: ReplyTarget | null;
 }
 
@@ -106,6 +111,7 @@ export function Comments({
 	const [draft, setDraft] = useState("");
 	const draftNow = useRef(draft);
 	draftNow.current = draft;
+	const pictures = usePictureAttachments();
 	const [editorKey, setEditorKey] = useState(0);
 	const [focusComposer, setFocusComposer] = useState(false);
 	const [reply, setReply] = useState<ReplyTarget | null>(null);
@@ -151,7 +157,9 @@ export function Comments({
 				setItems((prev) => prev.filter((c) => c.id !== sent.pendingId));
 				onCountChange?.(-1);
 				// The text comes back to the box, unless a new one was started.
-				if (!draftNow.current) {
+				const empty = !draftNow.current && pictures.store.get().length === 0;
+				pictures.store.putBack(sent.pictures, outcomeUncertain(error), empty);
+				if (empty) {
 					setReply(sent.reply);
 					restartEditor(sent.draft, false);
 				}
@@ -185,8 +193,9 @@ export function Comments({
 			onCountChange?.(1);
 			bar?.dispatch({ type: "submit" });
 			const sent: SentComment = {
-				draft: body.content,
+				draft,
 				pendingId: pending.id,
+				pictures: pictures.store.take(),
 				reply,
 			};
 			setReply(null);
@@ -200,6 +209,7 @@ export function Comments({
 		},
 		onSuccess: ({ comment, reward }, _body, sent) => {
 			attempt.reset();
+			pictures.store.posted(sent?.pictures ?? []);
 			setItems((prev) => {
 				const rest = prev.filter(
 					(c) => c.id !== sent?.pendingId && c.id !== comment.id
@@ -240,15 +250,15 @@ export function Comments({
 		bar?.dispatch({ type: "edit" });
 	};
 	const send = () => {
-		const content = draft.trim();
+		const content = withPictures(draft, pictures.urls);
 		if (bar) {
-			const check = replyCheck(bar.state, draft, COMMENT_MAX_LENGTH);
+			const check = replyCheck(bar.state, content, COMMENT_MAX_LENGTH);
 			if (!check.ok) {
 				bar.dispatch({ error: check.reason, type: "failed" });
 				return;
 			}
 		}
-		if (!content) {
+		if (!(content && pictures.ready)) {
 			return;
 		}
 		post.mutate(reply ? { content, replyTo: reply.comment.id } : { content });
@@ -262,16 +272,18 @@ export function Comments({
 				editorKey={editorKey}
 				onChange={editDraft}
 				onSend={send}
+				pictures={pictures}
 				reply={reply}
 			/>
 		) : (
-			<CommentBox compact={!page || bar !== null}>
+			<CommentBox compact={!page || bar !== null} {...pictures.dropZone}>
 				<MarkdownEditor
 					actions={
 						<CommentBoxActions
-							canSend={Boolean(draft.trim())}
-							hasDraft={draft.length > 0 || reply !== null}
+							canSend={canSendDraft(draft, pictures)}
+							hasDraft={draft.length > 0 || pictures.has || reply !== null}
 							onCancel={() => {
+								pictures.store.clear();
 								setReply(null);
 								restartEditor("", false);
 							}}
@@ -281,12 +293,12 @@ export function Comments({
 					}
 					autoFocus={focusComposer}
 					key={editorKey}
-					maxLength={COMMENT_MAX_LENGTH}
 					minimal
 					onChange={editDraft}
 					placeholder={page ? "Add a comment…" : "Write a comment…"}
 					rows={1}
 					value={draft}
+					{...pictureProps(pictures)}
 				/>
 			</CommentBox>
 		);

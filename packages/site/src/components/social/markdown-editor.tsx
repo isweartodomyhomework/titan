@@ -171,6 +171,8 @@ export function MarkdownEditor({
 	minimal,
 	actions,
 	trailing,
+	pictures,
+	onPictures,
 }: {
 	value: string;
 	onChange: (value: string) => void;
@@ -200,6 +202,13 @@ export function MarkdownEditor({
 	 * round send arrow of a chat composer). With it there is no tools row.
 	 */
 	trailing?: ReactNode;
+	/** Minimal mode only: the draft's pictures, shown by the text. */
+	pictures?: ReactNode;
+	/**
+	 * Takes picked, pasted and dropped pictures for `pictures`. Without it they
+	 * are uploaded and put in the text.
+	 */
+	onPictures?: (files: File[]) => void;
 }) {
 	const [editor, setEditor] = useState<RichEditorHandle | null>(null);
 	// A tool that asks for an address is open: the toolbar must stay.
@@ -212,6 +221,7 @@ export function MarkdownEditor({
 		autoFocus,
 		id,
 		onChange,
+		onPictures,
 		onReady: setEditor,
 		placeholder,
 		value,
@@ -260,6 +270,7 @@ export function MarkdownEditor({
 		) : (
 			<PicturePopover
 				key={tool.label}
+				onFiles={onPictures}
 				onOpenChange={setAsking}
 				onPick={(url) => editor?.insertImage(url)}
 				trigger={trigger}
@@ -286,7 +297,24 @@ export function MarkdownEditor({
 		// control rides at its bottom right. No tools row, as on a phone keyboard.
 		return (
 			<div className={cn("min-w-0", className)}>
+				{pictures}
 				<div className="flex items-end gap-2">
+					{onPictures ? (
+						<PicturePopover
+							onFiles={onPictures}
+							onPick={(url) => editor?.insertImage(url)}
+							trigger={
+								<button
+									aria-label="Add a picture"
+									className="relative mb-0.5 -ml-2.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none after:absolute after:-inset-1.5 focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/10"
+									type="button"
+								/>
+							}
+							uploadsOnly
+						>
+							<ImageIcon aria-hidden="true" className="size-5" />
+						</PicturePopover>
+					) : null}
 					<RichEditor
 						{...editorProps}
 						className="max-h-40 min-w-0 flex-1 overflow-y-auto py-1.5 text-base leading-6"
@@ -304,10 +332,11 @@ export function MarkdownEditor({
 	if (minimal) {
 		// The row stays open while there is text so Post is always reachable;
 		// the tools inside it only show while the editor has focus.
-		const rowOpen = value.length > 0 || asking;
+		const rowOpen = value.length > 0 || asking || Boolean(pictures);
 		return (
 			<div className={cn("group/editor", className)}>
 				<RichEditor {...editorProps} className="py-2 text-[15px] leading-6" />
+				{pictures}
 				{livePreview}
 				<div
 					className={cn(

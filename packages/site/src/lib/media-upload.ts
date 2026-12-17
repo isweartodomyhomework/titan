@@ -1,8 +1,9 @@
 /**
  * The browser's side of picture uploads (`@hype/contracts/media-uploads`):
  * which files of a paste or a drop are pictures, a check before anything is
- * sent, the upload itself, and what to say when it fails. The server reads
- * the type from the bytes and has the last word on both.
+ * sent, the upload itself (a picture that is too large is made smaller first,
+ * picture-fit.ts), and what to say when it fails. The server reads the type
+ * from the bytes and has the last word on both.
  */
 import {
 	fetchWithTimeout,
@@ -11,11 +12,11 @@ import {
 } from "@hype/contracts/http-client";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import {
-	MEDIA_UPLOAD_ACCEPT,
 	MEDIA_UPLOAD_FIELD,
 	MEDIA_UPLOAD_LIMITS,
 	MEDIA_UPLOADS_PATH,
 	type MediaUpload,
+	type MediaUploadRemoved,
 	type MediaUploadStatus,
 } from "@hype/contracts/media-uploads";
 
@@ -25,15 +26,17 @@ import {
 	newIdempotencyKey,
 	parseApiResponse,
 } from "./api-client";
+import { PictureError } from "./picture-error";
+import { siteFetch } from "./platform";
+
+export { PictureError } from "./picture-error";
 
 /** 8 MB on a slow phone connection needs longer than a normal request. */
 const UPLOAD_TIMEOUT_MS = 180_000;
 const MB = 1024 * 1024;
 
-const ACCEPTED = new Set(MEDIA_UPLOAD_ACCEPT.split(","));
-
 /** The limits in words, for the note under a picture field. */
-export const PICTURE_UPLOAD_NOTE = `PNG, JPG, WebP or GIF, up to ${MEDIA_UPLOAD_LIMITS.stillBytes / MB} MB (${MEDIA_UPLOAD_LIMITS.animatedBytes / MB} MB when it moves).`;
+export const PICTURE_UPLOAD_NOTE = `PNG, JPG, WebP or GIF. Large photos are made smaller for you; a moving picture can be up to ${MEDIA_UPLOAD_LIMITS.animatedBytes / MB} MB.`;
 
 /** Whether the server takes uploads; the same answer for everybody. */
 export const mediaUploadStatusQuery = {
@@ -63,18 +66,21 @@ export function picturesOf(data: Transfer | null): File[] {
 	);
 }
 
-/** Why a file cannot be sent, or null. An unknown type is the server's call. */
+/**
+ * Why a file cannot be sent, or null. A large one is made to fit, and another
+ * kind of photo (HEIC) is tried: picture-fit.ts says when that does not work.
+ */
 export function pictureProblem(
 	file: Pick<File, "size" | "type">
 ): string | null {
-	if (file.type && !ACCEPTED.has(file.type)) {
+	if (
+		file.type === "image/svg+xml" ||
+		(file.type && !file.type.startsWith("image/"))
+	) {
 		return "Use a PNG, JPG, WebP or GIF picture.";
 	}
 	if (file.size === 0) {
 		return "This file is empty.";
-	}
-	if (file.size > MEDIA_UPLOAD_LIMITS.stillBytes) {
-		return `This picture is too large. The limit is ${MEDIA_UPLOAD_LIMITS.stillBytes / MB} MB.`;
 	}
 	return null;
 }
@@ -96,19 +102,30 @@ export function uploadErrorText(error: unknown): string {
 	return "The picture could not be uploaded. Try again.";
 }
 
-/** The file was refused before it was sent. */
-export class PictureError extends Error {}
+export interface UploadOptions {
+	/** How much of the picture has been sent, from 0 to 1. */
+	onProgress?: (fraction: number) => void;
+	signal?: AbortSignal;
+}
 
 /** Send one picture and get back where it is served from. */
-export async function uploadPicture(file: File): Promise<MediaUpload> {
+export async function uploadPicture(
+	file: File,
+	{ onProgress, signal }: UploadOptions = {}
+): Promise<MediaUpload> {
 	const problem = pictureProblem(file);
 	if (problem) {
 		throw new PictureError(problem);
 	}
+	const { fitPicture } = await import("./picture-fit");
 	const body = new FormData();
-	body.set(MEDIA_UPLOAD_FIELD, file);
+	body.set(MEDIA_UPLOAD_FIELD, await fitPicture(file));
+	const send = onProgress
+		? (await import("./upload-request")).sendWithProgress(onProgress)
+		: siteFetch;
+	signal?.throwIfAborted();
 	const res = await fetchWithTimeout(
-		fetch,
+		send,
 		MEDIA_UPLOADS_PATH,
 		{
 			body,
@@ -118,8 +135,21 @@ export async function uploadPicture(file: File): Promise<MediaUpload> {
 				[IDEMPOTENCY_HEADER]: newIdempotencyKey(),
 			},
 			method: "POST",
+			signal,
 		},
 		UPLOAD_TIMEOUT_MS
 	);
 	return parseApiResponse<MediaUpload>(res);
+}
+
+/**
+ * Takes back a picture that was never posted: its file goes from storage.
+ * `leaving` lets the request outlive the page.
+ */
+export function removeUpload(id: string, leaving = false): Promise<void> {
+	return api
+		.delete<MediaUploadRemoved>(`${MEDIA_UPLOADS_PATH}/${id}`, undefined, {
+			keepalive: leaving,
+		})
+		.then(() => undefined);
 }

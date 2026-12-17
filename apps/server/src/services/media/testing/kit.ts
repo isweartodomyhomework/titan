@@ -33,6 +33,7 @@ const { MEDIA_UPLOAD_RATE_LIMITS } = await import(
 	"../../../routes/media-uploads"
 );
 const storage = await import("../storage");
+const space = await import("../space");
 
 export type SessionUser = import("../../../testing/session-users").SessionUser;
 
@@ -78,6 +79,13 @@ const memoryStorage: UploadStorage = {
 		objects.set(key, { bytes: new Uint8Array(bytes), contentType });
 	},
 };
+
+/** Room for every picture of the suites that are not about the limit. */
+const PLENTY = 1_000_000_000;
+
+/** The limit for all pictures together, in bytes (null = none set). */
+export const setCap = (bytes: number | null): void =>
+	space.setUploadsCap(bytes);
 
 /** Uploads set up (true, the default) or not configured at all (false). */
 export function setUploadsSetUp(on: boolean): void {
@@ -241,10 +249,12 @@ export function registerMediaUploadSuite(): void {
 		objects.clear();
 		failures.put = false;
 		setUploadsSetUp(true);
+		setCap(PLENTY);
 	});
 
 	afterAll(async () => {
 		setUploadsSetUp(false);
+		setCap(null);
 		await clearTestDatabase();
 		await db.mongoose.disconnect();
 	}, 60_000);

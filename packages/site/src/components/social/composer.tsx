@@ -6,9 +6,11 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { COMPOSER_ID } from "@/components/site/anchors";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
+import { usePictureAttachments } from "@/hooks/use-picture-attachments";
 import { useStoredValue } from "@/hooks/use-stored-value";
-import { api } from "@/lib/api-client";
+import { api, outcomeUncertain } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { withPictures } from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
 import { AuthorAvatar } from "./author";
 import { errorToast, rewardToast } from "./feedback";
@@ -29,6 +31,12 @@ const PostingRulesDialog = dynamic(
 	{ ssr: false }
 );
 
+/* Shown once a picture is picked. */
+const PictureStrip = dynamic(
+	() => import("./picture-strip").then((m) => m.PictureStrip),
+	{ ssr: false }
+);
+
 /* Only members of a guild pick who reads a post; the menu loads for them. */
 const AudiencePicker = dynamic(() =>
 	import("./post-audience").then((m) => m.AudiencePicker)
@@ -38,11 +46,15 @@ const AudiencePicker = dynamic(() =>
  * Activity post composer. About once a week it shows the posting rules before
  * a post goes out: one "Agree and post" button, remembered in this browser.
  * A member of a guild may post to it instead (the guild page's endpoint).
+ * Pictures upload while the player writes and go out below the text; one
+ * alone is a post too.
  */
 export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 	const me = useMe();
 	const invalidateMe = useInvalidateMe();
-	const [content, setContent] = useState("");
+	const [text, setText] = useState("");
+	const pictures = usePictureAttachments();
+	const content = withPictures(text, pictures.urls);
 	const [editorKey, setEditorKey] = useState(0);
 	const [rulesOpen, setRulesOpen] = useState(false);
 	const [rulesMounted, setRulesMounted] = useState(false);
@@ -71,11 +83,15 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 				body,
 				{ idempotencyKey: attempt.keyFor({ audience, content }) }
 			),
-		onError: (error) =>
-			errorToast(error, "An error occurred while adding your new post."),
-		onSuccess: ({ post, reward }) => {
+		onError: (error, _input, sent) => {
+			pictures.store.failed(sent ?? [], outcomeUncertain(error));
+			errorToast(error, "An error occurred while adding your new post.");
+		},
+		onMutate: () => pictures.store.send(),
+		onSuccess: ({ post, reward }, _input, sent) => {
 			attempt.reset();
-			setContent("");
+			pictures.store.posted(sent);
+			setText("");
 			setEditorKey((k) => k + 1);
 			onPosted(post);
 			toast.success("Posted");
@@ -118,6 +134,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 			className="mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20"
 			data-quiet-flat=""
 			id={COMPOSER_ID}
+			{...pictures.dropZone}
 		>
 			<AuthorAvatar
 				author={{
@@ -131,10 +148,11 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 				<MarkdownEditor
 					actions={
 						<>
-							{content ? (
+							{(text || pictures.has) && !create.isPending ? (
 								<Button
 									onClick={() => {
-										setContent("");
+										pictures.store.clear();
+										setText("");
 										setEditorKey((k) => k + 1);
 									}}
 									size="sm"
@@ -147,7 +165,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 							    40% darker keeps white at AA (about 6:1 on Titan blue). */}
 							<Button
 								className="rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] px-5 font-bold text-white hover:bg-[color-mix(in_oklch,var(--brand),black_48%)]"
-								disabled={!content.trim() || create.isPending}
+								disabled={!(content && pictures.ready) || create.isPending}
 								onClick={submit}
 							>
 								Post
@@ -155,12 +173,22 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 						</>
 					}
 					key={editorKey}
-					maxLength={POST_MAX_LENGTH}
+					maxLength={POST_MAX_LENGTH - pictures.length}
 					minimal
-					onChange={setContent}
+					onChange={setText}
+					onPictures={pictures.add}
+					pictures={
+						pictures.has ? (
+							<PictureStrip
+								className="pt-1"
+								locked={create.isPending}
+								pictures={pictures}
+							/>
+						) : null
+					}
 					placeholder="What's happening? Mention players with @username"
 					rows={1}
-					value={content}
+					value={text}
 				/>
 				{guild ? (
 					<AudiencePicker

@@ -44,16 +44,20 @@ describe("a file that cannot be sent", () => {
 		expect(pictureProblem({ size: 10, type: "" })).toBeNull();
 	});
 
-	test("another type, an empty file and one over the limit are refused", () => {
-		const { stillBytes } = MEDIA_UPLOAD_LIMITS;
-		expect(pictureProblem({ size: 10, type: "image/svg+xml" })).toContain(
-			"PNG, JPG, WebP or GIF"
-		);
+	test("another kind of file and an empty one are refused", () => {
+		for (const type of ["image/svg+xml", "application/zip", "video/mp4"]) {
+			expect(pictureProblem({ size: 10, type })).toContain(
+				"PNG, JPG, WebP or GIF"
+			);
+		}
 		expect(pictureProblem({ size: 0, type: "image/png" })).toContain("empty");
-		expect(pictureProblem({ size: stillBytes, type: "image/png" })).toBeNull();
-		expect(
-			pictureProblem({ size: stillBytes + 1, type: "image/png" })
-		).toContain("8 MB");
+	});
+
+	test("a large photo and a HEIC one are not: they are made to fit", () => {
+		const { stillBytes } = MEDIA_UPLOAD_LIMITS;
+		for (const type of ["image/jpeg", "image/heic"]) {
+			expect(pictureProblem({ size: stillBytes * 3, type })).toBeNull();
+		}
 	});
 });
 

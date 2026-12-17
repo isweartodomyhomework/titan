@@ -59,9 +59,13 @@ export function insertPictures(
 
 /**
  * Pasting or dropping a picture into the editor uploads it and puts it in the
- * text. Where uploads are not set up the editor does what it did before.
+ * text, or hands it to `onPictures`. Where uploads are not set up the editor
+ * does what it did before.
  */
-export function usePicturePaste(editor: PlateEditor) {
+export function usePicturePaste(
+	editor: PlateEditor,
+	onPictures?: (files: File[]) => void
+) {
 	const queryClient = useQueryClient();
 
 	/** Ask early whether uploads are on: a paste has to be taken at once. */
@@ -77,12 +81,16 @@ export function usePicturePaste(editor: PlateEditor) {
 		const status = queryClient.getQueryData<MediaUploadStatus>(
 			mediaUploadStatusQuery.queryKey
 		);
-		const files = status?.enabled ? picturesOf(data).slice(0, MAX_AT_ONCE) : [];
+		const files = status?.enabled ? picturesOf(data) : [];
 		if (files.length === 0) {
 			return false;
 		}
 		event.preventDefault();
-		send(editor, files, at);
+		if (onPictures) {
+			onPictures(files);
+		} else {
+			send(editor, files.slice(0, MAX_AT_ONCE), at);
+		}
 		return true;
 	};
 

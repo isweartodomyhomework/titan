@@ -1,6 +1,8 @@
 // Picture uploads: check the account's caps, prepare the file (./prepare),
-// record who sent it and put it in the media bucket under a random name. The uploader or staff can remove a picture: the object goes, the row
-// stays (marked removed) so it still counts against the caps.
+// record who sent it, take its space (./space) and put it in the media bucket
+// under a random name. The uploader or staff can remove a picture: the object
+// goes and its space is free again, the row stays (marked removed) so it still
+// counts against the account's caps.
 //
 // Reusable: anything that keeps a player's picture (screenshot submissions,
 // paste upload) calls `uploadMedia` and stores the answer's `url`.
@@ -15,7 +17,9 @@ import {
 } from "@hype/contracts/media-uploads";
 import { MediaUploadModel, mongoose } from "@hype/db";
 
+import { logEvent } from "../../lib/request-log";
 import { prepareMedia } from "./prepare";
+import { releaseSpace, reserveSpace, uploadsCap } from "./space";
 import { type MediaBucket, mediaBucket, UPLOADS_PREFIX } from "./storage";
 
 const HOUR_MS = 3_600_000;
@@ -27,6 +31,10 @@ export const notSetUp = () =>
 		CODES.notSetUp,
 		"Picture uploads are not set up on this server. Paste a link instead."
 	);
+
+/** True when players can upload: a bucket and a limit for all pictures. */
+export const uploadsEnabled = (): boolean =>
+	mediaBucket() !== null && uploadsCap() !== null;
 
 /** The bucket, or a 503 MEDIA_NOT_SET_UP. */
 export function requireMediaBucket(): MediaBucket {
@@ -87,22 +95,38 @@ export async function uploadMedia(
 	input: Uint8Array
 ): Promise<MediaUpload> {
 	const bucket = requireMediaBucket();
+	const limit = uploadsCap();
+	if (limit === null) {
+		throw notSetUp();
+	}
 	await assertUnderCaps(userId, { recorded: false });
 	const prepared = await prepareMedia(input);
 	const id = newPictureId();
 	const key = `${UPLOADS_PREFIX}${id}.${prepared.ext}`;
-	// The row first: every stored file has an owner, and uploads sent at the
-	// same time see each other when they count.
-	const row = await MediaUploadModel.create({
-		animated: prepared.animated,
-		bytes: prepared.bytes.length,
-		height: prepared.height,
-		key,
-		type: prepared.type,
-		userId: new mongoose.Types.ObjectId(userId),
-		width: prepared.width,
-	});
-	const forget = () => MediaUploadModel.deleteOne({ _id: row._id });
+	const bytes = prepared.bytes.length;
+	// The row and its space first: every stored file has an owner, and uploads
+	// sent at the same time see each other when they count.
+	await reserveSpace(bytes, limit, (session) =>
+		MediaUploadModel.create(
+			[
+				{
+					animated: prepared.animated,
+					bytes,
+					height: prepared.height,
+					key,
+					type: prepared.type,
+					userId: new mongoose.Types.ObjectId(userId),
+					width: prepared.width,
+				},
+			],
+			{ session }
+		)
+	);
+	const forget = () =>
+		releaseSpace(bytes, async (session) => {
+			const dropped = await MediaUploadModel.deleteOne({ key }, { session });
+			return dropped.deletedCount === 1;
+		});
 	try {
 		await assertUnderCaps(userId, { recorded: true });
 	} catch (error) {
@@ -114,6 +138,10 @@ export async function uploadMedia(
 			contentType: prepared.type,
 		});
 	} catch (cause) {
+		// The bucket may have the file although its answer was lost.
+		await bucket.storage.delete(key).catch((error: unknown) => {
+			logEvent("warn", { action: "media.upload_leftover", key }, error);
+		});
 		await forget();
 		// biome-ignore lint/style/useErrorCause: `cause` is the 5th constructor argument
 		throw new DomainError(
@@ -126,7 +154,7 @@ export async function uploadMedia(
 	}
 	return {
 		animated: prepared.animated,
-		bytes: prepared.bytes.length,
+		bytes,
 		height: prepared.height,
 		id,
 		type: prepared.type,
@@ -158,9 +186,10 @@ export async function removeMedia(
 		key: { $in: keysOf(id) },
 		removedAt: { $exists: false },
 	})
-		.select({ key: 1, userId: 1 })
+		.select({ bytes: 1, key: 1, userId: 1 })
 		.lean<{
 			_id: mongoose.Types.ObjectId;
+			bytes: number;
 			key: string;
 			userId: mongoose.Types.ObjectId;
 		}>();
@@ -177,14 +206,18 @@ export async function removeMedia(
 		);
 	}
 	await bucket.storage.delete(row.key);
-	await MediaUploadModel.updateOne(
-		{ _id: row._id, removedAt: { $exists: false } },
-		{
-			$set: {
-				removedAt: new Date(),
-				removedBy: new mongoose.Types.ObjectId(actor.id),
+	await releaseSpace(row.bytes, async (session) => {
+		const marked = await MediaUploadModel.updateOne(
+			{ _id: row._id, removedAt: { $exists: false } },
+			{
+				$set: {
+					removedAt: new Date(),
+					removedBy: new mongoose.Types.ObjectId(actor.id),
+				},
 			},
-		}
-	);
+			{ session }
+		);
+		return marked.modifiedCount === 1;
+	});
 	return { byStaff: !own, key: row.key, ownerId };
 }
