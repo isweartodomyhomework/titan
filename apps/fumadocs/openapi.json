@@ -75163,7 +75163,8 @@
 															"owner",
 															"picked",
 															"contract_done",
-															"drop"
+															"drop",
+															"post_removed"
 														]
 													},
 													"medal": {
@@ -79253,6 +79254,1018 @@
 						}
 					}
 				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/guilds/{tag}/posts": {
+			"get": {
+				"operationId": "get_api_guilds_tag_posts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"canDelete": {
+														"type": "boolean"
+													},
+													"canPin": {
+														"type": "boolean"
+													},
+													"canRemove": {
+														"type": "boolean"
+													},
+													"commentCount": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"createdAt": {
+														"type": "string"
+													},
+													"guild": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"color": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"tag": {
+																		"type": "string"
+																	},
+																	"only": {
+																		"type": "boolean"
+																	},
+																	"pinned": {
+																		"type": "boolean"
+																	}
+																},
+																"required": [
+																	"color",
+																	"name",
+																	"tag",
+																	"only",
+																	"pinned"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"html": {
+														"type": "string"
+													},
+													"id": {
+														"type": "string"
+													},
+													"likeCount": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"liked": {
+														"type": "boolean"
+													},
+													"message": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"canDelete",
+													"canPin",
+													"canRemove",
+													"commentCount",
+													"createdAt",
+													"guild",
+													"html",
+													"id",
+													"likeCount",
+													"liked",
+													"message"
+												],
+												"additionalProperties": {}
+											}
+										},
+										"nextCursor": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"pinned": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"canDelete": {
+															"type": "boolean"
+														},
+														"canPin": {
+															"type": "boolean"
+														},
+														"canRemove": {
+															"type": "boolean"
+														},
+														"commentCount": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"createdAt": {
+															"type": "string"
+														},
+														"guild": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"color": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"tag": {
+																			"type": "string"
+																		},
+																		"only": {
+																			"type": "boolean"
+																		},
+																		"pinned": {
+																			"type": "boolean"
+																		}
+																	},
+																	"required": [
+																		"color",
+																		"name",
+																		"tag",
+																		"only",
+																		"pinned"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"html": {
+															"type": "string"
+														},
+														"id": {
+															"type": "string"
+														},
+														"likeCount": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"liked": {
+															"type": "boolean"
+														},
+														"message": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"canDelete",
+														"canPin",
+														"canRemove",
+														"commentCount",
+														"createdAt",
+														"guild",
+														"html",
+														"id",
+														"likeCount",
+														"liked",
+														"message"
+													],
+													"additionalProperties": {}
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"viewer": {
+											"type": "object",
+											"properties": {
+												"canPost": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"canPost"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"items",
+										"nextCursor",
+										"pinned",
+										"viewer"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Guild posts, newest first (guild-only ones: members only)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 512
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 20,
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100
+						}
+					}
+				]
+			},
+			"post": {
+				"operationId": "post_api_guilds_tag_posts",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"post": {
+											"type": "object",
+											"properties": {
+												"canDelete": {
+													"type": "boolean"
+												},
+												"canPin": {
+													"type": "boolean"
+												},
+												"canRemove": {
+													"type": "boolean"
+												},
+												"commentCount": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"createdAt": {
+													"type": "string"
+												},
+												"guild": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"color": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"tag": {
+																	"type": "string"
+																},
+																"only": {
+																	"type": "boolean"
+																},
+																"pinned": {
+																	"type": "boolean"
+																}
+															},
+															"required": [
+																"color",
+																"name",
+																"tag",
+																"only",
+																"pinned"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"html": {
+													"type": "string"
+												},
+												"id": {
+													"type": "string"
+												},
+												"likeCount": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"liked": {
+													"type": "boolean"
+												},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"canDelete",
+												"canPin",
+												"canRemove",
+												"commentCount",
+												"createdAt",
+												"guild",
+												"html",
+												"id",
+												"likeCount",
+												"liked",
+												"message"
+											],
+											"additionalProperties": {}
+										},
+										"reward": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"gems": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"streak": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"task": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"gems",
+														"task"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"post",
+										"reward"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`",
+						"x-error-codes": [
+							"NOT_A_MEMBER"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`DUPLICATE_POST`",
+						"x-error-codes": [
+							"DUPLICATE_POST"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Write a post on the guild page (member)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"content": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 5000
+									},
+									"guildOnly": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"content",
+									"guildOnly"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/guilds/{tag}/posts/{postId}": {
+			"delete": {
+				"operationId": "delete_api_guilds_tag_posts_postId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ok": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`; `GUILD_RANK_TOO_LOW`",
+						"x-error-codes": [
+							"NOT_A_MEMBER",
+							"GUILD_RANK_TOO_LOW"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`; `GUILD_POST_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND",
+							"GUILD_POST_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Remove a member's guild post (officer, owner)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"in": "path",
+						"name": "postId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/guilds/{tag}/posts/{postId}/pin": {
+			"put": {
+				"operationId": "put_api_guilds_tag_posts_postId_pin",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ok": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_A_MEMBER`; `GUILD_RANK_TOO_LOW`",
+						"x-error-codes": [
+							"NOT_A_MEMBER",
+							"GUILD_RANK_TOO_LOW"
+						]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`GUILD_NOT_FOUND`; `GUILD_POST_NOT_FOUND`",
+						"x-error-codes": [
+							"GUILD_NOT_FOUND",
+							"GUILD_POST_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"guilds"
+				],
+				"summary": "Pin or unpin a guild post (officer, owner)",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "tag",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"maxLength": 16
+						}
+					},
+					{
+						"in": "path",
+						"name": "postId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"pinned": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"pinned"
+								]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [
 					{
 						"session": []

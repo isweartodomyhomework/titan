@@ -1,15 +1,20 @@
 /**
  * The social side of guilds (/api/guilds/*, issue #688): the guild log
- * (events the server records as they happen), invite links and the invite
- * search. Request schemas the server validates with,
- * response schemas for the OpenAPI document, and the DTO types the web
+ * (events the server records as they happen), invite links, the invite
+ * search and the posts on a guild's page. Request schemas the server
+ * validates with, response schemas for the OpenAPI document, and the DTO types the web
  * reads. Rank rules are `guildCan` in ./guilds-limits.
  */
 import { z } from "zod";
 
-import { guildPlayerSchema, guildSummarySchema } from "./guilds";
+import {
+	guildPlayerSchema,
+	guildSummarySchema,
+	guildTagRefSchema,
+} from "./guilds";
 import { historyItemSchema } from "./item-history";
 import type { ItemQuality } from "./items";
+import { contentBodySchema, POST_MAX_LENGTH } from "./social";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
@@ -20,7 +25,8 @@ const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
  * founded, joined, left, kicked (by an officer or the owner), promoted and
  * demoted, owner (the guild was handed over), picked (a weekly contract),
  * contract_done (a picked contract finished its week with a medal), drop (a
- * member found or unboxed an item of GUILD_DROP_MIN_QUALITY or better).
+ * member found or unboxed an item of GUILD_DROP_MIN_QUALITY or better),
+ * post_removed (an officer or the owner removed a member's post).
  */
 export const GUILD_EVENT_KINDS = [
 	"founded",
@@ -33,13 +39,15 @@ export const GUILD_EVENT_KINDS = [
 	"picked",
 	"contract_done",
 	"drop",
+	"post_removed",
 ] as const;
 export type GuildEventKind = (typeof GUILD_EVENT_KINDS)[number];
 
-/** Kinds about the week's contracts: members see them, the public does not. */
+/** The week's contracts and removed posts: members see them, the public does not. */
 export const GUILD_MEMBER_EVENT_KINDS: readonly GuildEventKind[] = [
 	"picked",
 	"contract_done",
+	"post_removed",
 ];
 
 /** Items of this quality and above get a line in the finder's guild log. */
@@ -55,7 +63,7 @@ export type GuildJoinVia = (typeof GUILD_JOIN_VIA)[number];
 
 export const guildEventSchema = z.object({
 	at: z.string(),
-	/** Who did it, when someone else than `player` did (kick, promote, invite). */
+	/** Who did it, when someone else than `player` did (kick, rank, invite, removed post). */
 	by: guildPlayerSchema.nullable(),
 	/** Contract name (picked, contract_done). */
 	contract: z.string().nullable(),
@@ -172,3 +180,78 @@ export const guildInviteSearchSchema = z.object({
 	source: z.enum(["search", "following"]),
 });
 export type GuildInviteSearch = z.infer<typeof guildInviteSearchSchema>;
+
+/* ------------------------------- guild posts ------------------------------ */
+// A guild post is an activity post written on the guild's page: the same
+// text, likes, comments and reports (/api/social/posts/:id). `guildOnly`
+// ones are shown to members of the guild and to staff, nowhere else.
+
+/** POST /api/guilds/:tag/posts. Who may read it is always said, never guessed. */
+export const createGuildPostSchema = contentBodySchema(POST_MAX_LENGTH).extend({
+	/** true: members of the guild only; false: also in the main feed. */
+	guildOnly: z.boolean(),
+});
+export type CreateGuildPostInput = z.infer<typeof createGuildPostSchema>;
+
+/** PUT /api/guilds/:tag/posts/:postId/pin. */
+export const pinGuildPostSchema = z.object({ pinned: z.boolean() });
+
+/** `guild` of an activity post: the guild page it was written on. */
+export const postGuildSchema = guildTagRefSchema.extend({
+	/** Only members of the guild (and staff) can read the post. */
+	only: z.boolean(),
+	/** Pinned on the guild page. */
+	pinned: z.boolean(),
+});
+export type PostGuild = z.infer<typeof postGuildSchema>;
+
+/** What the reader may do with a post on the guild page. */
+export interface GuildPostRights {
+	canPin: boolean;
+	/** Remove it as an officer or the owner (authors and staff: `canDelete`). */
+	canRemove: boolean;
+}
+
+/** An activity post (GET /api/social/posts/:id has every field) and the rights. */
+export const guildPostSchema = z.looseObject({
+	canDelete: z.boolean(),
+	canPin: z.boolean(),
+	canRemove: z.boolean(),
+	commentCount: z.number().int(),
+	createdAt: z.string(),
+	guild: postGuildSchema.nullable(),
+	html: z.string(),
+	id: z.string(),
+	likeCount: z.number().int(),
+	liked: z.boolean(),
+	message: z.string(),
+});
+
+/** The written post, and the daily task it paid (public posts, as in the feed). */
+export const guildPostCreatedSchema = z.object({
+	post: guildPostSchema,
+	reward: z
+		.object({
+			gems: z.number().int(),
+			streak: z.number().int().optional(),
+			task: z.string(),
+		})
+		.nullable(),
+});
+
+export const guildPostPageSchema = z.object({
+	/** Newest first, without the pinned post. */
+	items: z.array(guildPostSchema),
+	nextCursor: z.string().nullable(),
+	/** The pinned post, on the first page only. */
+	pinned: guildPostSchema.nullable(),
+	/** The viewer is in this guild and may write here. */
+	viewer: z.object({ canPost: z.boolean() }),
+});
+/** GET /api/guilds/:tag/posts, with the post type of the reader's side. */
+export interface GuildPostPage<Post> {
+	items: (GuildPostRights & Post)[];
+	nextCursor: string | null;
+	pinned: (GuildPostRights & Post) | null;
+	viewer: { canPost: boolean };
+}

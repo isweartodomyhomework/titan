@@ -13,10 +13,12 @@ import {
 	TICKET_STATUS,
 	type TicketRefType,
 	TradePostModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { type GuildPostScope, guildPostAccess } from "../../guilds/post-access";
 import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportNotFound } from "../errors";
@@ -181,7 +183,7 @@ const CONTENT_TARGETS: Record<
 		label: "Post",
 		link: (id) => `${SITE_URL}/activity/${id}`,
 		linkText: "Link to Post",
-		find: (f) => PostModel.findOne(f).lean<TargetDoc>(),
+		find: (f) => PostModel.findOne(f, null, WITH_GUILD_ONLY).lean<TargetDoc>(),
 		subject: (id) => `Post #${id}`,
 	},
 	profile_comment: {
@@ -208,14 +210,40 @@ const CONTENT_TARGETS: Record<
 	},
 };
 
+/** A guild-only post and its comments exist for its members and staff only. */
+async function isReadable(
+	actor: Actor,
+	type: ContentReportType,
+	doc: Record<string, unknown>
+): Promise<boolean> {
+	if (!(type === "comment" || type === "post")) {
+		return true;
+	}
+	const scope: GuildPostScope | null =
+		type === "post"
+			? doc
+			: await PostModel.findById(
+					doc.postId,
+					"guildId guildOnly",
+					WITH_GUILD_ONLY
+				).lean();
+	const viewer = { id: actor.userId, role: actor.role };
+	return (await guildPostAccess(scope ?? {}, viewer)) !== "none";
+}
+
 async function findTarget(
+	actor: Actor,
 	type: ContentReportType,
 	id: string
 ): Promise<{ checked: boolean; doc: Record<string, unknown> | null }> {
 	const filter = isValidObjectId(id)
 		? { _id: id }
 		: { legacyId: Number.isSafeInteger(Number(id)) ? Number(id) : id };
-	return { checked: true, doc: await CONTENT_TARGETS[type].find(filter) };
+	const doc = await CONTENT_TARGETS[type].find(filter);
+	return {
+		checked: true,
+		doc: doc && (await isReadable(actor, type, doc)) ? doc : null,
+	};
 }
 
 /** report_post / report_comment / report_forum_comment / report_thread (merged). */
@@ -224,7 +252,7 @@ export async function submitContentReport(
 	input: { type: ContentReportType; targetId: string; reason: string }
 ) {
 	const target = CONTENT_TARGETS[input.type];
-	const { checked, doc } = await findTarget(input.type, input.targetId);
+	const { checked, doc } = await findTarget(actor, input.type, input.targetId);
 	if (checked && !doc) {
 		throw supportNotFound(`${target.label} not found.`);
 	}

@@ -18,6 +18,7 @@ import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { GuildError, guildChanged, rankTooLow } from "./errors";
 import { deleteGuildSocial, dropLinksOf, logGuildEvent } from "./events";
+import { withdrawAnnouncement } from "./founding-post";
 import {
 	type GuildActor,
 	loadGuildByTag,
@@ -218,17 +219,24 @@ export async function leaveGuild(
 
 /**
  * Delete a guild with its members, pending rows, picked contract weeks and
- * social rows (log, links), and tell the members.
+ * social rows (log, links, guild-only posts), and tell the members. `byId`
+ * is who did it.
  * Shared by the owner route and the staff route; the caller has checked the
  * right to do it (`ownerId` guards the owner path again inside).
  */
 export async function deleteGuild(
 	guild: GuildLean,
 	{
+		byId,
 		ownerId,
 		message,
 		session,
-	}: { message: string; ownerId?: string; session: Session }
+	}: {
+		byId: string | ObjectId;
+		message: string;
+		ownerId?: string;
+		session: Session;
+	}
 ): Promise<void> {
 	const members = await GuildMemberModel.find(
 		{ guildId: guild._id },
@@ -248,7 +256,8 @@ export async function deleteGuild(
 		{ guildId: guild._id },
 		opts(session)
 	);
-	await deleteGuildSocial(guild._id, session);
+	await deleteGuildSocial(guild._id, byId, session);
+	await withdrawAnnouncement(guild._id, byId, session);
 	await notifyAll(
 		members
 			.filter((m) => String(m.userId) !== ownerId)
@@ -272,6 +281,7 @@ export async function disbandGuild(
 		const guild = await loadGuildByTag(tag, session);
 		await requireRank(guild, actor.id, "disband", session);
 		await deleteGuild(guild, {
+			byId: actor.id,
 			message: `[${guild.tag}] ${guild.name} was disbanded by its owner.`,
 			ownerId: actor.id,
 			session,

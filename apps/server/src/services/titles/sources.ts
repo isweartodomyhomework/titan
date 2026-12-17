@@ -244,7 +244,9 @@ const likesReceived = (
 			foreignField: "_id",
 			from,
 			localField,
-			pipeline: [{ $project: { authorId: 1, deleted: 1, kind: 1 } }],
+			pipeline: [
+				{ $project: { authorId: 1, deleted: 1, guildOnly: 1, kind: 1 } },
+			],
 		},
 	},
 	{ $unwind: "$target" },
@@ -259,6 +261,8 @@ const crowdPleaser: Source = {
 		run(PostLikeModel, [
 			{ $match: { createdAt: within(period) } },
 			...likesReceived(PostModel.collection.name, "postId", {
+				// Likes inside a guild win no title: only its members can give them.
+				"target.guildOnly": { $ne: true },
 				"target.kind": "user",
 			}),
 		]),

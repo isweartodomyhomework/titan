@@ -238,6 +238,14 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		subtitle: s("title"),
 		title: `${s("hostName") || ctx.actorName || "Someone"} is hosting a new giveaway`,
 	}),
+	guild_founded: ({ s }, ctx) => ({
+		href: s("tag") ? `/guilds/${encodeURIComponent(s("tag"))}` : "/guilds",
+		icon: "users",
+		subtitle: [s("tag") ? `[${s("tag")}]` : "", s("name")]
+			.filter(Boolean)
+			.join(" "),
+		title: `${ctx.actorName ?? "Someone"} founded a new guild`,
+	}),
 	lfg: ({ n, s }, ctx) => ({
 		href: "/servers/parties",
 		icon: "users",

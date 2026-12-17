@@ -8,7 +8,8 @@ import { setupTestDb } from "../commerce/test-helpers";
 import { player } from "../farm/test-helpers";
 import { addComment, deleteComment, setCommentLike } from "./comments";
 import { reindexSocialCounters } from "./counters";
-import { createPost, setPostLike } from "./posts";
+import { setPostLike } from "./post-reactions";
+import { createPost } from "./posts";
 
 setupTestDb("social-counters");
 beforeEach(clearTestDatabase);

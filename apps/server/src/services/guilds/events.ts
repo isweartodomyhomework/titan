@@ -2,7 +2,7 @@
 // written by the change itself in the same transaction (join, leave, kick,
 // rank, hand-over, contract picked or finished, a member's rare drop), so the
 // log is never made up afterwards. Disband removes every social row of the
-// guild (`deleteGuildSocial`).
+// guild (`deleteGuildSocial`); its posts stay rows of social_posts.
 import {
 	GUILD_DROP_HOWS,
 	GUILD_DROP_MIN_QUALITY,
@@ -12,10 +12,12 @@ import {
 } from "@hype/contracts/guild-social";
 import { type DropHow, qualityRankOf } from "@hype/contracts/item-history";
 import {
+	DELETED,
 	GuildEventModel,
 	GuildInviteLinkModel,
 	GuildMemberModel,
 	mongoose,
+	PostModel,
 } from "@hype/db";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -133,12 +135,35 @@ export async function dropLinksOf(
 	);
 }
 
-/** Disband: the log and the invite links go with the guild. */
+/**
+ * Disband: the log and the invite links go with the guild. Its guild-only
+ * posts are removed (kept hidden, for staff only, like every removed post);
+ * the public ones stay in the feed as their authors' own posts.
+ */
 export async function deleteGuildSocial(
 	guildId: Id,
+	byId: Id,
 	session: Session
 ): Promise<void> {
 	const id = toId(guildId);
+	await PostModel.updateMany(
+		{ deleted: DELETED.visible, guildId: id, guildOnly: true },
+		{
+			$set: {
+				deleted: DELETED.admin,
+				deletedAt: new Date(),
+				deletedById: toId(byId),
+				deletedReason: "The guild was disbanded",
+			},
+			$unset: { guildPinnedAt: 1 },
+		},
+		{ session }
+	);
+	await PostModel.updateMany(
+		{ guildId: id, guildOnly: { $ne: true } },
+		{ $unset: { guildId: 1, guildPinnedAt: 1 } },
+		{ session }
+	);
 	await GuildInviteLinkModel.deleteMany({ guildId: id }, { session });
 	await GuildEventModel.deleteMany({ guildId: id }, { session });
 }

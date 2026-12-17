@@ -1,6 +1,8 @@
 // Notifications + @mentions for the activity feed.
 import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
 
+import { inAudience } from "../guilds/post-access";
+
 type Id = string | mongoose.Types.ObjectId;
 
 export interface SocialNotification {
@@ -101,8 +103,10 @@ export async function resolveMentions(
 	return ids;
 }
 
-/** Notify every mentioned user except the author. */
+/** Notify every mentioned user except the author (and who may not read it). */
 export async function notifyMentions(opts: {
+	/** The only players who may read it; null: anyone may. */
+	audience?: readonly mongoose.Types.ObjectId[] | null;
 	authorId: Id;
 	authorName: string;
 	context: "post" | "comment";
@@ -110,7 +114,11 @@ export async function notifyMentions(opts: {
 	text: string;
 }): Promise<number> {
 	const ids = await resolveMentions(extractMentions(opts.text));
-	const recipients = ids.filter((id) => String(id) !== String(opts.authorId));
+	const recipients = ids.filter(
+		(id) =>
+			String(id) !== String(opts.authorId) &&
+			inAudience(opts.audience ?? null, id)
+	);
 	await notify(
 		recipients.map((recipientId) => ({
 			message: `${opts.authorName} has mentioned you in a ${opts.context}.`,

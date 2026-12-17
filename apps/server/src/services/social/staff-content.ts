@@ -15,6 +15,7 @@ import {
 	type PostKind,
 	PostModel,
 	ProfileCommentModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
@@ -88,7 +89,10 @@ interface Source {
 	one: (id: string) => Promise<StaffContentDoc | null>;
 }
 
-/** One reader per kind, so the list code below does not care which model it is. */
+/**
+ * One reader per kind, so the list code below does not care which model it
+ * is. Staff see guild-only posts too (WITH_GUILD_ONLY): they remove them.
+ */
 const SOURCES: Record<StaffContentKind, Source> = {
 	comment: {
 		count: (filter) =>
@@ -105,16 +109,22 @@ const SOURCES: Record<StaffContentKind, Source> = {
 	},
 	post: {
 		count: (filter) =>
-			PostModel.countDocuments(filter).maxTimeMS(STAFF_QUERY_MAX_MS).exec(),
+			PostModel.countDocuments(filter)
+				.setOptions(WITH_GUILD_ONLY)
+				.maxTimeMS(STAFF_QUERY_MAX_MS)
+				.exec(),
 		find: (filter, slice) =>
-			PostModel.find(filter)
+			PostModel.find(filter, null, WITH_GUILD_ONLY)
 				.sort(slice.sort)
 				.skip(slice.skip)
 				.limit(slice.limit)
 				.maxTimeMS(STAFF_QUERY_MAX_MS)
 				.lean<StaffContentDoc[]>()
 				.exec(),
-		one: (id) => PostModel.findById(id).lean<StaffContentDoc>().exec(),
+		one: (id) =>
+			PostModel.findById(id, null, WITH_GUILD_ONLY)
+				.lean<StaffContentDoc>()
+				.exec(),
 	},
 	wall: {
 		count: (filter) =>
@@ -143,9 +153,11 @@ export const findStaffContent = (kind: StaffContentKind, id: string) =>
 /** Authors of the parent posts of a page of comments, keyed by post id. */
 async function parentAuthors(docs: StaffContentDoc[]) {
 	const postIds = [...new Set(docs.map((d) => String(d.postId)))];
-	const posts = await PostModel.find({ _id: { $in: postIds } })
-		.select("authorId")
-		.lean<{ _id: ObjectIdT; authorId?: ObjectIdT | null }[]>();
+	const posts = await PostModel.find(
+		{ _id: { $in: postIds } },
+		"authorId",
+		WITH_GUILD_ONLY
+	).lean<{ _id: ObjectIdT; authorId?: ObjectIdT | null }[]>();
 	return new Map(posts.map((p) => [String(p._id), p.authorId ?? null]));
 }
 

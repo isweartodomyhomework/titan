@@ -13,6 +13,7 @@ import {
 	GamePresenceModel,
 	GameServerModel,
 	NotificationModel,
+	PostModel,
 	ProfileModel,
 	ServerLiveModel,
 	SessionModel,
@@ -38,6 +39,7 @@ const FULL_DOC: LiveDoc = {
 	challengeId: oid(0xc1),
 	eventId: oid(0xe1),
 	giveawayId: oid(0x91),
+	guildOnly: "false",
 	number: 77,
 	partnerId: oid(0xb0),
 	receiverId: oid(0xb0),
@@ -152,6 +154,17 @@ describe("the table", () => {
 			expect(server).not.toContain(noisy);
 		}
 		expect(fieldsOf(UserModel).sort()).toEqual(["image", "name", "role"]);
+	});
+});
+
+describe("activity posts", () => {
+	test("a guild-only post tells nobody; every other post does", () => {
+		const post = coll(PostModel);
+		expect(eventsFor(post, "insert", { guildOnly: true })).toEqual([]);
+		expect(eventsFor(post, "update", { guildOnly: true })).toEqual([]);
+		expect(eventsFor(post, "insert", {}).map(hintOf)).toMatchObject([
+			{ topic: "social" },
+		]);
 	});
 });
 

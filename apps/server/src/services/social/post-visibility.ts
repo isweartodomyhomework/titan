@@ -33,6 +33,7 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	community_challenge_started: ["payload.challengeId", "payload.name"],
 	daily_raid: ["payload.gamemode"],
 	giveaway: ["payload.giveawayId", "payload.title", "payload.hostName"],
+	guild_founded: ["payload.tag", "payload.name"],
 	lfg: ["payload.partyName"],
 	lottery_contribution: ["payload.items"],
 	lottery_status: ["payload.lotteryId"],

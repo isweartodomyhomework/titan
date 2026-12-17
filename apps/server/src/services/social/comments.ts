@@ -10,10 +10,16 @@ import {
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import {
+	guildPostAccess,
+	guildPostAudience,
+	inAudience,
+} from "../guilds/post-access";
 import { announceReply } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
@@ -23,16 +29,20 @@ import {
 	renderContentHtml,
 } from "./content-text";
 import { claimDaily, type DailyReward } from "./daily";
-import { emptyContent, SocialError, socialNotFound } from "./errors";
+import {
+	emptyContent,
+	SocialError,
+	socialForbidden,
+	socialNotFound,
+} from "./errors";
 import { isObjectIdString } from "./ids";
 import { notify, notifyMentions, snippet } from "./notify";
 import {
-	getVisiblePost,
-	MAX_SUBSCRIBER_FANOUT,
 	recentlyNotified,
 	retryOnDuplicate,
 	setPostSubscription,
-} from "./posts";
+} from "./post-reactions";
+import { getVisiblePost } from "./posts";
 import {
 	authorLabel,
 	type DeleteOptions,
@@ -45,6 +55,9 @@ import { isModerator, type Viewer } from "./viewer";
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
 const validId = isObjectIdString;
+
+/** Max subscribers notified per comment (legacy fan-out was unbounded). */
+export const MAX_SUBSCRIBER_FANOUT = 500;
 
 /* -------------------------------- comments -------------------------------- */
 
@@ -86,9 +99,11 @@ interface CommentLean {
  */
 async function postAuthorMarks(comments: CommentLean[]) {
 	const postIds = new Map(comments.map((c) => [String(c.postId), c.postId]));
-	const posts = await PostModel.find({ _id: { $in: [...postIds.values()] } })
-		.select("authorId")
-		.lean();
+	const posts = await PostModel.find(
+		{ _id: { $in: [...postIds.values()] } },
+		"authorId",
+		WITH_GUILD_ONLY
+	).lean();
 	const authorOf = new Map<string, string>();
 	for (const post of posts) {
 		if (post.authorId) {
@@ -190,7 +205,7 @@ async function replyRoot(
 
 /** load_comments.php: visible comments, oldest first. */
 export async function listComments(postId: string, viewer: Viewer | null) {
-	const post = await getVisiblePost(postId);
+	const post = await getVisiblePost(postId, viewer);
 	const comments = await CommentModel.find({
 		deleted: DELETED.visible,
 		postId: post._id,
@@ -218,7 +233,7 @@ export async function addComment(
 	if (!content) {
 		throw emptyContent();
 	}
-	const post = await getVisiblePost(postId);
+	const post = await getVisiblePost(postId, viewer, "write");
 	const replyToId = replyTo ? await replyRoot(post._id, replyTo) : undefined;
 	const authorId = new ObjectId(viewer.id);
 	const comment = await withTransaction(async (session) => {
@@ -244,17 +259,22 @@ export async function addComment(
 		);
 		return created;
 	});
-	const reward = await claimDaily(viewer.id, "comment");
-	announceReply({
-		authorName: viewer.name,
-		commentId: comment._id,
-		content,
-		postId,
-	});
+	// A guild-only post stays in the guild: no daily task, no Discord line, and
+	// only the members it has now hear about the comment.
+	const audience = await guildPostAudience(post);
+	const reward = post.guildOnly ? null : await claimDaily(viewer.id, "comment");
+	if (!post.guildOnly) {
+		announceReply({
+			authorName: viewer.name,
+			commentId: comment._id,
+			content,
+			postId,
+		});
+	}
 	// Subscribers (excluding the commenter) get "New Comment"; then auto-subscribe.
 	const subscribers = await PostSubscriptionModel.find({
 		postId: post._id,
-		userId: { $ne: authorId },
+		userId: { $ne: authorId, ...(audience ? { $in: audience } : {}) },
 	})
 		.select("userId")
 		.limit(MAX_SUBSCRIBER_FANOUT)
@@ -271,6 +291,7 @@ export async function addComment(
 	);
 	await setPostSubscription(viewer, postId, true);
 	await notifyMentions({
+		audience,
 		authorId,
 		authorName: viewer.name,
 		context: "comment",
@@ -284,25 +305,39 @@ export async function addComment(
 	return { comment: serialized, reward };
 }
 
+/** Visible comment, or null. */
+const findComment = async (commentId: string) =>
+	validId(commentId)
+		? await CommentModel.findOne({
+				_id: commentId,
+				deleted: DELETED.visible,
+			}).lean()
+		: null;
+
+/** What a comment's post says about who may read it (empty: the row is gone). */
+const scopeOf = async (comment: { postId: ObjectIdT }) =>
+	(await PostModel.findById(
+		comment.postId,
+		"guildId guildOnly",
+		WITH_GUILD_ONLY
+	).lean()) ?? {};
+
 /** delete_comment.php (author → 1) + staff removal (2, written to the staff log). */
 export async function deleteComment(
 	viewer: Viewer,
 	commentId: string,
 	options: DeleteOptions = {}
 ): Promise<number> {
-	if (!validId(commentId)) {
-		throw socialNotFound("Comment not found");
-	}
-	const comment = await CommentModel.findOne({
-		_id: commentId,
-		deleted: DELETED.visible,
-	}).lean();
+	const comment = await findComment(commentId);
 	if (!comment) {
 		throw socialNotFound("Comment not found");
 	}
 	const asStaff = isStaffRemoval(viewer, options);
 	const isOwner = String(comment.authorId) === viewer.id;
 	if (!(isOwner || isModerator(viewer))) {
+		if ((await guildPostAccess(await scopeOf(comment), viewer)) === "none") {
+			throw socialNotFound("Comment not found");
+		}
 		throw new SocialError(
 			403,
 			"PERMISSION",
@@ -342,15 +377,14 @@ export async function setCommentLike(
 	commentId: string,
 	liked: boolean
 ): Promise<{ likeCount: number; liked: boolean }> {
-	if (!validId(commentId)) {
+	const comment = await findComment(commentId);
+	const scope = comment ? await scopeOf(comment) : {};
+	const access = comment ? await guildPostAccess(scope, viewer) : "none";
+	if (!comment || access === "none") {
 		throw socialNotFound("Comment not found");
 	}
-	const comment = await CommentModel.findOne({
-		_id: commentId,
-		deleted: DELETED.visible,
-	}).lean();
-	if (!comment) {
-		throw socialNotFound("Comment not found");
+	if (access === "read") {
+		throw socialForbidden("Only members of the guild can like this comment");
 	}
 	const userId = new ObjectId(viewer.id);
 	const { changed, likeCount } = await retryOnDuplicate(() =>
@@ -393,6 +427,7 @@ export async function setCommentLike(
 		changed &&
 		liked &&
 		String(comment.authorId) !== viewer.id &&
+		inAudience(await guildPostAudience(scope), comment.authorId) &&
 		!(await recentlyNotified(
 			comment.authorId,
 			userId,
@@ -419,8 +454,8 @@ export async function setCommentLike(
 }
 
 /** Sidebar of the single post page: likers + commenters grouped by count. */
-export async function postParticipants(postId: string) {
-	const post = await getVisiblePost(postId);
+export async function postParticipants(postId: string, viewer: Viewer | null) {
+	const post = await getVisiblePost(postId, viewer);
 	const [likes, commenters] = await Promise.all([
 		PostLikeModel.find({ postId: post._id })
 			.sort("-createdAt")

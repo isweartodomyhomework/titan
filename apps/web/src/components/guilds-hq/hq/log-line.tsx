@@ -5,6 +5,7 @@ import {
 	CrownIcon,
 	PinIcon,
 	SwordsIcon,
+	Trash2Icon,
 } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -159,6 +160,22 @@ export function logLine(entry: ActivityEntry): LineParts {
 								(by {entry.by.name})
 							</span>
 						) : null}
+					</>
+				),
+			};
+		case "post_removed":
+			return {
+				icon: <Trash2Icon aria-hidden="true" className={ICON} />,
+				text: (
+					<>
+						{entry.by ? (
+							<>
+								<Who player={entry.by} /> removed a post by{" "}
+							</>
+						) : (
+							"Removed a post by "
+						)}
+						<Who player={entry.player} />
 					</>
 				),
 			};

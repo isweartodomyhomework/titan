@@ -25,6 +25,8 @@ describe("guild permissions", () => {
 			edit: ["owner"],
 			invite: ["owner", "officer"],
 			leave: ["officer", "member"],
+			moderate: ["owner", "officer"],
+			post: ["owner", "officer", "member"],
 			promote: ["owner"],
 			requests: ["owner", "officer"],
 			transfer: ["owner"],

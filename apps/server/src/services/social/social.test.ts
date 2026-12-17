@@ -44,7 +44,8 @@ import { estimateReadingTime } from "./content-common";
 import { claimDaily, nextStreak } from "./daily";
 import { rewardTemperatureOfLove } from "./love";
 import { extractMentions } from "./notify";
-import { createPost, deletePost, setPostLike } from "./posts";
+import { setPostLike } from "./post-reactions";
+import { createPost, deletePost } from "./posts";
 import { bucketOf, listSessions, profileAnalysis } from "./profile-analysis";
 import { presenceOf, resolveProfile } from "./profiles";
 import {
@@ -107,8 +108,7 @@ beforeAll(async () => {
 	if (mongoose.connection.name !== testDatabaseName(SERVER_TEST_SCOPE)) {
 		throw new Error(`Refusing to run against ${mongoose.connection.name}`);
 	}
-	// Fresh database: indexes left by an older schema (e.g. a changed partial
-	// filter) would make `createIndexes` fail with IndexKeySpecsConflict.
+	// Fresh database: an older schema's indexes make `createIndexes` fail.
 	await resetTestDatabase();
 	await Promise.all(touched().map((m) => m.createIndexes()));
 }, 60_000);

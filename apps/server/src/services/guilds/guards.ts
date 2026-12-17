@@ -146,6 +146,8 @@ const ACTION_TEXT: Record<GuildAction, string> = {
 	edit: "change its settings",
 	invite: "invite players",
 	leave: "leave it",
+	moderate: "pin or remove posts",
+	post: "write posts",
 	promote: "change ranks",
 	requests: "answer join requests",
 	transfer: "hand it over",

@@ -1,19 +1,23 @@
-// Activity feed posts, comments, likes and subscriptions.
+// Activity feed posts: reading, writing and editing them. Likes and follows
+// are in ./post-reactions, comments in ./comments.
 
+import type { PostGuild } from "@hype/contracts/guild-social";
 import type { NewsItem } from "@hype/contracts/news";
 import { POST_MAX_LENGTH } from "@hype/contracts/social";
 import {
 	DELETED,
+	GuildModel,
 	mongoose,
-	NotificationModel,
 	type PostKind,
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import { guildPostAccess, guildPostAudience } from "../guilds/post-access";
 import { announcePost } from "./announce";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import {
@@ -23,10 +27,15 @@ import {
 	renderContentHtml,
 } from "./content-text";
 import { claimDaily, type DailyReward } from "./daily";
-import { emptyContent, SocialError, socialNotFound } from "./errors";
+import {
+	emptyContent,
+	SocialError,
+	socialForbidden,
+	socialNotFound,
+} from "./errors";
 import { isObjectIdString } from "./ids";
 import { loadNewsItems } from "./news/serialize";
-import { notify, notifyMentions } from "./notify";
+import { notifyMentions } from "./notify";
 import { loadRefs, type Refs, refKey } from "./post-refs";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
@@ -34,12 +43,8 @@ import { isModerator, type Viewer } from "./viewer";
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
 
-/** Max subscribers notified per comment (legacy fan-out was unbounded). */
-export const MAX_SUBSCRIBER_FANOUT = 500;
 /** Posting rule "no duplicate content within a day", enforced server-side. */
 export const DUPLICATE_WINDOW_MS = 86_400_000;
-/** Don't re-send "New Like" for the same (liker, target) within this window (anti like/unlike spam). */
-export const LIKE_NOTIFY_WINDOW_MS = 86_400_000;
 
 export interface PostLean {
 	_id: ObjectIdT;
@@ -50,6 +55,9 @@ export interface PostLean {
 	createdAt: Date;
 	deleted?: number;
 	editedAt?: Date | null;
+	guildId?: ObjectIdT | null;
+	guildOnly?: boolean | null;
+	guildPinnedAt?: Date | null;
 	kind: PostKind;
 	/** Imported from the legacy site (its text may still be raw). */
 	legacyId?: unknown;
@@ -71,6 +79,8 @@ export interface FeedPost {
 	deleted: number;
 	editedAt: string | null;
 	event: SystemDescription | null;
+	/** The guild page it was written on (null: none, or the guild is gone). */
+	guild: PostGuild | null;
 	/** Sanitised HTML for user posts (empty for system posts). */
 	html: string;
 	id: string;
@@ -86,8 +96,29 @@ export interface FeedPost {
 
 const validId = isObjectIdString;
 
+type GuildLabel = Pick<PostGuild, "color" | "name" | "tag">;
+
+/** Guild labels of a page of posts, keyed by guild id. */
+async function loadPostGuilds(posts: PostLean[]) {
+	const ids = new Set(posts.flatMap((p) => p.guildId ?? []).map(String));
+	const guilds =
+		ids.size > 0
+			? await GuildModel.find(
+					{ _id: { $in: [...ids] } },
+					"color name tag"
+				).lean<(GuildLabel & { _id: ObjectIdT })[]>()
+			: [];
+	return new Map(
+		guilds.map(({ _id, color, name, tag }) => [
+			String(_id),
+			{ color, name, tag },
+		])
+	);
+}
+
 interface SerializeContext {
 	authors: Map<string, AuthorSummary>;
+	guilds: Map<string, GuildLabel>;
 	liked: Set<string>;
 	moderator: boolean;
 	news: Map<string, NewsItem>;
@@ -124,6 +155,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const key = refKey(p) ?? "";
 	const visible = (p.deleted ?? 0) === DELETED.visible;
 	const body = p.kind === "user" && visible ? contentText(p) : "";
+	const guild = p.guildId ? ctx.guilds.get(String(p.guildId)) : undefined;
 	return {
 		...permissionsFor(p, ctx, visible),
 		author,
@@ -131,12 +163,22 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 		createdAt: createdIsoOf(p),
 		deleted: p.deleted ?? 0,
 		editedAt: p.editedAt ? p.editedAt.toISOString() : null,
-		event: describeSystemPost(p.kind, p.payload, {
-			actorName: author?.name,
-			blog: ctx.refs.blogBy.get(key) ?? null,
-			patch: ctx.refs.patchBy.get(key) ?? null,
-			postId: id,
-		}),
+		// A removed post says nothing about what it was, system posts too.
+		event: visible
+			? describeSystemPost(p.kind, p.payload, {
+					actorName: author?.name,
+					blog: ctx.refs.blogBy.get(key) ?? null,
+					patch: ctx.refs.patchBy.get(key) ?? null,
+					postId: id,
+				})
+			: null,
+		guild: guild
+			? {
+					...guild,
+					only: Boolean(p.guildOnly),
+					pinned: Boolean(p.guildPinnedAt),
+				}
+			: null,
 		html: body ? renderContentHtml(p, ctx.text) : "",
 		id,
 		kind: p.kind,
@@ -158,28 +200,31 @@ export async function serializePosts(
 	}
 	const ids = posts.map((p) => p._id);
 	const viewerId = viewer ? new ObjectId(viewer.id) : null;
-	const [authors, liked, subscribed, refs, news, text] = await Promise.all([
-		loadAuthors(posts.map((p) => p.authorId)),
-		viewerId
-			? PostLikeModel.find({ postId: { $in: ids }, userId: viewerId })
-					.select("postId")
-					.lean()
-			: Promise.resolve([]),
-		viewerId
-			? PostSubscriptionModel.find({ postId: { $in: ids }, userId: viewerId })
-					.select("postId")
-					.lean()
-			: Promise.resolve([]),
-		loadRefs(posts),
-		loadNewsItems(posts),
-		loadContentRenderContext(
-			posts.filter(
-				(p) => p.kind === "user" && (p.deleted ?? 0) === DELETED.visible
-			)
-		),
-	]);
+	const [authors, guilds, liked, subscribed, refs, news, text] =
+		await Promise.all([
+			loadAuthors(posts.map((p) => p.authorId)),
+			loadPostGuilds(posts),
+			viewerId
+				? PostLikeModel.find({ postId: { $in: ids }, userId: viewerId })
+						.select("postId")
+						.lean()
+				: Promise.resolve([]),
+			viewerId
+				? PostSubscriptionModel.find({ postId: { $in: ids }, userId: viewerId })
+						.select("postId")
+						.lean()
+				: Promise.resolve([]),
+			loadRefs(posts),
+			loadNewsItems(posts),
+			loadContentRenderContext(
+				posts.filter(
+					(p) => p.kind === "user" && (p.deleted ?? 0) === DELETED.visible
+				)
+			),
+		]);
 	const ctx: SerializeContext = {
 		authors,
+		guilds,
 		liked: new Set(liked.map((l) => String(l.postId))),
 		moderator: isModerator(viewer),
 		news,
@@ -192,21 +237,33 @@ export async function serializePosts(
 }
 
 export const POST_FIELDS =
-	"authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt";
+	"guildId guildOnly guildPinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt";
 
 /* ---------------------------------- posts --------------------------------- */
 
-/** Visible post or 404. */
-export async function getVisiblePost(postId: string) {
+/**
+ * Visible post or 404. A guild-only post is there for its members and staff
+ * only; `need: "write"` (like, comment, follow) is for the members alone.
+ */
+export async function getVisiblePost(
+	postId: string,
+	viewer: Pick<Viewer, "id" | "role"> | null,
+	need: "read" | "write" = "read"
+) {
 	if (!validId(postId)) {
 		throw socialNotFound("Post not found");
 	}
-	const post = await PostModel.findOne({
-		_id: postId,
-		deleted: DELETED.visible,
-	}).lean();
-	if (!post) {
+	const post = await PostModel.findOne(
+		{ _id: postId, deleted: DELETED.visible },
+		null,
+		WITH_GUILD_ONLY
+	).lean();
+	const access = post ? await guildPostAccess(post, viewer) : "none";
+	if (!post || access === "none") {
 		throw socialNotFound("Post not found");
+	}
+	if (need === "write" && access === "read") {
+		throw socialForbidden("Only members of the guild can answer this post");
 	}
 	return post;
 }
@@ -216,10 +273,22 @@ export interface CreatePostResult {
 	reward: DailyReward | null;
 }
 
-/** add_post.php: create a user post, auto-subscribe, daily post reward, mentions. */
+/** The guild page a post is written on (the caller checked the membership). */
+export interface PostOnGuild {
+	guildId: ObjectIdT;
+	/** Only its members may read it. */
+	only: boolean;
+}
+
+/**
+ * add_post.php: create a user post, auto-subscribe, daily post reward,
+ * mentions. A guild-only post is announced nowhere, tells only members who
+ * are mentioned, and pays no daily task.
+ */
 export async function createPost(
 	viewer: Viewer & { steamId: string },
-	rawContent: string
+	rawContent: string,
+	on?: PostOnGuild
 ): Promise<CreatePostResult> {
 	const content = cleanText(rawContent, POST_MAX_LENGTH);
 	if (!content) {
@@ -232,7 +301,7 @@ export async function createPost(
 		deleted: DELETED.visible,
 		kind: "user",
 		message: content,
-	});
+	}).setOptions(WITH_GUILD_ONLY);
 	if (duplicate) {
 		throw new SocialError(
 			409,
@@ -248,6 +317,8 @@ export async function createPost(
 					authorSteamId: viewer.steamId,
 					kind: "user",
 					message: content,
+					...(on ? { guildId: on.guildId } : {}),
+					...(on?.only ? { guildOnly: true } : {}),
 				},
 			],
 			{ session }
@@ -263,10 +334,16 @@ export async function createPost(
 	});
 	const result = {
 		postId: createdId,
-		reward: await claimDaily(viewer.id, "post"),
+		reward: on?.only ? null : await claimDaily(viewer.id, "post"),
 	};
-	announcePost(createdId);
+	if (!on?.only) {
+		announcePost(createdId);
+	}
 	await notifyMentions({
+		audience: await guildPostAudience({
+			guildId: on?.guildId,
+			guildOnly: on?.only,
+		}),
 		authorId,
 		authorName: viewer.name,
 		context: "post",
@@ -289,6 +366,8 @@ export async function editPost(
 	if (!validId(postId)) {
 		throw socialNotFound("Post not found");
 	}
+	// An author who left the guild can no longer write in its posts.
+	await getVisiblePost(postId, viewer, "write");
 	const res = await PostModel.updateOne(
 		{
 			_id: postId,
@@ -313,138 +392,3 @@ export async function editPost(
 
 /** Deleting a post (author or staff) lives in ./removal. */
 export { deletePost } from "./removal";
-
-/** Retry once on a duplicate-key race (unique (target,user) indexes). */
-export async function retryOnDuplicate<T>(fn: () => Promise<T>): Promise<T> {
-	try {
-		return await fn();
-	} catch (error) {
-		if ((error as { code?: number }).code === 11_000) {
-			return fn();
-		}
-		throw error;
-	}
-}
-
-export async function recentlyNotified(
-	recipientId: ObjectIdT,
-	senderId: ObjectIdT,
-	type: string,
-	targetId: string
-) {
-	return Boolean(
-		await NotificationModel.exists({
-			createdAt: { $gte: new Date(Date.now() - LIKE_NOTIFY_WINDOW_MS) },
-			"payload.targetId": targetId,
-			recipientId,
-			senderId,
-			type,
-		})
-	);
-}
-
-export interface LikeResult {
-	likeCount: number;
-	liked: boolean;
-	reward: DailyReward | null;
-}
-
-/**
- * like_post.php as an idempotent set: `liked=true` adds the like (no-op if it
- * exists), `false` removes it. Counter maintained in the same transaction.
- */
-export async function setPostLike(
-	viewer: Viewer & { steamId: string },
-	postId: string,
-	liked: boolean
-): Promise<LikeResult> {
-	const post = await getVisiblePost(postId);
-	const userId = new ObjectId(viewer.id);
-	const { changed, likeCount } = await retryOnDuplicate(() =>
-		withTransaction(async (session) => {
-			const existing = await PostLikeModel.findOne({ postId: post._id, userId })
-				.session(session)
-				.lean();
-			if (liked === Boolean(existing)) {
-				const current = await PostModel.findById(post._id)
-					.session(session)
-					.select("likeCount")
-					.lean();
-				return { changed: false, likeCount: current?.likeCount ?? 0 };
-			}
-			if (liked) {
-				await PostLikeModel.create(
-					[{ postId: post._id, steamId: viewer.steamId, userId }],
-					{ session }
-				);
-			} else {
-				await PostLikeModel.deleteOne({ postId: post._id, userId }).session(
-					session
-				);
-			}
-			const updated = await PostModel.findOneAndUpdate(
-				{ _id: post._id },
-				{ $inc: { likeCount: liked ? 1 : -1 } },
-				{ returnDocument: "after", session }
-			)
-				.select("likeCount")
-				.lean();
-			return { changed: true, likeCount: updated?.likeCount ?? 0 };
-		})
-	);
-	let reward: DailyReward | null = null;
-	if (changed && liked) {
-		if (
-			post.authorId &&
-			String(post.authorId) !== viewer.id &&
-			!(await recentlyNotified(post.authorId, userId, "social.like", postId))
-		) {
-			await notify([
-				{
-					message: `${viewer.name} liked your post.`,
-					payload: { href: `/activity/${postId}`, postId, targetId: postId },
-					recipientId: post.authorId,
-					senderId: userId,
-					title: "New Like",
-					type: "social.like",
-				},
-			]);
-		}
-		// Nobody wrote a news post: liking one pays no daily task.
-		if (post.kind !== "news") {
-			reward = await claimDaily(viewer.id, "like");
-		}
-	}
-	return { likeCount, liked, reward };
-}
-
-/** subscribe_post.php as an idempotent set. */
-export async function setPostSubscription(
-	viewer: Viewer & { steamId: string },
-	postId: string,
-	subscribed: boolean
-): Promise<boolean> {
-	const post = await getVisiblePost(postId);
-	const userId = new ObjectId(viewer.id);
-	if (subscribed) {
-		await PostSubscriptionModel.updateOne(
-			{ postId: post._id, userId },
-			{
-				$setOnInsert: {
-					createdAt: new Date(),
-					postId: post._id,
-					steamId: viewer.steamId,
-					userId,
-				},
-			},
-			{ upsert: true }
-		).catch((error: { code?: number }) => {
-			if (error.code !== 11_000) {
-				throw error;
-			}
-		});
-	} else {
-		await PostSubscriptionModel.deleteOne({ postId: post._id, userId });
-	}
-	return subscribed;
-}

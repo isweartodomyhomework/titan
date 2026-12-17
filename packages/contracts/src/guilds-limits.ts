@@ -127,6 +127,8 @@ export const GUILD_REQUEST_NOTIFY_HOURS = 24;
 /**
  * Guild actions gated by rank:
  * - contracts: pick the week's guild contracts and pin one (officer, owner)
+ * - moderate: pin posts on the guild page and remove members' (officer, owner)
+ * - post: write posts on the guild page (everyone in the guild)
  * - edit: description, join mode, emblem, colour (owner)
  * - invite: send and revoke invites (officer, owner)
  * - requests: accept or decline join requests (officer, owner)
@@ -141,6 +143,8 @@ export type GuildAction =
 	| "edit"
 	| "invite"
 	| "leave"
+	| "moderate"
+	| "post"
 	| "promote"
 	| "requests"
 	| "transfer";
@@ -151,6 +155,8 @@ const ACTION_RANKS: Record<GuildAction, readonly GuildRank[]> = {
 	edit: ["owner"],
 	invite: ["owner", "officer"],
 	leave: ["officer", "member"],
+	moderate: ["owner", "officer"],
+	post: ["owner", "officer", "member"],
 	promote: ["owner"],
 	requests: ["owner", "officer"],
 	transfer: ["owner"],

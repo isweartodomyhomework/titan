@@ -221,7 +221,7 @@ export type ActivityEntry = { at: string; id: string } & (
 	| { kind: "founded" | "left" | "owner"; player: HqPlayer }
 	| {
 			by: HqPlayer | null;
-			kind: "demoted" | "kicked" | "promoted";
+			kind: "demoted" | "kicked" | "post_removed" | "promoted";
 			player: HqPlayer;
 	  }
 	| {

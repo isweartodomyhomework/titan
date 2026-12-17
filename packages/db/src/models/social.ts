@@ -10,7 +10,12 @@
 // Legacy unix timestamps become `Date`s. Like/comment counters are
 // denormalised on the parent and maintained transactionally by the social
 // services (legacy computed them with COUNT(*) subqueries).
-import { type InferSchemaType, Schema } from "mongoose";
+import {
+	type Aggregate,
+	type InferSchemaType,
+	type Query,
+	Schema,
+} from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
@@ -40,6 +45,7 @@ export const POST_KINDS = [
 	"community_challenge_started", // 16 message = challenge_community_inventory.id
 	"community_challenge_completed", // 17 same
 	"news", // (new) a news bot's post: `botId` set, no author, item in `payload` (./news.ts)
+	"guild_founded", // (new) a player founded a guild: refId = the guild, name and tag in `payload`
 ] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 
@@ -79,6 +85,16 @@ const postSchema = new Schema(
 		/** Why staff removed it (deleted = 2, staff console; new). */
 		deletedReason: { type: String },
 		editedAt: { type: Date },
+		/** (new) The guild whose page a member wrote it on (services/guilds/posts). */
+		guildId: { ref: "Guild", type: ObjectId },
+		/**
+		 * (new) true: only members of `guildId` and staff may read it. Never
+		 * false (left out instead) and never changed. Every read leaves these
+		 * out unless it passes WITH_GUILD_ONLY (see hideGuildOnly).
+		 */
+		guildOnly: { type: Boolean },
+		/** (new) Pinned on the guild page since then; one post per guild. */
+		guildPinnedAt: { type: Date },
 		kind: { default: "user", enum: POST_KINDS, type: String }, // type
 		/** (new) `message` holds clean text, not the raw legacy import (lib/legacy-content). */
 		legacyTextFixedAt: { type: Date },
@@ -120,6 +136,51 @@ postSchema.index(
 postSchema.index(
 	{ refType: 1, refId: 1 },
 	{ partialFilterExpression: { refType: "Activity" }, unique: true }
+);
+
+/** A guild page's posts, newest first (posts written on a guild page only). */
+postSchema.index(
+	{ guildId: 1, deleted: 1, createdAt: -1, _id: -1 },
+	{ partialFilterExpression: { guildId: { $exists: true } } }
+);
+
+/**
+ * Query option of a read that may return guild-only posts. Whoever passes it
+ * must check the reader first (services/guilds/post-access), or be a staff or
+ * maintenance read.
+ */
+export const WITH_GUILD_ONLY = { withGuildOnly: true } as const;
+
+const NOT_GUILD_ONLY = { guildOnly: { $ne: true } };
+
+/**
+ * Guild-only posts are left out of every read of this model by default:
+ * feeds, profiles, search, RSS, counts, populated refs and pipelines. A new
+ * read is safe without knowing about them. Writes are not filtered, so
+ * counters, staff removals and account deletion reach every post; pipelines
+ * of other models that `$lookup` this collection match on `guildOnly`
+ * themselves.
+ */
+function hideGuildOnly(this: Query<unknown, unknown>) {
+	if (this.getOptions().withGuildOnly !== true) {
+		this.and([NOT_GUILD_ONLY]);
+	}
+}
+for (const op of ["find", "findOne", "countDocuments", "distinct"] as const) {
+	postSchema.pre(op, hideGuildOnly);
+}
+postSchema.pre(
+	"aggregate",
+	function hideGuildOnlyRows(this: Aggregate<unknown>) {
+		const options = this.options as { withGuildOnly?: boolean };
+		if (options.withGuildOnly === true) {
+			return;
+		}
+		const stages = this.pipeline();
+		// After a leading $match: a $text match has to stay the first stage.
+		const at = stages[0] && "$match" in stages[0] ? 1 : 0;
+		stages.splice(at, 0, { $match: NOT_GUILD_ONLY });
+	}
 );
 
 export const PostModel = defineModel("Post", postSchema);

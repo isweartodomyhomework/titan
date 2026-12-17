@@ -61,6 +61,19 @@ function expectWhole(text: string) {
 	}
 }
 
+test("a founded guild: founder, tag and name, and its page", () => {
+	const out = describeSystemPost(
+		"guild_founded",
+		{ name: "Night Owls", tag: "OWL" },
+		{ ...ctx, actorName: "Ann" }
+	);
+	expect(out).toMatchObject({
+		href: "/guilds/OWL",
+		subtitle: "[OWL] Night Owls",
+		title: "Ann founded a new guild",
+	});
+});
+
 describe("describeSystemPost on legacy posts", () => {
 	test("type 1 lfg", () => {
 		const out = card("lfg", "Jun\\'s Cult////Anyone.////32////10", {}, "Jun");

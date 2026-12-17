@@ -18,6 +18,10 @@
 //   GET    /invite-links/:code                the guild a link opens (public)
 //   POST   /invite-links/:code/join           join through a link (user in no guild)
 //   GET    /:tag/activity                     the guild log (public; contract lines: member)
+//   GET    /:tag/posts                        guild posts (public ones; all of them: member)
+//   POST   /:tag/posts                        write a post (member)
+//   PUT    /:tag/posts/:postId/pin            pin or unpin a post (officer, owner)
+//   DELETE /:tag/posts/:postId                remove a post (officer, owner)
 //   POST   /:tag/requests/:userId/accept      accept request (officer, owner)
 //   POST   /:tag/requests/:userId/decline     decline request (officer, owner)
 //   PUT    /:tag/members/:userId/rank         promote / demote (owner)
@@ -34,7 +38,8 @@
 // Rank checks happen in services/guilds (guards.ts, used by membership.ts and
 // ranks.ts) against the actor's member row inside each transaction; this file
 // only resolves who is asking. The contract routes live in ./guilds/contracts.ts,
-// the invite search and links in ./guilds/invites.ts, the log in ./guilds/social.ts.
+// the invite search and links in ./guilds/invites.ts, the log
+// and the posts in ./guilds/social.ts.
 
 import {
 	createGuildSchema,

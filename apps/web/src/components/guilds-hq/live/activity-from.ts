@@ -24,6 +24,7 @@ function entryFrom(event: GuildEvent): ActivityEntry | null {
 		case "kicked":
 		case "promoted":
 		case "demoted":
+		case "post_removed":
 			return { at, by, id, kind, player };
 		case "picked":
 			return contract ? { at, contract, id, kind, player } : null;

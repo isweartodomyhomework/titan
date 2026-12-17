@@ -1,7 +1,7 @@
 // GET /api/guilds/:tag/activity: the guild log, newest first, a page at a
 // time (cursor on the row id). Everyone sees joins, leaves, kicks, ranks and
-// hand-overs; contract lines are for members only (the public page shows no
-// contracts either). A rare drop is left out while its finder keeps their
+// hand-overs; contract lines (the public page shows no contracts either) and
+// removed posts are for members only. A rare drop is left out while its finder keeps their
 // profile or inventory private, as in the public drops feed.
 //
 // Members who joined before the log existed have no "joined" line. The first

@@ -8,6 +8,7 @@ import {
 	type mongoose,
 	PostLikeModel,
 	PostModel,
+	WITH_GUILD_ONLY,
 } from "@hype/db";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -28,7 +29,8 @@ const BATCH = 1000;
  * Recompute from the source rows, the same way the write paths count:
  * post commentCount = visible comments (replies too), post likeCount = post
  * likes, comment likeCount = comment likes. Only rows whose stored value is
- * wrong are written, so a run with no drift writes nothing. Idempotent.
+ * wrong are written, so a run with no drift writes nothing. Guild-only posts
+ * are counted like every other. Idempotent.
  */
 export async function reindexSocialCounters(
 	log: (message: string) => void = () => undefined
@@ -52,7 +54,7 @@ export async function reindexSocialCounters(
 	const commentLikeMap = countOf(commentLikes);
 
 	const postsFixed = await fixAll(
-		PostModel.find()
+		PostModel.find({}, null, WITH_GUILD_ONLY)
 			.select({ _id: 1, commentCount: 1, likeCount: 1 })
 			.lean<{ _id: ObjectIdT; commentCount?: number; likeCount?: number }[]>()
 			.cursor(),

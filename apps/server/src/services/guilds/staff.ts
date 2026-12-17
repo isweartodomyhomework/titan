@@ -14,6 +14,7 @@ import { logStaffAction, type StaffActor } from "../admin/logs";
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { guildNotFound } from "./errors";
+import { renameAnnouncement } from "./founding-post";
 import {
 	guildKeys,
 	mapDuplicate,
@@ -86,6 +87,7 @@ export async function staffRenameGuild(
 				{ session }
 			);
 			const after = { ...guild, ...set } as GuildLean;
+			await renameAnnouncement(after, session);
 			await logStaffAction(
 				actor,
 				`renamed guild ${label(guild)} (${String(guild._id)}) to ${label(after)} (${input.reason})`,
@@ -126,6 +128,7 @@ export async function staffDisbandGuild(
 			{ session }
 		);
 		await deleteGuild(guild, {
+			byId: actor.id,
 			message: `Staff disbanded ${label(guild)}. Reason: ${reason}`,
 			session,
 		});

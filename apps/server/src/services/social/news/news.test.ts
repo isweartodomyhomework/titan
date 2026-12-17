@@ -30,7 +30,7 @@ import {
 	testDatabaseName,
 } from "../../../testing/db";
 import { listFeed } from "../feed";
-import { setPostLike } from "../posts";
+import { setPostLike } from "../post-reactions";
 import {
 	createFeed,
 	deleteFeed,

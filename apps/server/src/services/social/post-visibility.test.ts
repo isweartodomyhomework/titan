@@ -223,6 +223,7 @@ describe("DISPLAY_FIELDS", () => {
 			community_challenge_started: "Tank Buster",
 			daily_raid: "Payload",
 			giveaway: "Free hats",
+			guild_founded: "OWLS",
 			lfg: "Mvm",
 			lottery_status: "42",
 			lottery_winner: "42",

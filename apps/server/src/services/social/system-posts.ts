@@ -39,6 +39,8 @@ export interface SystemPayloads {
 	};
 	daily_raid: { gamemode: string };
 	giveaway: { giveawayId?: string; hostName?: string; title?: string };
+	/** One per guild (services/guilds/founding-post): its name and tag now. */
+	guild_founded: { name: string; tag: string };
 	lfg: {
 		description?: string;
 		/** Imported rows: legacy lfg party id. */

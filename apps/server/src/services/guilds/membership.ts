@@ -24,6 +24,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { clearCache } from "../stats/cache";
 import type { GuildLean, PendingLean } from "./dto";
 import { alreadyInGuild, GuildError, guildChanged } from "./errors";
+import { announceGuild } from "./founding-post";
 import {
 	addMember,
 	type GuildActor,
@@ -112,6 +113,7 @@ export async function createGuild(
 			}
 			const guild = doc.toObject() as unknown as GuildLean;
 			await addMember(guild, actor, "owner", session);
+			await announceGuild(guild, actor, session);
 			// The row read above predates the owner's seat (`$inc` in addMember).
 			return { ...guild, memberCount: (guild.memberCount ?? 0) + 1 };
 		});

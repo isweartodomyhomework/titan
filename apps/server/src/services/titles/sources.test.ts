@@ -182,12 +182,13 @@ describe("Arms Dealer and Coin Shark", () => {
 });
 
 describe("Crowd Pleaser and Helping Hand", () => {
-	test("likes on your posts per different player; not your own, not on deleted or system posts", async () => {
+	test("likes on your posts per different player; not your own, not on deleted, system or guild-only posts", async () => {
 		const [author, other, l1, l2, l3, l4, l5] = await t.makePlayers(7);
 		const first = await t.post(author);
 		const second = await t.post(author);
 		const deleted = await t.post(other, { deleted: 1 });
 		const system = await t.post(other, { kind: "system" });
+		const inside = await t.post(other, { guildOnly: true });
 		const likers = [l1, l2, l3, l4, l5];
 		await Promise.all(
 			likers.flatMap((liker, i) => [
@@ -196,6 +197,7 @@ describe("Crowd Pleaser and Helping Hand", () => {
 				t.likePost(second, liker, at(2, i)),
 				t.likePost(deleted, liker, at(3, i)),
 				t.likePost(system, liker, at(3, 30 + i)),
+				t.likePost(inside, liker, at(3, 40 + i)),
 			])
 		);
 		await t.likePost(first, author, at(4));

@@ -8,7 +8,7 @@ import {
 	POST_MAX_LENGTH,
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
-import { PostModel } from "@hype/db";
+import { PostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -25,6 +25,7 @@ import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { hiddenPostKinds } from "../../services/core/flag-hidden";
 import { renderMarkdownWithTokens } from "../../services/core/format";
+import { guildPostAccess } from "../../services/guilds/post-access";
 import { newsHighlights } from "../../services/social/blog";
 import {
 	addComment,
@@ -42,6 +43,10 @@ import {
 	listFeed,
 	listFeedAfter,
 } from "../../services/social/feed";
+import {
+	setPostLike,
+	setPostSubscription,
+} from "../../services/social/post-reactions";
 import { isDisplayablePost } from "../../services/social/post-visibility";
 import {
 	createPost,
@@ -50,8 +55,6 @@ import {
 	getVisiblePost,
 	POST_FIELDS,
 	serializePosts,
-	setPostLike,
-	setPostSubscription,
 } from "../../services/social/posts";
 import { resolveProfile } from "../../services/social/profiles";
 import { actorOf, viewerOf } from "./context";
@@ -114,10 +117,11 @@ export const feedRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", contentBody(POST_MAX_LENGTH)),
 		async (c) => {
-			const result = await createPost(actorOf(c), c.req.valid("json").content);
+			const viewer = actorOf(c);
+			const result = await createPost(viewer, c.req.valid("json").content);
 			const [post] = await serializePosts(
-				[await getVisiblePost(result.postId)],
-				viewerOf(c)
+				[await getVisiblePost(result.postId, viewer)],
+				viewer
 			);
 			return c.json({ post, reward: result.reward }, 201);
 		}
@@ -126,16 +130,24 @@ export const feedRoutes = new Hono<AppEnv>()
 	.get("/posts/:id", validate("param", idParam), async (c) => {
 		const { id } = c.req.valid("param");
 		const viewer = viewerOf(c);
-		const doc = await PostModel.findById(id).select(POST_FIELDS).lean();
+		const doc = await PostModel.findById(
+			id,
+			POST_FIELDS,
+			WITH_GUILD_ONLY
+		).lean();
 		// A system post whose text fields are missing would read "$0"; a
 		// switched-off feature's posts (community challenges) are hidden too.
 		if (!(doc && isDisplayablePost(doc, await hiddenPostKinds()))) {
 			throw notFound("Post not found");
 		}
+		// A guild-only post (removed ones too) is there for its members and staff.
+		if ((await guildPostAccess(doc, viewer)) === "none") {
+			throw notFound("Post not found");
+		}
 		const [post] = await serializePosts([doc], viewer);
 		const participants =
 			doc.deleted === 0
-				? await postParticipants(id)
+				? await postParticipants(id, viewer)
 				: { commenters: [], likers: [] };
 		return c.json({ participants, post });
 	})
@@ -151,7 +163,10 @@ export const feedRoutes = new Hono<AppEnv>()
 			const { id } = c.req.valid("param");
 			const viewer = actorOf(c);
 			await editPost(viewer, id, c.req.valid("json").content);
-			const [post] = await serializePosts([await getVisiblePost(id)], viewer);
+			const [post] = await serializePosts(
+				[await getVisiblePost(id, viewer)],
+				viewer
+			);
 			return c.json({ post });
 		}
 	)

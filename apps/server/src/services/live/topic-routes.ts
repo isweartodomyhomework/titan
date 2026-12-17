@@ -203,8 +203,11 @@ const publicRoutes: LiveRoute[] = [
 	{
 		collection: nameOf(PostModel),
 		fields: ["deleted", "editedAt", "message"],
-		hints: () => [{ topic: "social" }],
+		// A guild-only post (the field never changes on a row) tells nobody.
+		hints: (doc) =>
+			idOf(doc, "guildOnly") === "true" ? [] : [{ topic: "social" }],
 		name: "social",
+		needs: ["guildOnly"],
 		operations: ANY_CHANGE,
 	},
 	{

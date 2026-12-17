@@ -64,11 +64,17 @@ export async function makeUser({
 	};
 }
 
-export const call = (
+interface CallOptions {
+	body?: unknown;
+	key?: string | null;
+}
+
+/** A request to any path of the API (`/api/...`). */
+export const callApi = (
 	method: string,
-	path: string,
+	url: string,
 	user: TestUser | null,
-	{ body, key }: { body?: unknown; key?: string | null } = {}
+	{ body, key }: CallOptions = {}
 ) => {
 	const headers: Record<string, string> = { origin: ORIGIN };
 	if (user) {
@@ -82,14 +88,27 @@ export const call = (
 	if (body !== undefined) {
 		headers["content-type"] = "application/json";
 	}
-	// "/" is the collection itself: `/api/guilds`, not `/api/guilds/` (strict routing).
-	const url = `/api/guilds${path === "/" || path.startsWith("/?") ? path.slice(1) : path}`;
 	return app.request(url, {
 		body: body === undefined ? undefined : JSON.stringify(body),
 		headers,
 		method,
 	});
 };
+
+/** A request under /api/guilds. */
+export const call = (
+	method: string,
+	path: string,
+	user: TestUser | null,
+	options: CallOptions = {}
+) =>
+	callApi(
+		method,
+		// "/" is the collection itself: `/api/guilds`, not `/api/guilds/` (strict routing).
+		`/api/guilds${path === "/" || path.startsWith("/?") ? path.slice(1) : path}`,
+		user,
+		options
+	);
 
 export const errorCode = async (res: Response) =>
 	((await res.json()) as { error: { code: string } }).error.code;

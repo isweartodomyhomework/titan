@@ -1,10 +1,11 @@
 // Deleting activity posts, and what every social delete shares: the option
 // that marks a staff console removal and the staff log line. Comments and
 // wall comments delete in ./comments and ./wall with the same options.
-import { DELETED, mongoose, PostModel } from "@hype/db";
+import { DELETED, mongoose, PostModel, WITH_GUILD_ONLY } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { guildPostAccess } from "../guilds/post-access";
 import { SocialError, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { isModerator, type Viewer } from "./viewer";
@@ -82,9 +83,11 @@ export async function deletePost(
 	options: DeleteOptions = {}
 ): Promise<number> {
 	const post = isObjectIdString(postId)
-		? await PostModel.findOne({ _id: postId, deleted: DELETED.visible })
-				.select("authorId authorSteamId")
-				.lean()
+		? await PostModel.findOne(
+				{ _id: postId, deleted: DELETED.visible },
+				"authorId authorSteamId guildId guildOnly",
+				WITH_GUILD_ONLY
+			).lean()
 		: null;
 	if (!post) {
 		throw socialNotFound("Post not found");
@@ -92,6 +95,9 @@ export async function deletePost(
 	const asStaff = isStaffRemoval(viewer, options);
 	const isOwner = Boolean(post.authorId && String(post.authorId) === viewer.id);
 	if (!(isOwner || isModerator(viewer))) {
+		if ((await guildPostAccess(post, viewer)) === "none") {
+			throw socialNotFound("Post not found");
+		}
 		throw new SocialError(
 			403,
 			"PERMISSION",
