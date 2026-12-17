@@ -383,29 +383,46 @@ test.describe("settings", () => {
 		).toHaveCount(0);
 	});
 
-	test("download concurrency can be typed and is saved once", async ({
+	test("download concurrency is a slider, saved once when let go", async ({
 		page,
 	}) => {
 		await open(page, "settings", ["no-auto-update"]);
-		const input = page.getByRole("spinbutton", {
-			name: "Download concurrency",
-		});
-		await expect(input).toHaveValue("4");
-		await input.fill("");
-		await input.pressSequentially("12");
-		await expect(input).toHaveValue("12");
+		const slider = page.getByRole("slider", { name: "Download concurrency" });
+		await expect(slider).toHaveValue("4");
+		const track = page.locator(
+			"#setting-concurrency [data-slot='slider-track']"
+		);
+		const box = await track.boundingBox();
+		expect(box).toBeTruthy();
+		if (!box) {
+			return;
+		}
+		// Grab the thumb (4 of 1–16) and drag it to the end: many steps, one save.
+		const y = box.y + box.height / 2;
+		await page.mouse.move(box.x + (box.width * 3) / 15, y);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width + 20, y, { steps: 12 });
+		await expect(slider).toHaveValue("16");
+		await expect(
+			page.locator("#setting-concurrency").getByText("16", { exact: true })
+		).toBeVisible();
 		await expect(page.getByText("Settings saved")).toHaveCount(0);
-		await input.press("Enter");
+		await page.mouse.up();
 		await expect(page.getByText("Settings saved")).toHaveCount(1);
-		// Saved in the backend: still 12 after leaving the page.
+		// Saved in the backend: still 16 after leaving the page.
 		await page.getByRole("button", { name: "Downloads", exact: true }).click();
 		await page.getByRole("button", { name: "Settings" }).click();
-		await expect(input).toHaveValue("12");
+		await expect(slider).toHaveValue("16");
 
-		// Out of range is clamped on blur.
-		await input.fill("99");
-		await input.blur();
-		await expect(input).toHaveValue("16");
+		// The keys move it too, within 1–16.
+		await slider.focus();
+		await slider.press("Home");
+		await expect(slider).toHaveValue("1");
+		await slider.press("ArrowLeft");
+		await expect(slider).toHaveValue("1");
+		await slider.press("ArrowRight");
+		await expect(slider).toHaveValue("2");
+		expect(await seriousViolations(page)).toEqual([]);
 	});
 
 	test("open-source licenses show the bundled notices (UI + Rust crates)", async ({
