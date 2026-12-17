@@ -26,6 +26,7 @@ import {
 	DailyCard,
 	PlusUpsell,
 	RebirthReadyCard,
+	SeasonRailCard,
 	TitlesBoardCard,
 } from "./home-cards-lazy";
 
@@ -287,7 +288,12 @@ export function HomeRail({
 				</RailBlock>
 			) : null}
 
-			{announcements === "home" ? <TitlesBoardCard /> : null}
+			{announcements === "home" ? (
+				<>
+					<SeasonRailCard signedIn={signedIn} />
+					<TitlesBoardCard />
+				</>
+			) : null}
 
 			{home ? (
 				<RailBlock title="The community">

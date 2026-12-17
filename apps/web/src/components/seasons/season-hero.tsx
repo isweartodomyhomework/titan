@@ -65,7 +65,8 @@ export function titleFit(name: string): string {
 	return `calc((100cqi - var(--crest-room, 100px)) / ${ems})`;
 }
 
-function useTimeLeft(iso: string): string | null {
+/** The time left until `iso`, ticking every 30 s; null once it has passed. */
+export function useTimeLeft(iso: string): string | null {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
 		const id = setInterval(() => setNow(Date.now()), 30_000);
