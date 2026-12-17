@@ -66,7 +66,32 @@ function post(
 	};
 }
 
-type Post = ReturnType<typeof post>;
+type Post = Omit<ReturnType<typeof post>, "author" | "event"> & {
+	author: ReturnType<typeof author> | null;
+	event: {
+		href: string;
+		icon: string;
+		subtitle: string;
+		title: string;
+	} | null;
+};
+
+/** A post the site writes itself, drawn as an announcement banner. */
+function announcement(id: string, kind: string, minutes: number): Post {
+	return {
+		...post(id, MEDIC, "", minutes, 3),
+		author: null,
+		canReport: false,
+		event: {
+			href: "/casino/breakthesafe",
+			icon: "key",
+			subtitle: "with a total of 318 unlock attempts.",
+			title: "The 135th safe currently has $36,319",
+		},
+		html: "",
+		kind,
+	};
+}
 type Comment = Record<string, unknown> & { id: string; postId: string };
 
 const posts: Post[] = [
@@ -78,6 +103,7 @@ const posts: Post[] = [
 		95,
 		11
 	),
+	announcement("p1s", "safe_status", 200),
 	post("p1", MEDIC, "Anyone up for a Mann vs Machine run tonight?", 400, 2),
 ];
 const comments: Comment[] = [];
@@ -158,7 +184,7 @@ function write(request: SiteCall, route: string): SiteAnswer | null {
 		nextId += 1;
 		const comment = {
 			author: VIEWER,
-			byPostAuthor: on.author.id === VIEWER.id,
+			byPostAuthor: on.author?.id === VIEWER.id,
 			canDelete: true,
 			canReport: false,
 			createdAt: ago(0),

@@ -84,3 +84,25 @@ for (const theme of ["light", "dark"] as const) {
 		expect(problems).toEqual([]);
 	});
 }
+
+// The site's own posts are banners in the website's stylesheets, not bare text
+// with an empty picture beside it.
+for (const theme of ["light", "dark"] as const) {
+	test(`${theme}: an announcement looks like it does on titan.tf`, async ({
+		page,
+	}) => {
+		await page.addInitScript((value) => {
+			localStorage.setItem("theme", value);
+		}, theme);
+		await open(page, "feed", ["no-auto-update"]);
+		const banner = page.locator(".ann", { hasText: "Break the safe" });
+		await banner.scrollIntoViewIfNeeded();
+		await expect(banner).toBeVisible();
+		// The feed shows the strip banner; the site rounds it to 1rem.
+		await expect(banner).toHaveAttribute("data-tier", "strip");
+		await expect(banner).toHaveCSS("border-radius", "16px");
+		const box = await banner.boundingBox();
+		expect(box?.height ?? 999).toBeLessThan(260);
+		await shot(page, `${theme}-announcement`);
+	});
+}

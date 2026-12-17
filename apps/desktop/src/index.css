@@ -1,5 +1,6 @@
 @import "@hype/ui/globals.css";
 @import "@fontsource-variable/geist-mono";
+@import "./site-feed.css";
 @source "./**/*.{ts,tsx}";
 /* The website's components the launcher draws (the Feed, #677). */
 @source "../../../packages/site/src/**/*.{ts,tsx}";
