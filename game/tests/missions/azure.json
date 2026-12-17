@@ -17,7 +17,11 @@
   },
   "variables": {
     "location": "[parameters('location')]",
-    "tags": { "owner": "[parameters('owner')]", "purpose": "titan-708", "delete-after": "[parameters('endTime')]" },
+    "tags": {
+      "owner": "[parameters('owner')]",
+      "purpose": "titan-708",
+      "delete-after": "[parameters('endTime')]"
+    },
     "vmss": "[resourceId('Microsoft.Compute/virtualMachineScaleSets', parameters('name'))]"
   },
   "resources": [
@@ -35,7 +39,9 @@
       "name": "[parameters('name')]",
       "location": "[variables('location')]",
       "tags": "[variables('tags')]",
-      "dependsOn": ["[resourceId('Microsoft.Network/networkSecurityGroups', parameters('name'))]"],
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('name'))]"
+      ],
       "properties": {
         "addressSpace": { "addressPrefixes": ["10.208.0.0/24"] },
         "subnets": [
@@ -43,7 +49,9 @@
             "name": "test",
             "properties": {
               "addressPrefix": "10.208.0.0/24",
-              "networkSecurityGroup": { "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('name'))]" }
+              "networkSecurityGroup": {
+                "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('name'))]"
+              }
             }
           }
         ]
@@ -55,8 +63,14 @@
       "name": "[parameters('name')]",
       "location": "[variables('location')]",
       "tags": "[variables('tags')]",
-      "sku": { "name": "[parameters('size')]", "tier": "Standard", "capacity": 1 },
-      "dependsOn": ["[resourceId('Microsoft.Network/virtualNetworks', parameters('name'))]"],
+      "sku": {
+        "name": "[parameters('size')]",
+        "tier": "Standard",
+        "capacity": 1
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('name'))]"
+      ],
       "properties": {
         "orchestrationMode": "Uniform",
         "overprovision": false,
@@ -68,13 +82,30 @@
             "customData": "[parameters('customData')]",
             "linuxConfiguration": {
               "disablePasswordAuthentication": true,
-              "ssh": { "publicKeys": [{ "path": "/home/titan/.ssh/authorized_keys", "keyData": "[parameters('sshKey')]" }] }
+              "ssh": {
+                "publicKeys": [
+                  {
+                    "path": "/home/titan/.ssh/authorized_keys",
+                    "keyData": "[parameters('sshKey')]"
+                  }
+                ]
+              }
             }
           },
           "storageProfile": {
             "diskControllerType": "NVMe",
-            "imageReference": { "publisher": "Canonical", "offer": "0001-com-ubuntu-server-jammy", "sku": "22_04-lts-gen2", "version": "latest" },
-            "osDisk": { "createOption": "FromImage", "diskSizeGB": "[parameters('diskGb')]", "caching": "ReadWrite", "managedDisk": { "storageAccountType": "StandardSSD_LRS" } }
+            "imageReference": {
+              "publisher": "Canonical",
+              "offer": "0001-com-ubuntu-server-jammy",
+              "sku": "22_04-lts-gen2",
+              "version": "latest"
+            },
+            "osDisk": {
+              "createOption": "FromImage",
+              "diskSizeGB": "[parameters('diskGb')]",
+              "caching": "ReadWrite",
+              "managedDisk": { "storageAccountType": "StandardSSD_LRS" }
+            }
           },
           "networkProfile": {
             "networkInterfaceConfigurations": [
@@ -86,8 +117,14 @@
                     {
                       "name": "ip",
                       "properties": {
-                        "subnet": { "id": "[concat(resourceId('Microsoft.Network/virtualNetworks', parameters('name')), '/subnets/test')]" },
-                        "publicIPAddressConfiguration": { "name": "pip", "sku": { "name": "Standard" }, "properties": { "idleTimeoutInMinutes": 15 } }
+                        "subnet": {
+                          "id": "[concat(resourceId('Microsoft.Network/virtualNetworks', parameters('name')), '/subnets/test')]"
+                        },
+                        "publicIPAddressConfiguration": {
+                          "name": "pip",
+                          "sku": { "name": "Standard" },
+                          "properties": { "idleTimeoutInMinutes": 15 }
+                        }
                       }
                     }
                   ]
@@ -109,11 +146,19 @@
         "enabled": true,
         "targetResourceUri": "[variables('vmss')]",
         "profiles": [
-          { "name": "gone", "capacity": { "minimum": "0", "maximum": "0", "default": "0" }, "rules": [] },
+          {
+            "name": "gone",
+            "capacity": { "minimum": "0", "maximum": "0", "default": "0" },
+            "rules": []
+          },
           {
             "name": "run",
             "capacity": { "minimum": "0", "maximum": "1", "default": "0" },
-            "fixedDate": { "timeZone": "UTC", "start": "[parameters('startTime')]", "end": "[parameters('endTime')]" },
+            "fixedDate": {
+              "timeZone": "UTC",
+              "start": "[parameters('startTime')]",
+              "end": "[parameters('endTime')]"
+            },
             "rules": [
               {
                 "metricTrigger": {
@@ -126,7 +171,12 @@
                   "operator": "LessThan",
                   "threshold": 5
                 },
-                "scaleAction": { "direction": "Decrease", "type": "ChangeCount", "value": "1", "cooldown": "PT1M" }
+                "scaleAction": {
+                  "direction": "Decrease",
+                  "type": "ChangeCount",
+                  "value": "1",
+                  "cooldown": "PT1M"
+                }
               }
             ]
           }
