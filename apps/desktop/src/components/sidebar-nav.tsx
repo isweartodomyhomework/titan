@@ -2,7 +2,7 @@
  * The sidebar's page list (issue #569): in the player's order with hidden
  * items left out, and a right-click menu per item (Hide, Move up, Move down,
  * Customise sidebar). Customise mode itself is sidebar-customise.tsx.
- * A main tab's pages (Community: Stats, Chat, Maps, Events, #742) show
+ * A main tab's pages (Community: Stats, Maps, Events, #742) show
  * under it while it or one of them is open; they move and hide with it.
  */
 import { cn } from "cn";

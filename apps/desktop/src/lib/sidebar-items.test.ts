@@ -7,26 +7,26 @@ import { activeNav, placeOfItem, SIDEBAR_ITEMS } from "./sidebar-items";
 const MAIN = { id: "main", items: SIDEBAR_ITEMS.map((item) => item.id) };
 
 describe("sidebar items (#742)", () => {
-	test("Community and Market are main tabs right after Home", () => {
-		expect(SIDEBAR_ITEMS.slice(0, 3).map(placeOfItem)).toEqual([
+	test("Community, Chat and Market are main rows right after Home", () => {
+		expect(SIDEBAR_ITEMS.slice(0, 4).map(placeOfItem)).toEqual([
 			"home",
 			"site/forum",
+			"chat",
 			"site/market",
 		]);
 	});
 
-	test("Stats, Chat, Maps, Events and Titan's own pages sit under Community, not in the list", () => {
+	test("Stats, Maps, Events and Titan's own pages sit under Community, not in the list", () => {
 		const community = SIDEBAR_ITEMS.find((item) => item.id === "community");
 		expect(community?.children?.map((c) => c.label)).toEqual([
 			"Stats",
-			"Chat",
 			"Maps",
 			"Events",
 			"We are Titan",
 			"Startups hosting",
 			"Sponsorship",
 		]);
-		expect(community?.children?.slice(4).map(placeOfItem)).toEqual([
+		expect(community?.children?.slice(3).map(placeOfItem)).toEqual([
 			"site/weare",
 			"site/startups",
 			"site/sponsorship",
@@ -34,7 +34,6 @@ describe("sidebar items (#742)", () => {
 		const top = SIDEBAR_ITEMS.map((item) => item.id);
 		for (const id of [
 			"stats",
-			"chat",
 			"maps",
 			"events",
 			"weare",
@@ -45,10 +44,15 @@ describe("sidebar items (#742)", () => {
 		}
 	});
 
+	test("Chat is not a page under Community any more", () => {
+		const community = SIDEBAR_ITEMS.find((item) => item.id === "community");
+		expect(community?.children?.map((c) => c.id)).not.toContain("chat");
+	});
+
 	test("the open page under a tab wins over the tab", () => {
 		expect(activeNav(SIDEBAR_ITEMS, "chat")).toEqual({
-			child: "chat",
-			top: "community",
+			child: null,
+			top: "chat",
 		});
 		expect(activeNav(SIDEBAR_ITEMS, "site/leaderboards/seasons")).toEqual({
 			child: "stats",
@@ -76,7 +80,7 @@ describe("sidebar items (#742)", () => {
 		});
 	});
 
-	test("a saved list keeps the player's order, and Chat drops out of it", () => {
+	test("a saved list keeps the player's order and what they hid", () => {
 		const saved = {
 			sections: [
 				{
@@ -90,11 +94,28 @@ describe("sidebar items (#742)", () => {
 		};
 		const shown = sectionItems(MAIN, saved, "home");
 		const ids = shown.map((item) => item.id);
-		expect(ids).not.toContain("chat");
-		expect(ids.indexOf("servers")).toBeLessThan(ids.indexOf("home"));
+		expect(ids.indexOf("servers")).toBeLessThan(ids.indexOf("chat"));
+		expect(ids.indexOf("chat")).toBeLessThan(ids.indexOf("home"));
 		expect(ids.indexOf("home")).toBeLessThan(ids.indexOf("feed"));
 		expect(ids).toContain("community");
 		expect(ids).toContain("market");
+		expect(shown.find((item) => item.id === "chat")?.hidden).toBe(true);
 		expect(shown.find((item) => item.id === "feed")?.hidden).toBe(true);
+	});
+
+	test("a list saved while Chat sat under Community gets Chat back after Community", () => {
+		const saved = {
+			sections: [
+				{
+					hidden: [],
+					id: "main",
+					order: ["home", "community", "market", "feed", "servers"],
+				},
+			],
+			updatedAt: "2026-12-18T12:00:00.000Z",
+			version: 1 as const,
+		};
+		const ids = sectionItems(MAIN, saved, "home").map((item) => item.id);
+		expect(ids.slice(0, 4)).toEqual(["home", "community", "chat", "market"]);
 	});
 });

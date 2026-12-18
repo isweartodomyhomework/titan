@@ -19,10 +19,11 @@ const customiseOrder = (page: Page) =>
 		.locator("[data-nav-row]")
 		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-nav-row")));
 
-// Community and Market are main tabs (#742); Chat sits under Community.
+// Community, Chat and Market are main rows (#742), as on titan.tf.
 const DEFAULT = [
 	"home",
 	"community",
+	"chat",
 	"market",
 	"feed",
 	"downloads",
@@ -328,7 +329,7 @@ test.describe("customise the sidebar", () => {
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 10"
+			"Home, 2 of 11"
 		);
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.getByRole("button", { name: "Hide Feed" }).click();
@@ -341,6 +342,7 @@ test.describe("customise the sidebar", () => {
 		expect(await navLabels(page)).toEqual([
 			"Community",
 			"Home",
+			"Chat",
 			"Market",
 			"Downloads",
 			"HUDs",
