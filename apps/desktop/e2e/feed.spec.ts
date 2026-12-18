@@ -157,7 +157,7 @@ for (const theme of ["light", "dark"] as const) {
 		await page.keyboard.type("Hello from the launcher");
 		await page
 			.locator("#compose")
-			.getByRole("button", { name: "Post" })
+			.getByRole("button", { name: "Post", exact: true })
 			.click();
 		// The first post of the day asks to agree to the posting rules.
 		const rules = page.getByRole("dialog", { name: "Posting rules" });
