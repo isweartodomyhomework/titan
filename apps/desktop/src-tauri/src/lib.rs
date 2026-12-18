@@ -6,6 +6,7 @@
 //! - `content`  Titan content packs (manifest diffing, downloads, atomic installs)
 //! - `custom`   `tf/custom` manager (types, conflicts, enable/disable, backups)
 //! - `launcher` server list, steam:// connect + launch
+//! - `ping`     A2S ping to each server from this PC (#942)
 //! - `favorites` saved favourite servers, repaired from the server list
 //! - `favorite_sync` the same favourites on the signed-in titan.tf account
 //! - `account_settings` theme, auto-update and launch options on that account
@@ -38,6 +39,7 @@ pub mod live;
 pub mod mac_name;
 pub mod menu;
 pub mod nav_layout;
+pub mod ping;
 pub mod play;
 pub mod settings;
 pub mod site_api;
@@ -226,6 +228,7 @@ pub fn run() {
             live::live_stream,
             live::live_close,
             launcher::connect_server,
+            ping::ping_servers,
             launcher::launch_tf2,
             play::tf2_state,
             play::stop_tf2,

@@ -8,12 +8,15 @@ import { useFavorites } from "../lib/favorites";
 import { formatNumber } from "../lib/format";
 import { fillOf, topServers } from "../lib/home";
 import { serverArt } from "../lib/map-art";
+import type { PingValue } from "../lib/pings";
+import { useServerPings } from "../lib/pings";
 import { useCommand, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { errorMessage } from "../lib/tauri";
 import type { Server } from "../lib/types";
 import { HomeCard, OpenPage } from "./home-card";
 import { Picture } from "./picture";
+import { PingSignal } from "./ping-signal";
 
 const PLACE_IN_BRACKETS = /\(([^)]+)\)\s*$/u;
 
@@ -23,17 +26,19 @@ const placeOf = (server: Server) =>
 	(server.regionName || server.region);
 
 /**
- * One server: star, map picture, name, map and place, players, Connect. In a
- * narrow card the players move under the name and then the picture goes, so
- * the name always keeps its room (#736).
+ * One server: star, map picture, name, then its ping from this PC, map and
+ * place, players, Connect. In a narrow card the players move under the name
+ * and then the picture goes, so the name always keeps its room (#736).
  */
 function ServerRow({
 	connect,
 	pending,
+	ping,
 	server,
 }: {
 	connect: (address: string) => void;
 	pending: boolean;
+	ping: PingValue;
 	server: Server;
 }) {
 	const { isFavorite, toggle, pending: starring } = useFavorites();
@@ -82,7 +87,13 @@ function ServerRow({
 						/>
 					) : null}
 				</div>
-				<div className="flex min-w-0 gap-1 text-muted-foreground text-sm">
+				<div className="flex min-w-0 items-center gap-1 text-muted-foreground text-sm">
+					{server.live ? (
+						<>
+							<PingSignal className="shrink-0" ms={ping} />
+							<span aria-hidden="true">·</span>
+						</>
+					) : null}
 					<span className="truncate" title={map}>
 						{map} · {placeOf(server)}
 					</span>
@@ -131,6 +142,7 @@ export function ServersCard({ onGo }: { onGo: (page: string) => void }) {
 	const servers = useServers();
 	const { favorites } = useFavorites();
 	const connect = useCommand("connect_server");
+	const pings = useServerPings();
 	const all = servers.data ?? [];
 	const live = all.filter((s) => s.live);
 	const top = topServers(all, favorites, 3);
@@ -159,6 +171,7 @@ export function ServersCard({ onGo }: { onGo: (page: string) => void }) {
 							connect={(address) => connect.mutate({ address })}
 							key={server.serverId}
 							pending={connect.isPending}
+							ping={pings.get(server.address)}
 							server={server}
 						/>
 					))}

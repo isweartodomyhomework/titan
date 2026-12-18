@@ -1,15 +1,18 @@
 // Browser mock of the server list, connect and favourites
 // (src-tauri/src/launcher.rs, favorites.rs), split out of mock.ts.
 // Scenarios: `servers-error` (the list fails to load), `no-servers`,
-// `favourite-on-site` (a second server is starred on titan.tf).
+// `favourite-on-site` (a second server is starred on titan.tf), `ping-none`
+// (no server answers the launcher's ping, ping.rs).
 import { mockServers } from "./mock-servers";
 import { isValidHost } from "./servers";
 import type { Commands, FavoriteServer, Settings } from "./types";
 
 type ServerCommands = {
-	[K in "connect_server" | "list_servers" | "toggle_favorite"]: (
-		args: Commands[K]["args"]
-	) => Commands[K]["result"];
+	[K in
+		| "connect_server"
+		| "list_servers"
+		| "ping_servers"
+		| "toggle_favorite"]: (args: Commands[K]["args"]) => Commands[K]["result"];
 };
 
 export function createFavoritesMock(
@@ -65,6 +68,12 @@ export function createFavoritesMock(
 			}
 			return scenarios.has("no-servers") ? [] : mockServers;
 		},
+		// The third server never answers, so the "No reply" state shows too.
+		ping_servers: ({ addresses }) =>
+			addresses.map((address, i) => ({
+				address,
+				ms: scenarios.has("ping-none") || i === 2 ? null : 18 + i * 41,
+			})),
 		// Same matching as `favorites::toggle` (server id or address).
 		toggle_favorite: ({ address, name, serverId = "" }) => {
 			checkAddress(address);

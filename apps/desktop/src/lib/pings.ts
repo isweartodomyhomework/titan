@@ -1,0 +1,54 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+
+import { gradeInfo, gradePing } from "../../../web/src/lib/ping/grade";
+import { keys } from "./keys";
+import { useServers } from "./queries";
+import { call } from "./tauri";
+
+/** `ping_servers` (src-tauri/src/ping.rs): `ms` is null when no try was answered. */
+export interface ServerPing {
+	address: string;
+	ms: number | null;
+}
+
+/** A server's ping as the UI shows it: undefined while the first one runs. */
+export type PingValue = number | null | undefined;
+
+const PING_EVERY = 30_000;
+
+/**
+ * Real A2S ping from this PC to each live server (#942), again every 30 s
+ * while the window shows. One query for the whole app, so the Servers page,
+ * the home card and the titan.tf page in the window share one measurement.
+ */
+export function useServerPings(): ReadonlyMap<string, number | null> {
+	const servers = useServers();
+	const addresses = useMemo(
+		() =>
+			[
+				...new Set(
+					(servers.data ?? []).filter((s) => s.live).map((s) => s.address)
+				),
+			].sort(),
+		[servers.data]
+	);
+	const pings = useQuery({
+		enabled: addresses.length > 0,
+		placeholderData: keepPreviousData,
+		queryFn: () => call("ping_servers", { addresses }),
+		queryKey: [...keys.pings, addresses],
+		refetchInterval: PING_EVERY,
+		staleTime: PING_EVERY,
+	});
+	return useMemo(
+		() => new Map((pings.data ?? []).map((p) => [p.address, p.ms])),
+		[pings.data]
+	);
+}
+
+/** The website's grades and bars (apps/web/src/lib/ping/grade.ts), not a copy. */
+export function pingLook(ms: number) {
+	const info = gradeInfo(gradePing(ms));
+	return { bars: info.bars, label: info.label, note: info.note };
+}

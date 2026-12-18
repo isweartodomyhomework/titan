@@ -45,6 +45,7 @@ const COMMANDS: &[&str] = &[
     "live_stream",
     "live_close",
     "connect_server",
+    "ping_servers",
     "launch_tf2",
     "tf2_state",
     "stop_tf2",

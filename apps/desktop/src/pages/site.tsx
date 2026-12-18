@@ -21,6 +21,7 @@ import { toast } from "sonner";
 
 import { goBack } from "../lib/nav-history";
 import { useCustomising } from "../lib/nav-layout-store";
+import { useServerPings } from "../lib/pings";
 import { keys, useEvent } from "../lib/queries";
 import { siteArea, siteTitle } from "../lib/site-view";
 import { call, errorMessage } from "../lib/tauri";
@@ -129,6 +130,9 @@ export function SitePage({
 	visit: object;
 }) {
 	const client = useQueryClient();
+	// The site's server lists show the launcher's A2S ping, which a browser
+	// cannot measure: ping.rs hands each result to the page (#942).
+	useServerPings();
 	const { resolvedTheme } = useTheme();
 	const customising = useCustomising();
 	const slot = useRef<HTMLDivElement>(null);

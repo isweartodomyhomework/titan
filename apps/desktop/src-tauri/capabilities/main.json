@@ -67,6 +67,7 @@
     "allow-live-stream",
     "allow-live-close",
     "allow-connect-server",
+    "allow-ping-servers",
     "allow-launch-tf2",
     "allow-tf2-state",
     "allow-stop-tf2",

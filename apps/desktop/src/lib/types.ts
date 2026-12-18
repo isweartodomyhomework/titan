@@ -16,6 +16,7 @@ import type { GameCommands } from "./game-run";
 import type { HudCommands } from "./huds";
 import type { CustomOverview, InstallCommands } from "./installs";
 import type { NavLayout } from "./nav-layout";
+import type { ServerPing } from "./pings";
 
 export type { ContentType, CustomEntry, CustomOverview } from "./installs";
 
@@ -392,6 +393,7 @@ export interface Commands extends GameCommands, HudCommands, InstallCommands {
 	open_pictures_folder: { args: { key: string }; result: null };
 	/** Opens a titan.tf page (`/notifications`) in the system browser. */
 	open_site: { args: { path: string }; result: null };
+	ping_servers: { args: { addresses: string[] }; result: ServerPing[] };
 	quit_app: { args: undefined; result: null };
 	remove_legacy_content: { args: { names: string[] }; result: LegacyCleanup };
 	report_client_error: {

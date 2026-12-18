@@ -24,6 +24,9 @@ use crate::launcher::validate_address;
 use crate::state::{AppState, Session};
 use crate::window_chrome::parse_colorref;
 
+/// The site page's webview (`native.rs`); `ping.rs` hands it the pings.
+pub const VIEW_LABEL: &str = "site";
+
 /// A page started (`true`) or finished (`false`) loading.
 pub const EVENT_LOADING: &str = "site://loading";
 /// The page's title.
@@ -218,6 +221,11 @@ pub async fn site_reachable(state: State<'_, AppState>) -> AppResult<bool> {
     Ok(answer.is_ok())
 }
 
+/// Runs `script` in the site page when one is open (`ping.rs`, #942).
+pub fn send_script(app: &AppHandle, script: &str) {
+    native::send_script(app, script);
+}
+
 #[cfg(any(windows, target_os = "macos"))]
 mod native;
 
@@ -255,6 +263,7 @@ mod native {
     pub fn close(_: &AppHandle) -> AppResult<()> {
         Ok(())
     }
+    pub fn send_script(_: &AppHandle, _: &str) {}
 }
 
 #[cfg(test)]

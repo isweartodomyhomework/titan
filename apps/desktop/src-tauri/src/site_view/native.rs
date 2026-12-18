@@ -12,7 +12,7 @@ use url::Url;
 use super::{step, theme_pair, Area, Step, EVENT_CONNECT, EVENT_FAILED, EVENT_LOADING, EVENT_SIGN_IN, EVENT_TITLE};
 use crate::error::{AppError, AppResult};
 
-const LABEL: &str = "site";
+const LABEL: &str = super::VIEW_LABEL;
 
 /// The launcher asked for a page and it has not finished loading. A move to
 /// another site now is a redirect, not the player's click, so it never opens
@@ -178,6 +178,9 @@ fn create(app: &AppHandle, origin: &Url, area: Area, background: u32) -> AppResu
                 let started = page.event() == PageLoadEvent::Started;
                 if !started {
                     OPENING.store(false, Ordering::SeqCst);
+                    if let Some(script) = crate::ping::last_script() {
+                        send_if_site(&webview, &script);
+                    }
                 }
                 let _ = webview.app_handle().emit(EVENT_LOADING, started);
             }
@@ -261,6 +264,19 @@ pub fn open_in_browser(app: &AppHandle, origin: &str) -> AppResult<()> {
         return Err(AppError::invalid("the page is still loading"));
     }
     browse(app, &url)
+}
+
+/// Only a site page runs it, never the blank page before one loads.
+fn send_if_site(view: &Webview, script: &str) {
+    if view.url().is_ok_and(|url| matches!(url.scheme(), "http" | "https")) {
+        let _ = view.eval(script);
+    }
+}
+
+pub fn send_script(app: &AppHandle, script: &str) {
+    if let Some(view) = app.get_webview(LABEL) {
+        send_if_site(&view, script);
+    }
 }
 
 pub fn close(app: &AppHandle) -> AppResult<()> {

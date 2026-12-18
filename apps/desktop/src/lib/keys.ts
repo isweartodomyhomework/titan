@@ -15,6 +15,7 @@ export const keys = {
 	info: ["info"],
 	legacy: ["legacy"],
 	notifications: ["notifications"],
+	pings: ["pings"],
 	servers: ["servers"],
 	sessions: ["sessions"],
 	settings: ["settings"],
