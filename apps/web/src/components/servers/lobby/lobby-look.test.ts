@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { ACCENTS, type Accent, accentTeam, DEFAULT_ACCENT } from "@/lib/accent";
 import { TF_CLASSES } from "@/lib/class-avatar";
 
 import { player } from "../server-fixtures";
@@ -47,21 +48,53 @@ describe("the look", () => {
 
 	test("what you play right now wins, then your pick, then the stock class", () => {
 		const live = livePick(player("me", { className: "heavy", team: "red" }));
-		expect(lobbyLook({ fallback: "spy", live, saved })).toEqual({
+		expect(lobbyLook({ fallback: "spy", live, saved, team: "blu" })).toEqual({
 			class: "heavy",
 			items: [],
 			team: "red",
 		});
-		expect(lobbyLook({ fallback: "spy", live: null, saved })).toEqual({
+		expect(
+			lobbyLook({ fallback: "spy", live: null, saved, team: "red" })
+		).toEqual({
 			class: "medic",
 			items: [],
 			team: "blu",
 		});
-		expect(lobbyLook({ fallback: "spy", live: null, saved: null })).toEqual({
+		expect(
+			lobbyLook({ fallback: "spy", live: null, saved: null, team: "red" })
+		).toEqual({
 			class: "spy",
 			items: [],
 			team: "red",
 		});
+	});
+
+	test("before a pick the figure stands in the team of the accent (#463)", () => {
+		const stock = (accent: Accent) =>
+			lobbyLook({
+				fallback: "soldier",
+				live: null,
+				saved: null,
+				team: accentTeam(accent),
+			}).team;
+		expect(stock(DEFAULT_ACCENT)).toBe("blu");
+		expect(stock("titan")).toBe("blu");
+		expect(stock("blue")).toBe("blu");
+		expect(stock("red")).toBe("red");
+	});
+
+	test("every blue accent stands in BLU, only warm ones in RED", () => {
+		const teams = Object.fromEntries(
+			ACCENTS.map((accent) => [accent.id, accentTeam(accent.id)])
+		);
+		for (const cool of ["titan", "cyan", "teal", "blue", "indigo", "purple"]) {
+			expect(teams[cool]).toBe("blu");
+		}
+		expect(
+			ACCENTS.filter((accent) => accentTeam(accent.id) === "red").map(
+				(accent) => accent.id
+			)
+		).toEqual(["red", "yellow", "pink", "orange", "brown"]);
 	});
 
 	test("a spectator or an unknown class is not a live look", () => {
@@ -72,7 +105,8 @@ describe("the look", () => {
 
 	test("no cosmetics until the worn look API exists", () => {
 		expect(
-			lobbyLook({ fallback: "scout", live: null, saved: null }).items
+			lobbyLook({ fallback: "scout", live: null, saved: null, team: "blu" })
+				.items
 		).toEqual([]);
 	});
 

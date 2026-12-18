@@ -8,6 +8,8 @@ import {
 	TeamToggle,
 	WornStageScene,
 } from "@/components/worn-look/worn-look-stage";
+import { useLook } from "@/hooks/use-look";
+import { accentTeam, type FigureTeam } from "@/lib/accent";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 import {
 	wardrobeFitsEveryClass,
@@ -17,8 +19,8 @@ import {
 
 /**
  * A Wardrobe item on a live 3D figure: a stance holds its pose, a taunt or
- * animated avatar plays, an unusual effect burns over the hat. RED and BLU
- * switch the team; an effect can be tried on every class. `picture` (the
+ * animated avatar plays, an unusual effect burns over the hat. It stands in
+ * the team of the viewer's accent; RED and BLU switch it; an effect can be tried on every class. `picture` (the
  * item's still or clip) shows while the model loads and when it cannot.
  */
 export function Wardrobe3D({
@@ -28,7 +30,10 @@ export function Wardrobe3D({
 	item: WardrobeItemDto;
 	picture: ReactNode;
 }) {
-	const [team, setTeam] = useState<"red" | "blu">("red");
+	const { look } = useLook();
+	// Until the player picks a team, the team of their accent (#463).
+	const [picked, setTeam] = useState<FigureTeam | null>(null);
+	const team = picked ?? accentTeam(look.accent);
 	const [tfClass, setTfClass] = useState<TfClass>("soldier");
 	const models = wardrobeModels(item, tfClass, team);
 	if (!models) {

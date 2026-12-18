@@ -20,6 +20,8 @@ import {
 } from "@/components/tf2-scene/screen/lines";
 import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { Tf2Screen } from "@/components/tf2-scene/screen/tf2-screen";
+import { useLook } from "@/hooks/use-look";
+import { accentTeam } from "@/lib/accent";
 import { optionLabel } from "@/lib/player-settings";
 
 export interface InGamePlayer {
@@ -44,7 +46,10 @@ export function InGamePreview({
 	player: InGamePlayer;
 	values: PlayerSettingsResponse["values"];
 }) {
-	const [team, setTeam] = useState<Team>("red");
+	const { look } = useLook();
+	// Until the player picks a team, the team of their accent (#463).
+	const [picked, setTeam] = useState<Team | null>(null);
+	const team = picked ?? accentTeam(look.accent);
 	const [view, setView] = useState<"screen" | "trail">("screen");
 	const trailType = Number(values.trailType) as TrailType;
 	const trailColor = String(values.trailColor);

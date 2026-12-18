@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { useLook } from "@/hooks/use-look";
+import { accentTeam } from "@/lib/accent";
 import type { TfClass } from "@/lib/class-avatar";
 
 import {
@@ -17,7 +19,8 @@ import {
 /**
  * The lobby figure's look and its two switches (class, team). A signed-in
  * player's pick is kept on this device per player (`titan.lobby.look`); a
- * signed-out visitor can still try classes, for this visit. While the player
+ * signed-out visitor can still try classes, for this visit. Before a pick the
+ * figure stands in the team of the viewer's accent. While the player
  * is in game, `live` (their class and team there) wins and the switches step
  * aside.
  */
@@ -35,6 +38,7 @@ export function useLobbyLook({
 	setTeam: (team: LobbyTeam) => void;
 } {
 	const [saved, setSaved] = useState<LookPick | null>(null);
+	const { look: siteLook } = useLook();
 
 	useEffect(() => {
 		if (!steamId) {
@@ -51,7 +55,12 @@ export function useLobbyLook({
 		}
 	}, [steamId]);
 
-	const look = lobbyLook({ fallback, live, saved });
+	const look = lobbyLook({
+		fallback,
+		live,
+		saved,
+		team: accentTeam(siteLook.accent),
+	});
 	const pick = (next: LookPick) => {
 		setSaved(next);
 		if (!steamId) {

@@ -18,11 +18,12 @@ import {
 	type WornManifest,
 	type WornModels,
 } from "@/components/worn-look/look";
+import type { FigureTeam } from "@/lib/accent";
 import { isTfClass, TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 
 import type { LivePlayer } from "../types";
 
-export type LobbyTeam = "red" | "blu";
+export type LobbyTeam = FigureTeam;
 
 /** What the lobby figure shows: a worn look whose team is always set. */
 export type LobbyLook = WornLook & { team: LobbyTeam };
@@ -97,18 +98,21 @@ export function stepClass(tfClass: TfClass, by: 1 | -1): TfClass {
 /**
  * The look of the lobby figure. What the player plays right now wins over
  * their pick on this device, which wins over `fallback` (the stage's stock
- * class for a first visit or a signed-out visitor, RED).
+ * class for a first visit or a signed-out visitor) in `team`, the team of
+ * the viewer's accent (`accentTeam`, lib/accent.ts).
  */
 export function lobbyLook({
 	live,
 	saved,
 	fallback,
+	team,
 }: {
 	live: LookPick | null;
 	saved: LookPick | null;
 	fallback: TfClass;
+	team: LobbyTeam;
 }): LobbyLook {
-	const pick = live ?? saved ?? { class: fallback, team: "red" };
+	const pick = live ?? saved ?? { class: fallback, team };
 	return { class: pick.class, items: [], team: pick.team };
 }
 

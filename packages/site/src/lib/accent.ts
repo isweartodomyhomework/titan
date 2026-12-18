@@ -6,7 +6,8 @@
  * account's setting `accent` carries over). The old default, "grey",
  * is Titan blue here, hype's default, and the team colours lead the list.
  * Each accent recolours the brand tokens only (`[data-accent]` in
- * @hype/ui globals.css, AA-checked in globals.contrast.test.ts).
+ * @hype/ui globals.css, AA-checked in globals.contrast.test.ts) and sets the
+ * team the 3D figures stand in (`accentTeam`).
  *
  * The look lives in one cookie, so the server can set the attributes on
  * <html> and the first paint already has it. A signed-in player's choice is
@@ -36,6 +37,35 @@ export type Accent = (typeof ACCENTS)[number]["id"];
 export const TEAM_ACCENTS = ACCENTS.filter((accent) => accent.team !== null);
 
 export const DEFAULT_ACCENT: Accent = "titan";
+
+/** A TF2 team a figure can stand in (the game has RED and BLU skins only). */
+export type FigureTeam = "red" | "blu";
+
+/**
+ * The team a figure stands in under each accent until the player picks one
+ * (the lobby figure on the server pages, the Wardrobe and Titan+ previews):
+ * the warm accents stand in RED, the cool ones in BLU. So Titan blue, the
+ * default, never shows the player in RED (#463).
+ */
+const FIGURE_TEAMS: Record<Accent, FigureTeam> = {
+	titan: "blu",
+	red: "red",
+	yellow: "red",
+	green: "blu",
+	cyan: "blu",
+	teal: "blu",
+	blue: "blu",
+	indigo: "blu",
+	purple: "blu",
+	pink: "red",
+	orange: "red",
+	brown: "red",
+};
+
+/** The team a figure stands in under `accent` (FIGURE_TEAMS). */
+export function accentTeam(accent: Accent): FigureTeam {
+	return FIGURE_TEAMS[accent] ?? "blu";
+}
 
 /**
  * "dim": the graphite dark page; "black": the full-black one (default);
