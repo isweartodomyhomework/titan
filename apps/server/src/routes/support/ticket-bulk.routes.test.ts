@@ -334,20 +334,18 @@ describe("the staff list's open count (#857)", () => {
 		await ticket({ category: "Map Bug", subject: "Wombat koth_harvest hole" });
 		await ticket({ category: "Map Bug", subject: "Wombat pl_upward clip" });
 		await ticket({ subject: "Wombat payment question" });
-		const queues = ["support", "maps"] as const;
 		const lists = await Promise.all(
-			queues.map(async (queue) => {
+			(["support", "maps"] as const).map(async (queue) => {
 				const res = await call(
 					"GET",
 					`/api/support/admin/tickets?queue=${queue}&status=open&limit=1`,
 					{ user: staff.mod }
 				);
 				expect(res.status).toBe(200);
-				return (await res.json()) as AdminTicketList;
+				return { list: (await res.json()) as AdminTicketList, queue };
 			})
 		);
-		for (const [index, list] of lists.entries()) {
-			const queue = queues[index];
+		for (const { list, queue } of lists) {
 			const openInQueue = list.queues.find((q) => q.key === queue)?.count;
 			expect(list.query.queue).toBe(queue);
 			expect(list.total).toBe(openInQueue ?? -1);
