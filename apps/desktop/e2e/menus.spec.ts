@@ -25,6 +25,7 @@ const DEFAULT = [
 	"community",
 	"chat",
 	"market",
+	"supply",
 	"feed",
 	"downloads",
 	"huds",
@@ -274,7 +275,7 @@ test.describe("customise the sidebar", () => {
 		await rowsOf(page).filter({ hasText: "Hide" }).click();
 		await expect(item("Feed")).toHaveCount(0);
 		await item("Servers").focus();
-		for (let step = 0; step < 7; step += 1) {
+		for (let step = 0; step < 8; step += 1) {
 			await page.keyboard.press("Alt+ArrowUp");
 		}
 		await expect(item("Servers")).toBeFocused();
@@ -329,7 +330,7 @@ test.describe("customise the sidebar", () => {
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 11"
+			"Home, 2 of 12"
 		);
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.getByRole("button", { name: "Hide Feed" }).click();
@@ -344,6 +345,7 @@ test.describe("customise the sidebar", () => {
 			"Home",
 			"Chat",
 			"Market",
+			"Supply Store",
 			"Downloads",
 			"HUDs",
 			"Installations",
@@ -388,7 +390,7 @@ test.describe("customise the sidebar", () => {
 			.getByRole("button", { name: "Servers" })
 			.click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page))[7]).toBe("Servers");
+		expect((await navLabels(page))[8]).toBe("Servers");
 		await page.waitForTimeout(800);
 		expect(problems).toEqual([]);
 	});
