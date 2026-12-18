@@ -6,21 +6,12 @@
 #   Update an existing one (same thing, from its checkout):
 #     sudo /srv/titan/src/game/server/setup.sh [--ref <branch|sha>] [--restart] [--no-restart]
 #
-# What it does (game/server/README.md):
-#   1. packages, the tf2 user, SteamCMD and TF2 (app 232250)
-#   2. this repo (sparse: game/, packages/game-contract) in /srv/titan/src at --ref (default main)
-#   3. Metamod, SourceMod, REST in Pawn from game/vendor/lock.json (sha256 checked, game stopped first)
-#   4. compiles titan-mapfetch and the titan plugins of TITAN_PLUGINS with the pinned compiler
-#      (TITAN_MODE=x1000 adds tf2x1000 and tf2attributes and runs the 32-bit server; with
-#      TITAN_GAMEMODES=1 tf2x1000 sits in plugins/disabled and loads only on the x1000/ maps;
-#      TITAN_GAMEMODES=1 adds titan-mapconfigs and the old Hub's per-map game mode configs;
-#      TITAN_GAMEMODES=mvm adds it with game/custom/mvm (no x1000 on Machine Attacks, cash regen)
-#      and the old MvM votes (/voterestart, /wave, /ready) with NativeVotes;
-#      TITAN_HUB_PLUGINS loads the old Hub's always-on plugins from plugins/disabled/hub)
-#   5. server.cfg, mapcycle, rcon secret, SourceMod admins (from a list kept only on the VM)
-#   6. the map helper (maps on demand from FastDL, disk cap) and the rotation's maps
-#   7. systemd: titan-tf2 (the game), titan-mapfetch (the helper), hourly TF2 update check, log cleanup
-#   8. restarts the game only when nobody is on (or --restart); otherwise says a restart is pending
+# What it does (details in game/server/README.md): 1. packages, the tf2 user, SteamCMD and TF2
+#   (app 232250); 2. this repo (sparse) in /srv/titan/src at --ref (default main); 3. Metamod,
+#   SourceMod, REST in Pawn from game/vendor/lock.json (sha256 checked, game stopped first); 4. the
+#   plugins of TITAN_PLUGINS, TITAN_MODE, TITAN_GAMEMODES and TITAN_HUB_PLUGINS, pinned compiler;
+#   5. server.cfg, mapcycle, rcon secret, admins; 6. the map helper and the rotation's maps;
+#   7. systemd units; 8. restarts the game only when nobody is on (or --restart), else says pending.
 #
 # Per-server settings: /etc/titan/server.env (created with defaults on the first run, never
 # overwritten; new keys are appended). Rotation: /etc/titan/mapcycle.txt. Admins (SteamID64, one per

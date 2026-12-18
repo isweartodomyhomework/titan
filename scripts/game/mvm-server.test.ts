@@ -210,6 +210,8 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 				"tf2x1000_enabled 0",
 				"sm plugins unload tf2x1000",
 				'sm_servertype "Machine Attacks"',
+				// #929: the server is named for the mode while a Machine Attacks map is on.
+				'hostname "titan.tf HK - Machine Attacks"',
 				"sm plugins load disabled/blockweapons_ma",
 			]);
 		}
