@@ -53,7 +53,12 @@ export const SNAPSHOT_SECTIONS = {
 	loadout: { hotPaths: [], owner: "items", visibility: "public" },
 	plus: { hotPaths: [], owner: "presentation-gamemodes", visibility: "public" },
 	profile: {
-		hotPaths: ["profile.score", "profile.level", "profile.levelProgress"],
+		hotPaths: [
+			"profile.score",
+			"profile.level",
+			"profile.levelProgress",
+			"profile.rebirth.*",
+		],
 		owner: "foundation",
 		visibility: "public",
 	},

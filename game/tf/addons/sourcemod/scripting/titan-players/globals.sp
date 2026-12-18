@@ -22,9 +22,11 @@ bool g_bAttrib;
 enum struct PlayerCache
 {
 	bool loaded;
-	int level;
+	int level;           // shown level (since the last rebirth)
 	float levelProgress;
-	int score;
+	int score;           // lifetime XP
+	int rebirths;        // profile.rebirth.count: the R mark
+	int spentXp;         // profile.rebirth.spentXp: score that no longer counts for `level`
 	int rankGlobal;
 	int rankNational;
 	int rankGlobalTotal;

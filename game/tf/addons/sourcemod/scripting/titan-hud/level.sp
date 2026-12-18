@@ -4,8 +4,10 @@
 // 1 basic, 2 inverse, 3 matrix; `levelHudPercent` adds the percentage.
 // Titan+ players see it in their target HUD colour; after 30 min on the
 // server it flashes yellow ("ϟ" supercharge) and orange right after an XP gain.
-// The gain ("+N" after the XP, the same number as titan-economy's panel line)
-// is pushed by titan-economy through TitanHud_AddLevelXp and reset every 3.5 s.
+// The gain ("+N" after the XP, the total of titan-economy's XP message) is
+// pushed by titan-economy through TitanHud_AddLevelXp and reset every 3.5 s.
+// The level is the shown one with its R mark ("Level R3 · 12") and the bar
+// counts the XP since the last rebirth (include/titan/level.inc).
 
 // native void TitanHud_AddLevelXp(int client, int milliXp);
 public any Native_AddLevelXp(Handle plugin, int numParams)
@@ -145,13 +147,13 @@ void Level_Draw(int client)
 	Level_SetParams(client);
 
 	int current, span;
-	Hud_Progression(g_Cache[client].score, current, span);
+	Hud_Progression(TitanLevel_ShownXp(g_Cache[client].score, g_Cache[client].spentXp), current, span);
 	float part = 100.0 * float(current) / float(span);
 
-	char currentText[16], spanText[16], levelText[16];
+	char currentText[16], spanText[16], levelText[TITAN_LEVEL_TEXT];
 	Titan_FormatNumber(current, currentText, sizeof(currentText));
 	Titan_FormatNumber(span, spanText, sizeof(spanText));
-	Titan_FormatNumber(g_Cache[client].level, levelText, sizeof(levelText));
+	TitanLevel_Format(g_Cache[client].level, g_Cache[client].rebirths, levelText, sizeof(levelText));
 
 	char afk[72], afkLine[80];
 	Hud_FormatAfk(client, afk, sizeof(afk));

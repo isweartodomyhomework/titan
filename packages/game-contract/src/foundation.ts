@@ -237,14 +237,18 @@ export const ProfileSectionSchema = z.object({
 	 * Rebirth: the player started their level over for a permanent career XP
 	 * boost. `count` is the R mark next to the level (0 = none, draw no mark),
 	 * `boost` the career XP multiplier (the API applies it, 1 = none),
-	 * `lifetimeLevel` the level of all XP ever earned and `spentXp` the part of
-	 * `score` that no longer counts for `level`: XP inside the shown level is
-	 * worked out from `score - spentXp`.
+	 * `boostPct` the same in percent (150 = 1.5x, 100 = none), `lifetimeLevel`
+	 * the level of all XP ever earned, `nextLevel` the shown level the next
+	 * rebirth needs and `spentXp` the part of `score` that no longer counts for
+	 * `level`: XP inside the shown level is worked out from `score - spentXp`.
+	 * All of them are hot paths (`profile.rebirth.*`).
 	 */
 	rebirth: z.object({
 		boost: z.number().min(1),
+		boostPct: z.number().int().min(100),
 		count: z.number().int().min(0),
 		lifetimeLevel: z.number().int().min(1),
+		nextLevel: z.number().int().min(1),
 		spentXp: z.number().int().min(0),
 	}),
 	/** Lifetime XP. A rebirth never lowers it. */

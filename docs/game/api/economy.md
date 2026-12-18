@@ -149,6 +149,92 @@ Result:
 }
 ```
 
+### `economy.rebirth`
+
+The player confirms a rebirth in game (`!rebirth`), the same as `POST /api/me/rebirth` on the website: every rebirth the XP since the last one pays for, in one step. The shown level starts over, career XP is boosted for good and each rebirth gives one Legendary chest; lifetime XP, items and currencies stay. `from` is the rebirth count the player saw (`profile.rebirth.count`). Rejected `LEVEL_TOO_LOW` below `profile.rebirth.nextLevel`, `REBIRTH_CHANGED` when `from` is stale (a repeat of a done confirm answers with its result), `PROFILE_NOT_FOUND`. Applied: the result, the `profile.*` hot values and the `economy.rebirth` notice.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | yes | 60 s | player | 1 | 5/min per player | 400 d | titan-economy |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "from"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "at": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
+    "boostPct": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 9007199254740991
+    },
+    "chests": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "from": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "levelAfter": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "levelBefore": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "spentXp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "to": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "at",
+    "boostPct",
+    "chests",
+    "from",
+    "levelAfter",
+    "levelBefore",
+    "spentXp",
+    "to"
+  ]
+}
+```
+
 ## Counter prefixes
 
 | prefix | examples | owned id | cap | description |

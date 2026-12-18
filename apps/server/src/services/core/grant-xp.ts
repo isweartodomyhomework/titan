@@ -4,7 +4,7 @@
 // snapshot values).
 import type { mongoose } from "@hype/db";
 
-import { MILLI_XP, raiseCareerXp } from "./career-xp";
+import { careerHotValues, MILLI_XP, raiseCareerXp } from "./career-xp";
 import type { XpLedgerLine } from "./xp-ledger";
 
 export interface XpGameHooks {
@@ -34,9 +34,9 @@ export async function grantProfileXp(
 	}
 	if (game) {
 		game.budget("xpOut", career.xp);
-		game.hot("profile.score", career.score);
-		game.hot("profile.level", career.level);
-		game.hot("profile.levelProgress", career.progress);
+		for (const [path, value] of careerHotValues(career)) {
+			game.hot(path, value);
+		}
 	}
 	return career.xp;
 }

@@ -14,13 +14,26 @@
  */
 native int TitanEconomy_AwardXP(int client, int baseMilliXp, const char[] reason);
 
-/** Current level (snapshot `profile.level`, plus pending XP for display). */
+/**
+ * Lifetime level: the level of all XP ever earned (snapshot
+ * `profile.rebirth.lifetimeLevel`, raised by live XP). Use it for unlocks and
+ * every other level gate. Without a rebirth it is the shown level.
+ */
 native int TitanEconomy_GetLevel(int client);
+
+/**
+ * Shown level, counted since the last rebirth (snapshot `profile.level`).
+ * Display only: write it with TitanLevel_Format (include/titan/level.inc).
+ */
+native int TitanEconomy_GetShownLevel(int client);
+
+/** Rebirths so far (snapshot `profile.rebirth.count`, 0 = none). */
+native int TitanEconomy_GetRebirths(int client);
 
 /** Display-only XP multiplier currently in force for the client. */
 native float TitanEconomy_GetMultiplier(int client);
 
-/** Fired from the server's `economy.levelUp` notice. */
+/** Fired from the server's `economy.levelUp` notice. `newLevel` is the shown level. */
 forward void TitanEconomy_OnLevelUp(int client, int newLevel);
 
 public SharedPlugin __pl_titan_economy = { name = "titan-economy", file = "titan-economy.smx",
@@ -36,6 +49,8 @@ public void __pl_titan_economy_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanEconomy_AwardXP");
 	MarkNativeAsOptional("TitanEconomy_GetLevel");
+	MarkNativeAsOptional("TitanEconomy_GetShownLevel");
+	MarkNativeAsOptional("TitanEconomy_GetRebirths");
 	MarkNativeAsOptional("TitanEconomy_GetMultiplier");
 }
 #endif

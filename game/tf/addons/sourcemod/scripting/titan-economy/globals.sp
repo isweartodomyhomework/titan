@@ -14,8 +14,18 @@ ConVar g_cvServerType;
 
 // ---- per-client cache (snapshot + display state) ----
 bool g_bLoaded[MAXPLAYERS + 1];
+/** The shown level (snapshot `profile.level`): since the last rebirth (include/titan/level.inc). */
 int g_iLevel[MAXPLAYERS + 1];
+/** Lifetime XP (snapshot `profile.score`). */
 int g_iScore[MAXPLAYERS + 1];
+/** Rebirths (`profile.rebirth.count`), the XP they used (`spentXp`) and the career XP multiplier x100. */
+int g_iRebirths[MAXPLAYERS + 1];
+int g_iSpentXp[MAXPLAYERS + 1];
+int g_iRebirthPct[MAXPLAYERS + 1];
+/** Shown level the next rebirth needs (`profile.rebirth.nextLevel`, else the level.inc mirror). */
+int g_iRebirthNext[MAXPLAYERS + 1];
+/** Snapshot `profile.rebirth.lifetimeLevel` (0 until read). */
+int g_iLifetimeLevel[MAXPLAYERS + 1];
 int g_iCredits[MAXPLAYERS + 1];
 int g_iGems[MAXPLAYERS + 1];
 int g_iLucky[MAXPLAYERS + 1];
@@ -30,7 +40,7 @@ bool g_bRoundNotify[MAXPLAYERS + 1];
 bool g_bItemNotify[MAXPLAYERS + 1];
 bool g_bAutoConvert[MAXPLAYERS + 1];
 
-/** Display estimates (milli-XP) since the round started / in the last 3.5 s. */
+/** Display estimate (milli-XP) since the round started. */
 int g_iRoundXpMilli[MAXPLAYERS + 1];
 float g_flLastFunCommand[MAXPLAYERS + 1];
 
@@ -54,6 +64,11 @@ void Player_Reset(int client)
 	g_bLoaded[client] = false;
 	g_iLevel[client] = 1;
 	g_iScore[client] = 0;
+	g_iRebirths[client] = 0;
+	g_iSpentXp[client] = 0;
+	g_iRebirthPct[client] = 100;
+	g_iRebirthNext[client] = TITAN_REBIRTH_LEVELS[0];
+	g_iLifetimeLevel[client] = 0;
 	g_iCredits[client] = 0;
 	g_iGems[client] = 0;
 	g_iLucky[client] = 0;
@@ -80,6 +95,26 @@ void Player_CacheProfile(int client)
 	{
 		g_iScore[client] = value;
 	}
+	TitanLevel_ReadRebirth(client, g_iRebirths[client], g_iSpentXp[client], g_iRebirthPct[client]);
+	g_iLifetimeLevel[client] = TitanAPI_GetInt(client, "profile.rebirth.lifetimeLevel", value) ? value : 0;
+	g_iRebirthNext[client] = TitanAPI_GetInt(client, "profile.rebirth.nextLevel", value) && value > 0
+		? value
+		: TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(g_iRebirths[client] + 1)];
+}
+
+/**
+ * Lifetime level, for unlocks and every other gate (TitanEconomy_GetLevel): the
+ * level of all XP ever earned. Without a rebirth it is the shown level.
+ */
+int Economy_LifetimeLevel(int client)
+{
+	if (g_iRebirths[client] <= 0)
+	{
+		return g_iLevel[client];
+	}
+	// profile.score is hot; the snapshot's lifetimeLevel only moves on a full refresh.
+	int level = TitanLevel_FromXp(g_iScore[client]);
+	return level > g_iLifetimeLevel[client] ? level : g_iLifetimeLevel[client];
 }
 
 void Player_CacheSettings(int client)

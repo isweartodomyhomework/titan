@@ -2,7 +2,8 @@
 //
 // Registers (called once by ../index.ts):
 // - counter prefixes `xp` (base milli-XP → reward kernel) and `stat`;
-// - event `economy.loot`;
+// - events `economy.loot` and `economy.rebirth` (the in-game rebirth confirm,
+//   services/rebirth);
 // - the XP boost provider and the level-up rewards hook of the reward kernel;
 // - snapshot sections `wallet`, `stats` (+ rev watches on Profile), `season`
 //   (+ rev watch on season_players) and the server section `boosts`.
@@ -14,11 +15,13 @@
 import {
 	BoostsSectionSchema,
 	economyLoot,
+	economyRebirth,
 	SeasonSectionSchema,
 	StatsSectionSchema,
 	WalletSectionSchema,
 } from "@hype/game-contract";
 
+import { rebirthInGame } from "../../rebirth/rebirth";
 import { regionOwnerXpBoost } from "../../titles/xp-boost";
 import {
 	registerCounterPrefix,
@@ -57,6 +60,9 @@ export function register(): void {
 		applyStatCounters(ctx, entries, window)
 	);
 	registerEvent(economyLoot, (ctx, payload) => applyLoot(ctx, payload));
+	registerEvent(economyRebirth, (ctx, payload) =>
+		rebirthInGame(ctx, payload.from)
+	);
 	onPlaytime(async (ctx, { afk, total, window }) => {
 		await applyPlaytimeRewards(ctx, { active: total - afk, afk }, window);
 	});

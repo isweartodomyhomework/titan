@@ -17,6 +17,7 @@
 // - GameEventAttempt: 2 days (counts unexpected errors before INTERNAL).
 // - GameRateWindow: 2 hours after the window. GameServerBudget: 35 days.
 // - GameMotdToken: 60 s after creation (single use).
+// - GamePlayerPush: 2 minutes after creation (claimed by the first answer).
 // - GamePresence: 90 days after it ended (history for admin/audit).
 // - GameInstall, GamePlayerRev, GameRevCursor, GamePlayerState,
 //   GameLoadoutRoll: no TTL (small, one document per install/player/slot).
@@ -401,6 +402,42 @@ gameMotdTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 export const GameMotdTokenModel = defineModel(
 	"GameMotdToken",
 	gameMotdTokenSchema
+);
+
+/* -------------------------------------------------------------------------- */
+/* GamePlayerPush: hot values and a notice a website action has for the game */
+/* server a player is on (a rebirth): sent once, in that server's next        */
+/* `POST /players:revs` answer.                                               */
+/* -------------------------------------------------------------------------- */
+const gamePlayerPushSchema = new Schema(
+	{
+		/** Set by the revs answer that carries it; null while it waits. */
+		claimedAt: { default: null, type: Date },
+		/** Server whose revs answer carried it. */
+		claimedBy: { default: null, ref: "GameServer", type: ObjectId },
+		createdAt: { default: Date.now, type: Date },
+		/** Id of the notice (`site:<id>`): the plugin shows it once per id and kind. */
+		eventId: { required: true, type: String },
+		expiresAt: { required: true, type: Date },
+		/** Hot values: dot path and flat string value (`profile.level`, "1"). */
+		hot: {
+			default: () => [],
+			type: [{ _id: false, path: String, value: String }],
+		},
+		notice: {
+			data: { type: Mixed },
+			kind: { type: String },
+		},
+		steamId: { required: true, type: String },
+	},
+	{ collection: "game_player_pushes", versionKey: false }
+);
+gamePlayerPushSchema.index({ steamId: 1, claimedAt: 1, createdAt: 1 });
+gamePlayerPushSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const GamePlayerPushModel = defineModel(
+	"GamePlayerPush",
+	gamePlayerPushSchema
 );
 
 /* -------------------------------------------------------------------------- */

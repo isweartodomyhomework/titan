@@ -95,11 +95,11 @@ static bool Profile_IsPlus(int target)
 	return g_Player[target].plus || CheckCommandAccess(target, "custom6_admin", ADMFLAG_CUSTOM6, false);
 }
 
-/** XP inside the current level and the level's span (display). */
+/** XP inside the current (shown) level and the level's span (display). */
 void Profile_LevelXp(int target, int &current, int &span)
 {
 	int level = g_Player[target].level;
-	if (g_Player[target].score <= 25000)
+	if (TitanLevel_ShownXp(g_Player[target].score, g_Player[target].spentXp) <= 25000)
 	{
 		span = level <= 1 ? 2000 : 1000;
 	}
@@ -116,11 +116,11 @@ void Profile_Show(int client, int target)
 	{
 		return;
 	}
-	char userId[32], level[16], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[40], lucky[16];
+	char userId[32], level[TITAN_LEVEL_TEXT], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[40], lucky[16];
 	int current, levelSpan;
 	Profile_LevelXp(target, current, levelSpan);
 	strcopy(userId, sizeof(userId), g_Player[target].userId);
-	Titan_FormatNumber(g_Player[target].level, level, sizeof(level));
+	TitanLevel_Format(g_Player[target].level, g_Player[target].rebirths, level, sizeof(level));
 	Titan_FormatNumber(current, xp, sizeof(xp));
 	Titan_FormatNumber(levelSpan, span, sizeof(span));
 	Titan_FormatNumber(g_Player[target].score, total, sizeof(total));

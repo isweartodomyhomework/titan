@@ -28,6 +28,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/level>
 #include <titan/item-effects>
 #include <titan/version>
 #include <titan/common/number>

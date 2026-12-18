@@ -15,6 +15,11 @@
 #define TITAN_EV_ECONOMY_LOOT_CLASS "value"
 #define TITAN_EV_ECONOMY_LOOT_FLAGS TitanEmit_Default
 
+// economy.rebirth [value] immediate, v1
+#define TITAN_EV_ECONOMY_REBIRTH "economy.rebirth"
+#define TITAN_EV_ECONOMY_REBIRTH_CLASS "value"
+#define TITAN_EV_ECONOMY_REBIRTH_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
+
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
 #define TITAN_COUNTER_STAT "stat"
 #define TITAN_COUNTER_XP "xp"

@@ -11,8 +11,9 @@ import { z } from "zod";
 
 import { ObjectIdString, SteamId64, UnixSeconds } from "./common";
 import { VersionSection } from "./domains/server-admin";
+import { NoticeSchema } from "./envelope/batch-response";
 import { LIMITS } from "./envelope/limits";
-import { PlayerSectionRevs } from "./envelope/plugin-sync";
+import { FlatValues, PlayerSectionRevs } from "./envelope/plugin-sync";
 
 export const LONG_POLL = {
 	/** Longest cursor (`cursor` / `since`); the plugin's buffer holds it. */
@@ -71,6 +72,19 @@ export type RevsRequest = z.infer<typeof RevsRequestSchema>;
 export const RevsResponseSchema = z.object({
 	/** Position to send back as `since` (changes covered by this answer). */
 	cursor: LongPollCursor.optional(),
+	/**
+	 * Values a website action changed for a listed player on this server (a
+	 * rebirth): the same dot-path patches as a batch answer's `hot`, applied
+	 * before `notices`. Absent when there are none.
+	 */
+	hot: z.record(SteamId64, FlatValues).optional(),
+	/**
+	 * Notices a website action raised for a listed player on this server
+	 * (`economy.rebirth`), shaped like a batch answer's notices. Each is in
+	 * one answer only; show it once per eventId + kind like a batch notice.
+	 * Absent when there are none.
+	 */
+	notices: z.array(NoticeSchema).optional(),
 	/** Every listed SteamID with a session on the calling server: section → rev. */
 	revs: PlayerSectionRevs,
 	serverTime: UnixSeconds,

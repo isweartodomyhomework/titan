@@ -6,6 +6,11 @@
 // Safe to repeat: the request names the rebirth count the player saw. Only one
 // confirm can start from a count (conditional update, and the unique index of
 // the history), and a repeat answers with that confirm's result.
+//
+// The game hears of it within seconds: a confirm in game (`economy.rebirth`)
+// answers with the `profile.*` hot values and the `economy.rebirth` notice; a
+// confirm on the website queues the same for the server the player is on
+// (game/core/player-push.ts).
 import {
 	REBIRTH_CHEST_TIER,
 	REBIRTH_HISTORY_MAX,
@@ -21,6 +26,11 @@ import {
 	type RebirthDoc,
 	RebirthModel,
 } from "@hype/db";
+import {
+	ECONOMY_REBIRTH_NOTICE,
+	type RebirthResult as GameRebirthResult,
+	type RebirthNotice,
+} from "@hype/game-contract";
 
 import { queueInGameBroadcast, rconSafe } from "../casino/common";
 import { calculateLevel } from "../core/level";
@@ -30,6 +40,8 @@ import {
 	shownLevel,
 	shownXp,
 } from "../core/shown-level";
+import { queuePlayerPush } from "../game/core/player-push";
+import { profileLevelHot, rebirthBoostPct } from "../game/core/profile-level";
 import type { EventCtx } from "../game/core/registry";
 import { runSiteAction } from "../game/core/site-ctx";
 import { nextRebirth, planRebirth, rebirthBadges } from "./plan";
@@ -79,7 +91,42 @@ const announce = (ctx: EventCtx, record: RebirthRecord) =>
 		ctx.session
 	);
 
-/** The confirm itself, inside the transaction of `runSiteAction`. */
+/** What the game shows of a confirm (`economy.rebirth` notice). */
+const rebirthNotice = (record: RebirthRecord): RebirthNotice => ({
+	chests: record.chests,
+	count: record.to,
+	fromLevel: record.levelBefore,
+	level: record.levelAfter,
+	multiplierPct: rebirthBoostPct(record.to),
+});
+
+/**
+ * The new `profile.*` values and the notice, for the game server the player
+ * is on: in the batch answer of an in-game confirm, else queued for the next
+ * revs answer of that server.
+ */
+async function tellGame(
+	ctx: EventCtx,
+	record: RebirthRecord,
+	after: ShownLevelSource
+): Promise<void> {
+	const steamId = ctx.profile?.steamId;
+	if (!steamId) {
+		return;
+	}
+	const hot = profileLevelHot(after);
+	const notice = { data: rebirthNotice(record), kind: ECONOMY_REBIRTH_NOTICE };
+	if (ctx.origin === "site") {
+		await queuePlayerPush({ hot, notice, steamId }, ctx.session);
+		return;
+	}
+	for (const [path, value] of hot) {
+		ctx.hot(steamId, path, value);
+	}
+	ctx.notice(steamId, notice.kind, notice.data);
+}
+
+/** The confirm itself, inside the transaction of a site action or game event. */
 async function applyRebirth(
 	ctx: EventCtx,
 	from: number,
@@ -122,20 +169,17 @@ async function applyRebirth(
 		to: plan.to,
 		userId,
 	};
+	const rebirth = {
+		at: row.at,
+		count: plan.to,
+		spentXp: (profile.rebirth?.spentXp ?? 0) + plan.spentXp,
+	};
 	const updated = await ProfileModel.updateOne(
 		{
 			_id: profile._id,
 			"rebirth.count": count === 0 ? { $exists: false } : count,
 		},
-		{
-			$set: {
-				rebirth: {
-					at: row.at,
-					count: plan.to,
-					spentXp: (profile.rebirth?.spentXp ?? 0) + plan.spentXp,
-				},
-			},
-		},
+		{ $set: { rebirth } },
 		{ session }
 	);
 	if (updated.matchedCount !== 1) {
@@ -152,7 +196,29 @@ async function applyRebirth(
 	);
 	const record = toRecord(row);
 	await announce(ctx, record);
+	await tellGame(ctx, record, { rebirth, score: profile.score ?? 0 });
 	return record;
+}
+
+/**
+ * `economy.rebirth`: the in-game confirm (`!rebirth`), with the same checks
+ * as `POST /api/me/rebirth`.
+ */
+export async function rebirthInGame(
+	ctx: EventCtx,
+	from: number
+): Promise<GameRebirthResult> {
+	const record = await applyRebirth(ctx, from, new mongoose.Types.ObjectId());
+	return {
+		at: Math.floor(Date.parse(record.at) / 1000),
+		boostPct: rebirthBoostPct(record.to),
+		chests: record.chests,
+		from: record.from,
+		levelAfter: record.levelAfter,
+		levelBefore: record.levelBefore,
+		spentXp: record.spentXp,
+		to: record.to,
+	};
 }
 
 /** `POST /api/me/rebirth`: every rebirth the player's XP pays for. */

@@ -78,6 +78,10 @@ void Cache_Profile(int client, bool trackGain)
 	g_Cache[client].score = score;
 	g_Cache[client].level = level < 1 ? 1 : level;
 	g_Cache[client].plus = plus;
+	int rebirths, spentXp, boostPct;
+	TitanLevel_ReadRebirth(client, rebirths, spentXp, boostPct);
+	g_Cache[client].rebirths = rebirths;
+	g_Cache[client].spentXp = spentXp;
 	char status[128];
 	if (TitanAPI_GetString(client, "profile.description", status, sizeof(status)))
 	{

@@ -1,7 +1,6 @@
 // Registers everything the foundation owns: session/settings/counters/debug
 // event handlers and the `profile` + `settings` snapshot sections. The `api`
 // and `time` bootstrap blocks are built by ./bootstrap.ts itself.
-import { rebirthBoost } from "@hype/contracts/rebirth";
 import { GamePlayerStateModel, UserModel } from "@hype/db";
 import {
 	debugEcho,
@@ -10,11 +9,10 @@ import {
 } from "@hype/game-contract";
 import { isPlusActive } from "../../core/badges";
 import { isBirthdayToday } from "../../core/birthday";
-import { calculateLevel } from "../../core/level";
-import { shownLevel } from "../../core/shown-level";
 import { gameTitleOf } from "../../titles/game-tag";
 
 import { registerCounters } from "./counters";
+import { profileLevelBody } from "./profile-level";
 import {
 	registerCounterPrefix,
 	registerEvent,
@@ -81,28 +79,18 @@ export function registerFoundation(): void {
 			const user = await UserModel.findById(profile.userId)
 				.select("role")
 				.lean<{ role?: string }>();
-			const { level, progress } = shownLevel(profile);
-			const rebirths = profile.rebirth?.count ?? 0;
 			const plusUntil = profile.plusUntil ?? null;
 			return ProfileSectionSchema.parse({
+				...profileLevelBody(profile),
 				birthday: isBirthdayToday(profile),
 				country: profile.country ?? "",
 				description: profile.statusText ?? "",
 				joinedAt: unix(profile.joinedAt),
-				level,
-				levelProgress: progress,
 				name: profile.name ?? "",
 				plus: {
 					active: isPlusActive(plusUntil),
 					expiresAt: unix(plusUntil),
 				},
-				rebirth: {
-					boost: rebirthBoost(rebirths),
-					count: rebirths,
-					lifetimeLevel: calculateLevel(profile.score ?? 0),
-					spentXp: profile.rebirth?.spentXp ?? 0,
-				},
-				score: profile.score ?? 0,
 				siteRole: user?.role ?? "user",
 				steamId,
 				title: await gameTitleOf(profile.userId),

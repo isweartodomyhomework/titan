@@ -38,6 +38,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `dodgeball.kill` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `dodgeball.speed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `economy.loot` | [economy](./api/economy.md) | `value` | no |
+| `economy.rebirth` | [economy](./api/economy.md) | `value` | yes |
 | `farm.harvest` | [farm](./api/farm.md) | `value` | yes |
 | `farm.plant` | [farm](./api/farm.md) | `value` | yes |
 | `farm.water` | [farm](./api/farm.md) | `value` | yes |
@@ -1043,7 +1044,7 @@ _None declared yet._
 
 Identity, lifetime XP score, the level to show and the rebirth mark, site role, Titan+ status, whether today is the player's birthday and the title they hold right now.
 
-Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
+Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`, `profile.rebirth.*`
 
 ```json
 {
@@ -1114,12 +1115,22 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
           "type": "number",
           "minimum": 1
         },
+        "boostPct": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 9007199254740991
+        },
         "count": {
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
         },
         "lifetimeLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "nextLevel": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
@@ -1132,8 +1143,10 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
       },
       "required": [
         "boost",
+        "boostPct",
         "count",
         "lifetimeLevel",
+        "nextLevel",
         "spentXp"
       ]
     },

@@ -75,8 +75,8 @@ void Target_Draw(int client, int target)
 	{
 		SetHudTextParams(-1.0, 0.57, 3.1, 255, 255, 255, 255);
 	}
-	char level[16];
-	Titan_FormatNumber(g_Cache[target].level, level, sizeof(level));
+	char level[TITAN_LEVEL_TEXT];
+	TitanLevel_Format(g_Cache[target].level, g_Cache[target].rebirths, level, sizeof(level));
 	char badge[128];
 	if (g_Cache[target].badge[0] != '\0')
 	{

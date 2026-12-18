@@ -7,6 +7,7 @@
 #include <sourcemod>
 #include <titan/common/number>
 #include <titan/common/format>
+#include <titan/level>
 
 #include "harness.sp"
 #include "../titan-economy/pure.sp"
@@ -26,6 +27,8 @@ public void OnPluginStart()
 	Tests_Run("Awards_Milli", Test_Milli);
 	Tests_Run("counter keys", Test_CounterKeys);
 	Tests_Run("Economy_AfkEstimate", Test_AfkEstimate);
+	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
+	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
 	Tests_Run("Boosts_TierFor", Test_TierFor);
 	Tests_Run("Display_RarityColor", Test_RarityColor);
@@ -63,6 +66,43 @@ void Test_AfkEstimate()
 	AssertEq("active player keeps all", Economy_AfkEstimate(1500, false), 1500);
 	AssertEq("AFK player keeps 20 percent", Economy_AfkEstimate(1500, true), 300);
 	AssertEq("AFK share rounds down", Economy_AfkEstimate(4, true), 0);
+}
+
+void Test_RebirthEstimate()
+{
+	AssertEq("no rebirth", Economy_RebirthEstimate(10000, 100), 0);
+	AssertEq("1.5x adds half", Economy_RebirthEstimate(10000, 150), 5000);
+	AssertEq("2.5x", Economy_RebirthEstimate(1000, 250), 1500);
+	AssertEq("nothing earned", Economy_RebirthEstimate(0, 300), 0);
+	AssertEq("rounds down", Economy_RebirthEstimate(325, 150), 162);
+}
+
+void Test_LevelText()
+{
+	char text[TITAN_LEVEL_TEXT];
+	TitanLevel_Format(12, 0, text, sizeof(text));
+	AssertStrEq("no rebirth: the bare level", text, "12");
+	TitanLevel_Format(1234, 0, text, sizeof(text));
+	AssertStrEq("no rebirth: grouped", text, "1,234");
+	TitanLevel_Format(12, 3, text, sizeof(text));
+	AssertStrEq("R mark", text, "R3 · 12");
+	TitanLevel_Format(1234, 1, text, sizeof(text), false);
+	AssertStrEq("ungrouped", text, "R1 · 1234");
+	TitanLevel_FormatChat(12, 0, "FFFFFF", text, sizeof(text));
+	AssertStrEq("chat without a rebirth", text, "12");
+	TitanLevel_FormatChat(12, 2, "FFFFFF", text, sizeof(text));
+	AssertStrEq("chat R mark in its colour", text, "\x078847FFR2\x07FFFFFF · 12");
+	TitanLevel_RebirthName(3, text, sizeof(text));
+	AssertStrEq("rebirth name", text, "Rebirth III");
+	TitanLevel_RebirthName(14, text, sizeof(text));
+	AssertStrEq("rebirth name XIV", text, "Rebirth XIV");
+	AssertEq("level of 0 XP", TitanLevel_FromXp(0), 1);
+	AssertEq("level of 25,000 XP", TitanLevel_FromXp(25000), 25);
+	AssertEq("level of 65,000 XP", TitanLevel_FromXp(65000), 27);
+	AssertEq("shown XP", TitanLevel_ShownXp(70000, 65000), 5000);
+	AssertEq("shown XP never below 0", TitanLevel_ShownXp(100, 500), 0);
+	AssertEq("first rule", TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(1)], 150);
+	AssertEq("rule 9 repeats the fifth", TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(9)], 450);
 }
 
 void Test_BoostLabel()

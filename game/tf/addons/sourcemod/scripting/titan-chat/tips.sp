@@ -192,7 +192,7 @@ static void Tips_Progress()
 			progress = 0.0;
 		}
 		float part = progress * 100.0;
-		char bar[512], level[16];
+		char bar[512], level[TITAN_LEVEL_TEXT];
 		strcopy(bar, sizeof(bar), part <= 33.0 ? "\x07d56767" : (part <= 66.0 ? "\x07ece97e" : "\x0767d773"));
 		bool rest = false;
 		for (int i = 0; i < 100; i += 5)
@@ -204,7 +204,7 @@ static void Tips_Progress()
 			}
 			StrCat(bar, sizeof(bar), "▬");
 		}
-		Titan_FormatNumber(g_Cache[client].level, level, sizeof(level));
+		TitanLevel_FormatChat(g_Cache[client].level, g_Cache[client].rebirths, "FFFFFF", level, sizeof(level));
 		PrintToChat(client, "\x01%sTitan Level: %s", C_WHITE, level);
 		PrintToChat(client, "\x01%s %s(%s%02.1f%%%s)", bar, C_GREY, C_WHITE, part, C_GREY);
 	}

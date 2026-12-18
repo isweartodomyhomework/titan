@@ -13,6 +13,7 @@ import {
 
 import type { App } from "../../../app";
 import { grantProfileXp } from "../../core/grant-xp";
+import { nextRebirth } from "../../rebirth/plan";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
 import { A } from "./protocol.fixtures";
@@ -136,11 +137,18 @@ describe("the profile section game servers read", () => {
 		return sections?.profile;
 	};
 
-	test("no rebirth: count 0, boost 1", async () => {
+	test("no rebirth: count 0, boost 1, the shown level is the lifetime level", async () => {
 		await player(45_000, 0);
 		expect(await profileSection()).toMatchObject({
 			level: 26,
-			rebirth: { boost: 1, count: 0, lifetimeLevel: 26, spentXp: 0 },
+			rebirth: {
+				boost: 1,
+				boostPct: 100,
+				count: 0,
+				lifetimeLevel: 26,
+				nextLevel: 150,
+				spentXp: 0,
+			},
 			score: 45_000,
 		});
 	});
@@ -150,7 +158,14 @@ describe("the profile section game servers read", () => {
 		expect(await profileSection()).toMatchObject({
 			level: 25,
 			levelProgress: 0.5,
-			rebirth: { boost: 2, count: 2, lifetimeLevel: 151, spentXp: SPENT },
+			rebirth: {
+				boost: 2,
+				boostPct: 200,
+				count: 2,
+				lifetimeLevel: 151,
+				nextLevel: nextRebirth(2).level,
+				spentXp: SPENT,
+			},
 			score: SPENT + 35_000,
 		});
 	});

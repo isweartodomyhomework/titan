@@ -40,7 +40,8 @@ bool g_bBaseComm;
 enum struct ChatCache
 {
 	bool loaded;
-	int level;
+	int level;         // shown level (since the last rebirth)
+	int rebirths;      // profile.rebirth.count: the R mark
 	int score;
 	int rankGlobal;
 	int rankNational;

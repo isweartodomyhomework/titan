@@ -296,6 +296,60 @@ export const economyLoot = defineEvent({
 	type: "economy.loot",
 });
 
+/* --------------------------------- rebirth --------------------------------- */
+
+/**
+ * Notice of a rebirth (#675), confirmed on the website (delivered in the
+ * `POST /players:revs` answer of the server the player is on) or in game (in
+ * the `economy.rebirth` batch answer). Payload `RebirthNotice`.
+ */
+export const ECONOMY_REBIRTH_NOTICE = "economy.rebirth";
+
+export const RebirthNotice = z.object({
+	/** Legendary chests it gave: one per rebirth. */
+	chests: z.number().int().min(1),
+	/** Rebirths after it: the new R mark. */
+	count: z.number().int().min(1),
+	/** Shown level before it. */
+	fromLevel: z.number().int().min(1),
+	/** Shown level after it. */
+	level: z.number().int().min(1),
+	/** Career XP multiplier after it, in percent (150 = 1.5x). */
+	multiplierPct: z.number().int().min(100),
+});
+export type RebirthNotice = z.infer<typeof RebirthNotice>;
+
+export const RebirthResult = z.object({
+	at: UnixSeconds,
+	/** Career XP multiplier after it, in percent (150 = 1.5x). */
+	boostPct: z.number().int().min(100),
+	chests: z.number().int().min(0),
+	/** Rebirths before it. */
+	from: z.number().int().min(0),
+	/** Shown level after it. */
+	levelAfter: z.number().int().min(1),
+	/** Shown level before it. */
+	levelBefore: z.number().int().min(1),
+	/** XP it used. Lifetime XP (`profile.score`) keeps it. */
+	spentXp: z.number().int().min(0),
+	/** Rebirths after it. */
+	to: z.number().int().min(0),
+});
+export type RebirthResult = z.infer<typeof RebirthResult>;
+
+export const economyRebirth = defineEvent({
+	class: "value",
+	description:
+		"The player confirms a rebirth in game (`!rebirth`), the same as `POST /api/me/rebirth` on the website: every rebirth the XP since the last one pays for, in one step. The shown level starts over, career XP is boosted for good and each rebirth gives one Legendary chest; lifetime XP, items and currencies stay. `from` is the rebirth count the player saw (`profile.rebirth.count`). Rejected `LEVEL_TOO_LOW` below `profile.rebirth.nextLevel`, `REBIRTH_CHANGED` when `from` is stale (a repeat of a done confirm answers with its result), `PROFILE_NOT_FOUND`. Applied: the result, the `profile.*` hot values and the `economy.rebirth` notice.",
+	domain: "economy",
+	emitters: ["titan-economy"],
+	immediate: true,
+	limits: { perPlayerPerMinute: 5 },
+	payload: z.object({ from: z.number().int().min(0) }),
+	result: RebirthResult,
+	type: "economy.rebirth",
+});
+
 /* -------------------------------- sections -------------------------------- */
 
 export const WalletSectionSchema = z.object({

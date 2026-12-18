@@ -13,7 +13,11 @@ import { isObjectIdString } from "@hype/db/lib/text";
 import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
 import { progressInLevel } from "@hype/game-contract";
 import { ENV } from "../../../env.server";
-import { careerXpOf, raiseCareerXp } from "../../core/career-xp";
+import {
+	careerHotValues,
+	careerXpOf,
+	raiseCareerXp,
+} from "../../core/career-xp";
 import { levelProgress } from "../../core/level";
 import { recordXpDay } from "../../core/xp-day";
 import type { XpLedgerLine } from "../../core/xp-ledger";
@@ -253,9 +257,9 @@ async function grantXp(
 	await recordXpDay(user.steamId, xp, ctx.session, ctx.receivedAt);
 	summary.xp += xp;
 	ctx.budget("xpOut", xp);
-	ctx.hot(user.steamId, "profile.score", career.score);
-	ctx.hot(user.steamId, "profile.level", level);
-	ctx.hot(user.steamId, "profile.levelProgress", career.progress);
+	for (const [path, value] of careerHotValues(career)) {
+		ctx.hot(user.steamId, path, value);
+	}
 	if (level > from) {
 		ctx.budget("levelUps", level - from);
 		for (let up = from + 1; up <= level; up += 1) {

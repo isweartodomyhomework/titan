@@ -6,6 +6,8 @@ void Natives_Register()
 {
 	CreateNative("TitanEconomy_AwardXP", Native_AwardXP);
 	CreateNative("TitanEconomy_GetLevel", Native_GetLevel);
+	CreateNative("TitanEconomy_GetShownLevel", Native_GetShownLevel);
+	CreateNative("TitanEconomy_GetRebirths", Native_GetRebirths);
 	CreateNative("TitanEconomy_GetMultiplier", Native_GetMultiplier);
 	g_fwdLevelUp = new GlobalForward("TitanEconomy_OnLevelUp", ET_Ignore, Param_Cell, Param_Cell);
 }
@@ -60,11 +62,25 @@ static void Natives_ReasonLabel(const char[] reason, char[] label, int maxlen)
 	}
 }
 
-// native int TitanEconomy_GetLevel(int client);
+// native int TitanEconomy_GetLevel(int client);   (lifetime level, for unlocks)
 public any Native_GetLevel(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
+	return Natives_ValidClient(client) ? Economy_LifetimeLevel(client) : 1;
+}
+
+// native int TitanEconomy_GetShownLevel(int client);   (display only)
+public any Native_GetShownLevel(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
 	return Natives_ValidClient(client) ? g_iLevel[client] : 1;
+}
+
+// native int TitanEconomy_GetRebirths(int client);
+public any Native_GetRebirths(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	return Natives_ValidClient(client) ? g_iRebirths[client] : 0;
 }
 
 // native float TitanEconomy_GetMultiplier(int client);   (display only)

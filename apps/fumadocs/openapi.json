@@ -77767,6 +77767,48 @@
 											"type": "string",
 											"pattern": "^[A-Za-z0-9._-]{1,64}$"
 										},
+										"hot": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "object",
+												"propertyNames": {
+													"type": "string"
+												},
+												"additionalProperties": {
+													"type": "string"
+												}
+											}
+										},
+										"notices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"data": {},
+													"eventId": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string"
+													},
+													"steamId": {
+														"type": [
+															"string",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"data",
+													"kind",
+													"steamId"
+												],
+												"additionalProperties": false
+											}
+										},
 										"revs": {
 											"type": "object",
 											"propertyNames": {
@@ -79133,6 +79175,48 @@
 										"cursor": {
 											"type": "string",
 											"pattern": "^[A-Za-z0-9._-]{1,64}$"
+										},
+										"hot": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "object",
+												"propertyNames": {
+													"type": "string"
+												},
+												"additionalProperties": {
+													"type": "string"
+												}
+											}
+										},
+										"notices": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"data": {},
+													"eventId": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string"
+													},
+													"steamId": {
+														"type": [
+															"string",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"data",
+													"kind",
+													"steamId"
+												],
+												"additionalProperties": false
+											}
 										},
 										"revs": {
 											"type": "object",

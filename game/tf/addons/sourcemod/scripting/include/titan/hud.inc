@@ -1,7 +1,7 @@
 // titan-hud interface (docs/game/ARCHITECTURE.md §10.3). FROZEN: implemented by
-// titan-hud; used optionally by titan-economy, titan-supply, titan-challenges,
-// titan-contracts and titan-missions to contribute panel lines, and by
-// titan-economy to show XP gains on the level HUD.
+// titan-hud; used optionally by titan-supply, titan-challenges, titan-contracts
+// and titan-missions to contribute panel lines, and by titan-economy to show
+// XP gains on the level HUD.
 #if defined _titan_hud_included
  #endinput
 #endif
@@ -19,8 +19,8 @@ native void TitanHud_ClearPanel(int client, const char[] owner);
 
 /**
  * Show an XP gain of `milliXp` (XP x 1000, the display estimate) as "+N" on the
- * client's level HUD. Gains add up until the HUD's 3.5 s reset, like the "+N"
- * on titan-economy's panel line. Called by titan-economy on each award.
+ * client's level HUD. Gains add up until the HUD's 3.5 s reset. Called by
+ * titan-economy on each award, with the total of its XP message.
  */
 native void TitanHud_AddLevelXp(int client, int milliXp);
 

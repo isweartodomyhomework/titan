@@ -23,6 +23,7 @@
 #include <geoip>
 #include <ripext>
 #include <titan/api>
+#include <titan/level>
 #include <titan/settings>
 #include <titan/item-effects>
 #include <titan/version>

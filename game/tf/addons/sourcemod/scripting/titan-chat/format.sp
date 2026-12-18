@@ -116,13 +116,18 @@ public any Native_FormatName(Handle plugin, int numParams)
 	return true;
 }
 
-/** Level-tier prefix (legacy tier 1–8 colours + stars, then prestige ranges). */
-static void Format_LevelTier(int level, char[] out, int maxlen)
+/**
+ * Level-tier prefix (legacy tier 1–8 colours + stars, then prestige ranges) of
+ * the shown level. After a rebirth the R mark comes before the number in its
+ * rebirth colour ("Lvl R3 · 12"); without one the prefix is the legacy text.
+ */
+static void Format_LevelTier(int level, int rebirths, char[] out, int maxlen)
 {
 	if (level < 1)
 	{
 		level = 1;
 	}
+	char number[TITAN_LEVEL_TEXT];
 	if (level <= 1200)
 	{
 		int tier = (level - 1) / 150;
@@ -134,13 +139,14 @@ static void Format_LevelTier(int level, char[] out, int maxlen)
 		{
 			StrCat(stars, sizeof(stars), "★");
 		}
+		TitanLevel_FormatChat(shown, rebirths, g_sTierColors[color], number, sizeof(number), false);
 		if (tier == 0)
 		{
-			Format(out, maxlen, "\x07%sLvl %d %s| ", g_sTierColors[color], shown, C_WHITE);
+			Format(out, maxlen, "\x07%sLvl %s %s| ", g_sTierColors[color], number, C_WHITE);
 		}
 		else
 		{
-			Format(out, maxlen, "\x07%sLvl %d %s%s| ", g_sTierColors[color], shown, stars, C_WHITE);
+			Format(out, maxlen, "\x07%sLvl %s %s%s| ", g_sTierColors[color], number, stars, C_WHITE);
 		}
 		return;
 	}
@@ -156,7 +162,8 @@ static void Format_LevelTier(int level, char[] out, int maxlen)
 		{
 			StrCat(stars, sizeof(stars), "★");
 		}
-		Format(out, maxlen, "\x07%sLvl %d %s%s| ", bandColors[band], level - (base + (count - 1) * 100), stars, C_WHITE);
+		TitanLevel_FormatChat(level - (base + (count - 1) * 100), rebirths, bandColors[band], number, sizeof(number), false);
+		Format(out, maxlen, "\x07%sLvl %s %s%s| ", bandColors[band], number, stars, C_WHITE);
 		return;
 	}
 	if (level <= 3200)
@@ -166,7 +173,8 @@ static void Format_LevelTier(int level, char[] out, int maxlen)
 		{
 			StrCat(stars, sizeof(stars), "★");
 		}
-		Format(out, maxlen, "\x0730405fLvl %d \x07cca917%s%s| ", level - (2700 + (count - 1) * 100), stars, C_WHITE);
+		TitanLevel_FormatChat(level - (2700 + (count - 1) * 100), rebirths, "30405f", number, sizeof(number), false);
+		Format(out, maxlen, "\x0730405fLvl %s \x07cca917%s%s| ", number, stars, C_WHITE);
 		return;
 	}
 	int count = level > 3600 ? 5 : (level - 3201) / 100 + 1;
@@ -175,7 +183,8 @@ static void Format_LevelTier(int level, char[] out, int maxlen)
 		StrCat(stars, sizeof(stars), i % 2 == 0 ? "\x07BBD3FF★" : "\x07D5C68C★");
 	}
 	int shown = level > 3600 ? level - 3600 : level - (3200 + (count - 1) * 100);
-	Format(out, maxlen, "\x07343846Lvl %d %s%s| ", shown, stars, C_WHITE);
+	TitanLevel_FormatChat(shown, rebirths, "343846", number, sizeof(number), false);
+	Format(out, maxlen, "\x07343846Lvl %s %s%s| ", number, stars, C_WHITE);
 }
 
 static void Format_Big(int client, int value, char[] out, int maxlen)
@@ -219,10 +228,12 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 	out[0] = '\0';
 	switch (prefix)
 	{
-		case 1: Format_LevelTier(g_Cache[client].level, out, maxlen);
+		case 1: Format_LevelTier(g_Cache[client].level, g_Cache[client].rebirths, out, maxlen);
 		case 2:
 		{
-			Format_Big(client, g_Cache[client].level, value, sizeof(value));
+			char number[24];
+			Format_Big(client, g_Cache[client].level, number, sizeof(number));
+			TitanLevel_Join(number, g_Cache[client].rebirths, value, sizeof(value));
 			Format(out, maxlen, "Lvl %s | ", value);
 		}
 		case 3:

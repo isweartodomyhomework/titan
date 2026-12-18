@@ -36,6 +36,8 @@ void Cache_Load(int client)
 	c.level = Cache_Int(client, "profile.level", 1);
 	c.levelProgress = Cache_Float(client, "profile.levelProgress");
 	c.score = Cache_Int(client, "profile.score");
+	c.rebirths = Cache_Int(client, "profile.rebirth.count");
+	c.spentXp = Cache_Int(client, "profile.rebirth.spentXp");
 	c.rankGlobal = Cache_Int(client, "social.rank.global");
 	c.rankNational = Cache_Int(client, "social.rank.national");
 	c.rankGlobalTotal = Cache_Int(client, "social.rank.globalTotal");

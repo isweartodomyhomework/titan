@@ -115,12 +115,15 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 	{
 		strcopy(star, sizeof(star), "\x07FFD700★ ");
 	}
+	// "R3 · 12" after a rebirth, the bare level without one.
+	char level[TITAN_LEVEL_TEXT];
+	TitanLevel_FormatChat(g_Player[client].level, g_Player[client].rebirths, "FFFFFF", level, sizeof(level), false);
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Players_IsHuman(i) && Setting_Get(i, "connectNotifications", 1) != 0)
 		{
-			PrintToChat(i, "%s\x0799CCFF%N \x07FFFFFF(Level %d Pos %d) joined from %s", star, client,
-				g_Player[client].level, g_Player[client].rankGlobal, country);
+			PrintToChat(i, "%s\x0799CCFF%N \x07FFFFFF(Level %s Pos %d) joined from %s", star, client,
+				level, g_Player[client].rankGlobal, country);
 		}
 	}
 	Plus_PrintLine(client);

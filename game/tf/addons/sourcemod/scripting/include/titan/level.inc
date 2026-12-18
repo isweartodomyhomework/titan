@@ -1,0 +1,224 @@
+// The level people see (#675, #777): counted since the last rebirth, with the
+// R mark of a player who has one ("R3 · 12"), as on the website. Every titan
+// plugin writes a level through these stocks, so the XP message, the HUDs, the
+// chat and the menus show the same text. A player without a rebirth sees the
+// bare number, exactly as before.
+//
+// Snapshot section `profile` (packages/game-contract/src/foundation.ts):
+//   profile.level                  the shown level (hot)
+//   profile.score                  lifetime XP (hot)
+//   profile.rebirth.count          rebirths, 0 = none and no mark
+//   profile.rebirth.spentXp        the part of the score that no longer counts
+//                                  for the shown level
+//   profile.rebirth.boost          career XP multiplier, 1 = none
+//   profile.rebirth.lifetimeLevel  level of all XP ever earned
+// Unlocks and every other gate go by the lifetime level, never the shown one.
+#if defined _titan_level_included
+ #endinput
+#endif
+#define _titan_level_included
+
+#include <titan/common/number>
+
+/** Room for a level text with its mark ("R12 · 1,234", colour codes included). */
+#define TITAN_LEVEL_TEXT 48
+
+/** Room for a rebirth name ("Rebirth XXXVIII"). */
+#define TITAN_REBIRTH_NAME 32
+
+/**
+ * Display mirror of REBIRTH_RULES (packages/contracts/src/rebirth.ts): the
+ * shown level the next rebirth needs and the career XP multiplier (x100) it
+ * gives, for rebirth 1, 2, 3, 4, then 5 and every one after it. The API
+ * decides; this only fills the !rebirth panel.
+ */
+stock const int TITAN_REBIRTH_LEVELS[5] = { 150, 225, 300, 375, 450 };
+stock const int TITAN_REBIRTH_BOOST_PCT[5] = { 150, 200, 250, 300, 300 };
+
+/** Rule index (0..4) of the `number`th rebirth (1 is the first). */
+stock int TitanLevel_RuleIndex(int number)
+{
+	if (number < 1)
+	{
+		number = 1;
+	}
+	return number > sizeof(TITAN_REBIRTH_LEVELS) ? sizeof(TITAN_REBIRTH_LEVELS) - 1 : number - 1;
+}
+
+/** Legacy curve (apps/server/src/services/core/level.ts calculateLevel): level of `xp`. */
+stock int TitanLevel_FromXp(int xp)
+{
+	if (xp <= 25000)
+	{
+		int level = xp / 1000;
+		return level < 1 ? 1 : level;
+	}
+	return 25 + (xp - 25000) / 20000;
+}
+
+/** XP that counts for the shown level: lifetime XP less what the rebirths used. */
+stock int TitanLevel_ShownXp(int score, int spentXp)
+{
+	int xp = score - spentXp;
+	return xp < 0 ? 0 : xp;
+}
+
+/** Colour (hex, no "#") of the R mark for `rebirths`, the colours of the rebirth badge (#774). */
+stock void TitanLevel_RebirthColor(int rebirths, char[] out, int maxlen)
+{
+	if (rebirths >= 10)
+	{
+		strcopy(out, maxlen, "FF8C1A");
+	}
+	else if (rebirths >= 5)
+	{
+		strcopy(out, maxlen, "E4AE39");
+	}
+	else
+	{
+		switch (rebirths)
+		{
+			case 1: strcopy(out, maxlen, "4B69FF");
+			case 2: strcopy(out, maxlen, "8847FF");
+			case 3: strcopy(out, maxlen, "D32CE6");
+			case 4: strcopy(out, maxlen, "EB4B4B");
+			default: strcopy(out, maxlen, "B0C3D9");
+		}
+	}
+}
+
+/** Roman numeral of 1..3999 ("III"); other numbers stay digits. */
+stock void TitanLevel_Numeral(int value, char[] out, int maxlen)
+{
+	if (value < 1 || value > 3999)
+	{
+		IntToString(value, out, maxlen);
+		return;
+	}
+	static const int values[13] = { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };
+	static const char symbols[13][3] = { "M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I" };
+	out[0] = 0;
+	for (int i = 0; i < sizeof(values); i++)
+	{
+		while (value >= values[i])
+		{
+			StrCat(out, maxlen, symbols[i]);
+			value -= values[i];
+		}
+	}
+}
+
+/** "R3", or "" for a player without a rebirth. */
+stock void TitanLevel_RebirthMark(int rebirths, char[] out, int maxlen)
+{
+	if (rebirths > 0)
+	{
+		Format(out, maxlen, "R%d", rebirths);
+	}
+	else
+	{
+		out[0] = 0;
+	}
+}
+
+/** "Rebirth III". */
+stock void TitanLevel_RebirthName(int rebirths, char[] out, int maxlen)
+{
+	char numeral[16];
+	TitanLevel_Numeral(rebirths, numeral, sizeof(numeral));
+	Format(out, maxlen, "Rebirth %s", numeral);
+}
+
+/**
+ * Plain level text for HUDs, hints and menus: "12" without a rebirth, "R3 · 12"
+ * with one. `number` is the level as the caller already writes it ("1,234",
+ * "1.2K", "12").
+ */
+stock void TitanLevel_Join(const char[] number, int rebirths, char[] out, int maxlen)
+{
+	if (rebirths > 0)
+	{
+		Format(out, maxlen, "R%d · %s", rebirths, number);
+	}
+	else
+	{
+		strcopy(out, maxlen, number);
+	}
+}
+
+/**
+ * Chat level text: the R mark in its rebirth colour, then `color` (hex, no
+ * "#") again for " · 12". Without a rebirth only the number, so the line keeps
+ * its colours exactly as before.
+ */
+stock void TitanLevel_JoinChat(const char[] number, int rebirths, const char[] color, char[] out, int maxlen)
+{
+	if (rebirths > 0)
+	{
+		char mark[8];
+		TitanLevel_RebirthColor(rebirths, mark, sizeof(mark));
+		Format(out, maxlen, "\x07%sR%d\x07%s · %s", mark, rebirths, color, number);
+	}
+	else
+	{
+		strcopy(out, maxlen, number);
+	}
+}
+
+/** TitanLevel_Join of a level: grouped ("1,234") unless `grouped` is false ("1234"). */
+stock void TitanLevel_Format(int level, int rebirths, char[] out, int maxlen, bool grouped = true)
+{
+	char number[16];
+	if (grouped)
+	{
+		Titan_FormatNumber(level, number, sizeof(number));
+	}
+	else
+	{
+		IntToString(level, number, sizeof(number));
+	}
+	TitanLevel_Join(number, rebirths, out, maxlen);
+}
+
+/** TitanLevel_JoinChat of a level: grouped ("1,234") unless `grouped` is false ("1234"). */
+stock void TitanLevel_FormatChat(int level, int rebirths, const char[] color, char[] out, int maxlen, bool grouped = true)
+{
+	char number[16];
+	if (grouped)
+	{
+		Titan_FormatNumber(level, number, sizeof(number));
+	}
+	else
+	{
+		IntToString(level, number, sizeof(number));
+	}
+	TitanLevel_JoinChat(number, rebirths, color, out, maxlen);
+}
+
+#if defined _titan_api_included
+/**
+ * Rebirth values of a loaded player from the snapshot (call on load or a
+ * section update, never on a HUD tick). Missing values read as no rebirth.
+ * `boostPct` is the career XP multiplier x100 (100 = none, 150 = 1.5x).
+ */
+stock void TitanLevel_ReadRebirth(int client, int &rebirths, int &spentXp, int &boostPct)
+{
+	rebirths = 0;
+	spentXp = 0;
+	boostPct = 100;
+	int value;
+	if (TitanAPI_GetInt(client, "profile.rebirth.count", value) && value > 0)
+	{
+		rebirths = value;
+	}
+	if (TitanAPI_GetInt(client, "profile.rebirth.spentXp", value) && value > 0)
+	{
+		spentXp = value;
+	}
+	float boost;
+	if (TitanAPI_GetFloat(client, "profile.rebirth.boost", boost) && boost > 1.0)
+	{
+		boostPct = RoundFloat(boost * 100.0);
+	}
+}
+#endif

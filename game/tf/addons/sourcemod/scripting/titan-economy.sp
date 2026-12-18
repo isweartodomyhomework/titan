@@ -16,8 +16,8 @@
 //
 // Modules (titan-economy/*.sp): globals, gamemode, display,
 // boosts (display mirror, sm_boosts, daily raid), awards, natives,
-// progression (kills/rounds/waves), round, supercharge, levelup, wallet
-// (drop notices + commands).
+// progression (kills/rounds/waves), round, supercharge, levelup (also the
+// rebirth notice), rebirth (!rebirth), wallet (drop notices + commands).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -31,6 +31,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/level>
 #include <titan/version>
 #include <titan/common/stocks>
 #include <titan/common/tag>
@@ -53,6 +54,7 @@
 #include "titan-economy/round.sp"
 #include "titan-economy/supercharge.sp"
 #include "titan-economy/levelup.sp"
+#include "titan-economy/rebirth.sp"
 #include "titan-economy/wallet.sp"
 
 public Plugin myinfo =
@@ -77,6 +79,7 @@ public void OnPluginStart()
 	Round_Init();
 	Wallet_Init();
 	Boosts_Init();
+	Rebirth_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -148,11 +151,13 @@ public void OnMapStart()
 public void OnClientPutInServer(int client)
 {
 	Player_Reset(client);
+	Rebirth_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
 {
 	Player_Reset(client);
+	Rebirth_Reset(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
@@ -191,5 +196,9 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	else if (StrEqual(kind, "economy.levelReward"))
 	{
 		LevelUp_OnReward(client, data);
+	}
+	else if (StrEqual(kind, "economy.rebirth"))
+	{
+		LevelUp_OnRebirth(client, data);
 	}
 }

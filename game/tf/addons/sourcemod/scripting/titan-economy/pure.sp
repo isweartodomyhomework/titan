@@ -39,6 +39,21 @@ int Economy_AfkEstimate(int milli, bool idle)
 	return idle ? RoundToFloor(float(milli) * float(AWARDS_AFK_KEEP_PCT) / 100.0) : milli;
 }
 
+/**
+ * Display estimate of the rebirth boost on top of an award of `milli`: the
+ * server multiplies career XP by `pct` / 100 after every other boost. Returns
+ * only the extra part (0 without a rebirth).
+ */
+int Economy_RebirthEstimate(int milli, int pct)
+{
+	if (milli <= 0 || pct <= 100)
+	{
+		return 0;
+	}
+	// Float math, as in Economy_AfkEstimate.
+	return RoundToFloor(float(milli) * float(pct - 100) / 100.0);
+}
+
 /* --------------------------------- boosts ---------------------------------- */
 
 /** "2X" / "+50％" / "1.25X" label of a bonus ×100. */

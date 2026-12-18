@@ -78,6 +78,7 @@ void Cache_Load(int client)
 	ChatCache c;
 	c.loaded = true;
 	c.level = Cache_Int(client, "profile.level", 1);
+	c.rebirths = Cache_Int(client, "profile.rebirth.count");
 	c.score = Cache_Int(client, "profile.score");
 	c.rankGlobal = Cache_Int(client, "social.rank.global");
 	c.rankNational = Cache_Int(client, "social.rank.national");

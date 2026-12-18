@@ -9,6 +9,10 @@
 // before. A held answer is also the safety tick: it carries every listed
 // player's revs, so a missed wake-up costs at most `wait` seconds.
 //
+// The answer also carries what a website action changed for a listed player
+// (a rebirth): `hot` values, applied before the revs, and `notices`, shown
+// like a batch answer's (Revs_ApplyHot, Revs_ApplyNotices).
+//
 // The answer's `version` (the published build) refetches the bootstrap when
 // it differs from the cached `version` section, so titan-server reads the new
 // build from TitanAPI_OnBootstrap within about a second of its release.
@@ -118,12 +122,14 @@ public void OnRevsResponse(HTTPResponse response, any value, const char[] error)
 	{
 		return;
 	}
+	Revs_ApplyHot(data);
 	JSONObject revs = view_as<JSONObject>(data.Get("revs"));
 	if (revs != null)
 	{
 		Revs_ApplyObject(revs);
 		delete revs;
 	}
+	Revs_ApplyNotices(data);
 	Revs_ReadVersion(data);
 
 	bool moved = false;
@@ -140,6 +146,83 @@ public void OnRevsResponse(HTTPResponse response, any value, const char[] error)
 	{
 		g_iNextRevPoll = wall;
 	}
+}
+
+/** `hot` of a revs answer: { steamId: { path: value } }, as in a batch answer. */
+static void Revs_ApplyHot(JSONObject data)
+{
+	if (!data.HasKey("hot") || data.IsNull("hot"))
+	{
+		return;
+	}
+	JSONObject hot = view_as<JSONObject>(data.Get("hot"));
+	if (hot == null)
+	{
+		return;
+	}
+	char steamid[STEAMID_LEN];
+	JSONObjectKeys keys = hot.Keys();
+	while (keys.ReadKey(steamid, sizeof(steamid)))
+	{
+		JSONObject values = view_as<JSONObject>(hot.Get(steamid));
+		if (values != null)
+		{
+			Players_ApplyHot(steamid, values);
+			delete values;
+		}
+	}
+	delete keys;
+	delete hot;
+}
+
+/**
+ * `notices` of a revs answer: TitanAPI_OnNotice for each one of a player in
+ * game, once per eventId + kind + player, as in a batch answer.
+ */
+static void Revs_ApplyNotices(JSONObject data)
+{
+	if (!data.HasKey("notices") || data.IsNull("notices"))
+	{
+		return;
+	}
+	JSONArray notices = view_as<JSONArray>(data.Get("notices"));
+	if (notices == null)
+	{
+		return;
+	}
+	char steamid[STEAMID_LEN], kind[64], noticeId[EVENT_ID_LEN];
+	for (int i = 0; i < notices.Length; i++)
+	{
+		JSONObject n = view_as<JSONObject>(notices.Get(i));
+		if (n == null)
+		{
+			continue;
+		}
+		steamid[0] = '\0';
+		if (n.HasKey("steamId") && !n.IsNull("steamId"))
+		{
+			n.GetString("steamId", steamid, sizeof(steamid));
+		}
+		n.GetString("kind", kind, sizeof(kind));
+		noticeId[0] = '\0';
+		if (n.HasKey("eventId"))
+		{
+			n.GetString("eventId", noticeId, sizeof(noticeId));
+		}
+		int client = Players_FindBySteamId(steamid);
+		if ((steamid[0] == '\0' || client > 0) && Sync_FirstNotice(noticeId, kind, steamid))
+		{
+			JSONObject payload = view_as<JSONObject>(n.Get("data"));
+			Call_StartForward(g_fwdNotice);
+			Call_PushCell(client);
+			Call_PushString(kind);
+			Call_PushCell(payload);
+			Call_Finish();
+			delete payload;
+		}
+		delete n;
+	}
+	delete notices;
 }
 
 /** `revs` of a batch or revs answer: { steamId: { section: rev } }. */

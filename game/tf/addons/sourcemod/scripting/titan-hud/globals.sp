@@ -26,7 +26,9 @@ enum struct HudCache
 {
 	bool loaded;
 	int score;
-	int level;
+	int level;           // shown level (since the last rebirth)
+	int rebirths;        // profile.rebirth.count: the R mark
+	int spentXp;         // profile.rebirth.spentXp: score that no longer counts for `level`
 	int lastXp;          // XP gained from profile updates (only without titan-economy)
 	int lastXpMilli;     // XP x 1000 pushed by titan-economy (TitanHud_AddLevelXp)
 	bool plus;

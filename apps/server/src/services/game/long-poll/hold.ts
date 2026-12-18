@@ -2,7 +2,9 @@
 // (ARCHITECTURE.md §7.2, §8; wire types: @hype/game-contract long-poll.ts):
 //
 //   POST /players:revs?wait&since   answers when a listed player's rev or the
-//                                   published build changed since `since`
+//                                   published build changed since `since`, or
+//                                   a website action queued hot values and a
+//                                   notice for a listed player (player-push.ts)
 //   GET  /rcon?wait                 answers when a console command is queued
 //
 // A call is answered at once when there is something to say, otherwise it is
@@ -23,6 +25,11 @@ import {
 
 import { isDraining } from "../../../lib/drain";
 import { claimRconCommands } from "../../servers/game";
+import {
+	type ClaimedPushes,
+	claimPlayerPushes,
+	releasePlayerPushes,
+} from "../core/player-push";
 import { ZERO_REV } from "../core/revs";
 import { revsForServer } from "../core/snapshot";
 import type { GameServerCtx, ObjectId } from "../core/types";
@@ -124,6 +131,41 @@ async function holdUntil<T>(
 	}
 }
 
+/**
+ * The queued pushes of the players present on `server`, claimed for this
+ * answer. None for a connection that is gone; a claim whose connection
+ * dropped during the read is given back.
+ */
+async function claimForAnswer(
+	server: GameServerCtx,
+	present: readonly string[],
+	signal: AbortSignal | undefined
+): Promise<ClaimedPushes | null> {
+	if (signal?.aborted) {
+		return null;
+	}
+	const claimed = await claimPlayerPushes(server._id, present);
+	if (claimed.ids.length === 0) {
+		return null;
+	}
+	if (signal?.aborted) {
+		await releasePlayerPushes(server._id, claimed.ids);
+		return null;
+	}
+	return claimed;
+}
+
+const pushFields = (
+	claimed: ClaimedPushes | null
+): Pick<RevsResponse, "hot" | "notices"> => ({
+	...(claimed && Object.keys(claimed.hot).length > 0
+		? { hot: claimed.hot }
+		: {}),
+	...(claimed && claimed.notices.length > 0
+		? { notices: claimed.notices }
+		: {}),
+});
+
 /** The revs of the listed players present on `server` (`POST /players:revs`). */
 export async function holdRevs(
 	server: GameServerCtx,
@@ -137,12 +179,18 @@ export async function holdRevs(
 			revsForServer(server, steamIds),
 			versionSectionBody(),
 		]);
+		const claimed = await claimForAnswer(
+			server,
+			Object.keys(revs),
+			options.signal
+		);
 		return {
 			cursor: revsCursor(revs, version),
 			revs,
 			serverTime: Math.floor(now() / 1000),
 			version,
 			wait: options.wait,
+			...pushFields(claimed),
 		};
 	};
 	if (options.wait === 0 || since === undefined) {
@@ -152,7 +200,10 @@ export async function holdRevs(
 		[VERSION_WAKE_KEY, ...steamIds.map(revWakeKey)],
 		options,
 		read,
-		(answer) => answer.cursor !== since
+		(answer) =>
+			answer.cursor !== since ||
+			answer.hot !== undefined ||
+			answer.notices !== undefined
 	);
 }
 

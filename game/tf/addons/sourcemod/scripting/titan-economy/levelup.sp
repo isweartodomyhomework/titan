@@ -3,6 +3,10 @@
 // grants the rewards; this module presents them from the notices
 // `economy.levelUp {from, level}` and `economy.levelReward {level, cents,
 // chest, items}`: announcement, tier unlocks, panel, sounds and voice lines.
+// Levels are the shown ones (since the last rebirth), written with the R mark
+// (include/titan/level.inc). Level tiers are unlocks: they go by the lifetime
+// level, so a shown level after a rebirth announces none. The
+// `economy.rebirth` notice is announced here as well (LevelUp_OnRebirth).
 
 Handle g_hLevelHud;
 
@@ -186,15 +190,16 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	{
 		return;
 	}
-	char levelText[32], formatted[16], prefix[96], text[192];
-	Titan_FormatNumber(level, formatted, sizeof(formatted));
+	char levelText[TITAN_LEVEL_TEXT + 8], formatted[TITAN_LEVEL_TEXT], prefix[96], text[192];
+	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
 	Format(levelText, sizeof(levelText), "Level %s", formatted);
 	Display_Notification(client, "reached", prefix, sizeof(prefix));
-	Format(text, sizeof(text), "%s\x07%s%s", prefix, ECON_RARITY_MYTHIC, levelText);
+	TitanLevel_FormatChat(level, g_iRebirths[client], ECON_RARITY_MYTHIC, formatted, sizeof(formatted));
+	Format(text, sizeof(text), "%s\x07%sLevel %s", prefix, ECON_RARITY_MYTHIC, formatted);
 	Display_ItemMessageAll(text);
 
 	char tier[64], color[16];
-	if (LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
+	if (g_iRebirths[client] == 0 && LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
 	{
 		Display_Notification(client, "unlocked", prefix, sizeof(prefix));
 		PrintToChatAll("\x01%s\x07%s%s", prefix, color, tier);
@@ -261,14 +266,15 @@ void LevelUp_OnReward(int client, JSONObject data)
 	{
 		return;
 	}
+	bool tiers = g_iRebirths[client] == 0;
 	Panel panel = new Panel();
-	panel.SetTitle(LevelUp_IsPromotion(level) ? "PROMOTION\n \n" : "Level Up\n \n");
-	char line[192], formatted[16];
-	Titan_FormatNumber(level, formatted, sizeof(formatted));
+	panel.SetTitle(tiers && LevelUp_IsPromotion(level) ? "PROMOTION\n \n" : "Level Up\n \n");
+	char line[192], formatted[TITAN_LEVEL_TEXT];
+	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
 	Format(line, sizeof(line), "You have reached\nLevel %s!\n \nYou have earned:", formatted);
 	panel.DrawText(line);
 	char tier[64], color[16];
-	if (LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
+	if (tiers && LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
 	{
 		panel.DrawText("Unlocked:");
 		Format(line, sizeof(line), " ⤷ %s", tier);
@@ -282,4 +288,51 @@ void LevelUp_OnReward(int client, JSONObject data)
 	panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
 	delete panel;
 	EmitSoundToClient(client, LEVELUP_SOUND_PANEL);
+}
+
+/**
+ * `economy.rebirth {count, fromLevel, level, multiplierPct, chests}`: a rebirth
+ * confirmed on the website or with !rebirth. Everyone reads the line, the
+ * player hears the top rank-up sound and a voice line of their class, and the
+ * level values are read again so every HUD shows the new level at once.
+ */
+void LevelUp_OnRebirth(int client, JSONObject data)
+{
+	if (!Economy_IsHuman(client) || data == null)
+	{
+		return;
+	}
+	int count = data.HasKey("count") ? data.GetInt("count") : g_iRebirths[client] + 1;
+	if (count < 1)
+	{
+		return;
+	}
+	int pct = data.HasKey("multiplierPct") ? data.GetInt("multiplierPct") : 0;
+	if (pct <= 100)
+	{
+		pct = TITAN_REBIRTH_BOOST_PCT[TitanLevel_RuleIndex(count)];
+	}
+	g_iRebirths[client] = count;
+	g_iRebirthPct[client] = pct;
+	g_iRebirthNext[client] = TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(count + 1)];
+	if (data.HasKey("level") && data.GetInt("level") >= 1)
+	{
+		g_iLevel[client] = data.GetInt("level");
+	}
+
+	char name[TITAN_REBIRTH_NAME], color[8], multiplier[16];
+	TitanLevel_RebirthName(count, name, sizeof(name));
+	TitanLevel_RebirthColor(count, color, sizeof(color));
+	Boosts_Label(pct, multiplier, sizeof(multiplier));
+	PrintToChatAll("\x01\x0799CCFF%N \x07FFFFFFwas reborn: \x07%s%s\x07FFFFFF, career XP now \x07%s%s", client, color, name, ECON_RARITY_MYTHIC, multiplier);
+
+	int mode = g_iLevelUpMode[client];
+	if (Display_NotInScore(client) && (mode == 1 || mode == 3))
+	{
+		SetHudTextParamsEx(-1.0, 0.2, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
+		ShowSyncHudText(client, g_hLevelHud, "REBORN: %s", name);
+	}
+	EmitSoundToClient(client, g_sRankSounds[sizeof(g_sRankSounds) - 1]);
+	LevelUp_PlayVoice(client);
+	TitanAPI_RefreshPlayer(client, "profile");
 }

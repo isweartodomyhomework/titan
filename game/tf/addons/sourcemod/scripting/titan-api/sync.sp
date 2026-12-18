@@ -818,9 +818,9 @@ static void Sync_HandleBatch(JSONObject data)
 /**
  * A `duplicate` answer replays the notices of its first processing (the
  * response may have been lost): show each (eventId, kind, player) once.
- * Notices without an eventId (older servers) always pass.
+ * Notices without an eventId (older servers) always pass. Revs answers too.
  */
-static bool Sync_FirstNotice(const char[] eventId, const char[] kind, const char[] steamid)
+bool Sync_FirstNotice(const char[] eventId, const char[] kind, const char[] steamid)
 {
 	static StringMap s_Seen;
 	if (eventId[0] == '\0')

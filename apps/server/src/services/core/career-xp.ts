@@ -8,6 +8,7 @@
 import { rebirthBoost } from "@hype/contracts/rebirth";
 import { type mongoose, ProfileModel } from "@hype/db";
 
+import { calculateLevel } from "./level";
 import { SHOWN_LEVEL_FIELDS, shownLevel } from "./shown-level";
 import { recordXpEntry, type XpLedgerLine } from "./xp-ledger";
 
@@ -49,6 +50,18 @@ async function rebirthCount(
 	).lean<{ rebirth?: { count?: number } }>();
 	return profile?.rebirth?.count ?? 0;
 }
+
+/**
+ * The game's `profile.*` hot values after a grant: `level` and
+ * `levelProgress` are the level people see (since the last rebirth),
+ * `rebirth.lifetimeLevel` the level of all XP ever earned.
+ */
+export const careerHotValues = (career: CareerXp): [string, number][] => [
+	["profile.score", career.score],
+	["profile.level", career.level],
+	["profile.levelProgress", career.progress],
+	["profile.rebirth.lifetimeLevel", calculateLevel(career.score)],
+];
 
 /** Whole career XP of a grant and the milli-XP that is left. */
 export function careerXpOf(milliXp: number, rebirths: number, carryMilli = 0) {
