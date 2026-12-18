@@ -19,6 +19,7 @@ import {
 import { tagRoute } from "../lib/route-meta";
 import { markStaffAudited, staffAuditTrail } from "../lib/staff-audit";
 import { type LiveJobs, startLiveJobs } from "./live";
+import { requeueDead } from "./queue/store";
 import { findJob, jobs } from "./registry";
 import { drainRuns, runJob } from "./runner";
 import { jobStatuses } from "./status";
@@ -153,4 +154,15 @@ export const jobsRoutes = new Hono<AppEnv>()
 		}
 		const result = await runJob(job, "manual");
 		return c.json(result, result.ran ? 200 : 409);
+	})
+	// Dead letters of a job back in the queue, due now (idempotent: a second
+	// call finds none left and requeues 0).
+	.post("/:name/dead/requeue", async (c) => {
+		const job = findJob(c.req.param("name"));
+		if (!job) {
+			throw notFound("Unknown job");
+		}
+		const requeued = await requeueDead(job.name);
+		log.info({ action: "job.queue.requeue_dead", job: job.name, requeued });
+		return c.json({ requeued });
 	});

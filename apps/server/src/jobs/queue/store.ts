@@ -4,8 +4,9 @@
 // is claimed by one dispatcher at a time), and `lockedUntil` doubles as "not
 // before": a claim lease, a retry back-off or a short wait while the job's
 // own lock is busy.
-import { DelayedJobModel, type mongoose } from "@hype/db";
+import { DeadJobModel, DelayedJobModel, type mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { withTransaction } from "@hype/db/lib/tx";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -263,16 +264,85 @@ export async function retryClaim(
 	);
 }
 
-/** Delete claimed rows for good (too many failed attempts). */
-export async function dropClaim(token: string, rowIds: readonly ObjectId[]) {
+/**
+ * Move claimed rows to the dead-letter collection (too many failed attempts).
+ * One transaction: a row leaves the queue only together with its dead letter,
+ * so a failed run is never dropped. Returns the rows moved.
+ */
+export async function deadLetterClaim(
+	token: string,
+	rowIds: readonly ObjectId[],
+	error: string
+): Promise<number> {
 	if (rowIds.length === 0) {
 		return 0;
 	}
-	const { deletedCount } = await DelayedJobModel.deleteMany({
-		_id: { $in: rowIds },
-		lockedBy: token,
+	return await withTransaction(async (session) => {
+		const rows = await DelayedJobModel.find({
+			_id: { $in: rowIds },
+			lockedBy: token,
+		})
+			.session(session)
+			.lean();
+		if (rows.length === 0) {
+			return 0;
+		}
+		const failedAt = new Date();
+		await DeadJobModel.bulkWrite(
+			rows.map((row) => ({
+				updateOne: {
+					filter: { key: row.key, name: row.name },
+					update: {
+						$inc: { deaths: 1 },
+						$set: {
+							attempts: row.attempts,
+							failedAt,
+							lastError: error.slice(0, 2000),
+							runAt: row.runAt,
+						},
+					},
+					upsert: true,
+				},
+			})),
+			{ ordered: true, session }
+		);
+		const { deletedCount } = await DelayedJobModel.deleteMany(
+			{ _id: { $in: rows.map((r) => r._id) }, lockedBy: token },
+			{ session }
+		);
+		return deletedCount;
 	});
-	return deletedCount;
+}
+
+/**
+ * Put the dead letters of job `name` back in the queue, due now (staff
+ * requeue). One transaction: a dead letter leaves only with its new queue row.
+ */
+export async function requeueDead(name: string, now = new Date()) {
+	return await withTransaction(async (session) => {
+		const dead = await DeadJobModel.find({ name }).session(session).lean();
+		if (dead.length === 0) {
+			return 0;
+		}
+		await DelayedJobModel.bulkWrite(
+			dead.map(({ key }) => ({
+				updateOne: {
+					filter: { key, name },
+					update: {
+						$set: { runAt: now },
+						$setOnInsert: { attempts: 0, lockedUntil: EPOCH },
+					},
+					upsert: true,
+				},
+			})),
+			{ ordered: true, session }
+		);
+		const { deletedCount } = await DeadJobModel.deleteMany(
+			{ _id: { $in: dead.map((d) => d._id) } },
+			{ session }
+		);
+		return deletedCount;
+	});
 }
 
 /** Delete every row of a job that is not registered (renamed or removed job). */
@@ -288,6 +358,14 @@ export interface QueueSummary {
 	pending: number;
 	/** Rows that failed at least once and wait for a retry. */
 	retrying: number;
+}
+
+/** Dead letters per job (GET /api/jobs, /metrics). */
+export async function deadCounts(): Promise<Map<string, number>> {
+	const rows = await DeadJobModel.aggregate<{ _id: string; n: number }>([
+		{ $group: { _id: "$name", n: { $sum: 1 } } },
+	]);
+	return new Map(rows.map((r) => [r._id, r.n]));
 }
 
 /** Per-job queue state (GET /api/jobs, /metrics). */

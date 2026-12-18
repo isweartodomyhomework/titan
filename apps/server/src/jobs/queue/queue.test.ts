@@ -20,7 +20,9 @@ const P_KEY_RE = /^p/;
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { DelayedJobModel, JobRunModel, mongoose } = await import("@hype/db");
+const { DeadJobModel, DelayedJobModel, JobRunModel, mongoose } = await import(
+	"@hype/db"
+);
 await import("../../services");
 const store = await import("./store");
 const {
@@ -39,11 +41,13 @@ type RunResult = import("../runner").JobRunResult;
 beforeAll(async () => {
 	await resetTestDatabase();
 	await DelayedJobModel.init();
+	await DeadJobModel.init();
 	await JobRunModel.init();
 }, 60_000);
 
 beforeEach(async () => {
 	await DelayedJobModel.deleteMany({});
+	await DeadJobModel.deleteMany({});
 	await JobRunModel.deleteMany({});
 });
 
@@ -286,7 +290,7 @@ describe("dispatcher", () => {
 		expect(runs).toBeGreaterThanOrEqual(1);
 	});
 
-	test("a failed run retries with back-off, then drops the row after the last attempt", async () => {
+	test("a failed run retries with back-off, then dead-letters the row after the last attempt", async () => {
 		await store.scheduleJobs([{ key: "f", name: "fail", runAt: past() }]);
 		const dispatcher = startDispatcher({
 			resolve: (name) => testJob(name),
@@ -311,7 +315,7 @@ describe("dispatcher", () => {
 		expect(retryDelayMs(1)).toBe(QUEUE_RETRY_BASE_MS);
 		expect(retryDelayMs(3)).toBe(4 * QUEUE_RETRY_BASE_MS);
 
-		// The last allowed attempt fails too: the row is dropped.
+		// The last allowed attempt fails too: the row moves to the dead letters.
 		await DelayedJobModel.updateOne(
 			{ name: "fail" },
 			{ $set: { attempts: QUEUE_MAX_ATTEMPTS - 1, lockedUntil: new Date(0) } }
@@ -329,6 +333,13 @@ describe("dispatcher", () => {
 		await until(async () => (await DelayedJobModel.countDocuments({})) === 0);
 		await again.idle();
 		await again.stop();
+		const dead = await DeadJobModel.find({ name: "fail" }).lean();
+		expect(dead).toHaveLength(1);
+		expect(dead[0]?.key).toBe("f");
+		expect(dead[0]?.attempts).toBe(QUEUE_MAX_ATTEMPTS);
+		expect(dead[0]?.deaths).toBe(1);
+		expect(dead[0]?.lastError).toBe("boom");
+		expect((await store.deadCounts()).get("fail")).toBe(1);
 	});
 
 	test("a busy job lock hands the rows back without counting the attempt", async () => {

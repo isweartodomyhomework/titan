@@ -39,3 +39,34 @@ delayedJobSchema.index({ lockedUntil: 1 });
 
 export const DelayedJobModel = defineModel("DelayedJob", delayedJobSchema);
 export type DelayedJob = InferSchemaType<typeof delayedJobSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* DeadJob: a delayed run that failed QUEUE_MAX_ATTEMPTS times (dead letter). */
+/* Kept until staff requeue it (POST /api/jobs/:name/dead/requeue), never    */
+/* dropped silently.                                                          */
+/* -------------------------------------------------------------------------- */
+const deadJobSchema = new Schema(
+	{
+		/** Failed runs before the row was dead-lettered. */
+		attempts: { required: true, type: Number },
+		/** Times the same (name, key) was dead-lettered. */
+		deaths: { min: 1, required: true, type: Number },
+		/** When the row was moved here (last time). */
+		failedAt: { required: true, type: Date },
+		/** The delayed row key (see DelayedJob.key). */
+		key: { required: true, type: String },
+		/** Last failure. */
+		lastError: { type: String },
+		/** Registered job the row was for. */
+		name: { required: true, type: String },
+		/** Due time the row carried. */
+		runAt: { required: true, type: Date },
+	},
+	{ collection: "delayed_jobs_dead", timestamps: true, versionKey: false }
+);
+// One dead letter per (name, key): a row that dies again updates it.
+deadJobSchema.index({ key: 1, name: 1 }, { unique: true });
+deadJobSchema.index({ name: 1, failedAt: -1 });
+
+export const DeadJobModel = defineModel("DeadJob", deadJobSchema);
+export type DeadJob = InferSchemaType<typeof deadJobSchema>;

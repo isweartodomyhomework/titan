@@ -4,6 +4,7 @@ import {
 	findMissingUniqueIndexes,
 	type IndexIssue,
 } from "@hype/db/lib/indexes";
+import { applyCollectionValidators } from "@hype/db/lib/validators";
 
 import { log } from "evlog";
 
@@ -38,6 +39,10 @@ export async function assertCriticalIndexes({
 				});
 			}
 		}
+	}
+	// Balance floors and other invariants Mongoose cannot hold on `$inc`.
+	for (const failure of await applyCollectionValidators()) {
+		log.error({ action: "validators.apply_failed", ...failure });
 	}
 	const missing = await findMissingUniqueIndexes();
 	if (missing.length === 0) {

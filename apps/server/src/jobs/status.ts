@@ -5,7 +5,7 @@ import { JobRunModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 import { Cron } from "croner";
 
-import { queueSummaries } from "./queue/store";
+import { deadCounts, queueSummaries } from "./queue/store";
 import { jobs } from "./registry";
 
 /** A job is overdue when its last success is older than this many intervals... */
@@ -29,6 +29,8 @@ export function scheduleIntervalMs(
 
 /** GET /api/jobs entry: explicit DTO (no `_id`, lock owner, lease or queue keys). */
 export interface JobStatus {
+	/** Dead letters: runs that failed QUEUE_MAX_ATTEMPTS times (0 when none). */
+	dead: number;
 	intervalMs: number | null;
 	name: string;
 	/** Last success (or first run, if none succeeded) older than OVERDUE_FACTOR x interval. */
@@ -62,13 +64,14 @@ export interface JobStatus {
  * of the backstop schedule, which every job keeps.
  */
 export async function jobStatuses(now = new Date()): Promise<JobStatus[]> {
-	const [runs, queue] = await Promise.all([
+	const [runs, queue, dead] = await Promise.all([
 		JobRunModel.find({ name: { $in: jobs.map((j) => j.name) } })
 			.select(
 				"name lastDurationMs lastError lastFinishedAt lastRunAt lastStatus lastSuccessAt runCount lockedUntil createdAt"
 			)
 			.lean(),
 		queueSummaries(),
+		deadCounts(),
 	]);
 	const byName = new Map(runs.map((r) => [r.name, r]));
 	return jobs.map((job) => {
@@ -84,6 +87,7 @@ export async function jobStatuses(now = new Date()): Promise<JobStatus[]> {
 					Math.max(OVERDUE_MIN_MS, OVERDUE_FACTOR * intervalMs)
 		);
 		return {
+			dead: dead.get(job.name) ?? 0,
 			intervalMs,
 			name: job.name,
 			overdue,

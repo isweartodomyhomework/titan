@@ -4,8 +4,8 @@
 // `runJob` (the JobRun lock: a backstop cron run of the same job and a queued
 // run never overlap). Then: success deletes the rows (or releases the ones
 // re-armed meanwhile), a busy lock or a shutdown hands them back, a failure
-// retries with exponential back-off and, after MAX_ATTEMPTS, drops them and
-// alerts (the job's backstop sweep still covers the records). Different jobs
+// retries with exponential back-off and, after MAX_ATTEMPTS, moves them to
+// the dead-letter collection (never dropped; staff requeue) and alerts. Different jobs
 // run side by side; one job runs at most once at a time here.
 import { log } from "evlog";
 
@@ -24,7 +24,7 @@ import {
 	type ClaimedRow,
 	claimDue,
 	completeClaim,
-	dropClaim,
+	deadLetterClaim,
 	dropJobRows,
 	nextDueName,
 	nextWakeAt,
@@ -32,7 +32,7 @@ import {
 	returnClaim,
 } from "./store";
 
-/** Failed runs of one row before it is dropped (and staff alerted). */
+/** Failed runs of one row before it is dead-lettered (and staff alerted). */
 export const QUEUE_MAX_ATTEMPTS = 8;
 /** First retry delay after a failed run; doubles per attempt up to QUEUE_RETRY_MAX_MS. */
 export const QUEUE_RETRY_BASE_MS = 10_000;
@@ -45,7 +45,7 @@ const LEASE_MARGIN_MS = 60_000;
 export const QUEUE_SAFETY_WAKE_MS = 5 * 60_000;
 /** Longest sleep while the change stream is down (no wake-ups arrive). */
 export const QUEUE_FALLBACK_WAKE_MS = 30_000;
-/** Alert kind when rows are dropped after QUEUE_MAX_ATTEMPTS (jobs/alert.ts). */
+/** Alert kind when rows are dead-lettered after QUEUE_MAX_ATTEMPTS (jobs/alert.ts). */
 export const QUEUE_DROPPED_ALERT = "queue-dropped";
 
 export const retryDelayMs = (attempts: number) =>
@@ -150,14 +150,15 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 			retryDelayMs(Number.isFinite(first) ? first : 1)
 		);
 		count(job.name, "error", again.length);
-		const dropped = await dropClaim(
+		const dropped = await deadLetterClaim(
 			token,
-			spent.map((r) => r._id)
+			spent.map((r) => r._id),
+			result.error
 		);
 		if (dropped > 0) {
 			count(job.name, "dropped", dropped);
 			log.error({
-				action: "job.queue.dropped",
+				action: "job.queue.dead_lettered",
 				error: result.error,
 				job: job.name,
 				keys: spent.map((r) => r.key).slice(0, 20),
@@ -166,7 +167,7 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 				job: job.name,
 				kind: QUEUE_DROPPED_ALERT,
 				lines: [
-					`${dropped} delayed run(s) failed ${QUEUE_MAX_ATTEMPTS} times and were dropped; the job's backstop schedule still covers the records.`,
+					`${dropped} delayed run(s) failed ${QUEUE_MAX_ATTEMPTS} times and moved to the dead-letter queue (requeue: POST /api/jobs/${job.name}/dead/requeue); the backstop schedule still covers the records.`,
 					`**Keys:** ${spent
 						.map((r) => r.key)
 						.slice(0, 10)
@@ -174,7 +175,7 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 					`**Last error:** ${result.error.slice(0, 500)}`,
 					`**Host:** ${INSTANCE_ID}`,
 				],
-				title: `Delayed job dropped: ${job.name}`,
+				title: `Delayed job dead-lettered: ${job.name}`,
 			}).catch(() => undefined);
 		}
 	};

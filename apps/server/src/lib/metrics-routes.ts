@@ -60,6 +60,7 @@ async function collectJobs() {
 		setGauge("hype_job_queue_retrying", job.queue?.retrying ?? 0, {
 			job: job.name,
 		});
+		setGauge("hype_job_queue_dead", job.dead, { job: job.name });
 	}
 }
 
