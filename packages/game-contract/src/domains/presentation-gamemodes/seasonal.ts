@@ -122,7 +122,10 @@ export const seasonalBossDefeated = defineEvent({
 		"A Halloween boss (HHH, Monoculus, Merasmus) was defeated: every present participant gets the boss XP through the reward kernel (boosts server-side), capped per player and day.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-seasonal"],
-	limits: { perServerPerMinute: 3 },
+	// Sized for the x1000 server, where several bosses fall within a minute
+	// (3/min rejected 65 of 152 in a week, #775). The per-player daily cap
+	// and the value budget still bound what anyone earns.
+	limits: { perServerPerMinute: 20 },
 	payload: z.object({
 		boss: z.enum(SEASONAL_BOSSES),
 		participants: z.array(SteamId64).min(1).max(101),

@@ -857,7 +857,7 @@ A Halloween boss (HHH, Monoculus, Merasmus) was defeated: every present particip
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `value` | no | – | server | 1 | 3/min per server | 400 d | titan-seasonal |
+| `value` | no | – | server | 1 | 20/min per server | 400 d | titan-seasonal |
 
 Payload:
 
