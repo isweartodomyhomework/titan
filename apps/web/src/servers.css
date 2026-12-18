@@ -142,32 +142,35 @@
 		background: color-mix(in oklab, currentColor 28%, transparent);
 	}
 
-	/* Class faces of the people on a server, in their team colour (the list). */
-	.class-face {
-		display: inline-flex;
-		flex: none;
-		width: 1.375rem;
-		height: 1.375rem;
-		overflow: hidden;
-		color: oklch(0.21 0.02 245 / 0.82);
-		border-radius: 9999px;
-		box-shadow: 0 0 0 1.5px var(--card);
-	}
-	.class-face[data-team="red"],
+	/* Class marks of the team columns, in their team colour. */
 	.team-class-mark[data-team="red"] {
 		background: oklch(0.7 0.15 25);
 	}
-	.class-face[data-team="blu"],
 	.team-class-mark[data-team="blu"] {
 		background: oklch(0.74 0.1 235);
 	}
-	.class-face[data-team="spectator"],
 	.team-class-mark[data-team="spectator"] {
 		color: var(--muted-foreground);
 		background: var(--muted);
 	}
-	.class-face + .class-face {
-		margin-left: -0.3125rem;
+
+	/* Faces of the people (Steam pictures) and the bots on a server (the list). */
+	.list-face {
+		display: inline-flex;
+		flex: none;
+		border-radius: 9999px;
+	}
+	.list-face-bot {
+		width: 1.5rem;
+		height: 1.5rem;
+		color: var(--muted-foreground);
+		background: var(--muted);
+		box-shadow: 0 0 0 2px var(--card);
+	}
+	.list-face + .list-face,
+	.list-face + span > .list-face:first-child,
+	.list-face-bot + .list-face-bot {
+		margin-left: -0.375rem;
 	}
 	.team-class-mark {
 		display: inline-flex;

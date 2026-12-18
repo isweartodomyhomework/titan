@@ -8,20 +8,19 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, EyeIcon, LockIcon } from "lucide-react";
+import { ArrowRightIcon, BotIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { isTfClass } from "@/lib/class-avatar";
 
 import type { Row } from "./browser-model";
 import { FavoriteStar } from "./favorite-toggle";
 import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
-import { ClassIcon } from "./player-faces";
+import { PlayerFace } from "./player-faces";
 import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
@@ -52,34 +51,57 @@ function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
 	);
 }
 
+/**
+ * A person on the server: their Steam picture in their team's ring. Hovering
+ * (or a long press) opens their hover card with the name (#943).
+ */
 function Face({ player }: { player: LivePlayer }) {
 	return (
 		<PlayerLink
 			aria-label={player.name}
-			className="class-face"
-			data-team={player.team}
+			className="list-face"
 			steamId={player.steamId}
 		>
-			{player.team === "spectator" || !isTfClass(player.className) ? (
-				<EyeIcon className="m-auto size-3" />
-			) : (
-				<ClassIcon className="size-full" tfClass={player.className} />
-			)}
+			<PlayerFace hat={false} player={player} size="sm" />
 		</PlayerLink>
 	);
 }
 
-function Faces({ players }: { players: LivePlayer[] }) {
-	if (players.length === 0) {
+/** A bot: the bot mark, never a person's picture. */
+function BotFace() {
+	return (
+		<span className="list-face list-face-bot" title="Bot">
+			<BotIcon aria-hidden="true" className="m-auto size-3.5" />
+		</span>
+	);
+}
+
+/** People first, then a mark per bot, up to MAX_FACES; the rest fold into "+N". */
+function Faces({ bots, players }: { bots: number; players: LivePlayer[] }) {
+	const total = players.length + bots;
+	if (total === 0) {
 		return null;
 	}
 	const shown = players.slice(0, MAX_FACES);
-	const more = players.length - shown.length;
+	const botsShown = Math.min(bots, MAX_FACES - shown.length);
+	const more = total - shown.length - botsShown;
 	return (
 		<div className="hidden items-center md:flex">
 			{shown.map((p) => (
 				<Face key={p.steamId} player={p} />
 			))}
+			{botsShown > 0 ? (
+				<span
+					aria-label={`${bots} ${bots === 1 ? "bot" : "bots"}`}
+					className="flex items-center"
+					role="img"
+				>
+					{Array.from({ length: botsShown }, (_, i) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: identical marks, never reordered
+						<BotFace key={i} />
+					))}
+				</span>
+			) : null}
 			{more > 0 ? (
 				<span className="ml-1.5 text-muted-foreground text-xs tabular-nums">
 					+{more}
@@ -119,7 +141,7 @@ function Seats({ row }: { row: Row }) {
 				) : null}
 			</div>
 			<SeatMeter row={row} tone="mode" />
-			<Faces players={row.server.players} />
+			<Faces bots={bots} players={row.server.players} />
 		</div>
 	);
 }
