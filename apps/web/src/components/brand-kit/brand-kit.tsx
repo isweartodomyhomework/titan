@@ -21,6 +21,7 @@ import {
 } from "./data";
 import { Hero } from "./hero";
 import { AssetTile, Rule, SectionTitle, Swatch } from "./parts";
+import { ToastBoard } from "./toasts";
 
 /**
  * The brand kit page. Every file it offers lives in `public/brand/kit` and in
@@ -64,6 +65,7 @@ export function BrandKit() {
 					["#type", "Type"],
 					["#usage", "Usage"],
 					["#wallpapers", "Wallpapers"],
+					["#toasts", "Toasts"],
 				].map(([href, label]) => (
 					<a
 						className="rounded-full bg-tint px-3 py-1.5 font-medium text-sm transition-colors hover:bg-tint-strong"
@@ -278,6 +280,19 @@ export function BrandKit() {
 						</a>
 					))}
 				</div>
+			</section>
+
+			<section className="scroll-mt-20">
+				<SectionTitle
+					id="toasts"
+					kicker="07, Toasts"
+					title="When something happens"
+				>
+					Every message the site and the launcher pop up is the same capsule: a
+					round badge in the message's colour, with a ring that winds down until
+					it closes. Try each one.
+				</SectionTitle>
+				<ToastBoard />
 			</section>
 
 			<section className="grid gap-3 md:grid-cols-2">

@@ -21,6 +21,7 @@ import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { Section } from "./section";
+import { taskDoneToast } from "./task-toast";
 import type {
 	DailiesState,
 	DailyClaimResponse,
@@ -213,12 +214,7 @@ export function Dailies({
 		onSuccess: (res) => {
 			queryClient.setQueryData(QUERY_KEY, res.state);
 			invalidateMe();
-			toast.success("Task completed", {
-				description:
-					res.gems > 0
-						? `You collected ${res.gems} ${res.gems === 1 ? "gem" : "gems"}.`
-						: "Streak started. Come back tomorrow for more gems.",
-			});
+			taskDoneToast(res.gems);
 		},
 	});
 

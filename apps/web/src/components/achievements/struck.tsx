@@ -1,5 +1,6 @@
 "use client";
 
+import { ToastCard } from "@hype/ui/components/toast-card";
 import { type ReactNode, useEffect } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { toast } from "@/lib/toast";
@@ -13,6 +14,7 @@ import { AchievementCoin } from "./coin";
 import type { Service } from "./service";
 import { ServicePatch } from "./service-patch";
 
+/** The shared titan toast with the new art as its badge and a burst. */
 function Frame({
 	art,
 	title,
@@ -23,16 +25,18 @@ function Frame({
 	line: string;
 }) {
 	return (
-		<div className="flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg">
-			<span className="relative inline-flex">
-				<ConfettiBurst count={18} spread={70} />
-				{art}
-			</span>
-			<div className="min-w-0">
-				<p className="font-bold">{title}</p>
-				<p className="text-muted-foreground text-sm">{line}</p>
-			</div>
-		</div>
+		<ToastCard
+			art
+			badge={
+				<>
+					<ConfettiBurst count={18} spread={70} />
+					{art}
+				</>
+			}
+			description={line}
+			title={title}
+			tone="success"
+		/>
 	);
 }
 
@@ -47,7 +51,7 @@ export function CoinStruckCard({
 	return (
 		<Frame
 			art={
-				<AchievementCoin achievement={achievement} pop size="md" tier={tier} />
+				<AchievementCoin achievement={achievement} pop size="sm" tier={tier} />
 			}
 			line={`${taskText(achievement, achievement.goals[tier] ?? 0)}. Done.`}
 			title={`${achievement.name}, struck in ${COIN_METALS[tier]?.name}`}
@@ -59,11 +63,23 @@ export function CoinStruckCard({
 export function ServiceYearCard({ years }: { years: number }) {
 	return (
 		<Frame
-			art={<ServicePatch pop service={{ kind: "years", years }} size="md" />}
+			art={<ServicePatch pop service={{ kind: "years", years }} size="sm" />}
 			line="A new patch for your profile. Thanks for sticking around."
 			title={`${years} ${years === 1 ? "year" : "years"} of service`}
 		/>
 	);
+}
+
+/** Shows the toast for a coin struck in a new metal. */
+export function showCoinStruck(achievement: Achievement, tier: number) {
+	toast.custom(() => <CoinStruckCard achievement={achievement} tier={tier} />, {
+		duration: 5000,
+	});
+}
+
+/** Shows the toast for a new year of service. */
+export function showServiceYear(years: number) {
+	toast.custom(() => <ServiceYearCard years={years} />, { duration: 6000 });
 }
 
 interface Seen {
@@ -103,15 +119,10 @@ export function useStruckToasts(
 				.sort((a, b) => b.tier - a.tier)
 				.slice(0, MAX_TOASTS);
 			for (const s of fresh) {
-				toast.custom(
-					() => <CoinStruckCard achievement={s.achievement} tier={s.tier} />,
-					{ duration: 5000 }
-				);
+				showCoinStruck(s.achievement, s.tier);
 			}
 			if (years > (seen.years ?? 0)) {
-				toast.custom(() => <ServiceYearCard years={years} />, {
-					duration: 6000,
-				});
+				showServiceYear(years);
 			}
 		}
 		try {

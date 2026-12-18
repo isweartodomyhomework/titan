@@ -1,5 +1,5 @@
 /*
- * Battle pass, part 6 of 6 (imported in order by battlepass.css): the
+ * Battle pass, part 5 of 5 (imported in order by battlepass.css): the
  * calm versions of every part for reduced motion and the Quiet look.
  */
 @layer components {
@@ -10,8 +10,7 @@
 		.bp-xp-fill,
 		.bp-seal[data-stamp],
 		.bp-tier[data-punch] .bp-hole,
-		.bp-stub-unlock,
-		.bp-tierup-stub {
+		.bp-stub-unlock {
 			animation: none !important;
 		}
 		.bp-stub[data-unlocking] {
@@ -44,8 +43,7 @@
 			.bp-xp-fill,
 			.bp-seal[data-stamp],
 			.bp-tier[data-punch] .bp-hole,
-			.bp-stub-unlock,
-			.bp-tierup-stub
+			.bp-stub-unlock
 		) {
 		animation: none;
 	}

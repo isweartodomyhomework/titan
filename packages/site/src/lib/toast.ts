@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { toast as sonnerToast } from "sonner";
 
 /**
@@ -10,6 +11,10 @@ import type { toast as sonnerToast } from "sonner";
  * Calls return the toast id at once, like Sonner's: one is made up here when
  * the caller passes none, so `toast.dismiss(id)` and updates by id work
  * before Sonner has loaded.
+ *
+ * Every toast wears the titan capsule with a badge (ui toast.css): a plain
+ * `toast()` or `toast.message()` without an icon shows as info, and a
+ * custom `duration` reaches the closing timer ring as `--toast-ms`.
  */
 type Sonner = typeof sonnerToast;
 type ToastId = string | number;
@@ -24,6 +29,23 @@ function withSonner(use: (sonnerApi: Sonner) => void): void {
 	sonner.then(use).catch(() => undefined);
 }
 
+/**
+ * The closing timer ring (ui toast.css) runs for the toast's own time; a
+ * toast that stays until dismissed has none.
+ */
+function timed<T extends { duration?: number; style?: CSSProperties }>(
+	options: T
+): T {
+	const { duration } = options;
+	if (duration === undefined) {
+		return options;
+	}
+	const timer: Record<string, string> = Number.isFinite(duration)
+		? { "--toast-ms": `${duration}ms` }
+		: { "--toast-ring": "none" };
+	return { ...options, style: { ...options.style, ...timer } as CSSProperties };
+}
+
 let made = 0;
 const idOf = (options: Options): ToastId => {
 	if (options?.id !== undefined) {
@@ -35,9 +57,12 @@ const idOf = (options: Options): ToastId => {
 
 function later(kind: Kind | null, message: Message, options?: Options) {
 	const id = idOf(options);
+	// A toast without a type or icon would have no badge and no timer.
+	const as =
+		(kind === null || kind === "message") && !options?.icon ? "info" : kind;
 	withSonner((sonnerApi) => {
-		const call = kind ? sonnerApi[kind] : sonnerApi;
-		call(message, { ...options, id });
+		const call = as ? sonnerApi[as] : sonnerApi;
+		call(message, timed({ ...options, id }));
 	});
 	return id;
 }
@@ -51,7 +76,9 @@ export const toast = Object.assign(show, {
 		options?: Parameters<Sonner["custom"]>[1]
 	): ToastId => {
 		const id = idOf(options);
-		withSonner((sonnerApi) => sonnerApi.custom(render, { ...options, id }));
+		withSonner((sonnerApi) =>
+			sonnerApi.custom(render, timed({ ...options, id }))
+		);
 		return id;
 	},
 	dismiss: (id?: ToastId): ToastId | undefined => {

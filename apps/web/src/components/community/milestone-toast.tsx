@@ -1,12 +1,15 @@
 "use client";
 
+import { ToastCard } from "@hype/ui/components/toast-card";
+import { CoinsIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { CreditsIcon } from "@/components/core/currency-icon";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
 
 import { freshlyReached } from "./logic";
-import { MilestoneToken } from "./milestone-token";
+import { KIND_ICONS } from "./milestone-token";
 import type { CommunityMilestone } from "./types";
 
 function line(m: CommunityMilestone): string {
@@ -19,7 +22,10 @@ function line(m: CommunityMilestone): string {
 	return `${m.reward} for everyone who qualifies.`;
 }
 
-/** The toast's card: the token stamping down with a burst behind it. */
+/**
+ * The milestone toast: the shared titan toast with the reward's icon as its
+ * badge and a burst behind it, the goal above the title.
+ */
 export function MilestoneToastCard({
 	milestone,
 	scope,
@@ -28,23 +34,32 @@ export function MilestoneToastCard({
 	/** "Weekly goal", "Season goal". */
 	scope: string;
 }) {
+	const Icon = KIND_ICONS[milestone.kind] ?? CoinsIcon;
 	return (
-		<div className="cg-toast flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg">
-			<span className="relative inline-flex">
-				<ConfettiBurst count={18} spread={70} />
-				<MilestoneToken milestone={milestone} stamp state="reached" />
-			</span>
-			<div className="min-w-0">
-				<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
-					{scope}
-				</p>
-				<p className="font-bold">
-					{milestone.stretch ? "Stretch milestone" : "Milestone"} reached:{" "}
-					{milestone.percent}%
-				</p>
-				<p className="text-muted-foreground text-sm">{line(milestone)}</p>
-			</div>
-		</div>
+		<ToastCard
+			badge={
+				<>
+					<ConfettiBurst count={18} spread={70} />
+					{milestone.kind === "credits" ? (
+						<CreditsIcon className="relative size-5 scale-100" />
+					) : (
+						<Icon className="relative" strokeWidth={2.5} />
+					)}
+				</>
+			}
+			description={line(milestone)}
+			eyebrow={scope}
+			title={`${milestone.stretch ? "Stretch milestone" : "Milestone"} reached: ${milestone.percent}%`}
+			tone="success"
+		/>
+	);
+}
+
+/** Shows the toast for a reached milestone. */
+export function showMilestone(milestone: CommunityMilestone, scope: string) {
+	toast.custom(
+		() => <MilestoneToastCard milestone={milestone} scope={scope} />,
+		{ duration: 6000 }
 	);
 }
 
@@ -75,9 +90,7 @@ export function useMilestoneToast(
 		}
 		playSfx("revealHigh");
 		for (const m of fresh.slice(0, MAX_TOASTS)) {
-			toast.custom(() => <MilestoneToastCard milestone={m} scope={scope} />, {
-				duration: 6000,
-			});
+			showMilestone(m, scope);
 		}
 	}, [milestones, scope]);
 }

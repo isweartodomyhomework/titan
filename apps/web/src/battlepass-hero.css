@@ -1,12 +1,11 @@
 /*
- * Battle pass, part 1 of 6 (imported in order by battlepass.css): the
+ * Battle pass, part 1 of 5 (imported in order by battlepass.css): the
  * shared colours of every part and the hero poster (kicker, title, chips,
  * the stamped seal, the buy panel, the ticket and the XP strip).
  */
 @layer components {
 	.bp-hero,
 	.bp-track,
-	.bp-tierup,
 	.bpc-pass,
 	.bpc-posters {
 		--bp-accent: var(--season-color, oklch(0.831 0.139 72));
@@ -16,7 +15,7 @@
 		--bp-ink: #221d16;
 		--bp-accent-ink: color-mix(in oklab, var(--bp-accent) 52%, #000);
 	}
-	.dark :is(.bp-hero, .bp-track, .bp-tierup, .bpc-pass, .bpc-posters) {
+	.dark :is(.bp-hero, .bp-track, .bpc-pass, .bpc-posters) {
 		--bp-paper: #2c2931;
 		--bp-paper-dim: #232027;
 		--bp-ink: #f1ebdf;

@@ -1,19 +1,18 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { type CSSProperties, useEffect } from "react";
+import { ToastCard } from "@hype/ui/components/toast-card";
+import { useEffect } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
-import { seasonAt, seasonColor } from "@/components/seasons/season-look";
 import { playSfx } from "@/lib/sfx";
 import { toast } from "@/lib/toast";
 import { isMilestone } from "./pass-look";
-import { RewardArt } from "./pass-reward";
 import type { PassData, PassReward } from "./types";
 
 /**
- * The tier-up toast's body: a ticket stub with the new tier punched through
- * it in the season's colour, and the reward it paid when there is one. A
- * milestone gets confetti. Styles: `.bp-tierup` in battlepass.css.
+ * The tier-up toast: the shared titan toast with the new tier number as its
+ * badge, the pass above the title and the reward it paid when there is one.
+ * A milestone tier gets confetti.
  */
 export function TierUpCard({
 	tier,
@@ -29,37 +28,20 @@ export function TierUpCard({
 	passName?: string;
 }) {
 	return (
-		<div
-			className="bp-tierup"
-			data-milestone={isMilestone(tier) ? "" : undefined}
-			style={
-				{
-					"--season-at": `${seasonAt(season)}%`,
-					"--season-color": seasonColor(season),
-				} as CSSProperties
+		<ToastCard
+			badge={
+				<>
+					{isMilestone(tier) ? <ConfettiBurst count={18} spread={70} /> : null}
+					<span className="relative font-extrabold text-sm tabular-nums">
+						{tier}
+					</span>
+				</>
 			}
-		>
-			<span className="bp-tierup-ticket">
-				{isMilestone(tier) ? <ConfettiBurst count={18} spread={70} /> : null}
-				<span className="bp-tierup-stub season-paint">
-					<span className="bp-tierup-kicker">Tier</span>
-					<span className="bp-tierup-num">{tier}</span>
-				</span>
-			</span>
-			<div className="bp-tierup-body">
-				<p className="bp-tierup-title">Tier {tier} reached</p>
-				<p className="bp-tierup-sub">
-					{reward
-						? `You got ${plainText(reward.name)}`
-						: (passName ?? `Season ${season.number} pass`)}
-				</p>
-			</div>
-			{reward ? (
-				<span aria-hidden="true" className="bp-tierup-art">
-					<RewardArt reward={reward} season={season} size="sm" />
-				</span>
-			) : null}
-		</div>
+			description={reward ? `You got ${plainText(reward.name)}` : undefined}
+			eyebrow={passName ?? `Season ${season.number} pass`}
+			title={`Tier ${tier} reached`}
+			tone="success"
+		/>
 	);
 }
 

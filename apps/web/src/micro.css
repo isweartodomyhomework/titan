@@ -789,34 +789,3 @@
 		transition: background-color 150ms;
 	}
 }
-
-/*
- * Toasts: a fuse in the toast's type colour (`--toast-accent`, ui toast.css)
- * along the capsule's straight bottom edge burns down Sonner's 4 s and pauses
- * with the hovered stack. Unlayered, as Sonner's unlayered styles set the
- * background; it steps aside for the swipe-out animation.
- */
-[data-sonner-toast].cn-toast:not([data-type="loading"]):not(
-	[data-promise="true"]
-):not([data-swipe-out="true"]) {
-	background-image: linear-gradient(
-		var(--toast-accent, currentColor),
-		var(--toast-accent, currentColor)
-	);
-	background-repeat: no-repeat;
-	background-position: 1.375rem 100%;
-	background-size: calc(100% - 2.75rem) 3px;
-	/* Longhands, so the pause below is not reset. */
-	animation-name: toast-fuse;
-	animation-duration: 4000ms;
-	animation-timing-function: linear;
-	animation-fill-mode: forwards;
-}
-[data-sonner-toast].cn-toast[data-expanded="true"] {
-	animation-play-state: paused;
-}
-@keyframes toast-fuse {
-	to {
-		background-size: 0% 3px;
-	}
-}

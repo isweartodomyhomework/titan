@@ -1,14 +1,13 @@
 "use client";
 
 /**
- * Site notices: the card that slides in when a new notification arrives
- * while you are on the site ("Trade offer received", "New like"). It wears
- * the site theme (popover card, the bell list's coloured category tile, the
- * site's buttons), so it follows light and dark like the rest of the page.
- * The bell keeps the full list. Showing one does not mark it read.
+ * Site notices: the toast that slides in when a new notification arrives
+ * while you are on the site ("Trade offer received", "New like"). It is the
+ * shared titan toast (ui toast-card.tsx): the category's icon in a badge of
+ * its colour, the category above the title, and View when it links
+ * somewhere. The bell keeps the full list. Showing one does not mark it read.
  */
-import { buttonVariants } from "@hype/ui/components/button";
-import { cn } from "@hype/ui/lib/utils";
+import { ToastCard, toastActionClass } from "@hype/ui/components/toast-card";
 import { useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowLeftRightIcon,
@@ -27,11 +26,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
-import {
-	categoryOf,
-	TILE,
-	tileStyle,
-} from "@/components/core/notification-categories";
+import { categoryOf } from "@/components/core/notification-categories";
 import { useOpenHref } from "@/hooks/use-feature-switches";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -72,53 +67,30 @@ export function SystemNotice({
 	const meta = categoryOf(notice.category);
 	const href = useOpenHref(notice.href);
 	return (
-		<div className="w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-popover p-3.5 text-popover-foreground shadow-[0_12px_32px_-10px_rgb(0_0_0/0.45)]">
-			<div className="flex items-start gap-3">
-				<span
-					aria-hidden="true"
-					className={cn(TILE, "mt-0.5 size-9 rounded-xl")}
-					style={tileStyle(meta.hue)}
-				>
-					<NotificationTypeIcon
-						className="size-[18px]"
-						fallback={NOTICE_ICON[notice.category] ?? BellIcon}
-						type={notice.type}
-					/>
-				</span>
-				<div className="min-w-0 flex-1">
-					<p className="font-semibold text-[11px] text-muted-foreground uppercase tracking-wide">
-						{meta.label}
-					</p>
-					<p className="mt-0.5 font-semibold text-sm leading-snug">
-						{notice.title || notice.type}
-					</p>
-					{notice.message ? (
-						<p className="mt-1 line-clamp-3 text-[13px] text-muted-foreground leading-snug">
-							{notice.message}
-						</p>
-					) : null}
-				</div>
-			</div>
-			<div className="mt-3 flex justify-end gap-2">
-				<button
-					className={buttonVariants({ size: "sm", variant: "secondary" })}
-					onClick={onClose}
-					type="button"
-				>
-					Dismiss
-				</button>
-				{href ? (
+		<ToastCard
+			action={
+				href ? (
 					<Link
-						className={buttonVariants({ size: "sm" })}
+						className={toastActionClass}
 						href={href as Route}
 						onClick={onClose}
 						prefetch={false}
 					>
 						View
 					</Link>
-				) : null}
-			</div>
-		</div>
+				) : undefined
+			}
+			badge={
+				<NotificationTypeIcon
+					fallback={NOTICE_ICON[notice.category] ?? BellIcon}
+					type={notice.type}
+				/>
+			}
+			description={notice.message || undefined}
+			eyebrow={meta.label}
+			hue={meta.hue}
+			title={notice.title || notice.type}
+		/>
 	);
 }
 

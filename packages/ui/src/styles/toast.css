@@ -1,46 +1,75 @@
 /*
- * Toasts (sonner.tsx), dressed like the site's floating announcement pill:
- * an inverted capsule with bold text, a filled round badge for the type and
- * a soft drop shadow, no outline. Sonner brings its own stylesheet, unlayered,
- * so these are unlayered too and lead with `.toaster`.
+ * Toasts (sonner.tsx, toast-card.tsx), dressed like the site's floating
+ * announcement pill: an inverted capsule with bold text, a filled round
+ * badge for the type and a soft drop shadow, no outline. Sonner brings its
+ * own stylesheet, unlayered, so these are unlayered too and lead with
+ * `.toaster`. Sonner's own toasts and `ToastCard` (for toasts with art, a
+ * label or an action) share every rule here, so all toasts look the same.
  *
  * The capsule is the opposite of the page (dark on a light page, white on a
  * dark one), so its badge colours are the opposite theme's state colours:
  * the bright cuts on the dark capsule, the deep cuts on the white one. Each
  * badge holds `--foreground`, which is the right ink in both cases.
- * `--toast-accent` also colours the fuse in micro.css.
  */
-.toaster {
+.toaster,
+.cn-toast-card {
 	--toast-success: oklch(0.72 0.17 150);
 	--toast-error: oklch(0.704 0.191 22.216);
 	--toast-warning: oklch(0.82 0.15 80);
 	--toast-info: oklch(0.837 0.129 216.1);
+	--toast-hue-l: 0.74;
+	--toast-hue-c: 0.14;
 }
 .dark .toaster,
-.toaster.dark {
+.toaster.dark,
+:where(.dark) .cn-toast-card {
 	--toast-success: oklch(0.5 0.13 150);
 	--toast-error: oklch(0.5 0.2 27.3);
 	--toast-warning: oklch(0.53 0.13 70);
 	--toast-info: oklch(0.5 0.09 224);
+	--toast-hue-l: 0.5;
+	--toast-hue-c: 0.12;
 }
 
-.toaster [data-sonner-toast].cn-toast {
+/* The card for custom toasts (`data-styled="false"`), as Sonner's capsule. */
+.cn-toast-card {
+	box-sizing: border-box;
+	display: flex;
+	width: var(--width, min(24rem, calc(100vw - 2rem)));
+	color: var(--background);
+	text-align: start;
+	background: var(--foreground);
+	border-radius: 1.75rem;
+}
+
+/* The capsule. */
+.toaster [data-sonner-toast][data-styled="true"].cn-toast,
+.cn-toast-card {
 	--toast-accent: var(--toast-info);
 	gap: 0.75rem;
 	align-items: center;
-	padding: 0.5rem 1.25rem 0.5rem 0.5rem;
+	padding: 0.625rem 1.25rem 0.625rem 0.625rem;
 	font-family: inherit;
 	border: 0;
 	box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.55);
 }
-.toaster [data-sonner-toast].cn-toast[data-type="success"] {
+.toaster [data-sonner-toast].cn-toast[data-type="success"],
+.cn-toast-card[data-tone="success"] {
 	--toast-accent: var(--toast-success);
 }
-.toaster [data-sonner-toast].cn-toast[data-type="error"] {
+.toaster [data-sonner-toast].cn-toast[data-type="error"],
+.cn-toast-card[data-tone="error"] {
 	--toast-accent: var(--toast-error);
 }
-.toaster [data-sonner-toast].cn-toast[data-type="warning"] {
+.toaster [data-sonner-toast].cn-toast[data-type="warning"],
+.cn-toast-card[data-tone="warning"] {
 	--toast-accent: var(--toast-warning);
+}
+.cn-toast-card[data-hue] {
+	--toast-accent: oklch(var(--toast-hue-l) var(--toast-hue-c) var(--toast-h));
+}
+[data-sonner-toast] .cn-toast-card {
+	width: 100%;
 }
 
 .toaster [data-sonner-toast].cn-toast [data-icon] {
@@ -52,6 +81,7 @@
 .cn-toast-badge {
 	position: relative;
 	display: grid;
+	flex-shrink: 0;
 	place-items: center;
 	width: 2.25rem;
 	height: 2.25rem;
@@ -63,14 +93,119 @@
 	width: 1.125rem;
 	height: 1.125rem;
 }
+/* Art that is round on its own (a coin, a level hex) fills the badge. */
+.cn-toast-badge[data-art] {
+	background: none;
+}
 
-.toaster [data-sonner-toast].cn-toast .cn-toast-title {
+.cn-toast-text {
+	flex: 1;
+	min-width: 0;
+}
+.cn-toast-eyebrow {
+	font-size: 0.6875rem;
+	font-weight: 700;
+	line-height: 1rem;
+	color: color-mix(in oklab, var(--background) 60%, transparent);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+:is(.toaster [data-sonner-toast].cn-toast, .cn-toast-card) .cn-toast-title {
 	font-size: 0.875rem;
 	font-weight: 700;
 	line-height: 1.25rem;
 }
-.toaster [data-sonner-toast].cn-toast .cn-toast-description {
+:is(.toaster [data-sonner-toast].cn-toast, .cn-toast-card)
+	.cn-toast-description {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
 	font-size: 0.8125rem;
 	line-height: 1.125rem;
 	color: color-mix(in oklab, var(--background) 72%, transparent);
+}
+
+/* Actions: a pill in the page colour, Sonner's buttons included. */
+.cn-toast-actions {
+	display: flex;
+	flex-shrink: 0;
+	gap: 0.375rem;
+	margin-inline-start: auto;
+}
+.cn-toast-action,
+.toaster [data-sonner-toast][data-styled="true"].cn-toast [data-button] {
+	display: inline-flex;
+	align-items: center;
+	height: 1.75rem;
+	padding: 0 0.875rem;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--foreground);
+	white-space: nowrap;
+	text-decoration: none;
+	background: var(--background);
+	border: 0;
+	border-radius: 9999px;
+	transition: background-color 150ms;
+}
+.cn-toast-action:hover,
+.toaster [data-sonner-toast][data-styled="true"].cn-toast [data-button]:hover {
+	background: color-mix(in oklab, var(--background) 85%, var(--foreground));
+}
+.toaster [data-sonner-toast][data-styled="true"].cn-toast [data-cancel] {
+	color: color-mix(in oklab, var(--background) 72%, transparent);
+	background: transparent;
+}
+.cn-toast-action:focus-visible,
+.toaster [data-sonner-toast].cn-toast [data-button]:focus-visible {
+	outline: 2px solid var(--toast-accent);
+	outline-offset: 2px;
+}
+
+/*
+ * The closing timer: a ring in the toast's colour around its badge, inside
+ * the capsule, that winds down over the toast's own time (`--toast-ms`, set
+ * by the toast helpers from `duration`; Sonner's 4 s otherwise) and pauses
+ * while the stack is hovered, like Sonner's timer. Toasts that
+ * stay until done (loading, promises, `duration: Infinity`) have none.
+ */
+@property --toast-left {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 360deg;
+}
+[data-sonner-toast]:not([data-type="loading"]):not([data-promise="true"])
+	.cn-toast-badge::after {
+	position: absolute;
+	inset: -0.25rem;
+	display: var(--toast-ring, block);
+	pointer-events: none;
+	content: "";
+	background: conic-gradient(
+		var(--toast-accent, var(--toast-info)) var(--toast-left),
+		transparent 0
+	);
+	border-radius: 9999px;
+	-webkit-mask: radial-gradient(
+		farthest-side,
+		transparent calc(100% - 2px),
+		#000 calc(100% - 1.5px)
+	);
+	mask: radial-gradient(
+		farthest-side,
+		transparent calc(100% - 2px),
+		#000 calc(100% - 1.5px)
+	);
+	animation: toast-timer var(--toast-ms, 4000ms) linear forwards
+		var(--toast-play, running);
+}
+[data-sonner-toast][data-expanded="true"] {
+	--toast-play: paused;
+}
+@keyframes toast-timer {
+	to {
+		--toast-left: 0deg;
+	}
 }

@@ -23,7 +23,7 @@
   "apps/web/e2e/a11y/a11y.spec.ts": 635,
   "apps/web/src/components/landing/landing.tsx": 535,
   "apps/web/src/flair.css": 766,
-  "apps/web/src/micro.css": 822,
+  "apps/web/src/micro.css": 791,
   "docs/game/ARCHITECTURE.md": 2632,
   "game/tf/addons/sourcemod/scripting/titan-api/outbox.sp": 750,
   "game/tf/addons/sourcemod/scripting/titan-api/sync.sp": 1062,

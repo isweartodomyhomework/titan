@@ -195,7 +195,7 @@ export function App() {
 	// "Sign in" on a titan.tf page inside the launcher: one sign-in for both.
 	const onSiteSignIn = useCallback(() => {
 		call("start_sign_in")
-			.then(() => toast("Continue signing in in your browser"))
+			.then(() => toast.info("Continue signing in in your browser"))
 			.catch((error: unknown) => toast.error(errorMessage(error)));
 	}, []);
 	useEvent("site://sign-in", onSiteSignIn);

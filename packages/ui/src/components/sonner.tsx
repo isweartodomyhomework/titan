@@ -14,9 +14,10 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
  * Toasts look like the site's floating announcement pill: an inverted
  * capsule (ink on light, white on dark), bold text, a soft drop shadow and
  * no outline. The type shows as a filled round badge in its state colour,
- * and the fuse along the bottom (micro.css) takes the same colour. They sit
+ * and the closing timer is a ring around it in the same colour. They sit
  * at the top centre, clear of the announcement pill and the phone tab bar.
- * Styles: `.cn-toast` in styles/toast.css.
+ * Toasts with art, a label or a link use the same capsule (toast-card.tsx).
+ * Styles: `.cn-toast` and `.cn-toast-card` in styles/toast.css.
  */
 const badge = (icon: React.ReactNode) => (
 	<span className="cn-toast-badge">{icon}</span>
@@ -41,7 +42,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 			position="top-center"
 			style={
 				{
-					"--border-radius": "1.375rem",
+					"--border-radius": "1.75rem",
 					"--normal-bg": "var(--foreground)",
 					"--normal-border": "transparent",
 					"--normal-text": "var(--background)",

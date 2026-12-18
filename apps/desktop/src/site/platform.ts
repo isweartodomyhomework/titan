@@ -58,7 +58,7 @@ export async function launcherFetch(
 
 function signIn() {
 	call("start_sign_in")
-		.then(() => toast("Continue signing in in your browser"))
+		.then(() => toast.info("Continue signing in in your browser"))
 		.catch((error: unknown) => toast.error(errorMessage(error)));
 }
 
