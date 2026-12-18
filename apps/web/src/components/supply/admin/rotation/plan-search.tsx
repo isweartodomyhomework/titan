@@ -9,7 +9,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useId, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-
+import { isSubmitEnter } from "@/lib/keys";
 import { ItemThumb, itemName } from "./item-thumb";
 import { pinShelf } from "./rotation-format";
 import { useDropItemSearch } from "./use-rotation";
@@ -52,7 +52,7 @@ export function PlanSearch({
 					onChange={(e) => setQuery(e.target.value)}
 					onKeyDown={(e) => {
 						// Enter in the search must not save the day.
-						if (e.key === "Enter") {
+						if (isSubmitEnter(e)) {
 							e.preventDefault();
 						}
 					}}

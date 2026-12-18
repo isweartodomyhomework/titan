@@ -11,7 +11,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useId, useState } from "react";
 import { api } from "@/lib/api-client";
-
+import { isSubmitEnter } from "@/lib/keys";
 import { priceLabel } from "../../format";
 import { ItemThumb, itemName } from "./item-thumb";
 import { dayLabel } from "./rotation-format";
@@ -129,7 +129,7 @@ export function PoolRow({
 					onBlur={commit}
 					onChange={(e) => setWeight(e.target.value)}
 					onKeyDown={(e) => {
-						if (e.key === "Enter") {
+						if (isSubmitEnter(e)) {
 							commit();
 						}
 						if (e.key === "Escape") {
