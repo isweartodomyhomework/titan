@@ -59,7 +59,7 @@ export function PickMenu<T extends string>({
 						value={value}
 					>
 						{options.map((option) => (
-							<DropdownMenuRadioItem key={option} value={option}>
+							<DropdownMenuRadioItem closeOnClick key={option} value={option}>
 								{labels[option]}
 							</DropdownMenuRadioItem>
 						))}
