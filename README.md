@@ -56,7 +56,7 @@ and 3D class models (`tf-equipped`, `tf-hud`, `tf-stage`).
 
 ## Quick start
 
-You need **Bun 1.4.5**, **Node 24.22.3** and **MongoDB 8 running as a replica set**, plus an
+You need **Bun 1.4.5**, **Node 24.24.0** and **MongoDB 8 running as a replica set**, plus an
 `apps/server/.env` file. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#prerequisites) has the
 MongoDB command and the five values that file needs.
 

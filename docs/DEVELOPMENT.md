@@ -34,7 +34,7 @@ sessions in [TESTING.md](TESTING.md).
 
 ## Prerequisites
 
-- **Bun 1.4.5** (`packageManager` in `package.json`) and **Node 24.22.3**
+- **Bun 1.4.5** (`packageManager` in `package.json`) and **Node 24.24.0**
   (`.nvmrc`; used by Next.js and Expo tooling).
 - **MongoDB 8 as a replica set.** Every wallet write runs in a transaction,
   and transactions need a replica set; a standalone `mongod` fails on the
