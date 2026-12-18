@@ -4,154 +4,150 @@ import { describe, expect, test } from "bun:test";
 import {
 	type ComposerAction,
 	type ComposerState,
+	canFold,
 	composerReducer,
 	initialComposer,
 	replyCheck,
-	searchPageHref,
+	replyPrompt,
 } from "@/components/composer/composer-state";
 
 const run = (state: ComposerState, ...actions: ComposerAction[]) =>
 	actions.reduce(composerReducer, state);
 
-describe("floating composer: start", () => {
-	test("a page that takes replies opens on Reply", () => {
-		const s = initialComposer(true);
-		expect(s.mode).toBe("reply");
+describe("reply bar: the pill (#487)", () => {
+	test("starts folded, as the 'Reply to …' pill", () => {
+		const s = initialComposer();
+		expect(s.open).toBe(false);
 		expect(s.status).toBe("idle");
-		expect(s.resultsOpen).toBe(false);
+		expect(s.hasDraft).toBe(false);
 	});
 
-	test("a page without replies (locked, deleted) only searches", () => {
-		const s = initialComposer(false);
-		expect(s.mode).toBe("search");
-		expect(run(s, { mode: "reply", type: "mode" }).mode).toBe("search");
-		expect(run(s, { type: "reply" }).mode).toBe("search");
-	});
-});
-
-describe("floating composer: mode switch", () => {
-	test("Reply to Search and back", () => {
-		const s = run(initialComposer(true), { mode: "search", type: "mode" });
-		expect(s.mode).toBe("search");
-		expect(run(s, { mode: "reply", type: "mode" }).mode).toBe("reply");
+	test("a tap on the pill opens the reply box", () => {
+		expect(run(initialComposer(), { type: "open" }).open).toBe(true);
 	});
 
-	test("results open once the words are long enough to send", () => {
-		let s = run(initialComposer(true), { mode: "search", type: "mode" });
-		s = run(s, { query: "ab", type: "query" });
-		expect(s.resultsOpen).toBe(false);
-		s = run(s, { query: "abc", type: "query" });
-		expect(s.resultsOpen).toBe(true);
-		s = run(s, { query: "   ", type: "query" });
-		expect(s.resultsOpen).toBe(false);
+	test("a comment's Reply opens it too", () => {
+		expect(run(initialComposer(), { type: "reply" }).open).toBe(true);
 	});
 
-	test("switching to Reply folds the results; back to Search reopens them", () => {
-		let s = run(
-			initialComposer(true),
-			{ mode: "search", type: "mode" },
-			{ query: "upward", type: "query" }
-		);
-		s = run(s, { mode: "reply", type: "mode" });
-		expect(s.resultsOpen).toBe(false);
-		expect(s.query).toBe("upward");
-		s = run(s, { mode: "search", type: "mode" });
-		expect(s.resultsOpen).toBe(true);
-	});
-
-	test("a comment's Reply brings the bar back to Reply", () => {
-		const s = run(
-			initialComposer(true),
-			{ mode: "search", type: "mode" },
-			{ query: "badwater", type: "query" },
-			{ type: "reply" }
-		);
-		expect(s.mode).toBe("reply");
-		expect(s.resultsOpen).toBe(false);
-	});
-
-	test("Escape or a tap outside closes the results, keeping the words", () => {
-		const s = run(
-			initialComposer(true),
-			{ mode: "search", type: "mode" },
-			{ query: "dustbowl", type: "query" },
-			{ type: "closeResults" }
-		);
-		expect(s.resultsOpen).toBe(false);
-		expect(s.query).toBe("dustbowl");
-	});
-
-	test("the search box takes at most the API's 64 characters", () => {
-		const s = run(initialComposer(true), {
-			query: "x".repeat(80),
-			type: "query",
-		});
-		expect(s.query).toHaveLength(64);
+	test("the pill names who you answer", () => {
+		expect(replyPrompt("Jun")).toBe("Reply to Jun…");
+		expect(replyPrompt("  ")).toBe("Reply…");
+		expect(replyPrompt(null)).toBe("Reply…");
 	});
 });
 
-describe("floating composer: submit", () => {
-	test("sending, then sent", () => {
-		let s = run(initialComposer(true), { type: "submit" });
-		expect(s.status).toBe("sending");
-		s = run(s, { type: "sent" });
-		expect(s.status).toBe("idle");
-		expect(s.error).toBeNull();
+describe("reply bar: folding back", () => {
+	test("an empty box folds back to the pill", () => {
+		const s = run(initialComposer(), { type: "open" }, { type: "close" });
+		expect(s.open).toBe(false);
 	});
 
-	test("an empty draft, one over the limit or one while sending is refused", () => {
-		const idle = initialComposer(true);
-		expect(replyCheck(idle, "   ", 2000)).toEqual({
-			ok: false,
-			reason: "Write a reply first.",
-		});
-		expect(replyCheck(idle, "x".repeat(2001), 2000).ok).toBe(false);
-		expect(replyCheck(idle, "gg", 2000)).toEqual({ ok: true });
-		const sending = run(idle, { type: "submit" });
-		expect(replyCheck(sending, "gg", 2000).ok).toBe(false);
-	});
-});
-
-describe("floating composer: error", () => {
-	test("a refused reply shows its reason on Reply, even from Search", () => {
+	test("a box with a draft stays open", () => {
 		const s = run(
-			initialComposer(true),
+			initialComposer(),
+			{ type: "open" },
+			{ has: true, type: "draft" },
+			{ type: "close" }
+		);
+		expect(s.open).toBe(true);
+		expect(canFold(s)).toBe(false);
+	});
+
+	test("once the draft is gone it may fold", () => {
+		const s = run(
+			initialComposer(),
+			{ type: "open" },
+			{ has: true, type: "draft" },
+			{ has: false, type: "draft" },
+			{ type: "close" }
+		);
+		expect(s.open).toBe(false);
+	});
+
+	test("a reply on its way keeps the box open", () => {
+		const s = run(
+			initialComposer(),
+			{ type: "open" },
 			{ type: "submit" },
-			{ mode: "search", type: "mode" },
-			{ query: "payload", type: "query" },
-			{
-				error: "You're posting too fast. Try again in a minute.",
-				type: "failed",
-			}
+			{ type: "close" }
 		);
-		expect(s.status).toBe("error");
-		expect(s.mode).toBe("reply");
-		expect(s.resultsOpen).toBe(false);
-		expect(s.error).toBe("You're posting too fast. Try again in a minute.");
+		expect(s.open).toBe(true);
 	});
 
-	test("typing again or a new submit clears the error", () => {
-		const failed = run(initialComposer(true), {
-			error: "Your reply was held for review.",
+	test("a posted reply folds the bar back to the pill", () => {
+		const s = run(
+			initialComposer(),
+			{ type: "open" },
+			{ has: true, type: "draft" },
+			{ type: "submit" },
+			{ has: false, type: "draft" },
+			{ type: "sent" }
+		);
+		expect(s.open).toBe(false);
+		expect(s.status).toBe("idle");
+	});
+
+	test("the same draft state twice changes nothing", () => {
+		const s = initialComposer();
+		expect(run(s, { has: false, type: "draft" })).toBe(s);
+	});
+});
+
+describe("reply bar: errors", () => {
+	test("a refused reply opens the box with its reason", () => {
+		const s = run(initialComposer(), {
+			error: "Slow down.",
 			type: "failed",
 		});
-		expect(run(failed, { type: "edit" }).error).toBeNull();
-		expect(run(failed, { type: "edit" }).status).toBe("idle");
-		const again = run(failed, { type: "submit" });
-		expect(again.error).toBeNull();
-		expect(again.status).toBe("sending");
+		expect(s.open).toBe(true);
+		expect(s.error).toBe("Slow down.");
+		expect(s.status).toBe("error");
+	});
+
+	test("an error keeps the box open until the draft changes", () => {
+		const failed = run(
+			initialComposer(),
+			{ type: "open" },
+			{ error: "No.", type: "failed" },
+			{ type: "close" }
+		);
+		expect(failed.open).toBe(true);
+		const edited = run(failed, { type: "edit" });
+		expect(edited.error).toBeNull();
+		expect(edited.status).toBe("idle");
 	});
 
 	test("editing without an error changes nothing", () => {
-		const s = initialComposer(true);
+		const s = initialComposer();
 		expect(run(s, { type: "edit" })).toBe(s);
 	});
 });
 
-describe("floating composer: full results page", () => {
-	test("Enter opens /search with the words", () => {
-		expect(searchPageHref(" cp_well ")).toBe("/search?q=cp_well");
-		expect(searchPageHref("a&b")).toBe("/search?q=a%26b");
-		expect(searchPageHref("")).toBe("/search");
+describe("reply bar: replyCheck", () => {
+	const idle = initialComposer();
+
+	test("not while a reply is on its way", () => {
+		const r = replyCheck(run(idle, { type: "submit" }), "hi", 100);
+		expect(r.ok).toBe(false);
+	});
+
+	test("not empty", () => {
+		expect(replyCheck(idle, "   ", 100)).toEqual({
+			ok: false,
+			reason: "Write a reply first.",
+		});
+	});
+
+	test("not over the limit", () => {
+		const r = replyCheck(idle, "x".repeat(2001), 2000);
+		expect(r).toEqual({
+			ok: false,
+			reason: "Replies are at most 2,000 characters.",
+		});
+	});
+
+	test("words within the limit go", () => {
+		expect(replyCheck(idle, "hello", 2000)).toEqual({ ok: true });
 	});
 });

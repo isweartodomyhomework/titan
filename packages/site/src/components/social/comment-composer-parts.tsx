@@ -2,13 +2,17 @@
 
 import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
+
+import type { ComposerContextValue } from "@/components/composer/composer-context";
 
 import type { PictureAttachments } from "@/hooks/use-picture-attachments";
 
 import { CommentBox, CommentSendArrow } from "./comment-box";
+import type { CommentsLayout } from "./comment-item";
 import { replyLabel } from "./comment-threads";
 import { MarkdownEditor } from "./markdown-editor";
-import type { FeedComment } from "./types";
+import type { AuthorSummary, FeedComment } from "./types";
 
 export const COMMENT_MAX_LENGTH = 2000;
 
@@ -114,4 +118,34 @@ export function SheetComposer({
 			/>
 		</CommentBox>
 	);
+}
+
+/** Words, pictures or a reply target in the box. */
+export const holdsDraft = (
+	draft: string,
+	hasPictures: boolean,
+	reply: ReplyTarget | null
+): boolean => draft.length > 0 || hasPictures || reply !== null;
+
+/** Tells the page's reply bar whether the box holds a draft: it folds back to its pill only when empty (#487). */
+export function useBarDraft(
+	bar: ComposerContextValue | null,
+	hasDraft: boolean
+) {
+	const dispatch = bar?.dispatch;
+	useEffect(() => {
+		dispatch?.({ has: hasDraft, type: "draft" });
+	}, [dispatch, hasDraft]);
+}
+
+/** The box's empty text: in the reply bar it names the post's author. */
+export function boxPlaceholder(
+	layout: CommentsLayout,
+	inBar: boolean,
+	postAuthor: AuthorSummary | null
+): string {
+	if (inBar && postAuthor) {
+		return `Reply to ${postAuthor.name}…`;
+	}
+	return layout === "page" ? "Add a comment…" : "Write a comment…";
 }

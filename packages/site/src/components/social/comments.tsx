@@ -22,14 +22,22 @@ import { errorMessage } from "@/lib/error-message";
 import { type AttachedPicture, withPictures } from "@/lib/picture-attachments";
 import { CommentBox, CommentBoxActions } from "./comment-box";
 import {
+	boxPlaceholder,
 	COMMENT_MAX_LENGTH,
 	canSendDraft,
+	holdsDraft,
 	pictureProps,
 	ReplyingTo,
 	type ReplyTarget,
 	SheetComposer,
+	useBarDraft,
 } from "./comment-composer-parts";
-import { CommentItem, type CommentsLayout } from "./comment-item";
+import {
+	CommentItem,
+	type CommentsLayout,
+	REPLY_INDENT,
+	REPLY_LINE,
+} from "./comment-item";
 import {
 	type CommentThread,
 	groupThreads,
@@ -56,24 +64,6 @@ interface CommentsData {
 	/** Who may reply here and whether replies wait for approval (#788). */
 	rules?: ReplyRules;
 }
-
-/** Left edge of a thread's replies: under the text of its comment. */
-const REPLY_INDENT: Record<CommentsLayout, string> = {
-	inline: "pl-9",
-	page: "pl-15",
-	sheet: "pl-14",
-};
-
-/**
- * The thread line beside a group's replies: under the comment's picture
- * (centre 32px in, 12px inline, 30px in the sheet), from the comment's own
- * line across the gap down to the last reply or the fold row.
- */
-const REPLY_LINE: Record<CommentsLayout, string> = {
-	inline: "before:left-[11px] before:-top-2.5",
-	page: "before:left-[31px] before:-top-4",
-	sheet: "before:left-[29px] before:-top-2.5",
-};
 
 interface CommentBody {
 	content: string;
@@ -238,6 +228,8 @@ export function Comments({
 	const items = comments.data?.items ?? [];
 	const viewerId = me.data?.user.id;
 	const gate = replyGate(comments.data?.rules, Boolean(me.data));
+	const hasDraft = holdsDraft(draft, pictures.has, reply);
+	useBarDraft(bar, hasDraft);
 
 	const replyTo = (comment: FeedComment) => {
 		// No mention of yourself on a reply to your own comment.
@@ -286,12 +278,17 @@ export function Comments({
 				reply={reply}
 			/>
 		) : (
-			<CommentBox compact={!page || bar !== null} {...pictures.dropZone}>
+			<CommentBox
+				// In the bar: straight on its surface, as in Threads (#487).
+				className={bar ? "bg-transparent" : undefined}
+				compact={!page || bar !== null}
+				{...pictures.dropZone}
+			>
 				<MarkdownEditor
 					actions={
 						<CommentBoxActions
 							canSend={canSendDraft(draft, pictures)}
-							hasDraft={draft.length > 0 || pictures.has || reply !== null}
+							hasDraft={hasDraft}
 							onCancel={() => {
 								pictures.store.clear();
 								setReply(null);
@@ -305,7 +302,7 @@ export function Comments({
 					key={editorKey}
 					minimal
 					onChange={editDraft}
-					placeholder={page ? "Add a comment…" : "Write a comment…"}
+					placeholder={boxPlaceholder(layout, bar !== null, postAuthor)}
 					rows={1}
 					value={draft}
 					{...pictureProps(pictures)}

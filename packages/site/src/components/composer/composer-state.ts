@@ -1,34 +1,33 @@
 /*
- * The floating composer's state without React (unit-tested): which mode the
- * bar is in (Reply or Search), the search words and whether their results
- * drawer is open, and how the last reply went. The reply text itself stays
- * with the comment list that sends it (social/comments.tsx,
- * forum/comments.tsx); the bar only hears "sending", "sent" and "failed".
+ * The floating reply bar's state without React (unit-tested): whether the
+ * bar is open (the reply box) or folded (the "Reply to …" pill), whether a
+ * draft is waiting in it, and how the last reply went. The reply text itself
+ * stays with the comment list that sends it (social/comments.tsx,
+ * forum/comments.tsx); the bar only hears "draft", "sending", "sent" and
+ * "failed". Search is not here: it lives in the header (#487).
  */
-import { SEARCH_MAX, searchReady } from "@/components/core/site-search";
 
-export type ComposerMode = "reply" | "search";
 export type ReplyStatus = "idle" | "sending" | "error";
 
 export interface ComposerState {
 	/** Why the last reply did not go through (status "error"). */
 	error: string | null;
-	mode: ComposerMode;
-	/** The search box's words, as typed. */
-	query: string;
-	/** Whether this page takes replies here (else the bar only searches). */
-	replyable: boolean;
-	/** The search results drawer is open. */
-	resultsOpen: boolean;
+	/** The comment list has words, pictures or a reply target in its box. */
+	hasDraft: boolean;
+	/** The reply box is out; folded, the bar is the "Reply to …" pill. */
+	open: boolean;
 	status: ReplyStatus;
 }
 
 export type ComposerAction =
-	| { type: "mode"; mode: ComposerMode }
-	| { type: "query"; query: string }
-	| { type: "closeResults" }
-	/** A comment's Reply (or the post's comment button): back to Reply. */
+	/** The pill was tapped. */
+	| { type: "open" }
+	/** Focus left an empty box, or Escape: back to the pill. */
+	| { type: "close" }
+	/** A comment's Reply (or the post's comment button): open, focused. */
 	| { type: "reply" }
+	/** The comment list's box gained or lost its draft. */
+	| { type: "draft"; has: boolean }
 	/** The reply is on its way. */
 	| { type: "submit" }
 	| { type: "sent" }
@@ -36,60 +35,39 @@ export type ComposerAction =
 	/** The draft changed: an old error no longer applies. */
 	| { type: "edit" };
 
-export function initialComposer(replyable: boolean): ComposerState {
-	return {
-		error: null,
-		mode: replyable ? "reply" : "search",
-		query: "",
-		replyable,
-		resultsOpen: false,
-		status: "idle",
-	};
-}
+export const initialComposer = (): ComposerState => ({
+	error: null,
+	hasDraft: false,
+	open: false,
+	status: "idle",
+});
+
+/** The box may fold to the pill: nothing in it, nothing on its way or wrong. */
+export const canFold = (state: ComposerState): boolean =>
+	!state.hasDraft && state.status === "idle";
 
 export function composerReducer(
 	state: ComposerState,
 	action: ComposerAction
 ): ComposerState {
 	switch (action.type) {
-		case "mode": {
-			if (action.mode === state.mode) {
-				return state;
-			}
-			if (action.mode === "reply" && !state.replyable) {
-				return state;
-			}
-			// Back to Search shows the results of the words still in the box.
-			return {
-				...state,
-				mode: action.mode,
-				resultsOpen:
-					action.mode === "search" && searchReady(state.query.trim()),
-			};
-		}
-		case "query": {
-			const query = action.query.slice(0, SEARCH_MAX);
-			return { ...state, query, resultsOpen: searchReady(query.trim()) };
-		}
-		case "closeResults":
-			return state.resultsOpen ? { ...state, resultsOpen: false } : state;
+		case "open":
 		case "reply":
-			return state.replyable
-				? { ...state, mode: "reply", resultsOpen: false }
-				: state;
+			return state.open ? state : { ...state, open: true };
+		case "close":
+			return state.open && canFold(state) ? { ...state, open: false } : state;
+		case "draft":
+			return state.hasDraft === action.has
+				? state
+				: { ...state, hasDraft: action.has };
 		case "submit":
 			return { ...state, error: null, status: "sending" };
 		case "sent":
-			return { ...state, error: null, status: "idle" };
+			// Posted: the bar folds back to the pill, as in Threads.
+			return { ...state, error: null, open: false, status: "idle" };
 		case "failed":
-			// The error belongs to the reply: show it there, whatever mode is up.
-			return {
-				...state,
-				error: action.error,
-				mode: state.replyable ? "reply" : state.mode,
-				resultsOpen: state.replyable ? false : state.resultsOpen,
-				status: "error",
-			};
+			// The error belongs to the reply: open the box to show it there.
+			return { ...state, error: action.error, open: true, status: "error" };
 		case "edit":
 			return state.status === "error"
 				? { ...state, error: null, status: "idle" }
@@ -123,8 +101,8 @@ export function replyCheck(
 	return { ok: true };
 }
 
-/** The full results page for the words in the box. */
-export const searchPageHref = (query: string): string => {
-	const q = query.trim();
-	return q ? `/search?q=${encodeURIComponent(q)}` : "/search";
+/** The pill's words: "Reply to Name…", or "Reply…" without a name. */
+export const replyPrompt = (name: string | null | undefined): string => {
+	const who = name?.trim();
+	return who ? `Reply to ${who}…` : "Reply…";
 };

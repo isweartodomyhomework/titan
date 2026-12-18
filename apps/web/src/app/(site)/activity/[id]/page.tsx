@@ -67,6 +67,7 @@ export default async function PostPage({ params, searchParams }: Props) {
 				// Desktop: the width of the post column, beside the Likes card.
 				className="lg:mr-[calc(280px+1.5rem)]"
 				replyable={data.post.deleted === 0 && mode === "view"}
+				replyTo={data.post.author?.name}
 			>
 				<BackLink className="mb-3" href="/activity">
 					Feed

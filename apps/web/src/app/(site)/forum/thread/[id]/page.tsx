@@ -97,6 +97,7 @@ export default async function ThreadPage({
 				// Desktop: the width of the thread column, beside the related list.
 				className={related ? "lg:mr-[calc(280px+2rem)]" : undefined}
 				replyable={replyable}
+				replyTo={thread.author.name}
 			>
 				<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
 					<div className="min-w-0">

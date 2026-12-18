@@ -76,7 +76,7 @@ export default async function SiteLayout({
 					className={cn(
 						"[--page-max:72rem] [--page-top:1.5rem] [--rail-pad:1rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]",
 						launcher
-							? "[--shell-chrome:0rem]"
+							? "[--composer-bottom:1rem] [--shell-chrome:0rem]"
 							: "[--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem]"
 					)}
 				>

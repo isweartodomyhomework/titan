@@ -18,7 +18,7 @@ import type { ComposerAction, ComposerState } from "./composer-state";
 
 export interface ComposerContextValue {
 	dispatch: Dispatch<ComposerAction>;
-	/** The bar's Reply panel, where the page's reply box is drawn. */
+	/** The bar's reply panel, where the page's reply box is drawn. */
 	replySlot: HTMLElement | null;
 	setReplySlot: (el: HTMLElement | null) => void;
 	state: ComposerState;
@@ -33,7 +33,7 @@ export function useComposer(): ComposerContextValue | null {
 
 /**
  * Draws its children (the reply box, or the sign-in when signed out) in the
- * floating composer's Reply panel. Nothing on a page without a composer.
+ * floating reply bar. Nothing on a page without one.
  */
 export function ComposerReply({ children }: { children: ReactNode }) {
 	const composer = useComposer();
@@ -46,8 +46,9 @@ export function ComposerReply({ children }: { children: ReactNode }) {
 /** Where the bar sits: sticky at the end of the page column. */
 export const BAR_POSITION = [
 	"sticky z-10 mt-6",
-	// Phone: clear of the bottom bar and its raised Play button.
-	"bottom-[calc(6.5rem+env(safe-area-inset-bottom))] md:bottom-4",
+	// Phone: clear of the bottom bar and its raised Play button (the
+	// launcher, without that bar, sets --composer-bottom).
+	"bottom-[var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))] md:bottom-4",
 ].join(" ");
 
 /** The bar's surface: the bottom bar's popover pill and shadow. */

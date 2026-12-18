@@ -39,6 +39,24 @@ import type { AuthorSummary, FeedComment } from "./types";
  */
 export type CommentsLayout = "page" | "inline" | "sheet";
 
+/** Left edge of a thread's replies: under the text of its comment. */
+export const REPLY_INDENT: Record<CommentsLayout, string> = {
+	inline: "pl-9",
+	page: "pl-15",
+	sheet: "pl-14",
+};
+
+/**
+ * The thread line beside a group's replies: under the comment's picture
+ * (centre 32px in, 12px inline, 30px in the sheet), from the comment's own
+ * line across the gap down to the last reply or the fold row.
+ */
+export const REPLY_LINE: Record<CommentsLayout, string> = {
+	inline: "before:left-[11px] before:-top-2.5",
+	page: "before:left-[31px] before:-top-4",
+	sheet: "before:left-[29px] before:-top-2.5",
+};
+
 /**
  * The round reply mark that shows behind a comment as it slides right; it
  * fills in once letting go would answer.

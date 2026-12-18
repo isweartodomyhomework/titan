@@ -10,7 +10,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { FlagIcon, LockIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
 	ComposerReply,
 	useComposer,
@@ -212,6 +212,12 @@ function Composer({
 	const form = useFormErrors();
 	const invalidateMe = useInvalidateMe();
 	const attempt = useAttemptKey();
+	// The bar folds back to its pill only with nothing in the box.
+	const hasDraft = content.length > 0 || replyTo !== null;
+	const barDispatch = bar?.dispatch;
+	useEffect(() => {
+		barDispatch?.({ has: hasDraft, type: "draft" });
+	}, [barDispatch, hasDraft]);
 	const post = useMutation({
 		mutationFn: () => {
 			const body = { content, replyTo: replyTo?.id ?? null };
@@ -253,7 +259,12 @@ function Composer({
 	});
 	// The Home composer's card, with the forum's own hotbar inside it.
 	return (
-		<CommentBox compact={bar !== null} id="reply">
+		<CommentBox
+			// In the bar: straight on its surface, as in Threads (#487).
+			className={bar ? "bg-transparent" : undefined}
+			compact={bar !== null}
+			id="reply"
+		>
 			<form
 				noValidate
 				onSubmit={form.onSubmit(
