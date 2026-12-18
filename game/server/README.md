@@ -225,6 +225,12 @@ sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt
 sudo /srv/titan/src/game/server/setup.sh --restart
 ```
 
+Only the repo's version of each Machine Attacks episode stays on a server: setup deletes every other
+`mvm_ma_ep*` map, nav, AI graph, download list, popfile, subtitle file and soundscape, also under `tf/custom`
+(titantf/titan#791). Older copies were picked by the map vote, by admins' short names (`sm_map ma_ep3`) and
+by the empty-server change. A new version ships by renaming its popfile in `game/custom/mvm/population`;
+the old version's files go at the next setup.
+
 Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server, and the
 upgrade stations of episodes 7 and 8 (`scripts/ma_pu`) and two soundscapes next to them; titan-mvm
 picks a random mission of the current map from them and the stock ones (file names in any case:

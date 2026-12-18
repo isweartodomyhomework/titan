@@ -376,7 +376,7 @@ as_tf2 mkdir -p "$TF"/{custom,scripts/{population,ma_pu}}; as_tf2 find "$TF/cust
 tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"
 tf2_install "$G"/custom/mvm/population-community/*.pop "$TF/scripts/population/"; tf2_install "$G/custom/mvm/missions-pulled.txt" "$SM/configs/"   # #708: missions titan-mvm never picks or offers
 tf2_install "$G"/custom/mvm/scripts/ma_pu/*.txt "$TF/scripts/ma_pu/"
-tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"
+tf2_install "$G"/custom/mvm/scripts/soundscapes_*.txt "$TF/scripts/"; . "$G/server/setup-ma-latest.sh"   # #791: older MA versions go
 
 # ------------------------------------------------------------------ 5. config, secrets, admins
 S=$R/secrets
