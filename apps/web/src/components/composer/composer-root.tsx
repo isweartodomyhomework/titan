@@ -65,8 +65,14 @@ export function ComposerRoot({
 	);
 	const [replySlot, setReplySlot] = useState<HTMLElement | null>(null);
 	const value = useMemo(
-		() => ({ dispatch, replySlot, setReplySlot, state }),
-		[replySlot, state]
+		() => ({
+			dispatch,
+			replySlot,
+			replyTo: replyTo ?? null,
+			setReplySlot,
+			state,
+		}),
+		[replySlot, replyTo, state]
 	);
 	return (
 		<ComposerContext.Provider value={value}>

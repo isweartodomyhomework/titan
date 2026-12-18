@@ -16,6 +16,7 @@ import {
 	useComposer,
 } from "@/components/composer/composer-context";
 import { requestComposerReply } from "@/components/composer/composer-events";
+import { replyPrompt } from "@/components/composer/composer-state";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Num } from "@/components/core/num";
@@ -322,7 +323,7 @@ function Composer({
 						form.clear(REPLY_INPUT_ID);
 						bar?.dispatch({ type: "edit" });
 					}}
-					placeholder="Write a reply…"
+					placeholder={bar ? replyPrompt(bar.replyTo) : "Write a reply…"}
 					value={content}
 				/>
 				{form.error(REPLY_INPUT_ID)}

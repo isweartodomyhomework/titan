@@ -20,6 +20,8 @@ export interface ComposerContextValue {
 	dispatch: Dispatch<ComposerAction>;
 	/** The bar's reply panel, where the page's reply box is drawn. */
 	replySlot: HTMLElement | null;
+	/** The name on the folded pill; the reply box in the bar uses the same prompt. */
+	replyTo: string | null;
 	setReplySlot: (el: HTMLElement | null) => void;
 	state: ComposerState;
 }

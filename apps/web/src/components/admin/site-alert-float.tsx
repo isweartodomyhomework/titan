@@ -52,6 +52,8 @@ const AnnouncementDeck = dynamic(
  * any more. Mounted once, in the site shell; on `/` it carries the home
  * announcement too. Pages that fill the window down to their own controls have
  * none (FULL_WINDOW): the pill would sit on chat's composer, the farm's toolbelt or Fort Fortune's SPIN button.
+ * On phones a page with the floating reply bar (posts, forum threads) lifts the
+ * pill above the bar, and hides it while the bar is open, so it never covers it.
  * The right column's own slot is SiteAlertRail (site-alert-deck.tsx).
  */
 export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
@@ -97,7 +99,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 	};
 	return (
 		<div
-			className="pointer-events-none fixed right-3 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:right-[max(1rem,var(--rail-pad))] md:bottom-4 xl:group-has-data-announcement-rail/shell:hidden print:hidden"
+			className="pointer-events-none fixed right-3 bottom-[calc(6.75rem+env(safe-area-inset-bottom))] z-30 flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:right-[max(1rem,var(--rail-pad))] md:bottom-4 xl:group-has-data-announcement-rail/shell:hidden print:hidden max-md:[:root:has([data-floating-composer])_&]:bottom-[calc(var(--composer-bottom,calc(6.5rem+env(safe-area-inset-bottom)))+4rem)] max-md:[:root:has([data-floating-composer][data-open])_&]:hidden"
 			data-announcement-float
 		>
 			{open ? (
