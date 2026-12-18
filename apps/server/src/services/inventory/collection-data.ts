@@ -57,6 +57,12 @@ export const COLLECTION_EVENTS: CollectionEventSection[] = [
 		title: "Series 1: The Nine",
 	},
 	{
+		key: "cards-2",
+		set: { ranges: [[3801, 3808]] },
+		subtitle: "Trading Cards",
+		title: "Series 2: Titan Maps",
+	},
+	{
 		key: "promotions",
 		set: { ids: [15, 3198] },
 		subtitle: "2016-2019",

@@ -1,5 +1,6 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
+import { ensureCardSeries } from "../services/inventory/card-series";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -22,4 +23,22 @@ export const returnBankedItemsJob = defineJob({
 	schedule: "* * * * *",
 });
 
-export const inventoryJobs: Job[] = [returnBankedItemsJob];
+/**
+ * Trading card sets released after the legacy import (#350): every 10 minutes
+ * (UTC), adds any card of a released set that the catalog is missing, so a new
+ * set goes live with the API deploy. One small indexed read when nothing is
+ * missing; existing cards (and staff edits to them) are left alone.
+ */
+export const ensureCardSeriesJob = defineJob({
+	name: "ensure-card-series",
+	async run(ctx) {
+		const added = await ensureCardSeries();
+		if (added > 0) {
+			ctx.log("added trading cards to the catalog", { added });
+		}
+		return { added };
+	},
+	schedule: "*/10 * * * *",
+});
+
+export const inventoryJobs: Job[] = [returnBankedItemsJob, ensureCardSeriesJob];

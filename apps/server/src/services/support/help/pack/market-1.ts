@@ -217,7 +217,7 @@ The book is split into sections, each with a completion percentage, plus an over
 
 - **Categories**, such as Name Tags, Trails, Emotes and Battle Calls. Only items with a shop price count here.
 - **Exclusive items** from supply drops and supply crates, and from quests, challenges, jobs and missions.
-- **Trading cards** (Series 1: The Nine).
+- **Trading cards** (Series 1: The Nine and Series 2: Titan Maps).
 - **Special events** from past years.
 
 ## Looking at other players

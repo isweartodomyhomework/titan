@@ -200,7 +200,7 @@ Related: [Trade posts docs](https://titan.tf/docs/economy/trade-posts). Still st
 - Every 20 minutes you play on a Titan server, you have a chance at a trading card (about one every 5 hours of play, more often at weekends). Your play time carries over map changes.
 - Supply drop and supply chest fragments can contain trading cards.
 
-**Series 1: The Nine** is the only set right now.
+There are two sets: **Series 1: The Nine** (one card per class) and **Series 2: Titan Maps** (the 8 maps played the most on Titan, from Orange Plaza to Dust).
 
 ## Crafting a set
 

@@ -256,9 +256,13 @@ export interface CardSeries {
 	title: string;
 }
 
-/** Only series 1 exists (craft_set.php accepts id 1 only). */
+/**
+ * Trading card sets. Series 1 came from the old site; later sets are defined in
+ * ./card-series.ts and added to the catalog by the ensure-card-series job.
+ */
 export const CARD_SERIES: CardSeries[] = [
 	{ id: 1, set: { ranges: [[3201, 3209]] }, title: "Series 1: The Nine" },
+	{ id: 2, set: { ranges: [[3801, 3808]] }, title: "Series 2: Titan Maps" },
 ];
 
 /** Supply crate reward rolls for a crafted set (craft_set.php). [rarity, minQty, maxQty] × 10. */
