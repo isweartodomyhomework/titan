@@ -10,7 +10,10 @@
 //   bar is their sum, medals at 50 / 100 / 150% (`medalFor`); 100% completes.
 
 import { fractionDone } from "@hype/contracts/contract-time";
-import type { GuildPickedContract } from "@hype/contracts/guild-contracts";
+import type {
+	GuildContractMember,
+	GuildPickedContract,
+} from "@hype/contracts/guild-contracts";
 import {
 	GUILD_TOP_CONTRIBUTORS,
 	pickedGoal,
@@ -24,6 +27,7 @@ import {
 	type Medal,
 	medalFor,
 	minimumFor,
+	NEW_MEMBER_WAIT_MS,
 	qualifies,
 } from "@hype/contracts/guilds-rules";
 import {
@@ -113,6 +117,28 @@ interface RunLean {
 	userId: ObjectId;
 }
 
+/** A member now in the guild, and when they joined (ms). */
+export interface RosterEntry {
+	joinedAt: number;
+	userId: string;
+}
+
+/** Everyone now in the guild, with the time they joined. */
+export async function rosterOf(
+	guildId: ObjectId,
+	session?: Session
+): Promise<RosterEntry[]> {
+	const members = await GuildMemberModel.find(
+		{ guildId },
+		{ joinedAt: 1, userId: 1 },
+		session ? opts(session) : {}
+	).lean<{ joinedAt?: Date; userId: ObjectId }[]>();
+	return members.map((m) => ({
+		joinedAt: (m.joinedAt ?? new Date(0)).getTime(),
+		userId: String(m.userId),
+	}));
+}
+
 /** Runs of the week's picks that count, per the rules at the top. */
 async function countedRuns(
 	week: WeekLean,
@@ -120,27 +146,18 @@ async function countedRuns(
 	session?: Session
 ): Promise<RunLean[]> {
 	const s = session ? opts(session) : {};
-	const members = await GuildMemberModel.find(
-		{ guildId: week.guildId },
-		{ joinedAt: 1, userId: 1 },
-		s
-	).lean<{ joinedAt?: Date; userId: ObjectId }[]>();
+	const members = await rosterOf(week.guildId, session);
 	if (members.length === 0) {
 		return [];
 	}
-	const joined = new Map(
-		members.map((m) => [
-			String(m.userId),
-			(m.joinedAt ?? new Date(0)).getTime(),
-		])
-	);
+	const joined = new Map(members.map((m) => [m.userId, m.joinedAt]));
 	const earliest = Math.min(...week.picks.map((p) => p.pickedAt.getTime()));
 	const runs = await ContractRunModel.find(
 		{
 			acceptedAt: { $gte: new Date(earliest), $lt: new Date(untilMs) },
 			contractId: { $in: week.picks.map((p) => p.contractId) },
 			status: { $in: [...COUNTED_STATUSES] },
-			userId: { $in: members.map((m) => m.userId) },
+			userId: { $in: members.map((m) => oid(m.userId)) },
 		},
 		{ acceptedAt: 1, contractId: 1, score: 1, status: 1, userId: 1 },
 		s
@@ -254,18 +271,57 @@ export const toPlayer = (
 });
 
 /**
+ * Every member's part of one pick, most first: what counts (capped), what
+ * they added, and when a new member's runs start to count (null: they do).
+ */
+export function membersOf(
+	roster: RosterEntry[],
+	byUser: Map<string, number> | undefined,
+	goal: number,
+	cards: Map<string, UserCard>,
+	nowMs: number
+): GuildContractMember[] {
+	return roster
+		.map(({ joinedAt, userId }) => {
+			const raw = byUser?.get(userId) ?? 0;
+			const from = joinedAt + NEW_MEMBER_WAIT_MS;
+			return {
+				counted: countedPart(raw, goal),
+				countsFrom: from > nowMs ? iso(from) : null,
+				player: toPlayer(userId, cards.get(userId)),
+				raw,
+			};
+		})
+		.sort(
+			(a, b) =>
+				b.counted - a.counted ||
+				b.raw - a.raw ||
+				a.player.name.localeCompare(b.player.name)
+		);
+}
+
+/**
  * The week's picks with their bars, pinned first, then in pick order. `mine`
  * adds the viewer's own part; without it (a closed week) that part is null.
+ * `mine.roster` (the running week) adds every member's part (`membersOf`).
  */
 export async function toDtos(
 	week: WeekLean,
 	bars: Map<string, Bar>,
-	mine?: { raw: RawPoints; viewerId: string }
+	mine?: {
+		nowMs?: number;
+		raw: RawPoints;
+		roster?: RosterEntry[];
+		viewerId: string;
+	}
 ): Promise<GuildPickedContract[]> {
 	const ids = week.picks.map((p) => p.contractId);
+	const roster = mine?.roster;
+	const nowMs = mine?.nowMs ?? Date.now();
 	const userIds = [
 		...week.picks.map((p) => p.pickedById),
 		...[...bars.values()].flatMap((b) => b.top.map((t) => t.userId)),
+		...(roster ?? []).map((m) => oid(m.userId)),
 	];
 	const [infos, cards, tasks] = await Promise.all([
 		contractInfos(ids),
@@ -282,6 +338,13 @@ export async function toDtos(
 		const info: ContractInfo | undefined = infos.get(id);
 		const picker = cards.get(String(pick.pickedById));
 		const points = mine ? (mine.raw.get(id)?.get(mine.viewerId) ?? 0) : null;
+		const members =
+			roster && mine
+				? membersOf(roster, mine.raw.get(id), bar.goal, cards, nowMs)
+				: undefined;
+		const countsFrom = members?.find(
+			(m) => m.player.userId === mine?.viewerId
+		)?.countsFrom;
 		return [
 			{
 				cap: bar.cap,
@@ -292,10 +355,15 @@ export async function toDtos(
 				description: info?.description ?? "",
 				goal: bar.goal,
 				medal: bar.medal ?? null,
+				members,
 				mine:
 					points === null
 						? null
-						: { counted: countedPart(points, bar.goal), raw: points },
+						: {
+								counted: countedPart(points, bar.goal),
+								...(countsFrom ? { countsFrom } : {}),
+								raw: points,
+							},
 				minimum: bar.minimum,
 				name: info?.name || pick.name || "Contract",
 				pickedAt: pick.pickedAt.toISOString(),

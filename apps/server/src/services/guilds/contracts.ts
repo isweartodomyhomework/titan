@@ -29,6 +29,7 @@ import {
 	barsFrom,
 	iso,
 	pointsOf,
+	rosterOf,
 	toDtos,
 	type WeekLean,
 	weekRow,
@@ -90,7 +91,12 @@ export async function guildContractWeek(
 		? await pointsOf(week, Math.min(nowMs + 1, start + WEEK_MS))
 		: new Map();
 	const contracts = week
-		? await toDtos(week, barsFrom(week, raw), { raw, viewerId })
+		? await toDtos(week, barsFrom(week, raw), {
+				nowMs,
+				raw,
+				roster: await rosterOf(guild._id),
+				viewerId,
+			})
 		: [];
 	return {
 		canManage: guildCan(member.rank, "contracts"),

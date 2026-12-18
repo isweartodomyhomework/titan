@@ -46,7 +46,13 @@ interface WeekBody {
 		category: string;
 		contributors: number;
 		goal: number;
-		mine: { counted: number; raw: number } | null;
+		members?: {
+			counted: number;
+			countsFrom: string | null;
+			player: { userId: string };
+			raw: number;
+		}[];
+		mine: { counted: number; countsFrom?: string; raw: number } | null;
 		pinned: boolean;
 		progress: number;
 		tasks: string[];
@@ -324,6 +330,65 @@ describe("the viewer's own part", () => {
 			{ $set: { weekStart: new Date(pickedAt - WEEK_MS) } }
 		);
 		expect((await read(member, "contracts/last-week"))?.mine).toBeNull();
+	});
+
+	test("every member is listed with their part, and a new member with the time they start to count", async () => {
+		const { guild, member, officer, owner } = await crew();
+		const id = await staffContract();
+		const now = Date.now();
+		const pickedAt = weekStart(now);
+		await GuildMemberModel.updateMany(
+			{ guildId: guild.id },
+			{ $set: { joinedAt: new Date(pickedAt - 3 * 24 * HOUR) } }
+		);
+		await pickGuildContract(officer, guild.tag, id, pickedAt);
+		await ContractRunModel.create({
+			acceptedAt: new Date(pickedAt),
+			contractId: id,
+			status: "rewarded",
+			steamId: member.steamId,
+			userId: member.id,
+		});
+		// The owner joined two hours ago: their runs count 22 hours from now.
+		const joinedAt = now - 2 * HOUR;
+		await GuildMemberModel.updateOne(
+			{ guildId: guild.id, userId: owner.id },
+			{ $set: { joinedAt: new Date(joinedAt) } }
+		);
+		const res = await call("GET", `/${guild.tag}/contracts`, member);
+		const [contract] = ((await res.json()) as WeekBody).contracts;
+		const members = contract?.members ?? [];
+		expect(members.map((m) => m.player.userId).sort()).toEqual(
+			[member.id, officer.id, owner.id].sort()
+		);
+		const [first] = members;
+		expect(first?.player.userId).toBe(member.id);
+		expect(first?.raw).toBe(100);
+		expect(first?.counted).toBe(countedPart(100, contract?.goal ?? 0));
+		expect(first?.countsFrom).toBeNull();
+		const late = members.find((m) => m.player.userId === owner.id);
+		expect(late?.counted).toBe(0);
+		expect(late?.countsFrom).toBe(new Date(joinedAt + 24 * HOUR).toISOString());
+		expect(
+			members.find((m) => m.player.userId === officer.id)?.countsFrom
+		).toBeNull();
+		// The owner's own card says when their runs start to count.
+		const ownerView = await call("GET", `/${guild.tag}/contracts`, owner);
+		const [theirs] = ((await ownerView.json()) as WeekBody).contracts;
+		expect(theirs?.mine).toEqual({
+			counted: 0,
+			countsFrom: new Date(joinedAt + 24 * HOUR).toISOString(),
+			raw: 0,
+		});
+		expect(contract?.mine).toEqual({ counted: first?.counted ?? -1, raw: 100 });
+
+		await GuildContractWeekModel.updateOne(
+			{ guildId: guild.id },
+			{ $set: { weekStart: new Date(pickedAt - WEEK_MS) } }
+		);
+		const last = await call("GET", `/${guild.tag}/contracts/last-week`, member);
+		const [closed] = ((await last.json()) as WeekBody).contracts;
+		expect(closed?.members).toBeUndefined();
 	});
 });
 

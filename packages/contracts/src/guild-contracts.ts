@@ -40,6 +40,21 @@ export type GuildContractContributor = z.infer<
 	typeof guildContractContributorSchema
 >;
 
+/** One member's part of a picked contract in the running week. */
+export const guildContractMemberSchema = z.object({
+	/** Points that count, stopped at the cap. */
+	counted: z.number().int(),
+	/**
+	 * When this member's runs start to count: 24 hours after they joined
+	 * (NEW_MEMBER_WAIT_MS). Null once they count.
+	 */
+	countsFrom: z.string().nullable(),
+	player: guildPlayerSchema,
+	/** Points before the cap. */
+	raw: z.number().int(),
+});
+export type GuildContractMember = z.infer<typeof guildContractMemberSchema>;
+
 /** One picked contract and the guild's bar on it. */
 export const guildPickedContractSchema = z.object({
 	/** Side job or story job: which part of the contract board it is from. */
@@ -56,11 +71,21 @@ export const guildPickedContractSchema = z.object({
 	/** Highest medal reached; null below bronze. */
 	medal: medalEnum.nullable(),
 	/**
+	 * Every member now in the guild with their part, most first. Only for the
+	 * running week: last week's results keep the best contributors (`top`).
+	 */
+	members: z.array(guildContractMemberSchema).optional(),
+	/**
 	 * The viewer's own part: `counted` stops at the cap, `raw` does not. Null
 	 * in last week's results, which keep the best contributors only.
+	 * `countsFrom`: a new member's runs start to count then (absent: they do).
 	 */
 	mine: z
-		.object({ counted: z.number().int(), raw: z.number().int() })
+		.object({
+			counted: z.number().int(),
+			countsFrom: z.string().optional(),
+			raw: z.number().int(),
+		})
 		.nullable(),
 	/** What a member must add to count as a qualified contributor (2%). */
 	minimum: z.number().int(),

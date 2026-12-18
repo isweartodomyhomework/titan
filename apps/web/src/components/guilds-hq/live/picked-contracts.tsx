@@ -24,6 +24,7 @@ import { MedalBar } from "../hq/medal-bar";
 import { ShareBar } from "../hq/share-bar";
 import { PlayerFace } from "../parts";
 import { amount, MEDAL_NAMES } from "../words";
+import { ContractMembersButton, MyCountdown } from "./contract-members";
 
 const CATEGORY_ICONS: Record<GuildPickedContract["category"], LucideIcon> = {
 	class: AwardIcon,
@@ -80,7 +81,10 @@ function PinMark({
 	) : null;
 }
 
-/** Best contributors and how many members added, with who picked it. */
+/**
+ * Best contributors and how many members added, with who picked it, and (in
+ * the running week) the button to every member's part.
+ */
 export function ContractContributors({
 	contract,
 	members,
@@ -91,9 +95,10 @@ export function ContractContributors({
 	const pick = contract.pickedBy ? ` · ${contract.pickedBy.name}'s pick` : "";
 	if (contract.top.length === 0) {
 		return (
-			<p className="text-muted-foreground text-xs">
-				Nobody has added yet{pick}
-			</p>
+			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+				<p className="text-muted-foreground">Nobody has added yet{pick}</p>
+				<ContractMembersButton contract={contract} />
+			</div>
 		);
 	}
 	return (
@@ -113,8 +118,9 @@ export function ContractContributors({
 					</li>
 				))}
 			</ol>
-			<span className="text-muted-foreground tabular-nums">
+			<span className="flex items-center gap-2 text-muted-foreground tabular-nums">
 				{contract.contributors} of {members} added{pick}
+				<ContractMembersButton contract={contract} />
 			</span>
 		</div>
 	);
@@ -209,6 +215,9 @@ export function PickedContractCard({
 						counted={contract.mine.counted}
 						unit="points"
 					/>
+				) : null}
+				{contract.mine?.countsFrom ? (
+					<MyCountdown countsFrom={contract.mine.countsFrom} />
 				) : null}
 				<ContractContributors contract={contract} members={members} />
 			</div>
