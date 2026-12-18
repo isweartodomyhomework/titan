@@ -1,0 +1,139 @@
+"use client";
+
+// The live preview of the In-game card on /settings/plus. "Screen": the chat
+// line with your tag, the level HUD and the target HUD in your colour, as the
+// Titan plugins print them (components/tf2-scene/screen/lines.ts). "Trail":
+// your merc running with your Titan+ trail (components/tf2-scene/merc). It
+// turns to the trail when a trail setting changes.
+import type { PlayerSettingsResponse } from "@hype/contracts/player-settings";
+import { useEffect, useRef, useState } from "react";
+
+import { LazyMercScene } from "@/components/tf2-scene/merc/lazy-merc-scene";
+import type { TrailType } from "@/components/tf2-scene/merc/trail";
+import {
+	hudColor,
+	levelHudLines,
+	SHOWN_PREFIXES,
+	sayLineRuns,
+	type Team,
+	targetHudLines,
+} from "@/components/tf2-scene/screen/lines";
+import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
+import { Tf2Screen } from "@/components/tf2-scene/screen/tf2-screen";
+import { optionLabel } from "@/lib/player-settings";
+
+export interface InGamePlayer {
+	level: number;
+	name: string;
+	plus: boolean;
+	/** XP for the level HUD bar, when known. */
+	score: number | null;
+	/** The profile status line, shown in the target HUD. */
+	status: string;
+}
+
+const VIEWS = [
+	{ id: "screen", label: "Chat and HUD" },
+	{ id: "trail", label: "Trail" },
+] as const;
+
+export function InGamePreview({
+	player,
+	values,
+}: {
+	player: InGamePlayer;
+	values: PlayerSettingsResponse["values"];
+}) {
+	const [team, setTeam] = useState<Team>("red");
+	const [view, setView] = useState<"screen" | "trail">("screen");
+	const trailType = Number(values.trailType) as TrailType;
+	const trailColor = String(values.trailColor);
+	const trailKey = `${trailType}:${trailColor}`;
+	const lastTrail = useRef(trailKey);
+	useEffect(() => {
+		if (lastTrail.current !== trailKey) {
+			lastTrail.current = trailKey;
+			setView("trail");
+		}
+	}, [trailKey]);
+	const prefix = Number(values.chatPrefix);
+	const color = hudColor(player.plus, String(values.targetHudColor));
+	const chat = sayLineRuns(
+		{
+			customTag: String(values.customTitle),
+			customTagColor: String(values.customTitleColor),
+			level: player.level,
+			name: player.name,
+			plus: player.plus,
+			prefix,
+			team,
+		},
+		"gg"
+	);
+	const level =
+		player.score === null
+			? []
+			: levelHudLines({
+					level: player.level,
+					mode: Number(values.levelHud),
+					percent: Boolean(values.levelHudPercent),
+					plus: player.plus,
+					score: player.score,
+				});
+	const target = values.targetHud
+		? targetHudLines({
+				level: player.level,
+				plus: player.plus,
+				status: player.status,
+			})
+		: [];
+	return (
+		<div className="space-y-2">
+			{/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a form field */}
+			<div
+				aria-label="Preview"
+				className="flex gap-1 rounded-lg bg-muted p-1"
+				role="group"
+			>
+				{VIEWS.map((option) => (
+					<button
+						aria-pressed={view === option.id}
+						className="h-7 flex-1 rounded-md font-medium text-muted-foreground text-xs aria-pressed:bg-background aria-pressed:text-foreground"
+						key={option.id}
+						onClick={() => setView(option.id)}
+						type="button"
+					>
+						{option.label}
+					</button>
+				))}
+			</div>
+			{view === "screen" ? (
+				<Tf2Screen
+					chat={[chat]}
+					label="In-game preview: your chat line, level HUD and target HUD"
+					levelHud={{ color, lines: level }}
+					targetHud={{ color, lines: target }}
+				/>
+			) : (
+				<LazyMercScene
+					team={team}
+					trail={{ color: trailColor, type: trailType }}
+				/>
+			)}
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<p className="text-muted-foreground text-xs">
+					{view === "screen"
+						? "Top left is your level HUD. Teammates aiming at you see the middle text."
+						: "Your trail as everyone on the server sees it. It lasts 3 seconds."}
+				</p>
+				<TeamToggle onChange={setTeam} team={team} />
+			</div>
+			{SHOWN_PREFIXES.has(prefix) ? null : (
+				<p className="text-muted-foreground text-xs">
+					Your {optionLabel("chatPrefix", prefix)} prefix is left out here: it
+					comes from live game stats.
+				</p>
+			)}
+		</div>
+	);
+}

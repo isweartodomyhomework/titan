@@ -1,0 +1,352 @@
+"use client";
+
+// The /plus "Try it" stage: pick a perk and see it the way the game draws it,
+// before you buy. Chat and HUD perks show on Scene A (the TF2 screen, with the
+// text the Titan plugins print), Trails+ on Scene B (your merc running), the
+// name colour as the website shows it. Signed out, the name is "You" on RED.
+import { cn } from "@hype/ui/lib/utils";
+import { type ReactNode, useState } from "react";
+import { LazyMercScene } from "@/components/tf2-scene/merc/lazy-merc-scene";
+import {
+	TRAIL_TYPE_NAMES,
+	type TrailType,
+} from "@/components/tf2-scene/merc/trail";
+import {
+	fakeItemRuns,
+	hudColor,
+	ITEM_QUALITIES,
+	sayLineRuns,
+	type Team,
+	targetHudLines,
+} from "@/components/tf2-scene/screen/lines";
+import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
+import { Tf2Screen } from "@/components/tf2-scene/screen/tf2-screen";
+import { useMe } from "@/hooks/use-me";
+import { nameColorStyle } from "@/lib/name-color";
+import {
+	ChipField,
+	ColourField,
+	METHOD_OPTIONS,
+	QUALITY_OPTIONS,
+	TextField,
+} from "./plus-try-options";
+import { type PlusSkin, SKIN_OPTIONS, SkinStage } from "./plus-try-skins";
+
+/** The perks with a preview, by their title in plus-perks.ts. */
+export const TRY_GROUPS = [
+	{
+		perks: ["Exclusive tag", "Custom tag", "Fake item messages"],
+		title: "Chat",
+	},
+	{ perks: ["Exclusive HUD status", "Target HUD"], title: "HUD" },
+	{ perks: ["Trails+", "Player skins"], title: "On your merc" },
+	{ perks: ["Name color"], title: "Website" },
+] as const;
+
+export type TryPerk = (typeof TRY_GROUPS)[number]["perks"][number];
+
+export const TRY_PERKS: ReadonlySet<string> = new Set(
+	TRY_GROUPS.flatMap((group) => group.perks)
+);
+
+/** The perks whose look depends on your team. */
+const TEAM_PERKS: ReadonlySet<string> = new Set(TRY_GROUPS[0].perks);
+
+interface Look {
+	fakeItem: string;
+	fakeMethod: string;
+	fakeQuality: string;
+	hudColor: string;
+	nameColor: string;
+	skin: PlusSkin;
+	tag: string;
+	tagColor: string;
+	trailColor: string;
+	trailType: TrailType;
+}
+
+/** trail.sp's types without "Disable": the ones that draw a trail. */
+const TRAIL_TYPE_OPTIONS = ([1, 2, 3] as const).map((type) => ({
+	label: TRAIL_TYPE_NAMES[type],
+	value: String(type),
+}));
+
+const START: Look = {
+	fakeItem: "Golden Frying Pan",
+	fakeMethod: "has found:",
+	fakeQuality: "Strange",
+	hudColor: "CF7336",
+	nameColor: "FF69B4",
+	skin: "Horseless Headless Horsemann",
+	tag: "Supporter",
+	tagColor: "E7B53B",
+	trailColor: "E7B53B",
+	trailType: 1,
+};
+
+function PerkList({
+	onPick,
+	perk,
+}: {
+	onPick: (perk: TryPerk) => void;
+	perk: TryPerk;
+}) {
+	return (
+		<nav
+			aria-label="Perks to try"
+			className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0"
+		>
+			{TRY_GROUPS.map((group) => (
+				<div className="contents lg:block lg:space-y-1" key={group.title}>
+					<p className="hidden font-medium text-muted-foreground text-xs uppercase tracking-wide lg:block">
+						{group.title}
+					</p>
+					{group.perks.map((title) => (
+						<button
+							aria-pressed={title === perk}
+							className="inline-flex h-9 shrink-0 items-center rounded-lg bg-muted px-3 font-medium text-muted-foreground text-sm hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background lg:flex lg:w-full"
+							key={title}
+							onClick={() => onPick(title)}
+							type="button"
+						>
+							{title}
+						</button>
+					))}
+				</div>
+			))}
+		</nav>
+	);
+}
+
+export function PlusTry({
+	onPick,
+	perk,
+}: {
+	onPick: (perk: TryPerk) => void;
+	perk: TryPerk;
+}) {
+	const { data: me } = useMe();
+	const [team, setTeam] = useState<Team>("red");
+	const [look, setLook] = useState<Look>(START);
+	const set = (key: keyof Look) => (value: string) =>
+		setLook((now) => ({ ...now, [key]: value }));
+
+	const name = me?.profile?.name ?? "You";
+	const level = me?.level ?? 1;
+	const player = { level, name, plus: true, prefix: 1, team };
+	const quality =
+		ITEM_QUALITIES.find((entry) => entry.label === look.fakeQuality) ??
+		ITEM_QUALITIES[0];
+
+	const hud = hudColor(true, perk === "Target HUD" ? look.hudColor : "");
+	const target = targetHudLines({ level, plus: true, status: "" });
+
+	let scene: ReactNode = null;
+	let options: ReactNode = null;
+	let caption = "";
+	switch (perk) {
+		case "Exclusive tag":
+			scene = (
+				<Tf2Screen
+					chat={[sayLineRuns(player, "gg")]}
+					label="Your chat line with the Titan+ heart"
+				/>
+			);
+			caption = "The pink heart in front of your name, on every server.";
+			break;
+		case "Custom tag":
+			scene = (
+				<Tf2Screen
+					chat={[
+						sayLineRuns(
+							{ ...player, customTag: look.tag, customTagColor: look.tagColor },
+							"gg"
+						),
+					]}
+					label="Your chat line with your custom tag"
+				/>
+			);
+			options = (
+				<>
+					<TextField
+						id="plus-try-tag"
+						label="Tag (!tag)"
+						maxLength={32}
+						onChange={set("tag")}
+						value={look.tag}
+					/>
+					<ColourField
+						label="Tag colour (!tcolor)"
+						onChange={set("tagColor")}
+						value={look.tagColor}
+					/>
+				</>
+			);
+			caption = "Your tag sits between the heart and your name.";
+			break;
+		case "Fake item messages":
+			scene = (
+				<Tf2Screen
+					chat={[
+						fakeItemRuns({
+							item: look.fakeItem,
+							method: look.fakeMethod,
+							name,
+							qualityColor: quality?.color ?? "#B2B2B2",
+							team,
+						}),
+					]}
+					label="A fake item message in chat"
+				/>
+			);
+			options = (
+				<>
+					<TextField
+						id="plus-try-item"
+						label="Item"
+						maxLength={64}
+						onChange={set("fakeItem")}
+						value={look.fakeItem}
+					/>
+					<ChipField
+						label="How you got it"
+						onChange={set("fakeMethod")}
+						options={METHOD_OPTIONS}
+						value={look.fakeMethod}
+					/>
+					<ChipField
+						label="Quality"
+						onChange={set("fakeQuality")}
+						options={QUALITY_OPTIONS}
+						value={look.fakeQuality}
+					/>
+				</>
+			);
+			caption = "Everyone on the server sees it, just like a real drop.";
+			break;
+		case "Exclusive HUD status":
+		case "Target HUD":
+			scene = (
+				<Tf2Screen
+					label="The target HUD teammates see when they aim at you"
+					targetHud={{ color: hud, lines: target }}
+				/>
+			);
+			if (perk === "Target HUD") {
+				options = (
+					<ColourField
+						label="HUD colour (!hudcolor)"
+						onChange={set("hudColor")}
+						value={look.hudColor}
+					/>
+				);
+			}
+			caption =
+				perk === "Target HUD"
+					? "Teammates aiming at you see your level in your colour."
+					: "Teammates aiming at you see Titan+ as your rank.";
+			break;
+		case "Trails+":
+			scene = (
+				<LazyMercScene
+					team={team}
+					trail={{ color: look.trailColor, type: look.trailType }}
+				/>
+			);
+			options = (
+				<>
+					<ChipField
+						label="Trail (!ctrail)"
+						onChange={(type) =>
+							setLook((now) => ({
+								...now,
+								trailType: Number(type) as TrailType,
+							}))
+						}
+						options={TRAIL_TYPE_OPTIONS}
+						value={String(look.trailType)}
+					/>
+					<ColourField
+						label="Trail colour (!ctc)"
+						onChange={set("trailColor")}
+						value={look.trailColor}
+					/>
+				</>
+			);
+			caption =
+				"Your trail follows you for 3 seconds, as everyone on the server sees it.";
+			break;
+		case "Player skins":
+			scene = <SkinStage skin={look.skin} team={team} />;
+			options = (
+				<ChipField
+					label="Titan+ skins (!skins)"
+					onChange={(skin) => setLook((now) => ({ ...now, skin }))}
+					options={SKIN_OPTIONS}
+					value={look.skin}
+				/>
+			);
+			caption =
+				"Your class turns into this model and keeps its own moves. Pick one per class.";
+			break;
+		default:
+			scene = (
+				<div className="flex min-h-40 w-full flex-col items-center justify-center gap-1 rounded-xl bg-muted px-6 py-10 text-center">
+					<span
+						className="font-semibold text-2xl"
+						style={nameColorStyle(look.nameColor)}
+					>
+						{name}
+					</span>
+					<span className="text-muted-foreground text-sm">
+						Your name on the website
+					</span>
+				</div>
+			);
+			options = (
+				<ColourField
+					label="Name colour"
+					onChange={set("nameColor")}
+					value={look.nameColor}
+				/>
+			);
+			caption =
+				"Shown on the website only. In game your name keeps its team colour.";
+	}
+
+	return (
+		<section
+			aria-labelledby="plus-try-title"
+			className="mb-8 scroll-mt-20"
+			id="try"
+		>
+			<h2 className="font-semibold text-lg" id="plus-try-title">
+				Try it
+			</h2>
+			<p className="text-muted-foreground text-sm">
+				Each perk as the game shows it. Pick one and change it.
+			</p>
+			<div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+				<div className="min-w-0 space-y-2 lg:col-start-1 lg:row-start-1">
+					{scene}
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<p className="text-muted-foreground text-xs">{caption}</p>
+						{TEAM_PERKS.has(perk) ||
+						perk === "Trails+" ||
+						(perk === "Player skins" && look.skin === "Skeleton") ? (
+							<TeamToggle onChange={setTeam} team={team} />
+						) : null}
+					</div>
+				</div>
+				<div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+					<PerkList onPick={onPick} perk={perk} />
+				</div>
+				{options ? (
+					<div className={cn("min-w-0 space-y-4 lg:col-start-1")}>
+						{options}
+					</div>
+				) : null}
+			</div>
+		</section>
+	);
+}

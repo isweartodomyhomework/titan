@@ -1,0 +1,79 @@
+"use client";
+
+// The one in-game preview of an item, the same in the hover card, the shop
+// dialog, the inventory inspect window and the market item page: the sound
+// player, the chat box or the text item in its game spot, as
+// itemPreviewKind decides. Kinds with no preview render nothing, and their
+// places show the normal picture and no Preview button.
+import { cn } from "@hype/ui/lib/utils";
+
+import { plainText } from "@/components/name-tags/coloured-text";
+import { itemSound } from "@/lib/item-sounds";
+
+import { EffectPreview } from "../effect-preview";
+import { ChatPreview } from "./chat-preview";
+import { itemPreviewKind, soundWhen } from "./item-preview-kind";
+import { type PreviewItem, previewNameColor } from "./preview-data";
+import { SoundPreview } from "./sound-preview";
+
+/** The game's dark panel the full previews sit on, in both site themes. */
+const PANEL = "rounded-lg bg-[#2a241e] p-3 text-[#fbeccb]";
+
+/**
+ * The preview of an item whose fields are already filled (useItemPreview).
+ * `compact` is the hover card's: no panel of its own and no extra lines.
+ */
+export function ItemPreview({
+	item,
+	compact = false,
+	accent,
+	className,
+}: {
+	item: PreviewItem;
+	compact?: boolean;
+	/** Colour of a sound's played part; the quality colour by default. */
+	accent?: string;
+	className?: string;
+}) {
+	const kind = item.tf2 ? "none" : itemPreviewKind(item);
+	if (kind === "sound") {
+		const sound = itemSound(item.type, item.function);
+		if (!sound) {
+			return null;
+		}
+		const player = (
+			<SoundPreview
+				accent={accent ?? previewNameColor(item)}
+				name={plainText(item.name)}
+				sound={sound}
+			/>
+		);
+		if (compact) {
+			return player;
+		}
+		const when = soundWhen(item.type);
+		return (
+			<div className={cn(PANEL, "grid gap-2", className)}>
+				{player}
+				{when ? <p className="text-[#a59a86] text-xs">{when}</p> : null}
+			</div>
+		);
+	}
+	if (kind === "chat") {
+		const chat = { function: item.function, name: item.name, type: item.type };
+		return compact ? (
+			<ChatPreview item={chat} />
+		) : (
+			<div className={cn(PANEL, className)}>
+				<ChatPreview item={chat} />
+			</div>
+		);
+	}
+	if (kind === "effect") {
+		const effect = (
+			<EffectPreview item={{ fn: item.function, type: item.type }} />
+		);
+		return className ? <div className={className}>{effect}</div> : effect;
+	}
+	return null;
+}

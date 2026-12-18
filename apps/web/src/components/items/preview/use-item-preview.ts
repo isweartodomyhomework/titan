@@ -1,0 +1,36 @@
+"use client";
+
+// Which in-game preview an item gets, apart from the preview itself
+// (ItemPreview): places that only need the Preview button read this and load
+// the preview when it opens.
+import { useQuery } from "@tanstack/react-query";
+
+import { CATALOG_STALE_MS, catalogItemKey, fetchCatalogItem } from "./catalog";
+import {
+	type ItemPreviewKind,
+	itemPreviewKind,
+	typeMayPreview,
+} from "./item-preview-kind";
+import { mergeCatalog, needsCatalog, type PreviewItem } from "./preview-data";
+
+/** The item with the fields its place did not have read from the catalog. */
+export function useCatalogFill(item: PreviewItem, enabled = true): PreviewItem {
+	const itemId = item.itemId ?? "";
+	const { data } = useQuery({
+		enabled: enabled && needsCatalog(item),
+		queryFn: () => fetchCatalogItem(itemId),
+		queryKey: catalogItemKey(itemId),
+		staleTime: CATALOG_STALE_MS,
+	});
+	return mergeCatalog(item, data);
+}
+
+/** The filled item and which preview it gets ("none": no Preview button). */
+export function useItemPreview(given: PreviewItem): {
+	item: PreviewItem;
+	kind: ItemPreviewKind;
+} {
+	// Only a type that can preview needs its function from the catalog.
+	const item = useCatalogFill(given, typeMayPreview(given.type));
+	return { item, kind: item.tf2 ? "none" : itemPreviewKind(item) };
+}

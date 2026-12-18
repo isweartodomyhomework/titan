@@ -10,8 +10,9 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
-import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
+import { ItemPreview } from "@/components/items/preview/item-preview";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { feeWords } from "@/components/market/sell/sell-now-offer";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -24,7 +25,8 @@ import type { MarketViewer } from "./types";
 
 /**
  * Top of the item page: the shared detail hero in the item's quality
- * colour, the item beside its name, the lowest price and the main actions. `cheapest` is the cheapest credit listing the viewer can
+ * colour, the item beside its name and its in-game preview, the lowest
+ * price and the main actions. `cheapest` is the cheapest credit listing the viewer can
  * buy (not their own); without one there is nothing to buy right now.
  * `count` is null while the listings are unknown (their read failed): the
  * hero then claims neither a price nor "not for sale".
@@ -57,6 +59,9 @@ export function ItemHero({
 	sellHref?: Route;
 }) {
 	const frame = itemFrame(item.quality);
+	// The item's in-game preview (the same one the shop dialog and the
+	// inspect window show); nothing for items without one.
+	const preview = useItemPreview(fromMarketItem(item));
 	const name = [item.quality, plainText(item.name)].filter(Boolean).join(" ");
 	return (
 		<DetailHero
@@ -170,12 +175,7 @@ export function ItemHero({
 					{item.description.replaceAll("\\n", "\n")}
 				</p>
 			) : null}
-			<ItemSoundPlayer
-				className="mt-3 max-w-md"
-				item={fromMarketItem(item)}
-				name={plainText(item.name)}
-				quality={item.quality}
-			/>
+			<ItemPreview className="mt-3 max-w-md" item={preview.item} />
 		</DetailHero>
 	);
 }

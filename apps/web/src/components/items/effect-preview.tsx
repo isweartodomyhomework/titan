@@ -12,6 +12,8 @@ import { type EffectItem, effectItemOf } from "./effect-art";
 /** TF2 chat colours as the Titan plugins print them (titan-chat). */
 const RED_NAME = "#b8383b";
 const CHAT_TEXT = "#fbeccb";
+/** titan-chat prints the " : " and the message in white (format.sp C_WHITE). */
+const CHAT_WHITE = "#ffffff";
 const SAMPLE_MESSAGE = "gg";
 
 function Line({ children }: { children: ReactNode }) {
@@ -39,7 +41,7 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 			scene = (
 				<Line>
 					<You /> {shown}{" "}
-					<span style={{ color: CHAT_TEXT }}>{SAMPLE_MESSAGE}</span>
+					<span style={{ color: CHAT_WHITE }}>{SAMPLE_MESSAGE}</span>
 				</Line>
 			);
 			break;
@@ -48,7 +50,7 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 			scene = (
 				<Line>
 					{shown} <You />
-					<span style={{ color: CHAT_TEXT }}> : {SAMPLE_MESSAGE}</span>
+					<span style={{ color: CHAT_WHITE }}> : {SAMPLE_MESSAGE}</span>
 				</Line>
 			);
 			break;
@@ -84,7 +86,7 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 					</div>
 					<Line>
 						<You />
-						<span style={{ color: CHAT_TEXT }}> : {text}</span>
+						<span style={{ color: CHAT_WHITE }}> : {text}</span>
 					</Line>
 				</div>
 			);

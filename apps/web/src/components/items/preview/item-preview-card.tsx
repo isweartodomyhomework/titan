@@ -3,22 +3,16 @@
 // The item preview card, drawn like TF2's in-game item tooltip: a larger
 // render, the name in its quality colour, the level and type line, the
 // attributes in TF2's colours (blue does, red harms, grey tells), the item's
-// own description, and how it looks or sounds in game. Fields the place
+// own description, and how it looks or sounds in game (the compact
+// ItemPreview, the same choice as the dialogs make). Fields the place
 // showing the item did not have are read from the item catalog.
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
-import { useQuery } from "@tanstack/react-query";
 import type { CSSProperties } from "react";
 
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
-import { itemSound } from "@/lib/item-sounds";
-import { effectItemOf } from "../effect-art";
-import { EffectPreview } from "../effect-preview";
 import { ItemImg } from "../item-image";
-import { CATALOG_STALE_MS, catalogItemKey, fetchCatalogItem } from "./catalog";
-import { ChatPreview, isChatItem } from "./chat-preview";
+import { ItemPreview } from "./item-preview";
 import {
-	mergeCatalog,
-	needsCatalog,
 	type PreviewItem,
 	previewDescription,
 	previewKindLine,
@@ -26,18 +20,7 @@ import {
 	previewNameColor,
 	previewTitle,
 } from "./preview-data";
-import { SoundPreview } from "./sound-preview";
-
-function useCatalogFill(item: PreviewItem): PreviewItem {
-	const itemId = item.itemId ?? "";
-	const { data } = useQuery({
-		enabled: needsCatalog(item),
-		queryFn: () => fetchCatalogItem(itemId),
-		queryKey: catalogItemKey(itemId),
-		staleTime: CATALOG_STALE_MS,
-	});
-	return mergeCatalog(item, data);
-}
+import { useCatalogFill } from "./use-item-preview";
 
 function Render({ item }: { item: PreviewItem }) {
 	if (item.tf2) {
@@ -85,35 +68,6 @@ function LineText({ text }: { text: string }) {
 	);
 }
 
-/** How the item looks or sounds in game, when it is that kind of item. */
-export function ItemInGame({
-	item,
-	accent,
-}: {
-	item: PreviewItem;
-	accent: string;
-}) {
-	const sound = itemSound(item.type, item.function);
-	if (sound) {
-		return (
-			<SoundPreview accent={accent} name={plainText(item.name)} sound={sound} />
-		);
-	}
-	const chat = {
-		function: item.function,
-		name: item.name,
-		type: item.type,
-	};
-	if (isChatItem(chat)) {
-		return <ChatPreview item={chat} />;
-	}
-	const effect = { fn: item.function, type: item.type };
-	if (effectItemOf(effect)) {
-		return <EffectPreview item={effect} />;
-	}
-	return null;
-}
-
 export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const item = useCatalogFill(given);
 	const color = previewNameColor(item);
@@ -148,7 +102,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			{description ? <p className="item-tip-desc">{description}</p> : null}
 			{item.extra ? <div className="item-tip-extra">{item.extra}</div> : null}
 			<div className="item-tip-game empty:hidden">
-				<ItemInGame accent={color} item={item} />
+				<ItemPreview accent={color} compact item={item} />
 			</div>
 		</div>
 	);

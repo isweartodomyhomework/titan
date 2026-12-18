@@ -1,0 +1,87 @@
+/*
+ * Scene A (components/tf2-scene/screen): a TF2 screen for the Titan+
+ * previews, drawn like the game in both site themes. Sizes are TF2 HUD units:
+ * the screen is 480 units high and 853 wide (16:9). --u follows the frame
+ * width, but never gets so small that the 12-unit text is unreadable: a
+ * narrow frame then shows the left part of the screen, at full height.
+ * Imported by index.css.
+ */
+
+.tf2-screen {
+	width: 100%;
+	margin: 0;
+	container-type: inline-size;
+}
+
+.tf2-screen-view {
+	--u: clamp(0.85px, 100cqw / 853.33, 3px);
+	position: relative;
+	width: 100%;
+	height: calc(480 * var(--u));
+	overflow: hidden;
+	color: #fff;
+	user-select: none;
+	background: #6b8fb0 url("/hud/tf2/maps/2fort.webp") center / cover no-repeat;
+	border-radius: 12px;
+}
+
+/* SourceMod HUD text: Verdana 12 with the game's drop shadow. */
+.tf2-screen-hud {
+	position: absolute;
+	margin: 0;
+	font-family: Verdana, Geneva, sans-serif;
+	font-size: calc(12 * var(--u));
+	font-weight: 900;
+	line-height: 1.25;
+	white-space: pre;
+	text-shadow: calc(1 * var(--u)) calc(1 * var(--u)) 0 rgb(0 0 0 / 0.9);
+}
+
+/* HudChat: x 10, y 275, 320 by 120; lines stack up from the bottom. */
+.tf2-screen-chat {
+	position: absolute;
+	top: calc(275 * var(--u));
+	left: calc(10 * var(--u));
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	width: min(calc(320 * var(--u)), calc(100% - 20 * var(--u)));
+	height: calc(120 * var(--u));
+	/* The chat box as TF2 draws it while you type: a dark see-through panel. */
+	padding: calc(4 * var(--u)) calc(6 * var(--u));
+	overflow: hidden;
+	background: rgb(0 0 0 / 0.45);
+	border-radius: calc(4 * var(--u));
+}
+/* Player skins: the model in front of the same 2Fort view, dimmed. */
+.tf2-skin-stage {
+	position: relative;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	min-height: 260px;
+	max-height: 440px;
+	aspect-ratio: 16 / 9;
+	margin: 0;
+	overflow: hidden;
+	background:
+		linear-gradient(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.35)),
+		#6b8fb0 url("/hud/tf2/maps/2fort.webp") center / cover;
+	border-radius: 12px;
+}
+.tf2-skin-stage-model {
+	width: auto;
+	height: 88%;
+	margin-bottom: 4%;
+	object-fit: contain;
+	filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.45));
+}
+.tf2-screen-chat-line {
+	margin: 0;
+	font-family: Verdana, Geneva, sans-serif;
+	font-size: calc(12 * var(--u));
+	font-weight: 700;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+	text-shadow: calc(1 * var(--u)) calc(1 * var(--u)) 0 rgb(0 0 0 / 0.9);
+}

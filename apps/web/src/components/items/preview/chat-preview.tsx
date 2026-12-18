@@ -14,8 +14,8 @@ import { nameTagText } from "./preview-data";
 /** titan-chat's team colours (globals.sp C_TEAM_RED, C_TEAM_BLU). */
 const TEAM_RED = "#B8383B";
 const TEAM_BLU = "#5885A2";
-/** TF2's default chat text colour. */
-const CHAT_TEXT = "#FBECCB";
+/** titan-chat prints the " : " and the message in white (format.sp C_WHITE). */
+const CHAT_TEXT = "#FFFFFF";
 
 const HEX6 = /^#?([0-9a-f]{6})$/i;
 const TWO_HEX = /^#?([0-9a-f]{6}),#?([0-9a-f]{6})$/i;

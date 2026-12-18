@@ -10,7 +10,7 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Progress } from "@hype/ui/components/progress";
-import { TrophyIcon } from "lucide-react";
+import { PlayIcon, TrophyIcon } from "lucide-react";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CardArt } from "@/components/site/card-art";
@@ -54,7 +54,17 @@ export function GoalCard({ goal }: { goal: PlusPage["goal"] }) {
 	);
 }
 
-export function PerkGrid({ perks }: { perks: Perk[] }) {
+export function PerkGrid({
+	onTry,
+	perks,
+	tryable,
+}: {
+	/** Show this perk in the "Try it" stage. */
+	onTry?: (title: string) => void;
+	perks: Perk[];
+	/** Titles that have a preview. */
+	tryable?: ReadonlySet<string>;
+}) {
 	return (
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{perks.map((p) => (
@@ -68,9 +78,23 @@ export function PerkGrid({ perks }: { perks: Perk[] }) {
 						<p className="mt-1 text-muted-foreground text-xs">
 							{p.description}
 						</p>
-						{p.command ? (
-							<p className="mt-1.5 font-mono text-xs">{p.command}</p>
-						) : null}
+						<div className="mt-1.5 flex flex-wrap items-center gap-2">
+							{p.command ? (
+								<span className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-xs">
+									{p.command}
+								</span>
+							) : null}
+							{onTry && tryable?.has(p.title) ? (
+								<button
+									className="inline-flex items-center gap-1 rounded-md font-medium text-primary text-xs hover:underline"
+									onClick={() => onTry(p.title)}
+									type="button"
+								>
+									<PlayIcon aria-hidden className="size-3" />
+									Try it
+								</button>
+							) : null}
+						</div>
 					</div>
 				</div>
 			))}

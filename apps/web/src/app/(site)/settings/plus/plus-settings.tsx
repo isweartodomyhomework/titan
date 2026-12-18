@@ -42,6 +42,7 @@ import {
 	useSettings,
 } from "@/components/core/use-settings";
 import { QueryError } from "@/components/site/query-state";
+import { useMe } from "@/hooks/use-me";
 import { formatDate } from "@/lib/format";
 import {
 	type ListedSetting,
@@ -52,6 +53,8 @@ import {
 } from "@/lib/player-settings";
 import { settingAnchor } from "@/lib/settings-index";
 import { toast } from "@/lib/toast";
+
+import { InGamePreview } from "./in-game-preview";
 
 const PLUS_SETTINGS = settingsIn("plus");
 const IN_GAME = PLUS_SETTINGS.filter(({ usedBy }) => usedBy.includes("game"));
@@ -183,15 +186,60 @@ export function PlusSettings() {
 		);
 	}
 	if (!account.data.plus.active) {
-		return <PlusLocked settings={settings.data} />;
+		return <PlusLocked data={account.data} settings={settings.data} />;
 	}
 	return <PlusForm data={account.data} settings={settings.data} />;
 }
 
 const nothing = () => undefined;
 
-/** Without Titan+: how to get it, and its settings, locked. */
-function PlusLocked({ settings }: { settings: PlayerSettingsResponse }) {
+/** The in-game settings next to the game screen they change. */
+function InGameCard({
+	children,
+	data,
+	description,
+	values,
+}: {
+	children: ReactNode;
+	data: SettingsResponse;
+	description: string;
+	values: PlayerSettingsResponse["values"];
+}) {
+	const { data: me } = useMe();
+	return (
+		<SettingsCard description={description} title="In-game">
+			<div className="grid gap-x-6 pt-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+				<div className="xl:sticky xl:top-20">
+					<InGamePreview
+						player={{
+							level: data.identity.level,
+							name: data.identity.name,
+							plus: true,
+							score: me?.profile?.score ?? null,
+							status: data.general.statusText,
+						}}
+						values={values}
+					/>
+				</div>
+				<div className="min-w-0">{children}</div>
+			</div>
+		</SettingsCard>
+	);
+}
+
+/**
+ * Without Titan+: how to get it, the profile settings locked, and the in-game
+ * ones to try on the preview (nothing is saved).
+ */
+function PlusLocked({
+	data,
+	settings,
+}: {
+	data: SettingsResponse;
+	settings: PlayerSettingsResponse;
+}) {
+	const [draft, setDraft] = useState<PlayerSettingsPatch>({});
+	const values = { ...settings.values, ...draft };
 	return (
 		<>
 			<SettingsCard description="Cosmetic perks for supporters." title="Titan+">
@@ -214,10 +262,24 @@ function PlusLocked({ settings }: { settings: PlayerSettingsResponse }) {
 				<PlusFields
 					locked={settings.lockedSettings}
 					onChange={nothing}
-					settings={[...ON_PROFILE, ...IN_GAME]}
+					settings={ON_PROFILE}
 					values={settings.values}
 				/>
 			</SettingsCard>
+			<InGameCard
+				data={data}
+				description="Try a look on the screen. Saving it needs Titan+."
+				values={values}
+			>
+				<PlusFields
+					locked={[]}
+					onChange={(key, value) =>
+						setDraft((now) => ({ ...now, ...patchOf(key, value) }))
+					}
+					settings={IN_GAME}
+					values={values}
+				/>
+			</InGameCard>
 		</>
 	);
 }
@@ -342,22 +404,13 @@ function PlusForm({
 					</span>
 				</SettingRow>
 			</SettingsCard>
-			<SettingsCard description="Shown on the game servers." title="In-game">
+			<InGameCard
+				data={data}
+				description="Shown on the game servers."
+				values={values}
+			>
 				<PlusFields {...fields} settings={IN_GAME} />
-				<SettingRow label="Preview">
-					<span className="font-mono text-sm">
-						{values.customTitle ? (
-							<span style={colourStyle(values.customTitleColor)}>
-								[{values.customTitle}]{" "}
-							</span>
-						) : null}
-						<span style={colourStyle(values.nameColor)}>
-							{data.identity.name}
-						</span>
-						: gg
-					</span>
-				</SettingRow>
-			</SettingsCard>
+			</InGameCard>
 			<div className="flex flex-wrap items-center justify-end gap-3">
 				<p className="text-destructive text-sm" role="alert">
 					{problem ? `Not saved. ${problem}` : null}

@@ -1,0 +1,96 @@
+// Scene A: a TF2 screen with the Titan HUD and chat drawn where the game
+// draws them, so a Titan+ preview reads like a screenshot. Sizes follow
+// TF2's HUD grid, 480 units high and 853 wide at 16:9: the chat box
+// (HudChat) at x 10, y 275, 320 by 120 in Verdana bold 12; SourceMod HUD
+// text at its SetHudTextParams screen fraction, in Verdana 12. A narrow frame
+// shows the left part of the screen (tf2-scene.css). The map is a 2Fort
+// screenshot (public/hud/tf2/CREDITS.txt).
+import { cn } from "@hype/ui/lib/utils";
+import type { CSSProperties, ReactNode } from "react";
+
+import type { Run } from "./lines";
+
+/** Coloured runs of one line. */
+export function Runs({ runs }: { runs: readonly Run[] }) {
+	return runs.map((run, index) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: runs never reorder
+		<span key={index} style={{ color: run.color }}>
+			{run.text}
+		</span>
+	));
+}
+
+/** HUD text: its lines and colour. */
+export interface HudText {
+	color: string;
+	lines: readonly string[];
+}
+
+/** The screen in HUD units at 16:9. */
+const SCREEN_WIDTH = 853.33;
+const SCREEN_HEIGHT = 480;
+const units = (value: number) => `calc(${value.toFixed(2)} * var(--u))`;
+
+/** SetHudTextParams x, y: a screen fraction, x -1 for centred. */
+const hudPlace = (x: number, y: number): CSSProperties => ({
+	top: units(y * SCREEN_HEIGHT),
+	...(x < 0
+		? { left: 0, right: 0, textAlign: "center" }
+		: { left: units(x * SCREEN_WIDTH) }),
+});
+
+function Hud({ at, text }: { at: [number, number]; text?: HudText }) {
+	if (!text?.lines.length) {
+		return null;
+	}
+	return (
+		<p
+			className="tf2-screen-hud"
+			style={{ ...hudPlace(at[0], at[1]), color: text.color }}
+		>
+			{text.lines.join("\n")}
+		</p>
+	);
+}
+
+export interface Tf2ScreenProps {
+	/** Chat lines, oldest first (the newest is at the bottom). */
+	chat?: readonly (readonly Run[])[];
+	children?: ReactNode;
+	className?: string;
+	/** What the picture shows, for screen readers. */
+	label: string;
+	/** titan-hud level.sp, top left (0.03, 0.03). */
+	levelHud?: HudText;
+	/** titan-hud target.sp, centred under the crosshair (-1, 0.57). */
+	targetHud?: HudText;
+}
+
+export function Tf2Screen({
+	chat = [],
+	children,
+	className,
+	label,
+	levelHud,
+	targetHud,
+}: Tf2ScreenProps) {
+	return (
+		<figure aria-label={label} className={cn("tf2-screen", className)}>
+			<div className="tf2-screen-view">
+				<Hud at={[0.03, 0.03]} text={levelHud} />
+				<Hud at={[-1, 0.57]} text={targetHud} />
+				{chat.length > 0 ? (
+					<div aria-label="Chat" className="tf2-screen-chat" role="log">
+						{chat.map((runs, index) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: chat lines keep their order
+							<p className="tf2-screen-chat-line" key={index}>
+								<Runs runs={runs} />
+							</p>
+						))}
+					</div>
+				) : null}
+				{children}
+			</div>
+		</figure>
+	);
+}

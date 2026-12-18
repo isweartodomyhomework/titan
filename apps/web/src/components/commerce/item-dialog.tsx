@@ -15,20 +15,25 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 	ArrowLeftRightIcon,
-	EyeIcon,
 	ShoppingBasketIcon,
 	ShoppingCartIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
-import { EffectPreview } from "@/components/items/effect-preview";
 import {
 	itemKindLabel,
 	TypeExplanation,
 } from "@/components/items/item-type-info";
-import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
+import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
+import {
+	CopyCommandButton,
+	PreviewToggle,
+} from "@/components/items/preview/preview-actions";
+import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -44,7 +49,7 @@ import { PictureOrBlock } from "./sample-art";
 import type { PurchaseResult, ShopItemDetail, ShopVariant } from "./types";
 import { toastError } from "./use-api-error";
 
-/** Inspect modal (load_shop_item.php): description, Buy Now, Add to Cart, Marketplace, preview. */
+/** Inspect modal (load_shop_item.php): description, Buy Now, Add to Cart, Marketplace, the item's preview. */
 export function ItemDialog({
 	itemId,
 	onOpenChange,
@@ -106,76 +111,8 @@ export function ItemDialog({
 					sample={SAMPLE_ITEM_DETAIL}
 				>
 					{(item) => (
-						<div className="grid gap-4">
-							<DialogHeader>
-								<DialogTitle className="flex items-center gap-2">
-									<ColouredText text={item.name} />
-									{item.sale > 0 ? (
-										<Badge variant="destructive">
-											{Math.round(item.sale * 100)}% OFF
-										</Badge>
-									) : null}
-								</DialogTitle>
-								<DialogDescription render={<div />}>
-									<div className="flex items-center gap-3">
-										<QualityTag quality={item.quality} />
-										<span className="text-xs">{itemKindLabel(item)}</span>
-									</div>
-								</DialogDescription>
-							</DialogHeader>
-							<PictureOrBlock className="mx-auto aspect-square w-48 rounded-md">
-								<ItemImage
-									className="mx-auto w-48"
-									effect={item.effect}
-									image={item.image}
-									name={plainText(item.name)}
-									// The dialog already shows this item in full: no preview card.
-									preview={null}
-									quality={item.quality}
-									type={item.type}
-								/>
-							</PictureOrBlock>
-							<EffectPreview item={{ fn: item.effect, type: item.type }} />
-							<ItemSoundPlayer
-								item={{
-									function: item.effect,
-									itemId: item.id,
-									type: item.type,
-								}}
-								name={plainText(item.name)}
-								quality={item.quality}
-							/>
-							<Variants onSelect={onSelect} variants={item.variants} />
-							{item.description ? (
-								<p className="whitespace-pre-line text-muted-foreground text-sm">
-									{item.description}
-								</p>
-							) : null}
-							<TypeExplanation text={item.typeExplanation} />
-							{item.levelRange && item.levelRange.max > item.levelRange.min ? (
-								<p className="text-muted-foreground text-xs">
-									Each copy rolls its own level between {item.levelRange.min}{" "}
-									and {item.levelRange.max} when you get it.
-								</p>
-							) : null}
-							<DialogFooter className="flex-wrap gap-2 sm:justify-between">
-								<div className="flex gap-2">
-									<FavouriteButton itemId={item.id} withLabel />
-									<Button
-										nativeButton={false}
-										render={
-											<Link
-												href={`/market/${item.legacyId ?? item.id}` as Route}
-											/>
-										}
-										size="sm"
-										variant="outline"
-									>
-										<ArrowLeftRightIcon />
-										Market
-									</Button>
-									<PreviewButton item={item} />
-								</div>
+						<ItemBody
+							actions={
 								<ItemActions
 									addPending={addToCart.isPending}
 									affordable={credits >= item.salePrice}
@@ -185,12 +122,112 @@ export function ItemDialog({
 									onBuy={() => buy.mutate()}
 									signedIn={Boolean(me)}
 								/>
-							</DialogFooter>
-						</div>
+							}
+							item={item}
+							// Another rarity starts on its picture again.
+							key={item.id}
+							onSelect={onSelect}
+						/>
 					)}
 				</SkeletonOf>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/**
+ * The item: its picture, or its in-game preview (ItemPreview) while Preview
+ * is on, then its text and actions. Preview shows only for items that get a
+ * preview; Copy command only for items the server can preview in game.
+ */
+function ItemBody({
+	item,
+	actions,
+	onSelect,
+}: {
+	item: ShopItemDetail;
+	actions: ReactNode;
+	onSelect?: (itemId: string) => void;
+}) {
+	const preview = useItemPreview(fromMarketItem(item));
+	const [previewing, setPreviewing] = useState(false);
+	const shown = previewing && preview.kind !== "none";
+	return (
+		<div className="grid gap-4">
+			<DialogHeader>
+				<DialogTitle className="flex items-center gap-2">
+					<ColouredText text={item.name} />
+					{item.sale > 0 ? (
+						<Badge variant="destructive">
+							{Math.round(item.sale * 100)}% OFF
+						</Badge>
+					) : null}
+				</DialogTitle>
+				<DialogDescription render={<div />}>
+					<div className="flex items-center gap-3">
+						<QualityTag quality={item.quality} />
+						<span className="text-xs">{itemKindLabel(item)}</span>
+					</div>
+				</DialogDescription>
+			</DialogHeader>
+			{shown ? (
+				<LazyItemPreview item={preview.item} />
+			) : (
+				<PictureOrBlock className="mx-auto aspect-square w-48 rounded-md">
+					<ItemImage
+						className="mx-auto w-48"
+						effect={item.effect}
+						image={item.image}
+						name={plainText(item.name)}
+						// The dialog already shows this item in full: no preview card.
+						preview={null}
+						quality={item.quality}
+						type={item.type}
+					/>
+				</PictureOrBlock>
+			)}
+			<Variants onSelect={onSelect} variants={item.variants} />
+			{item.description ? (
+				<p className="whitespace-pre-line text-muted-foreground text-sm">
+					{item.description}
+				</p>
+			) : null}
+			<TypeExplanation text={item.typeExplanation} />
+			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
+				<p className="text-muted-foreground text-xs">
+					Each copy rolls its own level between {item.levelRange.min} and{" "}
+					{item.levelRange.max} when you get it.
+				</p>
+			) : null}
+			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
+				<div className="flex flex-wrap gap-2">
+					<FavouriteButton itemId={item.id} withLabel />
+					<Button
+						nativeButton={false}
+						render={
+							<Link href={`/market/${item.legacyId ?? item.id}` as Route} />
+						}
+						size="sm"
+						variant="outline"
+					>
+						<ArrowLeftRightIcon />
+						Market
+					</Button>
+					{preview.kind === "none" ? null : (
+						<PreviewToggle
+							onToggle={() => setPreviewing((on) => !on)}
+							open={shown}
+						/>
+					)}
+					{item.previewable ? (
+						<CopyCommandButton
+							command={`/preview ${item.legacyId ?? item.id}`}
+						/>
+					) : null}
+				</div>
+				{actions}
+			</DialogFooter>
+		</div>
 	);
 }
 
@@ -232,33 +269,6 @@ function Variants({
 				))}
 			</div>
 		</div>
-	);
-}
-
-function PreviewButton({ item }: { item: ShopItemDetail }) {
-	if (!item.previewable) {
-		return (
-			<Button disabled size="sm" title="No previews" variant="ghost">
-				<EyeIcon />
-			</Button>
-		);
-	}
-	const command = `/preview ${item.legacyId ?? item.id}`;
-	return (
-		<Button
-			onClick={async () => {
-				await navigator.clipboard.writeText(command).catch(() => undefined);
-				toast.success("Copied. Paste it into the chat of any titan.tf server", {
-					description: command,
-				});
-			}}
-			size="sm"
-			title="Preview in-game"
-			variant="ghost"
-		>
-			<EyeIcon />
-			Preview
-		</Button>
 	);
 }
 

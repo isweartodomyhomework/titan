@@ -32,3 +32,16 @@ Team Fortress 2 item icons used as card art. The art is Valve's: Team Fortress 2
 | `tour-of-duty-ticket.webp` | [Backpack_Tour_of_Duty_Ticket.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Tour_of_Duty_Ticket.png) | trimmed, 256px webp |
 | `unusualifier.webp` | [Backpack_Unusualifier.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Unusualifier.png) | trimmed, 256px webp |
 | `wrench.webp` | [Backpack_Wrench.png](https://wiki.teamfortress.com/wiki/File%3ABackpack_Wrench.png) | trimmed, 256px webp |
+
+## Player skins (`skins/`)
+
+Renders of the Titan+ player skin models (titan-cosmetics/skin_data.sp) for the Titan+ "Try it" stage, downloaded from the Official TF2 Wiki on 18 December 2026, trimmed and saved as 480px tall webp.
+
+| File | Source (TF2 Wiki file page) | Changes |
+| --- | --- | --- |
+| `skins/horsemann.webp` | [HHH.png](https://wiki.teamfortress.com/wiki/File%3AHHH.png) | trimmed, 480px webp |
+| `skins/merasmus.webp` | [Merasmus.png](https://wiki.teamfortress.com/wiki/File%3AMerasmus.png) | trimmed, 480px webp |
+| `skins/skeleton-red.webp` | [Skeleton_Red.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_Red.png) | trimmed, 480px webp |
+| `skins/skeleton-blu.webp` | [Skeleton_Blue.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_Blue.png) | trimmed, 480px webp |
+| `skins/skeleton-king.webp` | [Skeleton_King.png](https://wiki.teamfortress.com/wiki/File%3ASkeleton_King.png) | trimmed, 480px webp |
+| `skins/yeti.webp` | [Taunt_Yeti_Smash.png](https://wiki.teamfortress.com/wiki/File%3ATaunt_Yeti_Smash.png) | trimmed, 480px webp |

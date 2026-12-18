@@ -37,6 +37,8 @@ portrait/*            class_portraits/*
 logo                  logo/new_tf2_logo
 resist-blu            materials/effects/defense_buff_bullet_blue
 point-*               materials/sprites/obj_icons/icon_obj_*
+sprites/*             materials/sprites/spotlight, laser, laserbeam (from
+                      hl2/hl2_textures_dir.vpk, DXT1, kept pixel for pixel)
 
 Maps: screenshots from the Official Team Fortress Wiki
 (wiki.teamfortress.com), scaled to 1600 by 900.

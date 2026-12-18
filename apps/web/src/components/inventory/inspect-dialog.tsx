@@ -24,7 +24,6 @@ import {
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
-	EyeIcon,
 	HeartIcon,
 	HeartOffIcon,
 	PackageOpenIcon,
@@ -35,7 +34,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { CreditsIcon } from "@/components/core/currency-icon";
@@ -55,20 +54,21 @@ import {
 	itemKindLabel,
 	TypeExplanation,
 } from "@/components/items/item-type-info";
-import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
+import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
+import {
+	CopyCommandButton,
+	PreviewToggle,
+} from "@/components/items/preview/preview-actions";
+import { fromItemDef } from "@/components/items/preview/preview-from";
+import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { previewCommand, qualityColor } from "./constants";
 import { EquipPanel } from "./equip-panel";
-import {
-	copyToClipboard,
-	INVENTORY_KEY,
-	toastError,
-	useInvalidateInventory,
-} from "./hooks";
-import { ItemEffectPanel } from "./item-text-editor";
+import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
 import type { ChestResult, InspectResult, InventoryRow } from "./types";
 
@@ -197,6 +197,18 @@ function InspectBody({
 	onRedeemed?: (reveal: RevealOptions) => void;
 }) {
 	const [equipping, setEquipping] = useState(false);
+	// Preview shows the item's in-game preview in place of its picture; an
+	// owned blank text item previews its owner's own text.
+	const [previewing, setPreviewing] = useState(false);
+	const ownText = useOwnedItemText(item, Boolean(actions));
+	const preview = useItemPreview(
+		fromItemDef({ ...item, function: ownText.fn })
+	);
+	const shown = previewing && preview.kind !== "none";
+	const previewToggle =
+		preview.kind === "none" ? null : (
+			<PreviewToggle onToggle={() => setPreviewing((on) => !on)} open={shown} />
+		);
 	return (
 		<>
 			<DialogHeader>
@@ -209,28 +221,27 @@ function InspectBody({
 					{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
 				</DialogDescription>
 			</DialogHeader>
-			<div
-				className="item-frame mx-auto flex size-40 items-center justify-center p-3"
-				{...itemFrame(item.quality)}
-			>
-				<ItemImage
-					alt={plainText(item.name)}
-					item={item}
-					// The dialog already shows this item in full: no preview card.
-					preview={null}
-					src={item.image}
-				/>
-			</div>
+			{shown ? (
+				<LazyItemPreview item={preview.item} />
+			) : (
+				<div
+					className="item-frame mx-auto flex size-40 items-center justify-center p-3"
+					{...itemFrame(item.quality)}
+				>
+					<ItemImage
+						alt={plainText(item.name)}
+						item={item}
+						// The dialog already shows this item in full: no preview card.
+						preview={null}
+						src={item.image}
+					/>
+				</div>
+			)}
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
 					{item.description}
 				</p>
 			) : null}
-			<ItemSoundPlayer
-				item={item}
-				name={plainText(item.name)}
-				quality={item.quality}
-			/>
 			<TypeExplanation text={item.typeExplanation} />
 			{actions ? <ChemistryInventoryLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
@@ -250,7 +261,13 @@ function InspectBody({
 					onDone={onDone}
 					onRedeemed={onRedeemed}
 					onToggleEquip={() => setEquipping((v) => !v)}
+					previewToggle={previewToggle}
 				/>
+			) : null}
+			{!actions && previewToggle ? (
+				<DialogFooter className="sm:justify-start">
+					{previewToggle}
+				</DialogFooter>
 			) : null}
 		</>
 	);
@@ -299,6 +316,7 @@ function ActionBar({
 	onDone,
 	onChestOpened,
 	onRedeemed,
+	previewToggle,
 }: {
 	item: InventoryRow;
 	actions: Actions;
@@ -307,6 +325,8 @@ function ActionBar({
 	onDone: () => void;
 	onChestOpened?: (result: ChestResult) => void;
 	onRedeemed?: (reveal: RevealOptions) => void;
+	/** The Preview button, when the item gets a preview. */
+	previewToggle: ReactNode;
 }) {
 	const invalidate = useInvalidateInventory();
 	const [confirmDelete, setConfirmDelete] = useState(false);
@@ -377,19 +397,10 @@ function ActionBar({
 					Equip
 				</Button>
 			) : null}
-			<Button
-				disabled={!actions.preview}
-				onClick={() => copyToClipboard(previewCommand(item), "Preview command")}
-				size="icon-sm"
-				title={
-					actions.preview
-						? "Preview in-game (paste in any server chat)"
-						: "No previews"
-				}
-				variant="ghost"
-			>
-				<EyeIcon />
-			</Button>
+			{previewToggle}
+			{actions.preview ? (
+				<CopyCommandButton command={previewCommand(item)} />
+			) : null}
 			<Button
 				disabled={action.isPending}
 				onClick={() => action.mutate("favourite")}

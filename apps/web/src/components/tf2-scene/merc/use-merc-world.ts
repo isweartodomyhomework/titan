@@ -1,0 +1,190 @@
+"use client";
+
+import { hasWebGL, type TeamId, type TfClass } from "@hype/tf-stage";
+import { type RefObject, useEffect, useRef, useState } from "react";
+
+import { createMercWorld, type MercWorld } from "./merc-world";
+import type { TrailLook } from "./trail";
+
+/** Loading the map, running live, or drawing the flat strip instead. */
+export type MercStatus = "flat" | "live" | "loading" | "waiting";
+
+/** Devices with this much memory or less (GB) get the flat strip. */
+const SMALL_MEMORY = 4;
+
+function canRun3d(): boolean {
+	const memory = (navigator as Navigator & { deviceMemory?: number })
+		.deviceMemory;
+	return hasWebGL() && !(memory !== undefined && memory <= SMALL_MEMORY);
+}
+
+function useReducedMotion(): boolean {
+	const [reduced, setReduced] = useState(false);
+	useEffect(() => {
+		const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const update = () => setReduced(query.matches);
+		update();
+		query.addEventListener("change", update);
+		return () => query.removeEventListener("change", update);
+	}, []);
+	return reduced;
+}
+
+/** Whether the element is on screen and the tab is showing. */
+function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
+	const [inView, setInView] = useState(false);
+	const [shown, setShown] = useState(true);
+	useEffect(() => {
+		const element = target.current;
+		if (!element) {
+			return;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => setInView(entries.some((entry) => entry.isIntersecting)),
+			{ rootMargin: "120px" }
+		);
+		observer.observe(element);
+		const update = () => setShown(document.visibilityState === "visible");
+		update();
+		document.addEventListener("visibilitychange", update);
+		return () => {
+			observer.disconnect();
+			document.removeEventListener("visibilitychange", update);
+		};
+	}, [target]);
+	return inView && shown;
+}
+
+export function useMercWorld(options: {
+	canvas: RefObject<HTMLCanvasElement | null>;
+	cls: TfClass;
+	frame: RefObject<HTMLElement | null>;
+	look: TrailLook;
+	team: TeamId;
+}): MercStatus {
+	const { canvas, cls, frame, team } = options;
+	const { color, type } = options.look;
+	const [status, setStatus] = useState<MercStatus>("waiting");
+	const [world, setWorld] = useState<MercWorld | null>(null);
+	const onScreen = useOnScreen(frame);
+	const reduced = useReducedMotion();
+	const latest = useRef({ cls, look: { color, type }, team });
+	latest.current = { cls, look: { color, type }, team };
+	const still = useRef(reduced);
+	still.current = reduced;
+	const started = useRef<boolean>(false);
+	const alive = useRef<boolean>(true);
+	useEffect(() => {
+		alive.current = true;
+		return () => {
+			alive.current = false;
+		};
+	}, []);
+
+	// Load once, the first time the scene comes on screen.
+	useEffect(() => {
+		if (started.current || !onScreen) {
+			return;
+		}
+		started.current = true;
+		if (!canRun3d()) {
+			setStatus("flat");
+			return;
+		}
+		const element = canvas.current;
+		if (!element) {
+			return;
+		}
+		setStatus("loading");
+		const start = latest.current;
+		createMercWorld(element, {
+			look: start.look,
+			pick: { cls: start.cls, team: start.team },
+		})
+			.then((made) => {
+				if (!alive.current) {
+					made.dispose();
+					return;
+				}
+				setWorld(made);
+				setStatus("live");
+			})
+			.catch(() => setStatus("flat"));
+	}, [canvas, onScreen]);
+
+	useEffect(
+		() => () => {
+			world?.dispose();
+		},
+		[world]
+	);
+
+	// Fit the drawing to the frame; a still scene is drawn again.
+	useEffect(() => {
+		const element = canvas.current;
+		if (!(world && element)) {
+			return;
+		}
+		const observer = new ResizeObserver(() => {
+			world.resize(element.clientWidth, element.clientHeight);
+			if (still.current) {
+				world.layStill();
+			}
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [canvas, world]);
+
+	useEffect(() => {
+		if (!world) {
+			return;
+		}
+		let live = true;
+		world
+			.setTrail({ color, type })
+			.then(() => live && still.current && world.layStill())
+			.catch(() => undefined);
+		return () => {
+			live = false;
+		};
+	}, [color, type, world]);
+
+	useEffect(() => {
+		if (!world) {
+			return;
+		}
+		let live = true;
+		world
+			.setMerc({ cls, team })
+			.then(() => live && still.current && world.layStill())
+			.catch(() => undefined);
+		return () => {
+			live = false;
+		};
+	}, [cls, team, world]);
+
+	// Run while on screen; with reduced motion, one still frame.
+	useEffect(() => {
+		if (!world) {
+			return;
+		}
+		if (reduced) {
+			world.layStill();
+			return;
+		}
+		if (!onScreen) {
+			return;
+		}
+		let handle = 0;
+		let last = performance.now();
+		const tick = (time: number) => {
+			world.draw((time - last) / 1000);
+			last = time;
+			handle = requestAnimationFrame(tick);
+		};
+		handle = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(handle);
+	}, [onScreen, reduced, world]);
+
+	return status;
+}

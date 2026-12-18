@@ -17,7 +17,6 @@ import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { effectItemOf } from "@/components/items/effect-art";
-import { EffectPreview } from "@/components/items/effect-preview";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
@@ -40,17 +39,18 @@ const textPath = (inventoryId: string) =>
 const textKey = (inventoryId: string) =>
 	[...INVENTORY_KEY, "item-text", inventoryId] as const;
 
+interface TextItemRef {
+	function: string;
+	id: string;
+	type: string;
+}
+
 /**
- * How a text item shows in game and, on an owned blank copy, the editor of
- * the owner's text. Nothing for other items.
+ * A text item's function with the owner's own text in it: an owned blank
+ * copy reads its saved text, every other item keeps its own function. The
+ * inspect window previews this (ItemPreview).
  */
-export function ItemEffectPanel({
-	item,
-	owned,
-}: {
-	item: { function: string; id: string; type: string };
-	owned: boolean;
-}) {
+export function useOwnedItemText(item: TextItemRef, owned: boolean) {
 	const effect = effectItemOf({ fn: item.function, type: item.type });
 	const blank = Boolean(effect && effect.text === "" && effect.spec.personal);
 	const query = useQuery({
@@ -58,22 +58,31 @@ export function ItemEffectPanel({
 		queryFn: () => api.get<ItemTextView>(textPath(item.id)),
 		queryKey: textKey(item.id),
 	});
-	if (!effect) {
+	return {
+		effect,
+		fn: query.data?.function || item.function,
+		view: query.data,
+	};
+}
+
+/** On an owned blank copy of a text item, the editor of the owner's text. */
+export function ItemEffectPanel({
+	item,
+	owned,
+}: {
+	item: TextItemRef;
+	owned: boolean;
+}) {
+	const { effect, view } = useOwnedItemText(item, owned);
+	if (!(effect && view?.editable)) {
 		return null;
 	}
 	return (
-		<>
-			<EffectPreview
-				item={{ fn: query.data?.function || item.function, type: item.type }}
-			/>
-			{query.data?.editable ? (
-				<ItemTextEditor
-					inventoryId={item.id}
-					saved={query.data.text}
-					spec={effect.spec}
-				/>
-			) : null}
-		</>
+		<ItemTextEditor
+			inventoryId={item.id}
+			saved={view.text}
+			spec={effect.spec}
+		/>
 	);
 }
 

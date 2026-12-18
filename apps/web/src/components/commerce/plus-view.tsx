@@ -29,6 +29,7 @@ import {
 	TrophyIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
@@ -41,6 +42,7 @@ import { KeysCard, SubscribeCard, TrialCard } from "./plus-join";
 import { PlusLoyalty } from "./plus-loyalty";
 import { GAME_PERKS, WEBSITE_PERKS } from "./plus-perks";
 import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
+import { PlusTry, TRY_PERKS, type TryPerk } from "./plus-try";
 import type { PlusPage } from "./types";
 
 /** plus.php: status, purchase options, free trial, gifting, perks, top subscribers. */
@@ -53,6 +55,15 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 	const status = data?.status ?? null;
 	// Card checkout off: no Subscribe tab at all (no dead button); Keys first.
 	const card = Boolean(data?.checkoutAvailable);
+	const [tryPerk, setTryPerk] = useState<TryPerk>("Custom tag");
+	const tryIt = (title: string) => {
+		if (TRY_PERKS.has(title)) {
+			setTryPerk(title as TryPerk);
+			document
+				.getElementById("try")
+				?.scrollIntoView({ behavior: "smooth", block: "start" });
+		}
+	};
 
 	return (
 		<PageContainer>
@@ -84,6 +95,8 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 					</span>
 				</div>
 			) : null}
+
+			<PlusTry onPick={setTryPerk} perk={tryPerk} />
 
 			<div className="grid gap-6 lg:grid-cols-[1fr_300px]">
 				<Tabs
@@ -185,10 +198,10 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 					</TabsList>
 				</TabsScroller>
 				<TabsContent className="pt-3" value="game">
-					<PerkGrid perks={GAME_PERKS} />
+					<PerkGrid onTry={tryIt} perks={GAME_PERKS} tryable={TRY_PERKS} />
 				</TabsContent>
 				<TabsContent className="pt-3" value="website">
-					<PerkGrid perks={WEBSITE_PERKS} />
+					<PerkGrid onTry={tryIt} perks={WEBSITE_PERKS} tryable={TRY_PERKS} />
 				</TabsContent>
 				<TabsContent className="pt-3" value="top">
 					<TopSubscribers rows={data?.topSubscribers ?? []} />
