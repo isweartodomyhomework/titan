@@ -24,6 +24,31 @@ const MAX_TRACKED = 1000;
 /** The backend takes this much of a ticket's text. */
 const MAX_MESSAGE = 8000;
 const COMMAND = /^\s*!(bug|ticket)(?:\s+([\s\S]*))?$/i;
+/** Waits before the second and third try of one ticket (same key, #804). */
+export const TICKET_RETRY_MS = [2000, 5000] as const;
+
+/** A backend answer that was not 2xx; `status` 0 means no answer at all. */
+class ChatBackendError extends Error {
+	readonly status: number;
+	constructor(status: number) {
+		super(`backend answered ${status}`);
+		this.name = "ChatBackendError";
+		this.status = status;
+	}
+}
+
+/**
+ * Worth another try with the same key: no answer (timeout, connection lost),
+ * still running (409), busy (429) or down (5xx).
+ */
+const retryable = (error: unknown): boolean =>
+	!(error instanceof ChatBackendError) ||
+	error.status === 409 ||
+	error.status === 429 ||
+	error.status >= 500;
+
+const sleep = (ms: number) =>
+	new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const ticketAnswer = z.object({
 	status: z.enum(["opened", "not_linked", "rate_limited"]),
@@ -53,6 +78,8 @@ export interface TicketsChatDeps {
 		SteamBot,
 		"isStopped" | "onFriendMessage" | "sendFriendMessage" | "status"
 	>;
+	/** Pause between tries (tests pass one that does not wait). */
+	wait?: (ms: number) => Promise<void>;
 }
 
 /** The command in a chat message, or null when it is just chat. */
@@ -79,16 +106,20 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 	const backend = new URL(BACKEND_URL);
 	const lastCommand = new Map<string, number>();
 
+	const wait = deps.wait ?? sleep;
+
 	async function post<T>(
 		path: string,
 		payload: unknown,
-		schema: z.ZodType<T>
+		schema: z.ZodType<T>,
+		idempotencyKey?: string
 	): Promise<T> {
 		const url = new URL(`${PREFIX}${path}`, backend.origin);
 		const body = JSON.stringify(payload);
 		const res = await doFetch(url, {
 			body,
 			headers: {
+				...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
 				...signedHeaders({
 					body,
 					hmacSecret: BOT_HMAC_SECRET,
@@ -106,9 +137,37 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 		});
 		if (!res.ok) {
 			await res.body?.cancel();
-			throw new Error(`backend answered ${res.status}`);
+			throw new ChatBackendError(res.status);
 		}
 		return schema.parse(await res.json());
+	}
+
+	/**
+	 * Open one ticket. A timeout or a busy backend is tried again with the
+	 * same key and a fresh signature: the backend opens it once and answers
+	 * every try with the first ticket.
+	 */
+	function openTicket(payload: {
+		kind: Kind;
+		message: string;
+		steamId: string;
+	}): Promise<z.infer<typeof ticketAnswer>> {
+		const key = crypto.randomUUID();
+		const attempt = async (
+			tried: number
+		): Promise<z.infer<typeof ticketAnswer>> => {
+			try {
+				return await post("/tickets", payload, ticketAnswer, key);
+			} catch (error) {
+				const delay = TICKET_RETRY_MS[tried];
+				if (delay === undefined || !retryable(error)) {
+					throw error;
+				}
+				await wait(delay);
+				return attempt(tried + 1);
+			}
+		};
+		return attempt(0);
 	}
 
 	/** True when this friend's last command is long enough ago; records this one. */
@@ -134,11 +193,7 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 		if (!message) {
 			return USAGE[kind];
 		}
-		const { status, ticket } = await post(
-			"/tickets",
-			{ kind, message, steamId },
-			ticketAnswer
-		);
+		const { status, ticket } = await openTicket({ kind, message, steamId });
 		logger.info({ kind, status }, "ticket from Steam chat");
 		if (status === "opened" && ticket) {
 			return `Thanks! ${kind === "bug" ? "Bug report" : "Ticket"} #${ticket.number} is open. Staff answers arrive here in chat, and you can follow it at ${ticket.url}`;
@@ -158,7 +213,8 @@ export function startTicketsChat(deps: TicketsChatDeps): void {
 			reply = await answer(steamId, command);
 		} catch (err) {
 			logger.warn({ err }, "ticket from Steam chat failed");
-			reply = `Something went wrong and nothing was sent. Try again in a minute, or open a ticket at ${backend.origin}/tickets`;
+			// After a timeout the ticket may be open after all: say so.
+			reply = `Something went wrong. Check your tickets at ${backend.origin}/tickets before you send it again.`;
 		}
 		try {
 			await steam.sendFriendMessage(steamId, reply);

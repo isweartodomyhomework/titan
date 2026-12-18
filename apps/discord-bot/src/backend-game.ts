@@ -13,7 +13,7 @@ export type Call = <T>(
 	method: "GET" | "PUT" | "POST" | "DELETE",
 	path: string,
 	schema: z.ZodType<T>,
-	about?: { body?: unknown; discordId?: string }
+	about?: { body?: unknown; discordId?: string; idempotencyKey?: string }
 ) => Promise<T>;
 
 /* --------------------------------- season --------------------------------- */

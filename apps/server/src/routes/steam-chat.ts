@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { ENV } from "../env.server";
 import { type AppEnv, validate } from "../lib/http";
+import { idempotent } from "../lib/idempotency";
 import { describe, documentAuth } from "../lib/route-meta";
 import {
 	chatTicketAnswer,
@@ -51,11 +52,14 @@ steamChatRoutes.use(
 steamChatRoutes.post(
 	"/tickets",
 	describe({
-		description: `${AUTH_NOTE} Opens a bug report or a support ticket for the website account of this Steam account, as if it was written on the website (same limit of new tickets). A Steam account that never signed in on the website gets status "not_linked" and nothing is stored.`,
+		description: `${AUTH_NOTE} Opens a bug report or a support ticket for the website account of this Steam account, as if it was written on the website (same limit of new tickets). A Steam account that never signed in on the website gets status "not_linked" and nothing is stored. With an Idempotency-Key header, a retry of the same request opens nothing new and gets the first answer again.`,
 		response: chatTicketAnswer,
 		summary: "Open a ticket or bug report from Steam chat",
 		tags: ["tradebot"],
 	}),
+	// A bot retry after a timeout opens the ticket once (the Steam id is in
+	// the body, so a key sent again for another player is refused).
+	idempotent({ required: false, subject: () => "steam-chat" }),
 	validate(
 		"json",
 		chatTicketBody.extend({

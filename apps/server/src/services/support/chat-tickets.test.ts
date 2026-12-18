@@ -2,14 +2,17 @@
 // and a test database: who may open one, which files are kept, what staff and
 // the owner see, and the staff replies on their way back.
 import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import { SERVER_TEST_DB_URL } from "../../testing/db";
 import { mintSessionCookie } from "../../testing/session-users";
+import { DISCORD_USER_HEADER } from "../discord-bot/schemas";
 import {
+	BASE,
 	bootBotApi,
 	ID,
 	sha256,
+	TOKEN,
 	TOKEN_HASHES,
 } from "../discord-bot/test-helpers";
 import { canonicalRequest, signCanonical } from "../tradebot/signing";
@@ -99,7 +102,27 @@ async function fromDiscord(discordId: string | undefined, body: unknown) {
 	return { body: res.body as unknown as Answer, status: res.status };
 }
 
-async function fromSteam(path: string, body: unknown = {}, token = CHAT_TOKEN) {
+/** The Discord bot's ticket call with its Idempotency-Key, as it retries it. */
+async function fromDiscordKeyed(discordId: string, body: unknown, key: string) {
+	const res = await app.request(`${BASE}/tickets`, {
+		body: JSON.stringify(body),
+		headers: {
+			authorization: `Bearer ${TOKEN}`,
+			"content-type": "application/json",
+			"idempotency-key": key,
+			[DISCORD_USER_HEADER]: discordId,
+		},
+		method: "POST",
+	});
+	return { body: (await res.json()) as Answer, status: res.status };
+}
+
+async function fromSteam(
+	path: string,
+	body: unknown = {},
+	token = CHAT_TOKEN,
+	key?: string
+) {
 	const raw = JSON.stringify(body);
 	const full = `/api/tradebot/chat${path}`;
 	const timestamp = String(Date.now());
@@ -107,6 +130,7 @@ async function fromSteam(path: string, body: unknown = {}, token = CHAT_TOKEN) {
 	const res = await app.request(full, {
 		body: raw,
 		headers: {
+			...(key ? { "idempotency-key": key } : {}),
 			authorization: `Bearer ${token}`,
 			"content-type": "application/json",
 			"x-bot-nonce": nonce,
@@ -326,6 +350,85 @@ describe("a ticket from Steam chat", () => {
 		const ask = { kind: "bug", message: "m", steamId: "76561198399999999" };
 		expect((await fromSteam("/tickets", ask)).body.status).toBe("not_linked");
 		expect((await fromSteam("/tickets", ask, "x".repeat(40))).status).toBe(401);
+	});
+});
+
+describe("a bot that sends the same ticket again (#804)", () => {
+	/** Eight copies at once: one ticket, and every answer that got one names it. */
+	async function eightAtOnce(
+		send: () => Promise<{ body: Answer; status: number }>
+	) {
+		await RateLimitModel.deleteMany({});
+		const before = await SupportTicketModel.countDocuments();
+		const answers = await Promise.all(Array.from({ length: 8 }, send));
+		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		const done = answers.filter((a) => a.status === 200);
+		expect(done.length).toBeGreaterThanOrEqual(1);
+		const numbers = new Set(done.map((a) => numberOf(a.body)));
+		expect(numbers.size).toBe(1);
+		// The others were told to wait, never given a second ticket.
+		for (const a of answers.filter((x) => x.status !== 200)) {
+			expect(a.status).toBe(409);
+			expect(a.body.error?.code).toBe("IN_PROGRESS");
+		}
+		// Sent again later: the first answer, still one ticket.
+		const again = await send();
+		expect(again.status).toBe(200);
+		expect(numberOf(again.body)).toBe([...numbers][0] ?? -1);
+		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+	}
+
+	test("from Discord, twice in a row: one ticket, the same answer", async () => {
+		await RateLimitModel.deleteMany({});
+		const key = randomUUID();
+		const ask = { files: [], kind: "ticket", message: "Twice", subject: "Twice" };
+		const before = await SupportTicketModel.countDocuments();
+		const first = await fromDiscordKeyed(ID.alpha, ask, key);
+		const second = await fromDiscordKeyed(ID.alpha, ask, key);
+		expect(second).toEqual(first);
+		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		// Another request under that key is refused, not opened.
+		const other = await fromDiscordKeyed(
+			ID.alpha,
+			{ ...ask, message: "Other" },
+			key
+		);
+		expect(other.status).toBe(409);
+		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		// A new key is a new ticket.
+		const fresh = await fromDiscordKeyed(ID.alpha, ask, randomUUID());
+		expect(numberOf(fresh.body)).not.toBe(numberOf(first.body));
+	});
+
+	test("from Discord, eight at once: one ticket", async () => {
+		const key = randomUUID();
+		await eightAtOnce(() =>
+			fromDiscordKeyed(
+				ID.alpha,
+				{ files: [file("race.png")], kind: "bug", message: "Race" },
+				key
+			)
+		);
+	});
+
+	test("from Steam chat, twice and eight at once: one ticket", async () => {
+		await RateLimitModel.deleteMany({});
+		const ask = { kind: "bug", message: "Twice", steamId: steamIds.Alpha };
+		const key = randomUUID();
+		const before = await SupportTicketModel.countDocuments();
+		const first = await fromSteam("/tickets", ask, CHAT_TOKEN, key);
+		const second = await fromSteam("/tickets", ask, CHAT_TOKEN, key);
+		expect(second).toEqual(first);
+		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
+		const race = randomUUID();
+		await eightAtOnce(() =>
+			fromSteam(
+				"/tickets",
+				{ ...ask, message: "Race" },
+				CHAT_TOKEN,
+				race
+			)
+		);
 	});
 });
 

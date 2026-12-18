@@ -99,7 +99,11 @@ async function hashRequest(c: Context<AppEnv>): Promise<string> {
 		.update("\n")
 		.update(new URLSearchParams(params).toString())
 		.update("\n");
-	if (c.req.raw.body) {
+	if (c.req.raw.bodyUsed) {
+		// A middleware before this one (a bot's signature check) read it
+		// already: Hono keeps that copy for the validators too.
+		hash.update(new Uint8Array(await c.req.arrayBuffer()));
+	} else if (c.req.raw.body) {
 		// Clone so validators downstream can still read the body.
 		hash.update(new Uint8Array(await c.req.raw.clone().arrayBuffer()));
 	}

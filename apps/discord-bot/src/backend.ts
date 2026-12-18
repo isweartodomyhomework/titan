@@ -90,7 +90,7 @@ type CallOptions = NonNullable<Parameters<Call>[3]>;
 
 function requestInit(
 	method: Method,
-	{ body, discordId }: CallOptions,
+	{ body, discordId, idempotencyKey }: CallOptions,
 	options: Pick<HttpBackendOptions, "timeoutMs" | "token">
 ): RequestInit {
 	const headers: Record<string, string> = {
@@ -99,6 +99,10 @@ function requestInit(
 	};
 	if (discordId !== undefined) {
 		headers[DISCORD_USER_HEADER] = discordId;
+	}
+	if (idempotencyKey !== undefined) {
+		// The same key on every try: the backend runs the write once.
+		headers["Idempotency-Key"] = idempotencyKey;
 	}
 	const init: RequestInit = {
 		headers,
