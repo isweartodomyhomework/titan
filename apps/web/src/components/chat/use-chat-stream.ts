@@ -14,6 +14,8 @@ import {
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {
 	onDelete: (data: ChatStreamEvents["delete"]) => void;
+	/** A map started on the channel's server. */
+	onMap: (data: ChatStreamEvents["map"]) => void;
 	onMessage: (data: ChatStreamEvents["message"]) => void;
 	onPresence: (data: ChatStreamEvents["presence"]) => void;
 	/** The stream could not replay what was missed: catch up another way. */
@@ -102,6 +104,7 @@ export function useChatStream({
 			on(es, "reset", () => handlersRef.current.onResync());
 			on(es, "message", (data) => handlersRef.current.onMessage(data));
 			on(es, "delete", (data) => handlersRef.current.onDelete(data));
+			on(es, "map", (data) => handlersRef.current.onMap(data));
 			on(es, "presence", (data) => handlersRef.current.onPresence(data));
 			on(es, "typing", (data) => handlersRef.current.onTyping(data));
 			es.addEventListener("error", () => {

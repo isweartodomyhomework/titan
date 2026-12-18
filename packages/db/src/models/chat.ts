@@ -98,6 +98,32 @@ export const ChatSignalModel = defineModel("ChatSignal", chatSignalSchema);
 export type ChatSignal = InferSchemaType<typeof chatSignalSchema>;
 
 /* -------------------------------------------------------------------------- */
+/* ChatMapChange: a map started on a server (game event `server.map`). The    */
+/* server's chat shows it as a marker between the lines, live and in history. */
+/* Holds no player data. New; no legacy table.                                */
+/* -------------------------------------------------------------------------- */
+const chatMapChangeSchema = new Schema(
+	{
+		/** When the map started (the event's occurrence time). */
+		at: { required: true, type: Date },
+		/** Server "ip:port" (same ids as `ChatMessage.channel`). */
+		channel: { required: true, trim: true, type: String },
+		/** Game event id: a resent event is stored once. */
+		eventId: { required: true, type: String },
+		map: { required: true, trim: true, type: String },
+	},
+	{ collection: "chat_map_changes", versionKey: false }
+);
+chatMapChangeSchema.index({ channel: 1, at: -1 });
+chatMapChangeSchema.index({ eventId: 1 }, { unique: true });
+
+export const ChatMapChangeModel = defineModel(
+	"ChatMapChange",
+	chatMapChangeSchema
+);
+export type ChatMapChange = InferSchemaType<typeof chatMapChangeSchema>;
+
+/* -------------------------------------------------------------------------- */
 /* ChatQuotaLock — per-user lock document used to serialise quota-limited      */
 /* writes (emote creation limit) inside transactions. New; no legacy table.    */
 /* -------------------------------------------------------------------------- */

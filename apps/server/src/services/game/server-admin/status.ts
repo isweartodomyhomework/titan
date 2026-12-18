@@ -20,6 +20,7 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
+import { recordMapChange } from "../../chat/map-changes";
 import { heartbeatSnapshot, recordHeartbeat } from "../../servers/game";
 import { applyLiveChange } from "../../servers/live-state/store";
 import type { PluginChange, Stamp } from "../../servers/live-state/types";
@@ -124,6 +125,14 @@ export function registerServerStatus(): void {
 
 	registerEvent(serverMap, (ctx, p) => {
 		applyAfterCommit(ctx, { kind: "map", ...p });
+		// The server's chat shows the map start as a marker (#802).
+		const start = {
+			at: ctx.occurredAt,
+			channel: ctx.server.address,
+			eventId: ctx.eventId,
+			map: p.map,
+		};
+		ctx.afterCommit(() => recordMapChange(start));
 		return Promise.resolve({});
 	});
 

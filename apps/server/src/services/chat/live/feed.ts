@@ -17,6 +17,7 @@
 // Chat deletes made inside a quiet-delete transaction (the retention sweep,
 // ./quiet-delete.ts) are not published; every other delete is.
 import {
+	ChatMapChangeModel,
 	ChatMessageModel,
 	ChatSignalModel,
 	mongoose,
@@ -25,6 +26,7 @@ import {
 import { isObjectIdString } from "@hype/db/lib/text";
 import { log } from "evlog";
 
+import type { MapChangeRow } from "../map-changes";
 import { type ChatPresenceSource, chatServerDirectory } from "../servers";
 import { type ChatHub, type ChatLiveRow, chatHub } from "./hub";
 import { quietDeleteTracker, type TransactionFields } from "./quiet-delete";
@@ -75,6 +77,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 	const pollMs = options.pollMs ?? 1000;
 	const messages = ChatMessageModel.collection.collectionName;
 	const signals = ChatSignalModel.collection.collectionName;
+	const maps = ChatMapChangeModel.collection.collectionName;
 	const presence = new Map<string, ChatPresenceSource["toEvent"]>(
 		(chatServerDirectory().presenceSources?.() ?? []).map((source) => [
 			source.collection,
@@ -90,7 +93,7 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 						operationType: { $in: ["insert", "delete"] },
 					},
 					{
-						"ns.coll": { $in: [signals, ...presence.keys()] },
+						"ns.coll": { $in: [signals, maps, ...presence.keys()] },
 						operationType: "insert",
 					},
 				],
@@ -138,6 +141,18 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 		}
 	};
 
+	/** A row the game servers wrote: a map start or a join/leave line. */
+	const publishServerRow = (coll: string, doc: Record<string, unknown>) => {
+		if (coll === maps) {
+			hub.publish({ kind: "map", row: doc as unknown as MapChangeRow });
+			return;
+		}
+		const event = presence.get(coll)?.(doc);
+		if (event) {
+			hub.publish({ event, kind: "presence" });
+		}
+	};
+
 	const handle = (change: Change) => {
 		const coll = change.ns?.coll ?? "";
 		const doc = change.fullDocument;
@@ -154,11 +169,8 @@ export function startChatFeed(options: ChatFeedOptions = {}): ChatFeed {
 				kind: "typing",
 				steamId: String(doc.steamId),
 			});
-		} else if (doc && presence.has(coll)) {
-			const event = presence.get(coll)?.(doc);
-			if (event) {
-				hub.publish({ event, kind: "presence" });
-			}
+		} else if (doc) {
+			publishServerRow(coll, doc);
 		}
 	};
 

@@ -192,6 +192,22 @@ export interface ChatPresence<D = string> {
 }
 
 /**
+ * A map started on the channel's server: the chat shows a marker between the
+ * lines. Server channels only (the global channel would list every server's).
+ */
+export interface ChatMapChange<D = string> {
+	/** When the map started. */
+	at: D;
+	id: string;
+	/** BSP name, `pl_upward`. */
+	map: string;
+	/** Game mode from the map's prefix (`Payload`), null when unknown. */
+	mode: string | null;
+	/** Map picture from the map database, null when it has none. */
+	thumbnail: { tint: string | null; url: string } | null;
+}
+
+/**
  * Live-chat polling cursors. Chat is a bidirectional stream (poll forward
  * with `after`, page back with `before`), so it uses its own cursor pair
  * instead of the one-directional `CursorPage`.
@@ -228,6 +244,8 @@ export const streamQuerySchema = z.object({
  */
 export interface ChatStreamEvents<D = string> {
 	delete: { id: string };
+	/** A map started on the server of a server channel. */
+	map: { item: ChatMapChange<D> };
 	message: { emotes: Record<string, string>; item: ChatMessage<D> };
 	presence: { item: ChatPresence<D> };
 	ready: { live: string; resumed: boolean };
@@ -243,6 +261,11 @@ export interface OpenChannelResponse<D = string> {
 	emotes: Record<string, string>;
 	hasMore: boolean;
 	items: ChatMessage<D>[];
+	/**
+	 * Map starts from the oldest of `items` up to now, oldest first. Absent
+	 * in the global channel.
+	 */
+	maps?: ChatMapChange<D>[];
 	players: ChatAuthor[];
 }
 
@@ -253,6 +276,11 @@ export interface MessagesResponse<D = string> {
 	events: ChatPresence<D>[];
 	hasMore: boolean;
 	items: ChatMessage<D>[];
+	/**
+	 * Map starts, oldest first: in the span of an older page (`before`), or
+	 * after `eventsAfter` in a poll. Absent in the global channel.
+	 */
+	maps?: ChatMapChange<D>[];
 }
 
 /** `POST /api/chat/messages`. */

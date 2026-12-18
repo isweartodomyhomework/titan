@@ -21,9 +21,11 @@ import {
 	type Typist,
 } from "./chat-stream";
 import {
+	byTime,
 	type Entry,
 	freshEntries,
 	messageEntry,
+	unseenMaps,
 	unseenMessages,
 } from "./message-list";
 import { type ChatStreamHandlers, useChatStream } from "./use-chat-stream";
@@ -134,7 +136,12 @@ export function useChannelFeed(channelId: string) {
 			before: data.cursor.before,
 			eventsAfter: data.cursor.eventsAfter,
 		};
-		setEntries(data.items.map(messageEntry));
+		setEntries(
+			byTime([
+				...data.items.map(messageEntry),
+				...unseenMaps(data.maps, seen.current),
+			])
+		);
 		setEmotes(data.emotes);
 		setHasMore(data.hasMore);
 		setPlayers(data.players);
@@ -195,6 +202,7 @@ export function useChannelFeed(channelId: string) {
 				setTypists((list) => dropTypist(list, item.author.steamId));
 				appendFresh(unseenMessages([item], seen.current), newEmotes);
 			},
+			onMap: ({ item }) => appendFresh(unseenMaps([item], seen.current), {}),
 			onPresence: ({ item }) => {
 				cursor.current.eventsAfter = item.at;
 				applyRead(eventsOnly([item]));
@@ -253,7 +261,10 @@ export function useChannelFeed(channelId: string) {
 					channel: channelId,
 				});
 				cursor.current.before = data.cursor.before ?? cursor.current.before;
-				const older = unseenMessages(data.items, seen.current);
+				const older = byTime([
+					...unseenMessages(data.items, seen.current),
+					...unseenMaps(data.maps, seen.current),
+				]);
 				beforePrepend?.();
 				setEmotes((prev) => ({ ...prev, ...data.emotes }));
 				setEntries((prev) => [...older, ...prev]);

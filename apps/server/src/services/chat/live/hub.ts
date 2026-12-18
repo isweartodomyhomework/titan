@@ -13,6 +13,7 @@
 // where it stopped, or reloads from the database when it cannot.
 import { isDraining, onDrain } from "../../../lib/drain";
 import { EventRing } from "../../../lib/event-ring";
+import type { MapChangeRow } from "../map-changes";
 import type { ChatPresenceEvent } from "../servers";
 
 /** A stored chat line as the hub passes it on (lean `ChatMessage`). */
@@ -30,6 +31,8 @@ export interface ChatLiveRow {
 
 export type ChatLiveEvent =
 	| { kind: "delete"; id: string }
+	/** A map started on a server (its channel shows a marker). */
+	| { kind: "map"; row: MapChangeRow }
 	| { kind: "message"; row: ChatLiveRow }
 	| { kind: "presence"; event: ChatPresenceEvent }
 	/** The feed lost its place: consumers reload from the database. */

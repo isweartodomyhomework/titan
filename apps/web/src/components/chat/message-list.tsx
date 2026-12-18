@@ -2,6 +2,7 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
+import { MapChangeMarker } from "./map-change-marker";
 import {
 	type BubbleSize,
 	MessageGroup,
@@ -12,15 +13,17 @@ import { type Entry, groupEntries } from "./message-groups";
 
 // The feed (use-channel-feed.ts) reads these from here.
 export {
+	byTime,
 	type Entry,
 	freshEntries,
 	messageEntry,
+	unseenMaps,
 	unseenMessages,
 } from "./message-groups";
 
 /**
- * The channel timeline: bubble groups, join/leave lines and the unread
- * marker. The same list renders the chat page (`size="default"`) and the
+ * The channel timeline: bubble groups, join/leave lines, map change markers
+ * and the unread marker. The same list renders the chat page (`size="default"`) and the
  * mini chat (`size="compact"`).
  */
 export function MessageList({
@@ -54,6 +57,11 @@ export function MessageList({
 				}
 				if (group.kind === "event") {
 					return <PresenceLine ev={group.ev} key={group.id} />;
+				}
+				if (group.kind === "map") {
+					return (
+						<MapChangeMarker change={group.change} key={group.id} size={size} />
+					);
 				}
 				return (
 					<MessageGroup

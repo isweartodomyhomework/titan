@@ -26,6 +26,11 @@ import {
 } from "./format";
 import { ensureChatFeed } from "./live/feed";
 import { type ChatLiveRow, chatHub } from "./live/hub";
+import {
+	type ChatMapChangeDto,
+	type MapChangeSpan,
+	mapChangesIn,
+} from "./map-changes";
 import { lastMessages } from "./previews";
 import {
 	type ChatPresenceEvent,
@@ -276,9 +281,11 @@ export async function openChannel(
 	const hasMore = rows.length > CHANNEL_INITIAL_LIMIT;
 	rows.length = Math.min(rows.length, CHANNEL_INITIAL_LIMIT);
 	rows.reverse();
-	const [{ emotes, items }, players] = await Promise.all([
+	const [{ emotes, items }, players, maps] = await Promise.all([
 		toDtos(rows, channel, viewer),
 		loadAuthors(playerIds),
+		// From the oldest message shown (or the start of history) up to now.
+		serverMaps(channel, { since: hasMore ? rows[0]?.createdAt : undefined }),
 	]);
 	return {
 		channel: {
@@ -295,8 +302,30 @@ export async function openChannel(
 		emotes,
 		hasMore,
 		items,
+		...(maps ? { maps } : {}),
 		players: [...players.values()],
 	};
+}
+
+/** Map starts of a server channel in a span; undefined for Global. */
+function serverMaps(
+	channel: string,
+	span: MapChangeSpan
+): Promise<ChatMapChangeDto[] | undefined> {
+	return isGlobal(channel)
+		? Promise.resolve(undefined)
+		: mapChangesIn(channel, span);
+}
+
+/** When the message a history page starts below was written. */
+async function messageTime(id: string): Promise<Date> {
+	const row = await ChatMessageModel.findById(id, { createdAt: 1 }).lean<{
+		createdAt: Date;
+	} | null>();
+	// A removed line: its id still holds the second it was written in.
+	return (
+		row?.createdAt ?? new Date(new ObjectId(id).getTimestamp().getTime() + 999)
+	);
 }
 
 export interface MessagesQuery {
@@ -351,26 +380,70 @@ export async function listMessages(
 		rows.reverse();
 	}
 	const wantEvents = !query.before && query.eventsAfter !== undefined;
-	const [{ emotes, items }, events] = await Promise.all([
+	const [{ emotes, items }, events, maps] = await Promise.all([
 		toDtos(rows, channel, viewer),
 		wantEvents && query.eventsAfter
 			? presenceDtos(channel, query.eventsAfter)
 			: Promise.resolve([]),
+		pageMaps(channel, query, wantEvents, hasMore ? rows[0] : undefined),
 	]);
-	const lastEventAt = events.at(-1)?.at;
 	return {
 		cursor: {
 			after: items.at(-1)?.id ?? query.after ?? null,
 			before: items[0]?.id ?? query.before ?? null,
 			eventsAfter: wantEvents
-				? (lastEventAt ?? query.eventsAfter ?? null)
+				? eventsCursor(query.eventsAfter ?? null, events, maps)
 				: null,
 		},
 		emotes,
 		events,
 		hasMore,
 		items,
+		...(maps ? { maps } : {}),
 	};
+}
+
+/**
+ * Map starts of a read: an older page gets the ones between its oldest
+ * message (or the start of history) and the message it pages below; a poll
+ * gets the ones after `eventsAfter`.
+ */
+async function pageMaps(
+	channel: string,
+	query: MessagesQuery,
+	wantEvents: boolean,
+	oldest: MessageRow | undefined
+): Promise<ChatMapChangeDto[] | undefined> {
+	if (query.before) {
+		const before = await messageTime(query.before);
+		return serverMaps(channel, { before, since: oldest?.createdAt });
+	}
+	if (wantEvents && query.eventsAfter) {
+		return serverMaps(channel, { after: query.eventsAfter });
+	}
+	return undefined;
+}
+
+/**
+ * Where the next poll continues for join/leave lines and map starts: the
+ * newest of both. A cut-off join/leave page keeps its own place, so no line
+ * between it and a later map start is skipped.
+ */
+function eventsCursor(
+	from: Date | null,
+	events: ChatPresenceDto[],
+	maps: ChatMapChangeDto[] | undefined
+): Date | null {
+	const lastEventAt = events.at(-1)?.at ?? null;
+	if (events.length >= CHANNEL_PAGE_LIMIT) {
+		return lastEventAt;
+	}
+	const times = [from, lastEventAt, maps?.at(-1)?.at ?? null].filter(
+		(t): t is Date => t !== null
+	);
+	return times.length > 0
+		? new Date(Math.max(...times.map((t) => t.getTime())))
+		: null;
 }
 
 /** Post a web chat message (legacy chat_post.php). */

@@ -1,5 +1,6 @@
 import type {
 	ChatAuthor,
+	ChatMapChange,
 	ChatMessage,
 	ChatPresence,
 	MessagesResponse,
@@ -9,6 +10,7 @@ import type {
 export type Entry =
 	| { kind: "msg"; id: string; msg: ChatMessage }
 	| { kind: "event"; id: string; ev: ChatPresence }
+	| { kind: "map"; id: string; change: ChatMapChange }
 	| { kind: "marker"; id: string };
 
 /** The viewer's own messages sit on the right, everyone else's on the left. */
@@ -27,6 +29,7 @@ export type Group =
 			msgs: ChatMessage[];
 	  }
 	| { kind: "event"; id: string; ev: ChatPresence }
+	| { kind: "map"; id: string; change: ChatMapChange }
 	| { kind: "marker"; id: string };
 
 /** Messages further apart than this start a new group (with its own time). */
@@ -115,7 +118,51 @@ export function unseenMessages(
 	return fresh;
 }
 
-/** New (unseen) messages and join/leave lines from a poll response. */
+/** Map change markers not seen yet (marks them seen). */
+export function unseenMaps(
+	maps: readonly ChatMapChange[] | undefined,
+	seen: Set<string>
+): Entry[] {
+	const fresh: Entry[] = [];
+	for (const change of maps ?? []) {
+		const key = `map:${change.id}`;
+		if (!seen.has(key)) {
+			seen.add(key);
+			fresh.push({ change, id: key, kind: "map" });
+		}
+	}
+	return fresh;
+}
+
+/** When a line happened (the unread marker has no time of its own). */
+function entryTime(entry: Entry): number {
+	switch (entry.kind) {
+		case "msg":
+			return Date.parse(entry.msg.createdAt);
+		case "event":
+			return Date.parse(entry.ev.at);
+		case "map":
+			return Date.parse(entry.change.at);
+		default:
+			return Number.NaN;
+	}
+}
+
+/**
+ * One batch of lines in time order (messages, join/leave lines and map
+ * markers arrive as separate lists). Equal times keep their order.
+ */
+export function byTime(entries: readonly Entry[]): Entry[] {
+	return entries
+		.map((entry, index) => ({ entry, index, time: entryTime(entry) }))
+		.sort((a, b) => {
+			const diff = (a.time || 0) - (b.time || 0);
+			return diff || a.index - b.index;
+		})
+		.map(({ entry }) => entry);
+}
+
+/** New (unseen) messages, join/leave lines and map markers from a poll. */
 export function freshEntries(
 	data: MessagesResponse,
 	seen: Set<string>
@@ -128,5 +175,6 @@ export function freshEntries(
 			fresh.push({ ev, id: key, kind: "event" });
 		}
 	}
-	return fresh;
+	fresh.push(...unseenMaps(data.maps, seen));
+	return byTime(fresh);
 }

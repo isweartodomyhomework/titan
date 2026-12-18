@@ -1,13 +1,17 @@
 import { describe, expect, test } from "bun:test";
-
+import type { ChatMapChange } from "@hype/contracts/chat";
 import { message } from "./chat-test-fixtures";
+
 import {
 	bubblePosition,
+	byTime,
 	type Entry,
+	freshEntries,
 	GROUP_GAP_MS,
 	groupEntries,
 	messageEntry,
 	originText,
+	unseenMaps,
 } from "./message-groups";
 
 const ids = (entries: Entry[]) =>
@@ -106,5 +110,41 @@ describe("origin chip", () => {
 		expect(originText(game, false)).toBe("");
 		expect(originText(web, true)).toBe("Titan #1 · Web");
 		expect(originText(web, false)).toBe("Web");
+	});
+});
+
+describe("map change markers", () => {
+	const change = (id: string, minute: number): ChatMapChange => ({
+		at: new Date(minute * 60_000).toISOString(),
+		id,
+		map: "pl_upward",
+		mode: "Payload",
+		thumbnail: null,
+	});
+
+	test("sit between the messages by time and split their groups", () => {
+		const a1 = message("a", 0);
+		const a2 = message("a", 2);
+		const seen = new Set<string>();
+		const entries = byTime([
+			...[a1, a2].map(messageEntry),
+			...unseenMaps([change("x", 1)], seen),
+		]);
+		expect(ids(entries)).toEqual([[a1.id], "map", [a2.id]]);
+	});
+
+	test("each marker shows once, also when a poll repeats it", () => {
+		const seen = new Set<string>();
+		const poll = {
+			cursor: { after: null, before: null, eventsAfter: null },
+			emotes: {},
+			events: [],
+			hasMore: false,
+			items: [message("a", 3)],
+			maps: [change("y", 2)],
+		};
+		expect(freshEntries(poll, seen).map((e) => e.kind)).toEqual(["map", "msg"]);
+		expect(freshEntries(poll, seen)).toEqual([]);
+		expect(unseenMaps(undefined, seen)).toEqual([]);
 	});
 });
