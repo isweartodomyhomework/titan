@@ -1,8 +1,10 @@
 // Response shapes of the social API (apps/server/src/routes/social/*).
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import type { PostGuild } from "@hype/contracts/guild-social";
 import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
+import type { ReplyAudience } from "@hype/contracts/social";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
 
@@ -65,6 +67,8 @@ export interface SystemEvent {
 }
 
 export interface FeedPost {
+	/** Replies wait for the author's approval (#788). */
+	approveReplies?: boolean;
 	/**
 	 * Photos attached to the post, in the author's order. Not sent by the
 	 * server yet (no upload route): absent means none.
@@ -74,12 +78,16 @@ export interface FeedPost {
 	canDelete: boolean;
 	canEdit: boolean;
 	canModerate: boolean;
+	/** The viewer may reply to and quote it (its reply setting, #788). */
+	canReply?: boolean;
 	canReport: boolean;
 	commentCount: number;
 	createdAt: string;
 	deleted: number;
 	editedAt: string | null;
 	event: SystemEvent | null;
+	/** Written on a guild's page; `only`: for its members alone. */
+	guild?: PostGuild | null;
 	html: string;
 	id: string;
 	kind: string;
@@ -88,6 +96,8 @@ export interface FeedPost {
 	message: string;
 	/** A news bot's item (kind "news"), else null. */
 	news: NewsItem | null;
+	/** Who may reply to and quote it (#788). */
+	replyAudience?: ReplyAudience;
 	subscribed: boolean;
 }
 
@@ -111,6 +121,11 @@ export interface PostAttachment {
 
 export interface FeedComment {
 	author: AuthorSummary;
+	/**
+	 * A reply held for the post author's approval (#788): only its writer and
+	 * the author see it, and its id is the held reply's, not a comment's.
+	 */
+	awaitingApproval?: boolean;
 	/** Written by the author of the post it is under. */
 	byPostAuthor: boolean;
 	canDelete: boolean;

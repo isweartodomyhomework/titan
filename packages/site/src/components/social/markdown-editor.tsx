@@ -173,6 +173,7 @@ export function MarkdownEditor({
 	trailing,
 	pictures,
 	onPictures,
+	keepOpen = false,
 }: {
 	value: string;
 	onChange: (value: string) => void;
@@ -209,10 +210,16 @@ export function MarkdownEditor({
 	 * are uploaded and put in the text.
 	 */
 	onPictures?: (files: File[]) => void;
+	/**
+	 * Minimal mode only: a panel opened from `actions` (post options) has the
+	 * focus, so the row stays open though the editor lost it.
+	 */
+	keepOpen?: boolean;
 }) {
 	const [editor, setEditor] = useState<RichEditorHandle | null>(null);
 	// A tool that asks for an address is open: the toolbar must stay.
-	const [asking, setAsking] = useState(false);
+	const [askingTool, setAsking] = useState(false);
+	const asking = askingTool || keepOpen;
 	const over = maxLength !== undefined && value.length > maxLength;
 	const editorProps = {
 		"aria-describedby": describedBy,

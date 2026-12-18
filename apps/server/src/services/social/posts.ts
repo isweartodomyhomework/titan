@@ -3,7 +3,12 @@
 
 import type { PostGuild } from "@hype/contracts/guild-social";
 import type { NewsItem } from "@hype/contracts/news";
-import { POST_MAX_LENGTH } from "@hype/contracts/social";
+import {
+	POST_MAX_LENGTH,
+	type PostOptionsBody,
+	type ReplyAudience,
+	type ReplyOptions,
+} from "@hype/contracts/social";
 import {
 	DELETED,
 	GuildModel,
@@ -37,6 +42,7 @@ import { isObjectIdString } from "./ids";
 import { loadNewsItems } from "./news/serialize";
 import { notifyMentions } from "./notify";
 import { loadRefs, type Refs, refKey } from "./post-refs";
+import { replyAllowed, replyAudienceOf } from "./reply-rules";
 import { describeSystemPost, type SystemDescription } from "./system-posts";
 import { isModerator, type Viewer } from "./viewer";
 
@@ -48,6 +54,7 @@ export const DUPLICATE_WINDOW_MS = 86_400_000;
 
 export interface PostLean {
 	_id: ObjectIdT;
+	approveReplies?: boolean | null;
 	authorId?: ObjectIdT | null;
 	/** News bot of a kind "news" post (never set with `authorId`). */
 	botId?: ObjectIdT | null;
@@ -66,13 +73,18 @@ export interface PostLean {
 	message?: string;
 	payload?: unknown;
 	refId?: string | null;
+	replyAudience?: string | null;
 }
 
 export interface FeedPost {
+	/** Replies wait for the author's approval (#788). */
+	approveReplies: boolean;
 	author: AuthorSummary | null;
 	canDelete: boolean;
 	canEdit: boolean;
 	canModerate: boolean;
+	/** The viewer may reply to and quote it (its reply setting, #788). */
+	canReply: boolean;
 	canReport: boolean;
 	commentCount: number;
 	createdAt: string;
@@ -91,6 +103,8 @@ export interface FeedPost {
 	message: string;
 	/** A news bot's item (kind "news", visible posts only), else null. */
 	news: NewsItem | null;
+	/** Who may reply to and quote it (#788). */
+	replyAudience: ReplyAudience;
 	subscribed: boolean;
 }
 
@@ -118,6 +132,8 @@ async function loadPostGuilds(posts: PostLean[]) {
 
 interface SerializeContext {
 	authors: Map<string, AuthorSummary>;
+	/** Posts the viewer may reply to (reply-rules). */
+	canReply: Set<string>;
 	guilds: Map<string, GuildLabel>;
 	liked: Set<string>;
 	moderator: boolean;
@@ -158,7 +174,9 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 	const guild = p.guildId ? ctx.guilds.get(String(p.guildId)) : undefined;
 	return {
 		...permissionsFor(p, ctx, visible),
+		approveReplies: Boolean(p.approveReplies),
 		author,
+		canReply: visible && ctx.canReply.has(id),
 		commentCount: p.commentCount ?? 0,
 		createdAt: createdIsoOf(p),
 		deleted: p.deleted ?? 0,
@@ -186,6 +204,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 		liked: ctx.liked.has(id),
 		message: body,
 		news: visible ? (ctx.news.get(id) ?? null) : null,
+		replyAudience: replyAudienceOf(p),
 		subscribed: ctx.subscribed.has(id),
 	};
 }
@@ -200,7 +219,7 @@ export async function serializePosts(
 	}
 	const ids = posts.map((p) => p._id);
 	const viewerId = viewer ? new ObjectId(viewer.id) : null;
-	const [authors, guilds, liked, subscribed, refs, news, text] =
+	const [authors, guilds, liked, subscribed, refs, news, text, canReply] =
 		await Promise.all([
 			loadAuthors(posts.map((p) => p.authorId)),
 			loadPostGuilds(posts),
@@ -221,9 +240,11 @@ export async function serializePosts(
 					(p) => p.kind === "user" && (p.deleted ?? 0) === DELETED.visible
 				)
 			),
+			replyAllowed(posts, viewer?.id ?? null),
 		]);
 	const ctx: SerializeContext = {
 		authors,
+		canReply,
 		guilds,
 		liked: new Set(liked.map((l) => String(l.postId))),
 		moderator: isModerator(viewer),
@@ -237,7 +258,7 @@ export async function serializePosts(
 }
 
 export const POST_FIELDS =
-	"guildId guildOnly guildPinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt";
+	"guildId guildOnly guildPinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt approveReplies replyAudience";
 
 /* ---------------------------------- posts --------------------------------- */
 
@@ -288,7 +309,9 @@ export interface PostOnGuild {
 export async function createPost(
 	viewer: Viewer & { steamId: string },
 	rawContent: string,
-	on?: PostOnGuild
+	on?: PostOnGuild,
+	/** Who may reply and whether replies wait for approval (#788). */
+	options: ReplyOptions = {}
 ): Promise<CreatePostResult> {
 	const content = cleanText(rawContent, POST_MAX_LENGTH);
 	if (!content) {
@@ -319,6 +342,10 @@ export async function createPost(
 					message: content,
 					...(on ? { guildId: on.guildId } : {}),
 					...(on?.only ? { guildOnly: true } : {}),
+					...(options.replyAudience && options.replyAudience !== "anyone"
+						? { replyAudience: options.replyAudience }
+						: {}),
+					...(options.approveReplies ? { approveReplies: true } : {}),
 				},
 			],
 			{ session }
@@ -388,6 +415,63 @@ export async function editPost(
 	if (res.matchedCount === 0) {
 		throw socialNotFound("Post not found");
 	}
+}
+
+/**
+ * The author changes a post's options from its menu (#788): who may reply
+ * and quote, whether replies wait for approval, and, for a post on a guild
+ * page, whether only the guild's members read it. A setting back at its
+ * default is left out of the row, as on a new post.
+ */
+export async function setPostOptions(
+	viewer: Viewer,
+	postId: string,
+	options: PostOptionsBody
+): Promise<void> {
+	const post = await getVisiblePost(postId, viewer, "write");
+	if (post.kind !== "user" || String(post.authorId) !== viewer.id) {
+		throw socialForbidden("Only the author can change this post's options");
+	}
+	if (options.guildOnly !== undefined) {
+		const member =
+			post.guildId &&
+			(await guildPostAccess(
+				{ guildId: post.guildId, guildOnly: true },
+				viewer
+			)) === "write";
+		if (!member) {
+			throw new SocialError(
+				400,
+				"NOT_GUILD_POST",
+				"Only a member's post on a guild page can be kept to the guild"
+			);
+		}
+	}
+	const set: Record<string, unknown> = { updatedAt: new Date() };
+	const unset: Record<string, ""> = {};
+	const put = (key: string, value: unknown) => {
+		if (value) {
+			set[key] = value;
+		} else {
+			unset[key] = "";
+		}
+	};
+	if (options.replyAudience !== undefined) {
+		put(
+			"replyAudience",
+			options.replyAudience === "anyone" ? null : options.replyAudience
+		);
+	}
+	if (options.approveReplies !== undefined) {
+		put("approveReplies", options.approveReplies);
+	}
+	if (options.guildOnly !== undefined) {
+		put("guildOnly", options.guildOnly);
+	}
+	await PostModel.updateOne(
+		{ _id: post._id },
+		Object.keys(unset).length > 0 ? { $set: set, $unset: unset } : { $set: set }
+	);
 }
 
 /** Deleting a post (author or staff) lives in ./removal. */

@@ -86912,6 +86912,18 @@
 									},
 									"guildOnly": {
 										"type": "boolean"
+									},
+									"approveReplies": {
+										"type": "boolean"
+									},
+									"replyAudience": {
+										"type": "string",
+										"enum": [
+											"anyone",
+											"followers",
+											"following",
+											"mentioned"
+										]
 									}
 								},
 								"required": [
@@ -156390,6 +156402,208 @@
 				]
 			}
 		},
+		"/api/social/pending-replies/{id}": {
+			"delete": {
+				"operationId": "delete_api_social_pending_replies_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"dropped": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"dropped"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Decline or withdraw a held reply",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/pending-replies/{id}/approve": {
+			"post": {
+				"operationId": "post_api_social_pending_replies_id_approve",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"comment": {
+											"type": "object",
+											"properties": {
+												"createdAt": {
+													"type": "string"
+												},
+												"html": {
+													"type": "string"
+												},
+												"id": {
+													"type": "string"
+												},
+												"message": {
+													"type": "string"
+												},
+												"postId": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"createdAt",
+												"html",
+												"id",
+												"message",
+												"postId"
+											],
+											"additionalProperties": {}
+										}
+									},
+									"required": [
+										"comment"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Approve a held reply",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/social/posts": {
 			"post": {
 				"operationId": "post_api_social_posts",
@@ -156459,6 +156673,18 @@
 										"type": "string",
 										"minLength": 1,
 										"maxLength": 5000
+									},
+									"approveReplies": {
+										"type": "boolean"
+									},
+									"replyAudience": {
+										"type": "string",
+										"enum": [
+											"anyone",
+											"followers",
+											"following",
+											"mentioned"
+										]
 									}
 								},
 								"required": [
@@ -156944,6 +157170,147 @@
 								"required": [
 									"liked"
 								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/posts/{id}/options": {
+			"patch": {
+				"operationId": "patch_api_social_posts_id_options",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"options": {
+											"type": "object",
+											"properties": {
+												"approveReplies": {
+													"type": "boolean"
+												},
+												"guildOnly": {
+													"type": [
+														"boolean",
+														"null"
+													]
+												},
+												"replyAudience": {
+													"type": "string",
+													"enum": [
+														"anyone",
+														"followers",
+														"following",
+														"mentioned"
+													]
+												}
+											},
+											"required": [
+												"approveReplies",
+												"guildOnly",
+												"replyAudience"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"options"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Change who can reply to a post",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"approveReplies": {
+										"type": "boolean"
+									},
+									"replyAudience": {
+										"type": "string",
+										"enum": [
+											"anyone",
+											"followers",
+											"following",
+											"mentioned"
+										]
+									},
+									"guildOnly": {
+										"type": "boolean"
+									}
+								}
 							}
 						}
 					},

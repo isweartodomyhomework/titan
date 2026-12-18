@@ -14,6 +14,7 @@ import {
 	FlagIcon,
 	LinkIcon,
 	PencilIcon,
+	SlidersHorizontalIcon,
 	Trash2Icon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -29,6 +30,7 @@ import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import { NewsMenuItems } from "./news/news-menu-items";
 import { postHref } from "./post-href";
+import { PostOptionsDialog } from "./post-options";
 import type { FeedPost } from "./types";
 
 /**
@@ -45,6 +47,8 @@ export function PostMenu({
 }) {
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
+	// Mounted from the first open on, so it keeps what was saved since.
+	const [options, setOptions] = useState<boolean | null>(null);
 	const [subscribed, setSubscribed] = useState(post.subscribed);
 	const me = useMe();
 	/** Staff removing someone else's post: say so, not "your post". */
@@ -111,6 +115,11 @@ export function PostMenu({
 							<PencilIcon /> Edit
 						</DropdownMenuItem>
 					) : null}
+					{post.canEdit ? (
+						<DropdownMenuItem onClick={() => setOptions(true)}>
+							<SlidersHorizontalIcon /> Post options
+						</DropdownMenuItem>
+					) : null}
 					{post.canReport ? (
 						<DropdownMenuItem onClick={() => setReporting(true)}>
 							<FlagIcon /> Report
@@ -143,6 +152,13 @@ export function PostMenu({
 				open={confirm}
 				title={asStaff ? "Remove this post?" : "Delete post?"}
 			/>
+			{options === null ? null : (
+				<PostOptionsDialog
+					onOpenChange={setOptions}
+					open={options}
+					post={post}
+				/>
+			)}
 			<ReportContentDialog
 				onOpenChange={setReporting}
 				open={reporting}

@@ -73,6 +73,8 @@ const removedOnly = () => ({
 const postSchema = new Schema(
 	{
 		...legacyField, // id
+		/** (new, #788) Replies wait for the author's approval. Left out: no. */
+		approveReplies: { type: Boolean },
 		/** Author; undefined for system posts (legacy steamid '0'). */
 		authorId: { ref: "User", type: ObjectId }, // steamid
 		authorSteamId: { type: String }, // steamid (Steam3 → SteamID64)
@@ -109,6 +111,15 @@ const postSchema = new Schema(
 		/** Referenced document for system posts, e.g. ("BlogPost", id). */
 		refId: { type: String },
 		refType: { type: String },
+		/**
+		 * (new, #788) Who may reply and quote: "followers" (of the author),
+		 * "following" (profiles the author follows), "mentioned" (in the post).
+		 * Left out: anyone.
+		 */
+		replyAudience: {
+			enum: ["followers", "following", "mentioned"],
+			type: String,
+		},
 		updatedAt: { default: Date.now, type: Date },
 	},
 	{ collection: "social_posts", versionKey: false }
@@ -265,6 +276,31 @@ commentSchema.index({ deletedAt: -1, _id: -1 }, removedOnly());
 
 export const CommentModel = defineModel("Comment", commentSchema);
 export type Comment = InferSchemaType<typeof commentSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* PendingReply — (new, #788) a reply held for the post author's approval.    */
+/* -------------------------------------------------------------------------- */
+const pendingReplySchema = new Schema(
+	{
+		authorId: { ref: "User", required: true, type: ObjectId },
+		authorSteamId: { type: String },
+		createdAt: { default: Date.now, type: Date },
+		message: { default: "", type: String },
+		postId: { ref: "Post", required: true, type: ObjectId },
+		/** A reply to a comment: the top-level comment it goes under. */
+		replyToId: { ref: "Comment", type: ObjectId },
+	},
+	{ collection: "social_pending_replies", versionKey: false }
+);
+// A post's held replies, oldest first; a writer's own (account data).
+pendingReplySchema.index({ postId: 1, createdAt: 1 });
+pendingReplySchema.index({ authorId: 1 });
+
+export const PendingReplyModel = defineModel(
+	"PendingReply",
+	pendingReplySchema
+);
+export type PendingReply = InferSchemaType<typeof pendingReplySchema>;
 
 /* -------------------------------------------------------------------------- */
 /* CommentLike — legacy `comment_likes`.                                       */

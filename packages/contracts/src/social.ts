@@ -26,6 +26,68 @@ export type LikeBody = z.infer<typeof likeBodySchema>;
 export const subscriptionBodySchema = z.object({ subscribed: z.boolean() });
 export type SubscriptionBody = z.infer<typeof subscriptionBodySchema>;
 
+/**
+ * Who may reply to and quote a post (#788): anyone, the author's followers,
+ * profiles the author follows, or profiles the post mentions.
+ */
+export const REPLY_AUDIENCES = [
+	"anyone",
+	"followers",
+	"following",
+	"mentioned",
+] as const;
+export type ReplyAudience = (typeof REPLY_AUDIENCES)[number];
+
+/** A post's reply settings, picked when it is written (left out: open). */
+export const replyOptionsSchema = z.object({
+	/** Replies wait for the author's approval before they show. */
+	approveReplies: z.boolean().optional(),
+	replyAudience: z.enum(REPLY_AUDIENCES).optional(),
+});
+export type ReplyOptions = z.infer<typeof replyOptionsSchema>;
+
+/** PATCH /api/social/posts/:id/options answer: the post's settings now. */
+export const postOptionsResponseSchema = z.object({
+	options: z.object({
+		approveReplies: z.boolean(),
+		/** null: not a guild page post. */
+		guildOnly: z.boolean().nullable(),
+		replyAudience: z.enum(REPLY_AUDIENCES),
+	}),
+});
+export type PostOptionsResponse = z.infer<typeof postOptionsResponseSchema>;
+
+/** POST /api/social/pending-replies/:id/approve: the comment it became. */
+export const approvedReplySchema = z.object({
+	comment: z.looseObject({
+		createdAt: z.string(),
+		html: z.string(),
+		id: z.string(),
+		message: z.string(),
+		postId: z.string(),
+	}),
+});
+
+/** DELETE /api/social/pending-replies/:id: declined or taken back. */
+export const droppedReplySchema = z.object({ dropped: z.literal(true) });
+
+/** PATCH /api/social/posts/:id/options: the author changes them later. */
+export const postOptionsBodySchema = replyOptionsSchema.extend({
+	/** A post on a guild page only: true keeps it to the guild's members. */
+	guildOnly: z.boolean().optional(),
+});
+export type PostOptionsBody = z.infer<typeof postOptionsBodySchema>;
+
+/** What a post's comment list says about replying to it. */
+export interface ReplyRules {
+	approveReplies: boolean;
+	/** The viewer may reply (signed in, allowed by the post's setting). */
+	canReply: boolean;
+	replyAudience: ReplyAudience;
+	/** The viewer wrote the post: they approve or decline held replies. */
+	reviewsReplies: boolean;
+}
+
 /** `POST /api/social/blog/:id/view` and `/patches/:number/view`. */
 export interface ViewResponse {
 	viewCount: number;

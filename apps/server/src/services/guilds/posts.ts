@@ -20,6 +20,7 @@ import {
 	type GuildRank,
 	guildCan,
 } from "@hype/contracts/guilds-limits";
+import type { ReplyOptions } from "@hype/contracts/social";
 import {
 	DELETED,
 	GuildMemberModel,
@@ -200,14 +201,16 @@ export async function listGuildPosts(
 export async function createGuildPost(
 	viewer: Author,
 	tag: string,
-	input: { content: string; guildOnly: boolean }
+	input: { content: string; guildOnly: boolean } & ReplyOptions
 ): Promise<{ post: GuildFeedPost; reward: CreatePostResult["reward"] }> {
 	const guild = await loadGuildByTag(tag);
 	await requireRank(guild, viewer.id, "post");
-	const { postId, reward } = await createPost(viewer, input.content, {
-		guildId: guild._id,
-		only: input.guildOnly,
-	});
+	const { postId, reward } = await createPost(
+		viewer,
+		input.content,
+		{ guildId: guild._id, only: input.guildOnly },
+		{ approveReplies: input.approveReplies, replyAudience: input.replyAudience }
+	);
 	const doc = await getVisiblePost(postId, viewer);
 	const [post] = await withRights(guild, [doc], viewer);
 	if (!post) {

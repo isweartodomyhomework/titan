@@ -7,6 +7,7 @@ import {
 	CommentModel,
 	DELETED,
 	mongoose,
+	PendingReplyModel,
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
@@ -50,6 +51,7 @@ import {
 	isStaffRemoval,
 	logStaffDelete,
 } from "./removal";
+import { checkReply, replyRulesOf } from "./reply-rules";
 import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -63,6 +65,11 @@ export const MAX_SUBSCRIBER_FANOUT = 500;
 
 export interface FeedComment {
 	author: AuthorSummary;
+	/**
+	 * (#788) Held for the post author's approval: only they and its writer
+	 * see it, and its id is the held reply's.
+	 */
+	awaitingApproval?: boolean;
 	/** Written by the author of the post it is under. */
 	byPostAuthor: boolean;
 	canDelete: boolean;
@@ -203,17 +210,90 @@ async function replyRoot(
 	return target.replyToId ?? target._id;
 }
 
-/** load_comments.php: visible comments, oldest first. */
-export async function listComments(postId: string, viewer: Viewer | null) {
-	const post = await getVisiblePost(postId, viewer);
-	const comments = await CommentModel.find({
-		deleted: DELETED.visible,
+/** A reply held for approval, as stored (PendingReplyModel, #788). */
+export interface HeldReply {
+	_id: ObjectIdT;
+	authorId: ObjectIdT;
+	authorSteamId?: string | null;
+	createdAt: Date;
+	message: string;
+	postId: ObjectIdT;
+	replyToId?: ObjectIdT | null;
+}
+
+/** Held replies drawn as comments: no likes or reports; the viewer may drop them. */
+export async function serializeHeld(
+	held: HeldReply[],
+	viewer: Viewer | null
+): Promise<FeedComment[]> {
+	const rows = await serializeComments(
+		held.map((h) => ({ ...h, likeCount: 0 })),
+		viewer
+	);
+	return rows.map((c) => ({
+		...c,
+		awaitingApproval: true,
+		canDelete: true,
+		canReport: false,
+		liked: false,
+		likedByPostAuthor: false,
+	}));
+}
+
+type VisiblePost = Awaited<ReturnType<typeof getVisiblePost>>;
+
+const visibleComments = async (post: VisiblePost, viewer: Viewer | null) =>
+	serializeComments(
+		await CommentModel.find({
+			deleted: DELETED.visible,
+			postId: post._id,
+		})
+			.sort("createdAt _id")
+			.limit(500)
+			.lean(),
+		viewer
+	);
+
+/** Held replies the viewer may see: all for the post's author, else their own. */
+async function heldRepliesOf(post: VisiblePost, viewer: Viewer | null) {
+	if (!viewer) {
+		return [];
+	}
+	const own = String(post.authorId) === viewer.id;
+	const held = await PendingReplyModel.find({
 		postId: post._id,
+		...(own ? {} : { authorId: new ObjectId(viewer.id) }),
 	})
 		.sort("createdAt _id")
-		.limit(500)
-		.lean();
-	return serializeComments(comments, viewer);
+		.limit(200)
+		.lean<HeldReply[]>();
+	return serializeHeld(held, viewer);
+}
+
+/** load_comments.php: visible comments, oldest first. */
+export async function listComments(postId: string, viewer: Viewer | null) {
+	return visibleComments(await getVisiblePost(postId, viewer), viewer);
+}
+
+/**
+ * GET /posts/:id/comments: the comments, then the replies held for approval
+ * that the viewer may see, and what the viewer may do there (#788).
+ */
+export async function listCommentsPage(postId: string, viewer: Viewer | null) {
+	const post = await getVisiblePost(postId, viewer);
+	const [items, held, access] = await Promise.all([
+		visibleComments(post, viewer),
+		heldRepliesOf(post, viewer),
+		guildPostAccess(post, viewer),
+	]);
+	return {
+		items: [...items, ...held],
+		rules: await replyRulesOf(
+			post,
+			viewer?.id ?? null,
+			Boolean(viewer) && access === "write"
+		),
+	};
 }
 
 export interface AddCommentResult {
@@ -234,7 +314,80 @@ export async function addComment(
 		throw emptyContent();
 	}
 	const post = await getVisiblePost(postId, viewer, "write");
+	// The post's reply setting (#788): refused, or held for its author.
+	const { awaitsApproval } = await checkReply(post, viewer.id);
 	const replyToId = replyTo ? await replyRoot(post._id, replyTo) : undefined;
+	if (awaitsApproval) {
+		return {
+			comment: await holdReply(viewer, post, content, replyToId),
+			reward: null,
+		};
+	}
+	const { comment, reward } = await publishComment(viewer, post, content, {
+		replyToId,
+	});
+	const [serialized] = await serializeComments([comment], viewer);
+	if (!serialized) {
+		throw new Error("Comment serialisation failed");
+	}
+	return { comment: serialized, reward };
+}
+
+/** Keeps a reply for the post author's approval and tells them (#788). */
+async function holdReply(
+	viewer: Viewer & { steamId: string },
+	post: VisiblePost,
+	content: string,
+	replyToId: ObjectIdT | undefined
+): Promise<FeedComment> {
+	const [held] = await PendingReplyModel.create([
+		{
+			authorId: new ObjectId(viewer.id),
+			authorSteamId: viewer.steamId,
+			message: content,
+			postId: post._id,
+			...(replyToId ? { replyToId } : {}),
+		},
+	]);
+	if (!held) {
+		throw new Error("Reply not held");
+	}
+	if (post.authorId) {
+		await notify([
+			{
+				message: `${viewer.name} wants to reply: "${snippet(content)}"`,
+				payload: {
+					href: `/activity/${String(post._id)}#comments`,
+					postId: String(post._id),
+				},
+				recipientId: post.authorId,
+				senderId: viewer.id,
+				title: "Reply to approve",
+				type: "social.comment",
+			},
+		]);
+	}
+	const [comment] = await serializeHeld([held.toObject() as HeldReply], viewer);
+	if (!comment) {
+		throw new Error("Held reply serialisation failed");
+	}
+	return comment;
+}
+
+/**
+ * Writes a comment and what follows it: the post's count, the daily task,
+ * the Discord line, the notifications and the writer's subscription. Also
+ * how an approved reply comes in (pending-replies), at the time it was written.
+ */
+export async function publishComment(
+	writer: Viewer & { steamId: string },
+	post: VisiblePost,
+	content: string,
+	at: { createdAt?: Date; replyToId?: ObjectIdT } = {}
+): Promise<{ comment: CommentLean; reward: DailyReward | null }> {
+	const postId = String(post._id);
+	const viewer = writer;
+	const { replyToId } = at;
 	const authorId = new ObjectId(viewer.id);
 	const comment = await withTransaction(async (session) => {
 		const [created] = await CommentModel.create(
@@ -244,6 +397,7 @@ export async function addComment(
 					authorSteamId: viewer.steamId,
 					message: content,
 					postId: post._id,
+					...(at.createdAt ? { createdAt: at.createdAt } : {}),
 					...(replyToId ? { replyToId } : {}),
 				},
 			],
@@ -289,7 +443,9 @@ export async function addComment(
 			type: "social.comment",
 		}))
 	);
-	await setPostSubscription(viewer, postId, true);
+	const subscribing = setPostSubscription(viewer, postId, true);
+	// An approved reply's writer may have left a guild-only post's guild.
+	await (at.createdAt ? subscribing.catch(() => false) : subscribing);
 	await notifyMentions({
 		audience,
 		authorId,
@@ -298,11 +454,7 @@ export async function addComment(
 		postId,
 		text: content,
 	});
-	const [serialized] = await serializeComments([comment.toObject()], viewer);
-	if (!serialized) {
-		throw new Error("Comment serialisation failed");
-	}
-	return { comment: serialized, reward };
+	return { comment: comment.toObject() as CommentLean, reward };
 }
 
 /** Visible comment, or null. */

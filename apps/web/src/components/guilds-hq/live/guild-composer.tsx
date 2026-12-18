@@ -2,15 +2,18 @@
 
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { Button } from "@hype/ui/components/button";
-import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useMutation } from "@tanstack/react-query";
-import { GlobeIcon, LockIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { AuthorAvatar } from "@/components/social/author";
 import { POST_MAX_LENGTH } from "@/components/social/composer";
 import { errorToast, rewardToast } from "@/components/social/feedback";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import {
+	DEFAULT_REPLY_SETTINGS,
+	PostOptionsButton,
+	type ReplySettings,
+} from "@/components/social/post-options";
 import {
 	rulesAgreementDue,
 	rulesAgreementKey,
@@ -38,50 +41,12 @@ const PostingRulesDialog = dynamic(
 	{ ssr: false }
 );
 
-const AUDIENCE_HELP = {
-	everyone: "Also shows in the main activity feed",
-	guild: "Members of the guild and Titan staff",
-} as const;
-type Audience = keyof typeof AUDIENCE_HELP;
+type Audience = "everyone" | "guild";
 
-/** Who can read the post being written. */
-function AudienceToggle({
-	onChange,
-	value,
-}: {
-	onChange: (next: Audience) => void;
-	value: Audience;
-}) {
-	return (
-		<div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
-			<ToggleGroup
-				aria-label="Who can read it"
-				onValueChange={([next]) => {
-					if (next) {
-						onChange(next as Audience);
-					}
-				}}
-				size="sm"
-				spacing={1}
-				value={[value]}
-			>
-				<ToggleGroupItem value="guild">
-					<LockIcon /> Guild only
-				</ToggleGroupItem>
-				<ToggleGroupItem value="everyone">
-					<GlobeIcon /> Everyone
-				</ToggleGroupItem>
-			</ToggleGroup>
-			<p
-				aria-live="polite"
-				className="text-muted-foreground text-xs"
-				role="status"
-			>
-				{AUDIENCE_HELP[value]}
-			</p>
-		</div>
-	);
-}
+const AUDIENCE_OPTIONS = [
+	{ label: "Guild members", value: "guild" },
+	{ label: "Everyone", value: "everyone" },
+] as const;
 
 /** Write on the guild's page: the feed's editor and rules, and who may read it. */
 export function GuildComposer({
@@ -103,7 +68,19 @@ export function GuildComposer({
 		rulesAgreementKey(me.data?.user.id ?? "guest")
 	);
 	const attempt = useAttemptKey();
-	const body = { content, guildOnly: audience === "guild" };
+	// Who can reply and quote, and approval (#788): sent only when changed.
+	const [settings, setSettings] = useState<ReplySettings>(
+		DEFAULT_REPLY_SETTINGS
+	);
+	const [optionsOpen, setOptionsOpen] = useState(false);
+	const body = {
+		content,
+		guildOnly: audience === "guild",
+		...(settings.approveReplies ? { approveReplies: true } : {}),
+		...(settings.replyAudience === "anyone"
+			? {}
+			: { replyAudience: settings.replyAudience }),
+	};
 	const clear = () => {
 		setContent("");
 		setEditorKey((k) => k + 1);
@@ -119,6 +96,7 @@ export function GuildComposer({
 		onSuccess: ({ post, reward }) => {
 			attempt.reset();
 			clear();
+			setSettings(DEFAULT_REPLY_SETTINGS);
 			onPosted(post);
 			toast.success("Posted");
 			rewardToast(reward);
@@ -154,6 +132,16 @@ export function GuildComposer({
 				<MarkdownEditor
 					actions={
 						<>
+							<PostOptionsButton
+								audience={{
+									onChange: setAudience,
+									options: AUDIENCE_OPTIONS,
+									value: audience,
+								}}
+								onChange={setSettings}
+								onOpenChange={setOptionsOpen}
+								value={settings}
+							/>
 							{content ? (
 								<Button onClick={clear} size="sm" variant="ghost">
 									Cancel
@@ -169,6 +157,7 @@ export function GuildComposer({
 							</Button>
 						</>
 					}
+					keepOpen={optionsOpen}
 					key={editorKey}
 					maxLength={POST_MAX_LENGTH}
 					minimal
@@ -177,7 +166,6 @@ export function GuildComposer({
 					rows={1}
 					value={content}
 				/>
-				<AudienceToggle onChange={setAudience} value={audience} />
 			</div>
 			{rulesMounted ? (
 				<PostingRulesDialog

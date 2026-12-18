@@ -16,6 +16,12 @@ import { AuthorAvatar } from "./author";
 import { errorToast, rewardToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
 import { MarkdownEditor } from "./markdown-editor";
+import {
+	type AudienceChoice,
+	DEFAULT_REPLY_SETTINGS,
+	PostOptionsButton,
+	type ReplySettings,
+} from "./post-options";
 import { rulesAgreementDue, rulesAgreementKey } from "./posting-rules-key";
 import { SignInPrompt } from "./sign-in-prompt";
 import type { DailyReward, FeedPost } from "./types";
@@ -35,11 +41,6 @@ const PostingRulesDialog = dynamic(
 const PictureStrip = dynamic(
 	() => import("./picture-strip").then((m) => m.PictureStrip),
 	{ ssr: false }
-);
-
-/* Only members of a guild pick who reads a post; the menu loads for them. */
-const AudiencePicker = dynamic(() =>
-	import("./post-audience").then((m) => m.AudiencePicker)
 );
 
 /**
@@ -70,10 +71,32 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 	const guildPath = guild
 		? `/api/guilds/${encodeURIComponent(guild.tag)}/posts`
 		: null;
+	// Who can reply and quote, and approval (#788): sent only when changed.
+	const [settings, setSettings] = useState<ReplySettings>(
+		DEFAULT_REPLY_SETTINGS
+	);
+	const [optionsOpen, setOptionsOpen] = useState(false);
+	const replyOptions = {
+		...(settings.approveReplies ? { approveReplies: true } : {}),
+		...(settings.replyAudience === "anyone"
+			? {}
+			: { replyAudience: settings.replyAudience }),
+	};
 	const body =
 		audience === "public"
-			? { content }
-			: { content, guildOnly: audience === "guild" };
+			? { content, ...replyOptions }
+			: { content, guildOnly: audience === "guild", ...replyOptions };
+	const audienceChoice: AudienceChoice<PostAudience> | null = guild
+		? {
+				onChange: setAudience,
+				options: [
+					{ label: "Everyone", value: "public" },
+					{ label: `${guild.name} members`, value: "guild" },
+					{ label: `${guild.name} page, public`, value: "guild-public" },
+				],
+				value: audience,
+			}
+		: null;
 
 	const attempt = useAttemptKey();
 	const create = useMutation({
@@ -81,7 +104,13 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 			api.post<{ post: FeedPost; reward: DailyReward | null }>(
 				guildPath && audience !== "public" ? guildPath : "/api/social/posts",
 				body,
-				{ idempotencyKey: attempt.keyFor({ audience, content }) }
+				{
+					idempotencyKey: attempt.keyFor({
+						audience,
+						content,
+						...replyOptions,
+					}),
+				}
 			),
 		onError: (error, _input, sent) => {
 			pictures.store.failed(sent ?? [], outcomeUncertain(error));
@@ -93,6 +122,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 			pictures.store.posted(sent);
 			setText("");
 			setEditorKey((k) => k + 1);
+			setSettings(DEFAULT_REPLY_SETTINGS);
 			onPosted(post);
 			toast.success("Posted");
 			if (guild && audience !== "public") {
@@ -148,6 +178,12 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 				<MarkdownEditor
 					actions={
 						<>
+							<PostOptionsButton
+								audience={audienceChoice}
+								onChange={setSettings}
+								onOpenChange={setOptionsOpen}
+								value={settings}
+							/>
 							{(text || pictures.has) && !create.isPending ? (
 								<Button
 									onClick={() => {
@@ -172,6 +208,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 							</Button>
 						</>
 					}
+					keepOpen={optionsOpen}
 					key={editorKey}
 					maxLength={POST_MAX_LENGTH - pictures.length}
 					minimal
@@ -190,13 +227,6 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 					rows={1}
 					value={text}
 				/>
-				{guild ? (
-					<AudiencePicker
-						guild={guild}
-						onChange={setAudience}
-						value={audience}
-					/>
-				) : null}
 			</div>
 			{rulesMounted ? (
 				<PostingRulesDialog

@@ -14,7 +14,11 @@ import {
 } from "./guilds";
 import { historyItemSchema } from "./item-history";
 import type { ItemQuality } from "./items";
-import { contentBodySchema, POST_MAX_LENGTH } from "./social";
+import {
+	contentBodySchema,
+	POST_MAX_LENGTH,
+	replyOptionsSchema,
+} from "./social";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
@@ -190,6 +194,7 @@ export type GuildInviteSearch = z.infer<typeof guildInviteSearchSchema>;
 export const createGuildPostSchema = contentBodySchema(POST_MAX_LENGTH).extend({
 	/** true: members of the guild only; false: also in the main feed. */
 	guildOnly: z.boolean(),
+	...replyOptionsSchema.shape,
 });
 export type CreateGuildPostInput = z.infer<typeof createGuildPostSchema>;
 

@@ -2,10 +2,15 @@
 
 import { FEED_SCOPES } from "@hype/contracts/news";
 import {
+	approvedReplySchema,
 	COMMENT_MAX_LENGTH,
 	contentBodySchema,
+	droppedReplySchema,
 	likeBodySchema,
 	POST_MAX_LENGTH,
+	postOptionsBodySchema,
+	postOptionsResponseSchema,
+	replyOptionsSchema,
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
 import { PostModel, WITH_GUILD_ONLY } from "@hype/db";
@@ -30,7 +35,7 @@ import { newsHighlights } from "../../services/social/blog";
 import {
 	addComment,
 	deleteComment,
-	listComments,
+	listCommentsPage,
 	postParticipants,
 	setCommentLike,
 } from "../../services/social/comments";
@@ -43,6 +48,7 @@ import {
 	listFeed,
 	listFeedAfter,
 } from "../../services/social/feed";
+import { approveReply, dropReply } from "../../services/social/pending-replies";
 import {
 	setPostLike,
 	setPostSubscription,
@@ -55,6 +61,7 @@ import {
 	getVisiblePost,
 	POST_FIELDS,
 	serializePosts,
+	setPostOptions,
 } from "../../services/social/posts";
 import { resolveProfile } from "../../services/social/profiles";
 import { actorOf, viewerOf } from "./context";
@@ -118,10 +125,17 @@ export const feedRoutes = new Hono<AppEnv>()
 		requireUser,
 		rateLimit({ key: "social.post", max: 5, windowMs: 60_000 }),
 		idempotent(),
-		validate("json", contentBody(POST_MAX_LENGTH)),
+		validate(
+			"json",
+			contentBody(POST_MAX_LENGTH).extend(replyOptionsSchema.shape)
+		),
 		async (c) => {
 			const viewer = actorOf(c);
-			const result = await createPost(viewer, c.req.valid("json").content);
+			const { approveReplies, content, replyAudience } = c.req.valid("json");
+			const result = await createPost(viewer, content, undefined, {
+				approveReplies,
+				replyAudience,
+			});
 			const [post] = await serializePosts(
 				[await getVisiblePost(result.postId, viewer)],
 				viewer
@@ -171,6 +185,71 @@ export const feedRoutes = new Hono<AppEnv>()
 				viewer
 			);
 			return c.json({ post });
+		}
+	)
+	/**
+	 * PATCH /posts/:id/options { replyAudience?, approveReplies?, guildOnly? }
+	 * — the author changes who may reply and quote, approval, and a guild
+	 * page post's audience (#788).
+	 */
+	.patch(
+		"/posts/:id/options",
+		requireUser,
+		rateLimit({ key: "social.post.edit", max: 20, windowMs: 60_000 }),
+		idempotent({ required: false }),
+		validate("param", idParam),
+		validate("json", postOptionsBodySchema),
+		describe({
+			response: postOptionsResponseSchema,
+			summary: "Change who can reply to a post",
+		}),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const viewer = actorOf(c);
+			await setPostOptions(viewer, id, c.req.valid("json"));
+			const [post] = await serializePosts(
+				[await getVisiblePost(id, viewer)],
+				viewer
+			);
+			return c.json({
+				options: {
+					approveReplies: post?.approveReplies ?? false,
+					guildOnly: post?.guild ? post.guild.only : null,
+					replyAudience: post?.replyAudience ?? "anyone",
+				},
+			});
+		}
+	)
+	/** POST /pending-replies/:id/approve — the post's author lets a held reply in (#788). */
+	.post(
+		"/pending-replies/:id/approve",
+		requireUser,
+		rateLimit({ key: "social.comment.review", max: 60, windowMs: 60_000 }),
+		idempotent({ required: false }),
+		validate("param", idParam),
+		describe({
+			response: approvedReplySchema,
+			summary: "Approve a held reply",
+		}),
+		async (c) =>
+			c.json({
+				comment: await approveReply(actorOf(c), c.req.valid("param").id),
+			})
+	)
+	/** DELETE /pending-replies/:id — the post's author declines it, or its writer takes it back. */
+	.delete(
+		"/pending-replies/:id",
+		requireUser,
+		rateLimit({ key: "social.comment.review", max: 60, windowMs: 60_000 }),
+		idempotent({ required: false }),
+		validate("param", idParam),
+		describe({
+			response: droppedReplySchema,
+			summary: "Decline or withdraw a held reply",
+		}),
+		async (c) => {
+			await dropReply(actorOf(c), c.req.valid("param").id);
+			return c.json({ dropped: true });
 		}
 	)
 	/** DELETE /posts/:id — author (deleted=1) or moderator (deleted=2). */
@@ -223,7 +302,7 @@ export const feedRoutes = new Hono<AppEnv>()
 	)
 	/** GET /posts/:id/comments (load_comments.php). */
 	.get("/posts/:id/comments", validate("param", idParam), async (c) =>
-		c.json({ items: await listComments(c.req.valid("param").id, viewerOf(c)) })
+		c.json(await listCommentsPage(c.req.valid("param").id, viewerOf(c)))
 	)
 	/** POST /posts/:id/comments { content, replyTo? } (post_comment.php). */
 	.post(
