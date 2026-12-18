@@ -3,7 +3,9 @@
  * JSON in/out, cookies included, non-2xx → ApiError with the server's
  * `{ error: { code, message, details } }`.
  *
- * Every mutation (POST/PUT/PATCH/DELETE) carries a fresh `Idempotency-Key`.
+ * Every mutation (POST/PUT/PATCH/DELETE) carries a fresh `Idempotency-Key`,
+ * and the same mutation sent again while the first is still in flight joins
+ * it (double click, doubled Enter): one request, one result for both.
  * To retry the *same* logical attempt (e.g. after a network error), create a
  * key once and pass it on every try:
  *   const key = newIdempotencyKey();
@@ -19,6 +21,10 @@ import {
 	isMutation,
 	newIdempotencyKey,
 } from "@hype/contracts/idempotency";
+import {
+	createSingleFlight,
+	mutationFlightKey,
+} from "@hype/contracts/single-flight";
 
 import { siteFetch } from "@/lib/platform";
 
@@ -58,11 +64,27 @@ export function withQuery(path: string, query?: Query): string {
 	return qs ? `${path}${path.includes("?") ? "&" : "?"}${qs}` : path;
 }
 
-async function request<T>(
+/** In-flight mutations of this page (double-submit guard). */
+const inFlight = createSingleFlight();
+
+function request<T>(
 	method: string,
 	path: string,
 	body?: unknown,
 	options: ApiRequestInit = {}
+): Promise<T> {
+	// An abortable request is the caller's own; never hand it to another.
+	const key = options.signal
+		? null
+		: mutationFlightKey(method, path, body, options.idempotencyKey);
+	return inFlight(key, () => send<T>(method, path, body, options));
+}
+
+async function send<T>(
+	method: string,
+	path: string,
+	body: unknown,
+	options: ApiRequestInit
 ): Promise<T> {
 	const { idempotencyKey, ...init } = options;
 	const isForm = typeof FormData !== "undefined" && body instanceof FormData;
