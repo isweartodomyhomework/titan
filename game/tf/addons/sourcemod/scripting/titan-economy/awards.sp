@@ -1,9 +1,8 @@
 // XP awards (legacy Client_AddXP, titan/progression/function.sp): the BASE
 // amount goes to the `xp:<reason>` hot counter. The plugin only reports the
-// idle detector's state, the server applies the AFK rules (AFK_RULES in
-// packages/game-contract/src/domains/economy.ts):
-// - `xp:<reason>:afk` while the earner is AFK: the server keeps 20 %;
-// - `xp:<reason>:afkVictim` for a kill or assist on an AFK human: 0 XP.
+// idle detector's state, the server applies the AFK rule (AFK_RULES in
+// packages/game-contract/src/domains/economy.ts): `xp:<reason>:afkVictim` for
+// a kill or assist on an AFK human gives 0 XP. An AFK earner earns in full (#799).
 // Boosts, level-ups and rewards are server-side; the hint panel shows a
 // display estimate. The rebirth boost (career XP x the multiplier, after every
 // other boost) has its own line, and the level is the shown one with its R mark.
@@ -21,24 +20,19 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 	{
 		return 0;
 	}
-	bool idle = Gamemode_IsIdle(client);
 	char key[96];
-	Economy_XpCounterKey(reason, idle, key, sizeof(key), afkVictim);
+	Economy_XpCounterKey(reason, key, sizeof(key), afkVictim);
 	TitanAPI_AddCounter(client, key, baseMilli);
 
 	char boosts[512];
 	int bonus = Boosts_DescribeAward(client, baseMilli, boosts, sizeof(boosts), g_iDropXp[client] == 1);
-	int estimate = afkVictim ? 0 : Economy_AfkEstimate(baseMilli + bonus, idle);
+	int estimate = afkVictim ? 0 : baseMilli + bonus;
 	int rebirth = Economy_RebirthEstimate(estimate, g_iRebirthPct[client]);
 	estimate += rebirth;
 	char note[48];
 	if (afkVictim)
 	{
 		strcopy(note, sizeof(note), " (AFK player: no XP)");
-	}
-	else if (idle)
-	{
-		Format(note, sizeof(note), " (-%d％ AFK)", 100 - AWARDS_AFK_KEEP_PCT);
 	}
 	g_iRoundXpMilli[client] += estimate;
 	// The same "+N" on the level HUD (a titan-hud built before TitanHud_AddLevelXp lacks it).

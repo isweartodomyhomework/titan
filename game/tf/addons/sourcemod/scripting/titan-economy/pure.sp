@@ -1,5 +1,5 @@
 // titan-economy: pure logic with no game or API state: counter keys, milli-XP,
-// the AFK share, boost labels, supercharge tiers and the display formatting.
+// boost labels, supercharge tiers and the display formatting.
 // Included by titan-economy.sp before globals.sp, and by
 // tests/test-titan-economy.sp, which runs these functions inside SourceMod
 // (`bun run game:test:sm`). Needs <sourcemod> and <titan/common/number> first.
@@ -15,28 +15,19 @@ int Awards_Milli(float baseXp)
 }
 
 /**
- * The hot counter of an XP award: `xp:<reason>`, `xp:<reason>:afk` while idle,
- * `xp:<reason>:afkVictim` for a kill or assist on an AFK human (the victim rule wins).
+ * The hot counter of an XP award: `xp:<reason>`, or `xp:<reason>:afkVictim`
+ * for a kill or assist on an AFK human (the server grants 0). An AFK earner
+ * earns in full (#799), so there is no earner modifier.
  */
-void Economy_XpCounterKey(const char[] reason, bool idle, char[] key, int maxlen, bool afkVictim = false)
+void Economy_XpCounterKey(const char[] reason, char[] key, int maxlen, bool afkVictim = false)
 {
-	Format(key, maxlen, "xp:%s%s", reason, afkVictim ? ":afkVictim" : (idle ? ":afk" : ""));
+	Format(key, maxlen, "xp:%s%s", reason, afkVictim ? ":afkVictim" : "");
 }
 
 /** The career stat counter `stat:<key>`. */
 void Economy_StatCounterKey(const char[] stat, char[] key, int maxlen)
 {
 	Format(key, maxlen, "stat:%s", stat);
-}
-
-/** Display mirror of AFK_RULES.keepPct (the server decides; pinned by scripts/game/afk.test.ts). */
-#define AWARDS_AFK_KEEP_PCT 20
-
-/** Display estimate of a boosted award: the server keeps AWARDS_AFK_KEEP_PCT while the player is AFK. */
-int Economy_AfkEstimate(int milli, bool idle)
-{
-	// Float math: big native awards (faucets) times the percent would overflow 32 bits.
-	return idle ? RoundToFloor(float(milli) * float(AWARDS_AFK_KEEP_PCT) / 100.0) : milli;
 }
 
 /**
@@ -50,7 +41,7 @@ int Economy_RebirthEstimate(int milli, int pct)
 	{
 		return 0;
 	}
-	// Float math, as in Economy_AfkEstimate.
+	// Float math: big native awards (faucets) times the percent would overflow 32 bits.
 	return RoundToFloor(float(milli) * float(pct - 100) / 100.0);
 }
 

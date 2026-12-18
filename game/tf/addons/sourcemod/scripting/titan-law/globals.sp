@@ -3,7 +3,6 @@
 
 native bool FriendlySimple_IsFriendly(int client);
 
-bool g_bIdle;
 bool g_bFriendly;
 
 /** Cached `sm_servertype` checks (refreshed on config / map start, never per event). */
@@ -71,11 +70,6 @@ void Globals_ResetClient(int client)
 	g_iRoundDamage[client] = 0;
 	g_iPlayedSeconds[client] = 0;
 	Weapon_ResetClient(client);
-}
-
-bool Law_IsIdle(int client)
-{
-	return g_bIdle && IdleSys_IsClientIdle(client);
 }
 
 bool Law_IsFriendly(int client)

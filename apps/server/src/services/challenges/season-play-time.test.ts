@@ -88,7 +88,7 @@ const played = (
 const progress = async (id: unknown) =>
 	(await UserChallengeModel.findById(id).lean())?.progress;
 
-test("full minutes on a team and not AFK, from the start day up to the update day", async () => {
+test("full minutes on a team, AFK included, from the start day up to the update day", async () => {
 	const a = await give("76561198000000001", LIVE);
 	await played("76561198000000001", "2026-12-15", { red: 6000 });
 	await played("76561198000000001", "2026-12-16", {
@@ -109,19 +109,19 @@ test("full minutes on a team and not AFK, from the start day up to the update da
 	expect(dry).toEqual({
 		alreadyCredited: 0,
 		credited: 1,
-		points: 82,
+		points: 92,
 		scanned: 1,
 	});
 	expect(await progress(a.play_time)).toBe(0);
 
-	// (3600 + 1830 - 600) s on 16 Dec + 119 s on 17 Dec = 4949 s = 82 min.
+	// (3600 + 1830) s on 16 Dec (600 of them AFK count too) + 119 s on 17 Dec = 5549 s = 92 min.
 	const run = await creditSeasonPlayTime({
 		pack: PACK,
 		until: "2026-12-18",
 		write: true,
 	});
-	expect(run).toMatchObject({ credited: 1, points: 82 });
-	expect(await progress(a.play_time)).toBe(82);
+	expect(run).toMatchObject({ credited: 1, points: 92 });
+	expect(await progress(a.play_time)).toBe(92);
 	expect(await progress(a.kill)).toBe(9);
 	expect(await progress(a.heal)).toBe(0);
 
@@ -131,7 +131,7 @@ test("full minutes on a team and not AFK, from the start day up to the update da
 		write: true,
 	});
 	expect(again).toMatchObject({ alreadyCredited: 1, credited: 0, points: 0 });
-	expect(await progress(a.play_time)).toBe(82);
+	expect(await progress(a.play_time)).toBe(92);
 });
 
 test("starts on the day the player got the pack and stops one point short of the goal", async () => {

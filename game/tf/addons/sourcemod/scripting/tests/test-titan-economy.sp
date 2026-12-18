@@ -26,7 +26,6 @@ public void OnPluginStart()
 	Tests_Begin("titan-economy");
 	Tests_Run("Awards_Milli", Test_Milli);
 	Tests_Run("counter keys", Test_CounterKeys);
-	Tests_Run("Economy_AfkEstimate", Test_AfkEstimate);
 	Tests_Run("Economy_RebirthEstimate", Test_RebirthEstimate);
 	Tests_Run("level text (include/titan/level.inc)", Test_LevelText);
 	Tests_Run("Boosts_Label", Test_BoostLabel);
@@ -51,21 +50,12 @@ void Test_Milli()
 void Test_CounterKeys()
 {
 	char key[96];
-	Economy_XpCounterKey("kill", false, key, sizeof(key));
-	AssertStrEq("xp key", key, "xp:kill");
-	Economy_XpCounterKey("kill", true, key, sizeof(key));
-	AssertStrEq("xp key while AFK", key, "xp:kill:afk");
-	Economy_XpCounterKey("kill", true, key, sizeof(key), true);
+	Economy_XpCounterKey("kill", key, sizeof(key));
+	AssertStrEq("xp key (an AFK earner too, #799)", key, "xp:kill");
+	Economy_XpCounterKey("kill", key, sizeof(key), true);
 	AssertStrEq("xp key for a kill on an AFK player", key, "xp:kill:afkVictim");
 	Economy_StatCounterKey("robotDeaths", key, sizeof(key));
 	AssertStrEq("stat key", key, "stat:robotDeaths");
-}
-
-void Test_AfkEstimate()
-{
-	AssertEq("active player keeps all", Economy_AfkEstimate(1500, false), 1500);
-	AssertEq("AFK player keeps 20 percent", Economy_AfkEstimate(1500, true), 300);
-	AssertEq("AFK share rounds down", Economy_AfkEstimate(4, true), 0);
 }
 
 void Test_RebirthEstimate()

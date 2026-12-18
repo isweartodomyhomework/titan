@@ -5,24 +5,23 @@
 // seconds every 10 s and flushes them about every 15 s, and the server files
 // them under the UTC day it received them (services/game/players-chat/
 // playtime.ts). So the number is usually under a minute behind the game.
-// Time flagged AFK is a subset of the total and does not count here, the same
-// as for the gems and lucky coins a player earns by playing.
+// Time flagged AFK counts like any other second (#799), the same as for the
+// gems and lucky coins a player earns by playing.
 //
 // "Total play" is `ServerPlaytime.total` (`server_playtimes`, legacy
 // `mostactive`): every second ever spent on a Titan server.
 import { GamePlaytimeDayModel, ServerPlaytimeModel } from "@hype/db";
 
 interface DayRow {
-	afk?: number;
 	day: string;
 	total?: number;
 }
 
-/** Seconds of a day bucket that count: connected and not AFK. */
-export const activeSeconds = (row: { afk?: number; total?: number }): number =>
-	Math.max(0, (row.total ?? 0) - (row.afk ?? 0));
+/** Seconds of a day bucket that count: connected, AFK included. */
+export const playedSeconds = (row: { total?: number }): number =>
+	Math.max(0, row.total ?? 0);
 
-/** Active seconds per UTC day for the given days (missing day = 0). */
+/** Played seconds per UTC day for the given days (missing day = 0). */
 export async function playedOn(
 	steamId: string,
 	days: readonly string[]
@@ -34,10 +33,10 @@ export async function playedOn(
 	}
 	const rows = await GamePlaytimeDayModel.find(
 		{ day: { $in: wanted }, steamId },
-		{ afk: 1, day: 1, total: 1 }
+		{ day: 1, total: 1 }
 	).lean<DayRow[]>();
 	for (const row of rows) {
-		out.set(row.day, activeSeconds(row));
+		out.set(row.day, playedSeconds(row));
 	}
 	return out;
 }

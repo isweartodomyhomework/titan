@@ -104,7 +104,7 @@ describe("today's door", () => {
 		expect(held.claims).toHaveLength(1);
 	});
 
-	test("needs 30 minutes of play that UTC day; AFK time and other days do not count", async () => {
+	test("needs 30 minutes of play that UTC day; AFK time counts, other days do not", async () => {
 		const player = await makePlayer();
 		await setPlayed(player.steamId, "2026-12-11", 4 * 3600);
 		await expect(openDoor(player, 12, NOON12)).rejects.toMatchObject({
@@ -112,13 +112,13 @@ describe("today's door", () => {
 			details: { neededSeconds: HALF_HOUR, playedSeconds: 0 },
 			status: 409,
 		});
-		await setPlayed(player.steamId, DAY12, HALF_HOUR - 1, 3 * 3600);
+		await setPlayed(player.steamId, DAY12, 60, HALF_HOUR - 61);
 		await expect(openDoor(player, 12, NOON12)).rejects.toMatchObject({
 			code: "ADVENT_NEED_PLAY",
 			details: { playedSeconds: HALF_HOUR - 1 },
 		});
 		expect((await holdings(player)).claims).toHaveLength(0);
-		await setPlayed(player.steamId, DAY12, HALF_HOUR, 3 * 3600);
+		await setPlayed(player.steamId, DAY12, 60, HALF_HOUR - 60);
 		expect((await openDoor(player, 12, NOON12)).alreadyOpened).toBe(false);
 	});
 

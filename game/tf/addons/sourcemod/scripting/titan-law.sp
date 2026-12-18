@@ -36,7 +36,6 @@
 
 #undef REQUIRE_PLUGIN
 #include <titan/lawextra>
-#include <idlesystem>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-law/globals.sp"
@@ -83,7 +82,6 @@ public void OnPluginStart()
 	Playtime_Init();
 	Distance_Init();
 
-	g_bIdle = LibraryExists("idlesystem");
 	g_bFriendly = LibraryExists("friendlysimple");
 
 	for (int client = 1; client <= MaxClients; client++)
@@ -97,11 +95,7 @@ public void OnPluginStart()
 
 public void OnLibraryAdded(const char[] name)
 {
-	if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = true;
-	}
-	else if (StrEqual(name, "friendlysimple"))
+	if (StrEqual(name, "friendlysimple"))
 	{
 		g_bFriendly = true;
 	}
@@ -109,11 +103,7 @@ public void OnLibraryAdded(const char[] name)
 
 public void OnLibraryRemoved(const char[] name)
 {
-	if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = false;
-	}
-	else if (StrEqual(name, "friendlysimple"))
+	if (StrEqual(name, "friendlysimple"))
 	{
 		g_bFriendly = false;
 	}

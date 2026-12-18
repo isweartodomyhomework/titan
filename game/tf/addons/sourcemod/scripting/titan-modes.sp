@@ -27,7 +27,6 @@
 
 #undef REQUIRE_PLUGIN
 #include <titan/law>
-#include <idlesystem>
 
 #include "titan-modes/globals.sp"
 #include "titan-modes/parse.sp"

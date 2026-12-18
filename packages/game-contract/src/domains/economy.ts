@@ -156,32 +156,30 @@ export const ECONOMY_XP_REASONS = defineXpReasons(
 /* --------------------------------- AFK rules --------------------------------- */
 
 /**
- * AFK rules (owner request seq 2079). The plugin only reports facts (the idle
- * detector's state of the earner and of the victim); the server applies the
- * shares below.
+ * AFK rules (#799, replacing owner request seq 2079). The only reward rule is
+ * on the victim: a kill or assist on an AFK human gives no XP. An AFK player
+ * earns everything else in full (XP, gems, lucky coins, play time for
+ * titles, contracts, achievements, farm seeds and advent doors).
  * - `idleSeconds`: a human is AFK after this many seconds without any button
  *   or mouse change (vendored idlesystem.smx, cvar `sm_idlesystem_allowed`,
  *   set by titan-server/cvars.sp). The flag clears on the next input.
- * - `keepPct`: share of XP an AFK player keeps, for awards (`xp:<reason>:afk`)
- *   and for "Time Played" (the `playtime:afk` seconds).
  * - `victimKeepPct`: share of XP for a kill or assist on an AFK human
  *   (`xp:<reason>:afkVictim`).
  */
 export const AFK_RULES = {
 	idleSeconds: 60,
-	keepPct: 20,
 	victimKeepPct: 0,
 } as const;
 
-/** Modifiers of an `xp:<reason>:<modifier>` counter key. */
+/**
+ * Modifiers of an `xp:<reason>:<modifier>` counter key. `afk` (the earner was
+ * AFK) is still accepted from plugin builds before #799 and keeps 100 %.
+ */
 export const XP_MODIFIERS = ["afk", "afkVictim"] as const;
 export type XpModifier = (typeof XP_MODIFIERS)[number];
 
 /** Percent of the base XP the server keeps for a modifier (none = 100). */
 export function xpKeepPct(modifier: XpModifier | undefined): number {
-	if (modifier === "afk") {
-		return AFK_RULES.keepPct;
-	}
 	if (modifier === "afkVictim") {
 		return AFK_RULES.victimKeepPct;
 	}
@@ -191,9 +189,9 @@ export function xpKeepPct(modifier: XpModifier | undefined): number {
 /* -------------------------------- counters -------------------------------- */
 
 export const xpCounterPrefix = defineCounterPrefix({
-	description: `Base milli-XP per registered reason (\`xp:<reason>\`). Optional modifiers: \`xp:<reason>:afk\` for awards earned while the idle detector says the earner is AFK (the server keeps ${AFK_RULES.keepPct} %), \`xp:<reason>:afkVictim\` for a kill or assist on a human the idle detector says is AFK (the server keeps ${AFK_RULES.victimKeepPct} %). AFK means ${AFK_RULES.idleSeconds} s without a button or mouse change. Capped per reason; boosts (raid, event, twilight, Friday, sponsor, low player count, supercharge) are applied server-side by the reward kernel. Ignored on \`dev\` servers (legacy: no XP on dev).`,
+	description: `Base milli-XP per registered reason (\`xp:<reason>\`). Optional modifier: \`xp:<reason>:afkVictim\` for a kill or assist on a human the idle detector says is AFK (the server keeps ${AFK_RULES.victimKeepPct} %); \`xp:<reason>:afk\` from older plugin builds keeps 100 %. AFK means ${AFK_RULES.idleSeconds} s without a button or mouse change. Capped per reason; boosts (raid, event, twilight, Friday, sponsor, low player count, supercharge) are applied server-side by the reward kernel. Ignored on \`dev\` servers (legacy: no XP on dev).`,
 	domain: "economy",
-	examples: ["xp:kill", "xp:robotKill", "xp:kill:afk", "xp:kill:afkVictim"],
+	examples: ["xp:kill", "xp:robotKill", "xp:kill:afkVictim"],
 	prefix: "xp",
 });
 
@@ -448,7 +446,7 @@ export const BoostsSectionSchema = z.object({
 		weekendNameTag: z.boolean(),
 	}),
 	luckyMonday: z.boolean(),
-	/** Time-reward rates (seconds of playtime per drop; AFK seconds earn only the AFK share of time XP). */
+	/** Time-reward rates (seconds of playtime per drop; AFK seconds count in full). */
 	rates: z.object({
 		gemSeconds: z.number().int(),
 		luckySeconds: z.number().int(),

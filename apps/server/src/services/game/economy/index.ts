@@ -9,9 +9,9 @@
 //   (+ rev watch on season_players) and the server section `boosts`.
 //
 // Time-based rewards (§6.1): subscribes to the players-chat `onPlaytime`
-// listener (that domain owns the `playtime` prefix) and converts the non-AFK
-// team seconds (`total - afk`) into gems, lucky coins and "Time Played" XP;
-// AFK seconds earn the AFK share (`AFK_RULES.keepPct`) of the time XP only.
+// listener (that domain owns the `playtime` prefix) and converts the
+// connected seconds (`total`, AFK included, #799) into gems, lucky coins and
+// "Time Played" XP.
 import {
 	BoostsSectionSchema,
 	economyLoot,
@@ -63,8 +63,9 @@ export function register(): void {
 	registerEvent(economyRebirth, (ctx, payload) =>
 		rebirthInGame(ctx, payload.from)
 	);
-	onPlaytime(async (ctx, { afk, total, window }) => {
-		await applyPlaytimeRewards(ctx, { active: total - afk, afk }, window);
+	// AFK seconds count in full (#799).
+	onPlaytime(async (ctx, { total, window }) => {
+		await applyPlaytimeRewards(ctx, total, window);
 	});
 
 	registerXpBoostProvider(economyXpBoost);

@@ -132,7 +132,7 @@ Type \`!boosts\` in game to see which boosts are active for you right now.
 
 ## Things that lower or skip XP
 
-- **AFK:** after 60 seconds idle you keep only 20% of your XP and earn no gems. Killing an AFK player gives no XP.
+- **AFK:** after 60 seconds idle you are AFK. You still earn everything (XP, gems, coins, play time). Killing an AFK player gives no XP.
 - XP vials and supply faucets are never boosted.
 - Rewards you claim on the website pay their base XP without boosts.
 

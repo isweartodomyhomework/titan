@@ -274,7 +274,7 @@ export const HubContractSchema = z.object({
 	pack: HubPackSchema.optional(),
 	pinned: z.boolean(),
 	/**
-	 * Seconds played on Titan servers since `startedAt` (AFK time left out).
+	 * Seconds played on Titan servers since `startedAt` (AFK time included).
 	 * Null: not tracked (quests, runs from before tracking); the estimate then
 	 * uses the wall clock and says so.
 	 */

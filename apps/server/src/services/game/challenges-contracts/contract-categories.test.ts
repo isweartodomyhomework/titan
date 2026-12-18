@@ -224,7 +224,7 @@ describe("overdue sweep", () => {
 });
 
 describe("played seconds", () => {
-	test("playtime adds the non-AFK seconds to the active run only", async () => {
+	test("playtime adds the seconds, AFK included, to the active run only", async () => {
 		const userId = await join(A);
 		const { offerIds, contractId } = await seed({ category: "job" });
 		const legacy = await ContractRunModel.create({
@@ -240,7 +240,7 @@ describe("played seconds", () => {
 		sim.flushCounters(A);
 		await sim.flush();
 		const run = await ContractRunModel.findById(runId).lean();
-		expect(run?.playedSeconds).toBe(6);
+		expect(run?.playedSeconds).toBe(10);
 		const other = await ContractRunModel.findById(legacy._id).lean();
 		expect(other?.playedSeconds).toBeUndefined();
 	});

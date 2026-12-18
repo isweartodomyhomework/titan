@@ -5,19 +5,18 @@
 //
 // The `playtime` counter prefix belongs to players-chat. Economy subscribes
 // through its `onPlaytime` listener (see ./index.ts), which runs inside the same
-// `counters.delta` transaction with the clamped seconds of the flush. The
-// plugin adds `playtime:afk` IN ADDITION to the team key while the idle
-// detector flags the player (a subset of the team seconds). The active seconds
-// (`total - afk`) earn gems, lucky coins and "Time Played" XP; the AFK seconds
-// earn only `AFK_RULES.keepPct` of the Time Played XP (no gems, no coins).
+// `counters.delta` transaction with the clamped seconds of the flush. All
+// connected seconds (`total`, AFK seconds included, #799) earn gems, lucky
+// coins and "Time Played" XP.
 //
 // Bounds: the seconds must fit inside the session's verified window
 // (`GamePresence.startedAt` .. the event's `to`, plus one 10 s tick of slack),
 // and at most 24 h of seconds earn rewards per player and wall-clock (UTC) day
 // across all servers. Fractional progress carries over in
-// `GamePlayerState.accrual` (gemSec, luckySec, xpSec, afkXpSec).
+// `GamePlayerState.accrual` (gemSec, luckySec, xpSec). `afkXpSec` is the
+// leftover of the old AFK share (before #799): it folds into `xpSec` once.
 import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
-import { AFK_RULES, LIMITS } from "@hype/game-contract";
+import { LIMITS } from "@hype/game-contract";
 import { isPlusActive } from "../../core/badges";
 
 import type { EventCtx } from "../core/registry";
@@ -35,20 +34,12 @@ import { ADS_FRESH_MS } from "./progress";
 const WINDOW_SLACK_SECONDS = 10;
 
 export interface PlaytimeRewardSummary {
-	/** AFK seconds (part of `creditedSeconds`) that earned the AFK share of time XP. */
-	afkSeconds: number;
-	/** Seconds that earned rewards after the window and daily caps (active + AFK). */
+	/** Seconds that earned rewards after the window and daily caps. */
 	creditedSeconds: number;
 	gems: number;
 	luckycoins: number;
-	/** Base milli-XP (before boosts) of the "Time Played" awards, AFK share included. */
+	/** Base milli-XP (before boosts) of the "Time Played" awards. */
 	timeMilliXpBase: number;
-}
-
-/** Playtime seconds of one flush: `active` = team seconds minus `afk`. */
-export interface PlaytimeInput {
-	active: number;
-	afk: number;
 }
 
 interface Accrual {
@@ -108,30 +99,23 @@ export async function gemsOfOneDrop(
 	);
 }
 
-/** Split a seconds budget: active seconds first, then AFK seconds. */
-export function splitBudget(
-	input: PlaytimeInput,
-	budget: number
-): PlaytimeInput {
-	const left = Math.max(0, Math.floor(budget));
-	const active = Math.min(input.active, left);
-	return { active, afk: Math.min(input.afk, left - active) };
-}
+/** Seconds kept under a budget (never negative). */
+export const capSeconds = (seconds: number, budget: number): number =>
+	Math.max(0, Math.min(seconds, Math.floor(budget)));
 
 /**
  * Convert the team seconds of one `playtime:*` flush of the event's player
- * into gems, lucky coins and boosted "Time Played" XP. Active seconds earn
- * everything; AFK seconds earn `AFK_RULES.keepPct` of the time XP only.
+ * into gems, lucky coins and boosted "Time Played" XP (AFK seconds count in
+ * full, #799).
  * Idempotent through the event id (it runs inside the `counters.delta`
  * transaction).
  */
 export async function applyPlaytimeRewards(
 	ctx: EventCtx,
-	input: PlaytimeInput,
+	input: number,
 	window: { from: Date; to: Date }
 ): Promise<PlaytimeRewardSummary> {
 	const summary: PlaytimeRewardSummary = {
-		afkSeconds: 0,
 		creditedSeconds: 0,
 		gems: 0,
 		luckycoins: 0,
@@ -141,14 +125,11 @@ export async function applyPlaytimeRewards(
 	if (!(steamId && userId)) {
 		return summary;
 	}
-	let seconds: PlaytimeInput = {
-		active: Math.max(0, Math.floor(input.active)),
-		afk: Math.max(0, Math.floor(input.afk)),
-	};
-	if (seconds.active + seconds.afk <= 0) {
+	let seconds = Math.max(0, Math.floor(input));
+	if (seconds <= 0) {
 		return summary;
 	}
-	seconds = splitBudget(seconds, await verifiedWindowSeconds(ctx, window));
+	seconds = capSeconds(seconds, await verifiedWindowSeconds(ctx, window));
 
 	const state = await GamePlayerStateModel.findOne(
 		{ steamId },
@@ -158,23 +139,18 @@ export async function applyPlaytimeRewards(
 	const acc = state?.accrual ?? {};
 	const day = utcDayKey(ctx.receivedAt);
 	const usedToday = acc.econDay === day ? (acc.econSeconds ?? 0) : 0;
-	seconds = splitBudget(seconds, LIMITS.maxPlaytimeSecondsPerDay - usedToday);
-	const credited = seconds.active + seconds.afk;
+	const credited = capSeconds(
+		seconds,
+		LIMITS.maxPlaytimeSecondsPerDay - usedToday
+	);
 	if (credited <= 0) {
 		return summary;
 	}
 
-	const gem = divide((acc.gemSec ?? 0) + seconds.active, TIME_RATES.gemSeconds);
-	const lucky = divide(
-		(acc.luckySec ?? 0) + seconds.active,
-		TIME_RATES.luckySeconds
-	);
+	const gem = divide((acc.gemSec ?? 0) + credited, TIME_RATES.gemSeconds);
+	const lucky = divide((acc.luckySec ?? 0) + credited, TIME_RATES.luckySeconds);
 	const xp = divide(
-		(acc.xpSec ?? 0) + seconds.active,
-		TIME_RATES.timeXpSeconds
-	);
-	const afkXp = divide(
-		(acc.afkXpSec ?? 0) + seconds.afk,
+		(acc.xpSec ?? 0) + (acc.afkXpSec ?? 0) + credited,
 		TIME_RATES.timeXpSeconds
 	);
 
@@ -182,7 +158,6 @@ export async function applyPlaytimeRewards(
 		{ steamId },
 		{
 			$set: {
-				"accrual.afkXpSec": afkXp.rest,
 				"accrual.econDay": day,
 				"accrual.econSeconds": usedToday + credited,
 				"accrual.gemSec": gem.rest,
@@ -191,6 +166,7 @@ export async function applyPlaytimeRewards(
 				userId,
 			},
 			$setOnInsert: { steamId },
+			$unset: { "accrual.afkXpSec": "" },
 		},
 		{ session: ctx.session, upsert: true }
 	);
@@ -205,10 +181,7 @@ export async function applyPlaytimeRewards(
 		summary.luckycoins = lucky.drops * luckyPerCoin(local);
 		rewards.push({ amount: summary.luckycoins, kind: "luckycoins" });
 	}
-	const perDropMilli = TIME_RATES.timeXpBase * 1000;
-	const timeMilli =
-		xp.drops * perDropMilli +
-		Math.floor((afkXp.drops * perDropMilli * AFK_RULES.keepPct) / 100);
+	const timeMilli = xp.drops * TIME_RATES.timeXpBase * 1000;
 	// Legacy `g_bIsDev()`: no XP on dev servers (gems and coins still drop).
 	if (timeMilli > 0 && ctx.server.trust !== "dev") {
 		summary.timeMilliXpBase = timeMilli;
@@ -221,7 +194,6 @@ export async function applyPlaytimeRewards(
 	if (rewards.length > 0) {
 		await ctx.rewards.grant(userId, rewards, { reason: "playtime" });
 	}
-	summary.afkSeconds = seconds.afk;
 	summary.creditedSeconds = credited;
 	return summary;
 }

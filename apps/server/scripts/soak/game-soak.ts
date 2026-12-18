@@ -134,7 +134,7 @@ const { mongoose } = db;
 const { credit } = await import("@hype/db/lib/wallet");
 const { ensureIndexes } = await import("@hype/db/lib/indexes");
 const contract = await import("@hype/game-contract");
-const { AFK_RULES, ECONOMY_XP_BASE, QUESTS } = contract;
+const { ECONOMY_XP_BASE, QUESTS } = contract;
 const { gemsPerDrop, luckyPerCoin, TIME_RATES } = await import(
 	"../../src/services/game/economy/boosts"
 );
@@ -487,7 +487,7 @@ interface Purchase {
 }
 
 interface P {
-	accr: { afkXpSec: number; gemSec: number; luckySec: number; xpSec: number };
+	accr: { gemSec: number; luckySec: number; xpSec: number };
 	active: number;
 	afkEvery: number;
 	box: PluginBox;
@@ -517,8 +517,6 @@ interface P {
 	taskDamageId?: string;
 	taskKillId?: string;
 	team: number;
-	/** Time Played drops earned by AFK seconds (AFK share of the base). */
-	timeXpAfkDrops: number;
 	timeXpDrops: number;
 	turnIn: { attempts: number; failFast: number; rows: Purchase[] };
 	userId?: Oid;
@@ -616,10 +614,8 @@ function heartbeat(box: PluginBox) {
 
 /* --------------------------------- gameplay --------------------------------- */
 
-function addPlaytimeRewards(p: P, active: number, afk: number, at: number) {
-	const a = p.accr.afkXpSec + afk;
-	p.timeXpAfkDrops += Math.floor(a / TIME_RATES.timeXpSeconds);
-	p.accr.afkXpSec = a % TIME_RATES.timeXpSeconds;
+/** AFK seconds earn like active seconds (#799). */
+function addPlaytimeRewards(p: P, active: number, at: number) {
 	if (active <= 0) {
 		return;
 	}
@@ -698,14 +694,11 @@ function flushPlayer(p: P, to: number, gameplay = true) {
 	}
 	add(`playtime:${p.team === 2 ? "red" : "blu"}`, seconds);
 	p.playtime += seconds;
-	let afk = 0;
 	if (p.afkEvery > 0 && Math.floor(to / WINDOW_SECONDS) % p.afkEvery === 0) {
-		afk = seconds;
-		add("playtime:afk", afk);
+		add("playtime:afk", seconds);
 	}
-	const active = seconds - afk;
-	p.active += active;
-	addPlaytimeRewards(p, active, afk, to);
+	p.active += seconds;
+	addPlaytimeRewards(p, seconds, to);
 	p.box.emit(
 		"counters.delta",
 		p.steamId,
@@ -985,7 +978,7 @@ async function main() {
 		for (let j = 0; j < PLAYERS; j += 1) {
 			const index = s * PLAYERS + j;
 			const p: P = {
-				accr: { afkXpSec: 0, gemSec: 0, luckySec: 0, xpSec: 0 },
+				accr: { gemSec: 0, luckySec: 0, xpSec: 0 },
 				active: 0,
 				afkEvery: j % 8 === 1 ? 3 : 0,
 				box: boxes[s] as PluginBox,
@@ -1010,7 +1003,6 @@ async function main() {
 				sessionStart: 0,
 				steamId: String(76_561_198_300_000_000n + BigInt(index)),
 				team: j % 2 === 0 ? 2 : 3,
-				timeXpAfkDrops: 0,
 				timeXpDrops: 0,
 				turnIn: { attempts: 0, failFast: 0, rows: [] },
 			};
@@ -1336,7 +1328,6 @@ async function verify(leftRows: number): Promise<Verdict> {
 		const expectedXp =
 			p.kills * ECONOMY_XP_BASE.kill +
 			p.timeXpDrops * TIME_RATES.timeXpBase +
-			(p.timeXpAfkDrops * TIME_RATES.timeXpBase * AFK_RULES.keepPct) / 100 +
 			(questDone ? QUESTS.normal.xp : 0);
 		eq(`${tag} score (XP)`, "xp", profile.score ?? 0, expectedXp);
 		if (p.medic) {

@@ -74,8 +74,9 @@ export function register(): void {
 	registerCounterPrefix("challenge", applyChallengeCounters);
 	registerCounterPrefix("community", applyCommunityCounters);
 	registerCounterPrefix("contract", applyContractCounters);
-	onPlaytime(async (ctx, { afk, total }) => {
-		await addContractPlaytime(ctx, total - afk);
+	// AFK seconds count too (#799).
+	onPlaytime(async (ctx, { total }) => {
+		await addContractPlaytime(ctx, total);
 	});
 
 	registerSnapshotSection("challenges", {

@@ -1,7 +1,7 @@
-// `play_time`: one point for every full minute a human is on RED or BLU and
-// not idle (idlesystem, the same state as `playtime:afk` of titan-players).
-// A second counts when it is seen, so map loads, a stalled server and time in
-// spectator or idle add nothing; they pause the minute, they do not reset it.
+// `play_time`: one point for every full minute a human is on RED or BLU, AFK
+// or not (#799). A second counts when it is seen, so map loads, a stalled
+// server and time in spectator add nothing; they pause the minute, they do
+// not reset it.
 
 #define PLAYTIME_POINT_SECONDS 60
 
@@ -14,7 +14,7 @@ public Action Playtime_Tick(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!QL_IsHuman(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red) || Law_IsIdle(client))
+		if (!QL_IsHuman(client) || GetClientTeam(client) < view_as<int>(TFTeam_Red))
 		{
 			continue;
 		}

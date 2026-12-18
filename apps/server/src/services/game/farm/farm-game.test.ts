@@ -186,7 +186,7 @@ describe("farm events", () => {
 });
 
 describe("found seeds from play time", () => {
-	test("active play seconds reach the farm through the playtime counter", async () => {
+	test("play seconds, AFK included, reach the farm through the playtime counter", async () => {
 		const sim = await joined();
 		ok(await run(sim, "farm.plant", A, { cropId: "squash" }));
 		await FarmPlotModel.updateOne(
@@ -198,8 +198,8 @@ describe("found seeds from play time", () => {
 		sim.flushCounters(A);
 		const flush = await sim.flush();
 		const plot = await FarmPlotModel.findOne({ steamId: A }).lean();
-		// 8 active seconds: one roll used (found or not), 3 seconds left.
-		expect(plot?.playSeconds).toBe(3);
+		// 10 seconds (AFK counts): one roll used (found or not), 5 seconds left.
+		expect(plot?.playSeconds).toBe(5);
 		const notices = flush.responses.flatMap((r) => r.body?.notices ?? []);
 		const found = notices.filter((n) => n.kind === "farm.seedFound");
 		expect(found).toHaveLength(plot?.findCount ?? 0);

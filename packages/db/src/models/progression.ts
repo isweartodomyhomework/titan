@@ -198,7 +198,7 @@ const contractRunSchema = new Schema(
 		/** Game API: the offer the run was accepted from. */
 		offerId: { ref: "ContractOffer", type: ObjectId },
 		/**
-		 * Seconds played (AFK left out) while the run was active, added by every
+		 * Seconds played (AFK included) while the run was active, added by every
 		 * playtime flush of the game. Unset on runs from before tracking.
 		 */
 		playedSeconds: { min: 0, type: Number },

@@ -196,7 +196,7 @@ Related: [What are gems?](/help/article/7), [Gems docs](https://titan.tf/docs/ec
 | --- | --- |
 | New accounts only | An account that already existed cannot be referred |
 | Time limit | Your friend has 30 days to reach level 5 and 2 hours of play |
-| Idle time | Time spent AFK does not count |
+| Idle time | Time spent AFK counts too |
 | Monthly limit | At most 5 paid referrals in any 30 days |
 | Total limit | At most 25 paid referrals per account |
 | Bans | Nothing is paid while either account is banned |
@@ -267,7 +267,7 @@ Related: [Orders](/orders), [Gems docs](https://titan.tf/docs/economy/gems).
 
 ## How you earn gems
 
-When you play on a Titan server, you get a gem drop for every 3 minutes of active play. Time spent AFK earns nothing, and at most 24 hours of play per UTC day is rewarded.
+When you play on a Titan server, you get a gem drop for every 3 minutes of play, AFK time included, and at most 24 hours of play per UTC day is rewarded.
 
 Each drop is 1 gem, plus every bonus that applies:
 

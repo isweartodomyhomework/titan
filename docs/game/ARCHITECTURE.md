@@ -899,7 +899,7 @@ become one event each.
   |---|---|---|---|
   | `xp` | `xp:kill`, `xp:pageCollected` | economy (via kernel) | **base** XP in milli-XP (×1000, so fractional legacy awards like 0.1 survive), per registered reason. The kernel applies boosts (daily raid, event, twilight, Friday, sponsor, Plus, …) server-side, caps per reason, adds to `Profile.score`, runs level-ups (credits + chest) |
   | `stat` | `stat:kills`, `stat:robotDeaths` | economy | `Profile.stats.<k> += d` |
-  | `playtime` | `playtime:red\|blu\|spectator\|afk` (seconds) | players-chat (+ economy for rewards) | `ServerPlaytime` (legacy `mostactive`), weekly hours and weekly reward claims; **time-based rewards** (gems, lucky coins, time XP) derived by the economy handler from non-AFK team seconds (§6.1) |
+  | `playtime` | `playtime:red\|blu\|spectator\|afk` (seconds) | players-chat (+ economy for rewards) | `ServerPlaytime` (legacy `mostactive`), weekly hours and weekly reward claims; **time-based rewards** (gems, lucky coins, time XP) derived by the economy handler from the team seconds, AFK included (§6.1) |
   | `quest` | `quest:<playerQuestId>` | quests-law | progress `+= d` capped at goal; completion and rewards; the quest drop check piggybacks here |
   | `challenge` | `challenge:<userChallengeId>` | challenges-contracts | same, plus set bonus |
   | `community` | `community:<weekId>` | challenges-contracts | week progress and contribution |
@@ -953,7 +953,7 @@ backdated session mint days of rewards and produced ~40 events/min/server. Now:
 
 - `titan-players` adds `playtime:<team>` seconds every 10 s per player (and `playtime:afk`
   while the idle detector says AFK). They flush with the normal counters.
-- The economy prefix handler converts **non-AFK team seconds** into gems, lucky coins and
+- The economy prefix handler converts **all team seconds (AFK too)** into gems, lucky coins and
   time XP with the rates and boosts in force at `occurredAt` (bootstrap `boosts`), carrying
   fractional remainders in `GamePlayerState.accrual`.
 - Accrual is capped per player per **wall-clock day** (`receivedAt`, UTC): at most 24 h of

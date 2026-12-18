@@ -1,7 +1,7 @@
 /**
  * One-off at the game update that sends `play_time` (#726): credit the play
  * time players already had to "Home for the Holidays" (Smissmas 2026), one
- * point per full minute on RED or BLU and not AFK, from the daily play
+ * point per full minute on RED or BLU (AFK included), from the daily play
  * buckets (services/challenges/season-play-time.ts).
  *   bun run --cwd apps/server challenges:credit-play-time --until 2026-12-18
  *       dry run: counts only

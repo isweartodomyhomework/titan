@@ -257,7 +257,7 @@ Our servers run our own plugins, and your progress follows you from server to se
 
 - **XP and levels**
 - **Credits** to spend in the [Shop](/shop)
-- **Gems**, which drop while you play (not while AFK)
+- **Gems**, which drop while you play (AFK time counts too)
 - **Lucky coins** and **chests**
 
 ## What the website offers

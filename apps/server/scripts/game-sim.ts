@@ -61,7 +61,6 @@ import {
 } from "@hype/db";
 import { credit } from "@hype/db/lib/wallet";
 import {
-	AFK_RULES,
 	type BatchResponse,
 	ECONOMY_XP_BASE,
 	type EventResult,
@@ -603,8 +602,6 @@ interface Player {
 	kills: number;
 	medic: boolean;
 	name: string;
-	playtimeActive: number;
-	playtimeAfk: number;
 	playtimeTeam: number;
 	/** Purchase events; the expected charges are those answered `applied`. */
 	purchaseIds: { box: PluginBox; id: string; offline: boolean }[];
@@ -627,8 +624,6 @@ function makePlayers(s1: PluginBox, s2: PluginBox): Player[] {
 			kills: 0,
 			medic: i % PLAYERS_PER_SERVER === 2,
 			name: `Sim Player ${i + 1}`,
-			playtimeActive: 0,
-			playtimeAfk: 0,
 			playtimeTeam: 0,
 			purchaseIds: [],
 			purchases: 0,
@@ -722,8 +717,6 @@ function playWindow(p: Player, w: number, weekId: string): number {
 	if (afk > 0) {
 		p.box.addCounter(p.steamId, "playtime:afk", afk);
 	}
-	p.playtimeActive += WINDOW_SECONDS - afk;
-	p.playtimeAfk += afk;
 	return calls + 1;
 }
 
@@ -811,10 +804,8 @@ async function checkPlayer(p: Player, world: World) {
 	}>();
 	eq(`${tag} playtime seconds`, playtime?.total ?? 0, p.playtimeTeam);
 
-	// AFK seconds earn the AFK share of Time Played XP (85 XP per 300 s).
-	const timeXp =
-		Math.floor(p.playtimeActive / 300) * 85 +
-		(Math.floor(p.playtimeAfk / 300) * 85 * AFK_RULES.keepPct) / 100;
+	// AFK seconds earn Time Played XP in full (85 XP per 300 s, #799).
+	const timeXp = Math.floor(p.playtimeTeam / 300) * 85;
 	const expectedXp = p.kills * ECONOMY_XP_BASE.kill + timeXp + QUESTS.normal.xp;
 	eq(`${tag} score (XP)`, profile.score ?? 0, expectedXp);
 

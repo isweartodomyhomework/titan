@@ -56,7 +56,7 @@ const listeners: PlaytimeListener[] = [];
 
 /**
  * Subscribe to the clamped playtime seconds of every `counters.delta`
- * (economy's time-based rewards use `total - afk`). Exported to other domains
+ * (time-based rewards use `total`, AFK included since #799). Exported to other domains
  * through `services/game/players-chat/index.ts`.
  */
 export function onPlaytime(listener: PlaytimeListener): void {

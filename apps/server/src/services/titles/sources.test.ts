@@ -101,14 +101,14 @@ describe("Fast Learner and Clock Puncher (counted per day, no moment)", () => {
 		]);
 	});
 
-	test("time on a team without the AFK part; spectating does not count; two hours to qualify", async () => {
+	test("time on a team, AFK included; spectating does not count; two hours to qualify", async () => {
 		const [player, idler, watcher] = await t.makePlayers(3);
 		await t.playDay(player, DAY, { blu: 3600, red: 3600 });
 		await t.playDay(idler, DAY, { afk: 9000, blu: 5000, red: 5000 });
 		await t.playDay(watcher, DAY, { spectator: 40_000 });
 		expect(await board("clock-puncher")).toEqual([
+			[idler.id, 10_000, true],
 			[player.id, 7200, true],
-			[idler.id, 1000, false],
 		]);
 	});
 });

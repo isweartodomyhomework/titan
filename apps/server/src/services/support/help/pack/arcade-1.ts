@@ -428,7 +428,7 @@ Related: [Break the Safe](/arcade/breakthesafe), [Gems history](/gems/history), 
 
 When you play on a Titan server, you get:
 
-- **1 lucky coin for every minute** of active play. Time spent AFK earns nothing.
+- **1 lucky coin for every minute** of play. Time spent AFK counts too.
 - **1 lucky coin for every round you win.**
 - **Sometimes 1 lucky coin instead of gems** when you pick up a gem drop.
 

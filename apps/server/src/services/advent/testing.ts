@@ -40,7 +40,7 @@ export async function makePlayer({
 	return { steamId, userId: String(userId) };
 }
 
-/** Set the play time bucket of one UTC day (`afk` seconds are on top). */
+/** Set the play time bucket of one UTC day (`afk` seconds are on top; they count too). */
 export async function setPlayed(
 	steamId: string,
 	day: string,

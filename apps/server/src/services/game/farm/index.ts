@@ -4,7 +4,7 @@
 //   event id is the idempotency key; credits, XP and items count against the
 //   server's budgets and patch the hot wallet/profile values;
 // - found seeds from play time: a listener on players-chat's `onPlaytime`
-//   (the clamped, non-AFK seconds of each counters flush), with a
+//   (the clamped seconds of each counters flush, AFK included, #799), with a
 //   `farm.seedFound` notice per find.
 // Time is the server's (`receivedAt`), never the plugin's clock. The read
 // endpoint lives in routes/game/domains/farm.ts.
@@ -92,7 +92,7 @@ export function register(): void {
 	});
 
 	onPlaytime(async (ctx, input) => {
-		const active = Math.max(0, input.total - input.afk);
+		const active = Math.max(0, input.total);
 		if (!(ctx.steamId && ctx.userId) || active === 0) {
 			return;
 		}

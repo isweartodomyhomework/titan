@@ -58,7 +58,7 @@ Related: [What are the types of events?](/help/article/17), [Events docs](https:
 
 ## Opening a door
 
-1. Play **30 minutes** on any Titan server during the door's day. Days count in **UTC**, so door 12 is open on 12 December from 00:00 to 24:00 UTC. Time spent AFK does not count.
+1. Play **30 minutes** on any Titan server during the door's day. Days count in **UTC**, so door 12 is open on 12 December from 00:00 to 24:00 UTC. Time spent AFK counts too.
 2. Watch your progress on the [Advent](/advent) page. It updates about every minute while you play.
 3. When the door is ready, click the lit window or the **Open door** button with that door's number. The reward goes to your balance or your [inventory](/inventory) right away.
 

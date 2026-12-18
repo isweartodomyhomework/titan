@@ -153,7 +153,7 @@ export const FARM_RULES = {
 	playFindsPerDay: 3,
 	/** One in this many play rolls finds a seed. */
 	playFindOdds: 2,
-	/** Seconds of active (not AFK) play per roll. */
+	/** Seconds of play per roll (AFK time counts). */
 	playRollSeconds: 1800,
 	/** Regen fills only up to this. */
 	regenCap: 50,

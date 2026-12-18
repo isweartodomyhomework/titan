@@ -1,8 +1,8 @@
 // One-off for #726: the game servers sent no `play_time` until the update
 // that fixed it, so "Home for the Holidays" stayed at 0 for everybody. This
 // credits the play time players already had, from the daily play buckets
-// (`GamePlaytimeDay`): seconds on RED or BLU minus seconds AFK, one point per
-// full minute, the same rule the game uses now.
+// (`GamePlaytimeDay`): seconds on RED or BLU (AFK included since #799), one
+// point per full minute, the same rule the game uses now.
 //
 // - Days counted: from the UTC day the player got the challenge (never before
 //   the pack went live) up to, not including, `until`. Run it with `until` =
@@ -52,11 +52,11 @@ interface Options {
 /** UTC day `YYYY-MM-DD` of a date. */
 export const utcDay = (date: Date): string => date.toISOString().slice(0, 10);
 
-/** Full minutes on a team and not AFK in the buckets of `days`. */
-function minutesOf(rows: { afk?: number; blu?: number; red?: number }[]) {
+/** Full minutes on a team (AFK included) in the buckets of `days`. */
+function minutesOf(rows: { blu?: number; red?: number }[]) {
 	let seconds = 0;
 	for (const row of rows) {
-		seconds += Math.max(0, (row.red ?? 0) + (row.blu ?? 0) - (row.afk ?? 0));
+		seconds += Math.max(0, (row.red ?? 0) + (row.blu ?? 0));
 	}
 	return Math.floor(seconds / 60);
 }
@@ -170,7 +170,7 @@ export async function creditSeasonPlayTime({
 		// biome-ignore lint/performance/noAwaitInLoops: one small read per player, a one-off run
 		const days = await GamePlaytimeDayModel.find(
 			{ day: { $gte: from, $lt: until }, steamId: row.steamId },
-			{ afk: 1, blu: 1, red: 1 }
+			{ blu: 1, red: 1 }
 		).lean();
 		const minutes = minutesOf(days);
 		if (minutes === 0) {

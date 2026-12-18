@@ -1,9 +1,10 @@
-// AFK XP rules (owner request seq 2079, `AFK_RULES` in @hype/game-contract):
+// AFK XP rules (#799, `AFK_RULES` in @hype/game-contract):
 // - a kill or assist on an AFK human gives 0 XP (`xp:<reason>:afkVictim`);
-// - an AFK player keeps 20 % of award XP (`xp:<reason>:afk`) and of the
-//   "Time Played" XP of the `playtime:afk` seconds (no gems, no lucky coins).
+// - an AFK player earns in full: award XP (`xp:<reason>:afk` from older plugin
+//   builds keeps 100 %), and the `playtime:afk` seconds earn gems, lucky coins
+//   and "Time Played" XP like any other second.
 // The plugin only reports the idle detector's state; the server applies the
-// shares. Pure rules first, then the counters through the batch endpoint.
+// rules. Pure rules first, then the counters through the batch endpoint.
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { GamePlayerStateModel, GameServerModel, ProfileModel } from "@hype/db";
@@ -22,7 +23,7 @@ import {
 	xpBonusPct,
 } from "./boosts";
 import { localTime } from "./clock";
-import { splitBudget } from "./playtime";
+import { capSeconds } from "./playtime";
 import { keptMilliXp } from "./progress";
 
 const A = "76561198000004321";
@@ -30,43 +31,26 @@ const A = "76561198000004321";
 /* ------------------------------- pure rules ------------------------------- */
 
 describe("AFK rules (pure)", () => {
-	test("the owner's numbers: AFK keeps 20 %, an AFK victim gives 0, AFK = 60 s idle", () => {
-		expect(AFK_RULES).toEqual({
-			idleSeconds: 60,
-			keepPct: 20,
-			victimKeepPct: 0,
-		});
+	test("only an AFK victim gives 0; an AFK earner keeps 100 %; AFK = 60 s idle", () => {
+		expect(AFK_RULES).toEqual({ idleSeconds: 60, victimKeepPct: 0 });
 		expect(xpKeepPct(undefined)).toBe(100);
-		expect(xpKeepPct("afk")).toBe(20);
+		expect(xpKeepPct("afk")).toBe(100);
 		expect(xpKeepPct("afkVictim")).toBe(0);
 	});
 
 	test("kept milli-XP rounds down and is never negative", () => {
 		expect(keptMilliXp(30_000, undefined)).toBe(30_000);
-		expect(keptMilliXp(30_000, "afk")).toBe(6000);
-		expect(keptMilliXp(325, "afk")).toBe(65);
-		expect(keptMilliXp(1, "afk")).toBe(0);
+		expect(keptMilliXp(30_000, "afk")).toBe(30_000);
+		expect(keptMilliXp(325, "afk")).toBe(325);
 		expect(keptMilliXp(30_000, "afkVictim")).toBe(0);
 		expect(keptMilliXp(-5000, "afk")).toBe(0);
 	});
 
-	test("a seconds budget goes to active seconds first, then AFK seconds", () => {
-		expect(splitBudget({ active: 100, afk: 50 }, 1000)).toEqual({
-			active: 100,
-			afk: 50,
-		});
-		expect(splitBudget({ active: 100, afk: 50 }, 120)).toEqual({
-			active: 100,
-			afk: 20,
-		});
-		expect(splitBudget({ active: 100, afk: 50 }, 60)).toEqual({
-			active: 60,
-			afk: 0,
-		});
-		expect(splitBudget({ active: 100, afk: 50 }, -5)).toEqual({
-			active: 0,
-			afk: 0,
-		});
+	test("a seconds budget caps the seconds and is never negative", () => {
+		expect(capSeconds(150, 1000)).toBe(150);
+		expect(capSeconds(150, 120)).toBe(120);
+		expect(capSeconds(150, 119.9)).toBe(119);
+		expect(capSeconds(150, -5)).toBe(0);
 	});
 });
 
@@ -182,7 +166,7 @@ describe("kills and assists on an AFK human", () => {
 });
 
 describe("XP of an AFK player", () => {
-	test("awards keep 20 %; unknown reasons and modifiers are ignored", async () => {
+	test("awards keep 100 %; unknown reasons and modifiers are ignored", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, A);
 		sim.counter(A, "xp:kill:afk", 30_000);
@@ -194,15 +178,15 @@ describe("XP of an AFK player", () => {
 			(result?.result as { ignored: string[] } | undefined)?.ignored
 		).toEqual(expect.arrayContaining(["xp:nope", "xp:kill:bogus"]));
 		const pct = await bonusPct(sim, A, at);
-		expect((await profileOf(A))?.score).toBe(boostedMilli(6000, pct));
+		expect((await profileOf(A))?.score).toBe(boostedMilli(30_000, pct));
 	});
 
-	test("AFK seconds earn 20 % of Time Played XP and no gems or lucky coins", async () => {
+	test("AFK seconds earn gems, lucky coins and Time Played XP like active seconds", async () => {
 		const sim = await createSimServer(app);
 		const now = sim.now();
 		sim.connect(A, "Player", now - 560);
 		await sim.flush();
-		// 600 s connected, 300 of them AFK: 300 active seconds and 300 AFK seconds.
+		// 540 s connected, 300 of them AFK: all 540 seconds count.
 		sim.counter(A, "playtime:red", 540);
 		sim.counter(A, "playtime:afk", 300);
 		sim.flushCounters(A, { from: now - 540, to: now });
@@ -211,63 +195,49 @@ describe("XP of an AFK player", () => {
 		await sim.drain();
 		const at = new Date((row?.occurredAt ?? 0) * 1000);
 		const acc = await accrualOf(A);
-		// Active 240 s: 1 gem drop (60 s carried), 4 coins, no time XP drop yet.
-		// AFK 300 s: exactly one time XP drop at the AFK share.
+		// 540 s: 3 gem drops, 9 coins, 1 time XP drop (240 s carried).
 		expect(acc).toMatchObject({
-			afkXpSec: 0,
 			econSeconds: 540,
-			gemSec: 60,
+			gemSec: 0,
 			luckySec: 0,
 			xpSec: 240,
 		});
+		expect(acc?.afkXpSec).toBeUndefined();
 		const server = await serverCtx(sim);
 		clearBoostCache();
 		const state = await serverBoostState(server, at);
 		const local = localTime(at, server.region);
 		const p = await profileOf(A);
 		expect(p?.gems).toBe(
-			gemsPerDrop({ local, name: "Player", plus: false, state })
+			3 * gemsPerDrop({ local, name: "Player", plus: false, state })
 		);
-		expect(p?.luckycoins).toBe(4 * luckyPerCoin(local));
-		const afkDropMilli =
-			(TIME_RATES.timeXpBase * 1000 * AFK_RULES.keepPct) / 100;
-		expect(afkDropMilli).toBe(17_000);
+		expect(p?.luckycoins).toBe(9 * luckyPerCoin(local));
 		const pct = await bonusPct(sim, A, at);
-		expect(p?.score).toBe(boostedMilli(afkDropMilli, pct));
+		expect(p?.score).toBe(boostedMilli(TIME_RATES.timeXpBase * 1000, pct));
 	});
 
-	test("a fully AFK player earns no gems or coins, and AFK time XP carries over", async () => {
+	test("the leftover of the old AFK share folds into the time XP once", async () => {
 		const sim = await createSimServer(app);
 		const now = sim.now();
 		sim.connect(A, "Player", now - 560);
 		await sim.flush();
-		sim.counter(A, "playtime:spectator", 200);
-		sim.counter(A, "playtime:afk", 200);
-		sim.flushCounters(A, { from: now - 540, to: now - 340 });
-		await sim.flush();
-		expect(await accrualOf(A)).toMatchObject({
-			afkXpSec: 200,
-			econSeconds: 200,
-			gemSec: 0,
-			luckySec: 0,
-			xpSec: 0,
-		});
-		expect((await profileOf(A))?.score ?? 0).toBe(0);
-		sim.counter(A, "playtime:spectator", 200);
-		sim.counter(A, "playtime:afk", 200);
-		sim.flushCounters(A, { from: now - 340, to: now - 140 });
+		await GamePlayerStateModel.updateOne(
+			{ steamId: A },
+			{ $set: { "accrual.afkXpSec": 250 } },
+			{ upsert: true }
+		);
+		sim.counter(A, "playtime:red", 60);
+		sim.flushCounters(A, { from: now - 60, to: now });
 		const row = sim.outbox.at(-1);
 		await sim.flush();
 		await sim.drain();
-		expect(await accrualOf(A)).toMatchObject({
-			afkXpSec: 100,
-			econSeconds: 400,
-		});
-		const p = await profileOf(A);
-		expect(p?.gems ?? 0).toBe(0);
-		expect(p?.luckycoins ?? 0).toBe(0);
+		const acc = await accrualOf(A);
+		expect(acc?.afkXpSec).toBeUndefined();
+		expect(acc?.xpSec).toBe(10);
 		const pct = await bonusPct(sim, A, new Date((row?.occurredAt ?? 0) * 1000));
-		expect(p?.score).toBe(boostedMilli(17_000, pct));
+		expect((await profileOf(A))?.score).toBe(
+			boostedMilli(TIME_RATES.timeXpBase * 1000, pct)
+		);
 	});
 
 	test("forged AFK seconds above the team seconds earn nothing extra", async () => {
@@ -281,14 +251,13 @@ describe("XP of an AFK player", () => {
 		await sim.flush();
 		// AFK seconds are a subset of the team seconds (players-chat clamps them).
 		expect(await accrualOf(A)).toMatchObject({
-			afkXpSec: 100,
 			econSeconds: 100,
-			xpSec: 0,
+			xpSec: 100,
 		});
 		expect((await profileOf(A))?.score ?? 0).toBe(0);
 	});
 
-	test("dev servers grant no AFK time XP either", async () => {
+	test("dev servers grant no time XP, AFK or not", async () => {
 		const sim = await createSimServer(app, { devSteamIds: [A], trust: "dev" });
 		const now = sim.now();
 		sim.connect(A, "Player", now - 560);

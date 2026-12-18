@@ -41,10 +41,6 @@ public void Combat_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 	{
 		return;
 	}
-	if (!IsFakeClient(victim) && Law_IsIdle(victim))
-	{
-		return;
-	}
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
 	int assister = GetClientOfUserId(event.GetInt("assister"));
 	int custom = event.GetInt("customkill");

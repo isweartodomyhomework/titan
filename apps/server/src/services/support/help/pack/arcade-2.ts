@@ -248,7 +248,7 @@ Related: [Titan Farm page](/arcade/farm), [Lucky coins and other arcade games](/
 
 | Source | How it works |
 | --- | --- |
-| Playing on Titan servers | Every 30 minutes of play (not AFK) is a 1 in 2 chance to find a seed. Up to 3 found seeds per day (UTC). Found seeds are more often small crops |
+| Playing on Titan servers | Every 30 minutes of play (AFK time counts) is a 1 in 2 chance to find a seed. Up to 3 found seeds per day (UTC). Found seeds are more often small crops |
 | Daily check-in | Press **Check in** once per day (UTC) for 20 bonus drips and 1 seed |
 | Harvesting | Every harvest has a 10% chance to give back a seed of the same crop |
 | Seed Shop | Press **Buy seed** to buy one seed with credits, at the crop's seed price |

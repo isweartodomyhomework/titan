@@ -1,7 +1,7 @@
 // Hot counters of the economy domain (ARCHITECTURE.md §6):
 // - `xp:<reason>[:afk|:afkVictim]` → base milli-XP granted through the reward
-//   kernel (boosts and level-ups server-side; legacy `Client_AddXP`); the AFK
-//   modifiers keep `AFK_RULES.keepPct` / `victimKeepPct` of the base;
+//   kernel (boosts and level-ups server-side; legacy `Client_AddXP`);
+//   `:afkVictim` keeps `AFK_RULES.victimKeepPct` (0), `:afk` keeps 100 %;
 // - `stat:<key>` → `Profile.stats.<key>` (legacy `Client_UpdateCGX` columns),
 //   lucky coins for rounds won, the MOTD ads flag for gem drops.
 // The foundation already clamped every delta to its plausibility cap and
@@ -29,9 +29,9 @@ const isXpModifier = (value: string): value is XpModifier =>
 	(XP_MODIFIERS as readonly string[]).includes(value);
 
 /**
- * Base milli-XP kept for an award under the AFK rules (`AFK_RULES`): an AFK
- * earner keeps `keepPct`, a kill or assist on an AFK human keeps
- * `victimKeepPct` (0). Rounded down, never negative.
+ * Base milli-XP kept for an award under the AFK rules (`AFK_RULES`): a kill
+ * or assist on an AFK human keeps `victimKeepPct` (0); everything else keeps
+ * 100 %, an AFK earner included. Rounded down, never negative.
  */
 export function keptMilliXp(
 	delta: number,

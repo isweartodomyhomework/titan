@@ -94,8 +94,9 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 	bool mvm = Gamemode_IsMvM();
 	bool botVictim = IsFakeClient(victim);
 	// The idle detector's state of the victim; the server applies the 0 XP rule.
+	// Only the XP goes: the kill, assist and death still count in the stats (#799).
 	bool afkVictim = !botVictim && Gamemode_IsIdle(victim);
-	if (!botVictim && !afkVictim)
+	if (!botVictim)
 	{
 		Progression_Stat(victim, IsFakeClient(attacker) && mvm ? "robotDeaths" : "deaths");
 	}
@@ -124,10 +125,7 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 		}
 		else if (!botVictim)
 		{
-			if (!afkVictim)
-			{
-				Progression_Stat(assister, "assists");
-			}
+			Progression_Stat(assister, "assists");
 			Economy_AwardXP(assister, victim, Awards_Milli(15.0), "assist", "Assist", afkVictim);
 		}
 	}
@@ -154,10 +152,7 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 	else if (!botVictim)
 	{
 		Economy_AwardXP(attacker, victim, Awards_Milli(30.0), "kill", "Kill", afkVictim);
-		if (!afkVictim)
-		{
-			Progression_Stat(attacker, "kills");
-		}
+		Progression_Stat(attacker, "kills");
 	}
 	return Plugin_Continue;
 }

@@ -1,7 +1,7 @@
 // Time played on the open contract, so the contracts hub can estimate from
 // play time instead of the wall clock: every playtime flush of the game
 // (players-chat `onPlaytime`, inside the `counters.delta` transaction) adds
-// the player's non-AFK seconds to the active run. Display only: nothing is
+// the player's seconds (AFK included, #799) to the active run. Display only: nothing is
 // paid from it.
 import { ContractRunModel } from "@hype/db";
 

@@ -99,7 +99,7 @@ const DAILY = [
 		verb: "earned",
 	},
 	{
-		how: "Play the longest on a team. Time spent AFK or spectating does not count.",
+		how: "Play the longest on a team. Time spent AFK counts; spectating does not.",
 		icon: "clock",
 		id: "clock-puncher",
 		minimum: 7200,
@@ -195,7 +195,7 @@ export const REGION_OWNER_XP_BOOST_PCT = 15;
 /** Name of that boost wherever players see their active boosts (site, docs, `!boosts`). */
 export const REGION_OWNER_BOOST_NAME = "Region owner";
 
-/** Least time played (on a team, not AFK) in the week to win a region: 5 hours. */
+/** Least time played (on a team, AFK included) in the week to win a region: 5 hours. */
 export const REGION_OWNER_MIN_SECONDS = 5 * 3600;
 
 const REGION_PREFIX = "region-owner:";

@@ -212,9 +212,9 @@ describe("who owns a region", () => {
 		const idler = await t.makePlayer({ country: "BR" });
 		await week(sprinter, 90_000, HOURS_5 - 1);
 		await week(regular, 20_000, HOURS_5);
-		// Ten hours connected, nine of them AFK.
+		// AFK time counts (#799), but one second short of five hours is still short.
 		await t.xpDay(idler, TUE, 70_000);
-		await t.playDay(idler, TUE, { afk: 9 * 3600, red: 10 * 3600 });
+		await t.playDay(idler, TUE, { afk: 4 * 3600, red: HOURS_5 - 1 });
 		const races = await regionScores(RANKED, NOW);
 		expect(
 			(races.get("oce") ?? []).map((r) => [r.userId, r.qualified])

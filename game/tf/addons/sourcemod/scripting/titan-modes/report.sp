@@ -59,10 +59,6 @@ bool Report_Objective(int client, int objective, int amount, int client2)
 	{
 		return false;
 	}
-	if (LibraryExists("idlesystem") && IdleSys_IsClientIdle(client))
-	{
-		return false;
-	}
 	ModeObjective entry;
 	g_hObjectives.GetArray(objective, entry);
 	bool counted = Law_Progress(client, client2, entry.code, amount);

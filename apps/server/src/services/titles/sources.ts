@@ -154,9 +154,9 @@ const fastLearner: Source = {
 		]),
 };
 
-/** Seconds on a team that were not AFK (spectating does not count). */
+/** Seconds on a team, AFK included (#799); spectating does not count. */
 export const PLAYED_SECONDS = {
-	$max: [0, { $subtract: [{ $add: ["$red", "$blu"] }, "$afk"] }],
+	$max: [0, { $add: [{ $ifNull: ["$red", 0] }, { $ifNull: ["$blu", 0] }] }],
 };
 
 const clockPuncher: Source = {
@@ -305,7 +305,7 @@ export async function weekGameXp(days: string[]): Promise<Map<string, number>> {
 	return new Map(rows.map((row) => [row._id, row.value]));
 }
 
-/** Seconds played (on a team, not AFK) per player over the days of one week. */
+/** Seconds played on a team (AFK included) per player over the days of one week. */
 export async function weekPlayedSeconds(
 	days: string[]
 ): Promise<Map<string, number>> {
