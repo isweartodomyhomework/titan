@@ -22,6 +22,9 @@
 //   DISCORD_COMMUNITY_GUILD_ID, DISCORD_ROLE_SYNC, DISCORD_ACTIVITY
 //                           optional, off: roles and activity credits in the
 //                           community server (community.ts)
+//   DISCORD_SERVER_BOARD_CHANNEL
+//                           optional, off: the live server list in that
+//                           channel, kept in one message (server-board.ts)
 //   HOST, PORT              health server, default 127.0.0.1:3020
 //
 // GET /health answers {"connected":true} with 200 while the bot is online,
@@ -50,6 +53,11 @@ import {
 	Intent,
 	type SocketLike,
 } from "./presence-gateway";
+import {
+	boardConfig,
+	createServerBoard,
+	type ServerBoard,
+} from "./server-board";
 
 export const DEFAULT_PRESENCE_TEXT = "titan.tf";
 export const DEFAULT_HEALTH_HOST = "127.0.0.1";
@@ -246,6 +254,32 @@ function readCommunity(
 	return createCommunity(config, { backend, botToken, log });
 }
 
+/** The live server list in #servers, when its channel is set. */
+function readBoard(
+	backend: RelayConfig | null,
+	botToken: string
+): ServerBoard | null {
+	const board = boardConfig(process.env);
+	if ("problem" in board) {
+		log(`presence: warning: the server list is off: ${board.problem}`);
+		return null;
+	}
+	if (!board.channelId) {
+		return null;
+	}
+	if (!backend) {
+		log("presence: warning: the server list is off: no backend is set");
+		return null;
+	}
+	log("presence: server list on");
+	return createServerBoard({
+		backend,
+		botToken,
+		channelId: board.channelId,
+		log,
+	});
+}
+
 function main(): void {
 	const result = presenceConfig(process.env);
 	if ("problem" in result) {
@@ -275,6 +309,7 @@ function main(): void {
 		: null;
 	const backend = readBackend();
 	const community = readCommunity(backend, config.token);
+	const board = readBoard(backend, config.token);
 	const client = new GatewayClient(
 		{
 			activity: config.activity,
@@ -305,11 +340,13 @@ function main(): void {
 
 	const relay = backend ? startRelay(backend, config.token) : null;
 	community?.start();
+	board?.start();
 
 	const shutdown = (signal: string) => {
 		log(`presence: ${signal}, going offline`);
 		relay?.stop();
 		community?.stop();
+		board?.stop();
 		client.stop();
 		server.stop(true);
 		// A moment for the close frame to leave, so Discord shows the bot
