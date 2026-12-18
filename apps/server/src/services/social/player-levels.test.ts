@@ -287,6 +287,7 @@ describe("nulls", () => {
 			career: 25,
 			items: null,
 			season: null,
+			seasonRank: null,
 		});
 		expect(res.cache).toBe(PUBLIC_CACHE);
 	});
@@ -305,6 +306,30 @@ describe("nulls", () => {
 			xp: 2500,
 		});
 		expect((await levels(p.steamId)).body.season).toBe(3);
+	});
+
+	test("the season rank is the place on the running season's board (#808)", async () => {
+		const top = await makePlayer();
+		const next = await makePlayer();
+		const now = new Date();
+		await addSeasonXp({
+			now,
+			steamId: top.steamId,
+			userId: top.userId,
+			xp: 2500,
+		});
+		await addSeasonXp({
+			now,
+			steamId: next.steamId,
+			userId: next.userId,
+			xp: 900,
+		});
+		const first = (await levels(top.steamId)).body.seasonRank;
+		const second = (await levels(next.steamId)).body.seasonRank;
+		expect(first?.place).toBe(1);
+		expect(second?.place).toBe(2);
+		expect(first?.season).toBeGreaterThanOrEqual(1);
+		expect(second?.season).toBe(first?.season as number);
 	});
 });
 
@@ -373,6 +398,7 @@ describe("privacy", () => {
 			career: 5,
 			items: null,
 			season: null,
+			seasonRank: null,
 		};
 		for (const viewer of [undefined, other]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one viewer at a time

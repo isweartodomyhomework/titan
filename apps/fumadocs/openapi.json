@@ -161375,6 +161375,33 @@
 													"type": "null"
 												}
 											]
+										},
+										"seasonRank": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"place": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														},
+														"season": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"place",
+														"season"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
 										}
 									},
 									"required": [

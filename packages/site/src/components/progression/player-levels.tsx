@@ -6,8 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { LevelNum } from "@/components/core/num";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { api } from "@/lib/api-client";
+import { formatNumberFull } from "@/lib/format";
 
 import { badgeLabel, LevelBadge, type LevelKind } from "./level-badge";
+import { careerRank, careerRankName } from "./level-badge-model";
 import { levelsFromResponse, type PlayerLevel } from "./player-levels-model";
 
 export type { PlayerLevel } from "./player-levels-model";
@@ -24,6 +26,32 @@ const NAMES: Record<LevelKind, string> = {
 /** A chip's level: a whole number, at least 1. */
 const chipLevel = (l: PlayerLevel): number =>
 	Math.max(1, Math.floor(l.level) || 1);
+
+/**
+ * The rank beside a level (#808): the career rank's name ("Assassin VI") and
+ * the place on the running season's board ("#37"). Null when there is none.
+ */
+export function chipRank(l: PlayerLevel): string | null {
+	if (l.kind === "career") {
+		return careerRankName(careerRank(chipLevel(l)));
+	}
+	if (l.kind === "season" && l.place && l.place >= 1) {
+		return `#${formatNumberFull(l.place)}`;
+	}
+	return null;
+}
+
+/** "Season 12" once the season's number is known, else the kind's name. */
+const chipName = (l: PlayerLevel): string =>
+	l.kind === "season" && l.season ? `Season ${l.season}` : NAMES[l.kind];
+
+/** The chip's hover text: the badge's words, then the season place. */
+function chipTitle(l: PlayerLevel): string {
+	const label = badgeLabel(l.kind, chipLevel(l), Boolean(l.complete));
+	return l.kind === "season" && l.place && l.season
+		? `${label}, #${formatNumberFull(l.place)} in Season ${l.season}`
+		: label;
+}
 
 /** Levels change slowly: a popover that opens again reuses the last answer. */
 const STALE_MS = 5 * 60_000;
@@ -75,37 +103,45 @@ export function PlayerLevelChips({
 }) {
 	return (
 		<ul aria-label="Levels" className={cn("flex flex-wrap gap-1.5", className)}>
-			{levels.map((l) => (
-				<li
-					className={cn(
-						"inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pr-2.5 pl-1.5 text-xs leading-none",
-						onMuted ? "bg-background/70 dark:bg-background/45" : "bg-muted"
-					)}
-					key={l.kind}
-					title={badgeLabel(l.kind, chipLevel(l), Boolean(l.complete))}
-				>
-					<LevelBadge
-						complete={l.complete}
-						kind={l.kind}
-						level={l.level}
-						showNumber={false}
-						size={16}
-					/>
-					<span className="text-muted-foreground">{NAMES[l.kind]}</span>
-					<RebirthMark count={l.rebirths} />
-					<span className="text-foreground tabular-nums">
-						<span className="text-muted-foreground">Lv </span>
-						<span className="font-semibold">
-							<LevelNum value={chipLevel(l)} />
+			{levels.map((l) => {
+				const rank = chipRank(l);
+				return (
+					<li
+						className={cn(
+							"inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pr-2.5 pl-1.5 text-xs leading-none",
+							onMuted ? "bg-background/70 dark:bg-background/45" : "bg-muted"
+						)}
+						key={l.kind}
+						title={chipTitle(l)}
+					>
+						<LevelBadge
+							complete={l.complete}
+							kind={l.kind}
+							level={l.level}
+							showNumber={false}
+							size={16}
+						/>
+						<span className="text-muted-foreground">{chipName(l)}</span>
+						{rank ? (
+							<span className="font-medium text-foreground tabular-nums">
+								{rank}
+							</span>
+						) : null}
+						<RebirthMark count={l.rebirths} />
+						<span className="text-foreground tabular-nums">
+							<span className="text-muted-foreground">Lv </span>
+							<span className="font-semibold">
+								<LevelNum value={chipLevel(l)} />
+							</span>
 						</span>
-					</span>
-					{l.lifetime ? (
-						<span className="text-muted-foreground tabular-nums">
-							<LevelNum value={l.lifetime} /> lifetime
-						</span>
-					) : null}
-				</li>
-			))}
+						{l.lifetime ? (
+							<span className="text-muted-foreground tabular-nums">
+								<LevelNum value={l.lifetime} /> lifetime
+							</span>
+						) : null}
+					</li>
+				);
+			})}
 		</ul>
 	);
 }

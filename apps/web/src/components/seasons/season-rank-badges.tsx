@@ -20,7 +20,14 @@ const STALE_MS = 5 * 60_000;
  * final standings. Shows nothing until the read answers, or when the player
  * never finished in the top 100 (or keeps the profile private).
  */
-export function SeasonRankBadges({ steamId }: { steamId: string }) {
+export function SeasonRankBadges({
+	badgeClassName = "h-11 w-auto",
+	steamId,
+}: {
+	/** The badges' size: smaller in the profile card (#808). */
+	badgeClassName?: string;
+	steamId: string;
+}) {
 	const seasons = useQuery({
 		queryFn: () =>
 			api.get<PlayerSeasonsResponse>(
@@ -45,7 +52,7 @@ export function SeasonRankBadges({ steamId }: { steamId: string }) {
 					title={seasonRankLabel(r.rank, r.season)}
 				>
 					<SeasonRankBadge
-						className="h-11 w-auto"
+						className={badgeClassName}
 						rank={r.rank}
 						season={r.season}
 						size="sm"

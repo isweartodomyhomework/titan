@@ -65,6 +65,7 @@ async function readLevels(
 		listCardSeries(profile.userId),
 		runningPassLevel(profile.userId, now),
 	]);
+	const standing = seasons.current?.standing;
 	return {
 		battlepass: battlepass > 0 ? battlepass : null,
 		cards: collectorLevel(
@@ -73,7 +74,12 @@ async function readLevels(
 		),
 		...careerOf(profile),
 		items: collectorLevel("items", itemSets),
-		season: seasons.current?.standing?.level ?? null,
+		season: standing?.level ?? null,
+		// The season rank beside the level (#808): only with a place on the board.
+		seasonRank:
+			seasons.current && standing && standing.rank >= 1
+				? { place: standing.rank, season: seasons.current.season.number }
+				: null,
 	};
 }
 
@@ -109,6 +115,7 @@ export async function playerLevelsFor(
 				...career,
 				items: null,
 				season: null,
+				seasonRank: null,
 			},
 			shared,
 		};

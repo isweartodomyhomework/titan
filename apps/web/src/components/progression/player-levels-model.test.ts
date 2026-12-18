@@ -57,4 +57,28 @@ describe("levelsFromResponse", () => {
 		}).map((l) => l.kind);
 		expect(kinds).toEqual(["career"]);
 	});
+
+	test("the season chip carries its place and season number when ranked (#808)", () => {
+		const season = levelsFromResponse({
+			battlepass: null,
+			cards: null,
+			career: 10,
+			items: null,
+			season: 4,
+			seasonRank: { place: 37, season: 12 },
+		}).find((l) => l.kind === "season");
+		expect(season).toEqual({ kind: "season", level: 4, place: 37, season: 12 });
+	});
+
+	test("no season rank without a place: an unranked player shows the level alone", () => {
+		const season = levelsFromResponse({
+			battlepass: null,
+			cards: null,
+			career: 10,
+			items: null,
+			season: 4,
+			seasonRank: null,
+		}).find((l) => l.kind === "season");
+		expect(season).toEqual({ kind: "season", level: 4 });
+	});
 });

@@ -12,8 +12,28 @@ export interface PlayerLevel {
 	level: number;
 	/** Career level of all XP ever earned, after a rebirth. */
 	lifetime?: number;
+	/** Season chip: the place on the running season's board (#808). */
+	place?: number;
 	/** Rebirths so far: the R mark before the career level. */
 	rebirths?: number;
+	/** Season chip with a place: the season's number. */
+	season?: number;
+}
+
+/** The season chip: its level, and its place on the board when it has one. */
+function seasonChip(res: PlayerLevelsResponse): PlayerLevel | null {
+	if (res.season === null || res.season < 1) {
+		return null;
+	}
+	const rank = res.seasonRank;
+	return rank && rank.place >= 1
+		? {
+				kind: "season",
+				level: res.season,
+				place: rank.place,
+				season: rank.season,
+			}
+		: { kind: "season", level: res.season };
 }
 
 /** The chips for one answer of the levels read, in a fixed order. */
@@ -27,9 +47,7 @@ export function levelsFromResponse(res: PlayerLevelsResponse): PlayerLevel[] {
 					rebirths: res.rebirths,
 				}
 			: { kind: "career", level: res.career },
-		res.season === null || res.season < 1
-			? null
-			: { kind: "season", level: res.season },
+		seasonChip(res),
 		res.battlepass === null ? null : { kind: "pass", level: res.battlepass },
 		res.items
 			? { complete: res.items.complete, kind: "items", level: res.items.level }

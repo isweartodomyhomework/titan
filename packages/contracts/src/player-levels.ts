@@ -36,6 +36,18 @@ export const playerLevelsResponseSchema = z.object({
 	rebirths: z.number().int().min(1).optional(),
 	/** Level in the running season. */
 	season: z.number().int().nullable(),
+	/**
+	 * The player's place on the running season's board (1 is first, ties
+	 * share it) and that season's number (#808). Null without season XP, so
+	 * an unranked player shows no season rank.
+	 */
+	seasonRank: z
+		.object({
+			place: z.number().int().min(1),
+			season: z.number().int().min(1),
+		})
+		.nullable()
+		.optional(),
 });
 
 export type PlayerLevelsResponse = z.infer<typeof playerLevelsResponseSchema>;
