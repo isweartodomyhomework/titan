@@ -62,6 +62,10 @@ test("the tab stays in the address, Back returns to the one before", async ({
 
 	await page.goBack();
 	await expect(tab(page, "Trending")).toHaveAttribute("aria-selected", "true");
+	// The feed loads its menus and dialogs lazily: reloading while one is still
+	// on the way aborts it, which the watch above (rightly) counts as a failed
+	// request. Let them all arrive first.
+	await page.waitForLoadState("networkidle");
 	await page.reload();
 	await expect(tab(page, "Trending")).toHaveAttribute("aria-selected", "true");
 	expect(problems).toEqual([]);

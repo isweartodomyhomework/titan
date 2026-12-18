@@ -44,6 +44,13 @@ describe("sidebar items (#742)", () => {
 		}
 	});
 
+	test("the Supply Store (#939) is a main row right after Market", () => {
+		expect(SIDEBAR_ITEMS.slice(3, 5).map(placeOfItem)).toEqual([
+			"site/market",
+			"site/supply",
+		]);
+	});
+
 	test("Chat is not a page under Community any more", () => {
 		const community = SIDEBAR_ITEMS.find((item) => item.id === "community");
 		expect(community?.children?.map((c) => c.id)).not.toContain("chat");

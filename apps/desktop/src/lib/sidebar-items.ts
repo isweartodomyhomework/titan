@@ -1,5 +1,6 @@
 // The sidebar's list, the same layout as titan.tf's rail (#742): Home, then
-// Community, Chat and Market as main rows, then one short list. Stats, Maps,
+// Community, Chat and Market as main rows, then one short list. The Supply
+// Store (titan.tf/supply, its daily drop and deals, #939) follows Market. Stats, Maps,
 // Events, We are Titan, Startups hosting and Sponsorship sit under Community
 // and show under it while it is open. Chat is a main row of its own again, as
 // on the site since 18 Dec. Studio (with the HUD builder as its tab) is in the
@@ -19,6 +20,7 @@ import {
 	MessageSquareIcon,
 	MessagesSquareIcon,
 	NewspaperIcon,
+	PackageOpenIcon,
 	ServerIcon,
 	SettingsIcon,
 	StoreIcon,
@@ -68,6 +70,12 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 	},
 	{ icon: MessageSquareIcon, id: "chat", label: "Chat" },
 	{ icon: StoreIcon, id: "market", label: "Market", site: "/market" },
+	{
+		icon: PackageOpenIcon,
+		id: "supply",
+		label: "Supply Store",
+		site: "/supply",
+	},
 	{ icon: NewspaperIcon, id: "feed", label: "Feed" },
 	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
 	{ icon: CrosshairIcon, id: "huds", label: "HUDs" },
