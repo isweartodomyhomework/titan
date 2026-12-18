@@ -2,11 +2,13 @@
 // docs/game/LIVE-TESTS.md). `sm_titantest_ipmask`: every IPv4 address in a
 // staff log line or a ban reason becomes `[address]` (IpBans_Redact,
 // Bans_Reason), the same texts the website's `hideIps` checks. Addresses are
-// from the documentation ranges.
+// from the documentation ranges. `sm_titantest_rtdguard`: which `sm_forcertd`
+// perk queries name a perk of `sm_rtd2_disabled` (RtdGuard_IsDisabled, #728).
 
 void LiveTest_Init()
 {
 	RegServerCmd("sm_titantest_ipmask", Command_LiveTestIpMask, "Live test: addresses in staff logs and ban reasons are hidden");
+	RegServerCmd("sm_titantest_rtdguard", Command_LiveTestRtdGuard, "Live test: staff cannot force a disabled RTD perk");
 }
 
 static void LiveTest_Redacted(const char[] input, const char[] expected)
@@ -44,6 +46,27 @@ public Action Command_LiveTestIpMask(int args)
 	strcopy(tight, sizeof(tight), "x 192.0.2.10");
 	IpBans_Redact(tight, sizeof(tight));
 	TitanTest_Check(StrEqual(tight, "x [address]"), "an address cut short by the buffer is still hidden (%s)", tight);
+	TitanTest_End();
+	return Plugin_Handled;
+}
+
+static void LiveTest_RtdGuard(const char[] list, const char[] query, bool expected)
+{
+	TitanTest_Check(RtdGuard_IsDisabled(list, query) == expected, "\"%s\" with sm_rtd2_disabled \"%s\": %s", query, list, expected ? "refused" : "allowed");
+}
+
+public Action Command_LiveTestRtdGuard(int args)
+{
+	TitanTest_Begin("rtdguard");
+	LiveTest_RtdGuard("frozen", "frozen", true);
+	LiveTest_RtdGuard("frozen", "Frozen", true);
+	LiveTest_RtdGuard("frozen", "froz", true);
+	LiveTest_RtdGuard("godmode, frozen", " frozen ", true);
+	LiveTest_RtdGuard("frozen", "fr", false);
+	LiveTest_RtdGuard("frozen", "godmode", false);
+	LiveTest_RtdGuard("frozen", "", false);
+	LiveTest_RtdGuard("", "frozen", false);
+	LiveTest_RtdGuard(",,", "frozen", false);
 	TitanTest_End();
 	return Plugin_Handled;
 }

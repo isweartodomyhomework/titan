@@ -251,7 +251,7 @@ public Action Admin_SetClass(int client, int args)
 		return Plugin_Handled;
 	}
 	int targets[MAXPLAYERS];
-	int count = AdminCommands_Targets(client, pattern, COMMAND_FILTER_CONNECTED, targets, sizeof(targets));
+	int count = AdminCommands_Targets(client, pattern, 0, targets, sizeof(targets));
 	for (int i = 0; i < count; i++)
 	{
 		int target = targets[i];
@@ -308,7 +308,7 @@ public Action Admin_ChangeTeam(int client, int args)
 		}
 	}
 	int targets[MAXPLAYERS];
-	int count = AdminCommands_Targets(client, pattern, COMMAND_FILTER_CONNECTED, targets, sizeof(targets));
+	int count = AdminCommands_Targets(client, pattern, 0, targets, sizeof(targets));
 	for (int i = 0; i < count; i++)
 	{
 		ChangeClientTeam(targets[i], team);

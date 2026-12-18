@@ -346,6 +346,14 @@ export const SUITES: Suite[] = [
 	},
 	{
 		about:
+			"titan-admin refuses sm_forcertd for an RTD perk listed in sm_rtd2_disabled",
+		name: "rtdguard",
+		async run(ctx) {
+			await pluginSuite(ctx, "rtdguard", "sm_titantest_rtdguard", 30_000);
+		},
+	},
+	{
+		about:
 			"on an mvm_ map, the !mission menu lists the map's missions and RED bots vote the mission over (passed, failed, cooldown, during a wave, admin)",
 		name: "mvm",
 		async run(ctx) {

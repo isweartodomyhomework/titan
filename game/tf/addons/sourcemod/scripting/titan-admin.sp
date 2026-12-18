@@ -16,7 +16,8 @@
 //   banned address is refused at connect, also while the API is down (#673);
 // - staff actions logged with `LogAction` become `admin.log` (OnLogAction);
 // - Titan+ expiry reminder at round end (legacy role.sp);
-// - admin commands of legacy titan/admin/* and sm_hiddenurl.
+// - admin commands of legacy titan/admin/* and sm_hiddenurl;
+// - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728).
 //
 // Persistence only through titan-api (snapshot sections + events). No SQL.
 #pragma semicolon 1
@@ -49,6 +50,7 @@
 #include "titan-admin/log.sp"
 #include "titan-admin/plus.sp"
 #include "titan-admin/commands.sp"
+#include "titan-admin/rtdguard.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-admin/livetest.sp"
@@ -71,6 +73,7 @@ public void OnPluginStart()
 	Anticheat_Init();
 	Plus_Init();
 	AdminCommands_Init();
+	RtdGuard_Init();
 #if defined TITAN_LIVETEST
 	LiveTest_Init();
 #endif

@@ -82,7 +82,8 @@ public Action Command_Farm(int client, int args)
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 {
-	if (client <= 0 || data == null || !StrEqual(kind, FARM_NOTICE_SEED_FOUND))
+	// The notice comes back from the API later: the player may have left by then (#884).
+	if (client <= 0 || !IsClientInGame(client) || data == null || !StrEqual(kind, FARM_NOTICE_SEED_FOUND))
 	{
 		return;
 	}
