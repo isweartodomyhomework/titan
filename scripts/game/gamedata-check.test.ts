@@ -265,9 +265,11 @@ describe("wiring", () => {
 			update.indexOf("\nver(){")
 		);
 		const boot = update.slice(update.indexOf('= "--boot"'));
-		expect(boot.slice(0, boot.indexOf("\nfi\n"))).toContain(
-			"\n  gamedata\n  exit 0"
-		);
+		const start = boot.slice(0, boot.indexOf("\nfi\n"));
+		expect(start).toContain("\n  gamedata\n");
+		expect(start).toMatch(/\n  exit 0[^\n]*$/);
+		// a wrong offset right after an update also goes to the staff Discord (#940)
+		expect(start).toContain('if [ "$GD_RC" -ne 0 ] && [ "$b" != "$(ver)" ]; then');
 
 		const tree = join(root, "boot");
 		const installed = join(tree, "T/tf/addons/sourcemod/gamedata");

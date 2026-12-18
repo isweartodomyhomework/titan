@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Step 7 of setup.sh: the systemd units (titan-tf2, titan-mapfetch, hourly TF2 update check) and the log cleanup cron.
+# Step 7 of setup.sh: the systemd units (titan-tf2, titan-mapfetch, TF2 update check every 5 min) and the log cleanup cron.
 # Sourced by setup.sh, never run alone: it uses the variables and the say, as_tf2 helpers that setup.sh defines.
 
 BIN=srcds_run_64; [[ -x $SRV/srcds_run_64 ]] || BIN=srcds_run
@@ -54,17 +54,18 @@ WantedBy=multi-user.target
 UNIT
 unit titan-tf2-update.service <<UNIT
 [Unit]
-Description=titan TF2 server: update TF2 when Steam has a new build and nobody is on
+Description=titan TF2 server: update TF2 when Steam has a new build (warned restart with players on, titantf/titan#940)
 [Service]
 Type=oneshot
 ExecStart=$R/bin/tf2-update.sh
 UNIT
 unit titan-tf2-update.timer <<'UNIT'
 [Unit]
-Description=Hourly TF2 build check for the titan server
+Description=TF2 build check for the titan server, every 5 min
 [Timer]
-OnBootSec=20min
-OnUnitActiveSec=1h
+OnBootSec=10min
+OnUnitActiveSec=5min
+AccuracySec=30s
 [Install]
 WantedBy=timers.target
 UNIT

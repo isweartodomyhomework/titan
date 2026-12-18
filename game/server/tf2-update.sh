@@ -1,11 +1,18 @@
 #!/bin/bash
 # titan TF2 server: keep TF2 (app 232250) at Steam's current build (installed by game/server/setup.sh).
 #   --boot   run before srcds starts (systemd ExecStartPre): always app_update, no validate (addons and cfg stay)
-#   (none)   hourly timer: ask Steam if the running build is current; if not and nobody is on, restart
-#            the server (the restart runs the --boot update)
+#   (none)   timer, every 5 min (titantf/titan#940): is the running build current? Steam's UpToDateCheck says so,
+#            and so does srcds' own "master server requests restart" line in this run's journal. When it is not:
+#            nobody on -> restart now (the restart runs the --boot update). Players on -> write the pending file
+#            with a deadline 15 min out; titan-server warns in game (10, 5, 1 min) and restarts at the next map
+#            change, when the server empties, or at the deadline. If the plugin does not, this script restarts
+#            2 min after the deadline.
 set -u
 T=/srv/tf2/server; S=/srv/tf2/steamcmd/steamcmd.sh; R=/srv/titan; L=$R/tf2-update.log
 PORT=$(sed -n 's/^TITAN_PORT=\([0-9]*\).*/\1/p' /etc/titan/server.env 2>/dev/null); PORT=${PORT:-27015}
+P=$R/tf2-update.pending   # read by titan-server (tf2update.sp): one line, the deadline in unix seconds. In $R
+F=$R/tf2-update.restarted # (root's) and not $R/state (tf2's): root never writes where the game can plant a link.
+WINDOW=900; GRACE=120; QUIET=2700
 say(){ echo "$(TZ=Asia/Singapore date '+%F %T') SGT $*" >> "$L"; }
 exec 9>$R/update.lock; flock -w 900 9 || { say "lock busy"; exit 75; }
 upd(){ for i in 1 2 3; do sudo -u tf2 "$S" +force_install_dir "$T" +login anonymous +app_update 232250 +quit >/dev/null 2>&1 && return 0; sleep 10; done; return 1; }
@@ -17,27 +24,63 @@ gamedata(){
     "$T/tf/bin/server_srv.so" "$T/tf/addons/sourcemod/gamedata" 2>&1) || rc=$?
   [ -n "$w" ] && while IFS= read -r l; do say "GAMEDATA WARNING: $l"; echo "GAMEDATA WARNING: $l" >&2; done <<< "$w"
   if [ $rc -eq 0 ]; then say "gamedata check ok"; else say "GAMEDATA WARNING: check exit $rc, plugins with a WRONG offset can crash the server"; fi
+  GD_RC=$rc; GD_OUT=$w
   return 0
+}
+# Staff Discord alert (#940): the webhook URL is in $R/secrets/staff-webhook (root, 600); no file, no alert.
+alert(){
+  local u; u=$(cat "$R/secrets/staff-webhook" 2>/dev/null); [ -n "$u" ] || return 0
+  python3 -I -c 'import json,sys; print(json.dumps({"content": sys.argv[1][:1900], "allowed_mentions": {"parse": []}}))' "$1" \
+    | curl -fsS -m 15 -H "Content-Type: application/json" --data-binary @- "$u" >/dev/null 2>&1 || say "staff alert failed"
 }
 ver(){ grep -m1 PatchVersion "$T/tf/steam.inf" | tr -dc '0-9.'; }
 if [ "${1:-}" = "--boot" ]; then
+  # A start with an update pending is the update restart: note when, so a build Steam has not handed out yet
+  # does not restart a busy server again and again. Never leave the file: the plugin would restart at once.
+  [ -e "$P" ] && date +%s > "$F"; rm -f "$P"
   b=$(ver); if upd; then say "boot update ok: $b -> $(ver)"; else say "boot update FAILED, starting $b"; fi
+  GD_RC=0; GD_OUT=""
   gamedata
+  if [ "$GD_RC" -ne 0 ] && [ "$b" != "$(ver)" ]; then
+    name=$(sed -n 's/^TITAN_HOSTNAME="\{0,1\}\([^"]*\).*/\1/p' /etc/titan/server.env 2>/dev/null)
+    alert "**TF2 update $b -> $(ver) on ${name:-a titan server}: gamedata check failed (exit $GD_RC).** Plugins with a wrong offset can crash the server.
+${GD_OUT:-no details}"
+  fi
   exit 0   # no chown here: root does not write in the game tree (setup.sh gives old root files back)
 fi
+now=$(date +%s)
 v=$(ver | tr -d '.')
 up=$(curl -fsS -m 20 "https://api.steampowered.com/ISteamApps/UpToDateCheck/v1/?appid=440&version=$v" | jq -r '.response.up_to_date' 2>/dev/null)
-[ "$up" = "true" ] && exit 0
-[ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
-n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
-# No count is not "nobody is on" (the game can ban this machine's own address after failed rcon logins): wait,
-# but a server that has not answered for 6 rounds hangs and gets its restart.
-if [ -z "$n" ] && systemctl is-active -q titan-tf2; then
-  b=$(($(cat "$R/update.blind" 2>/dev/null || echo 0) + 1)); echo "$b" > "$R/update.blind"
-  if [ "$b" -lt 6 ]; then say "update waiting: the server does not tell its player count (round $b of 6)"; exit 0; fi
+# srcds' own signal, from this run of the server only (an old run's line would restart the new build again)
+inv=$(systemctl show -p InvocationID --value titan-tf2 2>/dev/null)
+master=""
+[ -n "$inv" ] && journalctl -q -o cat "_SYSTEMD_INVOCATION_ID=$inv" --since "-15 min" 2>/dev/null \
+  | grep -qiE "MasterRequestRestart|needs to be restarted in order to receive the latest update" && master=1
+if [ -z "$master" ]; then
+  [ "$up" = "true" ] && { [ -e "$P" ] && say "up to date again ($(ver)), update cancelled"; rm -f "$P"; exit 0; }
+  [ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
 fi
-rm -f "$R/update.blind"
-if [ "${n:-0}" -gt 0 ] 2>/dev/null; then say "update waiting: $n players on"; exit 0; fi
-say "out of date ($(ver)), restarting to update"
-exec 9>&-   # free the lock: the --boot update takes it again
-systemctl restart titan-tf2   # ExecStartPre runs the --boot update
+why="Steam has a newer build"; [ -n "$master" ] && why="the master server asks for a restart"
+n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
+restart(){ say "$1"; rm -f "$P"; exec 9>&-; systemctl restart titan-tf2; exit 0; }   # ExecStartPre runs --boot
+if [ "$n" = "0" ] || ! systemctl is-active -q titan-tf2; then
+  restart "out of date ($(ver), $why), nobody on: restarting to update"
+fi
+# Players on, or no answer (the game can ban this machine's own address after failed rcon logins): an unknown
+# count is not "nobody", so it gets the warned window too, and the plugin restarts at once if it is empty.
+who="${n:-an unknown number of} players on"
+last=$(cat "$F" 2>/dev/null || echo 0)
+if [ $((now - last)) -lt $QUIET ]; then
+  say "still out of date ($(ver), $why) $(( (now - last) / 60 )) min after an update restart, $who: waiting for an empty server"
+  exit 0
+fi
+if ! [ -s "$P" ]; then
+  echo $((now + WINDOW)) > "$P.tmp" && chmod 644 "$P.tmp" && mv -f "$P.tmp" "$P"
+  say "out of date ($(ver), $why), $who: players warned, restart at the next map change or by $(TZ=Asia/Singapore date -d @$((now + WINDOW)) '+%T') SGT"
+  exit 0
+fi
+dl=$(tr -dc '0-9' < "$P"); dl=${dl:-0}
+if [ "$now" -ge $((dl + GRACE)) ]; then
+  restart "update deadline passed ($(ver), $why), $who: restarting to update"
+fi
+say "update pending ($(ver)), $who: restart at the next map change or by $(TZ=Asia/Singapore date -d @"$dl" '+%T') SGT"

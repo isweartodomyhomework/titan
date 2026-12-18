@@ -13,7 +13,8 @@
 // (join.sp, pure.sp), and the
 // stock broadcast suppression / custom broadcasts of titan/function/block.sp
 // and broadcast.sp (gameevents.sp). The edict watchdog (edicts.sp) keeps the
-// engine from running out of edicts on busy x1000 servers.
+// engine from running out of edicts on busy x1000 servers. tf2update.sp warns players and
+// restarts the server for a TF2 update (titantf/titan#940).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -60,6 +61,7 @@
 #include "titan-server/fun.sp"
 #include "titan-server/content.sp"
 #include "titan-server/restart.sp"
+#include "titan-server/tf2update.sp"
 #include "titan-server/fixes.sp"
 #include "titan-server/broadcast.sp"
 #include "titan-server/sponsor.sp"
@@ -149,6 +151,7 @@ public void OnMapStart()
 	Rcon_OnMapStart();
 	Version_OnMapStart();
 	Restart_OnMapStart();
+	Tf2Update_OnMapStart();
 	Fixes_OnMapStart();
 	Sponsor_OnMapStart();
 	Join_OnMapStart();
@@ -163,6 +166,7 @@ public void OnMapEnd()
 	Status_OnMapEnd();
 	Edicts_OnMapEnd();
 	Plugins_OnMapEnd();
+	Tf2Update_OnMapEnd();
 }
 
 public void OnEntityDestroyed(int entity)
