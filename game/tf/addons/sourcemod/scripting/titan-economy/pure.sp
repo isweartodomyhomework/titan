@@ -134,7 +134,8 @@ void Display_Xp(int milli, char[] out, int maxlen)
 {
 	if (milli > 0 && milli < 1000)
 	{
-		Format(out, maxlen, "%.3f", float(milli) / 1000.0);
+		// Integer digits: float(325) / 1000.0 printed "0.324" (32-bit float), so no float here.
+		Format(out, maxlen, "0.%03d", milli);
 		return;
 	}
 	Titan_FormatNumber(milli / 1000, out, maxlen);

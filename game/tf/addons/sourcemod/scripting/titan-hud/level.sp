@@ -43,7 +43,7 @@ void Level_FormatGain(int milli, char[] out, int maxlen)
 	}
 	if (milli < 1000)
 	{
-		Format(out, maxlen, " +%.3f", float(milli) / 1000.0);
+		Format(out, maxlen, " +0.%03d", milli); // integer digits, as Display_Xp
 		return;
 	}
 	char gain[16];
