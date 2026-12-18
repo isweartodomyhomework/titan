@@ -237,7 +237,7 @@ describe("servers switch on", () => {
 		expect(landing).toContain('id="play"');
 		expect(landing).toContain("Chapter 04");
 		expect(chapterView(TAUNTS_CHAPTER, ON)).toContain(
-			"Type !taunt on a server that runs this update."
+			"On every Titan server: type !taunt."
 		);
 		expect(map).toContain(`href="/servers/${SERVER.serverId}"`);
 	});

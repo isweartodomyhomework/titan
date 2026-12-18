@@ -5,20 +5,30 @@ import { UPDATE_NAME } from "@/components/legends/legends-data";
 import { LegendsPage } from "@/components/legends/legends-page";
 import { apiGet } from "@/lib/api";
 import { getFestiveOpen } from "@/lib/festive-contracts";
+import { getLegendsFeed } from "@/lib/legends-feed";
 import { getLegendsHunt } from "@/lib/legends-hunt";
 
 export const metadata: Metadata = {
 	description:
-		"The 2026 titan.tf major update: the old banners raised, a new Loadout, servers with your own ping, all 125 taunts and snow for the winter.",
+		"The 2026 titan.tf major update: the seven legends, the Titan Launcher, a new Loadout, servers with your own ping, bounties, all 125 taunts and snow for the winter.",
 	title: `${UPDATE_NAME} Update`,
 };
 
 export default async function ReturnOfTheLegendsPage() {
-	const [festiveOpen, hunt, advent] = await Promise.all([
+	const [festiveOpen, hunt, advent, feed] = await Promise.all([
 		getFestiveOpen(),
 		getLegendsHunt(),
 		// The calendar is a seasonal extra: a failed read leaves it out.
 		apiGet<AdventState>("/api/advent").catch(() => null),
+		// The newest update notes; a failed read is an empty list.
+		getLegendsFeed(),
 	]);
-	return <LegendsPage advent={advent} festiveOpen={festiveOpen} hunt={hunt} />;
+	return (
+		<LegendsPage
+			advent={advent}
+			feed={feed}
+			festiveOpen={festiveOpen}
+			hunt={hunt}
+		/>
+	);
 }

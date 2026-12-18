@@ -73,6 +73,12 @@
 		color: var(--tf2-blu);
 	}
 	.rotl-more-line {
+		/* Hub summaries can run long: three lines, like the page's own tiles. */
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 		font-size: 0.95rem;
 		line-height: 1.45;
 		color: var(--rotl-muted);

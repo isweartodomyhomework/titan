@@ -340,6 +340,55 @@
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
+	/* The newest entries of the Updates hub, above the update's own notes. */
+	.rotl-notes-latest {
+		margin-top: 2.5rem;
+	}
+	.rotl-notes-latest-list {
+		gap: 1rem;
+	}
+	@media (min-width: 900px) {
+		.rotl-notes-latest-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: 2.5rem;
+		}
+	}
+	.rotl-notes-latest-list > li {
+		display: grid;
+		gap: 0.15rem;
+	}
+	.rotl-notes-latest-meta {
+		font-size: 0.8rem;
+		color: var(--tf2-red-dark);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.rotl-notes-latest-title {
+		font-weight: 700;
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+	.rotl-notes-latest-title:hover,
+	.rotl-notes-latest-title:focus-visible {
+		color: var(--tf2-red-dark);
+	}
+	.rotl-notes-latest-summary {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+	.rotl-notes-latest-all {
+		display: inline-block;
+		margin-top: 1.25rem;
+		font-weight: 700;
+		color: var(--tf2-red-dark);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
 
 	/* -------------------------------- epilogue ------------------------------- */
 	.rotl-finale {

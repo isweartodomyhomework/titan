@@ -145,9 +145,10 @@ export function chapterCopy(chapter: Chapter, festiveOpen: boolean): Chapter {
 
 export const CHAPTERS: readonly Chapter[] = [
 	{
-		// The Titan Launcher (apps/desktop), v0.1.1 on the Downloads page:
-		// a Windows installer, an MSI and a Mac (Apple silicon) disk image.
-		body: "Joining a Titan server used to start with a wait while the custom content trickled in. The Titan Launcher installs it before you join, so servers load without downloads. Browse the live servers, manage your tf/custom folder and launch TF2, all from one app.",
+		// The Titan Launcher (apps/desktop), on the Downloads page for Windows
+		// and Mac (Apple silicon); what it does follows its release notes
+		// (apps/desktop/release-notes, 0.2.12 on 19 Dec 2026).
+		body: "Joining a Titan server used to start with a wait while the custom content trickled in. The Titan Launcher installs it before you join, so servers load without downloads. Press Play, see your real ping to every server, switch HUDs, keep up with the Feed and Chat, all from one app that updates itself.",
 		cta: { href: "/downloads", label: "Get the Titan Launcher" },
 		id: "launcher",
 		kicker: "Titan Launcher",
@@ -155,13 +156,15 @@ export const CHAPTERS: readonly Chapter[] = [
 		numeral: "II",
 		points: [
 			"Titan's custom content, installed before you join",
-			"The live server list on your desktop",
-			"Your tf/custom folder, managed in one place",
-			"One click to launch TF2",
+			"Play and Stop for TF2 in the sidebar",
+			"Your real ping to every server, with signal bars",
+			"Installations: every file in your custom folders",
+			"HUDs installed, switched and parked in one window",
+			"The Feed and Chat, signed in as you",
 		],
 		status: "live",
 		statusNote:
-			"Free for Windows and Mac (Apple silicon) on the Downloads page.",
+			"Free for Windows and Mac (Apple silicon) on the Downloads page. It updates itself.",
 		title: "Skip the loading screen",
 		tone: "ember",
 	},
@@ -192,6 +195,7 @@ export const CHAPTERS: readonly Chapter[] = [
 			"Your own ping, timed from your connection",
 			"A live globe of where the fights are",
 			"Quick join: one button to the best server for you",
+			"Favourite servers, saved to your account on the site and in the launcher",
 		],
 		status: "live",
 		statusNote: "On the servers page now.",
@@ -218,8 +222,8 @@ export const CHAPTERS: readonly Chapter[] = [
 			"The killer collects every open bounty",
 			"Suicides and fake deaths never pay",
 		],
-		status: "rolling",
-		statusNote: "Type !bounty on a server that runs this update.",
+		status: "live",
+		statusNote: "On every Titan server: type !bounty.",
 		title: "Put a price on their head",
 		tone: "dusk",
 		whileClosed: {
@@ -240,8 +244,8 @@ export const CHAPTERS: readonly Chapter[] = [
 			"26 new ones",
 			"Built from the game's own item schema",
 		],
-		status: "rolling",
-		statusNote: "Type !taunt on a server that runs this update.",
+		status: "live",
+		statusNote: "On every Titan server: type !taunt.",
 		title: "125 ways to say hello",
 		tone: "ember",
 		whileClosed: {
@@ -305,6 +309,20 @@ export const PATCH_NOTES: readonly NoteGroup[] = [
 			"Added your ledger: every change to your XP, credits, gems, lucky coins and daily tokens",
 			"Titan Plus can now be paid by card",
 			"Added Parties, Chat across every server, Trade posts, monthly Seasons, Country leaderboards and the Dodgeball League",
+			// Shipped after the 15 Dec launch (closed with live proof on titantf/titan).
+			"Added Rebirth: start your level over for a permanent career XP boost, a badge and a mark on your level",
+			"Added Guilds: create or join one, invite friends, post to your guild and climb the guild leaderboard",
+			"The home feed now has For You, Trending, Recent and Guild tabs, and you can post to your guild from home",
+			"Added photo uploads on posts; paste a picture into the editor to upload it",
+			"Replies now show under each comment with a thread line",
+			"You can now follow other players, and profiles show when someone is online",
+			"Added We are Titan: screenshots and artwork from the Titan community, 2017 to today",
+			"Seasons and leaderboards now open with a top-three podium",
+			"Settings now has a search box, and sliders for volume and other percentages",
+			"Added the Navy and Classic Titan themes",
+			"Music and sounds on item tiles and pages now have a play button",
+			"Favourite servers are now saved to your account, on the site and in the launcher",
+			"Titan Desktop is now the Titan Launcher, with a Play button, Installations, a HUDs page, the Feed, Chat and your real ping to every server",
 		],
 		title: "Website",
 	},
@@ -317,6 +335,10 @@ export const PATCH_NOTES: readonly NoteGroup[] = [
 			"Exotic odds in Supply Fragments rose from 0.09% to 0.45% a roll",
 			"Fixed several battle cries that did not play",
 			"Retired the old Novus Mann vs. Machine servers",
+			// Shipped after the 15 Dec launch.
+			"Rebirth now shows in game: on your level, XP messages, the target HUD, your chat tag and level-ups",
+			"Multi-Mod: TF2Ware Ultimate replaces the old TF2Ware, plus Gun Game and 23 workshop maps",
+			"Mann vs. Machine now plays Machine Attacks maps in its rotation",
 		],
 		title: "Game servers",
 	},

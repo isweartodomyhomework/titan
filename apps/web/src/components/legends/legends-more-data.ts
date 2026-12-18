@@ -109,6 +109,12 @@ export const MORE: readonly MoreTile[] = [
 	},
 	{
 		group: "earn",
+		href: "/rebirth",
+		line: "Start your level over for a permanent career XP boost, a badge and a mark on your level",
+		name: "Rebirth",
+	},
+	{
+		group: "earn",
 		href: "/titles",
 		line: "Be the best at something for a day and wear its title the next, here and in game",
 		name: "Titles",
@@ -190,6 +196,18 @@ export const MORE: readonly MoreTile[] = [
 		href: "/gifts",
 		line: "Send Titan Plus passes and gift cards to friends",
 		name: "Gift shop",
+	},
+	{
+		group: "community",
+		href: "/guilds",
+		line: "Start or join a guild: invites, guild posts, an activity log and a leaderboard by your members' XP",
+		name: "Guilds",
+	},
+	{
+		group: "community",
+		href: "/weare",
+		line: "Screenshots and artwork from the Titan community, 2017 to today",
+		name: "We are Titan",
 	},
 	{
 		group: "community",

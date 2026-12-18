@@ -1,5 +1,6 @@
 import type { AdventState } from "@hype/contracts/advent";
 import type { LegendsHunt as Hunt } from "@hype/contracts/legends-hunt";
+import type { UpdateCard } from "@hype/contracts/updates";
 import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -66,14 +67,19 @@ const STOPS: readonly NavStop[] = [
  * (lib/legends-hunt.ts) turns chapter I into Defeat the 7 Legends while the
  * hunt's API serves it open; the legends' posters stay under it either way.
  * `advent` (GET /api/advent) features the advent calendar under the hero and
- * in its own band after the legends while the season runs.
+ * in its own band after the legends while the season runs. `feed`
+ * (lib/legends-feed.ts) is the Updates hub's newest entries, shown as the
+ * latest notes and the "Latest" tiles, so a new update note shows here by
+ * itself.
  */
 export function LegendsPage({
 	advent = null,
+	feed = [],
 	festiveOpen,
 	hunt = null,
 }: {
 	advent?: AdventState | null;
+	feed?: readonly UpdateCard[];
 	festiveOpen: boolean;
 	hunt?: Hunt | null;
 }) {
@@ -205,9 +211,9 @@ export function LegendsPage({
 				/>
 			))}
 
-			<LegendsMore />
+			<LegendsMore feed={feed} />
 
-			<LegendsNotes festiveOpen={festiveOpen} />
+			<LegendsNotes feed={feed} festiveOpen={festiveOpen} />
 
 			<footer className="rotl-finale">
 				<ul aria-label="The seven legends" className="rotl-finale-lineup">
