@@ -33,6 +33,7 @@ void Natives_Register()
 	CreateNative("TitanAPI_GetPendingCounter", Native_GetPendingCounter);
 	CreateNative("TitanAPI_FlushCounters", Native_FlushCounters);
 	CreateNative("TitanAPI_Get", Native_Get);
+	CreateNative("TitanAPI_Post", Native_Post);
 	CreateNative("TitanAPI_SanitizeRemoteText", Native_SanitizeRemoteText);
 	CreateNative("TitanAPI_QueueEvent", Native_QueueEvent);
 	CreateNative("TitanAPI_GetSnapshot", Native_GetSnapshot);
@@ -413,6 +414,14 @@ public any Native_Get(Handle plugin, int numParams)
 	// freshSeconds (7th) is newer than the native: plugins built before it pass 6.
 	Http_Get(plugin, path, view_as<StringMap>(GetNativeCell(2)), GetNativeFunction(3), GetNativeCell(4),
 		GetNativeCell(5), GetNativeCell(6), numParams >= 7 ? GetNativeCell(7) : 0);
+	return 0;
+}
+
+public any Native_Post(Handle plugin, int numParams)
+{
+	char path[256];
+	GetNativeString(1, path, sizeof(path));
+	Http_Post(plugin, path, view_as<JSON>(GetNativeCell(2)), GetNativeFunction(3), GetNativeCell(4));
 	return 0;
 }
 

@@ -508,8 +508,8 @@ native int  TitanAPI_GetPendingCounter(int client, const char[] key);        // 
 native void TitanAPI_FlushCounters(int client = 0, bool urgent = false);     // 0 = everyone
 // ---- generic reads (GET relative to base_url, auth added; optional SQLite cache) ----
 // query values are percent-encoded by titan-api (HTTPRequest.AppendQueryParam); never build "?a=b" yourself.
-native void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback callback, any data = 0,
-                         int cacheSeconds = 0, int waitSeconds = 0);           // waitSeconds > 0: long-poll, timeout = wait + 10 s
+native void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback callback, any data = 0, int cacheSeconds = 0, int waitSeconds = 0); // waitSeconds > 0: long-poll, timeout = wait + 10 s
+native void TitanAPI_Post(const char[] path, JSON body, TitanHttpCallback callback, any data = 0); // writes that are not events: one call, no outbox, offline = httpStatus 0
 // ---- remote text ----------------------------------------------------------------
 // Strips {color} tags and control bytes from text that came from the website (chat, news,
 // welcome, sponsor). Print it only as an argument ("%s"), never as a format string.
@@ -1084,7 +1084,7 @@ Domain `GET` endpoints cover leaderboards, inventory pages, catalogs, offers and
 Query values are percent-encoded by `titan-api` (player-typed `?q=` search text included).
 When `cacheSeconds > 0` the body is stored in `kv` under `get:<path>?<sorted query>` and
 served while degraded; `get:*` rows are purged after 24 h or beyond 2 000 rows.
-
+Writes that are not events use `TitanAPI_Post` (docs/game/MAP-POOL-AND-PLUGINS.md).
 ### 7.5 Degraded mode
 
 | Situation | Behaviour |
@@ -1801,7 +1801,7 @@ is in brackets where it is not obvious.
   - events: `admin.log`, `admin.ban {targetSteamId, minutes, reason}` and `admin.unban`
     [admin] (rules in §9.3 item 7)
   - endpoints: `GET /server/welcome`, `GET /server/commands`, `GET /server/content`, plus
-    heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`
+    heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted` (docs/game/MAP-POOL-AND-PLUGINS.md)
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert
     pick, ETag/304) and `GET /players/:steamId64/favorite-servers` (website favourites of a
@@ -1831,7 +1831,7 @@ is in brackets where it is not obvious.
     `maps.rate.prompt` [settings]
   - endpoints: `GET /maps/rating?map=&steamId=` (may the rating menu open for this player:
     `canRate` once they have `MAP_RATING_MIN_MINUTES` on the map, their stars and prompt
-    choice, the map's average and count), `GET /maps/pool` (the server's rotation from the admin panel, read by titan-server: maps in play order, missions that are off; `null` = its own file)
+    choice, the map's average and count), `GET /maps/pool` (the server's rotation from the admin panel, read by titan-server: maps in play order, missions that are off, vote groups for UMC; `null` = its own files; docs/game/MAP-POOL-AND-PLUGINS.md)
 
 **Cross-domain emitters (allowed):**
 - `titan-store` emits `items.equip` (offer to equip after a purchase).
@@ -2555,7 +2555,7 @@ void TitanAPI_AddCounter(int client, const char[] key, int delta);
 int  TitanAPI_GetPendingCounter(int client, const char[] key);
 void TitanAPI_FlushCounters(int client = 0, bool urgent = false);
 // reads + text
-void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback cb, any data = 0, int cacheSeconds = 0, int waitSeconds = 0);
+void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback cb, any data = 0, int cacheSeconds = 0, int waitSeconds = 0); void TitanAPI_Post(const char[] path, JSON body, TitanHttpCallback cb, any data = 0);
 void TitanAPI_SanitizeRemoteText(char[] text, int maxlen);
 // forwards
 TitanAPI_OnReady(); TitanAPI_OnStateChanged(old, new); TitanAPI_OnBootstrap();

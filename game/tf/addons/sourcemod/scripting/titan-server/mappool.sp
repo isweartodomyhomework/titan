@@ -6,7 +6,8 @@
 //
 // Without a pool nothing changes. The server's own map cycle is kept next to it
 // (`<file>.own`) and comes back when the pool is taken away. An answer that
-// does not arrive, or one with a name no server accepts, changes nothing.
+// does not arrive, or one with a name no server accepts, changes nothing. The
+// vote groups for Ultimate Mapchooser are written in mapvotes.sp.
 
 #define MAP_POOL_AFTER_MAP_START 20.0
 #define MAP_POOL_INTERVAL 300.0
@@ -67,6 +68,7 @@ static void MapPool_Apply(JSONObject pool)
 	{
 		MapPool_WriteMissions(missions);
 		MapPool_WriteCycle(marker, maps);
+		MapPool_WriteUmc(pool, marker);
 	}
 	delete maps;
 	delete missions;
@@ -97,7 +99,7 @@ static ArrayList MapPool_Names(JSONObject pool, const char[] key, bool spaces)
 	return names;
 }
 
-static bool MapPool_ValidName(const char[] name, bool spaces)
+bool MapPool_ValidName(const char[] name, bool spaces)
 {
 	int len = strlen(name);
 	if (len == 0 || len >= MAP_POOL_NAME_LEN || name[0] == '.' || name[0] == '-' || StrContains(name, "..") != -1)
@@ -137,7 +139,7 @@ static bool MapPool_CyclePath(char[] path, int maxlen)
 }
 
 /** First line of a text file, without spaces around it; empty when there is no file. */
-static void MapPool_FirstLine(const char[] path, char[] line, int maxlen)
+void MapPool_FirstLine(const char[] path, char[] line, int maxlen)
 {
 	line[0] = '\0';
 	File file = OpenFile(path, "r");
@@ -180,16 +182,29 @@ static void MapPool_WriteCycle(const char[] marker, ArrayList maps)
 /** No pool (any more): the server's own map cycle and every mission. */
 static void MapPool_Leave()
 {
-	char path[PLATFORM_MAX_PATH], own[PLATFORM_MAX_PATH], line[128];
+	char path[PLATFORM_MAX_PATH];
 	BuildPath(Path_SM, path, sizeof(path), MAP_POOL_MISSIONS);
 	if (FileExists(path))
 	{
 		DeleteFile(path);
 	}
-	if (!MapPool_CyclePath(path, sizeof(path)))
+	ArrayList files = MapPool_UmcFiles();
+	for (int i = 0; i < files.Length; i++)
 	{
-		return;
+		files.GetString(i, path, sizeof(path));
+		MapPool_Restore(path);
 	}
+	delete files;
+	if (MapPool_CyclePath(path, sizeof(path)))
+	{
+		MapPool_Restore(path);
+	}
+}
+
+/** Puts the server's own copy (`<file>.own`) back when `path` is one written here. */
+static void MapPool_Restore(const char[] path)
+{
+	char own[PLATFORM_MAX_PATH], line[128];
 	MapPool_FirstLine(path, line, sizeof(line));
 	if (StrContains(line, MAP_POOL_MARKER) != 0)
 	{
@@ -198,13 +213,14 @@ static void MapPool_Leave()
 	FormatEx(own, sizeof(own), "%s.own", path);
 	if (FileExists(own) && MapPool_Copy(own, path))
 	{
-		LogMessage("Map pool: %s is the server's own map cycle again", path);
+		LogMessage("Map pool: %s is the server's own map list again", path);
 	}
 	else
 	{
-		LogError("titan-server: no own map cycle to go back to (%s)", own);
+		LogError("titan-server: no own map list to go back to (%s)", own);
 	}
 }
+
 
 static void MapPool_WriteMissions(ArrayList missions)
 {
@@ -253,31 +269,24 @@ static bool MapPool_WriteLines(const char[] path, const char[] first, ArrayList 
 	return done;
 }
 
-static bool MapPool_Copy(const char[] from, const char[] to)
+/** Copies a file byte for byte (indents and line ends kept), through <to>.new and a rename. */
+bool MapPool_Copy(const char[] from, const char[] to)
 {
-	ArrayList lines = new ArrayList(ByteCountToCells(256));
-	File file = OpenFile(from, "r");
-	if (file == null)
+	File source = OpenFile(from, "rb");
+	if (source == null)
 	{
-		delete lines;
 		return false;
 	}
-	char line[256], next[PLATFORM_MAX_PATH];
-	while (file.ReadLine(line, sizeof(line)))
-	{
-		TrimString(line);
-		lines.PushString(line);
-	}
-	delete file;
+	char next[PLATFORM_MAX_PATH];
 	FormatEx(next, sizeof(next), "%s.new", to);
-	file = OpenFile(next, "w");
-	bool done = file != null;
-	for (int i = 0; i < lines.Length && done; i++)
+	File target = OpenFile(next, "wb");
+	bool done = target != null;
+	int block[512], read;
+	while (done && (read = source.Read(block, sizeof(block), 1)) > 0)
 	{
-		lines.GetString(i, line, sizeof(line));
-		done = file.WriteLine("%s", line);
+		done = target.Write(block, read, 1);
 	}
-	delete file;
-	delete lines;
+	delete source;
+	delete target;
 	return done && RenameFile(to, next);
 }

@@ -103,6 +103,12 @@ native void TitanAPI_FlushCounters(int client = 0, bool urgent = false);     // 
 native void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback callback, any data = 0,
                          int cacheSeconds = 0, int waitSeconds = 0,            // waitSeconds > 0: long-poll, timeout = wait + 10 s
                          int freshSeconds = 0);
+// ---- generic writes (POST relative to base_url, auth added) ----------------------
+// For server reports the website keeps (plugins). Not queued and never retried: offline
+// it answers httpStatus 0, error "offline", on the next frame. Gameplay writes are events
+// (TitanAPI_Emit), not posts. The caller keeps `body`. Newer than some titan-api builds:
+// check GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") before the call.
+native void TitanAPI_Post(const char[] path, JSON body, TitanHttpCallback callback, any data = 0);
 // ---- remote text ----------------------------------------------------------------
 // Strips {color} tags and control bytes from text that came from the website (chat, news,
 // welcome, sponsor). Print it only as an argument ("%s"), never as a format string.
@@ -180,6 +186,7 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_GetPendingCounter");
 	MarkNativeAsOptional("TitanAPI_FlushCounters");
 	MarkNativeAsOptional("TitanAPI_Get");
+	MarkNativeAsOptional("TitanAPI_Post");
 	MarkNativeAsOptional("TitanAPI_SanitizeRemoteText");
 	MarkNativeAsOptional("TitanAPI_QueueEvent");
 	MarkNativeAsOptional("TitanAPI_GetSnapshot");

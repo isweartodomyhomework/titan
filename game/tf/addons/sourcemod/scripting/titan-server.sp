@@ -4,7 +4,8 @@
 // the command reference, website/MOTD link commands, fun commands, content
 // precache + downloads, the daily restart, gameplay fixes (ghost, unassigned,
 // !fix, weapons nobody holds), sm_ga_chat/sm_ga_center broadcasts, the startup-sponsor tip and the
-// server cvar enforcement of core.sp. Replaces titan/heartbeat.sp, rcon.sp,
+// server cvar enforcement of core.sp, the map pool and the plugins staff switch
+// on and off in the admin panel (mappool.sp, plugins.sp). Replaces titan/heartbeat.sp, rcon.sp,
 // update.sp, seed.sp, news.sp, welcome.sp, titan/command/* (except plus.sp),
 // precache.sp, download.sp, titan/sponsored/*, restart.sp, titan/fix/*,
 // global.sp, the cvar/hostname/tag code of core.sp / titan-core.sp and its
@@ -65,6 +66,9 @@
 #include "titan-server/join.sp"
 #include "titan-server/gameevents.sp"
 #include "titan-server/mappool.sp"
+#include "titan-server/mapvotes.sp"
+#include "titan-server/plugins.sp"
+#include "titan-server/pluginreport.sp"
 #include "titan-server/edicts.sp"
 
 public Plugin myinfo =
@@ -81,6 +85,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("SteamWorks_SetGameDescription");
 	// Newer than some titan-api builds: version.sp checks it before the call.
 	MarkNativeAsOptional("TitanAPI_HasLiveVersion");
+	// Newer than some titan-api builds: plugins.sp checks it before the call.
+	MarkNativeAsOptional("TitanAPI_Post");
 	return APLRes_Success;
 }
 
@@ -103,6 +109,7 @@ public void OnPluginStart()
 	Join_Init();
 	GameEvents_Init();
 	Edicts_Init();
+	Plugins_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -147,6 +154,7 @@ public void OnMapStart()
 	Join_OnMapStart();
 	GameEvents_OnMapStart();
 	MapPool_OnMapStart();
+	Plugins_OnMapStart();
 	Edicts_OnMapStart();
 }
 
@@ -154,6 +162,7 @@ public void OnMapEnd()
 {
 	Status_OnMapEnd();
 	Edicts_OnMapEnd();
+	Plugins_OnMapEnd();
 }
 
 public void OnEntityDestroyed(int entity)

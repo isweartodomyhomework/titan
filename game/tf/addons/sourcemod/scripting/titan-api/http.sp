@@ -186,6 +186,34 @@ void Http_Get(Handle plugin, const char[] path, StringMap query, Function fn, an
 	request.Get(OnHttpGetResponse, pack);
 }
 
+/**
+ * POST `body` to `path` with the server token (TitanAPI_Post). Never cached, never
+ * queued: offline it answers status 0 "offline" on the next frame. The caller
+ * keeps `body` (ripext writes it out during the call).
+ */
+void Http_Post(Handle plugin, const char[] path, JSON body, Function fn, any data)
+{
+	PrivateForward fwd = new PrivateForward(ET_Ignore, Param_Cell, Param_Cell, Param_String, Param_Cell);
+	fwd.AddFunction(plugin, fn);
+	if (g_State == TitanApi_Degraded || g_State == TitanApi_Misconfigured || !Config_IsUsable()
+		|| path[0] != '/' || body == null)
+	{
+		Http_Defer(fwd, 0, null, body == null ? "no body" : "offline", data);
+		return;
+	}
+	char url[URL_LEN];
+	Config_Url(path, url, sizeof(url));
+	HTTPRequest request = new HTTPRequest(url);
+	Config_Authorize(request);
+	request.Timeout = g_iTimeout;
+	DataPack pack = new DataPack();
+	pack.WriteCell(fwd);
+	pack.WriteCell(data);
+	pack.WriteCell(0);    // cacheSeconds: a write is never cached
+	pack.WriteString("");
+	request.Post(body, OnHttpGetResponse, pack);
+}
+
 public void OnHttpGetResponse(HTTPResponse response, any value, const char[] error)
 {
 	DataPack pack = view_as<DataPack>(value);
@@ -208,7 +236,7 @@ public void OnHttpGetResponse(HTTPResponse response, any value, const char[] err
 	int status = view_as<int>(response.Status);
 	JSON body = null;
 	// Only statuses that carry JSON are read (§4.7: Data raises on non-JSON bodies).
-	if ((status == 200 || status == 400 || status == 404 || status == 409 || status == 429)
+	if ((status == 200 || status == 201 || status == 400 || status == 404 || status == 409 || status == 429)
 		&& IsJsonResponse(response))
 	{
 		body = response.Data;
