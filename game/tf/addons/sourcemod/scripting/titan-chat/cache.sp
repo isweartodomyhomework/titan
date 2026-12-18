@@ -106,6 +106,8 @@ void Cache_Load(int client)
 	{
 		TitanAPI_GetString(client, "profile.country", c.country, sizeof(c.country));
 	}
+	TitanAPI_GetString(client, "profile.name", c.siteName, sizeof(c.siteName));
+	TitanAPI_GetString(client, "profile.username", c.username, sizeof(c.username));
 	TitanAPI_GetString(client, "social.creator.youtube", c.youtube, sizeof(c.youtube));
 	TitanAPI_GetString(client, "social.creator.twitch", c.twitch, sizeof(c.twitch));
 

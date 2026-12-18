@@ -841,6 +841,21 @@ Payload:
             }
           ]
         },
+        "voiceChat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "volume": {
           "type": "integer",
           "minimum": 0,
@@ -1155,6 +1170,9 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
     "userId": {
       "type": "string",
       "pattern": "^[a-f0-9]{24}$"
+    },
+    "username": {
+      "type": "string"
     }
   },
   "required": [
@@ -1171,7 +1189,8 @@ Hot paths: `profile.score`, `profile.level`, `profile.levelProgress`
     "siteRole",
     "steamId",
     "title",
-    "userId"
+    "userId",
+    "username"
   ]
 }
 ```
@@ -1348,6 +1367,9 @@ Hot paths: none
     "unreadNotifications": {
       "type": "boolean"
     },
+    "voiceChat": {
+      "type": "boolean"
+    },
     "volume": {
       "type": "integer",
       "minimum": 0,
@@ -1404,6 +1426,7 @@ Hot paths: none
     "thirdPerson",
     "tips",
     "unreadNotifications",
+    "voiceChat",
     "volume",
     "waveNotifications"
   ]

@@ -147,14 +147,20 @@ static bool Say_IsSpam(int client, const char[] message)
 	return false;
 }
 
-/** A name as a mention matches it: without the idle handler's "AFK | " tag. */
-static void Say_MentionName(int client, char[] name, int maxlen)
+/**
+ * The names an @mention finds `client` by: the in-game name without the idle
+ * handler's "AFK | " tag, the titan.tf display name and the titan.tf handle
+ * (the website's mention picker, #770, searches the same two). "" when unset.
+ */
+static void Say_MentionNames(int client, char names[3][MAX_NAME_LENGTH])
 {
-	GetClientName(client, name, maxlen);
-	if (StrContains(name, CHAT_AFK_TAG) == 0)
+	GetClientName(client, names[0], sizeof(names[]));
+	if (StrContains(names[0], CHAT_AFK_TAG) == 0)
 	{
-		strcopy(name, maxlen, name[strlen(CHAT_AFK_TAG)]);
+		strcopy(names[0], sizeof(names[]), names[0][strlen(CHAT_AFK_TAG)]);
 	}
+	strcopy(names[1], sizeof(names[]), g_Cache[client].siteName);
+	strcopy(names[2], sizeof(names[]), g_Cache[client].username);
 }
 
 static bool Say_IsWordChar(int c)
@@ -164,8 +170,9 @@ static bool Say_IsWordChar(int c)
 
 /**
  * Who `text` (what follows an @) names, and how many characters of it the name
- * used. A full name wins, spaces and symbols included (the longest if several
- * fit); else one word that is part of exactly one name; else "#userid".
+ * used. A whole name wins, spaces and symbols included (the longest if several
+ * fit); else one word of at least two characters that is part of the names of
+ * exactly one player; else "#userid".
  */
 static int Say_MatchMention(const char[] text, int &used)
 {
@@ -174,7 +181,7 @@ static int Say_MatchMention(const char[] text, int &used)
 	{
 		return 0;
 	}
-	char name[MAX_NAME_LENGTH];
+	char names[3][MAX_NAME_LENGTH];
 	int best = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -182,12 +189,15 @@ static int Say_MatchMention(const char[] text, int &used)
 		{
 			continue;
 		}
-		Say_MentionName(i, name, sizeof(name));
-		int len = strlen(name);
-		if (len > used && strncmp(text, name, len, false) == 0 && !Say_IsWordChar(text[len]))
+		Say_MentionNames(i, names);
+		for (int n = 0; n < sizeof(names); n++)
 		{
-			best = i;
-			used = len;
+			int len = strlen(names[n]);
+			if (len > used && strncmp(text, names[n], len, false) == 0 && !Say_IsWordChar(text[len]))
+			{
+				best = i;
+				used = len;
+			}
 		}
 	}
 	if (best > 0)
@@ -213,6 +223,10 @@ static int Say_MatchMention(const char[] text, int &used)
 		used = best > 0 ? len : 0;
 		return best;
 	}
+	if (len < 2)
+	{
+		return 0;
+	}
 	int count = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -220,11 +234,15 @@ static int Say_MatchMention(const char[] text, int &used)
 		{
 			continue;
 		}
-		Say_MentionName(i, name, sizeof(name));
-		if (StrContains(name, word, false) != -1)
+		Say_MentionNames(i, names);
+		for (int n = 0; n < sizeof(names); n++)
 		{
-			best = i;
-			count++;
+			if (names[n][0] != '\0' && StrContains(names[n], word, false) != -1)
+			{
+				best = i;
+				count++;
+				break;
+			}
 		}
 	}
 	if (count != 1)
@@ -236,7 +254,7 @@ static int Say_MatchMention(const char[] text, int &used)
 }
 
 /** @mentions: the mentioned player's chat name in the line, and "X has mentioned you." for them (legacy CP_OnChatMessage). */
-static void Say_Mentions(int client, char[] message, int maxlen)
+static void Say_Mentions(int client, char[] message, int maxlen, bool teamOnly)
 {
 	bool told[MAXPLAYERS + 1];
 	int from = 0;
@@ -255,7 +273,8 @@ static void Say_Mentions(int client, char[] message, int maxlen)
 			from = at + 1;
 			continue;
 		}
-		if (target != client && !told[target])
+		// A team line is only told to the teammates who can read it.
+		if (target != client && !told[target] && (!teamOnly || GetClientTeam(target) == GetClientTeam(client)))
 		{
 			told[target] = true;
 			PrintCenterText(target, "%N has mentioned you.", client);
@@ -422,7 +441,7 @@ void Say_Broadcast(int client, const char[] original, bool teamOnly, bool spoile
 	strcopy(message, sizeof(message), original);
 	Chat_StripColorBytes(message);
 	Lenny_ApplyEasterEggs(message, sizeof(message));
-	Say_Mentions(client, message, sizeof(message));
+	Say_Mentions(client, message, sizeof(message), teamOnly);
 	Chat_ApplyColorEscapes(message, sizeof(message));
 	if (spoiler)
 	{

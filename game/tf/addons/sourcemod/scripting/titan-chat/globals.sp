@@ -61,6 +61,9 @@ enum struct ChatCache
 	char titleTag[40];   // profile.title.name: the title they hold right now ("" = none)
 	char titleColor[16]; // profile.title.color: RRGGBB of the title's tone
 	char country[64];
+	// profile.name / profile.username: the titan.tf display name and handle (@mentions find a player by either)
+	char siteName[MAX_NAME_LENGTH];
+	char username[MAX_NAME_LENGTH];
 	char youtube[64];
 	char twitch[64];
 	char chatDye[16];

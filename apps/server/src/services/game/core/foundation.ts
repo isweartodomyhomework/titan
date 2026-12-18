@@ -107,15 +107,17 @@ export function registerFoundation(): void {
 				steamId,
 				title: await gameTitleOf(profile.userId),
 				userId: String(profile.userId),
+				username: profile.username ?? "",
 			});
 		},
 	});
 	// Saving or removing a birthday, or a new time zone, on the website moves
 	// `profile.birthday`; the clock moving it is ./birthday-revs.ts. A rebirth
-	// is done on the website too: the level drops and the R mark changes.
+	// is done on the website too: the level drops and the R mark changes. A new
+	// display name or handle changes who an in-game @mention finds.
 	registerRevWatch({
 		collection: "profiles",
-		fields: ["birthday", "rebirth", "settings.timezone"],
+		fields: ["birthday", "name", "rebirth", "settings.timezone", "username"],
 		keyOf: (doc) =>
 			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
 		sections: ["profile"],

@@ -265,6 +265,8 @@ export const ProfileSectionSchema = z.object({
 		xpBoostPct: z.number().int().min(0),
 	}),
 	userId: ObjectIdString,
+	/** The titan.tf handle ("" when the player has none): in-game @mentions find a player by it. */
+	username: z.string(),
 });
 export type ProfileSection = z.infer<typeof ProfileSectionSchema>;
 

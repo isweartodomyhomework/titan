@@ -1652,7 +1652,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 
 | Section | Owner | Visibility | Key fields |
 |---|---|---|---|
-| `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, rebirth{count, boost, lifetimeLevel, spentXp}, joinedAt, siteRole, description, plus{active, expiresAt}` |
+| `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, rebirth{count, boost, lifetimeLevel, spentXp}, joinedAt, siteRole, description, plus{active, expiresAt}, username` |
 | `settings` | foundation | private | every `Profile.gameSettings` key (camelCase, as in `core.ts`), incl. `autoConvert` |
 | `social` | players-chat | public | `unreadNotifications, creator{youtube, twitch}, weeklyHours, discordInvited, contentInstalled, rank{global, national}` (rank cached 10 min server-side) |
 | `wallet` | economy | private | `credits` (cents), `gems, luckycoins, tokens` |
