@@ -5,7 +5,12 @@
 
 static const char g_sFlagAprilFools[][] = { "models/props_lakeside_event/bomb_temp.mdl" };
 static const char g_sFlagHalloween[][] = { "models/props_halloween/jackolantern_02.mdl" };
-static const char g_sFlagChristmas[][] = { "models/items/gift_festive.mdl" };
+// The Christmas gift is the stock Smissmas pickup gift: its origin is at its
+// base, so it rests on the ground where the bomb lies. gift_festive.mdl has its
+// origin in its middle, and at 3x it sank about 34 units into the floor (#866).
+static const char g_sFlagChristmas[][] = { "models/items/tf_gift.mdl" };
+// 2x: about 57 units wide and 42 high, close to the stock bomb (22 x 55 x 30).
+static const float FLAG_SCALE_CHRISTMAS = 2.0;
 
 void Wave_Init()
 {
@@ -61,6 +66,7 @@ void Wave_FlagModel(int entity)
 		return;
 	}
 	char model[PLATFORM_MAX_PATH];
+	float scale = 3.0;
 	if (g_bAprilFools)
 	{
 		strcopy(model, sizeof(model), g_sFlagAprilFools[GetRandomInt(0, sizeof(g_sFlagAprilFools) - 1)]);
@@ -72,8 +78,9 @@ void Wave_FlagModel(int entity)
 	if (g_bChristmas)
 	{
 		strcopy(model, sizeof(model), g_sFlagChristmas[GetRandomInt(0, sizeof(g_sFlagChristmas) - 1)]);
+		scale = FLAG_SCALE_CHRISTMAS;
 	}
 	PrecacheModel(model, true);
 	SetEntityModel(entity, model);
-	SetEntPropFloat(entity, Prop_Send, "m_flModelScale", 3.0);
+	SetEntPropFloat(entity, Prop_Send, "m_flModelScale", scale);
 }
