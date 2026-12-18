@@ -1,0 +1,267 @@
+// Accepting an item submission in the workshop lists it in the shop (#646):
+// the store item is made from the submission's own values in the accept's
+// transaction, once, and only when it can be sold as it is.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+
+import type { StaffItemDraft } from "@hype/contracts/staff-items";
+
+import {
+	type Cast,
+	call,
+	db,
+	ITEMS,
+	setUpCast,
+	type TestUser,
+	tearDown,
+} from "../../testing/staff-items-harness";
+
+// After the harness has set the test environment.
+const { shopCatalogFilter } = await import("../../services/commerce/items");
+const { listingFunction, listingOf, WORKSHOP_LISTING_REASON } = await import(
+	"../../services/inventory/staff-items/submission"
+);
+const { backfillWorkshopListings } = await import(
+	"../../services/inventory/staff-items/workshop-backfill"
+);
+
+let cast: Cast;
+let seq = 0;
+
+/** A pending workshop item submission by the player, straight to the database. */
+async function submission(
+	fields: Record<string, unknown> = {}
+): Promise<string> {
+	seq += 1;
+	const doc = await db.WorkshopSubmissionModel.create({
+		itemDescription: "Shouts for a Medic, loudly.",
+		itemFunction: "E7B53B",
+		itemImage: "https://img.example/tag.png",
+		itemName: `Name Tag: Quokka ${seq}`,
+		itemPrice: 42_000,
+		itemRarity: "Rare",
+		itemType: "Name Tag",
+		result: "pending",
+		steamId: cast.member.steamId,
+		title: `Quokka Tag ${seq}`,
+		type: "Item",
+		userId: cast.member.id,
+		...fields,
+	});
+	return String(doc._id);
+}
+
+const accept = (id: string, user: TestUser = cast.mod) =>
+	call("POST", `/api/workshop/submissions/${id}/accept`, { body: {}, user });
+
+const itemsFrom = (id: string) =>
+	db.StoreItemChangeModel.find({ submissionId: id }).lean();
+
+const inShop = (itemId: string) =>
+	db.StoreItemModel.countDocuments({ ...shopCatalogFilter, _id: itemId });
+
+beforeAll(async () => {
+	cast = await setUpCast();
+	await db.WorkshopSubmissionModel.init();
+}, 120_000);
+
+afterAll(tearDown);
+
+describe("accepting an item submission lists it in the shop (#646)", () => {
+	test("a moderator's accept makes the store item from the submission, in the shop", async () => {
+		const id = await submission({ itemName: "Name Tag: The Quokka" });
+		const res = await accept(id);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as {
+			itemId: string | null;
+			result: string;
+			tickets: number;
+		};
+		expect(body.result).toBe("accepted");
+		expect(body.itemId).toBeString();
+		const item = await db.StoreItemModel.findById(body.itemId).lean();
+		expect(item).toMatchObject({
+			description: "Shouts for a Medic, loudly.",
+			function: "E7B53B",
+			image: "https://img.example/tag.png",
+			name: "Name Tag: The Quokka",
+			price: 42_000,
+			quality: "Rare",
+			type: "Name Tag",
+		});
+		expect(await inShop(String(body.itemId))).toBe(1);
+		const [history] = await itemsFrom(id);
+		expect(history).toMatchObject({
+			action: "create",
+			reason: WORKSHOP_LISTING_REASON,
+		});
+		const doc = await db.WorkshopSubmissionModel.findById(id).lean();
+		expect(doc?.result).toBe("accepted");
+	});
+
+	test("accepting again, or after the Item Editor made the item, adds no second item", async () => {
+		const id = await submission();
+		expect((await accept(id)).status).toBe(200);
+		const again = await accept(id);
+		expect(again.status).toBe(200);
+		expect(((await again.json()) as { itemId: unknown }).itemId).toBeNull();
+		expect(await itemsFrom(id)).toHaveLength(1);
+
+		const edited = await submission();
+		const draftRes = await call("POST", `${ITEMS}/from-submission/${edited}`, {
+			user: cast.root,
+		});
+		const draft = (await draftRes.json()) as StaffItemDraft;
+		const made = await call("POST", ITEMS, {
+			body: {
+				...draft.values,
+				reason: "made in the editor",
+				submissionId: edited,
+			},
+			user: cast.root,
+		});
+		expect(made.status).toBe(201);
+		const res = await accept(edited);
+		expect(res.status).toBe(200);
+		expect(((await res.json()) as { itemId: unknown }).itemId).toBeNull();
+		expect(await itemsFrom(edited)).toHaveLength(1);
+	});
+
+	test("what cannot be sold as it is is only accepted", async () => {
+		const cases = [
+			{ itemPrice: 0 },
+			{ itemType: "Hat" },
+			{ itemFunction: "", itemType: "Medic Cry" },
+			{ type: "Map" },
+		];
+		const ids = await Promise.all(cases.map((fields) => submission(fields)));
+		const answers = await Promise.all(
+			ids.map(async (id) => {
+				const res = await accept(id);
+				return {
+					body: (await res.json()) as { itemId: unknown; result: string },
+					status: res.status,
+				};
+			})
+		);
+		for (const answer of answers) {
+			expect(answer.status).toBe(200);
+			expect(answer.body).toMatchObject({ itemId: null, result: "accepted" });
+		}
+		const listed = await db.StoreItemChangeModel.countDocuments({
+			submissionId: { $in: ids },
+		});
+		expect(listed).toBe(0);
+	});
+
+	test("a player cannot accept, and nothing is listed", async () => {
+		const id = await submission();
+		const res = await accept(id, cast.member);
+		expect(res.status).toBe(403);
+		expect(await itemsFrom(id)).toHaveLength(0);
+	});
+});
+
+describe("the backfill of items accepted before the fix", () => {
+	test("dry run counts, apply lists once, a second run lists nothing", async () => {
+		await db.WorkshopSubmissionModel.updateMany(
+			{ result: "accepted" },
+			{ $set: { deleted: true } }
+		);
+		const old = await submission({
+			itemName: "Name Tag: Old Wombat",
+			result: "accepted",
+		});
+		await submission({ itemPrice: 0, result: "accepted" });
+		await submission({ itemName: "Name Tag: Hand Made", result: "accepted" });
+		await db.StoreItemModel.create({
+			name: "Name Tag: Hand Made",
+			price: 100,
+			quality: "Rare",
+			type: "Name Tag",
+		});
+		const listed = await submission();
+		expect((await accept(listed)).status).toBe(200);
+
+		const actor = {
+			id: cast.mod.id,
+			isRoot: false,
+			name: cast.mod.name,
+			role: "mod",
+			steamId: cast.mod.steamId,
+		};
+		const dry = await backfillWorkshopListings({ apply: false });
+		expect(dry).toEqual({
+			accepted: 4,
+			alreadyListed: 1,
+			cannotList: 1,
+			listed: 0,
+			sameName: 1,
+			toList: 1,
+		});
+		expect(await itemsFrom(old)).toHaveLength(0);
+
+		const run = await backfillWorkshopListings({ actor, apply: true });
+		expect(run).toMatchObject({ listed: 1, toList: 1 });
+		const [history] = await itemsFrom(old);
+		expect(await inShop(String(history?.itemId))).toBe(1);
+
+		const again = await backfillWorkshopListings({ actor, apply: true });
+		expect(again).toMatchObject({ alreadyListed: 2, listed: 0, toList: 0 });
+	});
+});
+
+describe("listingOf and listingFunction", () => {
+	const base = {
+		_id: new db.mongoose.Types.ObjectId(),
+		itemDescription: "",
+		itemFunction: "",
+		itemImage: "",
+		itemName: "Medic Cry: Auuuugh",
+		itemPrice: 42_000,
+		itemRarity: "Rare",
+		itemType: "Medic Cry",
+		title: "Auuuugh",
+		type: "Item",
+		userId: new db.mongoose.Types.ObjectId(),
+	};
+
+	test("a sound and a Dispenser Theme keep the designer's function", () => {
+		expect(
+			listingOf({ ...base, itemFunction: "ws_auuuugh_a1b2c3" })
+		).toMatchObject({
+			function: "ws_auuuugh_a1b2c3",
+			name: "Medic Cry: Auuuugh",
+			price: 42_000,
+			type: "Medic Cry",
+		});
+		expect(
+			listingOf({
+				...base,
+				itemFunction: "ws_karate_man_d4e5f6,95.40",
+				itemName: "Dispenser Theme: Karate Man",
+				itemType: "Dispenser Theme",
+			})?.function
+		).toBe("ws_karate_man_d4e5f6,95.40");
+	});
+
+	test("colours lose the # and are upper-cased; a Name Dye stays RED first", () => {
+		expect(listingFunction("Name Tag", "#e7b53b")).toBe("E7B53B");
+		expect(listingFunction("Name Dye", "#ff0000,#0000ff")).toBe(
+			"FF0000,0000FF"
+		);
+		expect(listingFunction("Name Tag", "not a colour")).toBe("");
+	});
+
+	test("no listing without a price, a store type or a needed function", () => {
+		expect(listingOf({ ...base, itemFunction: "" })).toBeNull();
+		expect(
+			listingOf({ ...base, itemFunction: "ws_a_b", itemPrice: 0 })
+		).toBeNull();
+		expect(
+			listingOf({ ...base, itemFunction: "ws_a_b", itemType: "Hat" })
+		).toBeNull();
+		expect(
+			listingOf({ ...base, itemFunction: "ws_a_b", type: "Map" })
+		).toBeNull();
+	});
+});

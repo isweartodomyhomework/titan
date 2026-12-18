@@ -41,13 +41,17 @@ export function ReviewActions({
 	const label = NOUN_LABEL[noun];
 	const accept = useMutation({
 		mutationFn: () =>
-			api.post<{ result: string; tickets?: number }>(`${apiPath}/accept`),
+			api.post<{ itemId?: string | null; result: string; tickets?: number }>(
+				`${apiPath}/accept`
+			),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (res) => {
+			// An accepted item submission is listed in the shop (#646).
+			const shop = res.itemId ? " The item is now in the shop." : "";
 			toast.success(
 				res.tickets
-					? `${label} accepted. +${countLabel(res.tickets, "ticket")} to the author.`
-					: `${label} accepted.`
+					? `${label} accepted. +${countLabel(res.tickets, "ticket")} to the author.${shop}`
+					: `${label} accepted.${shop}`
 			);
 			onChanged();
 		},

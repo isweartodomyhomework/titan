@@ -78,8 +78,11 @@ const bulkLimit = rateLimit({
 	windowMs: 60_000,
 });
 
-/** The signed-in staff member as the item services see them. */
-function itemActor(c: AppContext): ItemActor {
+/**
+ * The signed-in staff member as the item services see them (also the
+ * workshop accept, which lists the item: ../workshop/submissions).
+ */
+export function itemActor(c: AppContext): ItemActor {
 	const actor = actorOf(c);
 	return {
 		id: String(actor.id),

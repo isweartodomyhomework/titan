@@ -1,7 +1,8 @@
 // From a workshop submission to a store item: the picker of item
 // submissions, the prefilled draft (nothing is saved), and the create that
 // records the submission on the item's history and, when asked, accepts the
-// submission in the SAME transaction (both happen or neither).
+// submission in the SAME transaction (both happen or neither). Accepting an
+// item submission in the workshop lists it in the shop the same way (#646).
 import { normalizeQuality } from "@hype/contracts/items";
 import {
 	ITEM_FUNCTION_FORMATS,
@@ -28,11 +29,12 @@ import {
 } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
+import { forbiddenError, isModerator } from "../../workshop/common";
 import { acceptSubmission } from "../../workshop/submissions";
 import { slotsForType } from "../catalog";
 import type { ItemActor } from "./audit";
 import { createStaffItem } from "./mutations";
-import { STAFF_ITEM_TYPES, StaffItemError } from "./rules";
+import { functionProblem, STAFF_ITEM_TYPES, StaffItemError } from "./rules";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -285,4 +287,103 @@ export async function createItemFromSubmission(
 		submissionId,
 	});
 	return { ...saved, submission: { accepted, id: submissionId } };
+}
+
+/** Kinds the game cannot use without a function: no function, no listing. */
+const NEEDS_FUNCTION = new Set([
+	"color",
+	"material",
+	"sound",
+	"soundSeconds",
+	"sprite",
+	"twoColors",
+]);
+
+/** Reason on the history row of an item listed by a workshop accept. */
+export const WORKSHOP_LISTING_REASON = "Accepted in the workshop";
+
+/**
+ * The store function of an accepted submission. The workshop designer
+ * writes the store's own format (../../workshop/submission-rules), Name
+ * Dyes RED first since the name tag release; colours lose a "#" and are
+ * upper-cased. A function the kind registry cannot read becomes "".
+ */
+export function listingFunction(type: string, itemFunction: string): string {
+	const { input } = ITEM_KIND_BY_ID[itemKindOf(type, "")];
+	const fn =
+		input === "color" || input === "twoColors"
+			? itemFunction.split(",").map(hex).join(",")
+			: itemFunction.trim();
+	return functionProblem(type, fn) === null ? fn : "";
+}
+
+/**
+ * The store item an accepted item submission is listed as: its own name,
+ * text, picture, rarity, type, function and price (pure). Null when it
+ * cannot be sold as it is: not an item, a type the store does not have, no
+ * price, or a kind whose function is missing or unreadable. Staff then make
+ * the item in the Item Editor (from a submission), as before.
+ */
+export function listingOf(doc: SubmissionDoc): StaffItemValues | null {
+	const wantedType = (doc.itemType ?? "").trim();
+	if (doc.type !== "Item" || !STAFF_ITEM_TYPES.includes(wantedType)) {
+		return null;
+	}
+	const { values } = draftValues(doc);
+	const fn = listingFunction(values.type, doc.itemFunction ?? "");
+	const { input } = ITEM_KIND_BY_ID[itemKindOf(values.type, fn)];
+	if (values.price <= 0 || (fn === "" && NEEDS_FUNCTION.has(input))) {
+		return null;
+	}
+	return { ...values, function: fn };
+}
+
+export interface WorkshopAcceptResult {
+	/** The store item the accept listed in the shop, or null. */
+	itemId: string | null;
+	result: "accepted";
+	tickets: number;
+}
+
+/**
+ * POST /workshop/submissions/:id/accept. An item submission that no store
+ * item was made from yet is listed in the shop with its own values, in the
+ * accept's transaction: both or neither (#646). The values are the
+ * submission's, not an edit by the reviewer, so the owner-only fields of the
+ * Item Editor do not apply; the accept itself needs a moderator. What
+ * `listingOf` cannot list is only accepted, as before.
+ */
+export async function acceptWorkshopSubmission(
+	actor: ItemActor,
+	submissionId: string
+): Promise<WorkshopAcceptResult> {
+	if (!isModerator(actor.role)) {
+		throw forbiddenError();
+	}
+	const reviewer = {
+		id: actor.id,
+		role: actor.role,
+		steamId: actor.steamId ?? null,
+	};
+	const doc =
+		await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>();
+	const listing = doc && !doc.deleted ? listingOf(doc) : null;
+	if (!(doc && listing) || (await usedBy([doc._id])).size > 0) {
+		return {
+			...(await acceptSubmission(reviewer, submissionId)),
+			itemId: null,
+		};
+	}
+	let accepted = { result: "accepted" as const, tickets: 0 };
+	const saved = await createStaffItem(
+		{ ...actor, isRoot: true },
+		{ ...listing, reason: WORKSHOP_LISTING_REASON },
+		{
+			inTransaction: async (session) => {
+				accepted = await acceptSubmission(reviewer, submissionId, session);
+			},
+			submissionId,
+		}
+	);
+	return { ...accepted, itemId: saved.item.id };
 }

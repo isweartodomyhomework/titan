@@ -6,7 +6,7 @@
 //   PATCH  /:id                  edit + changelog (owner / mod)
 //   DELETE /:id                  soft delete (mod)
 //   POST   /:id/rating           {response: yes|no}
-//   POST   /:id/close|accept
+//   POST   /:id/close|accept     accepting an item lists it in the shop
 //   GET    /:id/comments         discussion (cursor, oldest first)
 //   POST   /:id/comments
 //
@@ -23,6 +23,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { acceptWorkshopSubmission } from "../../services/inventory/staff-items/submission";
 import {
 	addSubmissionComment,
 	listSubmissionComments,
@@ -32,13 +33,13 @@ import {
 	listSubmissions,
 } from "../../services/workshop/submission-queries";
 import {
-	acceptSubmission,
 	closeSubmission,
 	createSubmission,
 	deleteSubmission,
 	rateSubmission,
 	updateSubmission,
 } from "../../services/workshop/submissions";
+import { itemActor } from "../inventory/staff-items-write";
 import {
 	actorOf,
 	commentBody,
@@ -152,7 +153,9 @@ export const submissionRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		async (c) =>
-			c.json(await acceptSubmission(actorOf(c), c.req.valid("param").id))
+			c.json(
+				await acceptWorkshopSubmission(itemActor(c), c.req.valid("param").id)
+			)
 	)
 	.get(
 		"/:id/comments",
