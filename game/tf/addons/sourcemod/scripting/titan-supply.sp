@@ -78,6 +78,7 @@ public void OnPluginStart()
 	Util_Init();
 	SupplyDrop_Init();
 	Looting_Init();
+	Fragments_Init();
 	Commands_Register();
 
 	HookEvent("player_death", Event_FloorDeath);

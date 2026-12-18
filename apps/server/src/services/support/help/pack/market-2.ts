@@ -197,7 +197,7 @@ Related: [Trade posts docs](https://titan.tf/docs/economy/trade-posts). Still st
 
 ## Getting cards
 
-- Random item drops while you play on Titan servers can be trading cards.
+- Every 20 minutes you play on a Titan server, you have a chance at a trading card (about one every 5 hours of play, more often at weekends). Your play time carries over map changes.
 - Supply drop and supply chest fragments can contain trading cards.
 
 **Series 1: The Nine** is the only set right now.

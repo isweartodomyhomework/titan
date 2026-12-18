@@ -30,6 +30,7 @@ import {
 	setupEconomyTests,
 	simServer,
 } from "./economy.fixtures";
+import { rollTradingCard, TIMER_ODDS, timerRoll } from "./loot";
 
 setupEconomyTests();
 
@@ -139,6 +140,54 @@ describe("economy.loot", () => {
 		const p = await profileOf(A);
 		expect(await InventoryItemModel.countDocuments({ userId: p?.userId })).toBe(
 			3 + timerItems
+		);
+	});
+
+	test("the play timer has its own trading card roll (#850)", async () => {
+		// Fixed draws: the item roll, then the card roll, as [min, max) picks.
+		const draws = (...values: number[]) => {
+			const seen: [number, number][] = [];
+			const roll = (min: number, max: number) => {
+				seen.push([min, max]);
+				return values.shift() ?? min;
+			};
+			return { roll, seen };
+		};
+		const item = draws(1);
+		expect(timerRoll(false, item.roll)).toBe("item");
+		expect(item.seen).toEqual([[1, 31]]);
+		const card = draws(2, 1);
+		expect(timerRoll(false, card.roll)).toBe("card");
+		expect(card.seen).toEqual([
+			[1, 31],
+			[1, 16],
+		]);
+		const weekend = draws(2, 1);
+		expect(timerRoll(true, weekend.roll)).toBe("card");
+		expect(weekend.seen).toEqual([
+			[1, 21],
+			[1, 11],
+		]);
+		expect(timerRoll(false, draws(2, 2).roll)).toBeNull();
+		// About one card per 5 hours of play on weekdays (3 rolls per hour).
+		const { card: c, item: i } = TIMER_ODDS;
+		const perRoll = (1 - 1 / i.weekday) / c.weekday;
+		expect(1 / (perRoll * 3)).toBeGreaterThan(4);
+		expect(1 / (perRoll * 3)).toBeLessThan(6);
+
+		await StoreItemModel.insertMany([
+			{ name: "Series 1: Scout", quality: "Common", type: "Trading Card" },
+			{ name: "Pumpkin Bomb", quality: "Common", type: "Consumable" },
+			{ name: "Common Hat", price: 500, quality: "Common", type: "Cosmetic" },
+		]);
+		const session = undefined as unknown as Parameters<
+			typeof rollTradingCard
+		>[0]["session"];
+		const cards = await Promise.all(
+			Array.from({ length: 5 }, () => rollTradingCard({ session }))
+		);
+		expect(cards.map((doc) => doc?.name)).toEqual(
+			new Array(5).fill("Series 1: Scout")
 		);
 	});
 

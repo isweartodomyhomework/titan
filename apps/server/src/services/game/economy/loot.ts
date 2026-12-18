@@ -221,19 +221,69 @@ async function faucetLoot(
 	});
 }
 
-/** Legacy `Timer_DropItems` (1/30 per player every 20 min, 1/20 on weekends) and item drop boxes. */
+/**
+ * Odds of the 20-minute play timer: the legacy item roll (1/30, 1/20 on
+ * weekends), and when it misses, a trading card roll of its own (1/15, 1/10
+ * on weekends), about one card per 5 hours of play (#850).
+ */
+export const TIMER_ODDS = {
+	card: { weekday: 15, weekend: 10 },
+	item: { weekday: 30, weekend: 20 },
+} as const;
+
+export type TimerRoll = "item" | "card" | null;
+
+/** One timer roll; `roll(min, max)` draws from [min, max). Exported for tests. */
+export function timerRoll(weekend: boolean, roll = randomInt): TimerRoll {
+	const day = weekend ? "weekend" : "weekday";
+	if (roll(1, TIMER_ODDS.item[day] + 1) === 1) {
+		return "item";
+	}
+	if (roll(1, TIMER_ODDS.card[day] + 1) === 1) {
+		return "card";
+	}
+	return null;
+}
+
+/** A random droppable trading card. Exported for tests. */
+export async function rollTradingCard(ctx: Pick<EventCtx, "session">) {
+	const filter: Record<string, unknown> = {
+		type: "Trading Card",
+		...droppableFilter(),
+	};
+	const count = await StoreItemModel.countDocuments(filter, {
+		session: ctx.session,
+	});
+	if (count === 0) {
+		return null;
+	}
+	return await StoreItemModel.findOne(
+		filter,
+		{ name: 1, quality: 1 },
+		{ session: ctx.session }
+	)
+		.sort({ _id: 1 })
+		.skip(randomInt(0, count))
+		.lean();
+}
+
+/** Legacy `Timer_DropItems` (see TIMER_ODDS) and item drop boxes. */
 async function itemLoot(
 	ctx: EventCtx,
 	payload: LootPayload,
 	rewards: Reward[],
 	granted: Granted
 ): Promise<string | undefined> {
-	const local = localTime(ctx.occurredAt, ctx.server.region);
-	const odds = isWeekend(local) ? 20 : 30;
-	if (payload.source === "timer" && randomInt(1, odds + 1) !== 1) {
-		return "NO_DROP";
+	let roll: TimerRoll = "item";
+	if (payload.source === "timer") {
+		const local = localTime(ctx.occurredAt, ctx.server.region);
+		roll = timerRoll(isWeekend(local));
+		if (!roll) {
+			return "NO_DROP";
+		}
 	}
-	const item = await rollRandomItem(ctx);
+	const item =
+		roll === "card" ? await rollTradingCard(ctx) : await rollRandomItem(ctx);
 	if (!item) {
 		return "NO_ITEM";
 	}

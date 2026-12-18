@@ -154,9 +154,9 @@ void ItemDrop_Collect(int client, int pickup)
 }
 
 /**
- * Legacy Timer_DropItems (every 20 min): with ≥ 6 players, up to three item
- * drop boxes appear at saved positions (1/30, 1/20 on weekends), and every
- * player gets an item-drop roll; the SERVER rolls the player's 1/30.
+ * Legacy Timer_DropItems (every 20 min of a map): with ≥ 6 players, up to
+ * three item drop boxes appear at saved positions (1/30, 1/20 on weekends).
+ * The per-player roll moved to Timer_PlayTime below.
  */
 public Action Timer_DropItems(Handle timer)
 {
@@ -182,12 +182,66 @@ public Action Timer_DropItems(Handle timer)
 			}
 		}
 	}
+	return Plugin_Continue;
+}
+
+/**
+ * The per-player item roll every 20 minutes of play (#850). It used to share
+ * the map timer above, so a player only rolled when a map lasted 20 minutes;
+ * play time now carries over map changes, keyed by userid (it stays the same
+ * across a map change). Entries unseen for 10 minutes are dropped.
+ */
+#define PLAYTIME_ROLL_SECONDS 1200
+#define PLAYTIME_TICK_SECONDS 10
+#define PLAYTIME_FORGET_TICKS 60
+
+static StringMap g_hPlayTime;
+static int g_iPlayTimeTick;
+
+void Fragments_Init()
+{
+	g_hPlayTime = new StringMap();
+	CreateTimer(float(PLAYTIME_TICK_SECONDS), Timer_PlayTime, _, TIMER_REPEAT);
+}
+
+public Action Timer_PlayTime(Handle timer)
+{
+	g_iPlayTimeTick++;
+	char key[16];
+	int entry[2]; // seconds played since the last roll, last tick seen
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Titan_IsValidClient(client, false))
+		if (!Titan_IsValidClient(client, false))
 		{
+			continue;
+		}
+		IntToString(GetClientUserId(client), key, sizeof(key));
+		if (!g_hPlayTime.GetArray(key, entry, sizeof(entry)))
+		{
+			entry[0] = 0;
+		}
+		entry[0] += PLAYTIME_TICK_SECONDS;
+		entry[1] = g_iPlayTimeTick;
+		if (entry[0] >= PLAYTIME_ROLL_SECONDS)
+		{
+			entry[0] -= PLAYTIME_ROLL_SECONDS;
 			Loot_Emit(client, "item", SOURCE_TIMER);
 		}
+		g_hPlayTime.SetArray(key, entry, sizeof(entry));
+	}
+	if (g_iPlayTimeTick % PLAYTIME_FORGET_TICKS == 0)
+	{
+		StringMapSnapshot snap = g_hPlayTime.Snapshot();
+		for (int i = 0; i < snap.Length; i++)
+		{
+			snap.GetKey(i, key, sizeof(key));
+			if (g_hPlayTime.GetArray(key, entry, sizeof(entry))
+				&& g_iPlayTimeTick - entry[1] > PLAYTIME_FORGET_TICKS)
+			{
+				g_hPlayTime.Remove(key);
+			}
+		}
+		delete snap;
 	}
 	return Plugin_Continue;
 }
