@@ -12,6 +12,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { countLabel } from "@/lib/format";
+import { useLauncherPings } from "@/lib/launcher-pings";
 import { usePings } from "@/lib/ping/use-pings";
 
 import {
@@ -313,9 +314,10 @@ export function DenseList({
 export function ServerTable({ servers }: { servers: ServerView[] }) {
 	const targets = useMemo(() => pingTargets(servers), [servers]);
 	const { readings } = usePings(targets);
+	const launcher = useLauncherPings();
 	const rows = useMemo(
-		() => visibleRows(toRows(servers, readings), NO_FILTERS),
-		[servers, readings]
+		() => visibleRows(toRows(servers, readings, launcher), NO_FILTERS),
+		[servers, readings, launcher]
 	);
 	return <ServerList rows={rows} />;
 }

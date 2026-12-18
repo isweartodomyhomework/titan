@@ -45,6 +45,33 @@ describe("readPing", () => {
 	});
 });
 
+describe("launcher pings (#942)", () => {
+	test("the launcher's number wins; no reply falls back to the browser", () => {
+		const [one, two, three] = [server(1), server(2), server(3)];
+		const list = [one, two, three];
+		const launcher = {
+			at: 5,
+			servers: { [one.address]: 31, [two.address]: null },
+		};
+		const rows = toRows(list, readings({ SG: ok(70) }), launcher);
+		expect(rows[0]?.ping).toEqual({
+			at: 5,
+			grade: "great",
+			jitter: 0,
+			launcher: true,
+			ms: 31,
+			refreshing: false,
+			state: "ok",
+		});
+		expect(rows[1]?.ping).toMatchObject({ ms: 70, state: "ok" });
+		expect(rows[1]?.ping).not.toHaveProperty("launcher");
+		expect(rows[2]?.ping).toMatchObject({ ms: 70, state: "ok" });
+		expect(toRows(list, readings({ SG: ok(70) }))[0]?.ping).toMatchObject({
+			ms: 70,
+		});
+	});
+});
+
 describe("pingTargets", () => {
 	test("servers on one machine share one ping point", () => {
 		expect(

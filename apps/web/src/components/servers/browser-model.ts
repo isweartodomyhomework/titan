@@ -5,10 +5,12 @@
  */
 import { pingTarget } from "@hype/contracts/servers-limits";
 
+import type { LauncherPings } from "@/lib/launcher-pings";
 import { gradePing, type PingGrade } from "@/lib/ping/grade";
 import { regionPingPoint } from "@/lib/ping/regions";
 import type { PingReading, PingReadings } from "@/lib/ping/use-pings";
 
+import { launcherPing } from "./launcher-ping";
 import { locationOf, type ServerLocation } from "./locations";
 import { type Mode, modeOf } from "./modes";
 import type { ServerView } from "./types";
@@ -48,8 +50,11 @@ export const KINDS: readonly { key: Kind; label: string }[] = [
 /**
  * Where a reading was timed to. Absent: the server's own machine. Set: the
  * ping point of its cloud region (lib/ping/regions.ts), named for the tooltip.
+ * `launcher`: Titan Launcher timed the game server itself with the game's own
+ * query (A2S) from the player's PC (#942), so no ping point was needed.
  */
 interface PingVia {
+	launcher?: true;
 	regionPlace?: string;
 }
 
@@ -199,9 +204,15 @@ export function readPing(
 export const regionIdOf = (slug: string): string =>
 	REGIONS.find((r) => r.slug === slug && r.slug !== "")?.id ?? "";
 
+/**
+ * The list's rows. `launcher`: pings Titan Launcher handed the page when it
+ * shows this page in its window; they win over the browser's, being the game's
+ * own ping from the player's PC.
+ */
 export function toRows(
 	servers: readonly ServerView[],
-	readings: PingReadings
+	readings: PingReadings,
+	launcher: LauncherPings | null = null
 ): Row[] {
 	return servers.map((server) => {
 		const point = pingPointOf(server);
@@ -215,7 +226,9 @@ export function toRows(
 			location: locationOf(server.countryId),
 			mode: modeOf(server),
 			occupancy: occupancyOf(server),
-			ping: readPing(target, readings, point?.regionPlace),
+			ping:
+				launcherPing(launcher, server.address) ??
+				readPing(target, readings, point?.regionPlace),
 			server,
 			slots: st?.slots ?? 0,
 			target,

@@ -15,6 +15,9 @@ import type { RowPing } from "./browser-model";
 
 const BAR_INDEXES = [0, 1, 2, 3] as const;
 
+/** Tries per server in Titan Launcher's ping (apps/desktop src-tauri ping.rs). */
+const LAUNCHER_TRIES = 3;
+
 /** Four signal bars. Decorative: the number next to them carries the value. */
 export function PingBars({
 	ping,
@@ -49,6 +52,9 @@ const regionOf = (ping: RowPing): string | undefined =>
 /** What a reading says in words, for the tooltip and screen readers. */
 export function pingSentence(ping: RowPing): string {
 	const region = regionOf(ping);
+	if (ping.state === "ok" && ping.launcher) {
+		return `${ping.ms} ms from your PC, measured by Titan Launcher`;
+	}
 	if (ping.state === "ok") {
 		return region
 			? `About ${ping.ms} ms from your connection to the server's region, ${region}`
@@ -79,6 +85,20 @@ function NoNumber({ ping }: { ping: RowPing }) {
 function OkNote({ ping }: { ping: Extract<RowPing, { state: "ok" }> }) {
 	const info = gradeInfo(ping.grade);
 	const region = ping.regionPlace;
+	if (ping.launcher) {
+		return (
+			<>
+				<p className="font-medium">
+					{info.label}: {ping.ms} ms from your PC
+				</p>
+				<p className="opacity-80">
+					{info.note} Measured by Titan Launcher, which asks the server directly
+					the way TF2 does (A2S). Best of {LAUNCHER_TRIES} tries,{" "}
+					<RelativeTime date={ping.at} />.
+				</p>
+			</>
+		);
+	}
 	return (
 		<>
 			<p className="font-medium">

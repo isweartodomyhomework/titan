@@ -17,6 +17,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import type { TfClass } from "@/lib/class-avatar";
+import { useLauncherPings } from "@/lib/launcher-pings";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
@@ -76,9 +77,10 @@ export function ServerLobby({
 	const servers = browser.data?.servers;
 	const targets = useMemo(() => pingTargets(servers ?? []), [servers]);
 	const { readings } = usePings(targets);
+	const launcher = useLauncherPings();
 	const rows: Row[] = useMemo(
-		() => toRows(servers ?? [], readings),
-		[servers, readings]
+		() => toRows(servers ?? [], readings, launcher),
+		[servers, readings, launcher]
 	);
 	const me: LobbyMe | null =
 		viewer && profile
