@@ -4,6 +4,7 @@ import type { PageResult } from "@hype/contracts/pagination";
 import type {
 	SupplyAdminOffer,
 	SupplyOfferState,
+	SupplyRotation,
 } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -45,6 +46,22 @@ const STATE_LABEL: Record<SupplyOfferState, string> = {
 	scheduled: "Scheduled",
 	sold_out: "Sold out",
 };
+/** Offers the daily rotation put up, told apart from staff offers. */
+const ROTATION_LABEL: Record<SupplyRotation, string> = {
+	deal: "Daily deal",
+	drop: "Daily drop",
+};
+
+/** "2 per player. " or "2 per player a day. " (empty without a limit). */
+const limitText = (offer: SupplyAdminOffer): string => {
+	if (!offer.perPlayerLimit) {
+		return "";
+	}
+	return offer.limitPeriod === "day"
+		? `${offer.perPlayerLimit} per player a day. `
+		: `${offer.perPlayerLimit} per player. `;
+};
+
 const STATE_TONE: Record<SupplyOfferState, string> = {
 	ended: "bg-tint-strong text-muted-foreground",
 	live: "bg-success/15 text-success",
@@ -58,6 +75,7 @@ function OfferActions({
 	onEdit,
 	onRestock,
 	onEnd,
+	onBuyers,
 	busy,
 }: {
 	offer: SupplyAdminOffer;
@@ -65,6 +83,7 @@ function OfferActions({
 	onEdit: () => void;
 	onRestock: () => void;
 	onEnd: (reason: string) => void;
+	onBuyers: () => void;
 	busy: boolean;
 }) {
 	// Offers of gift cards, Titan+ passes or EXP packs: root edits and restocks.
@@ -80,6 +99,9 @@ function OfferActions({
 					Root edits this offer
 				</span>
 			)}
+			<Button onClick={onBuyers} size="sm" variant="outline">
+				Buyers
+			</Button>
 			{mayChange && offer.stock ? (
 				<Button onClick={onRestock} size="sm" variant="outline">
 					Restock
@@ -111,13 +133,20 @@ function OfferRow({
 	return (
 		<TableRow>
 			<TableCell className="max-w-64 whitespace-normal">
-				<p className="font-medium">{offer.title}</p>
+				<p className="font-medium">
+					{offer.title}
+					{offer.rotation ? (
+						<span className="ml-2 inline-block rounded-full bg-brand/15 px-2 py-0.5 align-middle font-medium text-brand-text text-xs">
+							{ROTATION_LABEL[offer.rotation]}
+						</span>
+					) : null}
+				</p>
 				<p className="text-muted-foreground text-xs">
 					{linesLabel(offer.items)}
 				</p>
 				<p className="text-muted-foreground text-xs">
 					{offer.exclusive ? "Only here. " : ""}
-					{offer.perPlayerLimit ? `${offer.perPlayerLimit} per player. ` : ""}
+					{limitText(offer)}
 					{offer.valueItems ? "Holds value items." : ""}
 				</p>
 			</TableCell>
@@ -155,8 +184,15 @@ function OfferRow({
 	);
 }
 
-/** Staff table of supply offers: create, edit, end now, restock. */
-export function OffersTable({ isRoot }: { isRoot: boolean }) {
+/** Staff table of supply offers: create, edit, end now, restock, buyers. */
+export function OffersTable({
+	isRoot,
+	onBuyers,
+}: {
+	isRoot: boolean;
+	/** Open the order queue on the orders of this offer. */
+	onBuyers: (offer: SupplyAdminOffer) => void;
+}) {
 	const queryClient = useQueryClient();
 	const [state, setState] = useState<SupplyOfferState | "all">("all");
 	const [page, setPage] = useState(1);
@@ -246,6 +282,7 @@ export function OffersTable({ isRoot }: { isRoot: boolean }) {
 											busy={end.isPending}
 											isRoot={isRoot}
 											offer={offer}
+											onBuyers={() => onBuyers(offer)}
 											onEdit={() => setEditing(offer)}
 											onEnd={(reason) => end.mutate({ id: offer.id, reason })}
 											onRestock={() => setRestocking(offer)}

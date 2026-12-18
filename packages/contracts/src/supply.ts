@@ -14,6 +14,7 @@ import { userRefSchema } from "./commerce";
 import { isoDateTimeSchema } from "./dates";
 import {
 	SUPPLY_CURRENCIES,
+	SUPPLY_LIMIT_PERIODS,
 	SUPPLY_MAX_DELIVERY_HOURS,
 	SUPPLY_MAX_LINE_QUANTITY,
 	SUPPLY_MAX_LINES,
@@ -23,6 +24,7 @@ import {
 	SUPPLY_OFFER_STATES,
 	SUPPLY_ORDER_STATUSES,
 	SUPPLY_PITCH_MAX,
+	SUPPLY_ROTATIONS,
 	SUPPLY_TITLE_MAX,
 } from "./supply-limits";
 
@@ -44,8 +46,13 @@ export const supplyItemLineSchema = z.object({
 export type SupplyItemLine = z.infer<typeof supplyItemLineSchema>;
 
 export const supplyOfferSchema = z.object({
-	/** Orders of this offer the viewer holds (queued or arrived); 0 signed out. */
+	/**
+	 * Orders of this offer the viewer holds (queued or arrived); with
+	 * `limitPeriod` "day", the orders of today (UTC). 0 signed out.
+	 */
 	bought: z.number().int(),
+	/** Usual price struck through on the card (daily deals); null = none. */
+	compareAtPrice: z.number().int().nullable(),
 	currency: z.enum(SUPPLY_CURRENCIES),
 	/** 0 = arrives at once. */
 	deliveryHours: z.number().int(),
@@ -54,9 +61,13 @@ export const supplyOfferSchema = z.object({
 	exclusive: z.boolean(),
 	id: z.string(),
 	items: z.array(supplyItemLineSchema),
+	/** "offer": `perPlayerLimit` for the whole sale; "day": per UTC day. */
+	limitPeriod: z.enum(SUPPLY_LIMIT_PERIODS),
 	perPlayerLimit: z.number().int().nullable(),
 	pitch: z.string(),
 	price: z.number().int(),
+	/** Put up by the daily rotation (drop or deal shelf); null = by staff. */
+	rotation: z.enum(SUPPLY_ROTATIONS).nullable(),
 	soldOutAt: z.string().nullable(),
 	sort: z.number().int(),
 	startsAt: z.string(),
@@ -103,6 +114,21 @@ export const supplyPageSchema = z.object({
 	/** Server clock, so countdowns do not depend on the browser's. */
 	now: z.string(),
 	offers: z.array(supplyOfferSchema),
+	/**
+	 * The daily rotation (00:00 UTC): which shelves are on and when the next
+	 * one opens. Today's picks are the offers with a `rotation`. null = both
+	 * shelves are off.
+	 */
+	rotation: z
+		.object({
+			/** The daily deals shelf is on. */
+			deals: z.boolean(),
+			/** The daily drop shelf is on. */
+			drop: z.boolean(),
+			/** The next rotation (next 00:00 UTC). */
+			nextAt: z.string(),
+		})
+		.nullable(),
 	/** The viewer's orders on the way; null when signed out. */
 	waiting: z
 		.object({
@@ -192,6 +218,8 @@ const offerTerms = {
 	/** null = no end. */
 	endsAt: isoDateTimeSchema.nullable(),
 	exclusive: z.boolean(),
+	/** What `perPlayerLimit` counts: the whole sale or one UTC day. */
+	limitPeriod: z.enum(SUPPLY_LIMIT_PERIODS),
 	/** null = no limit. */
 	perPlayerLimit: z.number().int().min(1).max(SUPPLY_MAX_PER_PLAYER).nullable(),
 	price: priceSchema,
@@ -203,6 +231,8 @@ export const supplyOfferCreateSchema = z.object({
 	...offerText,
 	...offerTerms,
 	currency: z.enum(SUPPLY_CURRENCIES),
+	/** Omit = "offer" (the limit counts the whole sale). */
+	limitPeriod: z.enum(SUPPLY_LIMIT_PERIODS).default("offer"),
 	items: z
 		.array(
 			z.object({

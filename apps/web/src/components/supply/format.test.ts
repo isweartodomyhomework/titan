@@ -2,12 +2,18 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	atLimit,
 	chargeLabel,
 	deliveryLabel,
 	durationLabel,
 	fromUtcInput,
 	hoursLabel,
+	limitLine,
+	limitReachedText,
 	linesLabel,
+	nextUtcMidnight,
+	orderBlock,
+	percentOff,
 	priceLabel,
 	stockPercent,
 	toUtcInput,
@@ -67,6 +73,73 @@ describe("supply format", () => {
 		expect(travelled(order, Date.parse("2027-03-04T11:00:00.000Z"))).toBe(0);
 		expect(travelled(order, Date.parse("2027-03-05T00:00:00.000Z"))).toBe(1);
 		expect(travelled({ ...order, deliverAt: order.orderedAt }, 0)).toBe(1);
+	});
+
+	test("a deal's percent off matches the server's rounded price", () => {
+		// The server charges round(shop price × (100 − d) / 100).
+		for (const d of [15, 20, 25, 30, 35, 40]) {
+			for (const shop of [4999, 12_345, 99_999]) {
+				const price = Math.round((shop * (100 - d)) / 100);
+				expect(percentOff(price, shop)).toBe(d);
+			}
+		}
+		expect(percentOff(450, null)).toBeNull();
+		expect(percentOff(450, 450)).toBeNull();
+		expect(percentOff(500, 450)).toBeNull();
+		expect(percentOff(450, 0)).toBeNull();
+		// A sliver off still reads as a discount.
+		expect(percentOff(9999, 10_000)).toBe(1);
+	});
+
+	test("the limit line says whether it resets daily", () => {
+		const offer = {
+			bought: 0,
+			limitPeriod: "offer",
+			perPlayerLimit: 1,
+		} as const;
+		expect(limitLine({ ...offer, perPlayerLimit: null })).toBeNull();
+		expect(limitLine(offer)).toBe("1 per player");
+		expect(limitLine({ ...offer, bought: 1, perPlayerLimit: 2 })).toBe(
+			"2 per player, you hold 1"
+		);
+		const daily = { ...offer, limitPeriod: "day", perPlayerLimit: 2 } as const;
+		expect(limitLine(daily)).toBe("2 per player a day, resets at 00:00 UTC");
+		expect(limitLine({ ...daily, bought: 1 })).toBe(
+			"2 per player a day, resets at 00:00 UTC. You ordered 1 today"
+		);
+	});
+
+	test("what stops an order", () => {
+		const offer = {
+			bought: 0,
+			limitPeriod: "offer",
+			perPlayerLimit: 2,
+			state: "live",
+		} as const;
+		expect(orderBlock(offer)).toBeNull();
+		expect(atLimit(offer)).toBe(false);
+		expect(atLimit({ ...offer, perPlayerLimit: null, bought: 9 })).toBe(false);
+		expect(orderBlock({ ...offer, bought: 2 })).toBe(limitReachedText("offer"));
+		expect(orderBlock({ ...offer, bought: 2, limitPeriod: "day" })).toContain(
+			"resets at 00:00 UTC"
+		);
+		expect(orderBlock({ ...offer, state: "sold_out" })).toContain("Sold out");
+		expect(orderBlock({ ...offer, state: "ended" })).toBe(
+			"This sale has ended."
+		);
+		expect(orderBlock({ ...offer, state: "scheduled" })).not.toBeNull();
+	});
+
+	test("daily limits start over at the next 00:00 UTC", () => {
+		expect(nextUtcMidnight("2026-12-19T13:45:00.000Z")).toBe(
+			"2026-12-20T00:00:00.000Z"
+		);
+		expect(nextUtcMidnight("2026-12-31T23:59:59.000Z")).toBe(
+			"2027-01-01T00:00:00.000Z"
+		);
+		expect(nextUtcMidnight("2026-12-20T00:00:00.000Z")).toBe(
+			"2026-12-21T00:00:00.000Z"
+		);
 	});
 
 	test("bundle lines and the UTC date field round trip", () => {

@@ -3,153 +3,112 @@
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { PackageCheckIcon, TruckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
+import { docsUrl } from "@/components/core/docs-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
-import { countLabel } from "@/lib/format";
-import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { BuyDialog } from "./buy-dialog";
+import { DailyShelves } from "./daily-shelves";
+import { splitDaily } from "./daily-split";
 import { useSupplyPage } from "./hooks";
 import { MyOrders } from "./my-orders";
-import { OfferCard } from "./offer-card";
+import { OfferGrid } from "./offer-grid";
+import { SectionTitle } from "./section-title";
 import { ExpPacksShelf, GiftsShelf, Shelf } from "./standing-shelves";
-import { TimeLeft } from "./time-left";
+import { ORDERS, WaitingStrip } from "./waiting-strip";
 
-const ORDERS = "/supply/orders" as Route;
+const DOCS = docsUrl("economy/supply-store") as Route;
 
 /** Limited by stock or by time, or only sold here: the Exclusives shelf. */
 const isExclusive = (offer: SupplyOffer) =>
 	offer.exclusive || offer.stock !== null || offer.endsAt !== null;
 
-/** The strip under the title: what is on its way to the player. */
-function WaitingStrip({
-	page,
-	signedIn,
-	onArrive,
-}: {
-	page: SupplyPage;
-	signedIn: boolean;
-	onArrive: () => void;
-}) {
-	if (!signedIn) {
-		return (
-			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3">
-				<p className="text-sm">
-					Anyone can look around. Sign in to order and to follow your
-					deliveries.
-				</p>
-				<Button
-					nativeButton={false}
-					render={<a href={steamSignInUrl("/supply")} />}
-					size="sm"
-				>
-					Sign in
-				</Button>
-			</div>
-		);
-	}
-	const { waiting } = page;
-	if (!waiting || waiting.count === 0) {
-		return (
-			<div className="flex items-center gap-3 rounded-xl bg-card px-4 py-3">
-				<PackageCheckIcon
-					aria-hidden
-					className="size-5 shrink-0 text-muted-foreground"
-				/>
-				<p className="text-sm">
-					Nothing is on its way to you. Orders you place show up here until they
-					arrive.
-				</p>
-			</div>
-		);
-	}
+function Intro() {
 	return (
-		<Link
-			className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-brand px-4 py-3 text-brand-foreground outline-none transition-colors hover:bg-brand/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-			href={ORDERS}
-		>
-			<TruckIcon aria-hidden className="size-5 shrink-0" />
-			<p className="font-semibold">
-				{countLabel(waiting.count, "order")} on the way
-				{waiting.nextDeliverAt ? (
-					<span className="font-normal">
-						, next in{" "}
-						<TimeLeft
-							doneLabel="a moment"
-							onDone={onArrive}
-							serverNow={page.now}
-							to={waiting.nextDeliverAt}
-						/>
-					</span>
-				) : null}
-			</p>
-			<span className="ml-auto text-sm underline underline-offset-4">
-				See my orders
-			</span>
-		</Link>
+		<>
+			Limited goods sold by Titan itself. You pay when you order, and the crate
+			arrives in your inventory at its delivery time.{" "}
+			<Link
+				className="font-medium text-brand-text underline-offset-2 hover:underline"
+				href={DOCS}
+			>
+				How the Supply Store works
+			</Link>
+		</>
 	);
 }
 
-function OfferGrid({
-	offers,
+/** The shelves under the daily ones: exclusives, then always in stock. */
+function Shelves({
 	page,
-	compact = false,
+	rest,
+	daily,
 	onOrder,
 	onExpire,
 }: {
-	offers: SupplyOffer[];
 	page: SupplyPage;
-	compact?: boolean;
+	rest: SupplyOffer[];
+	/** A daily shelf is shown above: no "nothing here" note for exclusives. */
+	daily: boolean;
 	onOrder: (offer: SupplyOffer) => void;
 	onExpire: () => void;
 }) {
+	const exclusives = rest.filter(isExclusive);
+	const standing = rest.filter((o) => !isExclusive(o));
 	return (
-		<div
-			className={
-				compact
-					? "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
-					: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-			}
-		>
-			{offers.map((offer, index) => (
-				<OfferCard
-					compact={compact}
-					key={offer.id}
-					offer={offer}
-					onExpire={onExpire}
-					onOrder={onOrder}
-					priority={!compact && index < 3}
-					serverNow={page.now}
-				/>
-			))}
-		</div>
-	);
-}
+		<>
+			{exclusives.length > 0 || !daily ? (
+				<section aria-labelledby="supply-exclusives" className="space-y-4">
+					<SectionTitle
+						id="supply-exclusives"
+						lead="Limited by stock or by time. Sold out and ended drops stay here for a day."
+						title="Exclusives"
+					/>
+					{exclusives.length > 0 ? (
+						<OfferGrid
+							offers={exclusives}
+							onExpire={onExpire}
+							onOrder={onOrder}
+							priority={!daily}
+							serverNow={page.now}
+						/>
+					) : (
+						<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+							No exclusive drops right now. The next one shows up here a week
+							before it opens.
+						</p>
+					)}
+				</section>
+			) : null}
 
-function SectionTitle({
-	id,
-	title,
-	lead,
-}: {
-	id: string;
-	title: string;
-	lead: string;
-}) {
-	return (
-		<div className="space-y-1">
-			<h2
-				className="font-display font-extrabold text-2xl uppercase leading-none"
-				id={id}
-			>
-				{title}
-			</h2>
-			<p className="max-w-prose text-muted-foreground text-sm">{lead}</p>
-		</div>
+			<section aria-labelledby="supply-standing" className="space-y-6">
+				<SectionTitle
+					id="supply-standing"
+					lead="No stock count and no end date."
+					title="Always in stock"
+				/>
+				{standing.length > 0 ? (
+					<Shelf
+						description="Standing orders from the Titan depot."
+						title="Supply goods"
+					>
+						<OfferGrid
+							compact
+							offers={standing}
+							onExpire={onExpire}
+							onOrder={onOrder}
+							serverNow={page.now}
+						/>
+					</Shelf>
+				) : null}
+				<ExpPacksShelf />
+				<GiftsShelf />
+			</section>
+		</>
 	);
 }
 
@@ -162,8 +121,7 @@ export function SupplyView({ initial }: { initial?: SupplyPage }) {
 	const reload = () => {
 		refetch();
 	};
-	const exclusives = page?.offers.filter(isExclusive) ?? [];
-	const standing = page?.offers.filter((o) => !isExclusive(o)) ?? [];
+	const split = page ? splitDaily(page) : null;
 	// Always the offer as the server last described it (price, stock, state).
 	const selected = page?.offers.find((o) => o.id === selectedId) ?? null;
 	const order = (offer: SupplyOffer) => setSelectedId(offer.id);
@@ -183,7 +141,7 @@ export function SupplyView({ initial }: { initial?: SupplyPage }) {
 						) : null
 					}
 					className="pb-0"
-					description="Limited goods sold by Titan itself. You pay when you order, and the crate arrives in your inventory at its delivery time."
+					description={<Intro />}
 					title="Supply Store"
 				/>
 				{page ? (
@@ -206,52 +164,21 @@ export function SupplyView({ initial }: { initial?: SupplyPage }) {
 				</div>
 			)}
 
-			{page ? (
+			{page && split ? (
 				<>
-					<section aria-labelledby="supply-exclusives" className="space-y-4">
-						<SectionTitle
-							id="supply-exclusives"
-							lead="Limited by stock or by time. Sold out and ended drops stay here for a day."
-							title="Exclusives"
-						/>
-						{exclusives.length > 0 ? (
-							<OfferGrid
-								offers={exclusives}
-								onExpire={reload}
-								onOrder={order}
-								page={page}
-							/>
-						) : (
-							<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-								No exclusive drops right now. The next one shows up here a week
-								before it opens.
-							</p>
-						)}
-					</section>
-
-					<section aria-labelledby="supply-standing" className="space-y-6">
-						<SectionTitle
-							id="supply-standing"
-							lead="No stock count and no end date."
-							title="Always in stock"
-						/>
-						{standing.length > 0 ? (
-							<Shelf
-								description="Standing orders from the Titan depot."
-								title="Supply goods"
-							>
-								<OfferGrid
-									compact
-									offers={standing}
-									onExpire={reload}
-									onOrder={order}
-									page={page}
-								/>
-							</Shelf>
-						) : null}
-						<ExpPacksShelf />
-						<GiftsShelf />
-					</section>
+					<DailyShelves
+						onExpire={reload}
+						onOrder={order}
+						page={page}
+						split={split}
+					/>
+					<Shelves
+						daily={Boolean(split.drop || split.deals)}
+						onExpire={reload}
+						onOrder={order}
+						page={page}
+						rest={split.rest}
+					/>
 
 					{signedIn ? (
 						<section aria-labelledby="supply-orders" className="space-y-4">

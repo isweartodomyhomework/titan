@@ -34168,6 +34168,6473 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/commerce/admin/supply/daily-drop": {
+			"get": {
+				"operationId": "get_api_commerce_admin_supply_daily_drop",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"day": {
+															"type": "string"
+														},
+														"endsAt": {
+															"type": "string"
+														},
+														"picks": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"quality": {
+																		"type": "string"
+																	},
+																	"type": {
+																		"type": "string"
+																	},
+																	"compareAtPrice": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"discount": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"drop",
+																			"deal"
+																		]
+																	},
+																	"offerId": {
+																		"type": "string"
+																	},
+																	"price": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"sold": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockRemaining": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockTotal": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"id",
+																	"image",
+																	"name",
+																	"quality",
+																	"type",
+																	"compareAtPrice",
+																	"discount",
+																	"kind",
+																	"offerId",
+																	"price",
+																	"sold",
+																	"stockRemaining",
+																	"stockTotal"
+																],
+																"additionalProperties": false
+															}
+														},
+														"startsAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"day",
+														"endsAt",
+														"picks",
+														"startsAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"endsAt": {
+														"type": "string"
+													},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																},
+																"compareAtPrice": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"discount": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"drop",
+																		"deal"
+																	]
+																},
+																"offerId": {
+																	"type": "string"
+																},
+																"price": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"sold": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockRemaining": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockTotal": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type",
+																"compareAtPrice",
+																"discount",
+																"kind",
+																"offerId",
+																"price",
+																"sold",
+																"stockRemaining",
+																"stockTotal"
+															],
+															"additionalProperties": false
+														}
+													},
+													"startsAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"day",
+													"endsAt",
+													"picks",
+													"startsAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextAt": {
+											"type": "string"
+										},
+										"now": {
+											"type": "string"
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"day",
+													"pins",
+													"skips"
+												],
+												"additionalProperties": false
+											}
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"image": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"quality": {
+														"type": "string"
+													},
+													"type": {
+														"type": "string"
+													},
+													"addedAt": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"lastDropDay": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"marketValue": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"price": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"weight": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"id",
+													"image",
+													"name",
+													"quality",
+													"type",
+													"addedAt",
+													"blocked",
+													"lastDropDay",
+													"marketValue",
+													"price",
+													"weight"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"deals": {
+													"type": "object",
+													"properties": {
+														"enabled": {
+															"type": "boolean"
+														},
+														"maxDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"maxCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"maxItemPrice": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000000
+														},
+														"maxStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"minDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"minCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"minStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"perPlayerLimit": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														},
+														"topPercent": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														}
+													},
+													"required": [
+														"enabled",
+														"maxDiscount",
+														"maxCount",
+														"maxItemPrice",
+														"maxStock",
+														"minDiscount",
+														"minCount",
+														"minStock",
+														"perPlayerLimit",
+														"topPercent"
+													],
+													"additionalProperties": false
+												},
+												"enabled": {
+													"type": "boolean"
+												},
+												"markupPercent": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 300
+												},
+												"maxCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"minCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"perPlayerLimit": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 100
+												},
+												"rarities": {
+													"type": "object",
+													"properties": {
+														"Uncommon": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Rare": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Epic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Legendary": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Mythic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Holy": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Divine": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Grand": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Sacred": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Exotic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Corrupted": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Lost": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"Uncommon",
+														"Rare",
+														"Epic",
+														"Legendary",
+														"Mythic",
+														"Holy",
+														"Divine",
+														"Grand",
+														"Sacred",
+														"Exotic",
+														"Corrupted",
+														"Lost"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"deals",
+												"enabled",
+												"markupPercent",
+												"maxCount",
+												"minCount",
+												"perPlayerLimit",
+												"rarities"
+											],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"current",
+										"history",
+										"nextAt",
+										"now",
+										"plans",
+										"pool",
+										"settings",
+										"today"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Supply Store daily rotation: settings, pool, plans, history",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/commerce/admin/supply/daily-drop/items": {
+			"get": {
+				"operationId": "get_api_commerce_admin_supply_daily_drop_items",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"image": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"quality": {
+														"type": "string"
+													},
+													"type": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"dealBlock": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"inPool": {
+														"type": "boolean"
+													},
+													"price": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"id",
+													"image",
+													"name",
+													"quality",
+													"type",
+													"blocked",
+													"dealBlock",
+													"inPool",
+													"price"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Items staff may add to the drop pool or pin as a deal",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {
+							"default": "",
+							"type": "string",
+							"maxLength": 100
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/commerce/admin/supply/daily-drop/plans/{day}": {
+			"put": {
+				"operationId": "put_api_commerce_admin_supply_daily_drop_plans_day",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"day": {
+															"type": "string"
+														},
+														"endsAt": {
+															"type": "string"
+														},
+														"picks": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"quality": {
+																		"type": "string"
+																	},
+																	"type": {
+																		"type": "string"
+																	},
+																	"compareAtPrice": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"discount": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"drop",
+																			"deal"
+																		]
+																	},
+																	"offerId": {
+																		"type": "string"
+																	},
+																	"price": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"sold": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockRemaining": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockTotal": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"id",
+																	"image",
+																	"name",
+																	"quality",
+																	"type",
+																	"compareAtPrice",
+																	"discount",
+																	"kind",
+																	"offerId",
+																	"price",
+																	"sold",
+																	"stockRemaining",
+																	"stockTotal"
+																],
+																"additionalProperties": false
+															}
+														},
+														"startsAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"day",
+														"endsAt",
+														"picks",
+														"startsAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"endsAt": {
+														"type": "string"
+													},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																},
+																"compareAtPrice": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"discount": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"drop",
+																		"deal"
+																	]
+																},
+																"offerId": {
+																	"type": "string"
+																},
+																"price": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"sold": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockRemaining": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockTotal": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type",
+																"compareAtPrice",
+																"discount",
+																"kind",
+																"offerId",
+																"price",
+																"sold",
+																"stockRemaining",
+																"stockTotal"
+															],
+															"additionalProperties": false
+														}
+													},
+													"startsAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"day",
+													"endsAt",
+													"picks",
+													"startsAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextAt": {
+											"type": "string"
+										},
+										"now": {
+											"type": "string"
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"day",
+													"pins",
+													"skips"
+												],
+												"additionalProperties": false
+											}
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"image": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"quality": {
+														"type": "string"
+													},
+													"type": {
+														"type": "string"
+													},
+													"addedAt": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"lastDropDay": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"marketValue": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"price": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"weight": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"id",
+													"image",
+													"name",
+													"quality",
+													"type",
+													"addedAt",
+													"blocked",
+													"lastDropDay",
+													"marketValue",
+													"price",
+													"weight"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"deals": {
+													"type": "object",
+													"properties": {
+														"enabled": {
+															"type": "boolean"
+														},
+														"maxDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"maxCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"maxItemPrice": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000000
+														},
+														"maxStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"minDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"minCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"minStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"perPlayerLimit": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														},
+														"topPercent": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														}
+													},
+													"required": [
+														"enabled",
+														"maxDiscount",
+														"maxCount",
+														"maxItemPrice",
+														"maxStock",
+														"minDiscount",
+														"minCount",
+														"minStock",
+														"perPlayerLimit",
+														"topPercent"
+													],
+													"additionalProperties": false
+												},
+												"enabled": {
+													"type": "boolean"
+												},
+												"markupPercent": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 300
+												},
+												"maxCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"minCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"perPlayerLimit": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 100
+												},
+												"rarities": {
+													"type": "object",
+													"properties": {
+														"Uncommon": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Rare": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Epic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Legendary": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Mythic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Holy": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Divine": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Grand": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Sacred": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Exotic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Corrupted": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Lost": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"Uncommon",
+														"Rare",
+														"Epic",
+														"Legendary",
+														"Mythic",
+														"Holy",
+														"Divine",
+														"Grand",
+														"Sacred",
+														"Exotic",
+														"Corrupted",
+														"Lost"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"deals",
+												"enabled",
+												"markupPercent",
+												"maxCount",
+												"minCount",
+												"perPlayerLimit",
+												"rarities"
+											],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"current",
+										"history",
+										"nextAt",
+										"now",
+										"plans",
+										"pool",
+										"settings",
+										"today"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PLAN_DAY_OUT_OF_RANGE`; `NOT_PINNABLE`",
+						"x-error-codes": [
+							"PLAN_DAY_OUT_OF_RANGE",
+							"NOT_PINNABLE"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ROTATION_DONE`",
+						"x-error-codes": [
+							"ROTATION_DONE"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Pin or skip items on one day of the daily rotation",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "day",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"pins": {
+										"maxItems": 8,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{24}$"
+										}
+									},
+									"skips": {
+										"maxItems": 8,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{24}$"
+										}
+									}
+								},
+								"required": [
+									"pins",
+									"skips"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/commerce/admin/supply/daily-drop/pool": {
+			"post": {
+				"operationId": "post_api_commerce_admin_supply_daily_drop_pool",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"day": {
+															"type": "string"
+														},
+														"endsAt": {
+															"type": "string"
+														},
+														"picks": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"quality": {
+																		"type": "string"
+																	},
+																	"type": {
+																		"type": "string"
+																	},
+																	"compareAtPrice": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"discount": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"drop",
+																			"deal"
+																		]
+																	},
+																	"offerId": {
+																		"type": "string"
+																	},
+																	"price": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"sold": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockRemaining": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockTotal": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"id",
+																	"image",
+																	"name",
+																	"quality",
+																	"type",
+																	"compareAtPrice",
+																	"discount",
+																	"kind",
+																	"offerId",
+																	"price",
+																	"sold",
+																	"stockRemaining",
+																	"stockTotal"
+																],
+																"additionalProperties": false
+															}
+														},
+														"startsAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"day",
+														"endsAt",
+														"picks",
+														"startsAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"endsAt": {
+														"type": "string"
+													},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																},
+																"compareAtPrice": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"discount": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"drop",
+																		"deal"
+																	]
+																},
+																"offerId": {
+																	"type": "string"
+																},
+																"price": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"sold": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockRemaining": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockTotal": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type",
+																"compareAtPrice",
+																"discount",
+																"kind",
+																"offerId",
+																"price",
+																"sold",
+																"stockRemaining",
+																"stockTotal"
+															],
+															"additionalProperties": false
+														}
+													},
+													"startsAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"day",
+													"endsAt",
+													"picks",
+													"startsAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextAt": {
+											"type": "string"
+										},
+										"now": {
+											"type": "string"
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"day",
+													"pins",
+													"skips"
+												],
+												"additionalProperties": false
+											}
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"image": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"quality": {
+														"type": "string"
+													},
+													"type": {
+														"type": "string"
+													},
+													"addedAt": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"lastDropDay": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"marketValue": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"price": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"weight": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"id",
+													"image",
+													"name",
+													"quality",
+													"type",
+													"addedAt",
+													"blocked",
+													"lastDropDay",
+													"marketValue",
+													"price",
+													"weight"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"deals": {
+													"type": "object",
+													"properties": {
+														"enabled": {
+															"type": "boolean"
+														},
+														"maxDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"maxCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"maxItemPrice": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000000
+														},
+														"maxStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"minDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"minCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"minStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"perPlayerLimit": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														},
+														"topPercent": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														}
+													},
+													"required": [
+														"enabled",
+														"maxDiscount",
+														"maxCount",
+														"maxItemPrice",
+														"maxStock",
+														"minDiscount",
+														"minCount",
+														"minStock",
+														"perPlayerLimit",
+														"topPercent"
+													],
+													"additionalProperties": false
+												},
+												"enabled": {
+													"type": "boolean"
+												},
+												"markupPercent": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 300
+												},
+												"maxCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"minCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"perPlayerLimit": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 100
+												},
+												"rarities": {
+													"type": "object",
+													"properties": {
+														"Uncommon": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Rare": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Epic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Legendary": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Mythic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Holy": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Divine": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Grand": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Sacred": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Exotic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Corrupted": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Lost": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"Uncommon",
+														"Rare",
+														"Epic",
+														"Legendary",
+														"Mythic",
+														"Holy",
+														"Divine",
+														"Grand",
+														"Sacred",
+														"Exotic",
+														"Corrupted",
+														"Lost"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"deals",
+												"enabled",
+												"markupPercent",
+												"maxCount",
+												"minCount",
+												"perPlayerLimit",
+												"rarities"
+											],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"current",
+										"history",
+										"nextAt",
+										"now",
+										"plans",
+										"pool",
+										"settings",
+										"today"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_DROPPABLE`",
+						"x-error-codes": [
+							"NOT_DROPPABLE"
+						]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`POOL_FULL`",
+						"x-error-codes": [
+							"POOL_FULL"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Add items to the daily drop pool",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"itemIds": {
+										"minItems": 1,
+										"maxItems": 50,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{24}$"
+										}
+									}
+								},
+								"required": [
+									"itemIds"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/commerce/admin/supply/daily-drop/pool/{itemId}": {
+			"delete": {
+				"operationId": "delete_api_commerce_admin_supply_daily_drop_pool_itemId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"day": {
+															"type": "string"
+														},
+														"endsAt": {
+															"type": "string"
+														},
+														"picks": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"quality": {
+																		"type": "string"
+																	},
+																	"type": {
+																		"type": "string"
+																	},
+																	"compareAtPrice": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"discount": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"drop",
+																			"deal"
+																		]
+																	},
+																	"offerId": {
+																		"type": "string"
+																	},
+																	"price": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"sold": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockRemaining": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockTotal": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"id",
+																	"image",
+																	"name",
+																	"quality",
+																	"type",
+																	"compareAtPrice",
+																	"discount",
+																	"kind",
+																	"offerId",
+																	"price",
+																	"sold",
+																	"stockRemaining",
+																	"stockTotal"
+																],
+																"additionalProperties": false
+															}
+														},
+														"startsAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"day",
+														"endsAt",
+														"picks",
+														"startsAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"endsAt": {
+														"type": "string"
+													},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																},
+																"compareAtPrice": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"discount": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"drop",
+																		"deal"
+																	]
+																},
+																"offerId": {
+																	"type": "string"
+																},
+																"price": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"sold": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockRemaining": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockTotal": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type",
+																"compareAtPrice",
+																"discount",
+																"kind",
+																"offerId",
+																"price",
+																"sold",
+																"stockRemaining",
+																"stockTotal"
+															],
+															"additionalProperties": false
+														}
+													},
+													"startsAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"day",
+													"endsAt",
+													"picks",
+													"startsAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextAt": {
+											"type": "string"
+										},
+										"now": {
+											"type": "string"
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"day",
+													"pins",
+													"skips"
+												],
+												"additionalProperties": false
+											}
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"image": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"quality": {
+														"type": "string"
+													},
+													"type": {
+														"type": "string"
+													},
+													"addedAt": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"lastDropDay": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"marketValue": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"price": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"weight": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"id",
+													"image",
+													"name",
+													"quality",
+													"type",
+													"addedAt",
+													"blocked",
+													"lastDropDay",
+													"marketValue",
+													"price",
+													"weight"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"deals": {
+													"type": "object",
+													"properties": {
+														"enabled": {
+															"type": "boolean"
+														},
+														"maxDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"maxCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"maxItemPrice": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000000
+														},
+														"maxStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"minDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"minCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"minStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"perPlayerLimit": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														},
+														"topPercent": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														}
+													},
+													"required": [
+														"enabled",
+														"maxDiscount",
+														"maxCount",
+														"maxItemPrice",
+														"maxStock",
+														"minDiscount",
+														"minCount",
+														"minStock",
+														"perPlayerLimit",
+														"topPercent"
+													],
+													"additionalProperties": false
+												},
+												"enabled": {
+													"type": "boolean"
+												},
+												"markupPercent": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 300
+												},
+												"maxCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"minCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"perPlayerLimit": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 100
+												},
+												"rarities": {
+													"type": "object",
+													"properties": {
+														"Uncommon": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Rare": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Epic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Legendary": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Mythic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Holy": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Divine": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Grand": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Sacred": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Exotic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Corrupted": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Lost": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"Uncommon",
+														"Rare",
+														"Epic",
+														"Legendary",
+														"Mythic",
+														"Holy",
+														"Divine",
+														"Grand",
+														"Sacred",
+														"Exotic",
+														"Corrupted",
+														"Lost"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"deals",
+												"enabled",
+												"markupPercent",
+												"maxCount",
+												"minCount",
+												"perPlayerLimit",
+												"rarities"
+											],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"current",
+										"history",
+										"nextAt",
+										"now",
+										"plans",
+										"pool",
+										"settings",
+										"today"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_IN_POOL`",
+						"x-error-codes": [
+							"NOT_IN_POOL"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Take an item out of the daily drop pool",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "itemId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			},
+			"patch": {
+				"operationId": "patch_api_commerce_admin_supply_daily_drop_pool_itemId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"day": {
+															"type": "string"
+														},
+														"endsAt": {
+															"type": "string"
+														},
+														"picks": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"quality": {
+																		"type": "string"
+																	},
+																	"type": {
+																		"type": "string"
+																	},
+																	"compareAtPrice": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"discount": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"drop",
+																			"deal"
+																		]
+																	},
+																	"offerId": {
+																		"type": "string"
+																	},
+																	"price": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"sold": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockRemaining": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockTotal": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"id",
+																	"image",
+																	"name",
+																	"quality",
+																	"type",
+																	"compareAtPrice",
+																	"discount",
+																	"kind",
+																	"offerId",
+																	"price",
+																	"sold",
+																	"stockRemaining",
+																	"stockTotal"
+																],
+																"additionalProperties": false
+															}
+														},
+														"startsAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"day",
+														"endsAt",
+														"picks",
+														"startsAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"endsAt": {
+														"type": "string"
+													},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																},
+																"compareAtPrice": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"discount": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"drop",
+																		"deal"
+																	]
+																},
+																"offerId": {
+																	"type": "string"
+																},
+																"price": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"sold": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockRemaining": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockTotal": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type",
+																"compareAtPrice",
+																"discount",
+																"kind",
+																"offerId",
+																"price",
+																"sold",
+																"stockRemaining",
+																"stockTotal"
+															],
+															"additionalProperties": false
+														}
+													},
+													"startsAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"day",
+													"endsAt",
+													"picks",
+													"startsAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextAt": {
+											"type": "string"
+										},
+										"now": {
+											"type": "string"
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"day",
+													"pins",
+													"skips"
+												],
+												"additionalProperties": false
+											}
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"image": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"quality": {
+														"type": "string"
+													},
+													"type": {
+														"type": "string"
+													},
+													"addedAt": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"lastDropDay": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"marketValue": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"price": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"weight": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"id",
+													"image",
+													"name",
+													"quality",
+													"type",
+													"addedAt",
+													"blocked",
+													"lastDropDay",
+													"marketValue",
+													"price",
+													"weight"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"deals": {
+													"type": "object",
+													"properties": {
+														"enabled": {
+															"type": "boolean"
+														},
+														"maxDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"maxCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"maxItemPrice": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000000
+														},
+														"maxStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"minDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"minCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"minStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"perPlayerLimit": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														},
+														"topPercent": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														}
+													},
+													"required": [
+														"enabled",
+														"maxDiscount",
+														"maxCount",
+														"maxItemPrice",
+														"maxStock",
+														"minDiscount",
+														"minCount",
+														"minStock",
+														"perPlayerLimit",
+														"topPercent"
+													],
+													"additionalProperties": false
+												},
+												"enabled": {
+													"type": "boolean"
+												},
+												"markupPercent": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 300
+												},
+												"maxCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"minCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"perPlayerLimit": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 100
+												},
+												"rarities": {
+													"type": "object",
+													"properties": {
+														"Uncommon": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Rare": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Epic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Legendary": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Mythic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Holy": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Divine": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Grand": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Sacred": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Exotic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Corrupted": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Lost": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"Uncommon",
+														"Rare",
+														"Epic",
+														"Legendary",
+														"Mythic",
+														"Holy",
+														"Divine",
+														"Grand",
+														"Sacred",
+														"Exotic",
+														"Corrupted",
+														"Lost"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"deals",
+												"enabled",
+												"markupPercent",
+												"maxCount",
+												"minCount",
+												"perPlayerLimit",
+												"rarities"
+											],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"current",
+										"history",
+										"nextAt",
+										"now",
+										"plans",
+										"pool",
+										"settings",
+										"today"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`NOT_IN_POOL`",
+						"x-error-codes": [
+							"NOT_IN_POOL"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Set the weight of a daily drop pool item",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "itemId",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"weight": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 1000
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"weight"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/commerce/admin/supply/daily-drop/settings": {
+			"put": {
+				"operationId": "put_api_commerce_admin_supply_daily_drop_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"day": {
+															"type": "string"
+														},
+														"endsAt": {
+															"type": "string"
+														},
+														"picks": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"image": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"quality": {
+																		"type": "string"
+																	},
+																	"type": {
+																		"type": "string"
+																	},
+																	"compareAtPrice": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"discount": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"kind": {
+																		"type": "string",
+																		"enum": [
+																			"drop",
+																			"deal"
+																		]
+																	},
+																	"offerId": {
+																		"type": "string"
+																	},
+																	"price": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"sold": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockRemaining": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"stockTotal": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"id",
+																	"image",
+																	"name",
+																	"quality",
+																	"type",
+																	"compareAtPrice",
+																	"discount",
+																	"kind",
+																	"offerId",
+																	"price",
+																	"sold",
+																	"stockRemaining",
+																	"stockTotal"
+																],
+																"additionalProperties": false
+															}
+														},
+														"startsAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"day",
+														"endsAt",
+														"picks",
+														"startsAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"endsAt": {
+														"type": "string"
+													},
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																},
+																"compareAtPrice": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"discount": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"kind": {
+																	"type": "string",
+																	"enum": [
+																		"drop",
+																		"deal"
+																	]
+																},
+																"offerId": {
+																	"type": "string"
+																},
+																"price": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"sold": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockRemaining": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"stockTotal": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type",
+																"compareAtPrice",
+																"discount",
+																"kind",
+																"offerId",
+																"price",
+																"sold",
+																"stockRemaining",
+																"stockTotal"
+															],
+															"additionalProperties": false
+														}
+													},
+													"startsAt": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"day",
+													"endsAt",
+													"picks",
+													"startsAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextAt": {
+											"type": "string"
+										},
+										"now": {
+											"type": "string"
+										},
+										"plans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"day": {
+														"type": "string"
+													},
+													"pins": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													},
+													"skips": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"image": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"quality": {
+																	"type": "string"
+																},
+																"type": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"image",
+																"name",
+																"quality",
+																"type"
+															],
+															"additionalProperties": false
+														}
+													}
+												},
+												"required": [
+													"day",
+													"pins",
+													"skips"
+												],
+												"additionalProperties": false
+											}
+										},
+										"pool": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"image": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"quality": {
+														"type": "string"
+													},
+													"type": {
+														"type": "string"
+													},
+													"addedAt": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"lastDropDay": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"marketValue": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"price": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"weight": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"id",
+													"image",
+													"name",
+													"quality",
+													"type",
+													"addedAt",
+													"blocked",
+													"lastDropDay",
+													"marketValue",
+													"price",
+													"weight"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "object",
+											"properties": {
+												"deals": {
+													"type": "object",
+													"properties": {
+														"enabled": {
+															"type": "boolean"
+														},
+														"maxDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"maxCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"maxItemPrice": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000000
+														},
+														"maxStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"minDiscount": {
+															"type": "integer",
+															"minimum": 5,
+															"maximum": 90
+														},
+														"minCount": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 8
+														},
+														"minStock": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 10000
+														},
+														"perPlayerLimit": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														},
+														"topPercent": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100
+														}
+													},
+													"required": [
+														"enabled",
+														"maxDiscount",
+														"maxCount",
+														"maxItemPrice",
+														"maxStock",
+														"minDiscount",
+														"minCount",
+														"minStock",
+														"perPlayerLimit",
+														"topPercent"
+													],
+													"additionalProperties": false
+												},
+												"enabled": {
+													"type": "boolean"
+												},
+												"markupPercent": {
+													"type": "integer",
+													"minimum": 100,
+													"maximum": 300
+												},
+												"maxCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"minCount": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 8
+												},
+												"perPlayerLimit": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 100
+												},
+												"rarities": {
+													"type": "object",
+													"properties": {
+														"Uncommon": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Rare": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Epic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Legendary": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Mythic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Holy": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Divine": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Grand": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Sacred": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Exotic": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Corrupted": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														},
+														"Lost": {
+															"type": "object",
+															"properties": {
+																"floorPrice": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 100000000
+																},
+																"stock": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 10000
+																},
+																"weight": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 1000
+																}
+															},
+															"required": [
+																"floorPrice",
+																"stock",
+																"weight"
+															],
+															"additionalProperties": false
+														}
+													},
+													"required": [
+														"Uncommon",
+														"Rare",
+														"Epic",
+														"Legendary",
+														"Mythic",
+														"Holy",
+														"Divine",
+														"Grand",
+														"Sacred",
+														"Exotic",
+														"Corrupted",
+														"Lost"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"deals",
+												"enabled",
+												"markupPercent",
+												"maxCount",
+												"minCount",
+												"perPlayerLimit",
+												"rarities"
+											],
+											"additionalProperties": false
+										},
+										"today": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"current",
+										"history",
+										"nextAt",
+										"now",
+										"plans",
+										"pool",
+										"settings",
+										"today"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Change the settings of the daily drop and the daily deals",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"deals": {
+										"type": "object",
+										"properties": {
+											"enabled": {
+												"type": "boolean"
+											},
+											"maxDiscount": {
+												"type": "integer",
+												"minimum": 5,
+												"maximum": 90
+											},
+											"maxCount": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 8
+											},
+											"maxItemPrice": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000000
+											},
+											"maxStock": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 10000
+											},
+											"minDiscount": {
+												"type": "integer",
+												"minimum": 5,
+												"maximum": 90
+											},
+											"minCount": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 8
+											},
+											"minStock": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 10000
+											},
+											"perPlayerLimit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100
+											},
+											"topPercent": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100
+											}
+										},
+										"required": [
+											"enabled",
+											"maxDiscount",
+											"maxCount",
+											"maxItemPrice",
+											"maxStock",
+											"minDiscount",
+											"minCount",
+											"minStock",
+											"perPlayerLimit",
+											"topPercent"
+										],
+										"additionalProperties": false
+									},
+									"enabled": {
+										"type": "boolean"
+									},
+									"markupPercent": {
+										"type": "integer",
+										"minimum": 100,
+										"maximum": 300
+									},
+									"maxCount": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 8
+									},
+									"minCount": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 8
+									},
+									"perPlayerLimit": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 100
+									},
+									"rarities": {
+										"type": "object",
+										"properties": {
+											"Uncommon": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Rare": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Epic": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Legendary": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Mythic": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Holy": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Divine": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Grand": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Sacred": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Exotic": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Corrupted": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											},
+											"Lost": {
+												"type": "object",
+												"properties": {
+													"floorPrice": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000000
+													},
+													"stock": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 10000
+													},
+													"weight": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 1000
+													}
+												},
+												"required": [
+													"floorPrice",
+													"stock",
+													"weight"
+												]
+											}
+										},
+										"required": [
+											"Uncommon",
+											"Rare",
+											"Epic",
+											"Legendary",
+											"Mythic",
+											"Holy",
+											"Divine",
+											"Grand",
+											"Sacred",
+											"Exotic",
+											"Corrupted",
+											"Lost"
+										]
+									}
+								},
+								"required": [
+									"deals",
+									"enabled",
+									"markupPercent",
+									"maxCount",
+									"minCount",
+									"perPlayerLimit",
+									"rarities"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/commerce/admin/supply/items": {
 			"get": {
 				"operationId": "get_api_commerce_admin_supply_items",
@@ -34295,6 +40762,18 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"compareAtPrice": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
 													"currency": {
 														"type": "string",
 														"enum": [
@@ -34356,6 +40835,13 @@
 															"additionalProperties": false
 														}
 													},
+													"limitPeriod": {
+														"type": "string",
+														"enum": [
+															"offer",
+															"day"
+														]
+													},
 													"perPlayerLimit": {
 														"anyOf": [
 															{
@@ -34375,6 +40861,20 @@
 														"type": "integer",
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
+													},
+													"rotation": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": [
+																	"drop",
+																	"deal"
+																]
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"soldOutAt": {
 														"type": [
@@ -34443,15 +40943,18 @@
 												},
 												"required": [
 													"bought",
+													"compareAtPrice",
 													"currency",
 													"deliveryHours",
 													"endsAt",
 													"exclusive",
 													"id",
 													"items",
+													"limitPeriod",
 													"perPlayerLimit",
 													"pitch",
 													"price",
+													"rotation",
 													"soldOutAt",
 													"sort",
 													"startsAt",
@@ -34594,6 +41097,18 @@
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
 										},
+										"compareAtPrice": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"currency": {
 											"type": "string",
 											"enum": [
@@ -34655,6 +41170,13 @@
 												"additionalProperties": false
 											}
 										},
+										"limitPeriod": {
+											"type": "string",
+											"enum": [
+												"offer",
+												"day"
+											]
+										},
 										"perPlayerLimit": {
 											"anyOf": [
 												{
@@ -34674,6 +41196,20 @@
 											"type": "integer",
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
+										},
+										"rotation": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"drop",
+														"deal"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"soldOutAt": {
 											"type": [
@@ -34742,15 +41278,18 @@
 									},
 									"required": [
 										"bought",
+										"compareAtPrice",
 										"currency",
 										"deliveryHours",
 										"endsAt",
 										"exclusive",
 										"id",
 										"items",
+										"limitPeriod",
 										"perPlayerLimit",
 										"pitch",
 										"price",
+										"rotation",
 										"soldOutAt",
 										"sort",
 										"startsAt",
@@ -34893,6 +41432,14 @@
 									"exclusive": {
 										"type": "boolean"
 									},
+									"limitPeriod": {
+										"default": "offer",
+										"type": "string",
+										"enum": [
+											"offer",
+											"day"
+										]
+									},
 									"perPlayerLimit": {
 										"anyOf": [
 											{
@@ -35020,6 +41567,18 @@
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
 										},
+										"compareAtPrice": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"currency": {
 											"type": "string",
 											"enum": [
@@ -35081,6 +41640,13 @@
 												"additionalProperties": false
 											}
 										},
+										"limitPeriod": {
+											"type": "string",
+											"enum": [
+												"offer",
+												"day"
+											]
+										},
 										"perPlayerLimit": {
 											"anyOf": [
 												{
@@ -35100,6 +41666,20 @@
 											"type": "integer",
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
+										},
+										"rotation": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"drop",
+														"deal"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"soldOutAt": {
 											"type": [
@@ -35168,15 +41748,18 @@
 									},
 									"required": [
 										"bought",
+										"compareAtPrice",
 										"currency",
 										"deliveryHours",
 										"endsAt",
 										"exclusive",
 										"id",
 										"items",
+										"limitPeriod",
 										"perPlayerLimit",
 										"pitch",
 										"price",
+										"rotation",
 										"soldOutAt",
 										"sort",
 										"startsAt",
@@ -35328,6 +41911,13 @@
 									"exclusive": {
 										"type": "boolean"
 									},
+									"limitPeriod": {
+										"type": "string",
+										"enum": [
+											"offer",
+											"day"
+										]
+									},
 									"perPlayerLimit": {
 										"anyOf": [
 											{
@@ -35393,6 +41983,18 @@
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
 										},
+										"compareAtPrice": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"currency": {
 											"type": "string",
 											"enum": [
@@ -35454,6 +42056,13 @@
 												"additionalProperties": false
 											}
 										},
+										"limitPeriod": {
+											"type": "string",
+											"enum": [
+												"offer",
+												"day"
+											]
+										},
 										"perPlayerLimit": {
 											"anyOf": [
 												{
@@ -35473,6 +42082,20 @@
 											"type": "integer",
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
+										},
+										"rotation": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"drop",
+														"deal"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"soldOutAt": {
 											"type": [
@@ -35541,15 +42164,18 @@
 									},
 									"required": [
 										"bought",
+										"compareAtPrice",
 										"currency",
 										"deliveryHours",
 										"endsAt",
 										"exclusive",
 										"id",
 										"items",
+										"limitPeriod",
 										"perPlayerLimit",
 										"pitch",
 										"price",
+										"rotation",
 										"soldOutAt",
 										"sort",
 										"startsAt",
@@ -35700,6 +42326,18 @@
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
 										},
+										"compareAtPrice": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"currency": {
 											"type": "string",
 											"enum": [
@@ -35761,6 +42399,13 @@
 												"additionalProperties": false
 											}
 										},
+										"limitPeriod": {
+											"type": "string",
+											"enum": [
+												"offer",
+												"day"
+											]
+										},
 										"perPlayerLimit": {
 											"anyOf": [
 												{
@@ -35780,6 +42425,20 @@
 											"type": "integer",
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
+										},
+										"rotation": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"drop",
+														"deal"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"soldOutAt": {
 											"type": [
@@ -35848,15 +42507,18 @@
 									},
 									"required": [
 										"bought",
+										"compareAtPrice",
 										"currency",
 										"deliveryHours",
 										"endsAt",
 										"exclusive",
 										"id",
 										"items",
+										"limitPeriod",
 										"perPlayerLimit",
 										"pitch",
 										"price",
+										"rotation",
 										"soldOutAt",
 										"sort",
 										"startsAt",
@@ -36291,7 +42953,7 @@
 				"tags": [
 					"commerce"
 				],
-				"summary": "Supply orders, by status and player",
+				"summary": "Supply orders, by status, player and offer",
 				"parameters": [
 					{
 						"in": "query",
@@ -36313,6 +42975,15 @@
 							"type": "integer",
 							"minimum": 1,
 							"maximum": 10000
+						}
+					},
+					{
+						"in": "query",
+						"name": "offerId",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
 						}
 					},
 					{
@@ -41811,6 +48482,18 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"compareAtPrice": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
 													"currency": {
 														"type": "string",
 														"enum": [
@@ -41872,6 +48555,13 @@
 															"additionalProperties": false
 														}
 													},
+													"limitPeriod": {
+														"type": "string",
+														"enum": [
+															"offer",
+															"day"
+														]
+													},
 													"perPlayerLimit": {
 														"anyOf": [
 															{
@@ -41891,6 +48581,20 @@
 														"type": "integer",
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
+													},
+													"rotation": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": [
+																	"drop",
+																	"deal"
+																]
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"soldOutAt": {
 														"type": [
@@ -41948,15 +48652,18 @@
 												},
 												"required": [
 													"bought",
+													"compareAtPrice",
 													"currency",
 													"deliveryHours",
 													"endsAt",
 													"exclusive",
 													"id",
 													"items",
+													"limitPeriod",
 													"perPlayerLimit",
 													"pitch",
 													"price",
+													"rotation",
 													"soldOutAt",
 													"sort",
 													"startsAt",
@@ -41966,6 +48673,33 @@
 												],
 												"additionalProperties": false
 											}
+										},
+										"rotation": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"deals": {
+															"type": "boolean"
+														},
+														"drop": {
+															"type": "boolean"
+														},
+														"nextAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"deals",
+														"drop",
+														"nextAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"waiting": {
 											"anyOf": [
@@ -41999,6 +48733,7 @@
 									"required": [
 										"now",
 										"offers",
+										"rotation",
 										"waiting"
 									],
 									"additionalProperties": false

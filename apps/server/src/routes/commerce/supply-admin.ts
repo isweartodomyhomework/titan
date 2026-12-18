@@ -8,8 +8,10 @@
 // POST  /offers/:id/end      { reason }  end the sale now
 // POST  /offers/:id/restock  { amount, reason }
 // GET   /items?q=                        item search of the offer form
-// GET   /orders?status&player&page&limit order queue
+// GET   /orders?status&player&offerId&page&limit  order queue (offerId:
+//                                        the buyers of one offer)
 // POST  /orders/:id/:action  { reason }  deliver | fail | refund
+// /daily-drop/*                          the daily rotation: ./supply-daily-drop.ts
 import { hasRole } from "@hype/auth";
 import { staffReasonSchema } from "@hype/contracts/admin";
 import {
@@ -56,6 +58,7 @@ import {
 	actOnOrder,
 	listAdminOrders,
 } from "../../services/commerce/supply/order-admin";
+import { supplyDailyDropRoutes } from "./supply-daily-drop";
 
 const TAGS = ["commerce"];
 const idParam = z.object({ id: objectId });
@@ -189,12 +192,13 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 		"/orders",
 		describe({
 			response: supplyAdminOrdersSchema,
-			summary: "Supply orders, by status and player",
+			summary: "Supply orders, by status, player and offer",
 			tags: TAGS,
 		}),
 		validate(
 			"query",
 			pageQuerySchema.extend({
+				offerId: objectId.optional(),
 				player: z.string().trim().max(64).optional(),
 				status: z.enum(SUPPLY_ORDER_STATUSES).optional(),
 			})
@@ -204,6 +208,7 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 			return c.json(
 				await listAdminOrders({
 					...parsePage(q),
+					offerId: q.offerId,
 					player: q.player,
 					status: q.status,
 				})
@@ -234,4 +239,5 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 			);
 			return c.json(body);
 		}
-	);
+	)
+	.route("/daily-drop", supplyDailyDropRoutes);

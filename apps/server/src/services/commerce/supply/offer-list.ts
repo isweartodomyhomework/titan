@@ -13,7 +13,7 @@ import { type Id, loadLineItems, type OfferLean, toAdminOfferDto } from "./dto";
 const HOLDING = ["queued", "delivered", "failed"];
 
 /** Orders holding a unit, per offer (`offerIds` are ObjectIds). */
-async function soldCounts(offerIds: Id[]): Promise<Map<string, number>> {
+export async function soldCounts(offerIds: Id[]): Promise<Map<string, number>> {
 	if (offerIds.length === 0) {
 		return new Map();
 	}

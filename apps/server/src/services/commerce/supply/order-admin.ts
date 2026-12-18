@@ -65,11 +65,18 @@ async function playersMatching(term: string): Promise<Id[]> {
 	return rows.map((r) => r.userId);
 }
 
-/** GET /commerce/admin/supply/orders */
+/** GET /commerce/admin/supply/orders (`offerId`: the buyers of one offer). */
 export async function listAdminOrders(
-	query: PageParams & { player?: string; status?: SupplyOrderStatus }
+	query: PageParams & {
+		offerId?: string;
+		player?: string;
+		status?: SupplyOrderStatus;
+	}
 ): Promise<PageResult<SupplyAdminOrder>> {
 	const filter: Record<string, unknown> = {};
+	if (query.offerId) {
+		filter.offerId = query.offerId;
+	}
 	if (query.status) {
 		filter.status = query.status;
 	}

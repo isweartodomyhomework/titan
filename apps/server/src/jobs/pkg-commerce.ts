@@ -10,6 +10,7 @@ import { runLedgerCheck } from "../services/commerce/ledger-check";
 import { expireMetalOrders } from "../services/commerce/metal-orders";
 import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
+import { supplyDailyDrop } from "./supply-daily-drop";
 import { supplyDelivery } from "./supply-delivery";
 import { defineJob, type Job, type JobContext } from "./types";
 
@@ -142,6 +143,7 @@ export const commerceJobs: Job[] = [
 	expireCheckouts,
 	expireMetal,
 	supplyDelivery,
+	supplyDailyDrop,
 	stopBannedRenewals,
 	ledgerCheck,
 	economySnapshot,

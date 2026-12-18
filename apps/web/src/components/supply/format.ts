@@ -1,7 +1,11 @@
 import { plainText } from "@hype/contracts/colour-codes";
 // Text and numbers of the Supply Store UI. Pure functions: shared by server
 // and client files, unit-tested in format.test.ts.
-import type { SupplyOrder } from "@hype/contracts/supply";
+import type {
+	SupplyLimitPeriod,
+	SupplyOffer,
+	SupplyOrder,
+} from "@hype/contracts/supply";
 
 import { formatCredits, formatNumber } from "@/lib/format";
 
@@ -102,6 +106,78 @@ export const linesLabel = (
 	items: { name: string; quantity: number }[]
 ): string =>
 	items.map((i) => `${i.quantity} × ${plainText(i.name)}`).join(", ");
+
+/**
+ * Whole percent `price` is below `compareAt` (the struck-through price of a
+ * daily deal); null when there is nothing to strike through.
+ */
+export function percentOff(
+	price: number,
+	compareAt: number | null
+): number | null {
+	if (compareAt === null || compareAt <= 0 || price >= compareAt) {
+		return null;
+	}
+	return Math.max(1, Math.round(((compareAt - price) / compareAt) * 100));
+}
+
+type LimitTerms = Pick<
+	SupplyOffer,
+	"bought" | "limitPeriod" | "perPlayerLimit"
+>;
+
+/** The player reached the per-player limit (of the sale, or of today). */
+export const atLimit = (offer: LimitTerms): boolean =>
+	offer.perPlayerLimit !== null && offer.bought >= offer.perPlayerLimit;
+
+/**
+ * The card's limit line: "1 per player, you hold 1", or for a daily limit
+ * "2 per player a day, resets at 00:00 UTC. You ordered 1 today". null when
+ * the offer has no limit.
+ */
+export function limitLine(offer: LimitTerms): string | null {
+	const limit = offer.perPlayerLimit;
+	if (limit === null) {
+		return null;
+	}
+	if (offer.limitPeriod === "day") {
+		const today = offer.bought > 0 ? `. You ordered ${offer.bought} today` : "";
+		return `${limit} per player a day, resets at 00:00 UTC${today}`;
+	}
+	return offer.bought > 0
+		? `${limit} per player, you hold ${offer.bought}`
+		: `${limit} per player`;
+}
+
+/** Why a limit stops another order, for the limit's period. */
+export const limitReachedText = (period: SupplyLimitPeriod): string =>
+	period === "day"
+		? "You reached today's limit for this offer. It resets at 00:00 UTC."
+		: "You hold as many orders of this offer as one player may.";
+
+/** Why the offer cannot be ordered right now; null when it can. */
+export function orderBlock(
+	offer: LimitTerms & Pick<SupplyOffer, "state">
+): string | null {
+	switch (offer.state) {
+		case "sold_out":
+			return "Sold out: every unit has been ordered.";
+		case "ended":
+			return "This sale has ended.";
+		case "scheduled":
+			return "This sale has not opened yet.";
+		default:
+			return atLimit(offer) ? limitReachedText(offer.limitPeriod) : null;
+	}
+}
+
+/** The next 00:00 UTC after `iso` (when daily limits start over). */
+export function nextUtcMidnight(iso: string): string {
+	const d = new Date(iso);
+	return new Date(
+		Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)
+	).toISOString();
+}
 
 /** `<input type="datetime-local">` value (UTC) of an ISO instant. */
 export const toUtcInput = (iso: string | null | undefined): string =>

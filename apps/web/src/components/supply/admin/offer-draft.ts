@@ -1,7 +1,10 @@
 // The offer form's state and its translation to the API body. Pure, so the
 // conversions (dollars to cents, UTC date fields, empty = none) are testable.
 import { dollarsToCents } from "@hype/contracts/money";
-import type { SupplyAdminOffer } from "@hype/contracts/supply";
+import type {
+	SupplyAdminOffer,
+	SupplyLimitPeriod,
+} from "@hype/contracts/supply";
 
 import { fromUtcInput, toUtcInput } from "../format";
 
@@ -19,6 +22,8 @@ export interface OfferDraft {
 	exclusive: boolean;
 	hours: string;
 	limit: string;
+	/** What the per-player limit counts: the whole sale or one UTC day. */
+	limitPeriod: SupplyLimitPeriod;
 	lines: OfferLine[];
 	pitch: string;
 	price: string;
@@ -50,6 +55,7 @@ export const draftOf = (offer: SupplyAdminOffer | null): OfferDraft => ({
 	exclusive: offer?.exclusive ?? true,
 	hours: String(offer?.deliveryHours ?? 6),
 	limit: offer?.perPlayerLimit ? String(offer.perPlayerLimit) : "",
+	limitPeriod: offer?.limitPeriod ?? "offer",
 	lines: [],
 	pitch: offer?.pitch ?? "",
 	price: priceInput(offer),
@@ -67,11 +73,14 @@ export const priceOf = (draft: OfferDraft): number | null =>
 
 /** Body of PATCH /offers/:id (`editing`) or POST /offers. */
 export function offerBody(draft: OfferDraft, editing: boolean) {
+	const perPlayerLimit = whole(draft.limit);
 	const terms = {
 		deliveryHours: whole(draft.hours) ?? 0,
 		endsAt: fromUtcInput(draft.endsAt),
 		exclusive: draft.exclusive,
-		perPlayerLimit: whole(draft.limit),
+		// Without a limit there is nothing to count per day.
+		limitPeriod: perPlayerLimit ? draft.limitPeriod : ("offer" as const),
+		perPlayerLimit,
 		pitch: draft.pitch.trim(),
 		price: priceOf(draft) ?? 0,
 		sort: Number(draft.sort) || 0,

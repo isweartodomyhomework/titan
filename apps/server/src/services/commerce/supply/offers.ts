@@ -11,8 +11,10 @@ import {
 	SupplyOrderModel,
 } from "@hype/db";
 
+import { dayKey } from "../daily-sales-pick";
 import { CommerceError } from "../errors";
 import { sortBy } from "../sort";
+import { rotationInfo } from "./daily-drop-settings";
 import { type Id, loadLineItems, type OfferLean, toOfferDto } from "./dto";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/iu;
@@ -72,19 +74,33 @@ export function limitedFilter(now: Date): Record<string, unknown> {
 /** Offers on the Marketplace shelf. */
 const SHELF_OFFERS = 12;
 
-/** Orders the viewer holds per offer (the per-player limit's counter). */
+/**
+ * Orders the viewer holds per offer (the per-player limit's counter). For an
+ * offer with a daily limit only today's orders count: a row of another day
+ * reads as 0.
+ */
 async function boughtCounts(
 	userId: Id,
-	offerIds: Id[]
+	offers: OfferLean[],
+	now: Date
 ): Promise<Map<string, number>> {
-	if (offerIds.length === 0) {
+	if (offers.length === 0) {
 		return new Map();
 	}
+	const daily = new Set(
+		offers.filter((o) => o.limitPeriod === "day").map((o) => String(o._id))
+	);
+	const today = dayKey(now);
 	const rows = await SupplyBuyerCountModel.find(
-		{ offerId: { $in: offerIds }, userId },
-		"offerId count"
-	).lean<{ count: number; offerId: Id }[]>();
-	return new Map(rows.map((r) => [String(r.offerId), r.count]));
+		{ offerId: { $in: offers.map((o) => o._id) }, userId },
+		"offerId count day"
+	).lean<{ count: number; day?: string | null; offerId: Id }[]>();
+	return new Map(
+		rows.map((r) => [
+			String(r.offerId),
+			daily.has(String(r.offerId)) && r.day !== today ? 0 : r.count,
+		])
+	);
 }
 
 /** The buyer's orders on the way and when the next one arrives. */
@@ -117,21 +133,18 @@ export async function supplyPage(
 		.sort(sortBy(["sort", 1], ["startsAt", 1], ["_id", 1]))
 		.limit(limitedOnly ? SHELF_OFFERS : PAGE_OFFERS)
 		.lean<OfferLean[]>();
-	const [items, bought, waiting] = await Promise.all([
+	const [items, bought, waiting, rotation] = await Promise.all([
 		loadLineItems(offers),
-		viewerId
-			? boughtCounts(
-					viewerId,
-					offers.map((o) => o._id)
-				)
-			: new Map<string, number>(),
+		viewerId ? boughtCounts(viewerId, offers, now) : new Map<string, number>(),
 		viewerId ? waitingOf(viewerId) : null,
+		rotationInfo(now),
 	]);
 	return {
 		now: now.toISOString(),
 		offers: offers.map((o) =>
 			toOfferDto(o, items, now, bought.get(String(o._id)) ?? 0)
 		),
+		rotation,
 		waiting,
 	};
 }

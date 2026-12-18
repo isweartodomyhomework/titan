@@ -21,6 +21,7 @@ import { logEvent } from "../../../lib/request-log";
 import { notify } from "../../core/notifications";
 import { grantItems } from "../../inventory";
 import { SELL_GEM_CREDIT_CENTS } from "../constants";
+import { dayKey } from "../daily-sales-pick";
 import { CommerceError } from "../errors";
 import { sortBy } from "../sort";
 import type { ClientSession, ObjectId } from "../types";
@@ -242,8 +243,20 @@ export async function refundAndRelease(
 			{ session }
 		);
 	}
+	// A daily limit only gives back a slot of the day the order was placed:
+	// yesterday's order does not free a slot of today's.
+	const offer = await SupplyOfferModel.findById(order.offerId, "limitPeriod", {
+		session,
+	}).lean<{ limitPeriod?: string | null }>();
 	await SupplyBuyerCountModel.updateOne(
-		{ count: { $gte: 1 }, offerId: order.offerId, userId: order.buyerId },
+		{
+			count: { $gte: 1 },
+			offerId: order.offerId,
+			userId: order.buyerId,
+			...(offer?.limitPeriod === "day"
+				? { day: dayKey(new Date(order.orderedAt)) }
+				: {}),
+		},
 		{ $inc: { count: -1 } },
 		{ session }
 	);

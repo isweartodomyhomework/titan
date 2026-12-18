@@ -12,6 +12,8 @@ export interface OfferFields {
 	endsAt?: Date | null;
 	exclusive?: boolean;
 	items?: { itemId: string; quantity: number }[];
+	/** What perPlayerLimit counts: orders held ("offer") or placed today ("day"). */
+	limitPeriod?: "day" | "offer";
 	perPlayerLimit?: number | null;
 	price?: number;
 	startsAt?: Date;

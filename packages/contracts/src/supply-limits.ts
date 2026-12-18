@@ -25,6 +25,17 @@ export const SUPPLY_ORDER_STATUSES = [
 ] as const;
 export type SupplyOrderStatus = (typeof SUPPLY_ORDER_STATUSES)[number];
 
+/**
+ * What the per-player limit counts: orders of the whole sale ("offer"), or
+ * orders of one UTC day ("day", for always-in-stock offers).
+ */
+export const SUPPLY_LIMIT_PERIODS = ["offer", "day"] as const;
+export type SupplyLimitPeriod = (typeof SUPPLY_LIMIT_PERIODS)[number];
+
+/** Offers the daily rotation puts up: the rare drop and the shop deals. */
+export const SUPPLY_ROTATIONS = ["drop", "deal"] as const;
+export type SupplyRotation = (typeof SUPPLY_ROTATIONS)[number];
+
 export const SUPPLY_TITLE_MAX = 80;
 export const SUPPLY_PITCH_MAX = 140;
 /** Different items in one offer. */

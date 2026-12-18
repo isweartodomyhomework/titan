@@ -4,6 +4,7 @@
 import type { SupplyBuyRequest } from "@hype/contracts/supply";
 import { SupplyBuyerCountModel, SupplyOfferModel } from "@hype/db";
 
+import { dayKey } from "../daily-sales-pick";
 import { CommerceError, isDuplicateKey } from "../errors";
 import type { StoreItemLean } from "../items";
 import type { PurchaseLine } from "../purchase";
@@ -155,20 +156,57 @@ export async function takeUnit(
 }
 
 /**
+ * A daily limit (`limitPeriod: "day"`) counts the orders of the current UTC
+ * day: the first buy of a new day starts the row over at 1. The update is
+ * conditional on the day the row was read with, so of two buys that both
+ * see yesterday's row one wins and the other conflicts (and is retried).
+ * Returns whether this buy was the day's first.
+ */
+async function startNewDay(
+	userId: Id,
+	offer: OfferLean,
+	today: string,
+	session: ClientSession
+): Promise<boolean> {
+	const row = await SupplyBuyerCountModel.findOne(
+		{ offerId: offer._id, userId },
+		"day",
+		{ session }
+	).lean<{ day?: string | null }>();
+	const day = row?.day ?? null;
+	if (!row || day === today) {
+		return false;
+	}
+	const reset = await SupplyBuyerCountModel.updateOne(
+		{ day, offerId: offer._id, userId },
+		{ $set: { count: 1, day: today } },
+		{ session }
+	);
+	return reset.matchedCount > 0;
+}
+
+/**
  * Take one slot of the per-player limit, or just count the order when the
  * offer has no limit. Two buys of one player write the same counter row, so
- * they cannot both pass the limit.
+ * they cannot both pass the limit. A daily limit counts today's orders only.
  */
 export async function takeAllowance(
 	userId: Id,
 	offer: OfferLean,
-	session: ClientSession
+	session: ClientSession,
+	now = new Date()
 ): Promise<void> {
 	const limit = offer.perPlayerLimit ?? null;
+	const daily = offer.limitPeriod === "day";
+	const today = dayKey(now);
+	if (daily && (await startNewDay(userId, offer, today, session))) {
+		return;
+	}
 	const res = await SupplyBuyerCountModel.updateOne(
 		{
 			offerId: offer._id,
 			userId,
+			...(daily ? { day: today } : {}),
 			...(limit === null ? {} : { count: { $lt: limit } }),
 		},
 		{ $inc: { count: 1 } },
@@ -180,10 +218,13 @@ export async function takeAllowance(
 	if (limit === null) {
 		throw new Error("supply buyer counter row is missing");
 	}
+	const orders = `${limit} ${limit === 1 ? "order" : "orders"}`;
 	throw new CommerceError(
 		409,
 		"LIMIT_REACHED",
-		`You can hold ${limit} ${limit === 1 ? "order" : "orders"} of this offer`,
-		{ details: { limit } }
+		daily
+			? `You can place ${orders} of this offer a day. It resets at 00:00 UTC.`
+			: `You can hold ${orders} of this offer`,
+		{ details: { limit, period: daily ? "day" : "offer" } }
 	);
 }

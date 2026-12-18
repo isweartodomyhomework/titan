@@ -12,8 +12,12 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { formatNumber } from "@/lib/format";
 
 import {
+	atLimit,
 	deliveryLabel,
+	limitLine,
 	linesLabel,
+	nextUtcMidnight,
+	percentOff,
 	priceLabel,
 	stockPercent,
 	utcLabel,
@@ -229,6 +233,91 @@ function OfferHeading({
 }
 
 /**
+ * "1 per player", or "2 per player a day, resets at 00:00 UTC". When a daily
+ * limit is reached, the time until it starts over, ticking.
+ */
+function LimitLine({
+	offer,
+	serverNow,
+	reached,
+	onExpire,
+}: {
+	offer: SupplyOffer;
+	serverNow: string;
+	reached: boolean;
+	onExpire?: () => void;
+}) {
+	const line = limitLine(offer);
+	if (line === null) {
+		return null;
+	}
+	const reset = nextUtcMidnight(serverNow);
+	return (
+		<p className="text-muted-foreground text-sm">
+			{line}
+			{reached && offer.limitPeriod === "day" ? (
+				<>
+					. Order again in{" "}
+					<TimeLeft
+						className="font-medium text-foreground"
+						doneLabel="a moment"
+						key={reset}
+						onDone={onExpire}
+						serverNow={serverNow}
+						to={reset}
+					/>
+				</>
+			) : null}
+		</p>
+	);
+}
+
+/** The price; a daily deal also shows the shop price struck through. */
+function PriceTag({
+	offer,
+	compact,
+	quiet,
+}: {
+	offer: SupplyOffer;
+	compact: boolean;
+	quiet: boolean;
+}) {
+	const credits = offer.currency === "credits";
+	const off = percentOff(offer.price, offer.compareAtPrice);
+	const was = off === null ? null : offer.compareAtPrice;
+	return (
+		<div className="space-y-1">
+			{was === null ? null : (
+				<p className="flex items-center gap-2 text-sm tabular-nums">
+					<s className="text-muted-foreground">
+						<span className="sr-only">Shop price </span>
+						{priceLabel(offer.currency, was)}
+					</s>
+					<span className="rounded-full bg-success/15 px-1.5 py-0.5 font-semibold text-success text-xs">
+						<span aria-hidden>-{off}%</span>
+						<span className="sr-only">{off}% off</span>
+					</span>
+				</p>
+			)}
+			<p
+				className={cn(
+					"flex items-center gap-1.5 font-display font-extrabold tabular-nums leading-none",
+					compact ? "text-xl" : "text-3xl",
+					quiet && "text-muted-foreground"
+				)}
+			>
+				{credits ? (
+					<CreditsIcon className={compact ? "size-5" : "size-7"} />
+				) : null}
+				{was === null ? null : <span className="sr-only">Now </span>}
+				{priceLabel(offer.currency, offer.price)}
+				{credits ? <span className="sr-only"> credits</span> : null}
+			</p>
+		</div>
+	);
+}
+
+/**
  * One supply offer. Large on the Supply Store's Exclusives shelf; `compact`
  * on the standing shelf and on the Marketplace. Sold out and ended offers
  * stay readable but quiet, without a button.
@@ -253,8 +342,16 @@ export function OfferCard({
 }) {
 	const live = offer.state === "live";
 	const quiet = offer.state === "sold_out" || offer.state === "ended";
-	const atLimit =
-		offer.perPlayerLimit !== null && offer.bought >= offer.perPlayerLimit;
+	const limited = atLimit(offer);
+	let action = "Order";
+	if (limited) {
+		// The limit line says when a daily limit starts over; a small card
+		// keeps the button short enough for two cards to a row on a phone.
+		action =
+			offer.limitPeriod === "day" && !compact
+				? "Limit reached today"
+				: "Limit reached";
+	}
 	return (
 		<article className="flex flex-col gap-3 rounded-xl bg-card p-3">
 			<OfferArt
@@ -272,32 +369,18 @@ export function OfferCard({
 						{deliveryLabel(offer.deliveryHours)}
 					</p>
 				)}
-				{offer.perPlayerLimit !== null && !quiet ? (
-					<p className="text-muted-foreground text-sm">
-						{offer.perPlayerLimit} per player
-						{offer.bought > 0 ? `, you hold ${offer.bought}` : ""}
-					</p>
-				) : null}
+				<LimitLine
+					offer={offer}
+					onExpire={onExpire}
+					reached={live && limited}
+					serverNow={serverNow}
+				/>
 			</div>
 			<div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-1">
-				<p
-					className={cn(
-						"flex items-center gap-1.5 font-display font-extrabold tabular-nums leading-none",
-						compact ? "text-xl" : "text-3xl",
-						quiet && "text-muted-foreground"
-					)}
-				>
-					{offer.currency === "credits" ? (
-						<CreditsIcon className={compact ? "size-5" : "size-7"} />
-					) : null}
-					{priceLabel(offer.currency, offer.price)}
-					{offer.currency === "credits" ? (
-						<span className="sr-only"> credits</span>
-					) : null}
-				</p>
+				<PriceTag compact={compact} offer={offer} quiet={quiet} />
 				{live ? (
-					<Button disabled={atLimit} onClick={() => onOrder(offer)}>
-						{atLimit ? "Limit reached" : "Order"}
+					<Button disabled={limited} onClick={() => onOrder(offer)}>
+						{action}
 					</Button>
 				) : null}
 			</div>

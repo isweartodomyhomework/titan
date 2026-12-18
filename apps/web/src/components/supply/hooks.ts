@@ -16,7 +16,7 @@ import {
 } from "@/components/commerce/hooks";
 import { toastError } from "@/components/commerce/use-api-error";
 import { creditsToastIcon } from "@/components/core/credits-toast";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -96,7 +96,11 @@ export interface BuyInput {
 	recipient: { id: string; name: string } | null;
 }
 
-/** Order an offer. One Idempotency-Key per offer, price and recipient. */
+/**
+ * Order an offer. One Idempotency-Key per offer, price and recipient. A
+ * refusal (409: sold out, limit reached, ended, a changed price) is not
+ * toasted: the confirmation shows the server's reason (`error`) itself.
+ */
 export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
 	const attempts = useAttemptKeys();
 	const invalidate = useInvalidateCommerce();
@@ -117,7 +121,9 @@ export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
 		},
 		onError: async (error, input) => {
 			attempts.settle(scope(input), error);
-			toastError(error);
+			if (!(error instanceof ApiError && error.status === 409)) {
+				toastError(error);
+			}
 			// Sold out, ended, a changed price: show what is true now.
 			await invalidate();
 		},

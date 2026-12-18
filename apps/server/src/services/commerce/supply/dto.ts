@@ -10,6 +10,10 @@ import type {
 	SupplyOrderStatus,
 	SupplyPlayer,
 } from "@hype/contracts/supply";
+import type {
+	SupplyLimitPeriod,
+	SupplyRotation,
+} from "@hype/contracts/supply-limits";
 import { ProfileModel, StoreItemModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
@@ -20,15 +24,21 @@ export type Id = string | ObjectId;
 
 export interface OfferLean {
 	_id: ObjectId;
+	/** Price struck through next to `price` (daily deals); null = none. */
+	compareAtPrice?: number | null;
 	createdAt?: Date | null;
 	currency: "credits" | "gems";
 	deliveryHours: number;
 	endsAt?: Date | null;
 	exclusive?: boolean | null;
 	items: { itemId: ObjectId; quantity: number }[];
+	/** "day": the per-player limit counts the orders of each UTC day. */
+	limitPeriod?: SupplyLimitPeriod | null;
 	perPlayerLimit?: number | null;
 	pitch?: string | null;
 	price: number;
+	/** Which daily rotation shelf put it on sale; null = staff made it. */
+	rotation?: SupplyRotation | null;
 	soldOutAt?: Date | null;
 	sort?: number | null;
 	startsAt: Date;
@@ -129,15 +139,18 @@ export function toOfferDto(
 ): SupplyOffer {
 	return {
 		bought,
+		compareAtPrice: offer.compareAtPrice ?? null,
 		currency: offer.currency,
 		deliveryHours: offer.deliveryHours,
 		endsAt: isoOrNull(offer.endsAt),
 		exclusive: Boolean(offer.exclusive),
 		id: String(offer._id),
 		items: offer.items.map((l) => toLine(items.get(String(l.itemId)), l)),
+		limitPeriod: offer.limitPeriod ?? "offer",
 		perPlayerLimit: offer.perPlayerLimit ?? null,
 		pitch: offer.pitch ?? "",
 		price: offer.price,
+		rotation: offer.rotation ?? null,
 		soldOutAt: isoOrNull(offer.soldOutAt),
 		sort: offer.sort ?? 0,
 		startsAt: new Date(offer.startsAt).toISOString(),

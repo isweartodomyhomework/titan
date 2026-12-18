@@ -42,6 +42,8 @@ const supplyLineSchema = new Schema(
 /* -------------------------------------------------------------------------- */
 const supplyOfferSchema = new Schema(
 	{
+		/** Usual price struck through on the card (daily deals); null = none. */
+		compareAtPrice: { default: null, min: 1, type: Number },
 		createdById: { ref: "User", type: ObjectId },
 		currency: { enum: ["credits", "gems"], required: true, type: String },
 		/** 0 = delivered in the buying transaction. */
@@ -52,11 +54,23 @@ const supplyOfferSchema = new Schema(
 		exclusive: { default: false, type: Boolean },
 		/** What one order delivers. Fixed once the offer exists. */
 		items: { default: [], type: [supplyLineSchema] },
+		/**
+		 * What `perPlayerLimit` counts: "offer" = orders held of the whole
+		 * sale, "day" = orders placed on one UTC day (always-in-stock offers).
+		 */
+		limitPeriod: {
+			default: "offer",
+			enum: ["offer", "day"],
+			required: true,
+			type: String,
+		},
 		/** Orders one player may hold (queued or delivered); null = no limit. */
 		perPlayerLimit: { default: null, min: 1, type: Number },
 		pitch: { default: "", type: String },
 		/** Price of one order in `currency` units (credits: cents). */
 		price: { min: 1, required: true, type: Number },
+		/** Put up by the daily rotation (supply-drop.ts); null = by staff. */
+		rotation: { default: null, enum: ["drop", "deal"], type: String },
 		/** Set when the last unit was taken, cleared when a unit comes back. */
 		soldOutAt: { default: null, type: Date },
 		sort: { default: 0, type: Number },
@@ -80,6 +94,8 @@ const supplyOfferSchema = new Schema(
 supplyOfferSchema.index(keys(["startsAt", 1], ["endsAt", 1], ["_id", 1]));
 // Staff table, newest window first.
 supplyOfferSchema.index(keys(["startsAt", -1], ["_id", -1]));
+// Live daily deals (the shop's daily sales leave their items alone).
+supplyOfferSchema.index(keys(["rotation", 1], ["endsAt", 1]));
 
 export const SupplyOfferModel = defineModel("SupplyOffer", supplyOfferSchema);
 export type SupplyOfferDoc = InferSchemaType<typeof supplyOfferSchema>;
@@ -149,6 +165,8 @@ supplyOrderSchema.index(keys(["status", 1], ["deliverAt", 1], ["_id", 1]));
 supplyOrderSchema.index(keys(["status", 1], ["_id", -1]));
 // Units an offer has out (staff table).
 supplyOrderSchema.index(keys(["offerId", 1], ["status", 1]));
+// The buyers of one offer, newest first (staff queue filtered by offer).
+supplyOrderSchema.index(keys(["offerId", 1], ["_id", -1]));
 
 export const SupplyOrderModel = defineModel("SupplyOrder", supplyOrderSchema);
 export type SupplyOrderDoc = InferSchemaType<typeof supplyOrderSchema>;
@@ -161,6 +179,12 @@ export type SupplyOrderDoc = InferSchemaType<typeof supplyOrderSchema>;
 const supplyBuyerCountSchema = new Schema(
 	{
 		count: { default: 0, min: 0, required: true, type: Number },
+		/**
+		 * Offers with `limitPeriod: "day"`: the UTC day (`YYYY-MM-DD`) `count`
+		 * belongs to. A buy on a later day starts the count again. null for
+		 * whole-sale limits.
+		 */
+		day: { default: null, type: String },
 		offerId: { ref: "SupplyOffer", required: true, type: ObjectId },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

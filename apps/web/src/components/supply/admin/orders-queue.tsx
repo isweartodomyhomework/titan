@@ -21,6 +21,7 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { XIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
@@ -84,6 +85,15 @@ const ACTIONS: Record<
 	},
 };
 
+function emptyText(searching: boolean, oneOffer: boolean): string {
+	if (searching) {
+		return "No order of a player matching this search.";
+	}
+	return oneOffer
+		? "Nobody ordered this offer in this state."
+		: "No order in this state.";
+}
+
 function Player({ player }: { player: SupplyPlayer }) {
 	const href = profileHref(player.steamId);
 	const name = player.name || player.steamId || "Unknown player";
@@ -96,11 +106,28 @@ function Player({ player }: { player: SupplyPlayer }) {
 	);
 }
 
-/** Staff queue of supply orders: search by player, deliver now, fail, refund. */
-export function OrdersQueue() {
+/** The offer the queue is narrowed to (its buyers). */
+export interface OrdersOfferFilter {
+	id: string;
+	title: string;
+}
+
+/**
+ * Staff queue of supply orders: search by player, deliver now, fail, refund.
+ * With `offer`, only that offer's orders (every status at first: its buyers).
+ */
+export function OrdersQueue({
+	offer = null,
+	onClearOffer,
+}: {
+	offer?: OrdersOfferFilter | null;
+	onClearOffer?: () => void;
+}) {
 	const queryClient = useQueryClient();
 	const searchId = useId();
-	const [status, setStatus] = useState<SupplyOrderStatus | "all">("queued");
+	const [status, setStatus] = useState<SupplyOrderStatus | "all">(
+		offer ? "all" : "queued"
+	);
 	const [page, setPage] = useState(1);
 	const [search, setSearch] = useState("");
 	const player = useDebouncedValue(search.trim(), 300);
@@ -110,12 +137,22 @@ export function OrdersQueue() {
 				"/api/commerce/admin/supply/orders",
 				{
 					limit: 20,
+					offerId: offer?.id,
 					page,
 					player: player || undefined,
 					status: status === "all" ? undefined : status,
 				}
 			),
-		queryKey: ["commerce", "supply", "admin", "orders", status, player, page],
+		queryKey: [
+			"commerce",
+			"supply",
+			"admin",
+			"orders",
+			status,
+			player,
+			offer?.id ?? null,
+			page,
+		],
 		refetchInterval: livePoll(30_000),
 	});
 	const act = useMutation({
@@ -179,6 +216,25 @@ export function OrdersQueue() {
 					/>
 				</div>
 			</div>
+			{offer ? (
+				<div className="flex flex-wrap items-center gap-2 text-sm">
+					<span className="text-muted-foreground">Showing the buyers of</span>
+					<span className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand/15 py-0.5 pr-0.5 pl-3 font-medium text-brand-text">
+						<span className="truncate">{offer.title}</span>
+						{onClearOffer ? (
+							<Button
+								aria-label={`Show the orders of every offer, not only ${offer.title}`}
+								className="rounded-full"
+								onClick={onClearOffer}
+								size="icon-xs"
+								variant="ghost"
+							>
+								<XIcon />
+							</Button>
+						) : null}
+					</span>
+				</div>
+			) : null}
 			{orders.isPending ? (
 				<Skeleton className="h-64 w-full rounded-xl" />
 			) : null}
@@ -191,9 +247,7 @@ export function OrdersQueue() {
 			) : null}
 			{data && data.items.length === 0 ? (
 				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-					{player
-						? "No order of a player matching this search."
-						: "No order in this state."}
+					{emptyText(Boolean(player), offer !== null)}
 				</p>
 			) : null}
 			{data && data.items.length > 0 ? (

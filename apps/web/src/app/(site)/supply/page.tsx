@@ -6,7 +6,7 @@ import { apiGetOrNull } from "@/lib/api";
 
 export const metadata: Metadata = {
 	description:
-		"Limited goods sold by Titan itself. Order now, the crate arrives at its delivery time.",
+		"Limited goods sold by Titan itself: a daily drop of rare items the shop never sells, daily deals on shop items, and crates that arrive at their delivery time.",
 	title: "Supply Store",
 };
 

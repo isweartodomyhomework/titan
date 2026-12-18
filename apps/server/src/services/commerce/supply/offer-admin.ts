@@ -5,6 +5,7 @@ import {
 	SUPPLY_MAX_STOCK,
 	type SupplyAdminOffer,
 } from "@hype/contracts/supply";
+import type { SupplyLimitPeriod } from "@hype/contracts/supply-limits";
 import { SupplyOfferModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -42,6 +43,8 @@ export interface CreateOfferInput {
 	endsAt: Date | null;
 	exclusive: boolean;
 	items: OfferLineInput[];
+	/** "day": the per-player limit counts each UTC day's orders. */
+	limitPeriod?: SupplyLimitPeriod;
 	perPlayerLimit: number | null;
 	pitch: string;
 	price: number;
@@ -72,6 +75,7 @@ export async function createOffer(
 					endsAt: input.endsAt,
 					exclusive: input.exclusive,
 					items: input.items,
+					limitPeriod: input.limitPeriod ?? "offer",
 					perPlayerLimit: input.perPlayerLimit,
 					pitch: input.pitch,
 					price: input.price,
@@ -90,7 +94,7 @@ export async function createOffer(
 		}
 		await logStaffAction(
 			staff.actor,
-			`created supply offer "${input.title}" (${String(doc._id)}): ${names} for ${priceText(input.currency, input.price)}, stock ${input.stockTotal ?? "unlimited"}, on sale ${dateText(startsAt)} to ${dateText(input.endsAt)}, limit per player ${input.perPlayerLimit ?? "none"}, delivery ${input.deliveryHours} h, exclusive ${input.exclusive ? "yes" : "no"}`,
+			`created supply offer "${input.title}" (${String(doc._id)}): ${names} for ${priceText(input.currency, input.price)}, stock ${input.stockTotal ?? "unlimited"}, on sale ${dateText(startsAt)} to ${dateText(input.endsAt)}, limit per player ${input.perPlayerLimit ?? "none"}${input.limitPeriod === "day" ? " per day" : ""}, delivery ${input.deliveryHours} h, exclusive ${input.exclusive ? "yes" : "no"}`,
 			{ session }
 		);
 		return doc.toObject() as unknown as OfferLean;
@@ -105,6 +109,7 @@ const EDITABLE = [
 	"startsAt",
 	"endsAt",
 	"perPlayerLimit",
+	"limitPeriod",
 	"deliveryHours",
 	"exclusive",
 	"sort",

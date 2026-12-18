@@ -93,7 +93,7 @@ export async function buySupplyOffer(
 				// The callback re-runs on a write conflict: start clean.
 				afterCommit.length = 0;
 				const stockTaken = await takeUnit(offer, expected, now, session);
-				await takeAllowance(buyer.userId, offer, session);
+				await takeAllowance(buyer.userId, offer, session, now);
 				const charged = await executePurchase(buyer, req, {
 					afterCommit: (fn) => {
 						afterCommit.push(fn);

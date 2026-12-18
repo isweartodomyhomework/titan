@@ -88,6 +88,8 @@ export * from "./stats/summer-challenge";
 // Regional leaderboards: indexes on Profile (core.ts is at its line budget).
 export * from "./stats-boards";
 export * from "./supply";
+// Supply Store daily rotation: settings, drop pool, plans, day records.
+export * from "./supply-drop";
 export * from "./support";
 export * from "./support-help";
 export * from "./support-submissions";

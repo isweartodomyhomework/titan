@@ -36,6 +36,7 @@ describe("offer draft", () => {
 			endsAt: null,
 			exclusive: true,
 			items: [{ itemId: line.id, quantity: 2 }],
+			limitPeriod: "offer",
 			perPlayerLimit: null,
 			pitch: "",
 			price: 450,
@@ -78,6 +79,20 @@ describe("offer draft", () => {
 		).toHaveProperty("startsAt", "2027-03-04T12:00:00Z");
 	});
 
+	test("the limit counts the whole sale or one day, only when there is one", () => {
+		expect(
+			offerBody(draft({ limit: "2", limitPeriod: "day" }), false)
+		).toMatchObject({ limitPeriod: "day", perPlayerLimit: 2 });
+		expect(
+			offerBody(draft({ limit: "2", limitPeriod: "day" }), true)
+		).toMatchObject({ limitPeriod: "day", perPlayerLimit: 2 });
+		// No limit: "per day" has nothing to count, the sale default is sent.
+		expect(
+			offerBody(draft({ limit: "", limitPeriod: "day" }), false)
+		).toMatchObject({ limitPeriod: "offer", perPlayerLimit: null });
+		expect(draftOf(null).limitPeriod).toBe("offer");
+	});
+
 	test("prices that cannot be charged are refused", () => {
 		expect(priceOf(draft({ price: "4.505" }))).toBeNull();
 		expect(priceOf(draft({ price: "0" }))).toBeNull();
@@ -113,6 +128,7 @@ describe("offer draft", () => {
 			deliveryHours: 0,
 			endsAt: "2027-03-05T12:00:00.000Z",
 			exclusive: false,
+			limitPeriod: "day",
 			perPlayerLimit: 3,
 			pitch: "Pitch",
 			price: 450,
@@ -125,6 +141,7 @@ describe("offer draft", () => {
 			exclusive: false,
 			hours: "0",
 			limit: "3",
+			limitPeriod: "day",
 			price: "4.50",
 			sort: "4",
 			startsAt: "2027-03-04T12:00",

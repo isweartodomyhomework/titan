@@ -10,18 +10,28 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { useState } from "react";
+import { useRef, useState } from "react";
+
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useMe } from "@/hooks/use-me";
+import { ApiError } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
-import { chargeLabel, hoursLabel, utcLabel } from "./format";
-import { useBuyOffer } from "./hooks";
+import {
+	chargeLabel,
+	hoursLabel,
+	limitLine,
+	orderBlock,
+	percentOff,
+	priceLabel,
+	utcLabel,
+} from "./format";
+import { type BuyInput, useBuyOffer } from "./hooks";
 
 const HOUR = 3_600_000;
 
@@ -42,10 +52,23 @@ function Terms({
 	const arrival = new Date(
 		Date.parse(serverNow) + offer.deliveryHours * HOUR
 	).toISOString();
+	const off = percentOff(offer.price, offer.compareAtPrice);
+	const limit = limitLine(offer);
 	return (
 		<ul className="space-y-2 rounded-lg bg-tint p-3 text-sm">
 			<li>
-				<span className="font-medium">You pay {charge} now.</span>
+				<span className="font-medium">
+					You pay {charge} now
+					{off !== null && offer.compareAtPrice !== null ? (
+						<>
+							{" "}
+							instead of{" "}
+							<s>{priceLabel(offer.currency, offer.compareAtPrice)}</s>, {off}%
+							off
+						</>
+					) : null}
+					.
+				</span>
 				{balanceAfter !== null && balanceAfter >= 0 ? (
 					<span className="text-muted-foreground">
 						{" "}
@@ -76,6 +99,7 @@ function Terms({
 			{recipient ? (
 				<li>{recipient.name} is told that you sent it when it arrives.</li>
 			) : null}
+			{limit === null ? null : <li>Limit: {limit}.</li>}
 		</ul>
 	);
 }
@@ -154,6 +178,62 @@ function WhoFor({
 	);
 }
 
+/**
+ * Why this offer cannot be ordered now: the server's reason when it refused
+ * the last try (409: sold out, limit reached, ended, a changed price), else
+ * what the latest page says (sold out, ended, the limit). `stopped`: the pay
+ * button stays off; only a changed price may be paid again at once.
+ */
+function refusalOf(
+	offer: SupplyOffer,
+	error: unknown,
+	triedOfferId: string | undefined
+): { reason: string | null; stopped: boolean } {
+	const refused =
+		error instanceof ApiError &&
+		error.status === 409 &&
+		triedOfferId === offer.id
+			? error
+			: null;
+	const block = orderBlock(offer);
+	return {
+		reason: refused?.message ?? block,
+		stopped:
+			block !== null || (refused !== null && refused.code !== "PRICE_CHANGED"),
+	};
+}
+
+/** The viewer's balance in the offer's currency; null signed out. */
+function balanceOf(
+	me: { balances: { credits: number; gems: number } } | null | undefined,
+	currency: SupplyOffer["currency"]
+): number | null {
+	if (!me) {
+		return null;
+	}
+	return currency === "gems" ? me.balances.gems : me.balances.credits;
+}
+
+/** Order a supply offer, at most one request at a time. */
+function useSingleBuy(onDone: () => void) {
+	const buy = useBuyOffer(onDone);
+	// A second click before the first request settles sends nothing (the
+	// button turns disabled a render later; the server refuses a repeat too).
+	const sending = useRef<boolean>(false);
+	const pay = (input: BuyInput) => {
+		if (sending.current) {
+			return;
+		}
+		sending.current = true;
+		buy.mutate(input, {
+			onSettled: () => {
+				sending.current = false;
+			},
+		});
+	};
+	return { buy, pay };
+}
+
 export interface BuyDialogProps {
 	/** Where signing in returns to. */
 	callbackURL?: string;
@@ -177,23 +257,25 @@ export function BuyDialogView({
 	const { data: me } = useMe();
 	const [gift, setGift] = useState(false);
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
-	const close = () => {
+	const { buy, pay } = useSingleBuy(() => close());
+	function close() {
 		setGift(false);
 		setRecipient(null);
+		buy.reset();
 		onClose();
-	};
-	const buy = useBuyOffer(close);
+	}
 	if (!offer) {
 		return null;
 	}
-	let balance: number | null = null;
-	if (me) {
-		balance =
-			offer.currency === "gems" ? me.balances.gems : me.balances.credits;
-	}
+	const balance = balanceOf(me, offer.currency);
 	const affordable = balance !== null && balance >= offer.price;
 	const to = gift ? recipient : null;
 	const charge = chargeLabel(offer.currency, offer.price);
+	const refusal = refusalOf(offer, buy.error, buy.variables?.offer.id);
+	let notice: string | null = refusal.reason;
+	if (notice === null && me && !affordable) {
+		notice = `You have ${chargeLabel(offer.currency, balance ?? 0)}. This order costs ${charge}.`;
+	}
 	return (
 		<Dialog
 			onOpenChange={(open) => {
@@ -225,10 +307,9 @@ export function BuyDialogView({
 					recipient={to}
 					serverNow={serverNow}
 				/>
-				{me && !affordable ? (
-					<p className="text-destructive text-sm" role="alert">
-						You have {chargeLabel(offer.currency, balance ?? 0)}. This order
-						costs {charge}.
+				{notice ? (
+					<p className="font-medium text-destructive text-sm" role="alert">
+						{notice}
 					</p>
 				) : null}
 				<DialogFooter>
@@ -237,8 +318,13 @@ export function BuyDialogView({
 					</Button>
 					{me ? (
 						<Button
-							disabled={!affordable || buy.isPending || (gift && !recipient)}
-							onClick={() => buy.mutate({ offer, recipient: to })}
+							disabled={
+								!affordable ||
+								buy.isPending ||
+								refusal.stopped ||
+								(gift && !recipient)
+							}
+							onClick={() => pay({ offer, recipient: to })}
 						>
 							{affordable
 								? `Pay ${charge} and order`

@@ -1,6 +1,9 @@
 "use client";
 
-import type { SupplyAdminOffer } from "@hype/contracts/supply";
+import type {
+	SupplyAdminOffer,
+	SupplyLimitPeriod,
+} from "@hype/contracts/supply";
 import {
 	SUPPLY_MAX_DELIVERY_HOURS,
 	SUPPLY_MAX_LINE_QUANTITY,
@@ -38,7 +41,13 @@ import {
 	draftOf,
 	type OfferDraft,
 	offerBody,
+	whole,
 } from "./offer-draft";
+
+const LIMIT_PERIODS: { label: string; value: SupplyLimitPeriod }[] = [
+	{ label: "Whole sale", value: "offer" },
+	{ label: "Per day", value: "day" },
+];
 
 function Row({
 	label,
@@ -86,6 +95,7 @@ export function OfferForm({
 	const form = useFormErrors();
 	const attempt = useAttemptKey();
 	const editing = offer !== null;
+	const limit = whole(draft.limit);
 
 	const save = useMutation({
 		mutationFn: () => {
@@ -268,6 +278,32 @@ export function OfferForm({
 								/>
 							)}
 						</Row>
+						{limit ? (
+							<fieldset className="space-y-1">
+								<legend className="font-medium text-sm">Limit period</legend>
+								<div className="flex gap-2">
+									{LIMIT_PERIODS.map((p) => (
+										<Button
+											aria-pressed={draft.limitPeriod === p.value}
+											key={p.value}
+											onClick={() => set("limitPeriod", p.value)}
+											size="sm"
+											type="button"
+											variant={
+												draft.limitPeriod === p.value ? "default" : "outline"
+											}
+										>
+											{p.label}
+										</Button>
+									))}
+								</div>
+								<p className="text-muted-foreground text-xs">
+									{draft.limitPeriod === "day"
+										? `Each player may order ${limit} a day. It starts over at 00:00 UTC.`
+										: `Each player may order ${limit} while the sale runs.`}
+								</p>
+							</fieldset>
+						) : null}
 						<Row
 							hint={editing ? undefined : "Leave empty to open at once."}
 							label="Opens (UTC)"

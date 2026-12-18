@@ -20,6 +20,7 @@ import {
 	ShopDailySaleModel,
 	ShopSaleSettingsModel,
 	StoreItemModel,
+	SupplyOfferModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -121,7 +122,26 @@ async function removeDiscounts(picks: PickRow[], session: ClientSession) {
 	);
 }
 
-/** Random picks among the shop items that are not on sale and not left out. */
+/**
+ * Items that are a Supply Store daily deal now or later today: already
+ * discounted there, so never a shop sale as well.
+ */
+async function supplyDealItems(
+	now: Date,
+	session: ClientSession
+): Promise<ObjectId[]> {
+	const offers = await SupplyOfferModel.find(
+		{ endsAt: { $gt: now }, rotation: "deal" },
+		{ "items.itemId": 1 },
+		{ session }
+	).lean<{ items: { itemId: ObjectId }[] }[]>();
+	return offers.flatMap((offer) => offer.items.map((line) => line.itemId));
+}
+
+/**
+ * Random picks among the shop items that are not on sale (here or as a
+ * Supply Store deal) and not left out.
+ */
 async function choosePicks(
 	now: Date,
 	settings: DailySaleSettings,
@@ -130,6 +150,7 @@ async function choosePicks(
 ): Promise<PickRow[]> {
 	const filter: Record<string, unknown> = {
 		...shopCatalogFilter,
+		_id: { $nin: await supplyDealItems(now, session) },
 		sale: NOT_ON_SALE,
 	};
 	if (settings.excludedQualities.length) {
