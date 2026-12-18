@@ -11,14 +11,14 @@
 // - Welcome window: once per connection, a second after the player's first
 //   spawn with a class (so after the class menu has closed: an "info" panel
 //   opened while the class menu is up hides it, or is hidden by it), the
-//   website opens in the MOTD, signed in through the one-time motd-link like
-//   titan-players' Motd_OpenSite, else the public page. Never for bots,
+//   website's welcome page opens in the MOTD, signed in through the one-time
+//   motd-link like titan-players' Motd_OpenSite, else signed out. Never for bots,
 //   SourceTV or replay. The decision is Join_ShouldWelcome (pure.sp).
 //   `titan_join_welcome 0` turns it off.
 
 #define JOIN_EMPTY_RELOAD_DELAY 30.0
 #define JOIN_WELCOME_DELAY 1.0
-#define JOIN_WELCOME_PATH "/"
+#define JOIN_WELCOME_PATH "/welcome?ingame=1"
 
 ConVar g_cvJoinAutoTeam;
 ConVar g_cvEmptyReload;
@@ -31,7 +31,7 @@ void Join_Init()
 {
 	g_cvJoinAutoTeam = CreateConVar("titan_join_autoteam", "1", "1 = assign joining players a team and open the class menu (legacy core.sp).", _, true, 0.0, true, 1.0);
 	g_cvEmptyReload = CreateConVar("titan_empty_reload", "1", "1 = change map 30 s after the last player left (legacy core.sp).", _, true, 0.0, true, 1.0);
-	g_cvJoinWelcome = CreateConVar("titan_join_welcome", "1", "1 = open the website in the MOTD once per connection, after the first class pick.", _, true, 0.0, true, 1.0);
+	g_cvJoinWelcome = CreateConVar("titan_join_welcome", "1", "1 = open the welcome page in the MOTD once per connection, after the first class pick.", _, true, 0.0, true, 1.0);
 	HookEvent("player_spawn", Join_OnPlayerSpawn);
 }
 

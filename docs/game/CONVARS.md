@@ -161,7 +161,7 @@ Config file: `cfg/sourcemod/titan-server.cfg`.
 | `titan_fix_orphan_weapons` | `1` | 0 … 1 | 1 = remove weapons left in the world with nobody holding them (loadout weapons a stuck player could not pick up). |
 | `titan_join_autoteam` | `1` | 0 … 1 | 1 = assign joining players a team and open the class menu (legacy core.sp). |
 | `titan_empty_reload` | `1` | 0 … 1 | 1 = change map 30 s after the last player left (legacy core.sp). |
-| `titan_join_welcome` | `1` | 0 … 1 | 1 = open the website in the MOTD once per connection, after the first class pick. |
+| `titan_join_welcome` | `1` | 0 … 1 | 1 = open the welcome page in the MOTD once per connection, after the first class pick. |
 | `titan_custom_broadcasts` | `1` | 0 … 1 | 1 = replace stock connect/team/cvar/disconnect/buyback/canteen/autobalance broadcasts (legacy core.sp). |
 | `titan_edicts_locked` | `0` |  | Edicts freed in the last 1.3 s, still unusable for the engine. Set by titan-server on every free and every 0.1 s; read by Titan_EntityRoom(). |
 
