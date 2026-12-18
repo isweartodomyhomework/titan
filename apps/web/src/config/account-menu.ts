@@ -45,15 +45,9 @@ export const ACCOUNT_MENU_HREFS: {
 		title: "Help and support",
 	},
 	{
-		hrefs: [
-			"/weare",
-			"/history",
-			"/hud",
-			"/startups",
-			"/sponsorship",
-			"/apply",
-			"/brand",
-		],
+		// We are Titan, Startups hosting and Sponsorship are pages of the
+		// Community tab, the HUD builder a tab of Studio (#742, 18 Dec).
+		hrefs: ["/history", "/apply", "/brand"],
 		id: "titan",
 		title: "More from Titan",
 	},

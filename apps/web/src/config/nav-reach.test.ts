@@ -81,15 +81,18 @@ describe("site navigation", () => {
 		).not.toContain("/guilds");
 	});
 
-	test("Stats, Chat, Maps and Events sit under Community, Studio in the account menu", () => {
+	test("Stats, Chat, Maps, Events and Titan's own pages sit under Community, Studio in the account menu", () => {
 		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
 		expect(
-			(community?.children ?? []).slice(0, 4).map((c) => [c.title, c.href])
+			(community?.children ?? []).slice(0, 7).map((c) => [c.title, c.href])
 		).toEqual([
 			["Stats", "/leaderboards"],
 			["Chat", "/chat"],
 			["Maps", "/maps"],
 			["Events", "/events"],
+			["We are Titan", "/weare"],
+			["Startups hosting", "/startups"],
+			["Sponsorship", "/sponsorship"],
 		]);
 		const stats = community?.children?.[0];
 		expect(stats?.pages?.map((page) => page.href)).toContain("/worldmap");
@@ -97,6 +100,22 @@ describe("site navigation", () => {
 		for (const href of ["/leaderboards", "/chat", "/maps", "/events"]) {
 			expect(primaryNav.map((item) => item.href as string)).not.toContain(href);
 		}
+	});
+
+	test("More from Titan keeps what is left; the HUD builder is a tab of Studio", () => {
+		const titan = ACCOUNT_MENU_HREFS.find((menu) => menu.id === "titan");
+		expect(titan?.hrefs).toEqual(["/history", "/apply", "/brand"]);
+		const studio = navGroups
+			.flatMap((group) => group.items)
+			.find((item) => item.href === STUDIO_HREF);
+		expect(studio?.children?.map((c) => [c.title, c.href, c.flag])).toEqual([
+			["HUD builder", "/sfm/hud", "hudBuilder"],
+		]);
+		const everywhere = navGroups.flatMap((group) =>
+			group.items.map((item) => item.href as string)
+		);
+		expect(everywhere).not.toContain("/hud");
+		expect(MAIN_TAB_HREFS.has("/history")).toBe(false);
 	});
 
 	test("nothing is left for More", () => {
@@ -152,8 +171,9 @@ describe("site navigation", () => {
 			.map((link) => link?.href);
 		for (const href of [
 			"/updates",
-			"/hud",
 			"/weare",
+			"/startups",
+			"/sponsorship",
 			"/history",
 			"/stats",
 			"/worldmap",

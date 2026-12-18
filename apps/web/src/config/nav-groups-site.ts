@@ -28,6 +28,18 @@ export const siteNavGroups: NavGroup[] = [
 	{
 		items: [
 			{
+				// The HUD builder is a tab of Studio (#742), no row of its own.
+				// Hidden while the `hudBuilder` flag is off (the server has no
+				// copy of TF2's HUD files); /sfm/hud then redirects to
+				// /downloads.
+				children: [
+					{
+						flag: "hudBuilder",
+						href: "/sfm/hud",
+						keywords: ["hud", "hud builder", "hud editor", "tf2 hud"],
+						title: "HUD builder",
+					},
+				],
 				href: "/sfm",
 				icon: ClapperboardIcon,
 				keywords: [
@@ -42,16 +54,6 @@ export const siteNavGroups: NavGroup[] = [
 				],
 				newBadge: "studio",
 				title: "Studio",
-			},
-			{
-				// Hidden while the `hudBuilder` flag is off (the server has no
-				// copy of TF2's HUD files); /hud then redirects to
-				// /downloads.
-				flag: "hudBuilder",
-				href: "/hud",
-				icon: PaletteIcon,
-				keywords: ["hud", "hud editor", "tf2 hud"],
-				title: "HUD builder",
 			},
 		],
 		title: "TF2 tools",

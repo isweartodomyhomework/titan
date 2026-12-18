@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { HudBuilderLazy } from "@/components/tf2/hud/hud-builder-lazy";
 import { HudWaiting } from "@/components/tf2/hud/hud-waiting";
-import { ValveNotice } from "@/components/tf2/valve-notice";
 
 export const metadata: Metadata = {
 	description:
@@ -12,16 +10,14 @@ export const metadata: Metadata = {
 	title: "HUD builder",
 };
 
-// Works signed out: the layout and its fonts are kept in the browser. While
-// the `hudBuilder` flag is off the layout sends visitors to the downloads.
+// A tab of Studio (the layout above draws its header and tabs; /hud leads
+// here). Works signed out: the layout and its fonts are kept in the browser.
+// While the `hudBuilder` flag is off its layout sends visitors to the
+// downloads.
 export default function HudBuilderPage() {
 	return (
-		<PageContainer>
-			<PageHeader title="HUD builder" />
-			<Suspense fallback={<HudWaiting />}>
-				<HudBuilderLazy />
-			</Suspense>
-			<ValveNotice />
-		</PageContainer>
+		<Suspense fallback={<HudWaiting />}>
+			<HudBuilderLazy />
+		</Suspense>
 	);
 }

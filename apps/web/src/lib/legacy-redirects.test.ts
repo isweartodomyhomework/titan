@@ -142,6 +142,16 @@ describe("legacy redirects", () => {
 		expect(external.has("/ucp")).toBe(false);
 	});
 
+	test("the HUD builder's old address leads to its Studio tab", () => {
+		// LEGACY_REDIRECTS are permanent (next.config.ts) and Next keeps the
+		// query string (e2e: flows/shell.spec.ts).
+		expect(new Map(LEGACY_REDIRECTS).get("/hud")).toBe("/sfm/hud");
+		expect(served("/sfm/hud")).toBe(true);
+		expect(served("/hud")).toBe(false);
+		// The builder's pictures under /hud/tf2 keep loading.
+		expect(redirected("/hud/tf2/timer-progress.webp")).toBe(false);
+	});
+
 	test("the external short links leave the site and hide no page", () => {
 		for (const [source, destination] of EXTERNAL_REDIRECTS) {
 			expect(destination.startsWith("https://"), source).toBe(true);

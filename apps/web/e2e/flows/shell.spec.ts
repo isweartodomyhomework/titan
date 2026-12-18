@@ -145,6 +145,20 @@ test("the tag manager sends a signed-out visitor to the forum", async ({
 	expect(res.headers().location).toMatch(/\/forum$/);
 });
 
+test("the old HUD builder address moves to its Studio tab for good, query kept", async ({
+	request,
+}) => {
+	const res = await request.get(`${BASE_URL}/hud?from=share&x=1`, {
+		maxRedirects: 0,
+	});
+	expect(res.status()).toBe(308);
+	expect(res.headers().location).toMatch(/\/sfm\/hud\?from=share&x=1$/);
+	const picture = await request.get(`${BASE_URL}/hud/tf2/timer-progress.webp`, {
+		maxRedirects: 0,
+	});
+	expect(picture.status()).toBe(200);
+});
+
 test("missing or malformed ids on detail pages answer 404, not a streamed 200 or a 500", async ({
 	request,
 }) => {

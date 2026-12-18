@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { EasySfmLazy } from "@/components/tf2/sfm/easy-sfm-lazy";
 import { SfmWaiting } from "@/components/tf2/sfm/sfm-waiting";
-import { ValveNotice } from "@/components/tf2/valve-notice";
 
 export const metadata: Metadata = {
 	description:
@@ -12,15 +10,12 @@ export const metadata: Metadata = {
 	title: "Studio",
 };
 
-// Works signed out: the film is made and saved in the browser.
+// Studio's first tab (the layout draws its header and tabs). Works signed
+// out: the film is made and saved in the browser.
 export default function EasySfmPage() {
 	return (
-		<PageContainer>
-			<PageHeader title="Studio" />
-			<Suspense fallback={<SfmWaiting />}>
-				<EasySfmLazy />
-			</Suspense>
-			<ValveNotice />
-		</PageContainer>
+		<Suspense fallback={<SfmWaiting />}>
+			<EasySfmLazy />
+		</Suspense>
 	);
 }

@@ -15,16 +15,32 @@ describe("sidebar items (#742)", () => {
 		]);
 	});
 
-	test("Stats, Chat, Maps and Events sit under Community, not in the list", () => {
+	test("Stats, Chat, Maps, Events and Titan's own pages sit under Community, not in the list", () => {
 		const community = SIDEBAR_ITEMS.find((item) => item.id === "community");
 		expect(community?.children?.map((c) => c.label)).toEqual([
 			"Stats",
 			"Chat",
 			"Maps",
 			"Events",
+			"We are Titan",
+			"Startups hosting",
+			"Sponsorship",
+		]);
+		expect(community?.children?.slice(4).map(placeOfItem)).toEqual([
+			"site/weare",
+			"site/startups",
+			"site/sponsorship",
 		]);
 		const top = SIDEBAR_ITEMS.map((item) => item.id);
-		for (const id of ["stats", "chat", "maps", "events"]) {
+		for (const id of [
+			"stats",
+			"chat",
+			"maps",
+			"events",
+			"weare",
+			"startups",
+			"sponsorship",
+		]) {
 			expect(top).not.toContain(id);
 		}
 	});
@@ -36,6 +52,10 @@ describe("sidebar items (#742)", () => {
 		});
 		expect(activeNav(SIDEBAR_ITEMS, "site/leaderboards/seasons")).toEqual({
 			child: "stats",
+			top: "community",
+		});
+		expect(activeNav(SIDEBAR_ITEMS, "site/startups/order")).toEqual({
+			child: "startups",
 			top: "community",
 		});
 		expect(activeNav(SIDEBAR_ITEMS, "site/forum/42")).toEqual({

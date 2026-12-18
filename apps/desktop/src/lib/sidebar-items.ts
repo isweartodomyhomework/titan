@@ -1,14 +1,18 @@
 // The sidebar's list, the same layout as titan.tf's rail (#742): Home, then
-// Community and Market as main tabs, then one short list. Stats, Chat, Maps
-// and Events sit under Community and show under it while it is open. Studio
-// is in the account menu; the bell sits beside the account button.
+// Community and Market as main tabs, then one short list. Stats, Chat, Maps,
+// Events, We are Titan, Startups hosting and Sponsorship sit under Community
+// and show under it while it is open. Studio (with the HUD builder as its
+// tab) is in the account menu; the bell sits beside the account button.
 import {
 	CalendarIcon,
 	ChartColumnIcon,
 	CrosshairIcon,
 	DownloadIcon,
 	FolderOpenIcon,
+	HandshakeIcon,
+	HeartHandshakeIcon,
 	HomeIcon,
+	ImagesIcon,
 	type LucideIcon,
 	MapIcon,
 	MessageSquareIcon,
@@ -43,6 +47,19 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 			{ icon: MessageSquareIcon, id: "chat", label: "Chat" },
 			{ icon: MapIcon, id: "maps", label: "Maps", site: "/maps" },
 			{ icon: CalendarIcon, id: "events", label: "Events", site: "/events" },
+			{ icon: ImagesIcon, id: "weare", label: "We are Titan", site: "/weare" },
+			{
+				icon: HandshakeIcon,
+				id: "startups",
+				label: "Startups hosting",
+				site: "/startups",
+			},
+			{
+				icon: HeartHandshakeIcon,
+				id: "sponsorship",
+				label: "Sponsorship",
+				site: "/sponsorship",
+			},
 		],
 		icon: MessagesSquareIcon,
 		id: "community",
