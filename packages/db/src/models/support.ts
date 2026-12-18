@@ -13,6 +13,7 @@
 // kept as a sequential `number` (legacy rows keep their legacy id as number;
 // new rows draw from `SupportCounter`, see `nextSupportNumber`).
 import { CONTENT_REPORT_TYPES, TICKET_SOURCES } from "@hype/contracts/support";
+import { TICKET_PRIORITIES } from "@hype/contracts/support-bulk";
 import type { Model } from "mongoose";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -122,11 +123,15 @@ const ticketAttachmentSchema = new Schema(
 const supportTicketSchema = new Schema(
 	{
 		...legacyField, // id
+		/** Staff member working on it (new, #785); absent = nobody. */
+		assigneeId: { ref: "User", type: ObjectId },
 		attachments: { default: undefined, type: [ticketAttachmentSchema] },
 		category: { required: true, trim: true, type: String }, // category
 		lastReplyAt: { type: Date }, // derived (support_reply max(date))
 		message: { default: "", type: String }, // message (markdown)
 		number: { required: true, type: Number }, // id (display "Ticket #")
+		/** Staff triage priority (new, #785); absent = normal. */
+		priority: { enum: TICKET_PRIORITIES, type: String },
 		ref: {
 			id: { type: String },
 			type: { enum: TICKET_REF_TYPES, type: String },
@@ -141,6 +146,8 @@ const supportTicketSchema = new Schema(
 		}, // status
 		steamId: { type: String }, // steamid (Steam3 → SteamID64), denormalized
 		subject: { required: true, trim: true, type: String }, // subject
+		/** Staff labels (new, #785): lower-case-dashed, at most 10. */
+		tags: { default: undefined, type: [String] },
 		userId: { ref: "User", required: true, type: ObjectId }, // steamid → user
 	},
 	{ collection: "support_tickets", timestamps: true } // createdAt ← date

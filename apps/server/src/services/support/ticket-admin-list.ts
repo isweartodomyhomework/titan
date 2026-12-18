@@ -2,6 +2,8 @@
 // Support and a Maps queue) with filters, sorts, grouping and facet counts.
 // The rows are the shared list rows of ./ticket-list.
 // GET /api/support/admin/tickets → AdminTicketList (@hype/contracts/support-queues).
+
+import type { TicketPriority } from "@hype/contracts/support-bulk";
 import {
 	defaultTicketSort,
 	type TicketGroupBy,
@@ -14,7 +16,7 @@ import { pageResult, parsePage } from "@hype/db/lib/pagination";
 
 import { categoryGroup, groupQueue, queueGroups } from "./categories";
 import type { ObjectIdType } from "./mongo";
-import { loadPeople, personOrUnknown } from "./people";
+import { loadPeople, type PersonSummary, personOrUnknown } from "./people";
 import {
 	categoryStatusFacets,
 	mapFacet,
@@ -74,7 +76,22 @@ export function resolveTicketQuery(input: TicketQueueInput) {
 
 interface QueueDoc extends TicketListDoc {
 	activityAt: Date;
+	assigneeId?: ObjectIdType | null;
+	priority?: TicketPriority | null;
 	section?: string;
+	tags?: string[] | null;
+}
+
+/** The staff-only fields of a row (#785): assignee, priority, tags. */
+function staffFields(d: QueueDoc, people: Map<string, PersonSummary>) {
+	const assignee = d.assigneeId ? people.get(String(d.assigneeId)) : undefined;
+	return {
+		assignee: assignee
+			? { avatar: assignee.avatar, id: assignee.id, name: assignee.name }
+			: null,
+		priority: d.priority ?? "normal",
+		tags: d.tags ?? [],
+	};
 }
 
 export async function listQueueTickets(input: TicketQueueInput) {
@@ -107,13 +124,27 @@ export async function listQueueTickets(input: TicketQueueInput) {
 		{ $skip: skip },
 		{ $limit: limit },
 		ACTIVITY_STAGE,
-		{ $project: { ...TICKET_LIST_FIELDS, activityAt: 1, section: 1 } },
+		{
+			$project: {
+				...TICKET_LIST_FIELDS,
+				activityAt: 1,
+				assigneeId: 1,
+				priority: 1,
+				section: 1,
+				tags: 1,
+			},
+		},
 	]);
-	const people = await loadPeople(docs.map((d) => d.userId as ObjectIdType));
+	const people = await loadPeople(
+		docs.flatMap((d) =>
+			d.assigneeId ? [d.userId, d.assigneeId] : [d.userId]
+		) as ObjectIdType[]
+	);
 	const items = docs.map((d) => {
 		const ticketGroup = categoryGroup(d.category);
 		return {
 			...toListItem(d),
+			...staffFields(d, people),
 			activityAt: d.activityAt,
 			group: ticketGroup,
 			map: parseTicketMap(d.subject),

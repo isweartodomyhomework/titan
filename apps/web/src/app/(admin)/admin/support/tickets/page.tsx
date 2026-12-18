@@ -5,15 +5,15 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { adminTicketPath } from "@/components/support/format";
+import { AdminTicketList } from "@/components/support/admin-ticket-list";
 import { PageLinks, pageParam } from "@/components/support/page-links";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
-import { TicketTable } from "@/components/support/ticket-table";
 
 export const metadata: Metadata = { title: "Support Tickets" };
 
 const TABS = ["open", "closed", "all"] as const;
+const PAGE_SIZE = 25;
 
 export default async function AdminTicketsPage({
 	searchParams,
@@ -25,7 +25,7 @@ export default async function AdminTicketsPage({
 	const page = pageParam(sp.page);
 	const res = await load<PageResult<TicketListItem> & { openCount: number }>(
 		"/api/support/admin/tickets",
-		{ limit: 25, page, q: sp.q || undefined, status }
+		{ limit: PAGE_SIZE, page, q: sp.q || undefined, status }
 	);
 	return (
 		<PageContainer>
@@ -71,10 +71,13 @@ export default async function AdminTicketsPage({
 							There are no support tickets. All clear.
 						</p>
 					) : (
-						<TicketTable
-							hrefFor={adminTicketPath}
+						<AdminTicketList
 							items={res.data.items}
-							showOwner
+							page={res.data.page}
+							pageSize={PAGE_SIZE}
+							q={sp.q}
+							status={status}
+							total={res.data.total}
 						/>
 					)}
 					<PageLinks

@@ -11,6 +11,7 @@
 //   /help/**           help center              (support.php help, help*.php, *_article*.php)
 //   /startups/**       sponsored servers        (startups.php, external/accounts *)
 //   /admin/**          staff consoles           (tickets.php, external/admin *, review.php, rss_tickets.php)
+//                      and ticket bulk actions  (#785, ./support/ticket-bulk.ts)
 //   /meta              static form data (ticket categories)
 import { Hono } from "hono";
 
@@ -22,6 +23,7 @@ import { helpRoutes } from "./support/help";
 import { reportReviewRoutes } from "./support/report-review";
 import { startupRoutes } from "./support/startups";
 import { reportRoutes, sponsorshipRoutes } from "./support/submissions";
+import { ticketBulkRoutes } from "./support/ticket-bulk";
 import { ticketRoutes } from "./support/tickets";
 
 export const supportRoutes = new Hono<AppEnv>()
@@ -33,5 +35,7 @@ export const supportRoutes = new Hono<AppEnv>()
 	.route("/sponsorships", sponsorshipRoutes)
 	.route("/help", helpRoutes)
 	.route("/startups", startupRoutes)
+	// Before supportAdminRoutes: its /tickets/:number would take /tickets/assignees.
+	.route("/admin", ticketBulkRoutes)
 	.route("/admin", supportAdminRoutes)
 	.route("/admin", reportReviewRoutes);

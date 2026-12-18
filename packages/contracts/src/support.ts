@@ -1,5 +1,7 @@
 // Request/response contracts of /api/support/* (server: apps/server/src/routes/support,
 // services/support). Shared by web and native.
+import type { TicketPriority } from "./support-bulk";
+
 /* -------------------------------- requests -------------------------------- */
 
 /** Content a player can report (POST /api/support/reports). */
@@ -63,17 +65,23 @@ export interface Person {
 }
 
 export interface TicketListItem {
+	/** Staff list only (#785): who is on it; null = nobody. */
+	assignee?: Pick<Person, "avatar" | "id" | "name"> | null;
 	category: string;
 	createdAt: string;
 	id: string;
 	lastReplyAt: string | null;
 	number: number;
 	owner?: Person;
+	/** Staff list only (#785). */
+	priority?: TicketPriority;
 	replyCount: number;
 	source: TicketSource;
 	status: number;
 	statusLabel: string;
 	subject: string;
+	/** Staff list only (#785): staff labels. */
+	tags?: string[];
 }
 
 export interface TicketThread {
