@@ -81,7 +81,38 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const n = (value: number) => <Num value={value} />;
+// Units go inside the JSX: a template string around <Num> printed
+// "Level [object Object]" (#807).
+const level = (value: number) => <>Level {n(value)}</>;
+const sr = (value: number) => <Num suffix=" SR" value={value} />;
+const mph = (value: number) => <Num suffix=" MPH" value={value} />;
 const BOARDS = "/leaderboards";
+
+interface RecordRow {
+	label: string;
+	show: (value: number) => ReactNode;
+	value: number;
+}
+
+/**
+ * Event and mode records most players never set: a row only for a record the
+ * player has (0 means none), and no section when none is left.
+ */
+function RecordSection({ rows, title }: { rows: RecordRow[]; title: string }) {
+	const held = rows.filter(
+		(row) => Number.isFinite(row.value) && row.value > 0
+	);
+	if (held.length === 0) {
+		return null;
+	}
+	return (
+		<Section title={title}>
+			{held.map((row) => (
+				<Stat key={row.label} label={row.label} value={row.show(row.value)} />
+			))}
+		</Section>
+	);
+}
 
 /** profiles.php Statistics tab. */
 export function ProfileStats({ profile }: { profile: ProfileView }) {
@@ -186,42 +217,56 @@ export function ProfileStats({ profile }: { profile: ProfileView }) {
 				<Stat label="Safes opened" value={n(casino.safesOpened)} />
 				<Stat label="Lotteries won" value={n(casino.lotteriesWon)} />
 			</Section>
-			<Section title="Events">
-				<Stat
-					label="Tour of Destruction"
-					value={`Level ${n(stats.events.tourOfDestruction)}`}
-				/>
-				<Stat
-					label="Killing Camp"
-					value={`Level ${n(stats.events.killingCamp)}`}
-				/>
-				<Stat
-					label="Summer Challenge 2017 (damage)"
-					value={n(stats.events.summerChallenge)}
-				/>
-			</Section>
-			<Section title="Dodgeball">
-				<Stat
-					label="Season 2 rating"
-					value={`${n(stats.dodgeball.s2.rating)} SR`}
-				/>
-				<Stat
-					label="Season 2 season high"
-					value={`${n(stats.dodgeball.s2.seasonHigh)} SR`}
-				/>
-				<Stat
-					label="Season 2 top speed"
-					value={`${n(stats.dodgeball.s2.topSpeed)} MPH`}
-				/>
-				<Stat
-					label="Season 1 final rating"
-					value={`${n(stats.dodgeball.s1.rating)} SR`}
-				/>
-				<Stat
-					label="Season 1 top speed"
-					value={`${n(stats.dodgeball.s1.topSpeed)} MPH`}
-				/>
-			</Section>
+			<RecordSection
+				rows={[
+					{
+						label: "Tour of Destruction",
+						show: level,
+						value: stats.events.tourOfDestruction,
+					},
+					{
+						label: "Killing Camp",
+						show: level,
+						value: stats.events.killingCamp,
+					},
+					{
+						label: "Summer Challenge 2017 (damage)",
+						show: n,
+						value: stats.events.summerChallenge,
+					},
+				]}
+				title="Events"
+			/>
+			<RecordSection
+				rows={[
+					{
+						label: "Season 2 rating",
+						show: sr,
+						value: stats.dodgeball.s2.rating,
+					},
+					{
+						label: "Season 2 season high",
+						show: sr,
+						value: stats.dodgeball.s2.seasonHigh,
+					},
+					{
+						label: "Season 2 top speed",
+						show: mph,
+						value: stats.dodgeball.s2.topSpeed,
+					},
+					{
+						label: "Season 1 final rating",
+						show: sr,
+						value: stats.dodgeball.s1.rating,
+					},
+					{
+						label: "Season 1 top speed",
+						show: mph,
+						value: stats.dodgeball.s1.topSpeed,
+					},
+				]}
+				title="Dodgeball"
+			/>
 		</div>
 	);
 }
