@@ -1,4 +1,4 @@
-import { MessagesSquareIcon, StoreIcon } from "lucide-react";
+import { MessageSquareIcon, MessagesSquareIcon, StoreIcon } from "lucide-react";
 import type { Route } from "next";
 
 import { navGroups } from "./nav-groups";
@@ -32,12 +32,13 @@ const STATS: TabPage = {
 
 /**
  * The main tabs that sit right under Home and Search in the rail and the
- * phone drawer (titan#742, revised 18 Dec): Community and Market. Each opens
- * its first page and lists its pages under it while one of them is open.
- * Stats, Chat, Maps and Events are pages of Community now, not rows of their
- * own, and so are We are Titan, Startups hosting and Sponsorship (out of the
- * account menu's "More from Titan" since 18 Dec). The tabs are not part of the player's own order (Customise): they
- * always keep their place.
+ * phone drawer (titan#742, revised 18 Dec): Community, Chat and Market. Each
+ * opens its first page and lists its pages under it while one of them is
+ * open. Chat is a main row of its own again (18 Dec); Stats, Maps and
+ * Events are pages of Community, and so are We are Titan, Startups hosting and
+ * Sponsorship (out of the account menu's "More from Titan" since 18 Dec). The
+ * tabs are not part of the player's own order (Customise): they always keep
+ * their place.
  */
 const MAIN_TAB_PAGES: {
 	href: Route;
@@ -52,7 +53,6 @@ const MAIN_TAB_PAGES: {
 		keywords: ["forum", "community"],
 		pages: [
 			STATS,
-			"/chat",
 			"/maps",
 			{ href: "/events", pages: "catalog" },
 			// Titan history stays in the account menu: not "catalog" here.
@@ -68,6 +68,13 @@ const MAIN_TAB_PAGES: {
 			"/emotes",
 		],
 		title: "Community",
+	},
+	{
+		href: "/chat",
+		icon: MessageSquareIcon,
+		keywords: ["chat", "messages", "talk"],
+		pages: [],
+		title: "Chat",
 	},
 	{
 		href: "/market",

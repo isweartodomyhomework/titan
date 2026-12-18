@@ -36,9 +36,10 @@ const OWN_PLACE = new Set([
 ]);
 
 describe("site navigation", () => {
-	test("Community and Market come first, then one short list", () => {
+	test("Community, Chat and Market come first, then one short list", () => {
 		expect(MAIN_TABS.map((tab) => [tab.title, tab.href])).toEqual([
 			["Community", "/forum"],
+			["Chat", "/chat"],
 			["Market", "/market"],
 		]);
 		expect(primaryNav.map((item) => item.title)).toEqual([
@@ -85,13 +86,12 @@ describe("site navigation", () => {
 		).not.toContain("/guilds");
 	});
 
-	test("Stats, Chat, Maps, Events and Titan's own pages sit under Community, Studio in the account menu", () => {
+	test("Stats, Maps, Events and Titan's own pages sit under Community, Studio in the account menu", () => {
 		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
 		expect(
-			(community?.children ?? []).slice(0, 7).map((c) => [c.title, c.href])
+			(community?.children ?? []).slice(0, 6).map((c) => [c.title, c.href])
 		).toEqual([
 			["Stats", "/leaderboards"],
-			["Chat", "/chat"],
 			["Maps", "/maps"],
 			["Events", "/events"],
 			["We are Titan", "/weare"],
@@ -101,6 +101,8 @@ describe("site navigation", () => {
 		const stats = community?.children?.[0];
 		expect(stats?.pages?.map((page) => page.href)).toContain("/worldmap");
 		expect(ACCOUNT_MENU_ROWS.has(STUDIO_HREF)).toBe(true);
+		// Chat is a main tab of its own, not a page of Community (#742).
+		expect(community?.children?.map((c) => c.href)).not.toContain("/chat");
 		for (const href of ["/leaderboards", "/chat", "/maps", "/events"]) {
 			expect(primaryNav.map((item) => item.href as string)).not.toContain(href);
 		}
