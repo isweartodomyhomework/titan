@@ -8,7 +8,7 @@ void Notices_Rewarded(int client, JSONObject data)
 	{
 		return;
 	}
-	char name[MAX_NAME_LENGTH + 16];
+	char name[TITAN_CHAT_NAME_BYTES];
 	char xp[16];
 	QL_FormatName(client, name, sizeof(name));
 	QL_Number(data.GetInt("xp"), xp, sizeof(xp));

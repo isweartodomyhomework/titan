@@ -3,6 +3,11 @@
 // titan/stock/gamemode.sp and titan/item/function/message.sp they used.
 // Stateless; every plugin keeps its own copy at compile time.
 
+#include <titan/common/chat>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#define REQUIRE_PLUGIN
+
 #define QL_COLOR_MYTHIC "\x07FFD700"
 #define QL_COLOR_RED "\x07FF3F3F"
 #define QL_COLOR_BLUE "\x0799CCFF"
@@ -111,11 +116,11 @@ stock int QL_CountHumans()
 	return count;
 }
 
-/** Team-coloured player name (legacy FormatName). */
+/** Styled player name (#747), the plain name in its team colour without titan-chat. */
 stock void QL_FormatName(int client, char[] out, int maxlen)
 {
 	int team = GetClientTeam(client);
-	Format(out, maxlen, "%s%N%s", team == 2 ? QL_COLOR_RED : (team == 3 ? QL_COLOR_BLUE : QL_COLOR_GREY), client, QL_COLOR_WHITE);
+	TitanChat_StyledName(client, out, maxlen, team == 2 ? QL_COLOR_RED : (team == 3 ? QL_COLOR_BLUE : QL_COLOR_GREY));
 }
 
 /** Setting with a default when the snapshot is not there (yet). */
@@ -136,7 +141,7 @@ stock bool QL_SettingEnabled(int client, const char[] key, bool fallback = true)
  */
 stock void QL_PrintItemMessageAll(const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[512];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client) || !QL_SettingEnabled(client, "itemNotifications"))
@@ -145,7 +150,7 @@ stock void QL_PrintItemMessageAll(const char[] format, any ...)
 		}
 		SetGlobalTransTarget(client);
 		VFormat(buffer, sizeof(buffer), format, 2);
-		PrintToChat(client, "%s%s", QL_COLOR_WHITE, buffer);
+		Titan_PrintLine(client, QL_COLOR_WHITE, buffer);
 	}
 }
 

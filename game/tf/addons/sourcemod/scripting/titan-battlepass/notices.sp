@@ -12,7 +12,7 @@ void Notices_LevelUp(int client, JSONObject data)
 	TitanAPI_SanitizeRemoteText(campaign, sizeof(campaign));
 	int level = data.GetInt("level");
 
-	char name[MAX_NAME_LENGTH + 16];
+	char name[TITAN_CHAT_NAME_BYTES];
 	QL_FormatName(client, name, sizeof(name));
 	QL_PrintItemMessageAll("%s leveled up their %s Battle Pass to %sLevel %d", name, campaign, QL_COLOR_MYTHIC, level);
 

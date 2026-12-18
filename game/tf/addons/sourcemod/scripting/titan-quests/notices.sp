@@ -32,7 +32,7 @@ static void Notices_Completed(int client, JSONObject data)
 	char title[QUEST_DESC_LEN + 8];
 	Format(title, sizeof(title), "%s%s", description, data.GetBool("hard") ? " (HARD)" : "");
 
-	char name[MAX_NAME_LENGTH + 16];
+	char name[TITAN_CHAT_NAME_BYTES];
 	QL_FormatName(client, name, sizeof(name));
 	char xp[16];
 	QL_Number(data.GetInt("xp"), xp, sizeof(xp));

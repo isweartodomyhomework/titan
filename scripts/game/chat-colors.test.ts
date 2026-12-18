@@ -65,6 +65,39 @@ describe("chat lines end in text, not a colour code", () => {
 		);
 	});
 
+	test("a !command line shows the styled name", () => {
+		// SourceMod still runs a public trigger when the say listener blocks the
+		// line (checked on the live server), so titan-chat shows it itself.
+		const listener = body(
+			read(join(SCRIPTING, "titan-chat/say.sp")),
+			"public Action Listener_Say("
+		);
+		const trigger = listener.slice(listener.indexOf("if (IsChatTrigger())"));
+		expect(trigger.indexOf("Say_Broadcast(client, message,")).toBeLessThan(
+			trigger.indexOf("bool spoiler")
+		);
+		expect(trigger).toContain("if (message[0] == '/')");
+	});
+
+	test("contract, mission and battle pass notices use the styled name", () => {
+		const shared = read(join(SCRIPTING, "titan-quests-law/shared.sp"));
+		expect(body(shared, "stock void QL_FormatName(")).toContain(
+			"TitanChat_StyledName(client, out, maxlen,"
+		);
+		expect(body(shared, "stock void QL_PrintItemMessageAll(")).toContain(
+			"Titan_PrintLine(client,"
+		);
+		for (const file of [
+			"titan-quests/notices.sp",
+			"titan-missions/notices.sp",
+			"titan-battlepass/notices.sp",
+		]) {
+			expect(read(join(SCRIPTING, file))).toContain(
+				"char name[TITAN_CHAT_NAME_BYTES];"
+			);
+		}
+	});
+
 	test("the live test suite chatcolors is registered", () => {
 		const driver = read(join(ROOT, "game/tests/titan-livetest.sp"));
 		expect(driver).toContain('#include "titan-livetest/chatcolors.sp"');

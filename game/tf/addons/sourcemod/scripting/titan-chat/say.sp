@@ -6,7 +6,8 @@
 //  2. gagged players are silenced;
 //  3. chat triggers typed with smart quotes ('like this') are re-sent with
 //     straight double quotes so their arguments parse (legacy quote.sp);
-//  4. command triggers ("!cmd", "/cmd") are left to SourceMod;
+//  4. command triggers ("!cmd", "/cmd") run through SourceMod; a "!cmd" line
+//     is shown with the styled name (step 6 without the log and anti-spam);
 //  5. the anti-spam drops a line repeated quickly (each copy within
 //     titan_chat_spam_window s of the last): from the titan_chat_spam_warn-th
 //     repeat with a warning, a 20 s gag at titan_chat_spam_gag. Words that run a
@@ -176,7 +177,15 @@ public Action Listener_Say(int client, const char[] command, int argc)
 			FakeClientCommand(client, "%s %s", command, fixed);
 			return Plugin_Handled;
 		}
-		return Plugin_Continue;
+		if (message[0] == '/')
+		{
+			return Plugin_Continue;
+		}
+		// A public trigger ("!fov 110") still runs when the line is blocked, so
+		// it is shown like any line, with the styled name (#747).
+		Cache_RefreshAllSettings();
+		Say_Broadcast(client, message, StrEqual(command, "say_team"), false);
+		return Plugin_Handled;
 	}
 	bool spoiler = g_Cache[client].spoiler
 		&& (StrContains(message, "/spoiler") != -1 || StrContains(message, "!spoiler") != -1);

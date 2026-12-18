@@ -27,9 +27,13 @@ native void TitanChat_CancelCapture(int client);
  */
 native bool TitanChat_FormatName(int client, char[] buffer, int maxlen);
 
+/** Room for a styled name (titan-chat CHAT_MAX_NAME plus the closing white). */
+#define TITAN_CHAT_NAME_BYTES 200
+
 /**
- * Styled name for chat lines about a player (command uses, rank, seed). Without
- * titan-chat it is the plain name in `fallbackColor`, then white.
+ * Styled name for every chat line about a player (#747): the one shared
+ * formatter, so a name looks the same in chat, notices and command lines.
+ * Without titan-chat it is the plain name in `fallbackColor`, then white.
  */
 stock void TitanChat_StyledName(int client, char[] buffer, int maxlen, const char[] fallbackColor = "\x0799CCFF")
 {
