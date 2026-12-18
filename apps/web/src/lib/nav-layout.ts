@@ -12,6 +12,13 @@ import { sectionOf } from "@hype/contracts/nav-layout-merge";
 export const NAV_COOKIE = "titan-nav";
 export const NAV_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
+/**
+ * "1" while the player keeps the rail open (the button at the foot of the
+ * rail, app-sidebar.tsx). A cookie, so the first HTML already has the open
+ * rail and the page does not jump after load (#858).
+ */
+export const RAIL_OPEN_COOKIE = "titan-rail-open";
+
 /** The sidebar's one section. */
 export const NAV_SECTION = "main";
 

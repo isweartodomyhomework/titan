@@ -49,7 +49,8 @@ export const RAIL_MENU = {
  * (the rail's left padding, `--rail-pad`, plus 4rem; see rail.css). The menu
  * keeps that place while the rail opens or closes, and the rail stays closed
  * while it is open (`[data-rail-menu]` in rail.css), so nothing lies under
- * it. Put `ref` and `data-rail-menu` on the trigger.
+ * it. A rail the player keeps open stays open, and the menu opens at its
+ * open edge. Put `ref` and `data-rail-menu` on the trigger.
  */
 export function useRailAnchor<T extends HTMLElement>() {
 	const ref = useRef<T | null>(null);
@@ -71,7 +72,10 @@ export function useRailAnchor<T extends HTMLElement>() {
 						getComputedStyle(document.documentElement).fontSize
 					) || 16;
 				const pad = Number.parseFloat(getComputedStyle(rail).paddingLeft) || 0;
-				const edge = rail.getBoundingClientRect().left + pad + 4 * rem;
+				// A rail kept open (#858) stays open with its menu: the menu
+				// opens past its 13rem of labels instead.
+				const width = rail.hasAttribute("data-kept-open") ? 17 : 4;
+				const edge = rail.getBoundingClientRect().left + pad + width * rem;
 				return new DOMRect(edge, row.top, 0, row.height);
 			},
 		};

@@ -3,8 +3,10 @@
  *
  * It is an icon column pinned to the left edge. It opens (widens and fades its
  * labels in) while the pointer is over it, while a control in it has keyboard
- * focus, while one of its menus is open, while it is pinned (touch), or in
- * Customise mode (customise-sidebar.tsx). The
+ * focus, while one of its menus is open, while it is pinned (touch), while
+ * the player keeps it open (the button at its foot, remembered in a cookie;
+ * a touch screen has no hover, #858), or in Customise mode
+ * (customise-sidebar.tsx). The
  * state is one number, `--rail-open` (0 or 1), and every part derives from it,
  * so nothing moves up or down between the two states: only the labels appear.
  *
@@ -70,14 +72,17 @@
 	.rail:has(:focus-visible),
 	.rail:has([data-popup-open]),
 	.rail[data-pinned="true"],
+	.rail[data-kept-open],
 	.rail[data-customise],
 	.rail-room:has(:focus-visible),
 	.rail-room:has([data-popup-open]),
 	.rail-room:has(> .rail[data-pinned="true"]),
+	.rail-room:has(> .rail[data-kept-open]),
 	.rail-room:has(> .rail[data-customise]),
 	.rail-room:has(:focus-visible) ~ .rail-balance,
 	.rail-room:has([data-popup-open]) ~ .rail-balance,
 	.rail-room:has(> .rail[data-pinned="true"]) ~ .rail-balance,
+	.rail-room:has(> .rail[data-kept-open]) ~ .rail-balance,
 	.rail-room:has(> .rail[data-customise]) ~ .rail-balance {
 		--rail-open: 1;
 	}
@@ -90,10 +95,17 @@
 	}
 	/* The rail's own popovers and menus (notifications, account, Explore) open
 	   right beside the closed rail (nav-row.tsx, useRailAnchor), so the rail
-	   stays closed while one is open: no labels under the menu, no jump. */
-	.rail:has([data-rail-menu][data-popup-open]),
-	.rail-room:has([data-rail-menu][data-popup-open]),
-	.rail-room:has([data-rail-menu][data-popup-open]) ~ .rail-balance {
+	   stays closed while one is open: no labels under the menu, no jump.
+	   A rail the player keeps open (#858) stays open; its menus open at its
+	   open edge instead. */
+	.rail:not([data-kept-open]):has([data-rail-menu][data-popup-open]),
+	.rail-room:not(:has(> .rail[data-kept-open])):has(
+		[data-rail-menu][data-popup-open]
+	),
+	.rail-room:not(:has(> .rail[data-kept-open])):has(
+			[data-rail-menu][data-popup-open]
+		)
+		~ .rail-balance {
 		--rail-open: 0;
 	}
 
@@ -167,6 +179,7 @@
 	.rail:has(:focus-visible) .rail-scroll,
 	.rail:has([data-popup-open]) .rail-scroll,
 	.rail[data-pinned="true"] .rail-scroll,
+	.rail[data-kept-open] .rail-scroll,
 	.rail[data-customise] .rail-scroll {
 		scrollbar-width: revert-layer;
 	}

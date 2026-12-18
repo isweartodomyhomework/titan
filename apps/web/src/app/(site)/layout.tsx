@@ -20,7 +20,7 @@ import { SkulletShell } from "@/components/site/skullet-shell";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
 import { apiGetPublicOrNull } from "@/lib/api";
 import { inLauncher } from "@/lib/launcher-shell";
-import { NAV_COOKIE, parseNav } from "@/lib/nav-layout";
+import { NAV_COOKIE, parseNav, RAIL_OPEN_COOKIE } from "@/lib/nav-layout";
 
 /** Public site alerts for the first HTML (no post-hydration layout shift). */
 async function loadAlerts(): Promise<SiteAlerts | null> {
@@ -68,6 +68,7 @@ export default async function SiteLayout({
 	const [alerts, cookieStore] = await Promise.all([loadAlerts(), cookies()]);
 	const savedNav = parseNav(cookieStore.get(NAV_COOKIE)?.value);
 	const launcher = inLauncher(cookieStore);
+	const railKeptOpen = cookieStore.get(RAIL_OPEN_COOKIE)?.value === "1";
 	return (
 		<SkulletShell>
 			<NavLayoutProvider saved={savedNav}>
@@ -81,7 +82,7 @@ export default async function SiteLayout({
 				>
 					<SkipLink />
 					<PageBackgroundLayer />
-					{launcher ? null : <AppSidebar />}
+					{launcher ? null : <AppSidebar keptOpen={railKeptOpen} />}
 					<div
 						className={cn(
 							"group/shell relative flex min-w-0 flex-1 flex-col",

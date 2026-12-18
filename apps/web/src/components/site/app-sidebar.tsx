@@ -3,7 +3,8 @@
 import { Button } from "@hype/ui/components/button";
 import { Sidebar } from "@hype/ui/components/sidebar/panel";
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
-import { XIcon } from "lucide-react";
+import { cn } from "@hype/ui/lib/utils";
+import { PanelLeftCloseIcon, PanelLeftOpenIcon, XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
@@ -13,9 +14,11 @@ import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 import { useCustomising } from "@/hooks/use-nav-layout";
+import { NAV_COOKIE_MAX_AGE, RAIL_OPEN_COOKIE } from "@/lib/nav-layout";
 import { IntentLink } from "./intent-link";
 import { Logo, LogoMark } from "./logo";
 import { NavList } from "./nav-list";
+import { FOCUS, ICON_BOX } from "./nav-row";
 import { RailPlay } from "./rail-play";
 import { TeamPicker } from "./team-picker";
 
@@ -89,6 +92,47 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 /**
+ * Keeps the rail open, or lets it close again. A touch screen (an iPad) has no
+ * hover, so without it the rail stayed an icon column whose page names never
+ * showed (#858). The choice is a cookie, so the next page and the next visit
+ * start with the rail as the player left it.
+ */
+function KeepOpenButton({
+	keptOpen,
+	onChange,
+}: {
+	keptOpen: boolean;
+	onChange: (next: boolean) => void;
+}) {
+	const Icon = keptOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon;
+	const text = keptOpen ? "Collapse menu" : "Keep menu open";
+	return (
+		<button
+			aria-label={text}
+			className={cn(
+				"rail-row mb-1 h-10 text-[15px] text-muted-foreground hover:text-foreground",
+				FOCUS
+			)}
+			onClick={() => onChange(!keptOpen)}
+			title={text}
+			type="button"
+		>
+			<span className={ICON_BOX}>
+				<Icon aria-hidden="true" className="size-5" strokeWidth={1.8} />
+			</span>
+			<span className="rail-label" style={LATE}>
+				{text}
+			</span>
+		</button>
+	);
+}
+
+function saveKeptOpen(next: boolean) {
+	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in every supported browser yet.
+	document.cookie = `${RAIL_OPEN_COOKIE}=${next ? "1" : ""}; path=/; max-age=${next ? NAV_COOKIE_MAX_AGE : 0}; samesite=lax`;
+}
+
+/**
  * Site navigation. From `md` up it is the rail: an icon column fixed to the
  * left edge that widens and fades its labels in on hover or keyboard focus.
  * It has no fill of its own, so the page gives way to it: `rail-room` holds
@@ -96,8 +140,9 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
  * Below `md` the same links, wallet and account open as a drawer from the
  * last button of the bottom bar (bottom-tabs.tsx), on that button's side.
  */
-export function AppSidebar() {
+export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
 	const { isMobile, setOpenMobile } = useSidebar();
+	const [kept, setKept] = useState(keptOpen);
 	const pathname = usePathname();
 	const customising = useCustomising();
 	const rail = useRef<HTMLDivElement>(null);
@@ -174,6 +219,7 @@ export function AppSidebar() {
 			<div
 				className="rail fixed inset-y-0 left-0 z-30 flex flex-col"
 				data-customise={customising || undefined}
+				data-kept-open={kept || undefined}
 				// The nav colour from Settings paints this column (src/navbar.css).
 				data-navbar-surface="rail"
 				data-pinned={pinned}
@@ -220,6 +266,13 @@ export function AppSidebar() {
 							</div>
 						</div>
 						<div className="shrink-0 py-3">
+							<KeepOpenButton
+								keptOpen={kept}
+								onChange={(next) => {
+									setKept(next);
+									saveKeptOpen(next);
+								}}
+							/>
 							<RailFooter />
 						</div>
 					</>
