@@ -3,7 +3,9 @@ import { POOL_READ_MINUTES } from "@hype/contracts/staff-map-pools";
 import { MapPoolModel, MapPoolServerModel, type mongoose } from "@hype/db";
 import type { MapPoolResponse } from "@hype/game-contract";
 
+import { clearCache } from "../../stats/cache";
 import type { PoolDoc } from "../map-pools";
+import { ROTATIONS_CACHE } from "../rotations";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -68,4 +70,8 @@ async function noteRead(
 			},
 		}
 	);
+	// The server now plays another pool: the site shows it at once.
+	if (String(link.readPoolId ?? null) !== String(doc?._id ?? null)) {
+		clearCache(ROTATIONS_CACHE);
+	}
 }

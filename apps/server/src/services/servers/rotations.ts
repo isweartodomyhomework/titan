@@ -18,7 +18,7 @@ import { LISTED_SERVERS } from "./servers-live";
 
 type Id = mongoose.Types.ObjectId;
 
-/** Cache key (`clearCache(ROTATIONS_CACHE)` after a pool save). */
+/** Cache key: cleared when a server starts playing another pool (game-read.ts). */
 export const ROTATIONS_CACHE = "servers:rotations";
 /** Servers read their pool every 5 minutes; a save shows within half a minute. */
 const ROTATIONS_TTL_MS = 30_000;
@@ -31,12 +31,13 @@ interface PoolRow {
 
 async function readRotations(): Promise<Map<string, ServerRotation>> {
 	const [servers, links] = await Promise.all([
-		GameServerModel.find(LISTED_SERVERS).select("_id").lean<{ _id: Id }[]>(),
+		// Ids only, apart from the server list's own read of the servers.
+		GameServerModel.distinct("_id", LISTED_SERVERS),
 		MapPoolServerModel.find({ poolId: { $ne: null } })
 			.select("poolId readPoolId serverId")
 			.lean(),
 	]);
-	const listed = new Set(servers.map((s) => String(s._id)));
+	const listed = new Set(servers.map(String));
 	// A server still on the pool it had before plays that one, not this one.
 	const playing = links.filter(
 		(link) =>

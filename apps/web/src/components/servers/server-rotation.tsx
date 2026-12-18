@@ -251,7 +251,7 @@ export function PlaylistButton({
 				<span className="truncate">{label}</span>
 			</button>
 			<Dialog onOpenChange={setOpen} open={open}>
-				<DialogContent className="sm:max-h-[80vh] sm:max-w-3xl sm:overflow-y-auto">
+				<DialogContent className="sm:max-w-3xl">
 					<DialogHeader>
 						<DialogTitle>{rotation.name}</DialogTitle>
 						<DialogDescription>

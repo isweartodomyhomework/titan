@@ -19,10 +19,40 @@ describe("liveByMap", () => {
 			view("koth_viaduct", 3, 5),
 			{ state: null } as unknown as Views[number],
 		]);
-		expect(live.get("cp_badlands")).toEqual({ players: 22, servers: 2 });
+		expect(live.get("cp_badlands")).toEqual({
+			players: 22,
+			rotation: 0,
+			servers: 2,
+		});
 		// More bots than players never makes a negative count.
-		expect(live.get("koth_viaduct")).toEqual({ players: 0, servers: 1 });
+		expect(live.get("koth_viaduct")).toEqual({
+			players: 0,
+			rotation: 0,
+			servers: 1,
+		});
 		expect(live.size).toBe(2);
+	});
+
+	test("servers with the map in rotation, counted once per server", () => {
+		const live = liveByMap([view("cp_badlands", 5, 0)], [
+			{
+				groups: [
+					{ maps: ["cp_badlands", "koth_viaduct"], name: "A" },
+					{ maps: ["CP_Badlands"], name: "B" },
+				],
+			},
+			{ groups: [{ maps: ["koth_viaduct"], name: "" }] },
+		] as unknown as Parameters<typeof liveByMap>[1]);
+		expect(live.get("cp_badlands")).toEqual({
+			players: 5,
+			rotation: 1,
+			servers: 1,
+		});
+		expect(live.get("koth_viaduct")).toEqual({
+			players: 0,
+			rotation: 2,
+			servers: 0,
+		});
 	});
 });
 

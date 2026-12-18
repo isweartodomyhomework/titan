@@ -77279,6 +77279,36 @@
 												{
 													"type": "object",
 													"properties": {
+														"entries": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"group": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	},
+																	"map": {
+																		"type": "string",
+																		"pattern": "^[A-Za-z0-9_.-]{1,128}$"
+																	},
+																	"offMissions": {
+																		"type": "array",
+																		"items": {
+																			"type": "string"
+																		}
+																	}
+																},
+																"required": [
+																	"group",
+																	"map",
+																	"offMissions"
+																],
+																"additionalProperties": false
+															}
+														},
 														"id": {
 															"type": "string"
 														},
@@ -77305,6 +77335,7 @@
 														}
 													},
 													"required": [
+														"entries",
 														"id",
 														"maps",
 														"name",
@@ -101069,6 +101100,11 @@
 														],
 														"additionalProperties": false
 													},
+													"rotationServers": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
 													"serversNow": {
 														"type": "integer",
 														"minimum": -9007199254740991,
@@ -101087,6 +101123,7 @@
 													"name",
 													"playersNow",
 													"rating",
+													"rotationServers",
 													"serversNow",
 													"title"
 												],
@@ -101525,6 +101562,11 @@
 												"distribution"
 											],
 											"additionalProperties": false
+										},
+										"rotationServers": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
 										},
 										"serversNow": {
 											"type": "integer",
@@ -102171,6 +102213,7 @@
 										"name",
 										"playersNow",
 										"rating",
+										"rotationServers",
 										"serversNow",
 										"title",
 										"allTime",
@@ -146659,6 +146702,9 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string"
+													},
 													"map": {
 														"type": "string"
 													},
@@ -146670,6 +146716,7 @@
 													}
 												},
 												"required": [
+													"group",
 													"map",
 													"offMissions"
 												],
@@ -146787,11 +146834,15 @@
 									},
 									"maps": {
 										"default": [],
-										"maxItems": 500,
+										"maxItems": 1000,
 										"type": "array",
 										"items": {
 											"type": "object",
 											"properties": {
+												"group": {
+													"default": "",
+													"type": "string"
+												},
 												"map": {
 													"type": "string"
 												},
@@ -146997,6 +147048,9 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string"
+													},
 													"map": {
 														"type": "string"
 													},
@@ -147008,6 +147062,7 @@
 													}
 												},
 												"required": [
+													"group",
 													"map",
 													"offMissions"
 												],
@@ -147130,6 +147185,9 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string"
+													},
 													"map": {
 														"type": "string"
 													},
@@ -147141,6 +147199,7 @@
 													}
 												},
 												"required": [
+													"group",
 													"map",
 													"offMissions"
 												],
@@ -147267,11 +147326,15 @@
 										"maxLength": 300
 									},
 									"maps": {
-										"maxItems": 500,
+										"maxItems": 1000,
 										"type": "array",
 										"items": {
 											"type": "object",
 											"properties": {
+												"group": {
+													"default": "",
+													"type": "string"
+												},
 												"map": {
 													"type": "string"
 												},
@@ -147361,6 +147424,9 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string"
+													},
 													"map": {
 														"type": "string"
 													},
@@ -147372,6 +147438,7 @@
 													}
 												},
 												"required": [
+													"group",
 													"map",
 													"offMissions"
 												],
@@ -147567,6 +147634,9 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string"
+													},
 													"map": {
 														"type": "string"
 													},
@@ -147578,6 +147648,7 @@
 													}
 												},
 												"required": [
+													"group",
 													"map",
 													"offMissions"
 												],
@@ -152987,6 +153058,109 @@
 				"tags": [
 					"servers"
 				]
+			}
+		},
+		"/api/servers/rotations": {
+			"get": {
+				"operationId": "get_api_servers_rotations",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"groups": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"maps": {
+																	"type": "array",
+																	"items": {
+																		"type": "string"
+																	}
+																},
+																"name": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
+																}
+															},
+															"required": [
+																"maps",
+																"name"
+															],
+															"additionalProperties": false
+														}
+													},
+													"name": {
+														"type": "string"
+													},
+													"serverId": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"groups",
+													"name",
+													"serverId"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"servers"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "The maps in rotation on each server, by playlist"
 			}
 		},
 		"/api/servers/stats": {
