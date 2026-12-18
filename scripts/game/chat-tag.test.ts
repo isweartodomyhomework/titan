@@ -24,7 +24,7 @@ const PLAIN: [file: string, text: string][] = [
 	["titan-economy/supercharge.sp", "You have unlocked %s Supercharge XP"],
 	["titan-economy/supercharge.sp", "The next supercharge level unlocks at"],
 	["titan-economy/levelup.sp", '"\\x01%s\\x07%s%s", prefix, color, tier'],
-	["titan-economy/display.sp", '"\\x01%s", text'],
+	["titan-economy/display.sp", '"\\x01", text'],
 	["titan-players/found.sp", "You have %s: "],
 	["titan-players/found.sp", "has sent you: "],
 	["titan-supply/loot.sp", "You have %s: "],
@@ -65,6 +65,8 @@ const UNTAGGED_CALLS = [
 	"PrintToChatAll",
 	"Titan_PrintPlain",
 	"Titan_PrintPlainAll",
+	"Titan_PrintNamed",
+	"Titan_PrintLine",
 ];
 const NOT_CHAT = /^(?:PrintCenter|PrintHint|Log)/u;
 const TAG = /(?<!TITAN_COLOR)_TAG(?:_PLAIN)?\b|titan\.tf \|/u;
@@ -119,6 +121,7 @@ describe("only lines that had a tag have one", () => {
 		for (const name of [
 			"Titan_PrintPlain",
 			"Titan_PrintPlainAll",
+			"Titan_PrintNamed",
 			"Titan_PrintRemote",
 		]) {
 			const start = chat.indexOf(`stock void ${name}(`);

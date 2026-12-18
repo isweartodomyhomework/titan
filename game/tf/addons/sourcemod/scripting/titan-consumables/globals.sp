@@ -102,11 +102,13 @@ void Cons_PrintItemMessage(int actor, const char[] verb, const char[] quality, c
 	Cons_RarityColor(quality, color, sizeof(color));
 	strcopy(display, sizeof(display), name);
 	Titan_RemoveHexColors(display, sizeof(display));
+	char actorName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(actor, actorName, sizeof(actorName), "\x01");
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Cons_IsHuman(i) && (team == 0 || GetClientTeam(i) == team) && Cons_WantsItemMessages(i))
 		{
-			PrintToChat(i, "\x01%N \x07FFFFFFhas %s: \x07%s%s", actor, verb, color, display);
+			Titan_PrintNamed(i, "\x01%s has %s: \x07%s%s", actorName, verb, color, display);
 		}
 	}
 }

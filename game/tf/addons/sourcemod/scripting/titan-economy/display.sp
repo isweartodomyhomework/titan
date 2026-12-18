@@ -8,7 +8,9 @@
 /** "<name> has <method>: " prefix of item/loot announcements. */
 void Display_Notification(int client, const char[] method, char[] out, int maxlen)
 {
-	Format(out, maxlen, "\x0799CCFF%N \x07FFFFFFhas %s: ", client, method);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	Format(out, maxlen, "%s has %s: ", name, method);
 }
 
 /** Announcement to every human who enabled item notifications. */
@@ -18,7 +20,7 @@ void Display_ItemMessageAll(const char[] text)
 	{
 		if (Economy_IsHuman(i) && g_bItemNotify[i])
 		{
-			PrintToChat(i, "\x01%s", text);
+			Titan_PrintLine(i, "\x01", text);
 		}
 	}
 }
@@ -28,7 +30,7 @@ void Display_ItemMessage(int client, const char[] text)
 {
 	if (Economy_IsHuman(client) && g_bItemNotify[client])
 	{
-		PrintToChat(client, "\x01%s", text);
+		Titan_PrintLine(client, "\x01", text);
 	}
 }
 

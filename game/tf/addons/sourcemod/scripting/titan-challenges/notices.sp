@@ -35,7 +35,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	{
 		return;
 	}
-	char name[128], setName[128], who[MAX_NAME_LENGTH + 16];
+	char name[128], setName[128], who[TITAN_CHAT_NAME_BYTES];
 	data.GetString("name", name, sizeof(name));
 	data.GetString("setName", setName, sizeof(setName));
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
@@ -43,7 +43,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	Objective_ChatName(client, who, sizeof(who));
 
 	EmitSoundToClient(client, SND_CHALLENGE_COMPLETE);
-	PrintToChatAll("%s completed '%s' challenge from the '%s' challenge pack", who, name, setName);
+	Titan_PrintNamed(0, "%s completed '%s' challenge from the '%s' challenge pack", who, name, setName);
 	Notices_PrintRewards(client, data, "rewards", "earned from a challenge");
 
 	if (data.HasKey("set") && !data.IsNull("set"))
@@ -54,7 +54,7 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 			char pack[128];
 			set.GetString("name", pack, sizeof(pack));
 			TitanAPI_SanitizeRemoteText(pack, sizeof(pack));
-			PrintToChatAll("%s completed '%s' challenge pack", who, pack);
+			Titan_PrintNamed(0, "%s completed '%s' challenge pack", who, pack);
 			Notices_PrintRewards(client, set, "rewards", "earned from a challenge set bonus");
 			delete set;
 		}

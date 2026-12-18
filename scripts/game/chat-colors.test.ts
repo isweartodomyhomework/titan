@@ -4,7 +4,7 @@
 // The behaviour itself is the live test suite `chatcolors`
 // (game/tests/titan-livetest/chatcolors.sp). `bun run game:test`.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -105,5 +105,71 @@ describe("chat lines end in text, not a colour code", () => {
 		expect(read(join(ROOT, "scripts/game/live/suites.ts"))).toContain(
 			'pluginSuite(ctx, "chatcolors", "sm_titantest_chatcolors"'
 		);
+	});
+});
+
+describe("every chat line that names a player uses the styled name (#747)", () => {
+	// Chat print calls whose format still prints a plain %N name.
+	const CHAT_CALL =
+		/\b(PrintToChat|PrintToChatAll|Titan_PrintToChat|Titan_PrintToChatAll|Titan_PrintPlain|Titan_PrintPlainAll|Titan_PrintNamed|Casino_Chat|Casino_ChatAll|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat)\([^;]*%N/;
+	// OnClientConnect: the player is not in game yet, so there is no style.
+	const ALLOWED = ["titan-players/connect.sp: is joining."];
+	const files = (dir: string): string[] =>
+		readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+			const path = join(dir, entry.name);
+			if (entry.isDirectory()) {
+				return entry.name.startsWith("titan-") ? files(path) : [];
+			}
+			return entry.name.endsWith(".sp") ? [path] : [];
+		});
+
+	test("no chat line prints a plain %N name", () => {
+		const found: string[] = [];
+		for (const path of files(SCRIPTING)) {
+			const rel = path.slice(SCRIPTING.length + 1).replaceAll("\\", "/");
+			for (const line of read(path).split("\n")) {
+				if (CHAT_CALL.test(line)) {
+					const allowed = ALLOWED.some((a) => {
+						const [file, text] = a.split(": ");
+						return rel === file && line.includes(text);
+					});
+					if (!allowed) {
+						found.push(`${rel}: ${line.trim()}`);
+					}
+				}
+			}
+		}
+		expect(found).toEqual([]);
+	});
+
+	test("the name helpers go through TitanChat_StyledName", () => {
+		const challenges = read(join(SCRIPTING, "include/titan/challenges.inc"));
+		expect(body(challenges, "stock void Objective_ChatName(")).toContain(
+			"TitanChat_StyledName(client, out, maxlen,"
+		);
+		const casino = read(join(SCRIPTING, "include/titan/casino.inc"));
+		expect(body(casino, "stock void Casino_Name(")).toContain(
+			"TitanChat_StyledName(client, out, maxlen,"
+		);
+		const dodgeball = read(join(SCRIPTING, "titan-dodgeball/globals.sp"));
+		expect(body(dodgeball, "void Db_Name(")).toContain(
+			"TitanChat_StyledName(client, out, maxlen,"
+		);
+	});
+
+	test("a line with a styled name is cut cleanly, not at 254 bytes", () => {
+		const common = read(join(SCRIPTING, "include/titan/common/chat.inc"));
+		const named = body(common, "stock void Titan_PrintNamed(");
+		expect(named).toContain("char line[TITAN_CHAT_LINE_BYTES * 2];");
+		expect(named).toContain('Titan_PrintLine(client, "", line);');
+		const casino = read(join(SCRIPTING, "include/titan/casino.inc"));
+		for (const helper of [
+			"stock void Casino_Chat(",
+			"stock void Casino_Reply(",
+			"stock void Casino_ChatAll(",
+			"stock void Casino_ItemMessageAll(",
+		]) {
+			expect(body(casino, helper)).toContain("Titan_PrintLine(");
+		}
 	});
 });

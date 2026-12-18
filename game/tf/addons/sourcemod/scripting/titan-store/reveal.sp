@@ -38,14 +38,19 @@ void Use_Reveal(int client, JSONObject result)
 	}
 	else if (StrEqual(kind, "mystery"))
 	{
-		PrintToChat(client, "\x07FFFFFF❄ \x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF ❄\n     \x07FFFFFFMerry Christmas, \x07FF4040%N\x07FFFFFF!", client);
+		char playerName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(client, playerName, sizeof(playerName), "\x07FF4040");
+		PrintToChat(client, "\x07FFFFFF❄ \x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF ❄");
+		Titan_PrintNamed(client, "     \x07FFFFFFMerry Christmas, %s!", playerName);
 	}
 	else if (StrEqual(kind, "plusGift"))
 	{
 		Titan_PrintToChat(client, "%s", message);
 		if (StrContains(message, "Welcome") == 0)
 		{
-			Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFis now on Titan Plus!", client);
+			char playerName[TITAN_CHAT_NAME_BYTES];
+			TitanChat_StyledName(client, playerName, sizeof(playerName));
+			Titan_PrintPlainAll("%s is now on Titan Plus!", playerName);
 			PrintCenterTextAll("%N is now on Titan Plus!", client);
 		}
 		// legacy sm_reloadadmins: roles/plus arrive through the snapshot rev bump
@@ -82,7 +87,9 @@ static void Use_RevealCheat(int client, JSONObject result, const char[] message)
 	delete cheat;
 	TitanAPI_SanitizeRemoteText(word, sizeof(word));
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
-	Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFused the cheat code \x07E0DA66%s", client, word);
+	char playerName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, playerName, sizeof(playerName));
+	Titan_PrintPlainAll("%s used the cheat code \x07E0DA66%s", playerName, word);
 	if (StrEqual(kind, "shared"))
 	{
 		PrintCenterTextAll("%N started %s for everyone!", client, name);

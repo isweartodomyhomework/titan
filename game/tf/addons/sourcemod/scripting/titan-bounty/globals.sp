@@ -26,9 +26,10 @@ void Bounty_Refresh(int client, bool announce)
 	g_OpenCents[client] = cents;
 	if (announce && cents > 0)
 	{
-		char money[24];
+		char money[24], name[TITAN_CHAT_NAME_BYTES];
 		Casino_Money(cents, money, sizeof(money));
-		Casino_ChatAll("%s%N has a total bounty reward of $%s.", CASINO_LIGHTYELLOW, client, money);
+		Casino_Name(client, name, sizeof(name));
+		Casino_ChatAll("%s%s has a total bounty reward of $%s.", name, CASINO_LIGHTYELLOW, money);
 	}
 }
 

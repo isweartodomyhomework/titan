@@ -93,8 +93,9 @@ static void Rem_Play(int client)
 	TitanItems_RarityColor(g_sRemQuality[client][slot], color, sizeof(color));
 	char sound[PLATFORM_MAX_PATH];
 	Format(sound, sizeof(sound), REM_DIR_FORMAT, g_sRem[client][slot]);
-	char message[256];
-	Format(message, sizeof(message), "%sPlaying %N%s's REM: \x07%s%s", C_WHITE, client, C_WHITE, color, remName);
+	char message[512], name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name), C_WHITE);
+	Format(message, sizeof(message), "%sPlaying %s's REM: \x07%s%s", C_WHITE, name, color, remName);
 
 	SetHudTextParams(-1.0, 0.16, 10.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
 	for (int i = 1; i <= MaxClients; i++)

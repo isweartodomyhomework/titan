@@ -118,6 +118,20 @@ stock void Titan_PrintPlainAll(const char[] format, any ...)
 	}
 }
 
+/**
+ * PrintToChat or PrintToChatAll (`client` 0 = everyone) for a line that holds a
+ * styled player name (#747). A gradient name alone can take 200 bytes, so the
+ * line is formatted in a bigger buffer and cut cleanly by Titan_PrintLine
+ * instead of mid colour code. The format is plugin text only.
+ */
+stock void Titan_PrintNamed(int client, const char[] format, any ...)
+{
+	char line[TITAN_CHAT_LINE_BYTES * 2];
+	SetGlobalTransTarget(client == 0 ? LANG_SERVER : client);
+	VFormat(line, sizeof(line), format, 3);
+	Titan_PrintLine(client, "", line);
+}
+
 /** One finished chat line, `prefix` then `text`, tidied by Titan_TidyChatLine (`client` 0 = everyone). */
 stock void Titan_PrintLine(int client, const char[] prefix, const char[] text)
 {

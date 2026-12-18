@@ -97,11 +97,16 @@ public void Posts_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	TitanAPI_SanitizeRemoteText(link, sizeof(link));
 	// The answer came later: check the gag and the cooldown again before printing.
 	char steamId[24];
-	if (selling[0] == '\0' || Chat_IsGagged(client) || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)) || Posts_Wait(steamId) > 0)
+	if (selling[0] == '\0' || !IsClientInGame(client) || Chat_IsGagged(client) || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)) || Posts_Wait(steamId) > 0)
 	{
 		return;
 	}
 	s_LastBroadcast.SetValue(steamId, GetTime());
-	// One line, under the 254 byte chat limit: tag 26, name 31, phrases 60 + 40, link about 30, two colours.
-	PrintToChatAll("%s %s%N%s is selling: %s. Wants: %s. %s%s", CHAT_TAG, C_GREEN2, client, C_WHITE, selling, wants, C_BLUE, link);
+	// One line: tag 26, styled name (title, tags, colours: up to CHAT_MAX_NAME), phrases 60 + 40, link about 30.
+	// A long styled name can pass the 254 byte chat limit, so Titan_PrintLine cuts the line cleanly.
+	char name[CHAT_MAX_NAME + 8], line[512];
+	Format_Name(client, name, sizeof(name));
+	StrCat(name, sizeof(name), C_WHITE);
+	FormatEx(line, sizeof(line), "%s %s is selling: %s. Wants: %s. %s%s", CHAT_TAG, name, selling, wants, C_BLUE, link);
+	Titan_PrintLine(0, "", line);
 }

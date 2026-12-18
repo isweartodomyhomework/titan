@@ -73,7 +73,7 @@ int Db_HumanCount()
 	return count;
 }
 
-/** Team-coloured player name (legacy FormatName). */
+/** Styled player name (titan-chat), ending in white; team-coloured without titan-chat (legacy FormatName). */
 void Db_Name(int client, char[] out, int maxlen)
 {
 	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
@@ -81,15 +81,15 @@ void Db_Name(int client, char[] out, int maxlen)
 		strcopy(out, maxlen, "Unknown");
 		return;
 	}
-	Format(out, maxlen, "%s%N%s", GetClientTeam(client) == view_as<int>(TFTeam_Blue) ? "\x0799CCFF" : "\x07FF4040", client, DB_WHITE);
+	TitanChat_StyledName(client, out, maxlen, GetClientTeam(client) == view_as<int>(TFTeam_Blue) ? "\x0799CCFF" : "\x07FF4040");
 }
 
 void Db_PrintToChat(int client, const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[512];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
-	PrintToChat(client, "%s%s", DB_TAG, buffer);
+	Titan_PrintLine(client, DB_TAG, buffer);
 }
 
 /** Legacy Elo (dodgeball/event.sp), same as the contract's dodgeballElo: the display estimate. */

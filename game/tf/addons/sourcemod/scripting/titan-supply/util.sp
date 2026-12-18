@@ -333,7 +333,9 @@ int Util_HealthScale()
 /** Announcement "<name> has <method>: <colored text>" to everyone. */
 void Util_AnnounceAll(int client, const char[] method, const char[] color, const char[] text)
 {
-	PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas %s: \x07%s%s", client, method, color, text);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	Titan_PrintNamed(0, "%s has %s: \x07%s%s", name, method, color, text);
 }
 
 /** Legacy ShowGameMessage: a game_text_tf message for everyone. */

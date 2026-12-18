@@ -9,10 +9,10 @@ void Messages_PrintItem(int client, const char[] message)
 	{
 		return;
 	}
-	char text[256];
+	char text[512];
 	strcopy(text, sizeof(text), message);
 	Titan_RemoveHexColors(text, sizeof(text));
-	PrintToChat(client, "%s%s", C_DEFAULT, text);
+	Titan_PrintLine(client, C_DEFAULT, text);
 }
 
 /** Legacy PrintItemMessageAll. */
@@ -36,15 +36,16 @@ void Messages_AnnounceItem(int client, const char[] method, const char[] quality
 	Titan_RemoveHexColors(cleanName, sizeof(cleanName));
 	char color[16];
 	TitanItems_RarityColor(quality, color, sizeof(color));
-	char message[256];
+	char message[512], playerName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, playerName, sizeof(playerName), C_DEFAULT);
 	if (quantity == 1)
 	{
-		Format(message, sizeof(message), "%N %shas %s: \x07%s%s", client, C_WHITE, method, color, cleanName);
+		Format(message, sizeof(message), "%s has %s: \x07%s%s", playerName, method, color, cleanName);
 		PrintHintText(client, "New Item: %s %s", quality, cleanName);
 	}
 	else
 	{
-		Format(message, sizeof(message), "%N %shas %s: \x07%s%s %s(x%d)", client, C_WHITE, method, color, cleanName, C_WHITE, quantity);
+		Format(message, sizeof(message), "%s has %s: \x07%s%s %s(x%d)", playerName, method, color, cleanName, C_WHITE, quantity);
 		PrintHintText(client, "New Items: %s %s (x%d)", quality, cleanName, quantity);
 	}
 	if (announceAll)

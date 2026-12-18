@@ -346,25 +346,27 @@ public int Trivia_AnswerHandler(Menu menu, MenuAction action, int client, int pa
 	{
 		char choice[256];
 		menu.GetItem(param, choice, sizeof(choice));
+		char name[TITAN_CHAT_NAME_BYTES];
+		Casino_Name(client, name, sizeof(name));
 		if (StrEqual(choice, s_Answer))
 		{
 			s_NextPlacement++;
 			s_Placement[client] = s_NextPlacement;
 			if (s_NextPlacement == 1)
 			{
-				Casino_ChatAll("%s%N was the first to get the correct answer.", CASINO_GREEN2, client);
+				Casino_ChatAll("%s%s was the first to get the correct answer.", name, CASINO_GREEN2);
 			}
 			else
 			{
 				char ordinal[16];
 				Titan_Ordinal(s_NextPlacement, ordinal, sizeof(ordinal));
-				Casino_ChatAll("%s%N was %s to get the correct answer.", CASINO_GREEN2, client, ordinal);
+				Casino_ChatAll("%s%s was %s to get the correct answer.", name, CASINO_GREEN2, ordinal);
 			}
 			EmitSoundToAll(CASINO_SND_CHEER, client);
 		}
 		else
 		{
-			Casino_ChatAll("%s%N did not get the answer.", CASINO_RED, client);
+			Casino_ChatAll("%s%s did not get the answer.", name, CASINO_RED);
 		}
 	}
 	return 0;
@@ -391,7 +393,7 @@ public Action Timer_TriviaEndQuestion(Handle timer)
 	{
 		Casino_Chat(lowestClient, "%sYou placed last in the trivia! You earned 0 gold.", CASINO_RED);
 	}
-	char name[96];
+	char name[TITAN_CHAT_NAME_BYTES];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!Casino_IsHuman(i) || (players > 1 && i == lowestClient))

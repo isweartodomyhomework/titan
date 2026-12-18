@@ -116,8 +116,9 @@ public Action Command_FakeItem(int client, int args)
 		{
 			continue;
 		}
-		PrintToChatAll("%s%N\x01 %s %s%s", GetClientTeam(target) == view_as<int>(TFTeam_Blue) ? "\x0799CCFF" : "\x07FF4040",
-			target, methodText, color, item);
+		char name[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(target, name, sizeof(name), GetClientTeam(target) == view_as<int>(TFTeam_Blue) ? "\x0799CCFF" : "\x07FF4040");
+		Titan_PrintNamed(0, "%s %s %s%s", name, methodText, color, item);
 	}
 	return Plugin_Handled;
 }

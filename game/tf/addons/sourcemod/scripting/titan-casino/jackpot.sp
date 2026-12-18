@@ -231,7 +231,9 @@ void Jackpot_OnDepositResult(int client, TitanEventStatus status, const char[] c
 	Casino_Money(s_TotalCents, total, sizeof(total));
 	if (client > 0)
 	{
-		Casino_ChatAll("%N has entered the jackpot. The pot is now worth %s$%s%s with %i players.", client, CASINO_BLUE, total, CASINO_WHITE, s_Players);
+		char name[TITAN_CHAT_NAME_BYTES];
+		Casino_Name(client, name, sizeof(name));
+		Casino_ChatAll("%s has entered the jackpot. The pot is now worth %s$%s%s with %i players.", name, CASINO_BLUE, total, CASINO_WHITE, s_Players);
 	}
 	if (s_Players >= 2)
 	{

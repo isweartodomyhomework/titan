@@ -80,11 +80,16 @@ void Claim_OnResult(int killer, TitanEventStatus status, JSONObject result)
 	}
 	if (killer > 0 && victim > 0)
 	{
-		Casino_ChatAll("%s%N has CLAIMED the $%s bounty on %N.", CASINO_THISTLE, killer, money, victim);
+		char kName[TITAN_CHAT_NAME_BYTES], vName[TITAN_CHAT_NAME_BYTES];
+		Casino_Name(killer, kName, sizeof(kName));
+		Casino_Name(victim, vName, sizeof(vName));
+		Casino_ChatAll("%s%s has CLAIMED the $%s bounty on %s%s.", kName, CASINO_THISTLE, money, vName, CASINO_THISTLE);
 	}
 	else if (killer > 0)
 	{
-		Casino_ChatAll("%s%N has CLAIMED a $%s bounty.", CASINO_THISTLE, killer, money);
+		char kName[TITAN_CHAT_NAME_BYTES];
+		Casino_Name(killer, kName, sizeof(kName));
+		Casino_ChatAll("%s%s has CLAIMED a $%s bounty.", kName, CASINO_THISTLE, money);
 	}
 	if (status == TitanEvent_Applied)
 	{

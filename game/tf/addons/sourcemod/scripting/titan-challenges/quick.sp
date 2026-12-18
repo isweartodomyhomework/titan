@@ -371,9 +371,9 @@ void Qc_EndRound(int client)
 	{
 		return;
 	}
-	char who[MAX_NAME_LENGTH + 16];
+	char who[TITAN_CHAT_NAME_BYTES];
 	Objective_ChatName(client, who, sizeof(who));
-	PrintToChatAll("%s was the first player to complete the quick challenge!", who);
+	Titan_PrintNamed(0, "%s was the first player to complete the quick challenge!", who);
 	if (g_bQcMath)
 	{
 		PrintToChatAll("\x07FFFFFFThe correct answer was \x074BDEFF%s\x07FFFFFF!", g_sQcAnswer);

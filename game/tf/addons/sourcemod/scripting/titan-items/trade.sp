@@ -96,7 +96,9 @@ public int Trade_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	delete g_hTradeTimer[client];
 	g_hTradeTimer[client] = CreateTimer(float(TRADE_REQUEST_TIMEOUT), Timer_TradeExpire, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	Trade_Request(partner, client);
-	PrintToChat(client, "%sA trade request was sent to %N.", C_GREEN2, partner);
+	char partnerName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(partner, partnerName, sizeof(partnerName), C_GREEN2);
+	Titan_PrintNamed(client, "%sA trade request was sent to %s%s.", C_GREEN2, partnerName, C_GREEN2);
 	return 0;
 }
 
@@ -139,13 +141,18 @@ public int Trade_RequestHandler(Menu menu, MenuAction action, int partner, int i
 	}
 	if (!StrEqual(parts[0], "yes"))
 	{
-		PrintToChat(partner, "%sYou declined %N's trade request.", C_TITANRED, requester);
-		PrintToChat(requester, "%s%N has declined your trade request.", C_TITANRED, partner);
+		char requesterName[TITAN_CHAT_NAME_BYTES], partnerName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(requester, requesterName, sizeof(requesterName), C_TITANRED);
+		TitanChat_StyledName(partner, partnerName, sizeof(partnerName), C_TITANRED);
+		Titan_PrintNamed(partner, "%sYou declined %s%s's trade request.", C_TITANRED, requesterName, C_TITANRED);
+		Titan_PrintNamed(requester, "%s%s has declined your trade request.", partnerName, C_TITANRED);
 		return 0;
 	}
 	delete g_hTradeTimer[requester];
 	PrintHintText(requester, "%N has accepted your trade request.", partner);
-	PrintToChat(partner, "%sYou accepted %N's trade request. Your trade offer links have been shared with them.", C_GREEN2, requester);
+	char requesterName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(requester, requesterName, sizeof(requesterName), C_GREEN2);
+	Titan_PrintNamed(partner, "%sYou accepted %s%s's trade request. Your trade offer links have been shared with them.", C_GREEN2, requesterName, C_GREEN2);
 	Trade_AcceptedMenu(requester, partner);
 	EmitSoundToClient(requester, SOUND_TRADE_ALERT);
 	return 0;

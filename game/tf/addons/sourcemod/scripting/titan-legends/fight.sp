@@ -117,7 +117,9 @@ static void Fight_Killed(int attacker)
 	}
 	if (byPlayer)
 	{
-		PrintToChatAll("\x07%s%s\x01 was destroyed by \x05%N\x01!", color, title, attacker);
+		char attackerName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(attacker, attackerName, sizeof(attackerName), "\x05");
+		Titan_PrintNamed(0, "\x07%s%s\x01 was destroyed by %s!", color, title, attackerName);
 	}
 	else
 	{

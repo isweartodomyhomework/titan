@@ -67,7 +67,7 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 		Actions_Unavailable(client, status);
 		return;
 	}
-	char name[96], author[64], stars[32], who[MAX_NAME_LENGTH + 16];
+	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES];
 	if (result != null)
 	{
 		result.GetString("name", name, sizeof(name));
@@ -79,7 +79,7 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	PrintHintText(client, "Contract successfully claimed.");
 	Law_Progress(client, 0, LAW_TAKE_JOB);
 	Objective_ChatName(client, who, sizeof(who));
-	PrintToChatAll("%s has claimed the '%s %s' contract from %s", who, name, stars, author);
+	Titan_PrintNamed(0, "%s has claimed the '%s %s' contract from %s", who, name, stars, author);
 	for (int i = 0; i < 3; i++)
 	{
 		EmitSoundToClient(client, SND_CYOA_ACTIVATE);
@@ -179,7 +179,7 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 		Actions_Refresh(client);
 		return;
 	}
-	char name[96], author[64], stars[32], charge[24], who[MAX_NAME_LENGTH + 16];
+	char name[96], author[64], stars[32], charge[24], who[TITAN_CHAT_NAME_BYTES];
 	int cents = 0;
 	if (result != null)
 	{
@@ -193,7 +193,7 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 	Titan_FormatCredits(cents, charge, sizeof(charge));
 	PrintHintText(client, "You have cancelled the contract and was charged %s.", charge);
 	Objective_ChatName(client, who, sizeof(who));
-	PrintToChatAll("%s has cancelled their '%s %s' contract from %s and was charged %s", who, name, stars, author, charge);
+	Titan_PrintNamed(0, "%s has cancelled their '%s %s' contract from %s and was charged %s", who, name, stars, author, charge);
 	EmitSoundToClient(client, Objective_IsHalloween() ? SND_CANCEL_HALLOWEEN : SND_CANCEL);
 	Cache_Clear(client);
 	Actions_Refresh(client);
@@ -340,7 +340,7 @@ void Actions_OnCompleted(int client, JSONObject data)
 	{
 		EmitSoundToClient(client, level <= 2 ? SND_COMPLETE_NOVICE : (level <= 4 ? SND_COMPLETE_ADVANCED : SND_COMPLETE_EXPERT));
 	}
-	char name[96], author[64], kind[16], who[MAX_NAME_LENGTH + 16];
+	char name[96], author[64], kind[16], who[TITAN_CHAT_NAME_BYTES];
 	data.GetString("name", name, sizeof(name));
 	data.GetString("author", author, sizeof(author));
 	data.GetString("kind", kind, sizeof(kind));
@@ -375,12 +375,12 @@ void Actions_OnCompleted(int client, JSONObject data)
 	{
 		// Legacy also progressed finish_job_single for on-time completions.
 		Law_Progress(client, 0, LAW_FINISH_JOB_SINGLE);
-		PrintToChatAll("%s finished their '%s' contract on time", who, name);
+		Titan_PrintNamed(0, "%s finished their '%s' contract on time", who, name);
 	}
 	else if (data.GetBool("late"))
 	{
 		Law_Progress(client, 0, LAW_FINISH_JOB_LATE);
-		PrintToChatAll("%s finished their '%s' contract late", who, name);
+		Titan_PrintNamed(0, "%s finished their '%s' contract late", who, name);
 	}
 	g_Contract[client].status = CONTRACT_STATUS_COMPLETE;
 	g_Contract[client].completing = false;

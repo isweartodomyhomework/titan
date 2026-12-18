@@ -327,7 +327,7 @@ static void Towers_ApplyLayout(int client, JSONObject result)
 
 static void Towers_AnnounceWin(int client, int payoutCents, int level)
 {
-	char name[96], money[24];
+	char name[TITAN_CHAT_NAME_BYTES], money[24];
 	Casino_Name(client, name, sizeof(name));
 	Casino_Money(payoutCents, money, sizeof(money));
 	Casino_ChatAll("%s has successfully mined %s$%s%s from a %sLevel %d tower%s in %s mode.", name, CASINO_BLUE, money, CASINO_WHITE, CASINO_GREEN, level, CASINO_WHITE, s_DifficultyUpper[g_TowerRun[client].difficulty]);
@@ -353,7 +353,7 @@ void Towers_OnStepResult(int client, TitanEventStatus status, const char[] code,
 	Towers_ApplyLayout(client, result);
 	if (StrEqual(state, "lost"))
 	{
-		char name[96], money[24];
+		char name[TITAN_CHAT_NAME_BYTES], money[24];
 		Casino_Name(client, name, sizeof(name));
 		Casino_Money(Towers_CurrentPayout(client), money, sizeof(money));
 		Casino_ChatAll("%s fell off from a %sLevel %d tower%s after mining %s$%s%s in %s mode.", name, CASINO_GREEN, g_TowerRun[client].cleared + 1, CASINO_WHITE, CASINO_BLUE, money, CASINO_WHITE, s_DifficultyUpper[g_TowerRun[client].difficulty]);

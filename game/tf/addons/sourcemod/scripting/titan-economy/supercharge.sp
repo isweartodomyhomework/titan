@@ -49,7 +49,7 @@ void Supercharge_Announce(int client, int tier)
 		Titan_PrintPlain(client, "\x07ADFF2FYou have unlocked %s Supercharge XP for playing more than %s on the server.", g_sSuperLabel[tier], g_sSuperDuration[tier]);
 		Titan_PrintPlain(client, "\x07E0DA66The next supercharge level unlocks at %s which multiplies at %s.", g_sSuperDuration[tier + 1], g_sSuperLabel[tier + 1]);
 	}
-	char color[16], text[160], prefix[96];
+	char color[16], text[512], prefix[512];
 	Display_RarityColor(g_sSuperRarity[tier], color, sizeof(color));
 	Display_Notification(client, "unlocked", prefix, sizeof(prefix));
 	Format(text, sizeof(text), "%s\x07%s%s Supercharge XP", prefix, color, g_sSuperLabel[tier]);

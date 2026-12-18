@@ -52,7 +52,7 @@ void Duels_OnCancelResult(int actor, TitanEventStatus status, const char[] code,
 	{
 		return;
 	}
-	char cName[96], oName[96], gameName[48];
+	char cName[TITAN_CHAT_NAME_BYTES], oName[TITAN_CHAT_NAME_BYTES], gameName[48];
 	Casino_Name(challenger, cName, sizeof(cName));
 	Casino_Name(opponent, oName, sizeof(oName));
 	bool coin = Duels_GameOf(game) == Duel_Coinflip;
@@ -67,7 +67,7 @@ void Duels_OnCancelResult(int actor, TitanEventStatus status, const char[] code,
 		Casino_Reply(challenger, "They did not respond to your %s battle invitation.", coin ? "coinflip" : "rps");
 		if (challenger > 0)
 		{
-			Casino_Reply(opponent, "You did not respond to %N's %s battle invitation.", challenger, coin ? "coinflip" : "rps");
+			Casino_Reply(opponent, "You did not respond to %s's %s battle invitation.", cName, coin ? "coinflip" : "rps");
 		}
 	}
 	Casino_SoundTo(challenger, SND_DUEL_REJECTED);
@@ -111,7 +111,7 @@ void Duels_OnAcceptResult(int actor, TitanEventStatus status, const char[] code,
 		return;
 	}
 	int stake = result.GetInt("stakeCents");
-	char money[24], cName[96], oName[96];
+	char money[24], cName[TITAN_CHAT_NAME_BYTES], oName[TITAN_CHAT_NAME_BYTES];
 	Casino_Money(stake, money, sizeof(money));
 	Casino_Name(challenger, cName, sizeof(cName));
 	Casino_Name(opponent, oName, sizeof(oName));

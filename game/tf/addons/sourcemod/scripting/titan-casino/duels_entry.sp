@@ -90,7 +90,9 @@ static void Duels_FlipForFun(int client)
 		return;
 	}
 	g_flLastFun[client] = now;
-	Casino_ChatAll("%s%N %s a coin and it landed on %s%s", CASINO_THISTLE, client, s_CoinVerbs[GetRandomInt(0, sizeof(s_CoinVerbs) - 1)], CASINO_DEEPPINK, GetRandomInt(1, 2) == 1 ? "Heads" : "Tails");
+	char name[TITAN_CHAT_NAME_BYTES];
+	Casino_Name(client, name, sizeof(name));
+	Casino_ChatAll("%s%s %s a coin and it landed on %s%s", name, CASINO_THISTLE, s_CoinVerbs[GetRandomInt(0, sizeof(s_CoinVerbs) - 1)], CASINO_DEEPPINK, GetRandomInt(1, 2) == 1 ? "Heads" : "Tails");
 	Duels_CoinSound(client);
 	Duels_ShowGameMenu(client, Duel_Coinflip);
 }

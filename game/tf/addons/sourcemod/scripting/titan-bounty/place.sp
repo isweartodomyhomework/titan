@@ -50,7 +50,9 @@ public int Place_TargetHandler(Menu menu, MenuAction action, int client, int par
 		if (Casino_IsHuman(target))
 		{
 			s_TargetUserId[client] = GetClientUserId(target);
-			Casino_Reply(client, "You are placing a bounty on %N. To set the bounty reward, use the %s/setbounty <reward in $>%s command.", target, CASINO_BLUE, CASINO_WHITE);
+			char targetName[TITAN_CHAT_NAME_BYTES];
+			Casino_Name(target, targetName, sizeof(targetName));
+			Casino_Reply(client, "You are placing a bounty on %s. To set the bounty reward, use the %s/setbounty <reward in $>%s command.", targetName, CASINO_BLUE, CASINO_WHITE);
 		}
 		else
 		{
@@ -150,11 +152,14 @@ void Place_OnResult(int client, TitanEventStatus status, const char[] code, JSON
 	Casino_Money(open, total, sizeof(total));
 	if (target > 0)
 	{
-		Casino_Reply(client, "You have successfully placed a $%s bounty on %N.", money, target);
-		Casino_ChatAll("%s%N has placed a $%s bounty on %N.", CASINO_LIGHTYELLOW, client, money, target);
+		char name[TITAN_CHAT_NAME_BYTES], targetName[TITAN_CHAT_NAME_BYTES];
+		Casino_Name(client, name, sizeof(name));
+		Casino_Name(target, targetName, sizeof(targetName));
+		Casino_Reply(client, "You have successfully placed a $%s bounty on %s.", money, targetName);
+		Casino_ChatAll("%s%s has placed a $%s bounty on %s%s.", name, CASINO_LIGHTYELLOW, money, targetName, CASINO_LIGHTYELLOW);
 		if (open > amount)
 		{
-			Casino_ChatAll("%s%N now has a total bounty reward of $%s.", CASINO_LIGHTYELLOW, target, total);
+			Casino_ChatAll("%s%s now has a total bounty reward of $%s.", targetName, CASINO_LIGHTYELLOW, total);
 		}
 		g_OpenCents[target] = open;
 	}

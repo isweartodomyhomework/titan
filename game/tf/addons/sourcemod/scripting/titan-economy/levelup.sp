@@ -190,7 +190,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	{
 		return;
 	}
-	char levelText[TITAN_LEVEL_TEXT + 8], formatted[TITAN_LEVEL_TEXT], prefix[96], text[192];
+	char levelText[TITAN_LEVEL_TEXT + 8], formatted[TITAN_LEVEL_TEXT], prefix[512], text[512];
 	TitanLevel_Format(level, g_iRebirths[client], formatted, sizeof(formatted));
 	Format(levelText, sizeof(levelText), "Level %s", formatted);
 	Display_Notification(client, "reached", prefix, sizeof(prefix));
@@ -202,7 +202,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 	if (g_iRebirths[client] == 0 && LevelUp_Tier(level, tier, sizeof(tier), color, sizeof(color)))
 	{
 		Display_Notification(client, "unlocked", prefix, sizeof(prefix));
-		PrintToChatAll("\x01%s\x07%s%s", prefix, color, tier);
+		Titan_PrintNamed(0, "\x01%s\x07%s%s", prefix, color, tier);
 	}
 
 	int mode = g_iLevelUpMode[client];
@@ -252,7 +252,7 @@ void LevelUp_OnReward(int client, JSONObject data)
 	}
 	int level = data.GetInt("level");
 	int cents = data.GetInt("cents");
-	char chest[32], credits[32], prefix[96], text[192];
+	char chest[32], credits[32], prefix[512], text[512];
 	data.GetString("chest", chest, sizeof(chest));
 	Titan_FormatCredits(cents, credits, sizeof(credits));
 
@@ -324,7 +324,9 @@ void LevelUp_OnRebirth(int client, JSONObject data)
 	TitanLevel_RebirthName(count, name, sizeof(name));
 	TitanLevel_RebirthColor(count, color, sizeof(color));
 	Boosts_Label(pct, multiplier, sizeof(multiplier));
-	PrintToChatAll("\x01\x0799CCFF%N \x07FFFFFFwas reborn: \x07%s%s\x07FFFFFF, career XP now \x07%s%s", client, color, name, ECON_RARITY_MYTHIC, multiplier);
+	char playerName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, playerName, sizeof(playerName));
+	Titan_PrintNamed(0, "\x01%s was reborn: \x07%s%s\x07FFFFFF, career XP now \x07%s%s", playerName, color, name, ECON_RARITY_MYTHIC, multiplier);
 
 	int mode = g_iLevelUpMode[client];
 	if (Display_NotInScore(client) && (mode == 1 || mode == 3))

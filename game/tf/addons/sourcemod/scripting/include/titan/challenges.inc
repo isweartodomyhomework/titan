@@ -18,6 +18,10 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/common/chat>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#define REQUIRE_PLUGIN
 #include <titan/law>
 #include <titan/lawextra>
 #include <titan/modes>
@@ -253,13 +257,15 @@ stock void Objective_Number(int value, char[] out, int maxlen)
 	out[o] = '\0';
 }
 
-/** Player name in team color for chat lines ("\x07RRGGBBname\x01"). */
+/**
+ * Styled player name for chat lines (#747): titan-chat title, tags and name
+ * colour, else the team colour; text after it is the default colour (\x01).
+ */
 stock void Objective_ChatName(int client, char[] out, int maxlen)
 {
 	int team = GetClientTeam(client);
-	char color[8];
-	strcopy(color, sizeof(color), team == 2 ? "FF4040" : (team == 3 ? "99CCFF" : "CCCCCC"));
-	Format(out, maxlen, "\x07%s%N\x01", color, client);
+	TitanChat_StyledName(client, out, maxlen, team == 2 ? "\x07FF4040" : (team == 3 ? "\x0799CCFF" : "\x07CCCCCC"));
+	StrCat(out, maxlen, "\x01");
 }
 
 /** Rarity hex color (legacy GetRarityColor). */

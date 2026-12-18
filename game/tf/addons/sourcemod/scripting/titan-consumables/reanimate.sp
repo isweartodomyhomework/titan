@@ -173,7 +173,10 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality)
 	g_hReanimateTimer[target] = CreateTimer(delay, Timer_Reanimate, GetClientUserId(target), TIMER_FLAG_NO_MAPCHANGE);
 	if (target != client)
 	{
-		Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFhas used their %s Reanimator on \x0799CCFF%N\x07FFFFFF!", client, quality, target);
+		char name[TITAN_CHAT_NAME_BYTES], targetName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(client, name, sizeof(name));
+		TitanChat_StyledName(target, targetName, sizeof(targetName));
+		Titan_PrintPlainAll("%s has used their %s Reanimator on %s!", name, quality, targetName);
 		PrintCenterText(target, "%N has used their %s Reanimator on you!", client, quality);
 	}
 	return true;
@@ -228,7 +231,9 @@ public Action Timer_ReanimateHud(Handle timer)
 				SetHudTextParams(-1.0, -1.0, 5.0, 255, 255, 255, 255);
 				ShowSyncHudText(client, g_hReanimateHud, "You failed to reanimate in time.");
 			}
-			Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFfailed to reanimate in time.", client);
+			char name[TITAN_CHAT_NAME_BYTES];
+			TitanChat_StyledName(client, name, sizeof(name));
+			Titan_PrintPlainAll("%s failed to reanimate in time.", name);
 			continue;
 		}
 		if (IsPlayerAlive(client))

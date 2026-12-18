@@ -64,11 +64,14 @@ public Action Command_SendGlobalChat(int client, int args)
 
 	char server[128];
 	Global_ServerLabel(server, sizeof(server));
+	char name[CHAT_MAX_NAME + 8];
+	Format_Name(client, name, sizeof(name));
+	StrCat(name, sizeof(name), C_WHITE);
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Chat_IsHuman(i) && g_Cache[i].globalChat)
 		{
-			PrintToChat(i, "\x01%sIRC | %s - %s%N %s: %s", C_GREY, server, C_BLUE, client, C_WHITE, message);
+			Titan_PrintNamed(i, "\x01%sIRC | %s - %s : %s", C_GREY, server, name, message);
 		}
 	}
 	return Plugin_Handled;
@@ -187,7 +190,7 @@ static void Global_Print(JSONObject line)
 	{
 		if (Chat_IsHuman(i) && g_Cache[i].globalChat)
 		{
-			PrintToChat(i, "\x01%sIRC | %s%s - %s%s %s: %s", C_GREY, tagged ? "(Web) " : "", server, C_BLUE, name, C_WHITE, message);
+			Titan_PrintNamed(i, "\x01%sIRC | %s%s - %s%s %s: %s", C_GREY, tagged ? "(Web) " : "", server, C_BLUE, name, C_WHITE, message);
 		}
 	}
 }

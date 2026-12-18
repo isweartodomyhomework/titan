@@ -88,6 +88,6 @@ stock void Effects_PrintItemMessage(int client, const char[] message)
 {
 	if (Effects_IsHuman(client) && g_Settings[client].itemNotifications)
 	{
-		PrintToChat(client, "%s%s", C_DEFAULT, message);
+		Titan_PrintLine(client, C_DEFAULT, message);
 	}
 }

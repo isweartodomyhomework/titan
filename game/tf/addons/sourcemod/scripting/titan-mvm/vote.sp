@@ -138,7 +138,9 @@ void Vote_Start(int client, MissionEntry entry)
 		return;
 	}
 	LogMessage("%N started a vote for mission '%s' (%d voters).", client, entry.name, count);
-	Titan_PrintToChatAll("%N asks to switch the mission to %s: vote now.", client, entry.label);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	Titan_PrintToChatAll("%s asks to switch the mission to %s: vote now.", name, entry.label);
 }
 
 static bool Vote_ShowNative(int client, const int[] voters, int count)

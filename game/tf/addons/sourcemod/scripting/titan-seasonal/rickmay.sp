@@ -278,8 +278,9 @@ void RickMay_OnTaunt(int client)
 	{
 		return;
 	}
-	PrintToChatAll("%s%N\x01 %s", GetClientTeam(client) == view_as<int>(TFTeam_Blue) ? "\x0799CCFF" : "\x07FF4040", client,
-		g_sTributeLines[GetRandomInt(0, sizeof(g_sTributeLines) - 1)]);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name), GetClientTeam(client) == view_as<int>(TFTeam_Blue) ? "\x0799CCFF" : "\x07FF4040");
+	Titan_PrintNamed(0, "%s %s", name, g_sTributeLines[GetRandomInt(0, sizeof(g_sTributeLines) - 1)]);
 	Seasonal_Law(client, LAW_TRIBUTE_RICK);
 	Seasonal_AwardXP(client, TRIBUTE_MILLI_XP, "tribute");
 }

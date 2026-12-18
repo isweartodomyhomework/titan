@@ -91,7 +91,9 @@ public Action Event_DisconnectBroadcast(Event event, const char[] name, bool don
 	// The engine prefixes some reasons with the player's name ("<name> timed out").
 	Format(prefix, sizeof(prefix), "%N ", client);
 	ReplaceString(reason, sizeof(reason), prefix, "");
-	PrintToChatAll("\x0799CCFF%N \x07FFFFFF%s", client, reason);
+	char playerName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, playerName, sizeof(playerName));
+	Titan_PrintNamed(0, "%s %s", playerName, reason);
 	return Plugin_Continue;
 }
 
@@ -105,7 +107,9 @@ public Action Event_BuybackBroadcast(Event event, const char[] name, bool dontBr
 	int client = GameEvents_PlayerIndex(event);
 	if (client != 0)
 	{
-		PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas bought back to life for \x074BDEFF%d\x07FFFFFF credits!", client, event.GetInt("cost"));
+		char playerName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(client, playerName, sizeof(playerName));
+		Titan_PrintNamed(0, "%s has bought back to life for \x074BDEFF%d\x07FFFFFF credits!", playerName, event.GetInt("cost"));
 		EmitSoundToAll(SOUND_BUYBACK);
 	}
 	return Plugin_Continue;
@@ -133,7 +137,9 @@ public Action Event_CanteenBroadcast(Event event, const char[] name, bool dontBr
 		case 5: strcopy(kind, sizeof(kind), "UPGRADE BUILDINGS");
 		default: strcopy(kind, sizeof(kind), "POWER UP");
 	}
-	PrintToChatAll("\x0799CCFF%N \x07FFFFFFhas used their \x07CF7336%s \x07FFFFFFPower Up Canteen!", client, kind);
+	char playerName[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, playerName, sizeof(playerName));
+	Titan_PrintNamed(0, "%s has used their \x07CF7336%s \x07FFFFFFPower Up Canteen!", playerName, kind);
 	EmitSoundToAll(SOUND_POWERUP, _, _, _, _, 0.2, 100);
 	return Plugin_Continue;
 }
@@ -148,7 +154,9 @@ public Action Event_AutoBalanceBroadcast(Event event, const char[] name, bool do
 	int client = GameEvents_PlayerIndex(event);
 	if (client != 0)
 	{
-		PrintToChatAll("\x0799CCFF%N \x07FFFFFFwas moved to the other team for game balance", client);
+		char playerName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(client, playerName, sizeof(playerName));
+		Titan_PrintNamed(0, "%s was moved to the other team for game balance", playerName);
 	}
 	return Plugin_Continue;
 }

@@ -10,6 +10,10 @@
 #include <sdktools>
 #include <titan/api>
 #include <titan/common/tag>
+#include <titan/common/chat>
+#undef REQUIRE_PLUGIN
+#include <titan/chat>
+#define REQUIRE_PLUGIN
 
 /* Legacy morecolors palette (include/morecolors.inc "titan*" entries) as TF2 \x07 escapes. */
 #define CASINO_WHITE        "\x07FFFFFF"
@@ -141,7 +145,10 @@ stock int Casino_ClientOf(const char[] steamId64)
 	return TitanAPI_FindClientBySteamId64(steamId64);
 }
 
-/** Player name coloured like a chat name (team colour via \x03 is unreliable outside SayText2). */
+/**
+ * Styled player name (titan-chat title, tags, name colour), ending in white; without
+ * titan-chat the team-coloured name (team colour via \x03 is unreliable outside SayText2).
+ */
 stock void Casino_Name(int client, char[] out, int maxlen)
 {
 	if (!Casino_IsHuman(client))
@@ -150,7 +157,7 @@ stock void Casino_Name(int client, char[] out, int maxlen)
 		return;
 	}
 	int team = GetClientTeam(client);
-	Format(out, maxlen, "%s%N%s", team == 2 ? "\x07FF4040" : (team == 3 ? "\x0799CCFF" : CASINO_WHITE), client, CASINO_WHITE);
+	TitanChat_StyledName(client, out, maxlen, team == 2 ? "\x07FF4040" : (team == 3 ? "\x0799CCFF" : CASINO_WHITE));
 }
 
 /** Chat to one human (format controlled by the plugin). */
@@ -160,10 +167,10 @@ stock void Casino_Chat(int client, const char[] format, any ...)
 	{
 		return;
 	}
-	char buffer[254];
+	char buffer[512];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
-	PrintToChat(client, "%s%s", CASINO_WHITE, buffer);
+	Titan_PrintLine(client, CASINO_WHITE, buffer);
 }
 
 /** Tagged chat to one human. */
@@ -173,23 +180,23 @@ stock void Casino_Reply(int client, const char[] format, any ...)
 	{
 		return;
 	}
-	char buffer[254];
+	char buffer[512];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
-	PrintToChat(client, "%s%s", CASINO_TAG, buffer);
+	Titan_PrintLine(client, CASINO_TAG, buffer);
 }
 
 /** Chat to every human. */
 stock void Casino_ChatAll(const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[512];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Casino_IsHuman(i))
 		{
 			SetGlobalTransTarget(i);
 			VFormat(buffer, sizeof(buffer), format, 2);
-			PrintToChat(i, "%s%s", CASINO_WHITE, buffer);
+			Titan_PrintLine(i, CASINO_WHITE, buffer);
 		}
 	}
 }
@@ -197,7 +204,7 @@ stock void Casino_ChatAll(const char[] format, any ...)
 /** Item message to every human who keeps item notifications on (legacy PrintItemMessageAll). */
 stock void Casino_ItemMessageAll(const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[512];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!Casino_IsHuman(i))
@@ -211,7 +218,7 @@ stock void Casino_ItemMessageAll(const char[] format, any ...)
 		}
 		SetGlobalTransTarget(i);
 		VFormat(buffer, sizeof(buffer), format, 2);
-		PrintToChat(i, "\x01%s", buffer);
+		Titan_PrintLine(i, "\x01", buffer);
 	}
 }
 

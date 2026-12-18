@@ -60,7 +60,7 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	g_Duel[opponent].peerUserId = GetClientUserId(challenger);
 	g_Duel[opponent].stakeCents = stake;
 
-	char money[24], cName[96], oName[96], gameName[48];
+	char money[24], cName[TITAN_CHAT_NAME_BYTES], oName[TITAN_CHAT_NAME_BYTES], gameName[48];
 	Casino_Money(stake, money, sizeof(money));
 	Casino_Name(challenger, cName, sizeof(cName));
 	Casino_Name(opponent, oName, sizeof(oName));
@@ -77,7 +77,7 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 	{
 		Casino_ChatAll("%s has claimed that he chose %s%s%s! Will he keep to his words?", cName, CASINO_GREEN2, g_sRpsUpper[bluff], CASINO_WHITE);
 	}
-	Casino_Chat(opponent, "%sYou will lose $%s to %N if you lose this battle but you will win $%s from them if you win. Good luck!", CASINO_LIGHTYELLOW, money, challenger, money);
+	Casino_Chat(opponent, "%sYou will lose $%s to %s%s if you lose this battle but you will win $%s from them if you win. Good luck!", CASINO_LIGHTYELLOW, money, cName, CASINO_LIGHTYELLOW, money);
 	Casino_Chat(challenger, "%sThe challenge will expire in 30 seconds..", CASINO_GREY);
 	Casino_Chat(opponent, "%sThe challenge will expire in 30 seconds..", CASINO_GREY);
 

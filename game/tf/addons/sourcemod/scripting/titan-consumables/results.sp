@@ -197,7 +197,9 @@ static void Results_ShowGrants(int client, const char[] fn, JSONArray grants)
 	}
 	if (others > 0)
 	{
-		Titan_PrintPlainAll("\x0799CCFF%N \x07FFFFFFshared a %s with %d other player%s!", client,
+		char sharerName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(client, sharerName, sizeof(sharerName));
+		Titan_PrintPlainAll("%s shared a %s with %d other player%s!", sharerName,
 			StrEqual(fn, "Item_StackOfChests") ? "Stack of Chests" : "Basket of Eggs", others, others == 1 ? "" : "s");
 	}
 }

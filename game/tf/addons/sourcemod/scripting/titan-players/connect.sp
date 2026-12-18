@@ -56,6 +56,7 @@ public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
 	g_bTransition[client] = Connect_TakeCarried(client);
 	if (!g_bTransition[client])
 	{
+		// Not in game yet: no styled name to show.
 		PrintToChatAll("\x0799CCFF%N \x07FFFFFFis joining.", client);
 	}
 	return true;
@@ -118,11 +119,13 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 	// "R3 · 12" after a rebirth, the bare level without one.
 	char level[TITAN_LEVEL_TEXT];
 	TitanLevel_FormatChat(g_Player[client].level, g_Player[client].rebirths, "FFFFFF", level, sizeof(level), false);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Players_IsHuman(i) && Setting_Get(i, "connectNotifications", 1) != 0)
 		{
-			PrintToChat(i, "%s\x0799CCFF%N \x07FFFFFF(Level %s Pos %d) joined from %s", star, client,
+			Titan_PrintNamed(i, "%s%s (Level %s Pos %d) joined from %s", star, name,
 				level, g_Player[client].rankGlobal, country);
 		}
 	}

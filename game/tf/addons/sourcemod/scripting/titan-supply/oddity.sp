@@ -209,7 +209,9 @@ void Oddity_Collect(int client, int pickup)
 				Law_Progress(client, 0, code);
 			}
 		}
-		PrintToChatAll("\x0799CCFF%N\x01 has earned from collecting an oddity: \x07%s25 XP", client, SUPPLY_RARITY_MYTHIC);
+		char playerName[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(client, playerName, sizeof(playerName));
+		Titan_PrintNamed(0, "%s has earned from collecting an oddity: \x07%s25 XP", playerName, SUPPLY_RARITY_MYTHIC);
 		Loot_AwardXP(client, 25000, "oddity");
 		return;
 	}

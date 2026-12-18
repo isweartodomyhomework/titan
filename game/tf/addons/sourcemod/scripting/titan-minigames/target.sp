@@ -129,8 +129,11 @@ public Action Timer_TargetStart(Handle timer)
 		bool onBlu = GetClientTeam(i) == view_as<int>(TFTeam_Blue);
 		int enemyTarget = onBlu ? red : blu;
 		int ownTarget = onBlu ? blu : red;
-		Casino_Chat(i, "%sEliminate the Target: %s%N", CASINO_GREY, CASINO_WHITE, enemyTarget);
-		Casino_Chat(i, "%sThe enemy team's target is %s%N%s. He must not be killed before you kill your target!", CASINO_GREY, CASINO_BLUE, ownTarget, CASINO_WHITE);
+		char enemyName[TITAN_CHAT_NAME_BYTES], ownName[TITAN_CHAT_NAME_BYTES];
+		Casino_Name(enemyTarget, enemyName, sizeof(enemyName));
+		Casino_Name(ownTarget, ownName, sizeof(ownName));
+		Casino_Chat(i, "%sEliminate the Target: %s", CASINO_GREY, enemyName);
+		Casino_Chat(i, "%sThe enemy team's target is %s. He must not be killed before you kill your target!", CASINO_GREY, ownName);
 		PrintCenterText(i, "Eliminate the Target: %N", enemyTarget);
 		if (i == ownTarget)
 		{
@@ -200,7 +203,7 @@ static void Target_EndRound(int killer, int victim = 0)
 		Casino_ChatAll("%sTarget elimination has been cancelled.", CASINO_GREY);
 		return;
 	}
-	char message[128], name[96];
+	char message[128], name[TITAN_CHAT_NAME_BYTES];
 	Format(message, sizeof(message), "%N was the first to eliminate the target!", killer);
 	Minigames_GameMessage(message, "leaderboard_dominated", 5.0);
 	Casino_Name(killer, name, sizeof(name));

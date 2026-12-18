@@ -55,7 +55,7 @@ public Action Command_DeathNotify(int args)
 	int deflections = StringToInt(arg);
 	GetCmdArg(5, rocket, sizeof(rocket));
 
-	char victimName[96], attackerName[96], victimRank[48], attackerRank[48];
+	char victimName[TITAN_CHAT_NAME_BYTES], attackerName[TITAN_CHAT_NAME_BYTES], victimRank[48], attackerRank[48];
 	Db_Name(victim, victimName, sizeof(victimName));
 	Db_Name(attacker, attackerName, sizeof(attackerName));
 	Notify_Rank(victim, victimRank, sizeof(victimRank));
@@ -65,25 +65,25 @@ public Action Command_DeathNotify(int args)
 
 	if (victim == 0 && deflections == 0)
 	{
-		PrintToChatAll("%s was killed by a spawn %s travelling at %s%d \x07FFFFFFmph!", victimName, rocket, DB_BLUE, mph);
+		Titan_PrintNamed(0, "%s was killed by a spawn %s travelling at %s%d \x07FFFFFFmph!", victimName, rocket, DB_BLUE, mph);
 	}
 	else if (attacker == 0 && deflections == 0)
 	{
-		PrintToChatAll("%s (%s) was killed by a spawn %s travelling at %s%d \x07FFFFFFmph!", victimName, victimRank, rocket, DB_BLUE, mph);
+		Titan_PrintNamed(0, "%s (%s) was killed by a spawn %s travelling at %s%d \x07FFFFFFmph!", victimName, victimRank, rocket, DB_BLUE, mph);
 	}
 	else if (attackerValid && IsFakeClient(attacker))
 	{
-		PrintToChatAll("%s (%s) was killed by a bot with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,
+		Titan_PrintNamed(0, "%s (%s) was killed by a bot with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,
 			victimRank, rocket, DB_BLUE, mph, deflections, deflections > 1 ? "s" : "");
 	}
 	else if (victimValid && IsFakeClient(victim))
 	{
-		PrintToChatAll("A bot was killed by %s (%s) with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", attackerName,
+		Titan_PrintNamed(0, "A bot was killed by %s (%s) with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", attackerName,
 			attackerRank, rocket, DB_BLUE, mph, deflections, deflections > 1 ? "s" : "");
 	}
 	else
 	{
-		PrintToChatAll("%s (%s) was killed by %s (%s) with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,
+		Titan_PrintNamed(0, "%s (%s) was killed by %s (%s) with a %s travelling at %s%d \x07FFFFFFmph after %d deflection%s!", victimName,
 			victimRank, attackerName, attackerRank, rocket, DB_BLUE, mph, deflections, deflections > 1 ? "s" : "");
 	}
 	return Plugin_Handled;

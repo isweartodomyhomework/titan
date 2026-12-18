@@ -388,11 +388,11 @@ public int Qc_MenuHandler(Menu menu, MenuAction action, int client, int param)
 			Qc_EndRound(client);
 			return 0;
 		}
-		char name[MAX_NAME_LENGTH + 16];
+		char name[TITAN_CHAT_NAME_BYTES];
 		Objective_ChatName(client, name, sizeof(name));
 		PrintToChat(client, "\x07E0DA66Oops.. that wasn't the correct answer.");
 		PrintCenterText(client, "Ooops.. that wasn't the correct answer.");
-		PrintToChatAll("%s did not get the answer!", name);
+		Titan_PrintNamed(0, "%s did not get the answer!", name);
 	}
 	else if (action == MenuAction_End)
 	{
