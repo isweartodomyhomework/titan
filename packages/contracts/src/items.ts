@@ -14,6 +14,18 @@ export const ITEM_IMAGE_RANDOM = "/assets/images/items/random.png";
 const ABSOLUTE_HTTP_RE = /^https?:\/\//i;
 const LEADING_SLASHES_RE = /^\/+/;
 const ASSETS_PREFIX = "assets/";
+/** titan's own item art, served by the website from `public/art`. */
+const ART_PREFIX = "art/";
+
+/**
+ * Legacy pictures that titan has redrawn, by legacy path (without
+ * `assets/`). The catalogue keeps the old path; every client (web, Discord
+ * bot, coinflip, casino) gets the new art through this resolver.
+ */
+const REDRAWN_ITEM_ART: Readonly<Record<string, string>> = {
+	// Juggernaut Disc (titan#946), apps/web/scripts/item-art.
+	"images/items/consumables/juggernaut.png": "/art/items/juggernaut-disc.webp",
+};
 
 /**
  * Legacy asset path → site URL.
@@ -22,6 +34,8 @@ const ASSETS_PREFIX = "assets/";
  * - anything else is served from `/assets/` (leading slashes stripped, so a
  *   protocol-relative `//host/x` can never escape the asset origin)
  * - an already-resolved `/assets/…` URL is returned unchanged
+ * - a redrawn legacy picture (REDRAWN_ITEM_ART) gives its new `/art/…`
+ *   URL, and `/art/…` URLs are returned unchanged
  */
 export function itemImageUrl(image: string | null | undefined): string {
 	if (!image) {
@@ -36,6 +50,16 @@ export function itemImageUrl(image: string | null | undefined): string {
 	const path = image.replace(LEADING_SLASHES_RE, "");
 	if (!path) {
 		return ITEM_IMAGE_UNKNOWN;
+	}
+	const legacy = path.startsWith(ASSETS_PREFIX)
+		? path.slice(ASSETS_PREFIX.length)
+		: path;
+	const redrawn = REDRAWN_ITEM_ART[legacy];
+	if (redrawn) {
+		return redrawn;
+	}
+	if (path.startsWith(ART_PREFIX)) {
+		return `/${path}`;
 	}
 	return path.startsWith(ASSETS_PREFIX)
 		? `/${path}`

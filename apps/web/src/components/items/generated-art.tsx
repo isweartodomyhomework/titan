@@ -353,6 +353,8 @@ const ITEM_ART_BY_NAME: Record<string, string> = {
 
 const ITEM_ART_BY_IMAGE: Record<string, string> = {
 	"images/items/credits.png": "/art/currency/credits.webp",
+	// Juggernaut Disc (titan#946), redrawn in apps/web/scripts/item-art.
+	"images/items/consumables/juggernaut.png": "/art/items/juggernaut-disc.webp",
 	"images/items/credits_large.png": "/art/currency/credits.webp",
 	"images/items/credits_medium.png": "/art/currency/credits.webp",
 	"images/items/gems.png": "/art/currency/gems.webp",

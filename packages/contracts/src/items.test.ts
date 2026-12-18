@@ -38,8 +38,23 @@ describe("itemImageUrl", () => {
 		);
 	});
 
+	test("redrawn legacy pictures resolve to titan's own art", () => {
+		const disc = "/art/items/juggernaut-disc.webp";
+		expect(itemImageUrl("images/items/consumables/juggernaut.png")).toBe(disc);
+		expect(
+			itemImageUrl("/assets/images/items/consumables/juggernaut.png")
+		).toBe(disc);
+		expect(itemImageUrl(disc)).toBe(disc);
+	});
+
 	test("is idempotent on its own output", () => {
-		for (const input of ["", "random", "a/b.png", "https://x/y.png"]) {
+		for (const input of [
+			"",
+			"random",
+			"a/b.png",
+			"https://x/y.png",
+			"images/items/consumables/juggernaut.png",
+		]) {
 			const once = itemImageUrl(input);
 			expect(itemImageUrl(once)).toBe(once);
 		}
