@@ -90,7 +90,7 @@ export function MapCard({
 			>
 				{map.rotationServers > 0 ? (
 					<InRotationChip
-						className="absolute top-2 left-2"
+						className="absolute bottom-2 left-2"
 						servers={map.rotationServers}
 					/>
 				) : null}
