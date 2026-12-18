@@ -35,6 +35,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { KeyPaymentFlow } from "@/components/tradebot/key-payment/key-payment-flow";
+import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -61,7 +62,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 			setTryPerk(title as TryPerk);
 			document
 				.getElementById("try")
-				?.scrollIntoView({ behavior: "smooth", block: "start" });
+				?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 		}
 	};
 
