@@ -25,7 +25,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { addMaps } from "./pool-draft";
+import { addEntries } from "./pool-draft";
 import { POOLS_API, poolHref, useKeepPool } from "./pool-queries";
 import { RotationField } from "./rotation-field";
 
@@ -49,7 +49,7 @@ export function CreatePoolDialog({
 	const create = useMutation({
 		mutationFn: () =>
 			api.post<MapPool>(POOLS_API, {
-				maps: addMaps([], parsed.maps),
+				maps: addEntries([], parsed.entries),
 				name: name.trim(),
 			}),
 		onError: (error) =>
@@ -71,7 +71,7 @@ export function CreatePoolDialog({
 						() => create.mutate(),
 						() => ({
 							[MAPS_ID]:
-								parsed.maps.length > POOL_MAPS_MAX
+								parsed.entries.length > POOL_MAPS_MAX
 									? `A pool holds ${POOL_MAPS_MAX} maps at most.`
 									: null,
 							[NAME_ID]: name.trim() ? null : "Give the pool a name.",

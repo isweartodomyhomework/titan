@@ -20,7 +20,9 @@ export interface LiveRow {
 	hostname: string;
 	locked: boolean;
 	map: string;
+	mapSince: Date | null;
 	mission: string;
+	nextMap: string | null;
 	playerList: LivePlayerRow[];
 	players: number;
 	pluginVersion: string;
@@ -45,7 +47,9 @@ export function toLiveRow(doc: LiveState): LiveRow {
 		hostname: doc.hostname,
 		locked: doc.locked,
 		map: doc.map,
+		mapSince: doc.mapSince ? new Date(doc.mapSince) : null,
 		mission: doc.mission,
+		nextMap: doc.nextMap,
 		playerList: doc.playerList,
 		players: doc.players,
 		pluginVersion: doc.pluginVersion,

@@ -35,3 +35,25 @@ export function MapServers({ servers }: { servers: ServerView[] | null }) {
 		</OpenSection>
 	);
 }
+
+/**
+ * The servers with this map in their rotation (titantf/titan#425): the
+ * pools staff gave them. No panel while none has it, or the lists failed.
+ */
+export function MapRotation({ servers }: { servers: ServerView[] | null }) {
+	if (!servers || servers.length === 0) {
+		return null;
+	}
+	return (
+		<OpenSection href="/servers">
+			<Panel
+				aside={countLabel(servers.length, "server")}
+				flush
+				id="map-rotation"
+				title="In rotation on"
+			>
+				<ServerTable servers={servers} />
+			</Panel>
+		</OpenSection>
+	);
+}

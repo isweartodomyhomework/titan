@@ -7,12 +7,16 @@ import { defineModel } from "../../lib/model";
 
 const { ObjectId } = Schema.Types;
 
-/** Maps in play order; `offMissions` are popfile names without `.pop`. */
+/**
+ * Maps in play order; `offMissions` are popfile names without `.pop`. `group`
+ * is the UMC group a map plays in ("" in a plain rotation).
+ */
 const poolMaps = {
 	default: [],
 	type: [
 		new Schema(
 			{
+				group: { default: "", maxlength: 64, type: String },
 				map: { maxlength: 63, required: true, trim: true, type: String },
 				offMissions: { default: [], type: [String] },
 			},

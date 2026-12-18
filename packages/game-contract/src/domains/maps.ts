@@ -316,8 +316,19 @@ export type MapRatingStatus = z.infer<typeof MapRatingStatus>;
 export const MapPoolResponse = z.object({
 	pool: z
 		.object({
+			/**
+			 * Every map with its UMC group (null: no group) and the popfiles
+			 * switched off on it, in play order. A map may sit in two groups.
+			 */
+			entries: z.array(
+				z.object({
+					group: z.string().nullable(),
+					map: MapName,
+					offMissions: z.array(z.string()),
+				})
+			),
 			id: z.string(),
-			/** Map names in play order. */
+			/** Map names in play order, each once (servers before `entries`). */
 			maps: z.array(MapName),
 			name: z.string(),
 			/** Popfile names (without `.pop`) titan-mvm leaves out of its choice. */

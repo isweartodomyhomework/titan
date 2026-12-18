@@ -1,5 +1,6 @@
 // Response shapes of /api/servers/* (see apps/server/src/routes/servers/*).
 // Shapes shared with native live in @hype/contracts/servers.
+import type { ServerPlaylist } from "@hype/contracts/server-rotation";
 import type {
 	DailyRaidInfo,
 	ServerCostsResponse,
@@ -30,8 +31,12 @@ export interface ServerState {
 	locked: boolean;
 	map: string;
 	mapName: string;
+	/** When the current map started (seen to change); null: not seen yet. */
+	mapSince: string | null;
 	mission: string;
 	missionName: string;
+	/** The server's own next map (sm_nextmap); null until it names one. */
+	nextMap: string | null;
 	pingId: string;
 	players: number;
 	pluginVersion: string;
@@ -63,6 +68,8 @@ export interface ServerView {
 	 */
 	pingUrl: string;
 	players: LivePlayer[];
+	/** The pool it plays and the group of the map on now; null without one. */
+	playlist: ServerPlaylist | null;
 	region: string;
 	/** Bumped on every visible change of this server. */
 	revision: number;

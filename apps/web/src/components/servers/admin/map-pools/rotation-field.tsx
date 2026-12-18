@@ -27,8 +27,9 @@ function RotationResult({
 		<div aria-live="polite" className="space-y-2 text-sm" role="status">
 			<p className="rounded-lg bg-tint px-3 py-2">
 				<span className="font-semibold tabular-nums">
-					{countLabel(parsed.maps.length - known, "map")}
+					{countLabel(parsed.entries.length - known, "map")}
 				</span>{" "}
+				{parsed.groups > 0 ? `in ${countLabel(parsed.groups, "group")} ` : ""}
 				to add{left.length > 0 ? `, ${left.join(" and ")} left out` : ""}.
 			</p>
 			{parsed.invalid.length > 0 ? (
@@ -57,7 +58,8 @@ function RotationResult({
 
 /**
  * A box for map names, one per line: typed, or the whole text of a server's
- * rotation file. Comments and repeated lines are left out, and it says so.
+ * rotation file (mapcycle.txt, or umc_mapcycle.txt with its groups).
+ * Comments and repeated lines are left out, and it says so.
  */
 export function RotationField({
 	id,

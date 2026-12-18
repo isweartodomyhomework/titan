@@ -6,6 +6,7 @@ import {
 	type MapPoolCatalog,
 	POOL_NAME_MAX,
 	type PoolMap,
+	poolEntryKey,
 	poolMapsProblem,
 } from "@hype/contracts/staff-map-pools";
 
@@ -22,8 +23,8 @@ export const draftOf = ({ description, maps, name }: MapPool): PoolDraft => ({
 });
 
 const sameMaps = (a: readonly PoolMap[], b: readonly PoolMap[]) =>
-	JSON.stringify(a.map((m) => [m.map, m.offMissions.toSorted()])) ===
-	JSON.stringify(b.map((m) => [m.map, m.offMissions.toSorted()]));
+	JSON.stringify(a.map((m) => [m.group, m.map, m.offMissions.toSorted()])) ===
+	JSON.stringify(b.map((m) => [m.group, m.map, m.offMissions.toSorted()]));
 
 /** The fields to send: only what differs from the saved pool. */
 export function draftChanges(
@@ -56,39 +57,54 @@ export function moveMap(
 
 const keyOf = (map: string) => map.toLowerCase();
 
-/** Add maps at the end, with every mission on. Maps already there are skipped. */
-export function addMaps(
+/**
+ * Add maps with their group at the end, with every mission on. A map
+ * already in that group is skipped.
+ */
+export function addEntries(
 	maps: readonly PoolMap[],
-	names: readonly string[]
+	entries: readonly { group: string; map: string }[]
 ): PoolMap[] {
-	const seen = new Set(maps.map((m) => keyOf(m.map)));
+	const seen = new Set(maps.map(poolEntryKey));
 	const added: PoolMap[] = [];
-	for (const map of names) {
-		if (isPoolMap(map) && !seen.has(keyOf(map))) {
-			seen.add(keyOf(map));
-			added.push({ map, offMissions: [] });
+	for (const { group, map } of entries) {
+		const key = poolEntryKey({ group, map });
+		if (isPoolMap(map) && !seen.has(key)) {
+			seen.add(key);
+			added.push({ group, map, offMissions: [] });
 		}
 	}
 	return [...maps, ...added];
 }
 
-export const removeMap = (maps: readonly PoolMap[], map: string): PoolMap[] =>
-	maps.filter((m) => m.map !== map);
+/** Add maps (no group) at the end, with every mission on. */
+export const addMaps = (
+	maps: readonly PoolMap[],
+	names: readonly string[]
+): PoolMap[] =>
+	addEntries(
+		maps,
+		names.map((map) => ({ group: "", map }))
+	);
 
-/** Switch one or more missions of a map on or off. */
+/** `key` is the entry's `poolEntryKey`. */
+export const removeMap = (maps: readonly PoolMap[], key: string): PoolMap[] =>
+	maps.filter((m) => poolEntryKey(m) !== key);
+
+/** Switch one or more missions of an entry (by `poolEntryKey`) on or off. */
 export function switchMissions(
 	maps: readonly PoolMap[],
-	map: string,
+	key: string,
 	missions: readonly string[],
 	on: boolean
 ): PoolMap[] {
 	const names = new Set(missions.map(keyOf));
 	return maps.map((entry) => {
-		if (entry.map !== map) {
+		if (poolEntryKey(entry) !== key) {
 			return entry;
 		}
 		const rest = entry.offMissions.filter((m) => !names.has(keyOf(m)));
-		return { map, offMissions: on ? rest : [...rest, ...missions] };
+		return { ...entry, offMissions: on ? rest : [...rest, ...missions] };
 	});
 }
 

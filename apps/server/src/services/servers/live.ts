@@ -2,6 +2,11 @@
 // plugin events; legacy load_servers.php, load_topservers.php,
 // load_playercount.php). Charts: ./stats.
 
+import {
+	playlistOf,
+	type ServerPlaylist,
+	type ServerRotation,
+} from "@hype/contracts/server-rotation";
 import { pingTarget } from "@hype/contracts/servers";
 import {
 	GameServerModel,
@@ -28,6 +33,7 @@ import { type LiveRow, liveRows, liveRowsOf } from "./live-state/read";
 import { pollerActive } from "./live-state/state";
 import { loadLive } from "./live-state/store";
 import type { LiveState } from "./live-state/types";
+import { loadRotations } from "./rotations";
 import { LISTED_SERVERS } from "./servers-live";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -89,6 +95,11 @@ export interface ServerView {
 	 */
 	pingUrl: string;
 	players: LivePlayer[];
+	/**
+	 * The map pool it plays and the group of the map on now; null when it
+	 * plays its own rotation file. The maps: GET /api/servers/rotations.
+	 */
+	playlist: ServerPlaylist | null;
 	region: string;
 	/** Bumped on every visible change of this server (browser push key). */
 	revision: number;
@@ -104,8 +115,12 @@ export interface ServerView {
 		locked: boolean;
 		map: string;
 		mapName: string;
+		/** When the map came on (ISO); null when its start was not seen. */
+		mapSince: string | null;
 		mission: string;
 		missionName: string;
+		/** The map that comes next, once the server knows it. */
+		nextMap: string | null;
 		pingId: string;
 		players: number;
 		pluginVersion: string;
@@ -194,7 +209,8 @@ function toView(
 	doc: LiveState | undefined,
 	ping: PingDoc | undefined,
 	players: LivePlayer[],
-	raid: DailyRaidInfo | null
+	raid: DailyRaidInfo | null,
+	rotation: ServerRotation | undefined
 ): ServerView {
 	const target = connectTarget(node);
 	return {
@@ -212,6 +228,7 @@ function toView(
 		nodeId: node.nodeId,
 		pingUrl: pingTarget(node.pingUrl) ?? "",
 		players,
+		playlist: rotation ? playlistOf(rotation, ping?.map ?? "") : null,
 		region: serverRegion(node),
 		revision: doc?.revision ?? 0,
 		serverId: String(node._id),
@@ -226,8 +243,10 @@ function toView(
 					locked: ping.locked || node.locked,
 					map: ping.map,
 					mapName: prettyMapName(ping.map),
+					mapSince: isoOrNull(ping.mapSince),
 					mission: ping.mission,
 					missionName: prettyMissionName(ping.mission),
+					nextMap: ping.nextMap,
 					pingId: String(ping._id),
 					players: ping.players,
 					pluginVersion: ping.pluginVersion,
@@ -259,11 +278,12 @@ export async function getServerViews(
 	statusKnown: boolean;
 	views: ServerView[];
 }> {
-	const [nodes, raid] = await Promise.all([
+	const [nodes, raid, rotations] = await Promise.all([
 		GameServerModel.find(LISTED_SERVERS)
 			.select(NODE_FIELDS)
 			.lean<ServerNode[]>(),
 		getDailyRaid(),
+		loadRotations(),
 	]);
 	const docs = await loadLive(nodes.map((n) => n._id));
 	const pings = liveRowsOf(docs.values(), new Date(now));
@@ -280,11 +300,29 @@ export async function getServerViews(
 		}
 		liveIds.add(String(node._id));
 		const list = players.get(String(ping._id)) ?? [];
-		views.push(toView(node, docs.get(String(node._id)), ping, list, raid));
+		views.push(
+			toView(
+				node,
+				docs.get(String(node._id)),
+				ping,
+				list,
+				raid,
+				rotations.get(String(node._id))
+			)
+		);
 	}
 	for (const node of nodes) {
 		if (!liveIds.has(String(node._id))) {
-			views.push(toView(node, docs.get(String(node._id)), undefined, [], raid));
+			views.push(
+				toView(
+					node,
+					docs.get(String(node._id)),
+					undefined,
+					[],
+					raid,
+					rotations.get(String(node._id))
+				)
+			);
 		}
 	}
 	const statusKnown =

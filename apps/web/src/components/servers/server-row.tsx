@@ -25,6 +25,12 @@ import { ClassIcon } from "./player-faces";
 import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
+import {
+	NextMap,
+	PlaylistButton,
+	TimeOnMap,
+	useRotations,
+} from "./server-rotation";
 import type { LivePlayer } from "./types";
 import type { ListFavorites } from "./use-favorites";
 import { serverHref, serverName } from "./utils";
@@ -193,6 +199,7 @@ export function ServerRow({
 	const { server } = row;
 	const s = server.state;
 	const dead = !s;
+	const rotation = useRotations().get(server.serverId);
 	const wave =
 		s && (s.currentWave !== 0 || s.totalWaves !== 0)
 			? `Wave ${s.currentWave} / ${s.totalWaves}`
@@ -254,6 +261,9 @@ export function ServerRow({
 							</Link>
 						)}
 						<Badges row={row} />
+						{rotation && s ? (
+							<PlaylistButton rotation={rotation} server={server} />
+						) : null}
 					</div>
 					{s ? (
 						<p className="truncate text-muted-foreground text-xs">
@@ -263,10 +273,12 @@ export function ServerRow({
 							>
 								{s.mapName}
 							</Link>
+							<TimeOnMap since={s.mapSince} />
 							{[mission, wave, s.status]
 								.filter(Boolean)
 								.map((part) => ` · ${part}`)
 								.join("")}
+							<NextMap map={s.nextMap} />
 						</p>
 					) : (
 						<p className="truncate text-xs">

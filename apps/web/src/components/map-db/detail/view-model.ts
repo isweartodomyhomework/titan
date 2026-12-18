@@ -1,5 +1,6 @@
 // Turns a MapDetail into what the map page's panels draw. Pure and zod-free.
 import type { MapDetail, MapShot } from "@hype/contracts/maps";
+import type { ServerRotation } from "@hype/contracts/server-rotation";
 import type { SeriesPoint } from "@hype/contracts/stats";
 
 import type { ServerView } from "@/components/servers/types";
@@ -116,6 +117,26 @@ export function serversOnMap(
 ): ServerView[] {
 	const key = name.toLowerCase();
 	return servers.filter((s) => s.state?.map.toLowerCase() === key);
+}
+
+/**
+ * The servers with `name` in their rotation (titantf/titan#425), in the
+ * server list's order.
+ */
+export function serversRotating(
+	servers: readonly ServerView[],
+	rotations: readonly ServerRotation[],
+	name: string
+): ServerView[] {
+	const key = name.toLowerCase();
+	const ids = new Set(
+		rotations
+			.filter((r) =>
+				r.groups.some((g) => g.maps.some((m) => m.toLowerCase() === key))
+			)
+			.map((r) => r.serverId)
+	);
+	return servers.filter((s) => ids.has(s.serverId));
 }
 
 /** Whether any round or play time was recorded on the map. */

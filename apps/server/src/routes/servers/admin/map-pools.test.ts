@@ -40,7 +40,8 @@ beforeAll(connect, 60_000);
 beforeEach(freshData);
 afterAll(disconnect);
 
-const entry = (map: string, offMissions: string[] = []) => ({
+const entry = (map: string, offMissions: string[] = [], group = "") => ({
+	group,
 	map,
 	offMissions,
 });
@@ -100,6 +101,29 @@ describe("roles", () => {
 });
 
 describe("create and edit", () => {
+	test("a map can sit in two groups, but once in each", async () => {
+		const pool = await createPool("Multi-Mod", [
+			entry("cp_dustbowl", [], "Adventure Classics"),
+			entry("cp_dustbowl", [], "Control Points"),
+			entry("pl_upward"),
+		]);
+		expect(pool.maps.map((m) => [m.group, m.map])).toEqual([
+			["Adventure Classics", "cp_dustbowl"],
+			["Control Points", "cp_dustbowl"],
+			["", "pl_upward"],
+		]);
+		const twice = await send(admin, "POST", BASE, {
+			maps: [entry("cp_x", [], "A"), entry("CP_X", [], "a")],
+			name: "Twice",
+		});
+		expect(twice.status).toBe(400);
+		const badGroup = await send(admin, "POST", BASE, {
+			maps: [entry("cp_x", [], 'say "hi"')],
+			name: "Quotes",
+		});
+		expect(badGroup.status).toBe(400);
+	});
+
 	test("create, read back, and the staff log row", async () => {
 		const pool = await createPool("  MvM nights ", [
 			entry("mvm_alps", [ALPS_OFF.toUpperCase(), "mvm_alps_not_a_mission"]),

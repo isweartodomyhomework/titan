@@ -25,8 +25,13 @@ export async function poolForServer(
 	return {
 		pool: doc
 			? {
+					entries: doc.maps.map((entry) => ({
+						group: entry.group || null,
+						map: entry.map,
+						offMissions: entry.offMissions,
+					})),
 					id: String(doc._id),
-					maps: doc.maps.map((entry) => entry.map),
+					maps: [...new Set(doc.maps.map((entry) => entry.map))],
 					name: doc.name,
 					offMissions: doc.maps.flatMap((entry) => entry.offMissions),
 					revision: doc.revision,

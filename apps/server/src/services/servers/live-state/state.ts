@@ -31,8 +31,10 @@ export function emptyLive(serverId: mongoose.Types.ObjectId): LiveState {
 		left: [],
 		locked: false,
 		map: "",
+		mapSince: null,
 		misses: 0,
 		mission: "",
+		nextMap: null,
 		online: false,
 		playerList: [],
 		players: 0,
@@ -122,6 +124,8 @@ export function visibleDigest(doc: LiveState): string {
 		doc.since ? new Date(doc.since).getTime() : 0,
 		doc.hostname,
 		doc.map,
+		doc.mapSince ? new Date(doc.mapSince).getTime() : 0,
+		doc.nextMap,
 		doc.mission,
 		doc.status,
 		doc.currentWave,
@@ -136,4 +140,24 @@ export function visibleDigest(doc: LiveState): string {
 		doc.smVersion,
 		doc.playerList.map((p) => [p.steamId, p.name, p.team, p.class]),
 	]);
+}
+
+/**
+ * Map bookkeeping after any write (A2S or plugin): a new map starts its
+ * clock, unless the old map was not known (a first sight is not a start),
+ * and a next map the write did not set belongs to the old map.
+ */
+export function trackMap(
+	base: LiveState,
+	next: LiveState,
+	now: Date
+): LiveState {
+	if (next.map === base.map) {
+		return next;
+	}
+	next.mapSince = base.map === "" || next.map === "" ? null : now;
+	if (next.nextMap === base.nextMap) {
+		next.nextMap = null;
+	}
+	return next;
 }

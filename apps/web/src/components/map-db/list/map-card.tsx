@@ -1,6 +1,6 @@
 import type { MapSummary } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import { ClockIcon } from "lucide-react";
+import { ClockIcon, RepeatIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -41,6 +41,30 @@ export function PlayersNowChip({
 	);
 }
 
+/** "In rotation" on the picture: listed servers have the map in their pool. */
+export function InRotationChip({
+	servers,
+	className,
+}: {
+	servers: number;
+	className?: string;
+}) {
+	const label = `In rotation on ${servers} ${servers === 1 ? "server" : "servers"}`;
+	return (
+		<span
+			className={cn(
+				"inline-flex h-5 items-center gap-1 rounded-md bg-background/90 px-1.5 font-semibold text-[11px] text-foreground leading-none shadow-sm",
+				className
+			)}
+			title={label}
+		>
+			<RepeatIcon aria-hidden="true" className="size-3 shrink-0" />
+			<span aria-hidden="true">In rotation</span>
+			<span className="sr-only">{label}</span>
+		</span>
+	);
+}
+
 /**
  * One map on the wall: the cover picture is most of the card, then the
  * title in the display face, rating, hours played in the last 30 days and
@@ -64,6 +88,12 @@ export function MapCard({
 				shot={map.cover}
 				title={map.title}
 			>
+				{map.rotationServers > 0 ? (
+					<InRotationChip
+						className="absolute top-2 left-2"
+						servers={map.rotationServers}
+					/>
+				) : null}
 				{map.playersNow > 0 ? (
 					<PlayersNowChip
 						className="absolute top-2 right-2"

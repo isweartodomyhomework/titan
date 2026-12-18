@@ -22,6 +22,7 @@ import {
 } from "@hype/db/lib/pagination";
 
 import { getServerViews } from "../servers/live";
+import { loadRotations } from "../servers/rotations";
 import { cached } from "../stats/cache";
 import { mapKey } from "./keys";
 import {
@@ -81,6 +82,7 @@ export function toSummary(
 		name: map.name,
 		playersNow: live?.players ?? 0,
 		rating: facts?.rating ?? EMPTY_RATING,
+		rotationServers: live?.rotation ?? 0,
 		serversNow: live?.servers ?? 0,
 		title: facts?.title ?? titleFromBsp(map.name),
 	};
@@ -99,11 +101,15 @@ const playNumbers = (names: string[], now: Date) =>
 		last30ByMap(names, now)
 	);
 
-/** Players and servers now per map, shared by the list and the map page. */
+/** Players and servers now, and servers in rotation, per map (list and page). */
 export const liveMapCounts = (now: Date) =>
-	cached(`${MAP_LIST_CACHE}live`, LIVE_TTL_MS, async () =>
-		liveByMap((await getServerViews(now.getTime(), false)).views)
-	);
+	cached(`${MAP_LIST_CACHE}live`, LIVE_TTL_MS, async () => {
+		const [{ views }, rotations] = await Promise.all([
+			getServerViews(now.getTime(), false),
+			loadRotations(),
+		]);
+		return liveByMap(views, rotations.values());
+	});
 
 /** Every card, unsorted. */
 async function allCards(now: Date): Promise<Card[]> {

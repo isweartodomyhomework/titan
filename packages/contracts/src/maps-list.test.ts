@@ -30,6 +30,7 @@ function map(
 			count: stars[1],
 			distribution: [0, 0, 0, 0, 0],
 		},
+		rotationServers: 0,
 		serversNow: 0,
 		title: name.split("_")[1] ?? name,
 		...rest,

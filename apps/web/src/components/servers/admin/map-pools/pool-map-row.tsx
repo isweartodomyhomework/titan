@@ -6,6 +6,7 @@ import {
 	missionsOn,
 	type PoolMap,
 	type PoolMission,
+	poolEntryKey,
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
@@ -88,6 +89,7 @@ function Missions({
 
 /** The map's name; on an MvM map it opens the missions. */
 function MapName({
+	group,
 	map,
 	missions,
 	on,
@@ -95,6 +97,7 @@ function MapName({
 	panelId,
 	onToggle,
 }: {
+	group: string;
 	map: string;
 	missions: number;
 	on: number;
@@ -106,6 +109,9 @@ function MapName({
 		return (
 			<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 px-1 py-1.5">
 				<span className="break-all font-medium text-sm">{map}</span>
+				{group ? (
+					<span className="text-muted-foreground text-xs">{group}</span>
+				) : null}
 				{isMvmMap(map) ? (
 					<StatusPill tone="wait">No mission known</StatusPill>
 				) : null}
@@ -122,6 +128,9 @@ function MapName({
 		>
 			<span className="min-w-0 flex-1">
 				<span className="block break-all font-medium text-sm">{map}</span>
+				{group ? (
+					<span className="block text-muted-foreground text-xs">{group}</span>
+				) : null}
 				<span
 					className={cn(
 						"block text-xs tabular-nums",
@@ -186,7 +195,7 @@ export function PoolMapRow({
 				"relative rounded-lg",
 				drag ? "z-10 bg-muted shadow-lg" : "hover:bg-tint"
 			)}
-			data-row={map}
+			data-row={poolEntryKey(entry)}
 			style={drag ? { transform: `translateY(${drag.dy}px)` } : undefined}
 		>
 			<div className="flex min-h-12 items-center gap-1">
@@ -221,6 +230,7 @@ export function PoolMapRow({
 					</span>
 				)}
 				<MapName
+					group={entry.group}
 					map={map}
 					missions={missions.length}
 					on={on.length}

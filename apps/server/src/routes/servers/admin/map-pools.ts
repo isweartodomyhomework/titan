@@ -2,10 +2,12 @@
 // look; admins and up create, edit, assign, restore and delete. An edit sends
 // the revision it started from, so two people cannot overwrite each other.
 import {
+	isPoolGroup,
 	isPoolMap,
 	isPoolMission,
 	MISSION_TIERS,
 	POOL_DESCRIPTION_MAX,
+	POOL_GROUP_HINT,
 	POOL_MAP_HINT,
 	POOL_MAPS_MAX,
 	POOL_NAME_MAX,
@@ -50,6 +52,7 @@ const poolName = text(POOL_NAME_MAX).pipe(
 const maps = z
 	.array(
 		z.object({
+			group: z.string().trim().refine(isPoolGroup, POOL_GROUP_HINT).default(""),
 			map: z.string().trim().refine(isPoolMap, POOL_MAP_HINT),
 			offMissions: z
 				.array(z.string().trim().refine(isPoolMission, "Not a mission name"))
@@ -70,7 +73,11 @@ const summaryResponse = z.object({
 });
 const poolResponse = summaryResponse.extend({
 	maps: z.array(
-		z.object({ map: z.string(), offMissions: z.array(z.string()) })
+		z.object({
+			group: z.string(),
+			map: z.string(),
+			offMissions: z.array(z.string()),
+		})
 	),
 });
 const listResponse = z.object({

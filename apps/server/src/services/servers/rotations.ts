@@ -1,0 +1,71 @@
+// What each listed server plays (titantf/titan#763, #425): the map pool staff
+// gave it in the admin panel (#690). A pool shows once the server has read
+// it, and not while it is empty (the server then keeps its own file), so
+// the site never shows a rotation the server does not play.
+import {
+	groupEntries,
+	type ServerRotation,
+} from "@hype/contracts/server-rotation";
+import {
+	GameServerModel,
+	MapPoolModel,
+	MapPoolServerModel,
+	type mongoose,
+} from "@hype/db";
+
+import { cached } from "../stats/cache";
+import { LISTED_SERVERS } from "./servers-live";
+
+type Id = mongoose.Types.ObjectId;
+
+/** Cache key (`clearCache(ROTATIONS_CACHE)` after a pool save). */
+export const ROTATIONS_CACHE = "servers:rotations";
+/** Servers read their pool every 5 minutes; a save shows within half a minute. */
+const ROTATIONS_TTL_MS = 30_000;
+
+interface PoolRow {
+	_id: Id;
+	maps: { group?: string | null; map: string }[];
+	name: string;
+}
+
+async function readRotations(): Promise<Map<string, ServerRotation>> {
+	const [servers, links] = await Promise.all([
+		GameServerModel.find(LISTED_SERVERS).select("_id").lean<{ _id: Id }[]>(),
+		MapPoolServerModel.find({ poolId: { $ne: null } })
+			.select("poolId readPoolId serverId")
+			.lean(),
+	]);
+	const listed = new Set(servers.map((s) => String(s._id)));
+	// A server still on the pool it had before plays that one, not this one.
+	const playing = links.filter(
+		(link) =>
+			listed.has(String(link.serverId)) &&
+			String(link.readPoolId ?? "") === String(link.poolId)
+	);
+	const pools = await MapPoolModel.find({
+		_id: { $in: playing.map((link) => link.poolId) },
+	})
+		.select("maps.group maps.map name")
+		.lean<PoolRow[]>();
+	const poolById = new Map(pools.map((pool) => [String(pool._id), pool]));
+	const out = new Map<string, ServerRotation>();
+	for (const link of playing) {
+		const pool = poolById.get(String(link.poolId));
+		if (pool && pool.maps.length > 0) {
+			const serverId = String(link.serverId);
+			out.set(serverId, {
+				groups: groupEntries(
+					pool.maps.map((m) => ({ group: m.group ?? "", map: m.map }))
+				),
+				name: pool.name,
+				serverId,
+			});
+		}
+	}
+	return out;
+}
+
+/** Rotation of every listed server that plays a pool, by server id. */
+export const loadRotations = (): Promise<Map<string, ServerRotation>> =>
+	cached(ROTATIONS_CACHE, ROTATIONS_TTL_MS, readRotations);

@@ -1,7 +1,8 @@
 // The A2S poller (job `server-status-poll`, every 15 s, one API process via
 // the job lock): queries every enabled game server at once with a short
 // timeout and applies each answer or miss to its live document. A2S_PLAYER
-// is only asked when the plugin has not reported the player list recently.
+// is only asked when the plugin has not reported the player list recently;
+// A2S_RULES every time, for the next map.
 import { GameServerModel, type mongoose } from "@hype/db";
 
 import { type A2SStatus, queryStatus } from "../a2s";
@@ -43,6 +44,7 @@ export async function pollServers(
 			const wantPlayers = !(doc && pluginListFresh(doc, started));
 			const status: A2SStatus = await query(server.address, {
 				players: wantPlayers,
+				rules: true,
 			});
 			if (options.signal?.aborted) {
 				return null;

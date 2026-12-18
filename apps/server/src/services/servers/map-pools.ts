@@ -85,7 +85,11 @@ async function toPool(doc: PoolDoc): Promise<MapPool> {
 			doc.maps.length,
 			links.map((link) => String(link.serverId))
 		),
-		maps: doc.maps.map(({ map, offMissions }) => ({ map, offMissions })),
+		maps: doc.maps.map(({ group, map, offMissions }) => ({
+			group: group ?? "",
+			map,
+			offMissions,
+		})),
 	};
 }
 

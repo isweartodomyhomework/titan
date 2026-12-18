@@ -30,6 +30,7 @@ import { api } from "@/lib/api-client";
 import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
+import { NowAndNext } from "./server-now-next";
 import { LineChart } from "./sparkline-chart";
 import { chartTimeLabel } from "./sparkline-geometry";
 import type { ServerView, StatsResponse } from "./types";
@@ -148,6 +149,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 				}
 				title={s?.hostname ?? server.address}
 			/>
+			<NowAndNext server={server} />
 			<ServerFacts server={server} />
 			<Card className="gap-0 py-0">
 				<CardHeader className="py-3">

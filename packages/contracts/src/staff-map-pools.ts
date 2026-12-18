@@ -7,9 +7,10 @@
  * accepts, how a rotation file is read). No zod here: the web editor imports
  * this file to check a paste before it is sent.
  */
+import { looksLikeUmc, umcGroups } from "./umc-cycle";
 
 /** Most maps in one pool. */
-export const POOL_MAPS_MAX = 500;
+export const POOL_MAPS_MAX = 1000;
 /** Most missions switched off on one map. */
 export const POOL_OFF_MISSIONS_MAX = 100;
 export const POOL_NAME_MAX = 60;
@@ -33,6 +34,27 @@ export const isPoolMap = (name: string): boolean =>
 
 export const isPoolMission = (name: string): boolean =>
 	POOL_MISSION_RE.test(name) && !name.includes("..");
+
+/** Longest group name. */
+export const POOL_GROUP_MAX = 64;
+/** A group goes between quotes in umc_mapcycle.txt: no quotes, braces or `\`. */
+const POOL_GROUP_RE = /^[^"{}\\\r\n\t]{0,64}$/;
+
+/** A group name a server can write back (empty: no group). */
+export const isPoolGroup = (name: string): boolean =>
+	POOL_GROUP_RE.test(name) && name.trim() === name;
+
+export const POOL_GROUP_HINT = `Up to ${POOL_GROUP_MAX} characters, without quotes, braces or \\`;
+
+/** One entry of a pool, whatever the case: a map is in a group once. */
+export const poolEntryKey = (entry: { group: string; map: string }): string =>
+	`${entry.group.toLowerCase()}\n${entry.map.toLowerCase()}`;
+
+/** "cp_dustbowl", or "cp_dustbowl (Adventure Classics)" in a group. */
+export const poolEntryLabel = (entry: {
+	group: string;
+	map: string;
+}): string => (entry.group ? `${entry.map} (${entry.group})` : entry.map);
 
 export const POOL_MAP_HINT =
 	"Use letters, digits, _ . and -, up to 63 characters, not starting with . or -";
@@ -68,6 +90,11 @@ export interface PoolMission {
 }
 
 export interface PoolMap {
+	/**
+	 * The map group (a UMC group of umc_mapcycle.txt, shown to players as the
+	 * playlist); "" for a plain rotation.
+	 */
+	group: string;
 	map: string;
 	/** Popfile names switched off on this map. */
 	offMissions: string[];
@@ -157,6 +184,10 @@ export function missionsOn(
 const NEWLINE_RE = /\r?\n/;
 
 export interface ParsedRotation {
+	/** Maps with their group in order, each once per group. */
+	entries: { group: string; map: string }[];
+	/** Groups found (0 for a plain list). */
+	groups: number;
 	/** Lines that are not a map name a server accepts, as typed. */
 	invalid: string[];
 	/** Map names in order, each once (the first spelling wins). */
@@ -165,10 +196,58 @@ export interface ParsedRotation {
 	repeated: number;
 }
 
-/** Reads a rotation file (mapcycle.txt): one map per line, `//` starts a comment. */
-export function parseRotation(text: string): ParsedRotation {
+/** A UMC map cycle: every map of every group, in file order. */
+function parseUmcRotation(text: string): ParsedRotation {
+	const groups = umcGroups(text);
+	const out: ParsedRotation = {
+		entries: [],
+		groups: groups.length,
+		invalid: [],
+		maps: [],
+		repeated: 0,
+	};
 	const seen = new Set<string>();
-	const out: ParsedRotation = { invalid: [], maps: [], repeated: 0 };
+	const names = new Set<string>();
+	for (const { group, maps } of groups) {
+		if (!isPoolGroup(group)) {
+			out.invalid.push(group);
+			continue;
+		}
+		for (const map of maps) {
+			const key = poolEntryKey({ group, map });
+			if (!isPoolMap(map)) {
+				out.invalid.push(map);
+			} else if (seen.has(key)) {
+				out.repeated += 1;
+			} else {
+				seen.add(key);
+				out.entries.push({ group, map });
+				if (!names.has(map.toLowerCase())) {
+					names.add(map.toLowerCase());
+					out.maps.push(map);
+				}
+			}
+		}
+	}
+	return out;
+}
+
+/**
+ * Reads a rotation file: mapcycle.txt (one map per line, `//` starts a
+ * comment), or umc_mapcycle.txt (KeyValues), whose groups are kept.
+ */
+export function parseRotation(text: string): ParsedRotation {
+	if (looksLikeUmc(text)) {
+		return parseUmcRotation(text);
+	}
+	const seen = new Set<string>();
+	const out: ParsedRotation = {
+		entries: [],
+		groups: 0,
+		invalid: [],
+		maps: [],
+		repeated: 0,
+	};
 	for (const raw of text.split(NEWLINE_RE)) {
 		const line = (raw.split("//")[0] ?? "").trim();
 		if (!line) {
@@ -182,6 +261,7 @@ export function parseRotation(text: string): ParsedRotation {
 		} else {
 			seen.add(key);
 			out.maps.push(line);
+			out.entries.push({ group: "", map: line });
 		}
 	}
 	return out;
@@ -199,13 +279,19 @@ export function poolMapsProblem(
 		return `A pool holds ${POOL_MAPS_MAX} maps at most`;
 	}
 	const seen = new Set<string>();
-	for (const { map, offMissions } of maps) {
+	for (const entry of maps) {
+		const { group, map, offMissions } = entry;
 		if (!isPoolMap(map)) {
 			return `"${map}" is not a map name. ${POOL_MAP_HINT}`;
 		}
-		const key = map.toLowerCase();
+		if (!isPoolGroup(group)) {
+			return `"${group}" is not a group name. ${POOL_GROUP_HINT}`;
+		}
+		const key = poolEntryKey(entry);
 		if (seen.has(key)) {
-			return `${map} is in the pool twice`;
+			return group
+				? `${map} is in the group ${group} twice`
+				: `${map} is in the pool twice`;
 		}
 		seen.add(key);
 		const known = missionsOf({ missions }, map);

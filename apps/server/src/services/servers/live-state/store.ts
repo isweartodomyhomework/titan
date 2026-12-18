@@ -7,7 +7,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { publishServerLiveChange } from "./publish";
 import { applyPluginChange } from "./reduce-plugin";
-import { emptyLive, visibleDigest } from "./state";
+import { emptyLive, trackMap, visibleDigest } from "./state";
 import type { LiveState, PluginChange, Stamp } from "./types";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -68,7 +68,7 @@ export async function updateLive(
 			Partial<LiveState>
 		>();
 		const base = raw ? normalize(raw, serverId) : emptyLive(serverId);
-		const next = mutate(cloneLive(base));
+		const next = trackMap(base, mutate(cloneLive(base)), now);
 		const visible = visibleDigest(next) !== visibleDigest(base);
 		next.version = base.version + 1;
 		if (visible) {

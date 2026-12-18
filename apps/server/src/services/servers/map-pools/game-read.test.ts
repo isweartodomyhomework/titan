@@ -56,6 +56,14 @@ describe("GET /maps/pool", () => {
 		expect(res.status).toBe(200);
 		expect(MapPoolResponse.parse(await res.json())).toEqual({
 			pool: {
+				entries: [
+					{
+						group: null,
+						map: "mvm_alps",
+						offMissions: ["mvm_alps_int_siege_of_the_week"],
+					},
+					{ group: null, map: "cp_dustbowl", offMissions: [] },
+				],
 				id: String(pool._id),
 				maps: ["mvm_alps", "cp_dustbowl"],
 				name: "MvM",

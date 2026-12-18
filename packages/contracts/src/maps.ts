@@ -222,6 +222,8 @@ export const mapSummarySchema = z.object({
 	/** Human players on servers running it right now (bots excluded). */
 	playersNow: z.number().int(),
 	rating: mapRatingSchema,
+	/** Listed servers with it in their rotation (the map pool they play). */
+	rotationServers: z.number().int(),
 	/** Live servers running it right now. */
 	serversNow: z.number().int(),
 	/** Display title, e.g. "Badlands"; staff can override it. */

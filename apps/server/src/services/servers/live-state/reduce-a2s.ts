@@ -13,7 +13,13 @@ const latest = (a: Date | null, b: Date): Date =>
 /** The server answered A2S_INFO (and A2S_PLAYER when it was asked). */
 export function applyA2sAnswer(
 	doc: LiveState,
-	answer: { info: A2SInfo; players: A2SPlayer[] | null; rttMs: number },
+	answer: {
+		info: A2SInfo;
+		/** Undefined: not asked, or the rules did not answer (keep the last). */
+		nextMap?: string | null;
+		players: A2SPlayer[] | null;
+		rttMs: number;
+	},
 	now: Date
 ): LiveState {
 	const stamp = a2sStamp(now);
@@ -38,6 +44,9 @@ export function applyA2sAnswer(
 	}
 	doc.hostname = info.name;
 	doc.map = info.map;
+	if (answer.nextMap !== undefined) {
+		doc.nextMap = answer.nextMap;
+	}
 	doc.slots = info.maxPlayers;
 	doc.locked = info.locked;
 	doc.gameVersion = info.version;

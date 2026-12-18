@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import type { MapPoolCatalog, PoolMap } from "@hype/contracts/staff-map-pools";
+import {
+	type MapPoolCatalog,
+	type PoolMap,
+	poolEntryKey,
+} from "@hype/contracts/staff-map-pools";
 
 import {
 	addMaps,
@@ -13,7 +17,15 @@ import {
 	switchMissions,
 } from "./pool-draft";
 
-const entry = (map: string, offMissions: string[] = []): PoolMap => ({
+/** A pool row's key (no group). */
+const key = (map: string) => poolEntryKey({ group: "", map });
+
+const entry = (
+	map: string,
+	offMissions: string[] = [],
+	group = ""
+): PoolMap => ({
+	group,
 	map,
 	offMissions,
 });
@@ -48,14 +60,19 @@ describe("maps", () => {
 	test("new maps go to the end; known and unusable names are skipped", () => {
 		const next = addMaps(saved.maps, ["CP_Y", "pl_z", "pl_z", "../cfg"]);
 		expect(next).toEqual([...saved.maps, entry("pl_z")]);
-		expect(names(removeMap(next, "cp_y"))).toBe("mvm_x pl_z");
+		expect(names(removeMap(next, key("cp_y")))).toBe("mvm_x pl_z");
 	});
 
 	test("missions switch on and off per map", () => {
-		const off = switchMissions(saved.maps, "mvm_x", ["mvm_x_two"], false);
+		const off = switchMissions(saved.maps, key("mvm_x"), ["mvm_x_two"], false);
 		expect(off[0]?.offMissions).toEqual(["mvm_x_one", "mvm_x_two"]);
 		expect(off[1]).toEqual(entry("cp_y"));
-		const on = switchMissions(off, "mvm_x", ["MVM_X_ONE", "mvm_x_two"], true);
+		const on = switchMissions(
+			off,
+			key("mvm_x"),
+			["MVM_X_ONE", "mvm_x_two"],
+			true
+		);
 		expect(on[0]?.offMissions).toEqual([]);
 	});
 
@@ -94,7 +111,7 @@ describe("saving", () => {
 		expect(draftProblem({ ...saved, name: "  " }, missions)).toBe(
 			"Give the pool a name."
 		);
-		const maps = switchMissions(saved.maps, "mvm_x", ["mvm_x_two"], false);
+		const maps = switchMissions(saved.maps, key("mvm_x"), ["mvm_x_two"], false);
 		expect(draftProblem({ ...saved, maps }, missions)).toBe(
 			"Keep at least one mission on for mvm_x, or remove the map."
 		);

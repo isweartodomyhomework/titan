@@ -5,6 +5,8 @@ import {
 	type MapPoolCatalog,
 	missionsOf,
 	type PoolMap,
+	poolEntryKey,
+	poolEntryLabel,
 } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
@@ -18,7 +20,7 @@ import { countLabel } from "@/lib/format";
 import { useDialogTarget } from "../staff-list-parts";
 import { AddMapsDialog } from "./add-maps-dialog";
 import { MoveMapDialog } from "./move-map-dialog";
-import { addMaps, moveMap, removeMap, switchMissions } from "./pool-draft";
+import { addEntries, moveMap, removeMap, switchMissions } from "./pool-draft";
 import { PoolMapRow } from "./pool-map-row";
 import type { PoolDraftState } from "./use-pool-draft";
 
@@ -42,23 +44,29 @@ export function PoolMapsPanel({
 	const [said, setSaid] = useState("");
 	const adding = useDialogTarget<true>();
 	const moving = useDialogTarget<string>();
-	const ids = maps.map((entry) => entry.map);
+	const ids = maps.map(poolEntryKey);
+	const labelOf = (key: string) => {
+		const at = maps[ids.indexOf(key)];
+		return at ? poolEntryLabel(at) : "";
+	};
 	const searchable = maps.length >= SEARCH_FROM;
 	const query = searchable ? search.trim().toLowerCase() : "";
 
 	const setMaps = (next: PoolMap[]) => edit.setDraft({ maps: next });
-	const move = (map: string, to: number) => {
-		const from = ids.indexOf(map);
+	const move = (key: string, to: number) => {
+		const from = ids.indexOf(key);
 		if (from < 0 || to === from || to < 0 || to >= ids.length) {
 			return;
 		}
 		setMaps(moveMap(maps, from, to));
-		setSaid(`${map}, ${to + 1} of ${ids.length}`);
+		setSaid(`${labelOf(key)}, ${to + 1} of ${ids.length}`);
 	};
 	const { drag, start } = useRowDrag(list, ids, move);
 	const rows = maps
 		.map((entry, index) => ({ entry, index }))
-		.filter(({ entry }) => entry.map.toLowerCase().includes(query));
+		.filter(({ entry }) =>
+			`${entry.map} ${entry.group}`.toLowerCase().includes(query)
+		);
 
 	return (
 		<Panel aria-label="Maps" className="min-w-0 space-y-3">
@@ -102,19 +110,19 @@ export function PoolMapsPanel({
 							<PoolMapRow
 								canDrag={canEdit && query === ""}
 								canEdit={canEdit}
-								drag={drag?.id === entry.map ? drag : null}
+								drag={drag?.id === ids[index] ? drag : null}
 								entry={entry}
-								key={entry.map}
+								key={ids[index]}
 								missions={missionsOf(catalog, entry.map)}
-								onGrab={start(entry.map)}
-								onPlace={() => moving.show(entry.map)}
+								onGrab={start(ids[index] ?? "")}
+								onPlace={() => moving.show(ids[index] ?? "")}
 								onRemove={() => {
-									setMaps(removeMap(maps, entry.map));
-									setSaid(`${entry.map} removed`);
+									setMaps(removeMap(maps, ids[index] ?? ""));
+									setSaid(`${poolEntryLabel(entry)} removed`);
 								}}
-								onStep={(by) => move(entry.map, index + by)}
+								onStep={(by) => move(ids[index] ?? "", index + by)}
 								onSwitch={(missions, on) =>
-									setMaps(switchMissions(maps, entry.map, missions, on))
+									setMaps(switchMissions(maps, ids[index] ?? "", missions, on))
 								}
 								place={index + 1}
 							/>
@@ -142,14 +150,14 @@ export function PoolMapsPanel({
 				catalog={catalog}
 				key={`add-${adding.id}`}
 				maps={maps}
-				onAdd={(names) => setMaps(addMaps(maps, names))}
+				onAdd={(entries) => setMaps(addEntries(maps, entries))}
 				onOpenChange={adding.setOpen}
 				open={adding.open}
 			/>
 			{moving.target ? (
 				<MoveMapDialog
 					key={`move-${moving.id}`}
-					map={moving.target}
+					map={labelOf(moving.target)}
 					onMove={(place) => move(moving.target ?? "", place - 1)}
 					onOpenChange={moving.setOpen}
 					open={moving.open}

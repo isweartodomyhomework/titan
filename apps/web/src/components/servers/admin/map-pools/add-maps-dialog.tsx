@@ -21,7 +21,7 @@ import { useId, useMemo, useState } from "react";
 import { SearchField } from "@/components/admin/kit/controls";
 import { countLabel } from "@/lib/format";
 
-import { addMaps, mapsToAdd } from "./pool-draft";
+import { addEntries, mapsToAdd } from "./pool-draft";
 import { RotationField } from "./rotation-field";
 
 /** Rows drawn at once; a search finds the rest. */
@@ -93,7 +93,7 @@ export function AddMapsDialog({
 	catalog: MapPoolCatalog;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	onAdd: (names: string[]) => void;
+	onAdd: (entries: { group: string; map: string }[]) => void;
 }) {
 	const [search, setSearch] = useState("");
 	const [text, setText] = useState("");
@@ -104,9 +104,12 @@ export function AddMapsDialog({
 	const found = query
 		? all.filter((map) => map.toLowerCase().includes(query))
 		: all;
-	const names = [...picked, ...parsed.maps];
-	const count = addMaps(maps, names).length - maps.length;
-	const typedNew = addMaps(maps, parsed.maps).length - maps.length;
+	const entries = [
+		...picked.map((map) => ({ group: "", map })),
+		...parsed.entries,
+	];
+	const count = addEntries(maps, entries).length - maps.length;
+	const typedNew = addEntries(maps, parsed.entries).length - maps.length;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-lg">
@@ -116,7 +119,7 @@ export function AddMapsDialog({
 					onSubmit={(e) => {
 						e.preventDefault();
 						if (count > 0) {
-							onAdd(names);
+							onAdd(entries);
 							onOpenChange(false);
 						}
 					}}
@@ -148,7 +151,7 @@ export function AddMapsDialog({
 					<RotationField
 						hint="For a map that is not in the list, or a whole rotation file."
 						id="pool-add-text"
-						known={parsed.maps.length - typedNew}
+						known={parsed.entries.length - typedNew}
 						label="Or type map names, one per line"
 						onChange={setText}
 						parsed={parsed}

@@ -2,8 +2,10 @@
 // the map library (new_maps: staff add maps there), each map's record in the
 // map database (title and mode overrides, creators, rating totals, cover
 // picture) and the live servers.
+
 import type { MapCreator, MapShot } from "@hype/contracts/maps";
 import { isMapMode, type MapMode } from "@hype/contracts/maps-limits";
+import type { ServerRotation } from "@hype/contracts/server-rotation";
 import { MapEntryModel, MapShotModel, NewMapModel } from "@hype/db";
 import type { Types } from "mongoose";
 
@@ -205,21 +207,39 @@ export async function loadEntryFacts(
 /** Humans and live servers on a map right now. */
 export interface LiveCounts {
 	players: number;
+	/** Servers with the map in their rotation (map pool). */
+	rotation?: number;
 	servers: number;
 }
 
-/** Live counts per lower-case BSP name, from the server views. */
+/**
+ * Live counts per lower-case BSP name, from the server views, and how many
+ * servers have each map in rotation.
+ */
 export function liveByMap(
-	views: readonly Pick<ServerView, "state">[]
+	views: readonly Pick<ServerView, "state">[],
+	rotations: Iterable<ServerRotation> = []
 ): Map<string, LiveCounts> {
 	const out = new Map<string, LiveCounts>();
+	const countsOf = (key: string) => {
+		const counts = out.get(key) ?? { players: 0, rotation: 0, servers: 0 };
+		out.set(key, counts);
+		return counts;
+	};
 	for (const { state } of views) {
 		if (state?.map) {
-			const key = mapKey(state.map);
-			const counts = out.get(key) ?? { players: 0, servers: 0 };
+			const counts = countsOf(mapKey(state.map));
 			counts.players += Math.max(0, state.players - state.bots);
 			counts.servers += 1;
-			out.set(key, counts);
+		}
+	}
+	for (const rotation of rotations) {
+		const keys = new Set(
+			rotation.groups.flatMap((group) => group.maps.map(mapKey))
+		);
+		for (const key of keys) {
+			const counts = countsOf(key);
+			counts.rotation = (counts.rotation ?? 0) + 1;
 		}
 	}
 	return out;

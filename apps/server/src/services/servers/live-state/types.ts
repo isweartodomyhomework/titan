@@ -55,8 +55,12 @@ export interface LiveState {
 	left: Tombstone[];
 	locked: boolean;
 	map: string;
+	/** When the current map came on; null when its start was not seen. */
+	mapSince: Date | null;
 	misses: number;
 	mission: string;
+	/** The map that comes next (`sm_nextmap`); null while unknown. */
+	nextMap: string | null;
 	online: boolean;
 	playerList: LivePlayerRow[];
 	players: number;

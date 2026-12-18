@@ -69,11 +69,23 @@ describe("rotation file", () => {
 				"// titan rotation\r\nmvm_alps\r\n\r\ncp_dustbowl // classic\nMVM_Alps\nnot a map\n  koth_x \n"
 			)
 		).toEqual({
+			entries: [
+				{ group: "", map: "mvm_alps" },
+				{ group: "", map: "cp_dustbowl" },
+				{ group: "", map: "koth_x" },
+			],
+			groups: 0,
 			invalid: ["not a map"],
 			maps: ["mvm_alps", "cp_dustbowl", "koth_x"],
 			repeated: 1,
 		});
-		expect(parseRotation("")).toEqual({ invalid: [], maps: [], repeated: 0 });
+		expect(parseRotation("")).toEqual({
+			entries: [],
+			groups: 0,
+			invalid: [],
+			maps: [],
+			repeated: 0,
+		});
 	});
 });
 
@@ -92,7 +104,8 @@ describe("missions", () => {
 });
 
 describe("poolMapsProblem", () => {
-	const entry = (map: string, offMissions: string[] = []) => ({
+	const entry = (map: string, offMissions: string[] = [], group = "") => ({
+		group,
 		map,
 		offMissions,
 	});
@@ -125,6 +138,24 @@ describe("poolMapsProblem", () => {
 		).toContain(String(POOL_MAPS_MAX));
 		expect(poolMapsProblem([entry("../x")], MISSIONS)).toContain(
 			"is not a map name"
+		);
+	});
+
+	test("groups: a map once per group, and names a server can write", () => {
+		expect(
+			poolMapsProblem(
+				[entry("cp_x", [], "Classics"), entry("cp_x", [], "Control Points")],
+				MISSIONS
+			)
+		).toBeNull();
+		expect(
+			poolMapsProblem(
+				[entry("cp_x", [], "Classics"), entry("CP_X", [], "classics")],
+				MISSIONS
+			)
+		).toBe("CP_X is in the group classics twice");
+		expect(poolMapsProblem([entry("cp_x", [], "a{b")], MISSIONS)).toContain(
+			"is not a group name"
 		);
 	});
 });

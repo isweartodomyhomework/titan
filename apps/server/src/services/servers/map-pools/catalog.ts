@@ -46,10 +46,12 @@ export async function poolCatalog(): Promise<MapPoolCatalog> {
  * their popfile, each once. A popfile that has left the repo drops out here.
  */
 export const withKnownMissions = (maps: readonly PoolMap[]): PoolMap[] =>
-	maps.map(({ map, offMissions }) => {
+	maps.map(({ group, map, offMissions }) => {
 		const off = new Set(offMissions.map((name) => name.toLowerCase()));
 		const known = POOL_MISSIONS[map.toLowerCase()] ?? [];
 		return {
+			// Pools saved before groups came have none.
+			group: group ?? "",
 			map,
 			offMissions: known
 				.filter((mission) => off.has(mission.name.toLowerCase()))

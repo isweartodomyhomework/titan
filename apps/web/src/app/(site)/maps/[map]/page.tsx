@@ -39,5 +39,11 @@ export default async function MapRoute({ params }: { params: Params }) {
 	if (!loaded) {
 		notFound();
 	}
-	return <MapPage detail={loaded.detail} servers={loaded.servers} />;
+	return (
+		<MapPage
+			detail={loaded.detail}
+			rotating={loaded.rotating}
+			servers={loaded.servers}
+		/>
+	);
 }

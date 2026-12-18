@@ -4,6 +4,7 @@
 // load_mapscenter.php, load_newestmaps.php, randomserver.php).
 
 import { mapNameSchema } from "@hype/contracts/maps";
+import { serverRotationsSchema } from "@hype/contracts/server-rotation";
 import { serverCostsSchema, serverStatsSchema } from "@hype/contracts/servers";
 import {
 	GameServerModel,
@@ -60,6 +61,7 @@ import {
 	getTopServers,
 	serverConnectUrl,
 } from "../../services/servers/live";
+import { loadRotations } from "../../services/servers/rotations";
 import { getServerStats } from "../../services/servers/stats";
 import { cached } from "../../services/stats/cache";
 
@@ -335,6 +337,19 @@ export const publicRoutes = new Hono<AppEnv>()
 			const { address } = c.req.valid("query");
 			cacheFor(c, 60, { staleWhileRevalidate: 240 });
 			return c.json({ address, ...(await getServerStats(address)) });
+		}
+	)
+	/** GET /api/servers/rotations: the map pool each server plays (#763). */
+	.get(
+		"/rotations",
+		describe({
+			response: serverRotationsSchema,
+			summary: "The maps in rotation on each server, by playlist",
+		}),
+		async (c) => {
+			cacheFor(c, 30, { staleWhileRevalidate: 60 });
+			const rotations = await loadRotations();
+			return c.json({ servers: [...rotations.values()] });
 		}
 	)
 	/**

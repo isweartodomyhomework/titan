@@ -101,6 +101,12 @@ const resolveHost = async (host: string) =>
 export type A2SStatus =
 	| {
 			info: A2SInfo;
+			/**
+			 * The `sm_nextmap` rule when `rules` was asked: a map name, or null
+			 * when the server does not know yet. Undefined when not asked or
+			 * when only A2S_RULES failed.
+			 */
+			nextMap?: string | null;
 			ok: true;
 			/** Null when not asked for, or when only A2S_PLAYER failed. */
 			players: A2SPlayer[] | null;
@@ -108,13 +114,38 @@ export type A2SStatus =
 	  }
 	| { error: string; ok: false };
 
+/** A map name in `sm_nextmap` (workshop maps have a path); not "Pending Vote". */
+const NEXT_MAP_RE = /^[A-Za-z0-9_][A-Za-z0-9_./-]{0,95}$/;
+
+/** The next map of A2S_RULES; null when unset or not a map name. */
+export function nextMapOf(
+	rules: Readonly<Record<string, string | undefined>>
+): string | null {
+	const value = (rules.sm_nextmap ?? "").trim();
+	return NEXT_MAP_RE.test(value) && !value.includes("..") ? value : null;
+}
+
+/** A2S_RULES (often a split reply) read for the next map; undefined on failure. */
+async function readNextMap(
+	ip: string,
+	port: number,
+	timeoutMs: number
+): Promise<string | null | undefined> {
+	try {
+		const reply = await withChallenge(ip, port, rulesRequest, timeoutMs);
+		return nextMapOf(parseRules(reply.payload));
+	} catch {
+		return undefined;
+	}
+}
+
 /**
- * A2S_INFO (and A2S_PLAYER when `players`) of one "host:port". Never throws:
- * an unreachable server is `{ ok: false, error }`.
+ * A2S_INFO (plus A2S_PLAYER when `players`, A2S_RULES when `rules`) of one
+ * "host:port". Never throws: an unreachable server is `{ ok: false, error }`.
  */
 export async function queryStatus(
 	address: string,
-	options: { players?: boolean; timeoutMs?: number } = {}
+	options: { players?: boolean; rules?: boolean; timeoutMs?: number } = {}
 ): Promise<A2SStatus> {
 	const timeoutMs = options.timeoutMs ?? A2S_TIMEOUT_MS;
 	try {
@@ -122,16 +153,22 @@ export async function queryStatus(
 		const ip = await resolveHost(host);
 		const reply = await withChallenge(ip, port, infoRequest, timeoutMs);
 		const info = parseInfo(reply.payload);
-		let players: A2SPlayer[] | null = null;
-		if (options.players) {
-			try {
-				const list = await withChallenge(ip, port, playersRequest, timeoutMs);
-				players = parsePlayers(list.payload);
-			} catch {
-				players = null;
-			}
-		}
-		return { info, ok: true, players, rttMs: reply.rttMs };
+		const [players, nextMap] = await Promise.all([
+			options.players
+				? withChallenge(ip, port, playersRequest, timeoutMs).then(
+						(list) => parsePlayers(list.payload),
+						() => null
+					)
+				: null,
+			options.rules ? readNextMap(ip, port, timeoutMs) : undefined,
+		]);
+		return {
+			info,
+			ok: true,
+			players,
+			rttMs: reply.rttMs,
+			...(nextMap === undefined ? {} : { nextMap }),
+		};
 	} catch (error) {
 		return {
 			error: (error instanceof Error ? error.message : String(error)).slice(
@@ -141,40 +178,4 @@ export async function queryStatus(
 			ok: false,
 		};
 	}
-}
-
-export interface A2SResult {
-	address: string;
-	info: A2SInfo | null;
-	nextMap: string | null;
-	online: boolean;
-}
-
-/** A2S_INFO + the `sm_nextmap` rule of one "host:port" (legacy SourceQuery). Never throws. */
-export async function queryServer(
-	address: string,
-	timeoutMs = A2S_TIMEOUT_MS
-): Promise<A2SResult> {
-	const status = await queryStatus(address, { timeoutMs });
-	if (!status.ok) {
-		return { address, info: null, nextMap: null, online: false };
-	}
-	let nextMap: string | null = null;
-	try {
-		const { host, port } = splitAddress(address);
-		const rules = parseRules(
-			(
-				await withChallenge(
-					await resolveHost(host),
-					port,
-					rulesRequest,
-					timeoutMs
-				)
-			).payload
-		);
-		nextMap = rules.sm_nextmap || null;
-	} catch {
-		nextMap = null;
-	}
-	return { address, info: status.info, nextMap, online: true };
 }

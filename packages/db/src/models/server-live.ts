@@ -91,9 +91,13 @@ const serverLiveSchema = new Schema(
 		lastSeenAt: { default: null, type: Date },
 		locked: { default: false, type: Boolean },
 		map: { default: "", type: String },
+		/** When the current map came on; null when its start was not seen. */
+		mapSince: { default: null, type: Date },
 		/** Consecutive missed A2S polls. */
 		misses: { default: 0, min: 0, type: Number },
 		mission: { default: "", type: String },
+		/** The server's `sm_nextmap` (A2S_RULES); null while it does not know. */
+		nextMap: { default: null, type: String },
 		online: { default: false, type: Boolean },
 		/** Plugin telemetry (admin page). */
 		plugin: {

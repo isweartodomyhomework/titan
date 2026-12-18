@@ -15,7 +15,7 @@ import { MapHero } from "./map-hero";
 import { MapNumbers } from "./map-numbers";
 import { MapRecords, MapTopPlayers } from "./map-players";
 import { MapRatingPanel } from "./map-rating";
-import { MapServers } from "./map-servers";
+import { MapRotation, MapServers } from "./map-servers";
 import { hasPlayStats, heroShots, pickJoinServer } from "./view-model";
 
 /**
@@ -27,9 +27,12 @@ import { hasPlayStats, heroShots, pickJoinServer } from "./view-model";
 export function MapPage({
 	detail,
 	servers,
+	rotating = null,
 }: {
 	detail: MapDetail;
 	servers: ServerView[] | null;
+	/** Servers with the map in their rotation; null when unknown. */
+	rotating?: ServerView[] | null;
 }) {
 	const join = pickJoinServer(servers ?? []);
 	const { overview } = detail;
@@ -122,6 +125,7 @@ export function MapPage({
 				</div>
 			)}
 			<MapServers servers={servers} />
+			<MapRotation servers={rotating} />
 		</PageContainer>
 	);
 }
