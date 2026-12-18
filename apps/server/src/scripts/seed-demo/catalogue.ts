@@ -1,6 +1,8 @@
 // Demo store catalogue: images are real legacy asset paths (served at
-// /assets/*), plus trading card series 1. Deterministic by design.
+// /assets/*), plus trading card series 1 and 2. Deterministic by design.
 import { CHEAT_CODE_FUNCTION_PREFIX, CHEAT_CODES } from "@hype/game-contract";
+
+import { SERIES_2_CARDS } from "../../services/inventory/card-series";
 
 export interface DemoItem {
 	description: string;
@@ -281,6 +283,16 @@ export const DEMO_ITEMS: DemoItem[] = [
 		0,
 		"",
 		CARD_FIRST_LEGACY_ID + i,
+	]),
+	// Series 2 "Titan Maps" (services/inventory/card-series.ts), same art as live.
+	...SERIES_2_CARDS.map((c) => [
+		c.name,
+		"Trading Card",
+		c.quality,
+		c.image,
+		0,
+		"",
+		c.legacyId,
 	]),
 	// Cheat codes (gems, sold on /gems; used in game). Personal 40 gems,
 	// shared 100 gems: 2 and 5 hours of play at 1 gem per 3 minutes. Kept
