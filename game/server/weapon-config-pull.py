@@ -247,7 +247,7 @@ def run(a):
     left = github.wait(seen, "x1000", msha, s["delay"])
     write_json(seen_path, seen)
     if left:
-        log(f"{tag}: waits {left // 60 + 1} more minutes (delay)")
+        log(f"{tag}: waits {(left + 59) // 60} more minutes (delay)")
         return 0
     try:
         bundle = github.get(entry["bundle"], github.MAX_MANIFEST, a.timeout)
