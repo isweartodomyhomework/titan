@@ -274,7 +274,7 @@ test.describe("customise the sidebar", () => {
 		await rowsOf(page).filter({ hasText: "Hide" }).click();
 		await expect(item("Feed")).toHaveCount(0);
 		await item("Servers").focus();
-		for (let step = 0; step < 6; step += 1) {
+		for (let step = 0; step < 7; step += 1) {
 			await page.keyboard.press("Alt+ArrowUp");
 		}
 		await expect(item("Servers")).toBeFocused();
@@ -388,7 +388,7 @@ test.describe("customise the sidebar", () => {
 			.getByRole("button", { name: "Servers" })
 			.click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page))[6]).toBe("Servers");
+		expect((await navLabels(page))[7]).toBe("Servers");
 		await page.waitForTimeout(800);
 		expect(problems).toEqual([]);
 	});
