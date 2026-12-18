@@ -2,9 +2,13 @@
 // Stock Mann vs. Machine maps, then Machine Attacks (redmyclan's campaign,
 // hamn's New Version remakes, titantf/titan#643) from FastDL.
 // The maps without mvm_ in front are normal TF2 maps played as Attack on Teufort (titantf/titan#612): the
-// first one after the stock maps, then one after every ninth community map. Only maps with a navigation
-// mesh: in the 15 Dec bot sweep robots spawned and walked on each of these. Without a mesh a map stays a
-// plain map (no arena_ map has one, nor ctf_landfall, cp_degrootkeep, koth_highpass ...).
+// first one after the stock maps, then one after every ninth community or Machine Attacks map. Only maps
+// with a navigation mesh: in the 15 Dec bot sweep robots spawned and walked on each of these. Without a mesh
+// a map stays a plain map (no arena_ map has one, nor ctf_landfall, koth_highpass ...).
+// Maps with several open control points (AttackonTeufort/AOT#68, #70): cp_steel, cp_degrootkeep and
+// cp_yukon_final use meshes made for AOT (18 Dec host check: robots walked on all three) that sit as
+// <map>.nav next to the stock BSP in tf/maps. The map fetcher keeps a nav it did not download, so a rebuilt
+// server needs those three copied again (or <map>.nav.bz2 on FastDL).
 mvm_decoy
 mvm_coaltown
 mvm_mannworks
@@ -31,6 +35,7 @@ mvm_ma_ep12b2_3_v3
 mvm_ma_ep12b3_3_v3
 mvm_ma_ep13_3_v3
 mvm_ma_ep14_3_v5
+cp_steel
 mvm_ma_ep15_3_v5a
 mvm_ma_ep16_3_v4
 mvm_ma_ep16b_3_v6
@@ -244,6 +249,7 @@ mvm_winterbridge_rc4c
 mvm_wizardry
 mvm_wulingyuan_a1b
 mvm_yiresa_rc5a
+cp_degrootkeep
 mvm_yucatan_rc4
 mvm_zythe72hr_b4
 // Newer community maps from the Steam Workshop and TF2Maps (titantf/titan#703), from FastDL. In the
@@ -256,6 +262,7 @@ mvm_new_zealand
 mvm_paradigm_rc5
 mvm_refinery
 mvm_rustvalley_rc7a
+cp_yukon_final
 mvm_scallops_rc11a
 mvm_snowpine_rc4_fix1
 mvm_ventus_rc3
