@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { ApiDownScreen } from "@/components/core/api-down-screen";
 import { StatusScreen } from "@/components/core/status-screen";
 import { isApiDownError } from "@/lib/api-down";
+import { isStaleBuildError, reloadForNewBuild } from "@/lib/stale-build";
 import { useBoundaryRetry } from "@/lib/use-boundary-retry";
 
 export default function AdminError({
@@ -17,9 +18,14 @@ export default function AdminError({
 	reset: () => void;
 	retry?: () => void;
 }) {
-	const tryAgain = useBoundaryRetry(reset, retry);
+	const boundaryRetry = useBoundaryRetry(reset, retry);
+	// An old build's missing code file (lib/stale-build.ts): reload once.
+	const tryAgain = isStaleBuildError(error)
+		? () => window.location.reload()
+		: boundaryRetry;
 	useEffect(() => {
 		console.error(error);
+		reloadForNewBuild(error);
 	}, [error]);
 	if (isApiDownError(error)) {
 		return <ApiDownScreen errorBoundary="admin" />;

@@ -12,6 +12,7 @@ import {
 	UNPLANNED_TITLE,
 } from "@/lib/api-down-copy";
 import { reportClientError } from "@/lib/client-errors";
+import { isStaleBuildError, reloadForNewBuild } from "@/lib/stale-build";
 import { useReloadWhenApiBack } from "@/lib/use-reload-when-api-back";
 
 /** No site styles here: system colours follow the visitor's light or dark setting. */
@@ -70,9 +71,15 @@ export default function GlobalError({
 }) {
 	// `reset()` alone re-renders the failed payload; `retry` refetches it
 	// (the root layout failed, so without it only a reload recovers).
-	const tryAgain = retry ?? (() => window.location.reload());
+	const stale = isStaleBuildError(error);
+	const tryAgain =
+		(stale ? undefined : retry) ?? (() => window.location.reload());
 	const apiDown = isApiDownError(error);
 	useEffect(() => {
+		// An old build's missing code file: reload once, report nothing.
+		if (reloadForNewBuild(error) || isStaleBuildError(error)) {
+			return;
+		}
 		if (!apiDown) {
 			reportClientError(error, window.location.pathname);
 		}

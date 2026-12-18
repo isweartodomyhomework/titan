@@ -10,6 +10,7 @@ import { StatusScreen } from "@/components/core/status-screen";
 import { ApiError } from "@/lib/api-client";
 import { isApiDownError } from "@/lib/api-down";
 import { reportClientError } from "@/lib/client-errors";
+import { isStaleBuildError, reloadForNewBuild } from "@/lib/stale-build";
 import { useBoundaryRetry } from "@/lib/use-boundary-retry";
 
 /**
@@ -20,7 +21,8 @@ import { useBoundaryRetry } from "@/lib/use-boundary-retry";
  * status. An error that means the API is down (lib/api-down.ts: the server
  * fetch helper's digest, a gateway 502/503/504, a network failure) is not a
  * bug: it shows the API-down screen, without a ref, and reloads when the API
- * is back.
+ * is back. An old build's missing code file (lib/stale-build.ts) reloads
+ * the page once instead, and is not reported.
  */
 export default function SiteError({
 	error,
@@ -31,13 +33,19 @@ export default function SiteError({
 	reset: () => void;
 	retry?: () => void;
 }) {
-	const tryAgain = useBoundaryRetry(reset, retry);
+	const stale = isStaleBuildError(error);
+	const boundaryRetry = useBoundaryRetry(reset, retry);
+	const tryAgain = stale ? () => window.location.reload() : boundaryRetry;
 	const pathname = usePathname();
 	const apiDown = isApiDownError(error);
 	useEffect(() => {
 		console.error(error);
-		// The intake is behind the same API: nothing to report to.
-		if (!apiDown) {
+		if (reloadForNewBuild(error)) {
+			return;
+		}
+		// The intake is behind the same API: nothing to report to. An old
+		// build is not a bug in our code.
+		if (!(apiDown || isStaleBuildError(error))) {
 			reportClientError(error, pathname);
 		}
 	}, [apiDown, error, pathname]);
