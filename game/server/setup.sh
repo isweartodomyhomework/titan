@@ -408,6 +408,7 @@ tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG
 sm_cvar tf_mvm_defenders_team_size $TITAN_MVM_DEFENDERS
 sm_cvar tf_mvm_max_connected_players 10
 CFG
+printf 'hostname "%s - Machine Attacks"\n' "${hostname_q%% |*}" | tf2_write "$TF/cfg/titan-ma-hostname.cfg" 644 # #929, mvm/map-cfg
 tf2_write "$TF/cfg/server.cfg" 644 <<CFG
 // titan TF2 server, written by game/server/setup.sh ($COMMIT) from $ENV. Edit those, not this file.
 hostname "$hostname_q"

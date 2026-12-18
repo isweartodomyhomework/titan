@@ -210,14 +210,20 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 				"tf2x1000_enabled 0",
 				"sm plugins unload tf2x1000",
 				'sm_servertype "Machine Attacks"',
-				// #929: the server is named for the mode while a Machine Attacks map is on.
-				'hostname "titan.tf HK - Machine Attacks"',
+				"exec titan-ma-hostname.cfg",
 				"sm plugins load disabled/blockweapons_ma",
 			]);
 		}
 		expect(lines("custom/mvm/map-cfg/mvm_.cfg")).toEqual([
 			'sm_servertype "MvM"',
 		]);
+	});
+
+	// titantf/titan#929: each server names Machine Attacks after its own region.
+	test("setup.sh writes the Machine Attacks name from TITAN_HOSTNAME", () => {
+		expect(setup).toContain(
+			`printf 'hostname "%s - Machine Attacks"\\n' "\${hostname_q%% |*}" | tf2_write "$TF/cfg/titan-ma-hostname.cfg" 644`
+		);
 	});
 
 	test("each Machine Attacks map matches a config, no stock map does", () => {

@@ -4,7 +4,14 @@
 // put any text there (chat lines and names are echoed to the console); the master server's real restart request
 // reaches titan-server through SteamWorks.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
 import {
 	chmodSync,
 	existsSync,
@@ -58,9 +65,19 @@ ${timer}`;
 		rmSync(join(root, "log"), { force: true });
 	});
 
-	type Round = { players?: string; up?: string; active?: boolean; journal?: string };
+	interface Round {
+		active?: boolean;
+		journal?: string;
+		players?: string;
+		up?: string;
+	}
 	/** One timer run. True = the server was restarted. */
-	function round({ players = "0", up = "false", active = true, journal = "" }: Round): boolean {
+	function round({
+		players = "0",
+		up = "false",
+		active = true,
+		journal = "",
+	}: Round): boolean {
 		writeFileSync(
 			join(root, "bin/players.py"),
 			players ? `print(${players})` : "raise SystemExit(1)"
@@ -104,7 +121,8 @@ ${timer}`;
 		expect(round({ players: "3" })).toBe(false);
 		const deadline = Number(readFileSync(pending(), "utf8").trim());
 		expect(Math.abs(deadline - (now() + 900))).toBeLessThan(5);
-		expect(statSync(pending()).mode & 0o777).toBe(0o644);
+		// the permission bits: the mode modulo 0o1000 drops the file type
+		expect(statSync(pending()).mode % 0o1000).toBe(0o644);
 		expect(log()).toContain("3 players on: players warned");
 		// the next rounds keep the same deadline
 		expect(round({ players: "3" })).toBe(false);
@@ -128,7 +146,8 @@ ${timer}`;
 	});
 
 	test("player text in the console never starts an update", () => {
-		const phrase = "Your server needs to be restarted in order to receive the latest update.";
+		const phrase =
+			"Your server needs to be restarted in order to receive the latest update.";
 		const journal = [
 			`L 12/19/2026 - 01:00:00: "Poot<5><[U:1:1]><Red>" say "${phrase}"`,
 			`Poot :  ${phrase}`,
@@ -173,7 +192,10 @@ describe("tf2-update.sh staff alert", () => {
 				`#!/bin/sh\nprintf '%s\\n' "$@" > '${root}/argv'\ncat > '${root}/stdin'\n`
 			);
 			chmodSync(join(root, "bin/curl"), 0o755);
-			const fn = text.slice(text.indexOf("\nalert(){"), text.indexOf("\nver(){"));
+			const fn = text.slice(
+				text.indexOf("\nalert(){"),
+				text.indexOf("\nver(){")
+			);
 			const script = `R='${root}'; say(){ echo "$*" >> '${root}/log'; }${fn}\nalert 'gamedata check failed @everyone'`;
 			const result = spawnSync(["bash", "-c", script], {
 				env: { PATH: `${join(root, "bin")}:${process.env.PATH}` },
@@ -183,7 +205,9 @@ describe("tf2-update.sh staff alert", () => {
 			expect(argv).not.toContain("SECRETTOKEN");
 			expect(argv).toContain('"allowed_mentions": {"parse": []}');
 			expect(argv).toContain("-K");
-			expect(readFileSync(join(root, "stdin"), "utf8")).toBe(`url = "${url}"\n`);
+			expect(readFileSync(join(root, "stdin"), "utf8")).toBe(
+				`url = "${url}"\n`
+			);
 			expect(existsSync(join(root, "log"))).toBe(false);
 		} finally {
 			rmSync(root, { recursive: true, force: true });

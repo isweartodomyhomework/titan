@@ -19,6 +19,8 @@ const SERVER = resolve(import.meta.dir, "../../game/server");
 const CHECK = join(SERVER, "gamedata-check.py");
 const GAMEDATA = resolve(SERVER, "../tf/addons/sourcemod/gamedata");
 const BASE = 0x10_00;
+/** The --boot branch ends on its exit 0 (two-space indent, as in tf2-update.sh). */
+const BOOT_EXIT_LAST = /\n {2}exit 0[^\n]*$/;
 
 const PLAYER = [
 	"_ZN11CBaseEntity5TouchEPS_",
@@ -231,7 +233,7 @@ describe("gamedata-check.py", () => {
 	test("every offset in this repo's gamedata names a class function or is on the skip list", async () => {
 		const code = `
 import glob, importlib.util, sys
-spec = importlib.util.spec_from_file_location("check", sys.argv[1])
+spec =importlib.util.spec_from_file_location("check", sys.argv[1])
 check = importlib.util.module_from_spec(spec); spec.loader.exec_module(check)
 for path in sorted(glob.glob(sys.argv[2] + "/*.txt")):
     offsets, signatures = check.read_gamedata(path, "linux")
@@ -267,9 +269,11 @@ describe("wiring", () => {
 		const boot = update.slice(update.indexOf('= "--boot"'));
 		const start = boot.slice(0, boot.indexOf("\nfi\n"));
 		expect(start).toContain("\n  gamedata\n");
-		expect(start).toMatch(/\n  exit 0[^\n]*$/);
+		expect(start).toMatch(BOOT_EXIT_LAST);
 		// a wrong offset right after an update also goes to the staff Discord (#940)
-		expect(start).toContain('if [ "$GD_RC" -ne 0 ] && [ "$b" != "$(ver)" ]; then');
+		expect(start).toContain(
+			'if [ "$GD_RC" -ne 0 ] && [ "$b" != "$(ver)" ]; then'
+		);
 
 		const tree = join(root, "boot");
 		const installed = join(tree, "T/tf/addons/sourcemod/gamedata");
