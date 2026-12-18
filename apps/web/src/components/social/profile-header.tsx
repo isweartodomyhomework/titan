@@ -18,7 +18,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { PlayerLevels } from "@/components/progression/player-levels";
-import { SeasonRankBadges } from "@/components/seasons/season-rank-badges";
+import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
 import { DiscordIcon, GitHubIcon } from "@/components/site/brand-icons";
 import { Prose } from "@/components/site/prose";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
@@ -233,7 +233,7 @@ export function ProfileHeader({
 							</PlayerName>
 							<RoleBadge badge={user.badge} />
 							<ContributorBadge contributor={view?.contributor} />
-							<SeasonRankBadges steamId={user.steamId} />
+							<SeasonRankBadgesLazy steamId={user.steamId} />
 							<StreakChip author={user} days={streak} />
 							<FollowsYouBadge steamId={user.steamId} />
 						</h1>

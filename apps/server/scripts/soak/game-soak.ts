@@ -47,8 +47,9 @@ import {
 import { join } from "node:path";
 import type { Subprocess } from "bun";
 import { file, sleep, spawn, spawnSync } from "bun";
+import { localTime } from "../../src/services/game/economy/clock";
 import { seededRng } from "../rng";
-import { installClock, realNow } from "./clock";
+import { DAY_MS, installClock, pickClock, realNow } from "./clock";
 import { type NetFault, PluginBox, type Row, type Terminal } from "./plugin";
 
 /* ---------------------------------- options --------------------------------- */
@@ -92,7 +93,13 @@ const CONTRACT_REWARD_DOLLARS = 7;
 
 mkdirSync(OUT, { recursive: true });
 const CLOCK_BASE = realNow();
-installClock(CLOCK_BASE, SPEED);
+// Run + drain + an hour of margin on the game clock.
+const HORIZON_MS = MINUTES * 60_000 + DRAIN_MS * SPEED + 3_600_000;
+const { offsetMs: CLOCK_OFFSET_MS, region: REGION } = pickClock(
+	CLOCK_BASE,
+	HORIZON_MS
+);
+installClock(CLOCK_BASE, SPEED, CLOCK_OFFSET_MS);
 const nowS = () => Math.floor(Date.now() / 1000);
 const t0 = nowS();
 const vmin = () => (nowS() - t0) / 60;
@@ -131,31 +138,6 @@ const { AFK_RULES, ECONOMY_XP_BASE, QUESTS } = contract;
 const { gemsPerDrop, luckyPerCoin, TIME_RATES } = await import(
 	"../../src/services/game/economy/boosts"
 );
-const { isTwilight, localTime } = await import(
-	"../../src/services/game/economy/clock"
-);
-
-/**
- * Wall-clock XP boosts (twilight 00–08 h, Friday) are not modelled by the
- * ground truth: run in a region whose local time has neither for the whole
- * run (checked hourly over the run + drain + an hour of margin).
- */
-function pickRegion(): string {
-	const horizonMs = MINUTES * 60_000 + DRAIN_MS * SPEED + 3_600_000; // game clock
-	for (const region of ["US", "EU", "UK", "SEA", "AU", "BR", "RU"]) {
-		let ok = true;
-		for (let t = 0; t <= horizonMs && ok; t += 900_000) {
-			const local = localTime(new Date(Date.now() + t), region);
-			ok = !isTwilight(local) && local.weekday !== "Friday";
-		}
-		if (ok) {
-			return region;
-		}
-	}
-	throw new Error("no region without wall-clock XP boosts right now");
-}
-const REGION = pickRegion();
-
 type Oid = InstanceType<typeof mongoose.Types.ObjectId>;
 
 /* --------------------------------- processes -------------------------------- */
@@ -223,6 +205,7 @@ async function startApi() {
 				PUSH_ENABLED: "false",
 				TRUSTED_PROXY_HOPS: "0",
 				SOAK_CLOCK_BASE: String(CLOCK_BASE),
+				SOAK_CLOCK_OFFSET: String(CLOCK_OFFSET_MS),
 				SOAK_SPEED: String(SPEED),
 			},
 			stderr: file(join(OUT, `api-${apiStarts}.err`)),
@@ -970,7 +953,7 @@ async function waitDrained(label: string, timeoutMs: number) {
 
 async function main() {
 	log(
-		`soak: ${SERVERS} servers x ${PLAYERS} players, ${MINUTES} min, speed ${SPEED}, lane ${LANE}, scenario ${SCENARIO}, region ${REGION}, db ${DB_NAME}, out ${OUT}`
+		`soak: ${SERVERS} servers x ${PLAYERS} players, ${MINUTES} min, speed ${SPEED}, lane ${LANE}, scenario ${SCENARIO}, region ${REGION}, clock +${CLOCK_OFFSET_MS / DAY_MS}d, db ${DB_NAME}, out ${OUT}`
 	);
 	await mongoose.connect(DIRECT_URL, { autoIndex: false });
 	if (!mongoose.connection.db?.databaseName.includes("test_soak")) {

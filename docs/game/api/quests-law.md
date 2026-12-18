@@ -466,7 +466,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "blueAlive": {
                         "type": "object",
@@ -486,7 +487,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "enemyTeam": {
                         "type": "object",
@@ -506,7 +508,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "enemyTeamAlive": {
                         "type": "object",
@@ -526,7 +529,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "red": {
                         "type": "object",
@@ -546,7 +550,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "redAlive": {
                         "type": "object",
@@ -566,7 +571,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "team": {
                         "type": "object",
@@ -586,7 +592,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "teamAlive": {
                         "type": "object",
@@ -606,7 +613,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "total": {
                         "type": "object",
@@ -626,7 +634,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "totalAlive": {
                         "type": "object",
@@ -646,9 +655,11 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "damageTypes": {
                     "type": "object",
@@ -671,7 +682,8 @@ Hot paths: `quests.items.*.progress`
                           "maximum": 9007199254740991
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "gamemodes": {
                     "type": "object",
@@ -694,7 +706,8 @@ Hot paths: `quests.items.*.progress`
                           "maxLength": 128
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "killTypes": {
                     "type": "object",
@@ -717,7 +730,8 @@ Hot paths: `quests.items.*.progress`
                           "maximum": 9007199254740991
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "maps": {
                     "type": "object",
@@ -753,7 +767,8 @@ Hot paths: `quests.items.*.progress`
                           "required": [
                             "match",
                             "pattern"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "none": {
@@ -787,10 +802,12 @@ Hot paths: `quests.items.*.progress`
                           "required": [
                             "match",
                             "pattern"
-                          ]
+                          ],
+                          "additionalProperties": false
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "placement": {
                     "type": "object",
@@ -812,7 +829,8 @@ Hot paths: `quests.items.*.progress`
                     "required": [
                       "alive",
                       "scope"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "self": {
                     "type": "object",
@@ -856,7 +874,8 @@ Hot paths: `quests.items.*.progress`
                               "maximum": 9007199254740991
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "state": {
                         "type": "string",
@@ -898,7 +917,8 @@ Hot paths: `quests.items.*.progress`
                               "maxLength": 128
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "weapons": {
                         "type": "object",
@@ -921,9 +941,11 @@ Hot paths: `quests.items.*.progress`
                               "maximum": 9007199254740991
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "startTimer": {
                     "type": "object",
@@ -942,7 +964,8 @@ Hot paths: `quests.items.*.progress`
                     "required": [
                       "count",
                       "seconds"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "streak": {
                     "type": "object",
@@ -963,7 +986,8 @@ Hot paths: `quests.items.*.progress`
                     "required": [
                       "kind",
                       "max"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "target": {
                     "type": "object",
@@ -1007,7 +1031,8 @@ Hot paths: `quests.items.*.progress`
                               "maximum": 9007199254740991
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "state": {
                         "type": "string",
@@ -1049,7 +1074,8 @@ Hot paths: `quests.items.*.progress`
                               "maxLength": 128
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "weapons": {
                         "type": "object",
@@ -1072,7 +1098,8 @@ Hot paths: `quests.items.*.progress`
                               "maximum": 9007199254740991
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "distance": {
                         "type": "object",
@@ -1092,7 +1119,8 @@ Hot paths: `quests.items.*.progress`
                         "required": [
                           "op",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "kind": {
                         "type": "string",
@@ -1116,6 +1144,7 @@ Hot paths: `quests.items.*.progress`
                           },
                           "value": {
                             "type": "string",
+                            "minLength": 1,
                             "maxLength": 64
                           }
                         },
@@ -1123,7 +1152,38 @@ Hot paths: `quests.items.*.progress`
                           "caseSensitive",
                           "match",
                           "value"
-                        ]
+                        ],
+                        "additionalProperties": false
+                      },
+                      "names": {
+                        "maxItems": 16,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "caseSensitive": {
+                              "type": "boolean"
+                            },
+                            "match": {
+                              "type": "string",
+                              "enum": [
+                                "exact",
+                                "contains"
+                              ]
+                            },
+                            "value": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "caseSensitive",
+                            "match",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
                       },
                       "self": {
                         "default": false,
@@ -1133,7 +1193,8 @@ Hot paths: `quests.items.*.progress`
                         "default": false,
                         "type": "boolean"
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "timer": {
                     "type": "object",
@@ -1152,14 +1213,16 @@ Hot paths: `quests.items.*.progress`
                     "required": [
                       "count",
                       "seconds"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "v": {
                     "default": 1,
                     "type": "number",
                     "const": 1
                   }
-                }
+                },
+                "additionalProperties": false
               },
               {
                 "type": "null"

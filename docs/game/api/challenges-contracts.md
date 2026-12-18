@@ -397,7 +397,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "blueAlive": {
                     "type": "object",
@@ -417,7 +418,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "enemyTeam": {
                     "type": "object",
@@ -437,7 +439,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "enemyTeamAlive": {
                     "type": "object",
@@ -457,7 +460,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "red": {
                     "type": "object",
@@ -477,7 +481,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "redAlive": {
                     "type": "object",
@@ -497,7 +502,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "team": {
                     "type": "object",
@@ -517,7 +523,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "teamAlive": {
                     "type": "object",
@@ -537,7 +544,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "total": {
                     "type": "object",
@@ -557,7 +565,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "totalAlive": {
                     "type": "object",
@@ -577,9 +586,11 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "damageTypes": {
                 "type": "object",
@@ -602,7 +613,8 @@ Hot paths: `challenges.items.*.progress`
                       "maximum": 9007199254740991
                     }
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "gamemodes": {
                 "type": "object",
@@ -625,7 +637,8 @@ Hot paths: `challenges.items.*.progress`
                       "maxLength": 128
                     }
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "killTypes": {
                 "type": "object",
@@ -648,7 +661,8 @@ Hot paths: `challenges.items.*.progress`
                       "maximum": 9007199254740991
                     }
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "maps": {
                 "type": "object",
@@ -684,7 +698,8 @@ Hot paths: `challenges.items.*.progress`
                       "required": [
                         "match",
                         "pattern"
-                      ]
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "none": {
@@ -718,10 +733,12 @@ Hot paths: `challenges.items.*.progress`
                       "required": [
                         "match",
                         "pattern"
-                      ]
+                      ],
+                      "additionalProperties": false
                     }
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "placement": {
                 "type": "object",
@@ -743,7 +760,8 @@ Hot paths: `challenges.items.*.progress`
                 "required": [
                   "alive",
                   "scope"
-                ]
+                ],
+                "additionalProperties": false
               },
               "self": {
                 "type": "object",
@@ -787,7 +805,8 @@ Hot paths: `challenges.items.*.progress`
                           "maximum": 9007199254740991
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "state": {
                     "type": "string",
@@ -829,7 +848,8 @@ Hot paths: `challenges.items.*.progress`
                           "maxLength": 128
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "weapons": {
                     "type": "object",
@@ -852,9 +872,11 @@ Hot paths: `challenges.items.*.progress`
                           "maximum": 9007199254740991
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "startTimer": {
                 "type": "object",
@@ -873,7 +895,8 @@ Hot paths: `challenges.items.*.progress`
                 "required": [
                   "count",
                   "seconds"
-                ]
+                ],
+                "additionalProperties": false
               },
               "streak": {
                 "type": "object",
@@ -894,7 +917,8 @@ Hot paths: `challenges.items.*.progress`
                 "required": [
                   "kind",
                   "max"
-                ]
+                ],
+                "additionalProperties": false
               },
               "target": {
                 "type": "object",
@@ -938,7 +962,8 @@ Hot paths: `challenges.items.*.progress`
                           "maximum": 9007199254740991
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "state": {
                     "type": "string",
@@ -980,7 +1005,8 @@ Hot paths: `challenges.items.*.progress`
                           "maxLength": 128
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "weapons": {
                     "type": "object",
@@ -1003,7 +1029,8 @@ Hot paths: `challenges.items.*.progress`
                           "maximum": 9007199254740991
                         }
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "distance": {
                     "type": "object",
@@ -1023,7 +1050,8 @@ Hot paths: `challenges.items.*.progress`
                     "required": [
                       "op",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
                   },
                   "kind": {
                     "type": "string",
@@ -1047,6 +1075,7 @@ Hot paths: `challenges.items.*.progress`
                       },
                       "value": {
                         "type": "string",
+                        "minLength": 1,
                         "maxLength": 64
                       }
                     },
@@ -1054,7 +1083,38 @@ Hot paths: `challenges.items.*.progress`
                       "caseSensitive",
                       "match",
                       "value"
-                    ]
+                    ],
+                    "additionalProperties": false
+                  },
+                  "names": {
+                    "maxItems": 16,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "caseSensitive": {
+                          "type": "boolean"
+                        },
+                        "match": {
+                          "type": "string",
+                          "enum": [
+                            "exact",
+                            "contains"
+                          ]
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        }
+                      },
+                      "required": [
+                        "caseSensitive",
+                        "match",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
                   },
                   "self": {
                     "default": false,
@@ -1064,7 +1124,8 @@ Hot paths: `challenges.items.*.progress`
                     "default": false,
                     "type": "boolean"
                   }
-                }
+                },
+                "additionalProperties": false
               },
               "timer": {
                 "type": "object",
@@ -1083,14 +1144,16 @@ Hot paths: `challenges.items.*.progress`
                 "required": [
                   "count",
                   "seconds"
-                ]
+                ],
+                "additionalProperties": false
               },
               "v": {
                 "default": 1,
                 "type": "number",
                 "const": 1
               }
-            }
+            },
+            "additionalProperties": false
           },
           "goal": {
             "type": "integer",
@@ -1329,7 +1392,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "blueAlive": {
                             "type": "object",
@@ -1349,7 +1413,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "enemyTeam": {
                             "type": "object",
@@ -1369,7 +1434,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "enemyTeamAlive": {
                             "type": "object",
@@ -1389,7 +1455,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "red": {
                             "type": "object",
@@ -1409,7 +1476,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "redAlive": {
                             "type": "object",
@@ -1429,7 +1497,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "team": {
                             "type": "object",
@@ -1449,7 +1518,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "teamAlive": {
                             "type": "object",
@@ -1469,7 +1539,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "total": {
                             "type": "object",
@@ -1489,7 +1560,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "totalAlive": {
                             "type": "object",
@@ -1509,9 +1581,11 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "damageTypes": {
                         "type": "object",
@@ -1534,7 +1608,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               "maximum": 9007199254740991
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "gamemodes": {
                         "type": "object",
@@ -1557,7 +1632,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               "maxLength": 128
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "killTypes": {
                         "type": "object",
@@ -1580,7 +1656,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               "maximum": 9007199254740991
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "maps": {
                         "type": "object",
@@ -1616,7 +1693,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               "required": [
                                 "match",
                                 "pattern"
-                              ]
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "none": {
@@ -1650,10 +1728,12 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               "required": [
                                 "match",
                                 "pattern"
-                              ]
+                              ],
+                              "additionalProperties": false
                             }
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "placement": {
                         "type": "object",
@@ -1675,7 +1755,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                         "required": [
                           "alive",
                           "scope"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "self": {
                         "type": "object",
@@ -1719,7 +1800,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                                   "maximum": 9007199254740991
                                 }
                               }
-                            }
+                            },
+                            "additionalProperties": false
                           },
                           "state": {
                             "type": "string",
@@ -1761,7 +1843,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                                   "maxLength": 128
                                 }
                               }
-                            }
+                            },
+                            "additionalProperties": false
                           },
                           "weapons": {
                             "type": "object",
@@ -1784,9 +1867,11 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                                   "maximum": 9007199254740991
                                 }
                               }
-                            }
+                            },
+                            "additionalProperties": false
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "startTimer": {
                         "type": "object",
@@ -1805,7 +1890,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                         "required": [
                           "count",
                           "seconds"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "streak": {
                         "type": "object",
@@ -1826,7 +1912,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                         "required": [
                           "kind",
                           "max"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "target": {
                         "type": "object",
@@ -1870,7 +1957,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                                   "maximum": 9007199254740991
                                 }
                               }
-                            }
+                            },
+                            "additionalProperties": false
                           },
                           "state": {
                             "type": "string",
@@ -1912,7 +2000,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                                   "maxLength": 128
                                 }
                               }
-                            }
+                            },
+                            "additionalProperties": false
                           },
                           "weapons": {
                             "type": "object",
@@ -1935,7 +2024,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                                   "maximum": 9007199254740991
                                 }
                               }
-                            }
+                            },
+                            "additionalProperties": false
                           },
                           "distance": {
                             "type": "object",
@@ -1955,7 +2045,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "required": [
                               "op",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
                           },
                           "kind": {
                             "type": "string",
@@ -1979,6 +2070,7 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               },
                               "value": {
                                 "type": "string",
+                                "minLength": 1,
                                 "maxLength": 64
                               }
                             },
@@ -1986,7 +2078,38 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                               "caseSensitive",
                               "match",
                               "value"
-                            ]
+                            ],
+                            "additionalProperties": false
+                          },
+                          "names": {
+                            "maxItems": 16,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "caseSensitive": {
+                                  "type": "boolean"
+                                },
+                                "match": {
+                                  "type": "string",
+                                  "enum": [
+                                    "exact",
+                                    "contains"
+                                  ]
+                                },
+                                "value": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64
+                                }
+                              },
+                              "required": [
+                                "caseSensitive",
+                                "match",
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            }
                           },
                           "self": {
                             "default": false,
@@ -1996,7 +2119,8 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                             "default": false,
                             "type": "boolean"
                           }
-                        }
+                        },
+                        "additionalProperties": false
                       },
                       "timer": {
                         "type": "object",
@@ -2015,14 +2139,16 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                         "required": [
                           "count",
                           "seconds"
-                        ]
+                        ],
+                        "additionalProperties": false
                       },
                       "v": {
                         "default": 1,
                         "type": "number",
                         "const": 1
                       }
-                    }
+                    },
+                    "additionalProperties": false
                   },
                   "goal": {
                     "type": "integer",
@@ -2154,7 +2280,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "blueAlive": {
                       "type": "object",
@@ -2174,7 +2301,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "enemyTeam": {
                       "type": "object",
@@ -2194,7 +2322,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "enemyTeamAlive": {
                       "type": "object",
@@ -2214,7 +2343,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "red": {
                       "type": "object",
@@ -2234,7 +2364,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "redAlive": {
                       "type": "object",
@@ -2254,7 +2385,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "team": {
                       "type": "object",
@@ -2274,7 +2406,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "teamAlive": {
                       "type": "object",
@@ -2294,7 +2427,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "total": {
                       "type": "object",
@@ -2314,7 +2448,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "totalAlive": {
                       "type": "object",
@@ -2334,9 +2469,11 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "damageTypes": {
                   "type": "object",
@@ -2359,7 +2496,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         "maximum": 9007199254740991
                       }
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "gamemodes": {
                   "type": "object",
@@ -2382,7 +2520,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         "maxLength": 128
                       }
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "killTypes": {
                   "type": "object",
@@ -2405,7 +2544,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         "maximum": 9007199254740991
                       }
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "maps": {
                   "type": "object",
@@ -2441,7 +2581,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         "required": [
                           "match",
                           "pattern"
-                        ]
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "none": {
@@ -2475,10 +2616,12 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         "required": [
                           "match",
                           "pattern"
-                        ]
+                        ],
+                        "additionalProperties": false
                       }
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "placement": {
                   "type": "object",
@@ -2500,7 +2643,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                   "required": [
                     "alive",
                     "scope"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 "self": {
                   "type": "object",
@@ -2544,7 +2688,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                             "maximum": 9007199254740991
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "state": {
                       "type": "string",
@@ -2586,7 +2731,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                             "maxLength": 128
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "weapons": {
                       "type": "object",
@@ -2609,9 +2755,11 @@ The current weekly community challenge (name, goal, progress at load time, law m
                             "maximum": 9007199254740991
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "startTimer": {
                   "type": "object",
@@ -2630,7 +2778,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                   "required": [
                     "count",
                     "seconds"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 "streak": {
                   "type": "object",
@@ -2651,7 +2800,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                   "required": [
                     "kind",
                     "max"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 "target": {
                   "type": "object",
@@ -2695,7 +2845,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                             "maximum": 9007199254740991
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "state": {
                       "type": "string",
@@ -2737,7 +2888,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                             "maxLength": 128
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "weapons": {
                       "type": "object",
@@ -2760,7 +2912,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                             "maximum": 9007199254740991
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false
                     },
                     "distance": {
                       "type": "object",
@@ -2780,7 +2933,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "required": [
                         "op",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
                     },
                     "kind": {
                       "type": "string",
@@ -2804,6 +2958,7 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         },
                         "value": {
                           "type": "string",
+                          "minLength": 1,
                           "maxLength": 64
                         }
                       },
@@ -2811,7 +2966,38 @@ The current weekly community challenge (name, goal, progress at load time, law m
                         "caseSensitive",
                         "match",
                         "value"
-                      ]
+                      ],
+                      "additionalProperties": false
+                    },
+                    "names": {
+                      "maxItems": 16,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "caseSensitive": {
+                            "type": "boolean"
+                          },
+                          "match": {
+                            "type": "string",
+                            "enum": [
+                              "exact",
+                              "contains"
+                            ]
+                          },
+                          "value": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": [
+                          "caseSensitive",
+                          "match",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "self": {
                       "default": false,
@@ -2821,7 +3007,8 @@ The current weekly community challenge (name, goal, progress at load time, law m
                       "default": false,
                       "type": "boolean"
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "timer": {
                   "type": "object",
@@ -2840,14 +3027,16 @@ The current weekly community challenge (name, goal, progress at load time, law m
                   "required": [
                     "count",
                     "seconds"
-                  ]
+                  ],
+                  "additionalProperties": false
                 },
                 "v": {
                   "default": 1,
                   "type": "number",
                   "const": 1
                 }
-              }
+              },
+              "additionalProperties": false
             },
             "goal": {
               "type": "integer",
