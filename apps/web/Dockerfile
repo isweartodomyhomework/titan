@@ -14,7 +14,7 @@
 # Base images are pinned by tag + digest (Dependabot bumps both together;
 # Node matches .node-version, Bun matches packageManager in package.json).
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 COPY --from=oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /repo
 COPY . .
@@ -52,7 +52,7 @@ RUN test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \
  && bun run env:generate \
  && NODE_ENV=production bun run build
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 # KEEP_ALIVE_TIMEOUT: idle keep-alive sockets outlive the edge proxy's
 # (Caddy: 2 min); Node's 5 s default resets sockets the proxy is reusing (502s).
 ENV NODE_ENV=production \
