@@ -91,6 +91,20 @@ export function cameraCaption(name: string | null | undefined): string | null {
 	return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
+/**
+ * The caption staff typed on an uploaded picture, as written: usually its
+ * credit ("Screenshot: Fillmore via GameBanana"). Null for the rig's shots,
+ * whose `camera` is a targetname (see cameraCaption).
+ */
+export function uploadCredit(
+	shot: { camera: string | null; kind: string } | null | undefined
+): string | null {
+	if (shot?.kind !== "upload") {
+		return null;
+	}
+	return shot.camera?.trim() || null;
+}
+
 const RECORD_TITLES: Record<string, { time: boolean; title: string }> = {
 	"fastest-round": { time: true, title: "Fastest round" },
 	"longest-round": { time: true, title: "Longest round" },

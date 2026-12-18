@@ -18,7 +18,7 @@ import {
 
 import { safeTint } from "../shared/map-cover";
 import { ModeChip } from "../shared/mode-chip";
-import { cameraCaption } from "./format";
+import { cameraCaption, uploadCredit } from "./format";
 import { HeroControls, HeroCreators } from "./hero-parts";
 
 const SLIDE_MS = 7000;
@@ -100,7 +100,9 @@ export function MapHero({
 	};
 
 	const active = shots[index] ?? null;
-	const caption = cameraCaption(active?.camera);
+	// An uploaded picture's credit goes in the author line, not the caption chip.
+	const credit = uploadCredit(active);
+	const caption = credit ? null : cameraCaption(active?.camera);
 	const tint = safeTint(active?.tint);
 
 	return (
@@ -111,7 +113,8 @@ export function MapHero({
 				width: shot.width || undefined,
 				height: shot.height || undefined,
 				alt: shotAlt(shot, i, title),
-				caption: cameraCaption(shot.camera) || undefined,
+				caption:
+					uploadCredit(shot) ?? (cameraCaption(shot.camera) || undefined),
 			}))}
 			onOpenChange={setViewing}
 			onValueChange={(id) => {
@@ -176,6 +179,9 @@ export function MapHero({
 					<p className="flex flex-wrap items-center gap-x-2 text-sm text-white/80">
 						<span>{name}</span>
 						{creators.length > 0 ? <HeroCreators creators={creators} /> : null}
+						{credit ? (
+							<span className="before:mr-2 before:content-['·']">{credit}</span>
+						) : null}
 					</p>
 				</div>
 				{count > 1 ? (
@@ -201,7 +207,7 @@ export function MapHero({
 }
 
 function shotAlt(shot: MapShot, index: number, title: string): string {
-	const caption = cameraCaption(shot.camera);
+	const caption = uploadCredit(shot) ? null : cameraCaption(shot.camera);
 	return caption ? `${title}: ${caption}` : `${title}, picture ${index + 1}`;
 }
 

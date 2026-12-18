@@ -7,6 +7,7 @@ import {
 	formatDuration,
 	kdRatio,
 	recordText,
+	uploadCredit,
 	winRate,
 	winShares,
 } from "./format";
@@ -68,6 +69,26 @@ describe("cameraCaption", () => {
 		expect(cameraCaption("")).toBeNull();
 		expect(cameraCaption("devshot_01")).toBeNull();
 		expect(cameraCaption("spec_camera")).toBeNull();
+	});
+});
+
+describe("uploadCredit", () => {
+	test("an upload's caption as written", () => {
+		expect(
+			uploadCredit({
+				camera: " Screenshot: Fillmore via GameBanana ",
+				kind: "upload",
+			})
+		).toBe("Screenshot: Fillmore via GameBanana");
+	});
+
+	test("rig shots and empty captions give none", () => {
+		expect(
+			uploadCredit({ camera: "spec_cam_mid", kind: "spectator" })
+		).toBeNull();
+		expect(uploadCredit({ camera: "  ", kind: "upload" })).toBeNull();
+		expect(uploadCredit({ camera: null, kind: "upload" })).toBeNull();
+		expect(uploadCredit(null)).toBeNull();
 	});
 });
 
