@@ -9,11 +9,11 @@ import { AuthorAvatar } from "@/components/social/author";
 import { POST_MAX_LENGTH } from "@/components/social/composer";
 import { errorToast, rewardToast } from "@/components/social/feedback";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import type { PostOptionsButton as PostOptionsButtonType } from "@/components/social/post-options";
 import {
 	DEFAULT_REPLY_SETTINGS,
-	PostOptionsButton,
 	type ReplySettings,
-} from "@/components/social/post-options";
+} from "@/components/social/post-options-model";
 import {
 	rulesAgreementDue,
 	rulesAgreementKey,
@@ -40,6 +40,13 @@ const PostingRulesDialog = dynamic(
 		),
 	{ ssr: false }
 );
+
+/* Post options (#788) load once the composer has the focus. */
+const PostOptionsButton = dynamic(
+	() =>
+		import("@/components/social/post-options").then((m) => m.PostOptionsButton),
+	{ ssr: false }
+) as typeof PostOptionsButtonType;
 
 type Audience = "everyone" | "guild";
 

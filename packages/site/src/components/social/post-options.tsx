@@ -27,6 +27,7 @@ import { type KeyboardEvent, useId, useState } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
+import type { AudienceChoice, ReplySettings } from "./post-options-model";
 import type { FeedPost } from "./types";
 
 /** Who may reply to and quote a post (#788), as the author picks it. */
@@ -45,22 +46,11 @@ const SUMMARY: Record<ReplyAudience, string> = {
 	mentioned: "Mentioned can reply",
 };
 
-export interface ReplySettings {
-	approveReplies: boolean;
-	replyAudience: ReplyAudience;
-}
-
-export const DEFAULT_REPLY_SETTINGS: ReplySettings = {
-	approveReplies: false,
-	replyAudience: "anyone",
-};
-
-/** Who reads the post: shown only where the writer has a choice. */
-export interface AudienceChoice<T extends string> {
-	onChange: (next: T) => void;
-	options: readonly { label: string; value: T }[];
-	value: T;
-}
+export {
+	type AudienceChoice,
+	DEFAULT_REPLY_SETTINGS,
+	type ReplySettings,
+} from "./post-options-model";
 
 const ARROW_STEP: Record<string, number> = {
 	ArrowDown: 1,

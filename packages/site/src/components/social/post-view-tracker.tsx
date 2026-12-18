@@ -7,13 +7,12 @@
 import { POST_VIEWS_MAX } from "@hype/contracts/social-insights";
 import { useEffect } from "react";
 import { api } from "@/lib/api-client";
+import { noteAuthorLink } from "./post-view-via";
 
 /** How long a card must stay on screen to count. */
 const DWELL_MS = 1000;
 /** Views are sent in batches, at most this often. */
 const FLUSH_MS = 4000;
-/** A follow counts from the post whose author link was used this recently. */
-const FOLLOW_WINDOW_MS = 10 * 60_000;
 
 const POST_ID = /^post-([a-f0-9]{24})$/u;
 const PROFILE = /^\/u\/([^/?#]+)/u;
@@ -32,18 +31,6 @@ const cardOf = (el: Element | null) =>
 function authorLink(link: HTMLAnchorElement, card: HTMLElement) {
 	const first = card.querySelector<HTMLAnchorElement>("a[href^='/u/']");
 	return first !== null && first.pathname === link.pathname;
-}
-
-let lastAuthorLink: { at: number; postId: string; steamId: string } | null =
-	null;
-
-/** `viaPostId` for a follow of `steamId`, when it came from a post. */
-export function followVia(steamId: string): { viaPostId?: string } {
-	const last = lastAuthorLink;
-	if (last?.steamId === steamId && Date.now() - last.at < FOLLOW_WINDOW_MS) {
-		return { viaPostId: last.postId };
-	}
-	return {};
 }
 
 function send(path: string, body?: unknown) {
@@ -148,14 +135,14 @@ function watchCards() {
 	const onClick = (event: MouseEvent) => {
 		const hit = authorTarget(event.target);
 		if (hit) {
-			lastAuthorLink = { at: Date.now(), ...hit };
+			noteAuthorLink(hit);
 			send(`/api/social/posts/${hit.postId}/profile-visit`);
 		}
 	};
 	const onPointerOver = (event: PointerEvent) => {
 		const hit = authorTarget(event.target);
 		if (hit) {
-			lastAuthorLink = { at: Date.now(), ...hit };
+			noteAuthorLink(hit);
 		}
 	};
 	const onHide = () => flush();

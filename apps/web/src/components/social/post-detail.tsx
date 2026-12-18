@@ -11,6 +11,7 @@ import {
 } from "@hype/ui/components/card";
 import { useMutation } from "@tanstack/react-query";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,11 +20,6 @@ import { AuthorAvatar } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
 import { POST_MAX_LENGTH } from "@/components/social/composer";
 import { errorToast } from "@/components/social/feedback";
-import { PostActivitySheet } from "@/components/social/insights/post-activity";
-import {
-	PostInsightsCard,
-	ViewsLink,
-} from "@/components/social/insights/post-insights-card";
 import {
 	ReplyBar,
 	useReplyOrder,
@@ -34,6 +30,29 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+
+/* Only a post's author sees its insights (#790): they load for them alone. */
+const ViewsLink = dynamic(
+	() =>
+		import("@/components/social/insights/post-insights-card").then(
+			(m) => m.ViewsLink
+		),
+	{ ssr: false }
+);
+const PostInsightsCard = dynamic(
+	() =>
+		import("@/components/social/insights/post-insights-card").then(
+			(m) => m.PostInsightsCard
+		),
+	{ ssr: false }
+);
+const PostActivitySheet = dynamic(
+	() =>
+		import("@/components/social/insights/post-activity").then(
+			(m) => m.PostActivitySheet
+		),
+	{ ssr: false }
+);
 
 function EditPost({ post }: { post: FeedPost }) {
 	const router = useRouter();

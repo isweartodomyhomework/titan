@@ -19,7 +19,7 @@ import {
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { followVia } from "./post-view-tracker";
+import { followVia } from "./post-view-via";
 
 import type { AuthorSummary } from "./types";
 

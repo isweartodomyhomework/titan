@@ -16,12 +16,12 @@ import { AuthorAvatar } from "./author";
 import { errorToast, rewardToast } from "./feedback";
 import { useViewerGuild } from "./guild-feed";
 import { MarkdownEditor } from "./markdown-editor";
+import type { PostOptionsButton as PostOptionsButtonType } from "./post-options";
 import {
 	type AudienceChoice,
 	DEFAULT_REPLY_SETTINGS,
-	PostOptionsButton,
 	type ReplySettings,
-} from "./post-options";
+} from "./post-options-model";
 import { rulesAgreementDue, rulesAgreementKey } from "./posting-rules-key";
 import { SignInPrompt } from "./sign-in-prompt";
 import type { DailyReward, FeedPost } from "./types";
@@ -36,6 +36,16 @@ const PostingRulesDialog = dynamic(
 	() => import("./posting-rules").then((m) => m.PostingRulesDialog),
 	{ ssr: false }
 );
+
+/*
+ * Post options (#788) show once the composer has the focus. The panel's
+ * popover, drawer and switches load then, not with every page that has a
+ * composer or reads POST_MAX_LENGTH from this file.
+ */
+const PostOptionsButton = dynamic(
+	() => import("./post-options").then((m) => m.PostOptionsButton),
+	{ ssr: false }
+) as typeof PostOptionsButtonType;
 
 /* Shown once a picture is picked. */
 const PictureStrip = dynamic(
