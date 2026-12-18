@@ -1,8 +1,9 @@
 #!/bin/bash
 # titan TF2 server: keep TF2 (app 232250) at Steam's current build (installed by game/server/setup.sh).
 #   --boot   run before srcds starts (systemd ExecStartPre): always app_update, no validate (addons and cfg stay)
-#   (none)   timer, every 5 min (titantf/titan#940): is the running build current? Steam's UpToDateCheck says so,
-#            and so does srcds' own "master server requests restart" line in this run's journal. When it is not:
+#   (none)   timer, every 5 min (titantf/titan#940): is the running build current? Steam's UpToDateCheck says so
+#            (the master server's own restart request reaches titan-server through SteamWorks, never through the
+#            console: players can put any text there). When it is not:
 #            nobody on -> restart now (the restart runs the --boot update). Players on -> write the pending file
 #            with a deadline 15 min out; titan-server warns in game (10, 5, 1 min) and restarts at the next map
 #            change, when the server empties, or at the deadline. If the plugin does not, this script restarts
@@ -29,9 +30,13 @@ gamedata(){
 }
 # Staff Discord alert (#940): the webhook URL is in $R/secrets/staff-webhook (root, 600); no file, no alert.
 alert(){
-  local u; u=$(cat "$R/secrets/staff-webhook" 2>/dev/null); [ -n "$u" ] || return 0
-  python3 -I -c 'import json,sys; print(json.dumps({"content": sys.argv[1][:1900], "allowed_mentions": {"parse": []}}))' "$1" \
-    | curl -fsS -m 15 -H "Content-Type: application/json" --data-binary @- "$u" >/dev/null 2>&1 || say "staff alert failed"
+  local u b; u=$(head -n1 "$R/secrets/staff-webhook" 2>/dev/null | tr -d '\r'); [ -n "$u" ] || return 0
+  case $u in https://*) ;; *) say "staff alert failed: webhook is not an https URL"; return 0;; esac
+  case $u in *'"'*|*'\'*|*' '*) say "staff alert failed: webhook has a quote, backslash or space"; return 0;; esac
+  b=$(python3 -I -c 'import json,sys; print(json.dumps({"content": sys.argv[1][:1900], "allowed_mentions": {"parse": []}}))' "$1") || return 0
+  # The URL is the secret: curl reads it from stdin (-K -), never from its command line (/proc/<pid>/cmdline is public).
+  printf 'url = "%s"\n' "$u" | curl -fsS -m 15 -H "Content-Type: application/json" --data-binary "$b" -K - >/dev/null 2>&1 \
+    || say "staff alert failed"
 }
 ver(){ grep -m1 PatchVersion "$T/tf/steam.inf" | tr -dc '0-9.'; }
 if [ "${1:-}" = "--boot" ]; then
@@ -51,16 +56,9 @@ fi
 now=$(date +%s)
 v=$(ver | tr -d '.')
 up=$(curl -fsS -m 20 "https://api.steampowered.com/ISteamApps/UpToDateCheck/v1/?appid=440&version=$v" | jq -r '.response.up_to_date' 2>/dev/null)
-# srcds' own signal, from this run of the server only (an old run's line would restart the new build again)
-inv=$(systemctl show -p InvocationID --value titan-tf2 2>/dev/null)
-master=""
-[ -n "$inv" ] && journalctl -q -o cat "_SYSTEMD_INVOCATION_ID=$inv" --since "-15 min" 2>/dev/null \
-  | grep -qiE "MasterRequestRestart|needs to be restarted in order to receive the latest update" && master=1
-if [ -z "$master" ]; then
-  [ "$up" = "true" ] && { [ -e "$P" ] && say "up to date again ($(ver)), update cancelled"; rm -f "$P"; exit 0; }
-  [ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
-fi
-why="Steam has a newer build"; [ -n "$master" ] && why="the master server asks for a restart"
+[ "$up" = "true" ] && { [ -e "$P" ] && say "up to date again ($(ver)), update cancelled"; rm -f "$P"; exit 0; }
+[ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
+why="Steam has a newer build"
 n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
 restart(){ say "$1"; rm -f "$P"; exec 9>&-; systemctl restart titan-tf2; exit 0; }   # ExecStartPre runs --boot
 if [ "$n" = "0" ] || ! systemctl is-active -q titan-tf2; then
@@ -69,7 +67,7 @@ fi
 # Players on, or no answer (the game can ban this machine's own address after failed rcon logins): an unknown
 # count is not "nobody", so it gets the warned window too, and the plugin restarts at once if it is empty.
 who="${n:-an unknown number of} players on"
-last=$(cat "$F" 2>/dev/null || echo 0)
+last=$({ tr -dc '0-9' < "$F"; } 2>/dev/null); last=${last:-0}
 if [ $((now - last)) -lt $QUIET ]; then
   say "still out of date ($(ver), $why) $(( (now - last) / 60 )) min after an update restart, $who: waiting for an empty server"
   exit 0

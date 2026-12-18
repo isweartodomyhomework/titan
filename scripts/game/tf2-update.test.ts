@@ -1,7 +1,8 @@
 // tf2-update.sh, the 5-minute part (titantf/titan#940): an update restarts an empty server at once. With
 // players on (or a count that cannot be read) it writes the pending file that titan-server warns from, and
-// restarts itself only 2 min after that file's deadline. srcds' "master server requests restart" line counts
-// as an update even when Steam's check still says current.
+// restarts itself only 2 min after that file's deadline. Console text never counts as an update: players can
+// put any text there (chat lines and names are echoed to the console); the master server's real restart request
+// reaches titan-server through SteamWorks.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import {
@@ -126,13 +127,25 @@ ${timer}`;
 		expect(round({ players: "", active: false })).toBe(true);
 	});
 
-	test("the master server's restart line counts even when Steam says current", () => {
-		const journal = "Your server needs to be restarted in order to receive the latest update.";
+	test("player text in the console never starts an update", () => {
+		const phrase = "Your server needs to be restarted in order to receive the latest update.";
+		const journal = [
+			`L 12/19/2026 - 01:00:00: "Poot<5><[U:1:1]><Red>" say "${phrase}"`,
+			`Poot :  ${phrase}`,
+			'L 12/19/2026 - 01:00:01: "MasterRequestRestart<6><[U:1:2]><>" entered the game',
+			"MasterRequestRestart connected",
+			phrase,
+		].join("\n");
 		expect(round({ up: "true", players: "2", journal })).toBe(false);
+		expect(existsSync(pending())).toBe(false);
+		expect(round({ up: "true", players: "0", journal })).toBe(false);
+		expect(text).not.toContain("journalctl");
+	});
+
+	test("an empty restarted file (disk full) is read as long ago", () => {
+		writeFileSync(restarted(), "");
+		expect(round({ players: "6" })).toBe(false);
 		expect(existsSync(pending())).toBe(true);
-		expect(log()).toContain("the master server asks for a restart");
-		rmSync(pending());
-		expect(round({ up: "true", players: "0", journal: "MasterRequestRestart" })).toBe(true);
 	});
 
 	test("still out of date soon after an update restart: no new window, waits for an empty server", () => {
@@ -144,6 +157,43 @@ ${timer}`;
 		writeFileSync(restarted(), `${now() - 2701}\n`);
 		expect(round({ players: "6" })).toBe(false);
 		expect(existsSync(pending())).toBe(true);
+	});
+});
+
+describe("tf2-update.sh staff alert", () => {
+	test("the webhook URL goes to curl on stdin, never on its command line", () => {
+		const root = mkdtempSync(join(tmpdir(), "tf2-alert-"));
+		try {
+			mkdirSync(join(root, "bin"));
+			mkdirSync(join(root, "secrets"));
+			const url = "https://discord.example/api/webhooks/1/SECRETTOKEN";
+			writeFileSync(join(root, "secrets/staff-webhook"), `${url}\n`);
+			writeFileSync(
+				join(root, "bin/curl"),
+				`#!/bin/sh\nprintf '%s\\n' "$@" > '${root}/argv'\ncat > '${root}/stdin'\n`
+			);
+			chmodSync(join(root, "bin/curl"), 0o755);
+			const fn = text.slice(text.indexOf("\nalert(){"), text.indexOf("\nver(){"));
+			const script = `R='${root}'; say(){ echo "$*" >> '${root}/log'; }${fn}\nalert 'gamedata check failed @everyone'`;
+			const result = spawnSync(["bash", "-c", script], {
+				env: { PATH: `${join(root, "bin")}:${process.env.PATH}` },
+			});
+			expect(result.exitCode).toBe(0);
+			const argv = readFileSync(join(root, "argv"), "utf8");
+			expect(argv).not.toContain("SECRETTOKEN");
+			expect(argv).toContain('"allowed_mentions": {"parse": []}');
+			expect(argv).toContain("-K");
+			expect(readFileSync(join(root, "stdin"), "utf8")).toBe(`url = "${url}"\n`);
+			expect(existsSync(join(root, "log"))).toBe(false);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	test("a webhook that could break out of curl's config is refused", () => {
+		const fn = text.slice(text.indexOf("\nalert(){"), text.indexOf("\nver(){"));
+		expect(fn).toContain("*'\"'*|*'\\'*|*' '*");
+		expect(fn).toContain("https://*");
 	});
 });
 
