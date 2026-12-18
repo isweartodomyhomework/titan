@@ -9,6 +9,7 @@ import type { NavDefaults, NavLayout } from "./nav-layout";
 import { newerLayout, parseNavLayout } from "./nav-layout";
 import { useAccount } from "./queries";
 import { call } from "./tauri";
+import { latestOnly } from "./write-guard";
 
 export const NAV_LAYOUT_KEY = "nav-layout:launcher";
 
@@ -57,18 +58,30 @@ function store(next: NavLayout | null) {
 let remote: "absent" | "off" | "on" = "off";
 let pushTimer: ReturnType<typeof setTimeout> | undefined;
 
-async function push() {
-	if (remote !== "on" || !layout) {
+/**
+ * One save at a time, newest layout only (#804): the API stamps each PUT
+ * with its own save time, so two saves that overlapped could land in the
+ * wrong order and leave an older layout on the account.
+ */
+const sendLayout = latestOnly(async (next: NavLayout) => {
+	if (remote !== "on") {
 		return;
 	}
 	try {
-		const result = await call("save_nav_layout", { layout });
+		const result = await call("save_nav_layout", { layout: next });
 		if (!result.deployed) {
 			remote = "absent";
 		}
 	} catch {
 		// Offline: the local copy is newer, so the next sign-in or start pushes it.
 	}
+});
+
+function push(): Promise<void> {
+	if (remote !== "on" || !layout) {
+		return Promise.resolve();
+	}
+	return sendLayout(layout);
 }
 
 /** A Customise edit: saved here at once, sent to the account shortly after. */

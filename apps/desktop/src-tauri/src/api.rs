@@ -172,11 +172,21 @@ pub async fn post_json(state: &AppState, path: &str, body: &serde_json::Value) -
     let (url, origin) = target(state, path).await;
     let request = authed(state, &origin, state.http.post(url))
         .await
+        .timeout(WRITE_TIMEOUT)
         .header("origin", crate::auth::DEEP_LINK_ORIGIN)
         .json(body);
     check(request.send().await?).await?;
     Ok(())
 }
+
+/// Whole-request deadline for every write (#804). The client's connect and
+/// read timeouts alone let a server that answers slowly, a byte at a time,
+/// keep a write (and the button waiting on it) open for good. Longer than the
+/// API takes to give up on a write. A write that ran out may still have been
+/// applied, so every retry is safe twice: it reuses the attempt's idempotency
+/// key (chat lines) or sets a value rather than adding to one (favourites,
+/// settings, layout).
+pub const WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Header the API's `idempotent()` routes read: a retry with the same key is
 /// answered from the first attempt instead of running twice.
@@ -230,6 +240,7 @@ pub async fn send_json<T: DeserializeOwned>(
     let (url, origin) = target(state, path).await;
     let mut request = authed(state, &origin, state.http.request(method, url))
         .await
+        .timeout(WRITE_TIMEOUT)
         .header("origin", crate::auth::DEEP_LINK_ORIGIN)
         .header(IDEMPOTENCY_HEADER, idempotency_key);
     if let Some(body) = body {
@@ -251,6 +262,7 @@ pub async fn send(
     let (url, origin) = target(state, path).await;
     let mut request = authed(state, &origin, state.http.request(method, url))
         .await
+        .timeout(WRITE_TIMEOUT)
         .header("origin", crate::auth::DEEP_LINK_ORIGIN)
         .header(IDEMPOTENCY_HEADER, idempotency_key);
     if let Some(body) = body {

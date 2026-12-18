@@ -15,11 +15,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { chatRows } from "../lib/chat";
-import { retryChat } from "../lib/chat-send";
+import { deleteChat, retryChat } from "../lib/chat-send";
 import type { FailedMessage } from "../lib/chat-store";
 import { useFailedMessages } from "../lib/chat-store";
 import { useAccount } from "../lib/queries";
-import { call, errorMessage } from "../lib/tauri";
+import { errorMessage } from "../lib/tauri";
 import { useChatFeed } from "../lib/use-chat-feed";
 import {
 	FailedBubble,
@@ -234,7 +234,7 @@ export function Conversation({
 
 	const { remove } = feed;
 	const deleteMessage = (id: string) => {
-		call("chat_delete", { id })
+		deleteChat(id)
 			.then(() => remove(id))
 			.catch((error: unknown) =>
 				toast.error(`Couldn't delete the message: ${errorMessage(error)}`)

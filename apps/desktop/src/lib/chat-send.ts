@@ -8,6 +8,25 @@ import type { FailedMessage } from "./chat-store";
 import { failedMessages } from "./chat-store";
 import { keys } from "./keys";
 import { call, errorMessage } from "./tauri";
+import { launcherWrites } from "./write-guard";
+
+/** The Rust bridge for chat writes; tests swap in a fake. */
+export const chatBridge = { call };
+
+/**
+ * `chat_send` with the line's own Idempotency-Key. A send of the same line
+ * while one is still out (Retry pressed twice, or while the first try runs)
+ * joins it: one request, one answer for both (#804).
+ */
+function postLine(channel: string, message: FailedMessage) {
+	return launcherWrites(`chat_send ${message.key}`, () =>
+		chatBridge.call("chat_send", {
+			channel,
+			key: message.key,
+			message: message.message,
+		})
+	);
+}
 
 /**
  * Posts `message` to `channel` with its Idempotency-Key. On failure the line
@@ -20,11 +39,7 @@ export async function sendChat(
 	queryClient: QueryClient
 ): Promise<PostMessageResponse> {
 	try {
-		return await call("chat_send", {
-			channel,
-			key: message.key,
-			message: message.message,
-		});
+		return await postLine(channel, message);
 	} catch (error) {
 		failedMessages.add(channel, message);
 		toast.error(errorMessage(error));
@@ -42,11 +57,7 @@ export async function retryChat(
 	message: FailedMessage,
 	queryClient: QueryClient
 ): Promise<PostMessageResponse> {
-	const sent = await call("chat_send", {
-		channel,
-		key: message.key,
-		message: message.message,
-	}).catch((error: unknown) => {
+	const sent = await postLine(channel, message).catch((error: unknown) => {
 		toast.error(errorMessage(error));
 		throw error;
 	});
@@ -55,4 +66,15 @@ export async function retryChat(
 		.invalidateQueries({ queryKey: keys.chatChannels })
 		.catch(() => undefined);
 	return sent;
+}
+
+/**
+ * Deletes one of the player's messages. A second press while the first is
+ * still out joins it, so it can't come back as a "couldn't delete" error
+ * for a message that was deleted (#804).
+ */
+export function deleteChat(id: string) {
+	return launcherWrites(`chat_delete ${id}`, () =>
+		chatBridge.call("chat_delete", { id })
+	);
 }
