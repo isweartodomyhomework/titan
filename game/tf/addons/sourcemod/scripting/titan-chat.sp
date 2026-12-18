@@ -40,6 +40,7 @@
 #include "titan-chat/nametags.sp"
 #include "titan-chat/format.sp"
 #include "titan-chat/capture.sp"
+#include "titan-chat/mentions.sp"
 #include "titan-chat/say.sp"
 #include "titan-chat/item-messages.sp"
 #include "titan-chat/bubbles.sp"
