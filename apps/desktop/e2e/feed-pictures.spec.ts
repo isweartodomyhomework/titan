@@ -48,6 +48,19 @@ async function serve(page: Page, imgSrc: string) {
 
 const picture = (page: Page, src: string) => page.locator(`img[src="${src}"]`);
 
+/**
+ * The Feed opens on Trending, which leaves out posts nobody liked yet, as the
+ * picture posts are: read them on Recent, where every post shows.
+ */
+async function openPictureFeed(page: Page) {
+	await open(page, "feed", ["no-auto-update", "feed-pictures"]);
+	const recent = page
+		.getByRole("tablist", { name: "Show in the feed" })
+		.getByRole("tab", { name: "Recent" });
+	await recent.click();
+	await expect(recent).toHaveAttribute("aria-selected", "true");
+}
+
 async function expectLoaded(page: Page, src: string) {
 	await picture(page, src).scrollIntoViewIfNeeded();
 	await expect(picture(page, src)).toBeVisible();
@@ -67,7 +80,7 @@ for (const theme of ["light", "dark"] as const) {
 			localStorage.setItem("theme", value);
 		}, theme);
 		await serve(page, WINDOW_IMG_SRC);
-		await open(page, "feed", ["no-auto-update", "feed-pictures"]);
+		await openPictureFeed(page);
 
 		for (const src of [DISCORD, TENOR, TITAN]) {
 			await expectLoaded(page, src);
@@ -105,7 +118,7 @@ test("a picture that failed shows after a retry, and opens", async ({
 	page,
 }) => {
 	await serve(page, WINDOW_IMG_SRC);
-	await open(page, "feed", ["no-auto-update", "feed-pictures"]);
+	await openPictureFeed(page);
 	const retry = page.getByRole("button", {
 		name: "Picture didn't load. Try again",
 	});
@@ -128,7 +141,7 @@ test("under the old window rule the same picture is blocked", async ({
 }) => {
 	const problems = watch(page);
 	await serve(page, OLD_IMG_SRC);
-	await open(page, "feed", ["no-auto-update", "feed-pictures"]);
+	await openPictureFeed(page);
 	await expectLoaded(page, TITAN);
 	await expect(picture(page, DISCORD)).toBeHidden();
 	await expect
