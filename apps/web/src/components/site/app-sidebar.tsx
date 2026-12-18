@@ -1,7 +1,9 @@
 "use client";
 
+import { Button } from "@hype/ui/components/button";
 import { Sidebar } from "@hype/ui/components/sidebar/panel";
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
+import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
@@ -129,21 +131,37 @@ export function AppSidebar() {
 		return (
 			<>
 				<Sidebar collapsible="offcanvas" side="right">
-					<div className="flex h-16 shrink-0 items-center px-4 pt-[env(safe-area-inset-top)]">
+					{/* The drawer comes up from the bottom, so no top safe-area pad:
+					    the logo row holds the logo and the close button (#784). */}
+					<div className="flex h-14 shrink-0 items-center justify-between gap-2 border-sidebar-border border-b pr-2 pl-4">
 						<IntentLink
 							aria-label="Titan home"
 							href="/"
 							onClick={() => setOpenMobile(false)}
 						>
-							<Logo className="text-[2.5rem]" />
+							<Logo className="text-[2.25rem]" />
 						</IntentLink>
+						<Button
+							aria-label="Close menu"
+							onClick={() => setOpenMobile(false)}
+							size="icon"
+							variant="ghost"
+						>
+							<XIcon />
+						</Button>
 					</div>
-					<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
+					{/* One scroll area for the links and the footer (wallet, Play,
+					    account or sign-in, labels shown): the drawer is at most half
+					    the screen, so a pinned footer would leave the list a sliver
+					    and hide everything below it (#784). */}
+					<div
+						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+						data-testid="mobile-nav-scroll"
+					>
 						<NavList mode="drawer" onNavigate={() => setOpenMobile(false)} />
-					</div>
-					{/* The rail's footer (wallet, Play, account or sign-in), labels shown. */}
-					<div className="shrink-0 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [--rail-open:1]">
-						<RailFooter onNavigate={() => setOpenMobile(false)} />
+						<div className="px-1 pt-3 [--rail-open:1]">
+							<RailFooter onNavigate={() => setOpenMobile(false)} />
+						</div>
 					</div>
 				</Sidebar>
 				{customising ? <CustomiseSheet /> : null}

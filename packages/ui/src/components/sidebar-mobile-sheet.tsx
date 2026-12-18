@@ -36,7 +36,9 @@ export default function SidebarMobileSheet({
 	return (
 		<Sheet onOpenChange={onOpenChange} open={open}>
 			<SheetContent
-				className="bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+				// Only the inner list scrolls; the drawer stays at its half-screen
+				// cap (#784).
+				className="gap-0 bg-sidebar p-0 text-sidebar-foreground data-[side=bottom]:overflow-hidden [&>button]:hidden"
 				data-mobile="true"
 				data-sidebar="sidebar"
 				data-slot="sidebar"
@@ -55,7 +57,9 @@ export default function SidebarMobileSheet({
 					<SheetTitle>Sidebar</SheetTitle>
 					<SheetDescription>Displays the mobile sidebar.</SheetDescription>
 				</SheetHeader>
-				<div className="flex w-full flex-col">{children}</div>
+				{/* min-h-0 + flex-1: the wrapper takes the capped height, so the
+				    scroll area inside gets a bounded box and scrolls (#784). */}
+				<div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
 			</SheetContent>
 		</Sheet>
 	);
