@@ -14,24 +14,24 @@ const incrementSafe = defineJob({
 	schedule: "0 * * * *",
 });
 
-/** safe_report.php — activity post + Discord status of the active safe. */
+/** safe_report.php — activity post + Discord status of the active safe, once a day like the old site (#801). */
 const safeReportJob = defineJob({
 	name: "casino-safe-report",
 	async run(ctx) {
 		const safe = await safeReport();
 		ctx.log("safe report posted", { number: safe.number });
 	},
-	schedule: "30 */6 * * *",
+	schedule: "0 0 * * *",
 });
 
-/** lottery_report.php — daily lottery status (skipped on Sundays, draw day). */
+/** lottery_report.php — daily lottery status at 00:00 UTC like the old site (skipped on Sundays, draw day). */
 const lotteryReportJob = defineJob({
 	name: "casino-lottery-report",
 	async run(ctx) {
 		const lottery = await lotteryReport();
 		ctx.log(lottery ? "lottery report posted" : "skipped (Sunday)");
 	},
-	schedule: "0 12 * * *",
+	schedule: "0 0 * * *",
 });
 
 export const casinoJobs: Job[] = [
