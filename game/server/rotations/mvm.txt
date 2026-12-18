@@ -8,7 +8,8 @@
 // Maps with several open control points (AttackonTeufort/AOT#68, #70): cp_steel, cp_degrootkeep and
 // cp_yukon_final use meshes made for AOT (18 Dec host check: robots walked on all three) that sit as
 // <map>.nav next to the stock BSP in tf/maps. The map fetcher keeps a nav it did not download, so a rebuilt
-// server needs those three copied again (or <map>.nav.bz2 on FastDL).
+// server needs those three copied again (or <map>.nav.bz2 on FastDL). 2koth_abbey (two control points,
+// from FastDL) carries its mesh inside the BSP.
 mvm_decoy
 mvm_coaltown
 mvm_mannworks
@@ -26,6 +27,7 @@ mvm_ma_ep6_3_v4
 mvm_ma_ep7_3_v3
 mvm_ma_ep8_3_v4
 mvm_ma_ep9_3_v4
+2koth_abbey
 mvm_ma_ep10_3_v4
 mvm_ma_ep10b_3_v3
 mvm_ma_ep11_3_v5

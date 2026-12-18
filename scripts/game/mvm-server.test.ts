@@ -25,7 +25,7 @@ const NEW_VERSION = /^mvm_ma_ep\d+(?:b\d?)?_3_v\d+a?$/u;
 const STAC_INTERP_OFF = /^stac_max_interp_ms "0"$/mu;
 const CHANNEL_LIMIT = /^net_chan_limit_msec "1000"$/mu;
 const COMMAND_LIMIT = /^sv_maxusrcmdprocessticks "24"$/mu;
-const AOT_MAP = /^(cp|ctf|koth|pl)_[a-z0-9_]+$/;
+const AOT_MAP = /^(cp|ctf|koth|2koth|pl)_[a-z0-9_]+$/;
 // titan-episodes: the settings a map may set itself (#643).
 const SETTINGS_LIST = /g_sSettings\[\]\[\] = \{(?<names>[^}]*)\}/u;
 const QUOTED = /"(?<name>\w+)"/gu;
