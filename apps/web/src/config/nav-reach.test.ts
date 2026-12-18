@@ -48,11 +48,15 @@ describe("site navigation", () => {
 			"Battle Passes",
 			"Inventory",
 			"Shop",
-			"Trade",
 			"Titan+",
 			"Workshop",
 			"Downloads",
 		]);
+		// Trade is a page of Inventory, with New trade under it (#742).
+		const inventory = primaryNav.find((item) => item.href === "/inventory");
+		const trade = inventory?.children?.find((c) => c.href === "/trading");
+		expect(trade?.title).toBe("Trade");
+		expect(trade?.pages?.map((page) => page.href)).toEqual(["/trading/new"]);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);

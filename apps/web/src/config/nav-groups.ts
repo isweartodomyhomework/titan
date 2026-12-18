@@ -15,7 +15,6 @@ import {
 	MessagesSquareIcon,
 	PackageIcon,
 	PackageOpenIcon,
-	RepeatIcon,
 	ScrollIcon,
 	SearchIcon,
 	ShoppingBagIcon,
@@ -305,15 +304,17 @@ export const navGroups: NavGroup[] = [
 				title: "Drops",
 			},
 			{
-				children: [{ auth: true, href: "/trading/new", title: "New trade" }],
-				href: "/trading",
-				icon: RepeatIcon,
-				keywords: ["trading", "offers"],
-				title: "Trade",
-			},
-			{
 				auth: true,
+				// Trade sits under Inventory (#742): trades move items, so it
+				// lives with them instead of taking a rail row of its own.
 				children: [
+					{
+						auth: true,
+						href: "/trading",
+						keywords: ["trading", "offers"],
+						pages: [{ auth: true, href: "/trading/new", title: "New trade" }],
+						title: "Trade",
+					},
 					{
 						auth: true,
 						href: "/loadout",
