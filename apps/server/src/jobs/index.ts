@@ -7,6 +7,7 @@ import { hasRole } from "@hype/auth";
 import { Cron } from "croner";
 import { log } from "evlog";
 import { Hono, type MiddlewareHandler } from "hono";
+import { z } from "zod";
 
 import { ENV } from "../env.server";
 import {
@@ -16,7 +17,7 @@ import {
 	safeEqual,
 	unauthorized,
 } from "../lib/http";
-import { tagRoute } from "../lib/route-meta";
+import { describe, tagRoute } from "../lib/route-meta";
 import { markStaffAudited, staffAuditTrail } from "../lib/staff-audit";
 import { type LiveJobs, startLiveJobs } from "./live";
 import { requeueDead } from "./queue/store";
@@ -157,12 +158,23 @@ export const jobsRoutes = new Hono<AppEnv>()
 	})
 	// Dead letters of a job back in the queue, due now (idempotent: a second
 	// call finds none left and requeues 0).
-	.post("/:name/dead/requeue", async (c) => {
-		const job = findJob(c.req.param("name"));
-		if (!job) {
-			throw notFound("Unknown job");
+	.post(
+		"/:name/dead/requeue",
+		describe({
+			description:
+				"Moves every dead-lettered delayed run of the job (failed too many times) back into the queue, due now.",
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: z.object({ requeued: z.number().int() }),
+			summary: "Requeue a job's dead letters",
+			tags: ["jobs"],
+		}),
+		async (c) => {
+			const job = findJob(c.req.param("name"));
+			if (!job) {
+				throw notFound("Unknown job");
+			}
+			const requeued = await requeueDead(job.name);
+			log.info({ action: "job.queue.requeue_dead", job: job.name, requeued });
+			return c.json({ requeued });
 		}
-		const requeued = await requeueDead(job.name);
-		log.info({ action: "job.queue.requeue_dead", job: job.name, requeued });
-		return c.json({ requeued });
-	});
+	);
