@@ -122,7 +122,7 @@ public any Native_GetInt(Handle plugin, int numParams)
 	{
 		return false;
 	}
-	SetNativeCellRef(3, StringToInt(value));
+	SetNativeCellRef(3, Titan_StringToIntClamped(value));
 	return true;
 }
 
@@ -297,7 +297,7 @@ public any Native_GetServerInt(Handle plugin, int numParams)
 	{
 		return false;
 	}
-	SetNativeCellRef(2, StringToInt(value));
+	SetNativeCellRef(2, Titan_StringToIntClamped(value));
 	return true;
 }
 
@@ -329,7 +329,7 @@ public any Native_GetSetting(Handle plugin, int numParams)
 	{
 		return false;
 	}
-	SetNativeCellRef(3, StringToInt(value));
+	SetNativeCellRef(3, Titan_StringToIntClamped(value));
 	return true;
 }
 

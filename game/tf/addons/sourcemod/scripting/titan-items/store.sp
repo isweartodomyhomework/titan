@@ -45,16 +45,17 @@ public Action Command_Store(int client, int args)
 void Store_Menu(int client)
 {
 	Menu menu = new Menu(Store_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	int cents = 0;
-	char balance[32];
-	if (g_bApi && TitanAPI_GetInt(client, "wallet.credits", cents) && cents >= 100000)
+	// From the decimal text, not a cell, so a large balance cannot wrap (#816).
+	char cents[24], balance[40];
+	if (!g_bApi || !TitanAPI_GetString(client, "wallet.credits", cents, sizeof(cents)))
 	{
-		Titan_FormatNumber(cents / 100, balance, sizeof(balance));
-		Format(balance, sizeof(balance), "$%s", balance);
+		cents[0] = '\0';
 	}
-	else
+	Titan_FormatBalance(cents, balance, sizeof(balance));
+	int len = strlen(balance);
+	if (len >= 9) // "$1,000.00" and up: whole dollars
 	{
-		Titan_FormatCredits(cents, balance, sizeof(balance));
+		balance[len - 3] = '\0';
 	}
 	menu.SetTitle("Store\nWallet Balance: %s\n \n", balance);
 	char parts[4][64];

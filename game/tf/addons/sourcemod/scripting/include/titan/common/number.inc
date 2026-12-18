@@ -27,6 +27,53 @@ stock void Titan_FormatNumber(int value, char[] out, int maxlen, int separator =
 	out[pos] = '\0';
 }
 
+/**
+ * Decimal text → int, clamped to cellmin..cellmax (#816). SourceMod's StringToInt runs
+ * strtoul, which on the 32-bit srcds saturates anything past 4,294,967,295 to 0xFFFFFFFF,
+ * i.e. -1: a wallet past 32 bits then read as -1 cent. Out-of-range text clamps instead of wrapping.
+ */
+stock int Titan_StringToIntClamped(const char[] text)
+{
+	int i = 0;
+	while (text[i] == ' ' || text[i] == '\t')
+	{
+		i++;
+	}
+	bool negative = text[i] == '-';
+	if (text[i] == '-' || text[i] == '+')
+	{
+		i++;
+	}
+	while (text[i] == '0' && text[i + 1] >= '0' && text[i + 1] <= '9')
+	{
+		i++;
+	}
+	int start = i;
+	while (text[i] >= '0' && text[i] <= '9')
+	{
+		i++;
+	}
+	int digits = i - start;
+	if (digits == 0)
+	{
+		return 0;
+	}
+	char limit[16];
+	strcopy(limit, sizeof(limit), negative ? "2147483648" : "2147483647");
+	if (digits > 10 || (digits == 10 && strncmp(text[start], limit, 10) > 0))
+	{
+		return negative ? cellmin : cellmax;
+	}
+	if (digits == 10 && negative && strncmp(text[start], limit, 10) == 0)
+	{
+		return cellmin;
+	}
+	char clean[16];
+	strcopy(clean, digits + 1, text[start]);
+	int value = StringToInt(clean);
+	return negative ? -value : value;
+}
+
 /** 1500 → "1.5K", 2000000 → "2M" (legacy BigNumbersToString). */
 stock void Titan_FormatBigNumber(int value, char[] out, int maxlen, bool caps = true)
 {

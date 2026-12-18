@@ -242,7 +242,7 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 		}
 		case 6:
 		{
-			Format_Big(client, g_Cache[client].credits / 100, value, sizeof(value));
+			Format_Big(client, g_Cache[client].dollars, value, sizeof(value));
 			Format(out, maxlen, "$%s | ", value);
 		}
 		case 7:

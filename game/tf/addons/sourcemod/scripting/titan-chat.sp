@@ -26,6 +26,7 @@
 #include <titan/settings>
 #include <titan/item-effects>
 #include <titan/version>
+#include <titan/common/format>
 #include <titan/events/players-chat>
 
 #undef REQUIRE_PLUGIN

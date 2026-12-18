@@ -28,6 +28,7 @@
 #include <titan/api>
 #include <titan/settings>
 #include <titan/version>
+#include <titan/common/format>
 #include <titan/common/utc>
 #include <titan/loading>
 #include <titan/events/players-chat>

@@ -21,6 +21,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/version>
+#include <titan/common/number>
 
 #include "titan-api/pure.sp"
 #include "titan-api/globals.sp"

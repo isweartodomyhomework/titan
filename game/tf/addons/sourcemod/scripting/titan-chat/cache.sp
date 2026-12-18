@@ -81,7 +81,9 @@ void Cache_Load(int client)
 	c.score = Cache_Int(client, "profile.score");
 	c.rankGlobal = Cache_Int(client, "social.rank.global");
 	c.rankNational = Cache_Int(client, "social.rank.national");
-	c.credits = Cache_Int(client, "wallet.credits");
+	char balance[24];
+	TitanAPI_GetString(client, "wallet.credits", balance, sizeof(balance));
+	c.dollars = Titan_BalanceDollars(balance);
 	c.gems = Cache_Int(client, "wallet.gems");
 	c.kills = Cache_Int(client, "stats.kills");
 	c.assists = Cache_Int(client, "stats.assists");

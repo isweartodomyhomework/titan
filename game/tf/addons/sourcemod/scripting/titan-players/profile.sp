@@ -116,7 +116,7 @@ void Profile_Show(int client, int target)
 	{
 		return;
 	}
-	char userId[32], level[16], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[24], lucky[16];
+	char userId[32], level[16], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[40], lucky[16];
 	int current, levelSpan;
 	Profile_LevelXp(target, current, levelSpan);
 	strcopy(userId, sizeof(userId), g_Player[target].userId);
@@ -127,7 +127,7 @@ void Profile_Show(int client, int target)
 	Titan_FormatNumber(g_Player[target].rankGlobal, rank, sizeof(rank));
 	Titan_FormatNumber(g_Player[target].rankNational, national, sizeof(national));
 	Titan_FormatNumber(g_Player[target].gems, gems, sizeof(gems));
-	Titan_FormatCredits(g_Player[target].credits, credits, sizeof(credits));
+	Titan_FormatBalance(g_Player[target].credits, credits, sizeof(credits));
 	Titan_FormatNumber(g_Player[target].lucky, lucky, sizeof(lucky));
 
 	Menu menu = new Menu(Menu_Profile, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);

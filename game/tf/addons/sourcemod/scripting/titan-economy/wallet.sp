@@ -126,20 +126,50 @@ public void OnAdsQueried(QueryCookie cookie, int client, ConVarQueryResult resul
 	}
 }
 
+// The balance is shown from the snapshot's decimal text, never from a cell: a cent count
+// past the 32-bit range used to wrap to -1 and show "-$0.01" (#816).
+static bool Wallet_BalanceText(int client, char[] out, int maxlen)
+{
+	char cents[24];
+	if (!g_bApi || !TitanAPI_GetString(client, "wallet.credits", cents, sizeof(cents)) || cents[0] == '\0')
+	{
+		return false;
+	}
+	Titan_FormatBalance(cents, out, maxlen);
+	return true;
+}
+
 public Action Command_Balance(int client, int args)
 {
+	char credits[40];
+	// `sm_bal <player>` from the server console or an admin: another player's balance.
+	if (args >= 1 && (client == 0 || CheckCommandAccess(client, "sm_bal_others", ADMFLAG_GENERIC)))
+	{
+		char arg[MAX_NAME_LENGTH];
+		GetCmdArg(1, arg, sizeof(arg));
+		int target = FindTarget(client, arg, true, false);
+		if (target <= 0)
+		{
+			return Plugin_Handled;
+		}
+		if (!Wallet_BalanceText(target, credits, sizeof(credits)))
+		{
+			ReplyToCommand(client, "%s%N's wallet is still loading.", TITAN_TAG_PLAIN, target);
+			return Plugin_Handled;
+		}
+		ReplyToCommand(client, "%s%N's Wallet Balance: %s.", TITAN_TAG_PLAIN, target, credits);
+		return Plugin_Handled;
+	}
 	if (!Economy_IsHuman(client))
 	{
 		ReplyToCommand(client, "%sIn-game only.", TITAN_TAG_PLAIN);
 		return Plugin_Handled;
 	}
-	if (!g_bWalletKnown[client])
+	if (!g_bWalletKnown[client] || !Wallet_BalanceText(client, credits, sizeof(credits)))
 	{
 		Titan_PrintToChat(client, "Your wallet is still loading.");
 		return Plugin_Handled;
 	}
-	char credits[32];
-	Titan_FormatCredits(g_iCredits[client], credits, sizeof(credits));
 	Titan_PrintToChat(client, "Wallet Balance: \x074BDEFF%s\x07FFFFFF.", credits);
 	return Plugin_Handled;
 }

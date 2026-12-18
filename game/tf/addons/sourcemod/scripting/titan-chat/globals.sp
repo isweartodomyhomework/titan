@@ -44,7 +44,7 @@ enum struct ChatCache
 	int score;
 	int rankGlobal;
 	int rankNational;
-	int credits;       // cents
+	int dollars;       // whole wallet dollars, from the decimal text (#816)
 	int gems;
 	int kills;
 	int assists;

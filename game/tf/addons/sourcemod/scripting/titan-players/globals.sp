@@ -36,7 +36,7 @@ enum struct PlayerCache
 	bool weekly50;
 	bool discordInvited;
 	bool plus;
-	int credits;
+	char credits[24]; // wallet cents as decimal text: never parsed into a cell (#816)
 	int gems;
 	int lucky;
 	int kills;

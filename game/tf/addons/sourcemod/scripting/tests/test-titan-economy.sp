@@ -6,6 +6,7 @@
 
 #include <sourcemod>
 #include <titan/common/number>
+#include <titan/common/format>
 
 #include "harness.sp"
 #include "../titan-economy/pure.sp"
@@ -30,6 +31,8 @@ public void OnPluginStart()
 	Tests_Run("Display_RarityColor", Test_RarityColor);
 	Tests_Run("Display_Xp", Test_DisplayXp);
 	Tests_Run("Display_Progression", Test_Progression);
+	Tests_Run("Titan_FormatBalance", Test_FormatBalance);
+	Tests_Run("Titan_StringToIntClamped", Test_StringToIntClamped);
 	Tests_End();
 }
 
@@ -132,4 +135,48 @@ void Test_Progression()
 	AssertStrEq("later levels span 20,000", text, "[1/20,000]");
 	Display_Progression(70000, text, sizeof(text));
 	AssertStrEq("later level", text, "[5,000/20,000]");
+}
+
+// #816: a wallet past 32 bits showed "-$0.01"; a balance never shows a minus.
+void Test_FormatBalance()
+{
+	char text[40];
+	Titan_FormatBalance("123456789012", text, sizeof(text));
+	AssertStrEq("past 32 bits", text, "$1,234,567,890.12");
+	Titan_FormatBalance("4294967295", text, sizeof(text));
+	AssertStrEq("unsigned 32-bit max", text, "$42,949,672.95");
+	Titan_FormatBalance("125050", text, sizeof(text));
+	AssertStrEq("grouped", text, "$1,250.50");
+	Titan_FormatBalance("1234", text, sizeof(text));
+	AssertStrEq("dollars and cents", text, "$12.34");
+	Titan_FormatBalance("5", text, sizeof(text));
+	AssertStrEq("one digit", text, "$0.05");
+	Titan_FormatBalance("0", text, sizeof(text));
+	AssertStrEq("zero", text, "$0.00");
+	Titan_FormatBalance("000120", text, sizeof(text));
+	AssertStrEq("leading zeros", text, "$1.20");
+	Titan_FormatBalance("-1", text, sizeof(text));
+	AssertStrEq("negative never shows a minus", text, "$0.00");
+	Titan_FormatBalance("", text, sizeof(text));
+	AssertStrEq("missing", text, "$0.00");
+	Titan_FormatBalance("12a", text, sizeof(text));
+	AssertStrEq("not a number", text, "$0.00");
+	AssertEq("whole dollars past 32 bits", Titan_BalanceDollars("123456789012"), 1234567890);
+	AssertEq("whole dollars", Titan_BalanceDollars("125050"), 1250);
+	AssertEq("under a dollar", Titan_BalanceDollars("99"), 0);
+	AssertEq("negative dollars", Titan_BalanceDollars("-500"), 0);
+}
+
+void Test_StringToIntClamped()
+{
+	AssertEq("past 32 bits clamps high", Titan_StringToIntClamped("123456789012"), cellmax);
+	AssertEq("unsigned max clamps high", Titan_StringToIntClamped("4294967295"), cellmax);
+	AssertEq("just past cellmax", Titan_StringToIntClamped("2147483648"), cellmax);
+	AssertEq("cellmax", Titan_StringToIntClamped("2147483647"), cellmax);
+	AssertEq("cellmin", Titan_StringToIntClamped("-2147483648"), cellmin);
+	AssertEq("far negative clamps low", Titan_StringToIntClamped("-99999999999"), cellmin);
+	AssertEq("plain", Titan_StringToIntClamped("125050"), 125050);
+	AssertEq("negative", Titan_StringToIntClamped("-42"), -42);
+	AssertEq("leading zeros", Titan_StringToIntClamped("0000000000012"), 12);
+	AssertEq("empty", Titan_StringToIntClamped(""), 0);
 }
