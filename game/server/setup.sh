@@ -315,7 +315,12 @@ done
 if [[ $TITAN_MODE == x1000 ]]; then
 	tf2_install "$X_SMX" "$SM/plugins/"; want+="tf2attributes.smx "
 	tf2_install "$X_GD" "$SM/gamedata/"
-	tf2_install "$G/tf/addons/sourcemod/configs/x1000.default.txt" "$SM/configs/"
+	# weapon-config-pull.py (titan #60) keeps this file on the Weapon-Multipliers release: its copy wins over this one.
+	if [[ -f /var/lib/weapon-config-pull/installed.json && -f $SM/configs/x1000.default.txt ]]; then
+		say "x1000 weapon config: follows the Weapon-Multipliers release (weapon-config-pull), repo copy not installed"
+	else
+		tf2_install "$G/tf/addons/sourcemod/configs/x1000.default.txt" "$SM/configs/"
+	fi
 fi
 addons_install
 # TITAN_GAMEMODES=mvm: NativeVotes for the MvM votes, the vendored build pinned in game/vendor/plugins.json.

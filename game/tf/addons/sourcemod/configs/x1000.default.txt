@@ -98,66 +98,70 @@
 	}
 	"tf_weapon_fists" //Fists
 	{
-		"apply look velocity on damage" "60000" //Horizontal Swing
-		"apply z velocity on damage" "40000" //Vertical Swing
+		"apply look velocity on damage" "6000" //knockback cut 10x (rework #3) [keep]
+		"apply z velocity on damage" "4000" //knockback cut 10x (rework #3) [keep]
 		"fists have radial buff" "1"
+		"damage bonus" "11" //11x damage (rework #3) [keep]
+		"fire rate bonus" "0.4" //0.4x swing time (rework #3) [keep]
 	}
 	"195" //Strange Fists
 	{
-		"apply look velocity on damage" "60000" //Horizontal Swing
-		"apply z velocity on damage" "40000" //Vertical Swing
+		"apply look velocity on damage" "6000" //knockback cut 10x (rework #3) [keep]
+		"apply z velocity on damage" "4000" //knockback cut 10x (rework #3) [keep]
+		"damage bonus" "11" //11x damage (rework #3) [keep]
+		"fire rate bonus" "0.4" //0.4x swing time (rework #3) [keep]
 	}
 	"tf_weapon_shovel" //Shovel
 	{
-		"apply z velocity on damage" "-1000000" //Vertical Swing
+		"apply z velocity on damage" "-999999" //Vertical Swing
 	}
 	"196" //Strange Shovel
 	{
-		"apply z velocity on damage" "-1000000" //Vertical Swing
+		"apply z velocity on damage" "-999999" //Vertical Swing
 	}
 	"tf_weapon_wrench" //Wrench
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"197" //Strange Wrench
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"662" //Festive Wrench
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"795" //Silver Botkiller Wrench Mk.I
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"804" //Gold Botkiller Wrench Mk.I
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"884" //Rust Botkiller Wrench Mk.I
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"893" //Blood Botkiller Wrench Mk.I
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"902" //Carbonado Botkiller Wrench Mk.I
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"911" //Diamond Botkiller Wrench Mk.I
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"960" //Silver Botkiller Wrench Mk.II
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"969" //Gold Botkiller Wrench Mk.II
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"tf_weapon_bonesaw" //Bonesaw
 	{
@@ -645,10 +649,14 @@
 	"tf_weapon_pistol" //Pistol
 	{
 		"Reload time decreased" "-89" //1000x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"209" //Strange Engineer Pistol
 	{
 		"Reload time decreased" "-89" //1000x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"tf_weapon_revolver" //Revolver
 	{
@@ -756,6 +764,7 @@
 		"airblast cost increased" "1000" //1000x Airblas cost (200 Amm)
 		"airblast vertical pushback scale" "1000" //1000X Airblast vertical pushback
 		"airblast pushback scale" "1000" //1000X airblast horizontal pushback
+		"damage bonus" "26" //26x damage, so crits from behind hit hard (rework #3) [keep]
 	}
 	"41" //Natascha + Ludmila
 	{
@@ -773,6 +782,7 @@
 	{
 		"critboost on kill" "5000" //5000 Seconds of crits on kill
 		"fire rate penalty" "201" //20000% slower firing speed
+		"damage bonus" "390" //390x damage; one hit kills a boots demo (rework #3) [keep]
 	}
 	"44" //Sandman
 	{
@@ -831,7 +841,7 @@
 	}
 	"128" //Equalizer
 	{
-		"damage bonus" "510" //+50000% Damage
+		"damage bonus" "780" //780x damage; one full-health hit kills a boots demo (rework #3) [keep]
 		"reduced_healing_from_medics" "0"	//No Medic Healing
 	}
 	"129" //Buff Banner
@@ -852,8 +862,10 @@
 	}
 	"132" //Eyelander
 	{
-		"max health additive penalty" "-5000" //-5000 Health
+		"max health additive penalty" "0" //no health penalty (rework #3) [keep]
 		"melee range multiplier" "287" //100x range bonus
+		"max health additive bonus" "5000" //+5000 max health (rework #3) [keep]
+		"heal on kill" "5000" //+5000 health on kill, up to the overheal cap (rework #3) [keep]
 	}
 	"133" //Gunboats
 	{
@@ -867,6 +879,7 @@
 	{
 		"clip size penalty" "0.25" //
 		"maxammo primary increased" "251" //+25000% max primary ammo
+		"damage bonus" "3" //3x damage, same as the shotgun (rework #3) [keep]
 	}
 	"142" //Gunslinger
 	{
@@ -882,16 +895,21 @@
 	"154" //Pain Train
 	{
 		"increase player capture value" "1000" //+1000 Capture rate
-		"dmg taken from bullets increased" "101" //+10000% Bullet vulnerability
+		"dmg taken from bullets increased" "1" //replaced by the line below (rework #3) [keep]
+		"dmg taken increased" "101" //101x damage taken from all sources (rework #3) [keep]
 	}
 	"155" //Southern Hospitality
 	{
 		"bleeding duration" "5000" //5000 Seconds of Bleed
 		"dmg taken from fire increased" "201" //+20000% Fire
+		"damage bonus" "3" //3x hit damage; the bleed tick is fixed by the game (rework #3) [keep]
+		"fire rate bonus" "0.25" //0.25x swing time, same as the wrench (rework #3) [keep]
 	}
 	"160" //Vintage Lugermorph
 	{
 		"Reload time decreased" "-89" //1000x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"161" //Big Kill
 	{
@@ -901,15 +919,17 @@
 	"163" //Crit-a-Cola
 	{
 		"effect bar recharge rate increased" "-61999" //-62000% Recharge Rate
+		"mod_mark_attacker_for_death" "1" //not marked for death after attacking (rework #3) [keep]
 	}
 	"169" //Golden Wrench
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"171" //Tribalman's Shiv
 	{
 		"bleeding duration" "6000" //6000 Seconds of bleed
-		"damage penalty" "0" //-190% damage
+		"damage penalty" "1" //no damage penalty (rework #3) [keep]
+		"damage bonus" "3" //3x hit damage; the bleed tick is fixed by the game (rework #3) [keep]
 	}
 	"172" //Scottsmans Skullcutter
 	{
@@ -1010,7 +1030,7 @@
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
 		"attach particle effect static" "77" //Particle: Something Burning This Way Comes
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"SET BONUS: special dsp" "38"
 		"fire retardant" "1"
@@ -1025,13 +1045,17 @@
 	}
 	"266" //Headtaker
 	{
-		"max health additive penalty" "-5000" //-5000 Health
+		"max health additive penalty" "0" //no health penalty (rework #3) [keep]
 		"melee range multiplier" "287" //100x range bonus
 		"attach particle effect static" "44" //Particle: Misty Skull
+		"max health additive bonus" "5000" //+5000 max health (rework #3) [keep]
+		"heal on kill" "5000" //+5000 health on kill, up to the overheal cap (rework #3) [keep]
 	}
 	"294" //Lugermorph
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"297" //Enthusiasts Timepiece
 	{
@@ -1045,7 +1069,7 @@
 	"304" //Amputator
 	{
 		"provide on active" "1" //Only while active
-		"health regen" "3000" //+300HP Per second
+		"health regen" "6000" //+6000 health per second while active (rework #3) [keep]
 		"max health additive bonus" "15000"
 		"damage penalty" "0" //-100% Damage
 	}
@@ -1062,6 +1086,10 @@
 	"307" //Ullapool Caber
 	{
 		"dmg taken from fire reduced"	"0"
+		"damage bonus" "400" //400x explosion damage, enough for a boots demo (rework #3) [keep]
+		"fire rate penalty" "12.5" //10 second swing (rework #3) [keep]
+		"move speed penalty" "0.75" //25% slower while equipped (rework #3) [keep]
+		"blast dmg to self increased" "2" //the blast kills the user too (rework #3) [keep]
 	}
 	"308" //Loch n' Load
 	{
@@ -1098,6 +1126,8 @@
 	"325" //Boston Basher
 	{
 		"bleeding duration" "5000" //5000 Seconds of Bleed
+		"damage bonus" "3" //3x damage; a miss hits yourself for half (rework #3) [keep]
+		"fire rate bonus" "0.4" //0.4x swing time, same as the bat (rework #3) [keep]
 	}
 	"326" //Backscratcher
 	{
@@ -1116,7 +1146,7 @@
 	"329" //Jag
 	{
 		"Construction rate increased" "301" //+30000% Build Speed
-		"fire rate bonus"	"0.25"	//75% Fire Rate Bonus
+		"fire rate bonus" "0.25" //0.25x swing time; pure keeps it too (rework #3) [keep]
 		"damage penalty" "0" //-100% Damage
 		"dmg penalty vs buildings" "0" //No damage vs buildings. cannot remove sappers
 		"Repair rate decreased"	"0"	//-100% Repair Rate
@@ -1217,7 +1247,7 @@
 	}
 	"414" //Liberty Launcher
 	{
-		"Projectile speed increased" "10"
+		"Projectile speed increased" "3" //3x rocket speed; faster rockets get clamped by the engine and veer (rework #3) [keep]
 	}
 	"415" //Reserve Shooter
 	{
@@ -1225,6 +1255,7 @@
 		"mod mini-crit airborne deploy" "5000" //mini crit airborne targets 500 seconds after being drawn
 		"deploy time decreased" "-99" //10000% faster weapon switch
 		"minicrits become crits" "1" //Crits when it should Minicrit
+		"damage bonus" "26" //26x damage (rework #3) [keep]
 	}
 	"416" //Market Gardener
 	{
@@ -1233,16 +1264,17 @@
 	}
 	"423" //Stock Melee Reskin, Saxxy
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage		
 	}
 	"424" //Tomislav
 	{
-		"minigun spinup time decreased" "0" //-100% Spin-up time
+		"minigun spinup time decreased" "0" //instant spin-up; pure keeps it too (rework #3) [keep]
 		"fire rate penalty" "201" //-2000% Firing Rate
-		"weapon spread bonus"	"0"	//No Spread
+		"weapon spread bonus" "0" //perfect accuracy, capped at 100% (rework #3) [keep]
+		"damage bonus" "201" //201x damage, matching its slower fire (rework #3) [keep]
 	}
 	"425" //Family Business
 	{
@@ -1259,14 +1291,17 @@
 	}
 	"441" //Cow Mangler 5000
 	{
-		"weapon burn dmg increased" "300" //Crit Afterburn damage
+		"weapon burn dmg increased" "1700" //1700x afterburn, about 6800 per tick (rework #3) [keep]
 	}
 	"442" //The Righteous Bison
 	{
 		"weapon burn dmg increased" "300" //Crit Afterburn damage
 		"fire rate bonus with reduced health" "0"
 		"scattergun no reload single" "1"
-		"Reload time decreased" "0.25"
+		"Reload time decreased" "0.25" //0.25x recharge time (rework #3) [keep]
+		"damage bonus" "26" //26x damage (rework #3) [keep]
+		"Projectile speed increased" "2.5" //2.5x projectile speed (rework #3) [keep]
+		"dmg pierces resists absorbs" "1" //ignores resistances (rework #3) [keep]
 	}
 	"444" //Mantreads
 	{
@@ -1285,7 +1320,7 @@
 		"Reload time decreased" "-49" //+5000% reload speed
 		"fire rate bonus" "-99" //+10000% firing speed
 		"clip size penalty" "0.2" //-80% clip size
-		"damage bonus" "3" //+200% Damage
+		"damage bonus" "3" //+200% Damage [keep]
 	}
 	"449" //Winger
 	{
@@ -1302,6 +1337,8 @@
 	"452" //Three-Rune Blade
 	{
 		"bleeding duration" "5000" //5000 Seconds of Bleed
+		"damage bonus" "3" //3x damage; a miss hits yourself for half (rework #3) [keep]
+		"fire rate bonus" "0.4" //0.4x swing time, same as the bat (rework #3) [keep]
 	}
 	"457" //Postal Pummeler
 	{
@@ -1330,7 +1367,7 @@
 	}
 	"474" //Stock Melee Reskin, Conscientious Objector
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
@@ -1341,8 +1378,10 @@
 		"apply look velocity on damage" "125000" //Horizontal Swing
 		"apply z velocity on damage" "90000" //Vertical Swing
 		"fire rate penalty" "9" //-800% firing rate
-		"max health additive penalty" "0" //Health
+		"max health additive penalty" "0" //no health penalty (rework #3) [keep]
 		"kill eater score type" "0" //no heads
+		"max health additive bonus" "5000" //+5000 max health (rework #3) [keep]
+		"heal on kill" "5000" //+5000 health on kill, up to the overheal cap (rework #3) [keep]
 	}
 	"513" //The Original
 	{
@@ -1363,7 +1402,7 @@
 	}
 	"527" //Widowmaker
 	{
-		"mod ammo per shot" "3000" //30 Ammo Per Shot (15)
+		"mod ammo per shot" "30" //30 metal per shot (rework #3) [keep]
 		"add onhit addammo" "10000" //Add a maximum of 1000 ammo on hit (75)
 		"damage bonus bullet vs sentry target"	"101"	//10000% Dmg Bonus Vs Sentry Target
 	}
@@ -1374,7 +1413,7 @@
 	}
 	"572" //Unarmed Combat
 	{
-		"fire rate bonus" "-9" //+1000% Firing Rate
+		"fire rate bonus" "0.4" //0.4x swing time (rework #3) [keep]
 		"damage bonus" "11" //+1000% Damage
 	}
 	"574" //Wanga Prick
@@ -1386,13 +1425,19 @@
 	}
 	"587" //Apoco Fists
 	{
-		"apply look velocity on damage" "60000" //Horizontal Swing
-		"apply z velocity on damage" "40000" //Vertical Swing
+		"apply look velocity on damage" "6000" //knockback cut 10x (rework #3) [keep]
+		"apply z velocity on damage" "4000" //knockback cut 10x (rework #3) [keep]
+		"damage bonus" "11" //11x damage (rework #3) [keep]
+		"fire rate bonus" "0.4" //0.4x swing time (rework #3) [keep]
 	}
 	"588" //Pomson 6000
 	{
 		"subtract victim medigun charge on hit" "100" //-100% Ubercharge on hit
 		"subtract victim cloak on hit" "100" //-100% cloak on hit
+		"damage bonus" "26" //26x damage (rework #3) [keep]
+		"Projectile speed increased" "2.5" //2.5x projectile speed (rework #3) [keep]
+		"dmg pierces resists absorbs" "1" //ignores resistances (rework #3) [keep]
+		"Reload time decreased" "0.25" //0.25x recharge time (rework #3) [keep]
 	}
 	"589" //Eureka Effect
 	{
@@ -1410,12 +1455,12 @@
 	}
 	"594" //Phlogisinator
 	{
-		"increase buff duration HIDDEN" "3" //3x Buff duration
 	}
 	"595" //Manmelter
 	{
 		"energy weapon no deflect" "1" //Can't be deflected
 		"Projectile speed increased" "200" //Increased projectile speed
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
 	}
 	"608" //Bootlegger
 	{
@@ -1528,6 +1573,7 @@
 	{
 		"fire rate bonus" "-149" //+1500% Firing Rate
 		"heal on hit for rapidfire"	"7000"	//500 Health Per Hit
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"775" //Escape Plan
 	{
@@ -1541,7 +1587,7 @@
 	}
 	"811" //Huo Long Heater
 	{
-		"uses ammo while aiming" "4000" //400 Ammo for fire
+		"uses ammo while aiming" "4" //stock ammo drain while spun up (rework #3) [keep]
 		"weapon burn dmg increased" "1000" //100x Afterburn damage
 		"damage bonus vs burning"	"251"	//2500% Dmg Bonus Vs. Flaming Target
 		"ring of fire while aiming"	"12000"	//1200 Pts of Dmg per pulse on ring of fire
@@ -1551,6 +1597,7 @@
 		"crit vs stunned players" "65536" //Crit vs Stunned Players
 		"effect bar recharge rate increased" "-899" //100x Faster recharge speed
 		"fire rate bonus" "0.1" 
+		"damage bonus" "3" //3x hit damage (rework #3) [keep]
 	}
 	"813" //Neon Annihilator
 	{
@@ -1562,7 +1609,7 @@
 	}
 	"832" //Huo Long Heater
 	{
-		"uses ammo while aiming" "4000" //400 Ammo for fire
+		"uses ammo while aiming" "4" //stock ammo drain while spun up (rework #3) [keep]
 		"weapon burn dmg increased" "1000" //100x Afterburn damage
 		"damage bonus vs burning"	"251"	//2500% Dmg Bonus Vs. Flaming Target
 		"ring of fire while aiming"	"12000"	//1200 Pts of Dmg per pulse on ring of fire
@@ -1571,6 +1618,7 @@
 	{
 		"crit vs stunned players" "65536" //Crit vs Stunned Players
 		"effect bar recharge rate increased" "-899" //100x Faster recharge speed
+		"damage bonus" "3" //3x hit damage (rework #3) [keep]
 	}
 	"834" //Neon Annihilator
 	{
@@ -1588,7 +1636,7 @@
 	}
 	"880" //Stock Melee Reskin, Freedom Staff
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
@@ -1599,7 +1647,7 @@
 	}
 	"939" //Stock Melee Reskin, Bat Outta Hell
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
@@ -1611,7 +1659,7 @@
 	}
 	"954" //Stock Melee Reskin, Memory Maker
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
@@ -1642,7 +1690,6 @@
 		"medigun fire resist passive"	"76"	//7500% Selected uber damage type resist
 		"medigun fire resist deployed"	"11" //1000% selected passive resistance
 		"uber duration bonus" "30"
-		"dmg from melee increased" "-1"
 	}
 	"1000" //Festive Axtinguisher
 	{
@@ -1669,6 +1716,7 @@
 	{
 		"clip size penalty" "0.25" //Remove the penalty
 		"maxammo primary increased" "26" //+2500% max primary ammo
+		"damage bonus" "3" //3x damage, same as the shotgun (rework #3) [keep]
 	}
 	"1005" //Festive Huntsman
 	{
@@ -1685,7 +1733,7 @@
 	}
 	"1013" //Stock Melee Reskin, The Ham Shank
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"SET BONUS: chance of hunger decrease" "11" //1000% Chane of Hunger Decrease
 		"crit kill will gib" "1" //Crit kill will gib
@@ -1694,7 +1742,7 @@
 	}
 	"1071" //Stock Melee Reskin,  The Golden Frying Pan
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
@@ -1729,9 +1777,11 @@
 	}
 	"1082" //Festive Eyelander
 	{
-		"max health additive penalty" "-5000" //-5000 Health
+		"max health additive penalty" "0" //no health penalty (rework #3) [keep]
 		"melee range multiplier" "287" //100x range bonus
 		"freeze backstab victim" "1" //Turn to ice on crit kill
+		"max health additive bonus" "5000" //+5000 max health (rework #3) [keep]
+		"heal on kill" "5000" //+5000 health on kill, up to the overheal cap (rework #3) [keep]
 	}
 	"1083" //Festive Jarate
 	{
@@ -1807,7 +1857,7 @@
 	}
 	"1123" //Stock Melee Reskin, The Necro Smasher
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
@@ -1815,7 +1865,7 @@
 	}
 	"1127" //Stock Melee Reskin, Crossing Guard
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage
@@ -1853,6 +1903,7 @@
 		"airblast cost increased" "1000" //1000x Airblas cost (200 Amm)
 		"airblast vertical pushback scale" "1000" //1000X Airblast vertical pushback
 		"airblast pushback scale" "1000" //1000X airblast horizontal pushback
+		"damage bonus" "26" //26x damage, so crits from behind hit hard (rework #3) [keep]
 	}
 	"1149" //Festive SMG
 	{
@@ -1879,6 +1930,8 @@
 		"single wep deploy time decreased"	"-4"	//500% Faster switch speed?
 		"bullets per shot bonus"	"6"	//50000% more pellets?
 		"damage penalty"	"0.1"	//90% Dmg Penalty?
+		"fire rate bonus" "0.2" //0.2x refire time (rework #3) [keep]
+		"Reload time decreased" "0.1" //0.1x reload time (rework #3) [keep]
 	}
 	"15000" //Sniper Rifle Reskin, Night Owl
 	{
@@ -1959,6 +2012,8 @@
 	"15013" //Pistol Reskin, Red Rock Roscoe
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15014" //Rocket Launcher Reskin, Sand Cannon
 	{
@@ -1988,6 +2043,8 @@
 	"15018" //Pistol Reskin, Homemade Heater
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15019" //Sniper Rifle Reskin, Pistol
 	{
@@ -2082,6 +2139,8 @@
 	"15035" //Pistol Reskin, Hickory Hole Puncher
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15036" //Scattergun Reskin, Spruce Deuce
 	{
@@ -2113,6 +2172,8 @@
 	"15041" //Pistol Reskin, Local Hero
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15042" //Revolver Reskin, Mayor
 	{
@@ -2145,6 +2206,8 @@
 	"15046" //Pistol Reskin, Black Dahlia
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15047" //Shotgun Reskin, Lightning Rod
 	{
@@ -2200,6 +2263,8 @@
 	"15056" //Pistol Reskin, Sandstone Special
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15057" //Rocket Launcher Reskin, Aquamarine
 	{
@@ -2225,10 +2290,14 @@
 	"15060"	//Pistol Reskin, Macabre Web
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15061"	//Pistol Reskin, Nutcracker
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15062"	//Revolver Reskin, Boneyard
 	{
@@ -2296,15 +2365,15 @@
 	}
 	"15073" //Wrench Reskin, Nutcracker
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"15074"	//Wrench Reskin, Autumn
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"15075"	//Wrench Reskin, Boneyard
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"15076"	//SMG Reskin, Wildwood
 	{
@@ -2456,14 +2525,20 @@
 	"15100"	//Pistol Reskin, Blue Mew
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15101"	//Pistol Reskin, Brain Candy
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15102"	//Pistol Reskin, Shot To Hell
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15103"	//Revolver Reskin, Flower Power
 	{
@@ -2537,7 +2612,7 @@
 	}
 	"15114"	//Wrench Reskin, Torqued To Hell
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"15115"	//Flame Thrower Reskin, Coffin Nail
 	{
@@ -2606,6 +2681,8 @@
 	"15126"	//Pistol Reskin, Dressed To Kill
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15127"	//Revolver Reskin, Coffin Nail
 	{
@@ -2690,11 +2767,11 @@
 	}
 	"15139"	//Wrench Reskin, Dressed To Kill
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"15140"	//Wrench Reskin, Top Shelf
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"15141"	//Flame Thrower Reskin,  War Hawk
 	{
@@ -2739,6 +2816,8 @@
 	"15148"	//Pistol Reskin, Blitzkrieg
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"15149"	//Revolver Reskin, Blitzkrieg
 	{
@@ -2789,7 +2868,7 @@
 	}
 	"15156"	//Wrench Reskin, Air Wolf
 	{
-		"fire rate bonus" "-19" //2000% faster firing speed
+		"fire rate bonus" "0.25" //0.25x swing time (rework #3) [keep]
 	}
 	"15157"	//Scattergun Reskin, Corsair
 	{
@@ -2821,6 +2900,8 @@
 	"30666" //The C.A.P.P.E.R
 	{
 		"Reload time decreased" "-8" //100x faster reload
+		"fire rate bonus" "0.25" //0.25x refire time (rework #3) [keep]
+		"maxammo secondary increased" "10" //10x reserve ammo (rework #3) [keep]
 	}
 	"30667" //Batsaber
 	{
@@ -2832,7 +2913,7 @@
 	}
 	"30758" //Stock Melee Reskin, Prinny Machete
 	{
-		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing)
+		"fire rate bonus" "0.4" //+150% Firing Rate (0.32s swing) [keep]
 		"damage bonus" "8" //+700% Damage
 		"crit kill will gib" "1" //Crit kill will gib
 		"cancel falling damage" "1" //Cancel falling damage	

@@ -64,3 +64,22 @@ branch, so a release made or edited by hand is refused. It does not stop somebod
 does not stop an older attested release being put back. A plugin can do anything the game server's user can. So
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
 Tests: `python3 game/server/plugin_github_test.py`.
+
+## x1000 weapon config from Weapon-Multipliers (titan #60)
+
+The x1000 servers keep `configs/x1000.default.txt` on the `plugins-stable` release of `titantf/Weapon-Multipliers`:
+a weapon change merged there reaches the servers by itself. `weapon-config-pull.py` (root, timer every 5 min) checks
+the release's attestation as above, downloads `x1000-safe.zip`, checks its sha256 against the attested manifest and
+takes only the config out of it. It must parse with the root `tf2x1000_base_items`, at least 100 weapons and no value
+over 7 characters. When it differs from the server's file it first warns in chat through the console pipe
+(`sm_say Weapon stats update <tag> is ready: it installs at the next map change.`), then swaps the file in by rename.
+The plugin reads its config when a map starts, so the stats change at the next map change; no warning (no server), no
+install. The plugin itself (`.smx`) and the x-1/x100 configs are never touched: the titan servers build their own.
+
+- Install (timer and updates ON): `sudo sh game/server/weapon-config-pull-install.sh /srv/tf2/server/tf/addons/sourcemod/configs`.
+  Settings in `/etc/weapon-config-pull.conf`: `updates on|off` (read on every run), `mode safe|pure`, `delay <minutes>`
+  (default 5), `console <pipe>`. Logs: `journalctl -u weapon-config-pull`.
+- Status: `sudo python3 /usr/local/lib/plugin-pull/weapon-config-pull.py --config <file> --status`.
+- Roll back: the same with `--rollback`, then change the map. That release is held, a newer one is taken.
+- `setup.sh` leaves the file alone once the follower has installed one, so a restart does not put the repo copy back.
+- Tests: `python3 game/server/weapon_config_pull_test.py`.
