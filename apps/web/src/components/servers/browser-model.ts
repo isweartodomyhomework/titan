@@ -6,6 +6,7 @@
 import { pingTarget } from "@hype/contracts/servers-limits";
 
 import { gradePing, type PingGrade } from "@/lib/ping/grade";
+import { regionPingPoint } from "@/lib/ping/regions";
 import type { PingReading, PingReadings } from "@/lib/ping/use-pings";
 
 import { locationOf, type ServerLocation } from "./locations";
@@ -44,13 +45,21 @@ export const KINDS: readonly { key: Kind; label: string }[] = [
 	{ key: "afk", label: "Chill zone" },
 ];
 
+/**
+ * Where a reading was timed to. Absent: the server's own machine. Set: the
+ * ping point of its cloud region (lib/ping/regions.ts), named for the tooltip.
+ */
+interface PingVia {
+	regionPlace?: string;
+}
+
 /** What the page knows about one server's ping right now. */
 export type RowPing =
-	/** The server has no ping point: nothing to time. */
+	/** No ping point for the server or its region: nothing to time. */
 	| { state: "none" }
-	| { state: "measuring" }
-	| { state: "failed" }
-	| {
+	| ({ state: "measuring" } & PingVia)
+	| ({ state: "failed" } & PingVia)
+	| ({
 			at: number;
 			grade: PingGrade;
 			jitter: number;
@@ -58,7 +67,22 @@ export type RowPing =
 			/** A newer reading is on its way; this is the one before it. */
 			refreshing: boolean;
 			state: "ok";
-	  };
+	  } & PingVia);
+
+/**
+ * What the browser times for a server: its own ping point when an admin set
+ * one, else its region's (#942). Null only for a region with no ping point.
+ */
+export function pingPointOf(
+	server: Pick<ServerView, "pingUrl" | "region">
+): { regionPlace?: string; target: string } | null {
+	const own = pingTarget(server.pingUrl);
+	if (own) {
+		return { target: own };
+	}
+	const region = regionPingPoint(server.region);
+	return region ? { regionPlace: region.place, target: region.target } : null;
+}
 
 export interface Row {
 	bots: number;
@@ -142,23 +166,26 @@ function occupancyOf(s: ServerView): Occupancy {
 
 export function readPing(
 	target: string | null,
-	readings: PingReadings
+	readings: PingReadings,
+	regionPlace?: string
 ): RowPing {
 	if (!target) {
 		return { state: "none" };
 	}
+	const via: PingVia = regionPlace ? { regionPlace } : {};
 	const r: PingReading | undefined = readings.get(target);
 	if (!r) {
-		return { state: "measuring" };
+		return { state: "measuring", ...via };
 	}
 	if (r.status === "failed") {
-		return { state: "failed" };
+		return { state: "failed", ...via };
 	}
 	const value = r.status === "ok" ? r : r.last;
 	if (!value) {
-		return { state: "measuring" };
+		return { state: "measuring", ...via };
 	}
 	return {
+		...via,
 		at: value.at,
 		grade: gradePing(value.ms),
 		jitter: value.jitter,
@@ -177,7 +204,8 @@ export function toRows(
 	readings: PingReadings
 ): Row[] {
 	return servers.map((server) => {
-		const target = pingTarget(server.pingUrl);
+		const point = pingPointOf(server);
+		const target = point?.target ?? null;
 		const st = server.state;
 		return {
 			bots: st?.bots ?? 0,
@@ -187,7 +215,7 @@ export function toRows(
 			location: locationOf(server.countryId),
 			mode: modeOf(server),
 			occupancy: occupancyOf(server),
-			ping: readPing(target, readings),
+			ping: readPing(target, readings, point?.regionPlace),
 			server,
 			slots: st?.slots ?? 0,
 			target,
@@ -199,9 +227,9 @@ export function toRows(
 export function pingTargets(servers: readonly ServerView[]): string[] {
 	const out = new Set<string>();
 	for (const s of servers) {
-		const target = pingTarget(s.pingUrl);
-		if (target) {
-			out.add(target);
+		const point = pingPointOf(s);
+		if (point) {
+			out.add(point.target);
 		}
 	}
 	return [...out];

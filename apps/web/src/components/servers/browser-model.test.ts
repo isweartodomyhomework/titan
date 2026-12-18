@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-
+import { REGION_PING_POINTS } from "@/lib/ping/regions";
 import {
 	bestPing,
 	bestRow,
@@ -8,6 +8,7 @@ import {
 	favoritesFirst,
 	kindsPresent,
 	NO_FILTERS,
+	pingPointOf,
 	pingTargets,
 	places,
 	readPing,
@@ -16,6 +17,7 @@ import {
 	visibleRows,
 	withoutKind,
 } from "./browser-model";
+
 import { ids, ok, point, readings, server } from "./server-fixtures";
 
 const all: Filters = { ...NO_FILTERS };
@@ -54,6 +56,54 @@ describe("pingTargets", () => {
 				server(5, { pingUrl: "" }),
 			])
 		).toEqual([point("SG"), point("DE")]);
+	});
+});
+
+describe("region ping points (#942)", () => {
+	const hk = REGION_PING_POINTS.HK;
+
+	test("a server with no ping point of its own is timed to its region", () => {
+		expect(pingPointOf(server(1, { pingUrl: "", region: "HK" }))).toEqual({
+			regionPlace: hk.place,
+			target: hk.target,
+		});
+		expect(
+			pingTargets([
+				server(1, { pingUrl: "", region: "HK" }),
+				server(2, { pingUrl: "", region: "HK" }),
+			])
+		).toEqual([hk.target]);
+	});
+
+	test("its own ping point wins, and no region point means none", () => {
+		expect(pingPointOf(server(1, { region: "HK" }))).toEqual({
+			target: point("SG"),
+		});
+		expect(pingPointOf(server(2, { pingUrl: "", region: "SEA" }))).toBeNull();
+	});
+
+	test("a region reading says where it was timed to", () => {
+		const { target } = hk;
+		const reading = {
+			at: 1,
+			jitter: 0,
+			ms: 40,
+			samples: 5,
+			status: "ok",
+		} as const;
+		const rows = toRows(
+			[server(1, { pingUrl: "", region: "HK" })],
+			new Map([[target, reading]])
+		);
+		expect(rows[0]?.ping).toMatchObject({
+			ms: 40,
+			regionPlace: hk.place,
+			state: "ok",
+		});
+		expect(readPing(target, new Map(), hk.place)).toEqual({
+			regionPlace: hk.place,
+			state: "measuring",
+		});
 	});
 });
 

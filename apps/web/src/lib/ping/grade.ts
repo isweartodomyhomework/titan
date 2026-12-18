@@ -13,7 +13,7 @@ export const PING_TRIES = 5;
 export interface PingSummary {
 	/** Mean difference between one try and the next, in ms. */
 	jitter: number;
-	/** The fastest try, in ms: delay only ever adds to a round trip. */
+	/** The middle try (median), in ms: one slow or lucky try moves nothing. */
 	ms: number;
 	/** How many tries answered. */
 	samples: number;
@@ -48,6 +48,14 @@ export function gradePing(ms: number): PingGrade {
 
 export const gradeInfo = (grade: PingGrade) => GRADE_INFO[grade];
 
+function median(values: readonly number[]): number {
+	const sorted = [...values].sort((a, b) => a - b);
+	const mid = Math.floor(sorted.length / 2);
+	return sorted.length % 2
+		? (sorted[mid] ?? 0)
+		: ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+}
+
 /** One reading from the tries that answered; null when none did. */
 export function summarisePing(tries: readonly number[]): PingSummary | null {
 	const ok = tries.filter((t) => Number.isFinite(t) && t >= 0);
@@ -60,7 +68,7 @@ export function summarisePing(tries: readonly number[]): PingSummary | null {
 	}
 	return {
 		jitter: ok.length > 1 ? Math.round(jitter / (ok.length - 1)) : 0,
-		ms: Math.max(1, Math.round(Math.min(...ok))),
+		ms: Math.max(1, Math.round(median(ok))),
 		samples: ok.length,
 	};
 }

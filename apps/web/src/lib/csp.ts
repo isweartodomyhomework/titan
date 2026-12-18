@@ -19,8 +19,15 @@ export const EMBED_FRAME_HOSTS = [
  * live on titan.tf subdomains, one per game server machine. Keep in step with
  * `PING_HOST_SUFFIX` in @hype/contracts/servers (lib/ping/grade.test.ts
  * checks it). A literal here, so the proxy does not bundle the contracts.
+ * The region ping points (lib/ping/regions.ts, #942) follow, exact origins
+ * only.
  */
-export const PING_CONNECT_SOURCES = ["https://*.titan.tf"];
+export const PING_CONNECT_SOURCES = [
+	"https://*.titan.tf",
+	"https://titanpingeu.z1.web.core.windows.net",
+	"https://titanpinghk.z7.web.core.windows.net",
+	"https://titanpingus.z13.web.core.windows.net",
+];
 
 export function buildCsp(nonce: string, { dev = false } = {}): string {
 	const directives: Record<string, string[]> = {

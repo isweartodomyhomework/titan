@@ -4,6 +4,11 @@ import { PING_HOST_SUFFIX } from "@hype/contracts/servers-limits";
 import { PING_CONNECT_SOURCES } from "@/lib/csp";
 
 import { gradeInfo, gradePing, summarisePing } from "./grade";
+import {
+	REGION_PING_POINTS,
+	regionPingOrigins,
+	regionPingPoint,
+} from "./regions";
 
 describe("gradePing", () => {
 	test("bands a player knows from the scoreboard", () => {
@@ -25,12 +30,16 @@ describe("gradePing", () => {
 });
 
 describe("summarisePing", () => {
-	test("the fastest try is the reading: delay only ever adds", () => {
+	test("the middle try is the reading: one slow or lucky try moves nothing", () => {
 		expect(summarisePing([14.2, 9.4, 31, 9.6, 10.1])).toEqual({
 			jitter: 12,
-			ms: 9,
+			ms: 10,
 			samples: 5,
 		});
+	});
+
+	test("an even count reads between the two middle tries", () => {
+		expect(summarisePing([20, 40, 10, 30])).toMatchObject({ ms: 25 });
 	});
 
 	test("never reads 0 ms, and one try has no jitter", () => {
@@ -45,6 +54,19 @@ describe("summarisePing", () => {
 
 describe("ping points and the security policy", () => {
 	test("the page may call exactly the hosts the shared rule accepts", () => {
-		expect(PING_CONNECT_SOURCES).toEqual([`https://*${PING_HOST_SUFFIX}`]);
+		expect(PING_CONNECT_SOURCES).toEqual([
+			`https://*${PING_HOST_SUFFIX}`,
+			...regionPingOrigins().sort(),
+		]);
+	});
+
+	test("region ping points are https files, one per server region", () => {
+		for (const point of Object.values(REGION_PING_POINTS)) {
+			expect(new URL(point.target).protocol).toBe("https:");
+			expect(point.place.length).toBeGreaterThan(0);
+		}
+		expect(regionPingPoint("hk")?.target).toBe(REGION_PING_POINTS.HK.target);
+		expect(regionPingPoint("XX")).toBeNull();
+		expect(regionPingPoint("")).toBeNull();
 	});
 });

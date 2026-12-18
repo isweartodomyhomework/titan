@@ -13,9 +13,9 @@ export type PingReading =
 
 export type PingReadings = ReadonlyMap<string, PingReading>;
 
-/** A reading is trusted this long; then the next check measures again. */
-const FRESH_MS = 60_000;
-const RECHECK_MS = 15_000;
+/** A reading is trusted this long; then the next check measures again (~30 s, #942). */
+const FRESH_MS = 30_000;
+const RECHECK_MS = 5000;
 /** Two at a time: more would fight for the line and inflate each other. */
 const MAX_ACTIVE = 2;
 const CACHE_KEY = "hype:pings:v1";

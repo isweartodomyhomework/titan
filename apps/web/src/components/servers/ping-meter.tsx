@@ -42,10 +42,17 @@ export function PingBars({
 	);
 }
 
+/** Timed to the server's cloud region, not its own machine (#942). */
+const regionOf = (ping: RowPing): string | undefined =>
+	ping.state === "none" ? undefined : ping.regionPlace;
+
 /** What a reading says in words, for the tooltip and screen readers. */
 export function pingSentence(ping: RowPing): string {
+	const region = regionOf(ping);
 	if (ping.state === "ok") {
-		return `${ping.ms} ms from your connection`;
+		return region
+			? `About ${ping.ms} ms from your connection to the server's region, ${region}`
+			: `${ping.ms} ms from your connection`;
 	}
 	if (ping.state === "measuring") {
 		return "Timing your connection";
@@ -53,7 +60,7 @@ export function pingSentence(ping: RowPing): string {
 	if (ping.state === "failed") {
 		return "Could not time your connection to this server";
 	}
-	return "Ping unknown: this server has no ping point yet, so your browser cannot time it";
+	return "No ping point: your browser has nothing to time for this server";
 }
 
 /** The words in place of a number: no ping point, or a test that failed. */
@@ -63,8 +70,30 @@ function NoNumber({ ping }: { ping: RowPing }) {
 			aria-hidden="true"
 			className="whitespace-nowrap text-muted-foreground text-xs"
 		>
-			{ping.state === "failed" ? "Ping failed" : "Ping unknown"}
+			{ping.state === "failed" ? "Ping failed" : "No ping point"}
 		</span>
+	);
+}
+
+/** How an "ok" reading was made, for its tooltip. */
+function OkNote({ ping }: { ping: Extract<RowPing, { state: "ok" }> }) {
+	const info = gradeInfo(ping.grade);
+	const region = ping.regionPlace;
+	return (
+		<>
+			<p className="font-medium">
+				{info.label}: {region ? "about " : ""}
+				{ping.ms} ms from your connection
+			</p>
+			<p className="opacity-80">
+				{info.note}{" "}
+				{region
+					? `Timed from your browser to the server's region (${region}), because a browser cannot send the game's own ping. In game it is usually within a few ms of this.`
+					: "Timed from your browser to this server's machine."}{" "}
+				Middle of {PING_TRIES} tries, <RelativeTime date={ping.at} />
+				{ping.jitter > 0 ? `. Jitter ${ping.jitter} ms` : ""}.
+			</p>
+		</>
 	);
 }
 
@@ -98,13 +127,13 @@ export function PingMeter({
 					<span className="sr-only">{pingSentence(ping)}</span>
 				</TooltipTrigger>
 				<TooltipContent className="max-w-64 text-left leading-snug">
-					This server has no ping point yet, so your browser cannot time your
-					connection to it. No number is shown rather than a guess.
+					Neither this server nor its region has a ping point, so your browser
+					has nothing to time. No number is shown rather than a guess.
 				</TooltipContent>
 			</Tooltip>
 		);
 	}
-	const info = ping.state === "ok" ? gradeInfo(ping.grade) : null;
+	const region = regionOf(ping);
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -120,6 +149,11 @@ export function PingMeter({
 				<PingBars ping={ping} />
 				{ping.state === "ok" ? (
 					<span className="whitespace-nowrap">
+						{region ? (
+							<span aria-hidden="true" className="text-muted-foreground">
+								~
+							</span>
+						) : null}
 						<span className="font-semibold">{ping.ms}</span>
 						<span className="text-muted-foreground"> ms</span>
 					</span>
@@ -133,21 +167,12 @@ export function PingMeter({
 				<span className="sr-only">{pingSentence(ping)}</span>
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64 space-y-1 text-left leading-snug">
-				{ping.state === "ok" && info ? (
-					<>
-						<p className="font-medium">
-							{info.label}: {ping.ms} ms from your connection
-						</p>
-						<p className="opacity-80">
-							{info.note} Timed from your browser to this server's machine, best
-							of {PING_TRIES} tries, <RelativeTime date={ping.at} />
-							{ping.jitter > 0 ? `. Jitter ${ping.jitter} ms` : ""}.
-						</p>
-					</>
+				{ping.state === "ok" ? (
+					<OkNote ping={ping} />
 				) : (
 					<p>
 						{ping.state === "measuring"
-							? "Timing your connection to this server's machine."
+							? `Timing your connection to ${region ? `the server's region (${region})` : "this server's machine"}.`
 							: "Could not time your connection. A blocker or a strict network can stop the test."}
 					</p>
 				)}
