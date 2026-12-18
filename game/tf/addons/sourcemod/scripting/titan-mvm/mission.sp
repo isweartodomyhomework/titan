@@ -148,13 +148,16 @@ void Mission_GenerateMapData()
 	}
 
 	Mission_ReadPulled();
+	int noMap = 0;
+	char noMapExample[PLATFORM_MAX_PATH];
 	for (int i = 0; i < sizeof(g_sStockMissions); i++)
 	{
-		Mission_AddPopfile(g_sStockMissions[i][0]);
+		Mission_CountNoMap(Mission_AddPopfile(g_sStockMissions[i][0]), g_sStockMissions[i][0], noMap, noMapExample);
 	}
 	DirectoryListing dir = DirExists(POPULATION_PATH, true) ? OpenDirectory(POPULATION_PATH, true) : null;
 	if (dir == null)
 	{
+		Mission_LogNoMap(noMap, noMapExample);
 		return;
 	}
 	char file[PLATFORM_MAX_PATH];
@@ -165,10 +168,32 @@ void Mission_GenerateMapData()
 		if (type == FileType_File && len > 4 && StrContains(file, "mvm_", false) == 0 && StrEqual(file[len - 4], ".pop", false))
 		{
 			file[len - 4] = '\0';
-			Mission_AddPopfile(file);
+			Mission_CountNoMap(Mission_AddPopfile(file), file, noMap, noMapExample);
 		}
 	}
 	delete dir;
+	Mission_LogNoMap(noMap, noMapExample);
+}
+
+/** Counts a popfile that has no installed map; the first one is kept as the example. */
+void Mission_CountNoMap(bool added, const char[] popfile, int &noMap, char noMapExample[PLATFORM_MAX_PATH])
+{
+	if (!added && noMap++ == 0)
+	{
+		strcopy(noMapExample, sizeof(noMapExample), popfile);
+	}
+}
+
+/**
+ * One line for all popfiles whose map is not installed; they stay out of the menu and votes.
+ * A line per popfile filled the log on every load (1,020 names in a week on MvM, #714).
+ */
+void Mission_LogNoMap(int noMap, const char[] noMapExample)
+{
+	if (noMap > 0)
+	{
+		LogMessage("%d missions have no installed map and are left out, for example %s", noMap, noMapExample);
+	}
 }
 
 void Mission_AddMap(const char[] map)
@@ -205,11 +230,11 @@ int Mission_FindName(ArrayList list, const char[] name)
  * any case: mvm_TrainHouse_Expert.pop is for mvm_trainhouse. It keeps its own
  * spelling, since file names on Linux are case-sensitive.
  */
-void Mission_AddPopfile(const char[] popfile)
+bool Mission_AddPopfile(const char[] popfile)
 {
 	if (Mission_Pulled(popfile))
 	{
-		return;
+		return true;
 	}
 	int best = -1;
 	int bestLen = -1;
@@ -226,8 +251,7 @@ void Mission_AddPopfile(const char[] popfile)
 	}
 	if (best == -1)
 	{
-		LogMessage("No map found for %s", popfile);
-		return;
+		return false;
 	}
 	g_hMvmMaps.GetString(best, map, sizeof(map));
 	ArrayList list;
@@ -235,6 +259,7 @@ void Mission_AddPopfile(const char[] popfile)
 	{
 		list.PushString(popfile);
 	}
+	return true;
 }
 
 /** Reads PULLED_PATH: a popfile name per line, then `//` and why. */
