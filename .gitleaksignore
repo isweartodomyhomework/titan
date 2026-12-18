@@ -1,3 +1,5 @@
 # Known false alarms, one gitleaks fingerprint per line.
 # A made-up Idempotency-Key in a test, only on the branch wip/stopped-1215-webnav.
 ce48b4166a0d305523b6ee2fe38e631f54eb564f:apps/server/src/routes/me/nav-layout.routes.test.ts:generic-api-key:188
+# A made-up Idempotency-Key (a UUID) for a chat line in the launcher write-guard test (#804).
+b96b2ffa589a5a469d1a3432a333c5632570517c:apps/desktop/src/lib/write-guard.test.ts:generic-api-key:93
