@@ -168516,6 +168516,506 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/support/admin/tickets/assignees": {
+			"get": {
+				"operationId": "get_api_support_admin_tickets_assignees",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"avatar": {
+														"type": "string"
+													},
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"role": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"avatar",
+													"id",
+													"name",
+													"role"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"support"
+				],
+				"summary": "Staff members a ticket can be assigned to",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/support/admin/tickets/bulk": {
+			"post": {
+				"operationId": "post_api_support_admin_tickets_bulk",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"changed": {
+											"type": "array",
+											"items": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											}
+										},
+										"skipped": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"number": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"why": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"number",
+													"why"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"changed",
+										"skipped"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`BULK_SIZE`; `ASSIGNEE_NOT_STAFF`; `TAG_INVALID`",
+						"x-error-codes": [
+							"BULK_SIZE",
+							"ASSIGNEE_NOT_STAFF",
+							"TAG_INVALID"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"support"
+				],
+				"summary": "One staff action on many tickets (each checked and logged)",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"enum": [
+													"close",
+													"reopen",
+													"delete"
+												]
+											},
+											"filter": {
+												"description": "Every ticket the staff list filter matches",
+												"type": "object",
+												"properties": {
+													"q": {
+														"type": "string",
+														"maxLength": 100
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"needs-reply",
+															"waiting",
+															"closed",
+															"all",
+															"open"
+														]
+													}
+												}
+											},
+											"numbers": {
+												"description": "Ticket numbers",
+												"minItems": 1,
+												"maxItems": 500,
+												"type": "array",
+												"items": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												}
+											}
+										},
+										"required": [
+											"action"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"const": "assign"
+											},
+											"assigneeId": {
+												"anyOf": [
+													{
+														"type": "string",
+														"pattern": "^[a-f0-9]{24}$"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "null: nobody"
+											},
+											"filter": {
+												"description": "Every ticket the staff list filter matches",
+												"type": "object",
+												"properties": {
+													"q": {
+														"type": "string",
+														"maxLength": 100
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"needs-reply",
+															"waiting",
+															"closed",
+															"all",
+															"open"
+														]
+													}
+												}
+											},
+											"numbers": {
+												"description": "Ticket numbers",
+												"minItems": 1,
+												"maxItems": 500,
+												"type": "array",
+												"items": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												}
+											}
+										},
+										"required": [
+											"action",
+											"assigneeId"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"const": "priority"
+											},
+											"priority": {
+												"type": "string",
+												"enum": [
+													"low",
+													"normal",
+													"high",
+													"urgent"
+												]
+											},
+											"filter": {
+												"description": "Every ticket the staff list filter matches",
+												"type": "object",
+												"properties": {
+													"q": {
+														"type": "string",
+														"maxLength": 100
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"needs-reply",
+															"waiting",
+															"closed",
+															"all",
+															"open"
+														]
+													}
+												}
+											},
+											"numbers": {
+												"description": "Ticket numbers",
+												"minItems": 1,
+												"maxItems": 500,
+												"type": "array",
+												"items": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												}
+											}
+										},
+										"required": [
+											"action",
+											"priority"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"const": "status"
+											},
+											"status": {
+												"type": "string",
+												"enum": [
+													"needs-reply",
+													"waiting"
+												]
+											},
+											"filter": {
+												"description": "Every ticket the staff list filter matches",
+												"type": "object",
+												"properties": {
+													"q": {
+														"type": "string",
+														"maxLength": 100
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"needs-reply",
+															"waiting",
+															"closed",
+															"all",
+															"open"
+														]
+													}
+												}
+											},
+											"numbers": {
+												"description": "Ticket numbers",
+												"minItems": 1,
+												"maxItems": 500,
+												"type": "array",
+												"items": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												}
+											}
+										},
+										"required": [
+											"action",
+											"status"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"action": {
+												"type": "string",
+												"const": "tag"
+											},
+											"tag": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 32
+											},
+											"filter": {
+												"description": "Every ticket the staff list filter matches",
+												"type": "object",
+												"properties": {
+													"q": {
+														"type": "string",
+														"maxLength": 100
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"needs-reply",
+															"waiting",
+															"closed",
+															"all",
+															"open"
+														]
+													}
+												}
+											},
+											"numbers": {
+												"description": "Ticket numbers",
+												"minItems": 1,
+												"maxItems": 500,
+												"type": "array",
+												"items": {
+													"type": "integer",
+													"exclusiveMinimum": 0,
+													"maximum": 9007199254740991
+												}
+											}
+										},
+										"required": [
+											"action",
+											"tag"
+										]
+									}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/support/applications": {
 			"get": {
 				"operationId": "get_api_support_applications",
