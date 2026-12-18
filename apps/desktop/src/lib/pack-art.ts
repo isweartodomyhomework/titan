@@ -21,7 +21,7 @@ export const PACK_SHOTS: Record<string, number> = {
 	"maps-ma": 2,
 	"maps-mvm": 3,
 	"maps-payload": 3,
-	"maps-titan": 0,
+	"maps-titan": 3,
 	"maps-winter": 4,
 	"mode-deathrun": 3,
 	"mode-dodgeball": 3,

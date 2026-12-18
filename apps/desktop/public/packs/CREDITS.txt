@@ -9,8 +9,12 @@ core
   shots/4.webp: Titan site art, downloads_art_titan-content_village.webp
 
 maps-titan
-  cover.webp: Titan map library picture, cp_orange_transport_alpha3.webp
+  (plr_highertower and plr_2xhighertower_v2 are built on Valve's Hightower, so these are Hightower screenshots)
+  cover.webp: TF2 Wiki, File:Hightower.png (wiki.teamfortress.com/wiki/File:Hightower.png)
   logo.webp: Titan site art, titan-badge-black.png
+  shots/1.webp: TF2 Wiki, File:Hightower_screen_1.png (wiki.teamfortress.com/wiki/File:Hightower_screen_1.png)
+  shots/2.webp: TF2 Wiki, File:Hightower_Central_Tower.png (wiki.teamfortress.com/wiki/File:Hightower_Central_Tower.png)
+  shots/3.webp: TF2 Wiki, File:Hightower_cliffs.png (wiki.teamfortress.com/wiki/File:Hightower_cliffs.png)
 
 maps-cp
   cover.webp: TF2 Wiki, File:Snakewater_mid.jpg (wiki.teamfortress.com/wiki/File:Snakewater_mid.jpg)
