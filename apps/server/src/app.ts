@@ -53,6 +53,7 @@ import {
 	sessionMiddleware,
 	trustedOrigins,
 } from "./lib/http";
+import { reportLinkFailure } from "./lib/link-failure";
 import { REDACT_CONFIG, requestEvents } from "./lib/logging";
 import { httpMetrics, metricsRoute } from "./lib/metrics-routes";
 import {
@@ -276,6 +277,7 @@ export function createApp() {
 	// checks. It reads the client IP only from CLIENT_IP_HEADER, which is always
 	// overwritten here with the IP resolved from the trusted proxy chain.
 	app.on(["POST", "GET"], "/api/auth/*", async (c) => {
+		let userId: string | undefined;
 		// Scoped (in-game MOTD) sessions may not link accounts or change anything,
 		// and are never refreshed (hard 2 h lifetime from creation, §9.5).
 		if (c.req.header("cookie")) {
@@ -283,6 +285,7 @@ export function createApp() {
 				headers: c.req.raw.headers,
 				query: { disableRefresh: true },
 			});
+			userId = result?.user.id;
 			const scope = (result?.session as { scope?: string | null } | undefined)
 				?.scope;
 			if (scope === MOTD_SCOPE && result) {
@@ -306,7 +309,11 @@ export function createApp() {
 		}
 		const headers = new Headers(c.req.raw.headers);
 		headers.set(CLIENT_IP_HEADER, getClientIp(c));
-		return auth.handler(new Request(c.req.raw, { headers }));
+		const response = await auth.handler(new Request(c.req.raw, { headers }));
+		// A failed Discord/GitHub link only shows up as `?error=` on the
+		// redirect back to the site; log its code so it can be traced (#786).
+		reportLinkFailure(c.req.path, response, userId);
+		return response;
 	});
 
 	app.use("/api/*", noStoreByDefault);

@@ -105,6 +105,9 @@ export const isBlockedAuthPath = (
 	return null;
 };
 
+/** Lifetime of the server-side OAuth state row in Better Auth (10 minutes). */
+export const OAUTH_STATE_MAX_AGE_SECONDS = 600;
+
 /** Providers a player can link to their Steam account (never to sign in). */
 export const LINKED_PROVIDERS = ["discord", "github"] as const;
 export type LinkedProvider = (typeof LINKED_PROVIDERS)[number];
@@ -250,6 +253,14 @@ export function createAuth(
 		},
 		advanced: {
 			cookiePrefix: "hype",
+			cookies: {
+				// The browser half of a Discord/GitHub link's OAuth state. Better
+				// Auth gives it 5 minutes but keeps the server half 10, so a player
+				// who signs in to Discord or answers a 2FA prompt before
+				// authorizing came back to `state_mismatch` (#786). Same 10 minutes
+				// on both halves; the cookie still binds the link to this browser.
+				state: { attributes: { maxAge: OAUTH_STATE_MAX_AGE_SECONDS } },
+			},
 			// Explicit, so the origin/CSRF check also runs under NODE_ENV=test
 			// (Better Auth skips it in tests by default) and the suites exercise
 			// what production does (auth-origin.test.ts).

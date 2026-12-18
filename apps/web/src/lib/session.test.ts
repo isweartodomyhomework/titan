@@ -18,7 +18,28 @@ const AUTH_SOURCE = readFileSync(
 	"utf8"
 );
 const COOKIE_PREFIX_RE = /cookiePrefix:\s*"([^"]+)"/;
-const COOKIE_OVERRIDE_RE = /\bcookies\s*:/;
+const COOKIES_START_RE = /\bcookies\s*:\s*\{/;
+const COOKIE_NAME_RE = /\bname\s*:/;
+
+/** The `cookies: { ... }` block of the auth config, or "" when it has none. */
+function cookiesBlock(source: string): string {
+	const start = source.search(COOKIES_START_RE);
+	if (start < 0) {
+		return "";
+	}
+	let depth = 0;
+	for (let i = source.indexOf("{", start); i < source.length; i += 1) {
+		if (source[i] === "{") {
+			depth += 1;
+		} else if (source[i] === "}") {
+			depth -= 1;
+			if (depth === 0) {
+				return source.slice(start, i + 1);
+			}
+		}
+	}
+	return source.slice(start);
+}
 
 const jar = new Map<string, string>();
 const viewerCalls: string[] = [];
@@ -74,7 +95,8 @@ describe("the session cookie names match the auth package", () => {
 		expect(AUTH_SOURCE.match(new RegExp(COOKIE_PREFIX_RE, "g"))).toHaveLength(
 			1
 		);
-		expect(COOKIE_OVERRIDE_RE.test(AUTH_SOURCE)).toBe(false);
+		// Attribute overrides (the OAuth state cookie's lifetime, #786) are fine.
+		expect(COOKIE_NAME_RE.test(cookiesBlock(AUTH_SOURCE))).toBe(false);
 	});
 
 	test("both the http and the https name are covered, and nothing else", () => {

@@ -31,6 +31,8 @@ import { authClient } from "@/lib/auth-client";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { linkErrorMessage } from "./link-errors";
+
 const KEY = ["core", "connections"] as const;
 const PAGE = "/settings/connections";
 
@@ -53,12 +55,6 @@ const UNLINK_NOTES: Record<LinkedAccountProvider, string> = {
 		"The Discord bot stops knowing your titan.tf account and your /sharing choice is removed. You can connect again at any time.",
 	github:
 		"Your GitHub login leaves your profile and the Contributor badge is removed. You can connect again at any time.",
-};
-
-/** Better Auth sends the OAuth callback back here with `?error=` when linking fails. */
-const LINK_ERRORS: Record<string, string> = {
-	account_already_linked_to_different_user:
-		"That account is already linked to another titan.tf player.",
 };
 
 /** Layout only: a Steam account with Discord and GitHub linked. Never shown. */
@@ -91,10 +87,9 @@ function useLinkErrorToast() {
 		if (!code) {
 			return;
 		}
-		toast.error(
-			LINK_ERRORS[code] ?? "Linking didn't finish. Please try again."
-		);
+		toast.error(linkErrorMessage(code));
 		params.delete("error");
+		params.delete("error_description");
 		const rest = params.toString();
 		window.history.replaceState(null, "", rest ? `${PAGE}?${rest}` : PAGE);
 	}, []);
