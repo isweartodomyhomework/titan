@@ -2,9 +2,10 @@
  * The sidebar's page list (issue #569): in the player's order with hidden
  * items left out, and a right-click menu per item (Hide, Move up, Move down,
  * Customise sidebar). Customise mode itself is sidebar-customise.tsx.
+ * A main tab's pages (Community: Stats, Chat, Maps, Events, #742) show
+ * under it while it or one of them is open; they move and hide with it.
  */
 import { cn } from "cn";
-import type { LucideIcon } from "lucide-react";
 
 import { navMenuItems } from "../lib/element-menus";
 import { moveBy, sectionItems, setHidden } from "../lib/nav-layout";
@@ -15,13 +16,49 @@ import {
 	useCustomising,
 	useNavLayout,
 } from "../lib/nav-layout-store";
+import { activeNav, type NavItem } from "../lib/sidebar-items";
+import { openSitePage } from "../lib/site-pages";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { SidebarCustomise } from "./sidebar-customise";
 
-export interface NavItem {
-	icon: LucideIcon;
-	id: string;
-	label: string;
+export type { NavItem } from "../lib/sidebar-items";
+
+const ROW =
+	"ln-nav-row flex min-w-0 shrink-0 items-center gap-3 rounded-full text-left transition-colors";
+const IDLE =
+	"text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground";
+const LIT = "bg-foreground/[0.06] font-semibold text-foreground";
+
+/** A page under a main tab: a step in and a size down from the list. */
+function ChildRow({
+	item,
+	lit,
+	onGo,
+	rail,
+}: {
+	item: NavItem;
+	lit: boolean;
+	onGo: () => void;
+	rail: boolean;
+}) {
+	return (
+		<button
+			aria-current={lit ? "page" : undefined}
+			className={cn(
+				ROW,
+				"h-9 text-sm",
+				rail ? "w-11 justify-center" : "ml-4 px-4",
+				lit ? LIT : IDLE
+			)}
+			data-tip-side={rail ? "right" : undefined}
+			onClick={onGo}
+			title={rail ? item.label : undefined}
+			type="button"
+		>
+			<item.icon className="size-4 shrink-0" />
+			<span className={rail ? "sr-only" : "truncate"}>{item.label}</span>
+		</button>
+	);
 }
 
 export function SidebarNav({
@@ -30,6 +67,7 @@ export function SidebarNav({
 	onGo,
 	rail = false,
 }: {
+	/** The address: `home`, `chat`, `site/leaderboards/seasons`. */
 	current: string;
 	items: readonly NavItem[];
 	onGo: (id: string) => void;
@@ -39,21 +77,26 @@ export function SidebarNav({
 	const layout = useNavLayout();
 	const customising = useCustomising();
 	const menuFor = useContextMenu();
+	const active = activeNav(items, current);
+	// The open item can't be hidden while it is open.
+	const open = active.top ?? current;
 	if (customising) {
-		return <SidebarCustomise current={current} items={items} />;
+		return <SidebarCustomise current={open} items={items} />;
 	}
 
 	const defaults = sidebarDefaults(items.map((item) => item.id));
 	const byId = new Map(items.map((item) => [item.id, item]));
-	const shown = sectionItems(defaults, layout, current).filter(
+	const shown = sectionItems(defaults, layout, open).filter(
 		(item) => !item.hidden
 	);
 	const move = (id: string, delta: -1 | 1) => {
-		const next = moveBy(layout, defaults, id, delta, current);
+		const next = moveBy(layout, defaults, id, delta, open);
 		if (next && next !== layout) {
 			saveNavLayout(next);
 		}
 	};
+	const go = (item: NavItem) =>
+		item.site ? openSitePage(item.site) : onGo(item.id);
 
 	return (
 		<nav
@@ -74,33 +117,45 @@ export function SidebarNav({
 						{
 							customise: () => setCustomising(true),
 							hide: () =>
-								saveNavLayout(
-									setHidden(layout, defaults, item.id, true, current)
-								),
+								saveNavLayout(setHidden(layout, defaults, item.id, true, open)),
 							move: (delta) => move(item.id, delta),
 						}
 					);
+				const isOpen = active.top === item.id;
+				const here = isOpen && !active.child;
 				return (
-					<button
-						aria-current={current === item.id ? "page" : undefined}
-						className={cn(
-							"ln-nav-row flex h-10 min-w-0 shrink-0 items-center gap-3 rounded-full text-left text-[15px] transition-colors",
-							rail ? "w-11 justify-center" : "px-4",
-							current === item.id
-								? "bg-foreground/[0.06] font-semibold text-foreground"
-								: "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
-						)}
-						data-tip-side={rail ? "right" : undefined}
-						key={item.id}
-						onClick={() => onGo(item.id)}
-						onContextMenu={menuFor(menuItems, nav.label)}
-						onKeyDown={menuKeys(menuItems)}
-						title={rail ? nav.label : undefined}
-						type="button"
-					>
-						<nav.icon className="size-[18px] shrink-0" />
-						<span className={rail ? "sr-only" : "truncate"}>{nav.label}</span>
-					</button>
+					<div className="contents" key={item.id}>
+						<button
+							aria-current={here ? "page" : undefined}
+							className={cn(
+								ROW,
+								"h-10 text-[15px]",
+								rail ? "w-11 justify-center" : "px-4",
+								here ? LIT : IDLE,
+								isOpen && !here && "text-foreground"
+							)}
+							data-tip-side={rail ? "right" : undefined}
+							onClick={() => go(nav)}
+							onContextMenu={menuFor(menuItems, nav.label)}
+							onKeyDown={menuKeys(menuItems)}
+							title={rail ? nav.label : undefined}
+							type="button"
+						>
+							<nav.icon className="size-[18px] shrink-0" />
+							<span className={rail ? "sr-only" : "truncate"}>{nav.label}</span>
+						</button>
+						{isOpen && nav.children
+							? nav.children.map((child) => (
+									<ChildRow
+										item={child}
+										key={child.id}
+										lit={active.child === child.id}
+										onGo={() => go(child)}
+										rail={rail}
+									/>
+								))
+							: null}
+					</div>
 				);
 			})}
 		</nav>

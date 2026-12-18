@@ -11,7 +11,7 @@ import {
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
 
-import type { NavEntry, NavItem, NavVisibility } from "./nav-types";
+import type { NavChild, NavEntry, NavItem, NavVisibility } from "./nav-types";
 
 /**
  * Whether a nav entry is visible to this viewer (`null` when signed out) with
@@ -40,6 +40,20 @@ export const isNavVisible = (
 	return !item.auth || Boolean(viewer);
 };
 
+/** True on the child's own pages and on the visible pages under it. */
+export const isChildOpen = (
+	child: NavChild,
+	pathname: string,
+	viewer: { role?: string | null } | null | undefined,
+	flags?: FeatureFlags & Partial<FeatureSwitches>
+): boolean =>
+	isNavVisible(child, viewer, flags) &&
+	(isActivePath(pathname, child.href) ||
+		(child.pages ?? []).some(
+			(page) =>
+				isNavVisible(page, viewer, flags) && isActivePath(pathname, page.href)
+		));
+
 /** True on the entry's own pages, its visible sub-pages included. */
 export const isInSection = (
 	item: NavItem,
@@ -48,9 +62,8 @@ export const isInSection = (
 	flags?: FeatureFlags & Partial<FeatureSwitches>
 ): boolean =>
 	isActivePath(pathname, item.href) ||
-	(item.children ?? []).some(
-		(child) =>
-			isNavVisible(child, viewer, flags) && isActivePath(pathname, child.href)
+	(item.children ?? []).some((child) =>
+		isChildOpen(child, pathname, viewer, flags)
 	);
 
 /** Entries that are app routes (no external links). */

@@ -1,9 +1,9 @@
 import { DOCS_URL } from "@/components/core/docs-link";
 
 /**
- * Every page without a place in the rail (config/nav.ts keeps the sections
- * there, each with its pages under it, and main-tabs.ts the Community, Stats
- * and Market tabs with theirs): account, help, titan itself and legal.
+ * Every page without a place in the rail (config/nav.ts keeps its rows
+ * there, each with its pages under it, and main-tabs.ts the Community and
+ * Market tabs with theirs): account, help, titan itself and legal.
  * Signed in they are submenus of the account menu (sections of the account
  * sheet on a phone), signed out the same submenus open from "Explore" at the
  * foot of the rail and the drawer (account-links.tsx, which resolves them
@@ -65,12 +65,19 @@ export const ACCOUNT_MENU_HREFS: {
 ];
 
 /**
+ * Studio has a row of its own in the account menu ("Explore" signed out),
+ * out of the rail since #742 (studio-row.tsx).
+ */
+export const STUDIO_HREF = "/sfm";
+
+/**
  * Rows that live in the account menu instead of the rail: the account menu's
- * pages and their section roots (Settings, Support, Rules) plus Admin, which
- * the account menu shows to moderators.
+ * pages and their section roots (Settings, Support, Rules), Studio, and
+ * Admin, which the account menu shows to moderators.
  */
 export const ACCOUNT_MENU_ROWS = new Set<string>([
 	...ACCOUNT_MENU_HREFS.flatMap((menu) => menu.hrefs),
 	"/settings",
+	STUDIO_HREF,
 	"/admin",
 ]);

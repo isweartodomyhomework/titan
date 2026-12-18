@@ -207,7 +207,7 @@ export function App() {
 				data-caption={caption}
 			>
 				<div className="flex min-h-0 flex-1">
-					<Sidebar caption={caption} onNavigate={go} page={page} />
+					<Sidebar caption={caption} item={item} onNavigate={go} page={page} />
 					<div
 						className={cn(
 							"relative flex min-w-0 flex-1 flex-col",

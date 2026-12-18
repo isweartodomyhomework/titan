@@ -11,10 +11,10 @@ import {
 	ZapIcon,
 } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
 import { ClassSilhouette } from "@/components/core/class-avatar";
-import { RingingBell, useRises } from "@/components/core/micro/ringing-bell";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
 import type { NavItem } from "@/config/nav-types";
@@ -35,11 +35,6 @@ interface Tab {
 
 const HOME: Tab = { href: "/", icon: HouseIcon, title: "Home" };
 const SEARCH: Tab = { href: "/search", icon: SearchIcon, title: "Search" };
-const ALERTS: Tab = {
-	href: "/notifications",
-	icon: BellIcon,
-	title: "Notifications",
-};
 
 /**
  * The menu's rows that carry a "New" badge: the menu button carries a dot
@@ -110,33 +105,21 @@ function SignedOutSlot({ pending }: { pending: boolean }) {
 	);
 }
 
-/** The bell: it rings and its dot pops when a notification arrives. */
-function AlertsGlyph({ active, unread }: { active: boolean; unread: number }) {
-	const rises = useRises(unread);
-	return (
-		<span className="relative">
-			<RingingBell
-				className={cn(
-					"size-6",
-					active ? "text-foreground" : "text-foreground/75"
-				)}
-				strokeWidth={active ? 2.4 : 1.8}
-				unread={unread}
-			/>
-			{unread > 0 ? (
-				<span
-					aria-hidden="true"
-					className={cn(
-						"badge-pop absolute -top-1 -right-1.5 size-2.5 rounded-full bg-brand ring-2",
-						active ? "ring-background" : "ring-muted"
-					)}
-					data-pop={rises > 0 ? "" : undefined}
-					key={rises}
-				/>
-			) : null}
-		</span>
-	);
-}
+// The bell opens its list as a drawer: the dialog and the list load only for
+// a signed-in viewer, never with the shell everyone loads. Until then the
+// same bell holds the slot.
+const PhoneBell = dynamic(
+	() => import("./phone-bell").then((m) => m.PhoneBell),
+	{
+		loading: () => (
+			<span aria-hidden="true" className={ITEM}>
+				<span className={PILL}>
+					<BellIcon className="size-6 text-foreground/75" strokeWidth={1.8} />
+				</span>
+			</span>
+		),
+	}
+);
 
 /**
  * The phone's only navigation bar (below `md`): there is no header. It floats
@@ -144,8 +127,9 @@ function AlertsGlyph({ active, unread }: { active: boolean; unread: number }) {
  * Servers is the raised lightning button in the middle, like the centre
  * button on jiaweing.com: a solid ink circle that stands out of the bar, cut
  * out from it by a ring of page colour. Two equal halves sit beside it.
- * Signed in: Home and Search, then Notifications and the avatar, which opens
- * the drawer with the full menu, the wallet and the account. Signed out:
+ * Signed in: Home and Search, then the bell (its list opens as a drawer from
+ * the bottom, phone-bell.tsx) right beside the avatar, which opens the
+ * drawer with the full menu, the wallet and the account. Signed out:
  * Home and Search, then the menu and a Steam sign-in button of the same size
  * in the avatar's place, so the bar stays symmetrical. The raised button is
  * always there, as the rail's Play is: with no game server listed /servers
@@ -178,18 +162,14 @@ export function BottomTabs() {
 				key={tab.href}
 			>
 				<span className={cn(PILL, active && "bg-background")}>
-					{tab === ALERTS ? (
-						<AlertsGlyph active={active} unread={unread} />
-					) : (
-						<tab.icon
-							aria-hidden="true"
-							className={cn(
-								"size-6",
-								active ? "text-foreground" : "text-foreground/75"
-							)}
-							strokeWidth={active ? 2.4 : 1.8}
-						/>
-					)}
+					<tab.icon
+						aria-hidden="true"
+						className={cn(
+							"size-6",
+							active ? "text-foreground" : "text-foreground/75"
+						)}
+						strokeWidth={active ? 2.4 : 1.8}
+					/>
 				</span>
 			</IntentLink>
 		);
@@ -213,7 +193,14 @@ export function BottomTabs() {
 				{/* The room the raised Servers button takes in the middle. */}
 				<div aria-hidden="true" className="w-[4.75rem] shrink-0" />
 				<div className="flex min-w-0 flex-1 items-center">
-					{me ? renderTab(ALERTS) : null}
+					{me ? (
+						<PhoneBell
+							active={!openMobile && isActivePath(pathname, "/notifications")}
+							item={ITEM}
+							pill={PILL}
+							unread={unread}
+						/>
+					) : null}
 					<button
 						aria-expanded={openMobile}
 						aria-label={me ? "Menu and account" : "Menu"}

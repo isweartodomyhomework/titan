@@ -1,17 +1,7 @@
 import { cn } from "cn";
-import {
-	CrosshairIcon,
-	DownloadIcon,
-	FolderOpenIcon,
-	HomeIcon,
-	MessagesSquareIcon,
-	NewspaperIcon,
-	ServerIcon,
-	SettingsIcon,
-	UserIcon,
-} from "lucide-react";
 
 import { useCustomising } from "../lib/nav-layout-store";
+import { SIDEBAR_ITEMS } from "../lib/sidebar-items";
 import { SIDEBAR_RAIL } from "../lib/sidebar-width";
 import { isTauri } from "../lib/tauri";
 import type { CaptionMode } from "../lib/types";
@@ -22,22 +12,23 @@ import { SidebarAccount } from "./sidebar-account";
 import { SidebarNav } from "./sidebar-nav";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 
+/** The launcher's own pages; the sidebar's list is lib/sidebar-items.ts. */
 export const PAGES = [
-	{ icon: HomeIcon, id: "home", label: "Home" },
-	{ icon: NewspaperIcon, id: "feed", label: "Feed" },
-	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
-	{ icon: CrosshairIcon, id: "huds", label: "HUDs" },
-	{ icon: FolderOpenIcon, id: "custom", label: "Installations" },
-	{ icon: ServerIcon, id: "servers", label: "Servers" },
-	{ icon: MessagesSquareIcon, id: "chat", label: "Chat" },
-	{ icon: UserIcon, id: "account", label: "Account" },
-	{ icon: SettingsIcon, id: "settings", label: "Settings" },
+	"home",
+	"feed",
+	"downloads",
+	"huds",
+	"custom",
+	"servers",
+	"chat",
+	"account",
+	"settings",
 ] as const;
-/** `site`: any other titan.tf page (`site/u/<steamId>`), not in the list. */
-export type PageId = (typeof PAGES)[number]["id"] | "site";
+/** `site`: a titan.tf page (`site/forum`, `site/u/<steamId>`). */
+export type PageId = (typeof PAGES)[number] | "site";
 
 export const isPage = (id: string): id is PageId =>
-	id === "site" || PAGES.some((p) => p.id === id);
+	id === "site" || PAGES.some((p) => p === id);
 
 const SIDEBAR_ID = "app-sidebar";
 
@@ -61,10 +52,13 @@ const SIDEBAR_TOP: Record<CaptionMode, string> = {
  */
 export function Sidebar({
 	caption,
+	item,
 	onNavigate,
 	page,
 }: {
 	caption: CaptionMode;
+	/** The page's own part of the address: `forum` in `site/forum`. */
+	item: string | null;
 	onNavigate: (id: string) => void;
 	page: PageId;
 }) {
@@ -99,7 +93,12 @@ export function Sidebar({
 					</div>
 				)}
 			</div>
-			<SidebarNav current={page} items={PAGES} onGo={onNavigate} rail={rail} />
+			<SidebarNav
+				current={item ? `${page}/${item}` : page}
+				items={SIDEBAR_ITEMS}
+				onGo={onNavigate}
+				rail={rail}
+			/>
 			<div
 				className={cn("space-y-3 p-4", rail ? "px-3" : "@max-[14.5rem]:px-3")}
 			>

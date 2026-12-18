@@ -9,6 +9,7 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "cn";
 import {
+	ClapperboardIcon,
 	LogOutIcon,
 	type LucideIcon,
 	PaletteIcon,
@@ -250,6 +251,12 @@ export function AccountMenu({
 					},
 				]
 			: []),
+		// Studio moved off the sidebar into this menu, as on titan.tf (#742).
+		{
+			icon: ClapperboardIcon,
+			label: "Studio",
+			open: () => openSitePage("/sfm"),
+		},
 		{ icon: SettingsIcon, label: "Settings", open: onOpenSettings },
 	];
 	const Menu = phone ? AccountSheet : AccountDropdown;

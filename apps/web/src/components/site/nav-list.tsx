@@ -10,9 +10,8 @@ import {
 	SearchIcon,
 	SlidersHorizontalIcon,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { Fragment, useId, useState } from "react";
+import { useId, useState } from "react";
 import { MAIN_TABS } from "@/config/main-tabs";
 import {
 	isActivePath,
@@ -21,7 +20,6 @@ import {
 	moreNavGroups,
 	type NavEntry,
 } from "@/config/nav";
-import { sectionHeadings } from "@/config/nav-sections";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { openCustomise } from "@/hooks/use-nav-layout";
@@ -30,23 +28,8 @@ import { usePrimaryNav } from "@/hooks/use-primary-nav";
 import { CommandMenu } from "./command-menu";
 import { IntentLink } from "./intent-link";
 import { Children } from "./nav-children";
-import {
-	FOCUS,
-	ICON_BOX,
-	label,
-	type Mode,
-	order,
-	QuietCount,
-	RowIcon,
-} from "./nav-row";
+import { FOCUS, ICON_BOX, label, type Mode, order, RowIcon } from "./nav-row";
 import { NewBadge } from "./new-badge";
-
-// Only signed-in rails carry the bell popover, so its code (the popover
-// primitives) stays out of the shell everyone loads.
-const RailNotifications = dynamic(
-	() => import("./rail-notifications").then((m) => m.RailNotifications),
-	{ loading: () => <div aria-hidden="true" className="h-12" /> }
-);
 
 /**
  * The closed rail has no room for the word "New": a dot on the row's icon,
@@ -90,7 +73,6 @@ function Row({
 	onNavigate,
 	pathname,
 	small = false,
-	badge,
 	viewer,
 }: {
 	index: number;
@@ -99,7 +81,6 @@ function Row({
 	onNavigate?: () => void;
 	pathname: string;
 	small?: boolean;
-	badge?: number;
 	viewer: { role?: string | null } | null;
 }) {
 	const flags = useFlags();
@@ -120,12 +101,10 @@ function Row({
 				: "gap-4 p-3 text-[19px] leading-6"
 		);
 	}
-	const icon = (active: boolean, count?: number) => {
+	const icon = (active: boolean) => {
 		const glyph = (
 			<RowIcon
 				active={active}
-				badge={count}
-				bell={item.href === "/notifications"}
 				icon={item.icon}
 				mark={rail ? newDot(item) : undefined}
 				small={small}
@@ -151,9 +130,13 @@ function Row({
 			</li>
 		);
 	}
-	const children = (item.children ?? []).filter((child) =>
-		isNavVisible(child, viewer, flags)
-	);
+	const visible = (child: { href: string }) =>
+		isNavVisible(child, viewer, flags);
+	const children = (item.children ?? [])
+		.filter(visible)
+		.map((child) =>
+			child.pages ? { ...child, pages: child.pages.filter(visible) } : child
+		);
 	const inSection = isInSection(item, pathname, viewer, flags);
 	const exact = pathname === item.href;
 	return (
@@ -171,9 +154,8 @@ function Row({
 				style={rail ? order(index) : undefined}
 				title={item.title}
 			>
-				{icon(inSection, badge)}
+				{icon(inSection)}
 				<span className={label(mode)}>{item.title}</span>
-				<QuietCount count={badge} rail={rail} />
 				{newWord(item, rail)}
 			</IntentLink>
 			{inSection && children.length > 0 ? (
@@ -193,11 +175,12 @@ function Row({
 const HOME: NavEntry = { href: "/", icon: HouseIcon, title: "Home" };
 
 /**
- * The site navigation: Home, Search, the main tabs (Community, Stats,
- * Market), then the bell and the sections under their names. Every
- * other page lives in the account menu ("Explore" signed out); "More" only
- * shows while the catalog still leaves pages for it. Its links are always in
- * the document (hidden while closed), so crawlers still reach every page.
+ * The site navigation: Home, Search, the main tabs (Community, Market), then
+ * one short list of rows with no section names (#742). The bell sits beside
+ * the account button (rail-account.tsx) and every other page lives in the
+ * account menu ("Explore" signed out); "More" only shows while the catalog
+ * still leaves pages for it. Its links are always in the document (hidden
+ * while closed), so crawlers still reach every page.
  */
 export function NavList({
 	mode,
@@ -236,8 +219,6 @@ export function NavList({
 		.filter((group) => group.items.length > 0);
 	// Home, Search and the main tabs come first, so the rows after them move on.
 	const place = (index: number) => index + 2 + MAIN_TABS.length;
-	// Section names while the player's order keeps each section together.
-	const headings = sectionHeadings(primary.map((item) => item.href));
 	// "More" and what it holds come in after the first-level rows.
 	const after = place(primary.length);
 
@@ -288,47 +269,15 @@ export function NavList({
 					/>
 				))}
 				{primary.map((item, index) => (
-					<Fragment key={item.href}>
-						{headings.has(index) ? (
-							<li>
-								<h2
-									className={cn(
-										"pt-3 pb-0.5 font-bold font-display text-[12px] text-muted-foreground uppercase tracking-[0.1em]",
-										mode === "rail" ? "rail-label px-3.5" : "px-4"
-									)}
-									style={mode === "rail" ? order(place(index)) : undefined}
-								>
-									{headings.get(index)}
-								</h2>
-							</li>
-						) : null}
-						{/* Desktop: the bell opens a popover; the phone drawer links to the page. */}
-						{mode === "rail" && me && item.href === "/notifications" ? (
-							<li>
-								<RailNotifications
-									icon={item.icon}
-									index={place(index)}
-									pathname={pathname}
-									title={item.title}
-									unread={me.unreadNotifications}
-								/>
-							</li>
-						) : (
-							<Row
-								badge={
-									item.href === "/notifications"
-										? me?.unreadNotifications
-										: undefined
-								}
-								index={place(index)}
-								item={item}
-								mode={mode}
-								onNavigate={onNavigate}
-								pathname={pathname}
-								viewer={viewer}
-							/>
-						)}
-					</Fragment>
+					<Row
+						index={place(index)}
+						item={item}
+						key={item.href}
+						mode={mode}
+						onNavigate={onNavigate}
+						pathname={pathname}
+						viewer={viewer}
+					/>
 				))}
 				{mode === "drawer" ? (
 					<li>

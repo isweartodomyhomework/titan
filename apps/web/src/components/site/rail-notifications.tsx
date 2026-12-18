@@ -31,9 +31,11 @@ const NotificationsPanel = dynamic(
 );
 
 /**
- * The rail's Notifications row: a button that opens the latest notifications
- * right beside the closed rail, top aligned with the row, with a link to the
- * full page. The rail stays closed while it is open (`useRailAnchor`).
+ * The rail's bell, right above the account button (rail-account.tsx): a
+ * button that opens the latest notifications right beside the closed rail,
+ * top aligned with the row, with a link to the full page. The rail stays
+ * closed while it is open (`useRailAnchor`). Its word is the size of the
+ * account row's name, so it reads as part of the account block, not a page.
  */
 export function RailNotifications({
 	icon,
@@ -56,7 +58,7 @@ export function RailNotifications({
 			<PopoverTrigger
 				aria-label={bellLabel(unread)}
 				className={cn(
-					"rail-row h-12 text-[19px] leading-6",
+					"rail-row h-12 w-full text-[15px] leading-6",
 					FOCUS,
 					active && "font-bold"
 				)}

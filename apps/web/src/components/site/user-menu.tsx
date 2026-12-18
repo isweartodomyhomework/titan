@@ -53,6 +53,7 @@ import {
 import { BalanceTiles } from "./balances";
 import { useSetAccent } from "./look-sync";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
+import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSubmenu } from "./theme-options";
 
 /** A gap between the menu's groups: space, not a rule. */
@@ -249,9 +250,11 @@ function AccountDropdown({
 						</DropdownMenuItem>
 					) : null}
 				</DropdownMenuGroup>
-				{/* Community, Stats and Market are main tabs of the rail now (#742). */}
+				{/* Community and Market are main tabs of the rail now, and Studio
+				    sits here (#742). */}
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
+					<StudioMenuItem rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 					<AccountSubmenus only={["help", "titan", "legal"]} viewer={me.user} />
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator className={GAP} />
@@ -338,16 +341,21 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					<Levels className="mt-1.5 px-1.5" me={me} />
 					<BalanceTiles balances={me.balances} className="mt-2" />
 				</div>
-				{hasRole(me.user.role, "mod") ? (
-					<div className="rounded-2xl bg-muted/70 p-1">
+				<div className="rounded-2xl bg-muted/70 p-1">
+					<StudioSheetLink
+						className={SHEET_ROW}
+						onNavigate={close}
+						tileClassName={MENU_TILE}
+					/>
+					{hasRole(me.user.role, "mod") ? (
 						<Link className={SHEET_ROW} href="/admin" onClick={close}>
 							<span className={MENU_TILE}>
 								<ShieldIcon />
 							</span>
 							Admin console
 						</Link>
-					</div>
-				) : null}
+					) : null}
+				</div>
 				<AccountSections onNavigate={close} viewer={me.user} />
 				<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
 					<div className="flex items-center justify-between gap-2">

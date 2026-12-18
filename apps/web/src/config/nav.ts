@@ -1,13 +1,13 @@
 import { ACCOUNT_MENU_ROWS } from "./account-menu";
 import { MAIN_TAB_HREFS } from "./main-tabs";
 import { navGroups } from "./nav-groups";
-import { NAV_SECTIONS } from "./nav-sections";
 import type { NavEntry, NavGroup, NavItem } from "./nav-types";
 
 export { navGroups } from "./nav-groups";
 export {
 	internalItems,
 	isActivePath,
+	isChildOpen,
 	isInSection,
 	isNavVisible,
 } from "./nav-rules";
@@ -30,18 +30,31 @@ export type {
 export const PLAY_HREF = "/servers";
 
 /**
- * The rail's first level after the main tabs, in this order: the bell and the
- * social rows, then play, items and create (NAV_SECTIONS, one heading each).
- * Guilds only shows while the API serves guilds. Home, Search and the main
- * tabs (Community, Stats, Market: main-tabs.ts) come first (nav-list.tsx),
- * and every other page sits in the account menu ("Explore" signed out), so
- * "More" is empty and gone. Each href is an item of `navGroups`. No
- * "/servers": the rail's blue Play button and the phone's lightning button
- * open the server list (rail-play.tsx, bottom-tabs.tsx).
+ * The rail's first level after the main tabs (#742, revised 18 Dec): one
+ * short list, most used first, with no section names or dividers. Guilds
+ * only shows while the API serves guilds. Home, Search and the main tabs
+ * (Community and Market: main-tabs.ts; Stats, Chat, Maps and Events sit
+ * under Community) come first (nav-list.tsx). The bell sits beside the
+ * account button (rail-account.tsx, the phone bar), Studio in the account
+ * menu, and every other page there too ("Explore" signed out), so "More" is
+ * empty and gone. Each href is an item of `navGroups`. No "/servers": the
+ * rail's blue Play button and the phone's lightning button open the server
+ * list (rail-play.tsx, bottom-tabs.tsx). The player can hide and move each
+ * row (Customise); a row that moved out of this list drops out of their
+ * saved order by itself (arrangeSection keeps known rows only).
  */
-export const PRIMARY_NAV_HREFS: readonly string[] = NAV_SECTIONS.flatMap(
-	(section) => section.hrefs
-);
+export const PRIMARY_NAV_HREFS: readonly string[] = [
+	"/guilds",
+	"/arcade",
+	"/contracts",
+	"/battlepass",
+	"/inventory",
+	"/shop",
+	"/trading",
+	"/plus",
+	"/workshop",
+	"/downloads",
+];
 
 /**
  * Home, then Search, have their own place at the top of the rail and the
@@ -73,11 +86,14 @@ const MORE_TITLES: Record<string, string> = {
  */
 const RAIL_HIDDEN = new Set<string>(["/dailies", "/rebirth"]);
 
+/** Notifications has its own button: the bell beside the account (#742). */
+const BELL_HREF = "/notifications";
+
 /**
  * The groups of the "More" section: every entry that is not first level,
  * except the server list (Play leads there; its Random join is a button on
  * that page), the main tabs and their pages, the pages of the account menu ("Explore" signed
- * out), Dailies and Rebirth. Today that leaves nothing, so the rail shows no "More";
+ * out), the bell, Dailies and Rebirth. Today that leaves nothing, so the rail shows no "More";
  * a new catalog page lands here until it gets a place. The command palette
  * still lists them all.
  */
@@ -88,6 +104,7 @@ export const moreNavGroups: NavGroup[] = navGroups
 				!(
 					isPrimary(item) ||
 					item.href === PLAY_HREF ||
+					item.href === BELL_HREF ||
 					ACCOUNT_MENU_ROWS.has(item.href) ||
 					RAIL_HIDDEN.has(item.href)
 				)

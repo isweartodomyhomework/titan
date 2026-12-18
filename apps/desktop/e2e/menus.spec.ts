@@ -19,14 +19,16 @@ const customiseOrder = (page: Page) =>
 		.locator("[data-nav-row]")
 		.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-nav-row")));
 
+// Community and Market are main tabs (#742); Chat sits under Community.
 const DEFAULT = [
 	"home",
+	"community",
+	"market",
 	"feed",
 	"downloads",
 	"huds",
 	"custom",
 	"servers",
-	"chat",
 	"account",
 	"settings",
 ];
@@ -267,22 +269,20 @@ test.describe("customise the sidebar", () => {
 		await open(page, "downloads", ["no-auto-update"]);
 		const item = (name: string) =>
 			navOf(page).getByRole("button", { exact: true, name });
-		await item("Chat").click({ button: "right" });
+		await item("Feed").click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Hide" }).click();
-		await expect(item("Chat")).toHaveCount(0);
+		await expect(item("Feed")).toHaveCount(0);
 		await item("Servers").focus();
-		await page.keyboard.press("Alt+ArrowUp");
-		await page.keyboard.press("Alt+ArrowUp");
-		await page.keyboard.press("Alt+ArrowUp");
-		await page.keyboard.press("Alt+ArrowUp");
-		await page.keyboard.press("Alt+ArrowUp");
+		for (let step = 0; step < 6; step += 1) {
+			await page.keyboard.press("Alt+ArrowUp");
+		}
 		await expect(item("Servers")).toBeFocused();
 		expect((await navLabels(page))[0]).toBe("Servers");
 		await page.waitForLoadState("networkidle");
 		await page.reload();
 		await expect(navOf(page)).toBeVisible();
 		expect((await navLabels(page))[0]).toBe("Servers");
-		await expect(item("Chat")).toHaveCount(0);
+		await expect(item("Feed")).toHaveCount(0);
 		// The open page and Settings can't be hidden.
 		await item("Settings").click({ button: "right" });
 		await expect(rowsOf(page).filter({ hasText: "Hide" })).toHaveAttribute(
@@ -304,15 +304,15 @@ test.describe("customise the sidebar", () => {
 			throw new Error("no list");
 		}
 		const grip = (id: string) => page.locator(`[data-nav-grip="${id}"]`);
-		await dragTo(page, grip("chat"), list.y + 2);
+		await dragTo(page, grip("feed"), list.y + 2);
 		await expect(page.locator('[data-part="landing"]')).toBeVisible();
 		await page.mouse.up();
 		await expect(page.locator('[data-part="landing"]')).toHaveCount(0);
-		expect((await customiseOrder(page))[0]).toBe("chat");
+		expect((await customiseOrder(page))[0]).toBe("feed");
 
-		await dragTo(page, grip("chat"), list.y + list.height + 20);
+		await dragTo(page, grip("feed"), list.y + list.height + 20);
 		await page.mouse.up();
-		expect((await customiseOrder(page)).at(-1)).toBe("chat");
+		expect((await customiseOrder(page)).at(-1)).toBe("feed");
 
 		await page.getByRole("button", { name: "Reset" }).click();
 		expect(await customiseOrder(page)).toEqual(DEFAULT);
@@ -328,19 +328,20 @@ test.describe("customise the sidebar", () => {
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
 		await page.keyboard.press("ArrowDown");
 		await expect(customiseOf(page).getByRole("status")).toHaveText(
-			"Home, 2 of 9"
+			"Home, 2 of 10"
 		);
 		await expect(page.getByRole("button", { name: "Move Home" })).toBeFocused();
-		await page.getByRole("button", { name: "Hide Chat" }).click();
-		await expect(page.getByRole("button", { name: "Show Chat" })).toBeVisible();
+		await page.getByRole("button", { name: "Hide Feed" }).click();
+		await expect(page.getByRole("button", { name: "Show Feed" })).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Hide Settings" })
 		).toHaveCount(0);
 		await page.keyboard.press("Escape");
 		await expect(customiseOf(page)).toHaveCount(0);
 		expect(await navLabels(page)).toEqual([
-			"Feed",
+			"Community",
 			"Home",
+			"Market",
 			"Downloads",
 			"HUDs",
 			"Installations",
@@ -385,7 +386,7 @@ test.describe("customise the sidebar", () => {
 			.getByRole("button", { name: "Servers" })
 			.click({ button: "right" });
 		await rowsOf(page).filter({ hasText: "Move up" }).click();
-		expect((await navLabels(page))[4]).toBe("Servers");
+		expect((await navLabels(page))[6]).toBe("Servers");
 		await page.waitForTimeout(800);
 		expect(problems).toEqual([]);
 	});

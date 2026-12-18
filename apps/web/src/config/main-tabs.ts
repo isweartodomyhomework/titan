@@ -1,21 +1,48 @@
-import { ChartColumnIcon, MessagesSquareIcon, StoreIcon } from "lucide-react";
+import { MessagesSquareIcon, StoreIcon } from "lucide-react";
 import type { Route } from "next";
 
 import { navGroups } from "./nav-groups";
 import type { NavChild, NavItem } from "./nav-types";
 
 /**
- * The three main tabs that sit right under Home and Search in the rail and
- * the phone drawer (titan#742): Community, Stats and Market. Each opens its
- * first page and holds the pages that used to sit in the account menu's
- * submenus of the same names, so nothing is lost. They are not part of the
- * player's own order (Customise): the tabs always keep their place.
+ * A page of a tab: its catalog href, or the href and the pages that show
+ * under it while one of them is open (`"catalog"`: the catalog entry's own
+ * pages, as Events keeps Calendar, Raids and the rest).
+ */
+type TabPage = string | { href: string; pages: readonly string[] | "catalog" };
+
+/** Stats and the pages that sat under its own tab before #742 was revised. */
+const STATS: TabPage = {
+	href: "/leaderboards",
+	pages: [
+		"/leaderboards/seasons",
+		"/leaderboards/activity",
+		"/leaderboards/arcade",
+		"/leaderboards/countries",
+		"/leaderboards/dodgeball",
+		"/leaderboards?tab=couples",
+		"/leaderboards/titles",
+		"/titles",
+		"/challenges",
+		"/challenges/law-modules",
+		"/stats",
+		"/worldmap",
+	],
+};
+
+/**
+ * The main tabs that sit right under Home and Search in the rail and the
+ * phone drawer (titan#742, revised 18 Dec): Community and Market. Each opens
+ * its first page and lists its pages under it while one of them is open.
+ * Stats, Chat, Maps and Events are pages of Community now, not rows of their
+ * own. The tabs are not part of the player's own order (Customise): they
+ * always keep their place.
  */
 const MAIN_TAB_PAGES: {
 	href: Route;
 	icon: NavItem["icon"];
 	keywords: string[];
-	pages: readonly string[];
+	pages: readonly TabPage[];
 	title: string;
 }[] = [
 	{
@@ -23,6 +50,10 @@ const MAIN_TAB_PAGES: {
 		icon: MessagesSquareIcon,
 		keywords: ["forum", "community"],
 		pages: [
+			STATS,
+			"/chat",
+			"/maps",
+			{ href: "/events", pages: "catalog" },
 			"/forum/tags",
 			"/activity",
 			"/updates",
@@ -32,26 +63,6 @@ const MAIN_TAB_PAGES: {
 			"/emotes",
 		],
 		title: "Community",
-	},
-	{
-		href: "/leaderboards",
-		icon: ChartColumnIcon,
-		keywords: ["leaderboards", "statistics"],
-		pages: [
-			"/leaderboards/seasons",
-			"/leaderboards/activity",
-			"/leaderboards/arcade",
-			"/leaderboards/countries",
-			"/leaderboards/dodgeball",
-			"/leaderboards?tab=couples",
-			"/leaderboards/titles",
-			"/titles",
-			"/challenges",
-			"/challenges/law-modules",
-			"/stats",
-			"/worldmap",
-		],
-		title: "Stats",
 	},
 	{
 		href: "/market",
@@ -65,13 +76,15 @@ const MAIN_TAB_PAGES: {
 /** Names that read better once the page sits under a tab. */
 const TAB_TITLES: Record<string, string> = {
 	"/activity": "Activity feed",
+	"/leaderboards": "Stats",
 	"/leaderboards/titles": "Most titles",
 	"/titles": "Title races",
 };
 
+const CATALOG = navGroups.flatMap((group) => group.items);
+
 /** The catalog page or child page at `href`, as a child of a tab. */
 function catalogPage(href: string): NavChild | undefined {
-	const items = navGroups.flatMap((group) => group.items);
 	const pick = (page: NavChild | NavItem): NavChild => ({
 		auth: page.auth,
 		flag: page.flag,
@@ -81,12 +94,12 @@ function catalogPage(href: string): NavChild | undefined {
 		signedOut: page.signedOut,
 		title: TAB_TITLES[page.href] ?? page.title,
 	});
-	for (const item of items) {
+	for (const item of CATALOG) {
 		if (!item.external && item.href === href) {
 			return pick(item);
 		}
 	}
-	for (const item of items) {
+	for (const item of CATALOG) {
 		const child = (item.children ?? []).find((c) => c.href === href);
 		if (child) {
 			return pick(child);
@@ -95,16 +108,45 @@ function catalogPage(href: string): NavChild | undefined {
 	return undefined;
 }
 
+/** The hrefs that show under a tab's page. */
+function pagesOf(page: TabPage): readonly string[] {
+	if (typeof page === "string") {
+		return [];
+	}
+	if (page.pages !== "catalog") {
+		return page.pages;
+	}
+	const item = CATALOG.find((i) => !i.external && i.href === page.href);
+	return (item?.children ?? []).map((child) => child.href);
+}
+
+/** A tab's page as a rail child, with the pages under it. */
+function tabChild(page: TabPage): NavChild[] {
+	const href = typeof page === "string" ? page : page.href;
+	const child = catalogPage(href);
+	if (!child) {
+		return [];
+	}
+	const pages = pagesOf(page).flatMap((p) => catalogPage(p) ?? []);
+	return [pages.length > 0 ? { ...child, pages } : child];
+}
+
 /** The main tabs as rail rows, their pages under them. */
 export const MAIN_TABS: NavItem[] = MAIN_TAB_PAGES.map((tab) => ({
-	children: tab.pages.flatMap((href) => catalogPage(href) ?? []),
+	children: tab.pages.flatMap(tabChild),
 	href: tab.href,
 	icon: tab.icon,
 	keywords: tab.keywords,
 	title: tab.title,
 }));
 
-/** Every page a main tab opens or holds. */
+/** Every page a main tab opens or holds, the pages under its pages too. */
 export const MAIN_TAB_HREFS = new Set<string>(
-	MAIN_TAB_PAGES.flatMap((tab) => [tab.href, ...tab.pages])
+	MAIN_TAB_PAGES.flatMap((tab) => [
+		tab.href,
+		...tab.pages.flatMap((page) => [
+			typeof page === "string" ? page : page.href,
+			...pagesOf(page),
+		]),
+	])
 );

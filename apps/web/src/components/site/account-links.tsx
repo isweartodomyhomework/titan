@@ -105,6 +105,7 @@ import { openNavHref } from "@/lib/open-nav-href";
 
 import { LogoMark } from "./logo";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
+import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSubmenu } from "./theme-options";
 
 export type MenuId = (typeof accountMenus)[number]["id"];
@@ -364,8 +365,8 @@ function SheetLink({
 }
 
 /**
- * Signed out there is no account menu, so every page off the rail (help,
- * titan, rules and legal) opens from "Explore" under the theme switch, at the foot of the rail
+ * Signed out there is no account menu, so every page off the rail (Studio,
+ * help, titan, rules and legal) opens from "Explore" under the theme switch, at the foot of the rail
  * (a dropdown with submenus) and in the phone drawer (a sheet with sections).
  */
 export function HelpMenu({ style }: { style?: CSSProperties }) {
@@ -399,6 +400,13 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 				<DialogTrigger render={trigger}>{face}</DialogTrigger>
 				<DialogContent className="gap-3 px-3 pt-5" showCloseButton={false}>
 					<DialogTitle className="px-2 font-bold text-lg">Explore</DialogTitle>
+					<div className="rounded-2xl bg-muted/70 p-1">
+						<StudioSheetLink
+							className="flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left font-medium text-sm outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.08]"
+							onNavigate={() => setOpen(false)}
+							tileClassName={MENU_TILE}
+						/>
+					</div>
 					<AccountSections onNavigate={() => setOpen(false)} viewer={null} />
 					<div className="flex items-center justify-between gap-2 rounded-2xl bg-muted/70 p-2.5">
 						<span className="font-medium text-sm">Theme</span>
@@ -416,6 +424,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 				anchor={rail.anchor}
 				className="w-64 p-1.5"
 			>
+				<StudioMenuItem rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 				<AccountSubmenus viewer={null} />
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				<CustomiseRow />

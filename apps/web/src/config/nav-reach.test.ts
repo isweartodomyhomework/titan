@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 
 import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 
-import { ACCOUNT_MENU_HREFS, ACCOUNT_MENU_ROWS } from "./account-menu";
+import {
+	ACCOUNT_MENU_HREFS,
+	ACCOUNT_MENU_ROWS,
+	STUDIO_HREF,
+} from "./account-menu";
 import { MAIN_TAB_HREFS, MAIN_TABS } from "./main-tabs";
 import {
 	isNavVisible,
@@ -11,40 +15,44 @@ import {
 	PLAY_HREF,
 	primaryNav,
 } from "./nav";
+import type { NavChild } from "./nav-types";
 import { findNavLink } from "./site-links";
 
+/** A tab's pages and the pages under them (Stats' and Events' own). */
+const deep = (children: readonly NavChild[] = []): NavChild[] =>
+	children.flatMap((child) => [child, ...deep(child.pages)]);
+
 // Pages with a place of their own outside the rail and the account menu:
-// the logo (Home), the search field, the Play button, Dailies and Rebirth
-// (reached from their cards and the command palette).
-const OWN_PLACE = new Set(["/", "/search", PLAY_HREF, "/dailies", "/rebirth"]);
+// the logo (Home), the search field, the Play button, the bell
+// (Notifications), Dailies and Rebirth (reached from their cards and the
+// command palette).
+const OWN_PLACE = new Set([
+	"/",
+	"/search",
+	PLAY_HREF,
+	"/notifications",
+	"/dailies",
+	"/rebirth",
+]);
 
 describe("site navigation", () => {
-	test("Community, Stats and Market come first, then the sections in order", () => {
+	test("Community and Market come first, then one short list", () => {
 		expect(MAIN_TABS.map((tab) => [tab.title, tab.href])).toEqual([
 			["Community", "/forum"],
-			["Stats", "/leaderboards"],
 			["Market", "/market"],
 		]);
 		expect(primaryNav.map((item) => item.title)).toEqual([
-			"Notifications",
-			"Chat",
 			"Guilds",
-			"Events",
 			"Arcade",
 			"Contracts",
 			"Battle Passes",
-			"Maps",
 			"Inventory",
 			"Shop",
 			"Trade",
 			"Titan+",
 			"Workshop",
-			"Studio",
 			"Downloads",
 		]);
-		expect(primaryNav.find((item) => item.href === "/sfm")?.newBadge).toBe(
-			"studio"
-		);
 		expect(primaryNav.find((item) => item.href === "/guilds")?.newBadge).toBe(
 			"guilds"
 		);
@@ -73,6 +81,24 @@ describe("site navigation", () => {
 		).not.toContain("/guilds");
 	});
 
+	test("Stats, Chat, Maps and Events sit under Community, Studio in the account menu", () => {
+		const community = MAIN_TABS.find((tab) => tab.href === "/forum");
+		expect(
+			(community?.children ?? []).slice(0, 4).map((c) => [c.title, c.href])
+		).toEqual([
+			["Stats", "/leaderboards"],
+			["Chat", "/chat"],
+			["Maps", "/maps"],
+			["Events", "/events"],
+		]);
+		const stats = community?.children?.[0];
+		expect(stats?.pages?.map((page) => page.href)).toContain("/worldmap");
+		expect(ACCOUNT_MENU_ROWS.has(STUDIO_HREF)).toBe(true);
+		for (const href of ["/leaderboards", "/chat", "/maps", "/events"]) {
+			expect(primaryNav.map((item) => item.href as string)).not.toContain(href);
+		}
+	});
+
 	test("nothing is left for More", () => {
 		expect(moreNavGroups).toEqual([]);
 	});
@@ -80,7 +106,7 @@ describe("site navigation", () => {
 	test("every page of a main tab is a catalog page", () => {
 		const tabs = new Set<string>(MAIN_TABS.map((tab) => tab.href));
 		const pages = new Set<string>(
-			MAIN_TABS.flatMap((tab) => (tab.children ?? []).map((c) => c.href))
+			MAIN_TABS.flatMap((tab) => deep(tab.children).map((c) => c.href))
 		);
 		const missing = [...MAIN_TAB_HREFS].filter(
 			(href) => !(tabs.has(href) || pages.has(href))
@@ -140,20 +166,14 @@ describe("site navigation", () => {
 	});
 
 	test("the main tabs and the rail are not repeated in the account menu", () => {
-		const back = new Set([
-			"/maps",
-			"/shop",
-			"/inventory",
-			"/arcade",
-			"/downloads",
-		]);
+		const back = new Set(["/shop", "/inventory", "/arcade", "/downloads"]);
 		const twice = [
 			...MAIN_TABS,
 			...primaryNav.filter((item) => back.has(item.href)),
 		]
 			.flatMap((item) => [
 				item.href as string,
-				...(item.children ?? []).map((child): string => child.href),
+				...deep(item.children).map((child): string => child.href),
 			])
 			.filter((href) => ACCOUNT_MENU_ROWS.has(href));
 		expect(twice).toEqual([]);

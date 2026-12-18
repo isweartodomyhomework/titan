@@ -20,6 +20,11 @@ export interface NavChild extends NavVisibility {
 	href: Route;
 	/** Extra words for the command palette. */
 	keywords?: string[];
+	/**
+	 * Pages that show under this one while it or one of them is open (the
+	 * Community tab's Stats and Events, main-tabs.ts).
+	 */
+	pages?: NavChild[];
 	title: string;
 }
 

@@ -11,6 +11,7 @@
  * never covers a row.
  */
 import { Button } from "@hype/ui/components/button";
+import { DialogTitle } from "@hype/ui/components/dialog";
 import { PopoverTitle } from "@hype/ui/components/popover";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { cn } from "@hype/ui/lib/utils";
@@ -106,13 +107,17 @@ const errorText = (error: unknown) =>
 	error instanceof ApiError ? error.message : "Something went wrong.";
 
 export function NotificationsPanel({
+	inDialog = false,
 	unread,
 	onNavigate,
 }: {
+	/** In the phone bell's drawer (a dialog), not a popover. */
+	inDialog?: boolean;
 	unread: number;
 	/** Called when a link in the panel is followed, to close the popover. */
 	onNavigate: () => void;
 }) {
+	const Title = inDialog ? DialogTitle : PopoverTitle;
 	// Unread first; with nothing unread, the latest ones instead of an empty box.
 	const [view, setView] = useState<View>(unread > 0 ? "unread" : "all");
 	const queryClient = useQueryClient();
@@ -154,9 +159,9 @@ export function NotificationsPanel({
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2">
-				<PopoverTitle className="font-bold font-display text-base">
+				<Title className="font-bold font-display text-base">
 					Notifications
-				</PopoverTitle>
+				</Title>
 				<Button
 					disabled={unread === 0 || markAll.isPending}
 					onClick={() => markAll.mutate()}
