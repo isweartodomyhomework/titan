@@ -55562,7 +55562,7 @@
 					"discord"
 				],
 				"summary": "Open a ticket or bug report from Discord",
-				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. Opens a bug report or a support ticket for the website account linked to this Discord account, as if it was written on the website (same limit of new tickets). Files are fetched from Discord and kept with the ticket: up to three pictures, short videos (MP4, MOV, WebM) or text logs of at most 10 MiB each, recognised by their content; any other file is left out and named in skipped. Without a linked account the answer is status \"not_linked\" and nothing is stored.",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. The Discord account is named by the X-Discord-User-Id header, so it never appears in a URL or a request log. Opens a bug report or a support ticket for the website account linked to this Discord account, as if it was written on the website (same limit of new tickets). Files are fetched from Discord and kept with the ticket: up to three pictures, short videos (MP4, MOV, WebM) or text logs of at most 10 MiB each, recognised by their content; any other file is left out and named in skipped. Without a linked account the answer is status \"not_linked\" and nothing is stored. With an Idempotency-Key header, a retry of the same request opens nothing new and gets the first answer again.",
 				"parameters": [
 					{
 						"in": "header",
@@ -55571,6 +55571,16 @@
 						"schema": {
 							"type": "string",
 							"pattern": "^\\d{15,22}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
 						}
 					}
 				],
@@ -192422,7 +192432,19 @@
 					"tradebot"
 				],
 				"summary": "Open a ticket or bug report from Steam chat",
-				"description": "Server-to-server (the Steam bot): the same bearer token and signed request as the trade bot's payment routes. Opens a bug report or a support ticket for the website account of this Steam account, as if it was written on the website (same limit of new tickets). A Steam account that never signed in on the website gets status \"not_linked\" and nothing is stored.",
+				"description": "Server-to-server (the Steam bot): the same bearer token and signed request as the trade bot's payment routes. Opens a bug report or a support ticket for the website account of this Steam account, as if it was written on the website (same limit of new tickets). A Steam account that never signed in on the website gets status \"not_linked\" and nothing is stored. With an Idempotency-Key header, a retry of the same request opens nothing new and gets the first answer again.",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
 				"requestBody": {
 					"content": {
 						"application/json": {

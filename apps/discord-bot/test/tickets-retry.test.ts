@@ -2,9 +2,8 @@
 // backend, always with the same Idempotency-Key, so the backend opens it once
 // (#804). The backend side is in apps/server chat-tickets.test.ts.
 import { describe, expect, test } from "bun:test";
-
-import type { Call } from "../src/backend-game";
 import { BackendError, httpBackend } from "../src/backend";
+import type { Call } from "../src/backend-game";
 import { TICKET_RETRY_MS, ticketBackend } from "../src/tickets/backend";
 
 const INPUT = { files: [], kind: "bug" as const, message: "It broke" };
@@ -17,18 +16,19 @@ const OPENED = {
 /** A Call that fails as told, then answers; it records every try. */
 function fakeCall(failures: unknown[]) {
 	const tries: { about: Parameters<Call>[3]; path: string }[] = [];
-	const call = (async (_method, path, schema, about) => {
+	const call = ((_method, path, schema, about) => {
 		tries.push({ about, path });
 		const failure = failures.shift();
 		if (failure !== undefined) {
-			throw failure;
+			return Promise.reject(failure);
 		}
-		return schema.parse(OPENED);
+		return Promise.resolve(schema.parse(OPENED));
 	}) as Call;
 	return { call, tries };
 }
 
 const noWait = () => Promise.resolve();
+const UUID = /^[0-9a-f-]{36}$/;
 
 describe("opening a ticket", () => {
 	test("a timeout and a busy backend are tried again with the same key", async () => {
@@ -45,7 +45,7 @@ describe("opening a ticket", () => {
 		expect(tries).toHaveLength(3);
 		const keys = new Set(tries.map((t) => t.about?.idempotencyKey));
 		expect(keys.size).toBe(1);
-		expect([...keys][0]).toMatch(/^[0-9a-f-]{36}$/);
+		expect([...keys][0]).toMatch(UUID);
 		expect(tries.every((t) => t.about?.discordId === "123")).toBe(true);
 		expect(waits).toEqual([...TICKET_RETRY_MS]);
 	});
@@ -87,7 +87,7 @@ describe("opening a ticket", () => {
 			token: "t".repeat(40),
 		});
 		await backend.openTicket("123", INPUT);
-		expect(seen[0]?.["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
+		expect(seen[0]?.["Idempotency-Key"]).toMatch(UUID);
 		// Other calls carry no key.
 		await backend.player("someone").catch(() => undefined);
 		expect(seen[1]?.["Idempotency-Key"]).toBeUndefined();

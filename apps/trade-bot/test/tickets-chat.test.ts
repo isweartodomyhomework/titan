@@ -13,6 +13,8 @@ const OPENED = {
 };
 
 type Answer = Response | Error;
+type Steam = Parameters<typeof startTicketsChat>[0]["steam"];
+const UUID = /^[0-9a-f-]{36}$/;
 
 /** The chat with one friend, a backend that answers as told, and the waits. */
 function setup(answers: Answer[]) {
@@ -40,15 +42,17 @@ function setup(answers: Answer[]) {
 		logger: captureLogger().logger,
 		steam: {
 			isStopped: () => true,
-			onFriendMessage: (handler) => {
+			onFriendMessage: (
+				handler: (steamId: string, text: string) => unknown
+			) => {
 				onMessage = handler;
 			},
-			sendFriendMessage: (_steamId, text) => {
+			sendFriendMessage: (_steamId: string, text: string) => {
 				said.push(text);
 				return Promise.resolve(true);
 			},
 			status: { loggedOn: false },
-		} as unknown as Parameters<typeof startTicketsChat>[0]["steam"],
+		} as unknown as Steam,
 		wait: (ms) => {
 			waits.push(ms);
 			return Promise.resolve();
@@ -77,11 +81,9 @@ describe("a ticket from Steam chat", () => {
 		expect(requests.every((r) => r.url.endsWith("/chat/tickets"))).toBe(true);
 		const keys = keysOf(requests);
 		expect(keys.size).toBe(1);
-		expect([...keys][0]).toMatch(/^[0-9a-f-]{36}$/);
+		expect([...keys][0]).toMatch(UUID);
 		// Each try is signed again (single-use nonce).
-		expect(new Set(requests.map((r) => r.headers["x-bot-nonce"])).size).toBe(
-			3
-		);
+		expect(new Set(requests.map((r) => r.headers["x-bot-nonce"])).size).toBe(3);
 		expect(waits).toEqual([...TICKET_RETRY_MS]);
 		expect(said).toEqual([expect.stringContaining("#9 is open")]);
 	});

@@ -381,7 +381,12 @@ describe("a bot that sends the same ticket again (#804)", () => {
 	test("from Discord, twice in a row: one ticket, the same answer", async () => {
 		await RateLimitModel.deleteMany({});
 		const key = randomUUID();
-		const ask = { files: [], kind: "ticket", message: "Twice", subject: "Twice" };
+		const ask = {
+			files: [],
+			kind: "ticket",
+			message: "Twice",
+			subject: "Twice",
+		};
 		const before = await SupportTicketModel.countDocuments();
 		const first = await fromDiscordKeyed(ID.alpha, ask, key);
 		const second = await fromDiscordKeyed(ID.alpha, ask, key);
@@ -422,12 +427,7 @@ describe("a bot that sends the same ticket again (#804)", () => {
 		expect(await SupportTicketModel.countDocuments()).toBe(before + 1);
 		const race = randomUUID();
 		await eightAtOnce(() =>
-			fromSteam(
-				"/tickets",
-				{ ...ask, message: "Race" },
-				CHAT_TOKEN,
-				race
-			)
+			fromSteam("/tickets", { ...ask, message: "Race" }, CHAT_TOKEN, race)
 		);
 	});
 });
