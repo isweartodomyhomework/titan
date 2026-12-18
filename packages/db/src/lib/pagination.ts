@@ -170,6 +170,26 @@ export function cursorFilter(
 	};
 }
 
+/**
+ * A plain range on the cursor's sort field, to put next to `cursorFilter`.
+ * The `$or` alone gives the index no start point, so a hinted index scans
+ * every earlier row; with this bound it starts at the cursor.
+ */
+export function cursorRange(
+	cursor: string | undefined | null,
+	field: string,
+	direction: 1 | -1 = -1
+): Record<string, unknown> {
+	if (!cursor) {
+		return {};
+	}
+	const decoded = decodeCursor(cursor);
+	if (!decoded) {
+		throw new InvalidCursorError();
+	}
+	return { [field]: { [direction === -1 ? "$lte" : "$gte"]: decoded.value } };
+}
+
 /** Pass `limit + 1` fetched docs; trims the extra one and builds `nextCursor`. */
 export function cursorPage<T>(
 	docs: T[],

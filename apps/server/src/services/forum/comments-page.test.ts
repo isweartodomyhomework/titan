@@ -120,7 +120,8 @@ describe("listComments", () => {
 		expect(ops.length).toBeGreaterThan(0);
 		for (const op of ops) {
 			expect(op.planSummary).not.toContain("COLLSCAN");
-			expect(op.docsExamined ?? 0).toBeLessThanOrEqual(21);
+			// limit + 1 rows, plus the cursor row itself on later pages.
+			expect(op.docsExamined ?? 0).toBeLessThanOrEqual(22);
 			// Only the replies of the page's parents are sorted in memory.
 			if (op.hasSortStage) {
 				expect(op.command?.filter?.parentId?.$in).toBeDefined();

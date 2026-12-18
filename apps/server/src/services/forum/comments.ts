@@ -15,7 +15,7 @@ import {
 	ForumThreadModel,
 	NotificationModel,
 } from "@hype/db";
-import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
@@ -130,6 +130,14 @@ export const COMMENTS_MAX_REPLIES = 1000;
  * Reads are bounded by the page: the old list loaded, hydrated and rendered up
  * to 2,000 comments per request and silently dropped the rest.
  */
+const THREAD_PAGE_INDEX = {
+	threadId: 1,
+	deleted: 1,
+	parentId: 1,
+	createdAt: 1,
+	_id: 1,
+} as const;
+
 export async function listComments(
 	param: string,
 	viewer: Viewer | null,
@@ -148,9 +156,13 @@ export async function listComments(
 	const [docs, total] = await Promise.all([
 		ForumCommentModel.find({
 			...topFilter,
+			...cursorRange(page.cursor, "createdAt", 1),
 			...cursorFilter(page.cursor, "createdAt", 1),
 		})
 			.sort({ createdAt: 1, _id: 1 })
+			// Pin the per-thread index: the planner can pick the staff console's
+			// all-threads index and walk other threads' comments.
+			.hint(THREAD_PAGE_INDEX)
 			.limit(limit + 1)
 			.lean<CommentDoc[]>(),
 		ForumCommentModel.countDocuments(topFilter),
