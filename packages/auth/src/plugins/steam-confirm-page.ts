@@ -1,8 +1,11 @@
 /**
- * The page a native sign-in stops on before the one-time code goes to the app
- * (see steam.ts: custom-scheme callbacks never redirect silently).
+ * The pages a native sign-in (Titan Launcher, the titan.tf app) shows in the
+ * browser: the page it stops on before the one-time code goes to the app (see
+ * steam.ts: custom-scheme callbacks never redirect silently), and the page it
+ * ends on when it is cancelled or fails, so the tab never stays on Steam's
+ * page or a blank one (#832).
  *
- * It is one self-contained document: no script, inline CSS, the Titan mark as
+ * Each is one self-contained document: no script, inline CSS, the Titan mark as
  * inline SVG. The only outside files are the player's Steam avatar (https) and
  * the two site fonts, which the web app serves at a fixed public path; without
  * them the page falls back to the system font and still reads the same.
@@ -89,6 +92,8 @@ main{width:100%;max-width:432px;padding:36px 32px 28px;border-radius:28px;backgr
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:hop 1.6s ease-in-out infinite both}
 .dots i:nth-child(2){animation-delay:.2s}
 .dots i:nth-child(3){animation-delay:.4s}
+.dots.still i{animation:none;opacity:.28}
+.sign{flex:none;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--well);color:var(--soft)}
 @keyframes hop{0%,70%,100%{opacity:.28;transform:none}35%{opacity:1;transform:scale(1.35)}}
 h1{margin:26px 0 0;font:800 26px/1.12 "Mona Sans","Hanken Grotesk",system-ui,sans-serif;font-stretch:120%;word-spacing:.12em;text-transform:uppercase;text-wrap:balance;overflow-wrap:anywhere}
 .as{margin:14px 0 0;font-size:17px;color:var(--soft);overflow-wrap:anywhere}
@@ -131,46 +136,8 @@ function avatar(account: { image?: string | null; name: string }): string {
 	return `<span class="who" aria-hidden="true">${initial}${image}</span>`;
 }
 
-/**
- * Confirmation page shown before a custom-scheme redirect (RFC 8252 §8.6: a
- * custom scheme is not proof of which app receives the code). Names the
- * account and the app; nothing is handed to the app until the user taps.
- * `expiresInSeconds` is the one-time code's lifetime: the page stops offering
- * "Continue" just before it runs out (a CSS timer; the two `hidden` lines are
- * its "timed out" state, and stay hidden if a browser drops the styles).
- */
-export function nativeConfirmPage(input: {
-	account: { image?: string | null; name: string };
-	cancelURL: string;
-	continueURL: string;
-	expiresInSeconds: number;
-}): Response {
-	const scheme = schemeOf(input.continueURL) ?? "";
-	const ours = TITAN_APP_SCHEMES.has(scheme);
-	const app = escapeHtml(NATIVE_APP_NAMES[scheme] ?? `an app (${scheme}//)`);
-	const appShort = scheme in NATIVE_APP_NAMES ? app : "the app";
-	const ttl = Math.max(1, input.expiresInSeconds - EXPIRY_MARGIN_SECONDS);
-	const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="dark light">
-<title>Continue sign-in</title>
-<style>:root{--ttl:${ttl}s}${STYLE}</style></head>
-<body>
-<div class="brand">${titanMark(28)}Titan</div>
-<main>
-<div class="pair">${avatar(input.account)}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="app${ours ? "" : " other"}">${ours ? titanMark(46) : OTHER_APP_MARK}</span></div>
-<h1>Sign in to ${app}?</h1>
-<p class="as">Signing in as <strong>${escapeHtml(input.account.name)}</strong></p>
-<p class="warn">${SHIELD}<span>Only continue if you started this sign-in yourself from ${app} on this device. If you did not, cancel: another app may be trying to sign in to your account.</span></p>
-<div class="act">
-<a class="go" href="${escapeHtml(input.continueURL)}" rel="noreferrer">Continue${ARROW}</a>
-<a class="no" href="${escapeHtml(input.cancelURL)}" rel="noreferrer">Cancel</a>
-<p class="late" hidden>This sign-in timed out.</p>
-</div>
-<p class="note"><span class="live">Continue works for ${plainDuration(input.expiresInSeconds)}. Close this tab once ${appShort} opens.</span><span class="dead" hidden>Start the sign-in again from ${appShort}.</span></p>
-</main></body></html>`;
+/** The headers every page here sends: never cached, framed or sniffed. */
+function pageResponse(html: string): Response {
 	return new Response(html, {
 		headers: {
 			"cache-control": "no-store",
@@ -183,4 +150,162 @@ export function nativeConfirmPage(input: {
 		},
 		status: 200,
 	});
+}
+
+/** The document around a page's card. `head` adds tags to the head. */
+function pageHtml(input: {
+	body: string;
+	head?: string;
+	style?: string;
+	title: string;
+}): string {
+	return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
+${input.head ?? ""}<title>${input.title}</title>
+<style>${input.style ?? ""}${STYLE}</style></head>
+<body>
+<div class="brand">${titanMark(28)}Titan</div>
+<main>
+${input.body}
+</main></body></html>`;
+}
+
+/** The app's name for the page, and the short form used in the small print. */
+function appNames(url: string) {
+	const scheme = schemeOf(url) ?? "";
+	const app = escapeHtml(NATIVE_APP_NAMES[scheme] ?? `an app (${scheme}//)`);
+	return {
+		app,
+		appShort: scheme in NATIVE_APP_NAMES ? app : "the app",
+		tile: TITAN_APP_SCHEMES.has(scheme)
+			? `<span class="app">${titanMark(46)}</span>`
+			: `<span class="app other">${OTHER_APP_MARK}</span>`,
+	};
+}
+
+/**
+ * Confirmation page shown before a custom-scheme redirect (RFC 8252 §8.6: a
+ * custom scheme is not proof of which app receives the code). Names the
+ * account and the app; nothing is handed to the app until the user taps.
+ * `expiresInSeconds` is the one-time code's lifetime: the page stops offering
+ * "Continue" just before it runs out (a CSS timer; the two `hidden` lines are
+ * its "timed out" state, and stay hidden if a browser drops the styles).
+ * `cancelURL` is our own page (nativeResultPage, "cancelled"): it voids the
+ * code and tells the app, so the tab does not stay on this page.
+ */
+export function nativeConfirmPage(input: {
+	account: { image?: string | null; name: string };
+	cancelURL: string;
+	continueURL: string;
+	expiresInSeconds: number;
+}): Response {
+	const { app, appShort, tile } = appNames(input.continueURL);
+	const ttl = Math.max(1, input.expiresInSeconds - EXPIRY_MARGIN_SECONDS);
+	return pageResponse(
+		pageHtml({
+			body: `<div class="pair">${avatar(input.account)}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${tile}</div>
+<h1>Sign in to ${app}?</h1>
+<p class="as">Signing in as <strong>${escapeHtml(input.account.name)}</strong></p>
+<p class="warn">${SHIELD}<span>Only continue if you started this sign-in yourself from ${app} on this device. If you did not, cancel: another app may be trying to sign in to your account.</span></p>
+<div class="act">
+<a class="go" href="${escapeHtml(input.continueURL)}" rel="noreferrer">Continue${ARROW}</a>
+<a class="no" href="${escapeHtml(input.cancelURL)}" rel="noreferrer">Cancel</a>
+<p class="late" hidden>This sign-in timed out.</p>
+</div>
+<p class="note"><span class="live">Once ${appShort} opens you are signed in, and you can close this tab. Nothing happened? Press Continue again: it works for ${plainDuration(input.expiresInSeconds)}.</span><span class="dead" hidden>Start the sign-in again from ${appShort}. You can close this tab.</span></p>`,
+			style: `:root{--ttl:${ttl}s}`,
+			title: "Continue sign-in",
+		})
+	);
+}
+
+/** How a native sign-in ended, when it did not end in the app. */
+export type NativeResult =
+	| { kind: "banned"; banURL: string }
+	| { kind: "cancelled" }
+	| { kind: "ended" }
+	| { kind: "failed"; reason: "ours" | "steam" };
+
+const CROSS = `<svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>`;
+
+const BLOCKED = `<svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>`;
+
+const BACK = `<svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>`;
+
+/** The words and the sign of each ending; `app` is already escaped. */
+function resultText(result: NativeResult, app: string, appShort: string) {
+	switch (result.kind) {
+		case "cancelled":
+			return {
+				heading: "Sign-in cancelled",
+				sign: BACK,
+				text: `Nothing was shared with ${app}. You can close this tab.`,
+				title: "Sign-in cancelled",
+			};
+		case "ended":
+			return {
+				heading: "This sign-in has ended",
+				sign: BACK,
+				text: `It was cancelled or timed out, so nothing was shared. Start a new one from ${appShort}, and close this tab.`,
+				title: "Sign-in ended",
+			};
+		case "banned":
+			return {
+				heading: "This account is banned",
+				sign: BLOCKED,
+				text: `This Steam account can't sign in to ${app}. See the ban and how to appeal it below.`,
+				title: "Sign-in refused",
+			};
+		default:
+			return {
+				heading: "Sign-in didn't finish",
+				sign: CROSS,
+				text:
+					result.reason === "steam"
+						? `Steam could not confirm this sign-in, so nothing was shared with ${app}. Press Sign in again in ${appShort}.`
+						: `Something went wrong on our side, so nothing was shared with ${app}. Press Sign in again in ${appShort}; if it keeps failing, tell us on Discord.`,
+				title: "Sign-in failed",
+			};
+	}
+}
+
+/**
+ * The page a native sign-in ends on when it is cancelled or fails. It hands
+ * the error to the app at `appURL` (a custom-scheme link with `?error=`), so
+ * the app stops waiting: once by itself a moment after the page shows (meta
+ * refresh, no script), and again from the button. Without `appURL` (a cancel
+ * link opened twice) it only says the sign-in has ended.
+ */
+export function nativeResultPage(input: {
+	appURL: string | null;
+	result: NativeResult;
+}): Response {
+	const { app, appShort, tile } = input.appURL
+		? appNames(input.appURL)
+		: { app: "the app", appShort: "the app", tile: "" };
+	const words = resultText(input.result, app, appShort);
+	const href = input.appURL ? escapeHtml(input.appURL) : null;
+	const links = [
+		input.result.kind === "banned"
+			? `<a class="go" href="${escapeHtml(input.result.banURL)}" rel="noreferrer">See the ban${ARROW}</a>`
+			: null,
+		href
+			? `<a class="${input.result.kind === "banned" ? "no" : "go"}" href="${href}" rel="noreferrer">Back to ${appShort}${input.result.kind === "banned" ? "" : ARROW}</a>`
+			: null,
+	].filter(Boolean);
+	const pair = tile
+		? `<div class="pair"><span class="sign">${words.sign}</span><span class="dots still" aria-hidden="true"><i></i><i></i><i></i></span>${tile}</div>`
+		: `<div class="pair"><span class="sign">${words.sign}</span></div>`;
+	return pageResponse(
+		pageHtml({
+			body: `${pair}
+<h1>${words.heading}</h1>
+<p class="as">${words.text}</p>${links.length > 0 ? `\n<div class="act">\n${links.join("\n")}\n</div>` : ""}${href ? `\n<p class="note">${appShort} should come back by itself. If it doesn't, use the button above.</p>` : ""}`,
+			head: href ? `<meta http-equiv="refresh" content="1;url=${href}">\n` : "",
+			title: words.title,
+		})
+	);
 }

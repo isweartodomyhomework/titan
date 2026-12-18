@@ -10,7 +10,6 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { BAN_TOKEN_TTL_SECONDS, verifyBanToken } from "../lib/ban-token";
 
 import {
-	isCustomScheme,
 	nativeRedirectGuard,
 	pkceChallenge,
 	STEAM_OPENID_ENDPOINT,
@@ -18,6 +17,7 @@ import {
 	steam,
 	verifyPkce,
 } from "./steam";
+import { isCustomScheme } from "./steam-native";
 
 const BASE = "http://localhost:3000";
 const STEAM_ID = "76561198000000001";
@@ -280,7 +280,9 @@ describe("mobile code exchange (hype://auth)", () => {
 		const html = await res.text();
 		expect(html).toContain("the titan.tf app");
 		expect(html).toContain(STEAM_ID);
-		expect(html).toContain('class="no" href="hype://auth?error=access_denied"');
+		expect(html).toContain(
+			`class="no" href="${BASE}/api/auth/steam/callback?cancel=`
+		);
 	});
 
 	test("a claimed https callback gets the code without the prompt", async () => {

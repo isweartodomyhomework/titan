@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	NATIVE_CONFIRM_CSP,
 	nativeConfirmPage,
+	nativeResultPage,
 	schemeOf,
 } from "./steam-confirm-page";
 
@@ -96,10 +97,102 @@ describe("nativeConfirmPage", () => {
 
 	test("stops offering Continue just before the code runs out", async () => {
 		expect(await page().text()).toContain(":root{--ttl:55s}");
-		expect(await page().text()).toContain("Continue works for 1 minute.");
+		expect(await page().text()).toContain("it works for 1 minute.");
 		const short = await page({ expiresInSeconds: 3 }).text();
 		expect(short).toContain(":root{--ttl:1s}");
-		expect(short).toContain("Continue works for 3 seconds.");
+		expect(short).toContain("it works for 3 seconds.");
+	});
+});
+
+describe("nativeConfirmPage hand-off", () => {
+	test("says the tab can close and Continue can be pressed again", async () => {
+		const html = await page().text();
+		expect(html).toContain(
+			"Once Titan Launcher opens you are signed in, and you can close this tab."
+		);
+		expect(html).toContain("Nothing happened? Press Continue again");
+	});
+});
+
+const APP_ERROR = "titan-desktop://auth?state=ab12&error=access_denied";
+
+describe("nativeResultPage", () => {
+	test("a cancel hands the error to the app, by itself and from the button", async () => {
+		const res = nativeResultPage({
+			appURL: APP_ERROR,
+			result: { kind: "cancelled" },
+		});
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-security-policy")).toBe(NATIVE_CONFIRM_CSP);
+		expect(res.headers.get("cache-control")).toBe("no-store");
+		expect(res.headers.get("x-frame-options")).toBe("DENY");
+		const html = await res.text();
+		expect(html).toContain("<title>Sign-in cancelled</title>");
+		expect(html).toContain("<h1>Sign-in cancelled</h1>");
+		expect(html).toContain("Nothing was shared with Titan Launcher.");
+		expect(html).toContain("You can close this tab.");
+		const href = "titan-desktop://auth?state=ab12&amp;error=access_denied";
+		expect(html).toContain(
+			`<meta http-equiv="refresh" content="1;url=${href}">`
+		);
+		expect(html).toContain(
+			`<a class="go" href="${href}" rel="noreferrer">Back to Titan Launcher`
+		);
+		expect(html).toContain(">Titan</div>");
+		expect(html).not.toContain("<script");
+		expect(html).not.toMatch(INLINE_HANDLER_RE);
+	});
+
+	test("a failure says whose side failed and how to retry", async () => {
+		const steamSide = await nativeResultPage({
+			appURL: APP_ERROR,
+			result: { kind: "failed", reason: "steam" },
+		}).text();
+		expect(steamSide).toContain("<h1>Sign-in didn't finish</h1>");
+		expect(steamSide).toContain("Steam could not confirm this sign-in");
+		expect(steamSide).toContain("Press Sign in again in Titan Launcher.");
+		const ours = await nativeResultPage({
+			appURL: APP_ERROR,
+			result: { kind: "failed", reason: "ours" },
+		}).text();
+		expect(ours).toContain("Something went wrong on our side");
+	});
+
+	test("a ban links to the ban page first, then back to the app", async () => {
+		const html = await nativeResultPage({
+			appURL: APP_ERROR,
+			result: { banURL: "https://titan.tf/banned?ban=t", kind: "banned" },
+		}).text();
+		expect(html).toContain("<h1>This account is banned</h1>");
+		expect(html).toContain(
+			'<a class="go" href="https://titan.tf/banned?ban=t" rel="noreferrer">See the ban'
+		);
+		expect(html).toContain(
+			'<a class="no" href="titan-desktop://auth?state=ab12'
+		);
+	});
+
+	test("an ended sign-in has no app link and no refresh", async () => {
+		const html = await nativeResultPage({
+			appURL: null,
+			result: { kind: "ended" },
+		}).text();
+		expect(html).toContain("<h1>This sign-in has ended</h1>");
+		expect(html).not.toContain("http-equiv");
+		expect(html).not.toContain("<a ");
+	});
+
+	test("escapes the app link and names other apps plainly", async () => {
+		const html = await nativeResultPage({
+			appURL: 'evil://auth?error=x"><b>',
+			result: { kind: "cancelled" },
+		}).text();
+		expect(html).toContain("Nothing was shared with an app (evil://).");
+		expect(html).toContain('<span class="app other">');
+		expect(html).toContain(
+			'content="1;url=evil://auth?error=x&quot;&gt;&lt;b&gt;"'
+		);
+		expect(html).not.toContain("<b>");
 	});
 });
 

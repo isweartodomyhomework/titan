@@ -55,7 +55,16 @@ import { z } from "zod";
 import { signBanToken } from "../lib/ban-token";
 
 import { canonicalSignInUrl, SIGN_IN_PATH } from "./steam-canonical";
-import { nativeConfirmPage, schemeOf } from "./steam-confirm-page";
+import { nativeConfirmPage } from "./steam-confirm-page";
+import {
+	CODE_PREFIX,
+	CODE_RE,
+	cancelSignIn,
+	isCustomScheme,
+	nativeErrorPage,
+	storeCancel,
+	withParams,
+} from "./steam-native";
 import {
 	checkAuthenticationBody,
 	type OpenIdFields,
@@ -78,9 +87,7 @@ const STATE_COOKIE = "steam_state";
 const CALLBACK_PATH = "/steam/callback";
 const EXCHANGE_PATH = "/steam/exchange";
 const DESKTOP_EXCHANGE_PATH = "/steam/desktop/exchange";
-const CODE_PREFIX = "steam-desktop-code:";
 const CODE_TTL_SECONDS = 60;
-const CODE_RE = /^[A-Za-z0-9]{48}$/;
 /** RFC 7636: S256(verifier) as base64url without padding. */
 const CHALLENGE_RE = /^[A-Za-z0-9_-]{43}$/;
 const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/;
@@ -198,24 +205,6 @@ function parseStoredCode(value: string): StoredCode | null {
 }
 
 /**
- * True for native deep links (`hype:`, `titan-desktop:`, `exp:` …): every
- * scheme other than http(s). These must use the PKCE code exchange.
- */
-export function isCustomScheme(url: string): boolean {
-	const scheme = schemeOf(url);
-	return scheme !== null && scheme !== "http:" && scheme !== "https:";
-}
-
-/** Appends query parameters to a (possibly custom-scheme) URL, keeping its query. */
-function withParams(url: string, params: Record<string, string>): string {
-	const target = new URL(url);
-	for (const [key, value] of Object.entries(params)) {
-		target.searchParams.set(key, value);
-	}
-	return target.toString();
-}
-
-/**
  * Local checks of the positive assertion. Returns the claimed SteamID64.
  * Reads the same `fields` that `checkWithSteam` sends, never the raw query.
  */
@@ -268,7 +257,7 @@ function assertTrusted(ctx: Ctx, url: string, label: string): void {
 	}
 }
 
-/** Redirect to `url` with `?error=code` (relative URLs stay relative). */
+/** Redirect to `url` with `?error=code` (relative URLs stay relative); an app gets our page. */
 function errorRedirect(
 	ctx: Ctx,
 	url: string,
@@ -279,6 +268,9 @@ function errorRedirect(
 	target.searchParams.set("error", code);
 	for (const [k, v] of Object.entries(extra)) {
 		target.searchParams.set(k, v);
+	}
+	if (isCustomScheme(url)) {
+		return nativeErrorPage(ctx, target.toString(), code, extra);
 	}
 	const isRelative = url.startsWith("/") && !url.startsWith("//");
 	return ctx.redirect(
@@ -361,9 +353,10 @@ async function handOffCode(
 	if (!isCustomScheme(stored.callbackURL)) {
 		return ctx.redirect(continueURL);
 	}
+	const cancel = await storeCancel(ctx, code, stored.errorCallbackURL);
 	return nativeConfirmPage({
 		account: { image: user.image, name: user.name },
-		cancelURL: withParams(stored.errorCallbackURL, { error: "access_denied" }),
+		cancelURL: `${ctx.context.baseURL}${CALLBACK_PATH}?cancel=${cancel}`,
 		continueURL,
 		expiresInSeconds: CODE_TTL_SECONDS,
 	});
@@ -615,7 +608,11 @@ export const steam = (options: SteamPluginOptions = {}) => {
 							message: "Request required",
 						});
 					}
-					const result = await complete(ctx, ctx.request.url);
+					const cancel = new URL(ctx.request.url).searchParams.get("cancel");
+					const result =
+						cancel === null
+							? await complete(ctx, ctx.request.url)
+							: await cancelSignIn(ctx, cancel);
 					if (result instanceof Response) {
 						return result;
 					}
