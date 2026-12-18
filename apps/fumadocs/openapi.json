@@ -82325,6 +82325,61 @@
 															}
 														]
 													},
+													"members": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"counted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"countsFrom": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
+																},
+																"player": {
+																	"type": "object",
+																	"properties": {
+																		"avatar": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"steamId": {
+																			"type": "string"
+																		},
+																		"userId": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"avatar",
+																		"name",
+																		"steamId",
+																		"userId"
+																	],
+																	"additionalProperties": false
+																},
+																"raw": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"counted",
+																"countsFrom",
+																"player",
+																"raw"
+															],
+															"additionalProperties": false
+														}
+													},
 													"mine": {
 														"anyOf": [
 															{
@@ -82334,6 +82389,9 @@
 																		"type": "integer",
 																		"minimum": -9007199254740991,
 																		"maximum": 9007199254740991
+																	},
+																	"countsFrom": {
+																		"type": "string"
 																	},
 																	"raw": {
 																		"type": "integer",
@@ -82690,6 +82748,61 @@
 															}
 														]
 													},
+													"members": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"counted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"countsFrom": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
+																},
+																"player": {
+																	"type": "object",
+																	"properties": {
+																		"avatar": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"steamId": {
+																			"type": "string"
+																		},
+																		"userId": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"avatar",
+																		"name",
+																		"steamId",
+																		"userId"
+																	],
+																	"additionalProperties": false
+																},
+																"raw": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"counted",
+																"countsFrom",
+																"player",
+																"raw"
+															],
+															"additionalProperties": false
+														}
+													},
 													"mine": {
 														"anyOf": [
 															{
@@ -82699,6 +82812,9 @@
 																		"type": "integer",
 																		"minimum": -9007199254740991,
 																		"maximum": 9007199254740991
+																	},
+																	"countsFrom": {
+																		"type": "string"
 																	},
 																	"raw": {
 																		"type": "integer",
@@ -83123,6 +83239,61 @@
 															}
 														]
 													},
+													"members": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"counted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"countsFrom": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
+																},
+																"player": {
+																	"type": "object",
+																	"properties": {
+																		"avatar": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"steamId": {
+																			"type": "string"
+																		},
+																		"userId": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"avatar",
+																		"name",
+																		"steamId",
+																		"userId"
+																	],
+																	"additionalProperties": false
+																},
+																"raw": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"counted",
+																"countsFrom",
+																"player",
+																"raw"
+															],
+															"additionalProperties": false
+														}
+													},
 													"mine": {
 														"anyOf": [
 															{
@@ -83132,6 +83303,9 @@
 																		"type": "integer",
 																		"minimum": -9007199254740991,
 																		"maximum": 9007199254740991
+																	},
+																	"countsFrom": {
+																		"type": "string"
 																	},
 																	"raw": {
 																		"type": "integer",
@@ -83526,6 +83700,61 @@
 															}
 														]
 													},
+													"members": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"counted": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																"countsFrom": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
+																},
+																"player": {
+																	"type": "object",
+																	"properties": {
+																		"avatar": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"steamId": {
+																			"type": "string"
+																		},
+																		"userId": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"avatar",
+																		"name",
+																		"steamId",
+																		"userId"
+																	],
+																	"additionalProperties": false
+																},
+																"raw": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"counted",
+																"countsFrom",
+																"player",
+																"raw"
+															],
+															"additionalProperties": false
+														}
+													},
 													"mine": {
 														"anyOf": [
 															{
@@ -83535,6 +83764,9 @@
 																		"type": "integer",
 																		"minimum": -9007199254740991,
 																		"maximum": 9007199254740991
+																	},
+																	"countsFrom": {
+																		"type": "string"
 																	},
 																	"raw": {
 																		"type": "integer",
