@@ -228,12 +228,15 @@ function Board(props: BoardProps) {
  * keeps the filter (in the URL) and wires the actions.
  */
 export function ContractsHubView({
+	banner,
 	hub,
 	filter,
 	onFilterChange,
 	actions,
 	loading = false,
 }: {
+	/** A strip under the header (the legend hunt while it is on). */
+	banner?: ReactNode;
 	hub: ContractsHub;
 	filter: HubFilter;
 	onFilterChange: (next: HubFilter) => void;
@@ -296,6 +299,7 @@ export function ContractsHubView({
 	return (
 		<PageContainer>
 			<ContractsHeader view="hub" />
+			{banner}
 			{body}
 		</PageContainer>
 	);

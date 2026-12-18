@@ -2,6 +2,7 @@
 // page passes the site's API reads and getFeatureSwitches), so the landing is
 // tested without module mocks.
 import type { FeatureSwitches } from "@hype/contracts/feature-switches";
+import type { LegendsHunt } from "@hype/contracts/legends-hunt";
 
 import type { HomeResponse } from "@/components/core/types";
 import type { BrowserResponse } from "@/components/servers/types";
@@ -9,6 +10,8 @@ import type { BrowserResponse } from "@/components/servers/types";
 export interface LandingReads {
 	/** The home counters (null when the API has none). */
 	home: () => Promise<HomeResponse | null>;
+	/** The open legend hunt (null while none is on); left out, no strip. */
+	legends?: () => Promise<LegendsHunt | null>;
 	/** The server browser's list. */
 	servers: () => Promise<BrowserResponse>;
 	/** The API's feature switches; a failed read already answers all off. */
@@ -24,6 +27,7 @@ export interface LandingProps {
 
 export interface LandingData {
 	home: HomeResponse | null;
+	legends: LegendsHunt | null;
 	servers: BrowserResponse | null;
 	switches: FeatureSwitches;
 }
@@ -41,10 +45,11 @@ async function orNull<T>(read: () => Promise<T | null>): Promise<T | null> {
  * leaves the figure out and the live board says no server is reporting.
  */
 export async function readLanding(reads: LandingReads): Promise<LandingData> {
-	const [home, servers, switches] = await Promise.all([
+	const [home, legends, servers, switches] = await Promise.all([
 		orNull(reads.home),
+		reads.legends ? orNull(reads.legends) : null,
 		orNull(reads.servers),
 		reads.switches(),
 	]);
-	return { home, servers, switches };
+	return { home, legends, servers, switches };
 }

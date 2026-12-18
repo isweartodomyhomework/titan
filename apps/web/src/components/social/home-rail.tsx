@@ -1,4 +1,5 @@
 import type { AdventState } from "@hype/contracts/advent";
+import type { LegendsHunt } from "@hype/contracts/legends-hunt";
 import { rebirthMark } from "@hype/contracts/rebirth";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
@@ -173,6 +174,8 @@ export function HomeRail({
 	advent = null,
 	announcements,
 	home,
+	hunt = null,
+	nowMs = 0,
 	panel,
 	servers,
 	signedIn,
@@ -180,6 +183,10 @@ export function HomeRail({
 	advent?: AdventState | null;
 	announcements: "home" | "activity";
 	home: HomeResponse | null;
+	/** The open legend hunt: its strip takes the update strip's place. */
+	hunt?: LegendsHunt | null;
+	/** The request's clock, for the hunt strip. */
+	nowMs?: number;
 	panel: HomePanel | null;
 	servers: BrowserResponse | null;
 	signedIn: boolean;
@@ -212,7 +219,7 @@ export function HomeRail({
 	return (
 		<div className="space-y-4">
 			<SiteAlertRail home={announcements === "home"} />
-			<LegendsBanner compact />
+			<LegendsBanner compact hunt={hunt} nowMs={nowMs} />
 			<AdventBand state={advent} />
 			<OpenSection href="/servers">
 				<RailBlock

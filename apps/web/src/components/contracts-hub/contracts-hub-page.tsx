@@ -10,7 +10,7 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api, errorMessage } from "@/lib/api-client";
@@ -34,9 +34,12 @@ const QUERY_KEY = CONTRACTS_HUB_KEY;
  * shows what the server decided, never a guess.
  */
 export function ContractsHubPage({
+	banner,
 	initial,
 	initialFilter,
 }: {
+	/** A strip under the header (the legend hunt while it is on). */
+	banner?: ReactNode;
 	initial: ContractsHub;
 	initialFilter: HubFilter;
 }) {
@@ -167,6 +170,7 @@ export function ContractsHubPage({
 	return (
 		<ContractsHubView
 			actions={actions}
+			banner={banner}
 			filter={filter}
 			hub={hub}
 			onFilterChange={(next) => {

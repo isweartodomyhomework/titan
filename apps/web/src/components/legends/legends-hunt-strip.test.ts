@@ -1,0 +1,115 @@
+/// <reference types="bun" />
+// The hunt strip on the home and contracts pages: the count, who is awake,
+// who wakes next and when. Every name here is made up.
+import { describe, expect, test } from "bun:test";
+import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
+
+import { huntStripWords, wakesIn } from "./legends-hunt-strip";
+
+const NOW = Date.parse("2026-12-18T06:00:00.000Z");
+const HOUR = 3_600_000;
+const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"] as const;
+
+const legend = (slot: number, patch: Partial<Legend> = {}): Legend => ({
+	art: null,
+	beatenAt: null,
+	className: "soldier",
+	finalBlow: null,
+	health: 1000,
+	maxHealth: 1000,
+	name: `Legend ${slot}`,
+	numeral: NUMERALS[slot - 1] ?? "I",
+	power: "Jumps on rockets.",
+	slot,
+	status: "asleep",
+	team: "red",
+	top: [],
+	wakesAt: new Date(NOW + slot * 14 * HOUR).toISOString(),
+	weapons: [],
+	...patch,
+});
+
+const hunt = (legends: Legend[], allBeaten = false): LegendsHunt => ({
+	allBeaten,
+	endsAt: "2027-01-01T00:00:00.000Z",
+	legends,
+	open: true,
+	season: 1,
+});
+
+const seven = (patch: (slot: number) => Partial<Legend> = () => ({})) =>
+	[1, 2, 3, 4, 5, 6, 7].map((s) => legend(s, patch(s)));
+
+const at = (ms: number) => new Date(NOW + ms).toISOString();
+
+describe("wakesIn", () => {
+	test("minutes, hours, then days", () => {
+		expect(wakesIn(at(30 * 60_000), NOW)).toBe("in 30 min");
+		expect(wakesIn(at(14 * HOUR), NOW)).toBe("in 14 h");
+		expect(wakesIn(at(72 * HOUR), NOW)).toBe("in 3 days");
+	});
+
+	test("due, past or unreadable: any moment", () => {
+		expect(wakesIn(at(-5000), NOW)).toBe("any moment");
+		expect(wakesIn("not a date", NOW)).toBe("any moment");
+	});
+});
+
+describe("huntStripWords", () => {
+	test("before the first wake: the first legend and when", () => {
+		expect(huntStripWords(hunt(seven()), NOW)).toEqual({
+			go: "See the hunt",
+			kicker: "Legend hunt · 0 of 7 beaten",
+			name: "Legend 1 wakes in 14 h",
+		});
+	});
+
+	test("an awake legend comes first, with the count", () => {
+		const status = (s: number): Partial<Legend> => {
+			if (s === 1) {
+				return { status: "beaten" };
+			}
+			return s === 2 ? { status: "awake" } : {};
+		};
+		expect(huntStripWords(hunt(seven(status)), NOW)).toEqual({
+			go: "Join the fight",
+			kicker: "Legend hunt · 1 of 7 beaten",
+			name: "Legend 2 is awake",
+		});
+	});
+
+	test("two awake at once", () => {
+		const words = huntStripWords(
+			hunt(seven((s) => (s < 3 ? { status: "awake" } : {}))),
+			NOW
+		);
+		expect(words.name).toBe("Legend 1 and 1 more are awake");
+	});
+
+	test("the next to wake is the earliest, not the lowest slot", () => {
+		const words = huntStripWords(
+			hunt(seven((s) => (s === 5 ? { wakesAt: at(HOUR) } : {}))),
+			NOW
+		);
+		expect(words.name).toBe("Legend 5 wakes in 1 h");
+	});
+
+	test("all beaten", () => {
+		const words = huntStripWords(
+			hunt(
+				seven(() => ({ status: "beaten" })),
+				true
+			),
+			NOW
+		);
+		expect(words.name).toBe("All seven legends beaten");
+	});
+
+	test("none left to fight but some got away: the count", () => {
+		const words = huntStripWords(
+			hunt(seven((s) => ({ status: s < 4 ? "beaten" : "escaped" }))),
+			NOW
+		);
+		expect(words.name).toBe("3 of 7 beaten");
+	});
+});

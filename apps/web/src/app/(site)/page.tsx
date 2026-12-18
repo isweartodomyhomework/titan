@@ -8,6 +8,7 @@ import { Timeline } from "@/components/social/timeline";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { getFeatureFlags } from "@/lib/feature-flags";
 import { getFeatureSwitches } from "@/lib/feature-switches";
+import { getLegendsHunt } from "@/lib/legends-hunt";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = { title: { absolute: "titan.tf" } };
@@ -15,6 +16,7 @@ export const metadata: Metadata = { title: { absolute: "titan.tf" } };
 /** The landing's API reads (components/landing/landing-reads.ts). */
 const LANDING_READS: LandingReads = {
 	home: () => apiGetOrNull<HomeResponse>("/api/core/home"),
+	legends: getLegendsHunt,
 	servers: () => apiGet<BrowserResponse>("/api/servers"),
 	switches: getFeatureSwitches,
 };

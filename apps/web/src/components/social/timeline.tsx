@@ -16,6 +16,7 @@ import { feedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
 import type { FeedPage, HomePanel } from "@/components/social/types";
 import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { apiGet, apiGetOrNull } from "@/lib/api";
+import { getLegendsHunt } from "@/lib/legends-hunt";
 import { getMe } from "@/lib/session";
 import { SeasonRailCard, TitlesBoardCard } from "./home-cards-lazy";
 import { HomeRail, LiveDot, liveTotals } from "./home-rail";
@@ -45,13 +46,16 @@ export async function Timeline({
 	const me = await getMe();
 	const scope =
 		TAB_SCOPE[feedTab(tab, { guild: undefined, signedIn: Boolean(me) })];
-	const [home, initial, panel, servers, advent] = await Promise.all([
+	const [home, initial, panel, servers, advent, hunt] = await Promise.all([
 		apiGetOrNull<HomeResponse>("/api/core/home"),
 		safe(() => apiGet<FeedPage>("/api/social/feed", { limit: 25, scope })),
 		safe(() => apiGet<HomePanel>("/api/social/home")),
 		safe(() => apiGet<BrowserResponse>("/api/servers")),
 		safe(() => apiGet<AdventState>("/api/advent")),
+		getLegendsHunt(),
 	]);
+	// The request's clock, for the hunt strip's "wakes in".
+	const nowMs = Date.now();
 	const totals = liveTotals(servers);
 
 	const heading = (
@@ -123,7 +127,7 @@ export async function Timeline({
 				    banner and the advent calendar's row here. The quiet look has
 				    no right column: they show on wide screens too. */}
 				<div className="mx-4 mb-2 space-y-2 xl:hidden" data-quiet-show="">
-					<LegendsBanner />
+					<LegendsBanner hunt={hunt} nowMs={nowMs} />
 					<AdventBand state={advent} />
 				</div>
 				{/* The right column is hidden below xl: keep its headline here,
@@ -174,6 +178,8 @@ export async function Timeline({
 						advent={advent}
 						announcements={variant}
 						home={home}
+						hunt={hunt}
+						nowMs={nowMs}
 						panel={panel}
 						servers={servers}
 						signedIn={Boolean(me)}

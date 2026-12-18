@@ -9,9 +9,11 @@ import { ContractsHeader } from "@/components/contracts-hub/contracts-header";
 import { ContractsHubPage } from "@/components/contracts-hub/contracts-hub-page";
 import { filterFromParams } from "@/components/contracts-hub/hub-url";
 import { QuestPool } from "@/components/contracts-hub/quest-pool";
+import { LegendsBanner } from "@/components/legends/legends-banner";
 import type { QuestsResponse } from "@/components/progression/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
+import { getLegendsHunt } from "@/lib/legends-hunt";
 import {
 	type PageSearchParams,
 	paramOf,
@@ -50,8 +52,19 @@ export default async function ContractsPage({ searchParams }: Props) {
 			</PageContainer>
 		);
 	}
-	const hub = await apiGet<ContractsHub>("/api/progression/hub");
+	const [hub, hunt] = await Promise.all([
+		apiGet<ContractsHub>("/api/progression/hub"),
+		getLegendsHunt(),
+	]);
 	return (
-		<ContractsHubPage initial={hub} initialFilter={filterFromParams(params)} />
+		<ContractsHubPage
+			banner={
+				hunt ? (
+					<LegendsBanner className="mb-5" hunt={hunt} nowMs={Date.now()} />
+				) : null
+			}
+			initial={hub}
+			initialFilter={filterFromParams(params)}
+		/>
 	);
 }

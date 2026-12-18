@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
+import { LegendsBanner } from "@/components/legends/legends-banner";
 import type { BrowserResponse } from "@/components/servers/types";
 import { TitanMark } from "@/components/site/logo";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -489,7 +490,9 @@ function LastCall() {
  * public docs.
  */
 export async function Landing({ arcade = true, reads }: LandingProps) {
-	const { home, servers, switches } = await readLanding(reads);
+	const { home, legends, servers, switches } = await readLanding(reads);
+	// The request's clock, for the hunt strip's "wakes in".
+	const nowMs = Date.now();
 	const totals = liveTotals(servers);
 	const registered = home?.stats.totalUsers ?? null;
 	// The same `servers` switch that holds /servers off: while no game server
@@ -506,6 +509,13 @@ export async function Landing({ arcade = true, reads }: LandingProps) {
 				servers={totals.servers}
 				serversOpen={switches.servers}
 			/>
+			{legends ? (
+				<LegendsBanner
+					className="@2xl:mt-5 mt-3"
+					hunt={legends}
+					nowMs={nowMs}
+				/>
+			) : null}
 			<TrailerBand />
 			<TickerBand />
 			<ChapterIndex chapters={chapters} />
