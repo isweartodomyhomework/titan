@@ -9,6 +9,9 @@ import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const SCRIPTING = join(ROOT, "game/tf/addons/sourcemod/scripting");
+// Chat print calls whose format still prints a plain %N name.
+const CHAT_CALL =
+	/\b(PrintToChat|PrintToChatAll|Titan_PrintToChat|Titan_PrintToChatAll|Titan_PrintPlain|Titan_PrintPlainAll|Titan_PrintNamed|Casino_Chat|Casino_ChatAll|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat)\([^;]*%N/;
 const read = (path: string) =>
 	readFileSync(path, "utf8").replaceAll("\r\n", "\n");
 
@@ -109,9 +112,6 @@ describe("chat lines end in text, not a colour code", () => {
 });
 
 describe("every chat line that names a player uses the styled name (#747)", () => {
-	// Chat print calls whose format still prints a plain %N name.
-	const CHAT_CALL =
-		/\b(PrintToChat|PrintToChatAll|Titan_PrintToChat|Titan_PrintToChatAll|Titan_PrintPlain|Titan_PrintPlainAll|Titan_PrintNamed|Casino_Chat|Casino_ChatAll|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat)\([^;]*%N/;
 	// OnClientConnect: the player is not in game yet, so there is no style.
 	const ALLOWED = ["titan-players/connect.sp: is joining."];
 	const files = (dir: string): string[] =>

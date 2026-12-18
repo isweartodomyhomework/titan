@@ -239,7 +239,7 @@ function InUse({
 			className={cn(
 				"dl-item grid overflow-hidden rounded-3xl",
 				pictured
-					? "lg:min-h-62 grid-cols-[43%_minmax(0,1fr)]"
+					? "grid-cols-[43%_minmax(0,1fr)] lg:min-h-62"
 					: "min-h-48 grid-cols-[12rem_minmax(0,1fr)] max-lg:grid-cols-[9rem_minmax(0,1fr)]"
 			)}
 			data-team={teamOf(hud)}
@@ -255,7 +255,7 @@ function InUse({
 				<p className="mt-1.5 text-muted-foreground text-sm">
 					{hudSource(hud)}. TF2 loads it the next time the game starts.
 				</p>
-				<div className="mt-auto flex flex-wrap items-center gap-2 pt-5 dark:[&_[data-look=soft]]:!bg-white/12">
+				<div className="dark:[&_[data-look=soft]]:!bg-white/12 mt-auto flex flex-wrap items-center gap-2 pt-5">
 					{mixed ? (
 						<DlButton
 							disabled={actions.busy}
