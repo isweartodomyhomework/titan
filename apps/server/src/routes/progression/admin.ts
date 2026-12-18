@@ -62,6 +62,7 @@ import {
 	broadcastRestock,
 	restockContracts,
 } from "../../services/progression/contracts";
+import { seasonPayouts } from "../../services/progression/seasons/payouts";
 
 const idParam = z.object({ id: objectId });
 
@@ -132,9 +133,64 @@ const contractInput = z.object({
 		.optional(),
 });
 
+const seasonRewardSchema = z.object({
+	chests: z.object({ count: z.number().int(), tier: z.string() }),
+	creditsCents: z.number().int(),
+	gems: z.number().int(),
+	xp: z.number().int(),
+});
+const seasonPayoutsSchema = z.object({
+	items: z.array(
+		z.object({
+			at: z.string(),
+			player: z.object({
+				avatar: z.string(),
+				name: z.string(),
+				steamId: z.string(),
+			}),
+			rank: z.number().int(),
+			reward: seasonRewardSchema.nullable(),
+			skip: z.enum(["banned", "deleted"]).nullable(),
+			status: z.enum(["paid", "skipped"]),
+		})
+	),
+	season: z.object({
+		name: z.string(),
+		number: z.number().int(),
+		rewardsPaidAt: z.string().nullable(),
+		status: z.enum(["active", "frozen"]),
+	}),
+	totals: z.object({
+		chests: z.number().int(),
+		creditsCents: z.number().int(),
+		gems: z.number().int(),
+		paid: z.number().int(),
+		xp: z.number().int(),
+	}),
+});
+
 export const progressionAdminRoutes = new Hono<AppEnv>()
 	.use(requireRole("admin"))
 	.get("/overview", async (c) => c.json(await progressionAdminOverview()))
+	/** Who was paid for a season's top 100, and what (#753). */
+	.get(
+		"/seasons/:number/rewards",
+		describe({
+			response: seasonPayoutsSchema,
+			summary: "A season's top 100 rewards: paid and skipped places",
+		}),
+		validate(
+			"param",
+			z.object({ number: z.coerce.number().int().min(1).max(100_000) })
+		),
+		async (c) => {
+			const body = await seasonPayouts(c.req.valid("param").number);
+			if (!body) {
+				throw notFound("Season not found");
+			}
+			return c.json(body);
+		}
+	)
 	.post(
 		"/quests",
 		describe({ status: 201 }),

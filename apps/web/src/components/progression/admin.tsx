@@ -31,6 +31,7 @@ import { toast } from "@/lib/toast";
 import { ContractRanksAdmin } from "./contract-ranks-admin";
 import { ContractTasksDialog } from "./contract-tasks";
 import { formatDateRange } from "./format";
+import { SeasonRewardsAdmin } from "./season-rewards-admin";
 import { Section, SectionEmpty } from "./section";
 
 export type AdminOverview = ProgressionAdminOverview;
@@ -153,6 +154,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 				<TabsTrigger value="quests">Quests</TabsTrigger>
 				<TabsTrigger value="campaigns">Battle passes</TabsTrigger>
 				<TabsTrigger value="contracts">Contracts</TabsTrigger>
+				<TabsTrigger value="seasons">Seasons</TabsTrigger>
 			</TabsList>
 			<TabsContent className="space-y-3 pt-4" value="quests">
 				<Input
@@ -359,6 +361,9 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 						open
 					/>
 				) : null}
+			</TabsContent>
+			<TabsContent className="space-y-3 pt-4" value="seasons">
+				<SeasonRewardsAdmin />
 			</TabsContent>
 		</Tabs>
 	);

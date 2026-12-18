@@ -109,8 +109,8 @@ export const seedSideContractsJob = defineJob({
 /**
  * Seasons (UTC calendar months): opens the current month's season (Season
  * 1 at once when none exists) and freezes every season that ended 10 minutes
- * ago: final standings, then the season badges. Idempotent; a run that stopped
- * halfway is finished by the next one.
+ * ago: final standings, the season badges, then the top 100 rewards (paid
+ * once). Idempotent; a run that stopped halfway is finished by the next one.
  */
 export const seasonRolloverJob = defineJob({
 	name: "season-rollover",
@@ -121,6 +121,7 @@ export const seasonRolloverJob = defineJob({
 		ctx.log("seasons rolled over", {
 			current: result.current,
 			frozen: result.frozen.map((f) => f.season),
+			paid: result.paid,
 		});
 		return result;
 	},

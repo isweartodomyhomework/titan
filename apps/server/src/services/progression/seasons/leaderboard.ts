@@ -34,6 +34,7 @@ import {
 	type ProfileLean,
 	playerRef,
 } from "../../stats/player-ref";
+import { seasonRanksOf } from "./payouts";
 import {
 	latestSeason,
 	listSeasons,
@@ -342,7 +343,7 @@ export const PROFILE_HISTORY = 12;
 /** Profile card: current season level and rank, past standings and badges. */
 export function playerSeasons(steamId: string): Promise<PlayerSeasonsResponse> {
 	return cached(`seasons:player:${steamId}`, LIVE_TTL_MS, async () => {
-		const [season, badges, history] = await Promise.all([
+		const [season, badges, history, ranks] = await Promise.all([
 			latestSeason(),
 			SeasonBadgeModel.find(
 				{ steamId },
@@ -373,6 +374,7 @@ export function playerSeasons(steamId: string): Promise<PlayerSeasonsResponse> {
 						xp: number;
 					}[]
 				>(),
+			seasonRanksOf(steamId),
 		]);
 		return {
 			badges: badges.map(toBadgeDto),
@@ -393,6 +395,7 @@ export function playerSeasons(steamId: string): Promise<PlayerSeasonsResponse> {
 				season: s.season,
 				xp: s.xp,
 			})),
+			ranks,
 		};
 	});
 }
@@ -429,6 +432,7 @@ export async function playerSeasonsFor(
 			badges: [],
 			current: season ? { season: toSeasonDto(season), standing: null } : null,
 			history: [],
+			ranks: [],
 		},
 		shared: false,
 	};

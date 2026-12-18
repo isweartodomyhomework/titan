@@ -53,7 +53,8 @@ export type SystemIcon =
 	| "plus"
 	| "donate"
 	| "fist"
-	| "check";
+	| "check"
+	| "trophy";
 
 export interface SystemEvent {
 	banner?: string;

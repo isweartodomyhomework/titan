@@ -1,0 +1,188 @@
+import type { SeasonDto, SeasonStandingDto } from "@hype/contracts/progression";
+import {
+	chestText,
+	placeText,
+	SEASON_REWARD_TIERS,
+	SEASON_REWARD_TOP,
+	type SeasonRankDto,
+	type SeasonRewardTier,
+	seasonRewardText,
+	seasonRewardTier,
+} from "@hype/contracts/season-rewards";
+import { cn } from "@hype/ui/lib/utils";
+import { CheckIcon } from "lucide-react";
+
+import { formatDate, formatNumberFull } from "@/lib/format";
+
+import { SeasonRankBadge } from "./season-rank-badge";
+
+const places = (t: SeasonRewardTier) =>
+	t.from === t.to
+		? placeText(t.from)
+		: `${placeText(t.from)} to ${placeText(t.to)}`;
+
+/** What one place of the tier gets, the first part of it in bold. */
+function money(t: SeasonRewardTier): string {
+	return t.gems > 0
+		? `${formatNumberFull(t.gems)} gems`
+		: `$${formatNumberFull(t.creditsCents / 100)}`;
+}
+
+/** Totals a season pays when all 100 places are filled. */
+function totals() {
+	let gems = 0;
+	let cents = 0;
+	let xp = 0;
+	let chests = 0;
+	for (const t of SEASON_REWARD_TIERS) {
+		const n = t.to - t.from + 1;
+		gems += t.gems * n;
+		cents += t.creditsCents * n;
+		xp += t.xp * n;
+		chests += t.chests.count * n;
+	}
+	return `${formatNumberFull(gems)} gems, $${formatNumberFull(cents / 100)}, ${formatNumberFull(xp)} XP and ${formatNumberFull(chests)} chests`;
+}
+
+/** The viewer's place for the card, and what it earns (or earned). */
+function placeLine(
+	mine: SeasonStandingDto | null,
+	paid: SeasonRankDto | null,
+	season: SeasonDto
+): { rank: number | null; text: string } {
+	if (paid) {
+		return {
+			rank: paid.rank,
+			text: `You finished ${placeText(paid.rank)} and were paid ${seasonRewardText(paid.reward)}.`,
+		};
+	}
+	const inTop = mine !== null && mine.rank <= SEASON_REWARD_TOP;
+	if (season.status === "frozen") {
+		return inTop
+			? { rank: mine.rank, text: `You finished ${placeText(mine.rank)}.` }
+			: {
+					rank: null,
+					text: "You did not finish in the top 100 of this season.",
+				};
+	}
+	if (!mine) {
+		return {
+			rank: null,
+			text: "Earn season XP to get on the board and play for a place in the top 100.",
+		};
+	}
+	const tier = seasonRewardTier(mine.rank);
+	return tier
+		? {
+				rank: mine.rank,
+				text: `You are ${placeText(mine.rank)} right now. If the season ended now, you would get ${seasonRewardText(tier)}.`,
+			}
+		: {
+				rank: null,
+				text: `You are ${placeText(mine.rank)} right now. Reach the top 100 to earn a reward.`,
+			};
+}
+
+/** The viewer's line: what their place earns now, or what it was paid. */
+function YourPlace({
+	mine,
+	paid,
+	season,
+}: {
+	mine: SeasonStandingDto | null;
+	paid: SeasonRankDto | null;
+	season: SeasonDto;
+}) {
+	const { rank, text } = placeLine(mine, paid, season);
+	return (
+		<div className="flex items-center gap-4 rounded-xl border bg-card p-4">
+			{rank ? <SeasonRankBadge rank={rank} season={season} size="md" /> : null}
+			<p className="text-sm">
+				<span className="block font-semibold">Your place</span>
+				<span className="text-muted-foreground">{text}</span>
+			</p>
+		</div>
+	);
+}
+
+/**
+ * The Seasons page section on the top 100 rewards: the tiers with a sample
+ * rank badge each, what the viewer's place earns (or was paid), and when the
+ * season was paid. Server rendered from the shared tier table.
+ */
+export function SeasonRewards({
+	mine,
+	paid,
+	season,
+	signedIn,
+}: {
+	/** The viewer's standing in this season (global board), if any. */
+	mine: SeasonStandingDto | null;
+	/** The viewer's paid rank badge of this season, if any. */
+	paid: SeasonRankDto | null;
+	season: SeasonDto;
+	signedIn: boolean;
+}) {
+	const frozen = season.status === "frozen";
+	const yours = paid ? seasonRewardTier(paid.rank) : null;
+	const live = !frozen && mine ? seasonRewardTier(mine.rank) : null;
+	const highlight = yours ?? live;
+	let intro = `When Season ${season.number} ends, the final top 100 of the global board are paid once, by place, and keep a rank badge with their exact place. Tied players share the place and its reward.`;
+	if (frozen) {
+		intro = season.rewardsPaidAt
+			? `Paid on ${formatDate(season.rewardsPaidAt)} to the final top 100 of Season ${season.number}. Each of them keeps a rank badge with their exact place.`
+			: `The final top 100 of Season ${season.number} are paid by place a few minutes after the end, and keep a rank badge with their exact place.`;
+	}
+	return (
+		<section aria-labelledby="season-rewards" className="space-y-4">
+			<div className="space-y-1">
+				<h2 className="font-bold text-lg" id="season-rewards">
+					Top 100 rewards
+				</h2>
+				<p className="text-muted-foreground text-sm">{intro}</p>
+			</div>
+			{signedIn ? <YourPlace mine={mine} paid={paid} season={season} /> : null}
+			<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+				{SEASON_REWARD_TIERS.map((t) => {
+					const mineHere = highlight === t;
+					return (
+						<li
+							className={cn(
+								"flex items-center gap-3 rounded-xl border bg-card p-3",
+								mineHere && "border-primary ring-1 ring-primary"
+							)}
+							key={t.from}
+						>
+							<SeasonRankBadge rank={t.from} season={season} size="md" />
+							<div className="min-w-0 space-y-0.5 text-sm">
+								<p className="flex flex-wrap items-center gap-x-2 font-semibold">
+									{t.name}
+									<span className="font-normal text-muted-foreground tabular-nums">
+										{places(t)}
+									</span>
+								</p>
+								<p className="font-semibold tabular-nums">{money(t)}</p>
+								<p className="text-muted-foreground">
+									{t.xp > 0
+										? `${formatNumberFull(t.xp)} XP and ${chestText(t.chests)}`
+										: chestText(t.chests)}
+								</p>
+								{mineHere ? (
+									<p className="inline-flex items-center gap-1 font-semibold text-emerald-600 text-xs dark:text-emerald-400">
+										<CheckIcon aria-hidden="true" className="size-3" />
+										{paid ? "Paid to you" : "Your place now"}
+									</p>
+								) : null}
+							</div>
+						</li>
+					);
+				})}
+			</ul>
+			<p className="text-muted-foreground text-xs">
+				A full top 100 is paid {totals()} per season. Gems and credits go to
+				your wallet, XP to your profile level (not season XP), chests to your
+				inventory, and you get a notification. Banned accounts are not paid.
+			</p>
+		</section>
+	);
+}

@@ -3,6 +3,7 @@
  * battle pass, seasons), shared by the server, web and native.
  */
 import type { PageResult } from "./pagination";
+import type { SeasonRankDto } from "./season-rewards";
 import type { PlayerRef } from "./stats";
 
 export interface QuestSummary {
@@ -232,6 +233,8 @@ export interface SeasonDto {
 	number: number;
 	/** Players in the frozen standings (0 while active). */
 	players: number;
+	/** When the top 100 rewards were paid (null before, and while active). */
+	rewardsPaidAt: string | null;
 	startsAt: string;
 	status: "active" | "frozen";
 }
@@ -325,4 +328,6 @@ export interface PlayerSeasonsResponse {
 	} | null;
 	/** Final standings of past seasons, newest first. */
 	history: SeasonStandingDto[];
+	/** Rank badges: paid top 100 places, newest season first. */
+	ranks: SeasonRankDto[];
 }

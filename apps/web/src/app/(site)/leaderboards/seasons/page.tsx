@@ -18,6 +18,7 @@ import { LevelUpWatch } from "@/components/seasons/level-up";
 import { LevelMetals, SeasonBadges } from "@/components/seasons/season-badges";
 import { SeasonHero } from "@/components/seasons/season-hero";
 import { SeasonPodium } from "@/components/seasons/season-podium";
+import { SeasonRewards } from "@/components/seasons/season-rewards";
 import { seasonTheme } from "@/components/seasons/season-theme";
 import { PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull, apiGetPublic, apiGetPublicOrNull } from "@/lib/api";
@@ -25,7 +26,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
 	description:
-		"Monthly seasons: season XP from every XP you earn, season levels, the top 100 and past seasons' final standings.",
+		"Monthly seasons: season XP from every XP you earn, season levels, the top 100, the rewards each place earns and past seasons' final standings.",
 	title: "Seasons",
 };
 
@@ -51,6 +52,19 @@ function pickSeason(
 /** `?country=` as an ISO code, or null for the whole world. */
 function pickCountry(requested: string | undefined): string | null {
 	return requested && ISO2_RE.test(requested) ? requested.toUpperCase() : null;
+}
+
+/**
+ * Season history: a paid season's final top 100 show their rank badges (not
+ * on a country board, whose places differ from the paid ones).
+ */
+function historyBadges(
+	season: SeasonDto,
+	country: string | null
+): SeasonDto | null {
+	return season.status === "frozen" && season.rewardsPaidAt && country === null
+		? season
+		: null;
 }
 
 /** The badge kinds a player was given for one season. */
@@ -103,8 +117,8 @@ export default async function SeasonsPage({
 					season: season.number,
 				})
 			: null,
-		// Badges are handed out when a season ends, so only a past one has any.
-		me && frozen
+		// The viewer's badges and paid places (rank badges), from every season.
+		me
 			? apiGetOrNull<PlayerSeasonsResponse>(
 					`/api/progression/seasons/players/${me.user.steamId}`
 				)
@@ -153,12 +167,21 @@ export default async function SeasonsPage({
 				    still says so. */}
 				{rows.length === 0 || rows.length > PODIUM_PLACES ? (
 					<SeasonTable
+						badges={historyBadges(season, country)}
 						country={country !== null}
 						highlight={me?.user.steamId ?? null}
 						rows={rows.slice(PODIUM_PLACES)}
 					/>
 				) : null}
 			</section>
+			<SeasonRewards
+				mine={mine?.standing ?? null}
+				paid={
+					profile?.ranks.find((r) => r.season.number === season.number) ?? null
+				}
+				season={season}
+				signedIn={me !== null}
+			/>
 			<SeasonBadges earned={earnedIn(profile, season.number)} season={season} />
 			<LevelMetals />
 		</div>

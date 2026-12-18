@@ -28,6 +28,7 @@ const KINDS = [
 	"lottery_contribution",
 	"community_challenge_started",
 	"community_challenge_completed",
+	"season_top",
 ];
 
 const event = { href: "/", icon: "check", subtitle: "", title: "" };

@@ -61,7 +61,8 @@ export type SystemIcon =
 	| "plus"
 	| "donate"
 	| "fist"
-	| "check";
+	| "check"
+	| "trophy";
 
 export interface SystemDescription {
 	/** Background image (blog / patch banners). */
@@ -96,6 +97,29 @@ function reader(payloadRaw: unknown) {
 }
 
 type Reader = ReturnType<typeof reader>;
+
+/** "Season 1 has ended" with its top 3 ("#1 Ana, #2 Bo and #3 Cy"). */
+function seasonTop({ n, p, s }: Reader): SystemDescription {
+	const name =
+		s("name") || (n("season") > 0 ? `Season ${n("season")}` : "The season");
+	const top = (Array.isArray(p.top) ? p.top : [])
+		.map((t) => t as { name?: unknown; rank?: unknown })
+		.filter((t) => typeof t.name === "string" && typeof t.rank === "number")
+		.map((t) => `#${t.rank} ${t.name}`);
+	const last = top.pop();
+	const list = top.length > 0 ? `${top.join(", ")} and ${last}` : (last ?? "");
+	return {
+		href:
+			n("season") > 0
+				? `/leaderboards/seasons?season=${n("season")}`
+				: "/leaderboards/seasons",
+		icon: "trophy",
+		subtitle: list
+			? `Congratulations to ${list}. The top 100 have been rewarded.`
+			: "The top 100 have been rewarded.",
+		title: `${name} has ended`,
+	};
+}
 type Describe = (r: Reader, ctx: DescribeContext) => SystemDescription;
 
 const casino = (
@@ -328,6 +352,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 				: "No unlock attempts yet."
 		),
 	safe_unlocked: safeUnlocked,
+	season_top: seasonTop,
 };
 
 /** Display headline for a system post (plain text; never HTML). */

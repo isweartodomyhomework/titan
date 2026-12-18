@@ -26,6 +26,7 @@ const REWARD_OF: Record<string, string> = {
 	mission: "mission reward",
 	quest: "quest reward",
 	"reward-chest": "reward chest",
+	season: "season reward",
 	"weekly-playtime": "weekly play time reward",
 };
 

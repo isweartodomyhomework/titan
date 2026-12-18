@@ -3,7 +3,8 @@
 // ago: final standings (rank, country rank, level) of every player are
 // written to `season_standings`, the season badges are granted, then the
 // season is marked frozen. Every step is an idempotent upsert, so a run that
-// stopped halfway is finished by the next one.
+// stopped halfway is finished by the next one. A frozen season then pays its
+// top 100 once (./rewards.ts).
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
 import {
 	type mongoose,
@@ -15,6 +16,7 @@ import {
 import { levelFromXp, SEASON_LEVEL_MILESTONES } from "@hype/game-contract";
 
 import { clearCache } from "../../stats/cache";
+import { paySeasonRewards, type SeasonPayoutResult } from "./rewards";
 import { ensureSeasons } from "./seasons";
 
 /** XP written just before the end (transactions in flight) lands before the freeze. */
@@ -189,11 +191,15 @@ export async function freezeSeason(
 export interface RolloverResult {
 	current: number;
 	frozen: FreezeResult[];
+	/** Frozen seasons whose top 100 were paid in this run. */
+	paid: SeasonPayoutResult[];
 }
 
 /**
  * Open the season running at `now` (Season 1 = the current month when none
- * exists) and freeze every active season that ended FREEZE_GRACE_MS ago.
+ * exists), freeze every active season that ended FREEZE_GRACE_MS ago, then
+ * pay every frozen season that is not paid yet (a run that stopped while
+ * paying is finished by the next one).
  */
 export async function runSeasonRollover(
 	now: Date,
@@ -215,8 +221,25 @@ export async function runSeasonRollover(
 		// biome-ignore lint/performance/noAwaitInLoops: seasons freeze in order
 		frozen.push(await freezeSeason(s.number, { now, signal: opts.signal }));
 	}
+	const unpaid = await SeasonModel.find(
+		{ rewardsPaidAt: null, status: "frozen" },
+		{ _id: 0, number: 1 }
+	)
+		.sort({ number: 1 })
+		.lean<{ number: number }[]>();
+	const paid: SeasonPayoutResult[] = [];
+	for (const s of unpaid) {
+		// biome-ignore lint/performance/noAwaitInLoops: seasons pay in order
+		const result = await paySeasonRewards(s.number, {
+			now,
+			signal: opts.signal,
+		});
+		if (result) {
+			paid.push(result);
+		}
+	}
 	if (before !== (await SeasonModel.countDocuments({}))) {
 		clearCache("seasons:");
 	}
-	return { current: number, frozen };
+	return { current: number, frozen, paid };
 }

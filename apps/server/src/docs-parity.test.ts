@@ -37,6 +37,11 @@ import {
 	TRADE_MAX_ITEMS_PER_SIDE,
 	TRADE_MESSAGE_MAX,
 } from "@hype/contracts/market";
+import {
+	placeText,
+	SEASON_REWARD_TIERS,
+	seasonRewardText,
+} from "@hype/contracts/season-rewards";
 import { LOTTERY_RULES, MAX_ACTIVE_CHALLENGES } from "@hype/db";
 import {
 	CASINO_ESCROW_TIMEOUT_SECONDS,
@@ -272,6 +277,22 @@ describe("progression docs quote the server's limits", () => {
 			5, 15, 30, 50,
 		]);
 		expect(page).toContain("| Season N level 5, 15, 30 or 50 |");
+	});
+
+	test("seasons: the top 100 reward table is the one the server pays", () => {
+		const page = doc("progression/seasons.mdx");
+		for (const t of SEASON_REWARD_TIERS) {
+			const places =
+				t.from === t.to
+					? placeText(t.from)
+					: `${placeText(t.from)} to ${placeText(t.to)}`;
+			expect(page).toContain(
+				`| ${places} | ${t.name} | ${seasonRewardText(t)} |`
+			);
+		}
+		expect(page).toContain(
+			"**34,000 gems, $12,000 in credits, 2,250,000 XP and 131 chests** per"
+		);
 	});
 });
 

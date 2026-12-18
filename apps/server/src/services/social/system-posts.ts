@@ -97,6 +97,12 @@ export interface SystemPayloads {
 		winnerName?: string;
 		winnerSteamId?: string;
 	};
+	/** A frozen season was paid (services/progression/seasons/rewards.ts). */
+	season_top: {
+		name: string;
+		season: number;
+		top: { name: string; rank: number; steamId: string }[];
+	};
 	user: Record<string, never>;
 }
 

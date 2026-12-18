@@ -114,6 +114,12 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	safe_new: banner("safe", "Break the safe", "Try a code"),
 	safe_status: strip("safe", "Break the safe", "Try a code"),
 	safe_unlocked: banner("safe-open", "Break the safe", "See the safe"),
+	season_top: banner(
+		"challenge-done",
+		"Season results",
+		"See the season",
+		NAMED_WITH_LEAD
+	),
 };
 
 /** A system post of a kind this list does not know yet. */

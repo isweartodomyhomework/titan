@@ -123869,6 +123869,273 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/progression/admin/seasons/{number}/rewards": {
+			"get": {
+				"operationId": "get_api_progression_admin_seasons_number_rewards",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {
+														"type": "string"
+													},
+													"player": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"steamId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"avatar",
+															"name",
+															"steamId"
+														],
+														"additionalProperties": false
+													},
+													"rank": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"reward": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"chests": {
+																		"type": "object",
+																		"properties": {
+																			"count": {
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			"tier": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"count",
+																			"tier"
+																		],
+																		"additionalProperties": false
+																	},
+																	"creditsCents": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"gems": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"xp": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"chests",
+																	"creditsCents",
+																	"gems",
+																	"xp"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"skip": {
+														"anyOf": [
+															{
+																"type": "string",
+																"enum": [
+																	"banned",
+																	"deleted"
+																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"status": {
+														"type": "string",
+														"enum": [
+															"paid",
+															"skipped"
+														]
+													}
+												},
+												"required": [
+													"at",
+													"player",
+													"rank",
+													"reward",
+													"skip",
+													"status"
+												],
+												"additionalProperties": false
+											}
+										},
+										"season": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string"
+												},
+												"number": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"rewardsPaidAt": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
+												"status": {
+													"type": "string",
+													"enum": [
+														"active",
+														"frozen"
+													]
+												}
+											},
+											"required": [
+												"name",
+												"number",
+												"rewardsPaidAt",
+												"status"
+											],
+											"additionalProperties": false
+										},
+										"totals": {
+											"type": "object",
+											"properties": {
+												"chests": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"creditsCents": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"gems": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"paid": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												"xp": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												}
+											},
+											"required": [
+												"chests",
+												"creditsCents",
+												"gems",
+												"paid",
+												"xp"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"items",
+										"season",
+										"totals"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"progression"
+				],
+				"summary": "A season's top 100 rewards: paid and skipped places",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100000
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/progression/battlepass": {
 			"get": {
 				"operationId": "get_api_progression_battlepass",
@@ -130209,6 +130476,12 @@
 															"minimum": -9007199254740991,
 															"maximum": 9007199254740991
 														},
+														"rewardsPaidAt": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
 														"startsAt": {
 															"type": "string"
 														},
@@ -130226,6 +130499,7 @@
 														"name",
 														"number",
 														"players",
+														"rewardsPaidAt",
 														"startsAt",
 														"status"
 													],
@@ -130263,6 +130537,12 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"rewardsPaidAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
 													"startsAt": {
 														"type": "string"
 													},
@@ -130280,6 +130560,7 @@
 													"name",
 													"number",
 													"players",
+													"rewardsPaidAt",
 													"startsAt",
 													"status"
 												],
@@ -130603,6 +130884,12 @@
 													"minimum": -9007199254740991,
 													"maximum": 9007199254740991
 												},
+												"rewardsPaidAt": {
+													"type": [
+														"string",
+														"null"
+													]
+												},
 												"startsAt": {
 													"type": "string"
 												},
@@ -130620,6 +130907,7 @@
 												"name",
 												"number",
 												"players",
+												"rewardsPaidAt",
 												"startsAt",
 												"status"
 											],
@@ -130768,6 +131056,12 @@
 															"minimum": -9007199254740991,
 															"maximum": 9007199254740991
 														},
+														"rewardsPaidAt": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
 														"startsAt": {
 															"type": "string"
 														},
@@ -130785,6 +131079,7 @@
 														"name",
 														"number",
 														"players",
+														"rewardsPaidAt",
 														"startsAt",
 														"status"
 													],
@@ -131061,6 +131356,12 @@
 																	"minimum": -9007199254740991,
 																	"maximum": 9007199254740991
 																},
+																"rewardsPaidAt": {
+																	"type": [
+																		"string",
+																		"null"
+																	]
+																},
 																"startsAt": {
 																	"type": "string"
 																},
@@ -131078,6 +131379,7 @@
 																"name",
 																"number",
 																"players",
+																"rewardsPaidAt",
 																"startsAt",
 																"status"
 															],
@@ -131282,12 +131584,113 @@
 												],
 												"additionalProperties": false
 											}
+										},
+										"ranks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"rank": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"reward": {
+														"type": "object",
+														"properties": {
+															"chests": {
+																"type": "object",
+																"properties": {
+																	"count": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"tier": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"count",
+																	"tier"
+																],
+																"additionalProperties": false
+															},
+															"creditsCents": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"gems": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"paidAt": {
+																"type": "string"
+															},
+															"xp": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															}
+														},
+														"required": [
+															"chests",
+															"creditsCents",
+															"gems",
+															"paidAt",
+															"xp"
+														],
+														"additionalProperties": false
+													},
+													"season": {
+														"type": "object",
+														"properties": {
+															"endsAt": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"number": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"players": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"startsAt": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"endsAt",
+															"name",
+															"number",
+															"players",
+															"startsAt"
+														],
+														"additionalProperties": false
+													}
+												},
+												"required": [
+													"rank",
+													"reward",
+													"season"
+												],
+												"additionalProperties": false
+											}
 										}
 									},
 									"required": [
 										"badges",
 										"current",
-										"history"
+										"history",
+										"ranks"
 									],
 									"additionalProperties": false
 								}

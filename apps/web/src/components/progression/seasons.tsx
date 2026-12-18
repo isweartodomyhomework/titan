@@ -5,6 +5,7 @@ import type {
 	SeasonDto,
 	SeasonLeaderboardRow,
 } from "@hype/contracts/progression";
+import { SEASON_REWARD_TOP } from "@hype/contracts/season-rewards";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -12,6 +13,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SimpleSelect } from "@/components/admin/simple-select";
 import { Num } from "@/components/core/num";
 import { LevelBadge } from "@/components/seasons/level-badge";
+import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
 import { type Column, DataTable } from "@/components/stats/data-table";
 import { flagEmoji } from "@/components/stats/format";
 import { PlayerCell } from "@/components/stats/player-cell";
@@ -121,21 +123,32 @@ export function SeasonTable({
 	rows,
 	highlight,
 	country,
+	badges = null,
 }: {
 	rows: SeasonLeaderboardRow[];
 	/** The viewer's SteamID64 (row highlighted). */
 	highlight: string | null;
 	country: boolean;
+	/** A paid season's final board: the top 100 show their rank badge. */
+	badges?: SeasonDto | null;
 }) {
 	const columns: Column<SeasonLeaderboardRow>[] = [
 		{
 			align: "right",
-			cell: (r) => (
-				<span className="font-mono text-muted-foreground tabular-nums">
-					{r.rank}
-				</span>
-			),
-			className: "w-10",
+			cell: (r) =>
+				badges && r.rank <= SEASON_REWARD_TOP ? (
+					<SeasonRankBadge
+						className="h-10 w-auto"
+						rank={r.rank}
+						season={badges}
+						size="sm"
+					/>
+				) : (
+					<span className="font-mono text-muted-foreground tabular-nums">
+						{r.rank}
+					</span>
+				),
+			className: badges ? "w-12" : "w-10",
 			header: "#",
 			id: "rank",
 			sort: (r) => r.rank,

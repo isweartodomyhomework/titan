@@ -21,6 +21,8 @@ const seasonSchema = new Schema(
 		number: { min: 1, required: true, type: Number },
 		/** Players in the frozen standings. */
 		players: { default: 0, min: 0, type: Number },
+		/** Set once every top 100 place of the frozen season is paid (or skipped). */
+		rewardsPaidAt: { type: Date },
 		startsAt: { required: true, type: Date },
 		status: {
 			default: "active",
@@ -120,3 +122,43 @@ seasonBadgeSchema.index({ steamId: 1, season: -1 });
 
 export const SeasonBadgeModel = defineModel("SeasonBadge", seasonBadgeSchema);
 export type SeasonBadge = InferSchemaType<typeof seasonBadgeSchema>;
+
+export const SEASON_REWARD_STATUSES = ["paid", "skipped"] as const;
+export const SEASON_REWARD_SKIPS = ["banned", "deleted"] as const;
+
+/**
+ * The season rank reward of one top 100 place (#753): written once per
+ * (season, player) when the frozen season is paid. The unique index is the
+ * pay-once guard: the row is created in the same transaction as the wallet
+ * credits and the chests, so a second run, a retried job or a restart finds
+ * the row and pays nothing. A `skipped` row (banned or deleted account) keeps
+ * the place from being paid later. A `paid` row is the player's rank badge.
+ */
+const seasonRewardSchema = new Schema(
+	{
+		chests: {
+			count: { default: 0, min: 0, type: Number },
+			tier: { type: String },
+		},
+		creditsCents: { default: 0, min: 0, type: Number },
+		gems: { default: 0, min: 0, type: Number },
+		rank: { min: 1, required: true, type: Number },
+		season: { min: 1, required: true, type: Number },
+		skip: { enum: SEASON_REWARD_SKIPS, type: String },
+		status: { enum: SEASON_REWARD_STATUSES, required: true, type: String },
+		steamId: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+		/** Career XP paid (never season XP). */
+		xp: { default: 0, min: 0, type: Number },
+	},
+	{ collection: "season_rewards", timestamps: true }
+);
+seasonRewardSchema.index({ season: 1, userId: 1 }, { unique: true });
+seasonRewardSchema.index({ season: 1, rank: 1, _id: 1 });
+seasonRewardSchema.index({ steamId: 1, season: -1 });
+
+export const SeasonRewardModel = defineModel(
+	"SeasonReward",
+	seasonRewardSchema
+);
+export type SeasonReward = InferSchemaType<typeof seasonRewardSchema>;

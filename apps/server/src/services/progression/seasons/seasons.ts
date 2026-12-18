@@ -16,6 +16,7 @@ export interface SeasonLean {
 	name: string;
 	number: number;
 	players?: number;
+	rewardsPaidAt?: Date | null;
 	startsAt: Date;
 	status: SeasonStatus;
 }
@@ -27,6 +28,7 @@ const SEASON_FIELDS = {
 	name: 1,
 	number: 1,
 	players: 1,
+	rewardsPaidAt: 1,
 	startsAt: 1,
 	status: 1,
 } as const;
@@ -40,6 +42,7 @@ export function toSeasonDto(s: SeasonLean): SeasonDto {
 		name: s.name,
 		number: s.number,
 		players: s.players ?? 0,
+		rewardsPaidAt: s.rewardsPaidAt ? s.rewardsPaidAt.toISOString() : null,
 		startsAt: s.startsAt.toISOString(),
 		status: s.status,
 	};

@@ -189,7 +189,7 @@ describe("rollover and freeze", () => {
 		const end = S1_END;
 		// Before the grace ran out: Season 2 opens, Season 1 stays active.
 		const early = await runSeasonRollover(new Date(end.getTime() + 60_000));
-		expect(early).toEqual({ current: 2, frozen: [] });
+		expect(early).toEqual({ current: 2, frozen: [], paid: [] });
 		expect((await SeasonModel.findOne({ number: 1 }).lean())?.status).toBe(
 			"active"
 		);
@@ -237,7 +237,8 @@ describe("rollover and freeze", () => {
 		await runSeasonRollover(new Date(at.getTime() + 60_000));
 		expect(await SeasonStandingModel.countDocuments({ season: 1 })).toBe(4);
 		expect(await SeasonBadgeModel.countDocuments({})).toBe(7);
-		// Badges are the only reward: no wallet line.
+		// These players have no account (profiles only): their places are
+		// recorded as skipped and nothing is paid.
 		expect(await LedgerEntryModel.countDocuments({})).toBe(0);
 	});
 

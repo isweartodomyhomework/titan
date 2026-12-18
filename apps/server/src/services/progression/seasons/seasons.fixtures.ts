@@ -9,6 +9,7 @@ import {
 	SeasonBadgeModel,
 	SeasonModel,
 	SeasonPlayerModel,
+	SeasonRewardModel,
 	SeasonStandingModel,
 } from "@hype/db";
 
@@ -56,6 +57,7 @@ export function setupSeasonsDatabase(): void {
 				SeasonPlayerModel,
 				SeasonStandingModel,
 				SeasonBadgeModel,
+				SeasonRewardModel,
 			].map((m) => m.init())
 		);
 	}, 30_000);
@@ -68,6 +70,7 @@ export function setupSeasonsDatabase(): void {
 			SeasonPlayerModel.deleteMany({}),
 			SeasonStandingModel.deleteMany({}),
 			SeasonBadgeModel.deleteMany({}),
+			SeasonRewardModel.deleteMany({}),
 		]);
 		clearCache("seasons:");
 	});

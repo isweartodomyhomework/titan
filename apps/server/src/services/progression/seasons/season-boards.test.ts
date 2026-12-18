@@ -245,6 +245,7 @@ describe("private profiles: GET /players/:steamId", () => {
 				standing: null,
 			},
 			history: [],
+			ranks: [],
 		});
 
 		const signedOut = await card(hidden.steamId);

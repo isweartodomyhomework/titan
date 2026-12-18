@@ -60,6 +60,7 @@ const seasonSchema = z.object({
 	name: z.string(),
 	number: z.number().int(),
 	players: z.number().int(),
+	rewardsPaidAt: z.string().nullable(),
 	startsAt: z.string(),
 	status: z.enum(["active", "frozen"]),
 });
@@ -112,12 +113,31 @@ const myResponseSchema = z.object({
 	season: seasonSchema.nullable(),
 	standing: standingSchema.nullable(),
 });
+const chestsSchema = z.object({ count: z.number().int(), tier: z.string() });
+const rankSchema = z.object({
+	rank: z.number().int(),
+	reward: z.object({
+		chests: chestsSchema,
+		creditsCents: z.number().int(),
+		gems: z.number().int(),
+		paidAt: z.string(),
+		xp: z.number().int(),
+	}),
+	season: z.object({
+		endsAt: z.string(),
+		name: z.string(),
+		number: z.number().int(),
+		players: z.number().int(),
+		startsAt: z.string(),
+	}),
+});
 const playerResponseSchema = z.object({
 	badges: z.array(badgeSchema),
 	current: z
 		.object({ season: seasonSchema, standing: standingSchema.nullable() })
 		.nullable(),
 	history: z.array(standingSchema),
+	ranks: z.array(rankSchema),
 });
 
 export const seasonsRoutes = new Hono<AppEnv>()

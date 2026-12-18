@@ -13,6 +13,7 @@ import {
 	NewspaperIcon,
 	SwordsIcon,
 	TicketIcon,
+	TrophyIcon,
 	UnlockIcon,
 	UsersIcon,
 	XCircleIcon,
@@ -35,6 +36,7 @@ const ICONS: Record<SystemIconName, LucideIcon> = {
 	plus: ChevronsUpIcon,
 	raid: FlameIcon,
 	ticket: TicketIcon,
+	trophy: TrophyIcon,
 	unlock: UnlockIcon,
 	users: UsersIcon,
 };
