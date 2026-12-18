@@ -19,6 +19,7 @@ import {
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { followVia } from "./post-view-tracker";
 
 import type { AuthorSummary } from "./types";
 
@@ -124,7 +125,11 @@ export function useSetFollow(steamId: string) {
 		{ before: FollowLink | undefined }
 	>({
 		mutationFn: (following) =>
-			api.put<FollowLink>(`/api/social/follows/${steamId}`, { following }),
+			api.put<FollowLink>(`/api/social/follows/${steamId}`, {
+				following,
+				// Counted as a follow from that post in its insights (#790).
+				...(following ? followVia(steamId) : {}),
+			}),
 		mutationKey: followKeys.set(steamId),
 		onError: (error, _following, context) => {
 			queryClient.setQueryData(key, context?.before);

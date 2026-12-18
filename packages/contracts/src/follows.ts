@@ -13,7 +13,14 @@ export const FOLLOW_MAX = 1000;
 /** Rows per page of a Followers or Following list. */
 export const FOLLOW_LIST_PAGE = 30;
 
-export const followBodySchema = z.object({ following: z.boolean() });
+export const followBodySchema = z.object({
+	following: z.boolean(),
+	/** The post the follow was made from: counts in its insights (#790). */
+	viaPostId: z
+		.string()
+		.regex(/^[a-f\d]{24}$/i, "Invalid id")
+		.optional(),
+});
 export type FollowBody = z.infer<typeof followBodySchema>;
 
 export const followStatusSchema = z.object({

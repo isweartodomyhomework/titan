@@ -37,6 +37,7 @@ import {
 	socialForbidden,
 	socialNotFound,
 } from "./errors";
+import { followeeIds } from "./follows";
 import { isObjectIdString } from "./ids";
 import { notify, notifyMentions, snippet } from "./notify";
 import {
@@ -129,12 +130,16 @@ export async function listComments(postId: string, viewer: Viewer | null) {
  */
 export async function listCommentsPage(postId: string, viewer: Viewer | null) {
 	const post = await getVisiblePost(postId, viewer);
-	const [items, held, access] = await Promise.all([
+	const [items, held, access, followed] = await Promise.all([
 		visibleComments(post, viewer),
 		heldRepliesOf(post, viewer),
 		guildPostAccess(post, viewer),
+		viewer ? followeeIds(new ObjectId(viewer.id)) : [],
 	]);
+	const writers = new Set(items.map((c) => c.author.id));
 	return {
+		/** Writers here the viewer follows: the Following filter (#790). */
+		following: followed.map(String).filter((id) => writers.has(id)),
 		items: [...items, ...held],
 		rules: await replyRulesOf(
 			post,

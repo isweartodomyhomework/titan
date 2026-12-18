@@ -75,6 +75,7 @@ export * from "./servers-registry";
 export * from "./social";
 export * from "./social-feed-rankings";
 export * from "./social-follows";
+export * from "./social-insights";
 export * from "./staff-email";
 export * from "./stats/classic-mvm";
 export * from "./stats/legacy-table-map";

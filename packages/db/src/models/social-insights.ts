@@ -1,0 +1,42 @@
+// Work package: social. Post insights (#790): who saw an activity post, who
+// opened its author's profile from it, and who followed the author from it.
+// One row per (post, kind, reader, UTC day), so a reader counts once a day.
+import { type InferSchemaType, Schema } from "mongoose";
+
+import { defineModel } from "../lib/model";
+
+export const POST_INSIGHT_KINDS = ["view", "profile", "follow"] as const;
+export type PostInsightKind = (typeof POST_INSIGHT_KINDS)[number];
+
+const postInsightSchema = new Schema(
+	{
+		/** Whole hours between the post and this row: the x axis of "Views over time". */
+		ageH: { min: 0, required: true, type: Number },
+		/** The post's author, for "Your typical post". */
+		authorId: { required: true, type: Schema.Types.ObjectId },
+		createdAt: { default: Date.now, immutable: true, type: Date },
+		/** UTC day of the row, "YYYY-MM-DD". */
+		day: { required: true, type: String },
+		/** The reader followed the author at the time (the Followers filter). */
+		follower: { default: false, type: Boolean },
+		kind: { enum: POST_INSIGHT_KINDS, required: true, type: String },
+		postId: { required: true, type: Schema.Types.ObjectId },
+		/** Signed-in reader; left out for a signed-out one. */
+		userId: { type: Schema.Types.ObjectId },
+		/**
+		 * The reader: the user id, or for a signed-out reader "a:" and a hash
+		 * that changes every day (no address is kept).
+		 */
+		viewer: { required: true, type: String },
+	},
+	{ collection: "social_post_insights", versionKey: false }
+);
+postInsightSchema.index(
+	{ postId: 1, kind: 1, viewer: 1, day: 1 },
+	{ unique: true }
+);
+postInsightSchema.index({ postId: 1, kind: 1, ageH: 1 });
+postInsightSchema.index({ userId: 1 }, { sparse: true });
+
+export const PostInsightModel = defineModel("PostInsight", postInsightSchema);
+export type PostInsight = InferSchemaType<typeof postInsightSchema>;

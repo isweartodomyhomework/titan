@@ -93,14 +93,16 @@ interface SentComment {
 	reply: ReplyTarget | null;
 }
 
-/** What the post's reply setting (#788) means for this viewer. */
 /** Comment thread of a feed post with a composer (load_comments + post_comment). */
 export function Comments({
 	postId,
 	postAuthor = null,
 	onCountChange,
 	layout = "inline",
+	arrange = groupThreads,
 }: {
+	/** Threads in the order shown (a post page's sort and filter, #790). */
+	arrange?: (rows: FeedComment[]) => CommentThread[];
 	postId: string;
 	/** Who wrote the post: their comments get a badge, their likes a mark. */
 	postAuthor?: AuthorSummary | null;
@@ -438,7 +440,7 @@ export function Comments({
 						layout === "sheet" && "py-2"
 					)}
 				>
-					{groupThreads(rows).flatMap(thread)}
+					{arrange(rows).flatMap(thread)}
 				</ul>
 			)}
 		</QueryView>

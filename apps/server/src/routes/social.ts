@@ -8,6 +8,7 @@ import type { AppEnv } from "../lib/http";
 import { blogRoutes } from "./social/blog";
 import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
+import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
 import { newsRoutes } from "./social/news";
 import { profileRoutes } from "./social/profiles";
@@ -18,6 +19,7 @@ import { streakRoutes } from "./social/streaks";
 
 export const socialRoutes = new Hono<AppEnv>()
 	.route("/", feedRoutes)
+	.route("/", insightRoutes)
 	.route("/", blogRoutes)
 	.route("/", newsRoutes)
 	.route("/follows", followRoutes)

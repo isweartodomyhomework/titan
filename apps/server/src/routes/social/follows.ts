@@ -29,6 +29,7 @@ import {
 import { describe } from "../../lib/route-meta";
 import { followCounts, listFollows } from "../../services/social/follow-lists";
 import { followStatus, setFollow } from "../../services/social/follows";
+import { countFollowFromPost } from "../../services/social/post-views";
 import { viewerOf } from "./context";
 
 const steamIdParam = z.object({
@@ -118,12 +119,19 @@ export const followRoutes = new Hono<AppEnv>()
 		followLimit,
 		validate("param", steamIdParam),
 		validate("json", followBodySchema),
-		async (c) =>
-			c.json(
-				await setFollow(
-					viewerId(c),
-					c.req.valid("param").steamId,
-					c.req.valid("json").following
-				)
-			)
+		async (c) => {
+			const { steamId } = c.req.valid("param");
+			const { following, viaPostId } = c.req.valid("json");
+			const fromPost = following && viaPostId ? viaPostId : null;
+			// A follow from a post counts in its insights when it is new (#790).
+			const before = fromPost
+				? await followStatus(viewerId(c), steamId).catch(() => null)
+				: null;
+			const status = await setFollow(viewerId(c), steamId, following);
+			const viewer = viewerOf(c);
+			if (fromPost && viewer && before && !before.following) {
+				await countFollowFromPost(fromPost, viewer, steamId);
+			}
+			return c.json(status);
+		}
 	);

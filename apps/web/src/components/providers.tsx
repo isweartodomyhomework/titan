@@ -58,6 +58,14 @@ const ProfileHoverCard = dynamic(
 		import("@/components/social/profile-hover").then((m) => m.ProfileHoverCard),
 	{ ssr: false }
 );
+/** Counts post views, profile visits and follows from posts (#790). */
+const PostViewTracker = dynamic(
+	() =>
+		import("@/components/social/post-view-tracker").then(
+			(m) => m.PostViewTracker
+		),
+	{ ssr: false }
+);
 /** The menu a right-click on a player opens; until it loads, the browser's. */
 const PlayerMenu = dynamic(
 	() => import("./social/player-menu").then((m) => m.PlayerMenu),
@@ -193,6 +201,7 @@ export default function Providers({
 					</LiveProvider>
 					<ItemPreviewHost />
 					<ProfileHoverCard />
+					<PostViewTracker />
 					<PlayerMenu />
 					<Toaster />
 				</QueryClientProvider>

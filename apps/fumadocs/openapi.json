@@ -155141,6 +155141,10 @@
 								"properties": {
 									"following": {
 										"type": "boolean"
+									},
+									"viaPostId": {
+										"type": "string",
+										"pattern": "^[a-f\\d]{24}$"
 									}
 								},
 								"required": [
@@ -156931,6 +156935,215 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/social/posts/{id}/activity": {
+			"get": {
+				"operationId": "get_api_social_posts_id_activity",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {
+														"type": "string"
+													},
+													"followedBy": {
+														"type": "boolean"
+													},
+													"following": {
+														"type": "boolean"
+													},
+													"id": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"like"
+														]
+													},
+													"user": {
+														"type": "object",
+														"properties": {
+															"avatar": {
+																"type": "string"
+															},
+															"id": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"steamId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"avatar",
+															"id",
+															"name",
+															"steamId"
+														],
+														"additionalProperties": {}
+													}
+												},
+												"required": [
+													"at",
+													"followedBy",
+													"following",
+													"id",
+													"kind",
+													"user"
+												],
+												"additionalProperties": false
+											}
+										},
+										"likes": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"nextCursor": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"views": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"items",
+										"likes",
+										"nextCursor",
+										"views"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": [
+							"FORBIDDEN"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Activity on your own post",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 512
+						}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"default": "newest",
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest"
+							]
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/social/posts/{id}/comments": {
 			"get": {
 				"operationId": "get_api_social_posts_id_comments",
@@ -157081,6 +157294,375 @@
 					},
 					"required": true
 				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/posts/{id}/insights": {
+			"get": {
+				"operationId": "get_api_social_posts_id_insights",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"audience": {
+											"type": "string",
+											"enum": [
+												"all",
+												"followers",
+												"others"
+											]
+										},
+										"bucketHours": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"metrics": {
+											"type": "object",
+											"properties": {
+												"follows": {
+													"type": "object",
+													"properties": {
+														"compare": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"enum": [
+																		"higher",
+																		"typical",
+																		"lower"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"typical": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"value": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"compare",
+														"typical",
+														"value"
+													],
+													"additionalProperties": false
+												},
+												"profileVisits": {
+													"type": "object",
+													"properties": {
+														"compare": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"enum": [
+																		"higher",
+																		"typical",
+																		"lower"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"typical": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"value": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"compare",
+														"typical",
+														"value"
+													],
+													"additionalProperties": false
+												},
+												"viewers": {
+													"type": "object",
+													"properties": {
+														"compare": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"enum": [
+																		"higher",
+																		"typical",
+																		"lower"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"typical": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"value": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"compare",
+														"typical",
+														"value"
+													],
+													"additionalProperties": false
+												},
+												"views": {
+													"type": "object",
+													"properties": {
+														"compare": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"enum": [
+																		"higher",
+																		"typical",
+																		"lower"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"typical": {
+															"type": [
+																"number",
+																"null"
+															]
+														},
+														"value": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"compare",
+														"typical",
+														"value"
+													],
+													"additionalProperties": false
+												}
+											},
+											"required": [
+												"follows",
+												"profileVisits",
+												"viewers",
+												"views"
+											],
+											"additionalProperties": false
+										},
+										"postedAt": {
+											"type": "string"
+										},
+										"range": {
+											"type": "string",
+											"enum": [
+												"since",
+												"day",
+												"week"
+											]
+										},
+										"series": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hour": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"post": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"typical": {
+														"type": [
+															"number",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"hour",
+													"post",
+													"typical"
+												],
+												"additionalProperties": false
+											}
+										},
+										"typicalOf": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"audience",
+										"bucketHours",
+										"metrics",
+										"postedAt",
+										"range",
+										"series",
+										"typicalOf"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`FORBIDDEN`",
+						"x-error-codes": [
+							"FORBIDDEN"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Insights of your own post",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"in": "query",
+						"name": "audience",
+						"required": false,
+						"schema": {
+							"default": "all",
+							"type": "string",
+							"enum": [
+								"all",
+								"followers",
+								"others"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "range",
+						"required": false,
+						"schema": {
+							"default": "since",
+							"type": "string",
+							"enum": [
+								"since",
+								"day",
+								"week"
+							]
+						}
+					}
+				],
 				"security": [
 					{
 						"session": []
@@ -157324,6 +157906,80 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/social/posts/{id}/profile-visit": {
+			"post": {
+				"operationId": "post_api_social_posts_id_profile_visit",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counted": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"counted"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Count a profile visit from a post",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
+				]
+			}
+		},
 		"/api/social/posts/{id}/subscription": {
 			"put": {
 				"operationId": "put_api_social_posts_id_subscription",
@@ -157416,6 +158072,93 @@
 					}
 				],
 				"x-required-role": "user"
+			}
+		},
+		"/api/social/posts/views": {
+			"post": {
+				"operationId": "post_api_social_posts_views",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counted": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										}
+									},
+									"required": [
+										"counted"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"social"
+				],
+				"summary": "Count views of posts the reader saw",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"ids": {
+										"minItems": 1,
+										"maxItems": 50,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f\\d]{24}$"
+										}
+									}
+								},
+								"required": [
+									"ids"
+								]
+							}
+						}
+					},
+					"required": true
+				}
 			}
 		},
 		"/api/social/preview": {

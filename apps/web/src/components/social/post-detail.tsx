@@ -19,6 +19,15 @@ import { AuthorAvatar } from "@/components/social/author";
 import { Comments } from "@/components/social/comments";
 import { POST_MAX_LENGTH } from "@/components/social/composer";
 import { errorToast } from "@/components/social/feedback";
+import { PostActivitySheet } from "@/components/social/insights/post-activity";
+import {
+	PostInsightsCard,
+	ViewsLink,
+} from "@/components/social/insights/post-insights-card";
+import {
+	ReplyBar,
+	useReplyOrder,
+} from "@/components/social/insights/reply-bar";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { PostCard, postHref } from "@/components/social/post-card";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -81,7 +90,11 @@ export function PostDetail({
 	const { post, participants } = data;
 	const router = useRouter();
 	const [commentCount, setCommentCount] = useState(post.commentCount);
+	const [activityOpen, setActivityOpen] = useState(false);
+	const replyOrder = useReplyOrder(post.id);
 	const canComment = post.deleted === 0;
+	// Insights are the author's own (#790): canEdit is their visible post.
+	const isAuthor = post.canEdit && mode === "view";
 	return (
 		<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
 			<div className="min-w-0 space-y-3">
@@ -108,17 +121,27 @@ export function PostDetail({
 						post={post}
 					/>
 				) : null}
-				{mode === "view" && post.kind === "user" && post.deleted === 0 ? (
-					<Link
-						className="block px-4 text-muted-foreground text-xs hover:underline"
-						href={`/activity/${post.id}?source=1` as Route}
-					>
-						View source
-					</Link>
+				{mode === "view" ? (
+					<div className="flex items-center gap-3 px-4 text-muted-foreground text-xs">
+						{isAuthor ? <ViewsLink postId={post.id} /> : null}
+						{post.kind === "user" && post.deleted === 0 ? (
+							<Link
+								className="hover:underline"
+								href={`/activity/${post.id}?source=1` as Route}
+							>
+								View source
+							</Link>
+						) : null}
+					</div>
 				) : null}
 				{mode === "view" && canComment ? (
-					<div className="pt-5">
+					<div className="space-y-3 pt-5">
+						<ReplyBar
+							onActivity={isAuthor ? () => setActivityOpen(true) : undefined}
+							order={replyOrder}
+						/>
 						<Comments
+							arrange={replyOrder.arrange}
 							layout="page"
 							onCountChange={(d) => {
 								setCommentCount((n) => Math.max(0, n + d));
@@ -132,6 +155,14 @@ export function PostDetail({
 				) : null}
 			</div>
 			<aside className="space-y-3">
+				{isAuthor ? <PostInsightsCard postId={post.id} /> : null}
+				{isAuthor ? (
+					<PostActivitySheet
+						onOpenChange={setActivityOpen}
+						open={activityOpen}
+						post={post}
+					/>
+				) : null}
 				<Card size="sm">
 					<CardHeader>
 						<CardTitle>Likes</CardTitle>
