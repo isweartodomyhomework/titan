@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PostInsightsPage } from "@/components/social/insights/post-insights-page";
-import { postHref } from "@/components/social/post-card";
+import { postHref } from "@/components/social/post-href";
 import type { PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 
