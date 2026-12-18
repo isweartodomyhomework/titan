@@ -8,8 +8,9 @@ import { classOfModelUrl, reportModelFailure } from "@/lib/model-failure";
 import type { Viewer, WornView } from "./engine";
 import type { WornModels } from "./look";
 
-// A page gets at most three live figures (a podium); each is a WebGL context
-// with its own textures. Any figure past that shows its fallback picture.
+// A page gets at most three figures with a WebGL context of their own (a
+// podium); any past that shows its fallback picture. `shared` figures all
+// draw through one context (engine-shared.ts) and do not count here.
 const MAX_LIVE = 3;
 const live = new Set<symbol>();
 
@@ -22,7 +23,9 @@ const live = new Set<symbol>();
  * never counts toward a page's first load. The picture given as `fallback`
  * (the class silhouette when none is given) shows while the model loads, when
  * WebGL is missing, when a model fails (logged once, model-failure.ts), and
- * on a fourth figure of the same page. With reduced motion or the Quiet
+ * on a fourth figure of the same page that is not `shared`. A page with a
+ * whole squad (the Play page) makes its figures `shared`: one WebGL context
+ * draws them all. With reduced motion or the Quiet
  * look the figure stands still in its best moment; it can still be turned.
  * Drawing stops while the figure is off screen or the tab is hidden.
  * Styles: worn-look.css.
@@ -37,6 +40,7 @@ export function WornLook3D({
 	className,
 	onReady,
 	onFail,
+	shared = false,
 }: {
 	models: WornModels;
 	view?: WornView;
@@ -51,6 +55,8 @@ export function WornLook3D({
 	onReady?: () => void;
 	/** The model could not be drawn; the fallback stays. */
 	onFail?: () => void;
+	/** Draw through the page's one shared WebGL context (many figures). */
+	shared?: boolean;
 }) {
 	const stage = useRef<HTMLSpanElement>(null);
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -67,13 +73,15 @@ export function WornLook3D({
 		if (!host) {
 			return;
 		}
-		if (live.size >= MAX_LIVE) {
+		if (!shared && live.size >= MAX_LIVE) {
 			setState("failed");
 			fail.current?.();
 			return;
 		}
 		const me = Symbol("worn-look");
-		live.add(me);
+		if (!shared) {
+			live.add(me);
+		}
 		setState("loading");
 		// Each viewer gets a canvas of its own: giving a context back to the
 		// GPU ends it for good, so a canvas is never reused.
@@ -111,6 +119,7 @@ export function WornLook3D({
 							ready.current?.();
 						}
 					},
+					shared,
 					turn: still ? "none" : turn,
 					view,
 				});
@@ -139,7 +148,7 @@ export function WornLook3D({
 			canvas.remove();
 			live.delete(me);
 		};
-	}, [key, view, turn, animate]);
+	}, [key, view, turn, animate, shared]);
 
 	return (
 		<span

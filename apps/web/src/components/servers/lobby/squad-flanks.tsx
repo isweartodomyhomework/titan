@@ -2,11 +2,15 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { UserPlusIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { WornLook3D } from "@/components/worn-look/worn-look-3d";
 import { isTfClass } from "@/lib/class-avatar";
-import { ClassIcon, PlayerFace } from "../player-faces";
+import { PlayerFace } from "../player-faces";
 import type { LivePlayer } from "../types";
 import { titleCase } from "../utils";
+import { ClassPortrait } from "./class-portrait";
+import { lobbyModels } from "./lobby-look";
 import { flankPlace } from "./lobby-model";
 
 const teamWord = (p: LivePlayer) =>
@@ -16,7 +20,64 @@ const teamWord = (p: LivePlayer) =>
 const mateLabel = (p: LivePlayer) =>
 	`${p.name}, ${isTfClass(p.className) ? titleCase(p.className) : "no class yet"}, ${teamWord(p)}. Open profile`;
 
-function Mate({ player }: { player: LivePlayer }) {
+/**
+ * Whether the page is wide enough for the flanks (servers-play.css, 768px),
+ * or null before the first look. Only the squad that shows loads models.
+ */
+function useWide(): boolean | null {
+	const [wide, setWide] = useState<boolean | null>(null);
+	useEffect(() => {
+		const query = window.matchMedia("(min-width: 768px)");
+		const read = () => setWide(query.matches);
+		read();
+		query.addEventListener("change", read);
+		return () => query.removeEventListener("change", read);
+	}, []);
+	return wide;
+}
+
+/**
+ * A player on the server as their own class: the live 3D model in their
+ * team's colours (the whole squad and YOU share one WebGL context), with
+ * their class portrait while it loads or when it cannot be drawn. A player
+ * with no class yet has no figure: their face says who they are.
+ */
+function MateFigure({
+	player,
+	live3d,
+}: {
+	player: LivePlayer;
+	/** Draw the model (the models are served and this squad shows). */
+	live3d: boolean;
+}) {
+	if (!isTfClass(player.className)) {
+		return null;
+	}
+	const team = player.team === "blu" ? "blu" : "red";
+	const portrait = (
+		<ClassPortrait
+			className="lobby-mate-model"
+			team={team}
+			tfClass={player.className}
+		/>
+	);
+	const models = live3d
+		? lobbyModels({ class: player.className, items: [], team })
+		: null;
+	return models ? (
+		<WornLook3D
+			className="lobby-mate-model"
+			fallback={portrait}
+			models={models}
+			shared
+			turn="sway"
+		/>
+	) : (
+		portrait
+	);
+}
+
+function Mate({ player, live3d }: { player: LivePlayer; live3d: boolean }) {
 	return (
 		<PlayerLink
 			aria-label={mateLabel(player)}
@@ -25,12 +86,7 @@ function Mate({ player }: { player: LivePlayer }) {
 			steamId={player.steamId}
 		>
 			<span aria-hidden="true" className="lobby-mate-figure">
-				{isTfClass(player.className) ? (
-					<ClassIcon
-						className="lobby-class-picture"
-						tfClass={player.className}
-					/>
-				) : null}
+				<MateFigure live3d={live3d} player={player} />
 				<PlayerFace className="lobby-mate-face" player={player} size="lg" />
 			</span>
 			<span aria-hidden="true" className="lobby-mate-name">
@@ -53,19 +109,23 @@ function OpenSlot() {
 
 /**
  * The squad around YOU, Fortnite's party slots: up to two people on each
- * side, smaller and a step back, drawn as their class picture with their
- * Steam face, name and team colour (not as live 3D: a page holds at most
- * three WebGL figures). A slot nobody fills is a quiet open slot. A press
- * opens that player's profile. A change of people fades in.
+ * side, smaller and a step back, each as their own class model in their
+ * team's colours with their Steam face and name. A slot nobody fills is a
+ * quiet open slot. A press opens that player's profile. A change of people
+ * fades in. Wide screens only; the phone has `SquadFaces`.
  */
 export function SquadFlanks({
 	slots,
 	side,
+	live3d,
 }: {
 	/** From `flankSlots` (four, null = open). */
 	slots: readonly (LivePlayer | null)[];
 	side: "left" | "right";
+	/** The converted models are served (TF2_ASSETS_DIR is set). */
+	live3d: boolean;
 }) {
+	const wide = useWide();
 	const mine = slots
 		.map((player, index) => ({ index, player, ...flankPlace(index) }))
 		.filter((s) => s.side === side)
@@ -81,19 +141,30 @@ export function SquadFlanks({
 					data-outer={outer ? "" : undefined}
 					key={player ? player.steamId : `open-${index}`}
 				>
-					{player ? <Mate player={player} /> : <OpenSlot />}
+					{player ? (
+						<Mate live3d={live3d && wide === true} player={player} />
+					) : (
+						<OpenSlot />
+					)}
 				</li>
 			))}
 		</ul>
 	);
 }
 
-/** The phone's squad: four faces in a row under the player's name. */
+/**
+ * The phone's squad, under the player's name: a row of small figures, each
+ * the player's own class model with their face at its feet.
+ */
 export function SquadFaces({
 	slots,
+	live3d,
 }: {
 	slots: readonly (LivePlayer | null)[];
+	/** The converted models are served (TF2_ASSETS_DIR is set). */
+	live3d: boolean;
 }) {
+	const wide = useWide();
 	return (
 		<ul aria-label="Players on this server" className="lobby-squad-faces">
 			{slots.map((player, index) =>
@@ -101,10 +172,18 @@ export function SquadFaces({
 					<li key={player.steamId}>
 						<PlayerLink
 							aria-label={mateLabel(player)}
-							className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white"
+							className="lobby-squad-mate"
+							data-team={player.team}
 							steamId={player.steamId}
 						>
-							<PlayerFace player={player} size="lg" />
+							<span aria-hidden="true" className="lobby-squad-figure">
+								<MateFigure live3d={live3d && wide === false} player={player} />
+							</span>
+							<PlayerFace
+								className="lobby-squad-face"
+								player={player}
+								size="lg"
+							/>
 						</PlayerLink>
 					</li>
 				) : (

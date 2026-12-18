@@ -327,15 +327,15 @@ export function PlayHero({
 					<p className="mt-2 text-base tabular-nums opacity-90">{countLine}</p>
 				</div>
 				<div className="play-hero-left">
-					<SquadFlanks side="left" slots={slots} />
+					<SquadFlanks live3d={figure.live3d} side="left" slots={slots} />
 				</div>
 				<div className="play-hero-you">
 					<YouFigure {...figure}>
-						<SquadFaces slots={slots} />
+						<SquadFaces live3d={figure.live3d} slots={slots} />
 					</YouFigure>
 				</div>
 				<div className="play-hero-right">
-					<SquadFlanks side="right" slots={slots} />
+					<SquadFlanks live3d={figure.live3d} side="right" slots={slots} />
 				</div>
 				<div className="play-hero-card">
 					{row === null ? (

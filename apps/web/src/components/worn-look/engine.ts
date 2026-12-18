@@ -20,7 +20,7 @@ import {
 	TextureLoader,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
+	type WebGLRenderer,
 	WebGLRenderTarget,
 } from "three";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -28,6 +28,7 @@ import { aimSweep, measureSweep, type Sweep } from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";
 import { isMesh, type Owned, prepare } from "./engine-materials";
 import { bestStillTime, bonemerge, findBone } from "./engine-rig";
+import { openSurface } from "./engine-shared";
 import { createTurn } from "./engine-turn";
 import type { Effect } from "./fx-player";
 
@@ -48,6 +49,12 @@ export interface ViewerOptions {
 	onReady?: () => void;
 	/** URL of the class model. */
 	player: string;
+	/**
+	 * Draw through the page's one shared WebGL context (engine-shared.ts)
+	 * onto `canvas` as a plain 2D canvas, so one page can show a whole squad.
+	 * A figure with an effect keeps a context of its own.
+	 */
+	shared?: boolean;
 	team: "red" | "blu";
 	/** What the figure does when nobody drags it. */
 	turn: "sway" | "spin" | "none";
@@ -254,10 +261,9 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	const { canvas } = options;
 	const bust = options.view === "bust";
 	// Throws when WebGL is missing; the component then shows its fallback.
-	const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
-	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-	renderer.outputColorSpace = SRGBColorSpace;
-	renderer.setClearColor(0x00_00_00, 0);
+	const shared = options.shared === true && !options.effect;
+	const surface = openSurface(canvas, shared);
+	const { renderer } = surface;
 
 	const owned: Owned = {
 		materials: new Set(),
@@ -278,7 +284,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 		if (width === 0 || height === 0) {
 			return;
 		}
-		renderer.setSize(width, height, false);
+		surface.setSize(width, height);
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
 		if (sweep && framed) {
@@ -295,7 +301,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 			return;
 		}
 		disposed = true;
-		renderer.setAnimationLoop(null);
+		surface.setLoop(null);
 		observer.disconnect();
 		turn.detach();
 		scene.traverse((o) => {
@@ -308,8 +314,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 				item.dispose();
 			}
 		}
-		renderer.dispose();
-		renderer.forceContextLoss();
+		surface.dispose();
 	};
 
 	try {
@@ -322,7 +327,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 			? aimHead(camera, group, player, Boolean(options.effect))
 			: null;
 		if (cut) {
-			renderer.clippingPlanes = [cut];
+			surface.setCut(cut);
 		} else if (options.view === "full" && options.turn !== "none") {
 			// A figure that turns on screen; a still render (turn "none",
 			// the render route's pictures) keeps its portrait framing.
@@ -342,7 +347,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 			: null;
 		const draw = effect
 			? linearDraw(renderer, scene, camera, owned)
-			: () => renderer.render(scene, camera);
+			: () => surface.draw(scene, camera);
 
 		let last = 0;
 		let time = 0;
@@ -366,7 +371,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 				options.onReady?.();
 			}
 		};
-		renderer.setAnimationLoop(frame);
+		surface.setLoop(frame);
 
 		return {
 			dispose,
@@ -376,7 +381,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 				}
 				last = 0;
 				turn.redraw();
-				renderer.setAnimationLoop(on ? frame : null);
+				surface.setLoop(on ? frame : null);
 			},
 		};
 	} catch (error) {

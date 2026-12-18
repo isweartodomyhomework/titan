@@ -12,7 +12,8 @@ import { WornLook3D } from "@/components/worn-look/worn-look-3d";
 import { CLASS_NAME, TeamToggle } from "@/components/worn-look/worn-look-stage";
 import type { TfClass } from "@/lib/class-avatar";
 
-import { ClassIcon, PlusBadge } from "../player-faces";
+import { PlusBadge } from "../player-faces";
+import { ClassPortrait } from "./class-portrait";
 import {
 	type LobbyLook,
 	type LobbyTeam,
@@ -88,8 +89,9 @@ function ClassStepper({
 /**
  * YOU, in the middle of the lobby: the player's own class as a live 3D
  * figure in their team colours, swaying on a lit disc, turned by dragging.
- * Without the converted models (production today), or when WebGL fails, the
- * big class picture stands in the same place. Under the feet: the name with
+ * It shares one WebGL context with the squad beside it. Without the
+ * converted models, while the model loads, or when WebGL fails, the class
+ * portrait stands in the same place. Under the feet: the name with
  * level, Titan+ and nameplate, then the class stepper and RED/BLU; while the
  * player is in game, a chip says where, and the game's class and team show.
  * Signed out: a stock class and the sign-in button. `children` go under
@@ -118,10 +120,8 @@ export function YouFigure({
 	const models = live3d ? lobbyModels(look) : null;
 	const who = me ? "Your" : "A";
 	const label = `${who} ${CLASS_NAME[look.class]}, ${TEAM_LABEL[look.team]}`;
-	// Without 3D: the class silhouette, big, in the team's colour.
-	const picture = (
-		<ClassIcon className="lobby-class-picture" tfClass={look.class} />
-	);
+	// Without 3D, and while the model loads: the class portrait.
+	const picture = <ClassPortrait team={look.team} tfClass={look.class} />;
 	return (
 		<div className="lobby-you" data-team={look.team}>
 			<div className="lobby-you-figure">
@@ -132,6 +132,7 @@ export function YouFigure({
 						fallback={picture}
 						label={`${label}, 3D model. Drag to turn.`}
 						models={models}
+						shared
 						turn="sway"
 					/>
 				) : (
