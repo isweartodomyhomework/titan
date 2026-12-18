@@ -11,7 +11,10 @@ import {
 	TICKET_TAG_MAX_LENGTH,
 	type TicketBulkInput,
 } from "@hype/contracts/support-bulk";
-import { TICKET_STATUS_FILTERS } from "@hype/contracts/support-queues";
+import {
+	TICKET_QUEUES,
+	TICKET_STATUS_FILTERS,
+} from "@hype/contracts/support-queues";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -31,6 +34,7 @@ const target = {
 	filter: z
 		.object({
 			q: z.string().max(100).optional(),
+			queue: z.enum(TICKET_QUEUES).optional(),
 			status: z.enum([...TICKET_STATUS_FILTERS, "open"]).optional(),
 		})
 		.optional()

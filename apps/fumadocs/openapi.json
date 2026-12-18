@@ -169740,6 +169740,13 @@
 														"type": "string",
 														"maxLength": 100
 													},
+													"queue": {
+														"type": "string",
+														"enum": [
+															"support",
+															"maps"
+														]
+													},
 													"status": {
 														"type": "string",
 														"enum": [
@@ -169795,6 +169802,13 @@
 														"type": "string",
 														"maxLength": 100
 													},
+													"queue": {
+														"type": "string",
+														"enum": [
+															"support",
+															"maps"
+														]
+													},
 													"status": {
 														"type": "string",
 														"enum": [
@@ -169848,6 +169862,13 @@
 														"type": "string",
 														"maxLength": 100
 													},
+													"queue": {
+														"type": "string",
+														"enum": [
+															"support",
+															"maps"
+														]
+													},
 													"status": {
 														"type": "string",
 														"enum": [
@@ -169899,6 +169920,13 @@
 														"type": "string",
 														"maxLength": 100
 													},
+													"queue": {
+														"type": "string",
+														"enum": [
+															"support",
+															"maps"
+														]
+													},
 													"status": {
 														"type": "string",
 														"enum": [
@@ -169947,6 +169975,13 @@
 													"q": {
 														"type": "string",
 														"maxLength": 100
+													},
+													"queue": {
+														"type": "string",
+														"enum": [
+															"support",
+															"maps"
+														]
 													},
 													"status": {
 														"type": "string",

@@ -7,6 +7,7 @@ import type {
 	TicketAssignee,
 	TicketBulkResult,
 } from "@hype/contracts/support-bulk";
+import type { AdminTicketList } from "@hype/contracts/support-queues";
 import {
 	BanReviewModel,
 	NotificationModel,
@@ -306,5 +307,51 @@ describe("delete and select all matching", () => {
 			filter: { q: "no-such-words-here", status: "open" },
 		});
 		expect(await codeOf(none)).toBe("BULK_SIZE");
+	});
+
+	test("a filter stays in the queue the list shows (#857)", async () => {
+		const support = await ticket({ subject: "Quokka lag spike" });
+		const map = await ticket({
+			category: "Map Bug",
+			subject: "Quokka cp_dustbowl stuck spot",
+		});
+		const maps = await bulkOk(staff.mod, {
+			action: "close",
+			filter: { q: "quokka", queue: "maps", status: "open" },
+		});
+		expect(maps.changed).toEqual([map]);
+		expect((await loaded(support))?.status).toBe(open);
+		const rest = await bulkOk(staff.mod, {
+			action: "close",
+			filter: { q: "quokka", status: "open" },
+		});
+		expect(rest.changed).toEqual([support]);
+	});
+});
+
+describe("the staff list's open count (#857)", () => {
+	test("each queue's open count is what its Open tab lists", async () => {
+		await ticket({ category: "Map Bug", subject: "Wombat koth_harvest hole" });
+		await ticket({ category: "Map Bug", subject: "Wombat pl_upward clip" });
+		await ticket({ subject: "Wombat payment question" });
+		const queues = ["support", "maps"] as const;
+		const lists = await Promise.all(
+			queues.map(async (queue) => {
+				const res = await call(
+					"GET",
+					`/api/support/admin/tickets?queue=${queue}&status=open&limit=1`,
+					{ user: staff.mod }
+				);
+				expect(res.status).toBe(200);
+				return (await res.json()) as AdminTicketList;
+			})
+		);
+		for (const [index, list] of lists.entries()) {
+			const queue = queues[index];
+			const openInQueue = list.queues.find((q) => q.key === queue)?.count;
+			expect(list.query.queue).toBe(queue);
+			expect(list.total).toBe(openInQueue ?? -1);
+			expect(list.total).toBeGreaterThan(0);
+		}
 	});
 });

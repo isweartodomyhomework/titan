@@ -98,6 +98,7 @@ export async function bulkTargets(input: TicketBulkInput): Promise<number[]> {
 	// "Select all matching": the same filter as the staff list shows.
 	const query = resolveTicketQuery({
 		q: input.filter?.q,
+		queue: input.filter?.queue,
 		status: input.filter?.status,
 	});
 	const match = allOf(
