@@ -31,6 +31,7 @@ import {
 	QUEST_STATUS,
 	reportQuest,
 } from "../../game/quests-law/quests";
+import { isGuildPick } from "../../guilds/guild-picks";
 import { hubRewardsOf, itemImages } from "./hub-parts";
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
@@ -62,8 +63,13 @@ export async function takeContract(
 	now = new Date()
 ): Promise<{ deadline: Date; name: string; runId: string }> {
 	try {
-		const group = (await liveOfferGroups(now, oid(contractId))).get(contractId);
-		if (!group) {
+		// A pick of the player's guild needs no board offer (#797); applyAccept
+		// checks it again inside the transaction and leaves the board alone.
+		const picked = await isGuildPick(oid(userId), contractId, now);
+		const group = picked
+			? null
+			: (await liveOfferGroups(now, oid(contractId))).get(contractId);
+		if (!(picked || group)) {
 			throw new SiteActionError(409, "OFFER_GONE");
 		}
 		const result = await runSiteAction(
@@ -76,7 +82,8 @@ export async function takeContract(
 			(ctx) =>
 				applyAccept(ctx, {
 					contractId,
-					offerId: String(group.offerId),
+					// The event needs an id; a guild pick never reads it.
+					offerId: String(group?.offerId ?? contractId),
 				})
 		);
 		return {

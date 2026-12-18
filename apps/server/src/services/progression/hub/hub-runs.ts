@@ -38,6 +38,7 @@ import {
 	rankLockFor,
 	rankRules,
 } from "../../game/challenges-contracts/ranks";
+import { guildPicksOf } from "../../guilds/guild-picks";
 import {
 	hubRewardsOf,
 	itemImages,
@@ -304,11 +305,25 @@ export async function boardContracts(
 	viewer: BoardViewer | null,
 	now: Date
 ): Promise<Board> {
-	const [groups, config, today] = await Promise.all([
+	const [groups, config, today, picks] = await Promise.all([
 		liveOfferGroups(now),
 		contractsConfig(),
 		viewer ? sideStartedToday(viewer.userId, now) : Promise.resolve(0),
+		viewer ? guildPicksOf(viewer.userId, now) : Promise.resolve([]),
 	]);
+	// The viewer's guild picks are always on their board until the week ends (#797).
+	for (const p of picks) {
+		const key = String(p.contractId);
+		if (!groups.has(key)) {
+			const { contractId, endsAt } = p;
+			groups.set(key, {
+				available: 1,
+				contractId,
+				expiresAt: endsAt,
+				offerId: contractId,
+			});
+		}
+	}
 	const side = { perDay: config.sidePerDay, today };
 	const ids = [...groups.values()].map((g) => g.contractId);
 	const [infos, templates] = await Promise.all([

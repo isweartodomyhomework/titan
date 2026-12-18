@@ -1,9 +1,11 @@
 // The bars of picked guild contracts (services/guilds/contracts.ts): how
 // members' runs of a picked contract fill the guild's bar for that week, and
 // the DTO the HQ and last week's results draw.
-// - a run counts when it was accepted after the pick and before the week
-//   ends, by someone who is a member now and had passed the 24 h wait of a
-//   new member (`countsForGuild`) when they accepted it;
+// - a run counts when it was accepted before the week ends and after the
+//   pick, or before the pick and still open then (`openAtPick`), by someone
+//   who is a member now and had passed the 24 h wait of a new member
+//   (`countsForGuild`) when they accepted it or at the pick if later;
+// - members take a picked contract without a board offer (guild-picks.ts);
 // - a finished run (complete or rewarded) adds GUILD_RUN_POINTS, an active
 //   one the share done; abandoned, overdue and expired runs add nothing;
 // - each member's points are capped at 20% of the goal (`countedPart`), the
@@ -114,7 +116,24 @@ interface RunLean {
 	contractId: ObjectId;
 	score?: number;
 	status: string;
+	updatedAt?: Date;
 	userId: ObjectId;
+}
+
+/**
+ * Whether a run belongs to a pick made at `pickMs`: started at or after the
+ * pick, or started before it and still open then (still running, or changed
+ * after the pick), so a member already on the contract need not drop it (#797).
+ */
+export function openAtPick(
+	run: Pick<RunLean, "acceptedAt" | "status" | "updatedAt">,
+	pickMs: number
+): boolean {
+	return (
+		run.acceptedAt.getTime() >= pickMs ||
+		run.status === "active" ||
+		(run.updatedAt?.getTime() ?? 0) >= pickMs
+	);
 }
 
 /** A member now in the guild, and when they joined (ms). */
@@ -152,26 +171,39 @@ async function countedRuns(
 	}
 	const joined = new Map(members.map((m) => [m.userId, m.joinedAt]));
 	const earliest = Math.min(...week.picks.map((p) => p.pickedAt.getTime()));
+	const since = new Date(earliest);
 	const runs = await ContractRunModel.find(
 		{
-			acceptedAt: { $gte: new Date(earliest), $lt: new Date(untilMs) },
+			$or: [
+				{ acceptedAt: { $gte: since } },
+				{ status: "active" },
+				{ updatedAt: { $gte: since } },
+			],
+			acceptedAt: { $lt: new Date(untilMs) },
 			contractId: { $in: week.picks.map((p) => p.contractId) },
 			status: { $in: [...COUNTED_STATUSES] },
 			userId: { $in: members.map((m) => oid(m.userId)) },
 		},
-		{ acceptedAt: 1, contractId: 1, score: 1, status: 1, userId: 1 },
+		{
+			acceptedAt: 1,
+			contractId: 1,
+			score: 1,
+			status: 1,
+			updatedAt: 1,
+			userId: 1,
+		},
 		s
 	).lean<RunLean[]>();
 	const pickedAt = new Map(
 		week.picks.map((p) => [String(p.contractId), p.pickedAt.getTime()])
 	);
 	return runs.filter((r) => {
-		const at = r.acceptedAt.getTime();
+		const pick = pickedAt.get(String(r.contractId)) ?? Number.POSITIVE_INFINITY;
 		const joinedAt = joined.get(String(r.userId));
 		return (
 			joinedAt !== undefined &&
-			at >= (pickedAt.get(String(r.contractId)) ?? Number.POSITIVE_INFINITY) &&
-			countsForGuild(joinedAt, at)
+			openAtPick(r, pick) &&
+			countsForGuild(joinedAt, Math.max(r.acceptedAt.getTime(), pick))
 		);
 	});
 }

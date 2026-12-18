@@ -27,6 +27,7 @@ import {
 import type { z } from "zod";
 
 import { grantSeasonContractRewards } from "../../flair/season";
+import { guildPicksOf } from "../../guilds/guild-picks";
 import { releasePlayerSlots } from "../../player-contracts/slots";
 import type {
 	CounterEntryInput,
@@ -136,12 +137,19 @@ export async function applyAccept(
 	if (await openRun(userId, ctx.session)) {
 		ctx.reject("ALREADY_ACTIVE", "You already have a contract active.");
 	}
-	const offer = await takeOffer(ctx, payload);
-	if (!offer) {
+	// A contract the player's guild picked this week needs no board offer (#797).
+	const pick = payload.contractId
+		? (await guildPicksOf(userId, ctx.occurredAt, ctx.session)).find(
+				(p) => String(p.contractId) === payload.contractId
+			)
+		: undefined;
+	const offer = pick ? null : await takeOffer(ctx, payload);
+	const contractId = pick?.contractId ?? offer?.contractId;
+	if (!contractId) {
 		ctx.reject("OFFER_GONE", "This contract is not available right now.");
 	}
-	const info = (await contractInfos([offer.contractId], ctx.session, true)).get(
-		String(offer.contractId)
+	const info = (await contractInfos([contractId], ctx.session, true)).get(
+		String(contractId)
 	);
 	if (!info) {
 		ctx.reject(
@@ -150,10 +158,7 @@ export async function applyAccept(
 		);
 	}
 	await checkAcceptGates(ctx, userId, info);
-	const templates = await tasksOf(
-		{ contractId: offer.contractId, runId: null },
-		ctx.session
-	);
+	const templates = await tasksOf({ contractId, runId: null }, ctx.session);
 	if (templates.length === 0) {
 		ctx.reject("NO_TASKS", "Failed to fetch tasks for this contract.");
 	}
@@ -162,8 +167,8 @@ export async function applyAccept(
 			{
 				acceptedAt: ctx.occurredAt,
 				category: info.category,
-				contractId: offer.contractId,
-				offerId: offer._id,
+				contractId,
+				offerId: offer?._id,
 				playedSeconds: 0,
 				score: 0,
 				status: "active",
@@ -178,7 +183,7 @@ export async function applyAccept(
 	}
 	await ContractTaskModel.insertMany(
 		templates.map((t) => ({
-			contractId: offer.contractId,
+			contractId,
 			data: {
 				...((t.data ?? {}) as Record<string, unknown>),
 				templateId: String(t._id),

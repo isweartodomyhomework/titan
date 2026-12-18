@@ -427,8 +427,13 @@ describe("week rollover", () => {
 			progress: 5,
 			runId: half._id,
 		});
-		// Before the pick, or this week: not last week's bar.
-		await run(owner, "rewarded", pickedAt - HOUR);
+		// Finished before the pick, or this week: not last week's bar.
+		const early = await run(owner, "rewarded", pickedAt - HOUR);
+		await ContractRunModel.updateOne(
+			{ _id: early._id },
+			{ $set: { updatedAt: new Date(pickedAt - HOUR / 2) } },
+			{ timestamps: false }
+		);
 		await run(owner, "rewarded", weekStart(now) + 1);
 
 		const thisWeek = await call("GET", `/${guild.tag}/contracts`, member);
