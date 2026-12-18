@@ -157,6 +157,8 @@ TITAN_HUB_PLUGINS=
 # MvM: most human defenders (RED) on MvM maps, 6 to 10 (TF2's tf_mvm_defenders_team_size, in
 # cfg/titan-mvm.cfg). TITAN_MAXPLAYERS must leave room for the robots: 10 defenders + 22 robots = 32.
 TITAN_MVM_DEFENDERS=6
+# Steam server browser region (sv_region): 0 US East, 1 US West, 3 Europe, 4 Asia, 255 world.
+TITAN_SV_REGION=4
 EOF
 }
 if [[ ! -f $ENV ]]; then
@@ -178,6 +180,7 @@ TITAN_HUB_PLUGINS=${TITAN_HUB_PLUGINS:-}
 [[ $TITAN_HUB_PLUGINS =~ ^[A-Za-z0-9_.\ -]*$ ]] || { say "bad TITAN_HUB_PLUGINS in $ENV"; exit 2; }
 TITAN_MVM_DEFENDERS=${TITAN_MVM_DEFENDERS:-6}
 [[ $TITAN_MVM_DEFENDERS =~ ^([6-9]|10)$ ]] || { say "bad TITAN_MVM_DEFENDERS in $ENV (6 to 10)"; exit 2; }
+[[ ${TITAN_SV_REGION:=4} =~ ^([0-7]|255)$ ]] || { say "bad TITAN_SV_REGION in $ENV (0 to 7 or 255)"; exit 2; }
 
 # ------------------------------------------------------------------ 1. packages, user, TF2
 export DEBIAN_FRONTEND=noninteractive
@@ -418,7 +421,7 @@ tf2_write "$TF/cfg/server.cfg" 644 <<CFG
 // titan TF2 server, written by game/server/setup.sh ($COMMIT) from $ENV. Edit those, not this file.
 hostname "$hostname_q"
 sv_lan 0
-sv_region 4
+sv_region $TITAN_SV_REGION
 exec titan-secrets.cfg            // sv_password (empty: open server) and rcon_password
 // No uploads (sprays) and no file transfer from the game server: players download from FastDL only.
 sv_allowupload 0
