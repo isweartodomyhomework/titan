@@ -1,24 +1,19 @@
-// Staff tools of the event page: numbers per stage, the schedule editor and
-// the minimum (root), the grinch list with "lift ban" (admin), cancel (root).
+// Staff tools of the event page: numbers, the schedule editor and the
+// minimum (root), cancel (root). The event itself is created by a job.
 // Every change writes its own staff log row inside the same transaction.
-import type { PageResult } from "@hype/contracts/pagination";
 import type { SantaScheduleKey } from "@hype/contracts/secret-santa";
 import type {
-	SantaGrinchRow,
 	SantaNumbers,
 	SantaStaffOverview,
 } from "@hype/contracts/secret-santa-staff";
 import {
-	SecretSantaBanModel,
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
 	SecretSantaParcelModel,
 } from "@hype/db";
-import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { loadProfileCards } from "../core/user-cards";
 import { cancelEvent } from "./cancel";
 import {
 	type EventDoc,
@@ -27,12 +22,10 @@ import {
 	SantaError,
 } from "./common";
 import {
-	createEvent,
 	currentEvent,
 	describeChanges,
 	editableKeys,
 	planScheduleEdit,
-	type ScheduleDates,
 } from "./schedule";
 import { eventView } from "./views";
 
@@ -54,21 +47,10 @@ async function numbersOf(eventId: ObjectId): Promise<SantaNumbers> {
 	const of = (map: Map<string, number>, ...keys: string[]) =>
 		keys.reduce((sum, key) => sum + (map.get(key) ?? 0), 0);
 	return {
-		confirmed: of(entry, "confirmed", "matched", "grinch", "solo"),
-		dropped: of(entry, "dropped"),
-		grinches: of(entry, "grinch"),
-		joined: of(
-			entry,
-			"joined",
-			"confirmed",
-			"dropped",
-			"matched",
-			"grinch",
-			"solo"
-		),
-		matched: of(entry, "matched", "grinch", "solo"),
+		matched: of(entry, "matched"),
 		opened: of(parcel, "opened"),
-		returned: of(parcel, "returned"),
+		returned: of(entry, "returned"),
+		waiting: of(entry, "waiting"),
 		wrapped: of(parcel, "wrapped"),
 	};
 }
@@ -76,7 +58,7 @@ async function numbersOf(eventId: ObjectId): Promise<SantaNumbers> {
 export async function staffOverview(now: Date): Promise<SantaStaffOverview> {
 	const event = await currentEvent(now);
 	if (!event) {
-		return { editable: [], event: null, numbers: null, seed: null };
+		return { editable: [], event: null, numbers: null };
 	}
 	const [view, numbers] = await Promise.all([
 		eventView(event, now),
@@ -86,7 +68,6 @@ export async function staffOverview(now: Date): Promise<SantaStaffOverview> {
 		editable: editableKeys(event, now),
 		event: view,
 		numbers,
-		seed: event.matchedAt ? (event.seed ?? null) : null,
 	};
 }
 
@@ -96,24 +77,6 @@ async function eventForEdit(now: Date): Promise<EventDoc> {
 		throw new SantaError(404, "NO_EVENT", "There is no event to edit.");
 	}
 	return event;
-}
-
-/** Root creates the event of a year (default schedule unless times are given). */
-export async function staffCreateEvent(
-	actor: StaffActor,
-	year: number,
-	schedule: Partial<ScheduleDates>,
-	reason: string
-): Promise<void> {
-	const event = await createEvent(year, { schedule });
-	if (!event) {
-		throw new SantaError(
-			409,
-			"EVENT_EXISTS",
-			`Secret Santa ${year} already exists.`
-		);
-	}
-	await logStaffAction(actor, `created Secret Santa ${year} (${reason})`);
 }
 
 /** Root edits stage times that have not passed; the order must hold. */
@@ -152,9 +115,8 @@ export async function staffEditSchedule(
 }
 
 /**
- * Root changes the per-item minimum. Freely until sign-ups close; after that
- * players have confirmed the rules, so it can only go down, and not at all
- * once gift submissions are closed.
+ * Root changes the per-item minimum, until joining closes. Gifts already in
+ * keep the items they hold.
  */
 export async function staffSetMinimum(
 	actor: StaffActor,
@@ -172,22 +134,12 @@ export async function staffSetMinimum(
 	const event = await eventForEdit(now);
 	if (
 		event.status === "cancelled" ||
-		now.getTime() >= event.giftDeadlineAt.getTime()
+		now.getTime() >= event.signupClosesAt.getTime()
 	) {
 		throw new SantaError(
 			409,
 			"GIFT_CLOSED",
-			"Gift submissions are closed. The minimum can no longer change."
-		);
-	}
-	if (
-		now.getTime() >= event.signupClosesAt.getTime() &&
-		cents > event.minItemValueCents
-	) {
-		throw new SantaError(
-			409,
-			"MINIMUM_ONLY_DOWN",
-			"Sign-ups are closed: the minimum can only be lowered now."
+			"Joining is closed. The minimum can no longer change."
 		);
 	}
 	await withTransaction(async (session) => {
@@ -210,64 +162,6 @@ export async function staffSetMinimum(
 		await logStaffAction(
 			actor,
 			`changed the Secret Santa ${event.year} item minimum: ${dollars(event.minItemValueCents)} → ${dollars(cents)} (${reason})`,
-			{ session }
-		);
-	});
-}
-
-/** Players banned for giving nothing, newest first. */
-export async function listGrinches(page: {
-	limit: number;
-	page: number;
-	skip: number;
-}): Promise<PageResult<SantaGrinchRow>> {
-	const [rows, total] = await Promise.all([
-		SecretSantaBanModel.find({})
-			.sort({ createdAt: -1, _id: -1 })
-			.skip(page.skip)
-			.limit(page.limit)
-			.lean(),
-		SecretSantaBanModel.countDocuments({}),
-	]);
-	const cards = await loadProfileCards(rows.map((r) => r.userId));
-	return pageResult(
-		rows.map((r) => ({
-			id: String(r._id),
-			liftedAt: r.liftedAt ? r.liftedAt.toISOString() : null,
-			liftReason: r.liftReason ?? null,
-			name: cards.get(String(r.userId))?.name || "A player",
-			steamId: r.steamId,
-			until: r.expiresAt.toISOString(),
-			year: r.year,
-		})),
-		total,
-		page
-	);
-}
-
-/** Admin lifts a Secret Santa ban (the player may join future events again). */
-export async function liftBan(
-	actor: StaffActor,
-	banId: string,
-	reason: string,
-	now: Date
-): Promise<void> {
-	await withTransaction(async (session) => {
-		const ban = await SecretSantaBanModel.findOneAndUpdate(
-			{ _id: banId, liftedAt: null },
-			{ $set: { liftedAt: now, liftedById: actor.id, liftReason: reason } },
-			{ returnDocument: "after", session }
-		).lean();
-		if (!ban) {
-			throw new SantaError(
-				404,
-				"BAN_NOT_FOUND",
-				"This ban does not exist or was already lifted."
-			);
-		}
-		await logStaffAction(
-			actor,
-			`lifted the Secret Santa ban of ${ban.steamId} from the ${ban.year} event (${reason})`,
 			{ session }
 		);
 	});

@@ -1,11 +1,10 @@
 // Cancelling the event: the event flips to `cancelled`, then every wrapped
 // parcel goes back to its giver. Staff (root) can cancel until parcels can be
-// opened; the match job cancels on its own path when too few confirmed.
+// opened.
 import {
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
 	SecretSantaParcelModel,
-	SecretSantaThreadModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -19,7 +18,7 @@ import {
 import { returnParcel } from "./parcels";
 
 /**
- * Cancel the event (staff, or the match job through its own path). The event
+ * Cancel the event (staff). The event
  * flips and every entry is bumped in one transaction, which makes wraps in
  * flight conflict; then each wrapped parcel goes back to its giver in its own
  * transaction. Safe to run again: it only returns what is still wrapped.
@@ -58,19 +57,14 @@ export async function cancelEvent(
 			{ $inc: { rev: 1 } },
 			{ session }
 		);
-		await SecretSantaThreadModel.updateMany(
-			{ closedAt: null, eventId },
-			{ $set: { closedAt: now } },
-			{ session }
-		);
 		const entries = await SecretSantaEntryModel.find(
-			{ eventId, state: { $in: ["joined", "confirmed", "matched"] } },
+			{ eventId, state: { $in: ["waiting", "matched"] } },
 			{ userId: 1 },
 			{ session }
 		).lean<Pick<EntryDoc, "userId">[]>();
 		await santaNotify(
 			entries.map((e) => ({
-				message: `Secret Santa ${event.year} was cancelled. If you had wrapped a gift, its items are back in your inventory.`,
+				message: `Secret Santa ${event.year} was cancelled. Your gift's items are back in your inventory.`,
 				recipientId: e.userId,
 				title: "Secret Santa cancelled",
 				type: "santa.cancelled",

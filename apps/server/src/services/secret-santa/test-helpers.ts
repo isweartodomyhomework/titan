@@ -11,7 +11,6 @@ import {
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
 	SecretSantaParcelModel,
-	ServerPlaytimeModel,
 	StoreItemModel,
 } from "@hype/db";
 
@@ -26,8 +25,7 @@ import {
 	type SantaActor,
 	SantaError,
 } from "./common";
-import { confirmEntry, saveEntry } from "./entries";
-import { runMatch } from "./matching";
+import { matchWaiting } from "./matching";
 import { wrapGift } from "./parcels";
 import { createEvent } from "./schedule";
 
@@ -35,8 +33,6 @@ export type Oid = mongoose.Types.ObjectId;
 
 /** Per-item minimum of the test events: $5.00. */
 export const TEST_MIN_CENTS = 500;
-/** Level 12 on the level curve. */
-export const GOOD_SCORE = 12_000;
 
 /** A moment in December 2026, UTC. */
 export const dec = (day: number, hour = 0, minute = 0): Date =>
@@ -94,15 +90,11 @@ let steamSeq =
 	76_561_198_100_000_000n + BigInt(Math.floor(Math.random() * 1e6));
 
 export async function makePlayer({
-	hours = 20,
 	name,
 	privateProfile = false,
-	score = GOOD_SCORE,
 }: {
-	hours?: number;
 	name?: string;
 	privateProfile?: boolean;
-	score?: number;
 } = {}): Promise<SantaActor> {
 	steamSeq += 1n;
 	const steamId = String(steamSeq);
@@ -111,12 +103,10 @@ export async function makePlayer({
 	await ProfileModel.create({
 		avatar: `https://avatars.example/${steamId}.jpg`,
 		name: display,
-		score,
 		settings: { privateProfile },
 		steamId,
 		userId,
 	});
-	await ServerPlaytimeModel.create({ steamId, total: hours * 3600 });
 	return { name: display, role: "user", steamId, userId: String(userId) };
 }
 
@@ -179,7 +169,31 @@ export const entryOf = async (player: SantaActor): Promise<EntryDoc | null> =>
 		userId: player.userId,
 	}).lean<EntryDoc>();
 
-/** An event with `count` players signed up, confirmed and matched (12 Dec 00:00). */
+/** Give `player` `count` copies of a fresh $10.00 item and put them in as a gift (5 Dec). */
+export async function wrapOne(
+	player: SantaActor,
+	count = 1,
+	now = dec(5)
+): Promise<string[]> {
+	const rows = await give(player, await makeItem(), count);
+	await wrapGift(player, { card: "", items: rows, paper: "candy" }, now);
+	return rows;
+}
+
+/** An event open for joining and `count` players who have not joined yet. */
+export async function openEvent(
+	count: number,
+	minItemValueCents = TEST_MIN_CENTS
+): Promise<{ event: EventDoc; players: SantaActor[] }> {
+	const event = await makeEvent(minItemValueCents);
+	const players: SantaActor[] = [];
+	await inOrder(upTo(count), async (i) => {
+		players.push(await makePlayer({ name: `player-${i}` }));
+	});
+	return { event, players };
+}
+
+/** An event where `count` players put a gift in and were matched into one cycle (5 Dec). */
 export async function matchedEvent(
 	count: number,
 	minItemValueCents = TEST_MIN_CENTS
@@ -188,43 +202,36 @@ export async function matchedEvent(
 	const players: SantaActor[] = [];
 	await inOrder(upTo(count), async (i) => {
 		const player = await makePlayer({ name: `santa-${i}` });
-		await saveEntry(
-			player,
-			GOOD_SCORE,
-			{ likes: [], wish: `wish ${i}` },
-			dec(5)
-		);
-		await confirmEntry(player, dec(11, 6));
+		await wrapOne(player);
 		players.push(player);
 	});
-	const result = await runMatch(event._id, dec(12));
-	if (result.status !== "matched") {
-		throw new Error(`match failed: ${result.status}`);
+	const matched = await matchWaiting(event._id, dec(5));
+	if (matched !== count) {
+		throw new Error(`matched ${matched} of ${count}`);
 	}
 	return { event: await loadEvent(), players };
 }
 
-/** Give `player` `count` copies of a fresh $10.00 item and wrap them (15 Dec). */
-export async function wrapOne(
-	player: SantaActor,
-	count = 1,
-	now = dec(15)
-): Promise<string[]> {
-	const rows = await give(player, await makeItem(), count);
-	await wrapGift(player, { card: "", items: rows, paper: "candy" }, now);
-	return rows;
+/** Who each player gives to, by user id. */
+export async function recipients(): Promise<Map<string, string>> {
+	const entries = await SecretSantaEntryModel.find({
+		state: "matched",
+	}).lean<EntryDoc[]>();
+	return new Map(entries.map((e) => [String(e.userId), String(e.recipientId)]));
 }
 
-/** Players in cycle order (each gives to the next). */
+/** Players of one cycle in order (each gives to the next), from the first. */
 export async function inCycleOrder(
 	players: SantaActor[]
 ): Promise<SantaActor[]> {
-	const entries = await SecretSantaEntryModel.find({})
-		.sort({ order: 1 })
-		.lean();
-	return entries.map(
-		(e) => players.find((p) => p.userId === String(e.userId)) as SantaActor
-	);
+	const next = await recipients();
+	const out: SantaActor[] = [];
+	let at = players[0]?.userId;
+	while (at && !out.some((p) => p.userId === at)) {
+		out.push(players.find((p) => p.userId === at) as SantaActor);
+		at = next.get(at);
+	}
+	return out;
 }
 
 /**

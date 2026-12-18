@@ -1,8 +1,8 @@
 // Secret Santa (one event per year): the event with its schedule, the
-// players who signed up, the parcels that hold wrapped items, the ban list of
-// players who were matched and gave nothing, and the anonymous chat threads.
+// players who put a gift in, the parcels that hold the items, and the bans of
+// the former rules (kept as history; no new ones are written).
 //
-// Items leave `store_inventory` when a gift is wrapped and live in
+// Items leave `store_inventory` when a gift is put in and live in
 // `SecretSantaParcel.items` until the parcel is opened, delivered or returned
 // (apps/server/src/services/secret-santa/parcels.ts). A row comes back with
 // its original `_id`, so one copy can never be in two places.
@@ -21,33 +21,24 @@ export type SantaEventStatus = (typeof SANTA_EVENT_STATUSES)[number];
 const santaEventSchema = new Schema(
 	{
 		cancelledAt: { type: Date },
-		/** Staff member who cancelled; absent when the event cancelled itself. */
+		/** Staff member who cancelled. */
 		cancelledById: { ref: "User", type: ObjectId },
 		cancelReason: { type: String },
-		/** Confirmation closes; the match job runs. */
-		confirmClosesAt: { required: true, type: Date },
 		/** The auto-deliver job finished (no wrapped parcel is left). */
 		deliveredAt: { type: Date },
 		/** Unopened parcels are delivered. */
 		deliverAt: { required: true, type: Date },
-		/** Re-matched givers can no longer change their gift. */
-		finalAt: { required: true, type: Date },
-		/** Gift submissions close; grinches are removed and the cycle re-linked. */
-		giftDeadlineAt: { required: true, type: Date },
-		/** The match job ran. */
-		matchedAt: { type: Date },
+		/** The last match ran (at `signupClosesAt`). */
+		finalizedAt: { type: Date },
 		/** Each gift item must be worth more than this (credits, cents). */
 		minItemValueCents: { min: 0, required: true, type: Number },
-		/** One-off notices already sent, by key (`confirm`, `wrapReminder`, `open`). */
+		/** One-off notices already sent, by key (`announce`, `open`). */
 		notices: { default: () => new Map(), of: Date, type: Map },
 		/** Parcels can be opened. */
 		opensAt: { required: true, type: Date },
-		/** The deadline job ran. */
-		relinkedAt: { type: Date },
-		/** Seed of the match shuffle (HMAC nonces, see services/secret-santa/matching.ts). */
-		seed: { type: String },
-		/** Sign-ups close; confirmation starts. */
+		/** Joining closes; the last match runs. */
 		signupClosesAt: { required: true, type: Date },
+		/** Joining opens. */
 		signupOpensAt: { required: true, type: Date },
 		status: { default: "active", enum: SANTA_EVENT_STATUSES, type: String },
 		year: { required: true, type: Number },
@@ -63,55 +54,32 @@ export type SecretSantaEvent = InferSchemaType<typeof santaEventSchema>;
 
 /* --------------------------------- entry ---------------------------------- */
 
-export const SANTA_ENTRY_STATES = [
-	"joined",
-	"confirmed",
-	"dropped",
-	"matched",
-	"grinch",
-	"solo",
-] as const;
-
-const santaLikeSchema = new Schema(
-	{
-		kind: { enum: ["category", "item"], required: true, type: String },
-		/** A shop category, or a StoreItem id. */
-		value: { required: true, type: String },
-	},
-	{ _id: false }
-);
+export const SANTA_ENTRY_STATES = ["waiting", "matched", "returned"] as const;
 
 const santaEntrySchema = new Schema(
 	{
-		confirmedAt: { type: Date },
 		eventId: { ref: "SecretSantaEvent", required: true, type: ObjectId },
-		likes: { default: () => [], type: [santaLikeSchema] },
-		/** Position in the matched cycle (0-based): each player gives to the next. */
-		order: { type: Number },
-		/** The first recipient, kept when the cycle is re-linked (audit). */
-		originalRecipientId: { ref: "User", type: ObjectId },
-		/** The player this one gives to. */
+		/** When this player's gift got its recipient. */
+		matchedAt: { type: Date },
+		/** The player this one gives to. Never sent to this player before opening day. */
 		recipientId: { ref: "User", type: ObjectId },
-		/** Set when the re-link gave this player another recipient. */
-		rematchedAt: { type: Date },
 		/**
-		 * Bumped inside every wrap/unwrap transaction of this player, and for all
-		 * players by the deadline job and by a cancel: the two then conflict in
-		 * MongoDB, so a wrap can never slip past a deadline or a cancel.
+		 * Bumped inside every gift change of this player, by each match that
+		 * takes them, and for all players by the last match and by a cancel: the
+		 * two then conflict in MongoDB, so a change can never slip past a match.
 		 */
 		rev: { default: 0, type: Number },
 		/** The player who gives to this one. Never sent to this player before they open. */
 		santaId: { ref: "User", type: ObjectId },
-		state: { default: "joined", enum: SANTA_ENTRY_STATES, type: String },
+		state: { default: "waiting", enum: SANTA_ENTRY_STATES, type: String },
 		steamId: { required: true, type: String },
 		userId: { ref: "User", required: true, type: ObjectId },
-		wish: { default: "", type: String },
 	},
 	{ collection: "secret_santa_entries", timestamps: true }
 );
 // One entry per player and event; also the viewer's own lookup.
 santaEntrySchema.index({ eventId: 1, userId: 1 }, { unique: true });
-// Counts and sweeps by state (confirm reminders, matching, staff numbers).
+// Counts and sweeps by state (matching, staff numbers).
 santaEntrySchema.index({ eventId: 1, state: 1, _id: 1 });
 export const SecretSantaEntryModel = defineModel(
 	"SecretSantaEntry",
@@ -137,7 +105,8 @@ const santaParcelSchema = new Schema(
 		live: { type: Boolean },
 		openedAt: { type: Date },
 		paper: { default: "kraft", type: String },
-		recipientId: { ref: "User", required: true, type: ObjectId },
+		/** Set when the giver is matched; until then the parcel waits for one. */
+		recipientId: { ref: "User", type: ObjectId },
 		returnedAt: { type: Date },
 		/** `unwrapped`, `replaced`, `cancelled` or `solo`. */
 		returnedReason: { type: String },
@@ -179,7 +148,7 @@ const santaBanSchema = new Schema(
 	},
 	{ collection: "secret_santa_bans", timestamps: true }
 );
-// One ban per player and event (the deadline job can run twice).
+// One ban per player and event.
 santaBanSchema.index({ eventId: 1, userId: 1 }, { unique: true });
 // "Is this player banned now?" and the staff list, newest first.
 santaBanSchema.index({ userId: 1, expiresAt: -1 });
@@ -189,52 +158,3 @@ export const SecretSantaBanModel = defineModel(
 	santaBanSchema
 );
 export type SecretSantaBan = InferSchemaType<typeof santaBanSchema>;
-
-/* --------------------------------- chat ----------------------------------- */
-
-const santaThreadSchema = new Schema(
-	{
-		/** Set when the pair changed (re-link) or the event was cancelled: read-only. */
-		closedAt: { type: Date },
-		eventId: { ref: "SecretSantaEvent", required: true, type: ObjectId },
-		/** Last "new message" notice per side (one per 10 minutes at most). */
-		notifiedRecipientAt: { type: Date },
-		notifiedSantaAt: { type: Date },
-		recipientId: { ref: "User", required: true, type: ObjectId },
-		/** First report; staff may read the thread from then on. */
-		reportedAt: { type: Date },
-		/** Members who reported it (one report each). */
-		reportedBy: { default: () => [], type: [ObjectId] },
-		santaId: { ref: "User", required: true, type: ObjectId },
-	},
-	{ collection: "secret_santa_threads", timestamps: true }
-);
-santaThreadSchema.index(
-	{ eventId: 1, santaId: 1, recipientId: 1 },
-	{ unique: true }
-);
-santaThreadSchema.index({ eventId: 1, recipientId: 1 });
-export const SecretSantaThreadModel = defineModel(
-	"SecretSantaThread",
-	santaThreadSchema
-);
-export type SecretSantaThread = InferSchemaType<typeof santaThreadSchema>;
-
-const santaMessageSchema = new Schema(
-	{
-		authorId: { ref: "User", required: true, type: ObjectId },
-		createdAt: { default: () => new Date(), type: Date },
-		/** Which side of the thread wrote it. */
-		from: { enum: ["santa", "recipient"], required: true, type: String },
-		text: { required: true, type: String },
-		threadId: { ref: "SecretSantaThread", required: true, type: ObjectId },
-	},
-	{ collection: "secret_santa_messages", versionKey: false }
-);
-// A thread's messages in order, and "newer than this id" polling.
-santaMessageSchema.index({ threadId: 1, _id: 1 });
-export const SecretSantaMessageModel = defineModel(
-	"SecretSantaMessage",
-	santaMessageSchema
-);
-export type SecretSantaMessage = InferSchemaType<typeof santaMessageSchema>;

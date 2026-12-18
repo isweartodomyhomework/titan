@@ -55,43 +55,31 @@ export interface SantaActor {
 
 export interface EventDoc {
 	_id: ObjectId;
+	cancelledAt?: Date | null;
 	cancelReason?: string | null;
-	confirmClosesAt: Date;
 	deliverAt: Date;
 	deliveredAt?: Date | null;
-	finalAt: Date;
-	giftDeadlineAt: Date;
-	matchedAt?: Date | null;
+	/** Set by the final matching run after joining closes. */
+	finalizedAt?: Date | null;
 	minItemValueCents: number;
 	notices?: Record<string, Date>;
 	opensAt: Date;
-	relinkedAt?: Date | null;
-	seed?: string | null;
 	signupClosesAt: Date;
 	signupOpensAt: Date;
 	status: "active" | "cancelled";
 	year: number;
 }
 
-export interface LikeDoc {
-	kind: "category" | "item";
-	value: string;
-}
-
 export interface EntryDoc {
 	_id: ObjectId;
-	confirmedAt?: Date | null;
 	eventId: ObjectId;
-	likes: LikeDoc[];
-	order?: number | null;
-	originalRecipientId?: ObjectId | null;
+	matchedAt?: Date | null;
 	recipientId?: ObjectId | null;
-	rematchedAt?: Date | null;
+	rev?: number;
 	santaId?: ObjectId | null;
-	state: "joined" | "confirmed" | "dropped" | "matched" | "grinch" | "solo";
+	state: "waiting" | "matched" | "returned";
 	steamId: string;
 	userId: ObjectId;
-	wish: string;
 }
 
 export interface ParcelItemDoc {
@@ -115,24 +103,12 @@ export interface ParcelDoc {
 	live?: boolean;
 	openedAt?: Date | null;
 	paper: string;
-	recipientId: ObjectId;
+	recipientId?: ObjectId | null;
 	returnedAt?: Date | null;
 	returnedReason?: string | null;
 	santaId: ObjectId;
 	santaSteamId: string;
 	state: "wrapped" | "opened" | "returned";
-}
-
-export interface ThreadDoc {
-	_id: ObjectId;
-	closedAt?: Date | null;
-	eventId: ObjectId;
-	notifiedRecipientAt?: Date | null;
-	notifiedSantaAt?: Date | null;
-	recipientId: ObjectId;
-	reportedAt?: Date | null;
-	reportedBy?: ObjectId[];
-	santaId: ObjectId;
 }
 
 export const sameId = (a: unknown, b: unknown): boolean =>
@@ -170,8 +146,8 @@ export interface SantaNotice {
 
 /**
  * Insert notifications (inside the caller's transaction when `session` is
- * given). They never carry a `senderId`: a notice about a parcel or a chat
- * message must not name the Santa.
+ * given). They never carry a `senderId`: a notice about a parcel must not name
+ * the Santa.
  */
 export async function santaNotify(
 	notices: SantaNotice[],

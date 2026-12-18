@@ -1,4 +1,5 @@
 // Parcels: with ./delivery.ts the only code that moves Secret Santa items.
+// Putting a gift in is how a player joins: the entry is created with it.
 //
 //   wrap     giver's inventory rows  →  parcel.items        (one transaction)
 //   unwrap   parcel.items            →  the giver's rows    (parcel: returned)
@@ -18,6 +19,7 @@ import {
 import {
 	InventoryItemModel,
 	mongoose,
+	SecretSantaBanModel,
 	SecretSantaEntryModel,
 	SecretSantaParcelModel,
 } from "@hype/db";
@@ -41,6 +43,7 @@ import {
 	type SantaActor,
 	SantaError,
 	type Session,
+	utcLabel,
 } from "./common";
 import {
 	type GiftDef,
@@ -48,7 +51,7 @@ import {
 	isCurrencyLike,
 	loadGiftDefs,
 } from "./gift-rules";
-import { requireEvent } from "./schedule";
+import { requireEvent, stageOf } from "./schedule";
 
 interface InventoryRow {
 	_id: ObjectId;
@@ -113,25 +116,20 @@ export async function returnParcel(
 	return true;
 }
 
-/** Bump the giver's entry: conflicts with the deadline job and a cancel. */
-async function lockEntry(
-	event: EventDoc,
-	actor: SantaActor,
-	session: Session
-): Promise<EntryDoc & { recipientId: ObjectId }> {
-	const entry = await SecretSantaEntryModel.findOneAndUpdate(
-		{ eventId: event._id, state: "matched", userId: actor.userId },
-		{ $inc: { rev: 1 } },
-		{ returnDocument: "after", session }
-	).lean<EntryDoc>();
-	if (!entry?.recipientId) {
-		throw new SantaError(
-			403,
-			"NOT_MATCHED",
-			"You are not matched with anyone in this event."
-		);
-	}
-	return { ...entry, recipientId: entry.recipientId };
+/** End of the player's active Secret Santa ban (from earlier years), or null. */
+export async function santaBanUntil(
+	userId: Id,
+	now: Date,
+	session?: Session | null
+): Promise<Date | null> {
+	const ban = await SecretSantaBanModel.findOne(
+		{ expiresAt: { $gt: now }, liftedAt: null, userId },
+		{ expiresAt: 1 },
+		session ? { session } : {}
+	)
+		.sort({ expiresAt: -1 })
+		.lean<{ expiresAt: Date }>();
+	return ban?.expiresAt ?? null;
 }
 
 const liveParcel = (event: EventDoc, actor: SantaActor, session: Session) =>
@@ -231,16 +229,16 @@ async function takeItems(
 }
 
 /**
- * Wrap a gift, or replace the one already wrapped (the old items come back
- * in the same transaction). Open until gift submissions close; after the
- * re-link only for givers who got a new recipient, until `finalAt`, and only
- * as a replacement.
+ * Join by putting a gift in, or swap the gift already in (the old items come
+ * back in the same transaction). Open while joining is open; a matched gift
+ * keeps its recipient. Returns the event id so the caller can run the
+ * rolling match once this has committed.
  */
-export function wrapGift(
+export async function wrapGift(
 	actor: SantaActor,
 	input: SantaGiftInput,
 	now: Date
-): Promise<void> {
+): Promise<ObjectId> {
 	// Ids are hex: lower-case them so "ABC…" and "abc…" are one copy.
 	const ids = [...new Set(input.items.map((id) => id.toLowerCase()))];
 	if (ids.length < 1 || ids.length > SANTA_GIFT_MAX_ITEMS) {
@@ -250,28 +248,43 @@ export function wrapGift(
 			`A gift holds 1 to ${SANTA_GIFT_MAX_ITEMS} items.`
 		);
 	}
-	return withTransaction(async (session) => {
+	return await withTransaction(async (session) => {
 		const event = await requireEvent(now, session);
-		if (!event.matchedAt) {
-			throw new SantaError(409, "GIFT_CLOSED", "Players are not matched yet.");
-		}
-		const entry = await lockEntry(event, actor, session);
-		// The giver only: the recipient was drawn, not chosen, and a giver
-		// must never miss the deadline because of the other player's state.
-		await assertTransferAllowed({ actor, kind: "gift", now, session });
-		const existing = await liveParcel(event, actor, session);
-		// Once the cycle is re-linked only a re-matched giver may change a gift.
-		const open = event.relinkedAt
-			? Boolean(entry.rematchedAt && existing) &&
-				now.getTime() < event.finalAt.getTime()
-			: now.getTime() < event.giftDeadlineAt.getTime();
-		if (!open || existing?.state === "opened") {
+		if (stageOf(event, now) !== "join") {
 			throw new SantaError(
 				409,
 				"GIFT_CLOSED",
-				"Gift submissions are closed. Your gift can no longer be changed."
+				stageOf(event, now) === "upcoming"
+					? "Secret Santa has not opened yet."
+					: "Joining is closed. Gifts can no longer be put in or changed."
 			);
 		}
+		const until = await santaBanUntil(actor.userId, now, session);
+		if (until) {
+			throw new SantaError(
+				403,
+				"SANTA_BANNED",
+				`You cannot take part in Secret Santa until ${utcLabel(until)}.`
+			);
+		}
+		await assertTransferAllowed({ actor, kind: "gift", now, session });
+		// Bumping the entry conflicts with a match or a take-back in flight.
+		const entry = await SecretSantaEntryModel.findOneAndUpdate(
+			{ eventId: event._id, userId: actor.userId },
+			{
+				$inc: { rev: 1 },
+				$setOnInsert: { state: "waiting", steamId: actor.steamId },
+			},
+			{ returnDocument: "after", session, upsert: true }
+		).lean<EntryDoc>();
+		if (!entry || entry.state === "returned") {
+			throw new SantaError(
+				409,
+				"GIFT_CLOSED",
+				"Joining is closed. Gifts can no longer be put in or changed."
+			);
+		}
+		const existing = await liveParcel(event, actor, session);
 		if (existing) {
 			await returnParcel(existing._id, "replaced", now, session);
 		}
@@ -286,7 +299,7 @@ export function wrapGift(
 					items,
 					live: true,
 					paper: input.paper,
-					recipientId: entry.recipientId,
+					recipientId: entry.recipientId ?? null,
 					santaId: actor.userId,
 					santaSteamId: actor.steamId,
 					state: "wrapped",
@@ -294,19 +307,31 @@ export function wrapGift(
 			],
 			{ session }
 		);
+		return event._id;
 	});
 }
 
-/** Take the gift back entirely. Only before gift submissions close. */
+/** Take the gift back and leave. Only while it has no recipient yet. */
 export function unwrapGift(actor: SantaActor, now: Date): Promise<void> {
 	return withTransaction(async (session) => {
 		const event = await requireEvent(now, session);
-		await lockEntry(event, actor, session);
-		if (event.relinkedAt || now.getTime() >= event.giftDeadlineAt.getTime()) {
+		if (stageOf(event, now) !== "join") {
 			throw new SantaError(
 				409,
 				"GIFT_CLOSED",
-				"Gift submissions are closed. A gift can be changed, not taken back."
+				"Joining is closed. Gifts can no longer be taken back."
+			);
+		}
+		const entry = await SecretSantaEntryModel.findOneAndUpdate(
+			{ eventId: event._id, userId: actor.userId },
+			{ $inc: { rev: 1 } },
+			{ returnDocument: "after", session }
+		).lean<EntryDoc>();
+		if (entry && entry.state !== "waiting") {
+			throw new SantaError(
+				409,
+				"GIFT_MATCHED",
+				"Your gift already has a recipient. You can swap the items until joining closes, but not take it back."
 			);
 		}
 		const existing = await liveParcel(event, actor, session);
@@ -316,7 +341,10 @@ export function unwrapGift(actor: SantaActor, now: Date): Promise<void> {
 				(await returnParcel(existing._id, "unwrapped", now, session))
 			)
 		) {
-			throw new SantaError(404, "NO_GIFT", "You have not wrapped a gift.");
+			throw new SantaError(404, "NO_GIFT", "You have not put a gift in.");
+		}
+		if (entry) {
+			await SecretSantaEntryModel.deleteOne({ _id: entry._id }, { session });
 		}
 	});
 }

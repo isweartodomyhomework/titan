@@ -15,7 +15,7 @@ import {
 	type Session,
 	santaNotify,
 } from "./common";
-import { putRows } from "./parcels";
+import { putRows, returnParcel } from "./parcels";
 import { requireEvent } from "./schedule";
 
 /** Move a wrapped parcel's items to its recipient. Null when it was not wrapped. */
@@ -26,17 +26,19 @@ async function deliver(
 	session: Session
 ): Promise<ParcelDoc | null> {
 	const parcel = await SecretSantaParcelModel.findOneAndUpdate(
-		{ ...filter, live: true, state: "wrapped" },
+		// `filter` last: openParcel's own recipientId must win over the default.
+		{ live: true, recipientId: { $ne: null }, state: "wrapped", ...filter },
 		{ $set: { autoDelivered: auto, openedAt: now, state: "opened" } },
 		{ returnDocument: "after", session }
 	).lean<ParcelDoc>();
-	if (!parcel) {
+	if (!parcel?.recipientId) {
 		return null;
 	}
-	const cards = await loadProfileCards([parcel.recipientId, parcel.santaId], {
+	const { recipientId } = parcel;
+	const cards = await loadProfileCards([recipientId, parcel.santaId], {
 		session,
 	});
-	const recipient = cards.get(String(parcel.recipientId));
+	const recipient = cards.get(String(recipientId));
 	if (!recipient) {
 		throw new SantaError(
 			409,
@@ -46,7 +48,7 @@ async function deliver(
 	}
 	await putRows(
 		parcel,
-		{ steamId: recipient.steamId, userId: parcel.recipientId },
+		{ steamId: recipient.steamId, userId: recipientId },
 		session
 	);
 	// From here on the Santa is no secret: the recipient has the gift.
@@ -57,7 +59,7 @@ async function deliver(
 				message: auto
 					? `Your Secret Santa gift from ${santaName} was delivered to your inventory.`
 					: `You opened your Secret Santa gift from ${santaName}. The items are in your inventory.`,
-				recipientId: parcel.recipientId,
+				recipientId,
 				title: "Secret Santa: your gift",
 				type: "santa.opened",
 			},
@@ -82,9 +84,8 @@ async function deliver(
 export function openParcel(actor: SantaActor, now: Date): Promise<void> {
 	return withTransaction(async (session) => {
 		const event = await requireEvent(now, session);
-		// Never before the re-link: until then a parcel may still point at a
-		// player who gave nothing.
-		if (now.getTime() < event.opensAt.getTime() || !event.relinkedAt) {
+		// Never before the final match has run: it may still move a recipient.
+		if (now.getTime() < event.opensAt.getTime() || !event.finalizedAt) {
 			throw new SantaError(
 				409,
 				"NOT_OPEN_YET",
@@ -119,11 +120,21 @@ export async function autoDeliver(
 		_id: eventId,
 		deliverAt: { $lte: now },
 		deliveredAt: null,
-		relinkedAt: { $ne: null },
+		finalizedAt: { $ne: null },
 		status: "active",
 	}).lean<EventDoc>();
 	if (!event) {
 		return { delivered: 0, failed: 0 };
+	}
+	// A parcel with no recipient after the final match (never expected) goes
+	// back to its giver rather than blocking the sweep.
+	const orphans = await SecretSantaParcelModel.find(
+		{ eventId, live: true, recipientId: null, state: "wrapped" },
+		{ _id: 1 }
+	).lean<{ _id: ObjectId }[]>();
+	for (const { _id } of orphans) {
+		// biome-ignore lint/performance/noAwaitInLoops: one small transaction per parcel
+		await withTransaction((session) => returnParcel(_id, "solo", now, session));
 	}
 	let delivered = 0;
 	let failed = 0;
@@ -131,7 +142,12 @@ export async function autoDeliver(
 	for (;;) {
 		// biome-ignore lint/performance/noAwaitInLoops: batched sweep, one transaction per parcel
 		const due: { _id: ObjectId }[] = await SecretSantaParcelModel.find(
-			{ eventId, state: "wrapped", ...(after ? { _id: { $gt: after } } : {}) },
+			{
+				eventId,
+				recipientId: { $ne: null },
+				state: "wrapped",
+				...(after ? { _id: { $gt: after } } : {}),
+			},
 			{ _id: 1 }
 		)
 			.sort({ _id: 1 })

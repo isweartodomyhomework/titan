@@ -185,7 +185,7 @@ async function seasonalRows(now: Date): Promise<Row[]> {
 			signupOpensAt: { $lte: now },
 			status: { $ne: "cancelled" },
 		})
-			.select("year signupOpensAt deliverAt")
+			.select("year signupOpensAt opensAt")
 			.lean(),
 	]);
 	const advent: Row[] = calendars.map((c) => {
@@ -220,7 +220,7 @@ async function seasonalRows(now: Date): Promise<Row[]> {
 				kind: "hype-pages",
 				url: "/secret-santa",
 			},
-			summary: `The gift exchange of ${r.year}: sign-ups opened ${dayLabel(r.signupOpensAt)}, gifts arrived ${dayLabel(r.deliverAt)}.`,
+			summary: `The gift exchange of ${r.year}: joining opened ${dayLabel(r.signupOpensAt)}, gifts opened ${dayLabel(r.opensAt)}.`,
 			title,
 			type: "event",
 		};

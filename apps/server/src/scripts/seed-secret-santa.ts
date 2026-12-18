@@ -5,8 +5,7 @@
  *
  *   cd apps/server && bun src/scripts/seed-secret-santa.ts --stage open
  *
- * Stages: upcoming, signup, confirm, wrap, final, waiting, open, done,
- * cancelled. The previous demo event is removed first (wrapped items go back
+ * Stages: upcoming, join, waiting, open, done, cancelled. The previous demo event is removed first (wrapped items go back
  * to their givers). Who is in which state: see
  * seed-demo/sections/secret-santa.ts. Refuses NODE_ENV=production.
  */
@@ -14,7 +13,7 @@ import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({
 	options: {
-		stage: { default: "wrap", type: "string" },
+		stage: { default: "join", type: "string" },
 		verbose: { short: "v", type: "boolean" },
 	},
 });

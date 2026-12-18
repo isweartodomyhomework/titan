@@ -27,6 +27,7 @@ import {
 	DailyCard,
 	PlusUpsell,
 	RebirthReadyCard,
+	SantaRailCard,
 	SeasonRailCard,
 	TitlesBoardCard,
 } from "./home-cards-lazy";
@@ -296,6 +297,7 @@ export function HomeRail({
 			) : null}
 
 			<SeasonRailCard signedIn={signedIn} />
+			<SantaRailCard />
 			{announcements === "home" ? <TitlesBoardCard /> : null}
 
 			{home ? (

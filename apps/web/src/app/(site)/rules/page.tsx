@@ -240,10 +240,6 @@ const SECTIONS: LegalDocSection[] = [
 					in game last up to 7 days.
 				</p>
 				<p>
-					A Secret Santa player who is matched but does not send a gift is
-					banned from Secret Santa for 3 years.
-				</p>
-				<p>
 					Only bans you believe are mistaken can be appealed. When a sign-in is
 					refused because of a ban, the site shows the reason, the end date and
 					an appeal form; the appeal becomes a support ticket. A banned player

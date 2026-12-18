@@ -1,5 +1,5 @@
-// The event's schedule is data (SecretSantaEvent), never a constant: this
-// file reads it, says which stage `now` is in, and checks staff edits.
+// The event's schedule is data (SecretSantaEvent), created each year with
+// the default times (staff can move them). This file reads it, says which stage `now` is in, and checks staff edits.
 import {
 	defaultSantaSchedule,
 	SANTA_SCHEDULE_KEYS,
@@ -28,10 +28,7 @@ const AFTER_DONE_MS = 30 * 24 * 3_600_000;
 export type ScheduleDates = Record<SantaScheduleKey, Date>;
 
 export const scheduleDates = (event: EventDoc): ScheduleDates => ({
-	confirmClosesAt: event.confirmClosesAt,
 	deliverAt: event.deliverAt,
-	finalAt: event.finalAt,
-	giftDeadlineAt: event.giftDeadlineAt,
 	opensAt: event.opensAt,
 	signupClosesAt: event.signupClosesAt,
 	signupOpensAt: event.signupOpensAt,
@@ -203,9 +200,8 @@ export async function createEvent(
 }
 
 /**
- * Sign-up opens when the feature is live: while `now` is inside the default
- * sign-up window of its year and that year has no event, create it with the
- * default schedule. Later in the month root creates one with its own times.
+ * The event runs itself every year: from 1 Dec until joining closes, create
+ * the event of `now`'s year with the default schedule when it is missing.
  */
 export async function ensureEvent(now: Date): Promise<boolean> {
 	const year = now.getUTCFullYear();

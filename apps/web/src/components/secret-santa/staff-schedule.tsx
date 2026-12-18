@@ -23,7 +23,6 @@ import { utcStamp } from "./format";
 import { SANTA_KEY } from "./use-santa";
 
 const BASE = "/api/secret-santa/admin";
-const YEAR_RE = /^20\d\d$/;
 
 /** "2026-12-11T00:00" (UTC) for a datetime-local input. */
 const toField = (iso: string) => iso.slice(0, 16);
@@ -135,7 +134,7 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 				<span className="font-semibold text-foreground tabular-nums">
 					<Credits cents={event.minItemValueCents} />
 				</span>{" "}
-				at the shop price. After sign-ups close it can only be lowered.
+				at the shop price. It can change until joining closes.
 			</p>
 			<div className="flex flex-wrap items-end gap-2">
 				<div className="space-y-1">
@@ -164,7 +163,7 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 				) : (
 					<ReasonDialog
 						confirmLabel="Change minimum"
-						description={`The minimum per item goes from ${formatCredits(event.minItemValueCents)} to ${formatCredits(cents)}. Gifts already wrapped stay as they are.`}
+						description={`The minimum per item goes from ${formatCredits(event.minItemValueCents)} to ${formatCredits(cents)}. Gifts already in stay as they are.`}
 						onConfirm={(reason) =>
 							save.mutate(reason, { onSuccess: () => setValue("") })
 						}
@@ -184,11 +183,11 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 	);
 }
 
-/** Root: cancel the event. Every wrapped parcel returns to its giver. */
+/** Root: cancel the event. Every gift returns to its giver. */
 export function CancelEvent({ event }: { event: SantaEventView }) {
 	const cancel = useStaffAction(
 		(reason: string) => api.post(`${BASE}/cancel`, { reason }),
-		"Event cancelled. Wrapped gifts were returned."
+		"Event cancelled. Gifts were returned."
 	);
 	const tooLate = ["open", "done"].includes(event.stage);
 	return (
@@ -197,12 +196,12 @@ export function CancelEvent({ event }: { event: SantaEventView }) {
 			<p className="text-muted-foreground text-sm">
 				{tooLate
 					? "Parcels can already be opened, so the event can no longer be cancelled."
-					: "Every wrapped parcel is unwrapped and its items return to the giver. Nobody is banned. Players see your reason."}
+					: "Every gift that is in goes back to its giver's inventory. Players see your reason."}
 			</p>
 			{tooLate ? null : (
 				<ReasonDialog
 					confirmLabel="Cancel the event"
-					description="This cannot be undone. Every wrapped gift returns to its giver's inventory and all players are notified. The reason is shown to players."
+					description="This cannot be undone. Every gift returns to its giver's inventory and all players are notified. The reason is shown to players."
 					destructive
 					onConfirm={(reason) => cancel.mutate(reason)}
 					title={`Cancel Secret Santa ${event.year}?`}
@@ -211,50 +210,6 @@ export function CancelEvent({ event }: { event: SantaEventView }) {
 					Cancel the event
 				</ReasonDialog>
 			)}
-		</div>
-	);
-}
-
-/** Root: create the event of a year with the default schedule. */
-export function CreateEvent() {
-	const id = useId();
-	const [year, setYear] = useState(String(new Date().getUTCFullYear()));
-	const create = useStaffAction(
-		(reason: string) =>
-			api.post(`${BASE}/events`, { reason, year: Number(year) }),
-		"Event created."
-	);
-	const valid = YEAR_RE.test(year);
-	return (
-		<div className="space-y-2">
-			<h3 className="font-semibold">Create an event</h3>
-			<p className="text-muted-foreground text-sm">
-				Uses the default schedule (sign-ups 1 to 10 December, opening on 25
-				December, all 00:00 UTC). Times that are still ahead can be changed
-				afterwards. While the default sign-up window is running the event is
-				created by itself, so this is for a later year.
-			</p>
-			<div className="flex flex-wrap items-end gap-2">
-				<div className="space-y-1">
-					<Label htmlFor={`${id}-year`}>Year</Label>
-					<Input
-						className="w-28"
-						id={`${id}-year`}
-						inputMode="numeric"
-						onChange={(e) => setYear(e.target.value)}
-						value={year}
-					/>
-				</div>
-				<ReasonDialog
-					confirmLabel="Create event"
-					description={`Creates Secret Santa ${year}. Sign-ups open at the scheduled time.`}
-					onConfirm={(reason) => create.mutate(reason)}
-					title={`Create Secret Santa ${year}?`}
-					trigger={<Button disabled={!valid || create.isPending} />}
-				>
-					Create event
-				</ReasonDialog>
-			</div>
 		</div>
 	);
 }

@@ -1,12 +1,7 @@
 // Secret Santa copy helpers. The schedule is fixed in UTC, so its times are
 // written in UTC with the label (never in the viewer's zone).
 
-import { fullNumber } from "@hype/contracts/number-format";
-import type {
-	SantaEventView,
-	SantaMissing,
-	SantaScheduleKey,
-} from "@hype/contracts/secret-santa";
+import type { SantaEventView } from "@hype/contracts/secret-santa";
 
 const MONTHS = [
 	"Jan",
@@ -70,55 +65,6 @@ export function countdownText(c: Countdown): string {
 	return c.minutes > 0 ? `${c.minutes} min` : "under a minute";
 }
 
-/** What is missing to take part, as one sentence each. */
-export function missingText(m: SantaMissing): string {
-	switch (m.code) {
-		case "LEVEL":
-			return `Level ${fullNumber(m.need ?? 0)} needed. You are level ${fullNumber(m.have ?? 0)}.`;
-		case "HOURS":
-			return `${m.need} hours played on the Titan servers needed. You have ${m.have}.`;
-		case "BANNED":
-			return "Your account is banned, so you cannot take part.";
-		case "GRINCH_BAN":
-			return `You were matched in an earlier Secret Santa and gave nothing. You can take part again after ${m.until ? utcDate(m.until) : "your ban ends"}.`;
-		default:
-			return "Your profile is not set up yet.";
-	}
-}
-
-/** The five postmarks of the stage strip. */
-export const POSTMARKS: {
-	key: SantaScheduleKey;
-	label: string;
-	/** Short line under the date. */
-	note: string;
-}[] = [
-	{ key: "signupClosesAt", label: "Sign up", note: "closes" },
-	{ key: "confirmClosesAt", label: "Confirm", note: "closes" },
-	{ key: "confirmClosesAt", label: "Matched", note: "from" },
-	{ key: "giftDeadlineAt", label: "Wrap", note: "by" },
-	{ key: "opensAt", label: "Open", note: "from" },
-];
-
-/** Index of the postmark the event is at (0 to 4), or 5 when all are done. */
-export function postmarkIndex(event: SantaEventView): number {
-	switch (event.stage) {
-		case "upcoming":
-		case "signup":
-			return 0;
-		case "confirm":
-			return 1;
-		case "wrap":
-			return event.matched ? 3 : 2;
-		case "final":
-		case "waiting":
-		case "open":
-			return 4;
-		default:
-			return 5;
-	}
-}
-
 /** The next moment that matters at this stage, and what happens then. */
 export function nextMoment(
 	event: SantaEventView
@@ -126,18 +72,13 @@ export function nextMoment(
 	const s = event.schedule;
 	switch (event.stage) {
 		case "upcoming":
-			return { at: s.signupOpensAt, label: "Sign-ups open in" };
-		case "signup":
-			return { at: s.signupClosesAt, label: "Sign-ups close in" };
-		case "confirm":
-			return { at: s.confirmClosesAt, label: "Confirmation closes in" };
-		case "wrap":
-			return { at: s.giftDeadlineAt, label: "Gift submissions close in" };
-		case "final":
+			return { at: s.signupOpensAt, label: "Joining opens in" };
+		case "join":
+			return { at: s.signupClosesAt, label: "Joining closes in" };
 		case "waiting":
-			return { at: s.opensAt, label: "Parcels open in" };
+			return { at: s.opensAt, label: "Gifts open in" };
 		case "open":
-			return { at: s.deliverAt, label: "Unopened parcels are delivered in" };
+			return { at: s.deliverAt, label: "Unopened gifts are delivered in" };
 		default:
 			return null;
 	}

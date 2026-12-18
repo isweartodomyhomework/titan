@@ -47,6 +47,7 @@ export const POST_KINDS = [
 	"news", // (new) a news bot's post: `botId` set, no author, item in `payload` (./news.ts)
 	"guild_founded", // (new) a player founded a guild: refId = the guild, name and tag in `payload`
 	"season_top", // (new) a season was paid: refId = the season number, its top 3 in `payload`
+	"secret_santa", // (new) Secret Santa opened: refId = the year, `payload.year`
 ] as const;
 export type PostKind = (typeof POST_KINDS)[number];
 

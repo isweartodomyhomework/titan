@@ -125,6 +125,31 @@ function PaperPicker({
 	);
 }
 
+/** What happens to the items, shown before the gift goes in. */
+function confirmText({
+	changing,
+	closes,
+	count,
+	locked,
+}: {
+	changing: boolean;
+	closes: string;
+	count: number;
+	locked: boolean;
+}): string {
+	const leave =
+		count === 1
+			? "This item leaves your inventory and goes into the parcel."
+			: `These ${count} items leave your inventory and go into the parcel.`;
+	const terms = locked
+		? `You are matched, so the gift can no longer be taken back, but you can swap items until ${closes}.`
+		: `You can swap items until ${closes} and take the gift back until you are matched.`;
+	const dropped = changing
+		? " Items you dropped from the gift return to your inventory."
+		: "";
+	return `${leave} ${terms}${dropped}`;
+}
+
 /**
  * Pick 1 to 5 copies from your inventory, a paper and a card, then wrap.
  * When a gift is already wrapped, its items are in the list too (they are in
@@ -133,13 +158,11 @@ function PaperPicker({
 export function GiftBuilder({
 	event,
 	outgoing,
-	recipientName,
 	actions,
 	onWrapped,
 }: {
 	event: SantaEventView;
 	outgoing: SantaOutgoingView | null;
-	recipientName: string;
 	actions: SantaActions;
 	onWrapped: () => void;
 }) {
@@ -178,7 +201,7 @@ export function GiftBuilder({
 			{ card, items: picked.map((p) => p.id), paper },
 			{
 				onSuccess: () => {
-					toast.success("Your gift is wrapped.");
+					toast.success("Your gift is in.");
 					onWrapped();
 				},
 			}
@@ -327,29 +350,32 @@ export function GiftBuilder({
 						onClick={() => setHint("Pick at least one item first.")}
 						size="lg"
 					>
-						Wrap gift
+						Put gift in
 					</Button>
 				) : (
 					<ConfirmButton
-						confirmLabel="Wrap gift"
-						description={`${picked.length === 1 ? "This item leaves" : `These ${picked.length} items leave`} your inventory and ${picked.length === 1 ? "waits" : "wait"} in the parcel for ${recipientName}. ${
-							outgoing?.canUnwrap === false
-								? `You can still change the gift until ${utcStamp(event.schedule.finalAt)}, but not take it back.`
-								: `You can change or unwrap it until ${utcStamp(event.schedule.giftDeadlineAt)}.`
-						}${inParcel.length > 0 ? " Items you dropped from the gift return to your inventory." : ""}`}
+						confirmLabel={inParcel.length > 0 ? "Save gift" : "Put gift in"}
+						description={confirmText({
+							changing: inParcel.length > 0,
+							closes: utcStamp(event.schedule.signupClosesAt),
+							count: picked.length,
+							locked: Boolean(outgoing && !outgoing.canUnwrap),
+						})}
 						disabled={actions.wrap.isPending}
 						onConfirm={wrap}
 						size="default"
 						title={
-							inParcel.length > 0 ? "Wrap the changed gift?" : "Wrap this gift?"
+							inParcel.length > 0
+								? "Save the changed gift?"
+								: "Put this gift in?"
 						}
 						variant="default"
 					>
-						{inParcel.length > 0 ? "Wrap changed gift" : "Wrap gift"}
+						{inParcel.length > 0 ? "Save changed gift" : "Put gift in"}
 					</ConfirmButton>
 				)}
 				<p className="text-muted-foreground text-sm">
-					A gift counts only once it is wrapped.
+					You join the moment your gift is in.
 				</p>
 			</div>
 		</div>

@@ -220,9 +220,6 @@ function Revealed({
 				<span className="text-muted-foreground">Your Secret Santa was</span>
 				{incoming.santa ? <PersonLine person={incoming.santa} /> : null}
 			</div>
-			<p className="font-medium">
-				Say thank you in your chat with them, on this page.
-			</p>
 			{incoming.card ? (
 				<blockquote className="sd-sheet whitespace-pre-wrap rounded-2xl p-5 font-medium">
 					{incoming.card}
@@ -265,9 +262,7 @@ export function IncomingShelf({
 	if (!incoming) {
 		return (
 			<p className="rounded-2xl bg-tint p-5 text-muted-foreground">
-				{event.relinked
-					? "There is no parcel for you in this event."
-					: "Gift submissions are closed. Parcels are being sorted; yours shows up here in a moment."}
+				There is no parcel for you in this event.
 			</p>
 		);
 	}

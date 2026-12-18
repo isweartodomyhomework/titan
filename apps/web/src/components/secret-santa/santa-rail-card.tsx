@@ -1,0 +1,105 @@
+"use client";
+
+import "./secret-santa.css";
+
+import { buttonVariants } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
+import { ArrowRightIcon, ClockIcon } from "lucide-react";
+import Link from "next/link";
+import { useId } from "react";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+
+import { SANTA_HREF, santaCardView, santaCardWhen } from "./card-view";
+import { SANTA_PALETTE } from "./palette";
+import { ParcelArt } from "./parcel-art";
+import { useSantaState, useServerNow } from "./use-santa";
+
+/**
+ * Home page card: this year's Secret Santa while it runs, with the viewer's
+ * part and one action: join, see the gift, open it. It reads the page's
+ * state (the same cache entry), so it moves on by itself. `compact` is the
+ * phone's form in the page flow. Nothing renders when no event is running.
+ */
+export function SantaRailCard({
+	className,
+	compact = false,
+}: {
+	className?: string;
+	compact?: boolean;
+}) {
+	const headingId = useId();
+	const query = useSantaState(null);
+	const state = query.data;
+	const now = useServerNow(state?.now ?? new Date(0).toISOString());
+	const view = state ? santaCardView(state) : null;
+	if (!(state?.event && view)) {
+		return null;
+	}
+	const paper =
+		state.viewer?.outgoing?.paper ?? state.viewer?.incoming?.paper ?? "candy";
+	return (
+		<section
+			aria-labelledby={headingId}
+			className={cn("sd overflow-hidden rounded-2xl bg-muted/60", className)}
+			style={SANTA_PALETTE}
+		>
+			<div
+				className={cn(
+					"sd-desk flex items-end gap-3",
+					compact ? "px-3 pt-3" : "px-4 pt-4"
+				)}
+			>
+				<div
+					className={cn("min-w-0 flex-1 space-y-2", compact ? "pb-3" : "pb-4")}
+				>
+					<p className="sd-desk-soft font-bold text-[11px] uppercase tracking-[0.18em]">
+						December {state.event.year}
+					</p>
+					<h2
+						className={cn(
+							"font-display font-extrabold uppercase leading-[0.9]",
+							compact ? "text-[22px]" : "text-[28px]"
+						)}
+						id={headingId}
+					>
+						Secret Santa
+					</h2>
+					<p
+						className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-semibold text-xs"
+						suppressHydrationWarning
+					>
+						<ClockIcon aria-hidden="true" className="size-3.5" />
+						{santaCardWhen(state, now)}
+					</p>
+				</div>
+				<ParcelArt
+					className={cn("shrink-0", compact ? "w-16" : "w-24")}
+					paper={paper}
+					sealed={view.sealed}
+				/>
+			</div>
+			<div className={cn("space-y-3", compact ? "p-3" : "p-4")}>
+				<p className="text-sm">{view.line}</p>
+				{view.action === "signin" ? (
+					<SteamSignInButton
+						callbackURL={SANTA_HREF}
+						className="w-full rounded-full"
+						label="Sign in to join"
+						size="default"
+					/>
+				) : (
+					<Link
+						className={cn(
+							buttonVariants({ size: "default" }),
+							"w-full gap-1.5 rounded-full"
+						)}
+						href={view.action.href}
+					>
+						{view.action.label}
+						<ArrowRightIcon aria-hidden="true" className="size-4" />
+					</Link>
+				)}
+			</div>
+		</section>
+	);
+}

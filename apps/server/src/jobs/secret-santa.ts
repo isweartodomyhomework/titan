@@ -1,18 +1,13 @@
-// Secret Santa: one job per stage boundary. The schedule is data on the
-// event, so every job runs each minute, reads the event and does its step
-// only when that time has passed and the step has not been done. Each step is
-// claimed on the event in the transaction that performs it: running a job
-// twice, or days late, changes nothing more.
+// Secret Santa runs itself every year. The schedule is data on the event, so
+// every job runs each minute, reads the event and does its step only when
+// that time has passed and the step has not been done. Each step is claimed
+// on the event in the transaction that performs it: running a job twice, or
+// days late, changes nothing more.
 import { returnWrappedParcels } from "../services/secret-santa/cancel";
-import { runDeadline } from "../services/secret-santa/deadline";
 import { autoDeliver } from "../services/secret-santa/delivery";
-import { runMatch } from "../services/secret-santa/matching";
-import {
-	noticeConfirmOpen,
-	noticeConfirmReminder,
-	noticeOpen,
-	noticeWrapReminder,
-} from "../services/secret-santa/notices";
+import { finalMatch, matchWaiting } from "../services/secret-santa/matching";
+import { announceEvent, noticeOpen } from "../services/secret-santa/notices";
+import { reviveLegacyEvent } from "../services/secret-santa/revive";
 import { currentEvent, ensureEvent } from "../services/secret-santa/schedule";
 import { defineJob, type Job } from "./types";
 
@@ -24,63 +19,43 @@ const EVERY_MINUTE = "* * * * *";
  */
 const latestEvent = () => currentEvent(new Date());
 
-/** Sign-ups open with the feature; when they close, ask players to confirm. */
-const confirmOpen = defineJob({
-	name: "secret-santa-confirm-open",
-	async run() {
+/** From 1 Dec: create the year's event, reopen an old-rules one, announce it. */
+const ensure = defineJob({
+	name: "secret-santa-ensure",
+	async run(ctx) {
 		const now = new Date();
+		const revived = await reviveLegacyEvent(now);
+		if (revived) {
+			ctx.log("secret santa reopened under the new rules", { ...revived });
+		}
 		const created = await ensureEvent(now);
 		const event = await latestEvent();
-		const notified = event ? await noticeConfirmOpen(event, now) : 0;
-		return { created, notified };
+		const announced = event ? await announceEvent(event, now) : 0;
+		return { announced, created, revived: Boolean(revived) };
 	},
 	schedule: EVERY_MINUTE,
 });
 
-/** Confirmation closes: drop the unconfirmed, match the rest (or cancel under SANTA_MIN_PLAYERS). */
+/**
+ * Pair waiting players while joining is open (a new gift also runs this right
+ * away), and the final match once it has closed.
+ */
 const match = defineJob({
 	name: "secret-santa-match",
 	async run(ctx) {
+		const event = await latestEvent();
+		if (event?.status !== "active") {
+			return { status: "no-event" };
+		}
 		const now = new Date();
-		const event = await latestEvent();
-		if (!event) {
-			return { status: "no-event" };
+		if (now.getTime() < event.signupClosesAt.getTime()) {
+			return { matched: await matchWaiting(event._id, now) };
 		}
-		const reminded = await noticeConfirmReminder(event, now);
-		const result = await runMatch(event._id, now);
-		if (result.status !== "skipped") {
-			ctx.log("secret santa matched", result);
+		const result = await finalMatch(event._id, now);
+		if (result && result.matched + result.inserted + result.returned > 0) {
+			ctx.log("secret santa final match", { ...result });
 		}
-		return { ...result, reminded };
-	},
-	schedule: EVERY_MINUTE,
-});
-
-/** "2 days left to wrap your gift" to matched players with no parcel. */
-const wrapReminder = defineJob({
-	name: "secret-santa-wrap-reminder",
-	async run() {
-		const event = await latestEvent();
-		return {
-			reminded: event ? await noticeWrapReminder(event, new Date()) : 0,
-		};
-	},
-	schedule: EVERY_MINUTE,
-});
-
-/** Gift submissions close: mark and ban grinches, re-link the cycle. */
-const deadline = defineJob({
-	name: "secret-santa-deadline",
-	async run(ctx) {
-		const event = await latestEvent();
-		if (!event) {
-			return { status: "no-event" };
-		}
-		const result = await runDeadline(event._id, new Date());
-		if (result.status !== "skipped") {
-			ctx.log("secret santa re-linked", result);
-		}
-		return result;
+		return result ?? { status: "skipped" };
 	},
 	schedule: EVERY_MINUTE,
 });
@@ -122,11 +97,4 @@ const deliver = defineJob({
 	timeoutMs: 5 * 60_000,
 });
 
-export const secretSantaJobs: Job[] = [
-	confirmOpen,
-	match,
-	wrapReminder,
-	deadline,
-	open,
-	deliver,
-];
+export const secretSantaJobs: Job[] = [ensure, match, open, deliver];

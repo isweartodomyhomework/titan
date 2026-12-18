@@ -74,6 +74,16 @@ test("a founded guild: founder, tag and name, and its page", () => {
 	});
 });
 
+test("Secret Santa opened: the year and the page", () => {
+	const out = describeSystemPost("secret_santa", { year: 2027 }, ctx);
+	expect(out).toMatchObject({
+		href: "/secret-santa",
+		icon: "gift",
+		title: "Secret Santa 2027 is open",
+	});
+	expect(out?.subtitle).not.toContain("—");
+});
+
 describe("describeSystemPost on legacy posts", () => {
 	test("type 1 lfg", () => {
 		const out = card("lfg", "Jun\\'s Cult////Anyone.////32////10", {}, "Jun");

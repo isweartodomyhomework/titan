@@ -12,10 +12,7 @@ import type { ScheduleDates } from "./schedule";
 /** Stages a schedule alone can produce, in order. */
 export const FIXTURE_STAGES = [
 	"upcoming",
-	"signup",
-	"confirm",
-	"wrap",
-	"final",
+	"join",
 	"waiting",
 	"open",
 	"done",

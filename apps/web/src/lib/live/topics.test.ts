@@ -77,7 +77,6 @@ const OWN_KEYS = new Set([
 	"components/items/drops/drops-view.tsx",
 	"components/items/drops/use-drops-feed.ts",
 	"components/market/market-browser.tsx",
-	"components/secret-santa/chat-thread.tsx",
 	"components/secret-santa/use-santa.ts",
 	"components/servers/admin/builds-panel.tsx",
 	"components/servers/admin/map-pools/pool-queries.ts",

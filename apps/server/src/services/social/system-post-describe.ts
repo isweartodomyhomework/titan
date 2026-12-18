@@ -353,6 +353,16 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		),
 	safe_unlocked: safeUnlocked,
 	season_top: seasonTop,
+	secret_santa: ({ n }) => ({
+		href: "/secret-santa",
+		icon: "gift",
+		subtitle:
+			"Put a gift in to join. You are matched with another player, and gifts open on Christmas Day.",
+		title:
+			n("year") > 0
+				? `Secret Santa ${n("year")} is open`
+				: "Secret Santa is open",
+	}),
 };
 
 /** Display headline for a system post (plain text; never HTML). */

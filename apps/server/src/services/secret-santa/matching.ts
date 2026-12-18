@@ -1,15 +1,17 @@
-// Matching: the confirmed players are shuffled into ONE cycle (each gives to
-// the next), from a seed stored on the event so staff can replay the draw.
-// A cycle of 3 or more means nobody draws themselves and nobody gives to the
-// player who gives to them.
+// Rolling matching. A player joins by putting a gift in and waits. As soon
+// as two or more players are waiting they are shuffled into a new cycle
+// (each gives to the next), after every new gift and once a minute. A pair,
+// once made, never changes, except in the final run when joining closes:
+// a lone player still waiting is slotted into an existing cycle (A gave to B,
+// now A gives to them and they give to B), or gets their gift back when
+// there is no cycle at all.
 //
 // Titan has no block or mute list between players today, so there is nothing
 // to avoid when matching; if one is added, filter the cycle here.
-import { SANTA_MIN_PLAYERS } from "@hype/contracts/secret-santa";
 import {
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
-	SecretSantaThreadModel,
+	SecretSantaParcelModel,
 } from "@hype/db";
 import { generateServerSeed, rollInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -18,9 +20,12 @@ import {
 	type EntryDoc,
 	type EventDoc,
 	type ObjectId,
+	type ParcelDoc,
+	type Session,
 	santaNotify,
 	utcLabel,
 } from "./common";
+import { returnParcel } from "./parcels";
 
 /**
  * Fisher-Yates over the ids in ascending order; swap `i` uses
@@ -57,124 +62,280 @@ export function cyclePairs(order: string[]): Pair[] {
 	}));
 }
 
-/**
- * Re-link the cycle over the players who gave: the order is kept, players
- * who gave nothing drop out, and each remaining giver gives to the next
- * remaining one. One giver left: nobody to give to (`solo`).
- */
-export function relinkCycle(
-	order: string[],
-	gave: ReadonlySet<string>
-): { pairs: Pair[]; solo: string | null } {
-	const givers = order.filter((id) => gave.has(id));
-	if (givers.length === 1) {
-		return { pairs: [], solo: givers[0] as string };
+type Waiting = Pick<EntryDoc, "_id" | "rev" | "userId">;
+
+/** Waiting players whose gift is in (a live wrapped parcel). */
+async function waitingGivers(
+	eventId: ObjectId,
+	session: Session
+): Promise<Waiting[]> {
+	const entries = await SecretSantaEntryModel.find(
+		{ eventId, state: "waiting" },
+		{ rev: 1, userId: 1 },
+		{ session }
+	).lean<Waiting[]>();
+	if (entries.length === 0) {
+		return [];
 	}
-	return { pairs: cyclePairs(givers), solo: null };
+	const parcels = await SecretSantaParcelModel.find(
+		{
+			eventId,
+			live: true,
+			santaId: { $in: entries.map((e) => e.userId) },
+			state: "wrapped",
+		},
+		{ santaId: 1 },
+		{ session }
+	).lean<Pick<ParcelDoc, "santaId">[]>();
+	const withGift = new Set(parcels.map((p) => String(p.santaId)));
+	return entries.filter((e) => withGift.has(String(e.userId)));
 }
 
-export type MatchResult =
-	| { status: "skipped" }
-	| { status: "cancelled"; confirmed: number }
-	| { status: "matched"; dropped: number; players: number };
-
 /**
- * The match job (at `confirmClosesAt`): players who did not confirm are
- * dropped without penalty, the rest are matched. Fewer than 3: the event is
- * cancelled with a notice. Claims the event first (`matchedAt`), so a second
- * run changes nothing.
+ * Write the given links: each entry gets its recipient and Santa, its parcel
+ * gets the recipient. Every entry must still be at the revision read, so a
+ * gift taken back meanwhile aborts the whole transaction.
  */
-export function runMatch(eventId: ObjectId, now: Date): Promise<MatchResult> {
-	return withTransaction(async (session) => {
-		const seed = generateServerSeed();
-		const event = await SecretSantaEventModel.findOneAndUpdate(
-			{
-				_id: eventId,
-				confirmClosesAt: { $lte: now },
-				matchedAt: null,
-				status: "active",
-			},
-			{ $set: { matchedAt: now, seed } },
-			{ returnDocument: "after", session }
-		).lean<EventDoc>();
-		if (!event) {
-			return { status: "skipped" as const };
-		}
-		const dropped = await SecretSantaEntryModel.updateMany(
-			{ eventId, state: "joined" },
-			{ $set: { state: "dropped" } },
-			{ session }
-		);
-		const confirmed = await SecretSantaEntryModel.find(
-			{ eventId, state: "confirmed" },
-			{ userId: 1 },
-			{ session }
-		).lean<Pick<EntryDoc, "_id" | "userId">[]>();
-		if (confirmed.length < SANTA_MIN_PLAYERS) {
-			const reason = `Fewer than ${SANTA_MIN_PLAYERS} players confirmed.`;
-			await SecretSantaEventModel.updateOne(
-				{ _id: eventId },
-				{
-					$set: { cancelledAt: now, cancelReason: reason, status: "cancelled" },
-				},
-				{ session }
-			);
-			await santaNotify(
-				confirmed.map((e) => ({
-					message: `Secret Santa ${event.year} was cancelled: fewer than ${SANTA_MIN_PLAYERS} players confirmed. Nothing was taken from your inventory.`,
-					recipientId: e.userId,
-					title: "Secret Santa cancelled",
-					type: "santa.cancelled",
-				})),
-				session
-			);
-			return { confirmed: confirmed.length, status: "cancelled" as const };
-		}
-		const order = buildCycle(
-			confirmed.map((e) => String(e.userId)),
-			seed,
-			event.year
-		);
-		const pairs = cyclePairs(order);
-		const santaOf = new Map(pairs.map((p) => [p.recipient, p.santa]));
-		await SecretSantaEntryModel.bulkWrite(
-			pairs.map((pair, index) => ({
-				updateOne: {
-					filter: { eventId, state: "confirmed", userId: pair.santa },
-					update: {
-						$set: {
-							order: index,
-							originalRecipientId: pair.recipient,
-							recipientId: pair.recipient,
-							santaId: santaOf.get(pair.santa),
-							state: "matched",
-						},
+async function writeLinks(
+	eventId: ObjectId,
+	links: { entry: Waiting; recipient: string; santa: string }[],
+	now: Date,
+	session: Session
+): Promise<void> {
+	const result = await SecretSantaEntryModel.bulkWrite(
+		links.map(({ entry, recipient, santa }) => ({
+			updateOne: {
+				filter: { _id: entry._id, rev: entry.rev ?? 0 },
+				update: {
+					$inc: { rev: 1 },
+					$set: {
+						matchedAt: now,
+						recipientId: recipient,
+						santaId: santa,
+						state: "matched",
 					},
 				},
-			})),
+			},
+		})),
+		{ session }
+	);
+	if (result.modifiedCount !== links.length) {
+		throw new Error("Secret Santa entries changed while matching.");
+	}
+	await SecretSantaParcelModel.bulkWrite(
+		links.map(({ entry, recipient }) => ({
+			updateOne: {
+				filter: { eventId, live: true, santaId: entry.userId },
+				update: { $set: { recipientId: recipient } },
+			},
+		})),
+		{ session }
+	);
+}
+
+/** Pair every waiting giver into one new cycle. Returns the number matched. */
+async function matchIntoCycle(
+	event: EventDoc,
+	waiting: Waiting[],
+	now: Date,
+	session: Session
+): Promise<number> {
+	const byUser = new Map(waiting.map((e) => [String(e.userId), e]));
+	const order = buildCycle(
+		[...byUser.keys()],
+		generateServerSeed(),
+		event.year
+	);
+	const pairs = cyclePairs(order);
+	const santaOf = new Map(pairs.map((p) => [p.recipient, p.santa]));
+	await writeLinks(
+		event._id,
+		pairs.map((pair) => ({
+			entry: byUser.get(pair.santa) as Waiting,
+			recipient: pair.recipient,
+			santa: santaOf.get(pair.santa) as string,
+		})),
+		now,
+		session
+	);
+	await santaNotify(
+		order.map((userId) => ({
+			message: `Your gift has a recipient. Who it is stays a secret until ${utcLabel(event.opensAt)}, when gifts open.`,
+			recipientId: userId,
+			title: "Secret Santa: you have been matched",
+			type: "santa.matched",
+		})),
+		session
+	);
+	return order.length;
+}
+
+/**
+ * Rolling match while joining is open: two or more waiting givers form a new
+ * cycle. Safe to run any number of times and from several places at once.
+ */
+export function matchWaiting(eventId: ObjectId, now: Date): Promise<number> {
+	return withTransaction(async (session) => {
+		const event = await SecretSantaEventModel.findOne(
+			{
+				_id: eventId,
+				finalizedAt: null,
+				signupClosesAt: { $gt: now },
+				signupOpensAt: { $lte: now },
+				status: "active",
+			},
+			null,
+			{ session }
+		).lean<EventDoc>();
+		if (!event) {
+			return 0;
+		}
+		const waiting = await waitingGivers(event._id, session);
+		if (waiting.length < 2) {
+			return 0;
+		}
+		return await matchIntoCycle(event, waiting, now, session);
+	});
+}
+
+export interface FinalResult {
+	/** Lone giver slotted into an existing cycle. */
+	inserted: number;
+	matched: number;
+	/** Lone giver with no cycle at all: the gift went back. */
+	returned: number;
+}
+
+/** Slot `lone` between a random giver A and their recipient B. */
+async function insertIntoCycle(
+	event: EventDoc,
+	lone: Waiting,
+	now: Date,
+	session: Session
+): Promise<boolean> {
+	const matched = await SecretSantaEntryModel.find(
+		{ eventId: event._id, recipientId: { $ne: null }, state: "matched" },
+		{ recipientId: 1, rev: 1, userId: 1 },
+		{ session }
+	)
+		.sort({ _id: 1 })
+		.lean<(Waiting & Pick<EntryDoc, "recipientId">)[]>();
+	if (matched.length === 0) {
+		return false;
+	}
+	const giver = matched[
+		rollInt(
+			generateServerSeed(),
+			`secret-santa:${event.year}`,
+			0,
+			matched.length
+		)
+	] as Waiting & { recipientId: ObjectId };
+	const recipient = String(giver.recipientId);
+	const loneId = String(lone.userId);
+	// A gives to the lone player instead of B.
+	const a = await SecretSantaEntryModel.updateOne(
+		{ _id: giver._id, rev: giver.rev ?? 0 },
+		{ $inc: { rev: 1 }, $set: { recipientId: lone.userId } },
+		{ session }
+	);
+	// B's Santa is now the lone player.
+	const b = await SecretSantaEntryModel.updateOne(
+		{ eventId: event._id, state: "matched", userId: giver.recipientId },
+		{ $inc: { rev: 1 }, $set: { santaId: lone.userId } },
+		{ session }
+	);
+	if (a.modifiedCount !== 1 || b.modifiedCount !== 1) {
+		throw new Error("Secret Santa entries changed while matching.");
+	}
+	await SecretSantaParcelModel.updateOne(
+		{ eventId: event._id, live: true, santaId: giver.userId },
+		{ $set: { recipientId: lone.userId } },
+		{ session }
+	);
+	await writeLinks(
+		event._id,
+		[{ entry: lone, recipient, santa: String(giver.userId) }],
+		now,
+		session
+	);
+	await santaNotify(
+		[
+			{
+				message: `Your gift has a recipient. Who it is stays a secret until ${utcLabel(event.opensAt)}, when gifts open.`,
+				recipientId: loneId,
+				title: "Secret Santa: you have been matched",
+				type: "santa.matched",
+			},
+		],
+		session
+	);
+	return true;
+}
+
+/**
+ * The last match, once joining has closed. Sets `finalizedAt` (opening
+ * waits for it) and pairs whoever is still waiting. Runs every minute after
+ * the close so a gift that landed at the last second is not left behind.
+ */
+export function finalMatch(
+	eventId: ObjectId,
+	now: Date
+): Promise<FinalResult | null> {
+	return withTransaction(async (session) => {
+		const live = { signupClosesAt: { $lte: now }, status: "active" as const };
+		await SecretSantaEventModel.updateOne(
+			{ _id: eventId, finalizedAt: null, ...live },
+			{ $set: { finalizedAt: now } },
 			{ session }
 		);
-		await SecretSantaThreadModel.insertMany(
-			pairs.map((pair) => ({
-				eventId,
-				recipientId: pair.recipient,
-				santaId: pair.santa,
-			})),
+		const event = await SecretSantaEventModel.findOne(
+			{ _id: eventId, ...live },
+			null,
+			{ session }
+		).lean<EventDoc>();
+		if (!event) {
+			return null;
+		}
+		const result: FinalResult = { inserted: 0, matched: 0, returned: 0 };
+		const waiting = await waitingGivers(event._id, session);
+		if (waiting.length >= 2) {
+			result.matched = await matchIntoCycle(event, waiting, now, session);
+			return result;
+		}
+		const [lone] = waiting;
+		if (!lone) {
+			return result;
+		}
+		if (await insertIntoCycle(event, lone, now, session)) {
+			result.inserted = 1;
+			return result;
+		}
+		const parcel = await SecretSantaParcelModel.findOne(
+			{ eventId: event._id, live: true, santaId: lone.userId },
+			{ _id: 1 },
+			{ session }
+		).lean<Pick<ParcelDoc, "_id">>();
+		if (parcel) {
+			await returnParcel(parcel._id, "solo", now, session);
+		}
+		await SecretSantaEntryModel.updateOne(
+			{ _id: lone._id, rev: lone.rev ?? 0 },
+			{ $inc: { rev: 1 }, $set: { state: "returned" } },
 			{ session }
 		);
 		await santaNotify(
-			order.map((userId) => ({
-				message: `You have been matched. See who you are giving to and wrap your gift before ${utcLabel(event.giftDeadlineAt)}.`,
-				recipientId: userId,
-				title: "Secret Santa: you have been matched",
-				type: "santa.matched",
-			})),
+			[
+				{
+					message: `Nobody else joined Secret Santa ${event.year}, so your gift is back in your inventory.`,
+					recipientId: lone.userId,
+					title: "Secret Santa: your gift came back",
+					type: "santa.solo",
+				},
+			],
 			session
 		);
-		return {
-			dropped: dropped.modifiedCount,
-			players: order.length,
-			status: "matched" as const,
-		};
+		result.returned = 1;
+		return result;
 	});
 }

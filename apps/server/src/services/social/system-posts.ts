@@ -103,6 +103,8 @@ export interface SystemPayloads {
 		season: number;
 		top: { name: string; rank: number; steamId: string }[];
 	};
+	/** Secret Santa of `year` opened (services/secret-santa/announce.ts). */
+	secret_santa: { year: number };
 	user: Record<string, never>;
 }
 

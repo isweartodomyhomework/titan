@@ -18,7 +18,11 @@ import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { getLegendsHunt } from "@/lib/legends-hunt";
 import { getMe } from "@/lib/session";
-import { SeasonRailCard, TitlesBoardCard } from "./home-cards-lazy";
+import {
+	SantaRailCard,
+	SeasonRailCard,
+	TitlesBoardCard,
+} from "./home-cards-lazy";
 import { HomeRail, LiveDot, liveTotals } from "./home-rail";
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
@@ -155,13 +159,14 @@ export async function Timeline({
 						/>
 					</Link>
 				</OpenSection>
-				{/* The right column's season and Titles cards, short, in the page
-				    flow. */}
+				{/* The right column's season, Secret Santa and Titles cards, short,
+				    in the page flow. */}
 				<SeasonRailCard
 					className="mx-4 mb-2 xl:hidden"
 					compact
 					signedIn={Boolean(me)}
 				/>
+				<SantaRailCard className="mx-4 mb-2 xl:hidden" compact />
 				{variant === "home" ? (
 					<TitlesBoardCard className="mx-4 mb-2 xl:hidden" compact />
 				) : null}

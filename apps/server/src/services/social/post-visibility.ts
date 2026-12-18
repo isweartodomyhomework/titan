@@ -48,6 +48,7 @@ export const DISPLAY_FIELDS: Readonly<Record<PostKind, readonly string[]>> = {
 	safe_status: ["payload.safeNumber"],
 	safe_unlocked: ["payload.safeNumber"],
 	season_top: ["payload.season"],
+	secret_santa: ["payload.year"],
 	user: [],
 };
 

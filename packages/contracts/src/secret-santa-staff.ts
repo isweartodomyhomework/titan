@@ -2,20 +2,18 @@
  * Secret Santa staff tools (`/api/secret-santa/admin/*`): the response types
  * the staff panel of the event page reads. No imports beyond types.
  */
-import type {
-	SantaEventView,
-	SantaScheduleKey,
-	SantaThreadRole,
-} from "./secret-santa";
+import type { SantaEventView, SantaScheduleKey } from "./secret-santa";
 
 export interface SantaNumbers {
-	confirmed: number;
-	dropped: number;
-	grinches: number;
-	joined: number;
+	/** Players whose gift has a recipient. */
 	matched: number;
+	/** Parcels opened or delivered. */
 	opened: number;
+	/** Parcels that went back to their giver. */
 	returned: number;
+	/** Players whose gift is in and waiting for a match. */
+	waiting: number;
+	/** Parcels sealed right now. */
 	wrapped: number;
 }
 
@@ -24,33 +22,4 @@ export interface SantaStaffOverview {
 	editable: SantaScheduleKey[];
 	event: SantaEventView | null;
 	numbers: SantaNumbers | null;
-	/** Seed of the match shuffle, shown once players are matched. */
-	seed: string | null;
-}
-
-export interface SantaGrinchRow {
-	/** Ban id. */
-	id: string;
-	liftedAt: string | null;
-	liftReason: string | null;
-	name: string;
-	steamId: string;
-	until: string;
-	year: number;
-}
-
-export interface SantaStaffMessage {
-	author: string;
-	createdAt: string;
-	from: SantaThreadRole;
-	id: string;
-	text: string;
-}
-export interface SantaStaffThread {
-	closed: boolean;
-	id: string;
-	items: SantaStaffMessage[];
-	recipient: string;
-	reportedAt: string | null;
-	santa: string;
 }

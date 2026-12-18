@@ -9,15 +9,15 @@ import {
 	ProfileModel,
 	SecretSantaEntryModel,
 	SecretSantaEventModel,
-	ServerPlaytimeModel,
 	StoreItemModel,
 } from "@hype/db";
 
 import { createApp } from "../../app";
 import { ENV } from "../../env.server";
 import { auth } from "../../services";
-import type { EventDoc } from "../../services/secret-santa/common";
-import { runMatch } from "../../services/secret-santa/matching";
+import type { EventDoc, SantaActor } from "../../services/secret-santa/common";
+import { finalMatch, matchWaiting } from "../../services/secret-santa/matching";
+import { wrapGift } from "../../services/secret-santa/parcels";
 import { createEvent } from "../../services/secret-santa/schedule";
 import {
 	type FixtureStage,
@@ -37,11 +37,8 @@ export interface TestUser {
 
 let n = Math.floor(Math.random() * 50_000);
 
-/** A signed-in account. Players default to level 12 and 20 hours played. */
-export async function makeUser(
-	role = "user",
-	{ hours = 20, score = 12_000 }: { hours?: number; score?: number } = {}
-): Promise<TestUser> {
+/** A signed-in account with a profile (no level or hours needed to join). */
+export async function makeUser(role = "user"): Promise<TestUser> {
 	n += 1;
 	const steamId = `7656119811${String(100_000 + n)}`;
 	const name = `${role}-santa-${n}-zq`;
@@ -51,8 +48,7 @@ export async function makeUser(
 		{ email: `${steamId}@steam.invalid`, emailVerified: false, name, role },
 		{ method: "admin" }
 	);
-	await ProfileModel.create({ avatar, name, score, steamId, userId: user.id });
-	await ServerPlaytimeModel.create({ steamId, total: hours * 3600 });
+	await ProfileModel.create({ avatar, name, steamId, userId: user.id });
 	const session = await ctx.internalAdapter.createSession(user.id);
 	const signature = createHmac("sha256", ENV.BETTER_AUTH_SECRET)
 		.update(session.token)
@@ -183,15 +179,17 @@ export async function giveItems(user: TestUser, count = 1): Promise<string[]> {
 	return rows.map((r) => String(r._id));
 }
 
-const must = (res: CallResult, what: string) => {
-	if (res.status !== 200) {
-		throw new Error(`${what} → ${res.status} ${res.text}`);
-	}
-};
+const actorOf = (user: TestUser): SantaActor => ({
+	name: user.name,
+	role: "user",
+	steamId: user.steamId,
+	userId: user.id,
+});
 
 /**
- * Three players signed up, confirmed and matched through the API; the event
- * is in `wrap`. The cycle is giver → recipient → third → giver.
+ * Three players who put a gift in (two items each, card "from <name>") and
+ * were matched into one cycle while joining is open: giver -> recipient ->
+ * third -> giver.
  */
 export async function matchedTrio(): Promise<{
 	giver: TestUser;
@@ -199,23 +197,23 @@ export async function matchedTrio(): Promise<{
 	recipient: TestUser;
 	third: TestUser;
 }> {
-	await makeEventAt("signup");
+	await makeEventAt("join");
 	const players = [await makeUser(), await makeUser(), await makeUser()];
-	await inOrder(players, async (player, i) => {
-		const body = {
-			likes: [{ kind: "category", value: "Trail" }],
-			wish: `wish ${i}`,
-		};
-		must(await santa("PUT", "/entry", player, { body }), "sign up");
-	});
-	await moveTo("confirm");
-	await inOrder(players, async (player) => {
-		must(await santa("POST", "/entry/confirm", player), "confirm");
-	});
-	await moveTo("wrap");
-	const matched = await runMatch(await eventId(), new Date());
-	if (matched.status !== "matched") {
-		throw new Error(`match → ${matched.status}`);
+	// Through the service, so no player is paired before all three are in.
+	await inOrder(players, async (player) =>
+		wrapGift(
+			actorOf(player),
+			{
+				card: `from ${player.name}`,
+				items: await giveItems(player, 2),
+				paper: "pine",
+			},
+			new Date()
+		)
+	);
+	const matched = await matchWaiting(await eventId(), new Date());
+	if (matched !== 3) {
+		throw new Error(`matched ${matched} of 3`);
 	}
 	const first = await SecretSantaEntryModel.findOne({}).lean();
 	const byId = new Map(players.map((p) => [p.id, p]));
@@ -223,6 +221,12 @@ export async function matchedTrio(): Promise<{
 	const recipient = byId.get(String(first?.recipientId)) as TestUser;
 	const third = players.find((p) => p !== giver && p !== recipient) as TestUser;
 	return { giver, players, recipient, third };
+}
+
+/** Joining closes: the event moves on to `waiting` and the last match runs. */
+export async function closeJoining(): Promise<void> {
+	await moveTo("waiting");
+	await finalMatch(await eventId(), new Date());
 }
 
 /** Which of a player's identifiers appear in `text` (empty: no trace of them). */

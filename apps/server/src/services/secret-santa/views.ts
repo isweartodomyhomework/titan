@@ -1,19 +1,17 @@
 // The page state of one viewer (GET /api/secret-santa/state). Everything a
-// player may know is decided here, in one place: who they give to (name, wish,
-// likes; the profile link only when that profile is public) and, about their
-// own Santa, nothing at all until they have opened the parcel.
+// player may know is decided here, in one place: who they give to stays a
+// secret until opening day (then name and avatar; the profile link only when
+// that profile is public), and their own Santa until they open the parcel.
 
 import { hasRole } from "@hype/auth";
 import type {
 	SantaEntryView,
 	SantaEventView,
 	SantaIncomingView,
-	SantaLike,
 	SantaOutgoingView,
 	SantaPaper,
 	SantaParcelItem,
 	SantaPerson,
-	SantaRecipientView,
 	SantaState,
 	SantaViewer,
 } from "@hype/contracts/secret-santa";
@@ -22,23 +20,11 @@ import {
 	ProfileModel,
 	SecretSantaEntryModel,
 	SecretSantaParcelModel,
-	StoreItemModel,
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
-import { isObjectIdString } from "@hype/db/lib/text";
 
-import { cleanItemName } from "../commerce/items";
-import { threadRefs } from "./chat";
-import type {
-	EntryDoc,
-	EventDoc,
-	Id,
-	LikeDoc,
-	ParcelDoc,
-	SantaActor,
-} from "./common";
-import { checkEligibility, santaBanUntil } from "./entries";
-import { type GiftDef, loadGiftDefs, toParcelItem } from "./gift-rules";
+import type { EntryDoc, EventDoc, Id, ParcelDoc, SantaActor } from "./common";
+import { loadGiftDefs, toParcelItem } from "./gift-rules";
 import { currentEvent, scheduleOf, stageOf } from "./schedule";
 
 const paperOf = (paper: string): SantaPaper =>
@@ -52,72 +38,25 @@ export async function eventView(
 ): Promise<SantaEventView> {
 	const joinedCount = await SecretSantaEntryModel.countDocuments({
 		eventId: event._id,
-		state: {
-			$in: event.matchedAt
-				? ["matched", "grinch", "solo"]
-				: ["joined", "confirmed"],
-		},
+		state: { $in: ["waiting", "matched"] },
 	});
 	return {
 		cancelReason:
 			event.status === "cancelled" ? (event.cancelReason ?? "") : null,
 		id: String(event._id),
 		joinedCount,
-		matched: Boolean(event.matchedAt),
 		minItemValueCents: event.minItemValueCents,
-		relinked: Boolean(event.relinkedAt),
 		schedule: scheduleOf(event),
 		stage: stageOf(event, now),
 		year: event.year,
 	};
 }
 
-/** Labels (and art) for likes; unknown items are left out. */
-async function resolveLikes(groups: LikeDoc[][]): Promise<SantaLike[][]> {
-	const ids = [
-		...new Set(
-			groups
-				.flat()
-				.filter((l) => l.kind === "item" && isObjectIdString(l.value))
-				.map((l) => l.value)
-		),
-	];
-	const items =
-		ids.length > 0
-			? await StoreItemModel.find(
-					{ _id: { $in: ids } },
-					{ image: 1, name: 1, quality: 1 }
-				).lean<GiftDef[]>()
-			: [];
-	const byId = new Map(items.map((i) => [String(i._id), i]));
-	return groups.map((likes) =>
-		likes.flatMap((like): SantaLike[] => {
-			if (like.kind === "category") {
-				return [
-					{
-						image: null,
-						kind: "category",
-						label: like.value,
-						quality: null,
-						value: like.value,
-					},
-				];
-			}
-			const item = byId.get(like.value);
-			return item
-				? [
-						{
-							image: item.image ?? "",
-							kind: "item",
-							label: `${item.quality ?? ""} ${cleanItemName(item.name)}`.trim(),
-							quality: item.quality ?? "Common",
-							value: like.value,
-						},
-					]
-				: [];
-		})
-	);
-}
+/** Opening day has come and the final match has run: secrets are out. */
+const revealed = (event: EventDoc, now: Date): boolean =>
+	event.status === "active" &&
+	Boolean(event.finalizedAt) &&
+	now.getTime() >= event.opensAt.getTime();
 
 /** Name and avatar; the profile link only when the profile is public. */
 async function personOf(userId: Id): Promise<SantaPerson> {
@@ -154,22 +93,17 @@ async function parcelItems(parcels: ParcelDoc[]) {
 function outgoingView(
 	parcel: ParcelDoc,
 	event: EventDoc,
-	entry: EntryDoc,
+	entry: EntryDoc | null,
 	items: SantaParcelItem[],
 	now: Date
 ): SantaOutgoingView {
-	const active = event.status === "active" && parcel.state === "wrapped";
-	const canUnwrap =
-		active &&
-		!event.relinkedAt &&
-		now.getTime() < event.giftDeadlineAt.getTime();
-	const canRematchChange =
-		active &&
-		Boolean(event.relinkedAt && entry.rematchedAt) &&
-		now.getTime() < event.finalAt.getTime();
+	const canChange =
+		event.status === "active" &&
+		parcel.state === "wrapped" &&
+		stageOf(event, now) === "join";
 	return {
-		canChange: canUnwrap || canRematchChange,
-		canUnwrap,
+		canChange,
+		canUnwrap: canChange && entry?.state === "waiting",
 		card: parcel.card,
 		id: String(parcel._id),
 		items,
@@ -191,11 +125,7 @@ async function incomingView(
 	const opened = parcel.state === "opened";
 	return {
 		autoDelivered: Boolean(parcel.autoDelivered),
-		canOpen:
-			!opened &&
-			event.status === "active" &&
-			Boolean(event.relinkedAt) &&
-			now.getTime() >= event.opensAt.getTime(),
+		canOpen: !opened && revealed(event, now),
 		card: opened ? parcel.card : null,
 		id: String(parcel._id),
 		items: opened ? items : null,
@@ -206,73 +136,34 @@ async function incomingView(
 	};
 }
 
-async function recipientView(
-	event: EventDoc,
-	entry: EntryDoc,
-	ownLikes: LikeDoc[]
-): Promise<{ likes: SantaLike[]; recipient: SantaRecipientView | null }> {
-	const theirs =
-		entry.state === "matched" && entry.recipientId
-			? await SecretSantaEntryModel.findOne(
-					{ eventId: event._id, userId: entry.recipientId },
-					{ likes: 1, wish: 1 }
-				).lean<Pick<EntryDoc, "likes" | "wish">>()
-			: null;
-	const [likes, theirLikes] = await resolveLikes([
-		ownLikes,
-		theirs?.likes ?? [],
-	]);
-	return {
-		likes: likes ?? [],
-		recipient:
-			theirs && entry.recipientId
-				? {
-						...(await personOf(entry.recipientId)),
-						likes: theirLikes ?? [],
-						wish: theirs.wish,
-					}
-				: null,
-	};
-}
-
 async function viewerState(
 	event: EventDoc | null,
 	actor: SantaActor,
-	score: number,
 	now: Date
 ): Promise<SantaViewer> {
-	const [eligibility, banUntil, entry] = await Promise.all([
-		checkEligibility(actor, score, now),
-		santaBanUntil(actor.userId, now),
-		event
-			? SecretSantaEntryModel.findOne({
-					eventId: event._id,
-					userId: actor.userId,
-				}).lean<EntryDoc>()
-			: null,
-	]);
 	const base: SantaViewer = {
-		banUntil: isoOrNull(banUntil),
-		eligibility,
 		entry: null,
 		incoming: null,
 		outgoing: null,
 		recipient: null,
 		staff: hasRole(actor.role, "mod"),
-		threads: [],
 	};
-	if (!(event && entry)) {
+	if (!event) {
 		return base;
 	}
-	const [{ likes, recipient }, mine, theirs] = await Promise.all([
-		recipientView(event, entry, entry.likes),
+	const open = revealed(event, now);
+	const [entry, mine, theirs] = await Promise.all([
+		SecretSantaEntryModel.findOne({
+			eventId: event._id,
+			userId: actor.userId,
+		}).lean<EntryDoc>(),
 		SecretSantaParcelModel.find({ eventId: event._id, santaId: actor.userId })
 			.sort({ _id: -1 })
 			.limit(10)
 			.lean<ParcelDoc[]>(),
-		// The parcel for the viewer is shown only once the cycle is re-linked:
-		// before that it may still move to another player.
-		event.relinkedAt && entry.state === "matched"
+		// The parcel for the viewer shows from opening day: until the final
+		// match it may still move to another player.
+		open
 			? SecretSantaParcelModel.findOne({
 					eventId: event._id,
 					recipientId: actor.userId,
@@ -281,29 +172,27 @@ async function viewerState(
 			: null,
 	]);
 	const out = shownOutgoing(mine);
+	if (!(entry || out || theirs)) {
+		return base;
+	}
 	const itemsOf = await parcelItems([out, theirs].filter((p) => p !== null));
-	// Only a parcel the viewer has opened reveals its Santa (also in the chat).
-	const revealed = new Set(
-		theirs?.state === "opened" ? [String(theirs.santaId)] : []
-	);
-	const wasMatched = entry.order !== null && entry.order !== undefined;
 	return {
 		...base,
-		entry: entryViewOf(entry, event, likes),
+		entry: entry ? entryViewOf(entry) : null,
 		incoming: theirs
 			? await incomingView(theirs, event, itemsOf(theirs), now)
 			: null,
 		outgoing: out ? outgoingView(out, event, entry, itemsOf(out), now) : null,
-		recipient,
-		threads: wasMatched
-			? await threadRefs(event, actor.userId, revealed, now)
-			: [],
+		recipient:
+			open && entry?.state === "matched" && entry.recipientId
+				? await personOf(entry.recipientId)
+				: null,
 	};
 }
 
 /**
  * The viewer's parcel to show: the live one (wrapped or opened), else the one
- * that came back because the event was cancelled or nobody else gave.
+ * that came back because the event was cancelled or nobody else joined.
  */
 function shownOutgoing(mine: ParcelDoc[]): ParcelDoc | null {
 	const live = mine.find((p) => p.live);
@@ -316,31 +205,20 @@ function shownOutgoing(mine: ParcelDoc[]): ParcelDoc | null {
 	return back ?? null;
 }
 
-function entryViewOf(
-	entry: EntryDoc,
-	event: EventDoc,
-	likes: SantaLike[]
-): SantaEntryView {
-	// Confirmed too late to be matched: the same as not confirming.
-	const late = entry.state === "confirmed" && Boolean(event.matchedAt);
-	return {
-		confirmedAt: isoOrNull(entry.confirmedAt),
-		likes,
-		rematched: Boolean(entry.rematchedAt),
-		state: late ? "dropped" : entry.state,
-		wish: entry.wish,
-	};
-}
+const entryViewOf = (entry: EntryDoc): SantaEntryView => ({
+	matchedAt: isoOrNull(entry.matchedAt),
+	state: entry.state,
+});
 
-/** The whole page state. `viewer` is null for a signed-out visitor. */
+/** The whole page state. `actor` is null for a signed-out visitor. */
 export async function buildState(
-	viewer: { actor: SantaActor; score: number } | null,
+	actor: SantaActor | null,
 	now: Date
 ): Promise<SantaState> {
 	const event = await currentEvent(now);
 	const [view, mine] = await Promise.all([
 		event ? eventView(event, now) : null,
-		viewer ? viewerState(event, viewer.actor, viewer.score, now) : null,
+		actor ? viewerState(event, actor, now) : null,
 	]);
 	return { event: view, now: now.toISOString(), viewer: mine };
 }

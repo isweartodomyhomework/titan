@@ -171,7 +171,7 @@ describe("syncHypeRecords", () => {
 		expect(found[2]?.source.id.startsWith("calendar-")).toBe(true);
 	});
 
-	test("Advent calendars once live, Secret Santa rounds once sign-ups open, Return of the Legends once a post names it", async () => {
+	test("Advent calendars once live, Secret Santa rounds once joining opens, Return of the Legends once a post names it", async () => {
 		await AdventCalendarModel.collection.insertMany([
 			{
 				doors: Array.from({ length: 25 }, (_, k) => ({ day: k + 1 })),
@@ -182,13 +182,15 @@ describe("syncHypeRecords", () => {
 		]);
 		await SecretSantaEventModel.collection.insertMany([
 			{
-				deliverAt: day("2025-12-25"),
+				deliverAt: day("2026-01-24"),
+				opensAt: day("2025-12-25"),
 				signupOpensAt: day("2025-11-20"),
 				status: "done",
 				year: 2025,
 			},
 			{
-				deliverAt: day("2024-12-25"),
+				deliverAt: day("2025-01-24"),
+				opensAt: day("2024-12-25"),
 				signupOpensAt: day("2024-11-20"),
 				status: "cancelled",
 				year: 2024,

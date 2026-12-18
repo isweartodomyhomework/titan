@@ -132135,149 +132135,6 @@
 				]
 			}
 		},
-		"/api/secret-santa/admin/bans/{id}/lift": {
-			"post": {
-				"operationId": "post_api_secret_santa_admin_bans_id_lift",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"ok": {
-											"type": "boolean",
-											"const": true
-										}
-									},
-									"required": [
-										"ok"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`BAN_NOT_FOUND`",
-						"x-error-codes": [
-							"BAN_NOT_FOUND"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Lift a Secret Santa ban (admin)",
-				"parameters": [
-					{
-						"in": "path",
-						"name": "id",
-						"required": true,
-						"schema": {
-							"type": "string",
-							"pattern": "^[a-f0-9]{24}$"
-						}
-					},
-					{
-						"description": "UUID identifying one logical attempt; replays return the stored response.",
-						"in": "header",
-						"name": "Idempotency-Key",
-						"required": true,
-						"schema": {
-							"format": "uuid",
-							"type": "string"
-						}
-					}
-				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"reason": {
-										"type": "string",
-										"minLength": 3,
-										"maxLength": 500
-									}
-								},
-								"required": [
-									"reason"
-								]
-							}
-						}
-					},
-					"required": true
-				},
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "admin"
-			}
-		},
 		"/api/secret-santa/admin/cancel": {
 			"post": {
 				"operationId": "post_api_secret_santa_admin_cancel",
@@ -132412,427 +132269,6 @@
 				"x-required-role": "root"
 			}
 		},
-		"/api/secret-santa/admin/events": {
-			"post": {
-				"operationId": "post_api_secret_santa_admin_events",
-				"responses": {
-					"201": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"ok": {
-											"type": "boolean",
-											"const": true
-										}
-									},
-									"required": [
-										"ok"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`SCHEDULE_ORDER`",
-						"x-error-codes": [
-							"SCHEDULE_ORDER"
-						]
-					},
-					"409": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`EVENT_EXISTS`",
-						"x-error-codes": [
-							"EVENT_EXISTS"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Create the Secret Santa event of a year (root)",
-				"parameters": [
-					{
-						"description": "UUID identifying one logical attempt; replays return the stored response.",
-						"in": "header",
-						"name": "Idempotency-Key",
-						"required": true,
-						"schema": {
-							"format": "uuid",
-							"type": "string"
-						}
-					}
-				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"reason": {
-										"type": "string",
-										"minLength": 3,
-										"maxLength": 500
-									},
-									"confirmClosesAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"deliverAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"finalAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"giftDeadlineAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"opensAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"signupClosesAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"signupOpensAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"year": {
-										"type": "integer",
-										"minimum": 2026,
-										"maximum": 2100
-									}
-								},
-								"required": [
-									"reason",
-									"year"
-								]
-							}
-						}
-					},
-					"required": true
-				},
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "root"
-			}
-		},
-		"/api/secret-santa/admin/grinches": {
-			"get": {
-				"operationId": "get_api_secret_santa_admin_grinches",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"id": {
-														"type": "string"
-													},
-													"liftedAt": {
-														"type": [
-															"string",
-															"null"
-														]
-													},
-													"liftReason": {
-														"type": [
-															"string",
-															"null"
-														]
-													},
-													"name": {
-														"type": "string"
-													},
-													"steamId": {
-														"type": "string"
-													},
-													"until": {
-														"type": "string"
-													},
-													"year": {
-														"type": "number"
-													}
-												},
-												"required": [
-													"id",
-													"liftedAt",
-													"liftReason",
-													"name",
-													"steamId",
-													"until",
-													"year"
-												],
-												"additionalProperties": false
-											}
-										},
-										"limit": {
-											"type": "number"
-										},
-										"page": {
-											"type": "number"
-										},
-										"pages": {
-											"type": "number"
-										},
-										"total": {
-											"type": "number"
-										}
-									},
-									"required": [
-										"items",
-										"limit",
-										"page",
-										"pages",
-										"total"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Players banned from Secret Santa for giving nothing",
-				"parameters": [
-					{
-						"in": "query",
-						"name": "limit",
-						"required": false,
-						"schema": {
-							"default": 20,
-							"type": "integer",
-							"minimum": 1,
-							"maximum": 100
-						}
-					},
-					{
-						"in": "query",
-						"name": "page",
-						"required": false,
-						"schema": {
-							"default": 1,
-							"type": "integer",
-							"minimum": 1,
-							"maximum": 10000
-						}
-					}
-				],
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "mod"
-			}
-		},
 		"/api/secret-santa/admin/minimum": {
 			"patch": {
 				"operationId": "patch_api_secret_santa_admin_minimum",
@@ -132886,9 +132322,8 @@
 								}
 							}
 						},
-						"description": "`MINIMUM_ONLY_DOWN`; `GIFT_CLOSED`",
+						"description": "`GIFT_CLOSED`",
 						"x-error-codes": [
-							"MINIMUM_ONLY_DOWN",
 							"GIFT_CLOSED"
 						]
 					},
@@ -132991,9 +132426,6 @@
 												"enum": [
 													"signupOpensAt",
 													"signupClosesAt",
-													"confirmClosesAt",
-													"giftDeadlineAt",
-													"finalAt",
 													"opensAt",
 													"deliverAt"
 												]
@@ -133016,28 +132448,13 @@
 														"joinedCount": {
 															"type": "number"
 														},
-														"matched": {
-															"type": "boolean"
-														},
 														"minItemValueCents": {
 															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
 														},
 														"schedule": {
 															"type": "object",
 															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
 																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
 																	"type": "string"
 																},
 																"opensAt": {
@@ -133051,10 +132468,7 @@
 																}
 															},
 															"required": [
-																"confirmClosesAt",
 																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
 																"opensAt",
 																"signupClosesAt",
 																"signupOpensAt"
@@ -133065,10 +132479,7 @@
 															"type": "string",
 															"enum": [
 																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
+																"join",
 																"waiting",
 																"open",
 																"done",
@@ -133083,9 +132494,7 @@
 														"cancelReason",
 														"id",
 														"joinedCount",
-														"matched",
 														"minItemValueCents",
-														"relinked",
 														"schedule",
 														"stage",
 														"year"
@@ -133102,18 +132511,6 @@
 												{
 													"type": "object",
 													"properties": {
-														"confirmed": {
-															"type": "number"
-														},
-														"dropped": {
-															"type": "number"
-														},
-														"grinches": {
-															"type": "number"
-														},
-														"joined": {
-															"type": "number"
-														},
 														"matched": {
 															"type": "number"
 														},
@@ -133123,18 +132520,18 @@
 														"returned": {
 															"type": "number"
 														},
+														"waiting": {
+															"type": "number"
+														},
 														"wrapped": {
 															"type": "number"
 														}
 													},
 													"required": [
-														"confirmed",
-														"dropped",
-														"grinches",
-														"joined",
 														"matched",
 														"opened",
 														"returned",
+														"waiting",
 														"wrapped"
 													],
 													"additionalProperties": false
@@ -133143,19 +132540,12 @@
 													"type": "null"
 												}
 											]
-										},
-										"seed": {
-											"type": [
-												"string",
-												"null"
-											]
 										}
 									},
 									"required": [
 										"editable",
 										"event",
-										"numbers",
-										"seed"
+										"numbers"
 									],
 									"additionalProperties": false
 								}
@@ -133359,49 +132749,7 @@
 										"minLength": 3,
 										"maxLength": 500
 									},
-									"confirmClosesAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
 									"deliverAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"finalAt": {
-										"anyOf": [
-											{
-												"type": "string",
-												"format": "date-time",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-											},
-											{
-												"type": "string",
-												"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$",
-												"description": "Deprecated: zone-less = UTC"
-											}
-										]
-									},
-									"giftDeadlineAt": {
 										"anyOf": [
 											{
 												"type": "string",
@@ -133474,2630 +132822,6 @@
 				"x-required-role": "root"
 			}
 		},
-		"/api/secret-santa/admin/threads/{id}": {
-			"get": {
-				"operationId": "get_api_secret_santa_admin_threads_id",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"closed": {
-											"type": "boolean"
-										},
-										"id": {
-											"type": "string"
-										},
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"author": {
-														"type": "string"
-													},
-													"createdAt": {
-														"type": "string"
-													},
-													"from": {
-														"type": "string",
-														"enum": [
-															"santa",
-															"recipient"
-														]
-													},
-													"id": {
-														"type": "string"
-													},
-													"text": {
-														"type": "string"
-													}
-												},
-												"required": [
-													"author",
-													"createdAt",
-													"from",
-													"id",
-													"text"
-												],
-												"additionalProperties": false
-											}
-										},
-										"recipient": {
-											"type": "string"
-										},
-										"reportedAt": {
-											"type": [
-												"string",
-												"null"
-											]
-										},
-										"santa": {
-											"type": "string"
-										}
-									},
-									"required": [
-										"closed",
-										"id",
-										"items",
-										"recipient",
-										"reportedAt",
-										"santa"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"403": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`THREAD_NOT_REPORTED`",
-						"x-error-codes": [
-							"THREAD_NOT_REPORTED"
-						]
-					},
-					"404": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`THREAD_NOT_FOUND`",
-						"x-error-codes": [
-							"THREAD_NOT_FOUND"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Read a reported Secret Santa chat",
-				"parameters": [
-					{
-						"in": "path",
-						"name": "id",
-						"required": true,
-						"schema": {
-							"type": "string",
-							"pattern": "^[a-f0-9]{24}$"
-						}
-					}
-				],
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/secret-santa/band": {
-			"get": {
-				"operationId": "get_api_secret_santa_band",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"band": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"at": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"stage": {
-															"type": "string",
-															"enum": [
-																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
-																"waiting",
-																"open",
-																"done",
-																"cancelled"
-															]
-														},
-														"text": {
-															"type": "string"
-														}
-													},
-													"required": [
-														"at",
-														"stage",
-														"text"
-													],
-													"additionalProperties": false
-												},
-												{
-													"type": "null"
-												}
-											]
-										}
-									},
-									"required": [
-										"band"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Secret Santa: one line for the home page"
-			}
-		},
-		"/api/secret-santa/entry": {
-			"delete": {
-				"operationId": "delete_api_secret_santa_entry",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"event": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"cancelReason": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"id": {
-															"type": "string"
-														},
-														"joinedCount": {
-															"type": "number"
-														},
-														"matched": {
-															"type": "boolean"
-														},
-														"minItemValueCents": {
-															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
-														},
-														"schedule": {
-															"type": "object",
-															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
-																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
-																	"type": "string"
-																},
-																"opensAt": {
-																	"type": "string"
-																},
-																"signupClosesAt": {
-																	"type": "string"
-																},
-																"signupOpensAt": {
-																	"type": "string"
-																}
-															},
-															"required": [
-																"confirmClosesAt",
-																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
-																"opensAt",
-																"signupClosesAt",
-																"signupOpensAt"
-															],
-															"additionalProperties": false
-														},
-														"stage": {
-															"type": "string",
-															"enum": [
-																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
-																"waiting",
-																"open",
-																"done",
-																"cancelled"
-															]
-														},
-														"year": {
-															"type": "number"
-														}
-													},
-													"required": [
-														"cancelReason",
-														"id",
-														"joinedCount",
-														"matched",
-														"minItemValueCents",
-														"relinked",
-														"schedule",
-														"stage",
-														"year"
-													],
-													"additionalProperties": false
-												},
-												{
-													"type": "null"
-												}
-											]
-										},
-										"now": {
-											"type": "string"
-										},
-										"viewer": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"banUntil": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"eligibility": {
-															"type": "object",
-															"properties": {
-																"eligible": {
-																	"type": "boolean"
-																},
-																"missing": {
-																	"type": "array",
-																	"items": {
-																		"type": "object",
-																		"properties": {
-																			"code": {
-																				"type": "string",
-																				"enum": [
-																					"LEVEL",
-																					"HOURS",
-																					"BANNED",
-																					"GRINCH_BAN",
-																					"NO_PROFILE"
-																				]
-																			},
-																			"have": {
-																				"type": "number"
-																			},
-																			"need": {
-																				"type": "number"
-																			},
-																			"until": {
-																				"type": "string"
-																			}
-																		},
-																		"required": [
-																			"code"
-																		],
-																		"additionalProperties": false
-																	}
-																}
-															},
-															"required": [
-																"eligible",
-																"missing"
-															],
-															"additionalProperties": false
-														},
-														"entry": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"confirmedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"rematched": {
-																			"type": "boolean"
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"joined",
-																				"confirmed",
-																				"dropped",
-																				"matched",
-																				"grinch",
-																				"solo"
-																			]
-																		},
-																		"wish": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"confirmedAt",
-																		"likes",
-																		"rematched",
-																		"state",
-																		"wish"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"incoming": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"autoDelivered": {
-																			"type": "boolean"
-																		},
-																		"canOpen": {
-																			"type": "boolean"
-																		},
-																		"card": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"id": {
-																			"type": "string"
-																		},
-																		"items": {
-																			"anyOf": [
-																				{
-																					"type": "array",
-																					"items": {
-																						"type": "object",
-																						"properties": {
-																							"id": {
-																								"type": "string"
-																							},
-																							"image": {
-																								"type": "string"
-																							},
-																							"itemId": {
-																								"type": "string"
-																							},
-																							"name": {
-																								"type": "string"
-																							},
-																							"quality": {
-																								"type": "string"
-																							},
-																							"type": {
-																								"type": "string"
-																							},
-																							"valueCents": {
-																								"type": "number"
-																							}
-																						},
-																						"required": [
-																							"id",
-																							"image",
-																							"itemId",
-																							"name",
-																							"quality",
-																							"type",
-																							"valueCents"
-																						],
-																						"additionalProperties": false
-																					}
-																				},
-																				{
-																					"type": "null"
-																				}
-																			]
-																		},
-																		"openedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"paper": {
-																			"type": "string",
-																			"enum": [
-																				"kraft",
-																				"candy",
-																				"pine",
-																				"frost",
-																				"tartan"
-																			]
-																		},
-																		"santa": {
-																			"anyOf": [
-																				{
-																					"type": "object",
-																					"properties": {
-																						"avatar": {
-																							"type": "string"
-																						},
-																						"name": {
-																							"type": "string"
-																						},
-																						"profileHref": {
-																							"type": [
-																								"string",
-																								"null"
-																							]
-																						}
-																					},
-																					"required": [
-																						"avatar",
-																						"name",
-																						"profileHref"
-																					],
-																					"additionalProperties": false
-																				},
-																				{
-																					"type": "null"
-																				}
-																			]
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"wrapped",
-																				"opened"
-																			]
-																		}
-																	},
-																	"required": [
-																		"autoDelivered",
-																		"canOpen",
-																		"card",
-																		"id",
-																		"items",
-																		"openedAt",
-																		"paper",
-																		"santa",
-																		"state"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"outgoing": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"canChange": {
-																			"type": "boolean"
-																		},
-																		"canUnwrap": {
-																			"type": "boolean"
-																		},
-																		"card": {
-																			"type": "string"
-																		},
-																		"id": {
-																			"type": "string"
-																		},
-																		"items": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"id": {
-																						"type": "string"
-																					},
-																					"image": {
-																						"type": "string"
-																					},
-																					"itemId": {
-																						"type": "string"
-																					},
-																					"name": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": "string"
-																					},
-																					"type": {
-																						"type": "string"
-																					},
-																					"valueCents": {
-																						"type": "number"
-																					}
-																				},
-																				"required": [
-																					"id",
-																					"image",
-																					"itemId",
-																					"name",
-																					"quality",
-																					"type",
-																					"valueCents"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"openedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"paper": {
-																			"type": "string",
-																			"enum": [
-																				"kraft",
-																				"candy",
-																				"pine",
-																				"frost",
-																				"tartan"
-																			]
-																		},
-																		"returnedReason": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"wrapped",
-																				"opened",
-																				"returned"
-																			]
-																		},
-																		"wrappedAt": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"canChange",
-																		"canUnwrap",
-																		"card",
-																		"id",
-																		"items",
-																		"openedAt",
-																		"paper",
-																		"returnedReason",
-																		"state",
-																		"wrappedAt"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"recipient": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"avatar": {
-																			"type": "string"
-																		},
-																		"name": {
-																			"type": "string"
-																		},
-																		"profileHref": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"wish": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"avatar",
-																		"name",
-																		"profileHref",
-																		"likes",
-																		"wish"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"staff": {
-															"type": "boolean"
-														},
-														"threads": {
-															"type": "array",
-															"items": {
-																"type": "object",
-																"properties": {
-																	"closed": {
-																		"type": "boolean"
-																	},
-																	"counterpart": {
-																		"type": "string"
-																	},
-																	"id": {
-																		"type": "string"
-																	},
-																	"role": {
-																		"type": "string",
-																		"enum": [
-																			"santa",
-																			"recipient"
-																		]
-																	}
-																},
-																"required": [
-																	"closed",
-																	"counterpart",
-																	"id",
-																	"role"
-																],
-																"additionalProperties": false
-															}
-														}
-													},
-													"required": [
-														"banUntil",
-														"eligibility",
-														"entry",
-														"incoming",
-														"outgoing",
-														"recipient",
-														"staff",
-														"threads"
-													],
-													"additionalProperties": false
-												},
-												{
-													"type": "null"
-												}
-											]
-										}
-									},
-									"required": [
-										"event",
-										"now",
-										"viewer"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"409": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`SIGNUP_CLOSED`",
-						"x-error-codes": [
-							"SIGNUP_CLOSED"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Leave Secret Santa before sign-ups close",
-				"parameters": [
-					{
-						"description": "UUID identifying one logical attempt; replays return the stored response.",
-						"in": "header",
-						"name": "Idempotency-Key",
-						"required": true,
-						"schema": {
-							"format": "uuid",
-							"type": "string"
-						}
-					}
-				],
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "user"
-			},
-			"put": {
-				"operationId": "put_api_secret_santa_entry",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"event": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"cancelReason": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"id": {
-															"type": "string"
-														},
-														"joinedCount": {
-															"type": "number"
-														},
-														"matched": {
-															"type": "boolean"
-														},
-														"minItemValueCents": {
-															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
-														},
-														"schedule": {
-															"type": "object",
-															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
-																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
-																	"type": "string"
-																},
-																"opensAt": {
-																	"type": "string"
-																},
-																"signupClosesAt": {
-																	"type": "string"
-																},
-																"signupOpensAt": {
-																	"type": "string"
-																}
-															},
-															"required": [
-																"confirmClosesAt",
-																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
-																"opensAt",
-																"signupClosesAt",
-																"signupOpensAt"
-															],
-															"additionalProperties": false
-														},
-														"stage": {
-															"type": "string",
-															"enum": [
-																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
-																"waiting",
-																"open",
-																"done",
-																"cancelled"
-															]
-														},
-														"year": {
-															"type": "number"
-														}
-													},
-													"required": [
-														"cancelReason",
-														"id",
-														"joinedCount",
-														"matched",
-														"minItemValueCents",
-														"relinked",
-														"schedule",
-														"stage",
-														"year"
-													],
-													"additionalProperties": false
-												},
-												{
-													"type": "null"
-												}
-											]
-										},
-										"now": {
-											"type": "string"
-										},
-										"viewer": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"banUntil": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"eligibility": {
-															"type": "object",
-															"properties": {
-																"eligible": {
-																	"type": "boolean"
-																},
-																"missing": {
-																	"type": "array",
-																	"items": {
-																		"type": "object",
-																		"properties": {
-																			"code": {
-																				"type": "string",
-																				"enum": [
-																					"LEVEL",
-																					"HOURS",
-																					"BANNED",
-																					"GRINCH_BAN",
-																					"NO_PROFILE"
-																				]
-																			},
-																			"have": {
-																				"type": "number"
-																			},
-																			"need": {
-																				"type": "number"
-																			},
-																			"until": {
-																				"type": "string"
-																			}
-																		},
-																		"required": [
-																			"code"
-																		],
-																		"additionalProperties": false
-																	}
-																}
-															},
-															"required": [
-																"eligible",
-																"missing"
-															],
-															"additionalProperties": false
-														},
-														"entry": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"confirmedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"rematched": {
-																			"type": "boolean"
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"joined",
-																				"confirmed",
-																				"dropped",
-																				"matched",
-																				"grinch",
-																				"solo"
-																			]
-																		},
-																		"wish": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"confirmedAt",
-																		"likes",
-																		"rematched",
-																		"state",
-																		"wish"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"incoming": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"autoDelivered": {
-																			"type": "boolean"
-																		},
-																		"canOpen": {
-																			"type": "boolean"
-																		},
-																		"card": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"id": {
-																			"type": "string"
-																		},
-																		"items": {
-																			"anyOf": [
-																				{
-																					"type": "array",
-																					"items": {
-																						"type": "object",
-																						"properties": {
-																							"id": {
-																								"type": "string"
-																							},
-																							"image": {
-																								"type": "string"
-																							},
-																							"itemId": {
-																								"type": "string"
-																							},
-																							"name": {
-																								"type": "string"
-																							},
-																							"quality": {
-																								"type": "string"
-																							},
-																							"type": {
-																								"type": "string"
-																							},
-																							"valueCents": {
-																								"type": "number"
-																							}
-																						},
-																						"required": [
-																							"id",
-																							"image",
-																							"itemId",
-																							"name",
-																							"quality",
-																							"type",
-																							"valueCents"
-																						],
-																						"additionalProperties": false
-																					}
-																				},
-																				{
-																					"type": "null"
-																				}
-																			]
-																		},
-																		"openedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"paper": {
-																			"type": "string",
-																			"enum": [
-																				"kraft",
-																				"candy",
-																				"pine",
-																				"frost",
-																				"tartan"
-																			]
-																		},
-																		"santa": {
-																			"anyOf": [
-																				{
-																					"type": "object",
-																					"properties": {
-																						"avatar": {
-																							"type": "string"
-																						},
-																						"name": {
-																							"type": "string"
-																						},
-																						"profileHref": {
-																							"type": [
-																								"string",
-																								"null"
-																							]
-																						}
-																					},
-																					"required": [
-																						"avatar",
-																						"name",
-																						"profileHref"
-																					],
-																					"additionalProperties": false
-																				},
-																				{
-																					"type": "null"
-																				}
-																			]
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"wrapped",
-																				"opened"
-																			]
-																		}
-																	},
-																	"required": [
-																		"autoDelivered",
-																		"canOpen",
-																		"card",
-																		"id",
-																		"items",
-																		"openedAt",
-																		"paper",
-																		"santa",
-																		"state"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"outgoing": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"canChange": {
-																			"type": "boolean"
-																		},
-																		"canUnwrap": {
-																			"type": "boolean"
-																		},
-																		"card": {
-																			"type": "string"
-																		},
-																		"id": {
-																			"type": "string"
-																		},
-																		"items": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"id": {
-																						"type": "string"
-																					},
-																					"image": {
-																						"type": "string"
-																					},
-																					"itemId": {
-																						"type": "string"
-																					},
-																					"name": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": "string"
-																					},
-																					"type": {
-																						"type": "string"
-																					},
-																					"valueCents": {
-																						"type": "number"
-																					}
-																				},
-																				"required": [
-																					"id",
-																					"image",
-																					"itemId",
-																					"name",
-																					"quality",
-																					"type",
-																					"valueCents"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"openedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"paper": {
-																			"type": "string",
-																			"enum": [
-																				"kraft",
-																				"candy",
-																				"pine",
-																				"frost",
-																				"tartan"
-																			]
-																		},
-																		"returnedReason": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"wrapped",
-																				"opened",
-																				"returned"
-																			]
-																		},
-																		"wrappedAt": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"canChange",
-																		"canUnwrap",
-																		"card",
-																		"id",
-																		"items",
-																		"openedAt",
-																		"paper",
-																		"returnedReason",
-																		"state",
-																		"wrappedAt"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"recipient": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"avatar": {
-																			"type": "string"
-																		},
-																		"name": {
-																			"type": "string"
-																		},
-																		"profileHref": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"wish": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"avatar",
-																		"name",
-																		"profileHref",
-																		"likes",
-																		"wish"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"staff": {
-															"type": "boolean"
-														},
-														"threads": {
-															"type": "array",
-															"items": {
-																"type": "object",
-																"properties": {
-																	"closed": {
-																		"type": "boolean"
-																	},
-																	"counterpart": {
-																		"type": "string"
-																	},
-																	"id": {
-																		"type": "string"
-																	},
-																	"role": {
-																		"type": "string",
-																		"enum": [
-																			"santa",
-																			"recipient"
-																		]
-																	}
-																},
-																"required": [
-																	"closed",
-																	"counterpart",
-																	"id",
-																	"role"
-																],
-																"additionalProperties": false
-															}
-														}
-													},
-													"required": [
-														"banUntil",
-														"eligibility",
-														"entry",
-														"incoming",
-														"outgoing",
-														"recipient",
-														"staff",
-														"threads"
-													],
-													"additionalProperties": false
-												},
-												{
-													"type": "null"
-												}
-											]
-										}
-									},
-									"required": [
-										"event",
-										"now",
-										"viewer"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"400": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`UNKNOWN_LIKE`",
-						"x-error-codes": [
-							"UNKNOWN_LIKE"
-						]
-					},
-					"403": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`NOT_ELIGIBLE`",
-						"x-error-codes": [
-							"NOT_ELIGIBLE"
-						]
-					},
-					"409": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`SIGNUP_CLOSED`",
-						"x-error-codes": [
-							"SIGNUP_CLOSED"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Sign up for Secret Santa, or edit your wish note and likes",
-				"parameters": [
-					{
-						"description": "UUID identifying one logical attempt; replays return the stored response.",
-						"in": "header",
-						"name": "Idempotency-Key",
-						"required": true,
-						"schema": {
-							"format": "uuid",
-							"type": "string"
-						}
-					}
-				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"likes": {
-										"default": [],
-										"maxItems": 5,
-										"type": "array",
-										"items": {
-											"type": "object",
-											"properties": {
-												"kind": {
-													"type": "string",
-													"enum": [
-														"category",
-														"item"
-													]
-												},
-												"value": {
-													"type": "string",
-													"minLength": 1,
-													"maxLength": 64
-												}
-											},
-											"required": [
-												"kind",
-												"value"
-											]
-										}
-									},
-									"wish": {
-										"default": "",
-										"type": "string",
-										"maxLength": 280
-									}
-								}
-							}
-						}
-					},
-					"required": true
-				},
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "user"
-			}
-		},
-		"/api/secret-santa/entry/confirm": {
-			"post": {
-				"operationId": "post_api_secret_santa_entry_confirm",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"event": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"cancelReason": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"id": {
-															"type": "string"
-														},
-														"joinedCount": {
-															"type": "number"
-														},
-														"matched": {
-															"type": "boolean"
-														},
-														"minItemValueCents": {
-															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
-														},
-														"schedule": {
-															"type": "object",
-															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
-																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
-																	"type": "string"
-																},
-																"opensAt": {
-																	"type": "string"
-																},
-																"signupClosesAt": {
-																	"type": "string"
-																},
-																"signupOpensAt": {
-																	"type": "string"
-																}
-															},
-															"required": [
-																"confirmClosesAt",
-																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
-																"opensAt",
-																"signupClosesAt",
-																"signupOpensAt"
-															],
-															"additionalProperties": false
-														},
-														"stage": {
-															"type": "string",
-															"enum": [
-																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
-																"waiting",
-																"open",
-																"done",
-																"cancelled"
-															]
-														},
-														"year": {
-															"type": "number"
-														}
-													},
-													"required": [
-														"cancelReason",
-														"id",
-														"joinedCount",
-														"matched",
-														"minItemValueCents",
-														"relinked",
-														"schedule",
-														"stage",
-														"year"
-													],
-													"additionalProperties": false
-												},
-												{
-													"type": "null"
-												}
-											]
-										},
-										"now": {
-											"type": "string"
-										},
-										"viewer": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"banUntil": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"eligibility": {
-															"type": "object",
-															"properties": {
-																"eligible": {
-																	"type": "boolean"
-																},
-																"missing": {
-																	"type": "array",
-																	"items": {
-																		"type": "object",
-																		"properties": {
-																			"code": {
-																				"type": "string",
-																				"enum": [
-																					"LEVEL",
-																					"HOURS",
-																					"BANNED",
-																					"GRINCH_BAN",
-																					"NO_PROFILE"
-																				]
-																			},
-																			"have": {
-																				"type": "number"
-																			},
-																			"need": {
-																				"type": "number"
-																			},
-																			"until": {
-																				"type": "string"
-																			}
-																		},
-																		"required": [
-																			"code"
-																		],
-																		"additionalProperties": false
-																	}
-																}
-															},
-															"required": [
-																"eligible",
-																"missing"
-															],
-															"additionalProperties": false
-														},
-														"entry": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"confirmedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"rematched": {
-																			"type": "boolean"
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"joined",
-																				"confirmed",
-																				"dropped",
-																				"matched",
-																				"grinch",
-																				"solo"
-																			]
-																		},
-																		"wish": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"confirmedAt",
-																		"likes",
-																		"rematched",
-																		"state",
-																		"wish"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"incoming": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"autoDelivered": {
-																			"type": "boolean"
-																		},
-																		"canOpen": {
-																			"type": "boolean"
-																		},
-																		"card": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"id": {
-																			"type": "string"
-																		},
-																		"items": {
-																			"anyOf": [
-																				{
-																					"type": "array",
-																					"items": {
-																						"type": "object",
-																						"properties": {
-																							"id": {
-																								"type": "string"
-																							},
-																							"image": {
-																								"type": "string"
-																							},
-																							"itemId": {
-																								"type": "string"
-																							},
-																							"name": {
-																								"type": "string"
-																							},
-																							"quality": {
-																								"type": "string"
-																							},
-																							"type": {
-																								"type": "string"
-																							},
-																							"valueCents": {
-																								"type": "number"
-																							}
-																						},
-																						"required": [
-																							"id",
-																							"image",
-																							"itemId",
-																							"name",
-																							"quality",
-																							"type",
-																							"valueCents"
-																						],
-																						"additionalProperties": false
-																					}
-																				},
-																				{
-																					"type": "null"
-																				}
-																			]
-																		},
-																		"openedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"paper": {
-																			"type": "string",
-																			"enum": [
-																				"kraft",
-																				"candy",
-																				"pine",
-																				"frost",
-																				"tartan"
-																			]
-																		},
-																		"santa": {
-																			"anyOf": [
-																				{
-																					"type": "object",
-																					"properties": {
-																						"avatar": {
-																							"type": "string"
-																						},
-																						"name": {
-																							"type": "string"
-																						},
-																						"profileHref": {
-																							"type": [
-																								"string",
-																								"null"
-																							]
-																						}
-																					},
-																					"required": [
-																						"avatar",
-																						"name",
-																						"profileHref"
-																					],
-																					"additionalProperties": false
-																				},
-																				{
-																					"type": "null"
-																				}
-																			]
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"wrapped",
-																				"opened"
-																			]
-																		}
-																	},
-																	"required": [
-																		"autoDelivered",
-																		"canOpen",
-																		"card",
-																		"id",
-																		"items",
-																		"openedAt",
-																		"paper",
-																		"santa",
-																		"state"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"outgoing": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"canChange": {
-																			"type": "boolean"
-																		},
-																		"canUnwrap": {
-																			"type": "boolean"
-																		},
-																		"card": {
-																			"type": "string"
-																		},
-																		"id": {
-																			"type": "string"
-																		},
-																		"items": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"id": {
-																						"type": "string"
-																					},
-																					"image": {
-																						"type": "string"
-																					},
-																					"itemId": {
-																						"type": "string"
-																					},
-																					"name": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": "string"
-																					},
-																					"type": {
-																						"type": "string"
-																					},
-																					"valueCents": {
-																						"type": "number"
-																					}
-																				},
-																				"required": [
-																					"id",
-																					"image",
-																					"itemId",
-																					"name",
-																					"quality",
-																					"type",
-																					"valueCents"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"openedAt": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"paper": {
-																			"type": "string",
-																			"enum": [
-																				"kraft",
-																				"candy",
-																				"pine",
-																				"frost",
-																				"tartan"
-																			]
-																		},
-																		"returnedReason": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"state": {
-																			"type": "string",
-																			"enum": [
-																				"wrapped",
-																				"opened",
-																				"returned"
-																			]
-																		},
-																		"wrappedAt": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"canChange",
-																		"canUnwrap",
-																		"card",
-																		"id",
-																		"items",
-																		"openedAt",
-																		"paper",
-																		"returnedReason",
-																		"state",
-																		"wrappedAt"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"recipient": {
-															"anyOf": [
-																{
-																	"type": "object",
-																	"properties": {
-																		"avatar": {
-																			"type": "string"
-																		},
-																		"name": {
-																			"type": "string"
-																		},
-																		"profileHref": {
-																			"type": [
-																				"string",
-																				"null"
-																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"wish": {
-																			"type": "string"
-																		}
-																	},
-																	"required": [
-																		"avatar",
-																		"name",
-																		"profileHref",
-																		"likes",
-																		"wish"
-																	],
-																	"additionalProperties": false
-																},
-																{
-																	"type": "null"
-																}
-															]
-														},
-														"staff": {
-															"type": "boolean"
-														},
-														"threads": {
-															"type": "array",
-															"items": {
-																"type": "object",
-																"properties": {
-																	"closed": {
-																		"type": "boolean"
-																	},
-																	"counterpart": {
-																		"type": "string"
-																	},
-																	"id": {
-																		"type": "string"
-																	},
-																	"role": {
-																		"type": "string",
-																		"enum": [
-																			"santa",
-																			"recipient"
-																		]
-																	}
-																},
-																"required": [
-																	"closed",
-																	"counterpart",
-																	"id",
-																	"role"
-																],
-																"additionalProperties": false
-															}
-														}
-													},
-													"required": [
-														"banUntil",
-														"eligibility",
-														"entry",
-														"incoming",
-														"outgoing",
-														"recipient",
-														"staff",
-														"threads"
-													],
-													"additionalProperties": false
-												},
-												{
-													"type": "null"
-												}
-											]
-										}
-									},
-									"required": [
-										"event",
-										"now",
-										"viewer"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`NOT_SIGNED_UP`",
-						"x-error-codes": [
-							"NOT_SIGNED_UP"
-						]
-					},
-					"409": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`CONFIRM_CLOSED`",
-						"x-error-codes": [
-							"CONFIRM_CLOSED"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Confirm you are in (24 hour window after sign-ups close)",
-				"parameters": [
-					{
-						"description": "UUID identifying one logical attempt; replays return the stored response.",
-						"in": "header",
-						"name": "Idempotency-Key",
-						"required": true,
-						"schema": {
-							"format": "uuid",
-							"type": "string"
-						}
-					}
-				],
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "user"
-			}
-		},
 		"/api/secret-santa/gift": {
 			"delete": {
 				"operationId": "delete_api_secret_santa_gift",
@@ -136125,28 +132849,13 @@
 														"joinedCount": {
 															"type": "number"
 														},
-														"matched": {
-															"type": "boolean"
-														},
 														"minItemValueCents": {
 															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
 														},
 														"schedule": {
 															"type": "object",
 															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
 																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
 																	"type": "string"
 																},
 																"opensAt": {
@@ -136160,10 +132869,7 @@
 																}
 															},
 															"required": [
-																"confirmClosesAt",
 																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
 																"opensAt",
 																"signupClosesAt",
 																"signupOpensAt"
@@ -136174,10 +132880,7 @@
 															"type": "string",
 															"enum": [
 																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
+																"join",
 																"waiting",
 																"open",
 																"done",
@@ -136192,9 +132895,7 @@
 														"cancelReason",
 														"id",
 														"joinedCount",
-														"matched",
 														"minItemValueCents",
-														"relinked",
 														"schedule",
 														"stage",
 														"year"
@@ -136214,132 +132915,29 @@
 												{
 													"type": "object",
 													"properties": {
-														"banUntil": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"eligibility": {
-															"type": "object",
-															"properties": {
-																"eligible": {
-																	"type": "boolean"
-																},
-																"missing": {
-																	"type": "array",
-																	"items": {
-																		"type": "object",
-																		"properties": {
-																			"code": {
-																				"type": "string",
-																				"enum": [
-																					"LEVEL",
-																					"HOURS",
-																					"BANNED",
-																					"GRINCH_BAN",
-																					"NO_PROFILE"
-																				]
-																			},
-																			"have": {
-																				"type": "number"
-																			},
-																			"need": {
-																				"type": "number"
-																			},
-																			"until": {
-																				"type": "string"
-																			}
-																		},
-																		"required": [
-																			"code"
-																		],
-																		"additionalProperties": false
-																	}
-																}
-															},
-															"required": [
-																"eligible",
-																"missing"
-															],
-															"additionalProperties": false
-														},
 														"entry": {
 															"anyOf": [
 																{
 																	"type": "object",
 																	"properties": {
-																		"confirmedAt": {
+																		"matchedAt": {
 																			"type": [
 																				"string",
 																				"null"
 																			]
 																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"rematched": {
-																			"type": "boolean"
-																		},
 																		"state": {
 																			"type": "string",
 																			"enum": [
-																				"joined",
-																				"confirmed",
-																				"dropped",
+																				"waiting",
 																				"matched",
-																				"grinch",
-																				"solo"
+																				"returned"
 																			]
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
-																		"confirmedAt",
-																		"likes",
-																		"rematched",
-																		"state",
-																		"wish"
+																		"matchedAt",
+																		"state"
 																	],
 																	"additionalProperties": false
 																},
@@ -136611,58 +133209,12 @@
 																				"string",
 																				"null"
 																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
 																		"avatar",
 																		"name",
-																		"profileHref",
-																		"likes",
-																		"wish"
+																		"profileHref"
 																	],
 																	"additionalProperties": false
 																},
@@ -136673,48 +133225,14 @@
 														},
 														"staff": {
 															"type": "boolean"
-														},
-														"threads": {
-															"type": "array",
-															"items": {
-																"type": "object",
-																"properties": {
-																	"closed": {
-																		"type": "boolean"
-																	},
-																	"counterpart": {
-																		"type": "string"
-																	},
-																	"id": {
-																		"type": "string"
-																	},
-																	"role": {
-																		"type": "string",
-																		"enum": [
-																			"santa",
-																			"recipient"
-																		]
-																	}
-																},
-																"required": [
-																	"closed",
-																	"counterpart",
-																	"id",
-																	"role"
-																],
-																"additionalProperties": false
-															}
 														}
 													},
 													"required": [
-														"banUntil",
-														"eligibility",
 														"entry",
 														"incoming",
 														"outgoing",
 														"recipient",
-														"staff",
-														"threads"
+														"staff"
 													],
 													"additionalProperties": false
 												},
@@ -136798,9 +133316,10 @@
 								}
 							}
 						},
-						"description": "`GIFT_CLOSED`",
+						"description": "`GIFT_CLOSED`; `GIFT_MATCHED`",
 						"x-error-codes": [
-							"GIFT_CLOSED"
+							"GIFT_CLOSED",
+							"GIFT_MATCHED"
 						]
 					},
 					"default": {
@@ -136838,7 +133357,7 @@
 				"tags": [
 					"secret-santa"
 				],
-				"summary": "Unwrap your gift: the items return to your inventory",
+				"summary": "Take your gift back and leave (only before it has a recipient)",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -136884,28 +133403,13 @@
 														"joinedCount": {
 															"type": "number"
 														},
-														"matched": {
-															"type": "boolean"
-														},
 														"minItemValueCents": {
 															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
 														},
 														"schedule": {
 															"type": "object",
 															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
 																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
 																	"type": "string"
 																},
 																"opensAt": {
@@ -136919,10 +133423,7 @@
 																}
 															},
 															"required": [
-																"confirmClosesAt",
 																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
 																"opensAt",
 																"signupClosesAt",
 																"signupOpensAt"
@@ -136933,10 +133434,7 @@
 															"type": "string",
 															"enum": [
 																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
+																"join",
 																"waiting",
 																"open",
 																"done",
@@ -136951,9 +133449,7 @@
 														"cancelReason",
 														"id",
 														"joinedCount",
-														"matched",
 														"minItemValueCents",
-														"relinked",
 														"schedule",
 														"stage",
 														"year"
@@ -136973,132 +133469,29 @@
 												{
 													"type": "object",
 													"properties": {
-														"banUntil": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"eligibility": {
-															"type": "object",
-															"properties": {
-																"eligible": {
-																	"type": "boolean"
-																},
-																"missing": {
-																	"type": "array",
-																	"items": {
-																		"type": "object",
-																		"properties": {
-																			"code": {
-																				"type": "string",
-																				"enum": [
-																					"LEVEL",
-																					"HOURS",
-																					"BANNED",
-																					"GRINCH_BAN",
-																					"NO_PROFILE"
-																				]
-																			},
-																			"have": {
-																				"type": "number"
-																			},
-																			"need": {
-																				"type": "number"
-																			},
-																			"until": {
-																				"type": "string"
-																			}
-																		},
-																		"required": [
-																			"code"
-																		],
-																		"additionalProperties": false
-																	}
-																}
-															},
-															"required": [
-																"eligible",
-																"missing"
-															],
-															"additionalProperties": false
-														},
 														"entry": {
 															"anyOf": [
 																{
 																	"type": "object",
 																	"properties": {
-																		"confirmedAt": {
+																		"matchedAt": {
 																			"type": [
 																				"string",
 																				"null"
 																			]
 																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"rematched": {
-																			"type": "boolean"
-																		},
 																		"state": {
 																			"type": "string",
 																			"enum": [
-																				"joined",
-																				"confirmed",
-																				"dropped",
+																				"waiting",
 																				"matched",
-																				"grinch",
-																				"solo"
+																				"returned"
 																			]
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
-																		"confirmedAt",
-																		"likes",
-																		"rematched",
-																		"state",
-																		"wish"
+																		"matchedAt",
+																		"state"
 																	],
 																	"additionalProperties": false
 																},
@@ -137370,58 +133763,12 @@
 																				"string",
 																				"null"
 																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
 																		"avatar",
 																		"name",
-																		"profileHref",
-																		"likes",
-																		"wish"
+																		"profileHref"
 																	],
 																	"additionalProperties": false
 																},
@@ -137432,48 +133779,14 @@
 														},
 														"staff": {
 															"type": "boolean"
-														},
-														"threads": {
-															"type": "array",
-															"items": {
-																"type": "object",
-																"properties": {
-																	"closed": {
-																		"type": "boolean"
-																	},
-																	"counterpart": {
-																		"type": "string"
-																	},
-																	"id": {
-																		"type": "string"
-																	},
-																	"role": {
-																		"type": "string",
-																		"enum": [
-																			"santa",
-																			"recipient"
-																		]
-																	}
-																},
-																"required": [
-																	"closed",
-																	"counterpart",
-																	"id",
-																	"role"
-																],
-																"additionalProperties": false
-															}
 														}
 													},
 													"required": [
-														"banUntil",
-														"eligibility",
 														"entry",
 														"incoming",
 														"outgoing",
 														"recipient",
-														"staff",
-														"threads"
+														"staff"
 													],
 													"additionalProperties": false
 												},
@@ -137523,10 +133836,11 @@
 								}
 							}
 						},
-						"description": "`ITEM_NOT_GIFTABLE`; `ITEM_BELOW_MINIMUM`",
+						"description": "`ITEM_NOT_GIFTABLE`; `ITEM_BELOW_MINIMUM`; `GIFT_SIZE`",
 						"x-error-codes": [
 							"ITEM_NOT_GIFTABLE",
-							"ITEM_BELOW_MINIMUM"
+							"ITEM_BELOW_MINIMUM",
+							"GIFT_SIZE"
 						]
 					},
 					"403": {
@@ -137558,9 +133872,9 @@
 								}
 							}
 						},
-						"description": "`NOT_MATCHED`",
+						"description": "`SANTA_BANNED`",
 						"x-error-codes": [
-							"NOT_MATCHED"
+							"SANTA_BANNED"
 						]
 					},
 					"409": {
@@ -137634,7 +133948,7 @@
 				"tags": [
 					"secret-santa"
 				],
-				"summary": "Wrap a gift: the items leave your inventory into a parcel",
+				"summary": "Join Secret Santa by putting a gift in (the items leave your inventory into a parcel), or swap the gift already in",
 				"parameters": [
 					{
 						"description": "UUID identifying one logical attempt; replays return the stored response.",
@@ -137865,28 +134179,13 @@
 														"joinedCount": {
 															"type": "number"
 														},
-														"matched": {
-															"type": "boolean"
-														},
 														"minItemValueCents": {
 															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
 														},
 														"schedule": {
 															"type": "object",
 															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
 																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
 																	"type": "string"
 																},
 																"opensAt": {
@@ -137900,10 +134199,7 @@
 																}
 															},
 															"required": [
-																"confirmClosesAt",
 																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
 																"opensAt",
 																"signupClosesAt",
 																"signupOpensAt"
@@ -137914,10 +134210,7 @@
 															"type": "string",
 															"enum": [
 																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
+																"join",
 																"waiting",
 																"open",
 																"done",
@@ -137932,9 +134225,7 @@
 														"cancelReason",
 														"id",
 														"joinedCount",
-														"matched",
 														"minItemValueCents",
-														"relinked",
 														"schedule",
 														"stage",
 														"year"
@@ -137954,132 +134245,29 @@
 												{
 													"type": "object",
 													"properties": {
-														"banUntil": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"eligibility": {
-															"type": "object",
-															"properties": {
-																"eligible": {
-																	"type": "boolean"
-																},
-																"missing": {
-																	"type": "array",
-																	"items": {
-																		"type": "object",
-																		"properties": {
-																			"code": {
-																				"type": "string",
-																				"enum": [
-																					"LEVEL",
-																					"HOURS",
-																					"BANNED",
-																					"GRINCH_BAN",
-																					"NO_PROFILE"
-																				]
-																			},
-																			"have": {
-																				"type": "number"
-																			},
-																			"need": {
-																				"type": "number"
-																			},
-																			"until": {
-																				"type": "string"
-																			}
-																		},
-																		"required": [
-																			"code"
-																		],
-																		"additionalProperties": false
-																	}
-																}
-															},
-															"required": [
-																"eligible",
-																"missing"
-															],
-															"additionalProperties": false
-														},
 														"entry": {
 															"anyOf": [
 																{
 																	"type": "object",
 																	"properties": {
-																		"confirmedAt": {
+																		"matchedAt": {
 																			"type": [
 																				"string",
 																				"null"
 																			]
 																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"rematched": {
-																			"type": "boolean"
-																		},
 																		"state": {
 																			"type": "string",
 																			"enum": [
-																				"joined",
-																				"confirmed",
-																				"dropped",
+																				"waiting",
 																				"matched",
-																				"grinch",
-																				"solo"
+																				"returned"
 																			]
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
-																		"confirmedAt",
-																		"likes",
-																		"rematched",
-																		"state",
-																		"wish"
+																		"matchedAt",
+																		"state"
 																	],
 																	"additionalProperties": false
 																},
@@ -138351,58 +134539,12 @@
 																				"string",
 																				"null"
 																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
 																		"avatar",
 																		"name",
-																		"profileHref",
-																		"likes",
-																		"wish"
+																		"profileHref"
 																	],
 																	"additionalProperties": false
 																},
@@ -138413,48 +134555,14 @@
 														},
 														"staff": {
 															"type": "boolean"
-														},
-														"threads": {
-															"type": "array",
-															"items": {
-																"type": "object",
-																"properties": {
-																	"closed": {
-																		"type": "boolean"
-																	},
-																	"counterpart": {
-																		"type": "string"
-																	},
-																	"id": {
-																		"type": "string"
-																	},
-																	"role": {
-																		"type": "string",
-																		"enum": [
-																			"santa",
-																			"recipient"
-																		]
-																	}
-																},
-																"required": [
-																	"closed",
-																	"counterpart",
-																	"id",
-																	"role"
-																],
-																"additionalProperties": false
-															}
 														}
 													},
 													"required": [
-														"banUntil",
-														"eligibility",
 														"entry",
 														"incoming",
 														"outgoing",
 														"recipient",
-														"staff",
-														"threads"
+														"staff"
 													],
 													"additionalProperties": false
 												},
@@ -138626,28 +134734,13 @@
 														"joinedCount": {
 															"type": "number"
 														},
-														"matched": {
-															"type": "boolean"
-														},
 														"minItemValueCents": {
 															"type": "number"
-														},
-														"relinked": {
-															"type": "boolean"
 														},
 														"schedule": {
 															"type": "object",
 															"properties": {
-																"confirmClosesAt": {
-																	"type": "string"
-																},
 																"deliverAt": {
-																	"type": "string"
-																},
-																"finalAt": {
-																	"type": "string"
-																},
-																"giftDeadlineAt": {
 																	"type": "string"
 																},
 																"opensAt": {
@@ -138661,10 +134754,7 @@
 																}
 															},
 															"required": [
-																"confirmClosesAt",
 																"deliverAt",
-																"finalAt",
-																"giftDeadlineAt",
 																"opensAt",
 																"signupClosesAt",
 																"signupOpensAt"
@@ -138675,10 +134765,7 @@
 															"type": "string",
 															"enum": [
 																"upcoming",
-																"signup",
-																"confirm",
-																"wrap",
-																"final",
+																"join",
 																"waiting",
 																"open",
 																"done",
@@ -138693,9 +134780,7 @@
 														"cancelReason",
 														"id",
 														"joinedCount",
-														"matched",
 														"minItemValueCents",
-														"relinked",
 														"schedule",
 														"stage",
 														"year"
@@ -138715,132 +134800,29 @@
 												{
 													"type": "object",
 													"properties": {
-														"banUntil": {
-															"type": [
-																"string",
-																"null"
-															]
-														},
-														"eligibility": {
-															"type": "object",
-															"properties": {
-																"eligible": {
-																	"type": "boolean"
-																},
-																"missing": {
-																	"type": "array",
-																	"items": {
-																		"type": "object",
-																		"properties": {
-																			"code": {
-																				"type": "string",
-																				"enum": [
-																					"LEVEL",
-																					"HOURS",
-																					"BANNED",
-																					"GRINCH_BAN",
-																					"NO_PROFILE"
-																				]
-																			},
-																			"have": {
-																				"type": "number"
-																			},
-																			"need": {
-																				"type": "number"
-																			},
-																			"until": {
-																				"type": "string"
-																			}
-																		},
-																		"required": [
-																			"code"
-																		],
-																		"additionalProperties": false
-																	}
-																}
-															},
-															"required": [
-																"eligible",
-																"missing"
-															],
-															"additionalProperties": false
-														},
 														"entry": {
 															"anyOf": [
 																{
 																	"type": "object",
 																	"properties": {
-																		"confirmedAt": {
+																		"matchedAt": {
 																			"type": [
 																				"string",
 																				"null"
 																			]
 																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"rematched": {
-																			"type": "boolean"
-																		},
 																		"state": {
 																			"type": "string",
 																			"enum": [
-																				"joined",
-																				"confirmed",
-																				"dropped",
+																				"waiting",
 																				"matched",
-																				"grinch",
-																				"solo"
+																				"returned"
 																			]
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
-																		"confirmedAt",
-																		"likes",
-																		"rematched",
-																		"state",
-																		"wish"
+																		"matchedAt",
+																		"state"
 																	],
 																	"additionalProperties": false
 																},
@@ -139112,58 +135094,12 @@
 																				"string",
 																				"null"
 																			]
-																		},
-																		"likes": {
-																			"type": "array",
-																			"items": {
-																				"type": "object",
-																				"properties": {
-																					"image": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"kind": {
-																						"type": "string",
-																						"enum": [
-																							"category",
-																							"item"
-																						]
-																					},
-																					"label": {
-																						"type": "string"
-																					},
-																					"quality": {
-																						"type": [
-																							"string",
-																							"null"
-																						]
-																					},
-																					"value": {
-																						"type": "string"
-																					}
-																				},
-																				"required": [
-																					"image",
-																					"kind",
-																					"label",
-																					"quality",
-																					"value"
-																				],
-																				"additionalProperties": false
-																			}
-																		},
-																		"wish": {
-																			"type": "string"
 																		}
 																	},
 																	"required": [
 																		"avatar",
 																		"name",
-																		"profileHref",
-																		"likes",
-																		"wish"
+																		"profileHref"
 																	],
 																	"additionalProperties": false
 																},
@@ -139174,48 +135110,14 @@
 														},
 														"staff": {
 															"type": "boolean"
-														},
-														"threads": {
-															"type": "array",
-															"items": {
-																"type": "object",
-																"properties": {
-																	"closed": {
-																		"type": "boolean"
-																	},
-																	"counterpart": {
-																		"type": "string"
-																	},
-																	"id": {
-																		"type": "string"
-																	},
-																	"role": {
-																		"type": "string",
-																		"enum": [
-																			"santa",
-																			"recipient"
-																		]
-																	}
-																},
-																"required": [
-																	"closed",
-																	"counterpart",
-																	"id",
-																	"role"
-																],
-																"additionalProperties": false
-															}
 														}
 													},
 													"required": [
-														"banUntil",
-														"eligibility",
 														"entry",
 														"incoming",
 														"outgoing",
 														"recipient",
-														"staff",
-														"threads"
+														"staff"
 													],
 													"additionalProperties": false
 												},
@@ -139272,558 +135174,6 @@
 					"secret-santa"
 				],
 				"summary": "Secret Santa: the event and your side of it"
-			}
-		},
-		"/api/secret-santa/threads/{id}/messages": {
-			"get": {
-				"operationId": "get_api_secret_santa_threads_id_messages",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"closed": {
-											"type": "boolean"
-										},
-										"counterpart": {
-											"type": "string"
-										},
-										"id": {
-											"type": "string"
-										},
-										"role": {
-											"type": "string",
-											"enum": [
-												"santa",
-												"recipient"
-											]
-										},
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"createdAt": {
-														"type": "string"
-													},
-													"from": {
-														"type": "string",
-														"enum": [
-															"santa",
-															"recipient"
-														]
-													},
-													"id": {
-														"type": "string"
-													},
-													"mine": {
-														"type": "boolean"
-													},
-													"text": {
-														"type": "string"
-													}
-												},
-												"required": [
-													"createdAt",
-													"from",
-													"id",
-													"mine",
-													"text"
-												],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": [
-										"closed",
-										"counterpart",
-										"id",
-										"role",
-										"items"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`THREAD_NOT_FOUND`",
-						"x-error-codes": [
-							"THREAD_NOT_FOUND"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Messages of a Secret Santa chat you are in",
-				"parameters": [
-					{
-						"in": "path",
-						"name": "id",
-						"required": true,
-						"schema": {
-							"type": "string",
-							"pattern": "^[a-f0-9]{24}$"
-						}
-					},
-					{
-						"in": "query",
-						"name": "after",
-						"required": false,
-						"schema": {
-							"type": "string",
-							"pattern": "^[a-f0-9]{24}$"
-						}
-					}
-				],
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "user"
-			},
-			"post": {
-				"operationId": "post_api_secret_santa_threads_id_messages",
-				"responses": {
-					"201": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"message": {
-											"type": "object",
-											"properties": {
-												"createdAt": {
-													"type": "string"
-												},
-												"from": {
-													"type": "string",
-													"enum": [
-														"santa",
-														"recipient"
-													]
-												},
-												"id": {
-													"type": "string"
-												},
-												"mine": {
-													"type": "boolean"
-												},
-												"text": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"createdAt",
-												"from",
-												"id",
-												"mine",
-												"text"
-											],
-											"additionalProperties": false
-										}
-									},
-									"required": [
-										"message"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`THREAD_NOT_FOUND`",
-						"x-error-codes": [
-							"THREAD_NOT_FOUND"
-						]
-					},
-					"409": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`THREAD_CLOSED`",
-						"x-error-codes": [
-							"THREAD_CLOSED"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Send a message in a Secret Santa chat",
-				"parameters": [
-					{
-						"in": "path",
-						"name": "id",
-						"required": true,
-						"schema": {
-							"type": "string",
-							"pattern": "^[a-f0-9]{24}$"
-						}
-					},
-					{
-						"description": "UUID identifying one logical attempt; replays return the stored response.",
-						"in": "header",
-						"name": "Idempotency-Key",
-						"required": true,
-						"schema": {
-							"format": "uuid",
-							"type": "string"
-						}
-					}
-				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"text": {
-										"type": "string",
-										"minLength": 1,
-										"maxLength": 500
-									}
-								},
-								"required": [
-									"text"
-								]
-							}
-						}
-					},
-					"required": true
-				},
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "user"
-			}
-		},
-		"/api/secret-santa/threads/{id}/report": {
-			"post": {
-				"operationId": "post_api_secret_santa_threads_id_report",
-				"responses": {
-					"201": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"number": {
-											"type": "number"
-										}
-									},
-									"required": [
-										"number"
-									],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"404": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`THREAD_NOT_FOUND`",
-						"x-error-codes": [
-							"THREAD_NOT_FOUND"
-						]
-					},
-					"409": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "`ALREADY_REPORTED`",
-						"x-error-codes": [
-							"ALREADY_REPORTED"
-						]
-					},
-					"default": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"properties": {
-										"error": {
-											"properties": {
-												"code": {
-													"type": "string"
-												},
-												"details": {},
-												"message": {
-													"type": "string"
-												}
-											},
-											"required": [
-												"code",
-												"message"
-											],
-											"type": "object"
-										}
-									},
-									"required": [
-										"error"
-									],
-									"type": "object"
-								}
-							}
-						},
-						"description": "Error (`{ error: { code, message, details? } }`)"
-					}
-				},
-				"tags": [
-					"secret-santa"
-				],
-				"summary": "Report a Secret Santa chat to staff",
-				"parameters": [
-					{
-						"in": "path",
-						"name": "id",
-						"required": true,
-						"schema": {
-							"type": "string",
-							"pattern": "^[a-f0-9]{24}$"
-						}
-					},
-					{
-						"description": "UUID identifying one logical attempt; replays return the stored response.",
-						"in": "header",
-						"name": "Idempotency-Key",
-						"required": true,
-						"schema": {
-							"format": "uuid",
-							"type": "string"
-						}
-					}
-				],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"reason": {
-										"type": "string",
-										"minLength": 3,
-										"maxLength": 1000
-									}
-								},
-								"required": [
-									"reason"
-								]
-							}
-						}
-					},
-					"required": true
-				},
-				"security": [
-					{
-						"session": []
-					}
-				],
-				"x-required-role": "user"
 			}
 		},
 		"/api/servers": {

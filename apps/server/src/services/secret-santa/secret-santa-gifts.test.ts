@@ -1,5 +1,5 @@
-// Secret Santa gifts: what may be wrapped, and that wrapping, changing and
-// unwrapping never copy or lose an item (also under concurrent requests and
+// Secret Santa gifts: putting one in is how a player joins. What may go in,
+// when, and that wrapping, changing and taking back never copy or lose an item (also under concurrent requests and
 // against a market listing of the same copy).
 import { beforeEach, describe, expect, test } from "bun:test";
 
@@ -14,21 +14,23 @@ import {
 import { createListing } from "../market/listings";
 import type { SantaActor } from "./common";
 import { giftValues, listGiftable, loadGiftDefs } from "./gift-rules";
+import { matchWaiting } from "./matching";
 import { unwrapGift, wrapGift } from "./parcels";
 import {
 	census,
 	codeOf,
 	dec,
+	entryOf,
 	give,
 	inOrder,
 	inventoryOf,
 	makeItem,
-	makePlayer,
-	matchedEvent,
+	openEvent,
 	setupSantaDb,
 	TEST_MIN_CENTS,
 	upTo,
 	wipe,
+	wrapOne,
 } from "./test-helpers";
 
 setupSantaDb();
@@ -46,7 +48,7 @@ const liveParcels = () => SecretSantaParcelModel.find({ live: true }).lean();
 
 describe("gift validation", () => {
 	test("each item must be worth more than the minimum; 1 to 5 items", async () => {
-		const { players } = await matchedEvent(3);
+		const { players } = await openEvent(3);
 		const [santa] = players as [SantaActor];
 		const atMinimum = await makeItem({ price: TEST_MIN_CENTS });
 		const above = await makeItem({ price: TEST_MIN_CENTS + 1 });
@@ -73,7 +75,7 @@ describe("gift validation", () => {
 	});
 
 	test("ownership, favourites and currency stand-ins", async () => {
-		const { players } = await matchedEvent(3);
+		const { players } = await openEvent(3);
 		const [santa, other] = players as [SantaActor, SantaActor];
 		const trail = await makeItem({ price: 2000 });
 		const [theirs] = await give(other, trail);
@@ -115,7 +117,7 @@ describe("gift validation", () => {
 	});
 
 	test("the gift builder lists only copies that qualify", async () => {
-		const { event, players } = await matchedEvent(3);
+		const { event, players } = await openEvent(3);
 		const [santa] = players as [SantaActor];
 		const good = await give(santa, await makeItem({ price: 900 }), 2);
 		await give(santa, await makeItem({ price: 400 }));
@@ -131,30 +133,48 @@ describe("gift validation", () => {
 		expect(page.items[0]?.valueCents).toBe(900);
 	});
 
-	test("only a matched player, only while gift submissions are open", async () => {
-		const { players } = await matchedEvent(3);
-		const [santa] = players as [SantaActor];
-		const outsider = await makePlayer();
+	test("anyone joins while joining is open; a matched gift can be swapped, not taken back", async () => {
+		const { event, players } = await openEvent(2);
+		const [ann, bob] = players as [SantaActor, SantaActor];
 		const item = await makeItem();
-		const [mine] = await give(santa, item);
-		const [theirs] = await give(outsider, item);
-		expect(await codeOf(() => wrap(outsider, [theirs as string]))).toBe(
-			"NOT_MATCHED"
-		);
-		expect(await codeOf(() => wrap(santa, [mine as string], dec(21)))).toBe(
+		const [early] = await give(ann, item);
+		// Not before joining opens on 1 Dec, not from the last match on.
+		expect(await codeOf(() => wrap(ann, [early as string], dec(0, 23)))).toBe(
 			"GIFT_CLOSED"
 		);
-		expect(await codeOf(() => unwrapGift(santa, NOW))).toBe("NO_GIFT");
+		expect(await codeOf(() => wrap(ann, [early as string], dec(24, 23)))).toBe(
+			"GIFT_CLOSED"
+		);
+		expect(await entryOf(ann)).toBeNull();
+		// The gift is the entry: no sign-up, no level or play time needed.
+		expect(await codeOf(() => wrap(ann, [early as string]))).toBe("OK");
+		expect((await entryOf(ann))?.state).toBe("waiting");
+		// Waiting: the gift can be taken back, and the entry goes with it.
+		await unwrapGift(ann, NOW);
+		expect(await entryOf(ann)).toBeNull();
+		expect(await codeOf(() => unwrapGift(ann, NOW))).toBe("NO_GIFT");
+		await wrapOne(ann, 1, NOW);
+		await wrapOne(bob, 1, NOW);
+		expect(await matchWaiting(event._id, NOW)).toBe(2);
+		expect(await codeOf(() => unwrapGift(ann, NOW))).toBe("GIFT_MATCHED");
+		// A swap keeps the recipient, until the last minute before the close.
+		const [swap] = await give(ann, item);
 		expect(
-			await codeOf(() => wrap(santa, [mine as string], dec(20, 23, 59)))
+			await codeOf(() => wrap(ann, [swap as string], dec(24, 22, 59)))
 		).toBe("OK");
-		expect(await codeOf(() => unwrapGift(santa, dec(21)))).toBe("GIFT_CLOSED");
+		const [parcel] = await SecretSantaParcelModel.find({
+			live: true,
+			santaId: ann.userId,
+		}).lean();
+		expect(String(parcel?.recipientId)).toBe(bob.userId);
+		// early, the two first gifts and the swap: nothing made, nothing lost.
+		expect((await census()).size).toBe(4);
 	});
 });
 
 describe("item conservation", () => {
 	test("wrap moves the rows into one parcel; unwrap brings the same rows back", async () => {
-		const { players } = await matchedEvent(3);
+		const { players } = await openEvent(3);
 		const [santa] = players as [SantaActor];
 		const item = await makeItem();
 		const rows = await give(santa, item, 3);
@@ -184,7 +204,7 @@ describe("item conservation", () => {
 	});
 
 	test("random wrap, change and unwrap sequences never change the item count", async () => {
-		const { players } = await matchedEvent(5);
+		const { players } = await openEvent(5);
 		const item = await makeItem();
 		await inOrder(players, (player) => give(player, item, 7));
 		const total = (await census()).size;
@@ -232,7 +252,7 @@ describe("item conservation", () => {
 	});
 
 	test("concurrent wraps of the same copies: one parcel, nothing copied", async () => {
-		const { players } = await matchedEvent(3);
+		const { players } = await openEvent(3);
 		const [santa] = players as [SantaActor];
 		const rows = await give(santa, await makeItem(), 4);
 		const results = await Promise.allSettled([
@@ -251,7 +271,7 @@ describe("item conservation", () => {
 	});
 
 	test("a wrap racing a market listing of the same copy: exactly one wins", async () => {
-		const { players } = await matchedEvent(3);
+		const { players } = await openEvent(3);
 		const [santa] = players as [SantaActor];
 		const item = await makeItem({ price: 2000 });
 		await inOrder(upTo(6), async () => {
@@ -286,7 +306,7 @@ describe("item conservation", () => {
 	});
 
 	test("a double unwrap returns the items once", async () => {
-		const { players } = await matchedEvent(3);
+		const { players } = await openEvent(3);
 		const [santa] = players as [SantaActor];
 		const rows = await give(santa, await makeItem(), 2);
 		await wrap(santa, rows);

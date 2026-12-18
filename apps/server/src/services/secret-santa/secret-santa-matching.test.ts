@@ -1,140 +1,268 @@
-// Secret Santa: the match job (single cycle, idempotent, under 3 cancels).
+// Secret Santa: rolling matching (pairs never change), the last match when
+// joining closes, and reopening an event cancelled under the old rules.
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import { defaultSantaSchedule } from "@hype/contracts/secret-santa";
 import {
+	mongoose,
 	NotificationModel,
-	SecretSantaBanModel,
 	SecretSantaEntryModel,
-	SecretSantaThreadModel,
+	SecretSantaEventModel,
+	SecretSantaParcelModel,
 } from "@hype/db";
 
 import type { SantaActor } from "./common";
-import { confirmEntry, saveEntry } from "./entries";
-import { buildCycle, cyclePairs, runMatch } from "./matching";
+import { finalMatch, matchWaiting } from "./matching";
+import { reviveLegacyEvent } from "./revive";
 import { stageOf } from "./schedule";
 import {
+	census,
 	dec,
-	GOOD_SCORE,
+	entryOf,
 	inOrder,
+	inventoryOf,
 	loadEvent,
-	makeEvent,
-	makePlayer,
+	openEvent,
+	recipients,
 	setupSantaDb,
 	upTo,
 	wipe,
+	wrapOne,
 } from "./test-helpers";
 
 setupSantaDb();
 beforeEach(wipe);
 
-describe("matching", () => {
-	async function signedUp(confirmed: number, unconfirmed: number) {
-		const event = await makeEvent();
-		const players: SantaActor[] = [];
-		await inOrder(upTo(confirmed + unconfirmed), async (i) => {
-			const player = await makePlayer();
-			await saveEntry(player, GOOD_SCORE, { likes: [], wish: "" }, dec(3));
-			if (i < confirmed) {
-				await confirmEntry(player, dec(11, 5));
-			}
-			players.push(player);
-		});
-		return { event, players };
+/** Every matched player gives once and receives once, never to themselves. */
+async function expectCycles(count: number): Promise<Map<string, string>> {
+	const next = await recipients();
+	expect(next.size).toBe(count);
+	expect(new Set(next.values()).size).toBe(count);
+	const santaOf = new Map([...next].map(([santa, to]) => [to, santa]));
+	for (const [santa, recipient] of next) {
+		expect(recipient).not.toBe(santa);
+		expect(next.has(recipient)).toBe(true);
 	}
+	const entries = await SecretSantaEntryModel.find({ state: "matched" }).lean();
+	for (const entry of entries) {
+		expect(String(entry.santaId)).toBe(
+			santaOf.get(String(entry.userId)) as string
+		);
+	}
+	return next;
+}
 
-	test("confirmed players form one cycle; the unconfirmed are dropped without penalty", async () => {
-		const { event, players } = await signedUp(6, 2);
-		expect(await runMatch(event._id, dec(11, 23, 59))).toEqual({
-			status: "skipped",
-		});
-		expect(await runMatch(event._id, dec(12))).toEqual({
-			dropped: 2,
-			players: 6,
-			status: "matched",
-		});
-		const entries = await SecretSantaEntryModel.find({
-			state: "matched",
+describe("rolling matching", () => {
+	test("one waiting giver waits; the second makes a pair; pairs never change", async () => {
+		const { event, players } = await openEvent(5);
+		const [a, b, c, d, e] = players as [
+			SantaActor,
+			SantaActor,
+			SantaActor,
+			SantaActor,
+			SantaActor,
+		];
+		await wrapOne(a);
+		expect(await matchWaiting(event._id, dec(5))).toBe(0);
+		expect((await entryOf(a))?.state).toBe("waiting");
+		await wrapOne(b);
+		expect(await matchWaiting(event._id, dec(5, 1))).toBe(2);
+		const first = await expectCycles(2);
+		expect(first.get(a.userId)).toBe(b.userId);
+		expect(first.get(b.userId)).toBe(a.userId);
+		const parcel = await SecretSantaParcelModel.findOne({
+			santaId: a.userId,
 		}).lean();
-		expect(entries).toHaveLength(6);
-		const next = new Map(
-			entries.map((e) => [String(e.userId), String(e.recipientId)])
-		);
-		const santa = new Map(
-			entries.map((e) => [String(e.userId), String(e.santaId)])
-		);
-		let at = String(entries[0]?.userId);
-		const seen = new Set<string>();
-		while (!seen.has(at)) {
-			seen.add(at);
-			expect(next.get(at)).not.toBe(at);
-			expect(santa.get(next.get(at) as string)).toBe(at);
-			at = next.get(at) as string;
-		}
-		expect(seen.size).toBe(6);
-		expect(
-			await SecretSantaEntryModel.countDocuments({ state: "dropped" })
-		).toBe(2);
-		expect(await SecretSantaBanModel.countDocuments({})).toBe(0);
-		expect(await SecretSantaThreadModel.countDocuments({})).toBe(6);
-		expect(
-			await NotificationModel.countDocuments({ type: "santa.matched" })
-		).toBe(6);
-		// The stored seed replays the draw.
-		const stored = await loadEvent();
-		const order = buildCycle(
-			players.slice(0, 6).map((p) => p.userId),
-			stored.seed as string,
-			2026
-		);
-		expect(
-			cyclePairs(order).every((p) => next.get(p.santa) === p.recipient)
-		).toBe(true);
-	});
-
-	test("running the match job again changes nothing", async () => {
-		const { event } = await signedUp(5, 0);
-		await runMatch(event._id, dec(12));
-		const before = await SecretSantaEntryModel.find({}).sort({ _id: 1 }).lean();
-		const { seed } = await loadEvent();
-		expect(await runMatch(event._id, dec(12, 0, 1))).toEqual({
-			status: "skipped",
-		});
-		expect(await runMatch(event._id, dec(15))).toEqual({ status: "skipped" });
-		expect(
-			await SecretSantaEntryModel.find({}).sort({ _id: 1 }).lean()
-		).toEqual(before);
-		expect((await loadEvent()).seed).toBe(seed);
-		expect(await SecretSantaThreadModel.countDocuments({})).toBe(5);
+		expect(String(parcel?.recipientId)).toBe(b.userId);
+		await inOrder([c, d, e], (p) => wrapOne(p, 1, dec(6)));
+		expect(await matchWaiting(event._id, dec(6, 1))).toBe(3);
+		const second = await expectCycles(5);
+		expect(second.get(a.userId)).toBe(b.userId);
+		expect(second.get(b.userId)).toBe(a.userId);
 		expect(
 			await NotificationModel.countDocuments({ type: "santa.matched" })
 		).toBe(5);
+		// Nothing left to do: running again changes nothing.
+		expect(await matchWaiting(event._id, dec(6, 2))).toBe(0);
+		expect(await recipients()).toEqual(second);
 	});
 
-	test("two match jobs at once match once", async () => {
-		const { event } = await signedUp(4, 0);
-		const results = await Promise.all([
-			runMatch(event._id, dec(12)),
-			runMatch(event._id, dec(12)),
-		]);
-		expect(results.map((r) => r.status).sort()).toEqual(["matched", "skipped"]);
-		expect(await SecretSantaThreadModel.countDocuments({})).toBe(4);
+	test("concurrent runs match each giver once", async () => {
+		const { event, players } = await openEvent(8);
+		await inOrder(players, (p) => wrapOne(p));
+		const runs = await Promise.allSettled(
+			upTo(4).map(() => matchWaiting(event._id, dec(5, 1)))
+		);
+		let matched = 0;
+		for (const run of runs) {
+			matched += run.status === "fulfilled" ? run.value : 0;
+		}
+		expect(matched).toBe(8);
+		await expectCycles(8);
+		expect(
+			await NotificationModel.countDocuments({ type: "santa.matched" })
+		).toBe(8);
+		expect((await census()).size).toBe(8);
 	});
 
-	test("fewer than 3 confirmed: the event is cancelled with a notice", async () => {
-		const { event } = await signedUp(2, 3);
-		expect(await runMatch(event._id, dec(12))).toEqual({
-			confirmed: 2,
-			status: "cancelled",
+	test("nothing is matched before joining opens or after it closes", async () => {
+		const { event, players } = await openEvent(2);
+		await inOrder(players, (p) => wrapOne(p));
+		expect(await matchWaiting(event._id, dec(24, 23))).toBe(0);
+		const early = new Date(Date.UTC(2026, 10, 30, 23, 59));
+		expect(await matchWaiting(event._id, early)).toBe(0);
+		expect((await recipients()).size).toBe(0);
+	});
+});
+
+describe("the last match", () => {
+	test("waits for the close, then pairs whoever is still waiting", async () => {
+		const { event, players } = await openEvent(3);
+		await inOrder(players, (p) => wrapOne(p));
+		expect(await finalMatch(event._id, dec(24, 22, 59))).toBeNull();
+		expect(await finalMatch(event._id, dec(24, 23))).toEqual({
+			inserted: 0,
+			matched: 3,
+			returned: 0,
 		});
+		await expectCycles(3);
 		const stored = await loadEvent();
-		expect(stored.status).toBe("cancelled");
-		expect(stored.cancelReason).toBe("Fewer than 3 players confirmed.");
-		expect(stageOf(stored, dec(13))).toBe("cancelled");
+		expect(stored.finalizedAt).toEqual(dec(24, 23));
+		expect(stageOf(stored, dec(24, 23, 30))).toBe("waiting");
+		// Again: nothing changes and the first close time stays.
+		expect(await finalMatch(event._id, dec(24, 23, 1))).toEqual({
+			inserted: 0,
+			matched: 0,
+			returned: 0,
+		});
+		expect((await loadEvent()).finalizedAt).toEqual(dec(24, 23));
+	});
+
+	test("a lone giver is slotted into an existing cycle", async () => {
+		const { event, players } = await openEvent(4);
+		const [a, b, c, late] = players as [
+			SantaActor,
+			SantaActor,
+			SantaActor,
+			SantaActor,
+		];
+		await inOrder([a, b, c], (p) => wrapOne(p));
+		expect(await matchWaiting(event._id, dec(5))).toBe(3);
+		const before = await recipients();
+		await wrapOne(late, 1, dec(24, 22));
+		expect(await finalMatch(event._id, dec(24, 23))).toEqual({
+			inserted: 1,
+			matched: 0,
+			returned: 0,
+		});
+		const after = await expectCycles(4);
+		// Exactly one link changed: A -> B became A -> late -> B.
+		const changed = [...before].filter(
+			([santa, recipient]) => after.get(santa) !== recipient
+		);
+		expect(changed).toHaveLength(1);
+		const [giver, oldRecipient] = changed[0] as [string, string];
+		expect(after.get(giver)).toBe(late.userId);
+		expect(after.get(late.userId)).toBe(oldRecipient);
+		const parcel = await SecretSantaParcelModel.findOne({
+			live: true,
+			santaId: giver,
+		}).lean();
+		expect(String(parcel?.recipientId)).toBe(late.userId);
+		const lateParcel = await SecretSantaParcelModel.findOne({
+			live: true,
+			santaId: late.userId,
+		}).lean();
+		expect(String(lateParcel?.recipientId)).toBe(oldRecipient);
+	});
+
+	test("a lone giver with no cycle gets the gift back", async () => {
+		const { event, players } = await openEvent(1);
+		const [solo] = players as [SantaActor];
+		const rows = await wrapOne(solo);
+		expect(await inventoryOf(solo)).toEqual([]);
+		expect(await finalMatch(event._id, dec(24, 23))).toEqual({
+			inserted: 0,
+			matched: 0,
+			returned: 1,
+		});
+		expect(await inventoryOf(solo)).toEqual([...rows].sort());
+		expect((await entryOf(solo))?.state).toBe("returned");
 		expect(
-			await NotificationModel.countDocuments({ type: "santa.cancelled" })
-		).toBe(2);
-		expect(
-			await SecretSantaEntryModel.countDocuments({ state: "matched" })
+			await SecretSantaParcelModel.countDocuments({ state: "wrapped" })
 		).toBe(0);
+		expect(await NotificationModel.countDocuments({ type: "santa.solo" })).toBe(
+			1
+		);
+	});
+});
+
+describe("reopening an event cancelled under the old rules", () => {
+	const legacy = (extra: Record<string, unknown> = {}) => ({
+		_id: new mongoose.Types.ObjectId(),
+		cancelledAt: dec(12),
+		cancelReason: "Fewer than 3 players confirmed.",
+		confirmClosesAt: dec(12),
+		createdAt: dec(1),
+		deliverAt: dec(31),
+		giftDeadlineAt: dec(21),
+		minItemValueCents: 27_000,
+		opensAt: dec(25),
+		signupClosesAt: dec(11),
+		signupOpensAt: dec(1),
+		status: "cancelled",
+		updatedAt: dec(12),
+		year: 2026,
+		...extra,
+	});
+
+	test("goes back to open on the new schedule; old sign-ups are cleared and told", async () => {
+		const event = legacy();
+		await SecretSantaEventModel.collection.insertOne(event);
+		await SecretSantaEntryModel.collection.insertMany(
+			upTo(2).map((i) => ({
+				eventId: event._id,
+				state: "signed_up",
+				steamId: `7656119800000000${i}`,
+				userId: new mongoose.Types.ObjectId(),
+			}))
+		);
+		expect(await reviveLegacyEvent(dec(18))).toEqual({
+			cleared: 2,
+			returned: 0,
+			year: 2026,
+		});
+		const raw = await SecretSantaEventModel.collection.findOne({
+			_id: event._id,
+		});
+		const schedule = defaultSantaSchedule(2026);
+		expect(raw?.status).toBe("active");
+		expect(raw?.signupClosesAt).toEqual(new Date(schedule.signupClosesAt));
+		expect(raw?.deliverAt).toEqual(new Date(schedule.deliverAt));
+		expect(raw?.minItemValueCents).toBe(27_000);
+		for (const gone of ["cancelReason", "confirmClosesAt", "giftDeadlineAt"]) {
+			expect(Boolean(raw && gone in raw)).toBe(false);
+		}
+		expect(await SecretSantaEntryModel.countDocuments({})).toBe(0);
+		expect(
+			await NotificationModel.countDocuments({ type: "santa.reopened" })
+		).toBe(2);
+		expect(stageOf(await loadEvent(), dec(18))).toBe("join");
+		// Only once.
+		expect(await reviveLegacyEvent(dec(18, 1))).toBeNull();
+	});
+
+	test("an event staff cancelled is left alone, and nothing happens after the close", async () => {
+		await SecretSantaEventModel.collection.insertOne(
+			legacy({
+				cancelledById: new mongoose.Types.ObjectId(),
+				cancelReason: "Staff call",
+			})
+		);
+		expect(await reviveLegacyEvent(dec(18))).toBeNull();
+		await wipe();
+		await SecretSantaEventModel.collection.insertOne(legacy());
+		expect(await reviveLegacyEvent(dec(24, 23))).toBeNull();
+		expect((await loadEvent()).status).toBe("cancelled");
 	});
 });

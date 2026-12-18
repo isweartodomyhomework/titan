@@ -1,22 +1,19 @@
-// Secret Santa after the re-link: the change window for re-matched givers,
-// opening (once), auto-delivery of unopened parcels, and cancelling (every
-// wrapped parcel returns to its giver).
+// Secret Santa after the last match: opening (once), auto-delivery of
+// unopened parcels, and cancelling (every wrapped parcel returns to its giver).
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	InventoryItemModel,
 	ItemHistoryModel,
 	NotificationModel,
-	SecretSantaBanModel,
 	SecretSantaParcelModel,
-	SecretSantaThreadModel,
 } from "@hype/db";
 
 import { cancelEvent } from "./cancel";
 import type { SantaActor } from "./common";
-import { runDeadline } from "./deadline";
 import { autoDeliver, openParcel } from "./delivery";
-import { unwrapGift, wrapGift } from "./parcels";
+import { finalMatch } from "./matching";
+import { wrapGift } from "./parcels";
 import {
 	census,
 	codeOf,
@@ -28,6 +25,7 @@ import {
 	loadEvent,
 	makeItem,
 	matchedEvent,
+	openEvent,
 	setupSantaDb,
 	wipe,
 	wrapOne,
@@ -36,78 +34,17 @@ import {
 setupSantaDb();
 beforeEach(wipe);
 
-describe("after the re-link", () => {
-	test("a re-matched giver may change the gift until the final time, nobody may take one back", async () => {
-		const { event, players } = await matchedEvent(4);
-		const [a, b, c, d] = (await inCycleOrder(players)) as [
-			SantaActor,
-			SantaActor,
-			SantaActor,
-			SantaActor,
-		];
-		await inOrder([a, c, d], (p) => wrapOne(p));
-		const spare = await give(a, await makeItem(), 2);
-		const spareC = await give(c, await makeItem());
-		// Between the deadline and the job nobody can change anything.
-		expect(
-			await codeOf(() =>
-				wrapGift(a, { card: "", items: spare, paper: "kraft" }, dec(21, 0, 1))
-			)
-		).toBe("GIFT_CLOSED");
-		await runDeadline(event._id, dec(21, 0, 2));
-		const total = (await census()).size;
-		// a now gives to c (b gave nothing): a may change, not unwrap.
-		expect(await codeOf(() => unwrapGift(a, dec(21, 1)))).toBe("GIFT_CLOSED");
-		expect(
-			await codeOf(() =>
-				wrapGift(a, { card: "For you", items: spare, paper: "frost" }, dec(22))
-			)
-		).toBe("OK");
-		const parcel = await SecretSantaParcelModel.findOne({
-			live: true,
-			santaId: a.userId,
-		}).lean();
-		expect(String(parcel?.recipientId)).toBe(c.userId);
-		expect(parcel?.items).toHaveLength(2);
-		expect((await census()).size).toBe(total);
-		// c kept its recipient: its gift is final. b is out.
-		expect(
-			await codeOf(() =>
-				wrapGift(c, { card: "", items: spareC, paper: "kraft" }, dec(22))
-			)
-		).toBe("GIFT_CLOSED");
-		expect(
-			await codeOf(() =>
-				wrapGift(b, { card: "", items: [], paper: "kraft" }, dec(22))
-			)
-		).toBe("GIFT_SIZE");
-		const late = await give(b, await makeItem());
-		expect(
-			await codeOf(() =>
-				wrapGift(b, { card: "", items: late, paper: "kraft" }, dec(22))
-			)
-		).toBe("NOT_MATCHED");
-		// After the final time nothing changes any more.
-		const again = await give(a, await makeItem());
-		expect(
-			await codeOf(() =>
-				wrapGift(a, { card: "", items: again, paper: "kraft" }, dec(23))
-			)
-		).toBe("GIFT_CLOSED");
-		expect(await inventoryOf(d)).toEqual([]);
-	});
-
+describe("opening day", () => {
 	test("opening: not before opening day, once, items land with the recipient", async () => {
 		const { event, players } = await matchedEvent(3);
 		const [a, b] = (await inCycleOrder(players)) as [SantaActor, SantaActor];
-		await inOrder(players, (p) => wrapOne(p, 2));
 		const parcel = await SecretSantaParcelModel.findOne({
 			santaId: a.userId,
 		}).lean();
 		const ids = parcel?.items.map((i) => String(i.inventoryItemId)).sort();
-		// The deadline job has not run: nothing opens, even on opening day.
+		// The last match has not run: nothing opens, even on opening day.
 		expect(await codeOf(() => openParcel(b, dec(25)))).toBe("NOT_OPEN_YET");
-		await runDeadline(event._id, dec(21));
+		await finalMatch(event._id, dec(24, 23));
 		expect(await codeOf(() => openParcel(b, dec(24, 23, 59)))).toBe(
 			"NOT_OPEN_YET"
 		);
@@ -126,27 +63,23 @@ describe("after the re-link", () => {
 		expect(
 			await NotificationModel.countDocuments({ type: "santa.gift_opened" })
 		).toBe(1);
-		expect((await census()).size).toBe(6);
+		expect((await census()).size).toBe(3);
 	});
 
 	test("a wrapped copy keeps its serial and level; its history shows the hold and the gift", async () => {
 		const { event, players } = await matchedEvent(3);
-		const [a, b, c] = (await inCycleOrder(players)) as [
-			SantaActor,
-			SantaActor,
-			SantaActor,
-		];
+		const [a, b] = (await inCycleOrder(players)) as [SantaActor, SantaActor];
 		const [row] = await give(a, await makeItem(), 1, {
 			level: 7,
 			serial: 990_001,
 		});
+		// A swap before the close: the new copy goes to the same recipient.
 		await wrapGift(
 			a,
 			{ card: "", items: [row as string], paper: "kraft" },
 			dec(15)
 		);
-		await inOrder([b, c], (p) => wrapOne(p));
-		await runDeadline(event._id, dec(21));
+		await finalMatch(event._id, dec(24, 23));
 		await openParcel(b, dec(25));
 		const copy = await InventoryItemModel.findById(row).lean();
 		expect(String(copy?.userId)).toBe(b.userId);
@@ -162,8 +95,7 @@ describe("after the re-link", () => {
 
 	test("unopened parcels are delivered after the open window, once", async () => {
 		const { event, players } = await matchedEvent(3);
-		await inOrder(players, (p) => wrapOne(p));
-		await runDeadline(event._id, dec(21));
+		await finalMatch(event._id, dec(24, 23));
 		const [first] = players as [SantaActor];
 		await openParcel(first, dec(25));
 		const before = new Date(Date.UTC(2027, 0, 23, 23, 59));
@@ -196,7 +128,7 @@ describe("after the re-link", () => {
 
 describe("cancel", () => {
 	test("every wrapped parcel returns to its giver; nothing can be wrapped afterwards", async () => {
-		const { event, players } = await matchedEvent(4);
+		const { event, players } = await openEvent(3);
 		const [a, b, c] = players as [SantaActor, SantaActor, SantaActor];
 		const rowsA = await wrapOne(a, 3);
 		const rowsB = await wrapOne(b, 1);
@@ -213,8 +145,8 @@ describe("cancel", () => {
 			await SecretSantaParcelModel.countDocuments({ state: "wrapped" })
 		).toBe(0);
 		expect(
-			await SecretSantaThreadModel.countDocuments({ closedAt: null })
-		).toBe(0);
+			await NotificationModel.countDocuments({ type: "santa.cancelled" })
+		).toBe(2);
 		expect(
 			await codeOf(() =>
 				wrapGift(c, { card: "", items: spare, paper: "kraft" }, dec(16, 1))
@@ -224,16 +156,12 @@ describe("cancel", () => {
 			cancelled: false,
 			returned: 0,
 		});
-		expect(await SecretSantaBanModel.countDocuments({})).toBe(0);
-		expect(await runDeadline(event._id, dec(21))).toEqual({
-			status: "skipped",
-		});
+		expect(await finalMatch(event._id, dec(24, 23))).toBeNull();
 	});
 
 	test("not once parcels can be opened", async () => {
-		const { event, players } = await matchedEvent(3);
-		await inOrder(players, (p) => wrapOne(p));
-		await runDeadline(event._id, dec(21));
+		const { event } = await matchedEvent(3);
+		await finalMatch(event._id, dec(24, 23));
 		expect(await cancelEvent(event._id, "Too late", dec(25))).toEqual({
 			cancelled: false,
 			returned: 0,

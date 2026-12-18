@@ -1,8 +1,5 @@
 import {
-	SANTA_BAN_YEARS,
 	SANTA_GIFT_MAX_ITEMS,
-	SANTA_MIN_LEVEL,
-	SANTA_MIN_PLAY_HOURS,
 	SANTA_OPEN_DAYS,
 	type SantaEventView,
 } from "@hype/contracts/secret-santa";
@@ -17,9 +14,7 @@ import { utcStamp } from "./format";
 
 /** Small drawn marks, one per part (ink on the page, no icon set). */
 const GLYPHS = {
-	chat: "M8 12 H40 V32 H22 L14 40 V32 H8 Z M16 20 H32 M16 26 H26",
 	gift: "M8 20 H40 V40 H8 Z M6 14 H42 V20 H6 Z M24 14 V40 M24 14 C18 4 10 8 16 14 M24 14 C30 4 38 8 32 14",
-	grinch: "M24 6 L42 38 H6 Z M24 18 V28 M24 33 V34",
 	swap: "M10 18 H36 L30 12 M38 30 H12 L18 36",
 	tag: "M6 24 L18 10 H42 V38 H18 Z M19 24 A2 2 0 1 0 19 24.1",
 	time: "M24 6 A18 18 0 1 0 24 42 A18 18 0 1 0 24 6 M24 14 V24 L32 29",
@@ -69,28 +64,12 @@ function Part({
 }
 
 /**
- * The page explains itself in six parts: what it is, the timeline with the
- * real dates in UTC, the gift rules, secrecy and chat, re-matching, grinches.
+ * The page explains itself in four parts: what it is, the gift rules,
+ * matching and secrecy, opening day. Times are the real ones, in UTC.
  */
 export function HowItWorks({ event }: { event: SantaEventView }) {
 	const s = event.schedule;
 	const minimum = formatCredits(event.minItemValueCents);
-	const timeline: [string, string][] = [
-		[utcStamp(s.signupClosesAt), "Sign-ups close."],
-		[
-			utcStamp(s.confirmClosesAt),
-			"Confirmation closes after 24 hours. Players who did not confirm are left out, the rest are matched.",
-		],
-		[
-			utcStamp(s.giftDeadlineAt),
-			"Gift submissions close. Players who wrapped nothing are removed and the others are re-matched.",
-		],
-		[utcStamp(s.finalAt), "Re-matched gifts can no longer be changed."],
-		[
-			utcStamp(s.opensAt),
-			`Parcels can be opened. Unopened ones are delivered after ${SANTA_OPEN_DAYS} days.`,
-		],
-	];
 	return (
 		<section aria-labelledby="sd-how" className="space-y-4">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -110,27 +89,11 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 			<ol className="grid gap-3 lg:grid-cols-2">
 				<Part glyph="gift" title="What it is">
 					<p>
-						A gift exchange between Titan players. You sign up, the site gives
-						you one player to send a gift to, and another player is given you.
-						It is automatic and it all happens here, with items from your Titan
-						inventory: no trade offers, nothing on Steam.
+						A gift exchange between Titan players, with items from your Titan
+						inventory. Any signed-in player can join: put a gift in and you are
+						in. No trade offers, nothing on Steam.
 					</p>
-					<p>
-						To sign up you need level {SANTA_MIN_LEVEL} and{" "}
-						{SANTA_MIN_PLAY_HOURS} hours played.
-					</p>
-				</Part>
-				<Part glyph="time" title="The timeline">
-					<ol className="space-y-1.5">
-						{timeline.map(([when, what]) => (
-							<li className="flex flex-col sm:flex-row sm:gap-3" key={what}>
-								<span className="shrink-0 font-semibold text-foreground tabular-nums sm:w-40">
-									{when}
-								</span>
-								<span>{what}</span>
-							</li>
-						))}
-					</ol>
+					<p>You can join any time until {utcStamp(s.signupClosesAt)}.</p>
 				</Part>
 				<Part glyph="tag" title="The gift">
 					<p>
@@ -140,36 +103,31 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 						EXP packs or refund tickets.
 					</p>
 					<p>
-						Picking items is not giving. Your gift counts once you press "Wrap
-						gift": the items then leave your inventory and wait in the parcel.
+						When you put your gift in, the items leave your inventory and wait
+						in a sealed parcel. You can swap items until joining closes.
 					</p>
 				</Part>
-				<Part glyph="chat" title="Secrecy and chat">
+				<Part glyph="swap" title="Matching">
 					<p>
-						You see the name, wish note and likes of the player you give to.
-						They do not see who you are until they open the parcel.
+						Players who are waiting are matched as soon as there are two or more
+						of them, and a match never changes. Until you are matched you can
+						take your gift back.
 					</p>
 					<p>
-						You have two chats on this page: one with the player you give to,
-						where you are "Your Secret Santa", and one with your own Santa,
-						whose name stays hidden from you.
-					</p>
-				</Part>
-				<Part glyph="swap" title="Re-matching">
-					<p>
-						When gift submissions close, every player who wrapped nothing is
-						removed. If your recipient was one of them, your wrapped parcel goes
-						to the next player who gave, and you may change it for them until{" "}
-						{utcStamp(s.finalAt)}. If your Santa was one of them, another player
-						who gave becomes your Santa.
+						When joining closes, a last player still waiting is added to the
+						existing chain of gifts. If there is nobody to match with at all,
+						the gift comes back.
 					</p>
 				</Part>
-				<Part glyph="grinch" title="Grinches">
+				<Part glyph="time" title="Opening day">
 					<p>
-						A matched player who gives nothing receives nothing and cannot join
-						Secret Santa for {SANTA_BAN_YEARS} years. If you wrapped a gift, it
-						is delivered and you receive one. Only if you are the single player
-						who gave does your parcel come back to you.
+						Who you give to and who gives to you stay secret until{" "}
+						{utcStamp(s.opensAt)}. Then you open your parcel and see who sent
+						it.
+					</p>
+					<p>
+						A parcel nobody opens is delivered to its recipient after{" "}
+						{SANTA_OPEN_DAYS} days.
 					</p>
 				</Part>
 			</ol>

@@ -124,13 +124,11 @@ describe("Enter handlers in apps/web", () => {
 		expect(raw).toEqual([]);
 	});
 
-	test("the five fields that send on Enter use the IME-safe checks", () => {
+	test("the four fields that send on Enter use the IME-safe checks", () => {
 		const users = {
 			"components/chat/composer.tsx": "isSubmitEnter(event) && !event.shiftKey",
 			"components/events/event-tags-input.tsx": "isTagEnd(e)",
 			"components/market/browse/market-filters.tsx": "isSubmitEnter(event)",
-			"components/secret-santa/chat-thread.tsx":
-				"isSubmitEnter(e) && !e.shiftKey",
 			"components/workshop/client.tsx": "isTagEnd(e)",
 		};
 		for (const [path, check] of Object.entries(users)) {

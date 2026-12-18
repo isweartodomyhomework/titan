@@ -1,10 +1,6 @@
 "use client";
 
-import type {
-	SantaEntryInput,
-	SantaGiftInput,
-	SantaState,
-} from "@hype/contracts/secret-santa";
+import type { SantaGiftInput, SantaState } from "@hype/contracts/secret-santa";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -15,7 +11,10 @@ export const SANTA_KEY = ["secret-santa"] as const;
 export const SANTA_STATE_KEY = [...SANTA_KEY, "state"] as const;
 const BASE = "/api/secret-santa";
 
-/** The page state, refreshed every minute (stage changes arrive by themselves). */
+/**
+ * The page state, refreshed every minute (stage changes and a new match
+ * arrive by themselves). The home card reads the same cache entry.
+ */
 export function useSantaState(initial: SantaState | null) {
 	return useQuery({
 		initialData: initial ?? undefined,
@@ -43,22 +42,9 @@ export function useSantaActions() {
 		}
 	};
 	return {
-		confirm: useMutation({
-			mutationFn: () => api.post<SantaState>(`${BASE}/entry/confirm`),
-			onSuccess: apply,
-		}),
-		leave: useMutation({
-			mutationFn: () => api.delete<SantaState>(`${BASE}/entry`),
-			onSuccess: apply,
-		}),
 		open: useMutation({
 			mutationFn: () => api.post<SantaState>(`${BASE}/parcel/open`),
 			onSuccess: moved,
-		}),
-		save: useMutation({
-			mutationFn: (input: SantaEntryInput) =>
-				api.put<SantaState>(`${BASE}/entry`, input),
-			onSuccess: apply,
 		}),
 		unwrap: useMutation({
 			mutationFn: () => api.delete<SantaState>(`${BASE}/gift`),
