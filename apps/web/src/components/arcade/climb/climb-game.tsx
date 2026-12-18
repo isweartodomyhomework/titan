@@ -250,9 +250,11 @@ export function ClimbGame() {
 				</div>
 			)}
 
-			{failed && (
-				// The climber's 2D picture in the team's colour where the tower
-				// would stand; a stage that did not load was logged once.
+			{failed && !stage.drawn && (
+				// Nothing is drawn (no WebGL, or the stage itself did not load,
+				// logged once): the climber's picture in the team's colour where
+				// the tower would stand. When only the map is missing the stage
+				// still draws the class model in its team, so no picture covers it.
 				<ClassIcon
 					className="pointer-events-none absolute inset-x-0 top-[6%] h-[44%] w-full sm:inset-x-auto sm:top-[12%] sm:right-[6%] sm:h-[76%] sm:w-[42%]"
 					style={{ color: CLIMB_TEAM_COLOR[look.team] }}

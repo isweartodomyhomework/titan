@@ -7,7 +7,11 @@
 //   bun apps/web/scripts/climb/voxelize-maps.ts <assets dir with maps/>
 //
 // Out: apps/web/public/arcade/climb/clearance/<map>.bin (gzip of the grid
-// file clearance.ts reads). Run it again when a map is converted again.
+// file clearance.ts reads). Run it again when a map is converted again or a
+// zone moves, and commit the grids: the web images are built from `git
+// archive`, so a grid that is only on disk never reaches the site, and the
+// web build stops without them (check-clearance.ts). The assets dir can be
+// the live site's: its maps/index.json and the zones' GLBs under maps/.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";

@@ -16,6 +16,9 @@
 *.png binary
 *.jpg binary
 *.ico binary
+# The Climb's map grids (gzip, apps/web/scripts/climb/voxelize-maps.ts): kept
+# in git so `git archive` puts them in every web image (#796).
+apps/web/public/arcade/climb/clearance/*.bin binary
 
 # Git hooks run under sh: keep LF so a Windows checkout does not break them.
 .husky/** text eol=lf

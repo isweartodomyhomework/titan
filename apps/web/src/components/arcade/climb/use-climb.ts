@@ -29,12 +29,14 @@ export interface Finished {
 }
 
 /** What the 3D stage is doing: starting, loading a map (0 to 1), ready, or
- * unable to run here. */
+ * unable to run here. A failed stage whose climber is still drawn (`drawn`:
+ * only the map did not load) shows the class model itself; one that draws
+ * nothing needs a picture in its place. */
 export type Stage =
 	| { kind: "starting" }
 	| { done: number; kind: "map" }
 	| { kind: "ready" }
-	| { kind: "failed"; why: string };
+	| { drawn: boolean; kind: "failed"; why: string };
 
 const hudOf = (run: Run): Hud => ({
 	coins: run.coins,
@@ -126,7 +128,11 @@ export function useClimb(opts: {
 		const boot = async () => {
 			const tf = await import("@hype/tf-stage");
 			if (!tf.hasWebGL()) {
-				setStage({ kind: "failed", why: "This browser can't draw 3D." });
+				setStage({
+					drawn: false,
+					kind: "failed",
+					why: "This browser can't draw 3D.",
+				});
 				return;
 			}
 			const playStage = await tf.createPlayStage(canvas);
@@ -144,18 +150,17 @@ export function useClimb(opts: {
 					if (gone) {
 						return;
 					}
-					// MissingClearance: this build ships without the maps' grids.
-					if (error instanceof Error && error.name === "MissingClearance") {
-						setStage({
-							kind: "failed",
-							why: "Climb's maps aren't part of this build, so the tower can't be climbed here.",
-						});
-						return;
-					}
+					// The climber is drawn already: only the map is missing.
 					reportModelFailure("climb", error);
+					// MissingClearance: a build without the maps' grids (the web
+					// build refuses that, scripts/climb/check-clearance.ts).
 					setStage({
+						drawn: true,
 						kind: "failed",
-						why: "The map didn't load. Reload the page to try again.",
+						why:
+							error instanceof Error && error.name === "MissingClearance"
+								? "Climb's maps aren't part of this build, so the tower can't be climbed here."
+								: "The map didn't load. Reload the page to try again.",
 					});
 				},
 			});
@@ -207,6 +212,7 @@ export function useClimb(opts: {
 			if (!gone) {
 				reportModelFailure("climb", error);
 				setStage({
+					drawn: false,
 					kind: "failed",
 					why: "The 3D stage didn't load. Reload the page to try again.",
 				});
