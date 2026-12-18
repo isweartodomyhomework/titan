@@ -455,6 +455,8 @@ const plusSubscriptionSchema = new Schema(
 	{
 		cancelAtPeriodEnd: { default: false, type: Boolean },
 		currentPeriodEnd: { type: Date },
+		// Polar's modifiedAt of the last applied event: older events are ignored.
+		polarModifiedAt: { type: Date },
 		polarSubscriptionId: { required: true, type: String, unique: true },
 		revokedAt: { type: Date },
 		status: { default: "active", type: String },

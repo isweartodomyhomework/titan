@@ -47,6 +47,8 @@ export interface ExchangeOrderLean {
 	/** Metal orders (./metal-orders): refined metal the player stated. */
 	metalRefined?: number;
 	note?: string;
+	/** TF2 card orders (./exchange-tf2): the PaymentOrder that paid it. */
+	paymentOrderId?: ObjectId | null;
 	/** Set once staff handed the withdrawal to the trade bot. */
 	payout?: { state: ExchangePayoutState } | null;
 	priceCents?: number;

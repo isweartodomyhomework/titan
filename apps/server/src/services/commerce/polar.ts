@@ -28,7 +28,6 @@ import {
 	mongoose,
 	PaymentOrderModel,
 	PLUS_MONTH_MS,
-	PlusSubscriptionModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logEvent } from "../../lib/request-log";
@@ -42,10 +41,10 @@ import {
 	extendPlus,
 	hasHadPlus,
 	notifyPlusRenewed,
-	shortenPlus,
 } from "./plus";
 import { emailOrderReceipt } from "./polar-receipt";
 import { handleOrderRefunded } from "./polar-refund";
+import { applySubscriptionEvent } from "./polar-subscription";
 import type { ClientSession, ObjectId } from "./types";
 import { type CommerceProfile, getProfileByUserId, notify } from "./users";
 
@@ -502,7 +501,10 @@ async function fulfilOrder(
 	}
 }
 
-/** subscription.active / canceled / revoked → PlusSubscription state. */
+/**
+ * subscription.active / canceled / revoked → PlusSubscription state, moving
+ * forward only (./polar-subscription).
+ */
 export async function handleSubscription(
 	sub: PolarSubscription,
 	event: SubscriptionEvent,
@@ -515,28 +517,7 @@ export async function handleSubscription(
 	if (!userId) {
 		return;
 	}
-	await withTransaction(async (session) => {
-		const before = await PlusSubscriptionModel.findOneAndUpdate(
-			{ polarSubscriptionId: sub.id },
-			{
-				$set: {
-					cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
-					currentPeriodEnd: sub.currentPeriodEnd,
-					status: event === "revoked" ? "revoked" : sub.status,
-					userId,
-					...(event === "revoked" ? { revokedAt: new Date() } : {}),
-				},
-			},
-			{ returnDocument: "before", session, upsert: true }
-		).lean<{ revokedAt?: Date | null }>();
-		// Revocation ends access now: take back the unused part of the period, once.
-		if (event === "revoked" && !before?.revokedAt) {
-			const remaining = sub.currentPeriodEnd.getTime() - Date.now();
-			if (remaining > 0) {
-				await shortenPlus(userId, remaining, session);
-			}
-		}
-	});
+	await applySubscriptionEvent(sub, event, userId);
 }
 
 /**

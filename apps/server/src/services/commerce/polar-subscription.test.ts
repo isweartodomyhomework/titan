@@ -1,9 +1,13 @@
 // Polar subscription webhooks → PlusSubscription state; a revocation takes
 // back the unused part of the period exactly once (redeliveries and later
-// active/canceled events grant nothing back).
+// active/canceled events grant nothing back), and a late, older event never
+// moves the row backwards.
 import { describe, expect, test } from "bun:test";
 
-import type { PolarSubscription } from "@hype/auth/lib/polar-hooks";
+import type {
+	PolarSubscription,
+	SubscriptionEvent,
+} from "@hype/auth/lib/polar-hooks";
 import { mongoose, PlusSubscriptionModel } from "@hype/db";
 
 import { handleSubscription } from "./polar";
@@ -42,6 +46,16 @@ const plusUser = (days: number) =>
 
 const plusUntilMs = async (userId: Oid) =>
 	(await profileOf(userId))?.plusUntil?.getTime() ?? 0;
+
+const rowOf = (id: string) =>
+	PlusSubscriptionModel.findOne({ polarSubscriptionId: id }).lean();
+
+/** `sub` as Polar sends it after a change at `modifiedAt`. */
+const at = (
+	sub: PolarSubscription,
+	modifiedAt: Date,
+	fields: Record<string, unknown> = {}
+) => ({ ...sub, modifiedAt, ...fields }) as unknown as PolarSubscription;
 
 describe("handleSubscription", () => {
 	test("active → upserted subscription row, no Plus change", async () => {
@@ -94,10 +108,59 @@ describe("handleSubscription", () => {
 			polarSubscriptionId: sub.id,
 		}).lean();
 		expect(row?.revokedAt?.getTime()).toBe(revoked?.revokedAt?.getTime());
+		expect(row?.status).toBe("revoked");
 		expect(await plusUntilMs(userId)).toBe(after);
 		// A redelivered revocation after that still takes nothing more.
 		await handleSubscription(sub, "revoked", IDS);
 		expect(await plusUntilMs(userId)).toBe(after);
+	});
+
+	test("a late, older event does not undo a newer one", async () => {
+		const userId = await plusUser(30);
+		const sub = subscription(userId);
+		const t0 = new Date(Date.now() - 2 * DAY);
+		const t1 = new Date(Date.now() - DAY);
+		await handleSubscription(
+			at(sub, t1, { cancelAtPeriodEnd: true }),
+			"canceled",
+			IDS
+		);
+		await handleSubscription(at(sub, t0), "active", IDS);
+		const row = await rowOf(sub.id);
+		expect(row?.cancelAtPeriodEnd).toBe(true);
+		expect(row?.polarModifiedAt?.getTime()).toBe(t1.getTime());
+		// A newer event (the player resumed the subscription) applies.
+		await handleSubscription(at(sub, new Date()), "active", IDS);
+		expect((await rowOf(sub.id))?.cancelAtPeriodEnd).toBe(false);
+	});
+
+	test("10 events at once around a revocation: revoked for good, time taken once", async () => {
+		const userId = await plusUser(30);
+		const before = await plusUntilMs(userId);
+		const sub = subscription(userId);
+		const events: SubscriptionEvent[] = [
+			"active",
+			"canceled",
+			"revoked",
+			"active",
+			"revoked",
+			"canceled",
+			"active",
+			"revoked",
+			"active",
+			"canceled",
+		];
+		await Promise.allSettled(
+			events.map((event) => handleSubscription(sub, event, IDS))
+		);
+		// Polar redelivers whatever failed (a lost race on the first insert).
+		for (const event of events) {
+			// biome-ignore lint/performance/noAwaitInLoops: redeliveries one by one, like Polar
+			await handleSubscription(sub, event, IDS);
+		}
+		expect((await rowOf(sub.id))?.status).toBe("revoked");
+		const after = await plusUntilMs(userId);
+		expect(Math.abs(before - after - 10 * DAY)).toBeLessThan(SLACK);
 	});
 
 	test("a period that already ended shortens nothing", async () => {

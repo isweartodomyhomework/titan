@@ -57,7 +57,12 @@ export async function createTf2Order(
 	return serializeOrder(order.toObject());
 }
 
-/** Mark a TF2 order paid (webhook). Reserves stock when available. Idempotent. */
+/**
+ * Mark a TF2 order paid (webhook). Reserves stock when available. Idempotent
+ * for the payment that paid it; a second, different payment for an order that
+ * is no longer awaiting payment (paid twice, or cancelled) is refused so its
+ * PaymentOrder is recorded as failed for staff to refund, not as fulfilled.
+ */
 export async function markTf2OrderPaid(
 	orderId: string,
 	userId: string,
@@ -77,7 +82,10 @@ export async function markTf2OrderPaid(
 		return { ok: false, reason: "order not found for customer" };
 	}
 	if (order.status !== "awaiting_payment") {
-		return { ok: true, reason: "already processed" };
+		return order.paymentOrderId &&
+			String(order.paymentOrderId) === String(paymentOrderId)
+			? { ok: true, reason: "already processed" }
+			: { ok: false, reason: `exchange order already ${order.status}` };
 	}
 	if (paidCents < (order.priceCents ?? 0)) {
 		return { ok: false, reason: "paid amount below order price" };
