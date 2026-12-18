@@ -121,8 +121,12 @@ export async function buyFlair(
 			return { credits, itemId: item.id, priceCents: price, replayed: false };
 		});
 	} catch (error) {
-		// Two purchases at once: the other one owns the row now.
-		if (isDuplicateKeyError(error)) {
+		// Two purchases at once: the other one owns the row now (a duplicate
+		// key, or its committed row seen above). The same request replays it.
+		if (
+			isDuplicateKeyError(error) ||
+			(error instanceof FlairError && error.code === "FLAIR_ALREADY_OWNED")
+		) {
 			const again = await settleExisting(steamId, item.id, requestId);
 			if (again) {
 				return again;

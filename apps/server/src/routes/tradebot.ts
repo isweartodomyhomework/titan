@@ -153,6 +153,7 @@ tradebotRoutes.post(
 tradebotRoutes.post(
 	"/orders/:id/cancel",
 	requireUser,
+	idempotent(),
 	validate("param", idParam),
 	async (c) =>
 		c.json({

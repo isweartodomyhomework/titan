@@ -1,10 +1,12 @@
 // The free starter Chat Bubbles (owner seq 2286): every player may take them
 // once. The service writes the claim and the copies in one transaction under
-// a unique index, so a repeated or concurrent claim grants nothing.
+// a unique index, so a repeated or concurrent claim grants nothing; the
+// Idempotency-Key replays the first answer to a retry of the same click.
 import { Hono } from "hono";
 import { z } from "zod";
 
 import { type AppEnv, requireUser } from "../../lib/http";
+import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
 	claimStarterBubbles,
@@ -38,5 +40,6 @@ export const chatBubbleRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		itemActionLimit,
+		idempotent(),
 		async (c) => c.json(await claimStarterBubbles(me(c)))
 	);

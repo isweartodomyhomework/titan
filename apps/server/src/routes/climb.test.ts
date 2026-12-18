@@ -65,13 +65,18 @@ function call(
 	method: "GET" | "POST" | "PUT",
 	path: string,
 	user: Oid | null,
-	body?: unknown
+	body?: unknown,
+	key?: string
 ) {
 	const headers: Record<string, string> = {
 		"content-type": "application/json",
 	};
 	if (user) {
 		headers["x-test-user"] = String(user);
+	}
+	if (method !== "GET") {
+		// The client sends a fresh Idempotency-Key with every write.
+		headers["idempotency-key"] = key ?? crypto.randomUUID();
 	}
 	let text: string | undefined;
 	if (body !== undefined) {
@@ -271,6 +276,29 @@ describe("finish", () => {
 		);
 		const statuses = results.map((r) => r.status).sort();
 		expect(statuses).toEqual([200, 409, 409, 409]);
+	});
+
+	test("a retried start or finish with the same key acts once and replays", async () => {
+		const u = await makeUser();
+		const startKey = crypto.randomUUID();
+		const starts = await Promise.all(
+			Array.from({ length: 3 }, () =>
+				call("POST", "/runs", u, { mode: "free" }, startKey)
+			)
+		);
+		expect(starts.some((r) => r.status === 201)).toBe(true);
+		const replay = await call("POST", "/runs", u, { mode: "free" }, startKey);
+		expect(replay.headers.get("idempotent-replayed")).toBe("true");
+		expect(await ClimbRunModel.countDocuments({ userId: u })).toBe(1);
+		const run = (await replay.json()) as ClimbRunView;
+		const body = { cls: "scout", steps: climbSteps(run.seed, 3) };
+		const key = crypto.randomUUID();
+		const first = await call("POST", `/runs/${run.id}/finish`, u, body, key);
+		expect(first.status).toBe(200);
+		const again = await call("POST", `/runs/${run.id}/finish`, u, body, key);
+		expect(again.status).toBe(200);
+		expect(again.headers.get("idempotent-replayed")).toBe("true");
+		expect(await again.json()).toEqual(await first.json());
 	});
 
 	test("steps faster than a person are rejected and close the run", async () => {

@@ -30,6 +30,7 @@ import {
 	requireUser,
 	validate,
 } from "../lib/http";
+import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { climbLeaderboard } from "../services/climb/leaderboard";
 import { getLook, setLook } from "../services/climb/look";
@@ -106,6 +107,7 @@ export const climbRoutes = new Hono<AppEnv>()
 		}),
 		requireUser,
 		startLimit,
+		idempotent(),
 		validate("json", climbStartSchema),
 		async (c) =>
 			c.json(await startRun(currentUser(c).id, c.req.valid("json")), 201)
@@ -129,6 +131,7 @@ export const climbRoutes = new Hono<AppEnv>()
 		requireUser,
 		finishLimit,
 		finishBodyLimit,
+		idempotent(),
 		validate("param", runParam),
 		validate("json", climbFinishSchema),
 		async (c) =>
