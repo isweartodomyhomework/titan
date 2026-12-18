@@ -16,6 +16,9 @@
 //                       runs a gated command as the first bot with the gate
 //                       forced to hidden (0), refused (1) or allowed (2); the
 //                       plugin's gate prints "[TITAN ARCADE] <cmd> ... -> <outcome>"
+//   sm_titantest_chatcolors
+//                       chat lines end in text, not a colour code, and fit one
+//                       SayText2 (titan-livetest/chatcolors.sp, #747)
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -23,8 +26,11 @@
 #include <sourcemod>
 #include <titan/api>
 #include <titan/arcade>
+#include <titan/common/chat>
 #include <titan/test>
 #include <titan/version>
+
+#include "titan-livetest/chatcolors.sp"
 
 #define API_WAIT_SECONDS 90
 
@@ -46,6 +52,7 @@ public void OnPluginStart()
 	RegServerCmd("sm_titantest_api", Command_Api, "Live test: titan-api round trip to the local API");
 	RegServerCmd("sm_titantest_arcade", Command_Arcade, "Live test: the casino gate's decisions and refusal line");
 	RegServerCmd("sm_titantest_arcade_as", Command_ArcadeAs, "Live test: run a gated command as a bot with the gate forced");
+	RegServerCmd("sm_titantest_chatcolors", Command_ChatColors, "Live test: chat lines end in text, not a colour code (#747)");
 	g_cvArcade = CreateConVar("titan_livetest_arcade", "-1", "Live test only: the casino gate state forced on bots (-1 none, 0 hidden, 1 refused, 2 allowed)", 0, true, -1.0, true, 2.0);
 	PinBotClasses();
 }

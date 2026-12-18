@@ -354,6 +354,14 @@ export const SUITES: Suite[] = [
 	},
 	{
 		about:
+			"chat lines end in text, not a colour code, and fit one SayText2: mentions with and without chat paint, at the start, middle and end (#747)",
+		name: "chatcolors",
+		async run(ctx) {
+			await pluginSuite(ctx, "chatcolors", "sm_titantest_chatcolors", 30_000);
+		},
+	},
+	{
+		about:
 			"on an mvm_ map, the !mission menu lists the map's missions and RED bots vote the mission over (passed, failed, cooldown, during a wave, admin)",
 		name: "mvm",
 		async run(ctx) {

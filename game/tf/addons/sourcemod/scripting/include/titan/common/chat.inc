@@ -20,6 +20,56 @@
 #define TITAN_CHAT_TAG TITAN_TAG
 
 /**
+ * Buffer size for the longest chat line TF2 delivers: a SayText2 user message
+ * holds 255 bytes, two go to the author and the chat flag, one to the closing NUL.
+ */
+#define TITAN_CHAT_LINE_BYTES 253
+
+/**
+ * Makes a chat line safe for the TF2 client (#747) and returns its new length:
+ * - cuts it to `maxBytes` - 1 bytes at a whole UTF-8 character,
+ * - drops a colour code that the cut left short,
+ * - drops the colour codes at the end. The client reads "\x07RRGGBB" and
+ *   "\x08RRGGBBAA" only when text follows them; a code at the very end shows
+ *   as its hex digits, so "is AFK\x07FFFFFF" read "is AFKFFFFFF".
+ */
+stock int Titan_TidyChatLine(char[] text, int maxBytes = TITAN_CHAT_LINE_BYTES)
+{
+	int len = strlen(text);
+	if (len > maxBytes - 1)
+	{
+		len = maxBytes - 1;
+		while (len > 0 && (text[len] & 0xC0) == 0x80)
+		{
+			len--;
+		}
+	}
+	int keep = 0;
+	int i = 0;
+	while (i < len)
+	{
+		int c = text[i];
+		if (c == 7 || c == 8)
+		{
+			int code = c == 7 ? 7 : 9;
+			if (i + code > len)
+			{
+				break;
+			}
+			i += code;
+			continue;
+		}
+		i++;
+		if (c > 6 || c < 1)
+		{
+			keep = i;
+		}
+	}
+	text[keep] = '\0';
+	return keep;
+}
+
+/**
  * Chat message with the tag: the answer to a command, or an error. The format is plugin text only.
  * Rewards, unlocks, drops and game events had no tag in the old plugins: Titan_PrintPlain*.
  */
@@ -28,7 +78,7 @@ stock void Titan_PrintToChat(int client, const char[] format, any ...)
 	char buffer[254];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
-	PrintToChat(client, "%s%s", TITAN_CHAT_TAG, buffer);
+	Titan_PrintLine(client, TITAN_CHAT_TAG, buffer);
 }
 
 stock void Titan_PrintToChatAll(const char[] format, any ...)
@@ -40,7 +90,7 @@ stock void Titan_PrintToChatAll(const char[] format, any ...)
 		{
 			SetGlobalTransTarget(client);
 			VFormat(buffer, sizeof(buffer), format, 2);
-			PrintToChat(client, "%s%s", TITAN_CHAT_TAG, buffer);
+			Titan_PrintLine(client, TITAN_CHAT_TAG, buffer);
 		}
 	}
 }
@@ -51,7 +101,7 @@ stock void Titan_PrintPlain(int client, const char[] format, any ...)
 	char buffer[254];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
-	PrintToChat(client, "\x01%s%s", TITAN_TAG_TEXT_COLOR, buffer);
+	Titan_PrintLine(client, "\x01" ... TITAN_TAG_TEXT_COLOR, buffer);
 }
 
 stock void Titan_PrintPlainAll(const char[] format, any ...)
@@ -63,8 +113,24 @@ stock void Titan_PrintPlainAll(const char[] format, any ...)
 		{
 			SetGlobalTransTarget(client);
 			VFormat(buffer, sizeof(buffer), format, 2);
-			PrintToChat(client, "\x01%s%s", TITAN_TAG_TEXT_COLOR, buffer);
+			Titan_PrintLine(client, "\x01" ... TITAN_TAG_TEXT_COLOR, buffer);
 		}
+	}
+}
+
+/** One finished chat line, `prefix` then `text`, tidied by Titan_TidyChatLine (`client` 0 = everyone). */
+stock void Titan_PrintLine(int client, const char[] prefix, const char[] text)
+{
+	char line[TITAN_CHAT_LINE_BYTES + 64];
+	FormatEx(line, sizeof(line), "%s%s", prefix, text);
+	Titan_TidyChatLine(line);
+	if (client == 0)
+	{
+		PrintToChatAll("%s", line);
+	}
+	else
+	{
+		PrintToChat(client, "%s", line);
 	}
 }
 
@@ -78,14 +144,9 @@ stock void Titan_PrintRemote(int client, const char[] prefix, const char[] remot
 	char text[254];
 	strcopy(text, sizeof(text), remoteText);
 	TitanAPI_SanitizeRemoteText(text, sizeof(text));
-	if (client == 0)
-	{
-		PrintToChatAll("\x01%s%s%s", prefix, TITAN_COLOR_DEFAULT, text);
-	}
-	else
-	{
-		PrintToChat(client, "\x01%s%s%s", prefix, TITAN_COLOR_DEFAULT, text);
-	}
+	char start[TITAN_CHAT_LINE_BYTES];
+	FormatEx(start, sizeof(start), "\x01%s%s", prefix, TITAN_COLOR_DEFAULT);
+	Titan_PrintLine(client, start, text);
 }
 
 /** Centered HUD hint (legacy game message helper). */

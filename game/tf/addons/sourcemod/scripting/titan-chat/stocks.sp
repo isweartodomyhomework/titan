@@ -3,6 +3,7 @@
 #include <titan/common/string>
 #include <titan/common/number>
 #include <titan/common/format>
+#include <titan/common/chat>
 
 enum Season
 {
@@ -127,9 +128,16 @@ stock void Chat_ApplyColorEscapes(char[] text, int maxlen)
 	strcopy(text, maxlen, out);
 }
 
-/** A raw chat line to one client (SayText2, honours the client's chat filters). */
+/**
+ * A raw chat line to one client (SayText2, honours the client's chat filters),
+ * tidied by Titan_TidyChatLine: no colour code at the end (#747), and cut to
+ * what one SayText2 holds instead of the message getting lost.
+ */
 stock void Chat_SendRaw(int target, int author, const char[] text)
 {
+	char line[CHAT_MAX_FORMATTED];
+	strcopy(line, sizeof(line), text);
+	Titan_TidyChatLine(line);
 	int clients[1];
 	clients[0] = target;
 	Handle msg = StartMessageEx(GetUserMessageId("SayText2"), clients, 1, USERMSG_RELIABLE | USERMSG_BLOCKHOOKS);
@@ -140,7 +148,7 @@ stock void Chat_SendRaw(int target, int author, const char[] text)
 	BfWrite bf = UserMessageToBfWrite(msg);
 	bf.WriteByte(author);
 	bf.WriteByte(true);
-	bf.WriteString(text);
+	bf.WriteString(line);
 	EndMessage();
 }
 
@@ -155,7 +163,7 @@ stock void Chat_Reply(int client, const char[] format, any ...)
 		PrintToServer("%s", buffer);
 		return;
 	}
-	PrintToChat(client, "%s %s", CHAT_TAG, buffer);
+	Titan_PrintLine(client, CHAT_TAG ... " ", buffer);
 }
 
 stock bool Chat_IsHuman(int client)
