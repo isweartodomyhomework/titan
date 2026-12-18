@@ -13,9 +13,9 @@ import {
 import {
 	type FeedComment,
 	type HeldReply,
-	publishComment,
 	serializeComments,
-} from "./comments";
+} from "./comment-serialize";
+import { publishComment } from "./comments";
 import { socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { notify, snippet } from "./notify";
