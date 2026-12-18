@@ -41,7 +41,12 @@ const { ACTIVITY_SLOT_MS, discordAccountCreated, payActivity } = await import(
 const { parseActivityRates, parseRoleRules } = await import(
 	"./community-settings"
 );
-const { recordRoleCheck } = await import("./role-sync");
+const { checkRolesSoon, recordRoleCheck } = await import("./role-sync");
+const setting = parseRoleRules(process.env.DISCORD_ROLE_RULES);
+if (!("value" in setting && setting.value)) {
+	throw new Error("the test role rules do not parse");
+}
+const RULES = setting.value;
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -162,10 +167,20 @@ describe("roles", () => {
 		expect(await rolesOf(ID.alpha)).toHaveLength(4);
 	});
 
-	test("sharing off: looked at at once, forgotten when nothing is left", async () => {
+	test("sharing off leaves Titan+, the end of Titan+ takes it too", async () => {
 		await report(ID.alpha, 4);
 		expect(await rolesOf(ID.alpha)).toBeUndefined();
 		await share(ID.alpha, false);
+		// Titan+ needs no sharing; the level, donor and season roles do.
+		expect(await rolesOf(ID.alpha)).toEqual([ROLE.plus]);
+		await report(ID.alpha, 1);
+		expect(await rolesOf(ID.alpha)).toBeUndefined();
+		// Titan+ ends (commerce/plus.ts nudges the member).
+		await ProfileModel.updateOne(
+			{ userId: userIds.Alpha },
+			{ $set: { plusUntil: new Date(Date.now() - 1000) } }
+		);
+		await checkRolesSoon(ID.alpha);
 		expect(await rolesOf(ID.alpha)).toEqual([]);
 		// Discord still shows one: it stays on the list.
 		await report(ID.alpha, 1);
@@ -173,7 +188,11 @@ describe("roles", () => {
 		// Discord refused: it is tried again later, not dropped.
 		await report(ID.alpha, 1, "failed");
 		expect(await nextAt(ID.alpha)).toBeGreaterThan(Date.now());
-		await recordRoleCheck({ discordId: ID.alpha, held: 0, outcome: "ok" });
+		await recordRoleCheck(RULES, {
+			discordId: ID.alpha,
+			held: 0,
+			outcome: "ok",
+		});
 		expect(await nextAt(ID.alpha)).toBeUndefined();
 	});
 

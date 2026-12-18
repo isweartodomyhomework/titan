@@ -2,7 +2,8 @@
 // donor, season rank). The backend says which members are due and which roles
 // each should have; this part reads the member from Discord, adds and removes
 // only what differs, and reports back. It never touches a role the backend
-// does not name as managed. No user id, role id or token is ever logged.
+// does not name as managed. Each change is logged by the role's name only
+// ("added \"Titan Plus\""): no user id, role id or token is ever logged.
 import type { BackendPost } from "./backend-post";
 
 const DISCORD_API = "https://discord.com/api/v10";
@@ -69,6 +70,8 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 	const fetchImpl: FetchLike = deps.fetch ?? fetch;
 	/** The last problem logged, so an outage is one line and not one a minute. */
 	let problem = "";
+	/** The server's role names, read at the first change of a round. */
+	let names: Promise<Map<string, string>> | null = null;
 
 	function say(line: string): void {
 		if (line !== problem) {
@@ -98,6 +101,65 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 			: new Error(message);
 	}
 
+	/** The server's role names by id, for the log. Never throws. */
+	async function loadNames(): Promise<Map<string, string>> {
+		const map = new Map<string, string>();
+		try {
+			const res = await discord("GET", "/roles");
+			const rows: unknown = res.ok ? await res.json() : [];
+			if (!res.ok) {
+				await res.body?.cancel();
+			}
+			for (const row of Array.isArray(rows) ? rows : []) {
+				const { id, name } = (row ?? {}) as { id?: unknown; name?: unknown };
+				if (typeof id === "string" && typeof name === "string") {
+					map.set(id, name.slice(0, 100));
+				}
+			}
+		} catch {
+			// Without names a change is logged as "a managed role".
+		}
+		return map;
+	}
+
+	/** A role's name for the log, quoted. */
+	async function nameOf(id: string): Promise<string> {
+		names ??= loadNames();
+		const name = (await names).get(id);
+		return name ? JSON.stringify(name) : "a managed role";
+	}
+
+	/**
+	 * Makes each change in turn and logs it by the role's name. `has` follows
+	 * what Discord took. Returns true when Discord refused one.
+	 */
+	async function apply(
+		discordId: string,
+		changes: readonly (readonly ["DELETE" | "PUT", string])[],
+		has: Set<string>
+	): Promise<boolean> {
+		let refused = false;
+		for (const [method, id] of changes) {
+			// One change at a time, the way Discord wants them.
+			// biome-ignore lint/performance/noAwaitInLoops: see above
+			const done = await discord(method, `/members/${discordId}/roles/${id}`);
+			await done.body?.cancel();
+			if (done.ok) {
+				if (method === "PUT") {
+					has.add(id);
+				} else {
+					has.delete(id);
+				}
+				// Every change, not deduplicated like the problems.
+				const what = method === "PUT" ? "added" : "removed";
+				deps.log(`presence: roles: ${what} ${await nameOf(id)}`);
+			} else {
+				refused = true;
+			}
+		}
+		return refused;
+	}
+
 	/** Makes the member's managed roles equal to `roles`. */
 	async function settle(
 		{ discordId, roles }: Member,
@@ -123,20 +185,7 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 				.filter((id) => !has.has(id))
 				.map((id) => ["PUT", id] as const),
 		];
-		let refused = false;
-		for (const [method, id] of changes) {
-			// One change at a time, the way Discord wants them.
-			// biome-ignore lint/performance/noAwaitInLoops: see above
-			const done = await discord(method, `/members/${discordId}/roles/${id}`);
-			await done.body?.cancel();
-			if (!done.ok) {
-				refused = true;
-			} else if (method === "PUT") {
-				has.add(id);
-			} else {
-				has.delete(id);
-			}
-		}
+		const refused = await apply(discordId, changes, has);
 		if (refused) {
 			say(
 				"Discord refused a change: the bot needs Manage Roles and a role above the ones it gives"
@@ -147,6 +196,7 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 
 	async function pass(): Promise<void> {
 		let failures = 0;
+		names = null;
 		try {
 			const due = (await deps.backend("/roles/due", {})) as {
 				enabled?: unknown;

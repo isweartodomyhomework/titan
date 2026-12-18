@@ -44,7 +44,7 @@ const ICONS: Record<LinkedAccountProvider, ReactNode> = {
 /** What linking does, shown while the account is not linked. */
 const HINTS: Record<LinkedAccountProvider, string> = {
 	discord:
-		"Link Discord to use /rank, /link and /sharing with the bot on the community Discord server.",
+		"Use /rank, /link and /sharing with the bot on the community Discord server. Link Discord to get the Titan+ role.",
 	github:
 		"Link GitHub to show it on your profile. Commits to a public titantf repository earn the Contributor badge.",
 };
@@ -52,7 +52,7 @@ const HINTS: Record<LinkedAccountProvider, string> = {
 /** What disconnecting takes away, in the confirm dialog. */
 const UNLINK_NOTES: Record<LinkedAccountProvider, string> = {
 	discord:
-		"The Discord bot stops knowing your titan.tf account and your /sharing choice is removed. You can connect again at any time.",
+		"The Discord bot stops knowing your titan.tf account, your /sharing choice is removed and the Titan+ role goes. You can connect again at any time.",
 	github:
 		"Your GitHub login leaves your profile and the Contributor badge is removed. You can connect again at any time.",
 };

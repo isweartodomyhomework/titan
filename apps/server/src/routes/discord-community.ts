@@ -96,7 +96,7 @@ export const discordCommunityRoutes = (auth: string) =>
 			),
 			async (c) => {
 				if (roleRules) {
-					await recordRoleCheck(c.req.valid("json"));
+					await recordRoleCheck(roleRules, c.req.valid("json"));
 				}
 				return c.json({ enabled: roleRules !== null });
 			}

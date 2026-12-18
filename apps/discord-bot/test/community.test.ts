@@ -10,6 +10,14 @@ const GUILD = "900000000000000001";
 const BOT_TOKEN = "fake-bot-token-never-logged";
 const role = (n: number) => `80000000000000000${n}`;
 const user = (n: number) => `10000000000000000${n}`;
+/** Anything that looks like a Discord id. */
+const AN_ID = /\d{15}/;
+/** The fake server's role names; role 8 is one the sync does not manage. */
+const ROLE_NAMES = [
+	{ id: role(1), name: "Level 5" },
+	{ id: role(2), name: "Titan Plus" },
+	{ id: role(8), name: "Moderator" },
+];
 
 describe("communityConfig", () => {
 	test("is off by default, and needs the server's id when on", () => {
@@ -68,10 +76,9 @@ function roleSetup({ due, members, refuse }: RoleSetup) {
 		},
 		botToken: BOT_TOKEN,
 		fetch: (input, init) => {
-			const path = new URL(input).pathname.replace(
-				`/api/v10/guilds/${GUILD}/members/`,
-				""
-			);
+			const path = new URL(input).pathname
+				.replace(`/api/v10/guilds/${GUILD}/members/`, "")
+				.replace(`/api/v10/guilds/${GUILD}/`, "");
 			const call = `${init?.method} ${path}`;
 			calls.push(call);
 			expect(new Headers(init?.headers).get("authorization")).toBe(
@@ -80,6 +87,9 @@ function roleSetup({ due, members, refuse }: RoleSetup) {
 			const status = refuse?.(call);
 			if (status) {
 				return Promise.resolve(Response.json({}, { status }));
+			}
+			if (path === "roles") {
+				return Promise.resolve(Response.json(ROLE_NAMES));
 			}
 			const roles = members[path.split("/")[0] ?? ""];
 			if (!roles) {
@@ -121,6 +131,8 @@ describe("the role sync", () => {
 		expect(calls).toEqual([
 			`GET ${user(1)}`,
 			`DELETE ${user(1)}/roles/${role(1)}`,
+			// The role names, once a round, for the log.
+			"GET roles",
 			`PUT ${user(1)}/roles/${role(2)}`,
 			`GET ${user(2)}`,
 			`GET ${user(3)}`,
@@ -131,7 +143,34 @@ describe("the role sync", () => {
 			{ discordId: user(2), held: 1, outcome: "ok" },
 			{ discordId: user(3), held: 0, outcome: "ok" },
 		]);
+		// Each change by the role's name, never an id.
+		expect(logs).toEqual([
+			'presence: roles: removed "Level 5"',
+			'presence: roles: added "Titan Plus"',
+			"presence: roles: removed a managed role",
+		]);
+		expect(logs.join()).not.toMatch(AN_ID);
+	});
+
+	test("a second round changes nothing and logs nothing", async () => {
+		const { calls, logs, sync } = roleSetup({
+			due: dueOf([user(1), [role(2)]]),
+			members: { [user(1)]: [role(2), role(8)] },
+		});
+		await sync.pass();
+		expect(calls).toEqual([`GET ${user(1)}`]);
 		expect(logs).toEqual([]);
+	});
+
+	test("without the role names a change is still logged", async () => {
+		const { logs, reports, sync } = roleSetup({
+			due: dueOf([user(1), [role(2)]]),
+			members: { [user(1)]: [] },
+			refuse: (call) => (call === "GET roles" ? 403 : null),
+		});
+		await sync.pass();
+		expect(reports).toEqual([{ discordId: user(1), held: 1, outcome: "ok" }]);
+		expect(logs).toEqual(["presence: roles: added a managed role"]);
 	});
 
 	test("reports members who are gone and changes Discord refuses", async () => {

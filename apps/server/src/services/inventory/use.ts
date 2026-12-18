@@ -15,6 +15,7 @@ import { isCheatCodeFunction } from "@hype/game-contract";
 
 import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
+import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
 import { InventoryError } from "./errors";
@@ -176,6 +177,8 @@ async function applyPlusGift({
 		{ $set: { plusUntil: new Date(base + PLUS_GIFT_MS) } },
 		{ session }
 	);
+	// The Discord Titan+ role follows within a minute or two.
+	checkRolesOfUser(owner.userId);
 	return {
 		consumed: true,
 		message:

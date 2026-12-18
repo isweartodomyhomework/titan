@@ -220,10 +220,14 @@ above, the backend settings, and its own setting in the API:
   25 linked members and the roles each should have: the highest level tier reached, Titan+,
   donor, and the best season rank tier. The service compares that with Discord and changes
   only what differs, and only roles the rules name. Needs the Manage Roles permission and a
-  bot role above the ones it gives. Only members who ran `/sharing state:On` get roles, never
-  a private profile or a banned player; turning sharing off or `/unlink` takes them back in
-  a minute or two, everything else is looked at again every 6 hours. Taking a role out of the
-  rules, or switching the part off, leaves the roles already given where they are.
+  bot role above the ones it gives. Titan+ (`plus=`) needs no opt-in: every linked
+  subscriber gets it, also with a private profile, and loses it when Titan+ ends or the link
+  goes. The other roles go only to members who ran `/sharing state:On`, never to a private
+  profile. A banned player gets none. A Titan+ start, renewal or end, a link, `/unlink`,
+  an unlink on the website and a sharing change are looked at within a minute or two, the
+  end of Titan+ on time, everything else again every 6 hours. Each change is logged by the
+  role's name (`presence: roles: added "Titan Plus"`), never a user id. Taking a role out
+  of the rules, or switching the part off, leaves the roles already given where they are.
 - **Activity** (`src/activity.ts`, API `DISCORD_ACTIVITY_CREDITS`): asks for `GUILD_MESSAGES`
   and keeps in memory, per five minutes and channel, only the ids of who wrote. A channel
   counts when at least two people wrote in it. The API pays a linked player once per five

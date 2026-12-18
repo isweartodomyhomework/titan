@@ -25,6 +25,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { checkRolesOfDiscord } from "../../services/discord-bot/role-nudge";
 import { refreshGameTitles } from "../../services/titles/game-tag";
 
 /** Discord or GitHub; Steam is the account itself and never unlinks. */
@@ -192,10 +193,14 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				providerId: provider,
 				userId: user.id,
 			})
-				.select({ contributions: 1 })
+				.select({ accountId: 1, contributions: 1 })
 				.lean();
 			if (provider === "github" && (result?.contributions?.length ?? 0) > 0) {
 				await refreshGameTitles([user.steamId as string | undefined]);
+			}
+			// The bot takes the Titan+ role and the others back on its next round.
+			if (provider === "discord" && result?.accountId) {
+				await checkRolesOfDiscord(result.accountId);
 			}
 			return c.json({ removed: result !== null });
 		}

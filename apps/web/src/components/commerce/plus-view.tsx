@@ -178,6 +178,16 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 				/>
 			</div>
 
+			<p className="mt-6 text-muted-foreground text-sm">
+				<Link
+					className="font-medium text-foreground underline underline-offset-4"
+					href="/settings/connections"
+				>
+					Link Discord
+				</Link>{" "}
+				to get the Titan+ role.
+			</p>
+
 			{status ? (
 				<div className="mt-8">
 					<PlusLoyalty

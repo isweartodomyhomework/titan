@@ -183,7 +183,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		return reply(
 			{
 				components: [linkButton("Link my accounts", settingsUrl)],
-				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Nobody can look you up by your Discord name until you turn sharing on with /sharing.`,
+				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Link Discord to get the Titan+ role. Nobody can look you up by your Discord name until you turn sharing on with /sharing.`,
 			},
 			true
 		);

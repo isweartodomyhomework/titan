@@ -14,6 +14,7 @@ import { formatUtcDateTime } from "@hype/db/lib/utc-week";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { queueInGameBroadcast, rconSafe } from "../casino/common";
 import { isPlusActive } from "../core/badges";
+import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { getServerCosts } from "../servers/costs";
 import { PROMOTION_FREE_TRIAL } from "./constants";
 import { CommerceError, isDuplicateKey, wrapError } from "./errors";
@@ -63,6 +64,8 @@ export async function extendPlus(
 	if (!updated?.plusUntil) {
 		throw new CommerceError(404, "PROFILE_NOT_FOUND", "Profile not found");
 	}
+	// Start or renewal: the Discord Titan+ role follows within a minute or two.
+	checkRolesOfUser(userId);
 	return updated.plusUntil;
 }
 
@@ -98,6 +101,8 @@ export async function shortenPlus(
 	if (!before?.plusUntil) {
 		return 0;
 	}
+	// Cut short or ended: the Discord Titan+ role goes when nothing is left.
+	checkRolesOfUser(userId);
 	const previous = before.plusUntil.getTime();
 	return previous - Math.max(now.getTime(), previous - ms);
 }
