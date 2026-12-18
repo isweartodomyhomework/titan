@@ -99494,6 +99494,16 @@
 						"schema": {
 							"type": "string"
 						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
 					}
 				],
 				"security": [

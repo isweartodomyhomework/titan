@@ -17,6 +17,7 @@ import {
 	safeEqual,
 	unauthorized,
 } from "../lib/http";
+import { idempotent } from "../lib/idempotency";
 import { describe, tagRoute } from "../lib/route-meta";
 import { markStaffAudited, staffAuditTrail } from "../lib/staff-audit";
 import { type LiveJobs, startLiveJobs } from "./live";
@@ -156,8 +157,8 @@ export const jobsRoutes = new Hono<AppEnv>()
 		const result = await runJob(job, "manual");
 		return c.json(result, result.ran ? 200 : 409);
 	})
-	// Dead letters of a job back in the queue, due now (idempotent: a second
-	// call finds none left and requeues 0).
+	// Dead letters of a job back in the queue, due now. A retried click with the
+	// same Idempotency-Key replays the first answer; a new call finds none left.
 	.post(
 		"/:name/dead/requeue",
 		describe({
@@ -168,6 +169,7 @@ export const jobsRoutes = new Hono<AppEnv>()
 			summary: "Requeue a job's dead letters",
 			tags: ["jobs"],
 		}),
+		idempotent(),
 		async (c) => {
 			const job = findJob(c.req.param("name"));
 			if (!job) {
