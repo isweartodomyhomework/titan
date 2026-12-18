@@ -189,7 +189,11 @@ export function BulkActionBar<T extends string>({
 			</Button>
 			{phone ? (
 				<BottomSheet
-					aside={counted}
+					aside={
+						<span className="font-normal text-muted-foreground text-sm">
+							{counted}
+						</span>
+					}
 					onOpenChange={setDrawer}
 					open={drawer}
 					title="Actions"

@@ -8,7 +8,8 @@ import { useId } from "react";
 
 const W = 300;
 const H = 120;
-const PAD = { bottom: 18, left: 4, right: 4, top: 8 };
+// Labels sit outside the SVG (HTML), so they keep their size at any width.
+const PAD = { bottom: 2, left: 2, right: 2, top: 2 };
 
 type Point = PostInsights["series"][number];
 
@@ -83,69 +84,55 @@ export function ViewsChart({
 	}`;
 	return (
 		<figure className={cn("space-y-2", className)}>
-			<svg
-				aria-labelledby={titleId}
-				className="h-auto w-full overflow-visible"
-				role="img"
-				viewBox={`0 0 ${W} ${H}`}
-			>
-				<title id={titleId}>{summary}</title>
-				{[0, 0.5, 1].map((f) => (
-					<line
-						className="stroke-border"
-						key={f}
-						strokeDasharray={f === 0 ? undefined : "2 3"}
-						vectorEffect="non-scaling-stroke"
-						x1={PAD.left}
-						x2={W - PAD.right}
-						y1={y(top * f)}
-						y2={y(top * f)}
-					/>
-				))}
-				<text
-					className="fill-muted-foreground text-[9px]"
-					textAnchor="end"
-					x={W - PAD.right}
-					y={y(top) - 2}
-				>
+			<div className="space-y-1 text-[11px] text-muted-foreground">
+				<p aria-hidden className="text-right tabular-nums">
 					{top}
-				</text>
-				{typical ? (
-					<path
-						className="stroke-muted-foreground"
-						d={typical}
-						fill="none"
-						strokeDasharray="4 3"
-						strokeWidth={1.5}
-						vectorEffect="non-scaling-stroke"
-					/>
-				) : null}
-				{post ? (
-					<path
-						className="stroke-foreground"
-						d={post}
-						fill="none"
-						strokeLinejoin="round"
-						strokeWidth={2}
-						vectorEffect="non-scaling-stroke"
-					/>
-				) : null}
-				<text
-					className="fill-muted-foreground text-[9px]"
-					x={PAD.left}
-					y={H - 4}
+				</p>
+				<svg
+					aria-labelledby={titleId}
+					className="h-auto w-full overflow-visible"
+					role="img"
+					viewBox={`0 0 ${W} ${H}`}
 				>
-					Posted
-				</text>
-				<text
-					className="fill-muted-foreground text-[9px]"
-					textAnchor="end"
-					x={W - PAD.right}
-					y={H - 4}
-				>
-					{ageLabel(last)}
-				</text>
-			</svg>
+					<title id={titleId}>{summary}</title>
+					{[0, 0.5, 1].map((f) => (
+						<line
+							className="stroke-border"
+							key={f}
+							strokeDasharray={f === 0 ? undefined : "2 3"}
+							vectorEffect="non-scaling-stroke"
+							x1={PAD.left}
+							x2={W - PAD.right}
+							y1={y(top * f)}
+							y2={y(top * f)}
+						/>
+					))}
+					{typical ? (
+						<path
+							className="stroke-muted-foreground"
+							d={typical}
+							fill="none"
+							strokeDasharray="4 3"
+							strokeWidth={1.5}
+							vectorEffect="non-scaling-stroke"
+						/>
+					) : null}
+					{post ? (
+						<path
+							className="stroke-foreground"
+							d={post}
+							fill="none"
+							strokeLinejoin="round"
+							strokeWidth={2}
+							vectorEffect="non-scaling-stroke"
+						/>
+					) : null}
+				</svg>
+				<p aria-hidden className="flex justify-between">
+					<span>Posted</span>
+					<span>{ageLabel(last)}</span>
+				</p>
+			</div>
 			<figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs">
 				<span className="flex items-center gap-1.5">
 					<span aria-hidden className="h-0.5 w-4 rounded-full bg-foreground" />
