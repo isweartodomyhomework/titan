@@ -250,9 +250,22 @@ See `docs/ops/discord-bot.md` for the full runbook. In short:
    instead here. Register again
    after every change of `src/definitions.ts`. See "One command list" below.
 4. Set the application's **Interactions Endpoint URL** to the public URL of `/interactions`.
-5. Add the application to the server with the `applications.commands` scope.
-6. Allow user install: Installation, Installation Contexts, tick **User Install** with the
-   `applications.commands` scope (or `PATCH /applications/@me` with
+5. Add the application to the server as a bot, with both the `bot` and the
+   `applications.commands` scope. With `applications.commands` alone Discord installs the
+   commands but no bot member joins, so the bot can't hold a role and role sync can't work
+   (#806). The titan.tf application (client id `1579168657454530781`, a public value) is
+   added with this link, opened by someone with Manage Server on the community server:
+
+   https://discord.com/oauth2/authorize?client_id=1579168657454530781&scope=bot+applications.commands&permissions=2416036864&integration_type=0
+
+   `permissions=2416036864` is View Channels, Send Messages, Embed Links, Attach Files,
+   Read Message History, Manage Roles and Use Application Commands, nothing else. Adding
+   it again keeps the registered commands. Then, in Server Settings, Roles, drag the bot's
+   own role above every role it gives (level tiers, Titan+, donor, season ranks, Maniac):
+   Discord lets a bot hand out only roles below its own.
+6. Set the same default for the Add App button: Installation, **Guild Install** with the
+   `bot` and `applications.commands` scopes and the permissions above; **User Install**
+   with `applications.commands` only (or `PATCH /applications/@me` with
    `integration_types_config: {"0": {...}, "1": {...}}`).
 
 ## One command list
