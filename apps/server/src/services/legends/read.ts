@@ -2,6 +2,7 @@
 // viewer's part (GET /api/legends/me), the admin view and what the game
 // plugin needs (GET /api/game/v1/legends). Health counts pending deltas too,
 // so a bar moves as soon as a hit is stored, before the fold runs.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	LEGEND_COUNT,
 	LEGEND_CREST_BANNER_ID,
@@ -107,7 +108,10 @@ export async function publicHunt(
 		],
 		{ by: "steamId" }
 	);
-	const nameOf = (steamId: string) => names.get(steamId)?.name || "Player";
+	// Steam names can carry chat colour tags ("<#ef8141>Name"): every reader of
+	// the hunt (site, bot, launcher) gets the name only (#921).
+	const nameOf = (steamId: string) =>
+		plainPlayerName(names.get(steamId)?.name) || "Player";
 	const legends: Legend[] = bosses.map((boss, i) => ({
 		art: boss.art,
 		beatenAt: boss.beatenAt?.toISOString() ?? null,

@@ -15,6 +15,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { OpenSection } from "@/components/core/open-section";
+import { PlayerName } from "@/components/flair/player-name";
 
 import { LegendsHuntTime } from "./legends-hunt-time";
 import { LegendsHuntYou } from "./legends-hunt-you";
@@ -115,7 +116,9 @@ function FightTop({ legend }: { legend: Legend }) {
 				{top.map((entry) => (
 					<li key={entry.steamId}>
 						<span className="rotl-fight-top-rank">{entry.rank}</span>
-						<span className="rotl-fight-top-name">{entry.name}</span>
+						<span className="rotl-fight-top-name">
+							<PlayerName>{entry.name}</PlayerName>
+						</span>
 						<span className="rotl-fight-top-damage">
 							{fullNumber(entry.damage)}
 						</span>

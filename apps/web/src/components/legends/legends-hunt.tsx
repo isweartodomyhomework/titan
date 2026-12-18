@@ -10,6 +10,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { OpenSection } from "@/components/core/open-section";
+import { PlayerName } from "@/components/flair/player-name";
 
 import { LegendsFight } from "./legends-fight";
 import { TitanCrest } from "./legends-glyphs";
@@ -140,7 +141,9 @@ function TopDamage({ legend }: { legend: Legend }) {
 				{legend.top.map((entry) => (
 					<li key={entry.steamId}>
 						<span className="rotl-hunt-top-rank">{entry.rank}</span>
-						<span className="rotl-hunt-top-name">{entry.name}</span>
+						<span className="rotl-hunt-top-name">
+							<PlayerName>{entry.name}</PlayerName>
+						</span>
 						<span className="rotl-hunt-top-damage">
 							{fullNumber(entry.damage)}
 						</span>

@@ -59,6 +59,25 @@ describe("LegendsFight", () => {
 		expect(html).toContain("Fight now");
 	});
 
+	test("a Steam name with a chat colour tag shows the name only (#921)", () => {
+		const html = render([
+			legend(1, {
+				status: "awake",
+				top: [
+					{
+						damage: 9000,
+						name: "<#ef8141>Player B",
+						rank: 1,
+						steamId: "765612",
+					},
+				],
+			}),
+		]);
+		expect(html).toContain("Player B");
+		expect(html).not.toContain("&lt;#ef8141&gt;");
+		expect(html).not.toContain("<#ef8141>");
+	});
+
 	test("lists every damage line and doubles the weak point", () => {
 		const html = render([legend(1, { status: "awake" })]);
 		for (const rule of LEGEND_DAMAGE_RULES) {
