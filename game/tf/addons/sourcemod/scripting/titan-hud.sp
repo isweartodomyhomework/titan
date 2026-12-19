@@ -32,8 +32,10 @@
 #include <titan/item-effects>
 #include <titan/version>
 #include <titan/common/number>
+#include <titan/common/chat>
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
+#include <titan/chat>
 #define REQUIRE_PLUGIN
 
 #include "titan-hud/pure.sp"

@@ -75,15 +75,19 @@ void Cards_OnDeath(Event event)
 	{
 		return;
 	}
-	char name[MAX_NAME_LENGTH];
-	GetClientName(victim, name, sizeof(name));
 	if (!g_Cache[killer].targetHud || g_hCardHud[killer] == null)
 	{
-		PrintToChat(killer, "\x01\x07C8CBC2%s:\x01 \x07%s%s", name, g_sCardColor[victim], g_sCard[victim]);
+		// Chat line: the styled name, as normal chat shows it (#747).
+		char name[TITAN_CHAT_NAME_BYTES];
+		TitanChat_StyledName(victim, name, sizeof(name), "\x07C8CBC2");
+		Titan_PrintNamed(killer, "\x01%s\x07C8CBC2:\x01 \x07%s%s", name, g_sCardColor[victim], g_sCard[victim]);
 		return;
 	}
+	// HUD text takes no colour codes: the plain name.
+	char plain[MAX_NAME_LENGTH];
+	GetClientName(victim, plain, sizeof(plain));
 	int color = StringToInt(g_sCardColor[victim], 16);
 	SetHudTextParams(-1.0, CARD_HUD_Y, float(TITAN_FX_DEATH_CARD_SECONDS), (color >> 16) & 0xFF, (color >> 8) & 0xFF,
 		color & 0xFF, 255, 1, 0.2, 0.2, 0.5);
-	ShowSyncHudText(killer, g_hCardHud[killer], "%s\n\"%s\"", name, g_sCard[victim]);
+	ShowSyncHudText(killer, g_hCardHud[killer], "%s\n\"%s\"", plain, g_sCard[victim]);
 }

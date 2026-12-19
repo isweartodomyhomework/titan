@@ -142,6 +142,45 @@ describe("every chat line that names a player uses the styled name (#747)", () =
 		expect(found).toEqual([]);
 	});
 
+	test("no chat line prints a name read with GetClientName", () => {
+		// A buffer filled by GetClientName is the plain name. Locals are followed
+		// within one function, g_/s_ globals within the file.
+		const PRINT =
+			/\b(PrintToChat|PrintToChatAll|Titan_Print\w*|Casino_Chat\w*|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat|QL_Print\w*|Cons_Print\w*|Store_Print\w*)\(([^;]*)\)\s*;/g;
+		const NAME = /GetClientName\(\s*[^,]+,\s*(\w+)/g;
+		// The name tag preview builds a sample of the tag and dye on the plain name.
+		const PLAIN_ON_PURPOSE = ["titan-items/preview.sp"];
+		const found: string[] = [];
+		for (const path of files(SCRIPTING)) {
+			const rel = path.slice(SCRIPTING.length + 1).replaceAll("\\", "/");
+			if (PLAIN_ON_PURPOSE.includes(rel)) {
+				continue;
+			}
+			const source = read(path);
+			const globals = [...source.matchAll(NAME)]
+				.map((m) => m[1])
+				.filter((v) => /^[gs]_/.test(v));
+			for (const fn of source.split("\n}\n")) {
+				const names = new Set([
+					...globals,
+					...[...fn.matchAll(NAME)].map((m) => m[1]),
+				]);
+				if (names.size === 0) {
+					continue;
+				}
+				for (const call of fn.matchAll(PRINT)) {
+					const args = call[2].replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+					for (const name of names) {
+						if (new RegExp(`\\b${name}\\b`).test(args)) {
+							found.push(`${rel}: ${call[0].split("\n")[0].trim()}`);
+						}
+					}
+				}
+			}
+		}
+		expect(found).toEqual([]);
+	});
+
 	test("the name helpers go through TitanChat_StyledName", () => {
 		const challenges = read(join(SCRIPTING, "include/titan/challenges.inc"));
 		expect(body(challenges, "stock void Objective_ChatName(")).toContain(

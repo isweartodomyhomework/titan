@@ -34,7 +34,7 @@ static Handle g_hVotePending;
 float g_fVoteAllowedAt;     // engine time: no vote before it, after a failed one
 
 static MissionEntry g_Switch;      // the mission being loaded
-static char g_sSwitchBy[MAX_NAME_LENGTH];
+static char g_sSwitchBy[TITAN_CHAT_NAME_BYTES];
 Handle g_hSwitch;
 static float g_fSwitchUntil;       // game time
 
@@ -302,7 +302,7 @@ void Vote_Switch(int client, MissionEntry entry)
 	g_sSwitchBy[0] = '\0';
 	if (client != 0)
 	{
-		GetClientName(client, g_sSwitchBy, sizeof(g_sSwitchBy));
+		TitanChat_StyledName(client, g_sSwitchBy, sizeof(g_sSwitchBy));
 	}
 	Mission_Load(entry.name);
 	// mission.sp holds the command back in the first seconds of a map.

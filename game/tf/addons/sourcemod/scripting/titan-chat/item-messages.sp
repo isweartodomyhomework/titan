@@ -95,17 +95,27 @@ static bool ItemMessages_TakeCarried(int client)
 	return GetTime() - at <= ITEM_MESSAGE_CARRY_SECONDS;
 }
 
+/**
+ * {name} is the styled name, as normal chat shows it (#747); the rest of the
+ * line keeps the item's colour. "{name}" goes in as plain text first (Render
+ * never scans what it inserts, so only the template's {name} becomes it) and is
+ * then swapped for the styled name plus the item colour again.
+ */
 static void ItemMessages_Print(int client, const char[] template, const char[] color, int team)
 {
-	char name[MAX_NAME_LENGTH], teamName[16], text[CHAT_MAX_FORMATTED];
-	GetClientName(client, name, sizeof(name));
+	char name[CHAT_MAX_NAME + 16], teamName[16], text[CHAT_MAX_FORMATTED], line[CHAT_MAX_FORMATTED];
 	TitanFx_TeamName(team, teamName, sizeof(teamName));
-	TitanFx_Render(template, name, teamName, text, sizeof(text));
+	TitanFx_Render(template, "{name}", teamName, text, sizeof(text));
+	Format_Name(client, name, CHAT_MAX_NAME);
+	Format(name, sizeof(name), "%s\x07%s", name, color);
+	ReplaceString(text, sizeof(text), "{name}", name, true);
+	FormatEx(line, sizeof(line), "\x01\x07%s%s", color, text);
+	Titan_TidyChatLine(line);
 	for (int target = 1; target <= MaxClients; target++)
 	{
 		if (Chat_IsHuman(target))
 		{
-			PrintToChat(target, "\x01\x07%s%s", color, text);
+			PrintToChat(target, "%s", line);
 		}
 	}
 }

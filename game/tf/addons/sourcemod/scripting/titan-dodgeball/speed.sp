@@ -46,8 +46,8 @@ public Action Command_UpdateSpeed(int args)
 	{
 		return Plugin_Handled;
 	}
-	char name[MAX_NAME_LENGTH];
-	GetClientName(attacker, name, sizeof(name));
+	char name[TITAN_CHAT_NAME_BYTES];
+	Db_Name(attacker, name, sizeof(name));
 	int previous = g_iTopSpeed[attacker];
 	if (mph > previous && mph <= DB_MAX_MPH)
 	{
@@ -61,7 +61,7 @@ public Action Command_UpdateSpeed(int args)
 		if (previous != 0)
 		{
 			EmitSoundToClient(attacker, DB_SND_PR);
-			PrintToChatAll("%s%s %shas broke their record speed at %s%d mph%s | PR +%d MPH", DB_GREEN, name, DB_WHITE, DB_BLUE,
+			Titan_PrintNamed(0, "\x01%s %shas broke their record speed at %s%d mph%s | PR +%d MPH", name, DB_WHITE, DB_BLUE,
 				mph, DB_WHITE, mph - previous);
 		}
 		g_iTopSpeed[attacker] = mph;
@@ -69,7 +69,7 @@ public Action Command_UpdateSpeed(int args)
 	if (mph > g_iWorldRecord && mph <= DB_MAX_MPH)
 	{
 		EmitSoundToAll(DB_SND_WR);
-		PrintToChatAll("%s%s %shas broke the world record with %s%d mph%s | WR +%d MPH", DB_GREEN, name, DB_WHITE, DB_BLUE, mph,
+		Titan_PrintNamed(0, "\x01%s %shas broke the world record with %s%d mph%s | WR +%d MPH", name, DB_WHITE, DB_BLUE, mph,
 			DB_WHITE, mph - g_iWorldRecord);
 		g_iWorldRecord = mph;
 	}
