@@ -208,6 +208,21 @@ static float Format_Kdr(int kills, int deaths)
 	return float(kills);
 }
 
+/**
+ * May this player show the special prefix `prefix` (Titan+, Staff, Mod, Admin,
+ * Developer)? One rule with the !settings menu, the website and the API
+ * (titantf/titan#729): the option's access in the shared settings list, by
+ * the website role and Titan+, staff counting as Titan+. SourceMod flags no
+ * longer decide it, so the chat never refuses a choice the menu offered. It
+ * fails closed: without the player's roles only Everyone options pass.
+ */
+bool Format_PrefixAllowed(int client, int prefix)
+{
+	int def = TitanSettings_Find("chatPrefix");
+	int row = def == -1 ? -1 : TitanSettings_OptionRow(def, prefix);
+	return row != -1 && TitanSettings_MayUse(client, g_TitanSettingOptions[row].access);
+}
+
 /** "I ♥ X" when the player does not hold the special tag. */
 static void Format_Special(bool eligible, const char[] tag, const char[] fan, char[] out, int maxlen)
 {
@@ -313,15 +328,11 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 		}
 		case 19: Format_Special(g_Cache[client].youtube[0] != '\0', "\x07FF0000YouTuber", "YouTube", out, maxlen);
 		case 20: Format_Special(g_Cache[client].twitch[0] != '\0', "\x079147ffTwitch Streamer", "Twitch", out, maxlen);
-		case 21: Format_Special(CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false) || g_Cache[client].plus,
-			"\x07EF4293Titan+", "Titan+", out, maxlen);
-		case 22: Format_Special(CheckCommandAccess(client, "generic_admin", ADMFLAG_GENERIC, false), "\x07CF7336Staff", "Staff", out, maxlen);
-		case 23: Format_Special(CheckCommandAccess(client, "custom1_admin", ADMFLAG_CUSTOM1, false), "\x0788dd3bMod", "Mods", out, maxlen);
-		case 24: Format_Special(
-			(CheckCommandAccess(client, "generic_admin", ADMFLAG_GENERIC, false) && !CheckCommandAccess(client, "custom1_admin", ADMFLAG_CUSTOM1, false))
-				|| CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false),
-			"\x078a45eeAdmin", "Admins", out, maxlen);
-		case 25: Format_Special(CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false), "\x074bdeffDeveloper", "Developers", out, maxlen);
+		case 21: Format_Special(Format_PrefixAllowed(client, 21), "\x07EF4293Titan+", "Titan+", out, maxlen);
+		case 22: Format_Special(Format_PrefixAllowed(client, 22), "\x07CF7336Staff", "Staff", out, maxlen);
+		case 23: Format_Special(Format_PrefixAllowed(client, 23), "\x0788dd3bMod", "Mods", out, maxlen);
+		case 24: Format_Special(Format_PrefixAllowed(client, 24), "\x078a45eeAdmin", "Admins", out, maxlen);
+		case 25: Format_Special(Format_PrefixAllowed(client, 25), "\x074bdeffDeveloper", "Developers", out, maxlen);
 	}
 }
 

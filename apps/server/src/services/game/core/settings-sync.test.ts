@@ -3,7 +3,12 @@
 // of the player, so a connected server reads it again (issue #668).
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { PLAYER_SETTING_DEFAULTS } from "@hype/contracts/player-settings";
-import { GamePlayerRevModel, mongoose, ProfileModel } from "@hype/db";
+import {
+	GamePlayerRevModel,
+	mongoose,
+	ProfileModel,
+	UserModel,
+} from "@hype/db";
 import { GAME_SETTING_KEYS } from "@hype/game-contract";
 
 import type { App } from "../../../app";
@@ -67,6 +72,22 @@ describe("settings from outside the game", () => {
 			chatPrefix: "-1",
 			levelTiers: 1,
 			radioVolume: 30,
+		});
+	});
+
+	test("a game server stores only a chat prefix the player may pick (#729)", async () => {
+		const { settings, sim } = await connected();
+		sim.emit("player.settings.set", A, {
+			patch: { chatPrefix: "23", levelTiers: 24 },
+		});
+		await sim.flush();
+		expect(await settings()).toMatchObject({ chatPrefix: "1", levelTiers: 1 });
+		await UserModel.updateOne({ steamId: A }, { $set: { role: "admin" } });
+		sim.emit("player.settings.set", A, { patch: { chatPrefix: "23" } });
+		await sim.flush();
+		expect(await settings()).toMatchObject({
+			chatPrefix: "23",
+			levelTiers: 23,
 		});
 	});
 

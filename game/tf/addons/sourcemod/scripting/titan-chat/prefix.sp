@@ -2,7 +2,8 @@
 // The !settings → Chat menu of titan-players runs `sm_chatprefix` /
 // `sm_chatprefix short`; the choice is stored in the `chatPrefix` setting
 // ("-1" off, "0" random, "1".."25"; legacy `leveltiers`). Names and who may
-// pick them come from the shared settings list (titan/settings.inc).
+// pick them come from the shared settings list (titan/settings.inc); the chat
+// line shows a special tag by the same rule (Format_PrefixAllowed, #729).
 
 void Prefix_Init()
 {
@@ -107,17 +108,15 @@ static void Prefix_SpecialMessage(int client)
 		case 20: Prefix_Special(client, g_Cache[client].twitch[0] != '\0', "\x079147ffTwitch Streamer",
 			"you are approved as a Twitch streamer on titan.tf",
 			"you have been approved as a creator on titan.tf");
-		case 21: Prefix_Special(client, CheckCommandAccess(client, "custom4_admin", ADMFLAG_CUSTOM4, false) || g_Cache[client].plus,
-			"\x07EF4293Titan+", "you have an active Titan Plus subscription", "you have an active Titan Plus subscription");
-		case 22: Prefix_Special(client, CheckCommandAccess(client, "generic_admin", ADMFLAG_GENERIC, false),
+		case 21: Prefix_Special(client, Format_PrefixAllowed(client, 21),
+			"\x07EF4293Titan+", "you have an active Titan Plus subscription", "you have Titan Plus or are on the staff team");
+		case 22: Prefix_Special(client, Format_PrefixAllowed(client, 22),
 			"\x07CF7336Staff", "you are a member of the staff team", "you are a staff member");
-		case 23: Prefix_Special(client, CheckCommandAccess(client, "custom1_admin", ADMFLAG_CUSTOM1, false),
-			"\x0788dd3bMod", "you are a moderator", "you are a moderator");
-		case 24: Prefix_Special(client,
-			(CheckCommandAccess(client, "generic_admin", ADMFLAG_GENERIC, false) && !CheckCommandAccess(client, "custom1_admin", ADMFLAG_CUSTOM1, false))
-				|| CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false),
-			"\x078a45eeAdmin", "you are an admin", "you are an admin");
-		case 25: Prefix_Special(client, CheckCommandAccess(client, "root_admin", ADMFLAG_ROOT, false),
+		case 23: Prefix_Special(client, Format_PrefixAllowed(client, 23),
+			"\x0788dd3bMod", "you are a moderator", "you are a moderator or higher");
+		case 24: Prefix_Special(client, Format_PrefixAllowed(client, 24),
+			"\x078a45eeAdmin", "you are an admin", "you are an admin or higher");
+		case 25: Prefix_Special(client, Format_PrefixAllowed(client, 25),
 			"\x074bdeffDeveloper", "you are a developer", "you are a developer");
 	}
 }

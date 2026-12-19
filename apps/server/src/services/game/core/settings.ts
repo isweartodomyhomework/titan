@@ -1,7 +1,7 @@
 // `player.settings.set` (per-key last-write-wins, ARCHITECTURE.md §9.3 item 9)
 // and the foundation `settings` snapshot section.
 import { PLAYER_SETTING_DEFAULTS } from "@hype/contracts/player-settings";
-import { ProfileModel } from "@hype/db";
+import { ProfileModel, UserModel } from "@hype/db";
 import {
 	GAME_SETTING_KEYS,
 	type GameSettingKey,
@@ -10,7 +10,12 @@ import {
 	playerSettingsSet,
 } from "@hype/game-contract";
 
-import { chatPrefixOf } from "../../core/player-settings";
+import {
+	chatPrefixOf,
+	mayPickChatPrefix,
+	type SettingsViewer,
+} from "../../core/player-settings";
+import { isPlus } from "../../core/settings";
 import {
 	registerEvent,
 	registerRevWatch,
@@ -58,6 +63,23 @@ function stampOf(map: unknown, key: string): Date | null {
 	return null;
 }
 
+const PREFIX_TEXT_RE = /^-?\d{1,2}$/;
+
+/** The chat prefix a patch key holds (`chatPrefix` as text, `levelTiers` as a number), else null. */
+export function prefixIn(key: string, value: unknown): number | null {
+	if (key === "levelTiers" && typeof value === "number") {
+		return value;
+	}
+	if (
+		key === "chatPrefix" &&
+		typeof value === "string" &&
+		PREFIX_TEXT_RE.test(value)
+	) {
+		return Number(value);
+	}
+	return null;
+}
+
 export function registerSettings(): void {
 	registerEvent(playerSettingsSet, async (ctx, payload, session) => {
 		if (!ctx.userId) {
@@ -65,16 +87,33 @@ export function registerSettings(): void {
 		}
 		const profile = await ProfileModel.findOne(
 			{ userId: ctx.userId },
-			{ gameSettingsUpdatedAt: 1 },
+			{ gameSettingsUpdatedAt: 1, plusUntil: 1 },
 			{ session }
-		).lean();
+		).lean<{ gameSettingsUpdatedAt?: unknown; plusUntil?: Date | null }>();
+		const entries = Object.entries(payload.patch);
+		// A game server may only store a chat prefix the player may pick, by the
+		// rule of the website and the !settings menu (#729); others are ignored.
+		let viewer: SettingsViewer | null = null;
+		if (entries.some(([key, value]) => prefixIn(key, value) !== null)) {
+			const user = await UserModel.findById(
+				ctx.userId,
+				{ role: 1 },
+				{ session }
+			).lean<{ role?: string }>();
+			viewer = { plus: isPlus(profile, user?.role), role: user?.role };
+		}
 		const applied: string[] = [];
 		const ignored: string[] = [];
 		const $set: Record<string, unknown> = {};
-		for (const [key, value] of Object.entries(payload.patch)) {
+		for (const [key, value] of entries) {
 			const stamp = stampOf(profile?.gameSettingsUpdatedAt, key);
 			// A newer website (or game) write wins over a replayed older one.
 			if (stamp && stamp.getTime() > ctx.occurredAt.getTime()) {
+				ignored.push(key);
+				continue;
+			}
+			const prefix = prefixIn(key, value);
+			if (viewer && prefix !== null && !mayPickChatPrefix(prefix, viewer)) {
 				ignored.push(key);
 				continue;
 			}

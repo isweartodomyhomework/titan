@@ -235,6 +235,18 @@ const lockedOptionsOf = (setting: PlayerSetting, viewer: SettingsViewer) =>
 				.map((option) => option.value)
 		: [];
 
+/**
+ * May this player store this chat prefix? The option's access in the shared
+ * list, the rule of the website, the !settings menu and the chat line (#729).
+ * A value that is not an option is not locked: reading falls back to the default.
+ */
+export const mayPickChatPrefix = (
+	value: number,
+	viewer: SettingsViewer
+): boolean =>
+	CHAT_PREFIX === undefined ||
+	!lockedOptionsOf(CHAT_PREFIX, viewer).includes(value);
+
 /** Everything `GET /api/core/player-settings` answers, from a lean Profile. */
 export function playerSettingsView(
 	profile: SettingsProfile,
