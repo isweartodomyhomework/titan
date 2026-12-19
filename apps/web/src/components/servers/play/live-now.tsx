@@ -306,10 +306,10 @@ function GoalCard({
 	const faces = week.topContributors
 		.flatMap((c) => (c.user?.avatar ? [c.user] : []))
 		.slice(0, 3);
-	const meta = metaLine([
-		countLabel(week.participants, "player"),
-		endsLine(now, Date.parse(week.expiresAt)),
-	]);
+	// Two short lines beside the faces, so "ends in" is never cut off next to
+	// Open goal at 390 or in the narrow third column at 1440.
+	const players = countLabel(week.participants, "player");
+	const ends = endsLine(now, Date.parse(week.expiresAt));
 	const reward = metaLine([
 		`${week.reward} for everyone who helps`,
 		youLine(points, "points"),
@@ -362,7 +362,10 @@ function GoalCard({
 							))}
 						</span>
 					) : null}
-					<span className="truncate text-muted-foreground text-xs">{meta}</span>
+					<span className="flex min-w-0 flex-col text-muted-foreground text-xs tabular-nums leading-tight">
+						<span className="truncate">{players}</span>
+						{ends ? <span className="whitespace-nowrap">{ends}</span> : null}
+					</span>
 				</div>
 				<Link className={secondary} href={GOAL_HREF as Route}>
 					Open goal
