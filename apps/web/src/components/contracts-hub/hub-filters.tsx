@@ -25,6 +25,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { isSubmitEnter } from "@/lib/keys";
 
 import {
 	FACET_WORDS,
@@ -200,7 +201,7 @@ function SearchBox({
 				maxLength={100}
 				onChange={(e) => setText(e.target.value)}
 				onKeyDown={(e) => {
-					if (e.key === "Enter") {
+					if (isSubmitEnter(e)) {
 						sent.current = text;
 						onSearch(text);
 					}
