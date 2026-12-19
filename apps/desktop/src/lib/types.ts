@@ -288,11 +288,9 @@ export interface SessionList {
 }
 
 /**
- * How the window frame is drawn (`window_chrome`): `custom` = the UI draws
- * the window buttons over the page (Windows, #710), `overlay` = macOS's
- * traffic lights over the app, `native` = the platform's own title bar
- * (Linux), `tinted` = the Windows 11 caption painted in the app's colours
- * (only when forced with TITAN_CAPTION).
+ * How the window frame is drawn (`window_chrome`): `custom` = the UI draws the window buttons over the page
+ * (Windows, #710), `overlay` = macOS's traffic lights over the app, `native` = the platform's own title bar
+ * (Linux), `tinted` = the Windows 11 caption painted in the app's colours (only when forced with TITAN_CAPTION).
  */
 export type CaptionMode = "tinted" | "custom" | "overlay" | "native";
 
