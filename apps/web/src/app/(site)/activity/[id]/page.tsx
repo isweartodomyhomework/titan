@@ -64,8 +64,6 @@ export default async function PostPage({ params, searchParams }: Props) {
 				{data.post.author ? `Post by ${data.post.author.name}` : "Post"}
 			</h1>
 			<ComposerRoot
-				// Desktop: the width of the post column, beside the Likes card.
-				className="lg:mr-[calc(280px+1.5rem)]"
 				replyable={data.post.deleted === 0 && mode === "view"}
 				replyTo={data.post.author?.name}
 			>
