@@ -36,6 +36,7 @@ import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import {
 	ItemPicker,
 	ItemPickerDialog,
+	type ItemPickerProps,
 } from "@/components/items/picker/item-picker";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
@@ -112,6 +113,173 @@ function PickedSummary({
 	);
 }
 
+/** Each copy the player can stake, marked with the game's rule. */
+function markItems(
+	data: CasinoStakeGroups | undefined,
+	blocked: StakeRule | undefined
+): StakeItem[] | undefined {
+	if (!data) {
+		return undefined;
+	}
+	return copiesOf(data.groups).map((item) => ({
+		...item,
+		blocked: blocked ? blocked(item) : null,
+		valueCents: item.price,
+	}));
+}
+
+/** Load the stake list. The server searches when asked to (bulk), or when the
+ * list cannot hold every copy the player has. */
+function useStakeList(blocked: StakeRule | undefined, bulk: boolean) {
+	const [search, setSearch] = useState("");
+	const [remote, setRemote] = useState(bulk);
+	const list = useQuery({
+		placeholderData: keepPreviousData,
+		queryFn: () =>
+			api.get<CasinoStakeGroups>("/api/casino/stake-items/all", {
+				search: search || undefined,
+			}),
+		queryKey: [...STAKE_ITEMS_KEY, "all", search],
+	});
+	const items = useMemo(
+		() => markItems(list.data, blocked),
+		[list.data, blocked]
+	);
+	if (items && !remote && (list.data?.total ?? 0) > items.length) {
+		setRemote(true);
+	}
+	return { items, list, onSearch: remote ? setSearch : undefined, search };
+}
+
+function isFull(count: number, maxItems: number | undefined) {
+	return maxItems !== undefined && count >= maxItems;
+}
+
+function maxLabel(maxItems: number | undefined) {
+	return maxItems === undefined ? "" : formatNumberFull(maxItems);
+}
+
+/** Picking within the game's item limit, with a hint when the limit stops it. */
+function usePicks(
+	picked: CasinoItem[],
+	onChange: Dispatch<SetStateAction<CasinoItem[]>>,
+	maxItems: number | undefined
+) {
+	const [hint, setHint] = useState("");
+	const ids = useMemo(() => picked.map((item) => item.id), [picked]);
+	const pickedSet = useMemo(() => new Set(ids), [ids]);
+	const max = maxLabel(maxItems);
+	const toggle = (item: StakeItem) => {
+		if (isFull(picked.length, maxItems) && !pickedSet.has(item.id)) {
+			setHint(`At most ${max} items. Take one out to pick another.`);
+			return;
+		}
+		setHint("");
+		onChange((now) => togglePick(now, item, maxItems));
+	};
+	const addFound = (fresh: StakeItem[]) => {
+		const room =
+			maxItems === undefined ? fresh.length : maxItems - picked.length;
+		setHint(
+			fresh.length > room ? `Added up to the limit of ${max} items.` : ""
+		);
+		onChange((now) => addAll(now, fresh, maxItems));
+	};
+	const clear = () => {
+		setHint("");
+		onChange([]);
+	};
+	return { addFound, clear, hint, ids, pickedSet, toggle };
+}
+
+/** The listed items that are free to add. */
+function freshOf(items: StakeItem[] | undefined, pickedSet: Set<string>) {
+	return (items ?? []).filter(
+		(item) => !(item.blocked || pickedSet.has(item.id))
+	);
+}
+
+function countLine(count: number, maxItems: number | undefined) {
+	const max = maxLabel(maxItems);
+	const n = formatNumberFull(count);
+	return max ? `${n} of ${max} picked` : `${n} picked`;
+}
+
+function emptyFor(search: string) {
+	return search ? (
+		<p className="text-muted-foreground">{`No item matches "${search}".`}</p>
+	) : (
+		<NoItems />
+	);
+}
+
+function BulkButtons({
+	canAdd,
+	canClear,
+	found,
+	onAdd,
+	onClear,
+}: {
+	canAdd: boolean;
+	canClear: boolean;
+	found: boolean;
+	onAdd: () => void;
+	onClear: () => void;
+}) {
+	return (
+		<>
+			<Button disabled={!canAdd} onClick={onAdd} size="sm" variant="outline">
+				<ListChecksIcon />
+				{found ? "Add all found" : "Add all"}
+			</Button>
+			<Button disabled={!canClear} onClick={onClear} size="sm" variant="ghost">
+				Clear
+			</Button>
+		</>
+	);
+}
+
+function StakeToolbar({
+	extra,
+	bulk,
+}: {
+	extra?: ReactNode;
+	bulk?: ReactNode;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			{extra}
+			{bulk}
+		</div>
+	);
+}
+
+/** On a phone: a button that opens the picker as a bottom drawer. */
+function MobilePicker({
+	hasPicks,
+	...props
+}: ItemPickerProps<StakeItem> & { footer: ReactNode; hasPicks: boolean }) {
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<Button
+				className="w-full"
+				onClick={() => setOpen(true)}
+				variant="secondary"
+			>
+				{hasPicks ? "Change items" : "Choose items"}
+			</Button>
+			<ItemPickerDialog
+				{...props}
+				description={NOTE}
+				onOpenChange={setOpen}
+				open={open}
+				title="Pick items"
+			/>
+		</>
+	);
+}
+
 /**
  * Pick items from the player's inventory for a game. The parent holds the
  * picked items, so they stay picked while a search shows others.
@@ -135,133 +303,43 @@ export function StakePicker({
 	extra?: ReactNode;
 }) {
 	const mobile = useIsMobile();
-	const [open, setOpen] = useState(false);
-	const [hint, setHint] = useState("");
-	const [search, setSearch] = useState("");
-	// The server searches when "Add all" should add only what is found, or
-	// when the list cannot hold every copy the player has.
-	const [remote, setRemote] = useState(bulk);
-	const list = useQuery({
-		placeholderData: keepPreviousData,
-		queryFn: () =>
-			api.get<CasinoStakeGroups>("/api/casino/stake-items/all", {
-				search: search || undefined,
-			}),
-		queryKey: [...STAKE_ITEMS_KEY, "all", search],
-	});
-	const items = useMemo(
-		() =>
-			list.data
-				? copiesOf(list.data.groups).map(
-						(item): StakeItem => ({
-							...item,
-							blocked: blocked?.(item) ?? null,
-							valueCents: item.price,
-						})
-					)
-				: undefined,
-		[list.data, blocked]
-	);
-	if (list.data && !remote && list.data.total > (items?.length ?? 0)) {
-		setRemote(true);
-	}
-	const ids = useMemo(() => picked.map((item) => item.id), [picked]);
-	const pickedSet = useMemo(() => new Set(ids), [ids]);
-	const max = maxItems === undefined ? "" : formatNumberFull(maxItems);
-	const toggle = (item: StakeItem) => {
-		const full = maxItems !== undefined && picked.length >= maxItems;
-		if (full && !pickedSet.has(item.id)) {
-			setHint(`At most ${max} items. Take one out to pick another.`);
-			return;
-		}
-		setHint("");
-		onChange((now) => togglePick(now, item, maxItems));
-	};
-	const fresh = (items ?? []).filter(
-		(item) => !(item.blocked || pickedSet.has(item.id))
-	);
-	const addFound = () => {
-		const room =
-			maxItems === undefined ? fresh.length : maxItems - picked.length;
-		setHint(
-			fresh.length > room ? `Added up to the limit of ${max} items.` : ""
-		);
-		onChange((now) => addAll(now, fresh, maxItems));
-	};
-	const toolbar =
-		extra || bulk ? (
-			<div className="flex flex-wrap items-center gap-2">
-				{extra}
-				{bulk ? (
-					<>
-						<Button
-							disabled={
-								fresh.length === 0 ||
-								(maxItems !== undefined && picked.length >= maxItems)
-							}
-							onClick={addFound}
-							size="sm"
-							variant="outline"
-						>
-							<ListChecksIcon />
-							{search ? "Add all found" : "Add all"}
-						</Button>
-						<Button
-							disabled={picked.length === 0}
-							onClick={() => {
-								setHint("");
-								onChange([]);
-							}}
-							size="sm"
-							variant="ghost"
-						>
-							Clear
-						</Button>
-					</>
-				) : null}
-			</div>
-		) : undefined;
-	const common = {
-		defaultSort: "value-desc" as const,
-		empty: search ? (
-			<p className="text-muted-foreground">{`No item matches "${search}".`}</p>
-		) : (
-			<NoItems />
-		),
+	const { items, list, onSearch, search } = useStakeList(blocked, bulk);
+	const picks = usePicks(picked, onChange, maxItems);
+	const fresh = freshOf(items, picks.pickedSet);
+	const buttons = bulk ? (
+		<BulkButtons
+			canAdd={fresh.length > 0 && !isFull(picked.length, maxItems)}
+			canClear={picked.length > 0}
+			found={search !== ""}
+			onAdd={() => picks.addFound(fresh)}
+			onClear={picks.clear}
+		/>
+	) : undefined;
+	const common: ItemPickerProps<StakeItem> = {
+		defaultSort: "value-desc",
+		empty: emptyFor(search),
 		error: list.error,
 		items,
 		loading: list.isPending,
-		meta: (item: StakeItem) => <Credits cents={item.price} />,
+		meta: (item) => <Credits cents={item.price} />,
 		onRetry: () => list.refetch(),
-		onSearch: remote ? setSearch : undefined,
-		onToggle: toggle,
-		picked: ids,
-		toolbar,
+		onSearch,
+		onToggle: picks.toggle,
+		picked: picks.ids,
+		toolbar:
+			extra || buttons ? (
+				<StakeToolbar bulk={buttons} extra={extra} />
+			) : undefined,
 	};
-	const count = max
-		? `${formatNumberFull(picked.length)} of ${max} picked`
-		: `${formatNumberFull(picked.length)} picked`;
 	return (
 		<div className="space-y-3">
 			<PickedSummary maxItems={maxItems} picked={picked} />
 			{mobile ? (
-				<>
-					<Button
-						className="w-full"
-						onClick={() => setOpen(true)}
-						variant="secondary"
-					>
-						{picked.length > 0 ? "Change items" : "Choose items"}
-					</Button>
-					<ItemPickerDialog
-						{...common}
-						description={NOTE}
-						footer={hint || count}
-						onOpenChange={setOpen}
-						open={open}
-						title="Pick items"
-					/>
-				</>
+				<MobilePicker
+					{...common}
+					footer={picks.hint || countLine(picked.length, maxItems)}
+					hasPicks={picked.length > 0}
+				/>
 			) : (
 				<ItemPicker
 					{...common}
@@ -272,11 +350,11 @@ export function StakePicker({
 				aria-live="polite"
 				className={cn(
 					"min-h-4 text-xs",
-					hint ? "text-warning" : "text-muted-foreground"
+					picks.hint ? "text-warning" : "text-muted-foreground"
 				)}
 				role="status"
 			>
-				{hint || NOTE}
+				{picks.hint || NOTE}
 			</p>
 		</div>
 	);
