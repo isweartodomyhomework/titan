@@ -111,7 +111,7 @@ void Fragments_Collect(int client, int pickup)
 	}
 	char sound[64];
 	strcopy(sound, sizeof(sound), GetRandomInt(1, 2) == 1 ? "ui/item_gift_wrap_unwrap.wav" : "ui/item_gift_wrap_use.wav");
-	EmitSoundToClient(client, sound);
+	Util_LootSoundTo(client, sound);
 }
 
 // ---- item drops ----

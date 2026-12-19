@@ -1,7 +1,8 @@
 // Hold-[RELOAD] looting (legacy OnPlayerRunCmd part of titan/event.sp and the
 // Timer_Pickup*/Timer_Search* timers), the loot hint panel (Timer_LootPanel)
 // and the supply drop camera (hold M2 + M3). Taking damage cancels a supply
-// chest search (owner seq 2085, Looting_CancelsOnDamage).
+// chest search (owner seq 2085, Looting_CancelsOnDamage). Loot sounds are
+// heard only by players with `lootSounds` on (Util_LootSound).
 
 #define LOOT_NONE 0
 #define LOOT_FRAGMENT 1
@@ -81,19 +82,19 @@ static void Looting_Begin(int client, int kind)
 		case LOOT_ITEMDROP:
 		{
 			Util_StopSound(client, "ui/item_gift_wrap_unwrap.wav");
-			EmitSoundToAll("ui/item_gift_wrap_unwrap.wav", client);
+			Util_LootSound("ui/item_gift_wrap_unwrap.wav", client);
 			Util_PlayAnimation(client, "crouch_ITEM1");
 		}
 		case LOOT_SUPPLYCHEST:
 		{
 			Util_StopSound(client, "ui/item_open_crate.wav");
-			EmitSoundToAll("ui/item_open_crate.wav", client);
+			Util_LootSound("ui/item_open_crate.wav", client);
 			Util_PlayAnimation(client, "competitive_loserstate_idle");
 		}
 		case LOOT_FAUCET:
 		{
 			Util_StopSound(client, "misc/hologram_start.wav");
-			EmitSoundToAll("misc/hologram_start.wav", client);
+			Util_LootSound("misc/hologram_start.wav", client);
 			Util_PlayAnimation(client, "taunt_cyoa_PDA_idle");
 		}
 		case LOOT_ODDITY:

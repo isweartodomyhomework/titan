@@ -1,7 +1,8 @@
 // titan-hud: the level HUD in the top-left corner (legacy titan/hud.sp
 // Client_PostThink, first half). Setting `levelHud`: 0 off, 1 Level + XP bar,
 // 2 Level + XP, 3 XP bar, 4 XP, 5 Level; `levelHudAnimation`: 0 static,
-// 1 basic, 2 inverse, 3 matrix; `levelHudPercent` adds the percentage.
+// 1 basic, 2 inverse, 3 matrix; `levelHudPercent` adds the percentage and
+// `levelHudTitle` off leaves out the rank title after the level.
 // Titan+ players see it in their target HUD colour; after 30 min on the
 // server it flashes yellow ("ϟ" supercharge) and orange right after an XP gain.
 // The gain ("+N" after the XP, the total of titan-economy's XP message) is
@@ -168,6 +169,12 @@ void Level_Draw(int client)
 	char lastXp[32];
 	Level_FormatGain(Level_GainMilli(client), lastXp, sizeof(lastXp));
 
+	char title[72];
+	if (g_Cache[client].levelHudTitle)
+	{
+		Format(title, sizeof(title), " %s", g_Cache[client].ranks);
+	}
+
 	char percent[16];
 	if (g_Cache[client].levelHudPercent)
 	{
@@ -190,7 +197,7 @@ void Level_Draw(int client)
 		}
 		if (mode == 1)
 		{
-			ShowSyncHudText(client, g_hLevelHud[client], "Level %s %s\n%s%s", levelText, g_Cache[client].ranks, line, afkLine);
+			ShowSyncHudText(client, g_hLevelHud[client], "Level %s%s\n%s%s", levelText, title, line, afkLine);
 		}
 		else
 		{
@@ -199,7 +206,7 @@ void Level_Draw(int client)
 	}
 	else if (mode == 2)
 	{
-		ShowSyncHudText(client, g_hLevelHud[client], "Level %s %s\n%s%s/%s%s%s%s", levelText, g_Cache[client].ranks, supercharged,
+		ShowSyncHudText(client, g_hLevelHud[client], "Level %s%s\n%s%s/%s%s%s%s", levelText, title, supercharged,
 			currentText, spanText, lastXp, percent, afkLine);
 	}
 	else if (mode == 4)
@@ -208,6 +215,6 @@ void Level_Draw(int client)
 	}
 	else if (mode == 5)
 	{
-		ShowSyncHudText(client, g_hLogoHud[client], "Level %s %s%s", levelText, g_Cache[client].ranks, afkLine);
+		ShowSyncHudText(client, g_hLogoHud[client], "Level %s%s%s", levelText, title, afkLine);
 	}
 }

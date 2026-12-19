@@ -443,6 +443,8 @@ Left out there: `stuckdetector` (knows only maps named `machine_attacks`), `comc
 
 `unrestricted_fov` (`!fov <n>`) is built from `plugins/unrestricted_fov.sp` when the list names it, not
 copied from the archive: the old build threw "Tracker stack is out of bounds" (titantf/titan#593).
+With titan-api loaded it saves the account's `fov` setting, which titan-players applies on every Titan
+server; titan-players registers `!fov` itself where this plugin is not loaded (titantf/titan#418).
 So is `addcond` (`plugins/addcond.sp`): the old build threw when anything but a player touched a trigger.
 
 Left out on purpose: `updater`, `UpdateCheck` and `auto_steam_update` (download and run code; setup.sh

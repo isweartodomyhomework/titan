@@ -379,6 +379,11 @@ Payload:
           "minimum": 0,
           "maximum": 1000
         },
+        "fov": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 130
+        },
         "globalChat": {
           "anyOf": [
             {
@@ -425,6 +430,21 @@ Payload:
           ]
         },
         "hideEffects": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "hideSprays": {
           "anyOf": [
             {
               "type": "boolean"
@@ -524,6 +544,21 @@ Payload:
             }
           ]
         },
+        "levelHudTitle": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "levelTiers": {
           "type": "integer",
           "minimum": 0,
@@ -534,12 +569,42 @@ Payload:
           "minimum": 0,
           "maximum": 1000
         },
+        "levelUpSounds": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "loadoutPreset": {
           "type": "integer",
           "minimum": 0,
           "maximum": 1000
         },
         "logo": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "lootSounds": {
           "anyOf": [
             {
               "type": "boolean"
@@ -1253,6 +1318,11 @@ Hot paths: none
       "minimum": 0,
       "maximum": 1000
     },
+    "fov": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 130
+    },
     "globalChat": {
       "type": "boolean"
     },
@@ -1263,6 +1333,9 @@ Hot paths: none
       "type": "boolean"
     },
     "hideEffects": {
+      "type": "boolean"
+    },
+    "hideSprays": {
       "type": "boolean"
     },
     "installed": {
@@ -1290,6 +1363,9 @@ Hot paths: none
     "levelHudPercent": {
       "type": "boolean"
     },
+    "levelHudTitle": {
+      "type": "boolean"
+    },
     "levelTiers": {
       "type": "integer",
       "minimum": 0,
@@ -1300,12 +1376,18 @@ Hot paths: none
       "minimum": 0,
       "maximum": 1000
     },
+    "levelUpSounds": {
+      "type": "boolean"
+    },
     "loadoutPreset": {
       "type": "integer",
       "minimum": 0,
       "maximum": 1000
     },
     "logo": {
+      "type": "boolean"
+    },
+    "lootSounds": {
       "type": "boolean"
     },
     "missionProgress": {
@@ -1403,10 +1485,12 @@ Hot paths: none
     "dropGems",
     "dropLucky",
     "dropXp",
+    "fov",
     "globalChat",
     "helpMenu",
     "hideChat",
     "hideEffects",
+    "hideSprays",
     "installed",
     "itemNotifications",
     "jobProgress",
@@ -1414,10 +1498,13 @@ Hot paths: none
     "levelHud",
     "levelHudAnimation",
     "levelHudPercent",
+    "levelHudTitle",
     "levelTiers",
     "levelUpNotifications",
+    "levelUpSounds",
     "loadoutPreset",
     "logo",
+    "lootSounds",
     "missionProgress",
     "missionStats",
     "missions",

@@ -12,108 +12,26 @@
  * text, and what belongs to one PC (TF2 folder, downloads at once, close to
  * tray and the like), which the launcher keeps to itself.
  *
- * No imports: client code and the launcher load this file (zod-free.test.ts).
+ * Its types and sections are in `player-setting-types.ts`, the one import:
+ * client code loads this file, so neither may import more (zod-free.test.ts).
  */
 
-/** Where a setting does something. */
-export type SettingSurface = "game" | "launcher" | "site";
+import type {
+	PlayerSetting,
+	SettingAccess,
+	SettingOption,
+	SettingSectionId,
+	SettingSurface,
+} from "./player-setting-types";
 
-/** Who may change a setting, or pick one of its options. Staff count as Titan+. */
-export type SettingAccess = "admin" | "everyone" | "mod" | "plus" | "root";
-
-export type SettingSectionId =
-	| "center"
-	| "chat"
-	| "general"
-	| "hud"
-	| "items"
-	| "launcher"
-	| "look"
-	| "notifications"
-	| "plus"
-	| "privacy"
-	| "right"
-	| "sounds";
-
-export interface SettingOption<V extends number | string = number | string> {
-	/** Left out when everyone may pick it. */
-	access?: SettingAccess;
-	label: string;
-	value: V;
-}
-
-interface Common {
-	access: SettingAccess;
-	description?: string;
-	label: string;
-	section: SettingSectionId;
-	usedBy: readonly SettingSurface[];
-}
-
-interface BooleanKind {
-	default: boolean;
-	/** The stored value says "hide" or "mute": draw the switch on when it is false. */
-	inverted?: boolean;
-	/** Only does something during a seasonal event. */
-	seasonal?: boolean;
-	type: "boolean";
-}
-
-interface IntegerKind {
-	default: number;
-	max: number;
-	min: number;
-	step: number;
-	type: "integer";
-	unit: "%" | "";
-}
-
-interface ChoiceKind<V extends number | string = number | string> {
-	default: V;
-	options: readonly SettingOption<V>[];
-	type: "choice";
-}
-
-/** Six hex digits without `#` (`alpha`: or eight, RRGGBBAA), or empty for the normal colour. */
-interface ColourKind {
-	alpha?: boolean;
-	default: string;
-	type: "colour";
-}
-
-/** One line of text without control characters. */
-interface TextKind {
-	default: string;
-	maxLength: number;
-	type: "text";
-}
-
-export type PlayerSetting = Common & { key: string } & (
-		| BooleanKind
-		| ChoiceKind
-		| ColourKind
-		| IntegerKind
-		| TextKind
-	);
-
-/** Sections in the order they are shown. */
-export const PLAYER_SETTING_SECTIONS: readonly {
-	id: SettingSectionId;
-	title: string;
-}[] = [
-	{ id: "general", title: "General" },
-	{ id: "hud", title: "Hud" },
-	{ id: "center", title: "Center Panel" },
-	{ id: "right", title: "Right Panel" },
-	{ id: "chat", title: "Chat" },
-	{ id: "notifications", title: "Notifications" },
-	{ id: "items", title: "Items" },
-	{ id: "sounds", title: "Sounds" },
-	{ id: "plus", title: "Titan+" },
-	{ id: "look", title: "Look and Feel" },
-	{ id: "privacy", title: "Privacy" },
-	{ id: "launcher", title: "Launcher" },
-];
+export {
+	PLAYER_SETTING_SECTIONS,
+	type PlayerSetting,
+	type SettingAccess,
+	type SettingOption,
+	type SettingSectionId,
+	type SettingSurface,
+} from "./player-setting-types";
 
 /* --------------------------------- builders -------------------------------- */
 
@@ -242,6 +160,10 @@ export const PLAYER_SETTINGS = [
 			description: "Show custom particle effects.",
 			inverted: true,
 		}),
+		flag("hideSprays", "Other Players' Sprays", false, {
+			description: "Show sprays and spray items of other players.",
+			inverted: true,
+		}),
 		flag("helpMenu", "Today Feed", true, {
 			description: "Show the Today feed when you connect.",
 		}),
@@ -249,6 +171,18 @@ export const PLAYER_SETTINGS = [
 			description: "Only active during Christmas seasonal events.",
 			seasonal: true,
 		}),
+		{
+			default: 0,
+			description:
+				"Your field of view on every server. 0 keeps your game's own, 20 to 130 sets it. In game: !fov <number>.",
+			key: "fov" as const,
+			label: "Field of View",
+			max: 130,
+			min: 0,
+			step: 5,
+			type: "integer" as const,
+			unit: "" as const,
+		},
 	]),
 	...rows("hud", GAME, [
 		flag("targetHud", "Target Hud", true),
@@ -270,6 +204,9 @@ export const PLAYER_SETTINGS = [
 			"Matrix",
 		]),
 		flag("levelHudPercent", "Level Hud Percent", false),
+		flag("levelHudTitle", "Level Hud Title", true, {
+			description: "Show your rank title after your level.",
+		}),
 		flag("logo", "Logo", true, {
 			description: "Shows the logo bottom-left 5 seconds after respawning.",
 		}),
@@ -346,6 +283,12 @@ export const PLAYER_SETTINGS = [
 			...percent("radioVolume", "Radio Volume", 10),
 			description: "How loud !radio plays.",
 		},
+		flag("levelUpSounds", "Level Up Sounds", true, {
+			description: "Your level-up sound and other players' voice lines.",
+		}),
+		flag("lootSounds", "Loot Sounds", true, {
+			description: "Supply drops, supply chests, fragments and item drops.",
+		}),
 	]),
 	...rows(
 		"plus",

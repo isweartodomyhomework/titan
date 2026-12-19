@@ -93,11 +93,14 @@ export const gameSettingsSchema = z
 		dropGems: zeroTo(3),
 		dropLucky: zeroTo(3),
 		dropXp: zeroTo(3),
+		// Field of view on every server; 0 = the game's own, under 20 counts as 0
+		fov: z.number().int().min(0).max(130),
 		globalChat: z.boolean(),
 		// General
 		helpMenu: z.boolean(),
 		hideChat: z.boolean(),
 		hideEffects: z.boolean(),
+		hideSprays: z.boolean(),
 		itemNotifications: z.boolean(),
 		jobProgress: z.boolean(),
 		// Right panel
@@ -106,10 +109,13 @@ export const gameSettingsSchema = z
 		levelHud: zeroTo(5),
 		levelHudAnimation: zeroTo(3),
 		levelHudPercent: z.boolean(),
+		levelHudTitle: z.boolean(),
 		levelTiers: z.number().int().min(-1).max(25),
 		levelUpNotifications: zeroTo(3),
+		levelUpSounds: z.boolean(),
 		loadoutPreset: zeroTo(7),
 		logo: z.boolean(),
+		lootSounds: z.boolean(),
 		missionProgress: z.boolean(),
 		missionStats: z.boolean(),
 		missions: z.boolean(),

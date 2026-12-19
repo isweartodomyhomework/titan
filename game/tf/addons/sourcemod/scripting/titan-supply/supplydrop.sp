@@ -96,7 +96,7 @@ public Action Timer_SpawnSupplyDrop(Handle timer, any ignorePlayers)
 	}
 	char sound[PLATFORM_MAX_PATH];
 	Format(sound, sizeof(sound), "ambient_mp3/lair/cap_3_rolling_thunder%d.mp3", GetRandomInt(1, 3));
-	EmitSoundToAll(sound);
+	Util_LootSound(sound);
 	float ang[3];
 	ang[1] = GetRandomFloat(0.0, 360.0);
 	SupplyDrop_Create(g_flPosSupplyDrop, ang);
@@ -335,7 +335,7 @@ void SupplyDrop_OnDestroyed(int drop)
 	Floor_SpawnGold(pos, GetRandomInt(10, 30));
 	Floor_SpawnBadges(pos, GetRandomInt(5, 15), SOURCE_SUPPLYDROP);
 	Fragments_Spawn(pos, GetRandomInt(1, 3));
-	EmitSoundToAll("ui/itemcrate_smash_ultrarare_short.wav", drop);
+	Util_LootSound("ui/itemcrate_smash_ultrarare_short.wav", drop);
 	Titan_CreateParticleAt("asplode_hoodoo", pos, 7.0);
 	Runes_Scatter(pos);
 	AcceptEntityInput(parent, "KillHierarchy");

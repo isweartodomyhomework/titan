@@ -56,6 +56,7 @@
 #include "titan-players/discord.sp"
 #include "titan-players/weekly.sp"
 #include "titan-players/settings.sp"
+#include "titan-players/fov.sp"
 #include "titan-players/profile.sp"
 #include "titan-players/rank.sp"
 #include "titan-players/events_data.sp"
@@ -89,6 +90,7 @@ public void OnPluginStart()
 	Notifications_Init();
 	Discord_Init();
 	Settings_Init();
+	Fov_Init();
 	Profile_Init();
 	Rank_Init();
 	Events_Init();
@@ -104,6 +106,7 @@ public void OnAllPluginsLoaded()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bIdleSystem = LibraryExists("idlesystem");
 	g_bAttrib = LibraryExists("tf2attributes");
+	Fov_OnAllPluginsLoaded();
 	if (g_bApi)
 	{
 		for (int client = 1; client <= MaxClients; client++)
@@ -161,6 +164,7 @@ public void OnClientPutInServer(int client)
 	Cache_Reset(client);
 	Ads_OnClientPutInServer(client);
 	Idle_OnClientPutInServer(client);
+	Fov_OnClientPutInServer(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -177,6 +181,7 @@ public void OnClientDisconnect(int client)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Cache_Load(client);
+	Fov_Load(client);
 	Name_OnPlayerLoaded(client);
 	Discord_OnPlayerLoaded(client, fromCache);
 	if (!fromCache)
@@ -195,6 +200,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
 	Cache_Load(client);
+	if (StrEqual(section, "settings"))
+	{
+		Fov_Load(client);
+	}
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)

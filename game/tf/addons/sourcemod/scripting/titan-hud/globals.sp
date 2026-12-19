@@ -41,6 +41,7 @@ enum struct HudCache
 	int levelHud;
 	int levelHudAnimation;
 	bool levelHudPercent;
+	bool levelHudTitle;
 	bool targetHud;
 	bool targetHudSpawn;
 	int spectators;
@@ -57,6 +58,7 @@ void Hud_ResetClient(int client)
 	HudCache empty;
 	empty.levelHud = 1;
 	empty.levelHudAnimation = 1;
+	empty.levelHudTitle = true;
 	empty.targetHud = true;
 	empty.targetHudSpawn = true;
 	empty.spectators = 1;

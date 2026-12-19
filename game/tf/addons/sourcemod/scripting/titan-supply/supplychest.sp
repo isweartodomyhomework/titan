@@ -172,7 +172,7 @@ void SupplyChest_Collect(int client, int pickup)
 	{
 		Law_Progress(client, 0, LAW_SUPPLY_CHEST);
 	}
-	EmitSoundToClient(client, GetRandomInt(1, 2) == 1 ? "ui/item_gift_wrap_unwrap.wav" : "ui/item_gift_wrap_use.wav");
+	Util_LootSoundTo(client, GetRandomInt(1, 2) == 1 ? "ui/item_gift_wrap_unwrap.wav" : "ui/item_gift_wrap_use.wav");
 }
 
 public Action Timer_SupplyChestDespawn(Handle timer, int ref)

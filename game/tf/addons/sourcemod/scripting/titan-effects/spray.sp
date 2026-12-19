@@ -1,12 +1,70 @@
 // titan-effects: emote sprays (legacy titan/item/type/spray.sp). The menu was
 // only reachable through the "Item_EmoteSpray" consumable; titan-consumables
 // opens it with TitanEffects_ShowSprayMenu, and `sprays` opens it directly.
+// Players with `hideSprays` see no sprays of other players: neither these nor
+// TF2's own (the "Player Decal" temp entity, after nosoop's spray_disabler);
+// `titan_sprays_enabled 0` turns both off on the server.
 
 #define SPRAY_DECAL_DIR "Titan2/Content/Items/emote/"
+
+ConVar g_cvSprays;
 
 void Spray_Init()
 {
 	RegConsoleCmd("sprays", Command_Sprays, "Place one of your equipped sprays");
+	g_cvSprays = CreateConVar("titan_sprays_enabled", "1", "0 turns off every spray on this server: TF2 sprays and Titan spray items", _, true, 0.0, true, 1.0);
+	AddTempEntHook("Player Decal", Hook_PlayerDecal);
+}
+
+/** Of `players`, those who see sprays of `sprayer`: everyone but who hides them. */
+static int Spray_Viewers(int sprayer, const int[] players, int count, int[] out)
+{
+	int total;
+	for (int i = 0; i < count; i++)
+	{
+		int viewer = players[i];
+		if (viewer == sprayer || viewer < 1 || viewer > MaxClients || !g_Settings[viewer].hideSprays)
+		{
+			out[total++] = viewer;
+		}
+	}
+	return total;
+}
+
+/**
+ * TF2 sprays: none while `titan_sprays_enabled` is 0, else sent again without
+ * the players who hide them (the sent copy passes here with nobody left out).
+ */
+public Action Hook_PlayerDecal(const char[] name, const int[] players, int count, float delay)
+{
+	if (!g_cvSprays.BoolValue)
+	{
+		return Plugin_Stop;
+	}
+	int sprayer = TE_ReadNum("m_nPlayer");
+	int[] viewers = new int[count + 1];
+	int total = Spray_Viewers(sprayer, players, count, viewers);
+	if (total == count)
+	{
+		return Plugin_Continue;
+	}
+	if (total > 0)
+	{
+		float origin[3];
+		TE_ReadVector("m_vecOrigin", origin);
+		int entity = TE_ReadNum("m_nEntity");
+		int hitbox = TE_IsValidProp("m_nHitbox") ? TE_ReadNum("m_nHitbox") : 0;
+		TE_Start("Player Decal");
+		TE_WriteVector("m_vecOrigin", origin);
+		TE_WriteNum("m_nEntity", entity);
+		TE_WriteNum("m_nPlayer", sprayer);
+		if (TE_IsValidProp("m_nHitbox"))
+		{
+			TE_WriteNum("m_nHitbox", hitbox);
+		}
+		TE_Send(viewers, total, delay);
+	}
+	return Plugin_Stop;
 }
 
 public Action Command_Sprays(int client, int args)
@@ -68,6 +126,11 @@ void Spray_Place(int client, const char[] itemFunction)
 	{
 		return;
 	}
+	if (!g_cvSprays.BoolValue)
+	{
+		PrintToChat(client, "%sSprays are turned off on this server.", C_RED);
+		return;
+	}
 	float eyes[3];
 	float angles[3];
 	float pos[3];
@@ -90,8 +153,23 @@ void Spray_Place(int client, const char[] itemFunction)
 	TE_WriteVector("m_vecOrigin", pos);
 	TE_WriteNum("m_nEntity", 0);
 	TE_WriteNum("m_nIndex", PrecacheDecal(decal));
-	TE_SendToAll();
+	int[] players = new int[MaxClients];
+	int count;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i))
+		{
+			players[count++] = i;
+		}
+	}
+	int[] viewers = new int[MaxClients];
+	int total = Spray_Viewers(client, players, count, viewers);
+	if (total == 0)
+	{
+		return;
+	}
+	TE_Send(viewers, total);
 	// Emitted twice on purpose (legacy: doubles the loudness of a quiet sample).
-	EmitSoundToAll(SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
-	EmitSoundToAll(SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
+	EmitSound(viewers, total, SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
+	EmitSound(viewers, total, SOUND_SPRAY, client, SNDCHAN_BODY, _, _, 1.0, 100);
 }

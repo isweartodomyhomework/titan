@@ -4,7 +4,9 @@
 // `economy.levelUp {from, level}` and `economy.levelReward {level, cents,
 // chest, items}`: announcement, tier unlocks, panel, sounds and voice lines.
 // Levels are the shown ones (since the last rebirth), written with the R mark
-// (include/titan/level.inc). Level tiers are unlocks: they go by the lifetime
+// (include/titan/level.inc). The `levelUpSounds` setting (default on) mutes
+// a player's own level-up sounds and the voice lines of everyone's level-ups
+// for them. Level tiers are unlocks: they go by the lifetime
 // level, so a shown level after a rebirth announces none. The
 // `economy.rebirth` notice is announced here as well (LevelUp_OnRebirth).
 
@@ -160,7 +162,19 @@ static void LevelUp_VoicePath(TFClassType class, int index, char[] out, int maxl
 	Format(out, maxlen, "vo/compmode/cm_%s_rankup_%02d.mp3", prefix, index);
 }
 
-/** Legacy Client_LevelUp_VO: a random rank-up line of the player's class, heard by everyone. */
+/** A level-up sound for the player, unless they turned `levelUpSounds` off. */
+static void LevelUp_Sound(int client, const char[] sound)
+{
+	if (g_bLevelUpSounds[client])
+	{
+		EmitSoundToClient(client, sound);
+	}
+}
+
+/**
+ * Legacy Client_LevelUp_VO: a random rank-up line of the player's class, heard
+ * by everyone with `levelUpSounds` on.
+ */
 static void LevelUp_PlayVoice(int client)
 {
 	TFClassType class = TF2_GetPlayerClass(client);
@@ -171,8 +185,20 @@ static void LevelUp_PlayVoice(int client)
 	}
 	char sound[PLATFORM_MAX_PATH];
 	LevelUp_VoicePath(class, GetRandomInt(1, count), sound, sizeof(sound));
-	EmitSoundToClient(client, sound);
-	EmitSoundToAll(sound, client);
+	LevelUp_Sound(client, sound);
+	int[] clients = new int[MaxClients];
+	int total;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i) && g_bLevelUpSounds[i])
+		{
+			clients[total++] = i;
+		}
+	}
+	if (total > 0)
+	{
+		EmitSound(clients, total, sound, client);
+	}
 }
 
 void LevelUp_OnNotice(int client, JSONObject data)
@@ -239,7 +265,7 @@ void LevelUp_OnNotice(int client, JSONObject data)
 			rank = 5;
 		}
 	}
-	EmitSoundToClient(client, rank >= 0 ? g_sRankSounds[rank] : LEVELUP_SOUND_DEFAULT);
+	LevelUp_Sound(client, rank >= 0 ? g_sRankSounds[rank] : LEVELUP_SOUND_DEFAULT);
 	LevelUp_PlayVoice(client);
 	Natives_FireLevelUp(client, level);
 }
@@ -287,7 +313,7 @@ void LevelUp_OnReward(int client, JSONObject data)
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 	panel.Send(client, Titan_MenuHandler_Close, MENU_TIME_FOREVER);
 	delete panel;
-	EmitSoundToClient(client, LEVELUP_SOUND_PANEL);
+	LevelUp_Sound(client, LEVELUP_SOUND_PANEL);
 }
 
 /**
@@ -334,7 +360,7 @@ void LevelUp_OnRebirth(int client, JSONObject data)
 		SetHudTextParamsEx(-1.0, 0.2, 5.0, { 255, 255, 255, 255 }, { 0, 0, 0, 0 }, 2, 0.1, 0.1, 0.1);
 		ShowSyncHudText(client, g_hLevelHud, "REBORN: %s", name);
 	}
-	EmitSoundToClient(client, g_sRankSounds[sizeof(g_sRankSounds) - 1]);
+	LevelUp_Sound(client, g_sRankSounds[sizeof(g_sRankSounds) - 1]);
 	LevelUp_PlayVoice(client);
 	TitanAPI_RefreshPlayer(client, "profile");
 }

@@ -1,8 +1,8 @@
 // titan-hud: snapshot cache. Values are read from titan-api only when the
 // player loads or a section they depend on changes (hot patches included):
 // - profile: score, level, plus.active, description (legacy g_sStatus);
-// - settings: levelHud, levelHudAnimation, levelHudPercent, targetHud,
-//   targetHudSpawn, spectators;
+// - settings: levelHud, levelHudAnimation, levelHudPercent, levelHudTitle,
+//   targetHud, targetHudSpawn, spectators;
 // - plus: targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
 //   titan/hud.sp:362);
 // - loadout: the badge slot shown on the target HUD, the Hud Title and the
@@ -105,6 +105,10 @@ void Cache_Settings(int client)
 	if (TitanAPI_GetSetting(client, "levelHudPercent", value))
 	{
 		g_Cache[client].levelHudPercent = value != 0;
+	}
+	if (TitanAPI_GetSetting(client, "levelHudTitle", value))
+	{
+		g_Cache[client].levelHudTitle = value != 0;
 	}
 	if (TitanAPI_GetSetting(client, "targetHud", value))
 	{

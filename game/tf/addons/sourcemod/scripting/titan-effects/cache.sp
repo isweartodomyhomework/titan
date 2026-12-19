@@ -6,6 +6,7 @@ void Cache_Reset(int client)
 	g_Settings[client].mute = false;
 	g_Settings[client].installed = false;
 	g_Settings[client].itemNotifications = true;
+	g_Settings[client].hideSprays = false;
 	g_Settings[client].volume = 1.0;
 	for (int i = 0; i < EFFECT_SLOTS; i++)
 	{
@@ -69,6 +70,7 @@ void Cache_Load(int client)
 	g_Settings[client].mute = Cache_Setting(client, "mute", false);
 	g_Settings[client].installed = Cache_Setting(client, "installed", false);
 	g_Settings[client].itemNotifications = Cache_Setting(client, "itemNotifications", true);
+	g_Settings[client].hideSprays = Cache_Setting(client, "hideSprays", false);
 	int volume = 100;
 	if (TitanAPI_GetSetting(client, "volume", volume))
 	{

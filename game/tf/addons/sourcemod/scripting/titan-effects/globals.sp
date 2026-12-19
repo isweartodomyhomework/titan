@@ -25,12 +25,13 @@
 bool g_bApi;
 bool g_bIdleSystem;
 
-/** Sound/visibility settings of a viewer (`settings` section, cached). */
+/** Sound/visibility settings of a viewer (`settings` section, cached; read in hooks). */
 enum struct ViewerSettings
 {
 	bool mute;
 	bool installed;
 	bool itemNotifications;
+	bool hideSprays;
 	float volume;
 }
 

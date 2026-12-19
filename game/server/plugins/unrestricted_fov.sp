@@ -3,6 +3,8 @@
 // compiler (titantf/titan#593). Its argument parser (easy_commands) is gone: it threw "Tracker stack is
 // out of bounds". So is its auto-updater. Same command, cookie and cvars. Built by setup.sh when
 // TITAN_HUB_PLUGINS names unrestricted_fov.
+// With titan-api loaded (#418), !fov saves the account's `fov` setting instead, which titan-players
+// applies on every Titan server; a value still in the cookie moves to the account once.
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
@@ -11,8 +13,11 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/common/tag>
+#undef REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <titan/api>
 
-#define PLUGIN_VERSION "1.3.0"
+#define PLUGIN_VERSION "1.4.0"
 
 Cookie g_hCookie;
 ConVar g_cvMin;
@@ -51,6 +56,26 @@ public Action Command_Fov(int client, int args)
 	if (args != 1 || !GetCmdArg(1, arg, sizeof(arg)) || StringToIntEx(arg, fov) != strlen(arg))
 	{
 		ReplyToCommand(client, "%sUsage: !fov <%d-%d>, or !fov 0 to reset it.", TITAN_TAG_PLAIN, g_cvMin.IntValue, g_cvMax.IntValue);
+		return Plugin_Handled;
+	}
+	if (fov != 0 && (fov < g_cvMin.IntValue || fov > g_cvMax.IntValue))
+	{
+		ReplyToCommand(client, "%sYou can set an FOV from %d to %d.", TITAN_TAG_PLAIN, g_cvMin.IntValue, g_cvMax.IntValue);
+		return Plugin_Handled;
+	}
+	if (TitanFov(client))
+	{
+		TitanAPI_SetSetting(client, "fov", fov);
+		if (fov == 0)
+		{
+			QueryClientConVar(client, "fov_desired", OnFovQueried);
+			ReplyToCommand(client, "%sYour FOV has been reset on every server.", TITAN_TAG_PLAIN);
+		}
+		else
+		{
+			SetFov(client, fov);
+			ReplyToCommand(client, "%sYour FOV has been set to %d on every server.", TITAN_TAG_PLAIN, fov);
+		}
 		return Plugin_Handled;
 	}
 	if (!AreClientCookiesCached(client))
@@ -101,6 +126,12 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	}
 }
 
+/** titan-api has the player's settings: the account's `fov` setting is the one to use. */
+bool TitanFov(int client)
+{
+	return LibraryExists(TITAN_API_LIBRARY) && TitanAPI_IsPlayerLoaded(client);
+}
+
 void ApplyCookie(int client)
 {
 	if (client < 1 || !IsClientInGame(client) || IsFakeClient(client) || !AreClientCookiesCached(client))
@@ -110,6 +141,22 @@ void ApplyCookie(int client)
 	char value[12];
 	g_hCookie.Get(client, value, sizeof(value));
 	int fov = StringToInt(value);
+	if (TitanFov(client))
+	{
+		// titan-players applies the setting; a cookie value moves to the account once.
+		int saved;
+		if (value[0] != '\0' && fov >= g_cvMin.IntValue && fov <= g_cvMax.IntValue
+			&& TitanAPI_GetSetting(client, "fov", saved) && saved == 0)
+		{
+			TitanAPI_SetSetting(client, "fov", fov);
+			SetFov(client, fov);
+		}
+		if (value[0] != '\0')
+		{
+			g_hCookie.Set(client, "");
+		}
+		return;
+	}
 	if (fov >= g_cvMin.IntValue && fov <= g_cvMax.IntValue)
 	{
 		SetFov(client, fov);

@@ -53,6 +53,40 @@ void Util_StopSound(int client, const char[] sound)
 	StopSound(client, SNDCHAN_USER_BASE, sound);
 }
 
+/** The `lootSounds` setting (default on): the player hears loot sounds. */
+bool Util_HearsLoot(int client)
+{
+	int value = 1;
+	return !g_bApi || !TitanAPI_GetSetting(client, "lootSounds", value) || value != 0;
+}
+
+/** A loot sound for one player, unless they turned `lootSounds` off. */
+void Util_LootSoundTo(int client, const char[] sound)
+{
+	if (Util_HearsLoot(client))
+	{
+		EmitSoundToClient(client, sound);
+	}
+}
+
+/** EmitSoundToAll of a loot sound: only players with `lootSounds` on hear it. */
+void Util_LootSound(const char[] sound, int entity = SOUND_FROM_PLAYER)
+{
+	int[] clients = new int[MaxClients];
+	int total;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (IsClientInGame(i) && !IsFakeClient(i) && Util_HearsLoot(i))
+		{
+			clients[total++] = i;
+		}
+	}
+	if (total > 0)
+	{
+		EmitSound(clients, total, sound, entity);
+	}
+}
+
 public bool Trace_DontHitEntity(int entity, int mask, any data)
 {
 	return entity != data;

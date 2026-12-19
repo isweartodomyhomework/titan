@@ -1,7 +1,8 @@
 // Floor loot (legacy titan/loot/{gem,badge,drop,crumpkin,gold}.sp): touch
 // pickups spawned by deaths and supply events. Gems, badges and XP vials are
 // reported as economy.loot (the server rolls gem drop vs lucky coin, badge XP
-// and vial tier); crumpkins (crit candy) and gold are in-game only.
+// and vial tier); crumpkins (crit candy) and gold are in-game only. Their
+// sounds follow the `lootSounds` setting (Util_LootSound).
 
 #define FLOOR_PICKUP_GRACE 1.3
 
@@ -122,7 +123,7 @@ public Action Hook_GemTouch(int entity, int client)
 		return Plugin_Handled;
 	}
 	SDKUnhook(entity, SDKHook_Touch, Hook_GemTouch);
-	EmitSoundToAll("ui/item_medal_pickup.wav", client);
+	Util_LootSound("ui/item_medal_pickup.wav", client);
 	Loot_Emit(client, "gems", g_iLootSource[entity]);
 	if (g_bLaw)
 	{
@@ -160,7 +161,7 @@ public Action Hook_BadgeTouch(int entity, int client)
 		return Plugin_Handled;
 	}
 	SDKUnhook(entity, SDKHook_Touch, Hook_BadgeTouch);
-	EmitSoundToAll("ui/item_medal_pickup.wav", client);
+	Util_LootSound("ui/item_medal_pickup.wav", client);
 	Loot_Emit(client, "xpBadge", g_iLootSource[entity]);
 	return Plugin_Continue;
 }
@@ -221,7 +222,7 @@ void Floor_SpawnCrumpkins(const float origin[3], int count)
 		Floor_Launch(entity, pos, false);
 		SDKHook(entity, SDKHook_Touch, Hook_CrumpkinTouch);
 		Floor_KillOnPickup(entity, 30.0);
-		EmitSoundToAll("items/pumpkin_drop.wav", entity);
+		Util_LootSound("items/pumpkin_drop.wav", entity);
 	}
 }
 
@@ -301,7 +302,7 @@ public Action Hook_GoldTouch(int entity, int client)
 	}
 	SDKUnhook(entity, SDKHook_Touch, Hook_GoldTouch);
 	SDKUnhook(entity, SDKHook_StartTouch, Hook_GoldTouch);
-	EmitSoundToAll("ui/item_medal_pickup.wav", client);
+	Util_LootSound("ui/item_medal_pickup.wav", client);
 	if (g_bLaw)
 	{
 		Law_Progress(client, 0, LAW_PICKUP_GOLD);

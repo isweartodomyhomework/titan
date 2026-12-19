@@ -41,7 +41,7 @@ describe("zod-free contract entry points", () => {
 		"money.ts",
 		"news-limits.ts",
 		"news-text.ts",
-		"player-settings.ts",
+		"player-setting-types.ts",
 		"rebirth.ts",
 		"request-id.ts",
 		"servers-limits.ts",
@@ -63,6 +63,15 @@ describe("zod-free contract entry points", () => {
 		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
 			"./colour-codes",
 		]);
+	});
+
+	test("player-settings.ts imports only ./player-setting-types (itself import free)", () => {
+		const source = readFileSync(
+			new URL("player-settings.ts", import.meta.url),
+			"utf8"
+		);
+		const sources = new Set([...source.matchAll(IMPORT_RE)].map((m) => m[1]));
+		expect([...sources]).toEqual(["./player-setting-types"]);
 	});
 
 	test("staff-map-pools.ts imports only ./staff-server-place and ./umc-cycle (both import free)", () => {

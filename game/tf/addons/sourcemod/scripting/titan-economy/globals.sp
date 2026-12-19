@@ -31,11 +31,12 @@ int g_iGems[MAXPLAYERS + 1];
 int g_iLucky[MAXPLAYERS + 1];
 bool g_bWalletKnown[MAXPLAYERS + 1];
 
-/** gameSettings: dropXp / dropGems / dropLucky (legacy iCenterPanel_*), levelUpNotifications, … */
+/** gameSettings: dropXp / dropGems / dropLucky (legacy iCenterPanel_*), levelUpNotifications, levelUpSounds, … */
 int g_iDropXp[MAXPLAYERS + 1];
 int g_iDropGems[MAXPLAYERS + 1];
 int g_iDropLucky[MAXPLAYERS + 1];
 int g_iLevelUpMode[MAXPLAYERS + 1];
+bool g_bLevelUpSounds[MAXPLAYERS + 1];
 bool g_bRoundNotify[MAXPLAYERS + 1];
 bool g_bItemNotify[MAXPLAYERS + 1];
 bool g_bAutoConvert[MAXPLAYERS + 1];
@@ -77,6 +78,7 @@ void Player_Reset(int client)
 	g_iDropGems[client] = 1;
 	g_iDropLucky[client] = 1;
 	g_iLevelUpMode[client] = 1;
+	g_bLevelUpSounds[client] = true;
 	g_bRoundNotify[client] = true;
 	g_bItemNotify[client] = true;
 	g_bAutoConvert[client] = false;
@@ -135,6 +137,10 @@ void Player_CacheSettings(int client)
 	if (TitanAPI_GetSetting(client, "levelUpNotifications", value))
 	{
 		g_iLevelUpMode[client] = value;
+	}
+	if (TitanAPI_GetSetting(client, "levelUpSounds", value))
+	{
+		g_bLevelUpSounds[client] = value != 0;
 	}
 	if (TitanAPI_GetSetting(client, "roundNotifications", value))
 	{

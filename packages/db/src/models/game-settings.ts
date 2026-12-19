@@ -15,10 +15,12 @@ export const gameSettingsSchema = new Schema(
 		dropGems: { default: 1, type: Number }, // dropgems
 		dropLucky: { default: 1, type: Number }, // droplucky
 		dropXp: { default: 1, type: Number }, // dropxp
+		fov: { default: 0, max: 130, min: 0, type: Number }, // (new) field of view on every server, 0 = the game's own
 		globalChat: { default: true, type: Boolean }, // globalchat
 		helpMenu: { default: true, type: Boolean }, // helpmenu
 		hideChat: { default: false, type: Boolean }, // hidechat
 		hideEffects: { default: false, type: Boolean }, // hideeffects
+		hideSprays: { default: false, type: Boolean }, // (new) other players' sprays and spray items hidden
 		installed: { default: false, type: Boolean }, // installed (game sounds/content installed)
 		itemNotifications: { default: true, type: Boolean }, // itemnotifications
 		jobProgress: { default: true, type: Boolean }, // jobprogress
@@ -26,10 +28,13 @@ export const gameSettingsSchema = new Schema(
 		levelHud: { default: 1, type: Number }, // levelhud
 		levelHudAnimation: { default: 1, type: Number }, // levelhudanimation
 		levelHudPercent: { default: false, type: Boolean }, // levelhudpercent
+		levelHudTitle: { default: true, type: Boolean }, // (new) rank title shown in the level HUD
 		levelTiers: { default: 1, type: Number }, // leveltiers
 		levelUpNotifications: { default: 1, type: Number }, // levelupnotifications
+		levelUpSounds: { default: true, type: Boolean }, // (new) level-up sounds and voice lines heard
 		loadoutPreset: { default: 0, type: Number }, // loadout_preset
 		logo: { default: true, type: Boolean }, // logo
+		lootSounds: { default: true, type: Boolean }, // (new) loot sounds heard
 		missionProgress: { default: true, type: Boolean }, // missionprogress
 		missionStats: { default: true, type: Boolean }, // missionstats
 		missions: { default: true, type: Boolean }, // missions
