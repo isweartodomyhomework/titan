@@ -1,7 +1,8 @@
 // Work package: admin
-// Legacy: update_avatars.php — up to 16 batches of 250 random profiles with a
+// Legacy: update_avatars.php — up to 16 batches of 100 random profiles with a
 // missing avatar, refreshed from Steam GetPlayerSummaries (avatarfull).
-// Idempotent: only profiles whose avatar is still missing are written.
+// Idempotent: only profiles whose avatar is still missing are written. Steam's
+// 429 ends the run as a success with rateLimited set; the next run resumes.
 import { ENV } from "../env.server";
 import { backfillAvatars } from "../services/admin/avatars";
 import { defineJob } from "./types";

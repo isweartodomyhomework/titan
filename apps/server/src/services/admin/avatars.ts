@@ -1,12 +1,26 @@
 // update_avatars.php: backfill missing avatars from the Steam Web API.
-// Up to 16 batches of 250 random profiles with no avatar (or the legacy
+// Up to 16 batches of 100 random profiles with no avatar (or the legacy
 // placeholder) → GetPlayerSummaries → Profile.avatar + User.image = avatarfull.
+// GetPlayerSummaries takes at most 100 ids. When Steam answers 429 the run
+// waits as long as Retry-After asks (when that is short) and tries the batch
+// again, then stops cleanly: the "still missing" filter makes the next run
+// carry on where this one stopped (#881).
 import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
 export const AVATAR_BATCHES = 16;
-export const AVATAR_BATCH_SIZE = 250;
+export const AVATAR_BATCH_SIZE = 100;
 export const LEGACY_PLACEHOLDER_AVATAR = "assets/images/avatar.jpg";
+/** Gap between two Steam calls of one run. */
+export const AVATAR_BATCH_GAP_MS = 1000;
+/** Tries of one batch after a 429 before the run stops. */
+export const AVATAR_RATE_RETRIES = 2;
+/** Wait used when a 429 has no usable Retry-After. */
+export const AVATAR_RATE_WAIT_MS = 30_000;
+/** A longer Retry-After stops the run at once (the next hourly run resumes). */
+export const AVATAR_RATE_MAX_WAIT_MS = 120_000;
+
+const DELTA_SECONDS = /^\d+$/u;
 
 const MISSING = {
 	$or: [
@@ -19,6 +33,33 @@ const MISSING = {
 interface SteamPlayer {
 	avatarfull?: string;
 	steamid: string;
+}
+
+/** Steam answered 429. `retryAfterMs` is null without a usable Retry-After. */
+export class SteamRateLimited extends Error {
+	readonly retryAfterMs: number | null;
+
+	constructor(retryAfterMs: number | null) {
+		super("Steam API responded 429");
+		this.name = "SteamRateLimited";
+		this.retryAfterMs = retryAfterMs;
+	}
+}
+
+/** Retry-After in ms (seconds or an HTTP date); null when absent or bad. */
+export function retryAfterMs(
+	header: string | null,
+	now = Date.now()
+): number | null {
+	const value = header?.trim();
+	if (!value) {
+		return null;
+	}
+	if (DELTA_SECONDS.test(value)) {
+		return Number(value) * 1000;
+	}
+	const at = Date.parse(value);
+	return Number.isNaN(at) ? null : Math.max(0, at - now);
 }
 
 export async function fetchPlayerSummaries(
@@ -35,6 +76,9 @@ export async function fetchPlayerSummaries(
 	const res = await fetchImpl(url, {
 		signal: signal ?? AbortSignal.timeout(15_000),
 	});
+	if (res.status === 429) {
+		throw new SteamRateLimited(retryAfterMs(res.headers.get("retry-after")));
+	}
 	if (!res.ok) {
 		throw new Error(`Steam API responded ${res.status}`);
 	}
@@ -44,25 +88,82 @@ export async function fetchPlayerSummaries(
 	return json.response?.players ?? [];
 }
 
+/** Resolves true after `ms`, or false as soon as `signal` aborts. */
+export function waitUnlessAborted(
+	ms: number,
+	signal?: AbortSignal
+): Promise<boolean> {
+	if (signal?.aborted) {
+		return Promise.resolve(false);
+	}
+	return new Promise((resolve) => {
+		const timer = setTimeout(() => {
+			signal?.removeEventListener("abort", onAbort);
+			resolve(true);
+		}, ms);
+		const onAbort = () => {
+			clearTimeout(timer);
+			resolve(false);
+		};
+		signal?.addEventListener("abort", onAbort, { once: true });
+	});
+}
+
 export interface AvatarRunResult {
 	batches: number;
 	missingBefore: number;
+	/** The run stopped early on Steam's 429. */
+	rateLimited: boolean;
 	updated: number;
 }
 
-export async function backfillAvatars({
-	apiKey,
-	fetchImpl = fetch,
-	log = () => undefined,
-	signal,
-}: {
+interface BackfillOptions {
 	apiKey: string;
 	fetchImpl?: typeof fetch;
 	log?: (message: string, data?: Record<string, unknown>) => void;
 	signal?: AbortSignal;
-}): Promise<AvatarRunResult> {
+	/** Waits between calls and after a 429 (tests pass a fake). */
+	wait?: (ms: number, signal?: AbortSignal) => Promise<boolean>;
+}
+
+/**
+ * One batch from Steam, waiting and trying again on a short 429. Null when
+ * the run must stop (429 again, a long Retry-After, or the job is aborted).
+ */
+async function summariesWithBackoff(
+	steamIds: string[],
+	options: BackfillOptions,
+	attempt = 0
+): Promise<SteamPlayer[] | null> {
+	const { apiKey, fetchImpl, log, signal, wait = waitUnlessAborted } = options;
+	try {
+		return await fetchPlayerSummaries(apiKey, steamIds, fetchImpl, signal);
+	} catch (error) {
+		if (!(error instanceof SteamRateLimited)) {
+			throw error;
+		}
+		const ms = error.retryAfterMs ?? AVATAR_RATE_WAIT_MS;
+		const retry =
+			attempt < AVATAR_RATE_RETRIES && ms <= AVATAR_RATE_MAX_WAIT_MS;
+		log?.("Steam rate limited (429)", { attempt, retry, retryAfterMs: ms });
+		if (!(retry && (await wait(ms, signal)))) {
+			return null;
+		}
+		return summariesWithBackoff(steamIds, options, attempt + 1);
+	}
+}
+
+export async function backfillAvatars(
+	options: BackfillOptions
+): Promise<AvatarRunResult> {
+	const { log = () => undefined, signal, wait = waitUnlessAborted } = options;
 	const missingBefore = await ProfileModel.countDocuments(MISSING);
-	const result: AvatarRunResult = { batches: 0, missingBefore, updated: 0 };
+	const result: AvatarRunResult = {
+		batches: 0,
+		missingBefore,
+		rateLimited: false,
+		updated: 0,
+	};
 	const tried = new Set<string>();
 	for (let batch = 1; batch <= AVATAR_BATCHES; batch += 1) {
 		if (signal?.aborted) {
@@ -81,16 +182,21 @@ export async function backfillAvatars({
 		if (valid.length === 0) {
 			break;
 		}
+		if (batch > 1 && !(await wait(AVATAR_BATCH_GAP_MS, signal))) {
+			break;
+		}
 		result.batches += 1;
 		for (const p of valid) {
 			tried.add(p.steamId);
 		}
-		const players = await fetchPlayerSummaries(
-			apiKey,
+		const players = await summariesWithBackoff(
 			valid.map((p) => p.steamId),
-			fetchImpl,
-			signal
+			{ ...options, wait }
 		);
+		if (!players) {
+			result.rateLimited = !signal?.aborted;
+			break;
+		}
 		const avatars = new Map(
 			players
 				.filter((p) => p.avatarfull)
