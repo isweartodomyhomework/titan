@@ -64,7 +64,7 @@ export const sponsorRoutes = new Hono<AppEnv>()
 			const actor = staffActorOf(c);
 			const { row, server } = await removeServerSponsor(
 				c.req.valid("param").id,
-				actor.id
+				String(actor.id)
 			);
 			await logStaffAction(
 				actor,
