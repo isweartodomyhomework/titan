@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
 import { ensureCardSeries } from "../services/inventory/card-series";
+import { ensureReleasedItems } from "../services/inventory/released-items";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -41,4 +42,26 @@ export const ensureCardSeriesJob = defineJob({
 	schedule: "*/10 * * * *",
 });
 
-export const inventoryJobs: Job[] = [returnBankedItemsJob, ensureCardSeriesJob];
+/**
+ * Shop items released after the legacy import (#928 Encore Ticket): every 10
+ * minutes (UTC), adds any released item the catalog is missing once the game
+ * contract knows its function, so the item goes on sale with the game deploy
+ * that can deliver it. Nothing to do (no read at all) while no item is ready.
+ */
+export const ensureReleasedItemsJob = defineJob({
+	name: "ensure-released-items",
+	async run(ctx) {
+		const added = await ensureReleasedItems();
+		if (added > 0) {
+			ctx.log("added released items to the catalog", { added });
+		}
+		return { added };
+	},
+	schedule: "*/10 * * * *",
+});
+
+export const inventoryJobs: Job[] = [
+	returnBankedItemsJob,
+	ensureCardSeriesJob,
+	ensureReleasedItemsJob,
+];
