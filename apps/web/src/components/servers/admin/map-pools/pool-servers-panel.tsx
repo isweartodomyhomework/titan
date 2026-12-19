@@ -17,6 +17,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { ServerPlaceName } from "../server-place-name";
 import { POOLS_API, useKeepPool } from "./pool-queries";
 import { assignText, serverState } from "./pool-server-state";
 
@@ -48,12 +49,11 @@ function ServerRow({
 				onCheckedChange={onCheck}
 			/>
 			<div className="min-w-0 flex-1 space-y-1">
-				<label className="block break-all font-medium text-sm" htmlFor={id}>
-					{server.address}{" "}
-					<span className="font-normal text-muted-foreground">
-						{server.region}
-						{server.enabled ? "" : ", switched off"}
-					</span>
+				<label className="block text-sm" htmlFor={id}>
+					<ServerPlaceName
+						note={server.enabled ? null : "switched off"}
+						place={server}
+					/>
 				</label>
 				{server.poolId === pool.id ? (
 					<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">

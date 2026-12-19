@@ -10,7 +10,9 @@ import { useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, StaffPage } from "@/components/admin/kit/surface";
+import { Flag } from "@/components/core/flag";
 
+import { placeFlag, placeLine } from "../server-place";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { HostBackups } from "./host-backups";
 import { HostConsole } from "./host-console";
@@ -134,8 +136,13 @@ export function HostPage({
 					{state.label}
 				</StatusPill>
 			}
-			description={host.region}
-			title={host.name}
+			description={placeLine(host)}
+			title={
+				<span className="inline-flex items-center gap-2 break-all">
+					<Flag className="h-4 w-6" code={placeFlag(host)} />
+					{host.name}
+				</span>
+			}
 		>
 			{host.problem ? (
 				<EmptyState

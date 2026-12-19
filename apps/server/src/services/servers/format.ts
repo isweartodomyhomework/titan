@@ -2,6 +2,7 @@
 // load_topservers.php, save_server_stat.php, inc/functions.php).
 
 import { seedingTarget } from "@hype/contracts/servers";
+import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
 import { z } from "zod";
 
 /** The display name of a server, shared with the web. */
@@ -157,3 +158,53 @@ export const connectAliasSchema = z
  */
 export const connectTarget = (s: { address: string; alias?: string | null }) =>
 	s.alias && CONNECT_TARGET_RE.test(s.alias) ? s.alias : s.address;
+
+/** The registry fields `staffPlace` reads. */
+export const STAFF_PLACE_FIELDS = "address alias countryId flagId region";
+
+/** Response fields of `staffPlace`, for the admin routes' schemas. */
+export const staffPlaceShape = {
+	address: z.string(),
+	countryId: z.string(),
+	flagId: z.string(),
+	name: z.string(),
+	region: z.string(),
+};
+
+/**
+ * Who a game server is on the staff lists (titantf/titan#951): its name, its
+ * country and the region it is listed under on the public browser, and the
+ * address as the small print. The name is the registry's display name
+ * (`alias`, "titan.tf HK 2 | MvM"), else what the server calls itself, else
+ * its address. The live hostname comes second because servers of one game
+ * mode share it ("Machine Attacks").
+ */
+export function staffPlace(
+	s: {
+		address: string;
+		alias?: string | null;
+		countryId?: string | null;
+		flagId?: string | null;
+		region?: string | null;
+	},
+	hostname?: string | null
+): StaffServerPlace {
+	const alias = s.alias?.trim() ?? "";
+	const named = alias && !CONNECT_TARGET_RE.test(alias) ? alias : "";
+	const address = connectTarget(s);
+	return {
+		address,
+		countryId: (s.countryId ?? "").trim().toUpperCase(),
+		flagId: (s.flagId ?? "").trim().toLowerCase(),
+		name: named || hostname?.trim() || address,
+		region: serverRegion(s),
+	};
+}
+
+/** Staff list order: by region, then name ("HK" before "HK 2"). */
+export const byPlace = (
+	a: Pick<StaffServerPlace, "name" | "region">,
+	b: Pick<StaffServerPlace, "name" | "region">
+): number =>
+	a.region.localeCompare(b.region) ||
+	a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" });

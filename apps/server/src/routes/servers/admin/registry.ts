@@ -33,6 +33,7 @@ import {
 	isDiscordWebhookUrl,
 } from "../../../services/servers/discord";
 import { toGameServerDto } from "../../../services/servers/dto";
+import { byPlace, staffPlace } from "../../../services/servers/format";
 import {
 	forgetServerTokens,
 	rotateServerToken,
@@ -54,22 +55,22 @@ export const registryRoutes = new Hono<AppEnv>()
 	.get("/registry", requireRole("admin"), async (c) => {
 		const scope = await staffServerScope(staffActorOf(c));
 		const servers = (
-			await GameServerModel.find({})
-				.sort({ region: 1, address: 1 })
-				.select("+apiKeyHash")
-				.lean()
+			await GameServerModel.find({}).select("+apiKeyHash").lean()
 		).filter(scope.covers);
 		const live = await loadLive(servers.map((s) => s._id));
 		const now = new Date();
+		const items = servers.map((s) => {
+			const doc = live.get(String(s._id));
+			return {
+				...toGameServerDto(s),
+				lastHeartbeatAt: isoOrNull(doc?.lastSeenAt ?? s.lastHeartbeatAt),
+				live: toLiveStatusDto(doc, now),
+				// The stored fields stay for the edit form; this is what the list shows.
+				place: staffPlace(s, doc?.hostname),
+			};
+		});
 		return c.json({
-			items: servers.map((s) => {
-				const doc = live.get(String(s._id));
-				return {
-					...toGameServerDto(s),
-					lastHeartbeatAt: isoOrNull(doc?.lastSeenAt ?? s.lastHeartbeatAt),
-					live: toLiveStatusDto(doc, now),
-				};
-			}),
+			items: items.toSorted((a, b) => byPlace(a.place, b.place)),
 		});
 	})
 	.post(

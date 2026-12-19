@@ -6,6 +6,7 @@
 import { GameInstallModel, GameServerModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
+import { byPlace, staffPlace } from "./format";
 import { getGameVersion } from "./game";
 import { serverLabel } from "./live";
 import { isLive } from "./live-state/state";
@@ -115,7 +116,7 @@ export function latestReport(
 /** Every registered game server with the build it reports. */
 export async function listServerBuilds(now = new Date()) {
 	const [servers, published] = await Promise.all([
-		GameServerModel.find({}).sort({ region: 1, address: 1 }).lean(),
+		GameServerModel.find({}).lean(),
 		getGameVersion(),
 	]);
 	const ids = servers.map((s) => s._id);
@@ -149,36 +150,36 @@ export async function listServerBuilds(now = new Date()) {
 					version: publishedVersion,
 				}
 			: null,
-		servers: servers.map((s) => {
-			const doc = live.get(String(s._id));
-			const install = installOf.get(String(s._id));
-			const report = latestReport(
-				{ at: doc?.plugin.at, version: doc?.pluginVersion },
-				{ at: install?.lastBatchAt, version: install?.pluginVersion }
-			);
-			return {
-				address: s.address,
-				dev:
-					report && !isCommitBuild(report.version)
-						? parseBuild(report.version).dev
-						: false,
-				enabled: s.enabled,
-				gameVersion: doc?.gameVersion || null,
-				hostname: doc?.hostname || s.alias || "",
-				id: String(s._id),
-				label: serverLabel(s),
-				lastSeenAt: isoOrNull(doc?.lastSeenAt ?? s.lastHeartbeatAt),
-				online: doc ? isLive(doc, now) : false,
-				pluginVersion: report?.version ?? null,
-				region: s.region,
-				reportedAt: isoOrNull(report?.at ?? null),
-				smVersion: doc?.smVersion || null,
-				status: buildStatus(
-					publishedVersion,
-					report?.version ?? null,
-					published.commit || null
-				),
-			};
-		}),
+		servers: servers
+			.map((s) => {
+				const doc = live.get(String(s._id));
+				const install = installOf.get(String(s._id));
+				const report = latestReport(
+					{ at: doc?.plugin.at, version: doc?.pluginVersion },
+					{ at: install?.lastBatchAt, version: install?.pluginVersion }
+				);
+				return {
+					...staffPlace(s, doc?.hostname),
+					dev:
+						report && !isCommitBuild(report.version)
+							? parseBuild(report.version).dev
+							: false,
+					enabled: s.enabled,
+					gameVersion: doc?.gameVersion || null,
+					id: String(s._id),
+					label: serverLabel(s),
+					lastSeenAt: isoOrNull(doc?.lastSeenAt ?? s.lastHeartbeatAt),
+					online: doc ? isLive(doc, now) : false,
+					pluginVersion: report?.version ?? null,
+					reportedAt: isoOrNull(report?.at ?? null),
+					smVersion: doc?.smVersion || null,
+					status: buildStatus(
+						publishedVersion,
+						report?.version ?? null,
+						published.commit || null
+					),
+				};
+			})
+			.sort(byPlace),
 	};
 }

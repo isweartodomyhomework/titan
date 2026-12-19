@@ -2,6 +2,7 @@
 
 import { hasRole } from "@hype/auth/role-rank";
 import { PING_URL_HINT, pingTarget } from "@hype/contracts/servers-limits";
+import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -52,6 +53,7 @@ import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
 import { ListState } from "../list-state";
 import { REGIONS } from "./regions";
+import { ServerPlaceName } from "./server-place-name";
 
 const KEY = ["servers", "admin", "registry"] as const;
 
@@ -70,6 +72,8 @@ interface RegistryServer {
 	locked: boolean;
 	nodeId: string;
 	pingUrl: string;
+	/** Name, country and listed region, as every staff list shows them. */
+	place: StaffServerPlace;
 	region: string;
 	tags: string[];
 }
@@ -239,7 +243,7 @@ export function RegistryPanel({ role }: { role: string }) {
 						<TableHeader>
 							<TableRow>
 								<TableHead className="pl-4">#</TableHead>
-								<TableHead>Address</TableHead>
+								<TableHead>Server</TableHead>
 								<TableHead>Region</TableHead>
 								<TableHead>Tags</TableHead>
 								<TableHead>Heartbeat</TableHead>
@@ -252,15 +256,10 @@ export function RegistryPanel({ role }: { role: string }) {
 									<TableCell className="pl-4 font-mono text-xs">
 										{s.label}
 									</TableCell>
-									<TableCell className="font-mono text-xs">
-										{s.address}
-										{s.alias && s.alias !== s.address ? (
-											<div className="text-muted-foreground">{s.alias}</div>
-										) : null}
+									<TableCell className="max-w-72 text-sm">
+										<ServerPlaceName place={s.place} />
 									</TableCell>
-									<TableCell className="text-xs">
-										{s.region} · {s.countryId}
-									</TableCell>
+									<TableCell className="text-xs">{s.place.region}</TableCell>
 									<TableCell>
 										<div className="flex flex-wrap gap-1">
 											{s.featured ? (

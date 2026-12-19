@@ -9,8 +9,9 @@
  *
  * Response types plus the rules both sides must agree on: which paths are
  * hidden, which console commands are refused, and who may do what. No zod and
- * no imports: the web screens import this file.
+ * only type imports: the web screens import this file.
  */
+import type { StaffServerPlace } from "./staff-server-place";
 
 export type HostKind = "agent" | "alchemy";
 
@@ -84,15 +85,12 @@ export const POWER_STATE_LABELS: Record<PowerState, string> = {
 };
 
 /** One registry server and the panel that manages its machine, if any. */
-export interface ServerHost {
+export interface ServerHost extends StaffServerPlace {
 	/** Registry id of the game server. */
 	id: string;
 	kind: HostKind | null;
-	/** The server's address or alias. */
-	name: string;
 	/** Why it cannot be managed, in words; null when it can. */
 	problem: string | null;
-	region: string;
 	/** False until changes (files, console, power) are switched on for it. */
 	writes: boolean;
 }

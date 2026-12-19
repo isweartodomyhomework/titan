@@ -22,7 +22,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { badRequest, DomainError, HttpError, notFound } from "../../lib/errors";
-import { connectTarget } from "./format";
+import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
 import { POOL_MISSIONS, withKnownMissions } from "./map-pools/catalog";
 import { describePoolChange } from "./map-pools/changes";
 
@@ -101,10 +101,7 @@ export async function listPools(): Promise<MapPoolList> {
 			{ $sort: { name: 1 } },
 		]).collation({ locale: "en", strength: 2 }),
 		MapPoolServerModel.find().lean(),
-		GameServerModel.find()
-			.select("address alias enabled region")
-			.sort({ region: 1, address: 1 })
-			.lean(),
+		GameServerModel.find().select(`${STAFF_PLACE_FIELDS} enabled`).lean(),
 	]);
 	const known = new Set(servers.map((server) => String(server._id)));
 	const linkOf = new Map(links.map((link) => [String(link.serverId), link]));
@@ -119,21 +116,22 @@ export async function listPools(): Promise<MapPoolList> {
 					.filter((id) => known.has(id))
 			)
 		),
-		servers: servers.map((server) => {
-			const link = linkOf.get(String(server._id));
-			const poolId = link?.poolId ? String(link.poolId) : null;
-			// A read of the pool it had before says nothing about the new one.
-			const current = String(link?.readPoolId ?? null) === String(poolId);
-			return {
-				address: connectTarget(server),
-				enabled: server.enabled !== false,
-				id: String(server._id),
-				poolId,
-				readAt: iso(link?.readAt),
-				readRevision: current ? (link?.readRevision ?? null) : null,
-				region: server.region,
-			};
-		}),
+		servers: servers
+			.map((server) => {
+				const link = linkOf.get(String(server._id));
+				const poolId = link?.poolId ? String(link.poolId) : null;
+				// A read of the pool it had before says nothing about the new one.
+				const current = String(link?.readPoolId ?? null) === String(poolId);
+				return {
+					...staffPlace(server),
+					enabled: server.enabled !== false,
+					id: String(server._id),
+					poolId,
+					readAt: iso(link?.readAt),
+					readRevision: current ? (link?.readRevision ?? null) : null,
+				};
+			})
+			.sort(byPlace),
 	};
 }
 

@@ -15,6 +15,7 @@ import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
+import { placeLine } from "../server-place";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { configHref, configListQuery } from "./config-queries";
 import { ConfigResultPanel } from "./config-result-panel";
@@ -124,7 +125,7 @@ function ServersPanel({
 										<StatusPill tone="wait">Switched off</StatusPill>
 									) : null
 								}
-								sub={server?.region}
+								sub={server ? placeLine(server) : undefined}
 							/>
 						);
 					})}

@@ -18,8 +18,10 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, StaffPage } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { Flag } from "@/components/core/flag";
 import { countLabel } from "@/lib/format";
 
+import { placeFlag, placeLine } from "../server-place";
 import {
 	LoadError,
 	SkeletonRows,
@@ -221,8 +223,13 @@ export function PluginPage({
 					{state.label}
 				</StatusPill>
 			}
-			description={`Plugins · ${data.server.region}`}
-			title={<span className="break-all">{data.server.name}</span>}
+			description={`Plugins · ${placeLine(data.server)}`}
+			title={
+				<span className="inline-flex items-center gap-2 break-all">
+					<Flag className="h-4 w-6" code={placeFlag(data.server)} />
+					{data.server.name}
+				</span>
+			}
 		>
 			<Summary data={data} />
 			{data.plugins.length > 0 ? (

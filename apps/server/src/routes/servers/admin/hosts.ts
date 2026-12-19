@@ -28,6 +28,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import { staffPlaceShape } from "../../../services/servers/format";
 import {
 	changeBackup,
 	createBackup,
@@ -63,11 +64,10 @@ export const logAs =
 		logStaffAction(staffActorOf(c), action);
 
 const hostResponse = z.object({
+	...staffPlaceShape,
 	id: z.string(),
 	kind: z.enum(["agent", "alchemy"]).nullable(),
-	name: z.string(),
 	problem: z.string().nullable(),
-	region: z.string(),
 	writes: z.boolean(),
 });
 const powerState = z.enum([

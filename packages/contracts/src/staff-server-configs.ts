@@ -10,6 +10,7 @@
  * web editor imports this file. Reading a `.cfg` file: staff-server-config-text.ts.
  */
 import { isPoolMap } from "./staff-map-pools";
+import type { StaffServerPlace } from "./staff-server-place";
 
 export const CONFIG_NAME_MAX = 60;
 export const CONFIG_DESCRIPTION_MAX = 300;
@@ -103,12 +104,9 @@ export interface ServerConfig extends ServerConfigSummary {
 }
 
 /** A server of the registry, with its own config and its packs. */
-export interface ConfigServer {
-	/** `host:port`, or the alias players connect to. */
-	address: string;
+export interface ConfigServer extends StaffServerPlace {
 	enabled: boolean;
 	id: string;
-	region: string;
 }
 
 export interface ServerConfigList {

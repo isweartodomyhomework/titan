@@ -16,6 +16,7 @@ import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
+import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { CreatePoolDialog } from "./create-pool-dialog";
 import { poolHref, poolListQuery } from "./pool-queries";
@@ -68,13 +69,11 @@ function ServerRow({
 	return (
 		<li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2.5">
 			<div className="min-w-0">
-				<p className="break-all font-medium text-sm">
-					{server.address}{" "}
-					<span className="font-normal text-muted-foreground">
-						{server.region}
-						{server.enabled ? "" : ", switched off"}
-					</span>
-				</p>
+				<ServerPlaceName
+					className="text-sm"
+					note={server.enabled ? null : "switched off"}
+					place={server}
+				/>
 				{pool ? (
 					<Link
 						className="text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"

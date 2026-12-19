@@ -7,6 +7,7 @@
  * accepts, how a rotation file is read). No zod here: the web editor imports
  * this file to check a paste before it is sent.
  */
+import type { StaffServerPlace } from "./staff-server-place";
 import { looksLikeUmc, umcGroups } from "./umc-cycle";
 
 /** Most maps in one pool. */
@@ -101,9 +102,7 @@ export interface PoolMap {
 }
 
 /** A server of the registry, for the assignment list of a pool. */
-export interface PoolServer {
-	/** `host:port`, or the alias players connect to. */
-	address: string;
+export interface PoolServer extends StaffServerPlace {
 	enabled: boolean;
 	id: string;
 	/** The pool it plays; null = its own rotation file. */
@@ -112,7 +111,6 @@ export interface PoolServer {
 	readAt: string | null;
 	/** The pool version it got then; null when it has none. */
 	readRevision: number | null;
-	region: string;
 }
 
 /** One row of GET /map-pools. */

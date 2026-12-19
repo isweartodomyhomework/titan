@@ -10,6 +10,7 @@ import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
+import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { pluginServersQuery, pluginsHref } from "./plugin-queries";
 
@@ -51,14 +52,12 @@ function ServerRow({ server }: { server: PluginServerSummary }) {
 				href={pluginsHref(server.id)}
 			>
 				<div className="min-w-0 flex-1">
-					<p className="break-all font-medium text-sm">
-						{server.name}{" "}
-						<span className="font-normal text-muted-foreground">
-							{server.region}
-							{server.enabled ? "" : " · disabled"}
-						</span>
-					</p>
-					<p className="text-muted-foreground text-sm">
+					<ServerPlaceName
+						className="text-sm"
+						note={server.enabled ? null : "disabled"}
+						place={server}
+					/>
+					<p className="mt-0.5 text-muted-foreground text-sm">
 						{server.reportedAt ? (
 							<>
 								{countsLine(server)} · reported{" "}

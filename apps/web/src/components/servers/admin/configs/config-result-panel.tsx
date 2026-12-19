@@ -22,8 +22,10 @@ import { type FormEvent, useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { Flag } from "@/components/core/flag";
 import { countLabel } from "@/lib/format";
 
+import { placeFlag } from "../server-place";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { configHref, configResultQuery } from "./config-queries";
 
@@ -121,7 +123,7 @@ export function ConfigResultPanel({ servers }: { servers: ConfigServer[] }) {
 		null
 	);
 	const [problem, setProblem] = useState<string | null>(null);
-	const names = new Map(servers.map((s) => [s.id, s.address]));
+	const names = new Map(servers.map((s) => [s.id, s.name]));
 	const submit = (e: FormEvent) => {
 		e.preventDefault();
 		const name = map.trim();
@@ -149,7 +151,8 @@ export function ConfigResultPanel({ servers }: { servers: ConfigServer[] }) {
 					<SelectContent>
 						{servers.map((s) => (
 							<SelectItem key={s.id} value={s.id}>
-								{s.address} ({s.region})
+								<Flag code={placeFlag(s)} />
+								{s.name}
 							</SelectItem>
 						))}
 					</SelectContent>

@@ -27,6 +27,7 @@ import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
 import { assertServersWithinScope } from "../../../services/admin/server-scope";
+import { staffPlaceShape } from "../../../services/servers/format";
 import {
 	createPool,
 	deletePool,
@@ -84,13 +85,12 @@ const listResponse = z.object({
 	items: z.array(summaryResponse),
 	servers: z.array(
 		z.object({
-			address: z.string(),
+			...staffPlaceShape,
 			enabled: z.boolean(),
 			id: z.string(),
 			poolId: z.string().nullable(),
 			readAt: z.string().nullable(),
 			readRevision: z.number().int().nullable(),
-			region: z.string(),
 		})
 	),
 });

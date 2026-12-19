@@ -10,6 +10,8 @@
  * (domains/server-plugins.ts).
  */
 
+import type { StaffServerPlace } from "./staff-server-place";
+
 /** How a plugin stood at the server's last report. */
 export type ServerPluginStatus = "running" | "failed" | "disabled";
 
@@ -19,14 +21,12 @@ export const SERVER_PLUGIN_STATUS_LABELS: Record<ServerPluginStatus, string> = {
 	running: "Running",
 };
 
-/** One game server on the plugins list. */
-export interface PluginServerSummary {
+/** One game server on the plugins list: name, country, region and address. */
+export interface PluginServerSummary extends StaffServerPlace {
 	/** Plugins per status in the last report. */
 	counts: Record<ServerPluginStatus, number>;
 	enabled: boolean;
 	id: string;
-	/** Connect address (or alias) of the server. */
-	name: string;
 	/** Files staff switched off. */
 	offCount: number;
 	/** Switches the server has not applied yet (its last report differs). */
@@ -35,7 +35,6 @@ export interface PluginServerSummary {
 	readAt: string | null;
 	/** The revision it got then. */
 	readRevision: number | null;
-	region: string;
 	/** When the server last reported its plugins; null = never. */
 	reportedAt: string | null;
 	/** Goes up by one with every switch; 0 = never switched. */

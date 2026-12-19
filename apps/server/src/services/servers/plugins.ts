@@ -22,7 +22,12 @@ import {
 } from "@hype/game-contract";
 
 import { badRequest, HttpError, notFound } from "../../lib/errors";
-import { connectTarget } from "./format";
+import {
+	byPlace,
+	connectTarget,
+	STAFF_PLACE_FIELDS,
+	staffPlace,
+} from "./format";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -70,11 +75,13 @@ interface ServerRow {
 	_id: Id;
 	address: string;
 	alias?: string | null;
+	countryId?: string | null;
 	enabled?: boolean | null;
+	flagId?: string | null;
 	region?: string | null;
 }
 
-const SERVER_FIELDS = "address alias enabled region";
+const SERVER_FIELDS = `${STAFF_PLACE_FIELDS} enabled`;
 const iso = (date: Date | null | undefined) => date?.toISOString() ?? null;
 
 /* ------------------------------- game server ------------------------------- */
@@ -167,15 +174,14 @@ function summaryOf(
 		counts[plugin.status] += 1;
 	}
 	return {
+		...staffPlace(server),
 		counts,
 		enabled: server.enabled !== false,
 		id: String(server._id),
-		name: connectTarget(server),
 		offCount: doc?.off.length ?? 0,
 		pending: pluginsOf(doc).filter((plugin) => plugin.pending).length,
 		readAt: iso(doc?.readAt),
 		readRevision: doc?.readRevision ?? null,
-		region: server.region ?? "",
 		reportedAt: iso(doc?.reportedAt),
 		revision: doc?.revision ?? 0,
 	};
@@ -184,17 +190,14 @@ function summaryOf(
 /** Every game server with a summary of its last report. */
 export async function listPluginServers(): Promise<PluginServerList> {
 	const [servers, docs] = await Promise.all([
-		GameServerModel.find()
-			.select(SERVER_FIELDS)
-			.sort({ region: 1, address: 1 })
-			.lean<ServerRow[]>(),
+		GameServerModel.find().select(SERVER_FIELDS).lean<ServerRow[]>(),
 		ServerPluginsModel.find().lean<PluginsDoc[]>(),
 	]);
 	const docOf = new Map(docs.map((doc) => [String(doc.serverId), doc]));
 	return {
-		items: servers.map((server) =>
-			summaryOf(server, docOf.get(String(server._id)) ?? null)
-		),
+		items: servers
+			.map((server) => summaryOf(server, docOf.get(String(server._id)) ?? null))
+			.sort(byPlace),
 	};
 }
 

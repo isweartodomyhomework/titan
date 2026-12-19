@@ -11,6 +11,7 @@ import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
 import { assertServersWithinScope } from "../../../services/admin/server-scope";
+import { staffPlaceShape } from "../../../services/servers/format";
 import {
 	type LogSwitch,
 	listPluginServers,
@@ -25,15 +26,14 @@ import { idParam } from "./shared";
 const STATUSES = ["running", "failed", "disabled"] as const;
 
 const summaryResponse = z.object({
+	...staffPlaceShape,
 	counts: z.record(z.enum(STATUSES), z.number().int()),
 	enabled: z.boolean(),
 	id: z.string(),
-	name: z.string(),
 	offCount: z.number().int(),
 	pending: z.number().int(),
 	readAt: z.string().nullable(),
 	readRevision: z.number().int().nullable(),
-	region: z.string(),
 	reportedAt: z.string().nullable(),
 	revision: z.number().int(),
 });

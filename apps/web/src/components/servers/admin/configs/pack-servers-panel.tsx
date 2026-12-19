@@ -16,6 +16,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
+import { ServerPlaceName } from "../server-place-name";
 import { CONFIGS_API, useKeepConfig } from "./config-queries";
 
 function ServerRow({
@@ -43,12 +44,11 @@ function ServerRow({
 				onCheckedChange={onCheck}
 			/>
 			<div className="min-w-0 flex-1 space-y-0.5">
-				<label className="block break-all font-medium text-sm" htmlFor={id}>
-					{server.address}{" "}
-					<span className="font-normal text-muted-foreground">
-						{server.region}
-						{server.enabled ? "" : ", switched off"}
-					</span>
+				<label className="block text-sm" htmlFor={id}>
+					<ServerPlaceName
+						note={server.enabled ? null : "switched off"}
+						place={server}
+					/>
 				</label>
 				<p className="text-muted-foreground text-xs">
 					{others.length > 0

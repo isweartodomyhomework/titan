@@ -12,6 +12,7 @@ import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { countLabel } from "@/lib/format";
 
+import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { hostHref, hostListQuery } from "./host-queries";
 
@@ -35,13 +36,8 @@ function HostRow({ host }: { host: ServerHost }) {
 				href={hostHref(host.id)}
 			>
 				<div className="min-w-0 flex-1">
-					<p className="break-all font-medium text-sm">
-						{host.name}{" "}
-						<span className="font-normal text-muted-foreground">
-							{host.region}
-						</span>
-					</p>
-					<p className="text-muted-foreground text-sm">
+					<ServerPlaceName className="text-sm" place={host} />
+					<p className="mt-0.5 text-muted-foreground text-sm">
 						{host.problem ?? `Through ${via}`}
 					</p>
 				</div>

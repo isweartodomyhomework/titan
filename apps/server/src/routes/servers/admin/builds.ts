@@ -6,19 +6,18 @@ import { z } from "zod";
 import { type AppEnv, requireRole } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import { listServerBuilds } from "../../../services/servers/builds";
+import { staffPlaceShape } from "../../../services/servers/format";
 
 const serverBuildSchema = z.object({
-	address: z.string(),
+	...staffPlaceShape,
 	dev: z.boolean(),
 	enabled: z.boolean(),
 	gameVersion: z.string().nullable(),
-	hostname: z.string(),
 	id: z.string(),
 	label: z.string(),
 	lastSeenAt: z.string().nullable(),
 	online: z.boolean(),
 	pluginVersion: z.string().nullable(),
-	region: z.string(),
 	reportedAt: z.string().nullable(),
 	smVersion: z.string().nullable(),
 	status: z.enum(["ahead", "behind", "current", "unpublished", "unreported"]),

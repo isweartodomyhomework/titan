@@ -45,6 +45,7 @@ import {
 	PACK_NAME_TAKEN,
 	PACKS_CLASH,
 } from "../../../services/servers/configs/shared";
+import { staffPlaceShape } from "../../../services/servers/format";
 import { text } from "./shared";
 import { okResponse } from "./staff-content";
 
@@ -105,10 +106,9 @@ const listResponse = z.object({
 	items: z.array(summaryResponse),
 	servers: z.array(
 		z.object({
-			address: z.string(),
+			...staffPlaceShape,
 			enabled: z.boolean(),
 			id: z.string(),
-			region: z.string(),
 		})
 	),
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
 import { Badge } from "@hype/ui/components/badge";
 import {
 	Empty,
@@ -23,6 +24,8 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
+import { ServerPlaceName } from "./server-place-name";
+
 type BuildStatus =
 	| "ahead"
 	| "behind"
@@ -30,18 +33,15 @@ type BuildStatus =
 	| "unpublished"
 	| "unreported";
 
-interface ServerBuild {
-	address: string;
+interface ServerBuild extends StaffServerPlace {
 	dev: boolean;
 	enabled: boolean;
 	gameVersion: string | null;
-	hostname: string;
 	id: string;
 	label: string;
 	lastSeenAt: string | null;
 	online: boolean;
 	pluginVersion: string | null;
-	region: string;
 	reportedAt: string | null;
 	smVersion: string | null;
 	status: BuildStatus;
@@ -159,15 +159,11 @@ function StatusBadge({ server }: { server: ServerBuild }) {
 
 function ServerName({ server }: { server: ServerBuild }) {
 	return (
-		<span className="flex min-w-0 flex-col">
-			<span className="truncate font-medium">
-				#{server.label} {server.hostname || server.address}
-			</span>
-			<span className="font-mono text-muted-foreground text-xs">
-				{server.region} · {server.address}
-				{server.enabled ? "" : " · hidden"}
-			</span>
-		</span>
+		<ServerPlaceName
+			note={server.enabled ? null : "hidden"}
+			place={server}
+			prefix={`#${server.label}`}
+		/>
 	);
 }
 

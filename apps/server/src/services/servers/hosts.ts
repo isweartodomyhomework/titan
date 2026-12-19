@@ -20,7 +20,7 @@ import {
 import { GameServerModel, type mongoose } from "@hype/db";
 
 import { badRequest, HttpError, notFound } from "../../lib/errors";
-import { connectTarget } from "./format";
+import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
 import { hostCall } from "./hosts/client";
 import {
 	agentsByServer,
@@ -56,19 +56,20 @@ interface ServerRow {
 	address: string;
 	alchemyId?: string | null;
 	alias?: string | null;
+	countryId?: string | null;
+	flagId?: string | null;
 	region?: string | null;
 }
 
-const FIELDS = "address alias alchemyId region";
+const FIELDS = `${STAFF_PLACE_FIELDS} alchemyId`;
 
 function toHost(server: ServerRow, agents = agentsByServer(env())): ServerHost {
 	const { kind, problem, target } = resolveTarget(server, env(), agents);
 	return {
+		...staffPlace(server),
 		id: String(server._id),
 		kind,
-		name: connectTarget(server),
 		problem,
-		region: server.region ?? "",
 		writes: target?.writes ?? false,
 	};
 }
@@ -76,10 +77,11 @@ function toHost(server: ServerRow, agents = agentsByServer(env())): ServerHost {
 export async function listHosts(): Promise<ServerHostList> {
 	const servers = await GameServerModel.find({})
 		.select(FIELDS)
-		.sort({ region: 1, address: 1 })
 		.lean<ServerRow[]>();
 	const agents = agentsByServer(env());
-	return { items: servers.map((server) => toHost(server, agents)) };
+	return {
+		items: servers.map((server) => toHost(server, agents)).sort(byPlace),
+	};
 }
 
 export interface Managed {

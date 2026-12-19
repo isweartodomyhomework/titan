@@ -148731,6 +148731,18 @@
 													"address": {
 														"type": "string"
 													},
+													"countryId": {
+														"type": "string"
+													},
+													"flagId": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"region": {
+														"type": "string"
+													},
 													"dev": {
 														"type": "boolean"
 													},
@@ -148742,9 +148754,6 @@
 															"string",
 															"null"
 														]
-													},
-													"hostname": {
-														"type": "string"
 													},
 													"id": {
 														"type": "string"
@@ -148766,9 +148775,6 @@
 															"string",
 															"null"
 														]
-													},
-													"region": {
-														"type": "string"
 													},
 													"reportedAt": {
 														"type": [
@@ -148795,16 +148801,18 @@
 												},
 												"required": [
 													"address",
+													"countryId",
+													"flagId",
+													"name",
+													"region",
 													"dev",
 													"enabled",
 													"gameVersion",
-													"hostname",
 													"id",
 													"label",
 													"lastSeenAt",
 													"online",
 													"pluginVersion",
-													"region",
 													"reportedAt",
 													"smVersion",
 													"status"
@@ -149655,21 +149663,33 @@
 													"address": {
 														"type": "string"
 													},
+													"countryId": {
+														"type": "string"
+													},
+													"flagId": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"region": {
+														"type": "string"
+													},
 													"enabled": {
 														"type": "boolean"
 													},
 													"id": {
 														"type": "string"
-													},
-													"region": {
-														"type": "string"
 													}
 												},
 												"required": [
 													"address",
+													"countryId",
+													"flagId",
+													"name",
+													"region",
 													"enabled",
-													"id",
-													"region"
+													"id"
 												],
 												"additionalProperties": false
 											}
@@ -151926,6 +151946,21 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"address": {
+														"type": "string"
+													},
+													"countryId": {
+														"type": "string"
+													},
+													"flagId": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"region": {
+														"type": "string"
+													},
 													"id": {
 														"type": "string"
 													},
@@ -151943,28 +151978,25 @@
 															}
 														]
 													},
-													"name": {
-														"type": "string"
-													},
 													"problem": {
 														"type": [
 															"string",
 															"null"
 														]
 													},
-													"region": {
-														"type": "string"
-													},
 													"writes": {
 														"type": "boolean"
 													}
 												},
 												"required": [
+													"address",
+													"countryId",
+													"flagId",
+													"name",
+													"region",
 													"id",
 													"kind",
-													"name",
 													"problem",
-													"region",
 													"writes"
 												],
 												"additionalProperties": false
@@ -152037,6 +152069,21 @@
 										"host": {
 											"type": "object",
 											"properties": {
+												"address": {
+													"type": "string"
+												},
+												"countryId": {
+													"type": "string"
+												},
+												"flagId": {
+													"type": "string"
+												},
+												"name": {
+													"type": "string"
+												},
+												"region": {
+													"type": "string"
+												},
 												"id": {
 													"type": "string"
 												},
@@ -152054,28 +152101,25 @@
 														}
 													]
 												},
-												"name": {
-													"type": "string"
-												},
 												"problem": {
 													"type": [
 														"string",
 														"null"
 													]
 												},
-												"region": {
-													"type": "string"
-												},
 												"writes": {
 													"type": "boolean"
 												}
 											},
 											"required": [
+												"address",
+												"countryId",
+												"flagId",
+												"name",
+												"region",
 												"id",
 												"kind",
-												"name",
 												"problem",
-												"region",
 												"writes"
 											],
 											"additionalProperties": false
@@ -155421,6 +155465,18 @@
 													"address": {
 														"type": "string"
 													},
+													"countryId": {
+														"type": "string"
+													},
+													"flagId": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"region": {
+														"type": "string"
+													},
 													"enabled": {
 														"type": "boolean"
 													},
@@ -155450,19 +155506,19 @@
 																"type": "null"
 															}
 														]
-													},
-													"region": {
-														"type": "string"
 													}
 												},
 												"required": [
 													"address",
+													"countryId",
+													"flagId",
+													"name",
+													"region",
 													"enabled",
 													"id",
 													"poolId",
 													"readAt",
-													"readRevision",
-													"region"
+													"readRevision"
 												],
 												"additionalProperties": false
 											}
@@ -158702,6 +158758,21 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"address": {
+														"type": "string"
+													},
+													"countryId": {
+														"type": "string"
+													},
+													"flagId": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"region": {
+														"type": "string"
+													},
 													"counts": {
 														"type": "object",
 														"propertyNames": {
@@ -158727,9 +158798,6 @@
 														"type": "boolean"
 													},
 													"id": {
-														"type": "string"
-													},
-													"name": {
 														"type": "string"
 													},
 													"offCount": {
@@ -158760,9 +158828,6 @@
 															}
 														]
 													},
-													"region": {
-														"type": "string"
-													},
 													"reportedAt": {
 														"type": [
 															"string",
@@ -158776,15 +158841,18 @@
 													}
 												},
 												"required": [
+													"address",
+													"countryId",
+													"flagId",
+													"name",
+													"region",
 													"counts",
 													"enabled",
 													"id",
-													"name",
 													"offCount",
 													"pending",
 													"readAt",
 													"readRevision",
-													"region",
 													"reportedAt",
 													"revision"
 												],
@@ -158917,6 +158985,21 @@
 										"server": {
 											"type": "object",
 											"properties": {
+												"address": {
+													"type": "string"
+												},
+												"countryId": {
+													"type": "string"
+												},
+												"flagId": {
+													"type": "string"
+												},
+												"name": {
+													"type": "string"
+												},
+												"region": {
+													"type": "string"
+												},
 												"counts": {
 													"type": "object",
 													"propertyNames": {
@@ -158942,9 +159025,6 @@
 													"type": "boolean"
 												},
 												"id": {
-													"type": "string"
-												},
-												"name": {
 													"type": "string"
 												},
 												"offCount": {
@@ -158975,9 +159055,6 @@
 														}
 													]
 												},
-												"region": {
-													"type": "string"
-												},
 												"reportedAt": {
 													"type": [
 														"string",
@@ -158991,15 +159068,18 @@
 												}
 											},
 											"required": [
+												"address",
+												"countryId",
+												"flagId",
+												"name",
+												"region",
 												"counts",
 												"enabled",
 												"id",
-												"name",
 												"offCount",
 												"pending",
 												"readAt",
 												"readRevision",
-												"region",
 												"reportedAt",
 												"revision"
 											],
@@ -159143,6 +159223,21 @@
 										"server": {
 											"type": "object",
 											"properties": {
+												"address": {
+													"type": "string"
+												},
+												"countryId": {
+													"type": "string"
+												},
+												"flagId": {
+													"type": "string"
+												},
+												"name": {
+													"type": "string"
+												},
+												"region": {
+													"type": "string"
+												},
 												"counts": {
 													"type": "object",
 													"propertyNames": {
@@ -159168,9 +159263,6 @@
 													"type": "boolean"
 												},
 												"id": {
-													"type": "string"
-												},
-												"name": {
 													"type": "string"
 												},
 												"offCount": {
@@ -159201,9 +159293,6 @@
 														}
 													]
 												},
-												"region": {
-													"type": "string"
-												},
 												"reportedAt": {
 													"type": [
 														"string",
@@ -159217,15 +159306,18 @@
 												}
 											},
 											"required": [
+												"address",
+												"countryId",
+												"flagId",
+												"name",
+												"region",
 												"counts",
 												"enabled",
 												"id",
-												"name",
 												"offCount",
 												"pending",
 												"readAt",
 												"readRevision",
-												"region",
 												"reportedAt",
 												"revision"
 											],

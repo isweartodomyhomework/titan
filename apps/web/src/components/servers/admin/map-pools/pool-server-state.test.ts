@@ -7,8 +7,11 @@ import { assignText, serverState } from "./pool-server-state";
 const pool = { id: "p1", revision: 4 };
 const server = (patch: Partial<PoolServer>): PoolServer => ({
 	address: "play.example.com:27015",
+	countryId: "SG",
 	enabled: true,
+	flagId: "",
 	id: "s1",
+	name: "play.example.com:27015",
 	poolId: "p1",
 	readAt: null,
 	readRevision: null,

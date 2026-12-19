@@ -14,7 +14,7 @@ import {
 import { GameServerModel, type mongoose, ServerConfigModel } from "@hype/db";
 
 import { HttpError, notFound } from "../../../lib/errors";
-import { connectTarget } from "../format";
+import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "../format";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -120,20 +120,20 @@ export const toConfig = (level: Level, name: string): ServerConfig => {
 };
 
 export const listServers = () =>
-	GameServerModel.find()
-		.select("address alias enabled region")
-		.sort({ region: 1, address: 1 })
-		.lean();
+	GameServerModel.find().select(`${STAFF_PLACE_FIELDS} enabled`).lean();
 
 export async function listConfigs(): Promise<ServerConfigList> {
-	const [docs, servers] = await Promise.all([
+	const [docs, rows] = await Promise.all([
 		ServerConfigModel.find()
 			.sort({ name: 1 })
 			.collation({ locale: "en", strength: 2 })
 			.lean<ConfigDoc[]>(),
 		listServers(),
 	]);
-	const known = new Set(servers.map((server) => String(server._id)));
+	const servers = rows
+		.map((row) => ({ ...staffPlace(row), row }))
+		.sort(byPlace);
+	const known = new Set(servers.map((server) => String(server.row._id)));
 	const byKey = new Map(docs.map((doc) => [doc.key, doc]));
 	const levelOf = (key: string, kind: ConfigKind) =>
 		byKey.get(key) ?? unsaved(key, kind);
@@ -151,16 +151,15 @@ export async function listConfigs(): Promise<ServerConfigList> {
 				}),
 			...servers.map((server) =>
 				toSummary(
-					levelOf(serverKey(String(server._id)), "server"),
-					connectTarget(server)
+					levelOf(serverKey(String(server.row._id)), "server"),
+					server.name
 				)
 			),
 		],
-		servers: servers.map((server) => ({
-			address: connectTarget(server),
-			enabled: server.enabled !== false,
-			id: String(server._id),
-			region: server.region,
+		servers: servers.map(({ row, ...place }) => ({
+			...place,
+			enabled: row.enabled !== false,
+			id: String(row._id),
 		})),
 	};
 }
@@ -182,12 +181,12 @@ export async function targetOf(key: string): Promise<{
 		};
 	}
 	const server = await GameServerModel.findById(parsed.id)
-		.select("address alias")
+		.select(STAFF_PLACE_FIELDS)
 		.lean();
 	if (!server) {
 		throw configGone();
 	}
-	return { kind: "server", name: connectTarget(server) };
+	return { kind: "server", name: staffPlace(server).name };
 }
 
 export async function getConfig(key: string): Promise<ServerConfig> {
