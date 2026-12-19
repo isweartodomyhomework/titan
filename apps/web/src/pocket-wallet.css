@@ -1,0 +1,283 @@
+/*
+ * The leather wallet of components/commerce/wallet/pocket-wallet.tsx (#968),
+ * rebuilt from "Pocket Pass" by Aashir Zayd (MouseUI, 21st.dev), MIT License
+ * (full notice in pocket-wallet.tsx). Sizes are container units: cqw is a
+ * hundredth of the wallet's width, so the wallet scales as one piece. The
+ * springs write each card's and the pocket's `transform`; the hover peek uses
+ * `translate`, so the two never fight. Fonts are the site's own.
+ */
+@layer components {
+	.pw {
+		--l1: #2c2c2f;
+		--l2: #121213;
+		--edge: rgb(255 255 255 / 0.12);
+		--stitch: rgb(255 255 255 / 0.24);
+		position: relative;
+		width: 100%;
+		container-type: inline-size;
+	}
+	.pw[data-leather="saddle"] {
+		--l1: #b5773f;
+		--l2: #7b4620;
+		--edge: rgb(255 232 196 / 0.22);
+		--stitch: rgb(255 232 196 / 0.85);
+	}
+	.pw[data-leather="oxblood"] {
+		--l1: #6a2329;
+		--l2: #330d10;
+		--edge: rgb(240 190 170 / 0.16);
+		--stitch: rgb(240 190 170 / 0.6);
+	}
+	.pw[data-leather="sage"] {
+		--l1: #5d6b55;
+		--l2: #2f3a2b;
+		--edge: rgb(236 244 222 / 0.18);
+		--stitch: rgb(236 244 222 / 0.62);
+	}
+	.pw-stage {
+		position: relative;
+		transition: height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.pw-card {
+		position: absolute;
+		left: 3cqw;
+		display: flex;
+		flex-direction: column;
+		width: 94cqw;
+		height: 62cqw;
+		overflow: hidden;
+		color: #fff;
+		touch-action: none;
+		cursor: grab;
+		user-select: none;
+		background:
+			linear-gradient(
+				115deg,
+				transparent 38%,
+				rgb(255 255 255 / 0.13) 46%,
+				transparent 56%
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in oklab, var(--c), white 12%),
+				color-mix(in oklab, var(--c), black 30%)
+			);
+		border-radius: 3.6cqw;
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.22),
+			0 0.6cqw 2.4cqw rgb(0 0 0 / 0.35);
+		transition: translate 0.2s ease;
+		will-change: transform;
+	}
+	.pw-card::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		background: radial-gradient(
+			45cqw circle at var(--gx, 50%) var(--gy, 0%),
+			rgb(255 255 255 / 0.28),
+			transparent 70%
+		);
+		border-radius: inherit;
+		mix-blend-mode: soft-light;
+	}
+	.pw-card[data-dragging] {
+		cursor: grabbing;
+	}
+	.pw:not([data-open]) .pw-card:hover {
+		translate: 0 -1.6cqw;
+	}
+	.pw-head {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex: none;
+		gap: 2cqw;
+		align-items: center;
+		height: 8cqw;
+		padding-inline: 4cqw;
+		font-size: max(11px, 3.4cqw);
+		font-weight: 600;
+		text-align: left;
+		cursor: inherit;
+		outline: none;
+		border-radius: 3.6cqw 3.6cqw 0 0;
+	}
+	.pw-head:focus-visible {
+		box-shadow: inset 0 0 0 2px #fff;
+	}
+	.pw-icon {
+		flex: none;
+		width: max(14px, 4.2cqw);
+		height: max(14px, 4.2cqw);
+	}
+	.pw-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.pw-short {
+		margin-left: auto;
+		font-variant-numeric: tabular-nums;
+		opacity: 0.85;
+	}
+	.pw-body {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 2.4cqw;
+		min-height: 0;
+		padding: 1cqw 4.5cqw 4cqw;
+	}
+	.pw-amount {
+		font-family: var(--font-display, inherit);
+		font-size: max(22px, 8.4cqw);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+	.pw-meter {
+		display: grid;
+		grid-template-columns: repeat(28, 1fr);
+		gap: 0.5cqw;
+		height: max(6px, 1.6cqw);
+	}
+	.pw-meter > span {
+		background: rgb(255 255 255 / 0.2);
+		border-radius: 999px;
+	}
+	.pw-meter > span[data-on] {
+		background: #fff;
+	}
+	.pw-stats {
+		display: grid;
+		grid-template-columns: 1fr 1fr 1.2fr;
+		gap: 3cqw;
+	}
+	.pw-stats dt {
+		font-size: max(10px, 2.6cqw);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		opacity: 0.7;
+	}
+	.pw-stats dd {
+		font-size: max(12px, 3.8cqw);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.pw-stats dd[data-tone="up"] {
+		color: #bbf7d0;
+	}
+	.pw-stats dd[data-tone="down"] {
+		color: #fecaca;
+	}
+	.pw-spark {
+		height: max(18px, 5.4cqw);
+	}
+	.pw-flat {
+		display: block;
+		height: 50%;
+		border-bottom: 1px solid rgb(255 255 255 / 0.5);
+	}
+	.pw-foot {
+		display: flex;
+		gap: 2cqw;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: auto;
+	}
+	.pw-note {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: max(10px, 2.8cqw);
+		white-space: nowrap;
+		opacity: 0.75;
+	}
+	.pw-actions {
+		display: flex;
+		flex: none;
+		gap: 1.6cqw;
+	}
+	.pw-action {
+		padding: max(4px, 1.2cqw) max(10px, 3.2cqw);
+		font-size: max(12px, 3.2cqw);
+		font-weight: 600;
+		cursor: pointer;
+		outline: none;
+		background: rgb(255 255 255 / 0.16);
+		border-radius: 999px;
+		transition: background-color 0.15s ease;
+	}
+	.pw-action:hover {
+		background: rgb(255 255 255 / 0.28);
+	}
+	.pw-action:focus-visible {
+		box-shadow: 0 0 0 2px #fff;
+	}
+	.pw-pocket {
+		position: absolute;
+		left: 0;
+		z-index: 60;
+		width: 100cqw;
+		filter: drop-shadow(0 1.2cqw 1.6cqw rgb(0 0 0 / 0.35));
+		will-change: transform;
+	}
+	.pw-leather {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.pw-grain {
+		mix-blend-mode: overlay;
+		opacity: 0.35;
+	}
+	.pw-edge {
+		stroke: var(--edge);
+		stroke-width: 0.5;
+		vector-effect: non-scaling-stroke;
+	}
+	.pw-stitch {
+		stroke: var(--stitch);
+		stroke-width: 0.45;
+		stroke-dasharray: 1.25 0.85;
+	}
+	.pw-stitch-shadow {
+		stroke: rgb(0 0 0 / 0.45);
+		stroke-width: 0.45;
+		stroke-dasharray: 1.25 0.85;
+		transform: translateY(0.35px);
+	}
+	.pw-stamp {
+		position: absolute;
+		bottom: 7cqw;
+		left: 50%;
+		font-size: max(10px, 2.8cqw);
+		font-weight: 700;
+		color: color-mix(in oklab, var(--stitch), transparent 35%);
+		text-transform: uppercase;
+		letter-spacing: 0.4em;
+		text-shadow: 0 -1px 0 rgb(0 0 0 / 0.55);
+		pointer-events: none;
+		transform: translateX(-50%);
+	}
+	/* Reduced motion and the Quiet look: a plain slide, no peek, no tilt. */
+	.pw[data-calm] .pw-card,
+	.pw[data-calm] .pw-pocket {
+		transition: transform 0.3s ease;
+	}
+	.pw[data-calm] .pw-card[data-dragging] {
+		transition: none;
+	}
+	.pw[data-calm] .pw-stage {
+		transition: height 0.3s ease;
+	}
+	.pw[data-calm]:not([data-open]) .pw-card:hover {
+		translate: none;
+	}
+}

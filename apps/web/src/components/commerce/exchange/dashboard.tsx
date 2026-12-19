@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 
@@ -12,7 +13,6 @@ import { GiftsPanel } from "./gifts-panel";
 import { LedgerRows } from "./ledger-rows";
 import { ProfitPanel } from "./profit-panel";
 import type { CursorPage, LedgerItem } from "./types";
-import { WalletStrip } from "./wallet-strip";
 
 const RECENT = 8;
 
@@ -65,19 +65,20 @@ function RecentHistory() {
 }
 
 /**
- * The exchange dashboard: wallets first (the page's one big idea: what you
- * have and where it is heading), then profit, sends and gifts, and the
- * latest wallet activity.
+ * The exchange dashboard: the leather wallet first (the page's one big idea:
+ * what you have and where it is heading, #968), then profit, sends and
+ * gifts, and the latest wallet activity. On wide screens the wallet heads
+ * the narrow right column, above the activity.
  */
 export function ExchangeDashboard() {
 	return (
-		<div className="space-y-5">
-			<WalletStrip />
-			<div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-				<div className="space-y-5">
-					<ProfitPanel />
-					<GiftsPanel />
-				</div>
+		<div className="grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+			<CurrencyWallet className="mx-auto w-full max-w-md xl:col-start-2 xl:row-start-1" />
+			<div className="space-y-5 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+				<ProfitPanel />
+				<GiftsPanel />
+			</div>
+			<div className="xl:col-start-2">
 				<RecentHistory />
 			</div>
 		</div>

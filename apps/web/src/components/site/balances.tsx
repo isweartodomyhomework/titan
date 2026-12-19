@@ -1,13 +1,13 @@
 "use client";
 
 import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@hype/ui/components/popover";
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
-import type { ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { type ReactNode, useState } from "react";
 import {
 	SpinningCreditsIcon,
 	SpinningGemsIcon,
@@ -20,7 +20,6 @@ import {
 	formatNumberFull,
 } from "@/lib/format";
 import type { Balances as BalancesType } from "@/lib/types";
-import { IntentLink } from "./intent-link";
 
 /**
  * Every balance follows the site-wide rule (`@hype/contracts/number-format`):
@@ -62,53 +61,82 @@ const ITEMS: {
 	},
 ];
 
+// The wallet's cards load when the chip is first opened, never with the page.
+const CurrencyWallet = dynamic(
+	() =>
+		import("@/components/commerce/wallet/currency-wallet").then(
+			(m) => m.CurrencyWallet
+		),
+	{ loading: () => <div aria-hidden="true" className="aspect-[100/92]" /> }
+);
+
 /**
- * Top-bar wallet (sm and up). Each amount links to that currency's ledger
- * (/gems/history?currency=…); its name
- * carries the label ("Gems: 27,332"), so keyboard, touch and screen-reader
- * users get what the tooltip shows on hover. The account menu and the phone
- * account sheet show `BalanceTiles` instead.
+ * The balance chip (open rail, phone drawer, admin top bar): credits, gems
+ * and lucky coins in short figures. Pressing it opens the leather wallet
+ * (#968) in a popover, with all four currencies as pull-out cards. Its name
+ * and title carry every exact figure ("Credits: $976,402.10, …"), so
+ * keyboard, touch and screen-reader users get what the figures stand for.
+ * The account menu and the phone account sheet show `BalanceTiles` instead.
  */
 export function Balances({
+	align = "end",
 	balances,
 	className,
+	onNavigate,
+	side = "bottom",
 }: {
+	align?: "center" | "end" | "start";
 	balances: BalancesType;
 	/** Replaces the default visibility ("hidden sm:flex") and width. */
 	className?: string;
+	/** Called when a link in the wallet is followed (the drawer closes). */
+	onNavigate?: () => void;
+	side?: "bottom" | "right" | "top";
 }) {
+	const [open, setOpen] = useState(false);
+	const full = ITEMS.map(
+		(item) => `${item.label}: ${item.full(balances[item.key])}`
+	).join(", ");
 	return (
-		<div
-			className={cn(
-				"items-center rounded-full bg-muted",
-				className ?? "hidden sm:flex"
-			)}
-			data-testid="balances"
-		>
-			{ITEMS.map((item) => (
-				<Tooltip key={item.key}>
-					<TooltipTrigger
-						render={
-							<IntentLink
-								className="flex h-8 min-w-0 items-center justify-center gap-1.5 px-2.5 font-mono font-semibold text-xs tabular-nums outline-none first:rounded-l-full last:rounded-r-full hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring"
-								href={`/gems/history?currency=${item.key}` as Route}
-							/>
-						}
+		<Popover onOpenChange={setOpen} open={open}>
+			<PopoverTrigger
+				aria-label={`Open wallet. ${full}`}
+				className={cn(
+					"h-8 items-center rounded-full bg-muted px-1 font-mono font-semibold text-xs tabular-nums outline-none hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-foreground/[0.07]",
+					className ?? "hidden sm:flex"
+				)}
+				data-testid="balances"
+				title={full}
+			>
+				{ITEMS.map((item) => (
+					<span
+						aria-hidden="true"
+						className="flex min-w-0 items-center justify-center gap-1.5 px-1.5"
+						key={item.key}
 					>
 						<item.icon aria-hidden="true" className="size-3.5 shrink-0" />
-						<span className="sr-only">
-							{item.label}: {item.full(balances[item.key])}
-						</span>
-						<span aria-hidden="true" className="truncate">
-							{item.format(balances[item.key])}
-						</span>
-					</TooltipTrigger>
-					<TooltipContent>
-						{item.label}: {item.full(balances[item.key])}
-					</TooltipContent>
-				</Tooltip>
-			))}
-		</div>
+						<span className="truncate">{item.format(balances[item.key])}</span>
+					</span>
+				))}
+			</PopoverTrigger>
+			<PopoverContent
+				align={align}
+				aria-label="Wallet"
+				className="max-h-(--available-height) w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto p-3"
+				collisionPadding={12}
+				side={side}
+				sideOffset={8}
+			>
+				{open ? (
+					<CurrencyWallet
+						onNavigate={() => {
+							setOpen(false);
+							onNavigate?.();
+						}}
+					/>
+				) : null}
+			</PopoverContent>
+		</Popover>
 	);
 }
 

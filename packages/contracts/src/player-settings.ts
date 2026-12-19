@@ -176,6 +176,9 @@ const rows = <T extends { key: string }>(
 
 const DROPS = ["Off", "All", "Summary", "Total"];
 
+/** The leathers of the site's wallet (#968), stored as 0 to 3. */
+export const WALLET_LEATHERS = ["Onyx", "Saddle", "Oxblood", "Sage"];
+
 /** What a player may show in front of their name in game chat, from -1. */
 const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	{ label: "None", value: -1 },
@@ -429,6 +432,7 @@ export const PLAYER_SETTINGS = [
 		},
 		flag("navbarInverse", "Colour the Navigation Text", false),
 		flag("fullWidth", "Full Width", false),
+		pick("walletLeather", "Wallet Leather", 0, WALLET_LEATHERS),
 	]),
 	...rows("privacy", SITE, [
 		flag("privateProfile", "Private Profile", false),

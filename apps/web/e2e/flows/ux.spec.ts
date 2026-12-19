@@ -94,19 +94,28 @@ test("one <main> landmark, the banner outside it, and a working skip link", asyn
 	await admin.context.close();
 });
 
-test("wallet: labelled balances on desktop, in the account sheet at phone width", async ({
+test("wallet: the labelled chip opens the leather wallet; tiles in the account sheet at phone width", async ({
 	browser,
 }) => {
 	const desktop = await openSession(browser, "user");
 	await desktop.page.goto("/forum");
 	await settle(desktop.page);
-	const wallet = desktop.page.getByTestId("balances");
-	for (const label of ["Credits", "Gems", "Lucky coins"]) {
-		const button = wallet.getByRole("button", {
-			name: new RegExp(`^${label}: `),
-		});
-		await expect(button).toHaveCount(1);
-	}
+	// The chip names every figure and opens the leather wallet (#968).
+	const chip = desktop.page.getByTestId("balances");
+	await expect(chip).toHaveAccessibleName(
+		/^Open wallet\. Credits: .+, Gems: .+, Lucky coins: .+$/
+	);
+	// From the keyboard: the chip sits in the rail, which opens on focus.
+	await chip.press("Enter");
+	const wallet = desktop.page.getByRole("dialog", { name: "Wallet" });
+	const head = wallet.getByRole("button", { name: /^Pull out Gems card, / });
+	await expect(head).toBeVisible();
+	await head.press("Enter");
+	await expect(
+		wallet.getByRole("button", { name: /^Tuck away Gems card, / })
+	).toHaveAttribute("aria-expanded", "true");
+	await desktop.page.keyboard.press("Escape");
+	await expect(head).toHaveAttribute("aria-expanded", "false");
 	await desktop.context.close();
 
 	const { context, page } = await phoneSession(browser);

@@ -14,7 +14,6 @@
 @import "./unbox.css";
 @import "./purchase.css";
 @import "./brand-cards.css";
-@import "./member-card.css";
 @import "./contracts.css";
 @import "./podium.css";
 @import "./battlepass.css";
@@ -41,6 +40,7 @@
 @import "./updates-entry.css";
 @import "./rail.css";
 @import "./coin.css";
+@import "./pocket-wallet.css";
 @import "./docs.css";
 @import "./components/streaks/streak-fire.css";
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { HistoryView } from "@/components/commerce/exchange/history-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
+import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
 
 export const metadata: Metadata = {
 	description:
@@ -16,7 +17,10 @@ type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) =>
 	typeof value === "string" ? value : undefined;
 
-/** /gems/history?view&currency&kind&from&to: the signed-in player's own ledger. */
+/**
+ * /gems/history?view&currency&kind&from&to: the signed-in player's own
+ * ledger, under their leather wallet (#968).
+ */
 export default async function WalletHistoryPage({
 	searchParams,
 }: {
@@ -52,6 +56,7 @@ export default async function WalletHistoryPage({
 					to: one(params.to),
 					view: one(params.view),
 				}}
+				notice={<CurrencyWallet className="mb-6 max-w-md" />}
 				scope={{
 					api: "/api/commerce/ledger",
 					empty:

@@ -89,6 +89,10 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 	),
 	trailColor: at("trailColor", "plusUpdatedAt.trailColor"),
 	trailType: at("trailType", "plusUpdatedAt.trailType"),
+	walletLeather: at(
+		"settings.walletLeather",
+		"settingsUpdatedAt.walletLeather"
+	),
 };
 
 const placeOf = (key: PlayerSettingKey): Place =>

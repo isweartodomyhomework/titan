@@ -18,8 +18,9 @@ const LATE = { "--i": 6 } as CSSProperties;
  * Bottom of the desktop rail for a signed-in viewer: wallet, Play, the bell
  * and the account. The bell sits right beside the account button (#742, the
  * launcher's pattern, #547): in the rail's one column that is just above it.
- * The closed rail shows Play, the bell and the avatar; the wallet sits above
- * them and only shows in the open rail, so no button moves.
+ * The closed rail shows Play, the bell and the avatar; the wallet chip sits
+ * above them and only shows in the open rail, so no button moves. Pressing
+ * it opens the leather wallet beside the rail (above the chip in the drawer).
  * The phone drawer shows the same block with its labels always on, without
  * the bell: the phone bar has it, beside the avatar that opens the drawer.
  * Loaded with next/dynamic from the rail (see app-sidebar.tsx).
@@ -39,8 +40,11 @@ export function RailAccount({
 		<div className="flex flex-col gap-2">
 			<div className="rail-label w-64" data-quiet-balances="" style={LATE}>
 				<Balances
+					align={drawer ? "center" : "end"}
 					balances={me.balances}
-					className="flex w-full [&>button:not(:first-child)]:shrink-0 [&>button]:flex-auto [&>button]:gap-1 [&>button]:px-2"
+					className="flex w-full [&>span:not(:first-child)]:shrink-0 [&>span]:flex-auto [&>span]:gap-1"
+					onNavigate={onNavigate}
+					side={drawer ? "top" : "right"}
 				/>
 			</div>
 			<RailPlay onNavigate={onNavigate} />

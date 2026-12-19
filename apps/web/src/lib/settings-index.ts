@@ -56,6 +56,8 @@ export const SETTING_NOTES: Partial<Record<PlayerSettingKey, string>> = {
 	privateInventory:
 		"Only you and moderators can see your inventory. Item history and the drops feed show you as a private player, and you cannot receive trade offers.",
 	privateProfile: "Only you and moderators can see your profile.",
+	walletLeather:
+		"The leather of your wallet, opened from the balances in the menu and shown on Gems.",
 };
 
 /** The look settings drawn by a picker of their own. */
