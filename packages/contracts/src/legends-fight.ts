@@ -301,6 +301,26 @@ export function legendTierOf(damage: number): LegendTier | null {
 	return best;
 }
 
+/** Share of the pool left, 0 to 100, to one decimal. */
+export function legendHealthPercent(
+	health: number,
+	maxHealth: number
+): number {
+	if (maxHealth <= 0) {
+		return 0;
+	}
+	const share = (Math.max(0, health) / maxHealth) * 100;
+	return Math.round(Math.min(100, share) * 10) / 10;
+}
+
+/** The tier after `damage` and the damage still to deal; null at the top. */
+export function legendNextTier(
+	damage: number
+): { tier: LegendTier; toGo: number } | null {
+	const tier = LEGEND_TIERS.find((t) => damage < t.minDamage);
+	return tier ? { tier, toGo: tier.minDamage - Math.max(0, damage) } : null;
+}
+
 /* --------------------------------- schemas -------------------------------- */
 
 export const legendOrderSchema = z.object({

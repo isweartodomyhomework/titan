@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test";
 import {
 	deeperLegendPhase,
 	LEGEND_ORDER_CODES,
+	legendHealthPercent,
 	legendKillChunk,
+	legendNextTier,
 	legendOrderCodes,
 	legendOrderDay,
 	legendPhaseAt,
@@ -89,5 +91,21 @@ describe("vote and tiers", () => {
 		expect(legendTierOf(1000)?.id).toBe("bronze");
 		expect(legendTierOf(49_999)?.id).toBe("silver");
 		expect(legendTierOf(150_000)?.id).toBe("australium");
+	});
+
+	test("the next tier and the damage still to deal", () => {
+		expect(legendNextTier(0)?.tier.id).toBe("bronze");
+		expect(legendNextTier(0)?.toGo).toBe(1000);
+		expect(legendNextTier(12_000)?.tier.id).toBe("gold");
+		expect(legendNextTier(12_000)?.toGo).toBe(38_000);
+		expect(legendNextTier(-5)?.toGo).toBe(1000);
+		expect(legendNextTier(150_000)).toBeNull();
+	});
+
+	test("the share of the pool left, to one decimal and clamped", () => {
+		expect(legendHealthPercent(1_488_362, 5_000_000)).toBe(29.8);
+		expect(legendHealthPercent(-5, 100)).toBe(0);
+		expect(legendHealthPercent(500, 100)).toBe(100);
+		expect(legendHealthPercent(5, 0)).toBe(0);
 	});
 });

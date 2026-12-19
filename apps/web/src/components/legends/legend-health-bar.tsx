@@ -1,6 +1,5 @@
+import { legendHealthPercent } from "@hype/contracts/legends-hunt";
 import { fullNumber } from "@hype/contracts/number-format";
-
-import { fightHealthPercent } from "./legends-fight";
 
 /**
  * A legend's one shared health pool as a bar, with "1,181,306 of 5,000,000"
@@ -23,7 +22,7 @@ export function LegendHealthBar({
 	name: string;
 }) {
 	const left = Math.max(0, health);
-	const percent = fightHealthPercent(left, maxHealth);
+	const percent = legendHealthPercent(left, maxHealth);
 	return (
 		<div className={className}>
 			<div
