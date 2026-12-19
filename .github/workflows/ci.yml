@@ -2,10 +2,10 @@ name: CI
 
 # Single required check: `CI OK` (job ci-ok) aggregates every job below.
 #
-# Runners: GitHub-hosted, but lint & types, the 8 test lanes and build use the
-# self-hosted titan-ci runners (Azure, warm caches, #966) on a push to main or a
-# manual run while TITAN_RUNNER is `azure`; else GitHub-hosted. Jobs hold no
-# secrets and a read-only token; keep it that way (check:hygiene).
+# Runners: GitHub-hosted only (public repository, free minutes; no self-hosted
+# or Azure build machines, #966). Speed comes from the bun and turbo caches and
+# 12 server test shards. Jobs hold no secrets and a read-only token; keep it
+# that way (check:hygiene).
 #
 # Two sizes, to keep pull requests fast:
 # - light, on every pull request and push to main: lint, types, hygiene,
@@ -71,7 +71,7 @@ jobs:
 
   lint-types:
     name: Lint & types
-    runs-on: ${{ vars.TITAN_RUNNER == 'azure' && github.event_name != 'pull_request' && fromJSON('["self-hosted","titan-ci"]') || 'ubuntu-latest' }}
+    runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,12 +85,17 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: runner.environment == 'github-hosted' # titan-ci keeps its own warm cache
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      # turbo's local cache: check-types of unchanged packages is a cache hit.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-types-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-types-${{ runner.os }}-
       - name: Ultracite (Biome)
         run: bun x ultracite check
       - name: Type check
@@ -159,12 +164,12 @@ jobs:
 
   test:
     name: Tests (MongoDB replica set)
-    runs-on: ${{ vars.TITAN_RUNNER == 'azure' && github.event_name != 'pull_request' && fromJSON('["self-hosted","titan-ci"]') || 'ubuntu-latest' }}
+    runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7] # 0: the other suites; 1-7: server tests
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] # 0: the other suites; 1-12: server tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -177,7 +182,6 @@ jobs:
       - name: Start MongoDB replica set
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: runner.environment == 'github-hosted' # titan-ci keeps its own warm cache
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -194,8 +198,8 @@ jobs:
       - name: Security regressions
         if: matrix.shard == 0
         run: bun run test:security
-      - name: Tests (${{ matrix.shard == 0 && 'other packages' || format('server, shard {0} of 7', matrix.shard) }})
-        run: ${{ matrix.shard == 0 && 'bunx turbo run test --filter=!server' || format('bun run --cwd apps/server test --shard={0}/7', matrix.shard) }}
+      - name: Tests (${{ matrix.shard == 0 && 'other packages' || format('server, shard {0} of 12', matrix.shard) }})
+        run: ${{ matrix.shard == 0 && 'bunx turbo run test --filter=!server' || format('bun run --cwd apps/server test --shard={0}/12', matrix.shard) }}
 
   game-probe:
     name: Game API protocol probe (short mode)
@@ -269,7 +273,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ${{ vars.TITAN_RUNNER == 'azure' && github.event_name != 'pull_request' && fromJSON('["self-hosted","titan-ci"]') || 'ubuntu-latest' }}
+    runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -281,12 +285,21 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: runner.environment == 'github-hosted' # titan-ci keeps its own warm cache
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
+      # turbo's local cache (unchanged apps are not rebuilt) and Next's own
+      # incremental cache for the web and docs builds.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .turbo/cache
+            apps/web/.next/cache
+            apps/fumadocs/.next/cache
+          key: turbo-build-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-build-${{ runner.os }}-
       - name: Build server, web, docs, the desktop UI and the extension
         env:
           NODE_ENV: production
