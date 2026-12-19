@@ -4,7 +4,11 @@
 #   base.tar.zst  the server without maps, logs, downloads and secrets
 #   maps.tar      the rotation's maps with their navs
 #   allmaps.txt   every map on the disk, pops.txt every mission file (for inventory.py)
+# MAPLIST=<file> takes the maps from that list instead of the server's map cycle, and PREFIX=<name>/ puts the files
+# under that name, as for a Multi-Mod server's map sweep (stock maps only: the sweep gets the rest from FastDL).
 set -u
+MAPLIST=${MAPLIST:-/etc/titan/mapcycle.txt}
+P=${PREFIX:-}
 : "${STORE:?}" "${SAS:?}"
 B="https://$STORE.blob.core.windows.net/files"
 cd /srv/tf2/server
@@ -31,9 +35,9 @@ N="nice -n 19 ionice -c3"
 $N tar -c --exclude='tf/maps' --exclude='tf/cfg/titan-secrets.cfg' --exclude='tf/cfg/server.cfg' --exclude='tf/addons/sourcemod/logs/*' \
 	--exclude='tf/addons/sourcemod/data/dumps/*' --exclude='tf/addons/sourcemod/data/sqlite/*' --exclude='tf/logs/*' --exclude='tf/download' \
 	--exclude='tf/downloads' --exclude='tf/replay' --exclude='*.log' --exclude='tf/addons/sourcemod/configs/admins*' --exclude='tf/cfg/banned_*.cfg' \
-	--exclude='tf/sigsegv*token*' --exclude='steamapps' . | $N zstd -q -2 -T1 | $N python3 "$UP" "$B/base.tar.zst"
-sed 's#//.*##; s/[[:space:]]*$//' /etc/titan/mapcycle.txt | grep . | sort -u > "$LIST"
+	--exclude='tf/sigsegv*token*' --exclude='steamapps' . | $N zstd -q -2 -T1 | $N python3 "$UP" "$B/${P}base.tar.zst"
+sed 's#//.*##; s/[[:space:]]*$//' "$MAPLIST" | grep . | sort -u > "$LIST"
 while read -r m; do for e in bsp nav; do [ -f "tf/maps/$m.$e" ] && echo "$m.$e"; done; done < "$LIST" > "$FILES"
-$N tar -c -C tf/maps -T "$FILES" | $N python3 "$UP" "$B/maps.tar"
-(cd tf && ls maps/*.bsp | sed 's#maps/##; s/\.bsp$//') | $N python3 "$UP" "$B/allmaps.txt"
-(cd tf && for d in scripts/population custom/titan-mvm-archive/scripts/population; do ls $d | sed "s#^#$d/#"; done) | $N python3 "$UP" "$B/pops.txt"
+$N tar -c -C tf/maps -T "$FILES" | $N python3 "$UP" "$B/${P}maps.tar"
+(cd tf && ls maps/*.bsp | sed 's#maps/##; s/\.bsp$//') | $N python3 "$UP" "$B/${P}allmaps.txt"
+(cd tf && for d in scripts/population custom/titan-mvm-archive/scripts/population; do ls $d | sed "s#^#$d/#"; done) | $N python3 "$UP" "$B/${P}pops.txt"

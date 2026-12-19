@@ -7,8 +7,13 @@
 (mission-test.smx, story-test.smx, titan-matalk.smx). missions.json is a list of {"map", "mission"}; "talk": true plays a
 Machine Attacks map with titan-matalk and its file from <root>/ma-talk/ (#715). A mission that fails at high
 speed is played once more on a fresh server at normal speed, and only that second result counts.
+A job with "kind": "load" only loads its map with the server's own plugins and bots for LOAD_SECONDS, then reads
+status and the plugin list (#708 map sweep, #724). A map missing from maps/ comes from FastDL (FASTDL in the
+environment) first, the way players get it; "exec" names configs to run, as the live server.cfg does. "workshop": "<id>"
+loads a Workshop map: steamcmd downloads it here first (anonymous), as the game does on the live server (#719).
 Results go to <root>/results and, with RESULTS_URL + RESULTS_SAS in the environment, to the results store.
 """
+import bz2
 import gzip
 import json
 import os
@@ -28,6 +33,11 @@ BASE, MAPS, OUT = f"{ROOT}/base", f"{ROOT}/maps", f"{ROOT}/results"
 FAST, STUCK_FAST, STUCK_SLOW = 4, 240, 600  # times real speed; game seconds without any progress
 WALL = {1: 45 * 60, 2: 150 * 60}  # real seconds for one mission, first and second try
 QUIET = 420  # real seconds without a line from the server: it hangs
+LOAD_SECONDS, LOAD_WALL = 90, 300  # a "load" job: seconds of play after the map started; real seconds to start it
+FASTDL = os.environ.get("FASTDL", "https://zeus.titan.tf/tf")
+MISSING = re.compile(r"missing map material|unable to load model|model .* not found|error loading model|failed to load model|"
+                     r"couldn't (find|load) (model|material|sound)|material .* not found|cannot find (model|material)", re.I)
+BROKEN = re.compile(r"host_error|segmentation fault|fatal error|<failed>|failed to load plugin|plugin .* failed|\[SM\] exception reported", re.I)
 ERROR = re.compile(
     r"exception reported|lua.*error|error.*lua|script error|parse error|can't open|cannot find|can't find|couldn't find|"
     r"could not find|unknown (item|attribute|key)|invalid (template|item|attribute)|missing template|no free edict|"
@@ -81,6 +91,118 @@ def errors(text):
             key = re.sub(r"^L \S+ - \S+ ", "", line).strip()[:160]
             seen[key] = seen.get(key, 0) + 1
     return dict(sorted(seen.items(), key=lambda x: -x[1])[:40])
+
+
+def fetch(m, into):
+    """The map from FastDL into the job's own layer, as a player gets it, unless the server has it. Returns "" or why not."""
+    if any(os.path.exists(f"{x}/tf/maps/{m}.bsp") for x in (MAPS, BASE)):
+        return ""
+    for ext, need in (("bsp", True), ("nav", False)):
+        try:
+            with urllib.request.urlopen(f"{FASTDL}/maps/{urllib.parse.quote(m)}.{ext}.bz2", timeout=300) as r:
+                data = bz2.decompress(r.read())
+        except Exception as e:
+            if need:
+                return f"not on FastDL ({type(e).__name__} {getattr(e, 'code', '')})".strip()
+            continue
+        with open(f"{into}/{m}.{ext}", "wb") as f:
+            f.write(data)
+    return ""
+
+
+WS_LOCK = threading.Lock()
+
+
+def workshop(wid):
+    """A Workshop map's file, downloaded with steamcmd (anonymous). Returns (path, "") or ("", why not)."""
+    sc, ws = f"{ROOT}/steamcmd", f"{ROOT}/ws"
+    with WS_LOCK:
+        if not os.path.exists(f"{sc}/steamcmd.sh"):
+            os.makedirs(sc, exist_ok=True)
+            subprocess.run(f"curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C {sc}", shell=True, check=False)
+        got = f"{ws}/steamapps/workshop/content/440/{wid}"
+        for _ in range(3):
+            if os.path.isdir(got) and any(x.endswith(".bsp") for x in os.listdir(got)):
+                break
+            subprocess.run([f"{sc}/steamcmd.sh", "+force_install_dir", ws, "+login", "anonymous", "+workshop_download_item", "440", wid, "+quit"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1800, check=False)
+        bsp = sorted(x for x in os.listdir(got) if x.endswith(".bsp")) if os.path.isdir(got) else []
+    return (f"{got}/{bsp[0]}", "") if bsp else ("", "steamcmd could not download it from the Workshop")
+
+
+def load(slot, job, attempt):
+    """One server, one map: loads it with the server's plugins and bots, then reads status and the plugin list."""
+    d, t0 = f"{ROOT}/w/{slot}", time.time()
+    shutil.rmtree(d, ignore_errors=True)
+    for x in ("up/tf/maps", "up/tf/cfg", "up/tf/addons/sourcemod/logs", "up/tf/addons/sourcemod/data/sqlite", "work", "m", "home"):
+        os.makedirs(f"{d}/{x}")
+    if job.get("workshop"):
+        bsp, why = workshop(job["workshop"])
+        if bsp:
+            job = dict(job, map=os.path.basename(bsp)[:-4])
+            shutil.copy(bsp, f"{d}/up/tf/maps/")
+    else:
+        why = fetch(job["map"], f"{d}/up/tf/maps")
+    if why:
+        shutil.rmtree(d, ignore_errors=True)
+        return dict(job, status="FAIL", why=why, attempt=attempt, map_loads=False, peak_mb=0, minutes=0, errors={}), ""
+    with open(f"{d}/up/tf/cfg/server.cfg", "w") as f:
+        f.write(CFG.replace("mission test", "map test").replace("exec titan-mvm.cfg\n", "".join(f"exec {x}\n" for x in job.get("exec", [])))
+                + "sv_hibernate_when_empty 0\ntf_bot_quota 6\ntf_bot_quota_mode fill\n")
+    subprocess.run(["chown", "-R", USER, d], check=True)
+    script = (
+        f"mount -t overlay overlay -o lowerdir={MAPS}:{BASE},upperdir={d}/up,workdir={d}/work {d}/m && ip link set lo up && cd {d}/m && "
+        f"export HOME={d}/home LD_LIBRARY_PATH=.:bin && exec setpriv --reuid={USER} --regid={USER} --init-groups nice -n 5 "
+        f"./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 "
+        f"+ip 127.0.0.1 +sv_lan 1 +maxplayers 32 +map {job['map']} +servercfgfile server.cfg +mapcyclefile mapcycle.txt")
+    log, mem, started, asked, why = f"{d}/console.log", 0, 0.0, 0.0, ""
+    with open(log, "wb") as out:
+        p = subprocess.Popen(["unshare", "-m", "-n", "--propagation", "private", "bash", "-c", script], stdin=subprocess.PIPE, stdout=out, stderr=out)
+        while p.poll() is None:
+            time.sleep(2)
+            mem, now = max(mem, peak(p.pid)), time.time()
+            if not started:
+                with open(log, "rb") as f:
+                    if f'Started map "{job["map"]}"'.lower().encode() in f.read().lower():
+                        started = now
+            if started and not asked and now - started > job.get("secs", LOAD_SECONDS):
+                try:
+                    p.stdin.write(b"status\nsm plugins list\nquit\n")
+                    p.stdin.flush()
+                except OSError:
+                    pass
+                asked = now
+            why = "hang" if not started and now - t0 > LOAD_WALL else "quit" if asked and now - asked > 60 else "end of run" if now > END else ""
+            if why:
+                break
+        if p.poll() is None:
+            p.kill()
+        p.wait()
+    with open(log, "rb") as f:
+        text = IP.sub("[ip]", f.read().decode("utf-8", "replace"))
+    shutil.rmtree(d, ignore_errors=True)
+    return dict(job, **judge_load(text, started, asked, why, p.returncode), attempt=attempt, peak_mb=mem, minutes=round((time.time() - t0) / 60, 1), errors=errors(text)), text
+
+
+def judge_load(text, started, asked, why, code):
+    """PASS: the map started, ran with bots and quit when asked. WARN: it ran, with missing content or plugin errors."""
+    lines = text.splitlines()
+    missing = sorted({re.sub(r"^L \S+ - \S+ ", "", x).strip()[:120] for x in lines if MISSING.search(x)})
+    broken = sorted({re.sub(r"^L \S+ - \S+ ", "", x).strip()[:160] for x in lines if BROKEN.search(x)})
+    edicts = next((int(m.group(1)) for m in (re.search(r"edicts\s*:\s*(\d+) used", x) for x in lines) if m), 0)
+    bots = len([x for x in lines if re.match(r"#\s*\d+ .*BOT", x)])
+    r = {"map_loads": bool(started), "edicts": edicts, "bots": bots, "missing": missing[:30], "broken": broken[:30]}
+    if not started:
+        r.update(status="FAIL", why="the server crashed while loading" if why != "hang" else "the map did not start in time")
+    elif not asked:
+        r.update(status="FAIL", why=f"the server crashed after the map started (exit {code})" if why == "" else "the run ended first")
+    elif "Unknown command" in text and "sm plugins list" in text and not re.search(r"\d+ plugins?|\[SM\] Listing", text):
+        r.update(status="WARN", why="SourceMod did not answer")
+    elif broken or missing:
+        r.update(status="WARN", why="; ".join(x for x in (f"{len(broken)} plugin or engine errors" if broken else "", f"{len(missing)} missing models or materials" if missing else "") if x))
+    else:
+        r.update(status="PASS", why="")
+    return r
 
 
 def play(slot, job, attempt):
@@ -201,7 +323,7 @@ def worker(slot, jobs, tries):
                 return
             continue
         try:
-            r, text = play(slot, job, attempt)
+            r, text = (load if job.get("kind") == "load" else play)(slot, job, attempt)
         except Exception as e:  # a fault of the test itself must not look like a passed mission
             r, text = dict(job, status="FAIL", why=f"test fault: {type(e).__name__}: {e}"[:200], attempt=attempt), ""
             try:  # keep the server's console for the fault, if it is still there
@@ -218,7 +340,7 @@ def worker(slot, jobs, tries):
         put(f"{name}.log.gz", log)
         put(f"{name}.json", json.dumps(r).encode())
         print(time.strftime("%H:%M:%S"), name, r["status"], r["why"], f"{r.get('won')}/{r.get('total')} {r.get('peak_mb')}MB {r.get('minutes')}min", flush=True)
-        if r["status"] != "PASS" and attempt == 1:
+        if r["status"] == "FAIL" and attempt == 1 or r["status"] == "WARN" and attempt == 1 and job.get("kind") != "load":
             jobs.put((job, 2))
         else:
             with tries["lock"]:

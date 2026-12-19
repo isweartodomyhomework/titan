@@ -44,6 +44,15 @@ the plugin's log says it applied the file. Run each map with and without it to c
 with a token that can only read it. Servers have no network, so they are never on the server list. No machine holds an
 Azure or GitHub login. Delete the empty scale sets and networks of a run when its table is posted.
 
+## Map sweep
+
+A job with `"kind": "load"` tests a map, not a mission: one fresh server loads it with the live server's own plugins
+and six bots, plays for 90 seconds, then answers `status` and `sm plugins list` and quits. It fails when the map is
+not on FastDL ([#724](https://github.com/titantf/titan/issues/724)), when the server crashes or the map never starts,
+and warns on missing models or materials and on plugin errors. A map the copied server does not have comes from
+FastDL, as players get it; `"workshop": "<id>"` gets a Workshop map with steamcmd. `"exec"` lists configs to run
+first, as the live `server.cfg` does. For a Multi-Mod server, copy it with `MAPLIST=<stock maps> PREFIX=mm/`.
+
 ## Results
 
 Run mt1217b (17 Dec 2026, [#708](https://github.com/titantf/titan/issues/708)): 1,180 of 1,251 missions passed. The

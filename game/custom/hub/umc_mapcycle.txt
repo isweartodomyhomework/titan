@@ -180,8 +180,8 @@
         "cp_orange_x_7" {}
         "cp_orange_x3_8cp" {}
         "cp_orange_sg_v4" {}
-        "workshop_911488601" { "display" "cp_orange_50f_tower_v7" }
-        "workshop_883953316" { "display" "cp_orange_50f_tower_v6" }
+        // "workshop_911488601" { "display" "cp_orange_50f_tower_v7" }  // gone from the Steam Workshop (#708)
+        // "workshop_883953316" { "display" "cp_orange_50f_tower_v6" }  // gone from the Steam Workshop (#708)
         "cp_paint_can_x10_event_r2b" {}
         "plr_2xhighertower_v2" {}
         "plr_highertower" {}
@@ -201,8 +201,8 @@
         "cp_orange_sg_v4" {}
         "cp_orange_final" {}
         "cp_oranges_rc1" {}
-        "workshop_911488601" { "display" "cp_orange_50f_tower_v7" }
-        "workshop_883953316" { "display" "cp_orange_50f_tower_v6" }
+        // "workshop_911488601" { "display" "cp_orange_50f_tower_v7" }  // gone from the Steam Workshop (#708)
+        // "workshop_883953316" { "display" "cp_orange_50f_tower_v6" }  // gone from the Steam Workshop (#708)
         "cp_paint_can_x10_event_r2b" {}
         "cp_paint_can" {}
         "cp_orange_sg" {}
@@ -226,7 +226,7 @@
         "workshop_2623801856" { "display" "plr_desertbus_event" }
         "workshop_2546962370" { "display" "plr_medieval_hightower" }
         "workshop_2785348269" { "display" "ctf_2fort_doublebridge" }
-        "workshop_2245378170" { "display" "cp_badmap_a16" }
+        // "workshop_2245378170" { "display" "cp_badmap_a16" }  // gone from the Steam Workshop (#708)
         "workshop_2373473810" { "display" "ctf_turbine_destructible" }
         "workshop_2518358512" { "display" "plr_hightower_destructible" }
         "workshop_2222256262" { "display" "ctf_2fort_destructible" }
@@ -551,7 +551,7 @@
         "vsh_dr_office_v2" {}
         "workshop_2720792242" { "display" "dr_etard" }
         "workshop_921015124" { "display" "dr_trump_tower" }
-        "workshop_1969500312" { "display" "dr_marioparty" }
+        // "workshop_1969500312" { "display" "dr_marioparty" }  // gone from the Steam Workshop (#708)
         "workshop_1082246078" { "display" "dr_supermonkeyball" }
         "workshop_2091955984" { "display" "dr_neonoir" }
         // "dr_horrors" {}
@@ -875,7 +875,7 @@
         "maps_invote"   "1"
         
         "workshop_2986350446" { "display" "arena_mw2_highrise" }
-        "workshop_2833000257" { "display" "pipeball_canyon" }
+        // "workshop_2833000257" { "display" "pipeball_canyon" }  // gone from the Steam Workshop (#708)
         "workshop_2908047554" { "display" "bomberman" }
         "SlideRace" {}
         "SlideRaceJump" {}
@@ -1011,7 +1011,7 @@
         "koth_harvest_event" {}
         "koth_harvest_final" {}
         "koth_highpass" {}
-        "workshop_767410655" { "display" "koth_kemptown" }
+        // "workshop_767410655" { "display" "koth_kemptown" }  // gone from the Steam Workshop (#708)
         "koth_king" {}
         "koth_lakeside_event" {}
         "koth_lakeside_final" {}
