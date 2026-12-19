@@ -3,7 +3,12 @@
 // the shared bar and the damage table; the next one before any wakes; nothing
 // once all are done. Every name here is made up.
 import { describe, expect, test } from "bun:test";
-import { LEGEND_DAMAGE_RULES, type Legend } from "@hype/contracts/legends-hunt";
+import {
+	LEGEND_DAMAGE_RULES,
+	LEGEND_TIERS,
+	type Legend,
+	type LegendFight,
+} from "@hype/contracts/legends-hunt";
 
 import {
 	allSwitches,
@@ -32,6 +37,42 @@ const legend = (slot: number, patch: Partial<Legend> = {}): Legend => ({
 	top: [],
 	wakesAt: "2026-12-20T12:00:00.000Z",
 	weapons: [],
+	...patch,
+});
+
+const ENDS = "2026-12-20T12:00:00.000Z";
+
+const fight = (patch: Partial<LegendFight> = {}): LegendFight => ({
+	orders: [
+		{
+			code: "robot",
+			endsAt: ENDS,
+			goal: 100,
+			label: "Beat its robot 100 times",
+			progress: 38,
+			status: "open",
+		},
+		{
+			code: "kill",
+			endsAt: ENDS,
+			goal: 10_000,
+			label: "Get 10,000 kills",
+			progress: 12_345,
+			status: "filled",
+		},
+	],
+	phase: "weakPoint",
+	phaseLabel: "Weak point",
+	phaseText: "Its weak point hurts it more.",
+	vote: {
+		closesAt: ENDS,
+		open: true,
+		options: [
+			{ id: "bounty", label: "Bounty", text: "Robot kills.", votes: 3 },
+			{ id: "rally", label: "Rally", text: "Play counts more.", votes: 1 },
+		],
+		winner: null,
+	},
 	...patch,
 });
 
@@ -112,6 +153,46 @@ describe("LegendsFight", () => {
 		expect(html).toContain("Wakes");
 		expect(html).not.toContain('role="progressbar"');
 		expect(html).not.toContain("Fight now");
+	});
+
+	test("the community fight: phase, orders, vote, reward track, news", () => {
+		const html = render([legend(1, { fight: fight(), status: "awake" })]);
+		expect(html).toContain("Armour");
+		expect(html).toContain("Last stand");
+		expect(html).toContain('aria-current="step"');
+		expect(html).toContain("Its weak point hurts it more.");
+		expect(html).toContain("rotl-fight-bar-mark");
+		expect(html).toContain("Today&#x27;s orders");
+		expect(html).toContain("1 of 2 filled");
+		expect(html).toContain("Beat its robot 100 times");
+		expect(html).toContain("38 of 100");
+		// 12,345 is past the goal: the bar stops at 100%.
+		expect(html).toContain("12.3K of 10K");
+		expect(html).toContain("Filled");
+		expect(html).toContain("Vote: how do we fight Legend 1?");
+		expect(html).toContain("75%");
+		expect(html).toContain("Sign in to vote");
+		expect(html).toContain("You and your reward");
+		for (const tier of LEGEND_TIERS) {
+			expect(html).toContain(tier.label);
+		}
+		expect(html).toContain("Fight news");
+	});
+
+	test("a closed vote leaves the board and names the modifier", () => {
+		const closed = fight({
+			vote: { ...fight().vote, open: false, winner: "bounty" },
+		});
+		const html = render([legend(1, { fight: closed, status: "awake" })]);
+		expect(html).not.toContain("Vote: how do we fight");
+		expect(html).toContain("Voted");
+		expect(html).toContain("Bounty");
+	});
+
+	test("before it wakes, the orders say when they start", () => {
+		const html = render([legend(1, { name: "First Up" })]);
+		expect(html).toContain("Three orders a day start when First Up wakes");
+		expect(html).not.toContain("Vote: how do we fight");
 	});
 
 	test("nothing once every legend is beaten or got away", () => {

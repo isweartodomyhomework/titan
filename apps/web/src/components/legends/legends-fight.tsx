@@ -3,9 +3,11 @@ import {
 	LEGEND_CLASS_LABEL,
 	LEGEND_DAMAGE_RULES,
 	LEGEND_HEAL_SHARE,
+	LEGEND_KILL_SHARE,
 	LEGEND_WEAK_POINT_MULTIPLIER,
 	type Legend,
 	type LegendDamageRule,
+	legendHealthPercent,
 	legendWeakPoint,
 	nextLegend,
 } from "@hype/contracts/legends-hunt";
@@ -17,20 +19,19 @@ import Link from "next/link";
 import { OpenSection } from "@/components/core/open-section";
 import { PlayerName } from "@/components/flair/player-name";
 
+import { FightNews } from "./legends-fight-news";
+import { FightOrders } from "./legends-fight-orders";
+import { FightPhase, PHASE_MARKS } from "./legends-fight-phase";
+import { FightTiers } from "./legends-fight-tiers";
+import { FightVote } from "./legends-fight-vote";
 import { LegendsHuntTime } from "./legends-hunt-time";
-import { LegendsHuntYou } from "./legends-hunt-you";
+import "./legends-fight-board.css";
 
 /** Players on the stage's own damage board. */
 const FIGHT_TOP_COUNT = 5;
 
-/** Share of the pool left, 0 to 100, to one decimal. */
-export function fightHealthPercent(health: number, maxHealth: number): number {
-	if (maxHealth <= 0) {
-		return 0;
-	}
-	const share = (Math.max(0, health) / maxHealth) * 100;
-	return Math.round(Math.min(100, share) * 10) / 10;
-}
+/** Share of the pool left, 0 to 100, to one decimal (legendHealthPercent). */
+export const fightHealthPercent = legendHealthPercent;
 
 /**
  * "+25", "1 per 20 health healed", "1 per point of damage"; times
@@ -95,6 +96,14 @@ function FightBar({ legend }: { legend: Legend }) {
 					className="rotl-fight-bar-fill"
 					style={{ width: `${percent}%` }}
 				/>
+				{PHASE_MARKS.map((mark) => (
+					<span
+						aria-hidden="true"
+						className="rotl-fight-bar-mark"
+						key={mark}
+						style={{ left: `${mark * 100}%` }}
+					/>
+				))}
 			</div>
 			<p aria-hidden="true" className="rotl-fight-health-numbers">
 				{numbers}
@@ -134,6 +143,7 @@ function DealDamage({ legend, awake }: { awake: boolean; legend: Legend }) {
 	const weak = legendWeakPoint(legend.className);
 	const weakInTable = LEGEND_DAMAGE_RULES.some((r) => r.code === weak?.code);
 	const heal = Math.round(LEGEND_HEAL_SHARE * 100);
+	const kill = Math.round(LEGEND_KILL_SHARE * 1000) / 10;
 	return (
 		<section aria-labelledby="rotl-fight-deal" className="rotl-fight-deal">
 			<h3 id="rotl-fight-deal">Deal damage</h3>
@@ -173,7 +183,8 @@ function DealDamage({ legend, awake }: { awake: boolean; legend: Legend }) {
 			</ul>
 			<p className="rotl-fight-deal-note">
 				The final blow on its giant robot also deals all the health the robot
-				had left. Lose a wave or a round to it and it heals {heal}%.
+				had left, plus {kill}% of the shared bar. Lose a wave or a round to it
+				and it heals {heal}%.
 			</p>
 		</section>
 	);
@@ -181,9 +192,12 @@ function DealDamage({ legend, awake }: { awake: boolean; legend: Legend }) {
 
 /**
  * The boss fight at the top of the hunt: the legend at the front (awake the
- * longest) on a big stage with the shared health bar, what hurts it and who
- * hits it hardest. Before the first wakes, the next one waits on the stage.
- * Nothing shows once none is awake or asleep (all beaten or got away).
+ * longest) on a big stage with the shared health bar and its phase, what
+ * hurts it and who hits it hardest. Under it, the community fight (#775):
+ * today's orders, the viewer's reward track, the vote while it is open and
+ * the fight's news. Before the first wakes, the next one waits on the stage
+ * and the orders say when they start. Nothing shows once none is awake or
+ * asleep (all beaten or got away).
  */
 export function LegendsFight({ legends }: { legends: readonly Legend[] }) {
 	const front = frontLegend(legends);
@@ -226,6 +240,7 @@ export function LegendsFight({ legends }: { legends: readonly Legend[] }) {
 					{awake ? (
 						<>
 							<FightBar legend={legend} />
+							{legend.fight ? <FightPhase fight={legend.fight} /> : null}
 							<div className="rotl-fight-actions">
 								<OpenSection href="/servers">
 									<Link className="rotl-hunt-fight" href={"/servers" as Route}>
@@ -233,7 +248,6 @@ export function LegendsFight({ legends }: { legends: readonly Legend[] }) {
 										<ArrowRightIcon aria-hidden="true" className="size-4" />
 									</Link>
 								</OpenSection>
-								<LegendsHuntYou slot={legend.slot} />
 							</div>
 						</>
 					) : (
@@ -245,6 +259,18 @@ export function LegendsFight({ legends }: { legends: readonly Legend[] }) {
 				</div>
 			</div>
 			<DealDamage awake={awake} legend={legend} />
+			<div className="rotl-fight-board">
+				<FightOrders legend={legend} />
+				<FightTiers legend={legend} />
+				{awake && legend.fight ? (
+					<FightVote
+						legendName={legend.name}
+						slot={legend.slot}
+						vote={legend.fight.vote}
+					/>
+				) : null}
+				<FightNews />
+			</div>
 		</section>
 	);
 }
