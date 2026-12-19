@@ -112,7 +112,7 @@ describe("reported comments", () => {
 		expect(own?.fold).toBeUndefined();
 
 		// One report closed: below the threshold, it shows again for others.
-		const first = numbers[0];
+		const [first] = numbers;
 		if (first === undefined) {
 			throw new Error("no report");
 		}
@@ -128,8 +128,8 @@ describe("reported comments", () => {
 		const numbers = await Promise.all(
 			reporters.map((r) => report(r, id, "profile_comment"))
 		);
-		const first = numbers[0];
-		const reporter = reporters[0];
+		const [first] = numbers;
+		const [reporter] = reporters;
 		if (first === undefined || !reporter) {
 			throw new Error("no report");
 		}

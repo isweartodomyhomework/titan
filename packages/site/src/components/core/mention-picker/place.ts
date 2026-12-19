@@ -54,8 +54,8 @@ export function placeList(
 	const roomAbove = caret.top - screen.top - GAP - MARGIN;
 	const fits = (room: number) => room >= Math.min(size.height, MIN_ROOM);
 	const other = prefer === "below" ? "above" : "below";
-	const roomOf = (side: "above" | "below") =>
-		side === "below" ? roomBelow : roomAbove;
+	const roomOf = (where: "above" | "below") =>
+		where === "below" ? roomBelow : roomAbove;
 	let side: "above" | "below" = prefer;
 	if (!fits(roomOf(prefer)) && roomOf(other) > roomOf(prefer)) {
 		side = other;

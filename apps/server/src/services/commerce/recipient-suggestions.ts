@@ -14,7 +14,7 @@ interface SuggestionProfile {
 	lastSeenWebAt?: Date | null;
 	name?: string | null;
 	steamId: string;
-	userId: { toString(): string };
+	userId: { toString: () => string };
 }
 
 const FIELDS = "userId steamId name avatar lastSeenWebAt";

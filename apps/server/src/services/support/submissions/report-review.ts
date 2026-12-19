@@ -24,6 +24,11 @@ import { getTicketSettings } from "../../reward-tickets/settings";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
 import { type Actor, closeTicket } from "../tickets";
 
+const isCommentReportType = (
+	type: string
+): type is (typeof COMMENT_REPORT_TYPES)[number] =>
+	(COMMENT_REPORT_TYPES as readonly string[]).includes(type);
+
 type ClientSession = mongoose.ClientSession;
 
 /** Ticket ref types that are reports. */
@@ -175,9 +180,9 @@ export async function reverseReport(
  */
 export async function restoreReportedComment(number: number, actor: Actor) {
 	const ticket = await ticketOf(number);
-	const type = ticket.ref?.type ?? "";
+	const type = ticket.ref?.type;
 	const id = ticket.ref?.id;
-	if (!(id && (COMMENT_REPORT_TYPES as readonly string[]).includes(type))) {
+	if (!(id && type && isCommentReportType(type))) {
 		throw supportConflict(
 			"NOT_A_COMMENT_REPORT",
 			"This ticket is not a comment report."

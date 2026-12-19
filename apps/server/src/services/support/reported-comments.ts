@@ -13,7 +13,7 @@ export const FOLD_FOR_ALL_AT = 3;
 interface ReportRow {
 	ref: { id: string };
 	status: number;
-	userId: { toString(): string };
+	userId: { toString: () => string };
 }
 
 /** Fold reason per comment id for this viewer; comments not in the map show. */

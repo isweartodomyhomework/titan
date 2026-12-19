@@ -110,11 +110,7 @@ function LazyTool({
 }) {
 	const trigger = toolTrigger(label);
 	return (
-		<LazyMenu
-			popup={popup(trigger)}
-			preload={preloadMenus}
-			trigger={trigger}
-		>
+		<LazyMenu popup={popup(trigger)} preload={preloadMenus} trigger={trigger}>
 			{icon}
 		</LazyMenu>
 	);
