@@ -16,7 +16,7 @@ export function isMvmOnlyItem(item: {
 	legacyId?: number | null;
 }): boolean {
 	return (
-		(item.function != null && FUNCTIONS.has(item.function)) ||
-		(item.legacyId != null && LEGACY_IDS.has(item.legacyId))
+		(typeof item.function === "string" && FUNCTIONS.has(item.function)) ||
+		(typeof item.legacyId === "number" && LEGACY_IDS.has(item.legacyId))
 	);
 }
