@@ -188,6 +188,41 @@
 		opacity: 1;
 	}
 
+	/* The arrow that opens a row's flyout (nav-flyout.tsx, #893). In the open
+	   rail it sits at the end of the labels' room. In the closed rail it
+	   takes the right third of the icon's box (the list clips anything past
+	   it), and shows there only on a touch screen: with no hover to open the
+	   rail, an iPad taps it. A pointer opens the rail before it gets there. */
+	.rail-flyout-arrow {
+		position: absolute;
+		inset-block: 0;
+		left: calc(2rem + var(--rail-open) * 11.25rem);
+		display: grid;
+		place-items: center;
+		width: calc(1rem + var(--rail-open) * 1.25rem);
+		border-radius: 9999px;
+		opacity: var(--rail-open);
+		transition: opacity 140ms ease-out;
+	}
+	.rail-flyout-arrow:hover,
+	[data-popup-open] > .rail-flyout-arrow {
+		background: color-mix(in oklab, var(--muted) 60%, transparent);
+	}
+	@media (hover: none) {
+		.rail-flyout-arrow {
+			opacity: 1;
+		}
+	}
+	/* The quiet rail is always open and has no icons: the arrow ends the row. */
+	[data-quiet] .rail-flyout-arrow {
+		right: 0;
+		left: auto;
+		width: 2.25rem;
+	}
+	.rail-flyout {
+		animation: rail-flyout-in 140ms ease-out;
+	}
+
 	/* The list's scrollbar (the site's thin one, styles/globals.css) shows
 	   while the rail is open. The closed icon column has no room for it, so
 	   there the edge fades below say there is more, and the icons stay put. */
@@ -239,6 +274,17 @@
 		.rail-label {
 			transform: none;
 		}
+		.rail-flyout {
+			animation: none;
+		}
+	}
+}
+
+/* The flyout comes in from the rail's side. */
+@keyframes rail-flyout-in {
+	from {
+		opacity: 0;
+		transform: translateX(-0.25rem);
 	}
 }
 

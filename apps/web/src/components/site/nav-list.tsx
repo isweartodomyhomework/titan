@@ -28,6 +28,7 @@ import { usePrimaryNav } from "@/hooks/use-primary-nav";
 import { CommandMenu } from "./command-menu";
 import { IntentLink } from "./intent-link";
 import { Children } from "./nav-children";
+import { NavFlyout } from "./nav-flyout";
 import { FOCUS, ICON_BOX, label, type Mode, order, RowIcon } from "./nav-row";
 import { NewBadge } from "./new-badge";
 
@@ -139,25 +140,45 @@ function Row({
 		);
 	const inSection = isInSection(item, pathname, viewer, flags);
 	const exact = pathname === item.href;
+	// A rail row with pages under it shows them as a flyout too (#893); the
+	// phone drawer lists them under the open section as before.
+	const flyout = rail && children.length > 0;
+	const link = (
+		<IntentLink
+			aria-current={exact ? "page" : undefined}
+			className={cn(
+				rowClass,
+				inSection && "font-bold",
+				inSection && !rail && "bg-muted",
+				// The open row ends before the flyout's arrow.
+				flyout &&
+					"max-w-[13.25rem] [[data-quiet]_&]:max-w-[calc(100%-2.25rem)]"
+			)}
+			data-active={inSection || undefined}
+			href={item.href}
+			onClick={onNavigate}
+			style={rail ? order(index) : undefined}
+			title={item.title}
+		>
+			{icon(inSection)}
+			<span className={label(mode)}>{item.title}</span>
+			{newWord(item, rail)}
+		</IntentLink>
+	);
 	return (
 		<li>
-			<IntentLink
-				aria-current={exact ? "page" : undefined}
-				className={cn(
-					rowClass,
-					inSection && "font-bold",
-					inSection && !rail && "bg-muted"
-				)}
-				data-active={inSection || undefined}
-				href={item.href}
-				onClick={onNavigate}
-				style={rail ? order(index) : undefined}
-				title={item.title}
-			>
-				{icon(inSection)}
-				<span className={label(mode)}>{item.title}</span>
-				{newWord(item, rail)}
-			</IntentLink>
+			{flyout ? (
+				<NavFlyout
+					href={item.href}
+					items={children}
+					onNavigate={onNavigate}
+					title={item.title}
+				>
+					{link}
+				</NavFlyout>
+			) : (
+				link
+			)}
 			{inSection && children.length > 0 ? (
 				<Children
 					index={index}
