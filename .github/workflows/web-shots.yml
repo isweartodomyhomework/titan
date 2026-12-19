@@ -1,0 +1,52 @@
+# Proof shots of a live titan.tf page at 1440 and 390 wide, light and dark,
+# signed out (scripts/ci/web-shots.mjs), as a run artifact. Started by hand
+# (gh workflow run web-shots.yml -f url=https://titan.tf/activity), so web
+# proof needs no build machine. Reads the public site only: no secrets.
+name: Web shots
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Page on titan.tf"
+        required: true
+        default: "https://titan.tf/"
+      selector:
+        description: "Optional Playwright selector of one element to shoot too"
+        required: false
+        default: ""
+      prefix:
+        description: "File name prefix"
+        required: false
+        default: "shot"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/ci/web-shots.mjs
+          sparse-checkout-cone-mode: false
+      - name: Take the shots
+        env:
+          SHOT_OUT: ${{ github.workspace }}/shots
+          SHOT_PREFIX: ${{ inputs.prefix }}
+          SHOT_SELECTOR: ${{ inputs.selector }}
+          SHOT_URL: ${{ inputs.url }}
+        run: |
+          mkdir -p /tmp/shots-run && cd /tmp/shots-run
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.65.2 > /dev/null
+          cp "$GITHUB_WORKSPACE/scripts/ci/web-shots.mjs" .
+          HOME=/root node web-shots.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-shots-${{ inputs.prefix }}
+          path: shots/
+          if-no-files-found: error
