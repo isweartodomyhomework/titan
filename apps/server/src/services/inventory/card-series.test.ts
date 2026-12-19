@@ -1,5 +1,6 @@
 // Trading cards after the legacy import: Series 2 (#350), Series 3 (#903) and
-// the Series 4 SFM editions of both (#904). The ensure job adds each set once,
+// the Series 4 SFM editions of both (#904), and Series 6: MvM on Titan (#247).
+// The ensure job adds each set once,
 // and the set list, crafting, the collection book and the timer card roll all
 // see them. A legend drops its own card, now and then its SFM edition.
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -18,6 +19,7 @@ import {
 	series3CardId,
 	series4LegendCardId,
 } from "./card-series";
+import { SERIES_6_CARDS, SERIES_6_RANGE } from "./card-series-6";
 import { CARD_SERIES } from "./catalog";
 import { craftSet } from "./chests";
 import { collectionBook } from "./collection-book";
@@ -36,7 +38,9 @@ const S3_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series3\/[a-z0-9-]+\.png$/;
 const S4_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z0-9_-]+\.png$/;
-const LATER_SERIES_NAME = /^Trading Card Series [234]: /;
+const S6_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series6\/[a-z]+\.png$/;
+const S6_NAME = /^Trading Card Series 6: /;
+const LATER_SERIES_NAME = /^Trading Card Series [2346]: /;
 const ALL = RELEASED_CARDS.length;
 
 setupInventoryDatabase();
@@ -288,5 +292,74 @@ describe("trading card series 4: SFM editions (#904)", () => {
 		// without the SFM card in the catalogue it is the base card
 		await StoreItemModel.deleteOne({ legacyId: 3843 });
 		expect(await legacyOf(0.05)).toBe(3823);
+	});
+});
+
+describe("trading card series 6: mvm on titan (#247)", () => {
+	test("the set is 12 Machine Attacks cards with art, Common to Legendary", () => {
+		const series = CARD_SERIES.find((s) => s.id === 6);
+		expect(series?.title).toBe("Series 6: MvM on Titan");
+		expect(series?.set.ranges).toEqual([[...SERIES_6_RANGE]]);
+		expect(SERIES_6_RANGE).toEqual([3861, 3872]);
+		expect(SERIES_6_CARDS.map((c) => c.legacyId)).toEqual([
+			3861, 3862, 3863, 3864, 3865, 3866, 3867, 3868, 3869, 3870, 3871, 3872,
+		]);
+		for (const card of SERIES_6_CARDS) {
+			expect(card.name.startsWith("Trading Card Series 6: ")).toBe(true);
+			expect(card.image).toMatch(S6_ART_URL);
+			expect(card.description).toContain("MvM servers");
+		}
+		const count = (q: string) =>
+			SERIES_6_CARDS.filter((c) => c.quality === q).length;
+		expect(
+			["Common", "Uncommon", "Rare", "Epic", "Legendary"].map(count)
+		).toEqual([3, 3, 3, 2, 1]);
+		expect(SERIES_6_CARDS.at(-1)?.name).toBe(
+			"Trading Card Series 6: Gray Mann"
+		);
+		expect(SERIES_6_CARDS.at(-1)?.quality).toBe("Legendary");
+		expect(new Set(RELEASED_CARDS.map((c) => c.legacyId)).size).toBe(ALL);
+		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-6")).toMatchObject({
+			set: { ranges: [[3861, 3872]] },
+			title: "Series 6: MvM on Titan",
+		});
+	});
+
+	test("the set page, the book, crafting and the set roll see series 6", async () => {
+		await ensureCardSeries();
+		const s6 = (await listCardSeries(owner.userId)).find((s) => s.id === 6);
+		expect(s6?.title).toBe("Series 6: MvM on Titan");
+		expect(s6?.total).toBe(12);
+		expect(s6?.cards[0]?.fullImage).toBe(
+			"https://titan.tf/art/cards/series6/cymanic_full.jpg"
+		);
+		const book = await collectionBook(owner.userId, "book", true);
+		expect(
+			book.sections.some((s) => s.title === "Series 6: MvM on Titan")
+		).toBe(true);
+		// a full set crafts into the supply crate rolls like every set
+		await Promise.all(
+			["Uncommon", "Rare", "Epic", "Legendary"].map((quality) =>
+				makeItem({ price: 100, quality })
+			)
+		);
+		await expect(craftSet(owner, 6)).rejects.toThrow();
+		const cards = await StoreItemModel.find({
+			legacyId: { $gte: 3861, $lte: 3872 },
+		}).lean();
+		expect(cards).toHaveLength(12);
+		await Promise.all(cards.map((card) => grantItems(owner, card._id)));
+		expect(
+			(await listCardSeries(owner.userId)).find((s) => s.id === 6)?.craftable
+		).toBe(true);
+		expect(await craftSet(owner, 6)).toHaveLength(10);
+		// the set roll the MvM timer uses only gives series 6
+		const session = await mongoose.startSession();
+		for (let i = 0; i < 8; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one session, one roll at a time
+			const card = await rollTradingCard({ session }, SERIES_6_RANGE);
+			expect(card?.name).toMatch(S6_NAME);
+		}
+		await session.endSession();
 	});
 });

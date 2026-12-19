@@ -7,6 +7,7 @@ import {
 	SERIES_3_CARDS,
 	SERIES_4_CARDS,
 } from "../../services/inventory/card-series";
+import { SERIES_6_CARDS } from "../../services/inventory/card-series-6";
 
 export interface DemoItem {
 	description: string;
@@ -288,17 +289,14 @@ export const DEMO_ITEMS: DemoItem[] = [
 		"",
 		CARD_FIRST_LEGACY_ID + i,
 	]),
-	// Series 2 "Titan Maps", 3 "The Legends" and 4 "SFM Art"
+	// Series 2 "Titan Maps", 3 "The Legends", 4 "SFM Art" and 6 "MvM on Titan"
 	// (services/inventory/card-series.ts), same art as live.
-	...[...SERIES_2_CARDS, ...SERIES_3_CARDS, ...SERIES_4_CARDS].map((c) => [
-		c.name,
-		"Trading Card",
-		c.quality,
-		c.image,
-		0,
-		"",
-		c.legacyId,
-	]),
+	...[
+		...SERIES_2_CARDS,
+		...SERIES_3_CARDS,
+		...SERIES_4_CARDS,
+		...SERIES_6_CARDS,
+	].map((c) => [c.name, "Trading Card", c.quality, c.image, 0, "", c.legacyId]),
 	// Cheat codes (gems, sold on /gems; used in game). Personal 40 gems,
 	// shared 100 gems: 2 and 5 hours of play at 1 gem per 3 minutes. Kept
 	// last so the featured / sale pattern of the rows above does not move.

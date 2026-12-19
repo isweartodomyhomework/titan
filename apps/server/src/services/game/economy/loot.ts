@@ -20,11 +20,12 @@ import {
 	type LootSource,
 } from "@hype/game-contract";
 
+import { SERIES_6_RANGE } from "../../inventory/card-series-6";
 import { droppableFilter } from "../../inventory/variants";
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import type { ObjectId } from "../core/types";
-import { luckyPerCoin } from "./boosts";
+import { luckyPerCoin, serverBoostState } from "./boosts";
 import { isWeekend, localTime } from "./clock";
 import { gemsOfOneDrop } from "./playtime";
 
@@ -245,15 +246,34 @@ export function timerRoll(weekend: boolean, roll = randomInt): TimerRoll {
 	return null;
 }
 
-/** A random droppable trading card. Exported for tests. */
-export async function rollTradingCard(ctx: Pick<EventCtx, "session">) {
-	const filter: Record<string, unknown> = {
+/**
+ * A random droppable trading card; with `range`, one whose legacy id is in it,
+ * or any card when that set has none to drop. Exported for tests.
+ */
+export async function rollTradingCard(
+	ctx: Pick<EventCtx, "session">,
+	range?: readonly [number, number]
+) {
+	const any: Record<string, unknown> = {
 		type: "Trading Card",
 		...droppableFilter(),
 	};
-	const count = await StoreItemModel.countDocuments(filter, {
-		session: ctx.session,
-	});
+	let filter = any;
+	let count = 0;
+	if (range) {
+		const inSet = { ...any, legacyId: { $gte: range[0], $lte: range[1] } };
+		count = await StoreItemModel.countDocuments(inSet, {
+			session: ctx.session,
+		});
+		if (count > 0) {
+			filter = inSet;
+		}
+	}
+	if (count === 0) {
+		count = await StoreItemModel.countDocuments(any, {
+			session: ctx.session,
+		});
+	}
 	if (count === 0) {
 		return null;
 	}
@@ -265,6 +285,22 @@ export async function rollTradingCard(ctx: Pick<EventCtx, "session">) {
 		.sort({ _id: 1 })
 		.skip(randomInt(0, count))
 		.lean();
+}
+
+/**
+ * The play timer's card: on an MvM server (an `mvm_` map or the `mvm` tag, as
+ * the boosts read it) half of them are Series 6: MvM on Titan (#247), the rest
+ * any card. `coin(0, 2)` is the fair flip. Exported for tests.
+ */
+export async function rollTimerCard(
+	ctx: Pick<EventCtx, "occurredAt" | "server" | "session">,
+	coin = randomInt
+) {
+	const { isMvM } = await serverBoostState(ctx.server, ctx.occurredAt);
+	return await rollTradingCard(
+		ctx,
+		isMvM && coin(0, 2) === 0 ? SERIES_6_RANGE : undefined
+	);
 }
 
 /** Legacy `Timer_DropItems` (see TIMER_ODDS) and item drop boxes. */
@@ -283,7 +319,7 @@ async function itemLoot(
 		}
 	}
 	const item =
-		roll === "card" ? await rollTradingCard(ctx) : await rollRandomItem(ctx);
+		roll === "card" ? await rollTimerCard(ctx) : await rollRandomItem(ctx);
 	if (!item) {
 		return "NO_ITEM";
 	}

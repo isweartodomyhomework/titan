@@ -6,6 +6,8 @@
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { SERIES_6_CARDS } from "./card-series-6";
+
 export interface CardDef {
 	description: string;
 	/** Framed 512x512 tile; the full art is the same path with `_full.jpg`. */
@@ -367,6 +369,7 @@ export const RELEASED_CARDS: CardDef[] = [
 	...SERIES_2_CARDS,
 	...SERIES_3_CARDS,
 	...SERIES_4_CARDS,
+	...SERIES_6_CARDS,
 ];
 
 /**
