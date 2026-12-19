@@ -38,10 +38,12 @@ const WEDDING_REPEAT_MS = 24 * 3_600_000;
 export function registerSocial(): void {
 	registerEvent(supportReport, async (ctx, payload, session) => {
 		const steamId = ctx.steamId as string;
+		// The server's name (its address when it has none, see trust.ts).
+		const server = ctx.server.name || ctx.server.address;
 		const where =
 			payload.wave > 0
-				? `${payload.map} Wave ${payload.wave} @ ${ctx.server.address}`
-				: `${payload.map} @ ${ctx.server.address}`;
+				? `${payload.map} Wave ${payload.wave} @ ${server}`
+				: `${payload.map} @ ${server}`;
 		const subject = `${payload.category} (${where})`.slice(0, 200);
 		const ticket = await openTicket({
 			actor: {
@@ -73,7 +75,11 @@ export function registerSocial(): void {
 		ctx.afterCommit(() => {
 			alertStaff({
 				color: DISCORD_COLORS.created,
-				description: payload.message,
+				// Staff still get the address to connect to.
+				description:
+					server === ctx.server.address
+						? payload.message
+						: `${payload.message}\n\nServer: ${server} (${ctx.server.address})`,
 				ticketNumber: ticket.number,
 				title: `New Ticket #${ticket.number}: ${payload.category} (in-game report)`,
 			});

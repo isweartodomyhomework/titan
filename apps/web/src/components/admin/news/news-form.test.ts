@@ -6,6 +6,7 @@ import type { StaffNewsRow } from "@hype/contracts/staff-events-news";
 import {
 	blankNews,
 	DAY_MS,
+	moveStart,
 	NEWS_FIELD,
 	newsFormErrors,
 	newsFromRow,
@@ -67,6 +68,32 @@ describe("in-game news form", () => {
 		// Ended straight after it started: a day instead of no time at all.
 		const brief = row({ endsAt: "2026-11-13T18:31:00.000Z" });
 		expect(newsRunAgain(brief, NOW).endsAt).toBe("2026-12-01T23:59");
+	});
+
+	test("To follows From (a week on a new entry) until staff set To", () => {
+		const fresh = blankNews(NOW);
+		expect(moveStart(fresh, "2026-12-10T12:00", true)).toMatchObject({
+			endsAt: "2026-12-17T12:00",
+			startsAt: "2026-12-10T12:00",
+		});
+		// Run again keeps the earlier run length (a day here).
+		const again = newsRunAgain(
+			row({ endsAt: "2026-11-14T18:30:00.000Z" }),
+			NOW
+		);
+		expect(moveStart(again, "2026-12-10T12:00", true).endsAt).toBe(
+			"2026-12-11T12:00"
+		);
+		// To set by hand (or an edit): only From changes.
+		expect(moveStart(fresh, "2026-12-10T12:00", false)).toMatchObject({
+			endsAt: fresh.endsAt,
+			startsAt: "2026-12-10T12:00",
+		});
+		// From cleared or half typed: To stays.
+		expect(moveStart(fresh, "", true)).toMatchObject({
+			endsAt: fresh.endsAt,
+			startsAt: "",
+		});
 	});
 
 	test("quick buttons move a UTC value by a day or a week", () => {

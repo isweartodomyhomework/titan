@@ -71,6 +71,25 @@ export function newsRunAgain(
 	};
 }
 
+/**
+ * From changed. While staff have not set To by hand (`follow`), To moves
+ * with it and keeps the run length (a week on a new entry); otherwise, or
+ * when a date is empty or invalid, only From changes.
+ */
+export function moveStart(
+	values: NewsFormValues,
+	startsAt: string,
+	follow: boolean
+): NewsFormValues {
+	const before = fromUtcInputValue(values.startsAt);
+	const end = fromUtcInputValue(values.endsAt);
+	if (!(follow && before && end && fromUtcInputValue(startsAt))) {
+		return { ...values, startsAt };
+	}
+	const length = new Date(end).getTime() - new Date(before).getTime();
+	return { ...values, endsAt: shiftUtcInput(startsAt, length), startsAt };
+}
+
 /** `value` moved by `ms` (quick buttons); empty or invalid stays as it is. */
 export function shiftUtcInput(value: string, ms: number): string {
 	const iso = fromUtcInputValue(value);

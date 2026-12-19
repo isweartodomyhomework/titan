@@ -37,6 +37,7 @@ import {
 	NEWS_FIELD,
 	type NewsFormMode,
 	type NewsFormValues,
+	moveStart,
 	newsFormErrors,
 	newsFromRow,
 	newsInput,
@@ -96,16 +97,23 @@ function NewsForm({
 	const queryClient = useQueryClient();
 	const form = useFormErrors();
 	const [values, setValues] = useState<NewsFormValues>(() => startOf(editor));
+	// To follows From until staff set To themselves; an edit keeps its dates.
+	const [endSet, setEndSet] = useState(editor.mode === "edit");
 	const copy = COPY[editor.mode];
 	const stored = editor.mode === "edit" ? editor.row : undefined;
 
 	const set = (key: keyof NewsFormValues, id: string) => (value: string) => {
-		setValues((v) => ({ ...v, [key]: value }));
 		form.clear(id);
 		if (key === "startsAt") {
+			setValues((v) => moveStart(v, value, !endSet));
 			// "To must be after From" may no longer be true.
 			form.clear(NEWS_FIELD.endsAt);
+			return;
 		}
+		if (key === "endsAt") {
+			setEndSet(true);
+		}
+		setValues((v) => ({ ...v, [key]: value }));
 	};
 
 	const save = useMutation({

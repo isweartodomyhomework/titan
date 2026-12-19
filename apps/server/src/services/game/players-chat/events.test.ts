@@ -229,7 +229,7 @@ describe("chat.message", () => {
 
 describe("support.report", () => {
 	test("creates one ticket + report with the MvM wave; duplicates and concurrency apply once", async () => {
-		const sim = await createSimServer(app);
+		const sim = await createSimServer(app, { name: "Titan MvM #1" });
 		sim.connect(A, "Reporter");
 		await sim.flush();
 		const row = sim.emit(
@@ -257,10 +257,30 @@ describe("support.report", () => {
 			number: result.ticket,
 			steamId: A,
 		});
-		expect(tickets[0]?.subject).toContain("mvm_decoy Wave 3 @ ");
+		expect(tickets[0]?.subject).toBe(
+			"Map Bug (mvm_decoy Wave 3 @ Titan MvM #1)"
+		);
 		const reports = await SupportReportModel.find({}).lean();
 		expect(reports).toHaveLength(1);
 		expect(String(reports[0]?.ticketId)).toBe(String(tickets[0]?._id));
+	});
+
+	test("a server without a name is shown by its address", async () => {
+		const sim = await createSimServer(app, {
+			address: "203.0.113.40:27015",
+			name: "",
+		});
+		sim.connect(A, "Reporter");
+		await sim.flush();
+		const row = sim.emit("support.report", A, {
+			category: "Map Bug",
+			map: "pl_upward",
+			message: "cart stuck",
+		});
+		const flush = await sim.flush();
+		expect(resultOf(sim, flush, row).status).toBe("applied");
+		const ticket = await SupportTicketModel.findOne({}).lean();
+		expect(ticket?.subject).toBe("Map Bug (pl_upward @ 203.0.113.40:27015)");
 	});
 
 	test("unknown category is rejected", async () => {

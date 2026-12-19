@@ -56,7 +56,7 @@ export const TICKET_SORTS = [
 ] as const;
 export type TicketSort = (typeof TICKET_SORTS)[number];
 export const TICKET_SORT_LABELS: Record<TicketSort, string> = {
-	activity: "Last activity",
+	activity: "Last updated",
 	newest: "Newest",
 	oldest: "Oldest",
 	replies: "Most replies",

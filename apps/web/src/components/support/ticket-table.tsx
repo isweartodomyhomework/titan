@@ -57,6 +57,9 @@ function StaffMarks({ ticket }: { ticket: TicketListItem }) {
 	);
 }
 
+/** The last reply, or the ticket itself while nobody has replied. */
+const updatedAt = (t: TicketListItem): string => t.lastReplyAt ?? t.createdAt;
+
 function SubjectCell({
 	hrefFor,
 	selection,
@@ -80,6 +83,10 @@ function SubjectCell({
 				<Highlight text={t.category} words={words} />
 				{source}
 				{t.replyCount > 0 ? ` · ${t.replyCount} replies` : ""}
+				<span className="sm:hidden">
+					{" · updated "}
+					<RelativeTime date={updatedAt(t)} />
+				</span>
 				{selection && t.assignee ? (
 					<span className="lg:hidden"> · {t.assignee.name}</span>
 				) : null}
@@ -152,8 +159,11 @@ function TicketTableRow(props: RowProps) {
 					words={[]}
 				/>
 			) : null}
-			<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
+			<TableCell className="hidden text-muted-foreground text-xs md:table-cell">
 				<RelativeTime date={t.createdAt} />
+			</TableCell>
+			<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
+				<RelativeTime date={updatedAt(t)} withTitle />
 			</TableCell>
 			<TableCell className="text-right">
 				<TicketStatusBadge label={t.statusLabel} status={t.status} />
@@ -198,7 +208,8 @@ export function TicketTable({
 						{selection ? (
 							<TableHead className="hidden lg:table-cell">Assignee</TableHead>
 						) : null}
-						<TableHead className="hidden sm:table-cell">Submitted</TableHead>
+						<TableHead className="hidden md:table-cell">Submitted</TableHead>
+						<TableHead className="hidden sm:table-cell">Last updated</TableHead>
 						<TableHead className="text-right">Status</TableHead>
 					</TableRow>
 				</TableHeader>
