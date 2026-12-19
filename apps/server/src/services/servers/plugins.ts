@@ -12,6 +12,7 @@ import type {
 	ServerPluginStatus,
 } from "@hype/contracts/staff-server-plugins";
 import { GameServerModel, type mongoose, ServerPluginsModel } from "@hype/db";
+import { isObjectIdString } from "@hype/db/lib/text";
 import { withTransaction } from "@hype/db/lib/tx";
 import {
 	isCorePlugin,
@@ -101,7 +102,6 @@ interface ServerRow {
 
 const SERVER_FIELDS = `${STAFF_PLACE_FIELDS} enabled`;
 const iso = (date: Date | null | undefined) => date?.toISOString() ?? null;
-const OBJECT_ID_RE = /^[0-9a-f]{24}$/i;
 
 /** The `revision` the server reads: staff switches plus template changes. */
 const revisionOf = (doc: PluginsDoc | null) =>
@@ -120,7 +120,7 @@ export async function recordPluginReport(
 	template?: TemplateApplied | null,
 	now = new Date()
 ): Promise<void> {
-	const known = template && OBJECT_ID_RE.test(template.id) ? template : null;
+	const known = template && isObjectIdString(template.id) ? template : null;
 	await ServerPluginsModel.updateOne(
 		{ serverId },
 		{

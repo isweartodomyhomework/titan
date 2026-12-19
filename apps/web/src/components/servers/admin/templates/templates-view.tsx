@@ -27,8 +27,8 @@ function contentLine(
 	template: ServerTemplateSummary,
 	data: ServerTemplateList
 ): string {
-	const pools = new Map(data.pools.map((pool) => [pool.id, pool.name]));
-	const packs = new Map(data.packs.map((pack) => [pack.id, pack.name]));
+	const pools = new Map(data.pools.map((p) => [p.id, p.name]));
+	const packs = new Map(data.packs.map((p) => [p.id, p.name]));
 	const pool = template.poolId ? pools.get(template.poolId) : null;
 	const packNames = template.packIds
 		.map((id) => packs.get(id))
