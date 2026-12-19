@@ -1,10 +1,12 @@
 // Staff lists of the key payment console (/admin/commerce/key-payments):
-// orders and the ledger of received keys, numbered pages, newest first. The
-// order list is searchable: each word must appear in the order code, SteamID
-// or trade offer id, or in the player's name or SteamID.
+// orders and the ledger of received keys, numbered pages, newest first unless
+// asked for oldest first. Both are searchable: each word must appear in the
+// order code (orders only), SteamID or trade offer id, or in the player's
+// name or SteamID. Payments filter by source and refund flag.
 import { KeyPaymentModel, KeyPaymentOrderModel, ProfileModel } from "@hype/db";
 import { pageResult, parsePage } from "@hype/db/lib/pagination";
 
+import { sortBy } from "../commerce/sort";
 import type { ObjectId } from "../commerce/types";
 import { searchWords } from "../core/list-search";
 import { findRowsPage, type RowsSearch } from "../core/list-search-rows";
@@ -35,11 +37,23 @@ async function namesFor(userIds: ObjectId[]) {
 	);
 }
 
-const NEWEST = { createdAt: -1, _id: -1 } as const;
+type ListSort = "newest" | "oldest";
+
+/** Newest first unless the staff member asked for oldest first. */
+const orderOf = (sort: ListSort | undefined) => {
+	const dir: 1 | -1 = sort === "oldest" ? 1 : -1;
+	return sortBy(["createdAt", dir], ["_id", dir]);
+};
 
 /** Where an order search looks: code, SteamID, trade offer id, player. */
 const ORDER_SEARCH: RowsSearch = {
 	fields: ["code", "steamId", "tradeOfferId"],
+	person: { by: "userId", field: "userId" },
+};
+
+/** Where a payment search looks: SteamID, trade offer id, player. */
+const PAYMENT_SEARCH: RowsSearch = {
+	fields: ["steamId", "tradeOfferId"],
 	person: { by: "userId", field: "userId" },
 };
 
@@ -48,6 +62,7 @@ export async function adminListOrders(
 		limit?: number | undefined;
 		page?: number | undefined;
 		q?: string | undefined;
+		sort?: ListSort | undefined;
 		status?: string | undefined;
 		stuck?: boolean | undefined;
 	},
@@ -68,7 +83,7 @@ export async function adminListOrders(
 		base,
 		searchWords(query.q),
 		ORDER_SEARCH,
-		{ limit, skip, sort: NEWEST }
+		{ limit, skip, sort: orderOf(query.sort) }
 	);
 	const names = await namesFor(rows.map((r) => r.userId));
 	return pageResult(
@@ -86,15 +101,29 @@ export async function adminListOrders(
 export async function adminListPayments(query: {
 	limit?: number | undefined;
 	page?: number | undefined;
+	q?: string | undefined;
+	refund?: "clean" | "flagged" | undefined;
+	sort?: ListSort | undefined;
+	source?: "bot" | "manual" | undefined;
 }) {
 	const { page, limit, skip } = parsePage(query);
-	const [rows, total, totals] = await Promise.all([
-		KeyPaymentModel.find({})
-			.sort(NEWEST)
-			.skip(skip)
-			.limit(limit)
-			.lean<PaymentLean[]>(),
-		KeyPaymentModel.countDocuments({}),
+	const base: Record<string, unknown> = {};
+	if (query.source) {
+		base.source = query.source;
+	}
+	if (query.refund) {
+		// A clean payment has no flag time (missing or null).
+		base["refund.flaggedAt"] =
+			query.refund === "flagged" ? { $ne: null } : { $eq: null };
+	}
+	const [[rows, total], totals] = await Promise.all([
+		findRowsPage<PaymentLean>(
+			KeyPaymentModel,
+			base,
+			searchWords(query.q),
+			PAYMENT_SEARCH,
+			{ limit, skip, sort: orderOf(query.sort) }
+		),
 		KeyPaymentModel.aggregate<{ keys: number; payments: number }>([
 			{ $match: { "refund.flaggedAt": { $exists: false } } },
 			{ $group: { _id: null, keys: { $sum: "$keys" }, payments: { $sum: 1 } } },

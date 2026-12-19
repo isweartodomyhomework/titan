@@ -12,10 +12,10 @@ import { livePoll } from "@/lib/query-policy";
 
 import type { AdminKeyOrder, Paged } from "../types";
 import { OrderActions, OrderStatus, PlayerCell } from "./admin-cells";
-import { type OrderFilter, ordersQuery } from "./admin-rules";
+import { ordersQuery } from "./admin-rules";
 import { type AdminColumn, AdminTable } from "./admin-table";
 import { CloseOrderDialog, FulfilOrderDialog } from "./order-dialogs";
-import { OrderFilters } from "./order-filters";
+import { OrderFilters, useOrdersView } from "./order-filters";
 import { useOrderActions } from "./use-admin-actions";
 
 const COLUMNS: AdminColumn[] = [
@@ -29,42 +29,40 @@ const COLUMNS: AdminColumn[] = [
 	{ label: "" },
 ];
 
-/** Key payment orders: filter, search, manual fulfil and close. */
+/** Key payment orders: search, filter, order, manual fulfil and close. */
 export function OrdersTab() {
-	const [filter, setFilter] = useState<OrderFilter>("");
-	const [search, setSearch] = useState("");
+	const { set, view } = useOrdersView();
 	const [page, setPage] = useState(1);
 	const actions = useOrderActions();
+	const query = ordersQuery(view, page);
 
 	const orders = useQuery({
 		queryFn: () =>
-			api.get<Paged<AdminKeyOrder>>(
-				"/api/tradebot/admin/orders",
-				ordersQuery(filter, search, page)
-			),
-		queryKey: [...ADMIN_KEY_PAYMENTS_KEY, filter, search, page],
+			api.get<Paged<AdminKeyOrder>>("/api/tradebot/admin/orders", query),
+		queryKey: [...ADMIN_KEY_PAYMENTS_KEY, query],
 		refetchInterval: livePoll(20_000),
 	});
+	const filtered = Boolean(query.q || query.status || query.stuck);
 
 	return (
 		<div className="space-y-3">
 			<OrderFilters
-				filter={filter}
-				onFilter={(next) => {
-					setFilter(next);
+				onChange={(patch) => {
+					set(patch);
 					setPage(1);
 				}}
-				onSearch={(next) => {
-					setSearch(next);
-					setPage(1);
-				}}
+				view={view}
 			/>
 			{orders.isPending ? (
 				<Skeleton className="h-64 w-full" />
 			) : (
 				<AdminTable
 					columns={COLUMNS}
-					empty="No orders."
+					empty={
+						filtered
+							? "No order matches. Try another code, player or status."
+							: "No orders."
+					}
 					onPage={setPage}
 					page={orders.data?.page ?? 1}
 					pages={orders.data?.pages ?? 1}

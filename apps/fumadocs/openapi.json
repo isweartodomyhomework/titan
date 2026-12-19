@@ -203005,6 +203005,18 @@
 					},
 					{
 						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest"
+							]
+						}
+					},
+					{
+						"in": "query",
 						"name": "status",
 						"required": false,
 						"schema": {
@@ -203311,6 +203323,51 @@
 							"type": "integer",
 							"minimum": 1,
 							"maximum": 9007199254740991
+						}
+					},
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					{
+						"in": "query",
+						"name": "refund",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"flagged",
+								"clean"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "source",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"bot",
+								"manual"
+							]
 						}
 					}
 				],

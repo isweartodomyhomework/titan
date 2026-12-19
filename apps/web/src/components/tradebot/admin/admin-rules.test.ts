@@ -8,8 +8,12 @@ import {
 	canFulfil,
 	canRevoke,
 	isOfferIdValid,
+	LIST_SORTS,
+	ORDER_FILTERS,
 	ORDER_STATUSES,
+	oneOf,
 	ordersQuery,
+	paymentsQuery,
 	refundSummary,
 } from "./admin-rules";
 
@@ -67,23 +71,58 @@ describe("key payments admin rules", () => {
 	});
 
 	test("the orders query sends stuck as a flag and drops empty values", () => {
-		expect(ordersQuery("", "", 1)).toEqual({
+		const all = { filter: "", q: "", sort: "newest" } as const;
+		expect(ordersQuery(all, 1)).toEqual({
 			limit: 50,
 			page: 1,
 			q: undefined,
+			sort: undefined,
 			status: undefined,
 			stuck: undefined,
 		});
-		expect(ordersQuery("held", "HYPE-1", 3)).toMatchObject({
+		expect(
+			ordersQuery({ filter: "held", q: " HYPE-1 ", sort: "oldest" }, 3)
+		).toMatchObject({
 			page: 3,
 			q: "HYPE-1",
+			sort: "oldest",
 			status: "held",
 			stuck: undefined,
 		});
-		expect(ordersQuery("stuck", "", 1)).toMatchObject({
+		expect(ordersQuery({ ...all, filter: "stuck" }, 1)).toMatchObject({
 			status: undefined,
 			stuck: "true",
 		});
+	});
+
+	test("the payments query sends only the filters in use", () => {
+		const all = { q: "", refund: "", sort: "newest", source: "all" } as const;
+		expect(paymentsQuery(all, 2)).toEqual({
+			limit: 50,
+			page: 2,
+			q: undefined,
+			refund: undefined,
+			sort: undefined,
+			source: undefined,
+		});
+		expect(
+			paymentsQuery(
+				{ q: "7000", refund: "flagged", sort: "oldest", source: "manual" },
+				1
+			)
+		).toMatchObject({
+			q: "7000",
+			refund: "flagged",
+			sort: "oldest",
+			source: "manual",
+		});
+	});
+
+	test("a value from the address bar is kept only when it is a choice", () => {
+		expect(oneOf(LIST_SORTS, "oldest")).toBe("oldest");
+		expect(oneOf(LIST_SORTS, "sideways")).toBe("newest");
+		expect(oneOf(ORDER_FILTERS, "stuck")).toBe("stuck");
+		expect(oneOf(ORDER_FILTERS, undefined)).toBe("");
 	});
 
 	test("a trade offer id is optional and numeric", () => {

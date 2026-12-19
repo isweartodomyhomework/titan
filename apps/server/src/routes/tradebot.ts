@@ -19,7 +19,7 @@
 //          /bot/donations/*, /bot/payouts/*, /admin/payouts/* (./tradebot-donations.ts, ./tradebot-payouts.ts)
 //          GET  /bot/payments/verify    payments and donations due for a trade-status re-check
 //          POST /bot/payments/verify    { tradeOfferId, tradeStatus } (rollback → reversal)
-//   admin  GET  /admin/orders, GET /admin/payments, GET /admin/donations,
+//   admin  GET  /admin/orders, GET /admin/payments (queries: ./tradebot-admin-queries.ts), GET /admin/donations,
 //          POST /admin/orders/:id/{fulfil,fail}, POST /admin/payments/:id/refund, POST /admin/expire
 import {
 	BOT_ITEMS,
@@ -85,6 +85,7 @@ import {
 	listPaymentsToVerify,
 	recordTradeVerification,
 } from "../services/tradebot/refunds";
+import { adminOrdersQuery, adminPaymentsQuery } from "./tradebot-admin-queries";
 import { adminDonationRoutes, botDonationRoutes } from "./tradebot-donations";
 import { adminPayoutRoutes, botPayoutRoutes } from "./tradebot-payouts";
 
@@ -384,44 +385,12 @@ tradebotRoutes.route("/bot", bot);
 const admin = new Hono<AppEnv>();
 admin.use("*", requireRole("admin"));
 
-admin.get(
-	"/orders",
-	validate(
-		"query",
-		z.object({
-			limit: z.coerce.number().int().min(1).max(100).optional(),
-			page: z.coerce.number().int().min(1).optional(),
-			q: z.string().trim().max(64).optional(),
-			status: z
-				.enum([
-					"pending",
-					"held",
-					"accepted",
-					"fulfilled",
-					"expired",
-					"cancelled",
-					"failed",
-				])
-				.optional(),
-			stuck: z
-				.enum(["true", "false"])
-				.transform((v) => v === "true")
-				.optional(),
-		})
-	),
-	async (c) => c.json(await adminListOrders(c.req.valid("query"), config))
+admin.get("/orders", validate("query", adminOrdersQuery), async (c) =>
+	c.json(await adminListOrders(c.req.valid("query"), config))
 );
 
-admin.get(
-	"/payments",
-	validate(
-		"query",
-		z.object({
-			limit: z.coerce.number().int().min(1).max(100).optional(),
-			page: z.coerce.number().int().min(1).optional(),
-		})
-	),
-	async (c) => c.json(await adminListPayments(c.req.valid("query")))
+admin.get("/payments", validate("query", adminPaymentsQuery), async (c) =>
+	c.json(await adminListPayments(c.req.valid("query")))
 );
 
 admin.post(

@@ -1,60 +1,122 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { useState } from "react";
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import {
+	FilterBar,
+	FilterChips,
+	SearchField,
+	SortSelect,
+} from "@/components/admin/kit/controls";
+import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import { SimpleSelect } from "@/components/admin/simple-select";
 
-import { ORDER_STATUSES, type OrderFilter } from "./admin-rules";
+import {
+	LIST_SORTS,
+	ORDER_FILTERS,
+	oneOf,
+	PAYMENT_SOURCES,
+	REFUND_FILTERS,
+} from "./admin-rules";
 
-const FILTERS: { label: string; value: OrderFilter }[] = [
-	{ label: "All", value: "" },
-	...[...ORDER_STATUSES, "stuck" as const].map((value) => ({
-		label: value,
-		value,
-	})),
-];
+// Filters of both tabs live in the address bar, so a filtered view can be
+// shared or reloaded. Payment keys start with "p" so the two tabs never share
+// a key. Module constants: useUrlFilters wants a stable object.
+const ORDER_DEFAULTS = { q: "", sort: "newest", status: "" };
+const PAYMENT_DEFAULTS = { pq: "", psort: "newest", refund: "", source: "all" };
 
-/** Status buttons and the code / SteamID64 / trade offer search of the orders tab. */
+/** The orders tab's search, status and order, from the address bar. */
+export function useOrdersView() {
+	const [raw, set] = useUrlFilters(ORDER_DEFAULTS);
+	const view = {
+		filter: oneOf(ORDER_FILTERS, raw.status),
+		q: raw.q,
+		sort: oneOf(LIST_SORTS, raw.sort),
+	};
+	return { set, view };
+}
+
+/** The payments tab's search, source, refund flag and order. */
+export function usePaymentsView() {
+	const [raw, set] = useUrlFilters(PAYMENT_DEFAULTS);
+	const view = {
+		q: raw.pq,
+		refund: oneOf(REFUND_FILTERS, raw.refund),
+		sort: oneOf(LIST_SORTS, raw.psort),
+		source: oneOf(PAYMENT_SOURCES, raw.source),
+	};
+	return { set, view };
+}
+
+/** Search, status chips and order of the orders tab. */
 export function OrderFilters({
-	filter,
-	onFilter,
-	onSearch,
+	onChange,
+	view,
 }: {
-	filter: OrderFilter;
-	onFilter: (filter: OrderFilter) => void;
-	onSearch: (search: string) => void;
+	onChange: (patch: Partial<typeof ORDER_DEFAULTS>) => void;
+	view: ReturnType<typeof useOrdersView>["view"];
 }) {
-	const [q, setQ] = useState("");
+	const [text, setText] = useSearchText(view.q, (q) => onChange({ q }));
 	return (
-		<div className="flex flex-wrap items-center gap-2">
-			{FILTERS.map(({ label, value }) => (
-				<Button
-					key={label}
-					onClick={() => onFilter(value)}
-					size="sm"
-					variant={filter === value ? "default" : "outline"}
-				>
-					{label}
-				</Button>
-			))}
-			<form
-				className="ml-auto flex gap-2"
-				onSubmit={(e) => {
-					e.preventDefault();
-					onSearch(q.trim());
-				}}
-			>
-				<Input
-					aria-label="Search orders by code, SteamID64 or trade offer id"
-					className="w-64"
-					onChange={(e) => setQ(e.target.value)}
-					placeholder="Code, SteamID64 or trade offer id"
-					value={q}
+		<div className="space-y-2">
+			<FilterBar>
+				<SearchField
+					label="Search orders"
+					onChange={setText}
+					placeholder="Code, player, SteamID or trade offer id"
+					value={text}
 				/>
-				<Button size="sm" type="submit" variant="outline">
-					Search
-				</Button>
-			</form>
+				<SortSelect
+					onChange={(sort) => onChange({ sort })}
+					options={LIST_SORTS}
+					value={view.sort}
+				/>
+			</FilterBar>
+			<FilterChips
+				label="Order status"
+				onChange={(status) => onChange({ status })}
+				options={ORDER_FILTERS}
+				value={view.filter}
+			/>
+		</div>
+	);
+}
+
+/** Search, source, refund chips and order of the payments tab. */
+export function PaymentFilters({
+	onChange,
+	view,
+}: {
+	onChange: (patch: Partial<typeof PAYMENT_DEFAULTS>) => void;
+	view: ReturnType<typeof usePaymentsView>["view"];
+}) {
+	const [text, setText] = useSearchText(view.q, (pq) => onChange({ pq }));
+	return (
+		<div className="space-y-2">
+			<FilterBar>
+				<SearchField
+					label="Search payments"
+					onChange={setText}
+					placeholder="Player, SteamID or trade offer id"
+					value={text}
+				/>
+				<SimpleSelect
+					aria-label="Payment source"
+					onChange={(source) => onChange({ source })}
+					options={PAYMENT_SOURCES}
+					value={view.source}
+				/>
+				<SortSelect
+					onChange={(psort) => onChange({ psort })}
+					options={LIST_SORTS}
+					value={view.sort}
+				/>
+			</FilterBar>
+			<FilterChips
+				label="Refund flag"
+				onChange={(refund) => onChange({ refund })}
+				options={REFUND_FILTERS}
+				value={view.refund}
+			/>
 		</div>
 	);
 }

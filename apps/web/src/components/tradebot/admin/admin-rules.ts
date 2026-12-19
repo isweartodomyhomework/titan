@@ -18,14 +18,79 @@ export const ORDER_STATUSES: KeyOrderStatus[] = [
 /** A status filter, the "stuck" flag, or "" for all orders. */
 export type OrderFilter = KeyOrderStatus | "stuck" | "";
 
+/** The status chips of the orders tab. */
+export const ORDER_FILTERS: { label: string; value: OrderFilter }[] = [
+	{ label: "All", value: "" },
+	...[...ORDER_STATUSES, "stuck" as const].map((value) => ({
+		label: value.charAt(0).toUpperCase() + value.slice(1),
+		value,
+	})),
+];
+
+/** Both tabs list newest first unless asked for oldest first. */
+export type ListSort = "newest" | "oldest";
+
+export const LIST_SORTS: { label: string; value: ListSort }[] = [
+	{ label: "Newest first", value: "newest" },
+	{ label: "Oldest first", value: "oldest" },
+];
+
+/** The value if it is one of the choices, else the first choice. */
+export function oneOf<T extends string>(
+	choices: readonly { value: T }[],
+	value: string | undefined
+): T {
+	const hit = choices.find((c) => c.value === value) ?? choices[0];
+	return hit?.value as T;
+}
+
 /** Query of /api/tradebot/admin/orders: "stuck" is a flag, not a status. */
-export function ordersQuery(filter: OrderFilter, search: string, page: number) {
+export function ordersQuery(
+	view: { filter: OrderFilter; q: string; sort: ListSort },
+	page: number
+) {
 	return {
 		limit: 50,
 		page,
-		q: search || undefined,
-		status: filter && filter !== "stuck" ? filter : undefined,
-		stuck: filter === "stuck" ? "true" : undefined,
+		q: view.q.trim() || undefined,
+		sort: view.sort === "oldest" ? view.sort : undefined,
+		status: view.filter && view.filter !== "stuck" ? view.filter : undefined,
+		stuck: view.filter === "stuck" ? "true" : undefined,
+	};
+}
+
+export type PaymentSource = "all" | "bot" | "manual";
+export type RefundFilter = "" | "clean" | "flagged";
+
+export const PAYMENT_SOURCES: { label: string; value: PaymentSource }[] = [
+	{ label: "Any source", value: "all" },
+	{ label: "Trade bot", value: "bot" },
+	{ label: "Fulfilled by staff", value: "manual" },
+];
+
+export const REFUND_FILTERS: { label: string; value: RefundFilter }[] = [
+	{ label: "All", value: "" },
+	{ label: "Counted", value: "clean" },
+	{ label: "Refunded or reversed", value: "flagged" },
+];
+
+/** Query of /api/tradebot/admin/payments; empty filters are left out. */
+export function paymentsQuery(
+	view: {
+		q: string;
+		refund: RefundFilter;
+		sort: ListSort;
+		source: PaymentSource;
+	},
+	page: number
+) {
+	return {
+		limit: 50,
+		page,
+		q: view.q.trim() || undefined,
+		refund: view.refund || undefined,
+		sort: view.sort === "oldest" ? view.sort : undefined,
+		source: view.source === "all" ? undefined : view.source,
 	};
 }
 
