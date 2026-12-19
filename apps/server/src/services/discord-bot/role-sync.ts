@@ -255,12 +255,14 @@ export async function recordRoleCheck(
 	now = new Date()
 ): Promise<void> {
 	const { kept, plusEnds } = await standing(rules, discordId, now);
+	// Kept for the Titan+ page's Discord row (plus-role.ts).
+	const report = { checkedAt: now, held, outcome };
 	if (kept || outcome === "failed") {
 		const again = now.getTime() + AGAIN_MS[outcome];
 		const end = plusEnds ? plusEnds.getTime() + AFTER_END_MS : again;
 		await DiscordRoleStateModel.updateOne(
 			{ discordId },
-			{ $set: { nextAt: new Date(Math.min(again, end)) } }
+			{ $set: { ...report, nextAt: new Date(Math.min(again, end)) } }
 		);
 		return;
 	}
@@ -270,6 +272,6 @@ export async function recordRoleCheck(
 	}
 	await DiscordRoleStateModel.updateOne(
 		{ discordId },
-		{ $set: { nextAt: now } }
+		{ $set: { ...report, nextAt: now } }
 	);
 }

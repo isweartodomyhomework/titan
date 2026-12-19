@@ -39,6 +39,7 @@ import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
+import { PlusDiscordRow } from "./plus-discord";
 import { KeysCard, SubscribeCard, TrialCard } from "./plus-join";
 import { PlusLoyalty } from "./plus-loyalty";
 import { GAME_PERKS, WEBSITE_PERKS } from "./plus-perks";
@@ -176,15 +177,11 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 				{goal ? <GoalCard goal={goal} /> : null}
 			</div>
 
-			<p className="mt-6 text-muted-foreground text-sm">
-				<Link
-					className="font-medium text-foreground underline underline-offset-4"
-					href="/settings/connections"
-				>
-					Link Discord
-				</Link>{" "}
-				to get the Titan+ role.
-			</p>
+			<PlusDiscordRow
+				className="mt-6"
+				returnTo="/plus"
+				signedIn={status !== null}
+			/>
 
 			{status ? (
 				<div className="mt-8">

@@ -18,6 +18,7 @@ import { SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
 
+import { PlusDiscordRow } from "@/components/commerce/plus-discord";
 import { PictureField } from "@/components/core/picture-field";
 import {
 	ColourInput,
@@ -185,10 +186,16 @@ export function PlusSettings() {
 			/>
 		);
 	}
-	if (!account.data.plus.active) {
-		return <PlusLocked data={account.data} settings={settings.data} />;
-	}
-	return <PlusForm data={account.data} settings={settings.data} />;
+	return (
+		<>
+			<PlusDiscordRow className="mb-4" returnTo="/settings/plus" signedIn />
+			{account.data.plus.active ? (
+				<PlusForm data={account.data} settings={settings.data} />
+			) : (
+				<PlusLocked data={account.data} settings={settings.data} />
+			)}
+		</>
+	);
 }
 
 const nothing = () => undefined;

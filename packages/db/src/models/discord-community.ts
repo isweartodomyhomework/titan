@@ -21,6 +21,14 @@ const discordRoleStateSchema = new Schema(
 		discordId: { required: true, type: String, unique: true },
 		/** When the bot compares this member's roles again. */
 		nextAt: { required: true, type: Date },
+		/**
+		 * The bot's last report: when, how it went (ok, absent from the server,
+		 * failed) and how many managed roles the member held. Read by the
+		 * Titan+ page's Discord row (titantf/titan#964).
+		 */
+		checkedAt: { type: Date },
+		held: { min: 0, type: Number },
+		outcome: { enum: ["ok", "absent", "failed"], type: String },
 	},
 	{ collection: "discord_role_states", timestamps: true, versionKey: false }
 );

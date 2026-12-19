@@ -49255,6 +49255,187 @@
 				]
 			}
 		},
+		"/api/commerce/plus/discord": {
+			"get": {
+				"operationId": "get_api_commerce_plus_discord",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"linkEnabled": {
+											"type": "boolean"
+										},
+										"linked": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"username": {
+															"type": [
+																"string",
+																"null"
+															]
+														}
+													},
+													"required": [
+														"username"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"plusActive": {
+											"type": "boolean"
+										},
+										"role": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"absent",
+														"failed",
+														"given",
+														"off",
+														"pending"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"linkEnabled",
+										"linked",
+										"plusActive",
+										"role"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Your Discord link and Titan+ role",
+				"description": "Your linked Discord account and your Titan+ role on the community server. role: given (the bot gave it), pending (a check is due), absent (not in the server), failed (Discord refused; tried again within the hour), off (no Titan+ role is set up); null while unlinked or without Titan+. username is null on links made before usernames were kept.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/commerce/plus/discord/check": {
+			"post": {
+				"operationId": "post_api_commerce_plus_discord_check",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ok": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"commerce"
+				],
+				"summary": "Check your Discord roles again",
+				"description": "Asks the Discord bot to compare your roles again on its next round (about a minute). Does nothing while role sync is off or Discord is not linked.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/commerce/plus/trial": {
 			"post": {
 				"operationId": "post_api_commerce_plus_trial",

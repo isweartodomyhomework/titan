@@ -5,6 +5,7 @@ import {
 	checkoutResponseSchema,
 } from "@hype/contracts/commerce";
 import { Hono } from "hono";
+import { z } from "zod";
 
 import {
 	type AppEnv,
@@ -26,6 +27,8 @@ import {
 	plusStatus,
 	topSubscribers,
 } from "../../services/commerce/plus";
+import { plusDiscord } from "../../services/discord-bot/plus-role";
+import { checkRolesOfUserNow } from "../../services/discord-bot/role-nudge";
 import { purchaseLimit } from "./common";
 import {
 	createPolarCheckout,
@@ -51,6 +54,46 @@ export const plusRoutes = new Hono<AppEnv>()
 			tradeUrl: SITE_TRADE_URL,
 		});
 	})
+	/**
+	 * GET /plus/discord → the Titan+ page's Discord row (#964): the linked
+	 * Discord name and the Titan+ role as the bot last reported it.
+	 */
+	.get(
+		"/plus/discord",
+		describe({
+			description:
+				"Your linked Discord account and your Titan+ role on the community server. role: given (the bot gave it), pending (a check is due), absent (not in the server), failed (Discord refused; tried again within the hour), off (no Titan+ role is set up); null while unlinked or without Titan+. username is null on links made before usernames were kept.",
+			response: z.object({
+				linkEnabled: z.boolean(),
+				linked: z.object({ username: z.string().nullable() }).nullable(),
+				plusActive: z.boolean(),
+				role: z
+					.enum(["absent", "failed", "given", "off", "pending"])
+					.nullable(),
+			}),
+			summary: "Your Discord link and Titan+ role",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		async (c) => c.json(await plusDiscord(currentUser(c).id))
+	)
+	/** POST /plus/discord/check → the bot looks at your roles on its next round. */
+	.post(
+		"/plus/discord/check",
+		describe({
+			description:
+				"Asks the Discord bot to compare your roles again on its next round (about a minute). Does nothing while role sync is off or Discord is not linked.",
+			response: z.object({ ok: z.boolean() }),
+			summary: "Check your Discord roles again",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		rateLimit({ key: "commerce.plus-discord", max: 5, windowMs: 10 * 60_000 }),
+		async (c) => {
+			await checkRolesOfUserNow(currentUser(c).id);
+			return c.json({ ok: true });
+		}
+	)
 	/** POST /plus/trial (plus.php plus_trial). */
 	.post(
 		"/plus/trial",
