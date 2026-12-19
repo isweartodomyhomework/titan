@@ -168,7 +168,8 @@ export function ProfileHeader({
 						{presence ? (
 							<span
 								className={cn(
-									"absolute right-1 bottom-1 rounded-full p-[3px] md:right-2.5 md:bottom-2.5",
+									// z-20: above StreakFire's z-10 avatar layer (#985)
+									"absolute right-1 bottom-1 z-20 rounded-full p-[3px] md:right-2.5 md:bottom-2.5",
 									PAGE_FILL
 								)}
 								title={presenceLabel(presence)}
