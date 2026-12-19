@@ -30,7 +30,7 @@ export function QuickAmounts({
 	value: number;
 }) {
 	return (
-		<div aria-label={label} className="flex flex-wrap gap-1" role="group">
+		<fieldset aria-label={label} className="flex flex-wrap gap-1">
 			{chips.map((chip) => (
 				<Button
 					aria-pressed={value === chip}
@@ -61,7 +61,7 @@ export function QuickAmounts({
 					</Button>
 				);
 			})}
-		</div>
+		</fieldset>
 	);
 }
 
@@ -102,11 +102,7 @@ export function QuickItemPick({
 				<DicesIcon className="size-3.5" />
 				Random pick by value
 			</span>
-			<div
-				aria-label="Random pick by value"
-				className="flex gap-1"
-				role="group"
-			>
+			<fieldset aria-label="Random pick by value" className="flex gap-1">
 				{QUICK_SHARES.map(({ label, share }) => (
 					<Button
 						className="min-w-11"
@@ -120,7 +116,7 @@ export function QuickItemPick({
 						{label}
 					</Button>
 				))}
-			</div>
+			</fieldset>
 		</div>
 	);
 }

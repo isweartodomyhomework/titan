@@ -57,7 +57,7 @@ export function QuickTries({
 		setRunning(true);
 		const used = new Set<number>();
 		try {
-			for (let i = 0; i < tries && !stop.current; i++) {
+			for (let i = 0; i < tries && !stop.current; i += 1) {
 				const code = randomSafeCode(new Set([...latest.current, ...used]));
 				if (code === null) {
 					break;
@@ -103,11 +103,7 @@ export function QuickTries({
 						Stop
 					</Button>
 				) : (
-					<Button
-						disabled={!ready || tries === 0}
-						onClick={run}
-						type="button"
-					>
+					<Button disabled={!ready || tries === 0} onClick={run} type="button">
 						{tries > 0
 							? `Try ${countLabel(tries, "random code", "random codes")} for ${countLabel(tries * cost, "lucky coin", "lucky coins")}`
 							: "Try random codes"}
@@ -117,6 +113,7 @@ export function QuickTries({
 					<span
 						aria-live="polite"
 						className="text-muted-foreground text-sm tabular-nums"
+						role="status"
 					>
 						{running ? `${done} of ${target} tried` : `${done} tried`}
 					</span>

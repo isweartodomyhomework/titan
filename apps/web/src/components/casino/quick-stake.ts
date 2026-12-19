@@ -26,7 +26,7 @@ type Rng = () => number;
 
 function shuffled<T>(list: readonly T[], rng: Rng): T[] {
 	const out = [...list];
-	for (let i = out.length - 1; i > 0; i--) {
+	for (let i = out.length - 1; i > 0; i -= 1) {
 		const j = Math.floor(rng() * (i + 1));
 		const a = out[i] as T;
 		out[i] = out[j] as T;
@@ -47,7 +47,7 @@ export function pickByValue<T extends { price: number }>(
 	rng: Rng = Math.random
 ): T[] {
 	const limit = maxItems ?? items.length;
-	const total = items.reduce((sum, item) => sum + item.price, 0);
+	const total = items.reduce((acc, item) => acc + item.price, 0);
 	const budget = share >= 1 ? total : Math.floor(total * share);
 	const picked: T[] = [];
 	let sum = 0;
@@ -75,7 +75,7 @@ export function randomSafeCode(
 	rng: Rng = Math.random
 ): number | null {
 	const free: number[] = [];
-	for (let code = 0; code < SAFE_CODES; code++) {
+	for (let code = 0; code < SAFE_CODES; code += 1) {
 		if (!tried.has(code)) {
 			free.push(code);
 		}

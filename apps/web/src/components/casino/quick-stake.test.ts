@@ -61,7 +61,7 @@ describe("randomSafeCode", () => {
 
 	test("gives a code from 0000 to 9999", () => {
 		expect(randomSafeCode(new Set(), fixed(0))).toBe(0);
-		expect(randomSafeCode(new Set(), fixed(0.99999))).toBe(9999);
+		expect(randomSafeCode(new Set(), fixed(0.999_99))).toBe(9999);
 	});
 
 	test("null once every code was tried", () => {
