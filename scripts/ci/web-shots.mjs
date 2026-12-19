@@ -1,8 +1,11 @@
 // Proof shots of a live titan.tf page (the Web shots workflow,
 // .github/workflows/web-shots.yml): 1440 and 390 wide, light and dark,
 // signed out. Each shot is the top of the page; with `SHOT_SELECTOR`, also
-// the page scrolled to that element and the element alone. Writes PNGs to
-// `SHOT_OUT` (default ./shots). Runs in the Playwright image, no repo install.
+// the page scrolled to that element and the element alone. With `SHOT_CLICK`
+// (selectors split by ";;"), those are clicked in order first, so an open
+// menu or drawer can be shot; one not shown at a size is skipped. Writes
+// PNGs to `SHOT_OUT` (default ./shots). Runs in the Playwright image, no repo
+// install.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
@@ -10,6 +13,10 @@ import { chromium } from "playwright-core";
 
 const url = process.env.SHOT_URL ?? "";
 const selector = process.env.SHOT_SELECTOR ?? "";
+const clicks = (process.env.SHOT_CLICK ?? "")
+	.split(";;")
+	.map((step) => step.trim())
+	.filter(Boolean);
 const prefix = (process.env.SHOT_PREFIX || "shot").replace(/[^\w-]/g, "-");
 const out = process.env.SHOT_OUT || "shots";
 
@@ -44,6 +51,15 @@ for (const theme of ["light", "dark"]) {
 		await page.goto(url, { timeout: 60_000, waitUntil: "domcontentloaded" });
 		await page.waitForTimeout(SETTLE_MS);
 		const name = `${prefix}-${size.width}-${theme}`;
+		for (const step of clicks) {
+			const target = page.locator(step).first();
+			if (await target.isVisible()) {
+				await target.click({ timeout: 10_000 });
+				await page.waitForTimeout(1500);
+			} else {
+				console.log(`${name}: "${step}" not shown, skipped`);
+			}
+		}
 		await page.screenshot({ path: join(out, `${name}.png`) });
 		if (selector) {
 			const target = page.locator(selector).first();

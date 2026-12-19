@@ -1,5 +1,6 @@
 # Proof shots of a live titan.tf page at 1440 and 390 wide, light and dark,
-# signed out (scripts/ci/web-shots.mjs), as a run artifact. Started by hand
+# signed out (scripts/ci/web-shots.mjs), as a run artifact; `click` opens a
+# menu or drawer first. Started by hand
 # (gh workflow run web-shots.yml -f url=https://titan.tf/activity), so web
 # proof needs no build machine. Reads the public site only: no secrets.
 name: Web shots
@@ -19,6 +20,10 @@ on:
         description: "File name prefix"
         required: false
         default: "shot"
+      click:
+        description: "Optional selectors to click first, in order, split by ;; (one not shown at a size is skipped)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -35,6 +40,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Take the shots
         env:
+          SHOT_CLICK: ${{ inputs.click }}
           SHOT_OUT: ${{ github.workspace }}/shots
           SHOT_PREFIX: ${{ inputs.prefix }}
           SHOT_SELECTOR: ${{ inputs.selector }}
