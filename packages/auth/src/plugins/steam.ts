@@ -384,8 +384,7 @@ export const steam = (options: SteamPluginOptions = {}) => {
 		assertTrusted(ctx, errorCallbackURL, "errorCallbackURL");
 		// A loopback error URL needs it too: any local app may hold that port.
 		const needsChallenge =
-			isNativeCallback(callbackURL) ||
-			isLoopbackCallback(errorCallbackURL);
+			isNativeCallback(callbackURL) || isLoopbackCallback(errorCallbackURL);
 		if (
 			needsChallenge &&
 			!(input.codeChallenge && input.codeChallengeMethod === "S256")

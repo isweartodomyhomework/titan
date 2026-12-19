@@ -20,7 +20,9 @@ test("a portable launcher offers the links switch, off by default", async ({
 
 test("an installed launcher has no links switch", async ({ page }) => {
 	await open(page, "settings", []);
-	await expect(page.getByRole("switch", { name: "Close to tray" })).toBeVisible();
+	await expect(
+		page.getByRole("switch", { name: "Close to tray" })
+	).toBeVisible();
 	await expect(
 		page.getByRole("switch", { name: "Open launcher links" })
 	).toHaveCount(0);

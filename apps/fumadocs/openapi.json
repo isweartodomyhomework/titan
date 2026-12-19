@@ -55305,6 +55305,13 @@
 											},
 											"description": "\"New\" badge ids this account has opened"
 										},
+										"timezone": {
+											"description": "Zone picked in settings (\"Asia/Singapore\"); null when unset",
+											"type": [
+												"string",
+												"null"
+											]
+										},
 										"unreadNotifications": {
 											"type": "integer",
 											"minimum": -9007199254740991,
@@ -61281,6 +61288,13 @@
 														"type": "string"
 													},
 													"description": "\"New\" badge ids this account has opened"
+												},
+												"timezone": {
+													"description": "Zone picked in settings (\"Asia/Singapore\"); null when unset",
+													"type": [
+														"string",
+														"null"
+													]
 												},
 												"unreadNotifications": {
 													"type": "integer",
@@ -218585,7 +218599,7 @@
 		},
 		"/api/auth/steam/sign-in": {
 			"get": {
-				"description": "Redirects to Steam OpenID. Custom-scheme callbacks (`hype://auth`, `titan-desktop://auth`) require `codeChallenge` + `codeChallengeMethod=S256` (else 400 `CODE_CHALLENGE_REQUIRED`).",
+				"description": "Redirects to Steam OpenID. Custom-scheme callbacks (`hype://auth`, `titan-desktop://auth`) and the portable launcher's loopback callback (`http://127.0.0.1:<port>/auth`, port 1024-65535) require `codeChallenge` + `codeChallengeMethod=S256` (else 400 `CODE_CHALLENGE_REQUIRED`).",
 				"operationId": "auth_steamSignIn",
 				"parameters": [
 					{
