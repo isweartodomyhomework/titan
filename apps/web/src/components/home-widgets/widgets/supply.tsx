@@ -78,7 +78,7 @@ function DealRow({
 				href="/supply"
 			>
 				{/* The offer's item opens its preview card, as on the store page. */}
-				{preview ? <ItemHover item={preview} render={content} /> : content}
+				{preview !== null ? <ItemHover item={preview} render={content} /> : content}
 			</Link>
 		</li>
 	);
