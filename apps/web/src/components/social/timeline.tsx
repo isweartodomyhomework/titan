@@ -10,7 +10,7 @@ import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import type { HomeResponse } from "@/components/core/types";
 import { HomeWidgetsProvider } from "@/components/home-widgets/home-widgets-provider";
-import { WidgetDrawer } from "@/components/home-widgets/widget-drawer";
+import { HomePanelDrawer } from "@/components/home-widgets/widget-drawer";
 import { IfWidgetShown } from "@/components/home-widgets/widget-gate";
 import { WidgetInFlow } from "@/components/home-widgets/widget-list";
 import { LegendsBanner } from "@/components/legends/legends-banner";
@@ -39,8 +39,8 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
 /**
  * The timeline: public feed in the middle column, the player's widgets
  * (#927, components/home-widgets) and the community numbers in the right
- * column (from `xl`); below `xl` the header's Widgets button opens the same
- * widgets in a drawer. `/` (signed in) and
+ * column (from `xl`); below `xl` the header's Panel button opens that whole
+ * column in a drawer (#760). `/` (signed in) and
  * `/activity` share it, both titled Home. Signed-out visitors of `/` get the
  * landing page instead (components/landing); `/activity` is their way to the feed.
  */
@@ -75,11 +75,22 @@ export async function Timeline({
 		? (frontLegend(hunt.legends) ?? nextLegend(hunt.legends)) !== null
 		: false;
 
+	// The right column, in the aside from `xl` and in the Panel drawer below.
+	const rail = (roomy: boolean) => (
+		<HomeRail
+			announcements={variant}
+			home={home}
+			roomy={roomy}
+			seed={seed}
+			signedIn={Boolean(me)}
+		/>
+	);
+
 	const heading = (
 		<PageHeader
 			actions={
 				<>
-					<WidgetDrawer className="xl:hidden" seed={seed} />
+					<HomePanelDrawer className="xl:hidden">{rail(true)}</HomePanelDrawer>
 					<a
 						className="inline-flex items-center gap-1.5 self-center rounded-full px-3 py-1 font-semibold text-muted-foreground text-sm outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						href="/api/social/rss/activity"
@@ -183,7 +194,7 @@ export async function Timeline({
 						</Link>
 					</OpenSection>
 					{/* The right column's Secret Santa card, short, in the page flow
-				    (its widgets are in the header's Widgets drawer). */}
+				    (the whole column is in the header's Panel drawer). */}
 					<IfWidgetShown id="santa">
 						<SantaRailCard className="mx-4 mb-2 xl:hidden" compact />
 					</IfWidgetShown>
@@ -199,12 +210,7 @@ export async function Timeline({
 					data-side-panel=""
 				>
 					<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] overflow-y-auto overscroll-contain pr-1.5 pl-5 [scrollbar-gutter:stable]">
-						<HomeRail
-							announcements={variant}
-							home={home}
-							seed={seed}
-							signedIn={Boolean(me)}
-						/>
+						{rail(false)}
 					</div>
 				</aside>
 			</div>

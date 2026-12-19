@@ -55,16 +55,20 @@ const FOOTER_LINKS = [
  * widgets (#927, components/home-widgets, Secret Santa, the season, the
  * legend hunt and the advent calendar among them; `seed` is their first
  * data), then the community numbers. All figures come from the API.
- * `announcements` is the page: `/` also shows its own one.
+ * `announcements` is the page: `/` also shows its own one. Below `xl` the
+ * header's Panel button opens the same rail in a drawer (#760), `roomy`
+ * there: Customise widgets gets finger-sized controls.
  */
 export function HomeRail({
 	announcements,
 	home,
+	roomy = false,
 	seed,
 	signedIn,
 }: {
 	announcements: "home" | "activity";
 	home: HomeResponse | null;
+	roomy?: boolean;
 	seed: WidgetSeed;
 	signedIn: boolean;
 }) {
@@ -73,7 +77,7 @@ export function HomeRail({
 	return (
 		<div className="space-y-4">
 			<SiteAlertRail home={announcements === "home"} />
-			<WidgetList seed={seed} />
+			<WidgetList roomy={roomy} seed={seed} />
 
 			{signedIn ? (
 				<>
