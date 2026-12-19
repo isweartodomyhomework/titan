@@ -8,10 +8,10 @@ bool Results_IsKnownFunction(const char[] fn)
 {
 	static const char known[][] = {
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", "Item_DrTrager",
-		"Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
-		"Item_InflatableHands", "Item_InflatableHead", "Item_InflatableTorso", "Item_JuggernautDisc",
-		"Item_KickYourself", "Item_MagicCircle", "Item_MerasmusEgg", "Item_MonoculusEgg", "Item_Nuke",
-		"Item_PandorasCamp", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
+		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
+		"Item_GoldenKey", "Item_HorsemannEgg", "Item_InflatableHands", "Item_InflatableHead",
+		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_MagicCircle", "Item_MapBallot",
+		"Item_MerasmusEgg", "Item_MonoculusEgg", "Item_Nuke", "Item_PandorasCamp", "Item_PartyPopper", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
 		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
 		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap"
 	};
@@ -30,7 +30,8 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending)
 {
 	char fn[48];
 	strcopy(fn, sizeof(fn), pending.func);
-	if (StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter"))
+	if (StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter")
+		|| StrEqual(fn, "Item_GoldenKey"))
 	{
 		return true; // server-side: the grants are in the result
 	}
@@ -86,6 +87,22 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending)
 	{
 		return World_SkeletonHordeEgg(client);
 	}
+	if (StrEqual(fn, "Item_EncoreTicket"))
+	{
+		return Encore_Apply(client);
+	}
+	if (StrEqual(fn, "Item_MapBallot"))
+	{
+		return Ballot_Apply(client, pending.choice);
+	}
+	if (StrEqual(fn, "Item_HorsemannEgg"))
+	{
+		return Horsemann_Apply(client);
+	}
+	if (StrEqual(fn, "Item_PartyPopper"))
+	{
+		return Party_Apply(client);
+	}
 	return Bridge_Apply(client, fn);
 }
 
@@ -96,6 +113,7 @@ static void Results_FromResult(int client, JSONObject result, ConsumePending pen
 	pending.slot = result.GetInt("slot");
 	pending.target = 0;
 	pending.session[0] = '\0';
+	pending.choice[0] = '\0'; // a Map Ballot lost its pick: refunded
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
 	item.GetString("itemRef", pending.itemRef, sizeof(pending.itemRef));
 	item.GetString("function", pending.func, sizeof(pending.func));
@@ -145,6 +163,10 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 	}
 	int team = StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0;
 	Cons_PrintItemMessage(client, "consumed", pending.quality, pending.name, team);
+	if (StrEqual(pending.func, "Item_GoldenKey"))
+	{
+		Titan_PrintToChat(client, "Golden Key ready: your next chest rolls twice and you keep the better item.");
+	}
 	if (result.GetBool("questAltered"))
 	{
 		Titan_PrintToChat(client, "Your contract replace timer has been reset.");
@@ -166,6 +188,10 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	{
 		Titan_PrintPlain(client, "\x07FF4040You do not have any %ss.", name[0] != '\0' ? name : "item");
 		TitanAPI_RefreshPlayer(client, "inventory,loadout");
+	}
+	else if (StrEqual(code, "GOLDEN_KEY_ARMED"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040You already have a Golden Key waiting for your next chest. The item was not consumed.");
 	}
 	else if (status == TitanEvent_Rejected)
 	{

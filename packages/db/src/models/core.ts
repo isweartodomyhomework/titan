@@ -150,6 +150,8 @@ const profileSchema = new Schema(
 		 */
 		gameSettingsUpdatedAt: { default: () => new Map(), of: Date, type: Map },
 		gems: { default: 0, min: 0, type: Number }, // gems
+		/** (new) A used Golden Key waiting for the next chest (#1050); unset when that chest opens. */
+		goldenKeyAt: { required: false, type: Date },
 		/**
 		 * Write locks bumped in the transaction of each season contract turn-in (flair/season.ts)
 		 * and each new market listing (market/shelves.ts): two at once by one player conflict, so

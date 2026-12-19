@@ -17,7 +17,14 @@ export interface ReleasedItemDef {
 	name: string;
 	/** Integer cents. */
 	price: number;
-	quality: "Common" | "Epic" | "Legendary" | "Mythic" | "Rare" | "Uncommon";
+	quality:
+		| "Common"
+		| "Epic"
+		| "Exotic"
+		| "Legendary"
+		| "Mythic"
+		| "Rare"
+		| "Uncommon";
 	type: "Consumable";
 }
 
@@ -40,7 +47,71 @@ export const ENCORE_TICKET: ReleasedItemDef = {
 	type: "Consumable",
 };
 
-export const RELEASED_ITEMS: ReleasedItemDef[] = [ENCORE_TICKET];
+/** Consumables batch 1 (#930), legacy ids right after the Encore Ticket. */
+export const MAP_BALLOT_ID = 3991;
+export const HORSEMANN_EGG_ID = 3992;
+export const GOLDEN_KEY_ID = 3993;
+export const PARTY_POPPER_ID = 3994;
+
+/** Map Ballot (#1048): priced with the Voting Ticket. */
+export const MAP_BALLOT: ReleasedItemDef = {
+	description:
+		"Pick the next map from this server's map rotation. If another player uses a Map Ballot before the map changes, theirs takes over and yours is spent. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_MapBallot",
+	image: "art/items/map-ballot.webp",
+	legacyId: MAP_BALLOT_ID,
+	name: "Map Ballot",
+	price: 2999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
+/** Horsemann Egg (#1049): priced with the Merasmus and Monoculus eggs. */
+export const HORSEMANN_EGG: ReleasedItemDef = {
+	description:
+		"Spawns the Horseless Headless Horsemann where you aim. One at a time per server; he leaves after 3 minutes. Needs a map the Horsemann can walk on. Not usable in MvM, Attack on Teufort, Dodgeball or boss modes.",
+	function: "Item_HorsemannEgg",
+	image: "art/items/horsemann-egg.webp",
+	legacyId: HORSEMANN_EGG_ID,
+	name: "Horsemann Egg",
+	price: 666_600,
+	quality: "Exotic",
+	type: "Consumable",
+};
+
+/** Golden Key (#1050): below the price of a Chest of Wonder. */
+export const GOLDEN_KEY: ReleasedItemDef = {
+	description:
+		"Your next chest rolls twice and you keep the better item. One key can be waiting at a time.",
+	function: "Item_GoldenKey",
+	image: "art/items/golden-key.webp",
+	legacyId: GOLDEN_KEY_ID,
+	name: "Golden Key",
+	price: 4999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
+/** Party Popper (#1051). */
+export const PARTY_POPPER: ReleasedItemDef = {
+	description:
+		"Confetti and party horns on every kill for the rest of the map, for everyone on the server. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_PartyPopper",
+	image: "art/items/party-popper.webp",
+	legacyId: PARTY_POPPER_ID,
+	name: "Party Popper",
+	price: 2999,
+	quality: "Uncommon",
+	type: "Consumable",
+};
+
+export const RELEASED_ITEMS: ReleasedItemDef[] = [
+	ENCORE_TICKET,
+	MAP_BALLOT,
+	HORSEMANN_EGG,
+	GOLDEN_KEY,
+	PARTY_POPPER,
+];
 
 /** Items whose function the game already handles. */
 export const deliverableItems = (

@@ -67,6 +67,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Natives_Register();
 	MarkNativeAsOptional("SF2_IsClientInGhostMode");
+	MarkNativeAsOptional("TitanConsumables_TakeEncore");
 	RegPluginLibrary(TITAN_EFFECTS_LIBRARY);
 	return APLRes_Success;
 }

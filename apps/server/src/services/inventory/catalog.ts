@@ -158,6 +158,10 @@ export function primaryAction(item: {
 	if (CHEAT_CODE_RE.test(fn)) {
 		return "in-game";
 	}
+	// The Golden Key (#1050) is a consumable the website can use too.
+	if (fn === "Item_GoldenKey") {
+		return "use";
+	}
 	// Supply Drop / Supply Chest Fragments open on the site too (#922).
 	if (Object.hasOwn(FRAGMENT_ROLLS, fn)) {
 		return "open-fragment";

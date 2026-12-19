@@ -5,6 +5,7 @@ void Natives_Register()
 	CreateNative("TitanEffects_Emote", Native_Emote);
 	CreateNative("TitanEffects_DrawWeapon", Native_DrawWeapon);
 	CreateNative("TitanEffects_ShowSprayMenu", Native_ShowSprayMenu);
+	CreateNative("TitanEffects_HasRem", Native_HasRem);
 }
 
 static int Native_Client(int param)
@@ -37,4 +38,9 @@ public any Native_ShowSprayMenu(Handle plugin, int numParams)
 {
 	Spray_Menu(Native_Client(1));
 	return 0;
+}
+
+public any Native_HasRem(Handle plugin, int numParams)
+{
+	return Rem_HasPlayable(Native_Client(1));
 }

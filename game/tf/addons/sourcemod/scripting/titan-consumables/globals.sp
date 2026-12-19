@@ -43,6 +43,8 @@ void Globals_OnMapStart()
 	Player_Precache();
 	World_Precache();
 	Bridge_Precache();
+	Horsemann_Precache();
+	Party_Precache();
 }
 
 bool Cons_IsHuman(int client)

@@ -16,7 +16,10 @@
 //
 // Modules (titan-consumables/*.sp): globals, gamemode, slots, results, aoe,
 // player, world, nuke, bridge, reanimate, events, panel (titan-hud side panel:
-// reanimator count and countdowns in FF2 / VSH).
+// reanimator count and countdowns in FF2 / VSH), and the #930 batch: takeover
+// ("latest use takes over" claims), encore (Encore Ticket, with titan-effects'
+// REM), ballot (Map Ballot), horsemann (Horsemann Egg), party (Party Popper).
+// The Golden Key is server-side: the next chest rolls twice.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -35,6 +38,7 @@
 #include <titan/law>
 #include <titan/hud>
 #include <titan/chat>
+#include <titan/effects>
 #include <tf2attributes>
 
 #include "titan-consumables/globals.sp"
@@ -46,6 +50,11 @@
 #include "titan-consumables/nuke.sp"
 #include "titan-consumables/bridge.sp"
 #include "titan-consumables/reanimate.sp"
+#include "titan-consumables/takeover.sp"
+#include "titan-consumables/encore.sp"
+#include "titan-consumables/ballot.sp"
+#include "titan-consumables/horsemann.sp"
+#include "titan-consumables/party.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"
@@ -69,6 +78,8 @@ public void OnPluginStart()
 	Events_Init();
 	Nuke_Init();
 	World_Init();
+	Takeover_Init();
+	Ballot_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -151,6 +162,13 @@ public void OnMapStart()
 {
 	Globals_OnMapStart();
 	Reanimate_OnMapStart();
+	Encore_OnMapStart();
+	Ballot_OnMapStart();
+}
+
+public void OnConfigsExecuted()
+{
+	Ballot_OnConfigsExecuted();
 }
 
 public void OnClientDisconnect(int client)

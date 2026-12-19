@@ -1,6 +1,7 @@
 // titan-consumables: the consumable game-event hooks of the legacy
 // titan/item/function/event.sp (teamplay_round_start, player_spawn,
-// player_death) plus the Saxxy re-gold on spawn from titan/event.sp.
+// player_death) plus the Saxxy re-gold on spawn from titan/event.sp, and the
+// Party Popper's confetti on every kill (party.sp).
 
 void Events_Init()
 {
@@ -25,6 +26,7 @@ public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 
 public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
+	Party_OnPlayerDeath(event);
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (Cons_IsHuman(client))
 	{

@@ -10,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { ArrowUpIcon, PackageOpenIcon } from "lucide-react";
+import { ArrowUpIcon, KeyRoundIcon, PackageOpenIcon } from "lucide-react";
 import { useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -110,12 +110,7 @@ export function OpeningDialog({
 							<p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm">
 								{many ? <span>Best pull of {results.length}</span> : null}
 								<span>{itemTypeName(featured.item.type)}</span>
-								{featured.upgraded ? (
-									<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-medium text-success text-xs">
-										<ArrowUpIcon aria-hidden className="size-3" />
-										Rarity upgrade
-									</span>
-								) : null}
+								<ResultPills result={featured} />
 							</p>
 						</>
 					) : (
@@ -195,5 +190,26 @@ export function OpeningDialog({
 				</div>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/** The pills after the landed item: a rarity upgrade, a Golden Key's second roll (#1050). */
+function ResultPills({ result }: { result: ChestResult }) {
+	return (
+		<>
+			{result.upgraded ? (
+				<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-medium text-success text-xs">
+					<ArrowUpIcon aria-hidden className="size-3" />
+					Rarity upgrade
+				</span>
+			) : null}
+			{result.goldenKey ? (
+				<span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-medium text-warning text-xs">
+					<KeyRoundIcon aria-hidden className="size-3" />
+					Golden Key: kept over{" "}
+					<ColouredText text={result.goldenKey.other.name} />
+				</span>
+			) : null}
+		</>
 	);
 }

@@ -5,8 +5,8 @@
 // `Consumables_Unequip`: when it was the last unit, or always when the player
 // has `reloadConsumable` off; the last unit is also unequipped from every
 // other preset by inventory `pruneLoadout`) and applies the server-side part of the effect:
-// grants through the reward kernel (Stack of Chests, Basket of Eggs) and the
-// quest replace reset (Quest Alter). Every in-game effect is applied by
+// grants through the reward kernel (Stack of Chests, Basket of Eggs), the
+// quest replace reset (Quest Alter) and the waiting Golden Key (#1050). Every in-game effect is applied by
 // titan-consumables from the `applied` result; when it cannot be delivered the
 // plugin emits `store.consume.undelivered` and the unit is refunded once.
 import {
@@ -28,7 +28,15 @@ import {
 	UNDELIVERED_WINDOW_SECONDS,
 } from "@hype/game-contract";
 
-import { endCopy, grantItems, pruneLoadout, sortSpec } from "../../inventory";
+import {
+	armGoldenKey,
+	endCopy,
+	GOLDEN_KEY_ARMED_MESSAGE,
+	GOLDEN_KEY_FUNCTION,
+	grantItems,
+	pruneLoadout,
+	sortSpec,
+} from "../../inventory";
 import { GameRejection } from "../core/errors";
 import type { EventCtx, PlausibilityCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -55,6 +63,13 @@ export async function applyConsume(
 	// Quest Alter needs quests-law: check before anything is removed.
 	if (fn === "Item_QuestAlter") {
 		await alterQuest(ctx, owner.userId);
+	}
+	// Golden Key (#1050): one waits at a time; a second is refused, not spent.
+	if (
+		fn === GOLDEN_KEY_FUNCTION &&
+		!(await armGoldenKey(owner.userId, ctx.session))
+	) {
+		ctx.reject("GOLDEN_KEY_ARMED", GOLDEN_KEY_ARMED_MESSAGE);
 	}
 	// Through the item gateway: the used unit gets its history entry.
 	const removed = await endCopy(

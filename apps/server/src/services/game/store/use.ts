@@ -162,7 +162,13 @@ async function openChestUse(
 		? [toGranted(reward, opened.inventoryId, owner.steamId)]
 		: [];
 	return {
-		...emptyResult(item, "chest", `You have unboxed: ${opened.item.name}`),
+		...emptyResult(
+			item,
+			"chest",
+			opened.goldenKey
+				? `Golden Key: rolled ${opened.item.name} and ${opened.goldenKey.other.name}, kept ${opened.item.name}`
+				: `You have unboxed: ${opened.item.name}`
+		),
 		items,
 		upgraded: opened.upgraded,
 	};

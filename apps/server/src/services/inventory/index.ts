@@ -26,6 +26,11 @@ export {
 	collectionSetCounts,
 } from "./collection-sections";
 export { InventoryError } from "./errors";
+export {
+	armGoldenKey,
+	GOLDEN_KEY_ARMED_MESSAGE,
+	GOLDEN_KEY_FUNCTION,
+} from "./golden-key";
 // Holds: how a game takes inventory items and hands them out again.
 export {
 	awardHeldItems,

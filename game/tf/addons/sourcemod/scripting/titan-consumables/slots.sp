@@ -17,6 +17,7 @@ enum struct ConsumePending
 	char func[48];
 	char name[96];
 	char quality[24];
+	char choice[PLATFORM_MAX_PATH]; // the Map Ballot's map ("" = none)
 }
 
 StringMap g_Pending;   // eventId → ConsumePending
@@ -211,9 +212,47 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	}
 	else
 	{
-		return true;
+		return Slots_CheckBatch(client, fn);
 	}
 	return false;
+}
+
+/** The refusals of the #930 batch (each prints why; the item is not spent). */
+static bool Slots_CheckBatch(int client, const char[] fn)
+{
+	if (StrEqual(fn, "Item_EncoreTicket"))
+	{
+		return Encore_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_MapBallot"))
+	{
+		return Ballot_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_HorsemannEgg"))
+	{
+		return Horsemann_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_PartyPopper"))
+	{
+		return Party_CheckUsable(client);
+	}
+	return true;
+}
+
+/** The menu of a slot was answered: the slot still holds `fn`, owned, and usable now. */
+bool Slots_StillUsable(int client, int slot, const char[] fn)
+{
+	if (slot < 1 || slot > CONS_SLOTS || !Cons_IsHuman(client))
+	{
+		return false;
+	}
+	int index = slot - 1;
+	if (!StrEqual(g_sSlotFunction[client][index], fn) || Slots_Count(client, index) <= 0)
+	{
+		Titan_PrintPlain(client, "\x07FF4040You no longer have this item in that slot.");
+		return false;
+	}
+	return Slots_CheckUsable(client, fn);
 }
 
 /** Per-item game mode rules of the legacy dispatcher (and items this server can deliver). */
@@ -240,6 +279,11 @@ static bool Slots_ModeAllows(const char[] fn)
 	if (StrEqual(fn, "Item_ThanosSnap"))
 	{
 		return Gamemode_IsNormalMode() && !Gamemode_IsMvM();
+	}
+	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper"))
+	{
+		// shared-cheat rules (#930): not in MvM, Attack on Teufort or Dodgeball
+		return Gamemode_IsNormalMode() && !Gamemode_IsMvM() && !Gamemode_IsDodgeball();
 	}
 	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
 	{
@@ -283,11 +327,16 @@ void Slots_Use(int client, int slot)
 		Reanimate_ChooseTarget(client, slot);
 		return;
 	}
+	if (StrEqual(g_sSlotFunction[client][index], "Item_MapBallot"))
+	{
+		Ballot_Choose(client, slot);
+		return;
+	}
 	Slots_Emit(client, slot, 0);
 }
 
 /** Emit `store.consume` and remember what to deliver when it is applied. */
-void Slots_Emit(int client, int slot, int targetUserId)
+void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = "")
 {
 	int index = slot - 1;
 	if (!g_bApi || !TitanAPI_IsOnline())
@@ -315,5 +364,6 @@ void Slots_Emit(int client, int slot, int targetUserId)
 	strcopy(pending.func, sizeof(pending.func), g_sSlotFunction[client][index]);
 	strcopy(pending.name, sizeof(pending.name), g_sSlotName[client][index]);
 	strcopy(pending.quality, sizeof(pending.quality), g_sSlotQuality[client][index]);
+	strcopy(pending.choice, sizeof(pending.choice), choice);
 	g_Pending.SetArray(eventId, pending, sizeof(pending));
 }

@@ -65,6 +65,11 @@ void Use_Reveal(int client, JSONObject result)
 	{
 		Use_RevealCheat(client, result, message);
 	}
+	else if (StrEqual(kind, "chest") && StrContains(message, "Golden Key:") == 0)
+	{
+		// a Golden Key made this chest roll twice (#1050): say which item it kept
+		Titan_PrintToChat(client, "%s", message);
+	}
 	else if (!StrEqual(kind, "chest") && !StrEqual(kind, "fragment"))
 	{
 		Titan_PrintToChat(client, "%s", message);

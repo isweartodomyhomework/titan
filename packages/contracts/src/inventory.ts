@@ -159,6 +159,8 @@ export interface ChestResult {
 	/** Bonus Chemistry Set that dropped with this chest (rare), if any. */
 	chemistrySet?: ItemDef | null;
 	chestId: string;
+	/** A Golden Key made the chest roll twice (#1050): `other` is the roll not kept. */
+	goldenKey?: { other: ItemDef } | null;
 	inventoryId: string;
 	item: ItemDef;
 	upgraded: boolean;

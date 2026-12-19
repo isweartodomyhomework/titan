@@ -1,5 +1,5 @@
 // use_item.php: Shelf Expanders (once backpack expanders), refunds, the mystery bundle, gift cards,
-// the Titan+ gift and EXP packs. Each handler consumes the row in the caller's
+// the Titan+ gift and EXP packs, plus the Golden Key (#1050). Each handler consumes the row in the caller's
 // transaction; the definition is unequipped when the last copy is used.
 import type { FoundSurface } from "@hype/contracts/found";
 import type { UseResult } from "@hype/contracts/inventory";
@@ -20,6 +20,12 @@ import { addSeasonXp } from "../progression/seasons/xp";
 import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
 import { InventoryError } from "./errors";
 import { type FoundRef, itemRefs, recordUnboxed } from "./found";
+import {
+	armGoldenKey,
+	GOLDEN_KEY_ARMED_MESSAGE,
+	GOLDEN_KEY_FUNCTION,
+	GOLDEN_KEY_READY_MESSAGE,
+} from "./golden-key";
 import type { CauseServer, ItemEnd } from "./item-history";
 import {
 	type ClientSession,
@@ -238,9 +244,25 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	};
 }
 
+/** Item_GoldenKey (#1050): the next chest rolls twice; refused while one waits. */
+async function applyGoldenKey({
+	inventoryId,
+	owner,
+	session,
+}: UseContext): Promise<UseResult> {
+	if (!(await armGoldenKey(owner.userId, session))) {
+		throw new InventoryError(400, "GOLDEN_KEY_ARMED", GOLDEN_KEY_ARMED_MESSAGE);
+	}
+	await consume(owner, inventoryId, session, APPLIED);
+	return { consumed: true, message: GOLDEN_KEY_READY_MESSAGE };
+}
+
 function applyHandler(
 	fn: string
 ): ((ctx: UseContext) => Promise<UseResult>) | null {
+	if (fn === GOLDEN_KEY_FUNCTION) {
+		return applyGoldenKey;
+	}
 	if (fn === SHELF_EXPANDER_FUNCTION) {
 		return applyShelfExpander;
 	}

@@ -12,12 +12,16 @@ import {
 	ENCORE_TICKET,
 	ENCORE_TICKET_ID,
 	ensureReleasedItems,
+	GOLDEN_KEY_ID,
+	HORSEMANN_EGG_ID,
+	MAP_BALLOT_ID,
+	PARTY_POPPER_ID,
 	RELEASED_ITEMS,
 } from "./released-items";
 
 setupInventoryDatabase();
 
-describe("released items (#928)", () => {
+describe("released items (#928, #930)", () => {
 	test("each item is a priced consumable with its own legacy id", () => {
 		const ids = RELEASED_ITEMS.map((i) => i.legacyId);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -32,6 +36,23 @@ describe("released items (#928)", () => {
 		expect(ENCORE_TICKET.legacyId).toBe(ENCORE_TICKET_ID);
 		expect(ENCORE_TICKET.price).toBe(2999);
 		expect(ENCORE_TICKET.description).toContain("takes over");
+		expect(RELEASED_ITEMS.map((i) => i.function)).toEqual([
+			"Item_EncoreTicket",
+			"Item_MapBallot",
+			"Item_HorsemannEgg",
+			"Item_GoldenKey",
+			"Item_PartyPopper",
+		]);
+	});
+
+	test("the #930 batch is on sale once the game contract knows it", () => {
+		expect(deliverableItems().map((i) => i.legacyId)).toEqual([
+			ENCORE_TICKET_ID,
+			MAP_BALLOT_ID,
+			HORSEMANN_EGG_ID,
+			GOLDEN_KEY_ID,
+			PARTY_POPPER_ID,
+		]);
 	});
 
 	test("an item waits until the game contract knows its function", async () => {

@@ -23,6 +23,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("SF2_IsRunning");
 	MarkNativeAsOptional("SF2_GetRoundState");
 	CreateNative("TitanConsumables_LaunchNuke", Native_LaunchNuke);
+	CreateNative("TitanConsumables_TakeEncore", Native_TakeEncore); // titan-effects at round end (encore.sp)
 	return APLRes_Success;
 }
 

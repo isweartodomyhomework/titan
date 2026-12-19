@@ -1,6 +1,7 @@
 // Natives of titan-effects (items domain, docs/game/ARCHITECTURE.md §10.1, §15.2).
 // Item effects that other plugins trigger: the inventory's "Use"/"Draw"
-// buttons (titan-items) and the spray consumable (titan-consumables).
+// buttons (titan-items), the spray consumable and the Encore Ticket's REM
+// check (titan-consumables).
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with LibraryExists(TITAN_EFFECTS_LIBRARY).
 #if defined _titan_effects_included
@@ -27,6 +28,12 @@ native bool TitanEffects_DrawWeapon(int client, const char[] itemFunction);
 /** Open the spray menu (equipped spray slots 1–8). */
 native void TitanEffects_ShowSprayMenu(int client);
 
+/**
+ * True when the client has a round-end music (REM) equipped that can play
+ * (the Encore Ticket of titan-consumables needs one, titantf/titan#928).
+ */
+native bool TitanEffects_HasRem(int client);
+
 public SharedPlugin __pl_titan_effects =
 {
 	name = TITAN_EFFECTS_LIBRARY,
@@ -44,5 +51,6 @@ public void __pl_titan_effects_SetNTVOptional()
 	MarkNativeAsOptional("TitanEffects_Emote");
 	MarkNativeAsOptional("TitanEffects_DrawWeapon");
 	MarkNativeAsOptional("TitanEffects_ShowSprayMenu");
+	MarkNativeAsOptional("TitanEffects_HasRem");
 }
 #endif

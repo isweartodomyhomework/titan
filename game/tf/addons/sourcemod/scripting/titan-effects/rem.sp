@@ -1,11 +1,15 @@
 // titan-effects: round-end music (legacy titan/item/type/rem.sp). On a round
 // win (or MvM mission complete) a random player of the winning team who has a
 // REM equipped is picked and one of their REMs plays for everyone; the stock
-// win/lose announcer music is blocked.
+// win/lose announcer music is blocked. An Encore Ticket (titantf/titan#928,
+// held by titan-consumables) comes first: its holder's REM plays, win or lose.
 
 #define REM_DIR_FORMAT "Titan2.1/Content/Items/24/%s.mp3"
 
 Handle g_hRemHud;
+
+// titan-consumables: whose Encore Ticket counts at this round end (0 = none); clears it.
+native int TitanConsumables_TakeEncore();
 
 void Rem_Init()
 {
@@ -20,6 +24,19 @@ static bool Rem_Has(int client)
 	for (int i = 0; i < EFFECT_SLOTS; i++)
 	{
 		if (g_sRem[client][i][0] != '\0')
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** A REM that can play is equipped (TitanEffects_HasRem, the Encore Ticket's check). */
+bool Rem_HasPlayable(int client)
+{
+	for (int i = 0; i < EFFECT_SLOTS; i++)
+	{
+		if (g_sRem[client][i][0] != '\0' && Voice_IsSafeName(g_sRem[client][i]))
 		{
 			return true;
 		}
@@ -44,6 +61,12 @@ static int Rem_RandomPlayer(int team, bool aliveOnly)
 
 public void Event_Rem(Event event, const char[] name, bool dontBroadcast)
 {
+	int encore = GetFeatureStatus(FeatureType_Native, "TitanConsumables_TakeEncore") == FeatureStatus_Available
+		? TitanConsumables_TakeEncore() : 0;
+	if (encore != 0 && Effects_IsHuman(encore) && Rem_Play(encore, true))
+	{
+		return;
+	}
 	int winner = GameRules_GetProp("m_bPlayingMannVsMachine") ? 2 : event.GetInt("team");
 	int loser = winner == 2 ? 3 : 2;
 	int client = Rem_RandomPlayer(winner, true);
@@ -69,7 +92,8 @@ public void Event_Rem(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-static void Rem_Play(int client)
+/** Play one of the client's REMs for everyone; false when none can play. */
+static bool Rem_Play(int client, bool encore = false)
 {
 	int slots[EFFECT_SLOTS];
 	int count = 0;
@@ -82,7 +106,7 @@ static void Rem_Play(int client)
 	}
 	if (count == 0)
 	{
-		return;
+		return false;
 	}
 	int slot = slots[GetRandomInt(0, count - 1)];
 	char remName[EFFECT_NAME_LEN];
@@ -93,9 +117,13 @@ static void Rem_Play(int client)
 	TitanItems_RarityColor(g_sRemQuality[client][slot], color, sizeof(color));
 	char sound[PLATFORM_MAX_PATH];
 	Format(sound, sizeof(sound), REM_DIR_FORMAT, g_sRem[client][slot]);
-	char message[512], name[TITAN_CHAT_NAME_BYTES];
+	char message[512], name[TITAN_CHAT_NAME_BYTES], prefix[16];
 	TitanChat_StyledName(client, name, sizeof(name), C_WHITE);
-	Format(message, sizeof(message), "%sPlaying %s's REM: \x07%s%s", C_WHITE, name, color, remName);
+	if (encore)
+	{
+		strcopy(prefix, sizeof(prefix), "Encore! ");
+	}
+	Format(message, sizeof(message), "%s%sPlaying %s's REM: \x07%s%s", C_WHITE, prefix, name, color, remName);
 
 	SetHudTextParams(-1.0, 0.16, 10.0, 255, 255, 255, 255, 1, 1.0, 0.5, 1.0);
 	for (int i = 1; i <= MaxClients; i++)
@@ -106,11 +134,12 @@ static void Rem_Play(int client)
 		}
 		if (!(GetClientButtons(i) & IN_SCORE))
 		{
-			ShowSyncHudText(i, g_hRemHud, "Playing %N's REM\n%s", client, remName);
+			ShowSyncHudText(i, g_hRemHud, "%sPlaying %N's REM\n%s", prefix, client, remName);
 		}
 		Effects_PrintItemMessage(i, message);
 		Sound_ToClient(sound, i);
 	}
+	return true;
 }
 
 public Action Event_RemBlockAnnouncer(Event event, const char[] name, bool dontBroadcast)

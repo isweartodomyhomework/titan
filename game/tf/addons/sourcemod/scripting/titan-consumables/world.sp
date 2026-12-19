@@ -1,6 +1,7 @@
 // titan-consumables: world effects (legacy consumable/thanossnap.sp,
 // egg/{merasmus,monoculus,skeletonhorde}.sp, titan/boss/function.sp
-// SpawnBoss and titan/event/event.sp SpawnSkeleton). The nuke is in nuke.sp.
+// SpawnBoss and titan/event/event.sp SpawnSkeleton). The nuke is in nuke.sp,
+// the Horsemann Egg in horsemann.sp.
 
 #define SOUND_SNAP "items/powerup_pickup_supernova_activate.wav"
 #define SOUND_LIGHTNING "ambient/explosions/explode_9.wav"
@@ -294,7 +295,7 @@ static bool World_SpawnBoss(const float pos[3], const char[] type)
 	return true;
 }
 
-static float World_HealthMultiplierBonus()
+float World_HealthMultiplierBonus()
 {
 	static const char cvars[][] = { "tf2x10_enabled", "tf2x100_enabled", "tf2x1000_enabled" };
 	static const float bonus[] = { 1.2, 1.4, 1.6 };
