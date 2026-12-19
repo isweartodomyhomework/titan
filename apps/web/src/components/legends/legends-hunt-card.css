@@ -1,0 +1,210 @@
+/*
+ * The legend hunt card on the home page's right panel (legends-hunt-card.tsx):
+ * a stage in the legend's team light with their 3D merc standing on it, the
+ * seven marks at their feet, and one line of words under it. Same dusk fill,
+ * fonts and words as the poster (legends-strip.css).
+ */
+@layer components {
+	.rotl-hc {
+		--tf2-red: #b8383b;
+		--tf2-blu: #5885a2;
+		position: relative;
+		display: block;
+		container-type: inline-size;
+		overflow: hidden;
+		color: #ebe2ca;
+		background: #221c18;
+		border-radius: 0.75rem;
+	}
+	.rotl-hc-stage {
+		position: relative;
+		height: clamp(13rem, 70cqi, 17rem);
+		overflow: hidden;
+		isolation: isolate;
+		background-color: var(--brand);
+	}
+	/* The legend's numeral, huge and faint behind them. */
+	.rotl-hc-numeral {
+		position: absolute;
+		inset: 0.25rem 0 auto;
+		z-index: 0;
+		font-family: "TF2 Build", var(--font-display);
+		font-size: clamp(7rem, 48cqi, 10rem);
+		line-height: 1;
+		color: rgb(235 226 202 / 0.16);
+		text-align: center;
+		pointer-events: none;
+		user-select: none;
+	}
+	.rotl-hc-still,
+	.rotl-hc-canvas {
+		position: absolute;
+		inset: 0 0 1.25rem;
+		z-index: 1;
+	}
+	.rotl-hc-still {
+		width: auto;
+		max-width: none;
+		height: calc(100% - 1.25rem);
+		margin-inline: auto;
+		filter: drop-shadow(0 0.4rem 0.6rem rgb(0 0 0 / 0.45));
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.rotl-hc-still {
+			transition: opacity 240ms ease-out;
+		}
+	}
+	.rotl-hc-still[data-hidden] {
+		opacity: 0;
+	}
+	.rotl-hc-canvas {
+		display: block;
+		width: 100%;
+		height: calc(100% - 1.25rem);
+		cursor: grab;
+		touch-action: pan-y;
+	}
+	.rotl-hc-canvas:active {
+		cursor: grabbing;
+	}
+
+	/* Where the stage's legend stands, over the top left. */
+	.rotl-hc-chip {
+		position: absolute;
+		top: 0.75rem;
+		left: 0.75rem;
+		z-index: 2;
+		display: inline-flex;
+		gap: 0.45rem;
+		align-items: center;
+		height: 1.6rem;
+		padding: 0 0.6rem;
+		font-family: "TF2 Secondary", var(--font-sans);
+		font-size: 0.85rem;
+		line-height: 1;
+		color: #ebe2ca;
+		background: rgb(20 17 15 / 0.62);
+		border-radius: 9999px;
+	}
+	.rotl-hc-chip[data-state="target"] {
+		color: #221c18;
+		background: #ebe2ca;
+	}
+	.rotl-hc-chip > span {
+		font-family: var(--font-sans);
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--tf2-red);
+	}
+
+	/* The seven marks on the stage's floor, the hunt at a glance. */
+	.rotl-hc-marks {
+		position: absolute;
+		right: 0;
+		bottom: 0.6rem;
+		left: 0;
+		z-index: 2;
+		display: flex;
+		gap: 0.3rem;
+		justify-content: center;
+		padding: 0 0.75rem;
+	}
+	.rotl-hc-marks > li {
+		display: grid;
+		place-items: center;
+		min-width: 1.75rem;
+		height: 1.5rem;
+		padding: 0 0.3rem;
+		font-family: "TF2 Build", var(--font-display);
+		font-size: 0.8rem;
+		line-height: 1;
+		color: rgb(235 226 202 / 0.7);
+		background: rgb(20 17 15 / 0.7);
+		border-radius: 0.3rem;
+	}
+	.rotl-hc-marks > li[data-state="awake"] {
+		color: #221c18;
+		background: rgb(235 226 202 / 0.85);
+	}
+	.rotl-hc-marks > li[data-state="beaten"],
+	.rotl-hc-marks > li[data-state="escaped"] {
+		color: rgb(235 226 202 / 0.35);
+		text-decoration: line-through;
+		text-decoration-thickness: 2px;
+		background: rgb(20 17 15 / 0.45);
+	}
+	.rotl-hc-marks > li[data-state="stage"] {
+		min-width: 2.25rem;
+		height: 1.75rem;
+		margin-top: -0.25rem;
+		font-size: 0.95rem;
+		color: #ebe2ca;
+		background: var(--tf2-red);
+		box-shadow: 0 0.2rem 0.6rem rgb(0 0 0 / 0.45);
+	}
+	.rotl-hc-marks > li[data-state="stage"][data-team="blu"] {
+		background: var(--tf2-blu);
+	}
+	.rotl-hc[data-state="defeated"] .rotl-hc-marks > li[data-state="stage"] {
+		text-decoration: line-through;
+		text-decoration-thickness: 2px;
+	}
+	.rotl-hc[data-state="defeated"] .rotl-hc-still,
+	.rotl-hc[data-state="defeated"] .rotl-hc-canvas {
+		filter: grayscale(0.85) brightness(0.8);
+	}
+
+	/* The words: the hunt's count, the stage's legend, the arrow. */
+	.rotl-hc-text {
+		display: grid;
+		grid-template-areas:
+			"kicker go"
+			"name go";
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.15rem 1rem;
+		align-items: center;
+		padding: 0.875rem 1.125rem 1rem;
+	}
+	.rotl-hc-text:focus-visible {
+		outline: 2px solid #ebe2ca;
+		outline-offset: -4px;
+		border-radius: 0.75rem;
+	}
+	.rotl-hc-kicker {
+		grid-area: kicker;
+		font-family: "TF2 Secondary", var(--font-sans);
+		font-size: 0.85rem;
+		color: #e78a3c;
+	}
+	.rotl-hc-name {
+		grid-area: name;
+		font-family: "TF2 Build", var(--font-display);
+		font-size: clamp(1.2rem, 6cqi, 1.75rem);
+		font-weight: 400;
+		font-synthesis: none;
+		line-height: 1.05;
+		text-transform: uppercase;
+	}
+	.rotl-hc-go {
+		display: inline-flex;
+		grid-area: go;
+		align-items: center;
+		justify-content: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		color: #221c18;
+		background: #ebe2ca;
+		border-radius: 9999px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.rotl-hc-go {
+			transition:
+				color 160ms ease-out,
+				background-color 160ms ease-out;
+		}
+	}
+	.rotl-hc-text:hover .rotl-hc-go {
+		color: #ebe2ca;
+		background: #b8383b;
+	}
+}

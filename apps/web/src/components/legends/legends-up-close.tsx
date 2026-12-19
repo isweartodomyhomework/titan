@@ -8,7 +8,7 @@
 // phones.
 
 import { fullNumber } from "@hype/contracts/number-format";
-import { type MercSpec, outfitFor } from "@hype/tf-stage";
+import type { MercSpec } from "@hype/tf-stage";
 import dynamic from "next/dynamic";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { SkeletonBox } from "skullet/react";
@@ -22,6 +22,7 @@ import { useCatalog } from "@/components/tf2/use-catalog";
 import { LegendsHuntTime } from "./legends-hunt-time";
 import type { RosterEntry } from "./legends-roster";
 import type { SevenLegend } from "./legends-seven-data";
+import { sevenSpec } from "./legends-seven-spec";
 import {
 	signatureOf,
 	signatureTiming,
@@ -53,22 +54,10 @@ function teamStyle(team: RosterEntry["team"]): CSSProperties {
 function SevenStage({ legend }: { legend: SevenLegend }) {
 	const { catalog, state: catalogState } = useCatalog(legend.cls);
 	const [stage, setStage] = useState<MercStageState>("loading");
-	const spec = useMemo((): MercSpec | null => {
-		if (!catalog) {
-			return null;
-		}
-		const picks = [...legend.weapons, ...legend.cosmetics].map((i) => i.pick);
-		const outfit = outfitFor(catalog, picks, legend.held);
-		return {
-			cls: legend.cls,
-			items: outfit.items,
-			// The anim slot's stand pose (item2 for the Huntsman), as TF2
-			// holds that weapon; the slot only when it has none.
-			pose: outfit.pose ?? outfit.held ?? legend.held,
-			team: legend.team,
-			unusual: legend.unusual,
-		};
-	}, [catalog, legend]);
+	const spec = useMemo(
+		(): MercSpec | null => (catalog ? sevenSpec(catalog, legend) : null),
+		[catalog, legend]
+	);
 	// The last merc drawn stays on the stage while the next one's catalog
 	// loads, so the canvas is made once.
 	const [shown, setShown] = useState<MercSpec | null>(null);

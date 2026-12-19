@@ -288,6 +288,25 @@
 		height: auto;
 		filter: drop-shadow(0 0.6rem 0.9rem rgb(0 0 0 / 0.65));
 	}
+	/* Phones and tablets: the words sit over the gate, so the night comes
+	   up further behind them and the kicker gets a size that fits. */
+	@media (max-width: 899px) {
+		.rotl-hero::after {
+			background: linear-gradient(
+				to top,
+				rgb(20 17 15 / 0.96) 0%,
+				rgb(20 17 15 / 0.78) 42%,
+				rgb(20 17 15 / 0.4) 64%,
+				transparent 82%
+			);
+		}
+		.rotl-kicker {
+			font-size: clamp(0.9rem, 4.1cqi, 1.45rem);
+		}
+		.rotl-title-top {
+			text-shadow: 0 0.08em 0 rgb(0 0 0 / 0.7);
+		}
+	}
 	@media (min-width: 900px) {
 		.rotl-hero-copy > * {
 			max-width: min(100%, 46cqi);
