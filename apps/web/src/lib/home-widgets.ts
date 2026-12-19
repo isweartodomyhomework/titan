@@ -113,6 +113,25 @@ export function arrangeWidgets(layout: NavLayout | null): ArrangedWidgets {
 	};
 }
 
+/**
+ * The shown widgets in the order the panel draws them (#861): while a legend
+ * is awake, the Boss fight card goes first for a player who never arranged
+ * the panel (no saved widgets section; a reset counts as never). A player who
+ * moved or hid widgets keeps their own order. The Customise list keeps the
+ * saved order, so its moves stay right.
+ */
+export function panelOrder(
+	layout: NavLayout | null,
+	shown: readonly HomeWidgetId[],
+	legendAwake: boolean
+): HomeWidgetId[] {
+	const arranged = sectionOf(layout, HOME_WIDGETS_SECTION) !== undefined;
+	if (!legendAwake || arranged || !shown.includes("boss")) {
+		return [...shown];
+	}
+	return ["boss", ...shown.filter((id) => id !== "boss")];
+}
+
 /** The layout with the widgets section written out in full, stamped `now`. */
 function save(
 	layout: NavLayout | null,

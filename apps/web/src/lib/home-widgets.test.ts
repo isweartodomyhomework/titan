@@ -12,6 +12,7 @@ import {
 	isDefaultWidgets,
 	moveWidget,
 	newerLayout,
+	panelOrder,
 	resetWidgets,
 	toggleWidget,
 } from "./home-widgets";
@@ -133,5 +134,40 @@ describe("edits", () => {
 		expect(newerLayout(a, null)).toBe(a);
 		expect(newerLayout(undefined, a)).toBe(a);
 		expect(newerLayout(null, undefined)).toBeNull();
+	});
+});
+
+describe("panelOrder", () => {
+	const { shown } = arrangeWidgets(null);
+
+	test("while a legend is awake, the Boss fight card goes first", () => {
+		const order = panelOrder(null, shown, true);
+		expect(order[0]).toBe("boss");
+		expect(order.filter((id) => id !== "boss")).toEqual(
+			shown.filter((id) => id !== "boss")
+		);
+		expect(order).toHaveLength(shown.length);
+	});
+
+	test("with no legend awake, the order is the saved one", () => {
+		expect(panelOrder(null, shown, false)).toEqual(shown);
+	});
+
+	test("after a reset the awake legend goes first again", () => {
+		expect(panelOrder(resetWidgets(T1), shown, true)[0]).toBe("boss");
+	});
+
+	test("a player who arranged the panel keeps their order", () => {
+		const layout = saved([...HOME_WIDGET_IDS]);
+		const mine = arrangeWidgets(layout).shown;
+		expect(panelOrder(layout, mine, true)).toEqual(mine);
+	});
+
+	test("a hidden Boss fight card stays hidden", () => {
+		const layout = toggleWidget(null, "boss", T0);
+		const mine = arrangeWidgets(layout).shown;
+		expect(panelOrder(layout, mine, true)).not.toContain("boss");
+		const noBoss = shown.filter((id) => id !== "boss");
+		expect(panelOrder(null, noBoss, true)).toEqual(noBoss);
 	});
 });

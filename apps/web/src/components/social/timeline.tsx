@@ -1,4 +1,5 @@
 import type { AdventState } from "@hype/contracts/advent";
+import { frontLegend, nextLegend } from "@hype/contracts/legends-hunt";
 import { NAV_LAYOUT_PATH, type NavLayouts } from "@hype/contracts/nav-layout";
 import { ArrowRightIcon, RssIcon } from "lucide-react";
 import type { Route } from "next";
@@ -11,6 +12,7 @@ import type { HomeResponse } from "@/components/core/types";
 import { HomeWidgetsProvider } from "@/components/home-widgets/home-widgets-provider";
 import { WidgetDrawer } from "@/components/home-widgets/widget-drawer";
 import { IfWidgetShown } from "@/components/home-widgets/widget-gate";
+import { WidgetInFlow } from "@/components/home-widgets/widget-list";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
@@ -68,6 +70,10 @@ export async function Timeline({
 	const nowMs = Date.now();
 	const totals = liveTotals(servers);
 	const seed = { advent, hunt, nowMs, panel, servers };
+	// A legend awake or up next: the Boss fight card shows in the page flow.
+	const bossDue = hunt
+		? (frontLegend(hunt.legends) ?? nextLegend(hunt.legends)) !== null
+		: false;
 
 	const heading = (
 		<PageHeader
@@ -139,13 +145,14 @@ export async function Timeline({
 						/>
 					) : null}
 					{/* The right column is hidden below xl: keep the major update's
-				    banner and the advent calendar's row here. The quiet look has
-				    no right column: they show on wide screens too. Each one goes
-				    when the player hides its widget. */}
+				    banner, the Boss fight card and the advent calendar's row here.
+				    The quiet look has no right column: they show on wide screens
+				    too. Each one goes when the player hides its widget. */}
 					<div className="mx-4 mb-2 space-y-2 xl:hidden" data-quiet-show="">
 						<IfWidgetShown id="hunt">
 							<LegendsBanner hunt={hunt} nowMs={nowMs} />
 						</IfWidgetShown>
+						{bossDue ? <WidgetInFlow id="boss" seed={seed} /> : null}
 						<IfWidgetShown id="advent">
 							<AdventBand state={advent} />
 						</IfWidgetShown>
