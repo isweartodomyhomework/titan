@@ -4,10 +4,10 @@ import { ToastCard } from "@hype/ui/components/toast-card";
 import { useEffect } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { LevelNum } from "@/components/core/num";
+import { tierFor } from "@/components/seasons/season-look";
 import { toast } from "@/lib/toast";
 import { LevelBadge } from "./level-badge";
 import { climbedFrom, type SeenLevel } from "./level-memory";
-import { tierFor } from "./season-look";
 
 /**
  * The level-up toast: the shared titan toast with the new level hex struck

@@ -1,11 +1,9 @@
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
 import { CheckIcon } from "lucide-react";
-
+import { LEVEL_TIERS, type SeasonLook } from "@/components/seasons/season-look";
 import { formatNumberFull } from "@/lib/format";
-
 import { LevelBadge } from "./level-badge";
 import { SeasonBadgeArt, seasonBadgeName } from "./season-badge-art";
-import { LEVEL_TIERS, type SeasonLook } from "./season-look";
 
 /** Every badge a season gives out, in the order the API names them. */
 const KINDS: readonly SeasonBadgeKind[] = [

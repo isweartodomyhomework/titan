@@ -1,7 +1,11 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
-import { type SeasonLook, seasonAt, seasonMonth } from "./season-look";
-import { seasonTheme } from "./season-theme";
+import {
+	type SeasonLook,
+	seasonAt,
+	seasonMonth,
+} from "@/components/seasons/season-look";
+import { seasonTheme } from "@/components/seasons/season-theme";
 import { HollySprig, WaxSeal } from "./xmas-motif";
 
 const SIZES = { sm: 44, md: 72, lg: 128, xl: 184 } as const;

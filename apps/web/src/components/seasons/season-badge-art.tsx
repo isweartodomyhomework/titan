@@ -1,10 +1,10 @@
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
+import { type SeasonLook, seasonAt } from "@/components/seasons/season-look";
+import { seasonTheme } from "@/components/seasons/season-theme";
 import { formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
-import { type SeasonLook, seasonAt } from "./season-look";
-import { seasonTheme } from "./season-theme";
 import { HollySprig } from "./xmas-motif";
 
 /** The badges the seasons API gives out at season end. */

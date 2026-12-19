@@ -4,8 +4,8 @@ import {
 	toPodiumEntries,
 } from "@/components/leaderboards/podium/leaderboard-podium";
 import { PodiumMerc } from "@/components/leaderboards/podium/podium-merc";
+import { formatXp } from "@/components/seasons/season-look";
 import { LevelBadge } from "./level-badge";
-import { formatXp } from "./season-look";
 
 /** The parts of a leaderboard row the podium shows (a SeasonLeaderboardRow). */
 export interface PodiumRow {

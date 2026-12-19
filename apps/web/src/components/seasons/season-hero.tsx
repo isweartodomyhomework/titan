@@ -7,10 +7,6 @@ import { type CSSProperties, useEffect, useState } from "react";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
-import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { formatNumber, formatNumberFull } from "@/lib/format";
-import { LevelBadge } from "./level-badge";
-import { SeasonCrest } from "./season-crest";
 import {
 	formatXp,
 	nextTier,
@@ -18,8 +14,12 @@ import {
 	seasonAt,
 	tierFor,
 	timeLeft,
-} from "./season-look";
-import { seasonTheme } from "./season-theme";
+} from "@/components/seasons/season-look";
+import { seasonTheme } from "@/components/seasons/season-theme";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { formatNumber, formatNumberFull } from "@/lib/format";
+import { LevelBadge } from "./level-badge";
+import { SeasonCrest } from "./season-crest";
 import { XmasDrift, XmasGarland, XmasSnow } from "./xmas-motif";
 
 /** The parts of a standing the hero shows (structurally a SeasonStandingDto). */

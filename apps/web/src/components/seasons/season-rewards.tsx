@@ -11,10 +11,8 @@ import {
 } from "@hype/contracts/season-rewards";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
-
+import { SeasonRankBadge } from "@/components/seasons/season-rank-badge";
 import { formatDate, formatNumberFull } from "@/lib/format";
-
-import { SeasonRankBadge } from "./season-rank-badge";
 
 const places = (t: SeasonRewardTier) =>
 	t.from === t.to

@@ -13,7 +13,7 @@ import { Num } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLevels } from "@/components/progression/player-levels";
-import { SeasonRankBadges } from "@/components/seasons/season-rank-badges";
+import { SeasonRankBadgesLazy } from "@/components/seasons/season-rank-badges-lazy";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { ContributorBadge } from "./contributor-badge";
@@ -217,7 +217,7 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 			{/* Past top 100 places (#753), as on the profile header (#808). */}
 			{view ? (
 				<div className="mt-2 empty:hidden">
-					<SeasonRankBadges badgeClassName="h-8 w-auto" steamId={steamId} />
+					<SeasonRankBadgesLazy badgeClassName="h-8 w-auto" steamId={steamId} />
 				</div>
 			) : null}
 			{view ? <Stats view={view} /> : null}

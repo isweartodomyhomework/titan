@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { crateArt } from "@/components/holiday/crate-art";
-import { seasonColor } from "./season-look";
-import { isChristmasSeason, seasonTheme, XMAS_PALETTE } from "./season-theme";
+import { seasonColor } from "@/components/seasons/season-look";
+import {
+	isChristmasSeason,
+	seasonTheme,
+	XMAS_PALETTE,
+} from "@/components/seasons/season-theme";
 
 const at = (iso: string, number = 5, name = `Season ${number}`) => ({
 	name,

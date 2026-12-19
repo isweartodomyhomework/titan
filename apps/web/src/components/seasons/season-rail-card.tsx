@@ -15,14 +15,14 @@ import Link from "next/link";
 import { type CSSProperties, type ReactNode, useId } from "react";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { LevelNum, Num } from "@/components/core/num";
+import { formatXp, seasonAt, tierFor } from "@/components/seasons/season-look";
+import { seasonTheme } from "@/components/seasons/season-theme";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
 import { SeasonCrest } from "./season-crest";
 import { type SeasonHeroStanding, useTimeLeft } from "./season-hero";
-import { formatXp, seasonAt, tierFor } from "./season-look";
-import { seasonTheme } from "./season-theme";
 import { XmasSnow } from "./xmas-motif";
 
 /** The Seasons page: the whole board, the hero and past seasons. */

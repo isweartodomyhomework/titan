@@ -4,7 +4,6 @@
 // the keyboard, or long-press it on a phone, and their card opens. One card
 // is mounted for the whole site (`ProfileHoverCard`, in the providers); every
 // `PlayerLink` is a trigger for it and passes its SteamID as the payload.
-import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
 import {
 	createHoverCardHandle,
 	HoverCard,
@@ -15,18 +14,16 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
 	type ComponentProps,
 	type MouseEvent,
 	type ReactNode,
-	useEffect,
 	useId,
 	useRef,
-	useState,
 } from "react";
 
 import { openPlayerMenu } from "./player-menu-store";
+import { openProfileSheet } from "./profile-sheet-store";
 
 /** Hover this long before the card opens. */
 const OPEN_DELAY_MS = 400;
@@ -46,47 +43,12 @@ const ProfileHoverBody = dynamic(
 /** Phones (the site's mobile breakpoint): the card opens as a bottom sheet. */
 const PHONE_QUERY = "(max-width: 767px)";
 
-type SheetListener = (steamId: string) => void;
-const sheetListeners = new Set<SheetListener>();
-
-/** Opens the phone sheet; false when none is mounted. */
-function openProfileSheet(steamId: string): boolean {
-	for (const listener of sheetListeners) {
-		listener(steamId);
-	}
-	return sheetListeners.size > 0;
-}
-
-/**
- * The card on a phone (#808): a bottom sheet of at most half the screen whose
- * content scrolls inside. It closes when a link in it opens another page.
- */
-function ProfileSheet() {
-	const [open, setOpen] = useState(false);
-	const [steamId, setSteamId] = useState<string | null>(null);
-	const pathname = usePathname();
-	useEffect(() => {
-		const listener: SheetListener = (id) => {
-			setSteamId(id);
-			setOpen(true);
-		};
-		sheetListeners.add(listener);
-		return () => {
-			sheetListeners.delete(listener);
-		};
-	}, []);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the sheet.
-	useEffect(() => {
-		setOpen(false);
-	}, [pathname]);
-	return (
-		<BottomSheet onOpenChange={setOpen} open={open} title="Profile">
-			<SheetBody className="px-4 pb-4">
-				{steamId ? <ProfileHoverBody steamId={steamId} /> : null}
-			</SheetBody>
-		</BottomSheet>
-	);
-}
+// The phone sheet (#808) loads after the page, so it stays out of every
+// page's first load; until then a long-press opens the card instead.
+const ProfileSheet = dynamic(
+	() => import("./profile-sheet").then((m) => m.ProfileSheet),
+	{ ssr: false }
+);
 
 /** The one shared card. Mount once, inside the query client. */
 export function ProfileHoverCard() {
