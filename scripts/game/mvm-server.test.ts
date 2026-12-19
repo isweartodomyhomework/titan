@@ -28,6 +28,7 @@ const STAC_INTERP_OFF = /^stac_max_interp_ms "0"$/mu;
 const CHANNEL_LIMIT = /^net_chan_limit_msec "1000"$/mu;
 const COMMAND_LIMIT = /^sv_maxusrcmdprocessticks "24"$/mu;
 const AOT_MAP = /^(cp|ctf|koth|2koth|pl)_[a-z0-9_]+$/;
+const POP_EXT = /\.pop$/u;
 // titan-episodes: the settings a map may set itself (#643).
 const SETTINGS_LIST = /g_sSettings\[\]\[\] = \{(?<names>[^}]*)\}/u;
 const QUOTED = /"(?<name>\w+)"/gu;
@@ -114,7 +115,7 @@ describe("community MvM maps", () => {
 	const missions = files.filter(
 		(name) =>
 			name.startsWith("mvm_") &&
-			!pulled.has(name.replace(/\.pop$/u, "").toLowerCase())
+			!pulled.has(name.replace(POP_EXT, "").toLowerCase())
 	);
 	const community = rotation.filter(
 		(map) =>
