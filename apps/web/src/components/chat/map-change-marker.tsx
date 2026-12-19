@@ -53,29 +53,35 @@ export function MapChangeMarker({
 }) {
 	const compact = size === "compact";
 	return (
-		<div className="flex items-center gap-2" data-slot="map-change">
-			<Separator className="min-w-4 flex-1" />
+		<div className="flex items-center gap-1 sm:gap-2" data-slot="map-change">
+			<Separator className="min-w-2 flex-1 sm:min-w-4" />
 			<p
 				className={cn(
-					"flex min-w-0 max-w-[85%] items-center gap-1.5 rounded-full border bg-background text-muted-foreground",
+					"flex min-w-0 max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full border bg-background text-muted-foreground sm:max-w-[85%]",
 					compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
 				)}
+				title={change.mode ? `${change.map} · ${change.mode}` : change.map}
 			>
 				<MapThumb compact={compact} thumbnail={change.thumbnail} />
 				<span className="sr-only">Map changed to</span>
-				<span className="truncate font-medium text-foreground">
+				{/* On a narrow screen the mode gives up its room first, so the map name stays readable. */}
+				<span className="max-w-[60%] shrink-0 truncate font-medium text-foreground">
 					{change.map}
 				</span>
 				{change.mode ? (
 					<>
-						<span aria-hidden="true">·</span>
-						<span className="shrink-0">{change.mode}</span>
+						<span aria-hidden="true" className="shrink-0">
+							·
+						</span>
+						<span className="min-w-0 truncate">{change.mode}</span>
 					</>
 				) : null}
-				<span aria-hidden="true">·</span>
+				<span aria-hidden="true" className="shrink-0">
+					·
+				</span>
 				<RelativeTime className="shrink-0" date={change.at} withTitle />
 			</p>
-			<Separator className="min-w-4 flex-1" />
+			<Separator className="min-w-2 flex-1 sm:min-w-4" />
 		</div>
 	);
 }
