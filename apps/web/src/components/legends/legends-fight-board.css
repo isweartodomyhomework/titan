@@ -370,9 +370,10 @@
 			background-position: -100% 0;
 		}
 	}
+	/* Two by two at every width: four in a row cut "Australium" in half. */
 	.rotl-tier-track {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
 	.rotl-tier-track > li {
@@ -468,9 +469,6 @@
 		}
 		.rotl-board-card {
 			padding: 1.1rem;
-		}
-		.rotl-tier-track {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 		.rotl-fight-phases > li {
 			padding: 0.35rem 0.4rem;

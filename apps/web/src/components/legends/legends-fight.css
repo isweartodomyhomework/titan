@@ -100,6 +100,7 @@
 		gap: 0.6rem;
 		align-content: start;
 		min-width: 0;
+		container-type: inline-size;
 	}
 	.rotl-fight-kicker {
 		display: flex;
@@ -128,7 +129,8 @@
 	}
 	.rotl-fight-name {
 		font-family: var(--font-display);
-		font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+		/* By its column, so a ten-letter name stays whole on one line. */
+		font-size: clamp(1.5rem, 13cqi, 4.5rem);
 		line-height: 0.9;
 		color: var(--tf2-tan);
 		text-transform: uppercase;
