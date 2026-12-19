@@ -5,6 +5,7 @@ import type {
 	SeasonsResponse,
 } from "@hype/contracts/progression";
 import { useQuery } from "@tanstack/react-query";
+import { HourglassIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -21,6 +22,8 @@ import {
 	WidgetEmpty,
 	WidgetLink,
 	WidgetLoading,
+	WidgetStatus,
+	WidgetThumb,
 } from "../widget-card";
 
 const SEASONS_PATH = "/api/progression/seasons";
@@ -98,12 +101,25 @@ export function CountdownWidget() {
 	} else if (overview.isError) {
 		body = <WidgetEmpty>Could not load the season.</WidgetEmpty>;
 	} else if (season && running) {
+		const theme = seasonTheme(season);
 		body = (
 			<div className="space-y-2">
+				<div className="flex items-center gap-3">
+					{/* The season's own colour on the mark. */}
+					<span className="contents" style={{ color: theme.color }}>
+						<WidgetThumb className="text-current" icon={HourglassIcon} />
+					</span>
+					<span className="min-w-0">
+						<span className="block truncate font-semibold text-sm">
+							{theme.name}
+						</span>
+						<span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
+							<WidgetStatus tone="live">On now</WidgetStatus>
+							Season {season.number}
+						</span>
+					</span>
+				</div>
 				<div>
-					<p className="truncate text-muted-foreground text-xs">
-						Season {season.number} · {seasonTheme(season).name}
-					</p>
 					<p
 						className="font-display font-extrabold text-4xl tabular-nums leading-tight"
 						suppressHydrationWarning

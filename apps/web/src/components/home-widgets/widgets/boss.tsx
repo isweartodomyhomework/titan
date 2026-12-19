@@ -2,11 +2,13 @@
 
 import {
 	frontLegend,
+	type Legend,
 	type LegendsHunt,
 	nextLegend,
 } from "@hype/contracts/legends-hunt";
 import { fullNumber } from "@hype/contracts/number-format";
 import { useQuery } from "@tanstack/react-query";
+import { SwordsIcon } from "lucide-react";
 import { UPDATE_SLUG } from "@/components/legends/legends-data";
 import { fightHealthPercent } from "@/components/legends/legends-fight";
 import {
@@ -22,6 +24,8 @@ import {
 	WidgetEmpty,
 	WidgetLink,
 	WidgetLoading,
+	WidgetStatus,
+	WidgetThumb,
 } from "../widget-card";
 import { useWidgetSeed } from "../widget-seed";
 
@@ -34,6 +38,16 @@ const START = new Intl.DateTimeFormat(undefined, {
 	minute: "2-digit",
 	month: "short",
 });
+
+/** The legend's own art, else its class portrait (public/art/classes). */
+export function legendPicture(
+	legend: Pick<Legend, "art" | "className">
+): string | null {
+	if (legend.art) {
+		return legend.art;
+	}
+	return legend.className ? `/art/classes/${legend.className}-red.webp` : null;
+}
 
 /**
  * The boss fight (#861): the legend at the front of the hunt with its one
@@ -73,10 +87,18 @@ export function BossWidget() {
 			action={<WidgetLink href={href}>Fight</WidgetLink>}
 			title={HOME_WIDGET_TITLES.boss}
 		>
-			<p className="text-muted-foreground text-xs">
-				{front ? "Awake now" : "Up next"} · Legend {legend.numeral}
-			</p>
-			<p className="truncate font-semibold text-sm">{legend.name}</p>
+			<div className="flex items-center gap-3">
+				<WidgetThumb icon={SwordsIcon} src={legendPicture(legend)} />
+				<div className="min-w-0 flex-1">
+					<p className="truncate font-semibold text-sm">{legend.name}</p>
+					<p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
+						<WidgetStatus tone={front ? "live" : "soon"}>
+							{front ? "Awake" : "Up next"}
+						</WidgetStatus>
+						<span className="truncate">Legend {legend.numeral}</span>
+					</p>
+				</div>
+			</div>
 			{front ? (
 				<>
 					<div

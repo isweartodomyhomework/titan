@@ -2,6 +2,7 @@
 
 import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
 import { useQuery } from "@tanstack/react-query";
+import { TargetIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -14,6 +15,7 @@ import {
 	isOpen,
 } from "@/components/contracts-hub/hub-model";
 import { describeRule } from "@/components/contracts-hub/law-words";
+import { ItemImg } from "@/components/items/item-image";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -26,6 +28,8 @@ import {
 	WidgetEmpty,
 	WidgetLink,
 	WidgetLoading,
+	WidgetStatus,
+	WidgetThumb,
 } from "../widget-card";
 
 const LINK = "font-semibold text-brand-text hover:underline";
@@ -66,6 +70,28 @@ function clockLine(c: HubContract, nowMs: number): string | null {
 	return state === "late" ? `Late, ${left} to finish` : `${left} left`;
 }
 
+/** The contract's picture: its pack art, else its item reward, else a mark. */
+function TrackedThumb({ c }: { c: HubContract }) {
+	const item = c.rewards.find((r) => r.item)?.item ?? null;
+	if (c.pack?.image) {
+		return <WidgetThumb src={c.pack.image} />;
+	}
+	if (item) {
+		return (
+			<WidgetThumb>
+				<ItemImg
+					alt=""
+					image={item.image}
+					preview={false}
+					quality={item.quality}
+					size={32}
+				/>
+			</WidgetThumb>
+		);
+	}
+	return <WidgetThumb icon={TargetIcon} />;
+}
+
 function TrackedList({ hub }: { hub: ContractsHub }) {
 	const now = useHubClock(Date.parse(hub.now));
 	const pinned = hub.contracts
@@ -87,30 +113,41 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 				const name = trackedName(c);
 				const clock = clockLine(c, now);
 				const done = Math.round(fractionDone(c) * 100);
+				const ready = displayState(c, now) === "ready";
 				return (
 					<li key={c.id}>
 						<Link
-							className="-mx-2 block rounded-xl px-2 py-2 hover:bg-background/70"
+							className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70"
 							href="/contracts"
 						>
-							<p className="truncate font-semibold text-sm">{name}</p>
-							<div
-								aria-label={`${name}: ${done}% done`}
-								aria-valuemax={100}
-								aria-valuemin={0}
-								aria-valuenow={done}
-								className="my-1.5 h-1 overflow-hidden rounded-full bg-foreground/10"
-								role="progressbar"
-							>
-								<div
-									className="h-full rounded-full bg-brand"
-									style={{ width: `${done}%` }}
-								/>
-							</div>
-							<p className="flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
-								<span>{trackedCount(c)}</span>
-								{clock ? <span className="truncate">{clock}</span> : null}
-							</p>
+							<TrackedThumb c={c} />
+							<span className="min-w-0 flex-1">
+								<span className="block truncate font-semibold text-sm">
+									{name}
+								</span>
+								<span
+									aria-label={`${name}: ${done}% done`}
+									aria-valuemax={100}
+									aria-valuemin={0}
+									aria-valuenow={done}
+									className="my-1.5 block h-1 overflow-hidden rounded-full bg-foreground/10"
+									role="progressbar"
+								>
+									<span
+										className="block h-full rounded-full bg-brand"
+										style={{ width: `${done}%` }}
+									/>
+								</span>
+								<span className="flex items-center justify-between gap-2 text-muted-foreground text-xs tabular-nums">
+									<span>{trackedCount(c)}</span>
+									{ready ? (
+										<WidgetStatus tone="ready">{clock}</WidgetStatus>
+									) : null}
+									{!ready && clock ? (
+										<span className="truncate">{clock}</span>
+									) : null}
+								</span>
+							</span>
 						</Link>
 					</li>
 				);

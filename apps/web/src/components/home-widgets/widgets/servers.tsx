@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -7,6 +8,7 @@ import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import { announceJoin } from "@/components/servers/announce-join";
+import { coverOf } from "@/components/servers/modes";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { regionName } from "@/components/servers/utils";
 import {
@@ -26,6 +28,7 @@ import {
 	WidgetEmpty,
 	WidgetLink,
 	WidgetLoading,
+	WidgetThumb,
 } from "../widget-card";
 import { useWidgetSeed } from "../widget-seed";
 
@@ -56,20 +59,24 @@ function ServerLine({ server }: { server: ServerView }) {
 	const slots = server.state?.slots ?? 0;
 	const name = server.state?.hostname || server.address;
 	return (
-		<li className="flex items-center gap-3 py-1.5">
+		<li className="flex items-center gap-3 py-2">
+			<WidgetThumb shape="wide" src={coverOf(server)} />
 			<span className="min-w-0 flex-1">
-				<span className="block text-muted-foreground text-xs">
-					{regionName(server.region)}
-				</span>
-				<span className="block truncate font-semibold text-sm">
-					<Flag className="mr-1.5" code={server.flagId || server.countryId} />
-					{name}
-				</span>
-				<span className="block truncate text-muted-foreground text-xs">
-					<span className="font-mono">
-						{players}/{slots}
-					</span>{" "}
-					· {server.state?.mapName || server.state?.map || "Loading map"}
+				<span className="block truncate font-semibold text-sm">{name}</span>
+				<span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
+					<Flag className="shrink-0" code={server.flagId || server.countryId} />
+					<span className="truncate">
+						{regionName(server.region)} ·{" "}
+						<b
+							className={cn(
+								"font-mono font-semibold",
+								players > 0 && "text-foreground"
+							)}
+						>
+							{players}/{slots}
+						</b>{" "}
+						· {server.state?.mapName || server.state?.map || "Loading map"}
+					</span>
 				</span>
 			</span>
 			<WidgetButton

@@ -2,9 +2,14 @@
 
 import type { FarmState } from "@hype/contracts/farm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { SproutIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect } from "react";
 
+import {
+	CropArt,
+	type FarmStage,
+} from "@/components/arcade/farm/farm-art-crops";
 import { formatClock } from "@/components/arcade/farm/farm-scene-hooks";
 import { FARM_KEY } from "@/components/arcade/farm/use-farm";
 import { countdown, useSecondsSince } from "@/hooks/use-countdown";
@@ -18,6 +23,8 @@ import {
 	WidgetCard,
 	WidgetEmpty,
 	WidgetLoading,
+	WidgetStatus,
+	WidgetThumb,
 } from "../widget-card";
 
 /**
@@ -54,8 +61,11 @@ function FarmBody({
 	const open = <WidgetButton href="/arcade/farm">Open farm</WidgetButton>;
 	if (!crop) {
 		return (
-			<div className="flex items-center justify-between gap-3">
-				<WidgetEmpty>Nothing planted yet.</WidgetEmpty>
+			<div className="flex items-center gap-3">
+				<WidgetThumb icon={SproutIcon} />
+				<div className="min-w-0 flex-1">
+					<WidgetEmpty>Nothing planted yet.</WidgetEmpty>
+				</div>
 				{open}
 			</div>
 		);
@@ -63,12 +73,26 @@ function FarmBody({
 	const percent = Math.round(Math.min(1, Math.max(0, crop.progress)) * 100);
 	return (
 		<div className="space-y-2">
-			<p className="flex items-baseline justify-between gap-2 text-sm">
-				<span className="truncate font-semibold">{crop.name}</span>
-				<span className="shrink-0 text-muted-foreground text-xs">
-					{crop.stageName}
+			<div className="flex items-center gap-3">
+				<WidgetThumb>
+					<CropArt
+						className="h-9 w-auto"
+						id={crop.id}
+						stage={Math.min(3, Math.max(0, crop.stage)) as FarmStage}
+					/>
+				</WidgetThumb>
+				<span className="min-w-0 flex-1">
+					<span className="block truncate font-semibold text-sm">
+						{crop.name}
+					</span>
+					<span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
+						{farm.canHarvest ? (
+							<WidgetStatus tone="ready">Ready</WidgetStatus>
+						) : null}
+						{crop.stageName}
+					</span>
 				</span>
-			</p>
+			</div>
 			<div
 				aria-label={`${crop.name}: ${percent}% watered`}
 				aria-valuemax={100}

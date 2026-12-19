@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, type LucideIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -73,6 +73,83 @@ export function WidgetLoading({ rows = 2 }: { rows?: number }) {
 				/>
 			))}
 		</div>
+	);
+}
+
+/** A CSS `url()` for a picture address (https or a site path). */
+export const cssUrl = (src: string) =>
+	`url("${encodeURI(src).replaceAll('"', "%22")}")`;
+
+/**
+ * A row's picture (#977): the same rounded tile in every widget, so no row
+ * is text only. A picture fills it (cover); without one, `icon` sits on the
+ * soft tile, or `children` (an item or crop sprite). Square 40 px, or wide
+ * 64 x 40 for banners and map covers. Decorative: the row's text names it.
+ */
+export function WidgetThumb({
+	children,
+	className,
+	icon: Icon,
+	shape = "square",
+	src,
+}: {
+	children?: ReactNode;
+	className?: string;
+	icon?: LucideIcon;
+	shape?: "square" | "wide";
+	src?: string | null;
+}) {
+	let inner: ReactNode = null;
+	if (!src) {
+		inner = Icon ? <Icon className="size-5" /> : children;
+	}
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-center bg-cover bg-foreground/[0.06] text-muted-foreground",
+				shape === "wide" ? "h-10 w-16" : "size-10",
+				className
+			)}
+			style={src ? { backgroundImage: cssUrl(src) } : undefined}
+		>
+			{inner}
+		</span>
+	);
+}
+
+const STATUS_TONES = {
+	/** Running now: red with a pulsing dot (the events pages' Live badge). */
+	live: "bg-red-600 text-white",
+	/** Done and waiting for the player: brand. */
+	ready: "bg-brand text-brand-foreground",
+	/** Not started yet: quiet. */
+	soon: "bg-foreground/[0.08] text-muted-foreground",
+} as const;
+
+/** A row's state at a glance: Live, Up next, Ready. */
+export function WidgetStatus({
+	children,
+	tone,
+}: {
+	children: ReactNode;
+	tone: keyof typeof STATUS_TONES;
+}) {
+	return (
+		<span
+			className={cn(
+				"inline-flex h-4 shrink-0 items-center gap-1 rounded-full px-1.5 font-semibold text-[10px] uppercase leading-none tracking-wider",
+				STATUS_TONES[tone]
+			)}
+		>
+			{tone === "live" ? (
+				<span className="relative flex size-1.5">
+					<span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75 motion-reduce:hidden" />
+					<span className="relative inline-flex size-1.5 rounded-full bg-white" />
+				</span>
+			) : null}
+			{children}
+		</span>
 	);
 }
 

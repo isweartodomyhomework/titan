@@ -6,7 +6,7 @@ import type {
 	RsvpResult,
 } from "@hype/contracts/events";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellIcon, BellRingIcon } from "lucide-react";
+import { BellIcon, BellRingIcon, CalendarClockIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 
@@ -36,6 +36,8 @@ import {
 	WidgetEmpty,
 	WidgetLink,
 	WidgetLoading,
+	WidgetStatus,
+	WidgetThumb,
 } from "../widget-card";
 
 /** "Ends in 1 h 20 min" for a running event (all day: until 23:59). */
@@ -106,15 +108,63 @@ function RemindToggle({ event }: { event: EventItem }) {
 	);
 }
 
-/** One event: title and a meta line linking to its page, then its button. */
-function EventRow(props: { e: EventItem; meta: ReactNode; end: ReactNode }) {
+/**
+ * The one picture every event without a banner of its own shows (#977), so
+ * each row has an image: the landing page's line-up scene, 640 x 360.
+ */
+export const DEFAULT_EVENT_BANNER = "/events/default-banner.webp";
+
+/** The event's banner, or the shared default. */
+export const eventThumb = (e: Pick<EventItem, "banner">) =>
+	e.banner.trim() || DEFAULT_EVENT_BANNER;
+
+/** "Starts in 3 h 10 min" inside a day, else the date and time. */
+function startLine(e: EventItem, nowMs: number): ReactNode {
+	const left = Date.parse(e.startAt) - nowMs;
+	if (!e.allDay && left > 0 && left < 86_400_000) {
+		return `Starts in ${durationLabel(left)}`;
+	}
 	return (
-		<li className="-mx-2 flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-background/70">
-			<Link className="min-w-0 flex-1" href={`/events/${props.e.id}`}>
-				<p className="truncate font-semibold text-sm">{props.e.title}</p>
-				<p className="text-muted-foreground text-xs tabular-nums">
-					{props.meta}
-				</p>
+		<time dateTime={e.startAt}>
+			{e.allDay ? formatDate(e.startAt) : formatViewerDateTime(e.startAt)}
+		</time>
+	);
+}
+
+/**
+ * One event: its banner (or the default), the title, then a state line
+ * (a red Live badge and the time left, or a calendar mark and the start),
+ * all linking to its page, then its button.
+ */
+function EventRow(props: {
+	e: EventItem;
+	end: ReactNode;
+	live: boolean;
+	meta: ReactNode;
+}) {
+	return (
+		<li className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70">
+			<Link
+				className="flex min-w-0 flex-1 items-center gap-3"
+				href={`/events/${props.e.id}`}
+			>
+				<WidgetThumb shape="wide" src={eventThumb(props.e)} />
+				<span className="min-w-0 flex-1">
+					<span className="block truncate font-semibold text-sm">
+						{props.e.title}
+					</span>
+					<span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+						{props.live ? (
+							<WidgetStatus tone="live">Live</WidgetStatus>
+						) : (
+							<CalendarClockIcon
+								aria-hidden="true"
+								className="size-3.5 shrink-0"
+							/>
+						)}
+						<span className="truncate">{props.meta}</span>
+					</span>
+				</span>
 			</Link>
 			{props.end}
 		</li>
@@ -177,6 +227,7 @@ export function EventsWidget() {
 						)
 					}
 					key={e.id}
+					live
 					meta={endsInLabel(e, now)}
 				/>
 			))}
@@ -185,13 +236,8 @@ export function EventsWidget() {
 					e={e}
 					end={signedIn && e.canRegister ? <RemindToggle event={e} /> : null}
 					key={e.id}
-					meta={
-						<time dateTime={e.startAt}>
-							{e.allDay
-								? formatDate(e.startAt)
-								: formatViewerDateTime(e.startAt)}
-						</time>
-					}
+					live={false}
+					meta={startLine(e, now)}
 				/>
 			))}
 		</ul>
