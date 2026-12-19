@@ -34,8 +34,11 @@ pub fn exe_from_zip(bytes: &[u8]) -> AppResult<Vec<u8>> {
     let mut found = None;
     for index in 0..archive.len() {
         let entry = archive.by_index(index)?;
-        let name = entry.name();
-        if entry.is_file() && !name.contains(['/', '\\']) && name.to_ascii_lowercase().ends_with(".exe") {
+        let name = entry.name()?;
+        if entry.is_file()
+            && !name.contains(['/', '\\'])
+            && name.to_ascii_lowercase().ends_with(".exe")
+        {
             if found.is_some() {
                 return Err(invalid("the update has more than one program in it"));
             }

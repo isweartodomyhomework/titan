@@ -76,14 +76,8 @@ export function SettingsPage() {
 	}, [savedOptions]);
 
 	const twoInstalls = Boolean(g?.install && g.candidates.length > 1);
-	const portable = info.data?.portable ?? false;
-	const shown = useCallback(
-		(key: SettingKey) =>
-			(key !== "tf2-install" || twoInstalls) &&
-			(key !== "link-handler" || portable),
-		[twoInstalls, portable]
-	);
-	const search = useSettingsSearch(shown);
+	const portable = Boolean(info.data?.portable);
+	const search = useShownSearch(twoInstalls, portable);
 
 	const accountNote = (key: PcSetting, label: string) =>
 		s && signedIn ? (
@@ -270,21 +264,11 @@ export function SettingsPage() {
 						/>
 					</Row>
 					<Separator />
-					{portable ? (
-						<>
-							<Row id="link-handler" setting="link-handler">
-								<Switch
-									aria-labelledby={rowIds("link-handler").label}
-									checked={s?.linkHandler ?? false}
-									id="link-handler"
-									onCheckedChange={(v) =>
-										update.mutate({ patch: { linkHandler: v } })
-									}
-								/>
-							</Row>
-							<Separator />
-						</>
-					) : null}
+					<LinkHandlerRow
+						checked={Boolean(s?.linkHandler)}
+						onChange={(v) => update.mutate({ patch: { linkHandler: v } })}
+						portable={portable}
+					/>
 					<Row setting="sidebar">
 						<Button onClick={() => setCustomising(true)} variant="outline">
 							<PanelLeftIcon data-icon="inline-start" />
@@ -343,6 +327,45 @@ export function SettingsPage() {
 					</Row>
 				</section>
 			</PageBody>
+		</>
+	);
+}
+
+/** The settings search, without rows this launcher does not have. */
+function useShownSearch(twoInstalls: boolean, portable: boolean) {
+	const shown = useCallback(
+		(key: SettingKey) =>
+			(key !== "tf2-install" || twoInstalls) &&
+			(key !== "link-handler" || portable),
+		[twoInstalls, portable]
+	);
+	return useSettingsSearch(shown);
+}
+
+/** Portable launcher only (#961): opens `titan-desktop://` links. */
+function LinkHandlerRow({
+	checked,
+	onChange,
+	portable,
+}: {
+	checked: boolean;
+	onChange: (value: boolean) => void;
+	portable: boolean;
+}) {
+	if (!portable) {
+		return null;
+	}
+	return (
+		<>
+			<Row id="link-handler" setting="link-handler">
+				<Switch
+					aria-labelledby={rowIds("link-handler").label}
+					checked={checked}
+					id="link-handler"
+					onCheckedChange={onChange}
+				/>
+			</Row>
+			<Separator />
 		</>
 	);
 }

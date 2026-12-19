@@ -59,8 +59,8 @@ test("a signed portable zip gets latest-portable.json and a sidecar", () => {
 	expect(sums).toContain(`${hex(text)}  ${PORTABLE_FEED}\n`);
 	// latest.json lists the zip only under its own key, for the website;
 	// the installers' keys never point at it.
-	const platforms = latestOf(dir).platforms;
-	expect(fileOf(platforms["windows-x86_64-portable"]?.url ?? "")).toBe(
+	const { platforms } = latestOf(dir);
+	expect(fileOf(platforms["windows-x86_64-portable"].url)).toBe(
 		PORTABLE_ZIP
 	);
 	expect(
