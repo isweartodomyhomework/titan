@@ -119,6 +119,41 @@ export function legendVoteWinner(
 	return (votes.bounty ?? 0) > (votes.rally ?? 0) ? "bounty" : "rally";
 }
 
+/**
+ * How a closed vote went, for its news post: the headline ("Bounty wins the
+ * vote") and the result ("Bounty (2 of 3 votes)."). A tie and a vote nobody
+ * joined say so, instead of "wins the vote (0 of 0 votes)".
+ */
+export function legendVoteResult(
+	votes: Partial<Record<LegendModifier, number>>
+): { headline: string; result: string; winner: LegendModifier } {
+	const winner = legendVoteWinner(votes);
+	const { label } = LEGEND_MODIFIER_INFO[winner];
+	const bounty = votes.bounty ?? 0;
+	const rally = votes.rally ?? 0;
+	const total = bounty + rally;
+	if (total === 0) {
+		return {
+			headline: `${label} holds, with no votes`,
+			result: `nobody voted, so ${label} holds.`,
+			winner,
+		};
+	}
+	if (bounty === rally) {
+		return {
+			headline: `${label} takes a tied vote`,
+			result: `${label} takes the ${bounty} to ${rally} tie.`,
+			winner,
+		};
+	}
+	const count = total === 1 ? "1 vote" : `${total} votes`;
+	return {
+		headline: `${label} wins the vote`,
+		result: `${label} (${votes[winner] ?? 0} of ${count}).`,
+		winner,
+	};
+}
+
 /* --------------------------------- damage --------------------------------- */
 
 export interface LegendFightState {

@@ -11,6 +11,7 @@ import {
 	legendPhaseAt,
 	legendPlayDamage,
 	legendTierOf,
+	legendVoteResult,
 	legendVoteWinner,
 	legendWaveHeal,
 } from "./legends-fight";
@@ -84,6 +85,27 @@ describe("vote and tiers", () => {
 		expect(legendVoteWinner({ bounty: 3, rally: 2 })).toBe("bounty");
 		expect(legendVoteWinner({ bounty: 2, rally: 2 })).toBe("rally");
 		expect(legendVoteWinner({})).toBe("rally");
+	});
+
+	test("the vote's news reads right for a win, a tie and no votes", () => {
+		expect(legendVoteResult({ bounty: 2, rally: 1 })).toEqual({
+			headline: "Bounty wins the vote",
+			result: "Bounty (2 of 3 votes).",
+			winner: "bounty",
+		});
+		expect(legendVoteResult({ bounty: 0, rally: 1 }).result).toBe(
+			"Rally (1 of 1 vote)."
+		);
+		expect(legendVoteResult({ bounty: 2, rally: 2 })).toEqual({
+			headline: "Rally takes a tied vote",
+			result: "Rally takes the 2 to 2 tie.",
+			winner: "rally",
+		});
+		expect(legendVoteResult({ bounty: 0, rally: 0 })).toEqual({
+			headline: "Rally holds, with no votes",
+			result: "nobody voted, so Rally holds.",
+			winner: "rally",
+		});
 	});
 
 	test("the highest tier reached", () => {

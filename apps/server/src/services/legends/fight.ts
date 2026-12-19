@@ -27,7 +27,7 @@ import {
 	legendOrderDayEnd,
 	legendStatusAt,
 	legendVoteClosesAt,
-	legendVoteWinner,
+	legendVoteResult,
 	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
 import {
@@ -391,7 +391,7 @@ export async function settleLegendVotes(
 	let settled = 0;
 	for (const boss of closed) {
 		const votes = counts.get(String(boss._id)) ?? { bounty: 0, rally: 0 };
-		const winner = legendVoteWinner(votes);
+		const { headline, result, winner } = legendVoteResult(votes);
 		// biome-ignore lint/performance/noAwaitInLoops: seven bosses at most
 		const res = await LegendBossModel.updateOne(
 			{ _id: boss._id, modifier: null },
@@ -402,13 +402,12 @@ export async function settleLegendVotes(
 		}
 		settled += 1;
 		if (!boss.beatenAt && hunt.endsAt > now) {
-			const info = LEGEND_MODIFIER_INFO[winner];
 			await postLegendNews(
 				{
 					key: `${String(boss._id)}:vote`,
 					site: true,
-					text: `The vote on ${legendTitle(boss)} is in: ${info.label} (${votes[winner]} of ${votes.bounty + votes.rally} votes). ${info.text}`,
-					title: `${legendTitle(boss)}: ${info.label} wins the vote`,
+					text: `The vote on ${legendTitle(boss)} is in: ${result} ${LEGEND_MODIFIER_INFO[winner].text}`,
+					title: `${legendTitle(boss)}: ${headline}`,
 				},
 				now
 			);
