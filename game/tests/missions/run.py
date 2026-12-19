@@ -164,7 +164,8 @@ def load(slot, job, attempt):
             mem, now = max(mem, peak(p.pid)), time.time()
             if not started:
                 with open(log, "rb") as f:
-                    if f'Started map "{job["map"]}"'.lower().encode() in f.read().lower():
+                    seen = f.read().lower()  # server.cfg runs once the map is up; its "log on" writes the second line
+                    if f'started map "{job["map"]}"'.lower().encode() in seen or b"log file started" in seen:
                         started = now
             if started and not asked and now - started > job.get("secs", LOAD_SECONDS):
                 try:
