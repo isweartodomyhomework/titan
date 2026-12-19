@@ -3,22 +3,38 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { TRADE_MAX_ITEMS_PER_SIDE } from "@hype/contracts/market-limits";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { Credits } from "@/components/core/num";
+import {
+	ItemPickerDialog,
+	type PickerItem,
+} from "@/components/items/picker/item-picker";
 import { ItemImage, ItemTooltip } from "@/components/market/item-tile";
 import type { InventoryEntry, Items } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
-import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { countLabel } from "@/lib/format";
+import { countLabel, formatNumber } from "@/lib/format";
+import { idTime } from "@/lib/object-id";
+
+/** One inventory copy as the shared item picker lists it. */
+const toPickerItem = (e: InventoryEntry): PickerItem => ({
+	addedAt: idTime(e.inventoryItemId),
+	id: e.inventoryItemId,
+	image: e.item.image,
+	itemId: e.item.id,
+	name: e.item.name,
+	quality: e.item.quality,
+	type: e.item.type,
+	valueCents: e.item.price || null,
+});
 
 /**
- * Items to send, picked from the sender's own inventory. Shows what is
- * picked; the grid to pick from opens on demand so the dialog stays short.
+ * Items to send, picked from the sender's own inventory with the site's
+ * shared item picker (#937). Shows what is picked; the picker opens on
+ * demand (a bottom drawer on a phone) so the send dialog stays short.
  */
 export function SendItems({
 	selected,
@@ -28,7 +44,7 @@ export function SendItems({
 	onChange: (ids: string[]) => void;
 }) {
 	const [open, setOpen] = useState(false);
-	const [search, setSearch] = useState("");
+	const [hint, setHint] = useState("");
 	const inventory = useQuery({
 		enabled: open || selected.length > 0,
 		queryFn: () => api.get<Items<InventoryEntry>>("/api/market/inventory"),
@@ -39,15 +55,20 @@ export function SendItems({
 			new Map((inventory.data?.items ?? []).map((e) => [e.inventoryItemId, e])),
 		[inventory.data]
 	);
-	const available = useMemo(() => {
-		const q = search.trim().toUpperCase();
-		return (inventory.data?.items ?? []).filter(
-			(e) =>
-				!selected.includes(e.inventoryItemId) &&
-				`${e.item.quality} ${plainText(e.item.name)}`.toUpperCase().includes(q)
-		);
-	}, [inventory.data, search, selected]);
-	const full = selected.length >= TRADE_MAX_ITEMS_PER_SIDE;
+	const items = useMemo(
+		() => inventory.data?.items.map(toPickerItem),
+		[inventory.data]
+	);
+	const toggle = (item: PickerItem) => {
+		setHint("");
+		if (selected.includes(item.id)) {
+			onChange(selected.filter((x) => x !== item.id));
+		} else if (selected.length >= TRADE_MAX_ITEMS_PER_SIDE) {
+			setHint(`An offer holds at most ${TRADE_MAX_ITEMS_PER_SIDE} items.`);
+		} else {
+			onChange([...selected, item.id]);
+		}
+	};
 
 	return (
 		<div className="space-y-2">
@@ -61,14 +82,13 @@ export function SendItems({
 					</span>
 				</p>
 				<Button
-					aria-expanded={open}
-					onClick={() => setOpen(!open)}
+					onClick={() => setOpen(true)}
 					size="sm"
 					type="button"
 					variant="secondary"
 				>
-					{open ? null : <PlusIcon />}
-					{open ? "Done picking" : "Add items"}
+					<PlusIcon />
+					{selected.length > 0 ? "Change items" : "Add items"}
 				</Button>
 			</div>
 			{selected.length > 0 ? (
@@ -99,57 +119,33 @@ export function SendItems({
 					})}
 				</ul>
 			) : null}
-			{open ? (
-				<div className="space-y-2 rounded-lg bg-tint p-2">
-					<Input
-						aria-label="Search your inventory"
-						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Search your inventory"
-						value={search}
-					/>
-					{inventory.isPending ? (
-						<Skeleton className="h-24 w-full rounded-md" />
-					) : null}
-					{inventory.error && !inventory.data ? (
-						<QueryError
-							error={inventory.error}
-							onRetry={() => inventory.refetch()}
-							title="Couldn't load your inventory"
-						/>
-					) : null}
-					{inventory.data && available.length === 0 ? (
-						<p className="p-3 text-center text-muted-foreground text-sm">
-							{inventory.data.items.length === 0
-								? "Your inventory is empty."
-								: "No items match."}
-						</p>
-					) : null}
-					{full ? (
-						<p className="text-muted-foreground text-xs">
-							An offer holds at most {TRADE_MAX_ITEMS_PER_SIDE} items.
-						</p>
-					) : null}
-					<div className="grid max-h-48 grid-cols-6 gap-1.5 overflow-y-auto sm:grid-cols-8">
-						{available.slice(0, 240).map((e) => (
-							<ItemTooltip
-								item={e.item}
-								key={e.inventoryItemId}
-								trigger={
-									<button
-										aria-label={`Add ${e.item.quality} ${plainText(e.item.name)}`}
-										className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-										disabled={full}
-										onClick={() => onChange([...selected, e.inventoryItemId])}
-										type="button"
-									/>
-								}
-							>
-								<ItemImage item={e.item} />
-							</ItemTooltip>
-						))}
-					</div>
-				</div>
-			) : null}
+			<ItemPickerDialog
+				description="Nothing leaves your inventory until they accept the offer."
+				empty={
+					<p className="text-muted-foreground text-sm">
+						Your inventory is empty.
+					</p>
+				}
+				error={inventory.error}
+				footer={
+					hint ||
+					`${formatNumber(selected.length)} of ${formatNumber(TRADE_MAX_ITEMS_PER_SIDE)} picked`
+				}
+				items={items}
+				loading={inventory.isPending}
+				meta={(item) =>
+					item.valueCents ? <Credits cents={item.valueCents} /> : null
+				}
+				onOpenChange={(next) => {
+					setOpen(next);
+					setHint("");
+				}}
+				onRetry={() => inventory.refetch()}
+				onToggle={toggle}
+				open={open}
+				picked={selected}
+				title="Pick items to send"
+			/>
 		</div>
 	);
 }

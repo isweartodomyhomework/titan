@@ -6,17 +6,16 @@
  * opened, returned) refreshes these lists on both sides; they are
  * re-exported here for the components.
  */
-import {
-	BIRTHDAY_GIFTABLE_PAGE,
-	type BirthdayGift,
-	type BirthdayGiftablePage,
-	type BirthdayGiftInput,
-	type BirthdayGiftList,
-	type BirthdayGiftResult,
+import type {
+	BirthdayGift,
+	BirthdayGiftableItem,
+	BirthdayGiftablePage,
+	BirthdayGiftInput,
+	BirthdayGiftList,
+	BirthdayGiftResult,
 } from "@hype/contracts/birthday-gifts";
 import {
 	type InfiniteData,
-	keepPreviousData,
 	type QueryClient,
 	useInfiniteQuery,
 	useMutation,
@@ -27,10 +26,10 @@ import {
 import { api } from "@/lib/api-client";
 import { useAttemptKey, useAttemptKeys } from "@/lib/attempt-keys";
 import {
+	BIRTHDAY_GIFTABLE_KEY,
 	BIRTHDAY_GIFTS_KEY,
 	BIRTHDAY_RECEIVED_KEY,
 	BIRTHDAY_SENT_KEY,
-	birthdayGiftableKey,
 } from "@/lib/live/query-keys";
 import { ECONOMY_QUERY_KEYS } from "@/lib/query-policy";
 
@@ -44,16 +43,56 @@ export {
 	birthdayGiftableKey,
 } from "@/lib/live/query-keys";
 
-/** One page of the viewer's copies, each with why it cannot be given. */
-export function useGiftableItems(page: number) {
+/** Copies per read: the server's largest page. */
+const GIFTABLE_READ = 100;
+/** Reads at most (5,000 copies, the trade inventory's own limit). */
+const GIFTABLE_MAX_READS = 50;
+/** Reads in flight at once. */
+const GIFTABLE_PARALLEL = 4;
+
+const readGiftable = (page: number) =>
+	api.get<BirthdayGiftablePage>(`${BASE}/giftable`, {
+		limit: GIFTABLE_READ,
+		page,
+	});
+
+/** Pages `from` to `last`, GIFTABLE_PARALLEL at a time. */
+async function readPages(
+	from: number,
+	last: number
+): Promise<BirthdayGiftablePage[]> {
+	if (from > last) {
+		return [];
+	}
+	const batch = await Promise.all(
+		Array.from(
+			{ length: Math.min(GIFTABLE_PARALLEL, last - from + 1) },
+			(_, n) => readGiftable(from + n)
+		)
+	);
+	return [...batch, ...(await readPages(from + GIFTABLE_PARALLEL, last))];
+}
+
+/**
+ * Every copy of the viewer's inventory, newest first, each with why it
+ * cannot be given (null when it can): the item picker searches, filters
+ * and sorts the whole list.
+ */
+export function useGiftableItems() {
 	return useQuery({
-		placeholderData: keepPreviousData,
-		queryFn: () =>
-			api.get<BirthdayGiftablePage>(`${BASE}/giftable`, {
-				limit: BIRTHDAY_GIFTABLE_PAGE,
-				page,
-			}),
-		queryKey: birthdayGiftableKey(page),
+		queryFn: async (): Promise<BirthdayGiftableItem[]> => {
+			const first = await readGiftable(1);
+			const rest = await readPages(
+				2,
+				Math.min(first.pages, GIFTABLE_MAX_READS)
+			);
+			// A copy that moved between two reads is listed once.
+			const byId = new Map(
+				[first, ...rest].flatMap((p) => p.items).map((item) => [item.id, item])
+			);
+			return [...byId.values()];
+		},
+		queryKey: [...BIRTHDAY_GIFTABLE_KEY, "all"],
 	});
 }
 
