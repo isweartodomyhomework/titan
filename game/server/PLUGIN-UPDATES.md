@@ -29,8 +29,11 @@ release: the `.smx` files, a zip and `manifest.json` (sha256 of every file). The
 a repo holds the manifest that servers follow. `--target github` uses these instead of plugins.titan.tf, with
 the same staging, backups and rollback. Use one of the two sources per plugins folder, not both.
 
-**Production uses pinned lines** (`<repo> <tag> sha256=<sha256 of its manifest.json>`) until the attestation check
-below is in use: until it has passed on a server against a real titantf release. No `stable` line on a live server before.
+**Production follows `titan stable`** with `updates on` and `delay 0` on titan-test-1 (x1000), titan-mvm-1 and
+titan-mvm-2 (instances `x1000` and `mvm`) since 19 Dec 2026: the attestation check passed there on plugins-v3.1.0.44
+and .45. A plugin copied onto these servers by hand is put back to the release copy within a minute: ship by pushing
+to main. Stop one server with `updates off` in its sources file. Pinned lines (`<repo> <tag> sha256=<sha256 of its
+manifest.json>`) stay the way to hold a server on one release.
 
 - Install: `sudo sh game/server/plugin-pull-install.sh <instance> github <plugins dir>`. Timer and updates
   start off. It also puts the GitHub CLI (pinned by sha256) into `/usr/local/lib/plugin-pull`. List the repos in
