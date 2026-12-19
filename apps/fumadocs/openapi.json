@@ -149131,6 +149131,15 @@
 													},
 													"valueCents": {
 														"type": "number"
+													},
+													"addedAt": {
+														"type": "string"
+													},
+													"blocked": {
+														"type": [
+															"string",
+															"null"
+														]
 													}
 												},
 												"required": [
@@ -149140,19 +149149,12 @@
 													"name",
 													"quality",
 													"type",
-													"valueCents"
+													"valueCents",
+													"addedAt",
+													"blocked"
 												],
 												"additionalProperties": false
 											}
-										},
-										"limit": {
-											"type": "number"
-										},
-										"page": {
-											"type": "number"
-										},
-										"pages": {
-											"type": "number"
 										},
 										"total": {
 											"type": "number"
@@ -149160,9 +149162,6 @@
 									},
 									"required": [
 										"items",
-										"limit",
-										"page",
-										"pages",
 										"total"
 									],
 									"additionalProperties": false
@@ -149206,31 +149205,7 @@
 				"tags": [
 					"secret-santa"
 				],
-				"summary": "Your inventory copies that can go into a gift",
-				"parameters": [
-					{
-						"in": "query",
-						"name": "limit",
-						"required": false,
-						"schema": {
-							"default": 20,
-							"type": "integer",
-							"minimum": 1,
-							"maximum": 100
-						}
-					},
-					{
-						"in": "query",
-						"name": "page",
-						"required": false,
-						"schema": {
-							"default": 1,
-							"type": "integer",
-							"minimum": 1,
-							"maximum": 10000
-						}
-					}
-				],
+				"summary": "Your whole inventory for the gift picker, with why a copy cannot go",
 				"security": [
 					{
 						"session": []

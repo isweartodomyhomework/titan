@@ -56,7 +56,8 @@ export const secretSantaRoutes = new Hono<AppEnv>()
 		"/giftable",
 		describe({
 			response: giftableSchema,
-			summary: "Your whole inventory for the gift picker, with why a copy cannot go",
+			summary:
+				"Your whole inventory for the gift picker, with why a copy cannot go",
 			tags: TAGS,
 		}),
 		requireUser,

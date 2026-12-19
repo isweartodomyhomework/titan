@@ -37,9 +37,7 @@ function FacetSelect({
 			value={value || ANY}
 		>
 			<SelectTrigger aria-label={label} className="w-full min-w-0">
-				<SelectValue>
-					{(v: string) => (v === ANY ? anyLabel : v)}
-				</SelectValue>
+				<SelectValue>{(v: string) => (v === ANY ? anyLabel : v)}</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
 				<SelectItem value={ANY}>{anyLabel}</SelectItem>

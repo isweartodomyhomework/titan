@@ -162,8 +162,8 @@ export function GiftPicker({
 			</div>
 			<p className="mb-3 text-muted-foreground text-sm">
 				Each item must be worth more than {minimum}. Favourited items, gift
-				cards, Titan+ passes, EXP packs and refund tickets cannot be given;
-				they show greyed out with the reason.
+				cards, Titan+ passes, EXP packs and refund tickets cannot be given; they
+				show greyed out with the reason.
 			</p>
 			<Tray
 				onAdd={mobile ? () => setOpen(true) : undefined}

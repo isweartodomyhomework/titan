@@ -133,12 +133,12 @@ export async function giftValues(
 	]);
 	const values = new Map<string, number>();
 	for (const def of defs) {
-		values.set(String(def._id), valueOf(def, byId, byName));
+		values.set(String(def._id), defValue(def, byId, byName));
 	}
 	return values;
 }
 
-function valueOf(
+function defValue(
 	def: GiftDef,
 	byId: Map<string, number>,
 	byName: Map<string, number>

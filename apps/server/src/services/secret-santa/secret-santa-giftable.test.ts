@@ -68,11 +68,13 @@ describe("gift picker list", () => {
 		const { event, players } = await openEvent(3);
 		const [santa] = players as [SantaActor];
 		const types = ["Trail", "Weapon", "Name Tag", "Chest", "Emote", "Badge"];
-		let rows = 0;
-		for (const [n, type] of types.entries()) {
-			const def = await makeDef({ price: 600 + n, type });
-			rows += (await give(santa, def, 30)).length;
-		}
+		const given = await Promise.all(
+			types.map(async (type, n) => {
+				const def = await makeDef({ price: 600 + n, type });
+				return (await give(santa, def, 30)).length;
+			})
+		);
+		const rows = given.reduce((sum, count) => sum + count, 0);
 		const list = await listGiftable(santa.userId, event.minItemValueCents);
 		expect(rows).toBe(180);
 		expect(list.total).toBe(180);
@@ -86,9 +88,7 @@ describe("gift picker list", () => {
 		const crafted = await makeDef({ parentId: base, quality: "Holy" });
 		const set = await makeDef({ quality: "Holy", type: "Chemistry Set" });
 		const loose = await makeDef({ price: 0 });
-		const values = await giftValues(
-			await loadGiftDefs([crafted, set, loose])
-		);
+		const values = await giftValues(await loadGiftDefs([crafted, set, loose]));
 		expect(values.get(String(crafted))).toBe(2400);
 		expect(values.get(String(set))).toBeGreaterThan(TEST_MIN_CENTS);
 		expect(values.get(String(loose))).toBe(0);

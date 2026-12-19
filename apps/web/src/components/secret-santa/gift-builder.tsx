@@ -190,7 +190,10 @@ export function GiftBuilder({
 				)}
 				<p
 					aria-live="polite"
-					className={cn("text-sm", hint ? "text-warning" : "text-muted-foreground")}
+					className={cn(
+						"text-sm",
+						hint ? "text-warning" : "text-muted-foreground"
+					)}
 					role="status"
 				>
 					{hint || "You join the moment your gift is in."}
