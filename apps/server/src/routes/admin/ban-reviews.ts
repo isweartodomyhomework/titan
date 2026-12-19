@@ -1,13 +1,16 @@
 // Staff votes on bans (services/admin/ban-reviews.ts). Mounted at /api/admin
 // by ../admin.ts.
 //
-//   GET  /ban-reviews?status=open|closed   mod   cases (open: oldest first)
+//   GET  /ban-reviews?status=open|closed&kind&q&sort=oldest|newest
+//                                          mod   cases (open: oldest first, decided: newest first)
 //   GET  /ban-reviews/settings             mod   share, minimum, review threshold
 //   PUT  /ban-reviews/settings             root  change them (with a reason)
 //   GET  /ban-reviews/:id                  mod   one case, every vote and reason
 //   POST /ban-reviews/:id/vote             mod   uphold or lift, with a reason (returns the case)
 //   POST /ban-reviews/:id/decide           root  decide without the vote (returns the case)
 import {
+	BAN_REVIEW_KINDS,
+	BAN_REVIEW_SORTS,
 	BAN_REVIEW_STATUSES,
 	banReviewDecideInputSchema,
 	banReviewDetailSchema,
@@ -37,6 +40,9 @@ import {
 import { actorOf, idParam } from "./shared";
 
 const listQuery = z.object({
+	kind: z.enum(BAN_REVIEW_KINDS).optional(),
+	q: z.string().trim().max(100).optional(),
+	sort: z.enum(BAN_REVIEW_SORTS).optional(),
 	status: z.enum(BAN_REVIEW_STATUSES).default("open"),
 });
 
@@ -60,8 +66,10 @@ export const banReviewRoutes = new Hono<AppEnv>()
 		}),
 		requireRole("mod"),
 		validate("query", listQuery),
-		async (c) =>
-			c.json(await listBanReviews(actorOf(c).id, c.req.valid("query").status))
+		async (c) => {
+			const { status, ...filters } = c.req.valid("query");
+			return c.json(await listBanReviews(actorOf(c).id, status, filters));
+		}
 	)
 	.get(
 		"/ban-reviews/settings",

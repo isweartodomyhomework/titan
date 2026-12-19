@@ -7,14 +7,17 @@ import type {
 	BanReviewKind,
 	BanReviewOutcome,
 	BanReviewPerson,
+	BanReviewSort,
 	BanReviewStatus,
 	BanReviewSummary,
 } from "@hype/contracts/ban-reviews";
-import { BanReviewModel, type mongoose } from "@hype/db";
+import { BanReviewModel, type mongoose, ProfileModel } from "@hype/db";
+import { escapeRegex } from "@hype/db/lib/text";
 
 import { loadPeople, type PersonSummary } from "../support/people";
 import { tally } from "./ban-review-notify";
 import { AdminError } from "./errors";
+import { profileQuery } from "./user-query";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
@@ -50,6 +53,35 @@ interface Row {
 }
 
 const LIST_LIMIT = 100;
+const SEARCH_PEOPLE = 50;
+
+export interface BanReviewFilters {
+	kind?: BanReviewKind;
+	q?: string;
+	sort?: BanReviewSort;
+}
+
+/**
+ * The cases a search finds: the player by name, username or SteamID (any
+ * format, or a profile link), or words of the ban reason.
+ */
+async function searchFilter(q?: string): Promise<Record<string, unknown>> {
+	const text = q?.trim();
+	if (!text) {
+		return {};
+	}
+	const people = await ProfileModel.find(profileQuery(text), { userId: 1 })
+		.limit(SEARCH_PEOPLE)
+		.lean<{ userId: ObjectId }[]>();
+	const words = { $options: "i", $regex: escapeRegex(text) };
+	return {
+		$or: [
+			{ playerName: words },
+			{ banReason: words },
+			{ userId: { $in: people.map((p) => p.userId) } },
+		],
+	};
+}
 
 const personOf = (
 	people: Map<string, PersonSummary>,
@@ -119,13 +151,24 @@ const idsOf = (rows: Row[], detail: boolean): ObjectId[] =>
 			: []),
 	]);
 
-/** GET /api/admin/ban-reviews: open cases (oldest first) or the latest decided ones. */
+/**
+ * GET /api/admin/ban-reviews: open cases (oldest first) or the latest decided
+ * ones (newest first), unless `sort` says otherwise; optionally one kind of
+ * case, or only the ones a search finds.
+ */
 export async function listBanReviews(
 	viewerId: Id,
-	status: BanReviewStatus
+	status: BanReviewStatus,
+	{ kind, q, sort }: BanReviewFilters = {}
 ): Promise<{ items: BanReviewSummary[] }> {
-	const rows = await BanReviewModel.find({ status })
-		.sort({ openedAt: status === "open" ? 1 : -1 })
+	const order = sort ?? (status === "open" ? "oldest" : "newest");
+	const dir: 1 | -1 = order === "oldest" ? 1 : -1;
+	const rows = await BanReviewModel.find({
+		status,
+		...(kind ? { kind } : {}),
+		...(await searchFilter(q)),
+	})
+		.sort({ openedAt: dir, _id: dir })
 		.limit(LIST_LIMIT)
 		.lean<Row[]>();
 	const people = await loadPeople(idsOf(rows, false));

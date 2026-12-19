@@ -29,6 +29,10 @@ export type BanReviewOutcome = (typeof BAN_REVIEW_OUTCOMES)[number];
 export const BAN_REVIEW_STATUSES = ["open", "closed"] as const;
 export type BanReviewStatus = (typeof BAN_REVIEW_STATUSES)[number];
 
+/** List order: open cases default to oldest first, decided ones to newest. */
+export const BAN_REVIEW_SORTS = ["oldest", "newest"] as const;
+export type BanReviewSort = (typeof BAN_REVIEW_SORTS)[number];
+
 /** Defaults until root saves the settings. */
 export const BAN_REVIEW_DEFAULTS = {
 	/** Fewest votes a side needs, whatever the share (capped at the voters). */

@@ -163,6 +163,35 @@ describe("voting", () => {
 	});
 });
 
+describe("the case list", () => {
+	test("finds a case by player name or SteamID and by kind, oldest or newest first", async () => {
+		const first = await makeUser("user", "Listcase Alpha");
+		const second = await makeUser("user", "Listcase Bravo");
+		const a = (await ban(staff.mod, first)) as string;
+		const b = (await ban(staff.mod, second)) as string;
+		const ids = async (query: string) =>
+			(
+				await json<{ items: { id: string }[] }>(
+					await call("GET", `/api/admin/ban-reviews?${query}`, {
+						user: staff.admin,
+					})
+				)
+			).items
+				.map((r) => r.id)
+				.filter((id) => id === a || id === b);
+		expect(await ids("status=open")).toEqual([a, b]);
+		expect(await ids("status=open&sort=newest")).toEqual([b, a]);
+		expect(await ids("q=listcase%20bra")).toEqual([b]);
+		expect(await ids(`q=${second.steamId}`)).toEqual([b]);
+		expect(await ids("kind=ban&q=listcase")).toEqual([a, b]);
+		expect(await ids("kind=appeal&q=listcase")).toEqual([]);
+		const bad = await call("GET", "/api/admin/ban-reviews?sort=sideways", {
+			user: staff.admin,
+		});
+		expect(bad.status).toBe(400);
+	});
+});
+
 describe("unbans", () => {
 	test("lifting someone else's ban is a vote; lifting your own is instant", async () => {
 		const player = await makeUser("user");

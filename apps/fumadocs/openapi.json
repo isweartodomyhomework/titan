@@ -764,6 +764,40 @@
 				"parameters": [
 					{
 						"in": "query",
+						"name": "kind",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"ban",
+								"appeal",
+								"unban"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 100
+						}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"oldest",
+								"newest"
+							]
+						}
+					},
+					{
+						"in": "query",
 						"name": "status",
 						"required": false,
 						"schema": {
