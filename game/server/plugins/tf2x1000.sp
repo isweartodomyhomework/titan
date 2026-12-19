@@ -166,7 +166,7 @@ public void OnPluginStart()
 	RegAdminCmd("sm_tf2x1000_recache", Command_Recache, ADMFLAG_GENERIC);
 	RegAdminCmd("sm_tf2x1000_setmod", Command_SetMod, ADMFLAG_CHEATS);
 	RegAdminCmd("sm_tf2x1000_april_fools", Command_AprilFools, ADMFLAG_CHEATS);
-	RegConsoleCmd("sm_x1000group", Command_Group);
+	// The mod's credit is in !help (titan-players, "About x1000") and the docs, not on a chat timer.
 
 	HookEvent("arena_win_panel", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("player_builtobject", OnObjectBuilt, EventHookMode_Post);
@@ -243,12 +243,7 @@ public void OnConfigsExecuted()
 		{
 			SetFailState("Your configs/x1000.default.txt seems to be corrupt. Aborting.");
 		}
-		default:
-		{
-			CreateTimer(330.0, Timer_ServerRunningx1000, _, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
-		}
 	}
-
 }
 
 public void OnConVarChanged(Handle convar, const char[] oldValue, const char[] newValue)
@@ -424,20 +419,6 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 	return 1;
 }
 
-public Action Timer_ServerRunningx1000(Handle hTimer)
-{
-	if(!cvarEnabled.BoolValue)
-	{
-		return Plugin_Stop;
-	}
-
-	SetGameDescription();
-
-	PrintToChatAll("\x01[\x07FF0000TF2\x070000FFx1000\x01] Mod by \x07FF5C33UltiMario\x01 and \x073399FFMr. Blue\x01. Plugin development by \x079EC34FWliu\x01 (based off of \x0794DBFFI\x01s\x0794DBFFa\x01t\x0794DBFFi\x01s's and \x075C5C8AInvisGhost\x01's code).");
-	PrintToChatAll("\x01Join our Steam group for Hale x1000, Randomizer x1000 and more by typing \x05/x1000group\x01!");
-	return Plugin_Continue;
-}
-
 /******************************************************************
 
 SourceMod Admin Commands
@@ -496,19 +477,6 @@ public Action Command_GetMod(int client, int args)
 	{
 		ReplyToCommand(client, "[TF2x1000] This mod is loading primarily from configs/x1000.%s.txt.", selectedMod);
 	}
-	return Plugin_Handled;
-}
-
-public Action Command_Group(int client, int args)
-{
-	KeyValues kv = CreateKeyValues("data");
-	kv.SetString("title", "TF2x1000 Steam Group");
-	kv.SetString("msg", "http://www.steamcommunity.com/groups/tf2x1000");
-	kv.SetNum("customsvr", 1);
-	kv.SetNum("type", MOTDPANEL_TYPE_URL);
-	ShowVGUIPanel(client, "info", kv, true);
-	kv.Close();
-
 	return Plugin_Handled;
 }
 

@@ -162,7 +162,7 @@ public void OnPluginStart()
 	RegAdminCmd("sm_tf2x10_recache", Command_Recache, ADMFLAG_GENERIC);
 	RegAdminCmd("sm_tf2x10_setmod", Command_SetMod, ADMFLAG_CHEATS);
 	RegAdminCmd("sm_tf2x10_april_fools", Command_AprilFools, ADMFLAG_CHEATS);
-	RegConsoleCmd("sm_x10group", Command_Group);
+	// The mod's credit is in !help (titan-players, "About x10") and the docs, not on a chat timer.
 
 	HookEvent("arena_win_panel", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("player_builtobject", OnObjectBuilt, EventHookMode_Post);
@@ -240,10 +240,6 @@ public void OnConfigsExecuted()
 		case  - 2:
 		{
 			SetFailState("Your configs/x10.default.txt seems to be corrupt. Aborting.");
-		}
-		default:
-		{
-			CreateTimer(330.0, Timer_ServerRunningX10, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 		}
 	}
 }
@@ -404,19 +400,6 @@ int LoadFileIntoTrie(const char[] rawname, const char[] basename = "")
 	return 1;
 }
 
-public Action Timer_ServerRunningX10(Handle hTimer)
-{
-	if (!cvarEnabled.BoolValue)
-	{
-		return Plugin_Stop;
-	}
-
-
-	PrintToChatAll("\x01[\x07FF0000TF2\x070000FFx10\x01] Mod by \x07FF5C33UltiMario\x01 and \x073399FFMr. Blue\x01. Plugin development by \x079EC34FWliu\x01 (based off of \x0794DBFFI\x01s\x0794DBFFa\x01t\x0794DBFFi\x01s's and \x075C5C8AInvisGhost\x01's code).");
-	PrintToChatAll("\x01Join our Steam group for Hale x10, Randomizer x10 and more by typing \x05/x10group\x01!");
-	return Plugin_Continue;
-}
-
 /******************************************************************
 
 SourceMod Admin Commands
@@ -475,19 +458,6 @@ public Action Command_GetMod(int client, int args)
 	{
 		ReplyToCommand(client, "[TF2x10] This mod is loading primarily from configs/x10.%s.txt.", selectedMod);
 	}
-	return Plugin_Handled;
-}
-
-public Action Command_Group(int client, int args)
-{
-	KeyValues kv = CreateKeyValues("data");
-	kv.SetString("title", "TF2x10 Steam Group");
-	kv.SetString("msg", "http://www.steamcommunity.com/groups/tf2x10");
-	kv.SetNum("customsvr", 1);
-	kv.SetNum("type", MOTDPANEL_TYPE_URL);
-	ShowVGUIPanel(client, "info", kv, true);
-	kv.Close();
-
 	return Plugin_Handled;
 }
 

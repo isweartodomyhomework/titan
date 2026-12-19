@@ -1,5 +1,6 @@
 // Tests of titan-players' look report logic (titan-players/look_pure.sp): class
-// names, model paths, attribute ranges, order and fingerprint of a look. Run by
+// names, model paths, attribute ranges, order and fingerprint of a look; and the
+// x10 / x1000 mod credit of !help (titan-players/help_pure.sp). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -9,6 +10,7 @@
 
 #include "harness.sp"
 #include "../titan-players/look_pure.sp"
+#include "../titan-players/help_pure.sp"
 
 public Plugin myinfo =
 {
@@ -26,7 +28,35 @@ public void OnPluginStart()
 	Tests_Run("Look_ModelPath", Test_ModelPath);
 	Tests_Run("LookEntry.Attribute", Test_Attribute);
 	Tests_Run("Look_Fingerprint", Test_Fingerprint);
+	Tests_Run("Help_ModCredit", Test_ModCredit);
 	Tests_End();
+}
+
+void Test_ModCredit()
+{
+	char line[HELP_CREDIT_LEN];
+	AssertEq("x1000 has a credit", Help_ModCredit("x1000", line, sizeof(line)), true);
+	AssertEq("names the x1000 mod", StrContains(line, "TF2x1000 mod") != -1, true);
+	AssertEq("credits Wliu", StrContains(line, "Wliu") != -1, true);
+	AssertEq("x10 has a credit", Help_ModCredit("x10", line, sizeof(line)), true);
+	AssertEq("names the x10 mod", StrContains(line, "TF2x10 mod") != -1, true);
+	AssertEq("no Steam group ad", StrContains(line, "group", false) == -1 && StrContains(line, "steamcommunity", false) == -1, true);
+	AssertEq("other modes have none", Help_ModCredit("mvm", line, sizeof(line)), false);
+	AssertStrEq("other modes give an empty line", line, "");
+
+	AssertEq("two mods", Help_ModCount(), 2);
+	char mode[HELP_MOD_LEN];
+	char cvar[32];
+	Help_ModAt(0, mode, sizeof(mode), cvar, sizeof(cvar));
+	AssertStrEq("x1000 checked first", mode, "x1000");
+	AssertStrEq("x1000 cvar", cvar, "tf2x1000_enabled");
+	Help_ModAt(1, mode, sizeof(mode), cvar, sizeof(cvar));
+	AssertStrEq("x10 cvar", cvar, "tf2x10_enabled");
+	for (int i = 0; i < Help_ModCount(); i++)
+	{
+		Help_ModAt(i, mode, sizeof(mode), cvar, sizeof(cvar));
+		AssertEq("every listed mod has a credit", Help_ModCredit(mode, line, sizeof(line)), true);
+	}
 }
 
 void Test_ClassName()

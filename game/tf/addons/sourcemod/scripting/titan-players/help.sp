@@ -1,6 +1,7 @@
 // titan-players: the !help menu tree (legacy titan/help.sp): gems/exchange
 // info, rules, commands, settings, report, Titan Plus, stuck in spectate, fix
-// x10 stats, voting, rank help, clear ads, support, map rotation, FAQ.
+// x10 stats, about x10 / x1000 (the mod's credit, help_pure.sp; only where
+// that mod runs), voting, rank help, clear ads, support, map rotation, FAQ.
 // Entries owned by other plugins run their commands (sm_rules, sm_commands,
 // sm_fix, sm_ads, sm_plus, sm_quests, sm_challenges, sm_contracts). The
 // unreachable legacy submenus (Fun, Tasks, Web Links, Socials: their menu
@@ -49,6 +50,13 @@ void Help_Show(int client)
 	menu.AddItem("Titan Plus", "Titan Plus");
 	menu.AddItem("Stuck", "Stuck in Spectate");
 	menu.AddItem("Fix", "Fix x10 Stats");
+	char mode[HELP_MOD_LEN];
+	if (Help_ActiveMod(mode, sizeof(mode)))
+	{
+		char label[32];
+		Format(label, sizeof(label), "About %s", mode);
+		menu.AddItem("Mod", label);
+	}
 	menu.AddItem("Voting", "Vote");
 	menu.AddItem("Rank", "Rank/XP");
 	menu.AddItem("Ads", "Clear Ads");
@@ -57,6 +65,23 @@ void Help_Show(int client)
 	menu.AddItem("FAQ", "FAQ");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+/** Mode tag ("x10" / "x1000") of the stat-multiplier mod running on this server. */
+static bool Help_ActiveMod(char[] mode, int maxlen)
+{
+	char cvarName[32];
+	for (int i = 0; i < Help_ModCount(); i++)
+	{
+		Help_ModAt(i, mode, maxlen, cvarName, sizeof(cvarName));
+		ConVar cv = FindConVar(cvarName);
+		if (cv != null && cv.BoolValue)
+		{
+			return true;
+		}
+	}
+	mode[0] = '\0';
+	return false;
 }
 
 public int Menu_Help(Menu menu, MenuAction action, int client, int item)
@@ -99,6 +124,16 @@ public int Menu_Help(Menu menu, MenuAction action, int client, int item)
 			else if (StrEqual(info, "Fix"))
 			{
 				FakeClientCommand(client, "sm_fix");
+				Help_Show(client);
+			}
+			else if (StrEqual(info, "Mod"))
+			{
+				char mode[HELP_MOD_LEN];
+				char line[HELP_CREDIT_LEN];
+				if (Help_ActiveMod(mode, sizeof(mode)) && Help_ModCredit(mode, line, sizeof(line)))
+				{
+					PrintToChat(client, "\x01%s%s", C_WHITE, line);
+				}
 				Help_Show(client);
 			}
 			else if (StrEqual(info, "Voting")) Help_ShowVoting(client);
