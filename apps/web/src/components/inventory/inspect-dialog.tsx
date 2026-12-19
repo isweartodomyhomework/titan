@@ -60,6 +60,7 @@ import {
 	PreviewToggle,
 } from "@/components/items/preview/preview-actions";
 import { fromItemDef } from "@/components/items/preview/preview-from";
+import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
@@ -261,6 +262,7 @@ function InspectBody({
 					{item.description}
 				</p>
 			) : null}
+			<SoundPackNote item={preview.item} />
 			<TypeExplanation text={item.typeExplanation} />
 			{actions ? <ChemistryInventoryLink item={item} /> : null}
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />

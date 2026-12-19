@@ -33,6 +33,7 @@ import {
 	PreviewToggle,
 } from "@/components/items/preview/preview-actions";
 import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SkeletonOf } from "@/components/site/skullet";
@@ -192,6 +193,7 @@ function ItemBody({
 					{item.description}
 				</p>
 			) : null}
+			<SoundPackNote item={preview.item} />
 			<TypeExplanation text={item.typeExplanation} />
 			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
 				<p className="text-muted-foreground text-xs">
