@@ -5,6 +5,8 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { readPulled } from "./gen-missions";
+
 const SUBTITLE = /^"[^"/]+"\s+"(?<text>[^"]+)"$/u;
 const BASE_LINE = /^#base\s+(?<base>\S+)/gmu;
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -40,6 +42,9 @@ const popfiles = readdirSync(join(GAME, "custom/mvm/population"))
 	.filter((name) => name.endsWith(".pop"))
 	.map((name) => name.slice(0, -".pop".length));
 const machineAttacks = rotation.filter((map) => map.startsWith("mvm_ma_"));
+// Machine Attacks maps out of play (missions-pulled.txt, #936): out of the rotation, files kept for a fix.
+const pulled = readPulled(read("custom/mvm/missions-pulled.txt"));
+const shelved = popfiles.filter((pop) => pulled.has(pop.toLowerCase()));
 // A SourcePawn function from its head to its closing brace.
 const body = (source: string, head: string) => {
 	const at = source.indexOf(head);
@@ -50,7 +55,8 @@ const body = (source: string, head: string) => {
 describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 	test("the stock MvM maps, then hamn's 21 Machine Attacks maps, each once", () => {
 		expect(rotation.slice(0, STOCK_MVM.length)).toEqual(STOCK_MVM);
-		expect(machineAttacks).toHaveLength(21);
+		expect([...machineAttacks, ...shelved]).toHaveLength(21);
+		expect(shelved).toEqual(["mvm_ma_ep12_3_v6"]);
 		for (const map of machineAttacks) {
 			expect(map).toMatch(NEW_VERSION);
 		}
@@ -77,11 +83,14 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 		expect(rotation.length - (places.at(-1) ?? 0)).toBeLessThan(40);
 	});
 
-	test("every Machine Attacks map has its popfile, every popfile a map", () => {
+	test("every Machine Attacks map has its popfile, every popfile a map or pulled", () => {
 		for (const map of machineAttacks) {
 			expect(popfiles).toContain(map);
+			expect(pulled.has(map.toLowerCase())).toBe(false);
 		}
-		expect(popfiles.toSorted()).toEqual(machineAttacks.toSorted());
+		expect(popfiles.toSorted()).toEqual(
+			[...machineAttacks, ...shelved].toSorted()
+		);
 	});
 
 	test("the popfiles need only stock bases (no custom upgrades file)", () => {
@@ -393,10 +402,18 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		);
 	});
 
+	test("titan-episodes plays the episode after this map when the asked one is out of play (#936)", () => {
+		const source = read("server/plugins/titan-episodes.sp");
+		expect(body(source, "void EpisodeEnded(")).toContain(
+			"if (skipped && !RotationMap(here, true, g_sEpisode, sizeof(g_sEpisode)))"
+		);
+		expect(source).toContain("EpisodeEnded(text[12], asked, here);");
+	});
+
 	test("every Machine Attacks map has readable subtitles that fit the plugin", () => {
 		const files = readdirSync(join(GAME, "custom/mvm/maps_translation"));
 		expect(files.sort()).toEqual(
-			machineAttacks.map((map) => `${map}.cfg`).sort()
+			[...machineAttacks, ...shelved].map((map) => `${map}.cfg`).sort()
 		);
 		for (const file of files) {
 			const [root, open, ...rest] = lines(

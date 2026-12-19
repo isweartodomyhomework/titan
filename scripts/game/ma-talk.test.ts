@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { readPulled } from "./gen-missions";
 import { kvBlock, kvString, parseKeyValues } from "./keyvalues";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
@@ -18,6 +19,8 @@ const machineAttacks = read("server/rotations/mvm.txt")
 	.split("\n")
 	.map((line) => line.split("//")[0].trim())
 	.filter((map) => map.startsWith("mvm_ma_"));
+// A map out of play (missions-pulled.txt, #936) keeps its file for a fixed map.
+const pulled = readPulled(read("custom/mvm/missions-pulled.txt"));
 const files = readdirSync(join(GAME, FOLDER)).filter((name) =>
 	name.endsWith(".cfg")
 );
@@ -56,7 +59,8 @@ describe("titan-matalk (#715)", () => {
 
 	test("every file is for a Machine Attacks map of the rotation, each edit complete", () => {
 		for (const file of files) {
-			expect(machineAttacks).toContain(file.slice(0, -".cfg".length));
+			const map = file.slice(0, -".cfg".length);
+			expect(machineAttacks.includes(map) || pulled.has(map), file).toBe(true);
 			const root = parseKeyValues(read(`${FOLDER}/${file}`));
 			expect(Object.keys(root)).toEqual(["ma_talk"]);
 			const edits = kvBlock(root, "ma_talk");

@@ -137,7 +137,7 @@ public MRESReturn OnAcceptInput(int entity, DHookReturn hReturn, DHookParam hPar
 	// The same episode: episode 14 asks for itself after a lost round. TF2 starts that round again.
 	if (g_hChange == null && !StrEqual(asked, here))
 	{
-		EpisodeEnded(text[12], asked);
+		EpisodeEnded(text[12], asked, here);
 	}
 	hReturn.Value = true;
 	return MRES_Supercede;
@@ -203,9 +203,12 @@ bool EpisodeOf(const char[] map, char[] id, int maxlen)
 	return false;
 }
 
-void EpisodeEnded(const char[] ask, const char[] asked)
+// An episode out of the rotation (missions-pulled.txt, titantf/titan#936: episode 12) gives the one
+// after this map, so episode 11 goes on to 12b1 instead of staying.
+void EpisodeEnded(const char[] ask, const char[] asked, const char[] here)
 {
-	if (!RotationMap(asked, false, g_sEpisode, sizeof(g_sEpisode)))
+	bool skipped = !RotationMap(asked, false, g_sEpisode, sizeof(g_sEpisode));
+	if (skipped && !RotationMap(here, true, g_sEpisode, sizeof(g_sEpisode)))
 	{
 		if (!StrEqual(ask, g_sUnknown))
 		{
@@ -214,7 +217,14 @@ void EpisodeEnded(const char[] ask, const char[] asked)
 		}
 		return;
 	}
-	LogMessage("the episode ended: the map asks for %s, the rotation has %s", ask, g_sEpisode);
+	if (skipped)
+	{
+		LogMessage("the episode ended: the map asks for %s, not in the rotation, so the next one: %s", ask, g_sEpisode);
+	}
+	else
+	{
+		LogMessage("the episode ended: the map asks for %s, the rotation has %s", ask, g_sEpisode);
+	}
 	g_iSeconds = 0;
 	g_hChange = CreateTimer(1.0, Timer_Change, _, TIMER_REPEAT);
 }
