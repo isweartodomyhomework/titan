@@ -122,90 +122,91 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 	priceCents: number,
 	wants: WantInput[] = []
 ) {
-	return yield* transaction((session) =>
-		Effect.gen(function* () {
-			const inv = yield* fromPromise(() =>
-				InventoryItemModel.findOne(
-					{ _id: toObjectId(inventoryItemId), userId: actor.userId },
-					null,
-					{ session }
-				).lean()
-			);
-			if (!inv) {
-				return yield* marketFail(
-					404,
-					"NOT_FOUND",
-					"That item is not in your inventory."
+	return yield* transaction(
+		(session) =>
+			Effect.gen(function* () {
+				const inv = yield* fromPromise(() =>
+					InventoryItemModel.findOne(
+						{ _id: toObjectId(inventoryItemId), userId: actor.userId },
+						null,
+						{ session }
+					).lean()
 				);
-			}
-			yield* transferAllowedEffect({ actor, kind: "market", session });
-			if (inv.favourite) {
-				return yield* marketFail(
-					409,
-					"FAVOURITE",
-					"Favourited items cannot be listed. Unfavourite it first."
+				if (!inv) {
+					return yield* marketFail(
+						404,
+						"NOT_FOUND",
+						"That item is not in your inventory."
+					);
+				}
+				yield* transferAllowedEffect({ actor, kind: "market", session });
+				if (inv.favourite) {
+					return yield* marketFail(
+						409,
+						"FAVOURITE",
+						"Favourited items cannot be listed. Unfavourite it first."
+					);
+				}
+				const def = yield* fromPromise(() =>
+					StoreItemModel.findById(inv.itemId, null, { session }).lean()
 				);
-			}
-			const def = yield* fromPromise(() =>
-				StoreItemModel.findById(inv.itemId, null, { session }).lean()
-			);
-			if (!def) {
-				return yield* marketFail(404, "NOT_FOUND", "Unknown item.");
-			}
-			// Earned and season Flair never reaches the Marketplace.
-			yield* trySync(() => assertMarketable(def), isMarketError);
-			const stored = yield* listingTerms(def, priceCents, wants, session);
-			// Every active listing uses a shelf of the seller's stall.
-			yield* assertShelfFreeEffect(actor, session);
-			// Conditional delete (through the item gateway, which records the
-			// listing in the item history): only succeeds once even under
-			// concurrent requests. The snapshot carries the copy's own data.
-			const listingId = new mongoose.Types.ObjectId();
-			const moved = yield* fromPromise(() =>
-				moveToMarket(
-					{ _id: inv._id, favourite: { $ne: true }, userId: actor.userId },
-					{ id: listingId, price: priceCents },
-					session
-				)
-			);
-			if (!moved) {
-				return yield* marketFail(
-					409,
-					"CONFLICT",
-					"That item is no longer available."
+				if (!def) {
+					return yield* marketFail(404, "NOT_FOUND", "Unknown item.");
+				}
+				// Earned and season Flair never reaches the Marketplace.
+				yield* trySync(() => assertMarketable(def), isMarketError);
+				const stored = yield* listingTerms(def, priceCents, wants, session);
+				// Every active listing uses a shelf of the seller's stall.
+				yield* assertShelfFreeEffect(actor, session);
+				// Conditional delete (through the item gateway, which records the
+				// listing in the item history): only succeeds once even under
+				// concurrent requests. The snapshot carries the copy's own data.
+				const listingId = new mongoose.Types.ObjectId();
+				const moved = yield* fromPromise(() =>
+					moveToMarket(
+						{ _id: inv._id, favourite: { $ne: true }, userId: actor.userId },
+						{ id: listingId, price: priceCents },
+						session
+					)
 				);
-			}
-			// Listed items leave the inventory: unequip the last copy.
-			yield* fromPromise(() =>
-				pruneLoadout(actor.userId, { itemIds: [moved.row.itemId], session })
-			);
-			yield* fromPromise(() =>
-				MarketListingModel.create(
-					[
-						{
-							_id: listingId,
-							...(stored ? { forItems: true, wants: stored } : {}),
-							itemId: def._id,
-							price: priceCents,
-							sellerId: actor.userId,
-							sellerSteamId: actor.steamId ?? undefined,
-							snapshot: moved.snapshot,
-						},
-					],
-					{ session }
-				)
-			);
-			const item = toItemView(def);
-			const asking = stored
-				? `${stored.reduce((sum, w) => sum + w.quantity, 0)} items${priceCents > 0 ? ` and ${dollars(priceCents)}` : ""}`
-				: dollars(priceCents);
-			return {
-				id: String(listingId),
-				item,
-				message: `${item.quality} ${item.name} was successfully listed on the Marketplace for ${asking}.`,
-				price: priceCents,
-			};
-		}),
+				if (!moved) {
+					return yield* marketFail(
+						409,
+						"CONFLICT",
+						"That item is no longer available."
+					);
+				}
+				// Listed items leave the inventory: unequip the last copy.
+				yield* fromPromise(() =>
+					pruneLoadout(actor.userId, { itemIds: [moved.row.itemId], session })
+				);
+				yield* fromPromise(() =>
+					MarketListingModel.create(
+						[
+							{
+								_id: listingId,
+								...(stored ? { forItems: true, wants: stored } : {}),
+								itemId: def._id,
+								price: priceCents,
+								sellerId: actor.userId,
+								sellerSteamId: actor.steamId ?? undefined,
+								snapshot: moved.snapshot,
+							},
+						],
+						{ session }
+					)
+				);
+				const item = toItemView(def);
+				const asking = stored
+					? `${stored.reduce((sum, w) => sum + w.quantity, 0)} items${priceCents > 0 ? ` and ${dollars(priceCents)}` : ""}`
+					: dollars(priceCents);
+				return {
+					id: String(listingId),
+					item,
+					message: `${item.quality} ${item.name} was successfully listed on the Marketplace for ${asking}.`,
+					price: priceCents,
+				};
+			}),
 		LISTING_TX
 	);
 }, afterWriteEffect);

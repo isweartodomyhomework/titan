@@ -305,8 +305,6 @@ const LEDGER_FIELDS = {
 	weapon: 1,
 } as const;
 
-
-
 function entryView(
 	d: LedgerLean,
 	profiles: Map<string, ProfileLean>,

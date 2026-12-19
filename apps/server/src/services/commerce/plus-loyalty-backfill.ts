@@ -23,9 +23,9 @@ import {
 
 import {
 	LEGACY_UNDATED_BEFORE,
+	type LoyaltyRecords,
 	loadLoyaltyRecords,
 	loyaltyMonths,
-	type LoyaltyRecords,
 } from "./plus-loyalty";
 
 type ObjectId = mongoose.Types.ObjectId;

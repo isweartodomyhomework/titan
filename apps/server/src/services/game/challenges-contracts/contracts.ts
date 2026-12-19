@@ -38,7 +38,6 @@ import type {
 import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
 import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
 import { checkAcceptGates } from "./contract-gates";
-import { authorFor } from "./guild-author";
 import {
 	type ContractInfo,
 	contractInfos,
@@ -50,6 +49,7 @@ import {
 	tasksOf,
 } from "./contract-info";
 import { takeOffer } from "./contract-offers";
+import { authorFor } from "./guild-author";
 import { filterOf } from "./law";
 import { turnInPlayerJob } from "./player-jobs";
 import { grantResolved } from "./rewards";

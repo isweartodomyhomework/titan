@@ -36,7 +36,8 @@ export type Id = mongoose.Types.ObjectId;
  * Stages built from shared expression constants lose their literal types
  * (`-1` widens to number), so they are cast like economy-snapshot.ts does.
  */
-export const pipeline = (stages: unknown[]) => stages as mongoose.PipelineStage[];
+export const pipeline = (stages: unknown[]) =>
+	stages as mongoose.PipelineStage[];
 
 /* ---------------------------------- legends --------------------------------- */
 
@@ -184,7 +185,10 @@ export async function profilesOf(
 	return new Map(rows.map((p) => [p.steamId, p]));
 }
 
-export const isOwn = (profile: ProfileLean | undefined, viewerId: string | null) =>
+export const isOwn = (
+	profile: ProfileLean | undefined,
+	viewerId: string | null
+) =>
 	Boolean(viewerId && profile?.userId && String(profile.userId) === viewerId);
 
 export const hidesProfile = (

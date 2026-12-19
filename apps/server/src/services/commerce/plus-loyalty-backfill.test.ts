@@ -18,8 +18,8 @@ import { LEGACY_UNDATED_BEFORE, plusLoyalty } from "./plus-loyalty";
 import {
 	backfillLoyaltyMonths,
 	estimateLegacyMonths,
-	planMonths,
 	POST_MATCH_MS,
+	planMonths,
 	tierOf,
 } from "./plus-loyalty-backfill";
 import { makeUser, type Oid, profileOf, setupTestDb } from "./test-helpers";
