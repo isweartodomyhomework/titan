@@ -8,6 +8,15 @@
 // titan-seasonal.
 
 static const char g_sServerTags[][] = { "titan", "24/7", "fast" };
+
+// Voice command spam (#958). TF2 now rate-limits voice commands
+// (tf_voice_command_suspension_mode 2: 5 commands, then one per 6 s) and keeps
+// tf_max_voice_speak_delay at 0.1 s or more, so the old "-2" did nothing.
+// Mode 0 turns the rate limit off and 0.1 s is the shortest delay the game
+// allows. The medic cry (titan-effects) and the "(Voice)" chat line
+// (titan-chat) keep their own cooldowns.
+#define VOICE_SUSPENSION_MODE 0
+#define VOICE_SPEAK_DELAY 0.1
 static const char g_sHostnameDecorations[][] = { "✦", "►", "◄" };
 
 ConVar g_cvFastDlDefault;
@@ -25,6 +34,61 @@ void Cvars_Init()
 	{
 		tags.AddChangeHook(Cvars_OnTagsChanged);
 	}
+	static const char voice[][] = { "tf_voice_command_suspension_mode", "tf_max_voice_speak_delay" };
+	for (int i = 0; i < sizeof(voice); i++)
+	{
+		ConVar cv = FindConVar(voice[i]);
+		if (cv == null)
+		{
+			LogError("Voice command spam: no %s in this TF2 build (#958)", voice[i]);
+			continue;
+		}
+		cv.AddChangeHook(Cvars_OnVoiceChanged);
+	}
+}
+
+static bool g_bApplyingVoice;
+
+/** Sets the voice spam cvars (#958); true when they already were. */
+static bool Cvars_ApplyVoice()
+{
+	bool already = true;
+	g_bApplyingVoice = true;
+	ConVar cv = FindConVar("tf_voice_command_suspension_mode");
+	if (cv != null && cv.IntValue != VOICE_SUSPENSION_MODE)
+	{
+		already = false;
+		cv.SetInt(VOICE_SUSPENSION_MODE, true, false);
+	}
+	cv = FindConVar("tf_max_voice_speak_delay");
+	if (cv != null && cv.FloatValue > VOICE_SPEAK_DELAY + 0.001)
+	{
+		already = false;
+		cv.SetFloat(VOICE_SPEAK_DELAY, true, false);
+	}
+	g_bApplyingVoice = false;
+	return already;
+}
+
+/** A config, plugin or game update changed a voice spam cvar: log it and set it back. */
+public void Cvars_OnVoiceChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	if (g_bApplyingVoice || Cvars_ApplyVoice())
+	{
+		return;
+	}
+	char name[64];
+	convar.GetName(name, sizeof(name));
+	LogMessage("Voice command spam: %s was changed from \"%s\" to \"%s\", set back (#958)", name, oldValue, newValue);
+}
+
+/** One line per map with the live values, the read-back proof of #958. */
+static void Cvars_LogVoice()
+{
+	ConVar mode = FindConVar("tf_voice_command_suspension_mode");
+	ConVar delay = FindConVar("tf_max_voice_speak_delay");
+	LogMessage("Voice command spam: tf_voice_command_suspension_mode %d, tf_max_voice_speak_delay %.2f",
+		mode != null ? mode.IntValue : -1, delay != null ? delay.FloatValue : -1.0);
 }
 
 static bool g_bCleaningTags;
@@ -280,7 +344,8 @@ void Cvars_OnConfigsExecuted()
 	Cvars_SetInt("tf_arena_use_queue", 0);
 	Cvars_SetInt("tf_avoidteammates_pushaway", Server_TypeContains("Deathrun") ? 0 : 1);
 	Cvars_SetInt("tf_bot_join_after_player", 1);
-	ServerCommand("sm_cvar tf_max_voice_speak_delay \"-2\"");
+	Cvars_ApplyVoice();
+	Cvars_LogVoice();
 	Cvars_SetInt("tf_spawn_glows_duration", 10, false);
 	Cvars_SetInt("tf_tournament_hide_domination_icons", 0, false);
 	Cvars_SetInt("tf_medieval_autorp", 0, false);
