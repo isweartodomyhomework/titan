@@ -122,7 +122,7 @@ const SIGNATURE_SP = new URL(
 /** The values of a SourcePawn array, by the array's name. */
 function spArray(source: string, name: string): string[] {
 	const match = source.match(
-		new RegExp(`${name}\\[\\]\\[?\\]? = \\{([^}]*)\\}`, "u")
+		new RegExp(`${name}\\[\\](?:\\[\\])?\\s*=\\s*\\{([^}]*)\\}`, "u")
 	);
 	if (!match?.[1]) {
 		throw new Error(`no array ${name}`);
