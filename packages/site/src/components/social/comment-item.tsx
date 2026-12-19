@@ -17,20 +17,18 @@ import {
 	ReplyIcon,
 	Trash2Icon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Prose } from "@/components/site/prose";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
-import {
-	ReportedNotice,
-	useReportedFold,
-} from "@/components/support/reported-fold";
+import { useReportedFold } from "@/components/support/reported-fold";
 import { api } from "@/lib/api-client";
 import { splitPictures } from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { AuthorLiked, PostAuthorBadge } from "./author-marks";
 import { useCommentGestures } from "./comment-gestures";
+import { FoldedRow, PendingRow } from "./comment-rows";
 import { isPendingComment } from "./comment-threads";
 import { errorToast } from "./feedback";
 import { HeldComment } from "./held-comment";
@@ -326,8 +324,8 @@ function PostedComment({
 		return (
 			<PendingRow
 				{...row}
-				author={comment.author}
-				message={comment.message}
+				authorLine={<AuthorLine author={comment.author} />}
+				message={<PendingMessage message={comment.message} />}
 				metaText={metaText}
 			/>
 		);
@@ -436,104 +434,6 @@ function PostedComment({
 					/>
 				</div>
 			</div>
-		</li>
-	);
-}
-
-interface RowParts {
-	avatar: ReactNode;
-	id: string;
-	nested: boolean;
-	page: boolean;
-	sheet: boolean;
-}
-
-/** A comment still posting (optimistic), dimmed. */
-function PendingRow({
-	author,
-	avatar,
-	id,
-	message,
-	metaText,
-	nested,
-	page,
-	sheet,
-}: RowParts & {
-	author: Parameters<typeof AuthorLine>[0]["author"];
-	message: Parameters<typeof PendingMessage>[0]["message"];
-	metaText: string;
-}) {
-	return (
-		<li
-			aria-busy="true"
-			className={cn(
-				"flex gap-3 py-2 opacity-60",
-				page && "px-4 py-3",
-				sheet && "px-4",
-				nested && "pl-0"
-			)}
-			data-comment=""
-			data-comment-id={id}
-		>
-			{avatar}
-			<div className="min-w-0 flex-1">
-				<div
-					className={cn(
-						"flex min-w-0 items-center gap-1.5 text-muted-foreground",
-						metaText
-					)}
-				>
-					<AuthorLine author={author} />
-					<span aria-hidden="true">·</span>
-					<span>Posting…</span>
-				</div>
-				<PendingMessage message={message} />
-			</div>
-		</li>
-	);
-}
-
-/** A reported comment folded until "Show anyway" (#201). */
-function FoldedRow({
-	avatar,
-	id,
-	nested,
-	onShow,
-	page,
-	reason,
-	sheet,
-	threaded,
-}: RowParts & {
-	onShow: () => void;
-	reason: Parameters<typeof ReportedNotice>[0]["reason"];
-	threaded: boolean;
-}) {
-	return (
-		<li
-			className={cn(
-				"flex scroll-mt-24 gap-3 py-2",
-				page && "px-4 py-3",
-				sheet && "px-4",
-				nested && "pl-0"
-			)}
-			data-comment=""
-			data-comment-id={id}
-			id={`comment-${id}`}
-		>
-			<div className="flex shrink-0 flex-col items-center">
-				{avatar}
-				{threaded ? (
-					<span
-						aria-hidden="true"
-						className="mt-1.5 w-0.5 flex-1 rounded-full bg-foreground/15"
-					/>
-				) : null}
-			</div>
-			<ReportedNotice
-				className="flex-1 self-start"
-				onShow={onShow}
-				reason={reason}
-			/>
 		</li>
 	);
 }

@@ -17,10 +17,7 @@ type FigureState = "asleep" | "awake" | "beaten" | "home" | "target";
  * Each of the seven's state in the hunt, matched by name; "home" without one.
  * The fight's target (the boss card's pick) is the one that steps forward.
  */
-function figureStates(
-	hunt: LegendsHunt | null,
-	nowMs: number
-): FigureState[] {
+function figureStates(hunt: LegendsHunt | null, nowMs: number): FigureState[] {
 	const target = hunt ? huntTargetSlot(hunt, nowMs) : null;
 	return SEVEN.map((legend) => {
 		const live = hunt?.legends.find(

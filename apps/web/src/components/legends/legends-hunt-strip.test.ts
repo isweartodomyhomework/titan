@@ -4,11 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
 
-import {
-	huntStripWords,
-	huntTargetSlot,
-	wakesIn,
-} from "./legends-hunt-strip";
+import { huntStripWords, huntTargetSlot, wakesIn } from "./legends-hunt-strip";
 
 const NOW = Date.parse("2026-12-18T06:00:00.000Z");
 const HOUR = 3_600_000;
