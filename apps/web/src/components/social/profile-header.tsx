@@ -29,8 +29,7 @@ import {
 	FollowButton,
 	FollowsYouBadge,
 } from "@/components/social/follow-button";
-import { MemberCardChip } from "@/components/social/member-card/member-card-chip";
-import { isNumbered } from "@/components/social/member-card/numbered";
+import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
 import type {
 	Presence,
 	PrivateProfile,
@@ -125,7 +124,7 @@ export function ProfileHeader({
 	guildLink,
 	streak = 0,
 }: {
-	/** The Titan 3 player card (#967); no chip until the player has a number. */
+	/** The Titan 3 player card (#967); "not numbered yet" until a number. */
 	card?: MemberCardResponse | null;
 	data: ProfileView | PrivateProfile;
 	/** Follower and following counts, null when they could not be loaded. */
@@ -259,9 +258,7 @@ export function ProfileHeader({
 						<Prose className="max-w-2xl" html={view.bio.html} />
 					) : null}
 					<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
-						{isNumbered(card) ? (
-							<MemberCardChip card={card} own={Boolean(view?.isOwner)} />
-						) : null}
+						<MemberCardBadge card={card} own={Boolean(view?.isOwner)} />
 						{view?.country ? (
 							<Meta
 								icon={

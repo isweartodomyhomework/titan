@@ -139,7 +139,7 @@ export const profileRoutes = new Hono<AppEnv>()
 			errors: [{ code: "NOT_FOUND", status: 404 }],
 			response: memberCardResponseSchema,
 			summary:
-				"A player's Titan 3 ID card: their number (order of first sign-in to titan.tf, never reused), finish (gold to #100, silver to #1000, steel after), name and role. The first sign-in date is null on a private profile.",
+				"A player's Titan 3 ID card: their number (order of first Titan 3 activity since the launch on 13 Dec 2026: a sign-in on the site or launcher, or a game on a Titan server; never reused), finish (gold to #100, silver to #1000, steel after), name and role. number is null until the player's first activity (not numbered yet). firstPlayedAt is null then and on a private profile.",
 			tags: ["social"],
 		}),
 		validate("param", steamIdParam),

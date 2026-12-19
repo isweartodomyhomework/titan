@@ -1,6 +1,6 @@
 import { expo } from "@better-auth/expo";
 import type { Database } from "@hype/db";
-import { assignMemberNumber } from "@hype/db/lib/member-numbers";
+import { recordTitan3Activity } from "@hype/db/lib/member-numbers";
 import { polar, portal, webhooks } from "@polar-sh/better-auth";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
@@ -386,6 +386,25 @@ export function createAuth(
 				},
 			},
 			session: {
+				create: {
+					// A sign-in on the site, in the launcher or in game: the
+					// player's first Titan 3 activity and number (#967). The
+					// core-member-numbers job numbers a player this misses. Staff
+					// viewing as a player (impersonation) is not their activity.
+					after: async (session) => {
+						if ((session as { impersonatedBy?: unknown }).impersonatedBy) {
+							return;
+						}
+						try {
+							await recordTitan3Activity(
+								String(session.userId),
+								session.createdAt
+							);
+						} catch (error) {
+							logError("recordTitan3Activity failed", error);
+						}
+					},
+				},
 				update: {
 					/**
 					 * A scoped (`game-motd`) session is never extended by Better Auth's
@@ -411,19 +430,6 @@ export function createAuth(
 							});
 						}
 						return Promise.resolve();
-					},
-				},
-			},
-			user: {
-				create: {
-					// The player's Titan 3 number (order of first sign-in, #967).
-					// The core-member-numbers job numbers a row this misses.
-					after: async (user) => {
-						try {
-							await assignMemberNumber(user.id);
-						} catch (error) {
-							logError("assignMemberNumber failed", error);
-						}
 					},
 				},
 			},

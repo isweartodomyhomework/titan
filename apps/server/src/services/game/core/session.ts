@@ -7,6 +7,7 @@ import {
 	ServerConnectModel,
 	ServerDisconnectModel,
 } from "@hype/db";
+import { recordTitan3Activity } from "@hype/db/lib/member-numbers";
 import { sessionEnd, sessionStart } from "@hype/game-contract";
 
 import { closePresence, openPresence } from "./presence";
@@ -94,6 +95,11 @@ export function registerSessions(): void {
 			],
 			{ session }
 		);
+		// A game on a Titan server: the player's first Titan 3 activity and
+		// number (#967), once this event is committed.
+		ctx.afterCommit(async () => {
+			await recordTitan3Activity(userId, ctx.occurredAt);
+		});
 		// A replayed start that a newer session already superseded must not
 		// overwrite the player's current status.
 		if (!open) {

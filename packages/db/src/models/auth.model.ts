@@ -29,14 +29,20 @@ const userSchema = new Schema(
 		email: { required: true, type: String, unique: true },
 		emailVerified: { default: false, required: true, type: Boolean },
 		image: { type: String },
-		/**
-		 * Titan 3 number: the order of the player's first sign-in (ours, not
-		 * Better Auth's). Set once by lib/member-numbers.ts, never changed.
-		 */
-		memberNumber: { type: Number },
 		name: { required: true, type: String },
 		role: { default: "user", type: String },
 		steamId: { type: String },
+		/**
+		 * First Titan 3 activity (ours, not Better Auth's): the earliest
+		 * sign-in on the site or launcher, or game on a Titan server, since the
+		 * launch. Unset until there is one (lib/member-numbers.ts).
+		 */
+		titan3FirstSeenAt: { type: Date },
+		/**
+		 * Titan 3 number: the order of `titan3FirstSeenAt`, from 1. Set once
+		 * by lib/member-numbers.ts, never changed or reused.
+		 */
+		titan3Number: { type: Number },
 		updatedAt: { default: Date.now, required: true, type: Date },
 	},
 	{ collection: "user" }
@@ -50,9 +56,9 @@ userSchema.index({ role: 1 });
 userSchema.index({ banned: 1 }, { partialFilterExpression: { banned: true } });
 // One player per Titan 3 number (lib/member-numbers.ts).
 userSchema.index(
-	{ memberNumber: 1 },
+	{ titan3Number: 1 },
 	{
-		partialFilterExpression: { memberNumber: { $type: "number" } },
+		partialFilterExpression: { titan3Number: { $type: "number" } },
 		unique: true,
 	}
 );

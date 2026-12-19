@@ -60,7 +60,7 @@ export * from "./market";
 export * from "./market-exchange";
 // Picture uploads to the media bucket (/api/media/uploads).
 export * from "./media-uploads";
-// Titan 3 numbers (user.memberNumber): the counter document.
+// Titan 3 numbers (user.titan3Number): the counter document.
 export * from "./member-numbers";
 export * from "./nav-layout";
 export * from "./news";

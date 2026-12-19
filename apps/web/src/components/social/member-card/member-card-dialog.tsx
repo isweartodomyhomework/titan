@@ -24,9 +24,10 @@ const day = new Intl.DateTimeFormat("en-GB", {
 });
 
 /**
- * The card held up over a blurred page: the card, "No. 42 of 1,234", the first
- * sign-in date (hidden on a private profile), Share on X and Copy link. Its
- * own chunk (member-card-chip.tsx loads it on the first open).
+ * The card held up over a blurred page: the card, "No. 42 of 1,234" (players
+ * numbered so far), the date of the first Titan 3 activity (hidden on a
+ * private profile), Share on X and Copy link. Its own chunk
+ * (member-card-chip.tsx loads it on the first open).
  */
 export function MemberCardDialog({
 	card,
@@ -61,9 +62,9 @@ export function MemberCardDialog({
 					<DialogTitle className="font-bold font-display text-xl tabular-nums">
 						{no} of {count.format(card.total)}
 					</DialogTitle>
-					{card.firstSignInAt ? (
+					{card.firstPlayedAt ? (
 						<p className="text-muted-foreground text-sm">
-							First signed in on {day.format(new Date(card.firstSignInAt))}
+							First played on {day.format(new Date(card.firstPlayedAt))}
 						</p>
 					) : null}
 				</div>

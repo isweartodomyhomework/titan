@@ -1,11 +1,14 @@
 "use client";
 
-import { padMemberNumber } from "@hype/contracts/member-card";
+import {
+	type MemberCardResponse,
+	padMemberNumber,
+} from "@hype/contracts/member-card";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
-import type { NumberedCard } from "./numbered";
+import { isNumbered, type NumberedCard } from "./numbered";
 
 // The card opens on a tap, so the dialog (card, tilt, share) is its own chunk,
 // loaded the first time it opens: the profile's first load stays as it was.
@@ -59,4 +62,42 @@ export function MemberCardChip({
 			) : null}
 		</>
 	);
+}
+
+/**
+ * A player with no Titan 3 activity since the launch: no number and no card
+ * yet. Their next sign-in or game on a Titan server gives them the next one.
+ */
+export function MemberCardPending({ own }: { own: boolean }) {
+	return (
+		<span
+			className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2 py-0.5 font-medium text-muted-foreground text-xs"
+			title={
+				own
+					? "Your Titan 3 number comes with your next sign-in or game on a Titan server"
+					: "No Titan 3 number yet: it comes with their next sign-in or game on a Titan server"
+			}
+		>
+			<span
+				aria-hidden="true"
+				className="mc-swatch opacity-40"
+				data-finish="steel"
+			/>
+			Titan 3: not numbered yet
+		</span>
+	);
+}
+
+/** The profile's Titan 3 badge: the card chip, or "not numbered yet". */
+export function MemberCardBadge({
+	card,
+	own,
+}: {
+	card: MemberCardResponse | null | undefined;
+	own: boolean;
+}) {
+	if (isNumbered(card)) {
+		return <MemberCardChip card={card} own={own} />;
+	}
+	return card ? <MemberCardPending own={own} /> : null;
 }

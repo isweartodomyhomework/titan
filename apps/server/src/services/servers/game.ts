@@ -15,6 +15,7 @@ import {
 	ServerNewsModel,
 	ServerPlaytimeModel,
 } from "@hype/db";
+import { recordTitan3Activity } from "@hype/db/lib/member-numbers";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
 import { applyLiveChange } from "./live-state/store";
@@ -127,6 +128,11 @@ export async function recordConnect(
 		steamId,
 		userId: users.get(steamId),
 	});
+	// A game on a Titan server: the player's first Titan 3 activity (#967).
+	const userId = users.get(steamId);
+	if (userId) {
+		await recordTitan3Activity(userId, now).catch(() => null);
+	}
 	// Presence (legacy: the plugin set user.status / serverip / lastplayed).
 	await ProfileModel.updateOne(
 		{ steamId },
