@@ -68,8 +68,8 @@ describe("flyout placement", () => {
 	});
 
 	test("the quiet look's rail opens it past its own edge", () => {
-		expect(
-			flyoutLeft({ pad: 16, quietRight: 208, railLeft: 0, rem: 16 })
-		).toBe(216);
+		expect(flyoutLeft({ pad: 16, quietRight: 208, railLeft: 0, rem: 16 })).toBe(
+			216
+		);
 	});
 });

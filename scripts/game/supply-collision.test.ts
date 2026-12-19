@@ -21,15 +21,25 @@ const physics = read("titan-supply/physics.sp");
 const define = (name: string) => {
 	const match = globals.match(new RegExp(`#define ${name} (-?[0-9.]+)`));
 	expect(match).not.toBeNull();
-	return Number(match![1]);
+	return Number(match?.[1]);
 };
 
-type Row = { slot: string; model: string; scale: number; mins: number[]; maxs: number[] };
+interface Row {
+	maxs: number[];
+	mins: number[];
+	model: string;
+	scale: number;
+	slot: string;
+}
 const NUM = "(-?[0-9.]+)";
 const ROW = new RegExp(
-	`Supply_Row\\((g_\\w+(?:\\[\\w+\\])?),\\s*"([^"]*)",\\s*"([^"]*)",\\s*${Array(6).fill(NUM).join(",\\s*")}\\);`,
+	`Supply_Row\\((g_\\w+(?:\\[\\w+\\])?),\\s*"([^"]*)",\\s*"([^"]*)",\\s*${new Array(6).fill(NUM).join(",\\s*")}\\);`,
 	"g"
 );
+const MODEL_PATH = /^models\/.+\.mdl$/;
+const OLD_OFFSETS = /g_flSupplyDropOffset|g_flFaucetOffset|MDLSIZE_VAULT/;
+const OWN_PHYSICS = /CreateEntityByName\("prop_(physics|dynamic)/;
+const CARRIER_SCALE = /DispatchKeyValue\(carrier, "modelscale"/;
 const rows: Row[] = [...globals.matchAll(ROW)].map((m) => ({
 	slot: m[1],
 	model: m[2],
@@ -43,7 +53,13 @@ const row = (slot: string) => {
 	return found[0];
 };
 
-const HOLIDAYS = ["HOLIDAY_NONE", "HOLIDAY_APRILFOOLS", "HOLIDAY_BIRTHDAY", "HOLIDAY_HALLOWEEN", "HOLIDAY_CHRISTMAS"];
+const HOLIDAYS = [
+	"HOLIDAY_NONE",
+	"HOLIDAY_APRILFOOLS",
+	"HOLIDAY_BIRTHDAY",
+	"HOLIDAY_HALLOWEEN",
+	"HOLIDAY_CHRISTMAS",
+];
 const FAUCETS = Array.from({ length: 8 }, (_, i) => `g_Faucet[${i}]`);
 const CARRIED = [
 	...HOLIDAYS.map((h) => `g_SupplyDrop[${h}]`),
@@ -60,16 +76,22 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 			row(`g_GemHoliday[${h}]`);
 		}
 		row("g_Vault");
-		for (const f of FAUCETS) row(f);
+		for (const f of FAUCETS) {
+			row(f);
+		}
 		expect(globals).toContain("Supply_Tables();");
 	});
 
 	test("rows have a model, a positive scale and bounds with mins below maxs", () => {
 		for (const r of rows) {
 			expect(Number.isFinite(r.scale) && r.scale > 0).toBe(true);
-			if (r.slot === "g_GemHoliday[HOLIDAY_NONE]") continue; // plain gems: own model list and box
-			expect(r.model).toMatch(/^models\/.+\.mdl$/);
-			for (let k = 0; k < 3; k++) expect(r.mins[k]).toBeLessThan(r.maxs[k]);
+			if (r.slot === "g_GemHoliday[HOLIDAY_NONE]") {
+				continue; // plain gems: own model list and box
+			}
+			expect(r.model).toMatch(MODEL_PATH);
+			for (const k of [0, 1, 2]) {
+				expect(r.mins[k]).toBeLessThan(r.maxs[k]);
+			}
 		}
 	});
 
@@ -78,7 +100,7 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 		const height = define("SUPPLY_CARRIER_HEIGHT");
 		for (const slot of CARRIED) {
 			const r = row(slot);
-			for (let k = 0; k < 2; k++) {
+			for (const k of [0, 1]) {
 				expect(-r.mins[k] * r.scale).toBeGreaterThan(half);
 				expect(r.maxs[k] * r.scale).toBeGreaterThan(half);
 			}
@@ -87,20 +109,31 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 	});
 
 	test("no supply prop uses the old offsets or its own scaled physics", () => {
-		const supply = ["supplydrop.sp", "supplychest.sp", "vault.sp", "faucet.sp"].map((f) => read(`titan-supply/${f}`));
-		expect(globals).not.toMatch(/g_flSupplyDropOffset|g_flFaucetOffset|MDLSIZE_VAULT/);
+		const supply = [
+			"supplydrop.sp",
+			"supplychest.sp",
+			"vault.sp",
+			"faucet.sp",
+		].map((f) => read(`titan-supply/${f}`));
+		expect(globals).not.toMatch(OLD_OFFSETS);
 		for (const src of supply) {
 			expect(src).toContain("Supply_CreateCarrier(");
 			expect(src).toContain("Supply_CreateVisible(");
-			expect(src).not.toMatch(/CreateEntityByName\("prop_(physics|dynamic)/);
+			expect(src).not.toMatch(OWN_PHYSICS);
 		}
 	});
 
 	test("the visible prop gets the row's box and the carrier collides with the world only", () => {
-		expect(physics).toContain('DispatchKeyValue(carrier, "model", MDL_SUPPLY_CARRIER);');
-		expect(physics).not.toMatch(/DispatchKeyValue\(carrier, "modelscale"/);
-		expect(physics).toContain("SetEntityCollisionGroup(carrier, SUPPLY_COLLISION_DEBRIS);");
+		expect(physics).toContain(
+			'DispatchKeyValue(carrier, "model", MDL_SUPPLY_CARRIER);'
+		);
+		expect(physics).not.toMatch(CARRIER_SCALE);
+		expect(physics).toContain(
+			"SetEntityCollisionGroup(carrier, SUPPLY_COLLISION_DEBRIS);"
+		);
 		expect(physics).toContain("Supply_SetCollisionBox(visible, row);");
-		expect(physics).toContain('SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_OBB_YAW);');
+		expect(physics).toContain(
+			'SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_OBB_YAW);'
+		);
 	});
 });

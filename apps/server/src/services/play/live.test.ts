@@ -21,8 +21,8 @@ const legend = (over: Partial<Legend>): Legend => ({
 	beatenAt: null,
 	className: "medic",
 	finalBlow: null,
-	health: 1_000,
-	maxHealth: 5_000,
+	health: 1000,
+	maxHealth: 5000,
 	name: "Legend",
 	numeral: "I",
 	power: "",
@@ -155,8 +155,20 @@ describe("mePart", () => {
 			{
 				isLegend: false,
 				legends: [
-					{ bannerEarned: false, damage: 50, finalBlow: false, rank: 9, slot: 1 },
-					{ bannerEarned: true, damage: 1234, finalBlow: false, rank: 3, slot: 2 },
+					{
+						bannerEarned: false,
+						damage: 50,
+						finalBlow: false,
+						rank: 9,
+						slot: 1,
+					},
+					{
+						bannerEarned: true,
+						damage: 1234,
+						finalBlow: false,
+						rank: 3,
+						slot: 2,
+					},
 				],
 				slayer: false,
 			},

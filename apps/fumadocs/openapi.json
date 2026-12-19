@@ -128652,6 +128652,714 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/play/live": {
+			"get": {
+				"operationId": "get_api_play_live",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"goal": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"challengeName": {
+															"type": "string"
+														},
+														"completedAt": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
+														"expiresAt": {
+															"type": "string"
+														},
+														"goal": {
+															"type": "number"
+														},
+														"id": {
+															"type": "string"
+														},
+														"participants": {
+															"type": "number"
+														},
+														"percent": {
+															"type": "number"
+														},
+														"progress": {
+															"type": "number"
+														},
+														"reward": {
+															"type": "string"
+														},
+														"startedAt": {
+															"type": "string"
+														},
+														"status": {
+															"type": "string",
+															"enum": [
+																"active",
+																"completed"
+															]
+														},
+														"topContributors": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"points": {
+																		"type": "number"
+																	},
+																	"user": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"avatar": {
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"nameColor": {
+																						"type": "string"
+																					},
+																					"steamId": {
+																						"type": "string"
+																					},
+																					"userId": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"avatar",
+																					"name",
+																					"nameColor",
+																					"steamId",
+																					"userId"
+																				],
+																				"additionalProperties": false
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	}
+																},
+																"required": [
+																	"points",
+																	"user"
+																],
+																"additionalProperties": false
+															}
+														},
+														"week": {
+															"type": "number"
+														}
+													},
+													"required": [
+														"challengeName",
+														"completedAt",
+														"expiresAt",
+														"goal",
+														"id",
+														"participants",
+														"percent",
+														"progress",
+														"reward",
+														"startedAt",
+														"status",
+														"topContributors",
+														"week"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"legend": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"art": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
+														"beatenAt": {
+															"type": [
+																"string",
+																"null"
+															]
+														},
+														"className": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"enum": [
+																		"scout",
+																		"soldier",
+																		"pyro",
+																		"demoman",
+																		"heavy",
+																		"engineer",
+																		"medic",
+																		"sniper",
+																		"spy"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"fight": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"orders": {
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"type": "string",
+																						"enum": [
+																							"robot",
+																							"kill",
+																							"assist",
+																							"heal",
+																							"capture_point",
+																							"destroy_tank"
+																						]
+																					},
+																					"endsAt": {
+																						"type": "string"
+																					},
+																					"goal": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"label": {
+																						"type": "string"
+																					},
+																					"progress": {
+																						"type": "integer",
+																						"minimum": -9007199254740991,
+																						"maximum": 9007199254740991
+																					},
+																					"status": {
+																						"type": "string",
+																						"enum": [
+																							"open",
+																							"filled",
+																							"missed",
+																							"closed"
+																						]
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"endsAt",
+																					"goal",
+																					"label",
+																					"progress",
+																					"status"
+																				],
+																				"additionalProperties": false
+																			}
+																		},
+																		"phase": {
+																			"type": "string",
+																			"enum": [
+																				"armour",
+																				"weakPoint",
+																				"lastStand"
+																			]
+																		},
+																		"phaseLabel": {
+																			"type": "string"
+																		},
+																		"phaseText": {
+																			"type": "string"
+																		},
+																		"vote": {
+																			"type": "object",
+																			"properties": {
+																				"closesAt": {
+																					"type": "string"
+																				},
+																				"open": {
+																					"type": "boolean"
+																				},
+																				"options": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"id": {
+																								"type": "string",
+																								"enum": [
+																									"bounty",
+																									"rally"
+																								]
+																							},
+																							"label": {
+																								"type": "string"
+																							},
+																							"text": {
+																								"type": "string"
+																							},
+																							"votes": {
+																								"type": "integer",
+																								"minimum": -9007199254740991,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"id",
+																							"label",
+																							"text",
+																							"votes"
+																						],
+																						"additionalProperties": false
+																					}
+																				},
+																				"winner": {
+																					"anyOf": [
+																						{
+																							"type": "string",
+																							"enum": [
+																								"bounty",
+																								"rally"
+																							]
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				}
+																			},
+																			"required": [
+																				"closesAt",
+																				"open",
+																				"options",
+																				"winner"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"required": [
+																		"orders",
+																		"phase",
+																		"phaseLabel",
+																		"phaseText",
+																		"vote"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"finalBlow": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"name": {
+																			"type": "string"
+																		},
+																		"steamId": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"name",
+																		"steamId"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"health": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"maxHealth": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"name": {
+															"type": "string"
+														},
+														"numeral": {
+															"type": "string",
+															"enum": [
+																"I",
+																"II",
+																"III",
+																"IV",
+																"V",
+																"VI",
+																"VII"
+															]
+														},
+														"power": {
+															"type": "string"
+														},
+														"slot": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
+														},
+														"status": {
+															"type": "string",
+															"enum": [
+																"asleep",
+																"awake",
+																"beaten",
+																"escaped"
+															]
+														},
+														"team": {
+															"type": "string",
+															"enum": [
+																"red",
+																"blu"
+															]
+														},
+														"top": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"damage": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"rank": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"steamId": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"damage",
+																	"name",
+																	"rank",
+																	"steamId"
+																],
+																"additionalProperties": false
+															}
+														},
+														"wakesAt": {
+															"type": "string"
+														},
+														"weapons": {
+															"type": "array",
+															"items": {
+																"type": "string"
+															}
+														}
+													},
+													"required": [
+														"art",
+														"beatenAt",
+														"className",
+														"finalBlow",
+														"health",
+														"maxHealth",
+														"name",
+														"numeral",
+														"power",
+														"slot",
+														"status",
+														"team",
+														"top",
+														"wakesAt",
+														"weapons"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"next": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"name": {
+															"type": "string"
+														},
+														"numeral": {
+															"type": "string",
+															"enum": [
+																"I",
+																"II",
+																"III",
+																"IV",
+																"V",
+																"VI",
+																"VII"
+															]
+														},
+														"wakesAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"name",
+														"numeral",
+														"wakesAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"raid": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"day": {
+															"type": "string"
+														},
+														"endsAt": {
+															"type": "string"
+														},
+														"gamemode": {
+															"type": "string"
+														},
+														"id": {
+															"type": "string"
+														},
+														"multiplier": {
+															"type": "number"
+														},
+														"servers": {
+															"type": "number"
+														},
+														"startedAt": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"day",
+														"endsAt",
+														"gamemode",
+														"id",
+														"multiplier",
+														"servers",
+														"startedAt"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"goal",
+										"legend",
+										"next",
+										"raid"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"play"
+				],
+				"summary": "What runs now: the awake legend, today's daily raid and the community goal"
+			}
+		},
+		"/api/play/live/me": {
+			"get": {
+				"operationId": "get_api_play_live_me",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"goalPoints": {
+											"type": "number"
+										},
+										"goalRank": {
+											"type": [
+												"number",
+												"null"
+											]
+										},
+										"legendDamage": {
+											"type": "number"
+										},
+										"legendRank": {
+											"type": [
+												"number",
+												"null"
+											]
+										}
+									},
+									"required": [
+										"goalPoints",
+										"goalRank",
+										"legendDamage",
+										"legendRank"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`PROFILE_NOT_FOUND`",
+						"x-error-codes": [
+							"PROFILE_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"play"
+				],
+				"summary": "Your part in what runs now: damage on the awake legend, points in the goal",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/player-contracts": {
 			"get": {
 				"operationId": "get_api_player_contracts",

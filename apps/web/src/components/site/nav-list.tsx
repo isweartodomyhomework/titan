@@ -151,8 +151,7 @@ function Row({
 				inSection && "font-bold",
 				inSection && !rail && "bg-muted",
 				// The open row ends before the flyout's arrow.
-				flyout &&
-					"max-w-[13.25rem] [[data-quiet]_&]:max-w-[calc(100%-2.25rem)]"
+				flyout && "max-w-[13.25rem] [[data-quiet]_&]:max-w-[calc(100%-2.25rem)]"
 			)}
 			data-active={inSection || undefined}
 			href={item.href}

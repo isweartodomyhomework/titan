@@ -18,6 +18,7 @@
  * Kept free of zod (zod-free.test.ts): the site loads it in a client chunk.
  */
 import {
+	gameLineLength,
 	MERCHANT_EVENT_INFO,
 	MERCHANT_GAME_LINE_MAX,
 	MERCHANT_IDS,
@@ -29,7 +30,6 @@ import {
 	type Merchant,
 	type MerchantFile,
 	type MerchantId,
-	gameLineLength,
 	placeholdersOf,
 } from "./merchant-rules";
 import data from "./merchants.json";

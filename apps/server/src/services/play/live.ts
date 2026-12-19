@@ -18,10 +18,7 @@ import type {
 } from "@hype/contracts/play-live";
 import type { mongoose } from "@hype/db";
 
-import {
-	communityPartOf,
-	currentCommunityWeek,
-} from "../challenges/community";
+import { communityPartOf, currentCommunityWeek } from "../challenges/community";
 import { isFlagEnabled } from "../core/flags";
 import { currentRaid } from "../events/reports";
 import { daySlot } from "../events/schedule";

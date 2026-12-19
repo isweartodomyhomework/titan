@@ -302,10 +302,7 @@ export function legendTierOf(damage: number): LegendTier | null {
 }
 
 /** Share of the pool left, 0 to 100, to one decimal. */
-export function legendHealthPercent(
-	health: number,
-	maxHealth: number
-): number {
+export function legendHealthPercent(health: number, maxHealth: number): number {
 	if (maxHealth <= 0) {
 		return 0;
 	}

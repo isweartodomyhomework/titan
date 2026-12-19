@@ -41,24 +41,24 @@ export interface PlayLiveGoal extends CommunityWeek {
 
 /** `GET /api/play/live`. */
 export interface PlayLive {
+	goal: PlayLiveGoal | null;
 	/** The awake legend at the front of the hunt (shared health, phase). */
 	legend: Legend | null;
 	/** The legend after it and when it wakes; null when none waits. */
 	next: PlayLiveNext | null;
 	raid: PlayLiveRaid | null;
-	goal: PlayLiveGoal | null;
 }
 
 /** `GET /api/play/live/me`: the signed-in viewer's own part. */
 export interface PlayLiveMe {
-	/** Damage on the awake legend (0 without any, or with no legend awake). */
-	legendDamage: number;
-	/** Place on that legend's damage board, null without damage. */
-	legendRank: number | null;
 	/** Points in this week's community goal (0 without any). */
 	goalPoints: number;
 	/** Place among the goal's contributors, null at 0 points. */
 	goalRank: number | null;
+	/** Damage on the awake legend (0 without any, or with no legend awake). */
+	legendDamage: number;
+	/** Place on that legend's damage board, null without damage. */
+	legendRank: number | null;
 }
 
 // Response schemas for the OpenAPI docs (`describe({ response })`). Typed
