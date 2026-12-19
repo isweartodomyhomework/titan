@@ -13,6 +13,10 @@ const SCRIPTING = join(
 	"..",
 	"game/tf/addons/sourcemod/scripting"
 );
+// A shot on the box hands its damage to the visible prop, then stops there.
+const SHOT_DAMAGE_PASSED_ON =
+	/SDKHooks_TakeDamage\(visible, [^;]*, false\);\n\t}\n\treturn Plugin_Handled;/;
+
 const read = (rel: string) =>
 	readFileSync(join(SCRIPTING, rel), "utf8").replaceAll("\r\n", "\n");
 
@@ -174,9 +178,7 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 			"SetEntityCollisionGroup(box, SUPPLY_COLLISION_SHOTS);"
 		);
 		expect(physics).toContain("!(damagetype & DMG_BLAST)");
-		expect(physics).toMatch(
-			/SDKHooks_TakeDamage\(visible, [^;]*, false\);\n\t}\n\treturn Plugin_Handled;/
-		);
+		expect(physics).toMatch(SHOT_DAMAGE_PASSED_ON);
 		expect(util).toContain("Supply_ShotTarget(TR_GetEntityIndex(trace))");
 		expect(titan).toContain("Supply_ShotBoxDestroyed(entity);");
 	});
