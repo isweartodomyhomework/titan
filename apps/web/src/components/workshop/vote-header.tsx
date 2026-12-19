@@ -16,7 +16,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { formatCredits } from "@/lib/format";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
-import { StatChip } from "./shared";
+import { StatChip, VoteStatusBadge } from "./shared";
 import type { VoteDetail } from "./types";
 
 /**
@@ -40,6 +40,7 @@ export function VoteHeader({
 						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 							{vote.title}
 						</h1>
+						<VoteStatusBadge expired={detail.expired} result={vote.result} />
 						{vote.official ? <Badge variant="secondary">Featured</Badge> : null}
 						{vote.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
 					</div>

@@ -1,21 +1,23 @@
 import { Badge } from "@hype/ui/components/badge";
-import { cn } from "@hype/ui/lib/utils";
 import {
 	CheckIcon,
 	EyeIcon,
 	ListChecksIcon,
 	TicketIcon,
-	TrophyIcon,
 	VoteIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { StatusBadge } from "./shared";
+import { VoteStatusBadge } from "./shared";
 import type { VoteCard as VoteCardData } from "./types";
+import { placeBar, PlaceTrophy, podiumPlaces } from "./vote-podium";
 
-/** Monochrome segment shades (legacy cycled 15 bootstrap colours). */
+/**
+ * Segment shades off the podium (legacy cycled 15 bootstrap colours); the
+ * top three take gold, silver and bronze.
+ */
 const SHADES = [
 	"bg-foreground",
 	"bg-foreground/70",
@@ -32,12 +34,19 @@ export function Distribution({
 	if (segments.length === 0) {
 		return <p className="text-muted-foreground text-xs">No Votes Yet</p>;
 	}
+	// Percentages share one total, so equal counts rank equal here too.
+	const places = podiumPlaces(
+		segments.map((s) => ({ id: s.optionId, value: s.percentage }))
+	);
 	return (
 		<div className="space-y-1">
 			<div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
 				{segments.map((s, i) => (
 					<div
-						className={cn(SHADES[i % SHADES.length])}
+						className={placeBar(
+							places.get(s.optionId),
+							SHADES[i % SHADES.length] ?? "bg-foreground/20"
+						)}
 						key={s.optionId}
 						style={{ width: `${s.percentage}%` }}
 						title={`${s.text}: ${s.percentage}%`}
@@ -47,7 +56,7 @@ export function Distribution({
 			<div className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground text-xs">
 				{segments.map((s) => (
 					<span className="inline-flex items-center gap-1" key={s.optionId}>
-						{s.winner ? <TrophyIcon className="size-3" /> : null}
+						<PlaceTrophy className="size-3" place={places.get(s.optionId)} />
 						<span className="max-w-32 truncate">{s.text}</span>
 						<span className="font-mono">{s.percentage}%</span>
 					</span>
@@ -94,9 +103,7 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 							<ListChecksIcon />
 						</Badge>
 					) : null}
-					{vote.result === "pending" ? null : (
-						<StatusBadge result={vote.result} />
-					)}
+					<VoteStatusBadge expired={vote.expired} result={vote.result} />
 					{vote.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
 					{vote.tags.slice(0, 3).map((t) => (
 						<Badge key={t} variant="secondary">
@@ -126,7 +133,7 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 						{vote.endsAt ? (
 							<RelativeTime
 								date={vote.endsAt}
-								prefix={vote.expired ? "Expired" : "Ends"}
+								prefix={vote.expired ? "Ended" : "Ends"}
 							/>
 						) : (
 							<RelativeTime date={vote.createdAt} prefix="Asked" />

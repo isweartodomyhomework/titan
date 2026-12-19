@@ -51,6 +51,20 @@ export const STATUS_LABEL: Record<ReviewResult, string> = {
 	pending: "Pending",
 };
 
+/**
+ * The label players see: "pending" only means nobody reviewed the vote yet,
+ * so an open vote reads "In progress" and one whose time ran out "Ended".
+ */
+export const voteStatusLabel = (
+	result: ReviewResult,
+	expired: boolean
+): string => {
+	if (result !== "pending") {
+		return STATUS_LABEL[result];
+	}
+	return expired ? "Ended" : "In progress";
+};
+
 /* ---------------------------------- tally --------------------------------- */
 
 export interface OptionCount {

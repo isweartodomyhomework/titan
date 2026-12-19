@@ -26,7 +26,7 @@ import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 
-import { StatusBadge, TagList } from "./shared";
+import { TagList, VoteStatusBadge } from "./shared";
 import type { MyVote, MyVotesPage } from "./types";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -54,6 +54,10 @@ const SAMPLE_VOTES: MyVote[] = SAMPLE_TITLES.map((title, n) => ({
 	title,
 	views: 1200 + n * 37,
 }));
+
+/** The end date has passed (votes without one never end). */
+const hasEnded = (endsAt: string | null): boolean =>
+	endsAt !== null && Date.parse(endsAt) <= Date.now();
 
 /** "My Votes" table, newest first, with "Load more" (cursor pages). */
 export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
@@ -128,7 +132,10 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 											) : null}
 										</TableCell>
 										<TableCell>
-											<StatusBadge result={v.result} />
+											<VoteStatusBadge
+												expired={hasEnded(v.endsAt)}
+												result={v.result}
+											/>
 										</TableCell>
 										<TableCell className="text-muted-foreground">
 											{v.endsAt ? DATE_FORMAT.format(new Date(v.endsAt)) : "–"}

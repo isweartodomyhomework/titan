@@ -34,9 +34,9 @@ import {
 	isVotingOpen,
 	type OptionRef,
 	percentOf,
-	STATUS_LABEL,
 	summarizeTally,
 	type TallyRow,
+	voteStatusLabel,
 } from "./vote-rules";
 
 /** The Voting Board shows at most this many votes (most viewed first). */
@@ -174,6 +174,7 @@ export async function listVotes(actor: Actor | null, search?: string) {
 					.filter((d) => d.percentage > 0)
 			: null;
 		const result = (v.result ?? "pending") as ReviewResult;
+		const expired = isExpired(v, now);
 		return {
 			allowMultiple: Boolean(v.allowMultiple),
 			allowVotingTickets: Boolean(v.allowVotingTickets),
@@ -182,14 +183,14 @@ export async function listVotes(actor: Actor | null, search?: string) {
 			deleted: Boolean(v.deleted),
 			distribution,
 			endsAt: v.endsAt ?? null,
-			expired: isExpired(v, now),
+			expired,
 			id: key,
 			maxReward: v.maxReward ?? 0,
 			minReward: v.minReward ?? 0,
 			official: Boolean(v.official),
 			responded: didRespond,
 			result,
-			statusLabel: STATUS_LABEL[result],
+			statusLabel: voteStatusLabel(result, expired),
 			tags: v.tags ?? [],
 			title: v.title,
 			views: v.views ?? 0,

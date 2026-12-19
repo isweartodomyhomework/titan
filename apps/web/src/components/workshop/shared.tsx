@@ -92,6 +92,49 @@ export function StatusBadge({
 	);
 }
 
+/**
+ * A vote's state in words. "pending" only means nobody reviewed the vote yet,
+ * so an open vote reads "In progress" and one whose time ran out "Ended".
+ * The vote card, the vote page and My Votes all use this.
+ */
+export function voteStatusLabel(
+	result: ReviewResult,
+	expired: boolean
+): string {
+	if (result !== "pending") {
+		return (STATUS[result] ?? STATUS.pending).label;
+	}
+	return expired ? "Ended" : "In progress";
+}
+
+export function VoteStatusBadge({
+	result,
+	expired,
+}: {
+	result: ReviewResult;
+	expired: boolean;
+}) {
+	if (result !== "pending") {
+		return <StatusBadge result={result} />;
+	}
+	return (
+		<Badge
+			className={
+				expired ? "text-muted-foreground" : "border-foreground/30"
+			}
+			variant="outline"
+		>
+			{expired ? null : (
+				<span
+					aria-hidden
+					className="size-1.5 rounded-full bg-success motion-safe:animate-pulse"
+				/>
+			)}
+			{voteStatusLabel(result, expired)}
+		</Badge>
+	);
+}
+
 export function TagList({ tags }: { tags: string[] }) {
 	if (tags.length === 0) {
 		return null;

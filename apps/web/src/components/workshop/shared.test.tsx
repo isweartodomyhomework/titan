@@ -3,7 +3,12 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { ON_MEDIA_BADGE, StatusBadge } from "./shared";
+import {
+	ON_MEDIA_BADGE,
+	StatusBadge,
+	VoteStatusBadge,
+	voteStatusLabel,
+} from "./shared";
 
 describe("StatusBadge", () => {
 	test("over a thumbnail it gets a solid, readable surface", () => {
@@ -19,5 +24,25 @@ describe("StatusBadge", () => {
 		const html = renderToStaticMarkup(<StatusBadge result="accepted" />);
 		expect(html).not.toContain("bg-background/90");
 		expect(html).toContain("Accepted");
+	});
+});
+
+describe("vote status", () => {
+	test("open votes read In progress, ended ones Ended", () => {
+		expect(voteStatusLabel("pending", false)).toBe("In progress");
+		expect(voteStatusLabel("pending", true)).toBe("Ended");
+	});
+
+	test("a reviewed vote keeps its result", () => {
+		expect(voteStatusLabel("accepted", true)).toBe("Accepted");
+		expect(voteStatusLabel("closed_mod", false)).toBe("Closed by Mod");
+	});
+
+	test("the badge shows the same label", () => {
+		const html = renderToStaticMarkup(
+			<VoteStatusBadge expired={false} result="pending" />
+		);
+		expect(html).toContain("In progress");
+		expect(html).not.toContain("Pending");
 	});
 });

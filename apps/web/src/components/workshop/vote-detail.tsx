@@ -49,7 +49,7 @@ export function VoteDetailView({
 		<VotingForm detail={detail} onVoted={refresh} />
 	) : (
 		<Alert>
-			<AlertTitle>Vote {detail.expired ? "Expired" : "Closed"}</AlertTitle>
+			<AlertTitle>Vote {detail.expired ? "Ended" : "Closed"}</AlertTitle>
 			<AlertDescription>
 				{detail.expired && vote.endsAt ? (
 					<>
