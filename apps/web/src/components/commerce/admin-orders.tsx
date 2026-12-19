@@ -35,24 +35,18 @@ import { formatUtcDate, formatUtcDateTime } from "@/lib/utc";
 import { SAMPLE_ORDER_QUEUE, SAMPLE_USER_ORDERS } from "./commerce-sample";
 import { formatRefined, SCRAP_PER_REFINED } from "./format";
 import { OrderStatusBadge } from "./item-visuals";
-import type { ExchangeOrder, OrderStatus, OrderType } from "./types";
+import {
+	NoMatch,
+	OrderFilterBar,
+	QUEUE_CHOICES,
+	useOrderFilters,
+	userChoices,
+} from "./order-filter-bar";
+import { filterOrders } from "./order-filters";
+import type { ExchangeOrder, OrderStatus, OrderType, QueueRow } from "./types";
 import { toastError } from "./use-api-error";
 
-export interface QueueRow {
-	amount: number;
-	count: number;
-	date: string;
-	status: OrderStatus;
-	type: OrderType;
-	user: {
-		avatar: string;
-		gems: number;
-		id: string;
-		name: string;
-		steamId: string;
-		tradeUrl: string;
-	};
-}
+export type { QueueRow } from "./types";
 
 type Action = "deliver" | "fail" | "refund";
 
@@ -227,6 +221,7 @@ export function AdminOrdersQueue() {
 	const action = useOrderAction(() =>
 		queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY })
 	);
+	const { filter, setFilters } = useOrderFilters(false);
 	return (
 		<QueryView
 			data={data}
@@ -248,99 +243,118 @@ export function AdminOrdersQueue() {
 			onRetry={() => refetch()}
 			sample={SAMPLE_ORDER_QUEUE}
 		>
-			{(queue) => (
-				<div className="rounded-lg border">
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>Actions</TableHead>
-								<TableHead>Date</TableHead>
-								<TableHead>User</TableHead>
-								<TableHead>Type</TableHead>
-								<TableHead>Amount</TableHead>
-								<TableHead>Status</TableHead>
-								<TableHead>Trade offer</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{queue.items.map((r) => (
-								<TableRow key={`${r.user.id}-${r.type}`}>
-									<TableCell>
-										<div className="flex gap-1">
-											<ActionButtons
-												onAction={(a) =>
-													action.mutate({
-														action: a,
-														target: { type: r.type, userId: r.user.id },
-													})
-												}
-												pending={action.isPending}
-												status={r.status}
-												target={{ type: r.type, userId: r.user.id }}
-												type={r.type}
-											/>
-											<Button
-												aria-label="View user orders"
-												nativeButton={false}
-												render={
-													<Link
-														href={
-															`/admin/commerce/orders/${r.user.id}` as Route
+			{(queue) => {
+				const rows = filterOrders(queue.items, filter);
+				return (
+					<div className="space-y-3">
+						<OrderFilterBar
+							choices={QUEUE_CHOICES}
+							filter={filter}
+							onChange={setFilters}
+							search
+							shown={rows.length}
+							total={queue.items.length}
+						/>
+						<div className="rounded-lg border">
+							<Table>
+								<TableHeader>
+									<TableRow>
+										<TableHead>Actions</TableHead>
+										<TableHead>Date</TableHead>
+										<TableHead>User</TableHead>
+										<TableHead>Type</TableHead>
+										<TableHead>Amount</TableHead>
+										<TableHead>Status</TableHead>
+										<TableHead>Trade offer</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{rows.length === 0 ? <NoMatch colSpan={7} /> : null}
+									{rows.map((r) => (
+										<TableRow key={`${r.user.id}-${r.type}`}>
+											<TableCell>
+												<div className="flex gap-1">
+													<ActionButtons
+														onAction={(a) =>
+															action.mutate({
+																action: a,
+																target: { type: r.type, userId: r.user.id },
+															})
 														}
+														pending={action.isPending}
+														status={r.status}
+														target={{ type: r.type, userId: r.user.id }}
+														type={r.type}
 													/>
-												}
-												size="icon-sm"
-												variant="ghost"
-											>
-												<ShieldIcon />
-											</Button>
-										</div>
-									</TableCell>
-									<TableCell>{formatUtcDate(r.date)}</TableCell>
-									<TableCell>
-										<a
-											className="flex items-center gap-2 hover:underline"
-											href={`https://steamcommunity.com/profiles/${r.user.steamId}`}
-											rel="noopener noreferrer"
-											target="_blank"
-										>
-											<Avatar className="size-6">
-												<AvatarImage alt="" src={smallAvatar(r.user.avatar)} />
-												<ClassAvatarFallback seed={r.user.name} />
-											</Avatar>
-											<span className="max-w-40 truncate">{r.user.name}</span>
-										</a>
-									</TableCell>
-									<TableCell>{r.type}</TableCell>
-									<TableCell className="font-mono text-xs">
-										{amountLabel(r.type, r.amount)}
-										{r.count > 1 ? ` · ${r.count} orders` : ""}
-									</TableCell>
-									<TableCell>
-										<OrderStatusBadge status={r.status} />
-									</TableCell>
-									<TableCell>
-										{r.user.tradeUrl ? (
-											<a
-												className="text-xs underline"
-												href={r.user.tradeUrl}
-												rel="noopener noreferrer"
-												target="_blank"
-											>
-												Open
-											</a>
-										) : (
-											<span className="text-muted-foreground text-xs">
-												Missing
-											</span>
-										)}
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
-				</div>
-			)}
+													<Button
+														aria-label="View user orders"
+														nativeButton={false}
+														render={
+															<Link
+																href={
+																	`/admin/commerce/orders/${r.user.id}` as Route
+																}
+															/>
+														}
+														size="icon-sm"
+														variant="ghost"
+													>
+														<ShieldIcon />
+													</Button>
+												</div>
+											</TableCell>
+											<TableCell>{formatUtcDate(r.date)}</TableCell>
+											<TableCell>
+												<a
+													className="flex items-center gap-2 hover:underline"
+													href={`https://steamcommunity.com/profiles/${r.user.steamId}`}
+													rel="noopener noreferrer"
+													target="_blank"
+												>
+													<Avatar className="size-6">
+														<AvatarImage
+															alt=""
+															src={smallAvatar(r.user.avatar)}
+														/>
+														<ClassAvatarFallback seed={r.user.name} />
+													</Avatar>
+													<span className="max-w-40 truncate">
+														{r.user.name}
+													</span>
+												</a>
+											</TableCell>
+											<TableCell>{r.type}</TableCell>
+											<TableCell className="font-mono text-xs">
+												{amountLabel(r.type, r.amount)}
+												{r.count > 1 ? ` · ${r.count} orders` : ""}
+											</TableCell>
+											<TableCell>
+												<OrderStatusBadge status={r.status} />
+											</TableCell>
+											<TableCell>
+												{r.user.tradeUrl ? (
+													<a
+														className="text-xs underline"
+														href={r.user.tradeUrl}
+														rel="noopener noreferrer"
+														target="_blank"
+													>
+														Open
+													</a>
+												) : (
+													<span className="text-muted-foreground text-xs">
+														Missing
+													</span>
+												)}
+											</TableCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
+						</div>
+					</div>
+				);
+			}}
 		</QueryView>
 	);
 }
@@ -359,6 +373,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 	const action = useOrderAction(() =>
 		queryClient.invalidateQueries({ queryKey: key })
 	);
+	const { filter, setFilters } = useOrderFilters(true);
 	return (
 		<QueryView
 			data={data}
@@ -369,89 +384,104 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 			onRetry={() => refetch()}
 			sample={SAMPLE_USER_ORDERS}
 		>
-			{(shown) => (
-				<div className="space-y-4">
-					<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
-						<Avatar className="size-10">
-							<AvatarImage alt="" src={avatarAt(shown.user.avatar, 40)} />
-							<ClassAvatarFallback seed={shown.user.name} />
-						</Avatar>
-						<div className="flex-1">
-							<p className="font-medium">{shown.user.name}</p>
-							<p className="font-mono text-muted-foreground text-xs">
-								{shown.user.steamId}
+			{(shown) => {
+				const rows = filterOrders(shown.orders, filter);
+				return (
+					<div className="space-y-4">
+						<div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+							<Avatar className="size-10">
+								<AvatarImage alt="" src={avatarAt(shown.user.avatar, 40)} />
+								<ClassAvatarFallback seed={shown.user.name} />
+							</Avatar>
+							<div className="flex-1">
+								<p className="font-medium">{shown.user.name}</p>
+								<p className="font-mono text-muted-foreground text-xs">
+									{shown.user.steamId}
+								</p>
+							</div>
+							<p className="font-mono text-sm">
+								<Num value={shown.user.gems} /> gems
 							</p>
+							{shown.user.tradeUrl ? (
+								<Button
+									nativeButton={false}
+									render={
+										<a
+											href={shown.user.tradeUrl}
+											rel="noopener noreferrer"
+											target="_blank"
+										/>
+									}
+									size="sm"
+									variant="outline"
+								>
+									Trade offer URL
+								</Button>
+							) : null}
 						</div>
-						<p className="font-mono text-sm">
-							<Num value={shown.user.gems} /> gems
-						</p>
-						{shown.user.tradeUrl ? (
-							<Button
-								nativeButton={false}
-								render={
-									<a
-										href={shown.user.tradeUrl}
-										rel="noopener noreferrer"
-										target="_blank"
-									/>
-								}
-								size="sm"
-								variant="outline"
-							>
-								Trade offer URL
-							</Button>
+						{shown.orders.length > 1 ? (
+							<OrderFilterBar
+								choices={userChoices(shown.orders)}
+								filter={filter}
+								onChange={setFilters}
+								shown={rows.length}
+								total={shown.orders.length}
+							/>
 						) : null}
-					</div>
-					<div className="rounded-lg border">
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>Date</TableHead>
-									<TableHead>Type</TableHead>
-									<TableHead>Amount</TableHead>
-									<TableHead>Status</TableHead>
-									<TableHead className="text-right">Actions</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{shown.orders.map((o) => (
-									<TableRow key={o.id}>
-										<TableCell>{formatUtcDateTime(o.date)}</TableCell>
-										<TableCell>{o.type}</TableCell>
-										<TableCell className="font-mono text-xs">
-											{amountLabel(o.type, o.amount)}
-										</TableCell>
-										<TableCell>
-											<OrderStatusBadge status={o.status} />
-										</TableCell>
-										<TableCell className="text-right">
-											{["pending", "failed"].includes(o.status) &&
-											["Withdraw Gems", "Buy Keys", "Buy Refined"].includes(
-												o.type
-											) ? (
-												<div className="flex justify-end">
-													<ActionButtons
-														onAction={(a) =>
-															action.mutate({
-																action: a,
-																target: { orderId: o.id },
-															})
-														}
-														pending={action.isPending}
-														status={o.status}
-														target={{ orderId: o.id }}
-														type={o.type}
-													/>
-												</div>
-											) : null}
-										</TableCell>
+						<div className="rounded-lg border">
+							<Table>
+								<TableHeader>
+									<TableRow>
+										<TableHead>Date</TableHead>
+										<TableHead>Type</TableHead>
+										<TableHead>Amount</TableHead>
+										<TableHead>Status</TableHead>
+										<TableHead className="text-right">Actions</TableHead>
 									</TableRow>
-								))}
-							</TableBody>
-						</Table>
+								</TableHeader>
+								<TableBody>
+									{rows.length === 0 && shown.orders.length > 0 ? (
+										<NoMatch colSpan={5} />
+									) : null}
+									{rows.map((o) => (
+										<TableRow key={o.id}>
+											<TableCell>{formatUtcDateTime(o.date)}</TableCell>
+											<TableCell>{o.type}</TableCell>
+											<TableCell className="font-mono text-xs">
+												{amountLabel(o.type, o.amount)}
+											</TableCell>
+											<TableCell>
+												<OrderStatusBadge status={o.status} />
+											</TableCell>
+											<TableCell className="text-right">
+												{["pending", "failed"].includes(o.status) &&
+												["Withdraw Gems", "Buy Keys", "Buy Refined"].includes(
+													o.type
+												) ? (
+													<div className="flex justify-end">
+														<ActionButtons
+															onAction={(a) =>
+																action.mutate({
+																	action: a,
+																	target: { orderId: o.id },
+																})
+															}
+															pending={action.isPending}
+															status={o.status}
+															target={{ orderId: o.id }}
+															type={o.type}
+														/>
+													</div>
+												) : null}
+											</TableCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</Table>
+						</div>
 					</div>
-				</div>
-			)}
+				);
+			}}
 		</QueryView>
 	);
 }

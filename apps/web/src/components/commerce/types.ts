@@ -178,6 +178,23 @@ export interface ExchangeOrder {
 	type: OrderType;
 }
 
+/** One row of the staff delivery queue: a player's open orders of one type. */
+export interface QueueRow {
+	amount: number;
+	count: number;
+	date: string;
+	status: OrderStatus;
+	type: OrderType;
+	user: {
+		avatar: string;
+		gems: number;
+		id: string;
+		name: string;
+		steamId: string;
+		tradeUrl: string;
+	};
+}
+
 export interface StockInfo {
 	key: { priceCents: number; quantity: number };
 	refined: { priceCents: number; quantity: number };
