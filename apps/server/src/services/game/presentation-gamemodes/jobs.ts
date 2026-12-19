@@ -1,17 +1,26 @@
 // Game domain: presentation-gamemodes — scheduled jobs (aggregated by apps/server/src/jobs/pkg-game.ts).
 import { defineJob, type Job } from "../../../jobs/types";
+import { payLegendTiers, runLegendFight } from "../../legends/fight";
 import { foldPendingLegends } from "../../legends/fold";
 import { settleLegends } from "../../legends/rewards";
 
 /**
  * `legends-fold` (every 10 min): folds legend pool deltas an interrupted
  * after-commit step left pending (services/legends/fold.ts). The fold runs
- * inline after each commit; this is the backstop.
+ * inline after each commit; this is the backstop. Then the community fight
+ * (services/legends/fight.ts): today's orders, their ticks, filled and missed
+ * orders, closed votes.
  */
 export const legendsFoldJob = defineJob({
 	name: "legends-fold",
-	async run() {
-		return await foldPendingLegends();
+	async run(ctx) {
+		const folded = await foldPendingLegends();
+		// The community fight (#775): orders and the vote, after the backstop.
+		const fight = await runLegendFight(new Date());
+		if (fight.filled + fight.missed + fight.votes > 0) {
+			ctx.log("legends fight", { ...fight });
+		}
+		return { ...folded, ...fight };
 	},
 	schedule: "*/10 * * * *",
 });
@@ -19,13 +28,18 @@ export const legendsFoldJob = defineJob({
 /**
  * `legends-settle` (hourly): pays the banners of a beaten legend the fold
  * could not pay, and the legends' own banners once their season ended
- * (services/legends/rewards.ts).
+ * (services/legends/rewards.ts), and the contributor tier XP of legends that
+ * fell or got away (services/legends/fight.ts).
  */
 export const legendsSettleJob = defineJob({
 	name: "legends-settle",
 	async run(ctx) {
-		const result = await settleLegends(new Date());
-		if (result.bosses + result.settled > 0) {
+		const now = new Date();
+		const result = {
+			...(await settleLegends(now)),
+			tiers: await payLegendTiers(now),
+		};
+		if (result.bosses + result.settled + result.tiers > 0) {
 			ctx.log("legends settled", { ...result });
 		}
 		return result;

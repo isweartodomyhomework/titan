@@ -6,6 +6,7 @@
 //   PATCH /admin/legends/:slot      root    change one legend (an unknown class, health)
 //   GET   /                         anyone  the hunt: seven cards (cached 10 s)
 //   GET   /me                       user    the viewer's damage, final blows and banners
+//   POST  /vote                     user    vote Bounty or Rally on an awake legend (24 h from its wake)
 //
 // The public routes sit behind the `legendsHunt` flag (off by default): they
 // 404 while it is off and are left out of /api/openapi.json. The admin routes
@@ -19,6 +20,7 @@ import {
 	legendsHuntSchema,
 	legendsMeSchema,
 	legendsRosterInputSchema,
+	legendVoteInputSchema,
 } from "@hype/contracts/legends-hunt";
 import { mongoose, ProfileModel } from "@hype/db";
 import { Hono } from "hono";
@@ -38,6 +40,7 @@ import {
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
+import { voteOnLegend } from "../services/legends/fight";
 import {
 	adminLegends,
 	publicHunt,
@@ -57,6 +60,11 @@ const ADMIN_ERRORS = [
 ];
 
 const meLimit = rateLimit({ key: "legends.me", max: 60, windowMs: 60_000 });
+const voteLimit = rateLimit({
+	key: "legends.vote",
+	max: 20,
+	windowMs: 60_000,
+});
 
 /** The signed-in viewer's SteamID64 and user id (404 without a profile). */
 async function viewerOf(c: AppContext) {
@@ -159,4 +167,26 @@ export const legendsRoutes = new Hono<AppEnv>()
 		requireUser,
 		meLimit,
 		async (c) => c.json(await viewerLegends(await viewerOf(c)))
+	)
+	.post(
+		"/vote",
+		describe({
+			errors: [
+				{ code: "PROFILE_NOT_FOUND", status: 404 },
+				{ code: "LEGENDS_NOT_FOUND", status: 404 },
+				{ code: "LEGENDS_VOTE_CLOSED", status: 409 },
+			],
+			response: legendsMeSchema,
+			summary:
+				"Vote Bounty or Rally on an awake legend (open 24 h from its wake)",
+			tags: TAGS,
+		}),
+		requireUser,
+		voteLimit,
+		validate("json", legendVoteInputSchema),
+		async (c) => {
+			const viewer = await viewerOf(c);
+			await voteOnLegend(viewer.userId, c.req.valid("json"));
+			return c.json(await viewerLegends(viewer));
+		}
 	);

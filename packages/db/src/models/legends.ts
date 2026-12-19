@@ -11,6 +11,12 @@
 //   conflict) and folded into the boss after commit, like the community week
 //   (apps/server/src/services/legends/fold.ts). A heal is a negative delta
 //   with no player.
+// - The community fight (#775, @hype/contracts/legends-fight): the boss keeps
+//   its phase (never going back) and the vote's modifier; LegendVote holds one
+//   vote per player and boss; LegendOrder one row per boss, order day and
+//   code, filled from LegendOrderTick rows (inserted by game events, folded by
+//   the `legends-fold` job like the deltas); LegendNews the lines the game
+//   plugin prints and the feeds post.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -70,7 +76,11 @@ const legendBossSchema = new Schema(
 		finalBlow: { default: null, type: legendFinalBlowSchema },
 		hunt: { ref: "LegendHunt", required: true, type: ObjectId },
 		maxHealth: { min: 1, required: true, type: Number },
+		/** The vote's winner once it closed (`bounty` | `rally`), else null. */
+		modifier: { default: null, type: String },
 		name: { required: true, type: String },
+		/** Phase reached (`armour` | `weakPoint` | `lastStand`); never goes back. */
+		phase: { default: "armour", type: String },
 		power: { default: "none", type: String },
 		powerText: { default: "", type: String },
 		robotHealth: { min: 1, required: true, type: Number },
@@ -79,6 +89,8 @@ const legendBossSchema = new Schema(
 		/** The legend's player (their own banner at the season end). */
 		steamId: { required: true, type: String },
 		team: { enum: ["red", "blu"], required: true, type: String },
+		/** Contributor tier XP went out (the boss fell or got away). */
+		tiersPaidAt: { type: Date },
 		wakesAt: { required: true, type: Date },
 		weapons: { default: [], type: [legendItemSchema] },
 	},
@@ -95,6 +107,9 @@ const legendDamageSchema = new Schema(
 		bossId: { ref: "LegendBoss", required: true, type: ObjectId },
 		damage: { default: 0, min: 0, type: Number },
 		steamId: { required: true, type: String },
+		/** Contributor tier paid (`bronze`..`australium`), set with `tierPaidAt`. */
+		tier: { default: null, type: String },
+		tierPaidAt: { type: Date },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
 	{ collection: "legends_damage", timestamps: true }
@@ -125,3 +140,72 @@ const legendDeltaSchema = new Schema(
 legendDeltaSchema.index({ bossId: 1, _id: 1 });
 
 export const LegendDeltaModel = defineModel("LegendDelta", legendDeltaSchema);
+
+const legendVoteSchema = new Schema(
+	{
+		bossId: { ref: "LegendBoss", required: true, type: ObjectId },
+		/** `bounty` | `rally` (@hype/contracts/legends-fight). */
+		choice: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "legends_votes", timestamps: true }
+);
+legendVoteSchema.index({ bossId: 1, userId: 1 }, { unique: true });
+legendVoteSchema.index({ bossId: 1, choice: 1 });
+
+export const LegendVoteModel = defineModel("LegendVote", legendVoteSchema);
+
+const legendOrderSchema = new Schema(
+	{
+		bossId: { ref: "LegendBoss", required: true, type: ObjectId },
+		/** `robot` or a play code (LEGEND_ORDER_CODES). */
+		code: { required: true, type: String },
+		/** Order day: whole days since the hunt's launch. */
+		day: { min: 0, required: true, type: Number },
+		/** End of the order's day. */
+		endsAt: { required: true, type: Date },
+		goal: { min: 1, required: true, type: Number },
+		progress: { default: 0, min: 0, type: Number },
+		/** When it was filled, missed or closed (and the bar changed). */
+		settledAt: { type: Date },
+		/** `open` | `filled` | `missed` | `closed`. */
+		status: { default: "open", type: String },
+	},
+	{ collection: "legends_orders", timestamps: true }
+);
+legendOrderSchema.index({ bossId: 1, code: 1, day: 1 }, { unique: true });
+legendOrderSchema.index({ endsAt: 1, status: 1 });
+
+export const LegendOrderModel = defineModel("LegendOrder", legendOrderSchema);
+
+const legendOrderTickSchema = new Schema(
+	{
+		amount: { min: 0, required: true, type: Number },
+		bossId: { ref: "LegendBoss", required: true, type: ObjectId },
+		code: { required: true, type: String },
+		day: { min: 0, required: true, type: Number },
+	},
+	{ collection: "legends_order_ticks", timestamps: false }
+);
+legendOrderTickSchema.index({ bossId: 1, day: 1 });
+
+export const LegendOrderTickModel = defineModel(
+	"LegendOrderTick",
+	legendOrderTickSchema
+);
+
+const legendNewsSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		/** One line per thing that happened (`<bossId>:phase:<phase>`...). */
+		key: { required: true, type: String },
+		/** Plain text for game chat, Discord and the site feed. */
+		text: { required: true, type: String },
+	},
+	{ collection: "legends_news", timestamps: false }
+);
+legendNewsSchema.index({ key: 1 }, { unique: true });
+// The plugin reads the last hours; older lines go.
+legendNewsSchema.index({ at: 1 }, { expireAfterSeconds: 3 * 86_400 });
+
+export const LegendNewsModel = defineModel("LegendNews", legendNewsSchema);

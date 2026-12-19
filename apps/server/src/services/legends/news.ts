@@ -1,0 +1,162 @@
+// News of Defeat the 7 Legends (#775): a phase change, an order filled or
+// missed, the vote's result and the final blow become one `LegendNews` line
+// (the game plugin prints the recent ones), a card in the Discord events
+// channel and, when it is worth a post, a post of the site's "Return of the
+// Legends" news bot in the feed. A line's key makes it once.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
+import {
+	LEGEND_NUMERALS,
+	LEGEND_PHASE_INFO,
+	type LegendPhase,
+} from "@hype/contracts/legends-hunt";
+import {
+	LegendNewsModel,
+	type mongoose,
+	NewsBotModel,
+	PostModel,
+} from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+
+import { loadProfileCards } from "../core/user-cards";
+import { cardMessage } from "../discord-feeds/card";
+import { postToFeed } from "../discord-feeds/post";
+import { discordText } from "../discord-feeds/text";
+import { logGameError } from "../game/core/log";
+
+type Id = mongoose.Types.ObjectId;
+
+/** The update page, where every line links. */
+export const LEGENDS_PAGE = "/return-of-the-legends";
+const BOT_SLUG = "return-of-the-legends";
+
+/** "Legend I · Jun" (the plugin's title). */
+export function legendTitle(boss: { name: string; slot: number }): string {
+	return `Legend ${LEGEND_NUMERALS[boss.slot - 1] ?? "I"} · ${boss.name}`;
+}
+
+/* ---------------------------------- news ---------------------------------- */
+
+let botId: Id | null = null;
+
+/** The site's "Return of the Legends" news bot (made once). */
+async function legendsBot(): Promise<Id> {
+	if (botId) {
+		return botId;
+	}
+	const bot = await NewsBotModel.findOneAndUpdate(
+		{ slug: BOT_SLUG },
+		{
+			$setOnInsert: {
+				about:
+					"Defeat the 7 Legends: phases, orders, the vote and final blows.",
+				name: "Return of the Legends",
+				siteUrl: "https://titan.tf",
+				slug: BOT_SLUG,
+			},
+		},
+		{ new: true, projection: { _id: 1 }, upsert: true }
+	).lean<{ _id: Id }>();
+	botId = bot?._id ?? null;
+	if (!botId) {
+		throw new Error("legends news bot missing");
+	}
+	return botId;
+}
+
+export interface LegendNewsLine {
+	/** Unique per thing that happened. */
+	key: string;
+	/** Also a post in the site's feed. */
+	site: boolean;
+	text: string;
+	title: string;
+}
+
+/**
+ * Store a news line once (the plugin prints it) and post it to Discord and,
+ * when `site`, the site's feed. False when the line was already there.
+ * Feeds never fail the caller.
+ */
+export async function postLegendNews(
+	line: LegendNewsLine,
+	now: Date = new Date()
+): Promise<boolean> {
+	try {
+		await LegendNewsModel.create({ at: now, key: line.key, text: line.text });
+	} catch (error) {
+		if (isDuplicateKeyError(error)) {
+			return false;
+		}
+		throw error;
+	}
+	try {
+		await postToFeed(
+			"events",
+			`legends:${line.key}`,
+			cardMessage({
+				author: "Return of the Legends",
+				description: discordText(line.text, 600),
+				timestamp: now,
+				title: discordText(line.title, 256),
+				url: LEGENDS_PAGE,
+			})
+		);
+	} catch (error) {
+		logGameError("[legends] discord news failed", error);
+	}
+	if (line.site) {
+		try {
+			await PostModel.create({
+				botId: await legendsBot(),
+				createdAt: now,
+				kind: "news",
+				payload: {
+					excerpt: line.text,
+					link: `https://titan.tf${LEGENDS_PAGE}`,
+					picture: null,
+					publishedAt: now.toISOString(),
+					title: line.title,
+				},
+				updatedAt: now,
+			});
+		} catch (error) {
+			logGameError("[legends] site news failed", error);
+		}
+	}
+	return true;
+}
+
+/** News of a phase reached (from the fold). */
+export async function announcePhase(
+	boss: { _id: Id; name: string; slot: number },
+	phase: LegendPhase
+): Promise<void> {
+	const info = LEGEND_PHASE_INFO[phase];
+	const title = `${legendTitle(boss)}: ${info.label}`;
+	await postLegendNews({
+		key: `${String(boss._id)}:phase:${phase}`,
+		site: true,
+		text: `${legendTitle(boss)} enters its ${info.label.toLowerCase()} phase. ${info.text}`,
+		title,
+	});
+}
+
+/** News of the final blow (from the fold). */
+export async function announceFinalBlow(
+	boss: { _id: Id; name: string; slot: number },
+	steamId: string | null
+): Promise<void> {
+	let who = "";
+	if (steamId) {
+		const cards = await loadProfileCards([steamId], { by: "steamId" });
+		who = plainPlayerName(cards.get(steamId)?.name) || "a player";
+	}
+	await postLegendNews({
+		key: `${String(boss._id)}:beaten`,
+		site: true,
+		text: who
+			? `${legendTitle(boss)} has fallen! Final blow: ${who}.`
+			: `${legendTitle(boss)} has fallen!`,
+		title: `${legendTitle(boss)} has fallen`,
+	});
+}

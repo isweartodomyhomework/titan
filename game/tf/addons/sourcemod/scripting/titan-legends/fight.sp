@@ -5,7 +5,34 @@
 // scored hits plus `remaining` of `legend.killed`. A lost wave with the
 // legend alive is `legend.wave.lost` (once per wave). Everything else a
 // player does (a Titan Law code of the damage table, on any server) is
-// `legend:do:<code>`: it hits the legend at the front (Fight_OnLaw).
+// `legend:do:<code>`: it hits the legend at the front (Fight_OnLaw). The HUD
+// shows the legend's phase and each player's own damage on this robot.
+
+/** The scored damage of `client` on the robot now on this server. */
+static void Fight_AddYours(int client, int credited)
+{
+	if (g_iBossDamageOf != g_iBossUserId)
+	{
+		for (int i = 0; i <= MaxClients; i++)
+		{
+			g_iBossDamage[i] = 0;
+		}
+		g_iBossDamageOf = g_iBossUserId;
+	}
+	if (client > 0 && client <= MaxClients)
+	{
+		g_iBossDamage[client] += credited;
+	}
+}
+
+/** A player who left takes their count with them (the slot is reused). */
+void Fight_ClearYours(int client)
+{
+	if (client > 0 && client <= MaxClients)
+	{
+		g_iBossDamage[client] = 0;
+	}
+}
 
 public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype,
 	int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
@@ -42,6 +69,10 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 		char key[48];
 		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss.id);
 		TitanAPI_AddCounter(attacker, key, credited);
+	}
+	if (credited > 0 && !IsFakeClient(attacker))
+	{
+		Fight_AddYours(attacker, credited);
 	}
 	Legends_Law(attacker, LAW_BOSS_DAMAGE, credited);
 	if (inflictor != attacker)
@@ -149,6 +180,7 @@ void Fight_Despawn(const char[] reason)
 
 void Fight_OnDisconnect(int client)
 {
+	Fight_ClearYours(client);
 	if (client == g_iBoss)
 	{
 		Spawn_Clear();
@@ -182,7 +214,7 @@ static void Fight_CloseWindow()
 	}
 }
 
-/** The robots won with the legend alive: it heals 2% of its pool (server side). */
+/** The robots won with the legend alive: it heals 2% of its pool, 4% in its last stand (server side). */
 static void Fight_WaveLost()
 {
 	if (g_bWaveLostSent || g_iBoss == 0 || !IsPlayerAlive(g_iBoss) || Legends_CountHumans() == 0)
@@ -200,7 +232,8 @@ static void Fight_WaveLost()
 	char title[128], color[8];
 	Legends_Title(g_Boss, title, sizeof(title));
 	Legends_TeamColor(g_Boss, color, sizeof(color));
-	PrintToChatAll("\x07%s%s\x01 won the wave and heals 2%% of its health.", color, title);
+	bool lastStand = StrEqual(g_Boss.phase, "lastStand");
+	PrintToChatAll("\x07%s%s\x01 won the wave and heals %d%% of its health.", color, title, lastStand ? 4 : 2);
 }
 
 public void Fight_OnWaveBegin(Event event, const char[] name, bool dontBroadcast)
@@ -244,11 +277,17 @@ void Fight_ShowHud()
 	{
 		return;
 	}
-	char title[128], robot[16], robotMax[16], pool[16];
+	char title[128], robot[16], robotMax[16], pool[16], phase[40], yours[16];
 	Legends_Title(g_Boss, title, sizeof(title));
 	Titan_FormatNumber(GetClientHealth(g_iBoss), robot, sizeof(robot));
 	Titan_FormatNumber(g_iBossRobotHealth, robotMax, sizeof(robotMax));
 	Titan_FormatNumber(g_Boss.health, pool, sizeof(pool));
+	phase[0] = '\0';
+	if (g_Boss.phaseLabel[0] != '\0')
+	{
+		FormatEx(phase, sizeof(phase), " · %s", g_Boss.phaseLabel);
+	}
+	bool fresh = g_iBossDamageOf == g_iBossUserId;
 	if (g_Boss.blu)
 	{
 		SetHudTextParams(-1.0, 0.12, 1.1, 153, 204, 255, 255, 0, 0.0, 0.0, 0.0);
@@ -261,7 +300,8 @@ void Fight_ShowHud()
 	{
 		if (Legends_IsHuman(client))
 		{
-			ShowSyncHudText(client, g_hHud, "%s\nRobot %s / %s HP · Legend %s HP left", title, robot, robotMax, pool);
+			Titan_FormatNumber(fresh ? g_iBossDamage[client] : 0, yours, sizeof(yours));
+			ShowSyncHudText(client, g_hHud, "%s%s\nRobot %s / %s HP · Legend %s HP left\nYour damage: %s", title, phase, robot, robotMax, pool, yours);
 		}
 	}
 }

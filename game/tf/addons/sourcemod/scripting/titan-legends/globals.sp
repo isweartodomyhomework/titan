@@ -11,6 +11,8 @@
 #define LEGENDS_MODEL_SCALE   1.75
 #define LEGENDS_TANK_SOUND    "mvm/mvm_tank_start.wav"
 #define LEGENDS_KILL_SOUND    "mvm/mvm_tank_explode.wav"
+/** News ids remembered so a line prints once (the API answers at most 20). */
+#define LEGENDS_NEWS_SEEN     32
 
 /** One awake legend from `GET /legends`. Text is sanitized remote text. */
 enum struct Legend
@@ -25,6 +27,9 @@ enum struct Legend
 	int robotHealth;
 	int health;
 	int maxHealth;
+	/** Phase of the fight (`armour`, `weakPoint`, `lastStand`) and its label. */
+	char phase[16];
+	char phaseLabel[24];
 	int weapons[LEGENDS_ITEMS_MAX];
 	int weaponCount;
 	int cosmetics[LEGENDS_ITEMS_MAX];
@@ -45,6 +50,11 @@ bool g_bAttrib;
 bool g_bEcon;
 Handle g_hSDKEquipWearable;
 Handle g_hHud;
+
+/* News lines of the API already printed (or there before this plugin loaded). */
+char g_sNewsSeen[LEGENDS_NEWS_SEEN][32];
+int g_iNewsSeenNext;
+bool g_bNewsPrimed;
 
 /* The legends of the last good poll. */
 Legend g_Legends[LEGENDS_MAX];
@@ -70,6 +80,9 @@ int g_iBossLastHealth;
 /** Robot health no scored hit took when the killing hit landed, -1 before. */
 int g_iBossFatalRemaining = -1;
 char g_sBossOriginalName[MAX_NAME_LENGTH];
+/** Each player's scored damage on the robot of g_iBossDamageOf (the HUD's "You"). */
+int g_iBossDamage[MAXPLAYERS + 1];
+int g_iBossDamageOf;
 int g_iBossNameTag = INVALID_ENT_REFERENCE;
 Handle g_hBossTick;
 int g_iBossTicks;

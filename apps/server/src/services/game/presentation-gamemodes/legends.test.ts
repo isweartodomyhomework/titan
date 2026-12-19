@@ -1,7 +1,9 @@
 // Defeat the 7 Legends as a community boss fight: everything players do on
 // any server (`legend:do:<code>` counters) and every finished contract hits
 // the legend at the front, at the rate of the shared damage table
-// (@hype/contracts/legends-damage), doubled on its weak point. The plugin's
+// (@hype/contracts/legends-damage), doubled on its weak point, then by the
+// legend's phase and vote modifier (@hype/contracts/legends-fight). A robot
+// kill takes its chunk of the bar, and play ticks today's orders. The plugin's
 // list of codes matches the table.
 //
 // Run: bun test src/services/game/presentation-gamemodes/legends.test.ts
@@ -18,6 +20,7 @@ import { join as joinPath } from "node:path";
 import {
 	LEGEND_DAMAGE_RULES,
 	LEGEND_WEAK_POINT_BASE,
+	legendOrderCodes,
 } from "@hype/contracts/legends-hunt";
 import {
 	ContractModel,
@@ -31,6 +34,7 @@ import {
 	LegendDamageModel,
 	LegendDeltaModel,
 	LegendHuntModel,
+	LegendOrderTickModel,
 	type mongoose,
 } from "@hype/db";
 
@@ -64,6 +68,7 @@ beforeAll(async () => {
 		"LegendDamage",
 		"LegendDelta",
 		"LegendHunt",
+		"LegendOrderTick",
 	]);
 }, 120_000);
 
@@ -148,15 +153,50 @@ describe("legend:do:<code>", () => {
 			"legend:do:kill": 4,
 			"legend:do:taunt_kill": 9,
 		});
-		// kill 4×25 + capture 200 + 2 buildings ×50 ×2 (the engineer's weak
-		// point) + heal 45/20 → 2; boss_damage, a weak point of another class
-		// (ignite) and unknown codes deal nothing.
-		const expected = 100 + 200 + 200 + 2;
+		// In the armour phase: kill 4×25 ×0.8 + capture 200 ×0.8 + 2 buildings
+		// ×50 ×2 (the engineer's weak point, no armour) + heal 45/20 → 2 ×0.8;
+		// boss_damage, a weak point of another class (ignite) and unknown codes
+		// deal nothing.
+		const expected = 80 + 160 + 200 + 1;
 		expect(await damageOn(front)).toEqual({
 			player: expected,
 			pool: expected,
 		});
 		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
+	});
+
+	test("the weak point phase triples the weak point, Rally adds a quarter", async () => {
+		await setHunt(true);
+		const { front } = await seedHunt();
+		await LegendBossModel.updateOne(
+			{ _id: front },
+			{ $set: { modifier: "rally", phase: "weakPoint" } }
+		);
+		await join(A);
+		await play({ "legend:do:destroy_building": 2, "legend:do:kill": 4 });
+		// kill 100 ×1.25 + buildings 100 ×2 ×1.5 ×1.25
+		expect(await damageOn(front)).toEqual({ player: 500, pool: 500 });
+	});
+
+	test("play ticks what today's orders ask for", async () => {
+		await setHunt(true);
+		const { front } = await seedHunt();
+		await join(A);
+		await play({
+			"legend:do:assist": 2,
+			"legend:do:capture_point": 1,
+			"legend:do:destroy_tank": 1,
+			"legend:do:heal": 300,
+			"legend:do:kill": 3,
+		});
+		const ticks = await LegendOrderTickModel.find({ bossId: front }).lean();
+		// The day of the event (the launch was a day ago, to the second).
+		const day = ticks[0]?.day ?? -1;
+		const codes = legendOrderCodes(String(front), day);
+		expect(ticks.map((t) => t.code).sort()).toEqual(
+			codes.filter((c) => c !== "robot").sort()
+		);
+		expect(ticks.every((t) => t.day === day)).toBe(true);
 	});
 
 	test("the next legend takes the hits once the front one is beaten", async () => {
@@ -168,7 +208,7 @@ describe("legend:do:<code>", () => {
 		);
 		await join(A);
 		await play({ "legend:do:destroy_tank": 1 });
-		expect(await damageOn(second)).toEqual({ player: 500, pool: 500 });
+		expect(await damageOn(second)).toEqual({ player: 400, pool: 400 });
 	});
 
 	test("nothing counts while the hunt is off", async () => {
@@ -180,8 +220,31 @@ describe("legend:do:<code>", () => {
 	});
 });
 
+describe("legend.killed", () => {
+	test("the robot's health left and the kill chunk go to the killer", async () => {
+		await setHunt(true);
+		const { front } = await seedHunt();
+		await join(A);
+		sim.emit(
+			"legend.killed",
+			null,
+			{ killer: A, legendId: String(front), remaining: 5000 },
+			{ immediate: true }
+		);
+		await sim.flush();
+		// 5000 left + 0.2% of 1,000,000
+		expect(await damageOn(front)).toEqual({ player: 7000, pool: 7000 });
+		expect(
+			await LegendOrderTickModel.countDocuments({
+				bossId: front,
+				code: "robot",
+			})
+		).toBe(1);
+	});
+});
+
 describe("finish_contract", () => {
-	test("a finished contract hits the front legend for 1000", async () => {
+	test("a finished contract hits the front legend for 1000 (800 through armour)", async () => {
 		await setHunt(true);
 		const { front } = await seedHunt();
 		await join(A);
@@ -220,7 +283,7 @@ describe("finish_contract", () => {
 		expect((await ContractRunModel.findById(run?._id).lean())?.status).toBe(
 			"complete"
 		);
-		expect(await damageOn(front)).toEqual({ player: 1000, pool: 1000 });
+		expect(await damageOn(front)).toEqual({ player: 800, pool: 800 });
 	});
 });
 

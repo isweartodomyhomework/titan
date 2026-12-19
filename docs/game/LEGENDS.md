@@ -18,12 +18,45 @@ away. The roster is data loaded by an admin, never code (the repo is public).
 | Route | Who | What |
 |---|---|---|
 | `GET /api/legends` | anyone (flag) | each legend's card, health, final blow and top 10, cached 10 s |
-| `GET /api/legends/me` | user (flag) | the viewer's damage, final blows and banners |
+| `GET /api/legends/me` | user (flag) | the viewer's damage, tier, vote, final blows and banners |
+| `POST /api/legends/vote` | user (flag) | `{slot, choice: "bounty" \| "rally"}`: vote on an awake legend's modifier while its vote is open (409 `LEGENDS_VOTE_CLOSED`) |
 | `GET /api/legends/admin` | root | roster, health, plugin fields and the flag |
 | `PUT /api/legends/admin/roster` | root | load the seven (replace only before the first hit) |
 | `PATCH /api/legends/admin/legends/:slot` | root | change one legend (class, loadout and looks, health, wake time) |
 
 The admin routes answer while the flag is off, so a roster can be loaded and checked first.
+
+Each awake legend's card has `fight`: its `phase` (with `phaseLabel` and `phaseText`), today's
+`orders` (code, label, goal, progress, status, endsAt) and the `vote` (options with counts,
+`closesAt`, `open`, `winner`).
+
+## The community fight (#775, `@hype/contracts/legends-fight`)
+
+Like Renown's community goal, the whole community fights the legend at the front together.
+
+- **Phases**, by the bar left; a phase never goes back:
+  - Armour (from full): everything but the legend's weak point counts ×0.8.
+  - Weak point (below 60%): the weak point counts ×3 (×2 ×1.5).
+  - Last stand (below 25%): a lost wave heals 4% instead of 2%, a robot kill's chunk is ×2.
+- **Robot kill**: on top of the robot's health left, a kill takes 0.2% of the bar (×3 with
+  Bounty), credited to the killer.
+- **Orders**: three a day for the legend at the front, from the hunt's launch hour (12:00 UTC):
+  beat its robot 100 times, plus two drawn per legend and day from 10,000 kills, 5,000 assists,
+  2,000,000 healing, 500 point captures and 400 tanks (a normal day is about 11,600 kills, 5,500
+  assists, 2.26M healing, 600 captures, 490 tanks). A filled order takes 2% off the bar; a missed
+  one heals 1%. An order made more than 6 h into its day (the legend before fell), or whose
+  legend fell or whose season ended, closes without a heal. Play ticks `legends_order_ticks` in
+  the event transaction; the `legends-fold` job folds them into `legends_orders`.
+- **Vote**: for 24 h from its wake, every account may vote Bounty (robot kills ×3) or Rally
+  (all other play ×1.25) once per legend, changeable while open. Most votes win; a tie or no
+  votes is Rally. The winner holds for the rest of that legend's fight.
+- **Contributor tiers**: by damage on one legend, paid once per player when it falls or gets
+  away, as XP with a notification: Bronze 1,000 (250 XP), Silver 10,000 (750), Gold 50,000
+  (2,000), Australium 150,000 (5,000).
+- **News**: a phase reached, an order filled or missed, the vote's result and the final blow
+  are one `legends_news` line each (made once by key): a card in the Discord events feed, a post
+  of the "Return of the Legends" news bot in the site feed (not for a missed order), and a chat
+  line on every game server (`news` of `GET /legends`, the last 30 minutes).
 
 ## Game API (`presentation-gamemodes` domain)
 
@@ -33,15 +66,22 @@ The admin routes answer while the flag is off, so a roster can be loaded and che
   go into `legends_deltas` inside the event transaction and are folded into the boss after
   commit, like `community:<weekId>` (inserts never conflict). The hit that empties the pool is
   the final blow; later rows of a beaten legend are dropped.
-- `legend.wave.lost {legendId}`: the server lost a wave to the legend; it heals 2% of its pool.
-- `legend.killed {killer, legendId, remaining}`: the robot's health left comes off the pool,
-  credited to the killer (also counted as their damage).
+- Counter `legend:do:<code>`: everything else a player does on any server, at the rate of the
+  shared damage table, by phase and modifier, on the legend at the front; ticks its orders.
+- `legend.wave.lost {legendId}`: the server lost a wave to the legend; it heals 2% of its pool
+  (4% in its last stand).
+- `legend.killed {killer, legendId, remaining}`: the robot's health left and the kill chunk
+  come off the pool, credited to the killer (also counted as their damage); ticks the robot
+  order. At most 20 per server and minute.
+- `GET /legends` also answers each legend's `phase`, `phaseLabel` and `modifier`, and `news`:
+  the news lines of the last 30 minutes (`id`, `at`, `text`).
 
 ## Jobs
 
-- `legends-fold` (every 10 min): backstop for an after-commit fold that never ran.
-- `legends-settle` (hourly at :27): banners a fold could not pay, and at the season end each
-  legend player's own banner.
+- `legends-fold` (every 10 min): backstop for an after-commit fold that never ran; then the
+  fight: today's orders, folding order ticks, filling or missing orders, closing votes.
+- `legends-settle` (hourly at :27): banners a fold could not pay, contributor tier XP, and at
+  the season end each legend player's own banner.
 
 ## Rewards
 

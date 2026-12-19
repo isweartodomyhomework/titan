@@ -11,8 +11,15 @@
 // deals damage to the legend at the front (legends-damage.ts has the table).
 import { z } from "zod";
 
+import {
+	LEGEND_MODIFIERS,
+	LEGEND_TIER_IDS,
+	legendFightSchema,
+} from "./legends-fight";
+
 export * from "./flair-legends";
 export * from "./legends-damage";
+export * from "./legends-fight";
 
 /** Seven legends, always. */
 export const LEGEND_COUNT = 7;
@@ -169,6 +176,11 @@ export const legendSchema = z.object({
 	beatenAt: z.string().nullable(),
 	/** Main class, or null while it is not known. */
 	className: z.enum(LEGEND_CLASSES).nullable(),
+	/**
+	 * The community fight (phase, today's orders, the vote) while the legend
+	 * is awake; null otherwise. Optional for readers of an older API.
+	 */
+	fight: legendFightSchema.nullable().optional(),
 	/** Who landed the last hit, once beaten. */
 	finalBlow: legendPlayerSchema.nullable(),
 	/** Pool left (0 once beaten). */
@@ -210,6 +222,10 @@ export const legendYouSchema = z.object({
 	/** Rank on the legend's damage board, or null without damage. */
 	rank: z.number().int().nullable(),
 	slot: z.number().int(),
+	/** Contributor tier reached on this legend (XP paid when it falls or gets away). */
+	tier: z.enum(LEGEND_TIER_IDS).nullable().optional(),
+	/** The viewer's vote on this legend's modifier, or null. */
+	vote: z.enum(LEGEND_MODIFIERS).nullable().optional(),
 });
 
 /** `GET /api/legends/me`: the viewer's damage and rewards. */

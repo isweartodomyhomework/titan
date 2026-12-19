@@ -2,7 +2,10 @@
 // server: the robot servers spawn from it, every server reports play on the
 // front legend while it is not empty. The list is the legends awake now, empty
 // while the event is off; a legend whose pool is empty or that left the list
-// is despawned here and no longer spawned.
+// is despawned here and no longer spawned. The answer's `news` (a phase
+// reached, an order filled or missed, the vote's result, a final blow, #775)
+// is printed in chat once per line; lines already there when the plugin loads
+// are not.
 
 void Poll_Start()
 {
@@ -68,6 +71,58 @@ public void Poll_OnLegends(int httpStatus, JSON body, const char[] error, any da
 	g_iLegendCount = count;
 	g_fPolledAt = GetEngineTime();
 	Poll_CheckBoss();
+	Poll_ReadNews(root);
+}
+
+static bool Poll_NewsSeen(const char[] id)
+{
+	for (int i = 0; i < LEGENDS_NEWS_SEEN; i++)
+	{
+		if (StrEqual(g_sNewsSeen[i], id))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Print the news lines not printed yet (the first answer only marks them). */
+static void Poll_ReadNews(JSONObject root)
+{
+	if (!root.HasKey("news") || root.IsNull("news"))
+	{
+		return;
+	}
+	JSONArray list = view_as<JSONArray>(root.Get("news"));
+	if (list == null)
+	{
+		return;
+	}
+	char id[32], text[256];
+	for (int i = 0; i < list.Length; i++)
+	{
+		JSONObject row = view_as<JSONObject>(list.Get(i));
+		if (row == null)
+		{
+			continue;
+		}
+		Poll_String(row, "id", id, sizeof(id));
+		Poll_String(row, "text", text, sizeof(text));
+		delete row;
+		if (id[0] == '\0' || text[0] == '\0' || Poll_NewsSeen(id))
+		{
+			continue;
+		}
+		strcopy(g_sNewsSeen[g_iNewsSeenNext], sizeof(g_sNewsSeen[]), id);
+		g_iNewsSeenNext = (g_iNewsSeenNext + 1) % LEGENDS_NEWS_SEEN;
+		if (g_bNewsPrimed)
+		{
+			TitanAPI_SanitizeRemoteText(text, sizeof(text));
+			PrintToChatAll("\x07FFD700[Legends]\x01 %s", text);
+		}
+	}
+	delete list;
+	g_bNewsPrimed = true;
 }
 
 static int Poll_Int(JSONObject row, const char[] key)
@@ -188,6 +243,9 @@ static bool Poll_ReadLegend(JSONObject row, Legend legend)
 	legend.robotHealth = Poll_Int(row, "robotHealth");
 	legend.health = Poll_Int(row, "health");
 	legend.maxHealth = Poll_Int(row, "maxHealth");
+	Poll_String(row, "phase", legend.phase, sizeof(legend.phase));
+	Poll_String(row, "phaseLabel", legend.phaseLabel, sizeof(legend.phaseLabel));
+	TitanAPI_SanitizeRemoteText(legend.phaseLabel, sizeof(legend.phaseLabel));
 	legend.weaponCount = Poll_ReadItems(row, "weapons", legend.weapons, LEGENDS_ITEMS_MAX);
 	Poll_ReadCosmetics(row, legend);
 	return true;
@@ -261,4 +319,6 @@ static void Poll_CheckBoss()
 	}
 	g_Boss.health = g_Legends[index].health;
 	g_Boss.maxHealth = g_Legends[index].maxHealth;
+	strcopy(g_Boss.phase, sizeof(g_Boss.phase), g_Legends[index].phase);
+	strcopy(g_Boss.phaseLabel, sizeof(g_Boss.phaseLabel), g_Legends[index].phaseLabel);
 }

@@ -7,10 +7,21 @@
 // Exactly-once: a row is either pending or folded (same transaction). Folds
 // of one boss are coalesced per process; the `legends-fold` job is the
 // backstop for an after-commit step that never ran.
+//
+// The fold also moves the boss into its next phase (never back) when the bar
+// crosses a line (@hype/contracts/legends-fight), and posts the news of a new
+// phase and of the final blow after commit.
+import {
+	deeperLegendPhase,
+	type LegendPhase,
+	legendPhaseAt,
+	legendPhaseOf,
+} from "@hype/contracts/legends-hunt";
 import { LegendBossModel, LegendDeltaModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logGameError } from "../game/core/log";
+import { announceFinalBlow, announcePhase } from "./news";
 import { payBossBanners } from "./rewards";
 
 type Id = mongoose.Types.ObjectId;
@@ -80,6 +91,12 @@ export interface LegendFoldResult {
 	folded: number;
 }
 
+interface FoldNews {
+	boss: { _id: Id; name: string; slot: number };
+	finalBlow: string | null;
+	phase: LegendPhase | null;
+}
+
 /** Fold up to LEGEND_FOLD_BATCH pending rows of one boss. */
 export async function foldLegend(
 	bossId: Id | string
@@ -95,23 +112,46 @@ export async function foldLegend(
 			.session(session)
 			.lean<LegendFoldRow[]>();
 		if (rows.length === 0) {
-			return { beaten: false, folded: 0 };
+			return { beaten: false, folded: 0, news: null };
 		}
 		const boss = await LegendBossModel.findById(id, {
 			beatenAt: 1,
 			damage: 1,
 			maxHealth: 1,
+			name: 1,
+			phase: 1,
+			slot: 1,
 		})
 			.session(session)
-			.lean<LegendFoldStart & { _id: Id }>();
+			.lean<
+				LegendFoldStart & {
+					_id: Id;
+					name: string;
+					phase?: string;
+					slot: number;
+				}
+			>();
 		let beaten = false;
+		let news: FoldNews | null = null;
 		if (boss) {
 			const outcome = applyLegendRows(boss, rows);
 			const set: Record<string, unknown> = { damage: outcome.damage };
+			const was = legendPhaseOf(boss.phase);
+			const phase = deeperLegendPhase(
+				was,
+				legendPhaseAt(boss.maxHealth - outcome.damage, boss.maxHealth)
+			);
+			const lite = { _id: boss._id, name: boss.name, slot: boss.slot };
+			if (phase !== was && !boss.beatenAt) {
+				set.phase = phase;
+				news = { boss: lite, finalBlow: null, phase };
+			}
 			if (outcome.beaten) {
 				beaten = true;
 				set.beatenAt = outcome.beaten.at;
-				set.finalBlow = finalBlowOf(rows, outcome.beaten);
+				const blow = finalBlowOf(rows, outcome.beaten);
+				set.finalBlow = blow;
+				news = { boss: lite, finalBlow: blow?.steamId ?? "", phase: null };
 			}
 			await LegendBossModel.updateOne({ _id: id }, { $set: set }, { session });
 		}
@@ -119,7 +159,7 @@ export async function foldLegend(
 			{ _id: { $in: rows.map((r) => r._id) } },
 			{ session }
 		);
-		return { beaten, folded: rows.length };
+		return { beaten, folded: rows.length, news };
 	});
 	if (out.beaten) {
 		// A failed payout never blocks folding; the job pays what is left.
@@ -129,7 +169,20 @@ export async function foldLegend(
 			logGameError("[legends] banners after the final blow failed", error);
 		}
 	}
-	return out;
+	const { news } = out;
+	if (news) {
+		// News never blocks folding either (a line is made once by its key).
+		try {
+			if (news.finalBlow !== null) {
+				await announceFinalBlow(news.boss, news.finalBlow || null);
+			} else if (news.phase) {
+				await announcePhase(news.boss, news.phase);
+			}
+		} catch (error) {
+			logGameError("[legends] news after a fold failed", error);
+		}
+	}
+	return { beaten: out.beaten, folded: out.folded };
 }
 
 /** Fold every pending row of one boss (several transactions for a backlog). */

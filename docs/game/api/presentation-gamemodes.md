@@ -261,7 +261,7 @@ Result:
 
 ### `legend.killed`
 
-A server killed an awake legend's robot: the robot's health left at the kill (`remaining`, at most the legend's robot health) comes off the pool, credited to `killer` when the killer is present. Ignored for a legend that is not awake.
+A server killed an awake legend's robot: the robot's health left at the kill (`remaining`, at most the legend's robot health) plus the kill chunk (0.2% of the pool, doubled in the last stand, tripled with Bounty) comes off the pool, credited to `killer` when the killer is present; it counts toward the robot order of the day. Ignored for a legend that is not awake.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -317,7 +317,7 @@ Result:
 
 ### `legend.wave.lost`
 
-An MvM server lost a wave to an awake legend: the legend heals 2% of its pool (never above full). Ignored for a legend that is not awake.
+An MvM server lost a wave to an awake legend: the legend heals 2% of its pool (4% in its last stand; never above full). Ignored for a legend that is not awake.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -926,7 +926,7 @@ Result:
 
 | prefix | examples | owned id | cap | description |
 |---|---|---|---|---|
-| `legend` | `legend:65f1c0ffee0000000000abcd`, `legend:do:kill`, `legend:do:capture_point` | no | 90000/min + 90000, 32400000/day | `legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored. |
+| `legend` | `legend:65f1c0ffee0000000000abcd`, `legend:do:kill`, `legend:do:capture_point` | no | 90000/min + 90000, 32400000/day | `legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point, then by the legend's phase and vote modifier (@hype/contracts/legends-fight: armour takes a fifth off everything but the weak point, the weak point phase triples the weak point, Rally adds a quarter); it also counts toward the front legend's orders of the day. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored. |
 
 ## XP reasons
 

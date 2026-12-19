@@ -1,33 +1,55 @@
 // Reads of Defeat the 7 Legends: the public hunt (GET /api/legends), the
 // viewer's part (GET /api/legends/me), the admin view and what the game
 // plugin needs (GET /api/game/v1/legends). Health counts pending deltas too,
-// so a bar moves as soon as a hit is stored, before the fold runs.
+// so a bar moves as soon as a hit is stored, before the fold runs. An awake
+// legend carries its community fight (#775): phase, today's orders (with the
+// ticks not folded yet) and the vote.
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	LEGEND_COUNT,
 	LEGEND_CREST_BANNER_ID,
+	LEGEND_MODIFIER_INFO,
+	LEGEND_MODIFIERS,
 	LEGEND_NUMERALS,
+	LEGEND_ORDER_CODES,
+	LEGEND_ORDER_INFO,
+	LEGEND_ORDER_STATUSES,
+	LEGEND_PHASE_INFO,
 	LEGEND_TOP_COUNT,
 	type Legend,
 	type LegendClass,
+	type LegendFight,
+	type LegendOrder,
 	type LegendPower,
 	type LegendsAdmin,
 	type LegendsHunt,
 	type LegendsMe,
 	type LegendTeam,
 	legendBannerId,
+	legendModifierOf,
+	legendOrderCodes,
+	legendOrderDay,
+	legendOrderDayEnd,
+	legendPhaseOf,
 	legendStatusAt,
+	legendTierOf,
+	legendVoteClosesAt,
 } from "@hype/contracts/legends-hunt";
 import {
 	FlairUnlockModel,
 	LegendBossModel,
 	LegendDamageModel,
+	LegendNewsModel,
+	LegendOrderModel,
+	LegendOrderTickModel,
+	LegendVoteModel,
 	type mongoose,
 } from "@hype/db";
 import type { LegendsGameResponse } from "@hype/game-contract";
 
 import { isFlagEnabled } from "../core/flags";
 import { loadProfileCards } from "../core/user-cards";
+import { legendVoteCounts } from "./fight";
 import { pendingLegendDeltas } from "./fold";
 import { type HuntDoc, latestHunt } from "./roster";
 
@@ -50,7 +72,9 @@ export interface BossDoc {
 	damage: number;
 	finalBlow: { steamId: string; userId: Id | null } | null;
 	maxHealth: number;
+	modifier?: string | null;
 	name: string;
+	phase?: string;
 	power: string;
 	powerText: string;
 	robotHealth: number;
@@ -88,6 +112,130 @@ async function topOf(bossId: Id) {
 		.lean<{ damage: number; steamId: string }[]>();
 }
 
+/** Today's orders of some bosses, with the ticks not folded yet. */
+async function ordersOf(
+	bosses: readonly BossDoc[],
+	front: BossDoc | undefined,
+	hunt: HuntDoc,
+	now: Date
+): Promise<Map<string, LegendOrder[]>> {
+	const day = legendOrderDay(hunt.launchAt, now);
+	const ids = bosses.map((b) => b._id);
+	const [rows, ticks] = await Promise.all([
+		LegendOrderModel.find(
+			{ bossId: { $in: ids }, day },
+			{ bossId: 1, code: 1, endsAt: 1, goal: 1, progress: 1, status: 1 }
+		).lean<
+			{
+				bossId: Id;
+				code: string;
+				endsAt: Date;
+				goal: number;
+				progress: number;
+				status: string;
+			}[]
+		>(),
+		LegendOrderTickModel.aggregate<{
+			_id: { bossId: Id; code: string };
+			amount: number;
+		}>([
+			{ $match: { bossId: { $in: ids }, day } },
+			{
+				$group: {
+					_id: { bossId: "$bossId", code: "$code" },
+					amount: { $sum: "$amount" },
+				},
+			},
+		]),
+	]);
+	const pending = new Map(
+		ticks.map((t) => [`${String(t._id.bossId)}:${t._id.code}`, t.amount])
+	);
+	const out = new Map<string, LegendOrder[]>();
+	for (const row of rows) {
+		const code = LEGEND_ORDER_CODES.find((c) => c === row.code);
+		if (!code) {
+			continue;
+		}
+		const key = String(row.bossId);
+		const list = out.get(key) ?? [];
+		list.push({
+			code,
+			endsAt: row.endsAt.toISOString(),
+			goal: row.goal,
+			label: LEGEND_ORDER_INFO[code].label,
+			progress: Math.floor(
+				row.progress +
+					(row.status === "open" ? (pending.get(`${key}:${code}`) ?? 0) : 0)
+			),
+			status: LEGEND_ORDER_STATUSES.find((st) => st === row.status) ?? "open",
+		});
+		out.set(key, list);
+	}
+	// The front legend's orders before the job made them (at the turn of a day).
+	if (front && !out.has(String(front._id))) {
+		const key = String(front._id);
+		out.set(
+			key,
+			legendOrderCodes(key, day).map((code) => ({
+				code,
+				endsAt: legendOrderDayEnd(hunt.launchAt, day).toISOString(),
+				goal: LEGEND_ORDER_INFO[code].goal,
+				label: LEGEND_ORDER_INFO[code].label,
+				progress: Math.floor(pending.get(`${key}:${code}`) ?? 0),
+				status: "open" as const,
+			}))
+		);
+	}
+	for (const list of out.values()) {
+		list.sort(
+			(a, b) =>
+				LEGEND_ORDER_CODES.indexOf(a.code) - LEGEND_ORDER_CODES.indexOf(b.code)
+		);
+	}
+	return out;
+}
+
+/** The fight of each awake boss (phase, today's orders, the vote). */
+async function fightsOf(
+	bosses: readonly BossDoc[],
+	hunt: HuntDoc,
+	now: Date
+): Promise<Map<string, LegendFight>> {
+	const awake = bosses.filter(
+		(b) => legendStatusAt(b, hunt.endsAt, now) === "awake"
+	);
+	const [orders, votes] = await Promise.all([
+		ordersOf(awake, awake[0], hunt, now),
+		legendVoteCounts(awake.map((b) => b._id)),
+	]);
+	const out = new Map<string, LegendFight>();
+	for (const boss of awake) {
+		const key = String(boss._id);
+		const phase = legendPhaseOf(boss.phase);
+		const counts = votes.get(key) ?? { bounty: 0, rally: 0 };
+		const closesAt = legendVoteClosesAt(boss.wakesAt);
+		out.set(key, {
+			orders: orders.get(key) ?? [],
+			phase,
+			phaseLabel: LEGEND_PHASE_INFO[phase].label,
+			phaseText: LEGEND_PHASE_INFO[phase].text,
+			vote: {
+				closesAt: closesAt.toISOString(),
+				open: now < closesAt && legendModifierOf(boss.modifier) === null,
+				options: LEGEND_MODIFIERS.map((id) => ({
+					id,
+					label: LEGEND_MODIFIER_INFO[id].label,
+					text: LEGEND_MODIFIER_INFO[id].text,
+					votes: counts[id],
+				})),
+				winner: legendModifierOf(boss.modifier),
+			},
+		});
+	}
+	return out;
+}
+
 /** The hunt as the update page shows it, or null without a roster. */
 export async function publicHunt(
 	now: Date = new Date()
@@ -100,9 +248,10 @@ export async function publicHunt(
 	if (bosses.length !== LEGEND_COUNT) {
 		return null;
 	}
-	const [pending, tops] = await Promise.all([
+	const [pending, tops, fights] = await Promise.all([
 		pendingLegendDeltas(bosses.map((b) => b._id)),
 		Promise.all(bosses.map((b) => topOf(b._id))),
+		fightsOf(bosses, hunt, now),
 	]);
 	const names = await loadProfileCards(
 		[
@@ -119,6 +268,7 @@ export async function publicHunt(
 		art: boss.art,
 		beatenAt: boss.beatenAt?.toISOString() ?? null,
 		className: boss.className as LegendClass | null,
+		fight: fights.get(String(boss._id)) ?? null,
 		finalBlow: boss.finalBlow
 			? {
 					name: nameOf(boss.finalBlow.steamId),
@@ -168,7 +318,7 @@ export async function viewerLegends(viewer: {
 }): Promise<LegendsMe> {
 	const hunt = await latestHunt();
 	const bosses = hunt ? await bossesOf(hunt._id) : [];
-	const [rows, owned] = await Promise.all([
+	const [rows, owned, votes] = await Promise.all([
 		LegendDamageModel.find(
 			{ bossId: { $in: bosses.map((b) => b._id) }, userId: viewer.userId },
 			{ bossId: 1, damage: 1 }
@@ -185,8 +335,15 @@ export async function viewerLegends(viewer: {
 			},
 			{ itemId: 1 }
 		).lean<{ itemId: string }[]>(),
+		LegendVoteModel.find(
+			{ bossId: { $in: bosses.map((b) => b._id) }, userId: viewer.userId },
+			{ bossId: 1, choice: 1 }
+		).lean<{ bossId: Id; choice: string }[]>(),
 	]);
 	const damageOf = new Map(rows.map((r) => [String(r.bossId), r.damage]));
+	const voteOf = new Map(
+		votes.map((v) => [String(v.bossId), legendModifierOf(v.choice)])
+	);
 	const ownedIds = new Set(owned.map((o) => o.itemId));
 	const legends = await Promise.all(
 		bosses.map(async (boss) => {
@@ -197,6 +354,8 @@ export async function viewerLegends(viewer: {
 				finalBlow: boss.finalBlow?.steamId === viewer.steamId,
 				rank: damage > 0 ? await rankOf(boss._id, damage) : null,
 				slot: boss.slot,
+				tier: legendTierOf(damage)?.id ?? null,
+				vote: voteOf.get(String(boss._id)) ?? null,
 			};
 		})
 	);
@@ -241,12 +400,17 @@ export async function adminLegends(
 	};
 }
 
+/** News the plugin gets: the last 30 minutes, at most 20 lines. */
+const GAME_NEWS_MS = 30 * 60_000;
+const GAME_NEWS_MAX = 20;
+
 /** The legends awake now, for the game plugin (none while the flag is off). */
 export async function gameLegends(
 	now: Date = new Date()
 ): Promise<LegendsGameResponse> {
 	const out: LegendsGameResponse = {
 		legends: [],
+		news: [],
 		now: Math.floor(now.getTime() / 1000),
 	};
 	if (!(await isFlagEnabled("legendsHunt"))) {
@@ -259,15 +423,32 @@ export async function gameLegends(
 	const awake = (await bossesOf(hunt._id)).filter(
 		(b) => legendStatusAt(b, hunt.endsAt, now) === "awake"
 	);
-	const pending = await pendingLegendDeltas(awake.map((b) => b._id));
+	const [pending, news] = await Promise.all([
+		pendingLegendDeltas(awake.map((b) => b._id)),
+		LegendNewsModel.find(
+			{ at: { $gte: new Date(now.getTime() - GAME_NEWS_MS) } },
+			{ at: 1, key: 1, text: 1 }
+		)
+			.sort({ at: 1 })
+			.limit(GAME_NEWS_MAX)
+			.lean<{ at: Date; key: string; text: string }[]>(),
+	]);
+	out.news = news.map((n) => ({
+		at: Math.floor(n.at.getTime() / 1000),
+		id: n.key,
+		text: n.text,
+	}));
 	out.legends = awake.map((boss) => ({
 		className: boss.className,
 		cosmetics: boss.cosmetics,
 		health: healthOf(boss, pending.get(String(boss._id)) ?? 0),
 		id: String(boss._id),
 		maxHealth: boss.maxHealth,
+		modifier: legendModifierOf(boss.modifier),
 		name: boss.name,
 		numeral: numeralOf(boss.slot),
+		phase: legendPhaseOf(boss.phase),
+		phaseLabel: LEGEND_PHASE_INFO[legendPhaseOf(boss.phase)].label,
 		power: boss.power,
 		robotHealth: boss.robotHealth,
 		slot: boss.slot,

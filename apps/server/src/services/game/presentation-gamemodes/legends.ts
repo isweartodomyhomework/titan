@@ -15,19 +15,32 @@
 //   fight of the update page.
 // Everything is ignored while the `legendsHunt` flag is off, and for a legend
 // that is not awake at the time of the event.
+//
+// The community fight (#775, @hype/contracts/legends-fight): play counts by
+// the legend's phase and the vote's modifier, a robot kill takes a chunk of
+// the bar, and what today's orders ask for is ticked (`LegendOrderTick`,
+// folded by the `legends-fold` job).
 import {
 	LEGEND_CLASSES,
 	LEGEND_HEAL_SHARE,
 	LEGEND_WEAK_POINT_BASE,
 	type LegendClass,
-	legendDamageFor,
+	type LegendFightState,
 	legendDamageRule,
+	legendKillChunk,
+	legendModifierOf,
+	legendOrderCodes,
+	legendOrderDay,
+	legendPhaseOf,
+	legendPlayDamage,
+	legendWaveHeal,
 } from "@hype/contracts/legends-hunt";
 import {
 	LegendBossModel,
 	LegendDamageModel,
 	LegendDeltaModel,
 	LegendHuntModel,
+	LegendOrderTickModel,
 	ProfileModel,
 } from "@hype/db";
 
@@ -41,10 +54,52 @@ import type {
 } from "../core/registry";
 import type { ObjectId } from "../core/types";
 
+/** Boss fields every handler reads. */
+const BOSS_FIELDS = {
+	beatenAt: 1,
+	className: 1,
+	hunt: 1,
+	maxHealth: 1,
+	modifier: 1,
+	phase: 1,
+	robotHealth: 1,
+	wakesAt: 1,
+} as const;
+
+interface BossRow {
+	_id: ObjectId;
+	beatenAt: Date | null;
+	className: string | null;
+	hunt: ObjectId;
+	maxHealth: number;
+	modifier?: string | null;
+	phase?: string;
+	robotHealth: number;
+	wakesAt: Date;
+}
+
 interface AwakeBoss {
 	_id: ObjectId;
+	className: LegendClass | null;
+	fight: LegendFightState;
 	maxHealth: number;
+	/** Order day of the event (whole days since the hunt's launch). */
+	orderDay: number;
 	robotHealth: number;
+}
+
+function awake(boss: BossRow, launchAt: Date, at: Date): AwakeBoss {
+	return {
+		_id: boss._id,
+		className: LEGEND_CLASSES.find((c) => c === boss.className) ?? null,
+		fight: {
+			modifier: legendModifierOf(boss.modifier),
+			phase: legendPhaseOf(boss.phase),
+		},
+		maxHealth: boss.maxHealth,
+		orderDay: legendOrderDay(launchAt, at),
+		robotHealth: boss.robotHealth,
+	};
 }
 
 /** The boss when it is awake at the event's time, else null. */
@@ -55,22 +110,42 @@ async function awakeBoss(
 	if (!isObjectId(legendId)) {
 		return null;
 	}
-	const boss = await LegendBossModel.findById(
-		legendId,
-		{ beatenAt: 1, hunt: 1, maxHealth: 1, robotHealth: 1, wakesAt: 1 },
-		{ session: ctx.session }
-	).lean<
-		AwakeBoss & { beatenAt: Date | null; hunt: ObjectId; wakesAt: Date }
-	>();
+	const boss = await LegendBossModel.findById(legendId, BOSS_FIELDS, {
+		session: ctx.session,
+	}).lean<BossRow>();
 	if (!boss || boss.beatenAt || boss.wakesAt > ctx.occurredAt) {
 		return null;
 	}
 	const hunt = await LegendHuntModel.findById(
 		boss.hunt,
-		{ endsAt: 1 },
+		{ endsAt: 1, launchAt: 1 },
 		{ session: ctx.session }
-	).lean<{ endsAt: Date }>();
-	return hunt && hunt.endsAt > ctx.occurredAt ? boss : null;
+	).lean<{ endsAt: Date; launchAt: Date }>();
+	return hunt && hunt.endsAt > ctx.occurredAt
+		? awake(boss, hunt.launchAt, ctx.occurredAt)
+		: null;
+}
+
+/** Tick what today's orders of the boss ask for (folded by the job). */
+async function tickOrders(
+	ctx: EventCtx,
+	boss: AwakeBoss,
+	amounts: ReadonlyMap<string, number>
+): Promise<void> {
+	const wanted = new Set<string>(
+		legendOrderCodes(String(boss._id), boss.orderDay)
+	);
+	const ticks = [...amounts]
+		.filter(([code, amount]) => wanted.has(code) && amount > 0)
+		.map(([code, amount]) => ({
+			amount: Math.floor(amount),
+			bossId: boss._id,
+			code,
+			day: boss.orderDay,
+		}));
+	if (ticks.length > 0) {
+		await LegendOrderTickModel.insertMany(ticks, { session: ctx.session });
+	}
 }
 
 /** Add to a player's own damage on a boss (the top 10 and the banner). */
@@ -111,38 +186,29 @@ async function addPoolDelta(
 	});
 }
 
-interface FrontBoss {
-	_id: ObjectId;
-	className: LegendClass | null;
-}
-
 /**
  * The legend at the front at the event's time: the awake one with the lowest
  * slot of the latest hunt (`frontLegend` of the page), or null.
  */
-async function frontBoss(ctx: EventCtx): Promise<FrontBoss | null> {
+async function frontBoss(ctx: EventCtx): Promise<AwakeBoss | null> {
 	const hunt = await LegendHuntModel.findOne(
 		{},
-		{ endsAt: 1 },
+		{ endsAt: 1, launchAt: 1 },
 		{ session: ctx.session }
 	)
 		.sort({ season: -1 })
-		.lean<{ _id: ObjectId; endsAt: Date }>();
+		.lean<{ _id: ObjectId; endsAt: Date; launchAt: Date }>();
 	if (!hunt || hunt.endsAt <= ctx.occurredAt) {
 		return null;
 	}
 	const boss = await LegendBossModel.findOne(
 		{ beatenAt: null, hunt: hunt._id, wakesAt: { $lte: ctx.occurredAt } },
-		{ className: 1 },
+		BOSS_FIELDS,
 		{ session: ctx.session }
 	)
 		.sort({ slot: 1 })
-		.lean<{ _id: ObjectId; className: string | null }>();
-	if (!boss) {
-		return null;
-	}
-	const known = LEGEND_CLASSES.find((c) => c === boss.className) ?? null;
-	return { _id: boss._id, className: known };
+		.lean<BossRow>();
+	return boss ? awake(boss, hunt.launchAt, ctx.occurredAt) : null;
 }
 
 /** A Law code the game may report as `legend:do:<code>` (not the robot hit). */
@@ -168,8 +234,9 @@ async function hitFront(
 	}
 	let damage = 0;
 	for (const [code, amount] of amounts) {
-		damage += legendDamageFor(code, amount, boss.className);
+		damage += legendPlayDamage(code, amount, boss.className, boss.fight);
 	}
+	await tickOrders(ctx, boss, amounts);
 	if (damage <= 0) {
 		return 0;
 	}
@@ -240,7 +307,7 @@ export async function applyLegendCounters(
 	return { ignored };
 }
 
-/** `legend.wave.lost`: the legend heals 2% of its pool. */
+/** `legend.wave.lost`: the legend heals 2% of its pool (4% in its last stand). */
 export async function applyLegendWaveLost(
 	ctx: EventCtx,
 	p: { legendId: string }
@@ -252,13 +319,21 @@ export async function applyLegendWaveLost(
 	if (!boss) {
 		return { healed: 0 };
 	}
-	const healed = Math.round(boss.maxHealth * LEGEND_HEAL_SHARE);
+	const healed = legendWaveHeal(
+		boss.maxHealth,
+		LEGEND_HEAL_SHARE,
+		boss.fight.phase
+	);
 	await addPoolDelta(ctx, boss._id, -healed, null);
 	ctx.audit({ legendId: p.legendId });
 	return { healed };
 }
 
-/** `legend.killed`: the robot's health left comes off the pool. */
+/**
+ * `legend.killed`: the robot's health left comes off the pool, and the kill
+ * chunk (0.2% of the bar, by phase and modifier), credited to the killer; it
+ * ticks the robot order.
+ */
 export async function applyLegendKilled(
 	ctx: EventCtx,
 	p: { killer: string | null; legendId: string; remaining: number }
@@ -270,7 +345,10 @@ export async function applyLegendKilled(
 	if (!boss) {
 		return { credited: 0 };
 	}
-	const credited = Math.max(0, Math.min(p.remaining, boss.robotHealth));
+	await tickOrders(ctx, boss, new Map([["robot", 1]]));
+	const credited =
+		Math.max(0, Math.min(p.remaining, boss.robotHealth)) +
+		legendKillChunk(boss.maxHealth, boss.fight);
 	if (credited === 0) {
 		return { credited };
 	}

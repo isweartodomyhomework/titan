@@ -85935,10 +85935,22 @@
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
 													},
+													"modifier": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
 													"name": {
 														"type": "string"
 													},
 													"numeral": {
+														"type": "string"
+													},
+													"phase": {
+														"type": "string"
+													},
+													"phaseLabel": {
 														"type": "string"
 													},
 													"power": {
@@ -86028,13 +86040,41 @@
 													"health",
 													"id",
 													"maxHealth",
+													"modifier",
 													"name",
 													"numeral",
+													"phase",
+													"phaseLabel",
 													"power",
 													"robotHealth",
 													"slot",
 													"team",
 													"weapons"
+												],
+												"additionalProperties": false
+											}
+										},
+										"news": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"at": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"id": {
+														"type": "string"
+													},
+													"text": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"at",
+													"id",
+													"text"
 												],
 												"additionalProperties": false
 											}
@@ -86047,6 +86087,7 @@
 									},
 									"required": [
 										"legends",
+										"news",
 										"now"
 									],
 									"additionalProperties": false
@@ -108451,6 +108492,158 @@
 															}
 														]
 													},
+													"fight": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"orders": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"code": {
+																					"type": "string",
+																					"enum": [
+																						"robot",
+																						"kill",
+																						"assist",
+																						"heal",
+																						"capture_point",
+																						"destroy_tank"
+																					]
+																				},
+																				"endsAt": {
+																					"type": "string"
+																				},
+																				"goal": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"progress": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"status": {
+																					"type": "string",
+																					"enum": [
+																						"open",
+																						"filled",
+																						"missed",
+																						"closed"
+																					]
+																				}
+																			},
+																			"required": [
+																				"code",
+																				"endsAt",
+																				"goal",
+																				"label",
+																				"progress",
+																				"status"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"phase": {
+																		"type": "string",
+																		"enum": [
+																			"armour",
+																			"weakPoint",
+																			"lastStand"
+																		]
+																	},
+																	"phaseLabel": {
+																		"type": "string"
+																	},
+																	"phaseText": {
+																		"type": "string"
+																	},
+																	"vote": {
+																		"type": "object",
+																		"properties": {
+																			"closesAt": {
+																				"type": "string"
+																			},
+																			"open": {
+																				"type": "boolean"
+																			},
+																			"options": {
+																				"type": "array",
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"enum": [
+																								"bounty",
+																								"rally"
+																							]
+																						},
+																						"label": {
+																							"type": "string"
+																						},
+																						"text": {
+																							"type": "string"
+																						},
+																						"votes": {
+																							"type": "integer",
+																							"minimum": -9007199254740991,
+																							"maximum": 9007199254740991
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"label",
+																						"text",
+																						"votes"
+																					],
+																					"additionalProperties": false
+																				}
+																			},
+																			"winner": {
+																				"anyOf": [
+																					{
+																						"type": "string",
+																						"enum": [
+																							"bounty",
+																							"rally"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			}
+																		},
+																		"required": [
+																			"closesAt",
+																			"open",
+																			"options",
+																			"winner"
+																		],
+																		"additionalProperties": false
+																	}
+																},
+																"required": [
+																	"orders",
+																	"phase",
+																	"phaseLabel",
+																	"phaseText",
+																	"vote"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
 													"finalBlow": {
 														"anyOf": [
 															{
@@ -108873,6 +109066,158 @@
 																	"sniper",
 																	"spy"
 																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"fight": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"orders": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"code": {
+																					"type": "string",
+																					"enum": [
+																						"robot",
+																						"kill",
+																						"assist",
+																						"heal",
+																						"capture_point",
+																						"destroy_tank"
+																					]
+																				},
+																				"endsAt": {
+																					"type": "string"
+																				},
+																				"goal": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"progress": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"status": {
+																					"type": "string",
+																					"enum": [
+																						"open",
+																						"filled",
+																						"missed",
+																						"closed"
+																					]
+																				}
+																			},
+																			"required": [
+																				"code",
+																				"endsAt",
+																				"goal",
+																				"label",
+																				"progress",
+																				"status"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"phase": {
+																		"type": "string",
+																		"enum": [
+																			"armour",
+																			"weakPoint",
+																			"lastStand"
+																		]
+																	},
+																	"phaseLabel": {
+																		"type": "string"
+																	},
+																	"phaseText": {
+																		"type": "string"
+																	},
+																	"vote": {
+																		"type": "object",
+																		"properties": {
+																			"closesAt": {
+																				"type": "string"
+																			},
+																			"open": {
+																				"type": "boolean"
+																			},
+																			"options": {
+																				"type": "array",
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"enum": [
+																								"bounty",
+																								"rally"
+																							]
+																						},
+																						"label": {
+																							"type": "string"
+																						},
+																						"text": {
+																							"type": "string"
+																						},
+																						"votes": {
+																							"type": "integer",
+																							"minimum": -9007199254740991,
+																							"maximum": 9007199254740991
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"label",
+																						"text",
+																						"votes"
+																					],
+																					"additionalProperties": false
+																				}
+																			},
+																			"winner": {
+																				"anyOf": [
+																					{
+																						"type": "string",
+																						"enum": [
+																							"bounty",
+																							"rally"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			}
+																		},
+																		"required": [
+																			"closesAt",
+																			"open",
+																			"options",
+																			"winner"
+																		],
+																		"additionalProperties": false
+																	}
+																},
+																"required": [
+																	"orders",
+																	"phase",
+																	"phaseLabel",
+																	"phaseText",
+																	"vote"
+																],
+																"additionalProperties": false
 															},
 															{
 																"type": "null"
@@ -109648,6 +109993,158 @@
 																	"sniper",
 																	"spy"
 																]
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"fight": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"orders": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"code": {
+																					"type": "string",
+																					"enum": [
+																						"robot",
+																						"kill",
+																						"assist",
+																						"heal",
+																						"capture_point",
+																						"destroy_tank"
+																					]
+																				},
+																				"endsAt": {
+																					"type": "string"
+																				},
+																				"goal": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"progress": {
+																					"type": "integer",
+																					"minimum": -9007199254740991,
+																					"maximum": 9007199254740991
+																				},
+																				"status": {
+																					"type": "string",
+																					"enum": [
+																						"open",
+																						"filled",
+																						"missed",
+																						"closed"
+																					]
+																				}
+																			},
+																			"required": [
+																				"code",
+																				"endsAt",
+																				"goal",
+																				"label",
+																				"progress",
+																				"status"
+																			],
+																			"additionalProperties": false
+																		}
+																	},
+																	"phase": {
+																		"type": "string",
+																		"enum": [
+																			"armour",
+																			"weakPoint",
+																			"lastStand"
+																		]
+																	},
+																	"phaseLabel": {
+																		"type": "string"
+																	},
+																	"phaseText": {
+																		"type": "string"
+																	},
+																	"vote": {
+																		"type": "object",
+																		"properties": {
+																			"closesAt": {
+																				"type": "string"
+																			},
+																			"open": {
+																				"type": "boolean"
+																			},
+																			"options": {
+																				"type": "array",
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"enum": [
+																								"bounty",
+																								"rally"
+																							]
+																						},
+																						"label": {
+																							"type": "string"
+																						},
+																						"text": {
+																							"type": "string"
+																						},
+																						"votes": {
+																							"type": "integer",
+																							"minimum": -9007199254740991,
+																							"maximum": 9007199254740991
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"label",
+																						"text",
+																						"votes"
+																					],
+																					"additionalProperties": false
+																				}
+																			},
+																			"winner": {
+																				"anyOf": [
+																					{
+																						"type": "string",
+																						"enum": [
+																							"bounty",
+																							"rally"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			}
+																		},
+																		"required": [
+																			"closesAt",
+																			"open",
+																			"options",
+																			"winner"
+																		],
+																		"additionalProperties": false
+																	}
+																},
+																"required": [
+																	"orders",
+																	"phase",
+																	"phaseLabel",
+																	"phaseText",
+																	"vote"
+																],
+																"additionalProperties": false
 															},
 															{
 																"type": "null"

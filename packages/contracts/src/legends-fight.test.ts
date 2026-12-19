@@ -1,0 +1,93 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	deeperLegendPhase,
+	LEGEND_ORDER_CODES,
+	legendKillChunk,
+	legendOrderCodes,
+	legendOrderDay,
+	legendPhaseAt,
+	legendPlayDamage,
+	legendTierOf,
+	legendVoteWinner,
+	legendWaveHeal,
+} from "./legends-fight";
+
+const ARMOUR = { modifier: null, phase: "armour" } as const;
+
+describe("phases", () => {
+	test("by the bar left, never going back", () => {
+		expect(legendPhaseAt(5_000_000, 5_000_000)).toBe("armour");
+		expect(legendPhaseAt(3_000_001, 5_000_000)).toBe("armour");
+		expect(legendPhaseAt(2_999_999, 5_000_000)).toBe("weakPoint");
+		expect(legendPhaseAt(1_249_999, 5_000_000)).toBe("lastStand");
+		expect(legendPhaseAt(0, 5_000_000)).toBe("lastStand");
+		expect(deeperLegendPhase("lastStand", "armour")).toBe("lastStand");
+		expect(deeperLegendPhase("armour", "weakPoint")).toBe("weakPoint");
+	});
+});
+
+describe("damage", () => {
+	test("armour takes a fifth off everything but the weak point", () => {
+		expect(legendPlayDamage("kill", 4, "medic", ARMOUR)).toBe(80);
+		// the medic's weak point (critical kills) keeps its ×2
+		const weak = legendPlayDamage("kill_crit", 1, "medic", {
+			modifier: null,
+			phase: "weakPoint",
+		});
+		expect(legendPlayDamage("kill_crit", 1, "medic", ARMOUR) * 1.5).toBe(weak);
+		expect(legendPlayDamage("ignite", 3, "medic", ARMOUR)).toBe(0);
+	});
+
+	test("Rally adds a quarter; Bounty and the last stand grow the kill chunk", () => {
+		expect(
+			legendPlayDamage("kill", 4, "medic", {
+				modifier: "rally",
+				phase: "lastStand",
+			})
+		).toBe(125);
+		expect(legendKillChunk(5_000_000, ARMOUR)).toBe(10_000);
+		expect(
+			legendKillChunk(5_000_000, { modifier: "bounty", phase: "lastStand" })
+		).toBe(60_000);
+		expect(legendWaveHeal(5_000_000, 0.02, "weakPoint")).toBe(100_000);
+		expect(legendWaveHeal(5_000_000, 0.02, "lastStand")).toBe(200_000);
+	});
+});
+
+describe("orders", () => {
+	test("the robot order and two different ones, fixed per legend and day", () => {
+		for (let day = 0; day < 30; day += 1) {
+			const codes = legendOrderCodes("legend-a", day);
+			expect(codes).toHaveLength(3);
+			expect(codes[0]).toBe("robot");
+			expect(new Set(codes).size).toBe(3);
+			for (const code of codes) {
+				expect(LEGEND_ORDER_CODES).toContain(code);
+			}
+			expect(legendOrderCodes("legend-a", day)).toEqual(codes);
+		}
+	});
+
+	test("days count from the launch", () => {
+		const launch = new Date("2026-12-18T12:00:00Z");
+		expect(legendOrderDay(launch, new Date("2026-12-18T11:00:00Z"))).toBe(0);
+		expect(legendOrderDay(launch, new Date("2026-12-19T11:59:59Z"))).toBe(0);
+		expect(legendOrderDay(launch, new Date("2026-12-19T12:00:00Z"))).toBe(1);
+	});
+});
+
+describe("vote and tiers", () => {
+	test("most votes win; a tie or no votes is Rally", () => {
+		expect(legendVoteWinner({ bounty: 3, rally: 2 })).toBe("bounty");
+		expect(legendVoteWinner({ bounty: 2, rally: 2 })).toBe("rally");
+		expect(legendVoteWinner({})).toBe("rally");
+	});
+
+	test("the highest tier reached", () => {
+		expect(legendTierOf(999)).toBeNull();
+		expect(legendTierOf(1000)?.id).toBe("bronze");
+		expect(legendTierOf(49_999)?.id).toBe("silver");
+		expect(legendTierOf(150_000)?.id).toBe("australium");
+	});
+});
