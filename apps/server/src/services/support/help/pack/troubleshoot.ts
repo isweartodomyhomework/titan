@@ -57,7 +57,7 @@ Once the content has downloaded, custom item sounds switch back on for your acco
 ## 2. Check your sound settings
 
 1. Sign in and open [Settings](/settings/game), then the **Game** tab.
-2. Under **Sounds**, make sure **Custom Item Sounds** is on. This covers Battle Cries, Dispenser Music and REMs.
+2. Under **Sounds**, make sure **Custom Item Sounds** is on. This covers Battle Calls, Dispenser Themes and REMs.
 3. Check that **Volume** is not set to 0%.
 
 Only switch this on once you have the latest content pack. When a new content update is released, the sounds stay off for you until you update.
@@ -81,7 +81,7 @@ Related: [Where can I download the optional DLC?](/help/article/12)
 		featured: false,
 		legacy: true,
 		number: 11,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-10T20:30:00.000Z",
 		slug: "troubleshoot-cant-hear-dlc-sounds",
 		title: "Why can't I hear DLC sounds?",
 	},

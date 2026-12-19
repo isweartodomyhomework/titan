@@ -164,7 +164,7 @@ Related: [How do Workshop voting and favourites work?](/help) · [Workshop docs]
 | **Mission** | Mission types, screenshots and files |
 | **Other** | Anything else |
 
-Name tags, paints, chat lines and sounds are made in the [Item Designer](/workshop/designer), which gives you a live preview.
+Name tags, dyes, chat lines and sounds are made in the [Item Designer](/workshop/designer), which gives you a live preview.
 
 ## Steps
 
@@ -197,7 +197,7 @@ Related: [How does Workshop voting work?](/help) · [Workshop docs](https://tita
 		featured: false,
 		legacy: false,
 		number: 195,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-09T14:37:00.000Z",
 		slug: "community-workshop-submit",
 		title: "How do I submit something to the Workshop?",
 	},

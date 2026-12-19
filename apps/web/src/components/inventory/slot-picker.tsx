@@ -8,6 +8,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Tooltip,
@@ -15,8 +16,8 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CircleSlashIcon } from "lucide-react";
-import { useRef } from "react";
+import { CircleSlashIcon, SearchIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -29,6 +30,20 @@ import type {
 	LoadoutSlotResponse,
 	LoadoutSlotView,
 } from "./types";
+
+const SPACES = /\s+/u;
+
+/** The rows whose name (colour codes left out) or quality has every word. */
+function matching(rows: InventoryRow[], query: string): InventoryRow[] {
+	const words = query.toLowerCase().split(SPACES).filter(Boolean);
+	if (words.length === 0) {
+		return rows;
+	}
+	return rows.filter((row) => {
+		const text = `${row.quality} ${plainText(row.name)}`.toLowerCase();
+		return words.every((word) => text.includes(word));
+	});
+}
 
 /**
  * load_inventory_items_for_loadout.php modal + equip/random/unequip. A chunk
@@ -44,6 +59,10 @@ export function SlotPicker({
 	const invalidate = useInvalidateInventory();
 	const popup = useRef<HTMLDivElement>(null);
 	const category = target?.slot.category ?? "";
+	// The search of the slot it was typed for (#158): another slot opens clear.
+	const slotKey = target ? `${target.preset}:${target.slot.slot}` : "";
+	const [search, setSearch] = useState({ q: "", slot: "" });
+	const query = search.slot === slotKey ? search.q : "";
 	const options = useQuery({
 		enabled: Boolean(target),
 		queryFn: () =>
@@ -78,6 +97,9 @@ export function SlotPicker({
 		},
 	});
 
+	const rows = options.data?.items ?? [];
+	const shown = matching(rows, query.trim());
+
 	return (
 		<Dialog
 			onOpenChange={(open) => (open ? null : onClose())}
@@ -100,6 +122,19 @@ export function SlotPicker({
 							: null}
 					</DialogDescription>
 				</DialogHeader>
+				{rows.length > 0 ? (
+					<div className="relative">
+						<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
+						<Input
+							aria-label="Search items"
+							className="pl-8"
+							onChange={(e) => setSearch({ q: e.target.value, slot: slotKey })}
+							placeholder="Search items…"
+							type="search"
+							value={query}
+						/>
+					</div>
+				) : null}
 				<ItemGrid className="max-h-[60vh] overflow-y-auto">
 					<Tooltip>
 						<TooltipTrigger
@@ -123,7 +158,7 @@ export function SlotPicker({
 								<Skeleton className="size-20" key={i} />
 							))
 						: null}
-					{options.data?.items.map((row) => (
+					{shown.map((row) => (
 						<ItemTile
 							count={row.count}
 							disabled={change.isPending}
@@ -144,6 +179,11 @@ export function SlotPicker({
 				{options.data && !options.data.items.some((row) => row.favourite) ? (
 					<p className="text-sm text-warning">
 						Random Item: {EMPTY_POOL_WARNING}
+					</p>
+				) : null}
+				{rows.length > 0 && shown.length === 0 ? (
+					<p className="text-muted-foreground text-sm">
+						No {category} items match your search.
 					</p>
 				) : null}
 				{options.data && options.data.items.length === 0 ? (

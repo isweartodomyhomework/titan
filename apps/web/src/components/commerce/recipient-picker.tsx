@@ -12,7 +12,10 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { api } from "@/lib/api-client";
 import type { Recipient } from "./types";
 
-/** Gift recipient search (3+ characters, like the legacy dropdown). */
+/**
+ * Gift recipient search (3+ characters, like the legacy dropdown); before
+ * that, friends and recently active players to pick from.
+ */
 export function RecipientPicker({
 	value,
 	onChange,
@@ -29,15 +32,21 @@ export function RecipientPicker({
 		return () => clearTimeout(t);
 	}, [query]);
 
+	// Under 3 characters the server suggests friends and recent players.
+	const term = debounced.length >= 3 ? debounced : "";
 	const { data, isFetching } = useQuery({
-		enabled: debounced.length >= 3 && !value,
+		enabled: !value,
 		queryFn: () =>
 			api.get<{ items: Recipient[] }>("/api/commerce/recipients", {
-				q: debounced,
+				q: term,
 			}),
-		queryKey: ["commerce", "recipients", debounced],
+		queryKey: ["commerce", "recipients", term],
 		staleTime: 30_000,
 	});
+	const pick = (r: Recipient) => {
+		onChange(r);
+		setQuery("");
+	};
 
 	if (value) {
 		return (
@@ -72,7 +81,7 @@ export function RecipientPicker({
 					<Spinner className="absolute top-2 right-2 size-4" />
 				) : null}
 			</div>
-			{debounced.length >= 3 && data ? (
+			{term && data ? (
 				<div className="max-h-48 overflow-y-auto rounded-lg border">
 					{data.items.length === 0 ? (
 						<p className="p-2 text-muted-foreground text-xs">
@@ -80,30 +89,60 @@ export function RecipientPicker({
 						</p>
 					) : (
 						data.items.map((r) => (
-							<button
-								className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-muted"
-								key={r.id}
-								onClick={() => {
-									onChange(r);
-									setQuery("");
-								}}
-								type="button"
-							>
-								<PlayerPicture className="size-6" player={r} />
-								<span className="truncate">{r.name}</span>
-								<PlayerLevel steamId={r.steamId} />
-								<span className="ml-auto font-mono text-muted-foreground text-xs">
-									{r.steamId}
-								</span>
-							</button>
+							<RecipientRow key={r.id} onPick={pick} recipient={r} />
 						))
 					)}
 				</div>
 			) : (
-				<p className="text-muted-foreground text-xs">
-					Type at least 3 characters.
-				</p>
+				<>
+					<p className="text-muted-foreground text-xs">
+						Type at least 3 characters to search everyone.
+					</p>
+					{!term && data && data.items.length > 0 ? (
+						<div className="max-h-48 overflow-y-auto rounded-lg border">
+							<p className="px-2 pt-1.5 font-medium text-muted-foreground text-xs">
+								Friends and recently active
+							</p>
+							{data.items.map((r) => (
+								<RecipientRow key={r.id} onPick={pick} recipient={r} />
+							))}
+						</div>
+					) : null}
+				</>
 			)}
 		</div>
+	);
+}
+
+function RecipientRow({
+	recipient: r,
+	onPick,
+}: {
+	recipient: Recipient;
+	onPick: (recipient: Recipient) => void;
+}) {
+	return (
+		<button
+			className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-muted"
+			onClick={() => onPick(r)}
+			type="button"
+		>
+			<PlayerPicture className="size-6" player={r} />
+			<span className="truncate">{r.name}</span>
+			<PlayerLevel steamId={r.steamId} />
+			{r.online ? (
+				<>
+					<span
+						aria-hidden="true"
+						className="size-2 shrink-0 rounded-full bg-sky-500"
+						title="Online on the site"
+					/>
+					<span className="sr-only">Online on the site</span>
+				</>
+			) : null}
+			<span className="ml-auto font-mono text-muted-foreground text-xs">
+				{r.steamId}
+			</span>
+		</button>
 	);
 }

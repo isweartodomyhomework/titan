@@ -70,6 +70,8 @@ export interface Recipient {
 	avatar: string;
 	id: string;
 	name: string;
+	/** On the site in the last 10 minutes (suggestions only). */
+	online?: boolean;
 	steamId: string;
 }
 

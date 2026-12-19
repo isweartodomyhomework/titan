@@ -340,20 +340,20 @@ Related: [Supply Store docs](https://titan.tf/docs/economy/supply-store), [Inven
 	},
 	{
 		category: "store",
-		content: `Name tags, name paints and chat paints change how your name and messages look in game chat. Buy them in the [Shop](/shop) and wear them from your [Loadout](/loadout).
+		content: `Name tags, name dyes and chat dyes change how your name and messages look in game chat. Buy them in the [Shop](/shop) and wear them from your [Loadout](/loadout).
 
 ## The name items
 
 | Item | What it does |
 | --- | --- |
 | **Name Tag** | Shows its tag in front of or after your name in chat |
-| **Name Paint** | Colours your name in chat |
-| **Chat Paint** | Colours the text of your chat messages |
+| **Name Dye** | Colours your name in chat |
+| **Chat Dye** | Colours the text of your chat messages |
 
 ## Wearing them
 
 1. Open [Loadout](/loadout) and pick a preset (A to H).
-2. In the **Name** section, fill **Before name**, **After name**, **Name Paint** and **Chat Paint** with items you own.
+2. In the **Name** section, fill **Before name**, **After name**, **Name Dye** and **Chat Dye** with items you own.
 3. Check the preview. It shows your chat line for RED and BLU, and how many of the 48 characters of the chat line your tags and name use.
 
 You can wear one tag before your name and one after it, but not the same tag in both. The kill feed and scoreboard always show your Steam name, because TF2 draws them itself.
@@ -375,8 +375,8 @@ Related: [Text items docs](https://titan.tf/docs/economy/text-items), [Inventory
 		featured: false,
 		legacy: false,
 		number: 145,
-		revised: "2026-12-19T12:00:00.000Z",
+		revised: "2026-12-09T14:37:00.000Z",
 		slug: "store-text-items",
-		title: "How do name tags, name paints and chat bubbles work?",
+		title: "How do name tags, name dyes and chat bubbles work?",
 	},
 ];

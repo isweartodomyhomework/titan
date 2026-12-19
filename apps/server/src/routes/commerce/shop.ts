@@ -35,6 +35,7 @@ import {
 } from "../../services/commerce/catalog";
 import { SHOP_CATEGORIES } from "../../services/commerce/constants";
 import { redeemCoupon, redeemHistory } from "../../services/commerce/coupons";
+import { suggestRecipients } from "../../services/commerce/recipient-suggestions";
 import {
 	buyCheatCode,
 	buyExpPack,
@@ -241,7 +242,10 @@ export const shopRoutes = new Hono<AppEnv>()
 				)
 			)
 	)
-	/** GET /recipients?q= (gift recipient search, 3+ characters). */
+	/**
+	 * GET /recipients?q= (gift recipient search, 3+ characters). With no q:
+	 * friends and recently active players to pick from (#839).
+	 */
 	.get(
 		"/recipients",
 		requireUser,
@@ -252,8 +256,13 @@ export const shopRoutes = new Hono<AppEnv>()
 			windowMs: 60_000,
 		}),
 		validate("query", z.object({ q: z.string().max(64).default("") })),
-		async (c) =>
-			c.json({ items: await searchRecipients(c.req.valid("query").q) })
+		async (c) => {
+			const { q } = c.req.valid("query");
+			const items = q.trim()
+				? await searchRecipients(q)
+				: await suggestRecipients(currentUser(c).id);
+			return c.json({ items });
+		}
 	)
 	/* ---------------------------- promotions ---------------------------- */
 	/** POST /promotions/redeem { code } (promotions.php). */

@@ -3,8 +3,8 @@
 import type { PostMessageResponse } from "@hype/contracts/chat";
 import { CHAT_MESSAGE_MAX } from "@hype/contracts/chat-limits";
 import {
-	mentionName,
 	type MentionQuery,
+	mentionName,
 	replaceMentionQuery,
 	settledMentionQuery,
 } from "@hype/contracts/mentions";
