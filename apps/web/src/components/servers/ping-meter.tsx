@@ -66,18 +66,67 @@ export function pingSentence(ping: RowPing): string {
 	if (ping.state === "failed") {
 		return "Could not time your connection to this server";
 	}
+	if (ping.state === "blocked") {
+		return "Your browser or an extension blocked the ping test for this server";
+	}
 	return "No ping point: your browser has nothing to time for this server";
 }
 
+const NO_NUMBER_WORDS = {
+	blocked: "Blocked by your browser or an extension",
+	failed: "Ping failed",
+	none: "No ping point",
+} as const;
+
 /** The words in place of a number: no ping point, or a test that failed. */
 function NoNumber({ ping }: { ping: RowPing }) {
+	const words =
+		ping.state === "blocked" || ping.state === "failed"
+			? NO_NUMBER_WORDS[ping.state]
+			: NO_NUMBER_WORDS.none;
 	return (
 		<span
 			aria-hidden="true"
-			className="whitespace-nowrap text-muted-foreground text-xs"
+			className={cn(
+				"text-muted-foreground text-xs",
+				ping.state === "blocked" ? "leading-tight" : "whitespace-nowrap"
+			)}
 		>
-			{ping.state === "failed" ? "Ping failed" : "No ping point"}
+			{words}
 		</span>
+	);
+}
+
+/** The tooltip of a reading that has no number yet, or will not get one. */
+function NoReadingNote({
+	ping,
+	region,
+}: {
+	ping: Exclude<RowPing, { state: "ok" | "none" }>;
+	region: string | undefined;
+}) {
+	if (ping.state === "measuring") {
+		return (
+			<p>
+				Timing your connection to{" "}
+				{region ? `the server's region (${region})` : "this server's machine"}.
+			</p>
+		);
+	}
+	if (ping.state === "blocked") {
+		return (
+			<p>
+				Your browser, an ad or tracker blocker, or your network refused the
+				small test file the page times, so there is no number. The game itself
+				is not affected. Allow titan.tf in the blocker to see your ping here.
+			</p>
+		);
+	}
+	return (
+		<p>
+			Could not time your connection. A blocker or a strict network can stop the
+			test.
+		</p>
 	);
 }
 
@@ -183,18 +232,16 @@ export function PingMeter({
 						…
 					</span>
 				) : null}
-				{ping.state === "failed" ? <NoNumber ping={ping} /> : null}
+				{ping.state === "failed" || ping.state === "blocked" ? (
+					<NoNumber ping={ping} />
+				) : null}
 				<span className="sr-only">{pingSentence(ping)}</span>
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64 space-y-1 text-left leading-snug">
 				{ping.state === "ok" ? (
 					<OkNote ping={ping} />
 				) : (
-					<p>
-						{ping.state === "measuring"
-							? `Timing your connection to ${region ? `the server's region (${region})` : "this server's machine"}.`
-							: "Could not time your connection. A blocker or a strict network can stop the test."}
-					</p>
+					<NoReadingNote ping={ping} region={region} />
 				)}
 			</TooltipContent>
 		</Tooltip>

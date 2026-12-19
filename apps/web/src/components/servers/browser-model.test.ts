@@ -29,6 +29,9 @@ describe("readPing", () => {
 		expect(
 			readPing(point("SG"), readings({ SG: { at: 1, status: "failed" } }))
 		).toEqual({ state: "failed" });
+		expect(
+			readPing(point("SG"), readings({ SG: { at: 1, status: "blocked" } }))
+		).toEqual({ state: "blocked" });
 	});
 
 	test("the last reading stays up while a new one is timed", () => {

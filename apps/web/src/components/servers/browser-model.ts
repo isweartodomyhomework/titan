@@ -63,7 +63,8 @@ export type RowPing =
 	/** No ping point for the server or its region: nothing to time. */
 	| { state: "none" }
 	| ({ state: "measuring" } & PingVia)
-	| ({ state: "failed" } & PingVia)
+	/** `blocked`: the browser or an extension refused the request (#942). */
+	| ({ state: "failed" | "blocked" } & PingVia)
 	| ({
 			at: number;
 			grade: PingGrade;
@@ -182,8 +183,8 @@ export function readPing(
 	if (!r) {
 		return { state: "measuring", ...via };
 	}
-	if (r.status === "failed") {
-		return { state: "failed", ...via };
+	if (r.status === "failed" || r.status === "blocked") {
+		return { state: r.status, ...via };
 	}
 	const value = r.status === "ok" ? r : r.last;
 	if (!value) {
@@ -439,7 +440,7 @@ function betterPing(a: RowPing, b: RowPing): RowPing {
 		return b;
 	}
 	// measuring beats failed beats none: the most hopeful state wins
-	const rank = { failed: 1, measuring: 2, none: 0 } as const;
+	const rank = { blocked: 1, failed: 1, measuring: 2, none: 0 } as const;
 	return rank[a.state] >= rank[b.state] ? a : b;
 }
 

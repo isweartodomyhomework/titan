@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { type PingSummary, summarisePing } from "./grade";
-import { probe } from "./probe";
+import { PingBlockedError, probe } from "./probe";
 
 export type PingReading =
 	| (PingSummary & { at: number; status: "ok" })
 	/** `last` is the reading before this one, shown until the new one lands. */
 	| { last?: PingSummary & { at: number }; status: "measuring" }
-	| { at: number; status: "failed" };
+	| { at: number; status: "failed" }
+	/** The browser or an extension refused the request (#942). */
+	| { at: number; status: "blocked" };
 
 export type PingReadings = ReadonlyMap<string, PingReading>;
 
@@ -97,8 +99,11 @@ async function measure(target: string) {
 				? { ...summary, at: Date.now(), status: "ok" }
 				: { at: Date.now(), status: "failed" }
 		);
-	} catch {
-		set(target, { at: Date.now(), status: "failed" });
+	} catch (error) {
+		set(target, {
+			at: Date.now(),
+			status: error instanceof PingBlockedError ? "blocked" : "failed",
+		});
 	}
 	saveCache();
 }

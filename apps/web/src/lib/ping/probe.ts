@@ -20,10 +20,31 @@ export interface ProbeOptions {
 
 const DEFAULT_TIMEOUT_MS = 3500;
 
+/**
+ * The query key of the nonce. Neutral on purpose: blockers match keys such as
+ * `?h=`, `?rid=` or `utm_` after tracking-like paths (#942).
+ */
+export const NONCE_KEY = "n";
+
+/**
+ * The browser refused the request before it left: an ad or tracker blocker,
+ * a browser's tracking protection, or a network that drops the address. A
+ * ping point that is only slow times out instead.
+ */
+export class PingBlockedError extends Error {
+	constructor(
+		message = "The browser or an extension blocked the ping point",
+		options?: ErrorOptions
+	) {
+		super(message, options);
+		this.name = "PingBlockedError";
+	}
+}
+
 /** A fresh address per try, so no cache between here and there can answer. */
-function withNonce(target: string): string {
+export function withNonce(target: string): string {
 	const url = new URL(target);
-	url.searchParams.set("t", Math.random().toString(36).slice(2, 10));
+	url.searchParams.set(NONCE_KEY, Math.random().toString(36).slice(2, 10));
 	return url.toString();
 }
 
@@ -57,7 +78,8 @@ async function roundTrip(
 
 /**
  * Round-trip times in ms, one per try that answered. Rejects when the ping
- * point does not answer at all (the warm-up fails) or the caller aborts.
+ * point does not answer at all (the warm-up fails) or the caller aborts; with
+ * `PingBlockedError` when the browser refused the request outright.
  */
 export async function probe(
 	target: string,
@@ -68,7 +90,17 @@ export async function probe(
 	}: ProbeOptions = {}
 ): Promise<number[]> {
 	// The warm-up pays for the handshakes; give it longer than a normal try.
-	await roundTrip(target, timeoutMs * 2, signal);
+	try {
+		await roundTrip(target, timeoutMs * 2, signal);
+	} catch (error) {
+		// fetch rejects with a TypeError when the request never left (blocked,
+		// or refused by the network); a timeout or the caller rejects with an
+		// AbortError instead.
+		if (error instanceof TypeError && !signal?.aborted) {
+			throw new PingBlockedError(undefined, { cause: error });
+		}
+		throw error;
+	}
 	const times: number[] = [];
 	for (let i = 0; i < tries; i += 1) {
 		if (signal?.aborted) {

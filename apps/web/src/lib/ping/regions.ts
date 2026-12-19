@@ -18,19 +18,28 @@ export interface RegionPingPoint {
 	target: string;
 }
 
+/**
+ * The file each ping point serves. Its name must never look like tracking:
+ * ad blockers' default lists drop such requests, and the player then sees no
+ * ping. EasyPrivacy's `/ping.gif?` rule blocked the first name for every
+ * uBlock Origin, Brave and Firefox strict user (#942); grade.test.ts keeps
+ * the words those lists look for out of the address.
+ */
+export const PING_FILE = "/healthz.txt";
+
 /** By the `region` a server carries (HK, EU, US, ...). */
 export const REGION_PING_POINTS: Readonly<Record<string, RegionPingPoint>> = {
 	EU: {
 		place: "Frankfurt, Germany",
-		target: "https://titanpingeu.z1.web.core.windows.net/ping.gif",
+		target: `https://titanpingeu.z1.web.core.windows.net${PING_FILE}`,
 	},
 	HK: {
 		place: "Hong Kong",
-		target: "https://titanpinghk.z7.web.core.windows.net/ping.gif",
+		target: `https://titanpinghk.z7.web.core.windows.net${PING_FILE}`,
 	},
 	US: {
 		place: "Virginia, US East",
-		target: "https://titanpingus.z13.web.core.windows.net/ping.gif",
+		target: `https://titanpingus.z13.web.core.windows.net${PING_FILE}`,
 	},
 };
 
