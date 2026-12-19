@@ -3,7 +3,14 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -122,9 +129,14 @@ export function PickerGrid<T extends PickerItem>({
 	const [shown, setShown] = useState(CHUNK);
 	const end = useRef<HTMLLIElement>(null);
 	const more = shown < items.length;
-	// A new search or filter starts from the top again.
+	// A new search or filter starts from the top again. Picking a tile
+	// rebuilds the list with the same items, so that keeps the place.
+	const listKey = useMemo(
+		() => items.map((item) => item.id).join("\n"),
+		[items]
+	);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset on a new list
-	useEffect(() => setShown(CHUNK), [items]);
+	useEffect(() => setShown(CHUNK), [listKey]);
 	// A fresh observer after each chunk reports at once when the end is
 	// still near (a tall screen), so the grid keeps filling.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: re-observe per chunk

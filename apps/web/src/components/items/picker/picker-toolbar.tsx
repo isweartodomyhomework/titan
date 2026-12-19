@@ -79,6 +79,13 @@ export function PickerToolbar<T extends PickerItem>({
 					className="pr-8 pl-8"
 					enterKeyHint="search"
 					onChange={(e) => set({ search: e.target.value })}
+					onKeyDown={(e) => {
+						// It filters as you type; Enter must not send a form the
+						// picker sits in (a trade post, a mystery box).
+						if (e.key === "Enter") {
+							e.preventDefault();
+						}
+					}}
 					placeholder="Search by name or type"
 					type="search"
 					value={query.search}
