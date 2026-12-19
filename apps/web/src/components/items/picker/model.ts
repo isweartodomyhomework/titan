@@ -3,6 +3,7 @@
 // finds, filters and orders items the same way.
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
 /** One item a player can pick (a copy, a stack or a catalogue item). */
@@ -30,6 +31,7 @@ export interface PickerItem {
 }
 
 export type PickerSort =
+	| "given"
 	| "newest"
 	| "oldest"
 	| "value-desc"
@@ -38,6 +40,7 @@ export type PickerSort =
 	| "rarity";
 
 export const SORT_LABELS: Record<PickerSort, string> = {
+	given: "Suggested order",
 	name: "Name (A to Z)",
 	newest: "Newest first",
 	oldest: "Oldest first",
@@ -81,7 +84,7 @@ export const rarityRank = (quality: string): number =>
 
 /** Lower-case words of a name with colour codes removed. */
 const searchable = (item: PickerItem): string =>
-	`${plainText(item.name)} ${item.type ?? ""} ${item.quality}`.toLowerCase();
+	`${plainText(item.name)} ${item.type ?? ""} ${itemTypeName(item.type ?? "")} ${item.quality}`.toLowerCase();
 
 /** True when every word of the search is in the item's name, type or quality. */
 export function matchesSearch(item: PickerItem, search: string): boolean {
@@ -104,6 +107,8 @@ const time = (item: PickerItem): number =>
 type Compare = (a: PickerItem, b: PickerItem) => number;
 
 const COMPARE: Record<PickerSort, Compare> = {
+	// The order the feature handed in (a blueprint's own fill order).
+	given: () => 0,
 	name: byName,
 	newest: (a, b) => time(b) - time(a),
 	oldest: (a, b) => time(a) - time(b),
@@ -183,11 +188,18 @@ export const hasTradableChoice = (items: readonly PickerItem[]): boolean =>
 	items.some((i) => i.tradable === false) &&
 	items.some((i) => i.tradable !== false);
 
-/** The sorts the data allows: no value sort without values, and so on. */
-export function pickerSorts(items: readonly PickerItem[]): PickerSort[] {
+/**
+ * The sorts the data allows: no value sort without values, and so on.
+ * `given` adds "Suggested order" first, for a feature whose own order matters.
+ */
+export function pickerSorts(
+	items: readonly PickerItem[],
+	given = false
+): PickerSort[] {
 	const hasTime = items.some((i) => i.addedAt);
 	const hasValue = items.some((i) => (i.valueCents ?? 0) > 0);
 	return [
+		...(given ? (["given"] as const) : []),
 		...(hasTime ? (["newest", "oldest"] as const) : []),
 		...(hasValue ? (["value-desc", "value-asc"] as const) : []),
 		"rarity",

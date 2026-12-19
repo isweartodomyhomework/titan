@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Input } from "@hype/ui/components/input";
 import {
 	Select,
@@ -24,7 +25,10 @@ function FacetSelect({
 	facets,
 	value,
 	onChange,
+	display = (v) => v,
 }: {
+	/** The name players read for a stored value (item types were renamed). */
+	display?: (value: string) => string;
 	label: string;
 	anyLabel: string;
 	facets: Facet[];
@@ -37,13 +41,15 @@ function FacetSelect({
 			value={value || ANY}
 		>
 			<SelectTrigger aria-label={label} className="w-full min-w-0">
-				<SelectValue>{(v: string) => (v === ANY ? anyLabel : v)}</SelectValue>
+				<SelectValue>
+					{(v: string) => (v === ANY ? anyLabel : display(v))}
+				</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
 				<SelectItem value={ANY}>{anyLabel}</SelectItem>
 				{facets.map((f) => (
 					<SelectItem key={f.value} value={f.value}>
-						{f.value}
+						{display(f.value)}
 						<span className="ml-auto pl-3 text-muted-foreground tabular-nums">
 							{formatNumber(f.count)}
 						</span>
@@ -109,6 +115,7 @@ export function PickerToolbar<T extends PickerItem>({
 			>
 				<FacetSelect
 					anyLabel="All types"
+					display={itemTypeName}
 					facets={facets.types}
 					label="Item type"
 					onChange={(type) => set({ type })}

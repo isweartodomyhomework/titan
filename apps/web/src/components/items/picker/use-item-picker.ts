@@ -44,7 +44,8 @@ export function useItemPicker<T extends PickerItem>(
 		...EMPTY_QUERY,
 		sort: defaultSort ?? EMPTY_QUERY.sort,
 	}));
-	const sorts = useMemo(() => pickerSorts(items), [items]);
+	const given = defaultSort === "given";
+	const sorts = useMemo(() => pickerSorts(items, given), [items, given]);
 	const sort = sorts.includes(query.sort) ? query.sort : (sorts[0] ?? "name");
 	// Typing stays smooth on a big inventory: the list catches up.
 	const deferred = useDeferredValue(query.search);

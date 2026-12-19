@@ -110,6 +110,20 @@ describe("item picker", () => {
 		expect(facets.classes).toEqual([{ count: 1, value: "Scout" }]);
 		expect(pickerSorts([item("x")])).toEqual(["rarity", "name"]);
 		expect(pickerSorts(ITEMS)).toContain("value-desc");
+		expect(pickerSorts([item("x")], true)).toEqual(["given", "rarity", "name"]);
+	});
+
+	test("the suggested order keeps the feature's order", () => {
+		const order = pickerResults(
+			[item("z"), item("a"), item("m")],
+			{ ...EMPTY_QUERY, sort: "given" },
+			new Set()
+		);
+		expect(ids(order)).toEqual(["z", "a", "m"]);
+	});
+
+	test("search finds a type by the name players see", () => {
+		expect(run({ search: "battle cry" })).toEqual(["b"]);
 	});
 
 	test("a big inventory stays whole", () => {

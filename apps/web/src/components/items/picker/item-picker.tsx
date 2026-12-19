@@ -34,6 +34,8 @@ export interface ItemPickerProps<T extends PickerItem> {
 	/** Shown instead when there is nothing at all to pick. */
 	empty?: ReactNode;
 	error?: unknown;
+	/** Title of the error box when loading fails. */
+	errorTitle?: string;
 	/** Every item the player could pick; undefined while loading. */
 	items: readonly T[] | undefined;
 	loading?: boolean;
@@ -138,12 +140,14 @@ function Results<T extends PickerItem>({
 	picker: ItemPickerState<T>;
 }) {
 	const { items, loading, error, onRetry, empty } = props;
+	// A server search that finds nothing is "no match", not "nothing to pick".
+	const searching = Boolean(props.onSearch && picker.query.search.trim());
 	return (
 		<QueryState
 			empty={empty ?? <p className="text-muted-foreground">Nothing to pick.</p>}
 			error={items ? null : error}
-			errorTitle="Couldn't load your items"
-			isEmpty={(items?.length ?? 0) === 0}
+			errorTitle={props.errorTitle ?? "Couldn't load your items"}
+			isEmpty={(items?.length ?? 0) === 0 && !searching}
 			loading={Boolean(loading) && !items}
 			onRetry={() => onRetry?.()}
 			skeleton={<Skeleton />}

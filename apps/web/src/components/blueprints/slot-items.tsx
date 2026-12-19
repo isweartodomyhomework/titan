@@ -165,7 +165,8 @@ export function SlotItems({
 	const items = slotItems(slot, inventory, picks);
 	const phrase = inputPhrase(slot.input, 1);
 	const common = {
-		defaultSort: "name" as const,
+		// Same order as "fill for me": the copies it would use come first.
+		defaultSort: "given" as const,
 		empty: <NothingFits slot={slot} />,
 		items,
 		meta: metaOf,
