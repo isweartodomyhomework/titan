@@ -99,6 +99,9 @@ There is no permanent title system, so the spec's titles are not granted.
   spawns becomes an awake legend with a known class: its weapons and cosmetics by defindex, the
   giant robot model, its robot health and the title "Legend <numeral> · <name>" in chat, on the
   HUD and the scoreboard. Needs tf2attributes; without tf_econ_data it keeps the bot's weapons.
+- Which legend: a random one of the awake legends that can fight, never the one the server
+  fought last while another can (#871). The list is `GET /legends`, read every minute and at
+  map start, so a new rotation is picked up at the next wave or round with no restart.
 - Looks: each cosmetic of the roster can carry the player's paint (`paint`, 0xRRGGBB), style
   (`style`) and unusual effect (`unusual`, TF2 particle id). The plugin puts them on the hat as
   item attributes (142 and 261 paint, 542 style, 134 unusual, Unusual quality), so the legend

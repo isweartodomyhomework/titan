@@ -132,15 +132,37 @@ void Test_PickIndex()
 {
 	int slots[4] = { 3, 1, 5, 2 };
 	bool all[4] = { true, true, true, true };
-	AssertEq("first: lowest slot", Legends_PickIndex(slots, all, 4, -1), 1);
-	AssertEq("after slot 1: slot 2", Legends_PickIndex(slots, all, 4, 1), 3);
-	AssertEq("after slot 3: slot 5", Legends_PickIndex(slots, all, 4, 3), 2);
-	AssertEq("after the last: wraps", Legends_PickIndex(slots, all, 4, 5), 1);
+	// No last legend: the roll picks among all four, in list order.
+	AssertEq("roll 0: first", Legends_PickIndex(slots, all, 4, -1, 0), 0);
+	AssertEq("roll 3: fourth", Legends_PickIndex(slots, all, 4, -1, 3), 3);
+	AssertEq("roll wraps", Legends_PickIndex(slots, all, 4, -1, 5), 1);
+	AssertTrue("negative roll is fine", Legends_PickIndex(slots, all, 4, -1, -7) >= 0);
+	// Never the same legend twice in a row while another can fight.
+	AssertEq("after slot 3, roll 0: skips it", Legends_PickIndex(slots, all, 4, 3, 0), 1);
+	AssertEq("after slot 3, roll 2: fourth", Legends_PickIndex(slots, all, 4, 3, 2), 3);
+	AssertEq("after slot 3, roll 3: wraps past it", Legends_PickIndex(slots, all, 4, 3, 3), 1);
+	bool repeat = false;
+	for (int roll = 0; roll < 64; roll++)
+	{
+		if (Legends_PickIndex(slots, all, 4, 5, roll) == 2)
+		{
+			repeat = true;
+		}
+	}
+	AssertFalse("slot 5 never twice in a row", repeat);
+	// Every legend that can fight comes up.
+	bool seen[4];
+	for (int roll = 0; roll < 64; roll++)
+	{
+		seen[Legends_PickIndex(slots, all, 4, -1, roll)] = true;
+	}
+	AssertTrue("all four come up", seen[0] && seen[1] && seen[2] && seen[3]);
 	bool some[4] = { true, false, false, false };
-	AssertEq("only one can fight", Legends_PickIndex(slots, some, 4, 3), 0);
+	AssertEq("only one can fight", Legends_PickIndex(slots, some, 4, 1, 9), 0);
+	AssertEq("only the last one can fight: it comes back", Legends_PickIndex(slots, some, 4, 3, 9), 0);
 	bool none[4];
-	AssertEq("none can fight", Legends_PickIndex(slots, none, 4, -1), -1);
-	AssertEq("empty list", Legends_PickIndex(slots, all, 0, -1), -1);
+	AssertEq("none can fight", Legends_PickIndex(slots, none, 4, -1, 0), -1);
+	AssertEq("empty list", Legends_PickIndex(slots, all, 0, -1, 0), -1);
 }
 
 void Test_CapAndCredit()

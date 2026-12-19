@@ -276,7 +276,12 @@ bool Poll_IsLive()
 	return g_iLegendCount > 0 && g_fPolledAt > 0.0 && GetEngineTime() - g_fPolledAt <= LEGENDS_STALE_SECONDS;
 }
 
-/** The legend to spawn now (rotating by slot); false when none or the list is stale. */
+/**
+ * The legend to spawn now: a random awake one, not the one this server fought
+ * last (#871). The list is the last poll (every minute and at map start), so a
+ * new day's legends are picked up at the next wave or round with no restart.
+ * False when none can fight or the list is stale.
+ */
 bool Poll_Pick(Legend out)
 {
 	if (g_iLegendCount == 0 || g_fPolledAt <= 0.0 || GetEngineTime() - g_fPolledAt > LEGENDS_STALE_SECONDS)
@@ -290,7 +295,7 @@ bool Poll_Pick(Legend out)
 		slots[i] = g_Legends[i].slot;
 		canFight[i] = Poll_CanFight(g_Legends[i]);
 	}
-	int index = Legends_PickIndex(slots, canFight, g_iLegendCount, g_iLastSlot);
+	int index = Legends_PickIndex(slots, canFight, g_iLegendCount, g_iLastSlot, GetURandomInt());
 	if (index == -1)
 	{
 		return false;

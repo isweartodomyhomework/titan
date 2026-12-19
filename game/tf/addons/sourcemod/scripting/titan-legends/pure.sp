@@ -198,30 +198,46 @@ bool Legends_IsObjectId(const char[] id)
 }
 
 /**
- * Index of the legend to spawn: among the candidates that can fight (a known
- * class and pool health left), the lowest slot above `lastSlot` (the legend
- * this server fought last), else the lowest slot, so a server rotates through
- * the awake legends wave after wave. -1 when none can fight.
+ * Index of the legend to spawn (#871): a random one of the candidates that can
+ * fight (a known class and pool health left), never `lastSlot` (the legend this
+ * server fought last) while another one can fight. Every awake legend the API
+ * lists can come up, wave after wave, with no daily lock to one legend. `roll`
+ * is any random number (GetURandomInt()); the same roll gives the same pick.
+ * -1 when none can fight.
  */
-int Legends_PickIndex(const int[] slots, const bool[] canFight, int count, int lastSlot)
+int Legends_PickIndex(const int[] slots, const bool[] canFight, int count, int lastSlot, int roll)
 {
-	int next = -1, lowest = -1;
+	int fresh = 0, any = 0;
 	for (int i = 0; i < count; i++)
 	{
-		if (!canFight[i])
+		if (canFight[i])
+		{
+			any++;
+			if (slots[i] != lastSlot)
+			{
+				fresh++;
+			}
+		}
+	}
+	if (any == 0)
+	{
+		return -1;
+	}
+	bool avoidLast = fresh > 0;
+	int pick = (roll & 0x7FFFFFFF) % (avoidLast ? fresh : any);
+	for (int i = 0; i < count; i++)
+	{
+		if (!canFight[i] || (avoidLast && slots[i] == lastSlot))
 		{
 			continue;
 		}
-		if (lowest == -1 || slots[i] < slots[lowest])
+		if (pick == 0)
 		{
-			lowest = i;
+			return i;
 		}
-		if (slots[i] > lastSlot && (next == -1 || slots[i] < slots[next]))
-		{
-			next = i;
-		}
+		pick--;
 	}
-	return next != -1 ? next : lowest;
+	return -1;
 }
 
 /** Base health of a class (TF2), 0 for an unknown class. */
