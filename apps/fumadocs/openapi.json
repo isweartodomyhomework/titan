@@ -43044,6 +43044,28 @@
 					},
 					{
 						"in": "query",
+						"name": "q",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 64
+						}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest",
+								"title"
+							]
+						}
+					},
+					{
+						"in": "query",
 						"name": "state",
 						"required": false,
 						"schema": {
@@ -45042,6 +45064,19 @@
 						"schema": {
 							"type": "string",
 							"maxLength": 64
+						}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest",
+								"due"
+							]
 						}
 					},
 					{

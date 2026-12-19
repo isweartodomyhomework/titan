@@ -2,21 +2,23 @@
 // Offers holding gift cards, Titan+ passes or EXP packs are root only to
 // create, edit and restock (checked in the service, 403 ROOT_ONLY).
 //
-// GET   /offers?state&page&limit         offers table
+// GET   /offers?state&q&sort&page&limit  offers table (q: title words)
 // POST  /offers                          create an offer
 // PATCH /offers/:id                      edit text and terms
 // POST  /offers/:id/end      { reason }  end the sale now
 // POST  /offers/:id/restock  { amount, reason }
 // GET   /items?q=                        item search of the offer form
-// GET   /orders?status&player&offerId&page&limit  order queue (offerId:
+// GET   /orders?status&player&offerId&sort&page&limit  order queue (offerId:
 //                                        the buyers of one offer)
 // POST  /orders/:id/:action  { reason }  deliver | fail | refund
 // /daily-drop/*                          the daily rotation: ./supply-daily-drop.ts
 import { hasRole } from "@hype/auth";
 import { staffReasonSchema } from "@hype/contracts/admin";
 import {
+	SUPPLY_OFFER_SORTS,
 	SUPPLY_OFFER_STATES,
 	SUPPLY_ORDER_ACTIONS,
+	SUPPLY_ORDER_SORTS,
 	SUPPLY_ORDER_STATUSES,
 	type SupplyAdminActionResult,
 	type SupplyAdminOffer,
@@ -80,12 +82,21 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 		validate(
 			"query",
 			pageQuerySchema.extend({
+				q: z.string().trim().max(64).optional(),
+				sort: z.enum(SUPPLY_OFFER_SORTS).optional(),
 				state: z.enum(SUPPLY_OFFER_STATES).optional(),
 			})
 		),
 		async (c) => {
 			const q = c.req.valid("query");
-			return c.json(await listAdminOffers({ ...parsePage(q), state: q.state }));
+			return c.json(
+				await listAdminOffers({
+					...parsePage(q),
+					q: q.q,
+					sort: q.sort,
+					state: q.state,
+				})
+			);
 		}
 	)
 	.post(
@@ -206,6 +217,7 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 			pageQuerySchema.extend({
 				offerId: objectId.optional(),
 				player: z.string().trim().max(64).optional(),
+				sort: z.enum(SUPPLY_ORDER_SORTS).optional(),
 				status: z.enum(SUPPLY_ORDER_STATUSES).optional(),
 			})
 		),
@@ -216,6 +228,7 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 					...parsePage(q),
 					offerId: q.offerId,
 					player: q.player,
+					sort: q.sort,
 					status: q.status,
 				})
 			);

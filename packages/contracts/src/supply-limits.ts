@@ -25,6 +25,14 @@ export const SUPPLY_ORDER_STATUSES = [
 ] as const;
 export type SupplyOrderStatus = (typeof SUPPLY_ORDER_STATUSES)[number];
 
+/** Staff offers table order: sale start newest or oldest first, or by title. */
+export const SUPPLY_OFFER_SORTS = ["newest", "oldest", "title"] as const;
+export type SupplyOfferSort = (typeof SUPPLY_OFFER_SORTS)[number];
+
+/** Staff order queue order: placed newest or oldest first, or delivery due soonest. */
+export const SUPPLY_ORDER_SORTS = ["newest", "oldest", "due"] as const;
+export type SupplyOrderSort = (typeof SUPPLY_ORDER_SORTS)[number];
+
 /**
  * What the per-player limit counts: orders of the whole sale ("offer"), or
  * orders of one UTC day ("day", for always-in-stock offers).

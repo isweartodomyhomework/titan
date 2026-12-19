@@ -9,8 +9,6 @@ import type {
 	SupplyPlayer,
 } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
 	Table,
@@ -23,27 +21,19 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { profileHref } from "@/components/site/user-chip";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { chargeLabel, linesLabel, ORDER_STATUS_LABEL } from "../format";
-
-const STATUSES: { label: string; value: SupplyOrderStatus | "all" }[] = [
-	{ label: "All", value: "all" },
-	{ label: "Queued", value: "queued" },
-	{ label: "Delivered", value: "delivered" },
-	{ label: "Failed", value: "failed" },
-	{ label: "Refunded", value: "refunded" },
-	{ label: "Cancelled", value: "cancelled" },
-];
+import { supplyOrdersQuery } from "./supply-filters";
+import { SupplyOrderFilters, useSupplyOrdersView } from "./supply-list-filters";
 
 const STATUS_TONE: Record<SupplyOrderStatus, string> = {
 	cancelled: "bg-tint-strong text-muted-foreground",
@@ -114,7 +104,7 @@ export interface OrdersOfferFilter {
 
 /**
  * Staff queue of supply orders: search by player, deliver now, fail, refund.
- * With `offer`, only that offer's orders (every status at first: its buyers).
+ * With `offer`, only that offer's orders. Filters live in the address bar.
  */
 export function OrdersQueue({
 	offer = null,
@@ -124,35 +114,16 @@ export function OrdersQueue({
 	onClearOffer?: () => void;
 }) {
 	const queryClient = useQueryClient();
-	const searchId = useId();
-	const [status, setStatus] = useState<SupplyOrderStatus | "all">(
-		offer ? "all" : "queued"
-	);
+	const { set, view } = useSupplyOrdersView();
 	const [page, setPage] = useState(1);
-	const [search, setSearch] = useState("");
-	const player = useDebouncedValue(search.trim(), 300);
+	const query = supplyOrdersQuery({ ...view, offerId: offer?.id }, page);
 	const orders = useQuery({
 		queryFn: () =>
 			api.get<PageResult<SupplyAdminOrder>>(
 				"/api/commerce/admin/supply/orders",
-				{
-					limit: 20,
-					offerId: offer?.id,
-					page,
-					player: player || undefined,
-					status: status === "all" ? undefined : status,
-				}
+				query
 			),
-		queryKey: [
-			"commerce",
-			"supply",
-			"admin",
-			"orders",
-			status,
-			player,
-			offer?.id ?? null,
-			page,
-		],
+		queryKey: ["commerce", "supply", "admin", "orders", query],
 		refetchInterval: livePoll(30_000),
 	});
 	const act = useMutation({
@@ -185,37 +156,13 @@ export function OrdersQueue({
 	const { data } = orders;
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-wrap items-end justify-between gap-3">
-				<fieldset className="flex flex-wrap gap-1.5">
-					<legend className="sr-only">Show orders</legend>
-					{STATUSES.map((s) => (
-						<Button
-							aria-pressed={status === s.value}
-							key={s.value}
-							onClick={() => {
-								setStatus(s.value);
-								setPage(1);
-							}}
-							size="sm"
-							variant={status === s.value ? "default" : "outline"}
-						>
-							{s.label}
-						</Button>
-					))}
-				</fieldset>
-				<div className="w-full space-y-1 sm:w-72">
-					<Label htmlFor={searchId}>Player</Label>
-					<Input
-						id={searchId}
-						onChange={(e) => {
-							setSearch(e.target.value);
-							setPage(1);
-						}}
-						placeholder="Name, Steam ID or user id"
-						value={search}
-					/>
-				</div>
-			</div>
+			<SupplyOrderFilters
+				onChange={(patch) => {
+					set(patch);
+					setPage(1);
+				}}
+				view={view}
+			/>
 			{offer ? (
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<span className="text-muted-foreground">Showing the buyers of</span>
@@ -247,7 +194,7 @@ export function OrdersQueue({
 			) : null}
 			{data && data.items.length === 0 ? (
 				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-					{emptyText(Boolean(player), offer !== null)}
+					{emptyText(Boolean(query.player), offer !== null)}
 				</p>
 			) : null}
 			{data && data.items.length > 0 ? (

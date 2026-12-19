@@ -6,7 +6,10 @@ import { describe, expect, test } from "bun:test";
 import type { SupplyAdminOffer, SupplyBuyResult } from "@hype/contracts/supply";
 import { ServerLogModel, SupplyOfferModel } from "@hype/db";
 
-import { makeOffer } from "../../services/commerce/supply/supply-fixtures";
+import {
+	HOUR,
+	makeOffer,
+} from "../../services/commerce/supply/supply-fixtures";
 import {
 	as,
 	errorCode,
@@ -280,6 +283,30 @@ describe("staff routes: role matrix", () => {
 		const bad = await send("GET", "/admin/supply/offers?state=nope", admin);
 		expect(bad.status).toBe(400);
 	});
+
+	test("the offers table searches titles and sorts by start or title", async () => {
+		const admin = as("admin");
+		const early = await makeOffer({
+			startsAt: new Date(Date.now() - 3 * HOUR),
+			title: "Zinc search crate",
+		});
+		const late = await makeOffer({
+			startsAt: new Date(Date.now() - 2 * HOUR),
+			title: "Amber search crate",
+		});
+		const ids = async (query: string) =>
+			(
+				(await (
+					await send("GET", `/admin/supply/offers?${query}&limit=100`, admin)
+				).json()) as { items: SupplyAdminOffer[] }
+			).items.map((o) => o.id);
+		expect(await ids("q=search%20crate")).toEqual([late, early]);
+		expect(await ids("q=search%20crate&sort=oldest")).toEqual([early, late]);
+		expect(await ids("q=search%20crate&sort=title")).toEqual([late, early]);
+		expect(await ids("q=zinc")).toEqual([early]);
+		const bad = await send("GET", "/admin/supply/offers?sort=price", admin);
+		expect(bad.status).toBe(400);
+	});
 });
 
 describe("staff order queue", () => {
@@ -313,5 +340,39 @@ describe("staff order queue", () => {
 		const again = await send("POST", `${path}/deliver`, admin, reason);
 		expect(again.status).toBe(409);
 		expect(await errorCode(again)).toBe("ORDER_NOT_ACTIONABLE");
+	});
+
+	test("sorts by placed newest or oldest first, or delivery due soonest", async () => {
+		const admin = as("admin");
+		const soon = await makeOffer({ deliveryHours: 24 });
+		const later = await makeOffer({ deliveryHours: 48 });
+		const u = await player(1000);
+		const buy = async (offerId: string) =>
+			(
+				(await (
+					await send("POST", `/supply/offers/${offerId}/buy`, u, {
+						currency: "credits",
+						price: 500,
+					})
+				).json()) as SupplyBuyResult
+			).order.id;
+		const first = await buy(soon);
+		const second = await buy(later);
+		const steamId = (await profileOf(u.id as Oid))?.steamId;
+		const ids = async (sort: string) =>
+			(
+				(await (
+					await send(
+						"GET",
+						`/admin/supply/orders?player=${steamId}&sort=${sort}`,
+						admin
+					)
+				).json()) as { items: { id: string }[] }
+			).items.map((o) => o.id);
+		expect(await ids("newest")).toEqual([second, first]);
+		expect(await ids("oldest")).toEqual([first, second]);
+		expect(await ids("due")).toEqual([first, second]);
+		const bad = await send("GET", "/admin/supply/orders?sort=price", admin);
+		expect(bad.status).toBe(400);
 	});
 });

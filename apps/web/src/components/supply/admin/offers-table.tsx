@@ -29,16 +29,10 @@ import { toast } from "@/lib/toast";
 import { hoursLabel, linesLabel, priceLabel, utcLabel } from "../format";
 import { OfferForm } from "./offer-form";
 import { RestockDialog } from "./restock-dialog";
+import { offersQuery } from "./supply-filters";
+import { OfferFilters, useOffersView } from "./supply-list-filters";
 
 const OFFERS_KEY = ["commerce", "supply", "admin", "offers"] as const;
-
-const STATES: { label: string; value: SupplyOfferState | "all" }[] = [
-	{ label: "All", value: "all" },
-	{ label: "Live", value: "live" },
-	{ label: "Scheduled", value: "scheduled" },
-	{ label: "Sold out", value: "sold_out" },
-	{ label: "Ended", value: "ended" },
-];
 
 const STATE_LABEL: Record<SupplyOfferState, string> = {
 	ended: "Ended",
@@ -190,18 +184,20 @@ export function OffersTable({
 	onBuyers: (offer: SupplyAdminOffer) => void;
 }) {
 	const queryClient = useQueryClient();
-	const [state, setState] = useState<SupplyOfferState | "all">("all");
+	const { set, view } = useOffersView();
 	const [page, setPage] = useState(1);
 	const [editing, setEditing] = useState<SupplyAdminOffer | "new" | null>(null);
 	const [restocking, setRestocking] = useState<SupplyAdminOffer | null>(null);
+	const query = offersQuery(view, page);
 	const offers = useQuery({
 		queryFn: () =>
 			api.get<PageResult<SupplyAdminOffer>>(
 				"/api/commerce/admin/supply/offers",
-				{ limit: 20, page, state: state === "all" ? undefined : state }
+				query
 			),
-		queryKey: [...OFFERS_KEY, state, page],
+		queryKey: [...OFFERS_KEY, query],
 	});
+	const filtered = Boolean(query.q || query.state);
 	const reload = () =>
 		queryClient.invalidateQueries({ queryKey: ["commerce", "supply"] });
 	const end = useMutation({
@@ -219,26 +215,14 @@ export function OffersTable({
 	const { data } = offers;
 	return (
 		<div className="space-y-4">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<fieldset className="flex flex-wrap gap-1.5">
-					<legend className="sr-only">Show offers</legend>
-					{STATES.map((s) => (
-						<Button
-							aria-pressed={state === s.value}
-							key={s.value}
-							onClick={() => {
-								setState(s.value);
-								setPage(1);
-							}}
-							size="sm"
-							variant={state === s.value ? "default" : "outline"}
-						>
-							{s.label}
-						</Button>
-					))}
-				</fieldset>
-				<Button onClick={() => setEditing("new")}>New offer</Button>
-			</div>
+			<OfferFilters
+				action={<Button onClick={() => setEditing("new")}>New offer</Button>}
+				onChange={(patch) => {
+					set(patch);
+					setPage(1);
+				}}
+				view={view}
+			/>
 			{offers.isPending ? (
 				<Skeleton className="h-64 w-full rounded-xl" />
 			) : null}
@@ -251,9 +235,9 @@ export function OffersTable({
 			) : null}
 			{data && data.items.length === 0 ? (
 				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-					{state === "all"
-						? "No supply offers yet. Create the first one with New offer."
-						: "No offer is in this state."}
+					{filtered
+						? "No offer matches. Try another title or state."
+						: "No supply offers yet. Create the first one with New offer."}
 				</p>
 			) : null}
 			{data && data.items.length > 0 ? (

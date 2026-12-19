@@ -1,11 +1,15 @@
-// Supply Store staff table of offers, by derived state.
+// Supply Store staff table of offers, by derived state, searchable by title,
+// sale start newest or oldest first, or by title.
 import type {
 	SupplyAdminOffer,
+	SupplyOfferSort,
 	SupplyOfferState,
 } from "@hype/contracts/supply";
 import { SupplyOfferModel, SupplyOrderModel } from "@hype/db";
 import { type PageParams, pageResult } from "@hype/db/lib/pagination";
 
+import { searchWords } from "../../core/list-search";
+import { findRowsPage } from "../../core/list-search-rows";
 import { sortBy } from "../sort";
 import { type Id, loadLineItems, type OfferLean, toAdminOfferDto } from "./dto";
 
@@ -61,20 +65,34 @@ export function stateFilter(
 	};
 }
 
-/** GET /commerce/admin/supply/offers */
+/** Sort of the staff table: sale start newest first unless asked otherwise. */
+const OFFER_ORDER: Record<SupplyOfferSort, Record<string, 1 | -1>> = {
+	newest: sortBy(["startsAt", -1], ["_id", -1]),
+	oldest: sortBy(["startsAt", 1], ["_id", 1]),
+	title: sortBy(["title", 1], ["_id", 1]),
+};
+
+/** GET /commerce/admin/supply/offers (`q`: every word in the title). */
 export async function listAdminOffers(
-	query: PageParams & { state?: SupplyOfferState },
+	query: PageParams & {
+		q?: string | undefined;
+		sort?: SupplyOfferSort | undefined;
+		state?: SupplyOfferState | undefined;
+	},
 	now = new Date()
 ) {
 	const filter = query.state ? stateFilter(query.state, now) : {};
-	const [offers, total] = await Promise.all([
-		SupplyOfferModel.find(filter)
-			.sort(sortBy(["startsAt", -1], ["_id", -1]))
-			.skip(query.skip)
-			.limit(query.limit)
-			.lean<OfferLean[]>(),
-		SupplyOfferModel.countDocuments(filter),
-	]);
+	const [offers, total] = await findRowsPage<OfferLean>(
+		SupplyOfferModel,
+		filter,
+		searchWords(query.q),
+		{ fields: ["title"] },
+		{
+			limit: query.limit,
+			skip: query.skip,
+			sort: OFFER_ORDER[query.sort ?? "newest"],
+		}
+	);
 	const [items, sold] = await Promise.all([
 		loadLineItems(offers),
 		soldCounts(offers.map((o) => o._id)),

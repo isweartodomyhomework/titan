@@ -14,6 +14,7 @@ import type {
 	SupplyAdminActionResult,
 	SupplyAdminOrder,
 	SupplyOrderAction,
+	SupplyOrderSort,
 	SupplyOrderStatus,
 } from "@hype/contracts/supply";
 import { ProfileModel, SupplyOrderModel } from "@hype/db";
@@ -65,12 +66,20 @@ async function playersMatching(term: string): Promise<Id[]> {
 	return rows.map((r) => r.userId);
 }
 
+/** Sort of the queue: placed newest first unless asked otherwise. */
+const ORDER_SORT: Record<SupplyOrderSort, Record<string, 1 | -1>> = {
+	due: sortBy(["deliverAt", 1], ["_id", 1]),
+	newest: sortBy(["_id", -1]),
+	oldest: sortBy(["_id", 1]),
+};
+
 /** GET /commerce/admin/supply/orders (`offerId`: the buyers of one offer). */
 export async function listAdminOrders(
 	query: PageParams & {
-		offerId?: string;
-		player?: string;
-		status?: SupplyOrderStatus;
+		offerId?: string | undefined;
+		player?: string | undefined;
+		sort?: SupplyOrderSort | undefined;
+		status?: SupplyOrderStatus | undefined;
 	}
 ): Promise<PageResult<SupplyAdminOrder>> {
 	const filter: Record<string, unknown> = {};
@@ -89,7 +98,7 @@ export async function listAdminOrders(
 	}
 	const [orders, total] = await Promise.all([
 		SupplyOrderModel.find(filter)
-			.sort(sortBy(["_id", -1]))
+			.sort(ORDER_SORT[query.sort ?? "newest"])
 			.skip(query.skip)
 			.limit(query.limit)
 			.lean<OrderLean[]>(),
