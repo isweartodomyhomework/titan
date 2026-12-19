@@ -7,13 +7,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect as PickSelect } from "@hype/ui/components/option-select";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -76,44 +70,26 @@ export function OptionSelect({
 	className?: string;
 	"aria-label"?: string;
 }) {
+	// A menu on a computer, a bottom drawer on a phone (#631).
 	return (
-		<Select
+		<PickSelect
+			aria-label={ariaLabel}
+			className={cn("h-7 min-w-40", className)}
 			disabled={disabled}
-			items={options.map((o) => ({ label: o.label, value: String(o.value) }))}
 			onValueChange={(next) => {
 				const match = options.find((o) => String(o.value) === next);
 				if (match) {
 					onChange(match.value);
 				}
 			}}
+			options={options.map((o) => ({
+				disabled: o.disabled,
+				label: o.label,
+				note: o.note,
+				value: String(o.value),
+			}))}
 			value={String(value)}
-		>
-			<SelectTrigger
-				aria-label={ariaLabel}
-				className={cn("min-w-40", className)}
-				size="sm"
-			>
-				<SelectValue />
-			</SelectTrigger>
-			<SelectContent
-				className={
-					options.some((o) => o.note)
-						? "w-max min-w-(--anchor-width) max-w-(--available-width)"
-						: undefined
-				}
-			>
-				{options.map((o) => (
-					<SelectItem
-						disabled={o.disabled}
-						key={String(o.value)}
-						value={String(o.value)}
-					>
-						{o.label}
-						{o.note ? <span className="text-xs">{o.note}</span> : null}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+		/>
 	);
 }
 

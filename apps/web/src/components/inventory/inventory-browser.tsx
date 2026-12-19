@@ -11,13 +11,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import {
 	Tooltip,
 	TooltipContent,
@@ -264,25 +258,17 @@ export function InventoryBrowser({
 						value={search}
 					/>
 				</div>
-				<Select
+				<OptionSelect
+					aria-label="Sort items"
+					className="w-48"
 					onValueChange={(v) => setOrder(Number(v))}
+					options={INVENTORY_ORDERS.map(([value, label]) => ({
+						label,
+						value: String(value),
+					}))}
+					placeholder="Sort"
 					value={String(order)}
-				>
-					<SelectTrigger aria-label="Sort items" className="w-48">
-						<SelectValue>
-							{(v: string) =>
-								INVENTORY_ORDERS.find(([o]) => String(o) === v)?.[1] ?? "Sort"
-							}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{INVENTORY_ORDERS.map(([value, label]) => (
-							<SelectItem key={value} value={String(value)}>
-								{label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				/>
 			</div>
 
 			<CategoryChips

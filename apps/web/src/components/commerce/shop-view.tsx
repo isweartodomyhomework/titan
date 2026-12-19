@@ -8,13 +8,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	keepPreviousData,
@@ -195,26 +189,16 @@ export function ShopView({
 							total: data?.total ?? null,
 						})}
 					</p>
-					<Select
+					<OptionSelect
+						aria-label="Sort items"
+						className="h-7 w-44"
 						onValueChange={(v) => {
-							setOrder(String(v));
+							setOrder(v);
 							setPage(1);
 						}}
+						options={SHOP_ORDERS}
 						value={order}
-					>
-						<SelectTrigger aria-label="Sort items" className="w-44" size="sm">
-							<SelectValue>
-								{(v: string) => SHOP_ORDERS.find((o) => o.value === v)?.label}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{SHOP_ORDERS.map((o) => (
-								<SelectItem key={o.value} value={o.value}>
-									{o.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					/>
 				</div>
 				<QueryView
 					data={shownState.data}

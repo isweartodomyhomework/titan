@@ -1,13 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api-client";
@@ -33,10 +27,9 @@ export const slotOptions = (slots: LoadoutSlotDef[]): EquipOption[] =>
 	slots.map((s) => ({ label: s.label, value: String(s.slot) }));
 
 /**
- * The preset and slot pickers of the inspect dialog. Base UI's Select shows
- * the raw value in the trigger unless it gets `items`, so both selects pass
- * their labels: without them the player saw "0" and "16" and could not tell
- * which loadout or slot the item would go to.
+ * The preset and slot pickers of the inspect dialog: a menu on a computer, a
+ * bottom drawer on a phone (#631). Both show the option's label ("Loadout
+ * A", "Trail"), never the raw value ("0", "16").
  */
 export function EquipTargetSelects({
 	preset,
@@ -55,38 +48,19 @@ export function EquipTargetSelects({
 	const slotItems = slotOptions(slots);
 	return (
 		<>
-			<Select
-				items={presets}
-				onValueChange={(v) => onPreset(String(v))}
+			<OptionSelect
+				aria-label="Loadout preset"
+				onValueChange={onPreset}
+				options={presets}
 				value={preset}
-			>
-				<SelectTrigger aria-label="Loadout preset" className="w-full">
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					{presets.map((o) => (
-						<SelectItem key={o.value} value={o.value}>
-							{o.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-			<Select
-				items={slotItems}
-				onValueChange={(v) => onSlot(String(v))}
-				value={slot}
-			>
-				<SelectTrigger aria-label="Loadout slot" className="w-full">
-					<SelectValue placeholder="Select a slot" />
-				</SelectTrigger>
-				<SelectContent>
-					{slotItems.map((o) => (
-						<SelectItem key={o.value} value={o.value}>
-							{o.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			/>
+			<OptionSelect
+				aria-label="Loadout slot"
+				onValueChange={onSlot}
+				options={slotItems}
+				placeholder="Select a slot"
+				value={slot ?? ""}
+			/>
 		</>
 	);
 }

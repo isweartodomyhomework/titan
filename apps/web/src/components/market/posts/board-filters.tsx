@@ -4,23 +4,16 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
 import { Switch } from "@hype/ui/components/switch";
 import { XIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { QualityDot } from "@/components/items/item-image";
 import { ITEM_QUALITIES } from "@/lib/items";
 
 import type { BoardFilters, ItemRef } from "./board-query";
@@ -32,6 +25,14 @@ const SORTS: Record<TradePostSort, string> = {
 	bumped: "Recently bumped",
 	newest: "Newest",
 };
+const SORT_OPTIONS = Object.entries(SORTS).map(([value, label]) => ({
+	label,
+	value,
+}));
+const QUALITY_OPTIONS = [
+	{ label: "Any quality", value: ANY_QUALITY },
+	...ITEM_QUALITIES.map((quality) => ({ label: quality, value: quality })),
+];
 
 /** A filter that holds one catalogue item: a button that opens the search, or the picked item with a clear button. */
 function ItemFilter({
@@ -119,47 +120,24 @@ export function BoardFilterBar({
 				</div>
 				<div className="space-y-1.5">
 					<Label htmlFor={`${id}-quality`}>Quality</Label>
-					<Select
-						onValueChange={(v) =>
-							set({ quality: v === ANY_QUALITY ? "" : String(v) })
-						}
+					<OptionSelect
+						className="w-full sm:w-40"
+						id={`${id}-quality`}
+						onValueChange={(v) => set({ quality: v === ANY_QUALITY ? "" : v })}
+						options={QUALITY_OPTIONS}
 						value={filters.quality || ANY_QUALITY}
-					>
-						<SelectTrigger className="w-full sm:w-40" id={`${id}-quality`}>
-							<SelectValue>
-								{(v: string) => (v === ANY_QUALITY ? "Any quality" : v)}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value={ANY_QUALITY}>Any quality</SelectItem>
-							{ITEM_QUALITIES.map((quality) => (
-								<SelectItem key={quality} value={quality}>
-									<QualityDot quality={quality} />
-									{quality}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					/>
 				</div>
 				<div className="space-y-1.5">
 					<Label htmlFor={`${id}-sort`}>Sort</Label>
-					<Select
+					<OptionSelect
+						className="w-full sm:w-44"
+						id={`${id}-sort`}
 						onValueChange={(v) => set({ sort: v as TradePostSort })}
+						options={SORT_OPTIONS}
+						placeholder="Sort"
 						value={filters.sort}
-					>
-						<SelectTrigger className="w-full sm:w-44" id={`${id}-sort`}>
-							<SelectValue>
-								{(v: string) => SORTS[v as TradePostSort] ?? "Sort"}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{Object.entries(SORTS).map(([value, label]) => (
-								<SelectItem key={value} value={value}>
-									{label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					/>
 				</div>
 			</div>
 			<div className="flex flex-wrap items-center gap-2">

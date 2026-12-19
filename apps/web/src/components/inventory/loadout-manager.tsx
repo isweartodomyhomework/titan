@@ -1,12 +1,6 @@
 "use client";
 
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -112,22 +106,17 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 					<span className="shrink-0 whitespace-nowrap text-muted-foreground text-sm">
 						Current preset
 					</span>
-					<Select
+					<OptionSelect
+						aria-label="Current preset"
+						className="w-20"
 						disabled={!query.data || setActive.isPending}
 						onValueChange={(v) => setActive.mutate(Number(v))}
+						options={PRESETS.map((letter, i) => ({
+							label: letter,
+							value: String(i),
+						}))}
 						value={String(active)}
-					>
-						<SelectTrigger aria-label="Current preset" className="w-20">
-							<SelectValue>{(v: string) => PRESETS[Number(v)]}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{PRESETS.map((letter, i) => (
-								<SelectItem key={letter} value={String(i)}>
-									{letter}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					/>
 				</div>
 			</div>
 

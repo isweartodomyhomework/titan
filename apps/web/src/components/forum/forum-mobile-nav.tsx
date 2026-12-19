@@ -1,12 +1,6 @@
 "use client";
 
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -59,31 +53,20 @@ export function ForumMobileNav({
 	];
 	return (
 		<nav aria-label="Forum tags" className="flex gap-2 md:hidden">
-			<Select
-				items={tagItems}
-				onValueChange={(value) => {
-					if (value === null) {
-						return;
-					}
-					router.push(
-						(value === ALL
-							? "/forum"
-							: (categoryHref(String(value)) as string)) as Route
-					);
-				}}
-				value={activeCategory ?? ALL}
-			>
-				<SelectTrigger aria-label="Tag" className="min-w-0 flex-1">
-					<SelectValue />
-				</SelectTrigger>
-				<SelectContent>
-					{tagItems.map((item) => (
-						<SelectItem key={item.value} value={item.value}>
-							{item.label}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
+			<div className="min-w-0 flex-1">
+				<OptionSelect
+					aria-label="Tag"
+					onValueChange={(value) => {
+						router.push(
+							(value === ALL
+								? "/forum"
+								: (categoryHref(value) as string)) as Route
+						);
+					}}
+					options={tagItems}
+					value={activeCategory ?? ALL}
+				/>
+			</div>
 			<Link
 				aria-label="New Thread"
 				className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 font-medium text-primary-foreground text-sm"

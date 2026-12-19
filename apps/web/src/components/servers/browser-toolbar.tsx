@@ -1,18 +1,14 @@
 "use client";
 
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, StarIcon, XIcon } from "lucide-react";
 
-import { type Filters, type Kind, SORTS, type SortKey } from "./browser-model";
+import { type Filters, type Kind, SORTS } from "./browser-model";
 import { Chip } from "./chip";
+
+const SORT_OPTIONS = SORTS.map((s) => ({ label: s.label, value: s.key }));
 
 /**
  * Search, kind tabs, two switches and the order of the server list. Signed
@@ -71,23 +67,13 @@ export function BrowserToolbar({
 					>
 						Has room
 					</Chip>
-					<Select
-						onValueChange={(v) => onChange({ sort: v as SortKey })}
+					<OptionSelect
+						aria-label="Order"
+						className="rounded-full pl-3"
+						onValueChange={(v) => onChange({ sort: v })}
+						options={SORT_OPTIONS}
 						value={filters.sort}
-					>
-						<SelectTrigger aria-label="Order" className="rounded-full pl-3">
-							<SelectValue>
-								{(v: SortKey) => SORTS.find((s) => s.key === v)?.label}
-							</SelectValue>
-						</SelectTrigger>
-						<SelectContent align="end">
-							{SORTS.map((s) => (
-								<SelectItem key={s.key} value={s.key}>
-									{s.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+					/>
 				</div>
 			</div>
 			{kinds.length > 0 || favorites !== null ? (

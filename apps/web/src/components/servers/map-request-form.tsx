@@ -16,13 +16,7 @@ import {
 	FieldLabel,
 } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@hype/ui/components/select";
+import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
@@ -38,6 +32,7 @@ import { toast } from "@/lib/toast";
 import type { MapRequestItem } from "./types";
 
 const TYPES = ["Map Addition", "Map Update", "Map Removal"] as const;
+const TYPE_OPTIONS = TYPES.map((t) => ({ label: t, value: t }));
 const MINE_KEY = ["servers", "map-requests", "mine"] as const;
 
 function MyRequests() {
@@ -140,28 +135,18 @@ export function MapRequestForm() {
 						<FieldGroup>
 							<Field>
 								<FieldLabel htmlFor="map-type">Request type</FieldLabel>
-								<Select
+								<OptionSelect
+									className="w-full"
+									id="map-type"
+									{...form.invalid("map-type")}
 									onValueChange={(v) => {
-										setType(String(v ?? ""));
+										setType(v);
 										form.clear("map-type");
 									}}
+									options={TYPE_OPTIONS}
+									placeholder="- Select a type -"
 									value={type}
-								>
-									<SelectTrigger
-										className="w-full"
-										id="map-type"
-										{...form.invalid("map-type")}
-									>
-										<SelectValue placeholder="- Select a type -" />
-									</SelectTrigger>
-									<SelectContent>
-										{TYPES.map((t) => (
-											<SelectItem key={t} value={t}>
-												{t}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
+								/>
 								{form.error("map-type")}
 							</Field>
 							<Field>

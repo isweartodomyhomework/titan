@@ -34,7 +34,11 @@ import {
  */
 
 export interface PickOption<T extends string = string> {
+	/** Shown, but cannot be picked: `note` says why. */
+	disabled?: boolean;
 	label: string;
+	/** A short line after the label ("Titan+ only"). */
+	note?: string | null;
 	/** Shown when the pointer rests on the option. */
 	title?: string | null;
 	value: T;
@@ -177,11 +181,15 @@ export function OptionSelect<T extends string>({
 								)}
 								{group.options.map((option) => (
 									<SelectItem
+										disabled={option.disabled}
 										key={option.value}
 										title={option.title ?? undefined}
 										value={MARK + option.value}
 									>
 										<span className="whitespace-normal">{option.label}</span>
+										{option.note ? (
+											<span className="text-xs">{option.note}</span>
+										) : null}
 									</SelectItem>
 								))}
 							</SelectGroup>
@@ -227,7 +235,9 @@ const KEY_STEPS: Record<string, (at: number, count: number) => number> = {
 /** Arrows, Home, End and a first letter move through the drawer's options. */
 function onListKey(event: KeyboardEvent<HTMLDivElement>) {
 	const items = Array.from(
-		event.currentTarget.querySelectorAll<HTMLElement>("[role=option]")
+		event.currentTarget.querySelectorAll<HTMLElement>(
+			"[role=option]:not(:disabled)"
+		)
 	);
 	const at = items.indexOf(document.activeElement as HTMLElement);
 	const step = KEY_STEPS[event.key];
@@ -352,7 +362,8 @@ function PhoneSelect<T extends string>({
 								{group.options.map((option) => (
 									<button
 										aria-selected={option.value === value}
-										className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] outline-none focus-visible:bg-accent active:bg-accent aria-selected:font-semibold"
+										className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[15px] outline-none focus-visible:bg-accent active:bg-accent disabled:opacity-50 aria-selected:font-semibold"
+										disabled={option.disabled}
 										key={option.value}
 										onClick={() => {
 											setOpen(false);
@@ -362,7 +373,14 @@ function PhoneSelect<T extends string>({
 										tabIndex={option.value === value ? 0 : -1}
 										type="button"
 									>
-										<span className="min-w-0 flex-1">{option.label}</span>
+										<span className="min-w-0 flex-1">
+											{option.label}
+											{option.note ? (
+												<span className="block text-muted-foreground text-xs">
+													{option.note}
+												</span>
+											) : null}
+										</span>
 										{option.value === value ? (
 											<CheckIcon
 												aria-hidden="true"
