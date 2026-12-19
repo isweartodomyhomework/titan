@@ -191,6 +191,13 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		say("Listed on the market", price(e), by(e.from))
 	),
 	locked: quiet(LockIcon, "Held", (e) => say("Held by ", holder(e))),
+	// #945: a title the site gave for a role or a result, taken back.
+	revoked: {
+		icon: ShieldIcon,
+		label: "Taken back",
+		text: (e) => say("Taken back from ", who(e.from), " by the site"),
+		tone: "end",
+	},
 	sold: {
 		icon: BanknoteIcon,
 		label: "Sold",

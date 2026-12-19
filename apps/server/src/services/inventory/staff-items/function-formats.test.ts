@@ -39,6 +39,7 @@ describe("function formats per kind", () => {
 		other: ["Item_Refund", "Item_GiftPlus", "Chest_SupplyDrop_Fragment"],
 		rem: ["2101"],
 		tauntReaction: ["1650"],
+		title: ["E7B53B", "7a1515"],
 		trail: ["materials/sprites/trails/rainbow.vmt"],
 		uberchargeReaction: ["1701"],
 	};
@@ -58,6 +59,7 @@ describe("function formats per kind", () => {
 		other: ["Item_Anything", "DROP TABLE"],
 		rem: ["a b"],
 		tauntReaction: ["x y"],
+		title: ["red", "#E7B53B", "E7B53B|Admin"],
 		trail: ["materials/../secret.vmt", "trail.png", "a b.vmt"],
 		uberchargeReaction: ["%s"],
 	};

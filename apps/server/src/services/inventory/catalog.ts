@@ -48,6 +48,8 @@ export const ITEM_CATEGORIES = [
 	"Spectator Tag",
 	"Dead Tag",
 	"Chat Bubble",
+	// Titles as items (#945); shown to players as "Title".
+	"Player Title",
 ] as const;
 
 /** Inventory sort orders (load_inventory_items.php `order`). */
@@ -84,6 +86,7 @@ export {
 	type LoadoutSlotDef,
 	presetLetter,
 	slotsForType,
+	TITLE_SLOT_DEF,
 } from "./loadout-slots";
 
 /* -------------------------------- pricing --------------------------------- */

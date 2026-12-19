@@ -1,0 +1,86 @@
+import { describe, expect, test } from "bun:test";
+import {
+	donorTitleKey,
+	earnedTitleKey,
+	FIXED_TITLE_KEYS,
+	isRoleTitleKey,
+	isTitleKey,
+	ROLE_TITLE_KEYS,
+	TITLE_KEY_FAMILIES,
+	TITLE_KEY_MAX_LENGTH,
+	titleKeyFamily,
+	titleKeyLabel,
+} from "./title-keys";
+
+describe("title key registry", () => {
+	test("fixed keys are unique and valid", () => {
+		expect(new Set(FIXED_TITLE_KEYS).size).toBe(FIXED_TITLE_KEYS.length);
+		for (const key of FIXED_TITLE_KEYS) {
+			expect(isTitleKey(key)).toBe(true);
+			expect(titleKeyLabel(key)).not.toBeNull();
+		}
+	});
+
+	test("families are unique and cover every fixed key", () => {
+		expect(new Set(TITLE_KEY_FAMILIES).size).toBe(TITLE_KEY_FAMILIES.length);
+		for (const key of FIXED_TITLE_KEYS) {
+			expect(titleKeyFamily(key)).not.toBeNull();
+		}
+	});
+
+	test("role keys are the staff roles", () => {
+		expect([...ROLE_TITLE_KEYS]).toEqual(["role.admin", "role.mod"]);
+		expect(isRoleTitleKey("role.admin")).toBe(true);
+		expect(isRoleTitleKey("plus")).toBe(false);
+	});
+
+	test.each([
+		"donor.3",
+		"donor.gold",
+		"season.2026-s1",
+		"season.2026-s1.top1",
+		"leaderboard.region-owner:eu",
+		"leaderboard.kills.2026-12.top10",
+	])("accepts %s", (key) => {
+		expect(isTitleKey(key)).toBe(true);
+	});
+
+	test.each([
+		"",
+		"role.owner",
+		"role",
+		"donor",
+		"donor.",
+		"donor.Gold",
+		"donor.3.4",
+		"season",
+		"season..top1",
+		"season.a.b.c.d",
+		"season.top1-",
+		"Plus",
+		"plus.1",
+		"custom.title",
+		`season.${"a".repeat(TITLE_KEY_MAX_LENGTH)}`,
+	])("refuses %p", (key) => {
+		expect(isTitleKey(key)).toBe(false);
+		expect(titleKeyFamily(key)).toBeNull();
+		expect(titleKeyLabel(key)).toBeNull();
+	});
+
+	test("builds donor and earned keys", () => {
+		expect(donorTitleKey(3)).toBe("donor.3");
+		expect(donorTitleKey(" Gold ")).toBe("donor.gold");
+		expect(earnedTitleKey("season", "2026-S1", "top1")).toBe(
+			"season.2026-s1.top1"
+		);
+		expect(titleKeyFamily("season.2026-s1.top1")).toBe("season");
+		expect(() => donorTitleKey("")).toThrow();
+		expect(() => earnedTitleKey("leaderboard")).toThrow();
+	});
+
+	test("labels say what brings the title", () => {
+		expect(titleKeyLabel("role.admin")).toBe("Admin role");
+		expect(titleKeyLabel("donor.3")).toBe("Donor 3");
+		expect(titleKeyLabel("season.2026-s1.top1")).toBe("Season 2026-s1 top1");
+	});
+});

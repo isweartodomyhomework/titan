@@ -11,6 +11,8 @@ export const ITEM_TYPE_NAMES: Readonly<Record<string, string>> = {
 	"Dispenser Theme": "Dispenser Music",
 	"Medic Cry": "Medic Call",
 	"Name Dye": "Name Paint",
+	// #945: titles are stored as "Player Title", apart from the old "Hud Title".
+	"Player Title": "Title",
 	"Taunt Reaction": "Taunt Music",
 	"Ubercharge Reaction": "Ubercharge Music",
 };
@@ -22,6 +24,7 @@ export const ITEM_TYPE_PLURALS: Readonly<Record<string, string>> = {
 	"Dispenser Theme": "Dispenser Music",
 	"Medic Cry": "Medic Calls",
 	"Name Dye": "Name Paints",
+	"Player Title": "Titles",
 	"Taunt Reaction": "Taunt Music",
 	"Ubercharge Reaction": "Ubercharge Music",
 };

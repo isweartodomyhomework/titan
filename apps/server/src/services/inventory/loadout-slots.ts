@@ -1,6 +1,11 @@
 // Loadout presets and slots (loadout.php): what can be equipped where.
 // Split out of catalog.ts, which re-exports every name here.
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
+import {
+	TITLE_ITEM_TYPE,
+	TITLE_SLOT_ID,
+	TITLE_SLOT_KEY,
+} from "@hype/contracts/player-titles";
 
 export const LOADOUT_PRESETS = 8; // A-H → 0-7
 export const presetLetter = (preset: number): string =>
@@ -98,6 +103,19 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 	})),
 ];
 
+/**
+ * The title slot (#945). Not in LOADOUT_SLOTS yet: the game contract's slot
+ * list must match this file (game/items/random-slots.test.ts), and the game
+ * side of slot 77 comes with the plugin work. Until then a title fits no slot.
+ */
+export const TITLE_SLOT_DEF: LoadoutSlotDef & { key: string } = {
+	category: TITLE_ITEM_TYPE,
+	group: "Name",
+	key: TITLE_SLOT_KEY,
+	label: "Title",
+	slot: TITLE_SLOT_ID,
+};
+
 export const LOADOUT_SLOT_BY_ID = new Map(
 	LOADOUT_SLOTS.map((s) => [s.slot, s])
 );
@@ -118,11 +136,17 @@ const EQUIPPABLE_TYPES = new Set([
 	"Dispenser Theme",
 	"Charge Reaction",
 	"Badge",
+	TITLE_ITEM_TYPE,
 ]);
 
-/** Whether an item of `type` fits a slot of `category` (legacy `item_type LIKE %category%`). */
+/**
+ * Whether an item of `type` fits a slot of `category` (legacy `item_type LIKE
+ * %category%`). The title slot takes "Player Title" only, never a "Hud Title".
+ */
 export const fitsSlot = (type: string, category: string): boolean =>
-	type.includes(category);
+	category === TITLE_ITEM_TYPE
+		? type === TITLE_ITEM_TYPE
+		: type.includes(category);
 
 export const isEquippableType = (type: string): boolean =>
 	EQUIPPABLE_TYPES.has(type) ||

@@ -64,6 +64,12 @@ const storeItemSchema = new Schema(
 		/** Derived: itemSearchName(quality, name). Maintained by the validate hook (save/create/insertMany); update queries must set it. */
 		searchName: { default: "", type: String },
 		sold: { default: 0, type: Number }, // sold
+		/**
+		 * Titles the site hands out (#945): the registry key of the title,
+		 * `@hype/contracts/title-keys` ("role.admin", "donor.3"...). Unset on
+		 * every other item. Unique where set.
+		 */
+		titleKey: { type: String },
 		type: { default: "Miscellaneous", type: String }, // item_type (prefix of {type,name})
 		typeCustom: { default: "", type: String }, // item_type_custom
 	},
@@ -91,6 +97,16 @@ storeItemSchema.index(
 	{
 		name: "store_items_variant_unique",
 		partialFilterExpression: { parentId: { $type: "objectId" } },
+		unique: true,
+	}
+);
+// One definition per title key (services/titles/grants.ts finds it by key).
+// Partial on strings, like a sparse unique index but also safe for null.
+storeItemSchema.index(
+	{ titleKey: 1 },
+	{
+		name: "store_items_title_key_unique",
+		partialFilterExpression: { titleKey: { $type: "string" } },
 		unique: true,
 	}
 );

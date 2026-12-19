@@ -14,7 +14,11 @@
 // - gift card: Item_Gift<dollars>, EXP pack: Item_EXPPack<xp>
 //   (services/inventory/use.ts);
 // - consumables, chests and the special functions are fixed lists the server
-//   builds from the game contract (services/inventory/staff-items/function-patterns.ts).
+//   builds from the game contract (services/inventory/staff-items/function-patterns.ts);
+// - title: 6 hex digits, no "#", like a name tag (./staff-item-kind-title).
+
+import { TITLE_ITEM_TYPE } from "./player-titles";
+import { TITLE_ITEM_KIND } from "./staff-item-kind-title";
 
 export const ITEM_KIND_GROUPS = [
 	"cosmetic",
@@ -39,6 +43,7 @@ export const ITEM_KIND_IDS = [
 	"nameTag",
 	"nameDye",
 	"chatDye",
+	"title",
 	"trail",
 	"emote",
 	"battleCall",
@@ -108,6 +113,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Chat paint",
 		types: ["Chat Dye"],
 	},
+	TITLE_ITEM_KIND,
 	{
 		group: "cosmetic",
 		hint: "The sprite material drawn behind the player.",
@@ -329,6 +335,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	"Trail",
 	"Emote",
 	"Badge",
+	TITLE_ITEM_TYPE,
 ];
 
 /** Item types counted as sounds and as cosmetics by the list's kind filter. */

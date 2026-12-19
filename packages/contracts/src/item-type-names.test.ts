@@ -20,6 +20,13 @@ describe("item type names (#846)", () => {
 		expect(itemTypeName("Taunt Reaction")).toBe("Taunt Music");
 	});
 
+	test("a Player Title shows as a Title, a Hud Title keeps its name", () => {
+		expect(itemTypeName("Player Title")).toBe("Title");
+		expect(itemTypePlural("Player Title", "Player Titles")).toBe("Titles");
+		expect(storedItemType("title")).toBe("Player Title");
+		expect(itemTypeName("Hud Title")).toBe("Hud Title");
+	});
+
 	test("other types keep their name", () => {
 		expect(itemTypeName("Death Cry")).toBe("Death Cry");
 		expect(itemTypeName("Charge Reaction")).toBe("Charge Reaction");

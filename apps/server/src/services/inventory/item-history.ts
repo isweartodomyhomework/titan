@@ -46,6 +46,8 @@ export interface ItemCause {
 	activity?: string;
 	/** Staff member of a staff grant, or the buyer of a shop gift. */
 	actorId?: Id;
+	/** False keeps the copies off the public drops feed (titles, #945). */
+	feed?: boolean;
 	origin: ItemHistoryOrigin;
 	/** The order, game event, chest row… that caused it. */
 	ref?: ItemRef;
@@ -59,7 +61,8 @@ export interface ItemCause {
 export interface ItemEnd {
 	/** Staff member of a staff removal. */
 	actorId?: Id;
-	event: "used" | "destroyed";
+	/** `revoked`: the site took back what a role or a result gave (titles, #945). */
+	event: "used" | "destroyed" | "revoked";
 	ref?: ItemRef;
 	/** `opened`, `applied`, `collection`, `craft`, `in-game`, `shop-sell`, `deleted`, `refund`, `tickets`. */
 	via: string;

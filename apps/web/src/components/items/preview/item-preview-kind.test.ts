@@ -43,6 +43,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Emote", "smile", "Smile", "none"],
 	["Weapon", "rocket", "Rocket", "none"],
 	["Badge", "", "Badge", "none"],
+	["Player Title", "E7B53B", "Title: Admin", "none"],
 	// Never a preview.
 	["Consumable", "Item_Ammo", "Ammo Pack", "none"],
 	["Chest", "Item_Chest1", "Crate", "none"],

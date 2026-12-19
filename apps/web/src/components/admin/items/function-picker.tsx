@@ -25,6 +25,11 @@ import { hexColor } from "./items-format";
 import type { ItemForm } from "./use-item-form";
 
 const NONE = "none";
+/** The label of the colour input per kind; other colour kinds paint chat. */
+const COLOR_LABELS: Partial<Record<ItemKindId, string>> = {
+	nameTag: "Tag colour",
+	title: "Title colour",
+};
 
 /** A colour as a swatch picker plus its 6 digit code. */
 function ColorInput({
@@ -160,7 +165,7 @@ function KindInputs({
 			return (
 				<ColorInput
 					id="item-fn-color"
-					label={kind === "nameTag" ? "Tag colour" : "Chat colour"}
+					label={COLOR_LABELS[kind] ?? "Chat colour"}
 					onChange={(color) => onParts({ color })}
 					value={parts.color}
 				/>

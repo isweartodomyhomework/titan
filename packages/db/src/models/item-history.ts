@@ -27,6 +27,7 @@ export const ITEM_HISTORY_EVENTS = [
 	"unlocked",
 	"used",
 	"destroyed",
+	"revoked",
 ] as const;
 export type ItemHistoryEvent = (typeof ITEM_HISTORY_EVENTS)[number];
 

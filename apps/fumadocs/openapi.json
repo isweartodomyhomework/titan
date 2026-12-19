@@ -12384,7 +12384,8 @@
 															"locked",
 															"unlocked",
 															"used",
-															"destroyed"
+															"destroyed",
+															"revoked"
 														]
 													},
 													"from": {
@@ -48974,7 +48975,8 @@
 															"locked",
 															"unlocked",
 															"used",
-															"destroyed"
+															"destroyed",
+															"revoked"
 														]
 													},
 													"from": {
@@ -107654,7 +107656,8 @@
 															"locked",
 															"unlocked",
 															"used",
-															"destroyed"
+															"destroyed",
+															"revoked"
 														]
 													},
 													"from": {
@@ -108545,7 +108548,8 @@
 															"locked",
 															"unlocked",
 															"used",
-															"destroyed"
+															"destroyed",
+															"revoked"
 														]
 													},
 													"from": {

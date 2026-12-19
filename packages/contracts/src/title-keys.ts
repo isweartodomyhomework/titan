@@ -1,0 +1,132 @@
+// Keys of the titles the site hands out by itself (#945). A title item that
+// a role, a subscription or a result brings carries one of these in
+// `StoreItem.titleKey` (unique), and services/titles/grants.ts hands it out
+// and takes it back by key. Title items staff make for anything else (a shop
+// title, a custom title) have no key.
+//
+// The registry is code, not data: a key that is not listed here, or does not
+// match one of the patterns, is refused everywhere.
+//
+// Pure data and functions: web, native and the server import this file.
+
+/** Longest key, dots included. */
+export const TITLE_KEY_MAX_LENGTH = 64;
+
+/** Keys of exactly one title each. */
+export const FIXED_TITLE_KEYS = [
+	"role.admin",
+	"role.mod",
+	"plus",
+	"contributor",
+	"event.host",
+	"sponsor",
+] as const;
+export type FixedTitleKey = (typeof FIXED_TITLE_KEYS)[number];
+
+/** Staff role titles. They mark staff, so they always show. */
+export const ROLE_TITLE_KEYS = [
+	"role.admin",
+	"role.mod",
+] as const satisfies readonly FixedTitleKey[];
+
+/** The part of a key before its first dot: "donor.3" is a donor title. */
+export const TITLE_KEY_FAMILIES = [
+	"role",
+	"plus",
+	"donor",
+	"contributor",
+	"event",
+	"sponsor",
+	"season",
+	"leaderboard",
+] as const;
+export type TitleKeyFamily = (typeof TITLE_KEY_FAMILIES)[number];
+
+/** Families whose keys are built from a pattern instead of listed. */
+export const EARNED_TITLE_BOARDS = ["season", "leaderboard"] as const;
+export type EarnedTitleBoard = (typeof EARNED_TITLE_BOARDS)[number];
+
+/** One part of a built key: lower case letters and digits, "-" or ":" inside. */
+const PART = "[a-z0-9](?:[a-z0-9:-]{0,30}[a-z0-9])?";
+/** "donor.<level>", such as "donor.3" or "donor.gold". */
+const DONOR_KEY = new RegExp(`^donor\\.${PART}$`);
+/** "season.<id>[.<place>]" or "leaderboard.<board>[.<period>][.<place>]". */
+const EARNED_KEY = new RegExp(`^(?:season|leaderboard)(?:\\.${PART}){1,3}$`);
+
+const FIXED: ReadonlySet<string> = new Set(FIXED_TITLE_KEYS);
+const ROLES: ReadonlySet<string> = new Set(ROLE_TITLE_KEYS);
+
+/** Whether `key` is a title key of the registry. */
+export function isTitleKey(key: string): boolean {
+	if (key.length === 0 || key.length > TITLE_KEY_MAX_LENGTH) {
+		return false;
+	}
+	return FIXED.has(key) || DONOR_KEY.test(key) || EARNED_KEY.test(key);
+}
+
+/** The family of a registry key, or null when `key` is not one. */
+export function titleKeyFamily(key: string): TitleKeyFamily | null {
+	if (!isTitleKey(key)) {
+		return null;
+	}
+	const family = key.split(".")[0] ?? "";
+	return (TITLE_KEY_FAMILIES as readonly string[]).includes(family)
+		? (family as TitleKeyFamily)
+		: null;
+}
+
+/** Whether `key` is a staff role title (admin or mod). */
+export const isRoleTitleKey = (key: string): boolean => ROLES.has(key);
+
+/** `key` itself when it is a registry key; throws otherwise. */
+export function assertTitleKey(key: string): string {
+	if (!isTitleKey(key)) {
+		throw new Error(`"${key}" is not a title key.`);
+	}
+	return key;
+}
+
+/** The key of a donor level's title: `donorTitleKey(3)` is "donor.3". */
+export function donorTitleKey(level: number | string): string {
+	return assertTitleKey(`donor.${String(level).trim().toLowerCase()}`);
+}
+
+/**
+ * The key of a title earned on a board: `earnedTitleKey("season", "2026-s1",
+ * "top1")` is "season.2026-s1.top1". One to three parts.
+ */
+export function earnedTitleKey(
+	board: EarnedTitleBoard,
+	...parts: readonly string[]
+): string {
+	const tail = parts.map((part) => part.trim().toLowerCase()).join(".");
+	return assertTitleKey(`${board}.${tail}`);
+}
+
+const FIXED_LABELS: Record<FixedTitleKey, string> = {
+	contributor: "Contributor",
+	"event.host": "Event host",
+	plus: "Titan+",
+	"role.admin": "Admin role",
+	"role.mod": "Moderator role",
+	sponsor: "Sponsor",
+};
+
+/** What brings the title, for staff screens: "Admin role", "Donor 3"… */
+export function titleKeyLabel(key: string): string | null {
+	const family = titleKeyFamily(key);
+	if (family === null) {
+		return null;
+	}
+	if (FIXED.has(key)) {
+		return FIXED_LABELS[key as FixedTitleKey];
+	}
+	const rest = key
+		.slice(family.length + 1)
+		.split(".")
+		.join(" ");
+	if (family === "donor") {
+		return `Donor ${rest}`;
+	}
+	return family === "season" ? `Season ${rest}` : `Leaderboard ${rest}`;
+}

@@ -39,7 +39,7 @@ export async function recordDrops(
 	session: ClientSession
 ): Promise<number> {
 	const how = DROP_HOW_BY_ORIGIN[cause.origin];
-	if (!how || drops.length === 0) {
+	if (!how || cause.feed === false || drops.length === 0) {
 		return 0;
 	}
 	const itemIds = [...new Set(drops.map((d) => String(d.itemId)))];

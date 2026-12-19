@@ -73,6 +73,7 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },
 	rem: { example: "2101", source: "titan-effects/rem.sp" },
 	tauntReaction: { example: "1650", source: "titan-effects/reactions.sp" },
+	title: { example: "E7B53B", source: "services/titles/grants.ts" },
 	trail: {
 		example: "materials/sprites/trails/rainbow.vmt",
 		source: "titan-effects/trail.sp",

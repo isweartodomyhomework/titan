@@ -37,6 +37,7 @@ import {
 	StaffItemError,
 	staffItemNotFound,
 } from "./rules";
+import { assertManagedTitleEdit } from "./title-guard";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -133,6 +134,7 @@ async function applyEdit(
 			return { changes, doc: doc.toObject() };
 		}
 		assertSpecKind(input.spec, after);
+		assertManagedTitleEdit(doc, changes);
 		const verdict = checkEdit({
 			after,
 			before,

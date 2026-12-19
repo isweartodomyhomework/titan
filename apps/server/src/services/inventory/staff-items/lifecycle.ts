@@ -10,6 +10,7 @@
 // contract rewards, the "newest items" line in the game, and the reward and
 // Titanium pickers of the staff tools. Reward tables that already name the
 // item keep granting it: the editor lists them so staff can take it out.
+// A title the site hands out (a `titleKey`, #945) is never retired.
 import {
 	STAFF_ITEM_FIELD_BY_KEY,
 	type StaffItemFieldChange,
@@ -35,6 +36,11 @@ import {
 import { copiesInPlay, copiesInPlayByItem } from "./copies";
 import { type StaffItemDoc, toStaffItemRecord, valuesOf } from "./dto";
 import { StaffItemError, staffItemNotFound } from "./rules";
+import {
+	assertNotManagedTitle,
+	isManagedTitle,
+	MANAGED_TITLE_SKIP,
+} from "./title-guard";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -64,6 +70,9 @@ export async function setStaffItemRetired(
 				retired ? "ITEM_ALREADY_RETIRED" : "ITEM_NOT_RETIRED",
 				retired ? "This item is already retired." : "This item is not retired."
 			);
+		}
+		if (retired) {
+			assertNotManagedTitle(doc);
 		}
 		doc.retiredAt = retired ? new Date() : undefined;
 		await doc.save({ session });
@@ -128,7 +137,7 @@ type BulkPlan =
 /** What a bulk action does to one item, or why it leaves it alone. */
 export function bulkPlan(
 	input: Pick<StaffItemBulkInput, "action" | "sale">,
-	item: { retired: boolean; values: StaffItemValues }
+	item: { managed?: boolean; retired: boolean; values: StaffItemValues }
 ): BulkPlan {
 	const { values } = item;
 	switch (input.action) {
@@ -143,26 +152,36 @@ export function bulkPlan(
 		case "endSale":
 			return values.sale > 0 ? { set: { sale: 0 } } : { skip: "not on sale" };
 		case "retire":
+			if (item.managed) {
+				return { skip: MANAGED_TITLE_SKIP };
+			}
 			return item.retired ? { skip: "already retired" } : { retire: true };
-		default: {
-			const sale = input.sale ?? 0;
-			if (item.retired) {
-				return { skip: "retired" };
-			}
-			if (values.price <= 0) {
-				return { skip: "not in the shop (price 0)" };
-			}
-			if (GIFT_OR_EXP.test(values.function)) {
-				return { skip: "gift cards and EXP packs ignore sales" };
-			}
-			if (staffItemSalePrice(values.price, sale) <= 0) {
-				return { skip: "the sale would make it free" };
-			}
-			return values.sale === sale
-				? { skip: "already at this sale" }
-				: { set: { sale } };
-		}
+		default:
+			return salePlan(item, input.sale ?? 0);
 	}
+}
+
+/** A bulk sale on one item, or why it leaves it alone. */
+function salePlan(
+	item: { retired: boolean; values: StaffItemValues },
+	sale: number
+): BulkPlan {
+	const { values } = item;
+	if (item.retired) {
+		return { skip: "retired" };
+	}
+	if (values.price <= 0) {
+		return { skip: "not in the shop (price 0)" };
+	}
+	if (GIFT_OR_EXP.test(values.function)) {
+		return { skip: "gift cards and EXP packs ignore sales" };
+	}
+	if (staffItemSalePrice(values.price, sale) <= 0) {
+		return { skip: "the sale would make it free" };
+	}
+	return values.sale === sale
+		? { skip: "already at this sale" }
+		: { set: { sale } };
 }
 
 const changesOf = (
@@ -222,6 +241,7 @@ export async function bulkStaffItems(
 			const values = valuesOf(doc.toObject() as unknown as StaffItemDoc);
 			const name = cleanItemName(values.name);
 			const plan = bulkPlan(input, {
+				managed: isManagedTitle(doc),
 				retired: Boolean(doc.retiredAt),
 				values,
 			});
