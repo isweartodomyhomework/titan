@@ -1,11 +1,9 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { type CSSProperties, useSyncExternalStore } from "react";
 
-import { SettingRow } from "@/components/core/setting-controls";
 import { FOCUS, ICON_BOX } from "@/components/site/nav-row";
 import { useSeason } from "@/hooks/use-seasonal-theme";
 import { MUSIC_TOGGLE_ATTR, useMusicSetting } from "./music-setting";
@@ -39,8 +37,9 @@ function MusicNoteIcon({ className, on }: { className?: string; on: boolean }) {
 }
 
 /** The switch while the Christmas season is on, else null. Turning it on
-    plays at once: the press itself lets the page make sound. */
-function useMusicToggle() {
+    plays at once: the press itself lets the page make sound. Also used by
+    the settings row (./music-setting-row). */
+export function useMusicToggle() {
 	const season = useSeason();
 	const [on, setOn] = useMusicSetting();
 	const hosted = useSyncExternalStore(
@@ -111,26 +110,5 @@ export function MusicMenuButton() {
 		>
 			<MusicNoteIcon className="size-5" on={toggle.on} />
 		</Button>
-	);
-}
-
-/** Settings > Customization: the music switch, while the season is on. */
-export function MusicSettingRow() {
-	const toggle = useMusicToggle();
-	if (!toggle) {
-		return null;
-	}
-	return (
-		<SettingRow
-			description="Carols played softly by the site itself from 1 December to 15 January, starting on your first click or tap. Off by default with the quiet look or reduced motion. Saved on this device."
-			label="Christmas music"
-		>
-			<Switch
-				{...TOGGLE}
-				aria-label="Christmas music"
-				checked={toggle.on}
-				onCheckedChange={toggle.set}
-			/>
-		</SettingRow>
 	);
 }

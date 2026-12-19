@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
 import { NotifyLayer } from "@/components/notify/notify-layer";
-import { SeasonalMusic } from "@/components/seasonal/music/seasonal-music";
+import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
 import { SeasonalLayer } from "@/components/seasonal/seasonal-layer";
 import { AppSidebar } from "@/components/site/app-sidebar";
 import { BottomTabs } from "@/components/site/bottom-tabs";

@@ -13,7 +13,7 @@ import { ModeToggle } from "@/components/mode-toggle";
 import {
 	MusicMenuButton,
 	MusicRailButton,
-} from "@/components/seasonal/music/music-toggle";
+} from "@/components/seasonal/music/music-lazy";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";

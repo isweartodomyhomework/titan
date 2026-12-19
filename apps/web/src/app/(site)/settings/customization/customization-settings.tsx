@@ -19,7 +19,7 @@ import {
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
 import { FlairSettings } from "@/components/flair/flair-settings";
-import { MusicSettingRow } from "@/components/seasonal/music/music-toggle";
+import { MusicSettingRow } from "@/components/seasonal/music/music-setting-row";
 import { SnowSettingRow } from "@/components/seasonal/snow-toggle";
 import { LogoMark } from "@/components/site/logo";
 import { NavbarPicker } from "@/components/site/navbar-picker";
