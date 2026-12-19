@@ -152,7 +152,7 @@ Config file: `cfg/sourcemod/titan-server.cfg`.
 | --- | --- | --- | --- |
 | `sm_servertype` | `Unknown` |  | Gamemode name of this server (welcome text, game description). |
 | `titan_defaultmap` | `""` |  | Map loaded by the daily restart ("" = reload the current map). |
-| `titan_region` | `""` |  | Region prefix that replaces "SG - " in the hostname ("" = keep). |
+| `titan_region` | `""` |  | Region shown in the server name, e.g. HK or US ("" = the region of the hostname in server.cfg). |
 | `titan_multimod` | `0` | 0 … 1 | 1 = multi-mod server (keeps mp_match_end_at_timelimit / stalemate timelimit). |
 | `titan_custom_fastdl_url` | `""` |  | sv_downloadurl override ("" = titan_fastdl_url). |
 | `titan_server_web_url` | `https://titan.tf` |  | Website origin for MOTD links (no trailing slash). |

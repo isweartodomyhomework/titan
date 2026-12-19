@@ -168,15 +168,6 @@ const hexColor = z.union([
 		.transform((v) => v.replace("#", "").toUpperCase()),
 ]);
 
-/** The target HUD colour may add an opacity: RRGGBBAA (RRGGBB is opaque). */
-const hexColorAlpha = z.union([
-	z.literal(""),
-	z
-		.string()
-		.regex(/^#?[0-9a-f]{6}([0-9a-f]{2})?$/i, "Use a hex colour")
-		.transform((v) => v.replace("#", "").toUpperCase()),
-]);
-
 export const plusSettingsSchema = z
 	.object({
 		background: z.union([
@@ -191,7 +182,7 @@ export const plusSettingsSchema = z
 			.max(32)
 			.regex(/^[a-z0-9]*$/i, "Letters and numbers only"),
 		nameColor: hexColor,
-		targetHudColor: hexColorAlpha,
+		targetHudColor: hexColor,
 		trailColor: hexColor,
 		trailType: zeroTo(3),
 	})

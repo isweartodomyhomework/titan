@@ -3,8 +3,7 @@
 // - profile: score, level, plus.active, description (legacy g_sStatus);
 // - settings: levelHud, levelHudAnimation, levelHudPercent, targetHud,
 //   targetHudSpawn, spectators;
-// - plus: targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
-//   titan/hud.sp:362);
+// - plus: targetHudColor (legacy g_sCustomTargetHud, titan/hud.sp:362);
 // - loadout: the badge slot shown on the target HUD, the Hud Title and the
 //   Death Card (item-cards.sp).
 
@@ -128,16 +127,6 @@ void Cache_Plus(int client)
 	{
 		return;
 	}
-	// RRGGBBAA: the last two digits are the target HUD opacity (#106).
-	int alpha = 255;
-	if (strlen(hex) == 8)
-	{
-		if (StringToIntEx(hex[6], alpha, 16) != 2)
-		{
-			return;
-		}
-		hex[6] = '\0';
-	}
 	int color = 0;
 	if (StringToIntEx(hex, color, 16) != strlen(hex))
 	{
@@ -146,7 +135,6 @@ void Cache_Plus(int client)
 	g_Cache[client].hudR = (color >> 16) & 0xFF;
 	g_Cache[client].hudG = (color >> 8) & 0xFF;
 	g_Cache[client].hudB = color & 0xFF;
-	g_Cache[client].hudA = alpha & 0xFF;
 	g_Cache[client].hudColor = true;
 }
 

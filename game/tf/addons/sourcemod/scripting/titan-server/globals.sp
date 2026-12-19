@@ -21,7 +21,7 @@ void Globals_Init()
 {
 	g_cvServerType = CreateConVar("sm_servertype", "Unknown", "Gamemode name of this server (welcome text, game description).");
 	g_cvDefaultMap = CreateConVar("titan_defaultmap", "", "Map loaded by the daily restart (\"\" = reload the current map).");
-	g_cvRegion = CreateConVar("titan_region", "", "Region prefix that replaces \"SG - \" in the hostname (\"\" = keep).");
+	g_cvRegion = CreateConVar("titan_region", "", "Region shown in the server name, e.g. HK or US (\"\" = the region of the hostname in server.cfg).");
 	g_cvMultiMod = CreateConVar("titan_multimod", "0", "1 = multi-mod server (keeps mp_match_end_at_timelimit / stalemate timelimit).", _, true, 0.0, true, 1.0);
 	g_cvFastDl = CreateConVar("titan_custom_fastdl_url", "", "sv_downloadurl override (\"\" = titan_fastdl_url).");
 	g_cvWebUrl = CreateConVar("titan_server_web_url", SERVER_WEB_DEFAULT, "Website origin for MOTD links (no trailing slash).");

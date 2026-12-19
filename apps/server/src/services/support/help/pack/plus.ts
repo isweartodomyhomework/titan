@@ -98,7 +98,7 @@ These show when you play on a Titan server.
 | **Custom title** | Your chat tag, up to 32 characters |
 | **Custom title colour** | A 6-digit hex colour |
 | **Trail colour** | A 6-digit hex colour |
-| **Target HUD colour** | A 6-digit hex colour. Add 2 more digits for its opacity, such as FF69B480 for half see-through. The site has an **Opacity** slider for it |
+| **Target HUD colour** | A 6-digit hex colour |
 | **Trail** | **Disabled**, **Solid**, **Thick Outline** or **Thin Outline** |
 
 Leave a colour empty to use the default. Clear **Custom title** to remove your tag.

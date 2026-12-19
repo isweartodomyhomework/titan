@@ -300,11 +300,11 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		ok(await run(sim, "plus.set", A, { field: "trailType", value: 2 }));
 		ok(await run(sim, "plus.set", A, { field: "trailColor", value: "00ff00" }));
 		const hud = ok<{ applied: string[] }>(
-			await run(sim, "plus.set", A, { field: "hudColor", value: "abcdef80" })
+			await run(sim, "plus.set", A, { field: "hudColor", value: "abcdef" })
 		);
 		expect(hud.applied).toEqual(["targetHudColor"]);
 		rejected(
-			await run(sim, "plus.set", A, { field: "tagColor", value: "ff880080" }),
+			await run(sim, "plus.set", A, { field: "tagColor", value: "zzz" }),
 			"INVALID_PAYLOAD"
 		);
 		rejected(
@@ -315,7 +315,7 @@ describe("plus.set and plus.lostTrails.copy", () => {
 		expect(body).toMatchObject({
 			customTitle: "The Boss",
 			customTitleColor: "FF8800",
-			targetHudColor: "ABCDEF80",
+			targetHudColor: "ABCDEF",
 			trailColor: "00FF00",
 			trailType: 2,
 		});
@@ -323,7 +323,7 @@ describe("plus.set and plus.lostTrails.copy", () => {
 			string,
 			unknown
 		>;
-		expect(settings.targetHudColor).toBe("ABCDEF80");
+		expect(settings.targetHudColor).toBe("ABCDEF");
 	});
 
 	test("lost trails: one point, apply-to-all, special and allow-lists", async () => {

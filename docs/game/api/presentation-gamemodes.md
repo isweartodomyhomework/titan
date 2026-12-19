@@ -966,7 +966,7 @@ Payload:
         },
         "value": {
           "type": "string",
-          "maxLength": 9
+          "maxLength": 7
         }
       },
       "required": [
@@ -1312,7 +1312,7 @@ Hot paths: none
     },
     "targetHudColor": {
       "type": "string",
-      "maxLength": 8
+      "maxLength": 6
     },
     "trailColor": {
       "type": "string",

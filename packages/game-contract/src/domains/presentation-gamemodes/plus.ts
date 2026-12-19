@@ -23,15 +23,6 @@ export const HexColor = z
 	.pipe(z.string().regex(HEX_RE, "Invalid hex colour"))
 	.transform((s) => s.toUpperCase());
 
-/** The target HUD colour: as `HexColor`, or RRGGBBAA with its opacity. */
-const HEX_ALPHA_RE = /^([0-9A-Fa-f]{0,6}|[0-9A-Fa-f]{8})$/;
-const HudColor = z
-	.string()
-	.max(9)
-	.transform((s) => s.replace(HASH_RE, ""))
-	.pipe(z.string().regex(HEX_ALPHA_RE, "Invalid hex colour"))
-	.transform((s) => s.toUpperCase());
-
 /** Custom trail type (one of `PLUS_TRAIL_TYPES`). */
 const TrailType = z.number().int().min(0).max(3);
 
@@ -41,7 +32,7 @@ export const PlusSectionSchema = z.object({
 	customTitle: z.string().max(PLUS_TAG_MAX),
 	customTitleColor: z.string().max(6),
 	lostTrails: LostTrails,
-	targetHudColor: z.string().max(8),
+	targetHudColor: z.string().max(6),
 	trailColor: z.string().max(6),
 	trailType: TrailType,
 });
@@ -64,7 +55,7 @@ export const PlusSetPayload = z.discriminatedUnion("field", [
 		value: TrailType,
 	}),
 	z.object({ field: z.literal("trailColor"), value: HexColor }),
-	z.object({ field: z.literal("hudColor"), value: HudColor }),
+	z.object({ field: z.literal("hudColor"), value: HexColor }),
 	z.object({
 		field: z.literal("lostTrail"),
 		/** `all` = the five particle points ("Apply To All"). */

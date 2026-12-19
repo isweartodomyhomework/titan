@@ -46,6 +46,7 @@
 #define REQUIRE_EXTENSIONS
 
 #include "titan-server/pure.sp"
+#include "titan-server/names.sp"
 #include "titan-server/globals.sp"
 #include "titan-server/util.sp"
 #include "titan-server/cvars.sp"

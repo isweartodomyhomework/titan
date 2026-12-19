@@ -2,7 +2,6 @@
 // Command_TargetHudColor, §16 rows 211–212). Stored as
 // `gameSettings.targetHudColor` through `plus.set {field:"hudColor"}`;
 // titan-hud reads `plus.targetHudColor` to draw the level and target HUDs.
-// RRGGBB is opaque; RRGGBBAA also sets the target HUD's opacity (#106).
 
 void HudColor_Init()
 {
@@ -11,30 +10,18 @@ void HudColor_Init()
 	RegConsoleCmd("sm_hudcolor", Command_TargetHudColor, "Set your Titan+ target HUD colour (hex)");
 }
 
-/** A legacy colour (`Plus_IsHex`: up to 6 digits, "" resets) or 8 digits RRGGBBAA. */
-bool HudColor_IsValid(const char[] hex)
-{
-	if (strlen(hex) != 8)
-	{
-		return Plus_IsHex(hex);
-	}
-	char rgb[8];
-	strcopy(rgb, 7, hex);
-	return Plus_IsHex(rgb) && Plus_IsHex(hex[6]);
-}
-
 public Action Command_TargetHudColor(int client, int args)
 {
 	if (!Plus_Require(client))
 	{
 		return Plugin_Handled;
 	}
-	char hex[PLUS_HUD_MAX];
+	char hex[PLUS_HEX_MAX];
 	GetCmdArgString(hex, sizeof(hex));
 	TrimString(hex);
-	if (!HudColor_IsValid(hex))
+	if (!Plus_IsHex(hex))
 	{
-		Plus_Reply(client, "The hex value you have provided is invalid. Use RRGGBB, or RRGGBBAA to set the opacity.");
+		Plus_Reply(client, "The hex value you have provided is invalid.");
 		return Plugin_Handled;
 	}
 	if (!Plus_SetString(client, "hudColor", hex, "targetHudColor"))

@@ -20,6 +20,31 @@ void Cvars_Init()
 	g_cvMapDownloadBase = CreateConVar("titan_map_download_base", "https://zeus.titan.tf/tf/maps", "sm_map_download_base of the map downloader plugin.");
 	g_cvDynamicMotdUrl = CreateConVar("titan_dynamicmotd_url", "https://steamcommunity.com/groups/titantf", "dynamicmotd_url of the dynamic MOTD plugin.");
 	g_cvFastDl.AddChangeHook(Cvars_OnFastDlChanged);
+	ConVar tags = FindConVar("sv_tags");
+	if (tags != null)
+	{
+		tags.AddChangeHook(Cvars_OnTagsChanged);
+	}
+}
+
+static bool g_bCleaningTags;
+
+/** Any edit of sv_tags (TF2, other plugins, configs) leaves a clean list (#982, names.sp). */
+public void Cvars_OnTagsChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	if (g_bCleaningTags)
+	{
+		return;
+	}
+	char map[PLATFORM_MAX_PATH], clean[256];
+	Server_GetMapName(map, sizeof(map));
+	Names_CleanTags(newValue, strncmp(map, "gm_", 3, false) == 0, clean, sizeof(clean));
+	if (!StrEqual(clean, newValue))
+	{
+		g_bCleaningTags = true;
+		convar.SetString(clean);
+		g_bCleaningTags = false;
+	}
 }
 
 public void Cvars_OnFastDlChanged(ConVar convar, const char[] oldValue, const char[] newValue)
@@ -66,7 +91,43 @@ static void Cvars_StripDecorations(char[] hostname, int maxlen)
 	TrimString(hostname);
 }
 
-/** Hostname formatting (region prefix, "Experiment NNN", lower-case brand). */
+/**
+ * Region of the name server.cfg gives ("US" of "titan.tf US | x1000"):
+ * setup.sh writes TITAN_HOSTNAME there, before any map config renames the server.
+ */
+static void Cvars_ServerCfgRegion(char[] region, int maxlen)
+{
+	region[0] = '\0';
+	File file = OpenFile("cfg/server.cfg", "r");
+	if (file == null)
+	{
+		return;
+	}
+	char line[256], mode[192];
+	while (file.ReadLine(line, sizeof(line)))
+	{
+		TrimString(line);
+		int quote = FindCharInString(line, '"');
+		if (strncmp(line, "hostname", 8) != 0 || quote == -1)
+		{
+			continue;
+		}
+		int endQuote = FindCharInString(line[quote + 1], '"');
+		if (endQuote != -1)
+		{
+			line[quote + 1 + endQuote] = '\0';
+		}
+		Names_Split(line[quote + 1], region, maxlen, mode, sizeof(mode));
+		break;
+	}
+	delete file;
+}
+
+/**
+ * One name format, "titan.tf <region> | <mode>" (#982), with the region of this
+ * server (titan_region, else server.cfg's name) whatever region a map config
+ * wrote; "Experiment" gets its number.
+ */
 static void Cvars_FormatHostname()
 {
 	ConVar hostnameCv = FindConVar("hostname");
@@ -74,32 +135,24 @@ static void Cvars_FormatHostname()
 	{
 		return;
 	}
-	char hostname[256], region[16], experiment[32];
+	char hostname[256], region[16], experiment[32], formatted[256], mode[192];
 	hostnameCv.GetString(hostname, sizeof(hostname));
 	g_cvRegion.GetString(region, sizeof(region));
-	if (region[0] != '\0')
+	TrimString(region);
+	if (region[0] == '\0')
 	{
-		Format(region, sizeof(region), "%s - ", region);
-		ReplaceString(hostname, sizeof(hostname), "SG - ", region);
+		Cvars_ServerCfgRegion(region, sizeof(region));
 	}
 	FormatEx(experiment, sizeof(experiment), "Experiment %03d", GetRandomInt(0, 999));
-	ReplaceString(hostname, sizeof(hostname), "titan.tf", "titan.tf");
 	ReplaceString(hostname, sizeof(hostname), "Experiment", experiment);
-	strcopy(g_sOriginalHostname, sizeof(g_sOriginalHostname), hostname);
-	hostnameCv.SetString(hostname, true, true);
+	Names_Format(hostname, region, formatted, sizeof(formatted));
+	strcopy(g_sOriginalHostname, sizeof(g_sOriginalHostname), formatted);
+	hostnameCv.SetString(formatted, true, true);
 
-	// Heartbeat name: without brand, decorations and region ("SG - Upward" → "Upward").
-	ReplaceString(hostname, sizeof(hostname), "titan.tf ", "", false);
-	Cvars_StripDecorations(hostname, sizeof(hostname));
-	char parts[2][256];
-	if (ExplodeString(hostname, " - ", parts, sizeof(parts), sizeof(parts[])) >= 2)
-	{
-		strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), parts[1]);
-	}
-	else
-	{
-		strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), hostname);
-	}
+	// Heartbeat name: the mode only, without brand, region and decorations ("Turbine x1000").
+	Names_Split(formatted, region, sizeof(region), mode, sizeof(mode));
+	Cvars_StripDecorations(mode, sizeof(mode));
+	strcopy(g_sHostnameNoRegion, sizeof(g_sHostnameNoRegion), mode);
 }
 
 static void Cvars_ApplyTags()
