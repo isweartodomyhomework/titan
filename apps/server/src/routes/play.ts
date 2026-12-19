@@ -6,6 +6,7 @@
 //
 // Contract: packages/contracts/src/play-live.ts. Each part is null while its
 // event is not running (a flag that is off counts as not running).
+import { playLiveMeSchema, playLiveSchema } from "@hype/contracts/play-live";
 import { mongoose } from "@hype/db";
 import { Hono } from "hono";
 
@@ -28,6 +29,7 @@ export const playRoutes = new Hono<AppEnv>()
 	.get(
 		"/live",
 		describe({
+			response: playLiveSchema,
 			summary:
 				"What runs now: the awake legend, today's daily raid and the community goal",
 			tags: TAGS,
@@ -42,6 +44,7 @@ export const playRoutes = new Hono<AppEnv>()
 		"/live/me",
 		describe({
 			errors: [{ code: "PROFILE_NOT_FOUND", status: 404 }],
+			response: playLiveMeSchema,
 			summary:
 				"Your part in what runs now: damage on the awake legend, points in the goal",
 			tags: TAGS,

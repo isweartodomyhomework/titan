@@ -6,9 +6,11 @@
  *   GET /api/play/live      anyone   the legend, the daily raid, the goal (cached 15 s)
  *   GET /api/play/live/me   user     the viewer's own part in each
  */
+import { z } from "zod";
+
 import type { CommunityWeek } from "./challenges";
 import type { RaidItem } from "./events";
-import type { Legend } from "./legends-hunt";
+import { type Legend, legendSchema } from "./legends-hunt";
 
 export const PLAY_LIVE_PATH = "/api/play/live";
 export const PLAY_LIVE_ME_PATH = "/api/play/live/me";
@@ -58,3 +60,63 @@ export interface PlayLiveMe {
 	/** Place among the goal's contributors, null at 0 points. */
 	goalRank: number | null;
 }
+
+// Response schemas for the OpenAPI docs (`describe({ response })`). Typed
+// against the interfaces above, so a field added there must be added here.
+const playLiveUserSchema = z.object({
+	avatar: z.string(),
+	name: z.string(),
+	nameColor: z.string(),
+	steamId: z.string(),
+	userId: z.string(),
+});
+
+const playLiveNextSchema = z.object({
+	name: z.string(),
+	numeral: legendSchema.shape.numeral,
+	wakesAt: z.string(),
+});
+
+const playLiveRaidSchema = z.object({
+	day: z.string(),
+	endsAt: z.string(),
+	gamemode: z.string(),
+	id: z.string(),
+	multiplier: z.number(),
+	servers: z.number(),
+	startedAt: z.string(),
+});
+
+const playLiveGoalSchema = z.object({
+	challengeName: z.string(),
+	completedAt: z.string().nullable(),
+	expiresAt: z.string(),
+	goal: z.number(),
+	id: z.string(),
+	participants: z.number(),
+	percent: z.number(),
+	progress: z.number(),
+	reward: z.string(),
+	startedAt: z.string(),
+	status: z.enum(["active", "completed"]),
+	topContributors: z.array(
+		z.object({ points: z.number(), user: playLiveUserSchema.nullable() })
+	),
+	week: z.number(),
+});
+
+/** `GET /api/play/live`. */
+export const playLiveSchema: z.ZodType<PlayLive> = z.object({
+	goal: playLiveGoalSchema.nullable(),
+	legend: legendSchema.nullable(),
+	next: playLiveNextSchema.nullable(),
+	raid: playLiveRaidSchema.nullable(),
+});
+
+/** `GET /api/play/live/me`. */
+export const playLiveMeSchema: z.ZodType<PlayLiveMe> = z.object({
+	goalPoints: z.number(),
+	goalRank: z.number().nullable(),
+	legendDamage: z.number(),
+	legendRank: z.number().nullable(),
+});
