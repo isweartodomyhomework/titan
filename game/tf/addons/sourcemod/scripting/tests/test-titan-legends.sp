@@ -33,6 +33,7 @@ public void OnPluginStart()
 	Tests_Run("Legends_CapHit and Legends_Credit", Test_CapAndCredit);
 	Tests_Run("Legends_RobotHealth", Test_RobotHealth);
 	Tests_Run("Legends_Remaining", Test_Remaining);
+	Tests_Run("Legends_RespawnDue", Test_RespawnDue);
 	Tests_Run("Legends_IsPlayCode", Test_IsPlayCode);
 	Tests_End();
 }
@@ -202,4 +203,18 @@ void Test_IsPlayCode()
 	AssertFalse("boss_damage is legend:<id>", Legends_IsPlayCode("boss_damage"));
 	AssertFalse("unknown", Legends_IsPlayCode("taunt_kill"));
 	AssertFalse("empty", Legends_IsPlayCode(""));
+}
+
+void Test_RespawnDue()
+{
+	// One-wave mission: the next legend once the last one has been gone the interval.
+	AssertTrue("1/1, gone 300 s of 300", Legends_RespawnDue(1, 300.0, 300.0));
+	AssertTrue("1/1, gone longer", Legends_RespawnDue(1, 300.0, 1000.0));
+	AssertFalse("1/1, gone 299 s of 300", Legends_RespawnDue(1, 300.0, 299.0));
+	AssertTrue("1/1, a shorter interval set live", Legends_RespawnDue(1, 60.0, 61.0));
+	// Several waves keep one legend per wave; 0 turns it off; not MvM (0 waves) never.
+	AssertFalse("7 waves", Legends_RespawnDue(7, 300.0, 1000.0));
+	AssertFalse("2 waves", Legends_RespawnDue(2, 300.0, 1000.0));
+	AssertFalse("interval 0: off", Legends_RespawnDue(1, 0.0, 1000.0));
+	AssertFalse("not MvM", Legends_RespawnDue(0, 300.0, 1000.0));
 }

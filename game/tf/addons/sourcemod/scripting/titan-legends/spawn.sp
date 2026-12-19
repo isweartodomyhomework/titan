@@ -1,6 +1,9 @@
 // titan-legends: a robot of the wave becomes the legend. Once per wave window
 // (LEGENDS_WAVE_DELAY after it opened), the next BLU bot that spawns is
-// promoted: the legend's class, its weapons and cosmetics by defindex
+// promoted; in a mission of one wave, again each time the last legend has been
+// gone titan_legends_single_wave_interval seconds (#910), one at a time and
+// never the same legend twice in a row (Legends_PickIndex). A legend is
+// promoted with: the legend's class, its weapons and cosmetics by defindex
 // (tf_econ_data names the entity; items without a defindex were skipped by
 // the poll), the giant robot model, the legend's robot health, its name in
 // chat, over its head and on the scoreboard, and a tank-wave sound.
@@ -18,9 +21,27 @@ void Spawn_MarkOptional()
 	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
 }
 
+/**
+ * The window has room for a legend: none yet (LEGENDS_WAVE_DELAY after it
+ * opened), or, in a one-wave mission, the last one left
+ * titan_legends_single_wave_interval seconds ago (#910).
+ */
+static bool Spawn_WindowHasRoom()
+{
+	if (!g_bWindowOpen || g_iBoss != 0)
+	{
+		return false;
+	}
+	if (!g_bSpawnedThisWindow)
+	{
+		return GetEngineTime() - g_fWindowOpenedAt >= LEGENDS_WAVE_DELAY;
+	}
+	return Legends_RespawnDue(Legends_MaxWaves(), g_cvSingleWaveInterval.FloatValue, GetEngineTime() - g_fBossGoneAt);
+}
+
 public void Spawn_OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!g_bRobotServer || !g_bWindowOpen || g_bSpawnedThisWindow || g_iBoss != 0)
+	if (!g_bRobotServer || !Spawn_WindowHasRoom())
 	{
 		return;
 	}
@@ -51,11 +72,7 @@ public Action Timer_Promote(Handle timer, int userid)
 
 static bool Spawn_CanPromote(int client)
 {
-	if (!g_bRobotServer || !g_bWindowOpen || g_bSpawnedThisWindow || g_iBoss != 0 || !g_bAttrib)
-	{
-		return false;
-	}
-	if (GetEngineTime() - g_fWindowOpenedAt < LEGENDS_WAVE_DELAY || Legends_CountHumans() == 0)
+	if (!g_bRobotServer || !g_bAttrib || !Spawn_WindowHasRoom() || Legends_CountHumans() == 0)
 	{
 		return false;
 	}
@@ -321,6 +338,10 @@ static void Spawn_NameTag(int client, const char[] title)
 void Spawn_Clear()
 {
 	int client = g_iBoss;
+	if (client != 0)
+	{
+		g_fBossGoneAt = GetEngineTime(); // a one-wave mission's next legend counts from here (#910)
+	}
 	Powers_Stop();
 	g_iBoss = 0;
 	g_iBossUserId = 0;

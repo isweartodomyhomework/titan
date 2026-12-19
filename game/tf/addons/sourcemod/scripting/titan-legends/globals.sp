@@ -67,6 +67,10 @@ Handle g_hPollTimer;
 bool g_bWindowOpen;
 float g_fWindowOpenedAt;
 bool g_bSpawnedThisWindow;
+/** GetEngineTime() when the last legend of this window left (killed, despawned, gone). */
+float g_fBossGoneAt;
+/** titan_legends_single_wave_interval: seconds between legends in a one-wave mission (#910). */
+ConVar g_cvSingleWaveInterval;
 bool g_bWaveLostSent;
 /** Slot of the legend this server fought last (rotation), -1 at map start. */
 int g_iLastSlot = -1;
@@ -132,6 +136,21 @@ bool Legends_IsRobotServer()
 bool Legends_IsMvM()
 {
 	return GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
+}
+
+/** Waves of the MvM mission (tf_objective_resource), 0 when not MvM or unknown. */
+int Legends_MaxWaves()
+{
+	if (!Legends_IsMvM())
+	{
+		return 0;
+	}
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	if (resource == -1)
+	{
+		return 0;
+	}
+	return GetEntProp(resource, Prop_Send, "m_nMannVsMachineMaxWaveCount");
 }
 
 /** Law progress through titan-law when loaded (titan-seasonal/boss.sp). */

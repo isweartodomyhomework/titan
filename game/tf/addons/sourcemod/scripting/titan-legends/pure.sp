@@ -305,3 +305,14 @@ int Legends_Remaining(int fatalRemaining, int lastHealth, int robotHealth)
 	}
 	return remaining < 0 ? 0 : remaining;
 }
+
+/**
+ * A wave window whose legend is gone opens again for the next one (#910): only
+ * in a mission of one wave (`maxWaves` 1, usually long), `interval` seconds
+ * after the last legend left (`sinceGone`). An interval of 0 or less turns it
+ * off; a mission of several waves keeps one legend per wave.
+ */
+bool Legends_RespawnDue(int maxWaves, float interval, float sinceGone)
+{
+	return maxWaves == 1 && interval > 0.0 && sinceGone >= interval;
+}

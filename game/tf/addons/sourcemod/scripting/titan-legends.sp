@@ -3,7 +3,9 @@
 // On Machine Attacks (mvm_ maps) and Attack on Teufort servers this plugin
 // polls the awake legends (`GET /legends`, every minute and on map start),
 // turns one robot per wave into a giant legend robot (class, weapons and
-// cosmetics by defindex, robot health, name, power) and reports the fight:
+// cosmetics by defindex, robot health, name, power; in a one-wave mission a
+// new one every titan_legends_single_wave_interval seconds after the last one
+// left, #910) and reports the fight:
 // - counter `legend:<legendId>`: damage a player dealt to the legend robot,
 //   each hit capped at 150 (law `boss_damage` like titan-seasonal/boss.sp);
 // - `legend.killed` {killer, legendId, remaining}: the robot died; `remaining`
@@ -72,6 +74,9 @@ public void OnPluginStart()
 {
 	g_hHud = CreateHudSynchronizer();
 	Legends_LoadGameData();
+	g_cvSingleWaveInterval = CreateConVar("titan_legends_single_wave_interval", "300",
+		"Seconds after a legend leaves before the next one joins a one-wave MvM mission (0 = one legend per wave)",
+		_, true, 0.0);
 
 	HookEvent("player_spawn", Spawn_OnPlayerSpawn);
 	HookEvent("player_death", Fight_OnPlayerDeath);
