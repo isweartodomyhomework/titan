@@ -56337,7 +56337,7 @@
 												},
 												"mute": {
 													"type": "boolean",
-													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
+													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
 												},
 												"volume": {
 													"type": "integer",
@@ -56955,7 +56955,7 @@
 												},
 												"mute": {
 													"type": "boolean",
-													"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
+													"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
 												},
 												"volume": {
 													"type": "integer",
@@ -57552,7 +57552,7 @@
 									},
 									"mute": {
 										"type": "boolean",
-										"description": "Custom Item Sounds. Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
+										"description": "Custom Item Sounds. Battle Cries, Dispenser Music, REMs. They download in game when you allow custom downloads, or with Titan Launcher. True is off. Used by: game."
 									},
 									"volume": {
 										"type": "integer",
