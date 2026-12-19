@@ -147226,6 +147226,118 @@
 				]
 			}
 		},
+		"/api/progression/sidequests": {
+			"get": {
+				"operationId": "get_api_progression_sidequests",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"now": {
+											"type": "string"
+										},
+										"quests": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"connect": {
+														"type": "string"
+													},
+													"endsAt": {
+														"type": "string"
+													},
+													"goal": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string",
+														"enum": [
+															"escort",
+															"protect",
+															"defend",
+															"destroy",
+															"capture"
+														]
+													},
+													"server": {
+														"type": "string"
+													},
+													"startedAt": {
+														"type": "string"
+													},
+													"team": {
+														"type": "string",
+														"enum": [
+															"red",
+															"blue"
+														]
+													}
+												},
+												"required": [
+													"connect",
+													"endsAt",
+													"goal",
+													"kind",
+													"server",
+													"startedAt",
+													"team"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"now",
+										"quests"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"progression"
+				],
+				"summary": "Side quests running on the game servers right now"
+			}
+		},
 		"/api/secret-santa/admin/cancel": {
 			"post": {
 				"operationId": "post_api_secret_santa_admin_cancel",

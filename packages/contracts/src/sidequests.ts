@@ -1,0 +1,44 @@
+// Side quests running on the game servers right now (titantf/titan#865,
+// #670): the strip on the contracts page. A side quest is a team contract
+// one server starts by itself (docs/game/SIDEQUESTS.md); the game reports it
+// through `sidequests.start` and `sidequests.complete`.
+import { z } from "zod";
+
+export const SIDE_QUEST_KINDS = [
+	"escort",
+	"protect",
+	"defend",
+	"destroy",
+	"capture",
+] as const;
+
+export const runningSideQuestSchema = z.object({
+	/** steam://connect target of the server. */
+	connect: z.string(),
+	endsAt: z.string(),
+	/** One line the game wrote ("Walk the Civilian to the marker"). */
+	goal: z.string(),
+	kind: z.enum(SIDE_QUEST_KINDS),
+	/** Display name of the server. */
+	server: z.string(),
+	startedAt: z.string(),
+	team: z.enum(["red", "blue"]),
+});
+
+export const runningSideQuestsSchema = z.object({
+	now: z.string(),
+	quests: z.array(runningSideQuestSchema),
+});
+
+export type SideQuestKindName = (typeof SIDE_QUEST_KINDS)[number];
+export type RunningSideQuest = z.infer<typeof runningSideQuestSchema>;
+export type RunningSideQuests = z.infer<typeof runningSideQuestsSchema>;
+
+/** Player-facing name of each kind. */
+export const SIDE_QUEST_NAMES: Record<SideQuestKindName, string> = {
+	capture: "Capture and hold",
+	defend: "Defend the spot",
+	destroy: "Destroy",
+	escort: "Civilian escort",
+	protect: "Protect the Engineers",
+};

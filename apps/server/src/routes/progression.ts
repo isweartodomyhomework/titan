@@ -8,6 +8,7 @@
 //   GET  /contracts                    currently offered contracts
 //   GET  /contracts/mine               signed in: my accepted contract runs + tasks
 //   /hub/*                             contracts hub: read, claim, drop, quest pin and report
+//   GET  /sidequests                   side quests running on the game servers
 //   GET  /dailies                      signed in: daily tasks, streak, weekly flags
 //   POST /dailies/:task/claim          signed in: claim a daily reward
 //   GET  /battlepass                   enabled campaigns
@@ -28,11 +29,13 @@ import { dailiesRoutes } from "./progression/dailies";
 import { hubRoutes } from "./progression/hub";
 import { questsRoutes } from "./progression/quests";
 import { seasonsRoutes } from "./progression/seasons";
+import { sidequestsRoutes } from "./progression/sidequests";
 
 export const progressionRoutes = new Hono<AppEnv>()
 	.route("/quests", questsRoutes)
 	.route("/contracts", contractsRoutes)
 	.route("/hub", hubRoutes)
+	.route("/sidequests", sidequestsRoutes)
 	.route("/dailies", dailiesRoutes)
 	.route("/battlepass", battlepassRoutes)
 	.route("/seasons", seasonsRoutes)

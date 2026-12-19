@@ -85,6 +85,9 @@ running quest. It answers why a kind cannot start ("no free spot on this map", .
   website's contracts page.
 - `sidequests.complete` (value, server-scoped): closes it; on `won` pays the contributors and
   sends the notice `sidequests.rewarded`.
+- `GET /api/progression/sidequests` (public): the runs not ended yet, with the server name and
+  its connect target. The contracts page (`/contracts`) shows them over the board with a Join
+  link; nothing shows while no server runs one.
 
 Contract: `packages/game-contract/src/domains/quests-law-sidequests.ts`
 ([reference](api/quests-law.md)). Server: `apps/server/src/services/game/quests-law/sidequests.ts`.

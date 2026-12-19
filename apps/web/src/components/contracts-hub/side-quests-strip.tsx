@@ -1,0 +1,70 @@
+import {
+	type RunningSideQuests,
+	SIDE_QUEST_NAMES,
+} from "@hype/contracts/sidequests";
+import { cn } from "@hype/ui/lib/utils";
+
+/** "4 min left", "under a minute left" from the API's clock. */
+function timeLeft(endsAt: string, now: string): string {
+	const seconds = (Date.parse(endsAt) - Date.parse(now)) / 1000;
+	if (!(seconds >= 60)) {
+		return "under a minute left";
+	}
+	return `${Math.floor(seconds / 60)} min left`;
+}
+
+/**
+ * Side quests running on the game servers right now (titantf/titan#865):
+ * a team contract one server started by itself. Every player of the team who
+ * helps gets the reward, so the strip names the server and joins it.
+ * Nothing shows while no server runs one.
+ */
+export function SideQuestsStrip({
+	data,
+	className,
+}: {
+	data: RunningSideQuests | null;
+	className?: string;
+}) {
+	if (!data || data.quests.length === 0) {
+		return null;
+	}
+	return (
+		<section
+			aria-label="Side quests running now"
+			className={cn("rounded-lg border bg-card p-3 text-sm", className)}
+			data-side-quests=""
+		>
+			<h2 className="mb-2 font-semibold">Side quests running now</h2>
+			<ul className="grid gap-2">
+				{data.quests.map((q) => (
+					<li
+						className="flex flex-wrap items-center gap-x-3 gap-y-1"
+						key={`${q.connect}-${q.startedAt}`}
+					>
+						<span
+							className={cn(
+								"font-medium",
+								q.team === "red" ? "text-red-500" : "text-sky-500"
+							)}
+						>
+							{SIDE_QUEST_NAMES[q.kind]} for {q.team.toUpperCase()}
+						</span>
+						{q.goal ? (
+							<span className="text-muted-foreground">{q.goal}</span>
+						) : null}
+						<span className="text-muted-foreground">
+							{q.server}, {timeLeft(q.endsAt, data.now)}
+						</span>
+						<a
+							className="font-medium underline underline-offset-2"
+							href={`steam://connect/${q.connect}`}
+						>
+							Join
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	);
+}
