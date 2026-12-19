@@ -11,7 +11,6 @@ const PAGES = [
 	"downloads",
 	"huds",
 	"custom",
-	"servers",
 	"chat",
 	"account",
 	"settings",
@@ -113,127 +112,6 @@ test.describe("installations", () => {
 		await expect(head).toHaveAttribute("aria-expanded", "false");
 		await rows.first().click();
 		expect(problems).toEqual([]);
-	});
-});
-
-test.describe("servers", () => {
-	test("rows fit the minimum window: names readable, no overlap", async ({
-		page,
-	}) => {
-		await open(page, "servers", ["no-auto-update"]);
-		const rows = page.locator("tbody tr");
-		await expect(rows).toHaveCount(6);
-		const boxes = await rows.evaluateAll((trs) =>
-			trs.map((tr) => {
-				const cells = tr.querySelectorAll("td");
-				const server = cells[1]?.getBoundingClientRect();
-				const map = cells[2]?.getBoundingClientRect();
-				// data-part markers, not style classes: a restyle must not break this check.
-				const name = cells[1]?.querySelector<HTMLElement>(
-					'[data-part="server-name"]'
-				);
-				const address = cells[1]?.querySelector('[data-part="server-address"]');
-				return {
-					address: address?.getBoundingClientRect().right ?? 0,
-					mapLeft: map?.left ?? 0,
-					name: name?.getBoundingClientRect().width ?? 0,
-					// The demo names fit at 900 px: none is cut off.
-					nameCut: name ? name.scrollWidth > name.clientWidth + 1 : true,
-					serverRight: server?.right ?? 0,
-				};
-			})
-		);
-		for (const box of boxes) {
-			expect(box.name).toBeGreaterThan(40);
-			expect(box.nameCut).toBe(false);
-			expect(box.address).toBeLessThanOrEqual(box.serverRight);
-			expect(box.address).toBeLessThanOrEqual(box.mapLeft);
-		}
-		expect(
-			await page.evaluate(
-				() => document.documentElement.scrollWidth <= window.innerWidth
-			)
-		).toBe(true);
-	});
-
-	test("regions show their names from the API, no old hosts", async ({
-		page,
-	}) => {
-		await open(page, "servers", ["no-auto-update"]);
-		await expect(
-			page.getByRole("button", { name: /Southeast Asia \(Singapore\)/u })
-		).toBeVisible();
-		await expect(page.getByText(/Hetzner|North America|Europe/u)).toHaveCount(
-			0
-		);
-	});
-
-	test("starring a server updates the UI", async ({ page }) => {
-		await open(page, "servers", ["no-auto-update"]);
-		const remove = page.getByRole("button", { name: "Remove from favourites" });
-		await expect(remove).toHaveCount(1);
-		await remove.click();
-		await expect(
-			page.getByRole("button", { name: "Remove from favourites" })
-		).toHaveCount(0);
-		await page
-			.getByRole("button", { name: "Add to favourites" })
-			.first()
-			.click();
-		await expect(
-			page.getByRole("button", { name: "Remove from favourites" })
-		).toHaveCount(1);
-	});
-
-	test("a server starred on titan.tf shows here by itself", async ({
-		page,
-	}) => {
-		await open(page, "servers", [
-			"signed-in",
-			"favourite-on-site",
-			"no-auto-update",
-		]);
-		// Favourites lead the list, like on the website.
-		const first = page.locator("tbody tr").first();
-		await expect(first).toContainText("Titan SEA #2 — Payload");
-		await expect(
-			first.getByRole("button", { name: "Remove from favourites" })
-		).toBeVisible();
-	});
-
-	test("a server whose alias is a display name stars and connects", async ({
-		page,
-	}) => {
-		await open(page, "servers", ["no-auto-update"]);
-		const row = page.locator("tbody tr", { hasText: "Titan SEA #1 — MvM" });
-		// The alias "titan.tf SEA | MvM" can't be dialled: the address is shown.
-		await expect(row.locator('[data-part="server-address"]')).toHaveText(
-			"203.0.113.10:27015"
-		);
-		await row.getByRole("button", { name: "Remove from favourites" }).click();
-		await row.getByRole("button", { name: "Add to favourites" }).click();
-		await expect(
-			row.getByRole("button", { name: "Remove from favourites" })
-		).toBeVisible();
-		await row.getByRole("button", { name: "Full" }).click();
-		await expect(page.getByText(/invalid server address/u)).toHaveCount(0);
-	});
-
-	test("a failed load shows an alert, not an empty list", async ({ page }) => {
-		await open(page, "servers", ["servers-error", "no-auto-update"]);
-		await expect(page.getByRole("alert")).toContainText(
-			"Couldn't load servers",
-			{ timeout: 15_000 }
-		);
-		await expect(page.getByText(/^No servers/u)).toHaveCount(0);
-	});
-
-	test("an empty list says no servers are online", async ({ page }) => {
-		await open(page, "servers", ["no-servers", "no-auto-update"]);
-		await expect(
-			page.getByText("No servers are online right now.")
-		).toBeVisible({ timeout: 15_000 });
-		await expect(page.getByRole("alert")).toHaveCount(0);
 	});
 });
 

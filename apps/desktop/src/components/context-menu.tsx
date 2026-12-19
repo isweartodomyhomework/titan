@@ -1,7 +1,7 @@
 /**
  * The launcher's right-click menu (issue #568): one menu for the whole app,
  * a lifted card with an icon per row and the branched menu's accent marker on
- * the highlighted one. Elements with a menu of their own (servers, packs, chat
+ * the highlighted one. Elements with a menu of their own (packs, chat
  * messages, sidebar items, installations) pass their rows through
  * `useContextMenu`; everywhere else gets the global menu (text rows, Back,
  * Forward, Reload, Inspect in dev builds). A row's shortcut works with the

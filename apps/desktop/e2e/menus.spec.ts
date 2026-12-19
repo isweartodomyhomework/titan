@@ -49,7 +49,7 @@ async function dragTo(page: Page, grip: Locator, y: number) {
 test.describe("right-click menus", () => {
 	test("the webview's own menu never opens, on any page", async ({ page }) => {
 		const problems = watch(page);
-		await open(page, "servers", ["no-auto-update", "signed-in"]);
+		await open(page, "downloads", ["no-auto-update", "signed-in"]);
 		await page.evaluate(() => {
 			const seen: boolean[] = [];
 			Object.assign(window, { seen });
@@ -62,7 +62,7 @@ test.describe("right-click menus", () => {
 		});
 		for (const target of [
 			page.getByRole("heading", { level: 1 }),
-			page.getByRole("row").nth(1),
+			page.locator(".ln-pack").first(),
 			navOf(page).getByRole("button").first(),
 		]) {
 			await target.click({ button: "right" });
@@ -76,45 +76,6 @@ test.describe("right-click menus", () => {
 			)
 			.toEqual([true, true, true]);
 		expect(problems).toEqual([]);
-	});
-
-	test("a server: Connect, Copy address and favourites, by click and by key", async ({
-		page,
-		context,
-	}) => {
-		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-		await open(page, "servers", ["no-auto-update"]);
-		const row = page
-			.getByRole("row")
-			.filter({ has: page.getByRole("button", { name: "Add to favourites" }) })
-			.filter({ has: page.getByRole("button", { name: /^Connect/u }) })
-			.first();
-		const name = await row.getByRole("cell").nth(1).innerText();
-		await row.click({ button: "right" });
-		await expect(menuOf(page)).toBeVisible();
-		expect(await labelsOf(page)).toEqual([
-			"Connect",
-			"Copy address",
-			"Add to favourites",
-		]);
-		expect(await seriousViolations(page, ".ctx-menu")).toEqual([]);
-
-		await page.keyboard.press("Control+c");
-		await expect(menuOf(page)).toHaveCount(0);
-		await expect(page.getByText("Address copied")).toBeVisible();
-		expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-			/:\d+$/u
-		);
-
-		// F on the focused row does what the menu's row does. Favourites sort
-		// first, so find the row again by its name.
-		await row.getByRole("button", { name: "Add to favourites" }).focus();
-		await page.keyboard.press("f");
-		const [firstLine] = name.split("\n");
-		const same = page.getByRole("row").filter({ hasText: firstLine });
-		await expect(
-			same.getByRole("button", { name: "Remove from favourites" })
-		).toHaveCount(1);
 	});
 
 	test("a pack: Verify files, Repair, Open folder and Uninstall, which asks first", async ({
@@ -204,7 +165,7 @@ test.describe("right-click menus", () => {
 	});
 
 	test("a text field: Cut, Copy, Paste and Select all", async ({ page }) => {
-		await open(page, "servers", ["no-auto-update"]);
+		await open(page, "downloads", ["no-auto-update"]);
 		const search = page.getByRole("searchbox").or(page.getByRole("textbox"));
 		const field = search.first();
 		await field.fill("mvm");
@@ -225,8 +186,8 @@ test.describe("right-click menus", () => {
 	}) => {
 		await open(page, "downloads", ["no-auto-update"]);
 		const title = page.getByRole("heading", { level: 1 });
-		await navOf(page).getByRole("button", { name: "Servers" }).click();
-		await expect(title).toHaveText("Servers");
+		await navOf(page).getByRole("button", { name: "Settings" }).click();
+		await expect(title).toHaveText("Settings");
 		await title.click({ button: "right" });
 		const back = rowsOf(page).filter({ hasText: "Back" });
 		const forward = rowsOf(page).filter({ hasText: "Forward" });
@@ -234,7 +195,7 @@ test.describe("right-click menus", () => {
 		await back.click();
 		await expect(title).toHaveText("Downloads");
 		await page.keyboard.press("Alt+ArrowRight");
-		await expect(title).toHaveText("Servers");
+		await expect(title).toHaveText("Settings");
 		await page.keyboard.press("Alt+ArrowLeft");
 		await expect(title).toHaveText("Downloads");
 	});
@@ -257,7 +218,7 @@ test.describe("right-click menus", () => {
 	});
 
 	test("stays inside the window near its corner", async ({ page }) => {
-		await open(page, "servers", ["no-auto-update"]);
+		await open(page, "settings", ["no-auto-update"]);
 		await page.mouse.click(895, 595, { button: "right" });
 		await expect(menuOf(page)).toBeVisible();
 		const box = await menuOf(page).boundingBox();

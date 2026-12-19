@@ -24,6 +24,7 @@ type SiteCommands = {
 
 const TITLES: Record<string, string> = {
 	"/activity": "Home · Titan",
+	"/servers": "Play · titan.tf",
 	"/weare": "We Are Titan · Titan",
 };
 

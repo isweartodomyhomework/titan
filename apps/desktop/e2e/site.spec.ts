@@ -25,8 +25,29 @@ test("a site page sits beside the sidebar and closes on leaving", async ({
 	expect(await seriousViolations(page)).toEqual([]);
 
 	const nav = page.getByRole("navigation", { name: "Pages" });
-	await nav.getByRole("button", { name: "Servers" }).click();
+	await nav.getByRole("button", { name: "Settings" }).click();
 	await expect(view(page)).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
+test("Servers is titan.tf's Play page, also from an old link (#944)", async ({
+	page,
+}) => {
+	const problems = watch(page);
+	await open(page, "settings", ["no-auto-update"]);
+	const servers = page
+		.getByRole("navigation", { name: "Pages" })
+		.getByRole("button", { name: "Servers" });
+	await servers.click();
+	await expect(title(page)).toHaveText("Play");
+	await expect(view(page)).toHaveText("titan.tf/servers");
+	await expect(servers).toHaveAttribute("aria-current", "page");
+	await expect(page).toHaveURL(/#site\/servers$/u);
+
+	await page.goto("/?mock=no-auto-update,signed-in#servers");
+	await expect(title(page)).toHaveText("Play");
+	await expect(view(page)).toHaveText("titan.tf/servers");
+	await expect(page).toHaveURL(/#site\/servers$/u);
 	expect(problems).toEqual([]);
 });
 

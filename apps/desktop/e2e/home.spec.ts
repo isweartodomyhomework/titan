@@ -50,8 +50,12 @@ test.describe("home", () => {
 				name: "Full: connect to Titan SEA #1 — MvM",
 			})
 		).toBeVisible();
+		// All servers is titan.tf's Play page in the window (#944).
 		await servers.getByRole("button", { name: "All servers" }).click();
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Servers");
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("Play");
+		await expect(page.locator("[data-mock-site]")).toHaveText(
+			"titan.tf/servers"
+		);
 		expect(problems).toEqual([]);
 	});
 

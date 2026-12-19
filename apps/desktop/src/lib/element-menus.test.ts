@@ -8,7 +8,6 @@ import {
 	customMenuItems,
 	navMenuItems,
 	packMenuItems,
-	serverMenuItems,
 } from "./element-menus";
 import type { PackView } from "./types";
 
@@ -22,29 +21,6 @@ const pick = (entries: readonly MenuEntry[], label: string) => {
 	}
 	return entry;
 };
-
-describe("serverMenuItems", () => {
-	const actions = { connect: noop, copyAddress: noop, toggleFavorite: noop };
-	test("a live server: Connect, Copy address, Add to favourites", () => {
-		expect(
-			labels(serverMenuItems({ favorite: false, live: true }, actions))
-		).toEqual(["Connect", "Copy address", "Add to favourites"]);
-	});
-	test("an offline favourite: no Connect, Remove from favourites", () => {
-		expect(
-			labels(serverMenuItems({ favorite: true, live: false }, actions))
-		).toEqual(["Copy address", "Remove from favourites"]);
-	});
-	test("rows run the row's own actions", () => {
-		const toggleFavorite = mock(noop);
-		const entries = serverMenuItems(
-			{ favorite: false, live: true },
-			{ ...actions, toggleFavorite }
-		);
-		pick(entries, "Add to favourites").run();
-		expect(toggleFavorite).toHaveBeenCalledTimes(1);
-	});
-});
 
 describe("chatMenuItems", () => {
 	test("own message: Copy text only", () => {

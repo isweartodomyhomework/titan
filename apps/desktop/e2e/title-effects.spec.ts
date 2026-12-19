@@ -15,7 +15,6 @@ const PAGES = [
 	"home",
 	"downloads",
 	"custom",
-	"servers",
 	"chat",
 	"account",
 	"settings",
@@ -70,7 +69,7 @@ test.describe("seasonal effects", () => {
 		}) => {
 			await page.clock.setFixedTime(CHRISTMAS);
 			await saveTheme(page, theme);
-			await open(page, "servers", ["no-auto-update", "caption-custom"]);
+			await open(page, "downloads", ["no-auto-update", "caption-custom"]);
 			await expect(particles(page)).toHaveAttribute("data-season", "christmas");
 			await expect(particles(page).locator(".ln-season-flake")).toHaveCount(
 				FLAKES

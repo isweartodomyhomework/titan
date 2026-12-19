@@ -9,14 +9,11 @@ import {
 	DownloadIcon,
 	EyeOffIcon,
 	FolderIcon,
-	PlayIcon,
 	PowerIcon,
 	RefreshCwIcon,
 	SaveIcon,
 	ShieldCheckIcon,
 	SlidersHorizontalIcon,
-	StarIcon,
-	StarOffIcon,
 	Trash2Icon,
 	UserIcon,
 	WrenchIcon,
@@ -27,46 +24,6 @@ import type { MenuEntry } from "./context-menu";
 import { separator } from "./context-menu";
 import { canFetchPack } from "./pack-target";
 import type { PackView } from "./types";
-
-export interface ServerMenuActions {
-	connect: () => void;
-	copyAddress: () => void;
-	toggleFavorite: () => void;
-}
-
-/** A server row: Connect (when it is up), Copy address, Add to / Remove from favourites. */
-export function serverMenuItems(
-	server: { favorite: boolean; live: boolean },
-	actions: ServerMenuActions
-): MenuEntry[] {
-	const entries: MenuEntry[] = [];
-	if (server.live) {
-		entries.push({
-			icon: PlayIcon,
-			id: "connect",
-			keys: { key: "Enter" },
-			label: "Connect",
-			run: actions.connect,
-		});
-	}
-	entries.push(
-		{
-			icon: CopyIcon,
-			id: "copy-address",
-			keys: { ctrl: true, key: "C" },
-			label: "Copy address",
-			run: actions.copyAddress,
-		},
-		{
-			icon: server.favorite ? StarOffIcon : StarIcon,
-			id: "favorite",
-			keys: { key: "F" },
-			label: server.favorite ? "Remove from favourites" : "Add to favourites",
-			run: actions.toggleFavorite,
-		}
-	);
-	return entries;
-}
 
 export interface ChatMenuActions {
 	copyText: () => void;

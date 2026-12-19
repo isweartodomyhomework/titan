@@ -19,8 +19,9 @@ const PING_EVERY = 30_000;
 
 /**
  * Real A2S ping from this PC to each live server (#942), again every 30 s
- * while the window shows. One query for the whole app, so the Servers page,
- * the home card and the titan.tf page in the window share one measurement.
+ * while the window shows. One query for the whole app, so the home card and
+ * the titan.tf pages in the window (Servers is the site's Play page, #944)
+ * share one measurement.
  */
 export function useServerPings(): ReadonlyMap<string, number | null> {
 	const servers = useServers();

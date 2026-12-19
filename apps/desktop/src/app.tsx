@@ -45,7 +45,6 @@ import { ContentPage } from "./pages/content";
 import { CustomPage } from "./pages/custom";
 import { HomePage } from "./pages/home";
 import { HudsPage } from "./pages/huds";
-import { ServersPage } from "./pages/servers";
 import { SettingsPage } from "./pages/settings";
 import { SitePage } from "./pages/site";
 
@@ -65,6 +64,10 @@ interface Place {
 
 function placeOf(hash: string): Place | null {
 	const [head = "", ...rest] = hash.split("/");
+	// The Servers page is the site's Play page now (#944): old links land there.
+	if (head === "servers") {
+		return { item: "servers", page: "site" };
+	}
 	const page = head === "content" ? "downloads" : head;
 	if (!isPage(page)) {
 		return null;
@@ -235,7 +238,6 @@ export function App() {
 								{page === "downloads" && <ContentPage item={item} onGo={go} />}
 								{page === "huds" && <HudsPage onGo={go} />}
 								{page === "custom" && <CustomPage />}
-								{page === "servers" && <ServersPage />}
 								{page === "chat" && <ChatPage />}
 								{page === "account" && <AccountPage />}
 								{page === "settings" && <SettingsPage />}

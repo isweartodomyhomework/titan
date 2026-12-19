@@ -1,7 +1,7 @@
-// Favourite servers for any page (Servers, Home, right-click menus): the
-// saved list, whether a server is starred, and a toggle. Signed in, Rust
-// keeps the list on the titan.tf account (favorite_sync.rs). Matching and the
-// connect target live in servers.ts.
+// Favourite servers for Home and its Quick connect: the saved list, whether a
+// server is starred, and a toggle. Signed in, Rust keeps the list on the
+// titan.tf account (favorite_sync.rs). Matching and the connect target live
+// in servers.ts.
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 

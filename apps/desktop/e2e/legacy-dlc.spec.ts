@@ -50,7 +50,7 @@ test.describe("old Titan 2 DLC", () => {
 	}) => {
 		test.setTimeout(90_000);
 		const problems = watch(page);
-		await open(page, "servers", ["legacy-dlc", "no-auto-update"]);
+		await open(page, "settings", ["legacy-dlc", "no-auto-update"]);
 		await expect(
 			page.getByText(/^Old Titan 2 DLC moved to tf\/custom\/_titan_backup_/u)
 		).toBeVisible();

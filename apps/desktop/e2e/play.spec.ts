@@ -74,21 +74,21 @@ for (const theme of THEMES) {
 }
 
 test("TF2 already runs, also after moving between pages", async ({ page }) => {
-	await open(page, "servers", ["no-auto-update", "playing"]);
+	await open(page, "downloads", ["no-auto-update", "playing"]);
 	await expect(stop(page)).toBeVisible();
 	await sidebar(page).getByRole("button", { name: "Settings" }).first().click();
 	await expect(stop(page)).toBeVisible();
 });
 
 test("Stop says why when TF2 can't be closed", async ({ page }) => {
-	await open(page, "servers", ["no-auto-update", "stop-refused"]);
+	await open(page, "downloads", ["no-auto-update", "stop-refused"]);
 	await stop(page).click();
 	await expect(page.getByText(/TF2 runs as administrator/u)).toBeVisible();
 	await expect(stop(page)).toBeEnabled();
 });
 
 test("no Stop where the system has none", async ({ page }) => {
-	await open(page, "servers", ["no-auto-update", "playing", "no-stop"]);
+	await open(page, "downloads", ["no-auto-update", "playing", "no-stop"]);
 	await expect(sidebar(page).getByText("Playing")).toBeVisible();
 	await expect(stop(page)).toHaveCount(0);
 });
@@ -96,7 +96,7 @@ test("no Stop where the system has none", async ({ page }) => {
 test("the TF2 status is PLAY's tooltip, not a line in the sidebar", async ({
 	page,
 }) => {
-	await open(page, "servers", ["no-auto-update"]);
+	await open(page, "downloads", ["no-auto-update"]);
 	await expect(sidebar(page).getByText(/patch/u)).toHaveCount(0);
 	await play(page).hover();
 	await expect(page.getByRole("tooltip")).toHaveText(/^TF2 · patch \d+$/u);
@@ -109,7 +109,7 @@ test.describe("touch", () => {
 	test("holding PLAY shows the status and doesn't start TF2; a tap does", async ({
 		page,
 	}) => {
-		await open(page, "servers", ["no-auto-update"]);
+		await open(page, "downloads", ["no-auto-update"]);
 		const release = await touch(page, await play(page).boundingBox());
 		await expect(page.getByRole("tooltip")).toHaveText(/^TF2 · patch/u);
 		await shot(page, "ipad-tooltip");
@@ -128,7 +128,7 @@ for (const theme of THEMES) {
 		page,
 	}) => {
 		await useTheme(page, theme);
-		await open(page, "servers", ["no-auto-update", "signed-in"]);
+		await open(page, "downloads", ["no-auto-update", "signed-in"]);
 		await expect(
 			sidebar(page).getByRole("button", { name: "Toggle theme" })
 		).toHaveCount(0);
@@ -156,7 +156,7 @@ for (const theme of THEMES) {
 		}) => {
 			await useTheme(page, theme);
 			// The sidebar fills a window this narrow, so `open` can't wait for the page title.
-			await page.goto("/?mock=no-auto-update,signed-in#servers");
+			await page.goto("/?mock=no-auto-update,signed-in#downloads");
 			await page.getByRole("button", { name: /^Account menu for /u }).tap();
 			const sheet = page.getByRole("dialog", { name: "Account" });
 			await expect(

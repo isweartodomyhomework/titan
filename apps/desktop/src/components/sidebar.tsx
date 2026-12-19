@@ -19,7 +19,6 @@ export const PAGES = [
 	"downloads",
 	"huds",
 	"custom",
-	"servers",
 	"chat",
 	"account",
 	"settings",

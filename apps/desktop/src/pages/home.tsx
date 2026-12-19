@@ -16,7 +16,7 @@ export function HomePage({ onGo }: { onGo: (page: string) => void }) {
 			<HomeHero />
 			<MacSetup />
 			<div className="grid @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4">
-				<ServersCard onGo={onGo} />
+				<ServersCard />
 				<DownloadsCard onGo={onGo} />
 			</div>
 			<div className="grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4">

@@ -12,6 +12,7 @@ import type { PingValue } from "../lib/pings";
 import { useServerPings } from "../lib/pings";
 import { useCommand, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
+import { openSitePage } from "../lib/site-pages";
 import { errorMessage } from "../lib/tauri";
 import type { Server } from "../lib/types";
 import { HomeCard, OpenPage } from "./home-card";
@@ -45,7 +46,7 @@ function ServerRow({
 	const name = serverName(server);
 	const players = server.state?.players ?? 0;
 	const slots = server.state?.slots ?? 0;
-	// As on the Servers page: a full server can still be tried.
+	// As on titan.tf's Play page: a full server can still be tried.
 	const full = slots > 0 && players >= slots;
 	const favourite = isFavorite(server);
 	const art = serverArt(server);
@@ -137,8 +138,11 @@ function ServerRow({
 	);
 }
 
-/** Live servers, favourites first, each with its map and Connect. */
-export function ServersCard({ onGo }: { onGo: (page: string) => void }) {
+/**
+ * Live servers, favourites first, each with its map and Connect. All servers
+ * is titan.tf's Play page, as the sidebar's Servers row (#944).
+ */
+export function ServersCard() {
 	const servers = useServers();
 	const { favorites } = useFavorites();
 	const connect = useCommand("connect_server");
@@ -186,7 +190,12 @@ export function ServersCard({ onGo }: { onGo: (page: string) => void }) {
 
 	return (
 		<HomeCard
-			action={<OpenPage label="All servers" onClick={() => onGo("servers")} />}
+			action={
+				<OpenPage
+					label="All servers"
+					onClick={() => openSitePage("/servers")}
+				/>
+			}
 			title="Live servers"
 		>
 			{body}

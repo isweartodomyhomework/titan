@@ -4,7 +4,8 @@
 // Events, We are Titan, Startups hosting and Sponsorship sit under Community
 // and show under it while it is open. Chat is a main row of its own again, as
 // on the site since 18 Dec. Studio (with the HUD builder as its tab) is in the
-// account menu; the bell sits beside the account button.
+// account menu; the bell sits beside the account button. Servers is the
+// site's Play page (titan.tf/servers, #944), with the launcher's own ping.
 import {
 	CalendarIcon,
 	ChartColumnIcon,
@@ -80,7 +81,7 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
 	{ icon: CrosshairIcon, id: "huds", label: "HUDs" },
 	{ icon: FolderOpenIcon, id: "custom", label: "Installations" },
-	{ icon: ServerIcon, id: "servers", label: "Servers" },
+	{ icon: ServerIcon, id: "servers", label: "Servers", site: "/servers" },
 	{ icon: UserIcon, id: "account", label: "Account" },
 	{ icon: SettingsIcon, id: "settings", label: "Settings" },
 ];

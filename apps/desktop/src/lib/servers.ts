@@ -1,5 +1,5 @@
 // Server naming, the steam://connect target and favourite matching. Used by
-// the Servers page, the Home page and the right-click menus; the Rust side
+// the Home page, chat and the site's Connect; the Rust side
 // (`connect_target` in src-tauri/src/launcher.rs) picks targets the same way.
 import type { FavoriteServer, Server } from "./types";
 
