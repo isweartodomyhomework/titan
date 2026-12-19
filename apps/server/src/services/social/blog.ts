@@ -274,12 +274,20 @@ export async function recordBlogView(
 
 /* ------------------------------ home / news ------------------------------- */
 
-/** load_home.php news: newest visible blog + pinned blogs; newest visible patch + pinned patches. */
+/** How many of the newest blogs and patches the home panel carries (#997). */
+const LATEST_NEWS = 5;
+
+/**
+ * load_home.php news: the newest visible blogs + pinned blogs; the newest
+ * visible patches + pinned patches. Several of each (#997), so the home
+ * widget can list the latest few posts, not only the newest one.
+ */
 export async function newsHighlights() {
-	const [latestBlog, pinnedBlogs, latestPatch, pinnedPatches] =
+	const [latestBlogs, pinnedBlogs, latestPatches, pinnedPatches] =
 		await Promise.all([
-			BlogPostModel.findOne(PUBLISHED)
+			BlogPostModel.find(PUBLISHED)
 				.sort("-publishedAt")
+				.limit(LATEST_NEWS)
 				.select("title banner publishedAt pinned visible")
 				.lean(),
 			BlogPostModel.find({ ...PUBLISHED, pinned: true })
@@ -287,8 +295,9 @@ export async function newsHighlights() {
 				.limit(5)
 				.select("title banner publishedAt pinned visible")
 				.lean(),
-			PatchModel.findOne(PUBLISHED)
+			PatchModel.find(PUBLISHED)
 				.sort("-publishedAt")
+				.limit(LATEST_NEWS)
 				.select("number title banner publishedAt pinned visible")
 				.lean(),
 			PatchModel.find({ ...PUBLISHED, pinned: true })
@@ -303,11 +312,11 @@ export async function newsHighlights() {
 	};
 	return {
 		blogs: dedupe([
-			...(latestBlog ? [toBlogCard(latestBlog)] : []),
+			...latestBlogs.map(toBlogCard),
 			...pinnedBlogs.map(toBlogCard),
 		]),
 		patches: dedupe([
-			...(latestPatch ? [toPatchCard(latestPatch)] : []),
+			...latestPatches.map(toPatchCard),
 			...pinnedPatches.map(toPatchCard),
 		]),
 	};
