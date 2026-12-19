@@ -1,0 +1,46 @@
+# Reopens an issue that a commit closed ("Closes #n" / "Fixes #n" in a pushed
+# commit). Done means live on the site, so issues here close by hand with live
+# proof (screenshot or URL), never on push. Commits say "Refs #n" (#966).
+name: Reopen commit-closed issues
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: reopen-commit-close-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  reopen:
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.issue.number;
+
+            // The webhook has no commit id; the issue's own event list does.
+            // Only the latest close counts: an earlier commit close that a
+            // person already reopened and then closed by hand is fine.
+            const events = await github.paginate(github.rest.issues.listEvents, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const close = events.filter((e) => e.event === "closed").at(-1);
+            if (!close?.commit_id) {
+              core.info(`#${issue_number}: closed by hand, kept closed`);
+              return;
+            }
+
+            await github.rest.issues.update({ owner, repo, issue_number, state: "open" });
+            await github.rest.issues.createComment({
+              owner, repo, issue_number,
+              body: `Reopened: commit ${close.commit_id.slice(0, 10)} closed this. Close by hand with live proof (the change on titan.tf, with a screenshot or URL). Commits say "Refs #${issue_number}", never "Closes" or "Fixes".`,
+            });
+            core.info(`#${issue_number}: closed by ${close.commit_id}, reopened`);

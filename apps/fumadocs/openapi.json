@@ -83881,6 +83881,42 @@
 																},
 																"name": {
 																	"type": "string"
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -83944,6 +83980,42 @@
 																},
 																"name": {
 																	"type": "string"
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": -9007199254740991,
+																			"maximum": 9007199254740991
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -106517,6 +106589,42 @@
 																	"type": "string",
 																	"minLength": 1,
 																	"maxLength": 60
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16777215
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -106571,6 +106679,42 @@
 																	"type": "string",
 																	"minLength": 1,
 																	"maxLength": 60
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16777215
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -106873,6 +107017,42 @@
 																	"type": "string",
 																	"minLength": 1,
 																	"maxLength": 60
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16777215
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -106927,6 +107107,42 @@
 																	"type": "string",
 																	"minLength": 1,
 																	"maxLength": 60
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16777215
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -107210,6 +107426,42 @@
 													"type": "string",
 													"minLength": 1,
 													"maxLength": 60
+												},
+												"paint": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 16777215
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"style": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 16
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"unusual": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000
+														},
+														{
+															"type": "null"
+														}
+													]
 												}
 											},
 											"required": [
@@ -107286,6 +107538,42 @@
 													"type": "string",
 													"minLength": 1,
 													"maxLength": 60
+												},
+												"paint": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 16777215
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"style": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 16
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"unusual": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 100000
+														},
+														{
+															"type": "null"
+														}
+													]
 												}
 											},
 											"required": [
@@ -107504,6 +107792,42 @@
 																	"type": "string",
 																	"minLength": 1,
 																	"maxLength": 60
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16777215
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -107558,6 +107882,42 @@
 																	"type": "string",
 																	"minLength": 1,
 																	"maxLength": 60
+																},
+																"paint": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16777215
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"style": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 16
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"unusual": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																}
 															},
 															"required": [
@@ -107845,6 +108205,42 @@
 																"type": "string",
 																"minLength": 1,
 																"maxLength": 60
+															},
+															"paint": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 16777215
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"style": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 16
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 1,
+																		"maximum": 100000
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
 															}
 														},
 														"required": [
@@ -107934,6 +108330,42 @@
 																"type": "string",
 																"minLength": 1,
 																"maxLength": 60
+															},
+															"paint": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 16777215
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"style": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 0,
+																		"maximum": 16
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"unusual": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": 1,
+																		"maximum": 100000
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
 															}
 														},
 														"required": [

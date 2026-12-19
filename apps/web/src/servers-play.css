@@ -384,10 +384,10 @@
 	/* The face shares the model's cell (the avatar's own `relative` beats
 	   absolute here), at its feet. */
 	.lobby-mate-face {
+		z-index: 1;
 		grid-area: 1 / 1;
 		place-self: end center;
 		translate: 0 0.5rem;
-		z-index: 1;
 	}
 	.lobby-mate-name {
 		max-width: 100%;
