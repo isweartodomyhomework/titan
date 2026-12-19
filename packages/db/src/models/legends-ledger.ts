@@ -66,10 +66,14 @@ const legendLedgerSchema = new Schema(
 );
 // The fold's upsert: one row per bucket.
 legendLedgerSchema.index({ bossId: 1, bucket: 1 }, { unique: true });
-// A boss over time (timeline, breakdowns, its statement, the admin export).
-legendLedgerSchema.index({ bossId: 1, minute: -1 });
+// A boss over time (timeline, breakdowns, its statement, the admin export
+// walks it backwards). Cursor pages sort `{ minute: -1, _id: -1 }`, so the
+// statement's indexes end in `_id` (docs/CONVENTIONS.md).
+legendLedgerSchema.index({ bossId: 1, minute: -1, _id: -1 });
 // A player's statement on one boss and across bosses (profile).
-legendLedgerSchema.index({ bossId: 1, steamId: 1, minute: -1 });
+legendLedgerSchema.index({ bossId: 1, steamId: 1, minute: -1, _id: -1 });
+// A boss's statement of one kind (`?kind=heal`).
+legendLedgerSchema.index({ bossId: 1, kind: 1, minute: -1, _id: -1 });
 legendLedgerSchema.index({ steamId: 1, minute: -1 });
 
 export const LegendLedgerModel = defineModel(

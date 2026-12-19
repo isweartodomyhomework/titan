@@ -23,6 +23,8 @@ away. The roster is data loaded by an admin, never code (the repo is public).
 | `GET /api/legends/admin` | root | roster, health, plugin fields and the flag |
 | `PUT /api/legends/admin/roster` | root | load the seven (replace only before the first hit) |
 | `PATCH /api/legends/admin/legends/:slot` | root | change one legend (class, loadout and looks, health, wake time) |
+| `GET /api/legends/admin/ledger/:slot` | root | a legend's contribution ledger as a CSV download ([ledger](#contribution-ledger-870)) |
+| `GET /api/legends/stats/...` | anyone (flag) | ledger, leaderboard, legend and player stats ([ledger](#contribution-ledger-870)) |
 
 The admin routes answer while the flag is off, so a roster can be loaded and checked first.
 
@@ -92,6 +94,47 @@ Like Renown's community goal, the whole community fights the legend at the front
   filled order, no player). No Law code is über yet, so `uber` stays empty until the plugin sends
   one (any code containing `uber`).
 - The ledger starts on its deploy day; earlier totals live only in `legends_damage`.
+
+### Read API (`apps/server/src/routes/legends-stats.ts`, `@hype/contracts/legends-stats`)
+
+`:slot` is 1–7; `season` picks a past hunt's legend (the latest hunt's when left out). An
+unknown season or slot is 404 `LEGENDS_NOT_FOUND`. "Damage" is a player's pool taken: every
+ledger amount with a player (hits, other play, kills, assists, über, robot kills), as in
+`legends_damage`; `kills`, `assists`, `ubers` and `legendKills` count the raw `units` of
+those kinds.
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/legends/stats/:slot?season&unit` | anyone (flag) | A legend's stats: `totals` (damage, kills, assists, übers, robot kills, events, `healed`, `orders`), damage by class, weapon, server, team, mode and map (`share`, `players` per row, top 50 each), a `timeline` (`unit` `minute`/`hour`/`day`, default `hour`; damage, heals, orders, players per bucket, newest 1,000 buckets, `truncated`), the `finalBlow`, `participants`, `firstAt`/`lastAt` and the `top` 10. Cached 30 s. |
+| `GET /api/legends/stats/:slot/players?season&page&limit&sort&order` | anyone (flag) | The full leaderboard, a numbered page (`limit` 1–100, default 50; `items`, `page`, `pages`, `total`). `sort`: `damage` (default), `kills`, `assists`, `ubers`, `legendKills`, `events` or `lastAt`; `order` `desc` (default) or `asc`. `rank` is always by damage (ties share it); `share` is of all players' damage. Cached 30 s. |
+| `GET /api/legends/stats/:slot/ledger?season&cursor&limit&steamId&kind` | anyone (flag) | The legend's statement: ledger rows newest minute first, a cursor page (`nextCursor`; `total` on the first page). Filter by player (`steamId`) and `kind`. Each row: `at` (the minute), `kind`, `code`, `amount` (negative for a heal), `units`, `events`, `player`, `server` (`#12 (EU)`), `map`, `mode`, `className`, `weapon`, `team`. |
+| `GET /api/legends/stats/players/:steamId?season&slot&unit` | anyone (flag) | A player's stats: every legend they hit (no query), one season (`season`) or one legend (`slot`, of `season` or the latest hunt). `legends` (per legend: damage and counts, `rank`, `percentile`, `topPercent`, `participants`, `share`, best minute, `finalBlow`), `totals`, `season` (rank and percentile over the season's legends summed; the latest season without a scope), `bestMinute`, `bestRobotLife`, `classes`/`weapons`/`maps`/`servers` with `favouriteClass` and `favouriteWeapon`, a `timeline` (default `hour` for one legend, else `day`) and `loot` (#863 rows: drops, items, credits in dollars, gems, defeat and robot payouts). |
+| `GET /api/legends/admin/ledger/:slot?season` | root | Every ledger row of the legend as CSV, oldest first, streamed (`legend-<season>-<slot>-ledger.csv`, `no-store`). 10 per 10 minutes. |
+
+- **Ranks**: by damage on the legend, ties share a rank (1, 2, 2, 4). `percentile` is the share of
+  the other players out-damaged (rank 1 is 100, the last 0, alone 100); `topPercent` is
+  rank ÷ participants rounded up to 0.1 ("top 0.5%"). Only players with damage take part.
+- **Best life**: the ledger buckets per minute, so it cannot tell one life from the next.
+  `bestMinute` is the player's best UTC minute; `bestRobotLife` is their most damage on one
+  robot, from the robot loot rows of #863 (a robot life that dropped no loot row is not seen).
+- **Weapons** are the item index the plugin sends, as text. Servers show as `#<number> (<region>)`.
+- **Privacy**: a private profile shows as "A private player" (no SteamID or avatar) on the board,
+  the ledger and the stats, except to its owner; their player stats are `hidden` with `stats`
+  null, and a ledger filtered to them is empty. `loot` is null when their profile or items are
+  private, except to them.
+- **Caching**: a legend's board (one `$group` per player over its ledger) is kept in memory for
+  30 s, 10 minutes once it is beaten. The leaderboard, the stats' top 10 and every rank and
+  percentile read it. The legend stats are cached the same way. The ledger and player stats
+  are `private` (they depend on who asks).
+- **Indexes**: the ledger's cursor pages sort `{ minute: -1, _id: -1 }`, so they use
+  `{ bossId, minute, _id }`, `{ bossId, steamId, minute, _id }` and `{ bossId, kind, minute, _id }`;
+  the export walks the first one backwards; player stats use `{ steamId, minute }`. The older
+  `{ bossId, minute }` and `{ bossId, steamId, minute }` indexes (prefixes of the new ones) can
+  be dropped once the new ones are built.
+- **CSV columns**: `minute, steamId, userId, kind, code, amount, units, events, className, weapon,
+  team, serverId, map, mode` (RFC 4180, CRLF; text starting with `= + - @` is prefixed with `'`).
+- The public routes are behind the `legendsHunt` flag, so they stay out of `/api/openapi.json`
+  like the rest of the hunt.
 
 ## Jobs
 

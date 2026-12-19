@@ -4,10 +4,12 @@
 //   GET   /admin                    root    the roster, health and the flag
 //   PUT   /admin/roster             root    load (or, before the first hit, replace) the seven
 //   PATCH /admin/legends/:slot      root    change one legend (an unknown class, health)
+//   GET   /admin/ledger/:slot       root    a legend's contribution ledger as CSV (#870, ./legends-stats.ts)
 //   GET   /                         anyone  the hunt: seven cards (cached 10 s)
 //   GET   /me                       user    the viewer's damage, final blows and banners
 //   POST  /vote                     user    vote Bounty or Rally on an awake legend (24 h from its wake)
 //   GET   /loot/...                 anyone  legend loot (#863, ./legends-loot.ts)
+//   GET   /stats/...                anyone  ledger, leaderboard, legend and player stats (#870, ./legends-stats.ts)
 //
 // The public routes sit behind the `legendsHunt` flag (off by default): they
 // 404 while it is off and are left out of /api/openapi.json. The admin routes
@@ -53,6 +55,7 @@ import {
 	patchLegend,
 } from "../services/legends/roster";
 import { legendsLootRoutes } from "./legends-loot";
+import { legendsLedgerAdminRoutes, legendsStatsRoutes } from "./legends-stats";
 
 const TAGS = ["legends"];
 const ADMIN_ERRORS = [
@@ -135,12 +138,14 @@ const adminRoutes = new Hono<AppEnv>()
 			);
 			return c.json(await adminLegends());
 		}
-	);
+	)
+	.route("/ledger", legendsLedgerAdminRoutes);
 
 export const legendsRoutes = new Hono<AppEnv>()
 	.route("/admin", adminRoutes)
 	.use(requireFlag("legendsHunt"))
 	.route("/loot", legendsLootRoutes)
+	.route("/stats", legendsStatsRoutes)
 	.get(
 		"/",
 		describe({
