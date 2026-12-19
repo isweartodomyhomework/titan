@@ -15,6 +15,8 @@
 		position: relative;
 		width: 100%;
 		container-type: inline-size;
+		/* Keeps the pocket's z-index inside the wallet, under drawers and popovers. */
+		isolation: isolate;
 	}
 	.pw[data-leather="saddle"] {
 		--l1: #b5773f;
