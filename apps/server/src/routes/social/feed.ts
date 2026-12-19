@@ -36,7 +36,6 @@ import {
 	addComment,
 	deleteComment,
 	listCommentsPage,
-	postParticipants,
 	setCommentLike,
 } from "../../services/social/comments";
 import {
@@ -143,7 +142,7 @@ export const feedRoutes = new Hono<AppEnv>()
 			return c.json({ post, reward: result.reward }, 201);
 		}
 	)
-	/** GET /posts/:id → { post, participants } (posts.php + load_post.php). */
+	/** GET /posts/:id → { post }; who liked it is the likes dialog's own call. */
 	.get("/posts/:id", validate("param", idParam), async (c) => {
 		const { id } = c.req.valid("param");
 		const viewer = viewerOf(c);
@@ -162,11 +161,7 @@ export const feedRoutes = new Hono<AppEnv>()
 			throw notFound("Post not found");
 		}
 		const [post] = await serializePosts([doc], viewer);
-		const participants =
-			doc.deleted === 0
-				? await postParticipants(id, viewer)
-				: { commenters: [], likers: [] };
-		return c.json({ participants, post });
+		return c.json({ post });
 	})
 	/** PATCH /posts/:id { content } — owner edit (posts.php submit_edits). */
 	.patch(

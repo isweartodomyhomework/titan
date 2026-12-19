@@ -8,7 +8,6 @@ import {
 	DELETED,
 	mongoose,
 	PendingReplyModel,
-	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
 	WITH_GUILD_ONLY,
@@ -22,7 +21,6 @@ import {
 	inAudience,
 } from "../guilds/post-access";
 import { announceReply } from "./announce";
-import { loadAuthors, unknownAuthor } from "./authors";
 import {
 	type CommentLean,
 	type FeedComment,
@@ -464,35 +462,4 @@ export async function setCommentLike(
 		]);
 	}
 	return { likeCount, liked };
-}
-
-/** Sidebar of the single post page: likers + commenters grouped by count. */
-export async function postParticipants(postId: string, viewer: Viewer | null) {
-	const post = await getVisiblePost(postId, viewer);
-	const [likes, commenters] = await Promise.all([
-		PostLikeModel.find({ postId: post._id })
-			.sort("-createdAt")
-			.limit(100)
-			.select("userId")
-			.lean(),
-		CommentModel.aggregate<{ _id: ObjectIdT; count: number }>([
-			{ $match: { deleted: DELETED.visible, postId: post._id } },
-			{ $group: { _id: "$authorId", count: { $sum: 1 } } },
-			{ $sort: { count: -1 } },
-			{ $limit: 100 },
-		]),
-	]);
-	const authors = await loadAuthors([
-		...likes.map((l) => l.userId),
-		...commenters.map((c) => c._id),
-	]);
-	return {
-		commenters: commenters.map((c) => ({
-			count: c.count,
-			user: authors.get(String(c._id)) ?? unknownAuthor(String(c._id)),
-		})),
-		likers: likes.map(
-			(l) => authors.get(String(l.userId)) ?? unknownAuthor(String(l.userId))
-		),
-	};
 }

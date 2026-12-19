@@ -189,10 +189,6 @@ export interface CasinoStats {
 }
 
 export interface PostDetailResponse {
-	participants: {
-		commenters: { count: number; user: AuthorSummary }[];
-		likers: AuthorSummary[];
-	};
 	post: FeedPost;
 }
 
