@@ -99,8 +99,8 @@ describe("ensureDailyDrop", () => {
 		const first = await ensureDailyDrop({ now, random: seeded(1) });
 		expect(first.created).toBe(true);
 		expect(first.day).toBe("2027-05-10");
-		expect(first.drops).toBeGreaterThanOrEqual(4);
-		expect(first.drops).toBeLessThanOrEqual(6);
+		expect(first.drops).toBeGreaterThanOrEqual(SUPPLY_DROP_DEFAULTS.minCount);
+		expect(first.drops).toBeLessThanOrEqual(SUPPLY_DROP_DEFAULTS.maxCount);
 		expect(first.deals).toBeGreaterThanOrEqual(4);
 		expect(first.deals).toBeLessThanOrEqual(6);
 

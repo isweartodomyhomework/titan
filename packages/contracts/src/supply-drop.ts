@@ -192,8 +192,9 @@ const rarity = (
 ) => ({ deliveryDays, floorPrice, gemFloor, stock, weight });
 
 /**
- * Used until staff save their own. Drop: 4 to 6 items, rarer is less likely
- * and scarcer (25 down to 5 units); floors are about 1.5 times the shop
+ * Used until staff save their own. Drop: 2 or 3 items a day, rarer is less
+ * likely and scarcer (6 units for Uncommon down to 2 for Mythic and rarer),
+ * so a drop can sell out and feels rare; floors are about 1.5 times the shop
  * median of the same rarity. Deals: 4 to 6 of the priciest 30% of the shop,
  * 15% to 40% off, 25 (priciest) to 100 units, 2 per player.
  *
@@ -218,22 +219,22 @@ export const SUPPLY_DROP_DEFAULTS: SupplyDropSettings = {
 	},
 	enabled: true,
 	markupPercent: 110,
-	maxCount: 6,
-	minCount: 4,
+	maxCount: 3,
+	minCount: 2,
 	perPlayerLimit: 1,
 	rarities: {
-		Corrupted: rarity(499_999, 5, 2, 7, 17_000),
-		Divine: rarity(499_999, 5, 2, 7, 17_000),
-		Epic: rarity(44_999, 15, 30, 3),
-		Exotic: rarity(499_999, 5, 2, 7, 17_000),
-		Grand: rarity(499_999, 5, 2, 7, 17_000),
-		Holy: rarity(299_999, 5, 4, 7, 10_000),
-		Legendary: rarity(89_999, 10, 15, 4, 3000),
-		Lost: rarity(499_999, 5, 2, 7, 17_000),
-		Mythic: rarity(249_999, 5, 6, 5, 8400),
-		Rare: rarity(8999, 20, 45, 3),
-		Sacred: rarity(499_999, 5, 2, 7, 17_000),
-		Uncommon: rarity(4999, 25, 20, 3),
+		Corrupted: rarity(499_999, 2, 2, 7, 17_000),
+		Divine: rarity(499_999, 2, 2, 7, 17_000),
+		Epic: rarity(44_999, 4, 30, 3),
+		Exotic: rarity(499_999, 2, 2, 7, 17_000),
+		Grand: rarity(499_999, 2, 2, 7, 17_000),
+		Holy: rarity(299_999, 2, 4, 7, 10_000),
+		Legendary: rarity(89_999, 3, 15, 4, 3000),
+		Lost: rarity(499_999, 2, 2, 7, 17_000),
+		Mythic: rarity(249_999, 2, 6, 5, 8400),
+		Rare: rarity(8999, 5, 45, 3),
+		Sacred: rarity(499_999, 2, 2, 7, 17_000),
+		Uncommon: rarity(4999, 6, 20, 3),
 	},
 };
 
