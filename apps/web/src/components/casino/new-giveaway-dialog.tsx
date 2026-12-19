@@ -1,5 +1,6 @@
 "use client";
 
+import type { CasinoItem } from "@hype/contracts/casino";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -17,15 +18,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { ItemView } from "@/components/coinflip/types";
 import { api } from "@/lib/api-client";
 import { GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
-import { CasinoItemPicker } from "./casino-item-picker";
 import { formatLength } from "./format";
 import { itemsLine } from "./pick-limit";
-import { useInvalidateStakeItems } from "./stake-item-picker";
+import { StakePicker, useInvalidateStakeItems } from "./stake-picker";
 import type { GiveawayOptions } from "./types";
 
 export function NewGiveawayDialog({
@@ -42,7 +41,7 @@ export function NewGiveawayDialog({
 	const [message, setMessage] = useState("");
 	const [entries, setEntries] = useState("0");
 	const [length, setLength] = useState("3600");
-	const [items, setItems] = useState<ItemView[]>([]);
+	const [items, setItems] = useState<CasinoItem[]>([]);
 	const options = useQuery({
 		enabled: open,
 		queryFn: () => api.get<GiveawayOptions>("/api/casino/giveaways/options"),
@@ -83,7 +82,7 @@ export function NewGiveawayDialog({
 		entriesValue <= maxEntries;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-2xl">
+			<DialogContent className="sm:max-w-3xl">
 				<DialogHeader>
 					<DialogTitle>New giveaway</DialogTitle>
 					<DialogDescription>
@@ -138,7 +137,7 @@ export function NewGiveawayDialog({
 						</div>
 					</div>
 					{open ? (
-						<CasinoItemPicker
+						<StakePicker
 							bulk
 							maxItems={maxItems}
 							onChange={setItems}

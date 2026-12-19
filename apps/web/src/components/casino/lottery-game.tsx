@@ -1,5 +1,6 @@
 "use client";
 
+import type { CasinoItem } from "@hype/contracts/casino";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
@@ -24,7 +25,6 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import type { ItemView } from "@/components/coinflip/types";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
@@ -36,7 +36,6 @@ import { formatCredits, formatCreditsFull, formatNumber } from "@/lib/format";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-import { CasinoItemPicker } from "./casino-item-picker";
 import { Countdown } from "./countdown";
 import {
 	countLabel,
@@ -47,7 +46,7 @@ import {
 import { ItemTile } from "./item-tile";
 import { CONTRIBUTION, itemsLine } from "./pick-limit";
 import { QuickAmounts, QuickItemPick } from "./quick-stake-bar";
-import { useInvalidateStakeItems } from "./stake-item-picker";
+import { StakePicker, useInvalidateStakeItems } from "./stake-picker";
 import type { BuyTicketsResult, LotteryView } from "./types";
 
 /** Tickets per grid page (2,000-number grid → 10 pages; ~50 rows on a phone). */
@@ -69,7 +68,7 @@ function ContributeDialog({
 }) {
 	const queryClient = useQueryClient();
 	const invalidateStakeItems = useInvalidateStakeItems();
-	const [selected, setSelected] = useState<ItemView[]>([]);
+	const [selected, setSelected] = useState<CasinoItem[]>([]);
 	const contribute = useMutation({
 		mutationFn: () =>
 			api.post<{ items: number; pot: number; sum: number }>(
@@ -91,7 +90,7 @@ function ContributeDialog({
 	const tooMany = selected.length > maxItems;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="sm:max-w-2xl">
+			<DialogContent className="sm:max-w-3xl">
 				<DialogHeader>
 					<DialogTitle>Contribute items</DialogTitle>
 					<DialogDescription>
@@ -100,14 +99,12 @@ function ContributeDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{open ? (
-					<>
-						<QuickItemPick maxItems={maxItems} onPick={setSelected} />
-						<CasinoItemPicker
-							maxItems={maxItems}
-							onChange={setSelected}
-							picked={selected}
-						/>
-					</>
+					<StakePicker
+						extra={<QuickItemPick maxItems={maxItems} onPick={setSelected} />}
+						maxItems={maxItems}
+						onChange={setSelected}
+						picked={selected}
+					/>
 				) : null}
 				<DialogFooter className="sm:items-center">
 					<Button

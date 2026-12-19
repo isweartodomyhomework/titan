@@ -1,10 +1,9 @@
 "use client";
 
-import type { CasinoStakeGroups } from "@hype/contracts/casino";
+import type { CasinoItem, CasinoStakeGroups } from "@hype/contracts/casino";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
 import { DicesIcon } from "lucide-react";
-import type { ItemView } from "@/components/coinflip/types";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -75,7 +74,7 @@ export function QuickItemPick({
 	onPick,
 }: {
 	maxItems?: number;
-	onPick: (items: ItemView[]) => void;
+	onPick: (items: CasinoItem[]) => void;
 }) {
 	const pick = useMutation({
 		mutationFn: async (share: number) => {

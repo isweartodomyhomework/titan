@@ -106,43 +106,7 @@ export function PlayerChip({
 }
 
 /** Item thumbnail that opens the item preview card (with its price). */
-export function ItemTile({
-	item,
-	selected,
-	onClick,
-	size = "sm",
-	showPrice = false,
-}: {
-	item: ItemView;
-	selected?: boolean;
-	onClick?: () => void;
-	size?: "sm" | "md";
-	showPrice?: boolean;
-}) {
-	const box = size === "md" ? "size-16" : "size-9";
-	const tile = (
-		<span
-			className={cn(
-				"relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/40",
-				box,
-				onClick && "cursor-pointer hover:bg-tint-strong",
-				selected && "border-foreground ring-1 ring-foreground"
-			)}
-		>
-			<ItemImg
-				alt={plainText(item.name)}
-				className="p-0.5"
-				image={item.image}
-				quality={item.quality}
-				size={64}
-			/>
-			{showPrice ? (
-				<span className="absolute inset-x-0 bottom-0 bg-background/85 text-center font-mono text-[10px] tabular-nums">
-					<Credits cents={item.price} />
-				</span>
-			) : null}
-		</span>
-	);
+export function ItemTile({ item }: { item: ItemView }) {
 	// `item.id` is the staked copy, not the item definition, so the preview
 	// card shows the fields the game sends (no catalog lookup).
 	return (
@@ -160,13 +124,17 @@ export function ItemTile({
 			}}
 			label={`${item.quality} ${plainText(item.name)}`}
 			render={
-				onClick ? (
-					<button aria-pressed={selected} onClick={onClick} type="button">
-						{tile}
-					</button>
-				) : (
-					<span>{tile}</span>
-				)
+				<span>
+					<span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/40">
+						<ItemImg
+							alt={plainText(item.name)}
+							className="p-0.5"
+							image={item.image}
+							quality={item.quality}
+							size={64}
+						/>
+					</span>
+				</span>
 			}
 		/>
 	);

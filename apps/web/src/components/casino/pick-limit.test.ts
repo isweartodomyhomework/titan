@@ -5,7 +5,6 @@ import {
 	CONTRIBUTION,
 	copiesOf,
 	itemsLine,
-	shownLine,
 	togglePick,
 } from "./pick-limit";
 
@@ -49,15 +48,6 @@ describe("copiesOf", () => {
 			{ id: "a1", name: "Hat" },
 			{ id: "a2", name: "Hat" },
 		]);
-	});
-});
-
-describe("shownLine", () => {
-	test("says how many are shown while some are not", () => {
-		expect(shownLine(100, 2431, false)).toBe("Showing 100 of 2,431 items");
-		expect(shownLine(100, 312, true)).toBe("Showing 100 of 312 items found");
-		expect(shownLine(2431, 2431, false)).toBe("2,431 items");
-		expect(shownLine(1, 1, true)).toBe("1 item found");
 	});
 });
 

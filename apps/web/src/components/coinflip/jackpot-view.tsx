@@ -21,7 +21,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useInvalidateStakeItems } from "@/components/casino/stake-item-picker";
+import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";

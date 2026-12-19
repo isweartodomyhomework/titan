@@ -11,7 +11,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useInvalidateStakeItems } from "@/components/casino/stake-item-picker";
+import { useInvalidateStakeItems } from "@/components/casino/stake-picker";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { PlayerLevel } from "@/components/player/player-level";
@@ -465,6 +465,7 @@ export function CoinflipView({
 					</>
 				}
 				maxItems={100}
+				maxValue={cf.joinRange.max}
 				onOpenChange={setJoining}
 				open={joining}
 				purpose="coinflip"

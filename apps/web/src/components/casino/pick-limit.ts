@@ -1,6 +1,6 @@
 // How many items a pick may hold (a giveaway takes up to GIVEAWAY_RULES.maxItems,
-// a lottery contribution up to LOTTERY_RULES.maxItems): "Select all" up to the
-// limit, and the line under the form that names it.
+// a lottery contribution up to LOTTERY_RULES.maxItems): picks up to the
+// limit ("Add all"), and the line under the form that names it.
 import { formatNumberFull } from "@/lib/format";
 
 /**
@@ -35,15 +35,6 @@ export const togglePick = <T extends { id: string }>(
 export const copiesOf = <T extends { id: string }>(
 	groups: readonly { ids: readonly string[]; item: T }[]
 ): T[] => groups.flatMap((g) => g.ids.map((id) => ({ ...g.item, id })));
-
-/** "Showing 100 of 2,431 items", or the plain count once all are shown. */
-export function shownLine(shown: number, total: number, searching: boolean) {
-	const items = total === 1 ? "item" : "items";
-	const what = searching ? `${items} found` : items;
-	return shown < total
-		? `Showing ${formatNumberFull(shown)} of ${formatNumberFull(total)} ${what}`
-		: `${formatNumberFull(total)} ${what}`;
-}
 
 const GIVEAWAY = { name: "A giveaway", todo: "create it" };
 /** A lottery contribution, for `itemsLine`. */
