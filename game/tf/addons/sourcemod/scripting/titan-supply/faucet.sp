@@ -17,8 +17,9 @@ void Faucet_Precache()
 {
 	for (int i = 0; i < FAUCET_TIER_COUNT; i++)
 	{
-		PrecacheModel(g_sFaucetModel[i]);
+		PrecacheModel(g_Faucet[i].model);
 	}
+	PrecacheModel(MDL_SUPPLY_CARRIER);
 	PrecacheSound("player/taunt_table_flip_bubbly_pot_water.wav");
 	PrecacheSound("weapons/gas_can_explode.wav");
 	PrecacheSound("misc/hologram_start.wav");
@@ -120,51 +121,33 @@ void Faucet_Create(const float origin[3], int tier, const char[] rollId, const c
 	{
 		PrintToChatAll("\x07E0DA66Loot the supply faucet for your team and every member in your team will receive the XP reward.");
 	}
-	pos[2] += g_flFaucetOffset[tier];
 
-	int parent = CreateEntityByName("prop_physics_override");
-	if (!Titan_IsValidEnt(parent))
+	char name[64];
+	int parent = Supply_CreateCarrier("prop_physics_override", "RareSpawn_SupplyFaucet_", origin, ang, name, sizeof(name));
+	if (parent == -1)
 	{
 		return;
 	}
-	char name[64];
-	Format(name, sizeof(name), "RareSpawn_SupplyFaucet_%d", parent);
-	DispatchKeyValue(parent, "targetname", name);
-	DispatchKeyValueVector(parent, "origin", pos);
-	DispatchKeyValueVector(parent, "angles", ang);
-	DispatchKeyValue(parent, "model", g_sFaucetModel[tier]);
-	DispatchKeyValue(parent, "modelscale", g_sFaucetScale[tier]);
-	DispatchKeyValue(parent, "massScale", "10000.0");
-	DispatchSpawn(parent);
-	SetEntityRenderMode(parent, RENDER_TRANSCOLOR);
-	SetEntityRenderColor(parent, 0, 0, 0, 0);
 
-	int faucet = CreateEntityByName("prop_dynamic_override");
-	if (!Titan_IsValidEnt(faucet))
+	int faucet = Supply_CreateVisible(parent, g_Faucet[tier], g_Faucet[tier].model, "RareSpawn_SupplyFaucet", ang, pos, 1);
+	if (faucet == -1)
 	{
 		AcceptEntityInput(parent, "Kill");
 		return;
 	}
-	DispatchKeyValue(faucet, "targetname", "RareSpawn_SupplyFaucet");
-	DispatchKeyValueVector(faucet, "origin", pos);
-	DispatchKeyValueVector(faucet, "angles", ang);
-	DispatchKeyValue(faucet, "solid", "2");
-	DispatchKeyValue(faucet, "model", g_sFaucetModel[tier]);
-	DispatchKeyValue(faucet, "modelscale", g_sFaucetScale[tier]);
-	SetEntProp(faucet, Prop_Send, "m_nSkin", 1);
-	DispatchSpawn(faucet);
 	g_iSupplyFaucetParent[faucet] = EntIndexToEntRef(parent);
 	Util_KeepUpright(parent, name, pos, ang);
 	Util_WatchFall(parent);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", faucet);
 	Titan_SetParent(parent, faucet);
-	Util_CreateOutline(faucet, g_sFaucetModel[tier], g_sFaucetScale[tier], pos, ang, Hook_OutlineTransmit, 1);
+	Util_CreateOutline(faucet, g_Faucet[tier].model, g_Faucet[tier].scale, pos, ang, Hook_OutlineTransmit, 1);
 
-	float dir[3];
+	float dir[3], loot[3];
 	TE_SetupSparks(pos, dir, 8, 3);
 	TE_SendToAll();
 	EmitSoundToAll("player/fall_damage_dealt.wav", faucet);
-	Floor_SpawnBadges(pos, GetRandomInt(5, 10), SOURCE_FAUCET);
+	Supply_LootPoint(parent, loot);
+	Floor_SpawnBadges(loot, GetRandomInt(5, 10), SOURCE_FAUCET);
 	EmitSoundToAll("player/taunt_table_flip_bubbly_pot_water.wav", faucet);
 	Util_UnstickPlayers("supply");
 
@@ -238,7 +221,7 @@ void Faucet_Collect(int client, int faucet)
 	}
 	float pos[3];
 	GetEntPropVector(faucet, Prop_Data, "m_vecAbsOrigin", pos);
-	pos[2] -= g_flFaucetOffset[g_iFaucetTier[faucet]];
+	pos[2] += g_Faucet[g_iFaucetTier[faucet]].mins[2] * StringToFloat(g_Faucet[g_iFaucetTier[faucet]].scale); // the floor under the flask
 	Titan_CreateParticleAt("utaunt_electricity_cloud_parent_WB", pos, 6.0);
 	EmitSoundToAll("weapons/gas_can_explode.wav", faucet);
 	Util_StopSound(client, "misc/hologram_start.wav");

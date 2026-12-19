@@ -6,9 +6,10 @@ void SupplyChest_Precache()
 {
 	for (int i = 0; i < HOLIDAY_COUNT; i++)
 	{
-		PrecacheModel(g_sSupplyChestModel[i]);
+		PrecacheModel(g_SupplyChest[i].model);
 	}
-	PrecacheModel("models/props_manor/coffin_02.mdl");
+	PrecacheModel(MDL_SUPPLY_COFFIN_ALT);
+	PrecacheModel(MDL_SUPPLY_CARRIER);
 	PrecacheSound("ui/item_open_crate.wav");
 }
 
@@ -97,57 +98,33 @@ public Action Timer_SupplyChestDrop(Handle timer, DataPack pack)
 	Titan_CreateParticleAt("merasmus_tp", pos, 5.0);
 
 	int holiday = Util_Holiday();
+	int skin = holiday == HOLIDAY_NONE ? 1 : -1;
 	char model[PLATFORM_MAX_PATH];
-	strcopy(model, sizeof(model), g_sSupplyChestModel[holiday]);
+	strcopy(model, sizeof(model), g_SupplyChest[holiday].model);
 	if (holiday == HOLIDAY_HALLOWEEN && GetRandomInt(0, 1) == 1)
 	{
-		strcopy(model, sizeof(model), "models/props_manor/coffin_02.mdl");
+		strcopy(model, sizeof(model), MDL_SUPPLY_COFFIN_ALT); // same size as coffin_01, so the row's box fits
 	}
-	int parent = CreateEntityByName("prop_physics_multiplayer");
-	if (!Titan_IsValidEnt(parent))
+	char name[64];
+	int parent = Supply_CreateCarrier("prop_physics_multiplayer", "RareSpawn_SupplyChest", pos, ang, name, sizeof(name));
+	if (parent == -1)
 	{
 		return Plugin_Stop;
 	}
-	char name[64];
-	Format(name, sizeof(name), "RareSpawn_SupplyChest%d", parent);
-	DispatchKeyValue(parent, "targetname", name);
-	DispatchKeyValueVector(parent, "origin", pos);
-	DispatchKeyValueVector(parent, "angles", ang);
-	DispatchKeyValue(parent, "model", model);
-	DispatchKeyValue(parent, "modelscale", g_sSupplyChestScale[holiday]);
-	if (holiday == HOLIDAY_NONE)
-	{
-		SetEntProp(parent, Prop_Send, "m_nSkin", 1);
-	}
-	DispatchKeyValue(parent, "massScale", "10000.0");
-	DispatchSpawn(parent);
-	SetEntityRenderMode(parent, RENDER_TRANSCOLOR);
-	SetEntityRenderColor(parent, 0, 0, 0, 0);
 	SDKHook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyChestLanded);
 
-	int chest = CreateEntityByName("prop_dynamic_override");
-	if (!Titan_IsValidEnt(chest))
+	int chest = Supply_CreateVisible(parent, g_SupplyChest[holiday], model, "RareSpawn_SupplyChest", ang, pos, skin);
+	if (chest == -1)
 	{
 		AcceptEntityInput(parent, "Kill");
 		return Plugin_Stop;
 	}
-	DispatchKeyValue(chest, "targetname", "RareSpawn_SupplyChest");
-	DispatchKeyValueVector(chest, "origin", pos);
-	DispatchKeyValueVector(chest, "angles", ang);
-	DispatchKeyValue(chest, "solid", "2");
-	DispatchKeyValue(chest, "model", model);
-	DispatchKeyValue(chest, "modelscale", g_sSupplyChestScale[holiday]);
-	if (holiday == HOLIDAY_NONE)
-	{
-		SetEntProp(chest, Prop_Send, "m_nSkin", 1);
-	}
-	DispatchSpawn(chest);
 	g_iSupplyChestParent[chest] = EntIndexToEntRef(parent);
 	Util_KeepUpright(parent, name, pos, ang);
 	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", chest);
 	Titan_SetParent(parent, chest);
-	Util_CreateOutline(chest, model, g_sSupplyChestScale[holiday], pos, ang, Hook_OutlineTransmit, 1);
+	Util_CreateOutline(chest, model, g_SupplyChest[holiday].scale, pos, ang, Hook_OutlineTransmit, 1);
 	CreateTimer(DESPAWNTIME_SUPPLYCHEST, Timer_SupplyChestDespawn, EntIndexToEntRef(chest), TIMER_FLAG_NO_MAPCHANGE);
 	return Plugin_Stop;
 }
@@ -165,11 +142,10 @@ public void Hook_SupplyChestLanded(int parent)
 	SDKUnhook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyChestLanded);
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
 	float loot[3];
-	loot = pos;
-	loot[2] += 30.0;
+	Supply_LootPoint(parent, loot);
 	Floor_SpawnGems(loot, GetRandomInt(5, 10), SOURCE_SUPPLYCHEST);
-	Floor_SpawnGold(pos, GetRandomInt(1, 5));
-	Floor_SpawnBadges(pos, GetRandomInt(1, 5), SOURCE_SUPPLYCHEST);
+	Floor_SpawnGold(loot, GetRandomInt(1, 5));
+	Floor_SpawnBadges(loot, GetRandomInt(1, 5), SOURCE_SUPPLYCHEST);
 	if (Util_Holiday() == HOLIDAY_HALLOWEEN)
 	{
 		Floor_SpawnCrumpkins(loot, GetRandomInt(3, 5));

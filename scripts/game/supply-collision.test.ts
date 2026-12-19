@@ -1,0 +1,106 @@
+// Supply prop collision (titan-supply, #925): every supply model has one row in
+// globals.sp (model, scale, bounds at scale 1). The visible prop gets the box
+// bounds × scale; an invisible native-size carrier does the physics. These pins
+// keep each holiday's set complete and the carrier inside every box, so players
+// and shots meet the visible model first. `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const SCRIPTING = join(
+	import.meta.dir,
+	"..",
+	"..",
+	"game/tf/addons/sourcemod/scripting"
+);
+const read = (rel: string) =>
+	readFileSync(join(SCRIPTING, rel), "utf8").replaceAll("\r\n", "\n");
+
+const globals = read("titan-supply/globals.sp");
+const physics = read("titan-supply/physics.sp");
+const define = (name: string) => {
+	const match = globals.match(new RegExp(`#define ${name} (-?[0-9.]+)`));
+	expect(match).not.toBeNull();
+	return Number(match![1]);
+};
+
+type Row = { slot: string; model: string; scale: number; mins: number[]; maxs: number[] };
+const NUM = "(-?[0-9.]+)";
+const ROW = new RegExp(
+	`Supply_Row\\((g_\\w+(?:\\[\\w+\\])?),\\s*"([^"]*)",\\s*"([^"]*)",\\s*${Array(6).fill(NUM).join(",\\s*")}\\);`,
+	"g"
+);
+const rows: Row[] = [...globals.matchAll(ROW)].map((m) => ({
+	slot: m[1],
+	model: m[2],
+	scale: Number(m[3]),
+	mins: [Number(m[4]), Number(m[5]), Number(m[6])],
+	maxs: [Number(m[7]), Number(m[8]), Number(m[9])],
+}));
+const row = (slot: string) => {
+	const found = rows.filter((r) => r.slot === slot);
+	expect(found.length).toBe(1);
+	return found[0];
+};
+
+const HOLIDAYS = ["HOLIDAY_NONE", "HOLIDAY_APRILFOOLS", "HOLIDAY_BIRTHDAY", "HOLIDAY_HALLOWEEN", "HOLIDAY_CHRISTMAS"];
+const FAUCETS = Array.from({ length: 8 }, (_, i) => `g_Faucet[${i}]`);
+const CARRIED = [
+	...HOLIDAYS.map((h) => `g_SupplyDrop[${h}]`),
+	...HOLIDAYS.map((h) => `g_SupplyChest[${h}]`),
+	"g_Vault",
+	...FAUCETS,
+];
+
+describe("supply model tables in titan-supply/globals.sp", () => {
+	test("each holiday has a drop, a chest and a gem row; the vault and 8 faucet tiers have one", () => {
+		for (const h of HOLIDAYS) {
+			row(`g_SupplyDrop[${h}]`);
+			row(`g_SupplyChest[${h}]`);
+			row(`g_GemHoliday[${h}]`);
+		}
+		row("g_Vault");
+		for (const f of FAUCETS) row(f);
+		expect(globals).toContain("Supply_Tables();");
+	});
+
+	test("rows have a model, a positive scale and bounds with mins below maxs", () => {
+		for (const r of rows) {
+			expect(Number.isFinite(r.scale) && r.scale > 0).toBe(true);
+			if (r.slot === "g_GemHoliday[HOLIDAY_NONE]") continue; // plain gems: own model list and box
+			expect(r.model).toMatch(/^models\/.+\.mdl$/);
+			for (let k = 0; k < 3; k++) expect(r.mins[k]).toBeLessThan(r.maxs[k]);
+		}
+	});
+
+	test("the carrier lies inside every carried box, so players and shots meet the visible model first", () => {
+		const half = define("SUPPLY_CARRIER_HALF");
+		const height = define("SUPPLY_CARRIER_HEIGHT");
+		for (const slot of CARRIED) {
+			const r = row(slot);
+			for (let k = 0; k < 2; k++) {
+				expect(-r.mins[k] * r.scale).toBeGreaterThan(half);
+				expect(r.maxs[k] * r.scale).toBeGreaterThan(half);
+			}
+			expect((r.maxs[2] - r.mins[2]) * r.scale).toBeGreaterThan(height);
+		}
+	});
+
+	test("no supply prop uses the old offsets or its own scaled physics", () => {
+		const supply = ["supplydrop.sp", "supplychest.sp", "vault.sp", "faucet.sp"].map((f) => read(`titan-supply/${f}`));
+		expect(globals).not.toMatch(/g_flSupplyDropOffset|g_flFaucetOffset|MDLSIZE_VAULT/);
+		for (const src of supply) {
+			expect(src).toContain("Supply_CreateCarrier(");
+			expect(src).toContain("Supply_CreateVisible(");
+			expect(src).not.toMatch(/CreateEntityByName\("prop_(physics|dynamic)/);
+		}
+	});
+
+	test("the visible prop gets the row's box and the carrier collides with the world only", () => {
+		expect(physics).toContain('DispatchKeyValue(carrier, "model", MDL_SUPPLY_CARRIER);');
+		expect(physics).not.toMatch(/DispatchKeyValue\(carrier, "modelscale"/);
+		expect(physics).toContain("SetEntityCollisionGroup(carrier, SUPPLY_COLLISION_DEBRIS);");
+		expect(physics).toContain("Supply_SetCollisionBox(visible, row);");
+		expect(physics).toContain('SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_OBB_YAW);');
+	});
+});

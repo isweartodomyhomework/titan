@@ -21,6 +21,144 @@ enum
 
 ArrayList g_hFalling;       // the physics props in the world, WATCH_* fields
 
+#define SUPPLY_SOLID_OBB_YAW 4      // SOLID_OBB_YAW: a box that turns with the prop's yaw
+#define SUPPLY_COLLISION_DEBRIS 1   // COLLISION_GROUP_DEBRIS: collides with the world only
+#define SUPPLY_SPAWN_HEIGHT 8.0     // a carrier starts this far above its spawn point
+#define SUPPLY_LOOT_ABOVE 24.0      // landing loot starts this far above the top of the box (deeper than any gem box reaches below its origin)
+
+/** The collision box of a supply row in world units: its bounds × its scale. */
+void Supply_Box(const SupplyModel row, float mins[3], float maxs[3])
+{
+	float scale = StringToFloat(row.scale);
+	for (int k = 0; k < 3; k++)
+	{
+		mins[k] = row.mins[k] * scale;
+		maxs[k] = row.maxs[k] * scale;
+	}
+}
+
+/** Height of a visible prop's origin above its carrier's origin, so both stand on the same floor. */
+float Supply_Lift(const SupplyModel row)
+{
+	return SUPPLY_CARRIER_BOTTOM - row.mins[2] * StringToFloat(row.scale);
+}
+
+/**
+ * The invisible physics carrier of a supply prop (#925): a native-size gift box
+ * that falls, lands and is kept upright. Its hull lies inside every supply box,
+ * so players and shots always meet the visible prop first, and it collides with
+ * the world only. `name` receives its targetname (`prefix` + index).
+ */
+int Supply_CreateCarrier(const char[] classname, const char[] prefix, const float origin[3], const float ang[3], char[] name, int maxlen)
+{
+	int carrier = CreateEntityByName(classname);
+	if (!Titan_IsValidEnt(carrier))
+	{
+		return -1;
+	}
+	float pos[3];
+	pos = origin;
+	pos[2] += SUPPLY_SPAWN_HEIGHT - SUPPLY_CARRIER_BOTTOM;
+	Format(name, maxlen, "%s%d", prefix, carrier);
+	DispatchKeyValue(carrier, "targetname", name);
+	DispatchKeyValueVector(carrier, "origin", pos);
+	DispatchKeyValueVector(carrier, "angles", ang);
+	DispatchKeyValue(carrier, "model", MDL_SUPPLY_CARRIER);
+	DispatchKeyValue(carrier, "massScale", "10000.0");
+	DispatchKeyValue(carrier, "spawnflags", "4"); // SF_PHYSPROP_DEBRIS
+	DispatchSpawn(carrier);
+	SetEntityRenderMode(carrier, RENDER_TRANSCOLOR);
+	SetEntityRenderColor(carrier, 0, 0, 0, 0);
+	SetEntityCollisionGroup(carrier, SUPPLY_COLLISION_DEBRIS);
+	return carrier;
+}
+
+/**
+ * The visible model of a supply prop on `carrier`: a prop_dynamic_override whose
+ * collision is the row's box (bounds × scale, turning with its yaw), never the
+ * model's own unscaled hull. Damage and looting traces hit this box.
+ * `model` is usually row.model (the Halloween chest also uses coffin_02 with
+ * coffin_01's box). `pos` receives its origin.
+ */
+int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model, const char[] targetname, const float ang[3], float pos[3], int skin = -1)
+{
+	int visible = CreateEntityByName("prop_dynamic_override");
+	if (!Titan_IsValidEnt(visible))
+	{
+		return -1;
+	}
+	GetEntPropVector(carrier, Prop_Data, "m_vecAbsOrigin", pos);
+	pos[2] += Supply_Lift(row);
+	DispatchKeyValue(visible, "targetname", targetname);
+	DispatchKeyValueVector(visible, "origin", pos);
+	DispatchKeyValueVector(visible, "angles", ang);
+	DispatchKeyValue(visible, "solid", "2");
+	DispatchKeyValue(visible, "model", model);
+	DispatchKeyValue(visible, "modelscale", row.scale);
+	if (skin >= 0)
+	{
+		SetEntProp(visible, Prop_Send, "m_nSkin", skin);
+	}
+	DispatchSpawn(visible);
+	Supply_SetCollisionBox(visible, row);
+	TeleportEntity(visible, pos, NULL_VECTOR, NULL_VECTOR); // moves the new box into the world's collision lists
+	return visible;
+}
+
+/** Set the collision of a spawned supply prop to the row's box (bounds × scale), turning with its yaw. */
+void Supply_SetCollisionBox(int entity, const SupplyModel row)
+{
+	float mins[3], maxs[3];
+	Supply_Box(row, mins, maxs);
+	SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_OBB_YAW);
+	if (HasEntProp(entity, Prop_Send, "m_vecMinsPreScaled"))
+	{
+		SetEntPropVector(entity, Prop_Send, "m_vecMinsPreScaled", row.mins);
+		SetEntPropVector(entity, Prop_Send, "m_vecMaxsPreScaled", row.maxs);
+	}
+	SetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
+	SetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
+}
+
+/**
+ * Grow a spawned pickup's touch box to cover the row's box (bounds × scale), so
+ * a big holiday gem is picked up where it is seen. A row without bounds (the
+ * plain gems) keeps the pickup's own box.
+ */
+void Supply_GrowBox(int entity, const SupplyModel row)
+{
+	float mins[3], maxs[3], own[3];
+	Supply_Box(row, mins, maxs);
+	GetEntPropVector(entity, Prop_Send, "m_vecMins", own);
+	for (int k = 0; k < 3; k++)
+	{
+		mins[k] = own[k] < mins[k] ? own[k] : mins[k];
+	}
+	GetEntPropVector(entity, Prop_Send, "m_vecMaxs", own);
+	for (int k = 0; k < 3; k++)
+	{
+		maxs[k] = own[k] > maxs[k] ? own[k] : maxs[k];
+	}
+	SetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
+	SetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
+}
+
+/** A point above the top of the visible prop on `carrier`: loot thrown on landing must not start inside its box. */
+void Supply_LootPoint(int carrier, float pos[3])
+{
+	GetEntPropVector(carrier, Prop_Data, "m_vecAbsOrigin", pos);
+	int visible = GetEntPropEnt(carrier, Prop_Send, "m_hEffectEntity");
+	if (!Titan_IsValidEnt(visible))
+	{
+		pos[2] += SUPPLY_CARRIER_HEIGHT + SUPPLY_LOOT_ABOVE;
+		return;
+	}
+	float maxs[3];
+	GetEntPropVector(visible, Prop_Data, "m_vecAbsOrigin", pos);
+	GetEntPropVector(visible, Prop_Send, "m_vecMaxs", maxs);
+	pos[2] += maxs[2] + SUPPLY_LOOT_ABOVE;
+}
+
 /** Keep a supply prop (by targetname) upright while it falls. */
 void Util_KeepUpright(int parent, const char[] name, const float pos[3], const float ang[3])
 {

@@ -14,8 +14,9 @@ void SupplyDrop_Precache()
 {
 	for (int i = 0; i < HOLIDAY_COUNT; i++)
 	{
-		PrecacheModel(g_sSupplyDropModel[i]);
+		PrecacheModel(g_SupplyDrop[i].model);
 	}
+	PrecacheModel(MDL_SUPPLY_CARRIER);
 	PrecacheSound(SOUND_BEEP);
 	PrecacheSound(SOUND_EXPLODE);
 	PrecacheSound("player/fall_damage_dealt.wav");
@@ -109,52 +110,27 @@ void SupplyDrop_Create(const float origin[3], const float ang[3])
 		return;
 	}
 	int holiday = Util_Holiday();
+	int skin = holiday == HOLIDAY_NONE ? 1 : -1;
 	float pos[3];
 	pos = origin;
-	pos[2] += g_flSupplyDropOffset[holiday];
+	pos[2] += SUPPLY_SPAWN_HEIGHT;
 	Util_CreatePushAway(pos, 5.0);
 	Titan_CreateParticleAt("merasmus_spawn", pos, 5.0);
 
-	int parent = CreateEntityByName("prop_physics_multiplayer");
-	if (!Titan_IsValidEnt(parent))
+	char name[64];
+	int parent = Supply_CreateCarrier("prop_physics_multiplayer", "RareSpawn_SupplyDrop", origin, ang, name, sizeof(name));
+	if (parent == -1)
 	{
 		return;
 	}
-	char name[64];
-	Format(name, sizeof(name), "RareSpawn_SupplyDrop%d", parent);
-	DispatchKeyValue(parent, "targetname", name);
-	DispatchKeyValueVector(parent, "origin", pos);
-	DispatchKeyValueVector(parent, "angles", ang);
-	DispatchKeyValue(parent, "model", g_sSupplyDropModel[holiday]);
-	DispatchKeyValue(parent, "modelscale", g_sSupplyDropScale[holiday]);
-	if (holiday == HOLIDAY_NONE)
-	{
-		SetEntProp(parent, Prop_Send, "m_nSkin", 1);
-	}
-	DispatchKeyValue(parent, "massScale", "10000.0");
-	DispatchSpawn(parent);
-	SetEntityRenderMode(parent, RENDER_TRANSCOLOR);
-	SetEntityRenderColor(parent, 0, 0, 0, 0);
 	SDKHook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyDropLanded);
 
-	pos[2] += g_flSupplyDropInnerOffset[holiday];
-	int drop = CreateEntityByName("prop_dynamic_override");
-	if (!Titan_IsValidEnt(drop))
+	int drop = Supply_CreateVisible(parent, g_SupplyDrop[holiday], g_SupplyDrop[holiday].model, "RareSpawn_SupplyDrop", ang, pos, skin);
+	if (drop == -1)
 	{
 		AcceptEntityInput(parent, "Kill");
 		return;
 	}
-	DispatchKeyValue(drop, "targetname", "RareSpawn_SupplyDrop");
-	DispatchKeyValueVector(drop, "origin", pos);
-	DispatchKeyValueVector(drop, "angles", ang);
-	DispatchKeyValue(drop, "solid", "2");
-	DispatchKeyValue(drop, "model", g_sSupplyDropModel[holiday]);
-	DispatchKeyValue(drop, "modelscale", g_sSupplyDropScale[holiday]);
-	if (holiday == HOLIDAY_NONE)
-	{
-		SetEntProp(drop, Prop_Send, "m_nSkin", 1);
-	}
-	DispatchSpawn(drop);
 	g_iSupplyDropParent[drop] = EntIndexToEntRef(parent);
 	SetEntProp(drop, Prop_Data, "m_takedamage", 2);
 	SetEntProp(drop, Prop_Data, "m_iHealth", HEALTH_SUPPLY_DROP * Util_HealthScale(), 1);
@@ -169,7 +145,7 @@ void SupplyDrop_Create(const float origin[3], const float ang[3])
 	Util_KeepUpright(parent, name, pos, ang);
 	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", drop);
-	Util_CreateOutline(drop, g_sSupplyDropModel[holiday], g_sSupplyDropScale[holiday], pos, ang, Hook_SupplyDropOutline, holiday == HOLIDAY_NONE ? 1 : -1);
+	Util_CreateOutline(drop, g_SupplyDrop[holiday].model, g_SupplyDrop[holiday].scale, pos, ang, Hook_SupplyDropOutline, skin);
 	g_hSupplyDrops.Push(EntIndexToEntRef(parent));
 
 	Event annotation = CreateEvent("show_annotation");
@@ -316,14 +292,13 @@ public void Hook_SupplyDropLanded(int parent)
 	SDKUnhook(parent, SDKHook_VPhysicsUpdatePost, Hook_SupplyDropLanded);
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
 	float loot[3];
-	loot = pos;
-	loot[2] += 30.0;
+	Supply_LootPoint(parent, loot);
 	Floor_SpawnGems(loot, GetRandomInt(10, 25), SOURCE_SUPPLYDROP);
 	Floor_SpawnGold(loot, GetRandomInt(5, 15));
-	Floor_SpawnBadges(pos, GetRandomInt(1, 5), SOURCE_SUPPLYDROP);
+	Floor_SpawnBadges(loot, GetRandomInt(1, 5), SOURCE_SUPPLYDROP);
 	if (Util_Holiday() == HOLIDAY_HALLOWEEN)
 	{
-		Floor_SpawnCrumpkins(pos, GetRandomInt(5, 10));
+		Floor_SpawnCrumpkins(loot, GetRandomInt(5, 10));
 	}
 	CreateTimer(7.0, Timer_SupplyDropRumble, EntIndexToEntRef(parent), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	Util_UnstickPlayers("supply");

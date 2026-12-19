@@ -15,7 +15,7 @@ void Floor_Precache()
 	}
 	for (int i = 1; i < HOLIDAY_COUNT; i++)
 	{
-		PrecacheModel(g_sGemHolidayModel[i]);
+		PrecacheModel(g_GemHoliday[i].model);
 	}
 	PrecacheModel(MDL_BADGEDROP);
 	PrecacheModel(MDL_XPDROP);
@@ -100,15 +100,16 @@ void Floor_SpawnGems(const float origin[3], int count, int source)
 		}
 		else
 		{
-			strcopy(model, sizeof(model), g_sGemHolidayModel[holiday]);
+			strcopy(model, sizeof(model), g_GemHoliday[holiday].model);
 		}
-		int entity = Floor_CreatePickup(model, g_sGemHolidayScale[holiday], "bday_confetti_colors", "vo/null.mp3");
+		int entity = Floor_CreatePickup(model, g_GemHoliday[holiday].scale, "bday_confetti_colors", "vo/null.mp3");
 		if (entity == -1)
 		{
 			return;
 		}
 		g_iLootSource[entity] = source;
 		Floor_Launch(entity, pos, true);
+		Supply_GrowBox(entity, g_GemHoliday[holiday]);
 		SDKHook(entity, SDKHook_Touch, Hook_GemTouch);
 		Floor_KillOnPickup(entity, 30.0);
 	}

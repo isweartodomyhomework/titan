@@ -5,7 +5,8 @@
 
 void Vault_Precache()
 {
-	PrecacheModel(MDL_VAULT);
+	PrecacheModel(g_Vault.model);
+	PrecacheModel(MDL_SUPPLY_CARRIER);
 	PrecacheSound("misc/halloween/spell_spawn_boss.wav");
 	PrecacheSound("misc/halloween/spell_spawn_boss_disappear.wav");
 	PrecacheSound("misc/halloween_eyeball/book_spawn.wav");
@@ -26,37 +27,20 @@ void Vault_Create(const float origin[3])
 	Util_CreatePushAway(pos, 5.0);
 	Titan_CreateParticleAt("merasmus_spawn", pos, 5.0);
 
-	int parent = CreateEntityByName("prop_physics_multiplayer");
-	if (!Titan_IsValidEnt(parent))
+	char name[64];
+	int parent = Supply_CreateCarrier("prop_physics_multiplayer", "RareSpawn_Vault", origin, ang, name, sizeof(name));
+	if (parent == -1)
 	{
 		return;
 	}
-	char name[64];
-	Format(name, sizeof(name), "RareSpawn_Vault%d", parent);
-	DispatchKeyValue(parent, "targetname", name);
-	DispatchKeyValueVector(parent, "origin", pos);
-	DispatchKeyValueVector(parent, "angles", ang);
-	DispatchKeyValue(parent, "model", MDL_VAULT);
-	DispatchKeyValue(parent, "modelscale", MDLSIZE_VAULT);
-	DispatchKeyValue(parent, "massScale", "10000.0");
-	DispatchSpawn(parent);
-	SetEntityRenderMode(parent, RENDER_TRANSCOLOR);
-	SetEntityRenderColor(parent, 0, 0, 0, 0);
 	SDKHook(parent, SDKHook_VPhysicsUpdatePost, Hook_VaultLanded);
 
-	int vault = CreateEntityByName("prop_dynamic_override");
-	if (!Titan_IsValidEnt(vault))
+	int vault = Supply_CreateVisible(parent, g_Vault, g_Vault.model, "RareSpawn_Vault", ang, pos);
+	if (vault == -1)
 	{
 		AcceptEntityInput(parent, "Kill");
 		return;
 	}
-	DispatchKeyValue(vault, "targetname", "RareSpawn_Vault");
-	DispatchKeyValueVector(vault, "origin", pos);
-	DispatchKeyValueVector(vault, "angles", ang);
-	DispatchKeyValue(vault, "solid", "2");
-	DispatchKeyValue(vault, "model", MDL_VAULT);
-	DispatchKeyValue(vault, "modelscale", MDLSIZE_VAULT);
-	DispatchSpawn(vault);
 	g_iVaultParent[vault] = EntIndexToEntRef(parent);
 	SetEntProp(vault, Prop_Data, "m_takedamage", 2);
 	SetEntProp(vault, Prop_Data, "m_iHealth", HEALTH_VAULT * Util_HealthScale(), 1);
@@ -65,7 +49,7 @@ void Vault_Create(const float origin[3])
 	Util_KeepUpright(parent, name, pos, ang);
 	Util_WatchFall(parent, true);
 	SetEntPropEnt(parent, Prop_Send, "m_hEffectEntity", vault);
-	Util_CreateOutline(vault, MDL_VAULT, MDLSIZE_VAULT, pos, ang, Hook_SupplyDropOutline);
+	Util_CreateOutline(vault, g_Vault.model, g_Vault.scale, pos, ang, Hook_SupplyDropOutline);
 
 	Event annotation = CreateEvent("show_annotation");
 	if (annotation != null)
@@ -130,8 +114,7 @@ public void Hook_VaultLanded(int parent)
 	SDKUnhook(parent, SDKHook_VPhysicsUpdatePost, Hook_VaultLanded);
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
 	float loot[3];
-	loot = pos;
-	loot[2] += 150.0;
+	Supply_LootPoint(parent, loot);
 	Floor_SpawnGems(loot, GetRandomInt(10, 25), SOURCE_VAULT);
 	Floor_SpawnGold(loot, GetRandomInt(1, 5));
 	CreateTimer(7.0, Timer_VaultRumble, EntIndexToEntRef(parent), TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
