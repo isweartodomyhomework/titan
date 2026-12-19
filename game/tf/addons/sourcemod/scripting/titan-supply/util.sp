@@ -122,7 +122,7 @@ int Util_GetAimTarget(int client, float distance)
 	GetClientEyeAngles(client, angles);
 	Handle trace = TR_TraceRayFilterEx(origin, angles, MASK_ALL, RayType_Infinite, Trace_DontHitEntity, client);
 	TR_GetEndPosition(end, trace);
-	int hit = TR_GetEntityIndex(trace);
+	int hit = Supply_ShotTarget(TR_GetEntityIndex(trace)); // a shot box stands for its visible prop
 	bool ok = TR_DidHit(trace) && hit != client && GetVectorDistance(origin, end) / 50.0 <= distance;
 	delete trace;
 	g_iAimTick[client][slot] = tick;

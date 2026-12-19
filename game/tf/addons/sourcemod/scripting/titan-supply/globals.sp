@@ -260,6 +260,8 @@ int g_iVaultParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyChestParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyFaucetParent[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };
 int g_iSupplyDropTimeleft[TITAN_ENTITY_SLOTS];
+int g_iShotBox[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... };      // visible supply prop → its shot box
+int g_iShotBoxOwner[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... }; // shot box → its visible supply prop
 
 // ---- saved spawn positions (refreshed every 30–40 s from random players) ----
 float g_flPosSupplyDrop[3];

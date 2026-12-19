@@ -156,4 +156,28 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 			expect(src).not.toContain("GetRandomFloat(0.0, 360.0)");
 		}
 	});
+
+	test("every visible prop gets a shot box that passes shots on to it", () => {
+		// Bullet traces test hitboxes, which modelscale throws off: the Christmas
+		// tree (scale 0.5) took no bullet. A model-less box catches those shots.
+		const titan = read("titan-supply.sp");
+		const util = read("titan-supply/util.sp");
+		expect(physics).toContain(
+			"Supply_CreateShotBox(carrier, visible, row, ang[1], pos);"
+		);
+		expect(physics).toContain('CreateEntityByName("info_target")');
+		expect(physics).toContain("Supply_SetCollisionBox(box, row, yaw);");
+		// DEBRIS (1) skips MASK_SOLID bullets; DEBRIS_TRIGGER (2) only meets
+		// traces of group NONE, so players and blast lines pass through.
+		expect(physics).toContain("#define SUPPLY_COLLISION_SHOTS 2");
+		expect(physics).toContain(
+			"SetEntityCollisionGroup(box, SUPPLY_COLLISION_SHOTS);"
+		);
+		expect(physics).toContain("!(damagetype & DMG_BLAST)");
+		expect(physics).toMatch(
+			/SDKHooks_TakeDamage\(visible, [^;]*, false\);\n\t}\n\treturn Plugin_Handled;/
+		);
+		expect(util).toContain("Supply_ShotTarget(TR_GetEntityIndex(trace))");
+		expect(titan).toContain("Supply_ShotBoxDestroyed(entity);");
+	});
 });

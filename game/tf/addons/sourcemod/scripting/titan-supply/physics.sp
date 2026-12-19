@@ -23,6 +23,7 @@ ArrayList g_hFalling;       // the physics props in the world, WATCH_* fields
 
 #define SUPPLY_SOLID_BBOX 2         // SOLID_BBOX: a world-aligned box; swept player and bullet traces stop at it (SOLID_OBB_YAW lets player hulls through)
 #define SUPPLY_COLLISION_DEBRIS 1   // COLLISION_GROUP_DEBRIS: collides with the world only
+#define SUPPLY_COLLISION_SHOTS 2    // COLLISION_GROUP_DEBRIS_TRIGGER: only traces of group NONE meet it (bullets, melee), not players, projectiles nor blast lines
 #define SUPPLY_SPAWN_HEIGHT 8.0     // a carrier starts this far above its spawn point
 #define SUPPLY_LOOT_ABOVE 24.0      // landing loot starts this far above the top of the box (deeper than any gem box reaches below its origin)
 
@@ -102,7 +103,80 @@ int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model,
 	DispatchSpawn(visible);
 	Supply_SetCollisionBox(visible, row, ang[1]);
 	TeleportEntity(visible, pos, NULL_VECTOR, NULL_VECTOR); // moves the new box into the world's collision lists
+	Supply_CreateShotBox(carrier, visible, row, ang[1], pos);
 	return visible;
+}
+
+/**
+ * The shot box of a visible supply prop (#925): a hidden info_target with the
+ * same box, riding the same carrier. Bullet and melee traces test a studio
+ * model's hitboxes, not its box, and with modelscale those miss the model
+ * where it is seen: the Christmas tree (scale 0.5) took no bullet at all. A
+ * model-less entity is hit on its box, so it catches those shots and passes the
+ * damage on to the visible prop, which keeps its health and damage hooks.
+ * Players, projectiles and blast lines pass through it (DEBRIS_TRIGGER; plain
+ * DEBRIS would also let MASK_SOLID bullets through); blast damage already
+ * reaches the visible prop, so the shot box drops it.
+ */
+void Supply_CreateShotBox(int carrier, int visible, const SupplyModel row, float yaw, const float pos[3])
+{
+	int box = CreateEntityByName("info_target");
+	if (!Titan_IsValidEnt(box) || !Titan_EntSlot(box) || !Titan_EntSlot(visible))
+	{
+		if (Titan_IsValidServerEnt(box))
+		{
+			RemoveEntity(box);
+		}
+		return;
+	}
+	DispatchKeyValueVector(box, "origin", pos);
+	DispatchSpawn(box);
+	Supply_SetCollisionBox(box, row, yaw);
+	SetEntityCollisionGroup(box, SUPPLY_COLLISION_SHOTS);
+	SetEntProp(box, Prop_Data, "m_takedamage", 2);
+	TeleportEntity(box, pos, NULL_VECTOR, NULL_VECTOR); // moves the new box into the world's collision lists
+	Titan_SetParent(carrier, box);
+	g_iShotBoxOwner[box] = EntIndexToEntRef(visible);
+	g_iShotBox[visible] = EntIndexToEntRef(box);
+	SDKHook(box, SDKHook_OnTakeDamage, Hook_ShotBoxDamage);
+}
+
+/** A shot on a shot box hurts its visible supply prop instead (only one that takes damage: drops and vaults). */
+public Action Hook_ShotBoxDamage(int box, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3])
+{
+	int visible = EntRefToEntIndex(g_iShotBoxOwner[box]);
+	if (visible > 0 && !(damagetype & DMG_BLAST) && GetEntProp(visible, Prop_Data, "m_takedamage") == 2)
+	{
+		SDKHooks_TakeDamage(visible, inflictor, attacker, damage, damagetype, weapon, damageForce, damagePosition, false);
+	}
+	return Plugin_Handled;
+}
+
+/** The visible supply prop of a shot box, else `entity` itself (aim traces meet the shot box first). */
+int Supply_ShotTarget(int entity)
+{
+	if (Titan_EntSlot(entity))
+	{
+		int visible = EntRefToEntIndex(g_iShotBoxOwner[entity]);
+		if (visible > 0)
+		{
+			return visible;
+		}
+	}
+	return entity;
+}
+
+/** A visible supply prop or its shot box is gone: remove the other half's link (and the shot box). */
+void Supply_ShotBoxDestroyed(int entity)
+{
+	int box = EntRefToEntIndex(g_iShotBox[entity]);
+	g_iShotBox[entity] = INVALID_ENT_REFERENCE;
+	g_iShotBoxOwner[entity] = INVALID_ENT_REFERENCE;
+	if (box > 0)
+	{
+		g_iShotBoxOwner[box] = INVALID_ENT_REFERENCE;
+		AcceptEntityInput(box, "Kill");
+	}
 }
 
 /**

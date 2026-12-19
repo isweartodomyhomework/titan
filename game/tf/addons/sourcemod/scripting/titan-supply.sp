@@ -288,6 +288,7 @@ public void OnEntityDestroyed(int entity)
 	}
 	g_iSupplyChestParent[entity] = INVALID_ENT_REFERENCE;
 	g_iOutline[entity] = 0;
+	Supply_ShotBoxDestroyed(entity);
 }
 
 /** Remove one physics prop and what hangs on it, without rewards or messages. */
