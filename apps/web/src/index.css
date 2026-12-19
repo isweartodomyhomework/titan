@@ -64,6 +64,7 @@
 @import "./plus-titan.css";
 @import "./legal.css";
 @import "./video-link-card.css";
+@import "./mention.css";
 
 /*
  * Tailwind scans the website's folder on its own. The pages it shares with

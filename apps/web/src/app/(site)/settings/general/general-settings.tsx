@@ -116,7 +116,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 							value={form.username}
 						/>
 						<p className="text-muted-foreground text-xs">
-							Unique handle used for @mentions.
+							Your @handle. Typing @ finds you by it or by your name.
 						</p>
 					</div>
 					<div className="space-y-1.5">

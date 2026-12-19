@@ -169,7 +169,7 @@ export function GuildComposer({
 					maxLength={POST_MAX_LENGTH}
 					minimal
 					onChange={setContent}
-					placeholder="Write to your guild. Mention players with @username"
+					placeholder="Write to your guild. Type @ to mention a player"
 					rows={1}
 					value={content}
 				/>

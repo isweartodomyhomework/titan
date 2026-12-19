@@ -1,0 +1,70 @@
+"use client";
+
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import { mentionSearchTerm } from "@hype/contracts/mentions";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+import { api } from "@/lib/api-client";
+
+/** One player the picker offers (a hit of /api/core/search/users). */
+export interface MentionCandidate {
+	avatar: string | null;
+	flair?: FlairLoadout | null;
+	name: string;
+	steamId: string;
+	username?: string | null;
+}
+
+/** Rows in the list: short enough to sit above a phone keyboard. */
+const PICK_LIMIT = 6;
+/** Waits this long after a key before it asks the server. */
+const DEBOUNCE_MS = 150;
+
+export type MentionSearchState =
+	| "error"
+	| "found"
+	| "hint"
+	| "none"
+	| "searching";
+
+/**
+ * The players for what is typed after `@`, from the first letter: by name
+ * or username, case and accents ignored (the server's `searchUsers`).
+ * `query` null asks nothing.
+ */
+export function useMentionSearch(query: string | null): {
+	players: MentionCandidate[];
+	state: MentionSearchState;
+} {
+	const term = query === null ? null : mentionSearchTerm(query);
+	const [asked, setAsked] = useState(term);
+	useEffect(() => {
+		const id = setTimeout(() => setAsked(term), DEBOUNCE_MS);
+		return () => clearTimeout(id);
+	}, [term]);
+	const result = useQuery({
+		enabled: asked !== null,
+		queryFn: ({ signal }) =>
+			api.get<{ items: MentionCandidate[] }>(
+				"/api/core/search/users",
+				{ limit: PICK_LIMIT, q: asked ?? "" },
+				{ signal }
+			),
+		// The last list stays up while the next one loads: no flicker.
+		placeholderData: (previous) => previous,
+		queryKey: ["mention-search", asked],
+		staleTime: 60_000,
+	});
+	if (term === null) {
+		return { players: [], state: "hint" };
+	}
+	const players = result.data?.items ?? [];
+	if (players.length > 0) {
+		return { players, state: "found" };
+	}
+	if (asked === term && !result.isFetching) {
+		return { players, state: result.isError ? "error" : "none" };
+	}
+	return { players, state: "searching" };
+}

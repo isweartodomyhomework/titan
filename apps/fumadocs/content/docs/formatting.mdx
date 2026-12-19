@@ -15,7 +15,7 @@ Formatting can be combined, for example `# *Italics Header*`.
 | Where | What works |
 | --- | --- |
 | Forum threads and forum comments | Everything on this page |
-| Feed posts and comments, profile bios, blog posts, patch notes, help articles, workshop, giveaway messages, support tickets | Markdown, emotes, `!thread` and `!item` links. The bracket tags (`[spoiler]`, `[color]`, `[center]`, `[video]`) stay plain text, and mentions do not become links. Posts and comments brought over from the old titan.tf still show their bracket tags as spoilers, colours, centred text and videos, as they did there. |
+| Feed posts and comments, profile bios, blog posts, patch notes, help articles, workshop, giveaway messages, support tickets | Markdown, emotes, `!thread` and `!item` links. The bracket tags (`[spoiler]`, `[color]`, `[center]`, `[video]`) stay plain text. Posts and comments brought over from the old titan.tf still show their bracket tags as spoilers, colours, centred text and videos, as they did there. |
 | Website chat | Plain text and emotes only |
 
 ## Headers
@@ -107,9 +107,19 @@ Forum only:
 
 ## Mentions
 
-Mention a player with `@` followed by their username, their old profile number (for
-example `@1`) or their SteamID64.
+Type `@` and the first letters of a player's name or username, then pick them from the
+list: arrow keys and Enter or Tab, or a tap. Esc closes the list. Names with spaces,
+symbols or other alphabets work, and case and accents do not matter. In the forum, the
+**@** button on the toolbar opens the same list.
 
-- In forum threads and comments, a mention becomes a link to the player's profile.
-- In feed posts and comments, the mentioned player gets a notification (up to 10
-  players per post or comment). The mention stays plain text.
+A picked player is saved by account, as `@[Name](/u/<SteamID64>)`. The mention shows the
+name they have now, so it keeps working after they change it. Typing `@` with a username,
+an old profile number (for example `@1`) or a SteamID64 still works too.
+
+- A mention is a link to the player's profile in posts, comments, replies, guild posts and
+  the forum. On a computer, pointing at it shows the player's card.
+- The mentioned player gets one notification that opens the post or comment, for up to 10
+  players per post or comment. Nobody is told about their own post, and players who cannot
+  read it (a **Guild only** post) are not told. Editing tells only players you added.
+- In the website chat, the list puts the player's name in the message as plain text. It
+  sends no notification.

@@ -29,7 +29,8 @@ export default function FormattingPage() {
 				},
 				{
 					anchor: "mentions",
-					summary: "@username or @<profile id> links to a player.",
+					summary:
+						"Type @ and pick a player. The link follows their name changes.",
 					title: "Mentions",
 				},
 			]}

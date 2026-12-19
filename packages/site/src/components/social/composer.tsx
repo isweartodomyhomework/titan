@@ -233,7 +233,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 							/>
 						) : null
 					}
-					placeholder="What's happening? Mention players with @username"
+					placeholder="What's happening? Type @ to mention a player"
 					rows={1}
 					value={text}
 				/>

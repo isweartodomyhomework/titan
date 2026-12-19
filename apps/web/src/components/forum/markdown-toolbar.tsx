@@ -41,7 +41,7 @@ const TOOL_CLASS = buttonVariants({ size: "icon-xs", variant: "ghost" });
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-/* The hotbar's menus and mention search load on their first press. */
+/* The hotbar's menus load on their first press. */
 const loadMenus = () => import("./markdown-menus");
 const preloadMenus = preloadChunk(loadMenus);
 const HeadersMenu = lazy(() =>
@@ -49,9 +49,6 @@ const HeadersMenu = lazy(() =>
 );
 const ColorsMenu = lazy(() =>
 	loadMenus().then((m) => ({ default: m.ColorsMenu }))
-);
-const MentionSearch = lazy(() =>
-	loadMenus().then((m) => ({ default: m.MentionSearch }))
 );
 
 /** A toolbar button as the hotbar draws it. */
@@ -63,19 +60,16 @@ const toolTrigger = (label: string) => (
 function LazyTool({
 	label,
 	icon,
-	haspopup,
 	popup,
 }: {
 	label: string;
 	icon: ReactNode;
-	haspopup?: "dialog";
 	/** The loaded menu or popover, drawn around the same `trigger`. */
 	popup: (trigger: ReactElement) => ReactNode;
 }) {
 	const trigger = toolTrigger(label);
 	return (
 		<LazyMenu
-			haspopup={haspopup}
 			popup={popup(trigger)}
 			preload={preloadMenus}
 			trigger={trigger}
@@ -229,18 +223,10 @@ export function MarkdownToolbar({
 			>
 				<SmileIcon />
 			</EmotePicker>
-			<LazyTool
-				haspopup="dialog"
-				icon={<AtSignIcon />}
-				label="Mention user"
-				popup={(trigger) => (
-					<MentionSearch
-						icon={<AtSignIcon />}
-						onPick={(s) => insert(`@${s.token} `)}
-						trigger={trigger}
-					/>
-				)}
-			/>
+			{/* The same @ picker as typing `@` in the text (#770). */}
+			<ToolButton label="Mention player" onClick={() => editor?.startMention()}>
+				<AtSignIcon />
+			</ToolButton>
 		</Toolbar>
 	);
 }

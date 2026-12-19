@@ -4,6 +4,8 @@
  * more replies". A reply starts
  * with an @mention of who it answers. Plain functions (unit-tested).
  */
+import { isSteamId64, mentionToken } from "@hype/contracts/mentions";
+
 import type { Me } from "@/lib/types";
 import type { AuthorSummary, FeedComment, Role } from "./types";
 
@@ -47,12 +49,16 @@ export function groupThreads(items: FeedComment[]): CommentThread[] {
 }
 
 /**
- * The mention a reply to `author` starts with: "@username ". Empty for a
- * player without a username: the server links @username and legacy ids
- * only, so an @steamId would publish as a bare number.
+ * The mention a reply to `author` starts with: their account's stored
+ * mention (#770), which shows their current name and works without a
+ * username. "@username " only for an author with no account id.
  */
-export const mentionOf = (author: AuthorSummary) =>
-	author.username ? `@${author.username} ` : "";
+export function mentionOf(author: AuthorSummary): string {
+	if (isSteamId64(author.steamId)) {
+		return `${mentionToken(author.name, author.steamId)} `;
+	}
+	return author.username ? `@${author.username} ` : "";
+}
 
 /** Who a reply answers, for "Replying to …": @username, else the name. */
 export const replyLabel = (author: AuthorSummary) =>

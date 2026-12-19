@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { Value } from "platejs";
 
 import {
 	markdownToValue,
@@ -44,6 +45,26 @@ describe("rich editor Markdown", () => {
 		]) {
 			expect(roundTrip(markdown)).toBe(markdown);
 		}
+	});
+
+	test("a picked player is saved as their account link (#770)", () => {
+		const token = "@[Ana Lee](/u/76561190000000001)";
+		expect(roundTrip(`hi ${token} gg`)).toBe(`hi ${token} gg`);
+		const picked: Value = [
+			{
+				children: [
+					{ text: "hi @" },
+					{
+						children: [{ text: "Ana Lee" }],
+						type: "a",
+						url: "/u/76561190000000001",
+					},
+					{ text: " gg" },
+				],
+				type: "p",
+			},
+		];
+		expect(valueToMarkdown(picked)).toBe(`hi ${token} gg`);
 	});
 
 	test("everyday text is not rewritten", () => {

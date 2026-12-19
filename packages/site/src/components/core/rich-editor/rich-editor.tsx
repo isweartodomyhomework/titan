@@ -64,6 +64,7 @@ import {
 	markdownToValue,
 	valueToMarkdown,
 } from "./markdown";
+import { startMention, useEditorMentions } from "./mentions";
 import { emptyEchoes, isBlank, received, sent } from "./sync";
 import type { RichEditorHandle, RichEditorProps } from "./types";
 import { usePicturePaste } from "./use-picture-paste";
@@ -208,6 +209,10 @@ function createHandle(editor: PlateEditor): RichEditorHandle {
 			focus();
 			editor.tf.insertText(text);
 		},
+		startMention: () => {
+			focus();
+			startMention(editor);
+		},
 		toggleCodeBlock: () => {
 			focus();
 			toggleCodeBlock(editor);
@@ -289,6 +294,7 @@ export function RichEditor({
 	}, [editor, value, composing]);
 
 	const picturePaste = usePicturePaste(editor, onPictures);
+	const mentions = useEditorMentions(editor);
 	const handle = useMemo(() => createHandle(editor), [editor]);
 	// Before paint, so the composer swaps its placeholder for the editor in
 	// one frame.
@@ -307,6 +313,7 @@ export function RichEditor({
 	}, [id, ariaLabel]);
 
 	const handleChange = ({ value: next }: { value: Value }) => {
+		mentions.onValueChange();
 		setBlank(isBlank(next));
 		const markdown = valueToMarkdown(next);
 		if (markdown !== emitted.current) {
@@ -333,8 +340,13 @@ export function RichEditor({
 	};
 
 	return (
-		<Plate editor={editor} onValueChange={handleChange}>
+		<Plate
+			editor={editor}
+			onSelectionChange={mentions.onSelectionChange}
+			onValueChange={handleChange}
+		>
 			<PlateContent
+				{...mentions.boxProps}
 				aria-describedby={describedBy}
 				aria-invalid={invalid}
 				aria-label={ariaLabel ?? labelText ?? placeholder ?? "Message"}
@@ -353,10 +365,21 @@ export function RichEditor({
 				data-slot="rich-editor"
 				disableDefaultStyles
 				id={id}
-				onBlur={() => setComposing(false)}
-				onCompositionEnd={() => setComposing(false)}
-				onCompositionStart={() => setComposing(true)}
+				onBlur={() => {
+					setComposing(false);
+					mentions.onBlur();
+				}}
+				onCompositionEnd={() => {
+					setComposing(false);
+					mentions.onCompositionEnd();
+				}}
+				onCompositionStart={() => {
+					setComposing(true);
+					mentions.onCompositionStart();
+				}}
 				onKeyDown={handleKeyDown}
+				// The @ picker's keys come before the editor's own.
+				onKeyDownCapture={mentions.onKeyDownCapture}
 				role="textbox"
 				style={
 					placeholder
@@ -367,6 +390,7 @@ export function RichEditor({
 				}
 				{...picturePaste}
 			/>
+			{mentions.list}
 		</Plate>
 	);
 }

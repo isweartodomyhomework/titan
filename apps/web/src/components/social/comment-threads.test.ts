@@ -79,14 +79,23 @@ describe("reply drafts", () => {
 		expect(stopReply("hi @ana ", "@ana ")).toBe("hi @ana ");
 	});
 
-	test("the mention is the username; a player without one gets no mention", () => {
+	test("the mention is by account, with or without a username (#770)", () => {
+		const id = base.author.steamId;
 		const ana = { ...base.author, name: "Ana B", username: "ana" };
 		const noName = { ...base.author, name: "Poot Man", username: null };
-		expect(mentionOf(ana)).toBe("@ana ");
+		expect(mentionOf(ana)).toBe(`@[Ana B](/u/${id}) `);
 		expect(replyLabel(ana)).toBe("@ana");
-		expect(mentionOf(noName)).toBe("");
+		expect(mentionOf(noName)).toBe(`@[Poot Man](/u/${id}) `);
 		expect(replyLabel(noName)).toBe("Poot Man");
-		expect(startReply("hi", "", mentionOf(noName))).toBe("hi");
+		expect(startReply("hi", "", mentionOf(noName))).toBe(
+			`@[Poot Man](/u/${id}) hi`
+		);
+	});
+
+	test("an author with no account id falls back to the username", () => {
+		const guest = { ...base.author, steamId: "", username: "ana" };
+		expect(mentionOf(guest)).toBe("@ana ");
+		expect(mentionOf({ ...guest, username: null })).toBe("");
 	});
 });
 

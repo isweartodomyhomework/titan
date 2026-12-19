@@ -1,0 +1,19 @@
+/*
+ * An @mention in posts, comments and the forum (#770): the player's current
+ * name as a link to their profile. Outside the layers, so the underline of
+ * post text does not reach it.
+ */
+a.mention {
+	padding: 0 0.2em;
+	font-weight: 600;
+	color: var(--brand-text);
+	text-decoration: none;
+	background: color-mix(in oklab, var(--brand-text) 12%, transparent);
+	border-radius: 0.3em;
+	transition: background-color 150ms ease;
+}
+
+a.mention:hover,
+a.mention:focus-visible {
+	background: color-mix(in oklab, var(--brand-text) 22%, transparent);
+}

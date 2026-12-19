@@ -7,6 +7,8 @@ export interface RichEditorHandle {
 	insertRule: () => void;
 	/** Plain text at the caret: emotes, mentions, embeds. */
 	insertText: (text: string) => void;
+	/** An `@` at the caret, which opens the player picker (#770). */
+	startMention: () => void;
 	toggleCodeBlock: () => void;
 	toggleHeading: (level: 1 | 2 | 3 | 4 | 5 | 6) => void;
 	toggleList: (style: "disc" | "decimal") => void;

@@ -2,6 +2,12 @@
 
 import type { PostMessageResponse } from "@hype/contracts/chat";
 import { CHAT_MESSAGE_MAX } from "@hype/contracts/chat-limits";
+import {
+	mentionName,
+	type MentionQuery,
+	replaceMentionQuery,
+	settledMentionQuery,
+} from "@hype/contracts/mentions";
 import { Button } from "@hype/ui/components/button";
 import { PlainTextarea } from "@hype/ui/components/plain-input";
 import { Spinner } from "@hype/ui/components/spinner";
@@ -15,6 +21,8 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useMentionPicker } from "@/components/core/mention-picker/use-mention-picker";
+import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { isSubmitEnter } from "@/lib/keys";
@@ -109,7 +117,61 @@ export function Composer({
 		textarea.current?.focus();
 	};
 
+	// A phone keyboard building a word (#911): no search until it ends.
+	const composing = useRef(false);
+	// The mention just picked: its plain text must not open the list again.
+	const picked = useRef<{ start: number; text: string } | null>(null);
+
+	// Chat lines go to game servers as plain text (#770): a picked player is
+	// their name, with no link and no notification.
+	const pickMention = (player: MentionCandidate, at: MentionQuery) => {
+		const text = `@${mentionName(player.name) || player.username || ""}`;
+		const next = replaceMentionQuery(draft, at, text);
+		picked.current = { start: at.start, text };
+		edit(next.text);
+		const el = textarea.current;
+		requestAnimationFrame(() => {
+			el?.focus();
+			el?.setSelectionRange(next.caret, next.caret);
+		});
+	};
+
+	const picker = useMentionPicker({ onPick: pickMention, prefer: "above" });
+
+	const findMention = () => {
+		const el = textarea.current;
+		if (!el || el.selectionStart !== el.selectionEnd) {
+			picker.show(null);
+			return;
+		}
+		const at = settledMentionQuery(
+			composing.current,
+			el.value,
+			el.selectionStart
+		);
+		const done = picked.current;
+		if (
+			at &&
+			done?.start === at.start &&
+			el.value.startsWith(done.text, at.start)
+		) {
+			picker.show(null);
+			return;
+		}
+		picked.current = null;
+		picker.show(
+			at && {
+				at,
+				box: el,
+				measure: () => el.getBoundingClientRect(),
+			}
+		);
+	};
+
 	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+		if (picker.onKeyDown(event)) {
+			return;
+		}
 		if (isSubmitEnter(event) && !event.shiftKey) {
 			event.preventDefault();
 			submit();
@@ -148,8 +210,22 @@ export function Composer({
 						data-chat-input
 						disabled={disabled}
 						maxLength={CHAT_MESSAGE_MAX}
-						onChange={(e) => edit(e.target.value)}
+						{...picker.boxProps}
+						onBlur={() => picker.show(null)}
+						onChange={(e) => {
+							edit(e.target.value);
+							findMention();
+						}}
+						onCompositionEnd={() => {
+							composing.current = false;
+							findMention();
+						}}
+						onCompositionStart={() => {
+							composing.current = true;
+							picker.show(null);
+						}}
 						onKeyDown={onKeyDown}
+						onSelect={findMention}
 						placeholder="Message"
 						ref={textarea}
 						rows={1}
@@ -171,6 +247,7 @@ export function Composer({
 					) : null}
 				</div>
 			</form>
+			{picker.list}
 		</div>
 	);
 }

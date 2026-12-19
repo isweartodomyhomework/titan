@@ -12,7 +12,7 @@ export const websiteArticles: HelpPackArticle[] = [
 2. Click **Post**.
 3. The first time, and again about once a week on each browser, you see the posting rules. Click **Agree and post** to send it.
 
-A post can be up to 5,000 characters and a comment up to 2,000. Both support [formatting](/formatting) and emotes. Type \`@\` and a username to mention a player. Up to 10 mentioned players per post or comment get a notification.
+A post can be up to 5,000 characters and a comment up to 2,000. Both support [formatting](/formatting) and emotes. Type \`@\` and the start of a player's name or username, then pick them from the list to mention them. Up to 10 mentioned players per post or comment get a notification.
 
 ## Posting rules
 
@@ -159,7 +159,7 @@ A single line break is kept, so you do not need empty lines between short lines.
 - **Emotes**: type the emote name between colons, like \`:Name:\`. See [Emotes](/emotes) for the list.
 - **Images**: use \`![description](https://address)\`. The address must start with https.
 - **Forum threads and items**: \`!thread <id>\` and \`!item <id>\` turn into links to that thread or item.
-- **Mentions**: type \`@\` and a player's username. On the feed, up to 10 mentioned players per post or comment get a notification.
+- **Mentions**: type \`@\` and the start of a player's name or username, then pick them from the list. The mention links to their profile and keeps working after a name change. Up to 10 mentioned players per post or comment get a notification.
 
 ## Where each kind of formatting works
 

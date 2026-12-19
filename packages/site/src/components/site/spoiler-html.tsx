@@ -8,6 +8,7 @@ import {
 	VIEWABLE_IMAGE_CLASSES,
 } from "@/components/media-viewer/html-images";
 import { useVideoLinkCards } from "@/components/site/video-link-cards";
+import { useMentionCards } from "@/components/social/mention-cards";
 import { videoFacades } from "@/lib/video-facade";
 
 /** Accessible name of a hidden spoiler (the API renders it, see spoiler-markup.ts). */
@@ -96,6 +97,7 @@ export function SpoilerHtml({
 	// hidden spoiler's Tab order.
 	const viewer = useHtmlImageViewer(ref, html);
 	useVideoLinkCards(ref, html);
+	const mentions = useMentionCards(ref, html);
 	useEffect(() => {
 		const root = ref.current;
 		if (!(root && html)) {
@@ -147,6 +149,7 @@ export function SpoilerHtml({
 				ref={ref}
 			/>
 			{viewer}
+			{mentions}
 		</>
 	);
 }
