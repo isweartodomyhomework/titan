@@ -17,7 +17,6 @@
  *
  * Kept free of zod (zod-free.test.ts): the site loads it in a client chunk.
  */
-import data from "./merchants.json";
 import {
 	MERCHANT_EVENT_INFO,
 	MERCHANT_GAME_LINE_MAX,
@@ -33,6 +32,7 @@ import {
 	gameLineLength,
 	placeholdersOf,
 } from "./merchant-rules";
+import data from "./merchants.json";
 import type { TfClass } from "./tf2-creations/common";
 
 export * from "./merchant-rules";

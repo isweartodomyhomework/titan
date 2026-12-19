@@ -100,10 +100,16 @@ export const MERCHANT_EVENT_INFO: Readonly<
 	quartermaster: eventInfo("quartermaster"),
 };
 
-/** The events of a merchant; of several, any event of any of them. */
-export type MerchantEvent<Id extends MerchantId> = Id extends MerchantId
-	? keyof (typeof MERCHANT_EVENTS)[Id] & string
-	: never;
+type MerchantEventsById = {
+	[K in MerchantId]: keyof (typeof MERCHANT_EVENTS)[K] & string;
+};
+
+/**
+ * The events of a merchant; of several, any event of any of them. An indexed
+ * lookup, not a conditional type, so `MerchantNews<"broker">` fits where any
+ * merchant's news is taken.
+ */
+export type MerchantEvent<Id extends MerchantId> = MerchantEventsById[Id];
 
 export const MERCHANT_INTERACTIONS = [
 	"click",
