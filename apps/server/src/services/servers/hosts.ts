@@ -29,6 +29,7 @@ import {
 	resolveTarget,
 } from "./hosts/targets";
 import { getLivePings } from "./live";
+import { liveHostnames } from "./live-names";
 
 /** Writes the staff log row of a change. */
 export type LogHost = (action: string) => Promise<unknown>;
@@ -63,10 +64,14 @@ interface ServerRow {
 
 const FIELDS = `${STAFF_PLACE_FIELDS} alchemyId`;
 
-function toHost(server: ServerRow, agents = agentsByServer(env())): ServerHost {
+function toHost(
+	server: ServerRow,
+	agents = agentsByServer(env()),
+	hostname?: string
+): ServerHost {
 	const { kind, problem, target } = resolveTarget(server, env(), agents);
 	return {
-		...staffPlace(server),
+		...staffPlace(server, hostname),
 		id: String(server._id),
 		kind,
 		problem,
@@ -75,12 +80,15 @@ function toHost(server: ServerRow, agents = agentsByServer(env())): ServerHost {
 }
 
 export async function listHosts(): Promise<ServerHostList> {
-	const servers = await GameServerModel.find({})
-		.select(FIELDS)
-		.lean<ServerRow[]>();
+	const [servers, names] = await Promise.all([
+		GameServerModel.find({}).select(FIELDS).lean<ServerRow[]>(),
+		liveHostnames(),
+	]);
 	const agents = agentsByServer(env());
 	return {
-		items: servers.map((server) => toHost(server, agents)).sort(byPlace),
+		items: servers
+			.map((server) => toHost(server, agents, names.get(String(server._id))))
+			.sort(byPlace),
 	};
 }
 

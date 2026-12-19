@@ -15,6 +15,7 @@ import { GameServerModel, type mongoose, ServerConfigModel } from "@hype/db";
 
 import { HttpError, notFound } from "../../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "../format";
+import { liveHostnames } from "../live-names";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -123,15 +124,19 @@ export const listServers = () =>
 	GameServerModel.find().select(`${STAFF_PLACE_FIELDS} enabled`).lean();
 
 export async function listConfigs(): Promise<ServerConfigList> {
-	const [docs, rows] = await Promise.all([
+	const [docs, rows, names] = await Promise.all([
 		ServerConfigModel.find()
 			.sort({ name: 1 })
 			.collation({ locale: "en", strength: 2 })
 			.lean<ConfigDoc[]>(),
 		listServers(),
+		liveHostnames(),
 	]);
 	const servers = rows
-		.map((row) => ({ ...staffPlace(row), row }))
+		.map((row) => ({
+			...staffPlace(row, names.get(String(row._id))),
+			row,
+		}))
 		.sort(byPlace);
 	const known = new Set(servers.map((server) => String(server.row._id)));
 	const byKey = new Map(docs.map((doc) => [doc.key, doc]));

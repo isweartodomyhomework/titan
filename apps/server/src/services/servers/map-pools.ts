@@ -23,6 +23,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { badRequest, DomainError, HttpError, notFound } from "../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
+import { liveHostnames } from "./live-names";
 import { POOL_MISSIONS, withKnownMissions } from "./map-pools/catalog";
 import { describePoolChange } from "./map-pools/changes";
 
@@ -94,7 +95,7 @@ async function toPool(doc: PoolDoc): Promise<MapPool> {
 }
 
 export async function listPools(): Promise<MapPoolList> {
-	const [pools, links, servers] = await Promise.all([
+	const [pools, links, servers, names] = await Promise.all([
 		MapPoolModel.aggregate<Omit<PoolDoc, "maps"> & { mapCount: number }>([
 			{ $addFields: { mapCount: { $size: "$maps" } } },
 			{ $project: { maps: 0 } },
@@ -102,6 +103,7 @@ export async function listPools(): Promise<MapPoolList> {
 		]).collation({ locale: "en", strength: 2 }),
 		MapPoolServerModel.find().lean(),
 		GameServerModel.find().select(`${STAFF_PLACE_FIELDS} enabled`).lean(),
+		liveHostnames(),
 	]);
 	const known = new Set(servers.map((server) => String(server._id)));
 	const linkOf = new Map(links.map((link) => [String(link.serverId), link]));
@@ -123,7 +125,7 @@ export async function listPools(): Promise<MapPoolList> {
 				// A read of the pool it had before says nothing about the new one.
 				const current = String(link?.readPoolId ?? null) === String(poolId);
 				return {
-					...staffPlace(server),
+					...staffPlace(server, names.get(String(server._id))),
 					enabled: server.enabled !== false,
 					id: String(server._id),
 					poolId,

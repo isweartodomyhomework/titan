@@ -28,6 +28,7 @@ import {
 	STAFF_PLACE_FIELDS,
 	staffPlace,
 } from "./format";
+import { liveHostnames } from "./live-names";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -163,7 +164,8 @@ function pluginsOf(doc: PluginsDoc | null): ServerPlugin[] {
 
 function summaryOf(
 	server: ServerRow,
-	doc: PluginsDoc | null
+	doc: PluginsDoc | null,
+	hostname?: string
 ): PluginServerSummary {
 	const counts: Record<ServerPluginStatus, number> = {
 		disabled: 0,
@@ -174,7 +176,7 @@ function summaryOf(
 		counts[plugin.status] += 1;
 	}
 	return {
-		...staffPlace(server),
+		...staffPlace(server, hostname),
 		counts,
 		enabled: server.enabled !== false,
 		id: String(server._id),
@@ -189,14 +191,21 @@ function summaryOf(
 
 /** Every game server with a summary of its last report. */
 export async function listPluginServers(): Promise<PluginServerList> {
-	const [servers, docs] = await Promise.all([
+	const [servers, docs, names] = await Promise.all([
 		GameServerModel.find().select(SERVER_FIELDS).lean<ServerRow[]>(),
 		ServerPluginsModel.find().lean<PluginsDoc[]>(),
+		liveHostnames(),
 	]);
 	const docOf = new Map(docs.map((doc) => [String(doc.serverId), doc]));
 	return {
 		items: servers
-			.map((server) => summaryOf(server, docOf.get(String(server._id)) ?? null))
+			.map((server) =>
+				summaryOf(
+					server,
+					docOf.get(String(server._id)) ?? null,
+					names.get(String(server._id))
+				)
+			)
 			.sort(byPlace),
 	};
 }
