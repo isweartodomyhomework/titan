@@ -109682,6 +109682,121 @@
 				"x-required-role": "root"
 			}
 		},
+		"/api/legends/admin/ledger/{slot}": {
+			"get": {
+				"operationId": "get_api_legends_admin_ledger_slot",
+				"responses": {
+					"200": {
+						"content": {
+							"text/csv": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`LEGENDS_NOT_FOUND`",
+						"x-error-codes": [
+							"LEGENDS_NOT_FOUND"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"legends"
+				],
+				"summary": "Export a legend's contribution ledger as CSV",
+				"description": "Sent as a file download (Content-Disposition: attachment, never cached), oldest row first. Columns: LEGEND_LEDGER_CSV_COLUMNS.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "slot",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 7
+						}
+					},
+					{
+						"in": "query",
+						"name": "season",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 1000
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "root"
+			}
+		},
 		"/api/legends/admin/legends/{slot}": {
 			"patch": {
 				"operationId": "patch_api_legends_admin_legends_slot",

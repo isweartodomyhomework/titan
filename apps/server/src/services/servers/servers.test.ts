@@ -404,9 +404,7 @@ describe("RCON queue", () => {
 			serverId: server._id,
 		});
 		await claimRconCommands(server._id);
-		expect(await ackRconCommand(server._id, String(cmd._id), "out")).toBe(
-			true
-		);
+		expect(await ackRconCommand(server._id, String(cmd._id), "out")).toBe(true);
 		expect((await RconCommandModel.findById(cmd._id).lean())?.response).toBe(
 			"out"
 		);
