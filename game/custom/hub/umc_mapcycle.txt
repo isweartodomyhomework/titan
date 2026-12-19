@@ -901,7 +901,7 @@
         "workshop_2792143054" { "display" "cp_battle_fortress" }
         "workshop_1254048553" { "display" "box_trot_warehouse" }
         "workshop_656539932" { "display" "quiz_millionaire" }
-        "workshop_1222120010" { "display" "raid_yetiboss" }
+        // "workshop_1222120010" { "display" "raid_yetiboss" }  // the map needs tf_logic_boss_battle, which TF2 no longer has: it never starts (#708)
         "workshop_2703770791" { "display" "arena_carfall" }
         "workshop_2781706604" { "display" "smash_cannons_ultra" }
         "workshop_2975477703" { "display" "arena_nuketown" }
@@ -958,7 +958,7 @@
         "ph_desert_town" {}
         "ph_devils_canyon_a1" {}
         "ph_farm_a5" {}
-        "ph_goldtooth_a1" {}
+        // "ph_goldtooth_a1" {}  // the server says "Cannot load corrupted map" (#708)
         "ph_grassland_a1" {}
         "ph_hanger18_b7" {}
         "ph_harvest_event_a1" {}
@@ -1192,7 +1192,7 @@
         "szf_skyrim_v8b" {}
         "szf_steel_b5" {}
         "szf_toyfortress_v18_rsfix" {}
-        "szf_toyfortressnight_v10" {}
+        // "szf_toyfortressnight_v10" {}  // the server says "Cannot load corrupted map" (#708)
         "szf_trainmg_v1_31_rsfix3" {}
         "szf_turtle_attack_v6e" {}
         "szf_turtle_defense_v2c" {}

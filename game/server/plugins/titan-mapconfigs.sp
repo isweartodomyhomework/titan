@@ -3,6 +3,9 @@
 // On every map: exec sourcemod/map-cfg/unload_gamemodes.cfg, then every
 // cfg/sourcemod/map-cfg/**/<prefix>.cfg whose file name is a prefix of the map,
 // in path order. The cfgs load gamemode plugins from plugins/disabled/<mode>/.
+// A match is left out when a longer match from another folder starts by unloading
+// every mode (exec unload_gamemodes.cfg): what it loads would go again in the same
+// tick, and that load and unload crashed the server on vsh_dr_ maps (titantf/titan#708).
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
@@ -13,7 +16,7 @@ public Plugin myinfo = {
 	name = "titan-mapconfigs",
 	author = "myst, titan",
 	description = "Per-map gamemode configs (old Hub loader)",
-	version = "1.1",
+	version = "1.2",
 	url = "https://titan.tf"
 };
 
@@ -36,6 +39,10 @@ public void OnAutoConfigsBuffered()
 	for (int i = 0; i < found.Length; i++) {
 		found.GetString(i, path, sizeof(path));
 		ReplaceStringEx(path, sizeof(path), "cfg/", "");
+		if (Overridden(found, i)) {
+			LogMessage("[Map Configs] Skipping %s: a longer config resets the modes", path);
+			continue;
+		}
 		LogMessage("[Map Configs] Executing map specific config: %s", path);
 		ServerCommand("exec %s", path);
 	}
@@ -70,4 +77,45 @@ void Collect(const char[] dir, const char[] map, ArrayList out)
 			out.PushString(full);
 	}
 	delete list;
+}
+
+// True when another match, longer and from another folder, starts with unload_gamemodes.cfg.
+bool Overridden(ArrayList found, int i)
+{
+	char a[PLATFORM_MAX_PATH], b[PLATFORM_MAX_PATH];
+	found.GetString(i, a, sizeof(a));
+	int dirA = FindCharInString(a, '/', true);
+	int nameA = strlen(a) - dirA;
+	for (int j = 0; j < found.Length; j++) {
+		if (j == i)
+			continue;
+		found.GetString(j, b, sizeof(b));
+		int dirB = FindCharInString(b, '/', true);
+		if (strlen(b) - dirB <= nameA)
+			continue;
+		if (dirA == dirB && strncmp(a, b, dirA, false) == 0)
+			continue;
+		if (ResetsModes(b))
+			return true;
+	}
+	return false;
+}
+
+// The first command of a config, comments and blank lines skipped.
+bool ResetsModes(const char[] path)
+{
+	File file = OpenFile(path, "r");
+	if (file == null)
+		return false;
+	char line[PLATFORM_MAX_PATH];
+	bool resets = false;
+	while (file.ReadLine(line, sizeof(line))) {
+		TrimString(line);
+		if (!line[0] || (line[0] == '/' && line[1] == '/'))
+			continue;
+		resets = StrEqual(line, "exec sourcemod/map-cfg/unload_gamemodes.cfg", false);
+		break;
+	}
+	delete file;
+	return resets;
 }

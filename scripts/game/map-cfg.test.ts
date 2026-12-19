@@ -114,13 +114,38 @@ function walk(dir: string): string[] {
 }
 const ALL = walk(MAP_CFG);
 
-/** The configs titan-mapconfigs runs for a map, in its order. */
+const RESET = `exec ${EXEC_PREFIX}unload_gamemodes.cfg`;
+const fileName = (rel: string) => rel.slice(rel.lastIndexOf("/") + 1, -4);
+const folder = (rel: string) => rel.slice(0, rel.lastIndexOf("/"));
+
+/** A config whose first command unloads every mode. */
+function resetsModes(rel: string): boolean {
+	const first = readFileSync(join(MAP_CFG, rel), "utf8")
+		.split(LINE_RE)
+		.map((line) => line.trim())
+		.find((line) => line && !line.startsWith("//"));
+	return first?.toLowerCase() === RESET;
+}
+
+/**
+ * The configs titan-mapconfigs runs for a map, in its order. A match is left
+ * out when a longer one from another folder resets the modes first (#708).
+ */
 function configsFor(map: string): string[] {
 	const lower = map.toLowerCase();
-	return ALL.filter((rel) => {
-		const name = rel.slice(rel.lastIndexOf("/") + 1, -4);
+	const found = ALL.filter((rel) => {
+		const name = fileName(rel);
 		return !name.includes("load_") && lower.startsWith(name.toLowerCase());
 	}).sort((x, y) => (x < y ? -1 : Number(x > y)));
+	return found.filter(
+		(rel) =>
+			!found.some(
+				(other) =>
+					fileName(other).length > fileName(rel).length &&
+					folder(other).toLowerCase() !== folder(rel).toLowerCase() &&
+					resetsModes(other)
+			)
+	);
 }
 
 function changeLevel(server: Server, map: string): Server {
@@ -162,6 +187,13 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 		expect(configsFor(FF2)).toEqual(["freakfortress/vsh_.cfg"]);
 		expect(configsFor("ff2_example_map")).toEqual(["freakfortress/ff2_.cfg"]);
 		expect(configsFor(DODGEBALL)).toEqual(["dodgeball/tfdb_.cfg"]);
+	});
+
+	test("vsh_dr_ maps run Deathrun only, never Freak Fortress first (#708)", () => {
+		expect(configsFor("vsh_dr_bank_v13")).toEqual(["deathrun/vsh_dr_.cfg"]);
+		const s = play("vsh_dr_bank_v13");
+		expect(s.plugins.has(FF2_PLUGIN)).toBe(false);
+		expect(s.plugins.has("disabled/deathrun/deathrun")).toBe(true);
 	});
 
 	test("x1000 -> Freak Fortress: x1000 off, its cvars back, FF2 on", () => {
