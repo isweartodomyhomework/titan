@@ -10,6 +10,7 @@ import {
 	orderPercent,
 	ordersFilledText,
 	timeLeftText,
+	validTime,
 	votedOptions,
 	voteShare,
 } from "./legends-fight-text";
@@ -74,6 +75,12 @@ describe("time left", () => {
 		expect(timeLeftText(30_000, 0)).toBe("under a minute");
 		expect(timeLeftText(0, 0)).toBeNull();
 		expect(timeLeftText(Number.NaN, 0)).toBeNull();
+	});
+
+	test("a wake time is real only when it parses", () => {
+		expect(validTime("2026-12-20T12:00:00.000Z")).toBe(true);
+		expect(validTime("")).toBe(false);
+		expect(validTime("soon")).toBe(false);
 	});
 });
 

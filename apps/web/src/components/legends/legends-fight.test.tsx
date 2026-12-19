@@ -173,6 +173,13 @@ describe("LegendsFight", () => {
 		expect(html).not.toContain("Fight now");
 	});
 
+	test("a wake time that is not a date leaves the wake line out", () => {
+		const html = render([legend(1, { name: "First Up", wakesAt: "soon" })]);
+		expect(html).toContain("Up next");
+		expect(html).not.toContain("rotl-fight-wakes");
+		expect(html).toContain("Three orders a day start when");
+	});
+
 	test("the community fight: phase, orders, vote, reward track, news", () => {
 		const html = render([legend(1, { fight: fight(), status: "awake" })]);
 		expect(html).toContain("Armour");

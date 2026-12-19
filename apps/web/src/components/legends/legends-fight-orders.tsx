@@ -10,6 +10,7 @@ import {
 	ORDER_STATUS_LABEL,
 	orderPercent,
 	ordersFilledText,
+	validTime,
 } from "./legends-fight-text";
 import { LegendsHuntTime } from "./legends-hunt-time";
 import { LegendsTimeLeft } from "./legends-time-left";
@@ -49,6 +50,19 @@ function Order({ order }: { order: LegendOrder }) {
 	);
 }
 
+/** When the orders start: the wake time only when it is a real date. */
+function WakeLine({ legend }: { legend: Legend }) {
+	if (!validTime(legend.wakesAt)) {
+		return `Three orders a day start when ${legend.name} wakes.`;
+	}
+	return (
+		<>
+			Three orders a day start when {legend.name} wakes,{" "}
+			<LegendsHuntTime value={legend.wakesAt} />.
+		</>
+	);
+}
+
 /**
  * Today's community orders against the legend on the stage: each with its
  * progress, the time left in the order day, and what filling or missing one
@@ -78,10 +92,7 @@ export function FightOrders({ legend }: { legend: Legend }) {
 			) : (
 				<p className="rotl-board-empty">
 					{legend.status === "asleep" ? (
-						<>
-							Three orders a day start when {legend.name} wakes,{" "}
-							<LegendsHuntTime value={legend.wakesAt} />.
-						</>
+						<WakeLine legend={legend} />
 					) : (
 						"New orders come with the next order day."
 					)}

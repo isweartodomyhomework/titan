@@ -20,6 +20,7 @@ import { PlayerName } from "@/components/flair/player-name";
 import { FightNews } from "./legends-fight-news";
 import { FightOrders } from "./legends-fight-orders";
 import { FightPhase, PHASE_MARKS } from "./legends-fight-phase";
+import { validTime } from "./legends-fight-text";
 import { FightTiers } from "./legends-fight-tiers";
 import { FightVote } from "./legends-fight-vote";
 import { LegendsHuntTime } from "./legends-hunt-time";
@@ -261,7 +262,7 @@ export function LegendsFight({
 							</div>
 						</>
 					) : null}
-					{state === "next" ? (
+					{state === "next" && validTime(legend.wakesAt) ? (
 						<p className="rotl-fight-wakes">
 							Wakes <LegendsHuntTime value={legend.wakesAt} />
 						</p>

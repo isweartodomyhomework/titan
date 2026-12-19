@@ -41,6 +41,11 @@ export function timeLeftText(untilMs: number, nowMs: number): string | null {
 	return `${minutes} min`;
 }
 
+/** Whether a hunt time reads as a real date (no "Wakes" line without one). */
+export function validTime(value: string): boolean {
+	return !Number.isNaN(Date.parse(value));
+}
+
 /** An order's progress, 0 to 100, whole. */
 export function orderPercent(order: Pick<LegendOrder, "goal" | "progress">) {
 	if (order.goal <= 0) {
