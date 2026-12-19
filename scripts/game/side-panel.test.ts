@@ -1,0 +1,65 @@
+// biome-ignore-all lint/performance/useTopLevelRegex: each pattern is used once
+// The in-game side panel (titantf/titan#981, #889): a contract shows its
+// objective in the website's words and a real bar, and every block ends in one
+// blank line. Source pins: there is no SourcePawn VM in CI (the Panel_Clip
+// cases are in tests/test-titan-hud.sp).
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const DIR = join(import.meta.dir, "../../game/tf/addons/sourcemod/scripting");
+const read = (path: string) => readFileSync(join(DIR, path), "utf8");
+const panel = read("titan-contracts/panel.sp");
+const format = read("titan-contracts/format.sp");
+const missions = read("titan-missions/hud.sp");
+const challenges = read("titan-challenges/panel.sp");
+const hud = read("titan-hud/panel.sp");
+const server = readFileSync(
+	join(
+		import.meta.dir,
+		"../../apps/server/src/services/game/challenges-contracts/contracts.ts"
+	),
+	"utf8"
+);
+
+describe("side panel contract block (#981)", () => {
+	test("the API sends each task's objective in the hub's words", () => {
+		expect(server).toContain("taskObjectives(tasks, modules, kind)");
+		expect(server).toContain('name: names[i] ?? ""');
+	});
+
+	test("shows the objective under the giver", () => {
+		expect(panel).toContain("Format_Objective(client, objective");
+		expect(format).toContain("#define OBJECTIVE_MAX_BYTES");
+	});
+
+	test("draws a filled bar, not loose marks with 100%", () => {
+		expect(format).toContain('#define BAR_FULL "■"');
+		expect(format).toContain('#define BAR_EMPTY "□"');
+		expect(format).not.toContain("100％");
+		expect(format).not.toContain("CHAR_PROGRESS");
+	});
+
+	test("no stray separator line", () => {
+		expect(panel).not.toContain("—");
+	});
+});
+
+describe("side panel spacing (#889)", () => {
+	test("every contract state ends in one blank line", () => {
+		const formats = panel.match(/Format\(text, sizeof\(text\), "[^"]*"/gu);
+		expect(formats?.length).toBe(3);
+		for (const f of formats ?? []) {
+			expect(f.endsWith('\\n \\n"')).toBe(true);
+		}
+	});
+
+	test("team contract and tracked quests end in a blank line", () => {
+		expect(missions).toContain('StrCat(text, maxlen, " \\n");');
+		expect(challenges.match(/\\n \\n", text/gu)?.length).toBe(2);
+	});
+
+	test("a full panel is cut at a whole line", () => {
+		expect(hud).toContain("Panel_Clip(text, PANEL_HINT_LEN)");
+	});
+});

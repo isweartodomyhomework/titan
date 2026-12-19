@@ -6,10 +6,10 @@
 // weighs the same, the time still needed counts from now, and there is no
 // estimate under 5% done or 2 minutes in.
 
-#define CHAR_FULL "▬"
-#define CHAR_PROGRESS "|"
-#define CHAR_EMPTY "  "
-#define PROGRESS_CHARS 15
+#define BAR_CELLS 10
+#define BAR_FULL "■"
+#define BAR_EMPTY "□"
+#define OBJECTIVE_MAX_BYTES 48
 #define PACE_MIN_FRACTION 0.05
 #define PACE_MIN_SECONDS 120
 
@@ -120,7 +120,11 @@ int Format_SecondsLeft(int client)
 	return g_Contract[client].deadline - Contracts_Now();
 }
 
-/** Progress line + bar (legacy ConTracker_FormatProgress). */
+/**
+ * Progress line and bar (#981; legacy ConTracker_FormatProgress drew loose
+ * "|" marks that the HUD font showed as two bars and "100%"): one line
+ * "12.5％ (2/16)" (score contracts "1,250 / 5,000 CP"), then a ten-cell bar.
+ */
 void Format_Progress(int client, char[] progress, int progressLen, char[] bar, int barLen)
 {
 	progress[0] = '\0';
@@ -144,57 +148,70 @@ void Format_Progress(int client, char[] progress, int progressLen, char[] bar, i
 			total += g_Tasks[client][i].goal;
 		}
 	}
-	int filled = total > 0 ? RoundToCeil(float(current) / float(total) * float(PROGRESS_CHARS)) : 0;
-	bool marked = false;
-	for (int j = 1; j <= PROGRESS_CHARS; j++)
-	{
-		if (j < filled)
-		{
-			StrCat(bar, barLen, CHAR_FULL);
-		}
-		else if ((j == filled || j == filled + 1) && filled > 0)
-		{
-			if (!marked)
-			{
-				StrCat(bar, barLen, CHAR_PROGRESS);
-				marked = true;
-			}
-		}
-		else
-		{
-			StrCat(bar, barLen, CHAR_EMPTY);
-		}
-	}
-	marked = false;
-	char number[16];
-	for (int j = 1; j <= PROGRESS_CHARS; j++)
-	{
-		if ((j == filled || j == filled + 1) && !marked)
-		{
-			if (g_Contract[client].scoreMode)
-			{
-				Objective_Number(current, number, sizeof(number));
-				Format(progress, progressLen, "%s%s CP", progress, number);
-			}
-			else
-			{
-				Format(progress, progressLen, "%s%.1f％ (%d/%d)", progress, total > 0 ? float(current) / float(total) * 100.0 : 0.0, current, total);
-			}
-			marked = true;
-		}
-		else if (j < filled || j > filled + 1)
-		{
-			StrCat(progress, progressLen, "  ");
-		}
-	}
-	StrCat(progress, progressLen, "\n");
+	float part = total > 0 ? float(current) / float(total) : 0.0;
 	if (g_Contract[client].scoreMode)
 	{
-		Objective_Number(total, number, sizeof(number));
-		Format(bar, barLen, "|%s|  %s CP", bar, number);
+		char number[16], goal[16];
+		Objective_Number(current, number, sizeof(number));
+		Objective_Number(total, goal, sizeof(goal));
+		Format(progress, progressLen, "%s / %s CP\n", number, goal);
 	}
 	else
 	{
-		Format(bar, barLen, "|%s|  100％", bar);
+		Format(progress, progressLen, "%.1f％ (%d/%d)\n", part * 100.0, current, total);
 	}
+	Format_Bar(part, bar, barLen);
+}
+
+/** BAR_CELLS cells, full up to `part` (0.0 to 1.0); any progress shows one cell. */
+void Format_Bar(float part, char[] bar, int barLen)
+{
+	int filled = RoundToFloor(part * float(BAR_CELLS));
+	if (filled == 0 && part > 0.0)
+	{
+		filled = 1;
+	}
+	bar[0] = '\0';
+	for (int i = 0; i < BAR_CELLS; i++)
+	{
+		StrCat(bar, barLen, i < filled ? BAR_FULL : BAR_EMPTY);
+	}
+}
+
+/**
+ * The objective line of the side panel (#981): the first task's objective as
+ * the website words it (the API sends the staff label or the hub's sentence
+ * as the task name), "(+N more)" for further tasks, cut to fit the panel.
+ * Empty when there is none.
+ */
+void Format_Objective(int client, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	int count = g_Contract[client].taskCount;
+	if (count <= 0 || g_Tasks[client][0].name[0] == '\0')
+	{
+		return;
+	}
+	Format_Clip(g_Tasks[client][0].name, out, maxlen, OBJECTIVE_MAX_BYTES);
+	if (count > 1)
+	{
+		Format(out, maxlen, "%s (+%d more)", out, count - 1);
+	}
+}
+
+/** `text` into `out`, cut to `limit` bytes with "..." on a UTF-8 character boundary. */
+void Format_Clip(const char[] text, char[] out, int maxlen, int limit)
+{
+	if (strlen(text) <= limit)
+	{
+		strcopy(out, maxlen, text);
+		return;
+	}
+	int cut = limit - 3;
+	while (cut > 0 && (text[cut] & 0xC0) == 0x80)
+	{
+		cut--;
+	}
+	strcopy(out, cut + 1 < maxlen ? cut + 1 : maxlen, text);
+	StrCat(out, maxlen, "...");
 }

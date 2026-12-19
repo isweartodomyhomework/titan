@@ -104,6 +104,30 @@ void Panel_FormatSpectators(int count, const char[] names, bool alive, int mode,
 	}
 }
 
+/**
+ * Cut the panel text to the KeyHintText limit (`limit` bytes with the end
+ * mark) after its last whole line, so a full panel drops whole lines instead
+ * of ending in half a line or half a UTF-8 character (#889).
+ */
+void Panel_Clip(char[] text, int limit)
+{
+	if (strlen(text) < limit)
+	{
+		return;
+	}
+	int cut = limit - 1;
+	while (cut > 0 && (text[cut] & 0xC0) == 0x80)
+	{
+		cut--;
+	}
+	text[cut] = '\0';
+	int newline = FindCharInString(text, '\n', true);
+	if (newline > 0)
+	{
+		text[newline + 1] = '\0';
+	}
+}
+
 int Panel_Find(ArrayList lines, const char[] owner, int order)
 {
 	PanelLine line;

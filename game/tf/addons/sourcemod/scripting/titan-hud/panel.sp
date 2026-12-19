@@ -126,7 +126,7 @@ void Panel_Draw(int client)
 	{
 		return;
 	}
-	text[PANEL_HINT_LEN - 1] = '\0';
+	Panel_Clip(text, PANEL_HINT_LEN);
 	g_bPanelShown[client] = text[0] != '\0';
 	Handle msg = StartMessageOne("KeyHintText", client);
 	BfWriteByte(msg, 1);

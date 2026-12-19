@@ -52,6 +52,7 @@ import { takeOffer } from "./contract-offers";
 import { filterOf } from "./law";
 import { turnInPlayerJob } from "./player-jobs";
 import { grantResolved } from "./rewards";
+import { taskObjectives } from "./task-objective";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -81,6 +82,7 @@ export async function loadContractsSection(
 	]);
 	const modules = await moduleCodes(tasks.map((t) => t.lawModuleId));
 	const kind = info.scoreGoal > 0 ? "score" : "tasks";
+	const names = await taskObjectives(tasks, modules, kind);
 	return {
 		active: {
 			acceptedAt: unix(run.acceptedAt),
@@ -100,7 +102,7 @@ export async function loadContractsSection(
 			runId: String(run._id),
 			score: Math.max(0, Math.floor(run.score ?? 0)),
 			status: run.status === "complete" ? "complete" : "active",
-			tasks: tasks.map((t) => ({
+			tasks: tasks.map((t, i) => ({
 				filter: filterOf({
 					filter: t.filter,
 					...((t.data ?? {}) as {
@@ -112,7 +114,7 @@ export async function loadContractsSection(
 				goal: Math.max(0, Math.floor(t.goal ?? 0)),
 				id: String(t._id),
 				module: modules.get(String(t.lawModuleId)) ?? "",
-				name: t.description ?? "",
+				name: names[i] ?? "",
 				progress: Math.max(0, Math.floor(t.progress ?? 0)),
 			})),
 			tier: info.tier,

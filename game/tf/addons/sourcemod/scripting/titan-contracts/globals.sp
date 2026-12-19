@@ -56,7 +56,7 @@ enum struct ContractTask
 {
 	char id[32];
 	char key[80];          // "contract:<runId>:<taskId>"
-	char name[64];
+	char name[128];       // objective in the site's words (label or rule sentence, #981)
 	char module[48];
 	int goal;              // tasks: points to reach; score: CP per hit
 	int progress;

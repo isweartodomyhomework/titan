@@ -28,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("Panel_FormatSpectators", Test_Spectators);
 	Tests_Run("Panel_Find", Test_PanelFind);
 	Tests_Run("Panel_AppendLines", Test_PanelAppend);
+	Tests_Run("Panel_Clip", Test_PanelClip);
 	Tests_End();
 }
 
@@ -169,4 +170,18 @@ void Test_PanelAppend()
 	AssertStrEq("spectators last when every line is early", text, "M\nS\n");
 	delete early;
 	delete lines;
+}
+
+void Test_PanelClip()
+{
+	char text[64];
+	strcopy(text, sizeof(text), "short\n \n");
+	Panel_Clip(text, 32);
+	AssertStrEq("short text stays", text, "short\n \n");
+	strcopy(text, sizeof(text), "first line\nsecond line\nthird line\n");
+	Panel_Clip(text, 20);
+	AssertStrEq("cut after the last whole line", text, "first line\n");
+	strcopy(text, sizeof(text), "aaaaaaaa★★★★");
+	Panel_Clip(text, 12);
+	AssertStrEq("one long line keeps whole characters", text, "aaaaaaaa★");
 }
