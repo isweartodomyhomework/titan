@@ -68,14 +68,16 @@ describe("rosterEntries", () => {
 		expect(entries[1]?.poster).toBeNull();
 	});
 
-	test("the awake legend with the lowest slot is at the front and picked first", () => {
+	test("the target of the rotation's turn is at the front and picked first", () => {
+		// 19 Dec 2026 runs I to VII: at 09:50 UTC it is III's turn.
 		const entries = rosterEntries(
 			hunt([
 				legend(1, { status: "beaten" }),
-				legend(2),
+				legend(2, { status: "awake" }),
 				legend(3, { status: "awake" }),
 				legend(4, { status: "awake" }),
-			])
+			]),
+			new Date("2026-12-19T09:50:00.000Z")
 		);
 		expect(entries.filter((e) => e.front).map((e) => e.numeral)).toEqual([
 			"III",

@@ -3,18 +3,18 @@
 // open, each matched to its poster and loadout (legends-seven-data.ts) by
 // name, or the seven posters alone while it is not.
 import {
-	frontLegend,
 	LEGEND_CLASS_LABEL,
 	type Legend,
 	type LegendsHunt,
 } from "@hype/contracts/legends-hunt";
 
 import { SEVEN, type SevenLegend } from "./legends-seven-data";
+import { stageLegend } from "./legends-stage";
 
 export interface RosterEntry {
 	/** "Medic", or null while the hunt does not know the class yet. */
 	classLabel: string | null;
-	/** The legend at the front of the fight (awake, lowest slot). */
+	/** The target of the fight's rotation now (#871, legends-stage.ts). */
 	front: boolean;
 	key: string;
 	/** The hunt's own data while it is open, else null. */
@@ -32,7 +32,10 @@ const sameName = (a: string, b: string) =>
 	a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** The seven, in slot order, from the hunt when it is open. */
-export function rosterEntries(hunt: LegendsHunt | null): RosterEntry[] {
+export function rosterEntries(
+	hunt: LegendsHunt | null,
+	now: Date = new Date()
+): RosterEntry[] {
 	if (!hunt) {
 		return SEVEN.map((seven) => ({
 			classLabel: LEGEND_CLASS_LABEL[seven.cls],
@@ -46,7 +49,8 @@ export function rosterEntries(hunt: LegendsHunt | null): RosterEntry[] {
 			team: seven.team,
 		}));
 	}
-	const front = frontLegend(hunt.legends);
+	const pick = stageLegend(hunt.legends, now);
+	const front = pick?.state === "target" ? pick.legend : null;
 	return [...hunt.legends]
 		.sort((a, b) => a.slot - b.slot)
 		.map((live) => {

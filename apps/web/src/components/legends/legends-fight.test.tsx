@@ -1,7 +1,8 @@
 /// <reference types="bun" />
-// The boss fight stage of the hunt: the front legend (awake the longest) with
-// the shared bar and the damage table; the next one before any wakes; nothing
-// once all are done. Every name here is made up.
+// The boss fight stage of the hunt: the target of the rotation's turn (#871)
+// with the shared bar and the damage table; a defeated target with its mark;
+// the next one before any wakes; nothing once all are done. Every name here
+// is made up.
 import { describe, expect, test } from "bun:test";
 import {
 	LEGEND_DAMAGE_RULES,
@@ -76,24 +77,30 @@ const fight = (patch: Partial<LegendFight> = {}): LegendFight => ({
 	...patch,
 });
 
+/** 19 Dec 2026 runs I to VII: at 09:50 UTC it is III's turn. */
+const NOW = new Date("2026-12-19T09:50:00.000Z");
+
 const render = (legends: Legend[]) =>
-	renderWithSwitches(<LegendsFight legends={legends} />, allSwitches(true));
+	renderWithSwitches(
+		<LegendsFight legends={legends} now={NOW} />,
+		allSwitches(true)
+	);
 
 describe("LegendsFight", () => {
-	test("puts the awake legend with the lowest slot on the stage", () => {
+	test("puts the target of the rotation's turn on the stage", () => {
 		const html = render([
 			legend(1, { status: "beaten" }),
-			legend(3, { name: "Later One", status: "awake" }),
-			legend(2, {
+			legend(2, { name: "Lower One", status: "awake" }),
+			legend(3, {
 				health: 1_240_000,
-				name: "Front One",
+				name: "Target One",
 				status: "awake",
 				top: [{ damage: 9000, name: "Player A", rank: 1, steamId: "765611" }],
 			}),
 		]);
-		expect(html).toContain("Front One");
-		expect(html).not.toContain("Later One");
-		expect(html).toContain("Boss fight");
+		expect(html).toContain("Target One");
+		expect(html).not.toContain("Lower One");
+		expect(html).toContain("Target now");
 		expect(html).toContain("62%");
 		expect(html).toContain("1,240,000 of 2,000,000");
 		expect(html).toContain("Player A");
@@ -144,6 +151,17 @@ describe("LegendsFight", () => {
 		const html = render([legend(1, { className: null, status: "awake" })]);
 		expect(html).toContain("Class not known yet");
 		expect(html).not.toContain("Weak point");
+	});
+
+	test("a defeated target keeps its turn with its mark, no bar", () => {
+		const html = render([
+			legend(1, { name: "Awake One", status: "awake" }),
+			legend(3, { name: "Fallen One", status: "beaten" }),
+		]);
+		expect(html).toContain("Fallen One");
+		expect(html).toContain("Defeated");
+		expect(html).not.toContain("Awake One");
+		expect(html).not.toContain('role="progressbar"');
 	});
 
 	test("before any wakes, the next one waits without a bar", () => {

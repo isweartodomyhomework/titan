@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 // The legend hunt's community contract card on the contracts page: the
-// legend at the front with its bar and today's orders, the next one before
-// any wakes, nothing once all are done. Every name here is made up.
+// rotation's target with its bar and today's orders, a defeated target's
+// mark, the next one before any wakes, nothing once all are done. Every name
+// here is made up.
 import { describe, expect, test } from "bun:test";
 import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,6 +10,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { LegendsContractCard } from "./legends-contract-card";
 
 const ENDS = "2026-12-20T12:00:00.000Z";
+/** 19 Dec 2026 runs I to VII: at 09:50 UTC it is III's turn (#871). */
+const NOW = new Date("2026-12-19T09:50:00.000Z");
 
 const legend = (slot: number, patch: Partial<Legend> = {}): Legend => ({
 	art: null,
@@ -38,12 +41,15 @@ const hunt = (legends: Legend[]): LegendsHunt => ({
 });
 
 const render = (legends: Legend[]) =>
-	renderToStaticMarkup(<LegendsContractCard hunt={hunt(legends)} />);
+	renderToStaticMarkup(
+		<LegendsContractCard hunt={hunt(legends)} now={NOW} />,
+	);
 
 describe("LegendsContractCard", () => {
 	test("the awake legend: bar, phase, orders, vote and the fight link", () => {
 		const html = render([
-			legend(1, {
+			legend(2, { status: "awake" }),
+			legend(3, {
 				fight: {
 					orders: [
 						{
@@ -96,6 +102,16 @@ describe("LegendsContractCard", () => {
 		expect(html).toContain("First Up wakes next");
 		expect(html).toContain("Three orders a day start when First Up wakes");
 		expect(html).toContain("See the legends");
+		expect(html).not.toContain('role="progressbar"');
+	});
+
+	test("a defeated target keeps its turn with its mark, no bar", () => {
+		const html = render([
+			legend(3, { name: "Gone Three", status: "beaten" }),
+			legend(4, { status: "awake" }),
+		]);
+		expect(html).toContain("Gone Three is defeated");
+		expect(html).toContain("no hits to land");
 		expect(html).not.toContain('role="progressbar"');
 	});
 

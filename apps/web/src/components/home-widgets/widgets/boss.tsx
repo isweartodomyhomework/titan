@@ -1,11 +1,6 @@
 "use client";
 
-import {
-	frontLegend,
-	type Legend,
-	type LegendsHunt,
-	nextLegend,
-} from "@hype/contracts/legends-hunt";
+import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
@@ -17,6 +12,11 @@ import {
 	LEGENDS_HUNT_PATH,
 	legendsHuntFrom,
 } from "@/components/legends/legends-hunt-gate";
+import { LegendsRotation } from "@/components/legends/legends-rotation";
+import {
+	type StageState,
+	stageLegend,
+} from "@/components/legends/legends-stage";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { livePoll } from "@/lib/query-policy";
@@ -46,16 +46,17 @@ export function legendPicture(
 	return legend.className ? `/art/classes/${legend.className}-red.webp` : null;
 }
 
-/** "Awake · Last stand" or "Up next", on a dark pill over the art. */
-function LegendChip({ awake, legend }: { awake: boolean; legend: Legend }) {
+/** "Target · Last stand", "Defeated" or "Up next", on a dark pill over the art. */
+function LegendChip({ legend, state }: { legend: Legend; state: StageState }) {
+	const awake = state === "target";
 	const phase = awake ? legend.fight?.phaseLabel : null;
 	return (
 		<span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2 py-1 text-white">
 			{awake ? (
-				<WidgetStatus tone="live">Awake</WidgetStatus>
+				<WidgetStatus tone="live">Target</WidgetStatus>
 			) : (
 				<span className="inline-flex h-4 items-center rounded-full bg-white/15 px-1.5 font-semibold text-[10px] uppercase leading-none tracking-wider">
-					Up next
+					{state === "defeated" ? "Defeated" : "Up next"}
 				</span>
 			)}
 			{phase ? (
@@ -69,9 +70,10 @@ function LegendChip({ awake, legend }: { awake: boolean; legend: Legend }) {
  * The legend's picture as the card's header band, the chip over its bottom
  * left. Taller in the phone feed; grey while the legend sleeps.
  */
-function LegendBand({ awake, legend }: { awake: boolean; legend: Legend }) {
+function LegendBand({ legend, state }: { legend: Legend; state: StageState }) {
+	const awake = state === "target";
 	const src = legendPicture(legend);
-	const chip = <LegendChip awake={awake} legend={legend} />;
+	const chip = <LegendChip legend={legend} state={state} />;
 	if (!src) {
 		return <div>{chip}</div>;
 	}
@@ -95,9 +97,10 @@ function LegendBand({ awake, legend }: { awake: boolean; legend: Legend }) {
 }
 
 /**
- * The boss fight (#861): the legend at the front of the hunt with its one
- * shared health pool, live, and a Fight now button; or, while none is awake,
- * the next one and when it wakes. Nothing at all when neither is known. The
+ * The boss fight (#861): the target of the rotation's turn (#871) with its
+ * one shared health pool, live, the countdown to the next turn and today's
+ * order, and a Fight now button; or, while none is awake, the next one and
+ * when it wakes. Nothing at all when neither is known. The
  * hunt's own public read (GET /api/legends, through the gate that closes it
  * while the hunt is off), starting from the copy the page read on the server.
  */
@@ -111,22 +114,23 @@ export function BossWidget() {
 		refetchIntervalInBackground: false,
 	});
 	const hunt: LegendsHunt | null = data ?? null;
-	const front = hunt ? frontLegend(hunt.legends) : null;
-	const legend = front ?? (hunt ? nextLegend(hunt.legends) : null);
-	if (!legend) {
+	const pick = hunt ? stageLegend(hunt.legends, new Date()) : null;
+	if (!(hunt && pick)) {
 		return isFetched ? null : (
 			<WidgetCard title={HOME_WIDGET_TITLES.boss}>
 				<WidgetLoading rows={2} />
 			</WidgetCard>
 		);
 	}
-	const awake = front !== null;
+	const { legend, state } = pick;
+	const awake = state === "target";
 	const wakesAt = new Date(legend.wakesAt);
 	// Only a real date: no "soon" stand-in.
-	const wakes = awake || Number.isNaN(wakesAt.getTime()) ? null : wakesAt;
+	const wakes =
+		state !== "next" || Number.isNaN(wakesAt.getTime()) ? null : wakesAt;
 	return (
 		<WidgetCard title={HOME_WIDGET_TITLES.boss}>
-			<LegendBand awake={awake} legend={legend} />
+			<LegendBand legend={legend} state={state} />
 			<div className="mt-3 flex items-baseline justify-between gap-3">
 				<p className="min-w-0 truncate font-display font-extrabold text-lg uppercase leading-none">
 					{legend.name}
@@ -143,6 +147,9 @@ export function BossWidget() {
 					name={legend.name}
 				/>
 			) : null}
+			{state === "next" ? null : (
+				<LegendsRotation className="mt-2" compact legends={hunt.legends} />
+			)}
 			{wakes ? (
 				<p className="mt-1.5 text-muted-foreground text-xs">
 					Wakes{" "}
@@ -153,7 +160,7 @@ export function BossWidget() {
 				className="mt-3 flex h-9 w-full items-center justify-center rounded-full bg-brand font-semibold text-brand-foreground text-sm outline-none transition-colors hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-ring"
 				href={`/${UPDATE_SLUG}#legends` as Route}
 			>
-				{awake ? "Fight now" : "See the legends"}
+				{state === "next" ? "See the legends" : "Fight now"}
 			</Link>
 		</WidgetCard>
 	);

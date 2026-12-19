@@ -1,5 +1,4 @@
 import {
-	frontLegend,
 	LEGEND_CLASS_LABEL,
 	LEGEND_DAMAGE_RULES,
 	LEGEND_HEAL_SHARE,
@@ -9,7 +8,6 @@ import {
 	type LegendDamageRule,
 	legendHealthPercent,
 	legendWeakPoint,
-	nextLegend,
 } from "@hype/contracts/legends-hunt";
 import { fullNumber } from "@hype/contracts/number-format";
 import { ArrowRightIcon } from "lucide-react";
@@ -25,6 +23,8 @@ import { FightPhase, PHASE_MARKS } from "./legends-fight-phase";
 import { FightTiers } from "./legends-fight-tiers";
 import { FightVote } from "./legends-fight-vote";
 import { LegendsHuntTime } from "./legends-hunt-time";
+import { LegendsRotation } from "./legends-rotation";
+import { stageLegend } from "./legends-stage";
 import "./legends-fight-board.css";
 
 /** Players on the stage's own damage board. */
@@ -191,21 +191,29 @@ function DealDamage({ legend, awake }: { awake: boolean; legend: Legend }) {
 }
 
 /**
- * The boss fight at the top of the hunt: the legend at the front (awake the
- * longest) on a big stage with the shared health bar and its phase, what
- * hurts it and who hits it hardest. Under it, the community fight (#775):
+ * The boss fight at the top of the hunt: the target of the rotation's turn
+ * (#871, legends-stage.ts) on a big stage with the shared health bar and its
+ * phase, the countdown to the next turn and today's order, what hurts it and
+ * who hits it hardest. A defeated target keeps its turn with its mark. Under it, the community fight (#775):
  * today's orders, the viewer's reward track, the vote while it is open and
  * the fight's news. Before the first wakes, the next one waits on the stage
  * and the orders say when they start. Nothing shows once none is awake or
  * asleep (all beaten or got away).
  */
-export function LegendsFight({ legends }: { legends: readonly Legend[] }) {
-	const front = frontLegend(legends);
-	const legend = front ?? nextLegend(legends);
-	if (!legend) {
+export function LegendsFight({
+	legends,
+	now = new Date(),
+}: {
+	legends: readonly Legend[];
+	/** The moment that picks the turn (tests set it). */
+	now?: Date;
+}) {
+	const pick = stageLegend(legends, now);
+	if (!pick) {
 		return null;
 	}
-	const awake = legend === front;
+	const { legend, state } = pick;
+	const awake = state === "target";
 	const titleId = "rotl-fight-name";
 	return (
 		<section
@@ -219,7 +227,9 @@ export function LegendsFight({ legends }: { legends: readonly Legend[] }) {
 				<div className="rotl-fight-boss">
 					<p className="rotl-fight-kicker">
 						<span className="rotl-fight-tag" data-live={awake ? "" : undefined}>
-							{awake ? "Boss fight" : "Up next"}
+							{awake ? "Target now" : null}
+							{state === "defeated" ? "Defeated" : null}
+							{state === "next" ? "Up next" : null}
 						</span>
 						Legend {legend.numeral}
 					</p>
@@ -250,10 +260,20 @@ export function LegendsFight({ legends }: { legends: readonly Legend[] }) {
 								</OpenSection>
 							</div>
 						</>
-					) : (
+					) : null}
+					{state === "next" ? (
 						<p className="rotl-fight-wakes">
 							Wakes <LegendsHuntTime value={legend.wakesAt} />
 						</p>
+					) : null}
+					{state === "defeated" ? (
+						<p className="rotl-fight-wakes">
+							Defeated. Its turn runs on with no hits to land; the next legend
+							takes over below.
+						</p>
+					) : null}
+					{state === "next" ? null : (
+						<LegendsRotation className="mt-4" legends={legends} />
 					)}
 					{awake ? <FightTop legend={legend} /> : null}
 				</div>

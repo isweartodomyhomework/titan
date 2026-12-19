@@ -1,9 +1,7 @@
-import {
-	frontLegend,
-	type Legend,
-	type LegendOrder,
-	type LegendsHunt,
-	nextLegend,
+import type {
+	Legend,
+	LegendOrder,
+	LegendsHunt,
 } from "@hype/contracts/legends-hunt";
 import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import { cn } from "@hype/ui/lib/utils";
@@ -19,6 +17,8 @@ import {
 	ordersFilledText,
 } from "@/components/legends/legends-fight-text";
 import { LegendsHuntTime } from "@/components/legends/legends-hunt-time";
+import { LegendsRotation } from "@/components/legends/legends-rotation";
+import { stageLegend } from "@/components/legends/legends-stage";
 import { LegendsTimeLeft } from "@/components/legends/legends-time-left";
 
 /** The bar and label colour of an order by its state. */
@@ -124,16 +124,19 @@ function TodaysOrders({ awake, legend }: { awake: boolean; legend: Legend }) {
 export function LegendsContractCard({
 	className,
 	hunt,
+	now = new Date(),
 }: {
 	className?: string;
 	hunt: LegendsHunt;
+	/** The moment that picks the rotation's turn (tests set it). */
+	now?: Date;
 }) {
-	const front = frontLegend(hunt.legends);
-	const legend = front ?? nextLegend(hunt.legends);
-	if (!legend) {
+	const pick = stageLegend(hunt.legends, now);
+	if (!pick) {
 		return null;
 	}
-	const awake = legend === front;
+	const { legend, state } = pick;
+	const awake = state === "target";
 	const fight = awake ? legend.fight : null;
 	const vote = fight?.vote.open ? fight.vote : null;
 	const titleId = "legends-contract-title";
@@ -159,7 +162,11 @@ export function LegendsContractCard({
 					className="mt-2 font-display font-extrabold text-2xl uppercase leading-none"
 					id={titleId}
 				>
-					{awake ? `Defeat ${legend.name}` : `${legend.name} wakes next`}
+					{state === "next"
+						? `${legend.name} wakes next`
+						: state === "defeated"
+							? `${legend.name} is defeated`
+							: `Defeat ${legend.name}`}
 				</h2>
 				{awake ? (
 					<LegendHealthBar
@@ -168,11 +175,21 @@ export function LegendsContractCard({
 						maxHealth={legend.maxHealth}
 						name={legend.name}
 					/>
-				) : (
+				) : null}
+				{state === "defeated" ? (
+					<p className="mt-2 text-muted-foreground text-sm">
+						Defeated. Its turn runs on with no hits to land, then the next
+						legend takes over.
+					</p>
+				) : null}
+				{state === "next" ? (
 					<p className="mt-2 text-muted-foreground text-sm">
 						Wakes <LegendsHuntTime value={legend.wakesAt} />. Every player
 						shares its one health bar.
 					</p>
+				) : null}
+				{state === "next" ? null : (
+					<LegendsRotation className="mt-3" compact legends={hunt.legends} />
 				)}
 				{fight ? (
 					<p className="mt-2 text-muted-foreground text-sm">
@@ -189,11 +206,11 @@ export function LegendsContractCard({
 					className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 font-semibold text-brand-foreground text-sm outline-none transition-colors hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-ring"
 					href={FIGHT_HREF as Route}
 				>
-					{awake ? "Join the fight" : "See the legends"}
+					{state === "next" ? "See the legends" : "Join the fight"}
 					<ArrowRightIcon aria-hidden="true" className="size-4" />
 				</Link>
 			</div>
-			<TodaysOrders awake={awake} legend={legend} />
+			<TodaysOrders awake={state !== "next"} legend={legend} />
 		</section>
 	);
 }
