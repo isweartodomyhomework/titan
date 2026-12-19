@@ -280,6 +280,34 @@ export const MVM_TOUR_TICKET: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/**
+ * Legend Eggs (#1075), legacy ids 4010-4016 for Legend I-VII. The legends'
+ * names live in the roster (admin data), so the items carry the slot only.
+ * Priced with the Horsemann Egg.
+ */
+export const LEGEND_EGG_FIRST_ID = 4010;
+
+const legendEgg = (numeral: string, slot: number): ReleasedItemDef => ({
+	description: `Hatches Legend ${numeral} of Defeat the 7 Legends (the Legends page shows who it is) where you aim. In MvM the nearest robot becomes the giant legend, during a wave only; on normal servers it joins as a neutral legend that fights both teams. Damage to it does not count toward the shared legend health, but its loot drops as usual, with the usual limits. One legend per server at a time, then a 10 minute wait on the server; refused and not spent otherwise, or while that legend cannot fight. Not usable in Dodgeball or boss modes.`,
+	function: `Item_LegendEgg${slot}`,
+	image: `art/items/legend-egg-${slot}.webp`,
+	legacyId: LEGEND_EGG_FIRST_ID + slot - 1,
+	name: `Legend Egg ${numeral}`,
+	price: 666_600,
+	quality: "Exotic",
+	type: "Consumable",
+});
+
+export const LEGEND_EGG_ITEMS: ReleasedItemDef[] = [
+	legendEgg("I", 1),
+	legendEgg("II", 2),
+	legendEgg("III", 3),
+	legendEgg("IV", 4),
+	legendEgg("V", 5),
+	legendEgg("VI", 6),
+	legendEgg("VII", 7),
+];
+
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	ENCORE_TICKET,
 	MAP_BALLOT,
@@ -297,6 +325,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	HOT_POTATO,
 	MVM_CASH_PACK,
 	MVM_TOUR_TICKET,
+	...LEGEND_EGG_ITEMS,
 ];
 
 /** Items whose function the game already handles. */

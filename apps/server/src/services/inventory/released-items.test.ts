@@ -23,8 +23,11 @@ import {
 	ENCORE_TICKET_ID,
 	ensureReleasedItems,
 	GOLDEN_KEY_ID,
+	HORSEMANN_EGG,
 	HORSEMANN_EGG_ID,
 	HOT_POTATO_ID,
+	LEGEND_EGG_FIRST_ID,
+	LEGEND_EGG_ITEMS,
 	MAP_BALLOT_ID,
 	MEDAL_SHOWER_ID,
 	MVM_CASH_PACK,
@@ -40,7 +43,7 @@ import {
 
 setupInventoryDatabase();
 
-describe("released items (#928, #930, #935, #1074, #295)", () => {
+describe("released items (#928, #930, #935, #1074, #295, #1075)", () => {
 	test("each item is a priced consumable with its own legacy id", () => {
 		const ids = RELEASED_ITEMS.map((i) => i.legacyId);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -72,6 +75,13 @@ describe("released items (#928, #930, #935, #1074, #295)", () => {
 			"Item_HotPotato",
 			"Item_MvMCashPack",
 			"Item_MvMTourTicket",
+			"Item_LegendEgg1",
+			"Item_LegendEgg2",
+			"Item_LegendEgg3",
+			"Item_LegendEgg4",
+			"Item_LegendEgg5",
+			"Item_LegendEgg6",
+			"Item_LegendEgg7",
 		]);
 		expect(
 			RELEASED_ITEMS.slice(5).map((i) => [i.legacyId, i.quality, i.price])
@@ -87,9 +97,17 @@ describe("released items (#928, #930, #935, #1074, #295)", () => {
 			[HOT_POTATO_ID, "Rare", 3999],
 			[MVM_CASH_PACK_ID, "Uncommon", 2999],
 			[MVM_TOUR_TICKET_ID, "Rare", 3999],
+			[4010, "Exotic", 666_600],
+			[4011, "Exotic", 666_600],
+			[4012, "Exotic", 666_600],
+			[4013, "Exotic", 666_600],
+			[4014, "Exotic", 666_600],
+			[4015, "Exotic", 666_600],
+			[4016, "Exotic", 666_600],
 		]);
 		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
-			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005,
+			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005, 4010,
+			4011, 4012, 4013, 4014, 4015, 4016,
 		]);
 	});
 
@@ -111,6 +129,7 @@ describe("released items (#928, #930, #935, #1074, #295)", () => {
 			HOT_POTATO_ID,
 			MVM_CASH_PACK_ID,
 			MVM_TOUR_TICKET_ID,
+			...LEGEND_EGG_ITEMS.map((i) => i.legacyId),
 		]);
 	});
 
@@ -156,6 +175,29 @@ describe("released items (#928, #930, #935, #1074, #295)", () => {
 		expect(MVM_TOUR_TICKET.description).toContain(
 			`a ${TOUR_TICKET_BONUS.tier} Chest`
 		);
+	});
+
+	test("the Legend Eggs (#1075) hatch legends I-VII in game, priced with the Horsemann Egg", () => {
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		expect(RELEASED_ITEMS.slice(16)).toEqual(LEGEND_EGG_ITEMS);
+		expect(LEGEND_EGG_ITEMS.map((i) => i.name)).toEqual([
+			"Legend Egg I",
+			"Legend Egg II",
+			"Legend Egg III",
+			"Legend Egg IV",
+			"Legend Egg V",
+			"Legend Egg VI",
+			"Legend Egg VII",
+		]);
+		for (const [i, egg] of LEGEND_EGG_ITEMS.entries()) {
+			expect(egg.function).toBe(`Item_LegendEgg${i + 1}`);
+			expect(egg.legacyId).toBe(LEGEND_EGG_FIRST_ID + i);
+			expect(egg.image).toBe(`art/items/legend-egg-${i + 1}.webp`);
+			expect(egg.price).toBe(HORSEMANN_EGG.price);
+			expect(egg.quality).toBe(HORSEMANN_EGG.quality);
+			expect(egg.description).toContain("refused and not spent");
+			expect(serverSide).not.toContain(egg.function);
+		}
 	});
 
 	test("an item waits until the game contract knows its function", async () => {

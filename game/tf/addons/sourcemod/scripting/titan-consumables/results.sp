@@ -15,7 +15,9 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
 		"Item_GoldenKey", "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
-		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_MagicCircle", "Item_MapBallot",
+		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
+		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
+		"Item_MagicCircle", "Item_MapBallot",
 		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
 		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
 		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
@@ -139,6 +141,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	if (StrEqual(fn, "Item_HotPotato"))
 	{
 		return Potato_Apply(client);
+	}
+	if (LegendEgg_Slot(fn) != 0)
+	{
+		return LegendEgg_Apply(client, fn, eventId); // refunded later when its neutral legend never comes
 	}
 	return Bridge_Apply(client, fn);
 }

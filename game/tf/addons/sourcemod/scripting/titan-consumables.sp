@@ -28,6 +28,8 @@
 // pinata (Piñata, supply chest loot through titan-supply), megaphone (Chat
 // Megaphone, the next chat line on everyone's screen) and potato (Hot Potato,
 // confetti only); titan-supply's natives are optional (<titan/supply>).
+// legendegg (#1075): the seven Legend Eggs hatch a legend through titan-legends'
+// optional natives (<titan/legends>), which own every egg rule.
 // The Golden Key is server-side: the next chest rolls twice. Party Pack and
 // Contract Booster are API-only too: the plugin only calls them out on success
 // and shows the server's refusal otherwise (results.sp).
@@ -57,6 +59,7 @@
 #include <titan/effects>
 #include <titan/seasonal>
 #include <titan/supply>
+#include <titan/legends>
 #include <basecomm>
 #include <tf2attributes>
 
@@ -85,6 +88,7 @@
 #include "titan-consumables/potato.sp"
 #include "titan-consumables/cashpack.sp"
 #include "titan-consumables/tourticket.sp"
+#include "titan-consumables/legendegg.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"

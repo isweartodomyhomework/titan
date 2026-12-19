@@ -1,0 +1,75 @@
+// Natives of titan-legends (Defeat the 7 Legends, docs/game/LEGENDS.md).
+// The Legend Eggs of titan-consumables (titantf/titan#1075) hatch a legend of
+// the roster by slot (1-7) where the player aims, through the same spawn path
+// as the admin command sm_spawnlegend. An egg legend never touches the shared
+// pool (no hit counters, no kill, no wave lost) but its robot loot and the
+// loot's anti-farm limits apply. Optional dependency: include with
+// REQUIRE_PLUGIN undefined and guard calls with
+// GetFeatureStatus(FeatureType_Native, "TitanLegends_SpawnFromEgg").
+#if defined _titan_legends_included
+ #endinput
+#endif
+#define _titan_legends_included
+
+#define TITAN_LEGENDS_LIBRARY "titan-legends"
+
+/** Why an egg hatched or not. Every refusal leaves the egg unspent. */
+enum TitanLegendsEgg
+{
+	TitanLegendsEgg_Ok = 0,
+	/** A legend is already out (or coming) on this server: one at a time. */
+	TitanLegendsEgg_AlreadyAlive,
+	/** The server's egg cooldown runs (titan_legends_egg_cooldown). */
+	TitanLegendsEgg_Cooldown,
+	/** Nowhere to hatch: no aim point, no room for a giant, or a map without a nav mesh. */
+	TitanLegendsEgg_BadPlace,
+	/** The legends are not ready here: no fresh poll, no tf2attributes, the player is dead. */
+	TitanLegendsEgg_NotLoaded,
+	/** No awake legend of that slot can fight (asleep, beaten or not on the roster). */
+	TitanLegendsEgg_UnknownLegend,
+	/** Eggs are off on this server (titan_legends_eggs 0, or a mode without legends). */
+	TitanLegendsEgg_ModeOff,
+	/** MvM or Attack on Teufort outside a wave: no robot to become the legend. */
+	TitanLegendsEgg_NoWave
+};
+
+/**
+ * Would an egg of legend `slot` (1-7) hatch for `client` now? Checks every
+ * rule without spawning anything; titan-consumables asks before it spends.
+ * `seconds`: the cooldown left (TitanLegendsEgg_Cooldown).
+ */
+native TitanLegendsEgg TitanLegends_CanSpawnFromEgg(int client, int slot, int &seconds);
+
+/**
+ * Hatch legend `slot` (1-7) for `client`: on MvM and Attack on Teufort the
+ * nearest robot becomes the giant legend where the player aims; on a normal
+ * server a bot joins and becomes the neutral legend there. `name` gets the
+ * legend's title ("Legend I · Name"). Ok starts the server's cooldown. On a
+ * normal server the bot can still fail to join: TitanLegends_OnEggFailed.
+ */
+native TitanLegendsEgg TitanLegends_SpawnFromEgg(int client, int slot, char[] name, int maxlen, int &seconds);
+
+/**
+ * The legend of an egg that returned Ok never came (its bot did not join or
+ * spawn): the egg should be given back. `userid` is the egg user's.
+ */
+forward void TitanLegends_OnEggFailed(int userid, int slot);
+
+public SharedPlugin __pl_titan_legends =
+{
+	name = TITAN_LEGENDS_LIBRARY,
+	file = "titan-legends.smx",
+#if defined REQUIRE_PLUGIN
+	required = 1,
+#else
+	required = 0,
+#endif
+};
+
+#if !defined REQUIRE_PLUGIN
+public void __pl_titan_legends_SetNTVOptional()
+{
+	MarkNativeAsOptional("TitanLegends_CanSpawnFromEgg");
+	MarkNativeAsOptional("TitanLegends_SpawnFromEgg");
+}
+#endif

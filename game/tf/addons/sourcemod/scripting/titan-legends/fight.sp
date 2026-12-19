@@ -10,6 +10,13 @@
 // On a normal server the legend is neutral (#862, neutral.sp): a hit from
 // either team scores the same way, and a fatal hit from its own side of the
 // moment moves it across first so TF2 credits a normal kill and assists.
+// A legend that is not the pool's (an admin's test, a Legend Egg, #1075;
+// admin.sp Legends_ReportsPool) reports no counters, kill or wave lost, and
+// the Law codes of hitting or killing it do not hit the front legend.
+
+/** Userid of the last legend robot killed that was not the pool's, and when (its kill's Law code comes after). */
+static int s_iUnreportedVictim;
+static float s_fUnreportedAt;
 
 /** The scored damage of `client` on the robot now on this server. */
 static void Fight_AddYours(int client, int credited)
@@ -68,7 +75,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	}
 	float capped = Legends_CapHit(damage);
 	int credited = Legends_Credit(capped, health);
-	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && !Legends_IsTestBoss())
+	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && Legends_ReportsPool())
 	{
 		char key[48];
 		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss.id);
@@ -126,7 +133,12 @@ public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadca
 static void Fight_Killed(int attacker)
 {
 	int victim = g_iBoss;
-	bool test = Legends_IsTestBoss();
+	bool report = Legends_ReportsPool();
+	if (!report)
+	{
+		s_iUnreportedVictim = g_iBossUserId;
+		s_fUnreportedAt = GetGameTime();
+	}
 	int remaining = Legends_Remaining(g_iBossFatalRemaining, g_iBossLastHealth, g_iBossRobotHealth);
 	char legendId[32], title[128], color[8];
 	strcopy(legendId, sizeof(legendId), g_Boss.id);
@@ -134,7 +146,7 @@ static void Fight_Killed(int attacker)
 	Legends_TeamColor(g_Boss, color, sizeof(color));
 	Spawn_Clear();
 	bool byPlayer = attacker != victim && Legends_IsHuman(attacker);
-	if (g_bApi && !test)
+	if (g_bApi && report)
 	{
 		TitanAPI_FlushCounters(0, true);
 		JSONObject payload = new JSONObject();
@@ -228,7 +240,7 @@ static void Fight_WaveLost()
 		return;
 	}
 	g_bWaveLostSent = true;
-	if (g_bApi && !Legends_IsTestBoss())
+	if (g_bApi && Legends_ReportsPool())
 	{
 		JSONObject payload = new JSONObject();
 		payload.SetString("legendId", g_Boss.id);
@@ -321,11 +333,18 @@ void Fight_ShowHud()
 /**
  * Titan_OnLaw: while a legend is awake, a human's Law code of the damage table
  * becomes counter `legend:do:<code>` (the count, or the amount for heal and
- * headshot damage); the API turns it into damage on the front legend.
+ * headshot damage); the API turns it into damage on the front legend. Not
+ * when `victim` is a legend robot that is not the pool's (test, egg).
  */
-void Fight_OnLaw(int client, const char[] code, int amount)
+void Fight_OnLaw(int client, const char[] code, int amount, int victim)
 {
 	if (!g_bApi || amount <= 0 || !Legends_IsHuman(client) || !Poll_IsLive() || !Legends_IsPlayCode(code))
+	{
+		return;
+	}
+	if (victim > 0 && victim <= MaxClients && IsClientInGame(victim)
+		&& ((victim == g_iBoss && !Legends_ReportsPool())
+			|| (GetClientUserId(victim) == s_iUnreportedVictim && GetGameTime() - s_fUnreportedAt < 2.0)))
 	{
 		return;
 	}

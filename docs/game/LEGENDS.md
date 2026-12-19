@@ -298,6 +298,24 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   the humans or the map). `test` reports nothing to the API (no counters, kill, lost wave or
   loot). `sm_despawnlegend` removes the legend on this server (no kill reported); `sm_legends`
   lists the roster of the last poll with each pool's health.
+- Legend Eggs (#1075, `titan-legends/egg.sp`, pure logic in `egg-pure.sp`, natives in
+  `include/titan/legends.inc`): seven consumables, "Legend Egg I" to "Legend Egg VII" (Exotic,
+  the Horsemann Egg's price), each hatches the legend in that roster slot through the same
+  spawn path as `sm_spawnlegend` (`Legends_SpawnAt`). titan-consumables calls
+  `TitanLegends_CanSpawnFromEgg` when the egg is used and `TitanLegends_SpawnFromEgg` when it
+  is applied (both optional natives); a refusal leaves the egg unspent. On a robot server
+  (MvM, AOT) it needs a wave: the robot nearest the aim point becomes the legend; outside a
+  wave it is refused ("start the wave first"). On a normal server a bot joins at the aim point
+  as the neutral legend; if that bot never comes (`TitanLegends_OnEggFailed`) the egg goes
+  back. Refused, not spent, with the reason in chat: eggs off (`titan_legends_eggs 0` or a
+  mode where legends are off), legends not loaded yet, a legend already out on this server
+  (one at a time), the server cooldown (`titan_legends_egg_cooldown`, 600 s from the last
+  hatch, with the seconds left), no legend in that slot, no room at the aim point. A hatched
+  legend has the origin `egg`: no counters, kill or lost wave reach the pool and its law
+  codes score nothing, but robot loot (`legend.loot`, with the API's per-life and daily
+  limits) still applies. Chat to all: "<player> hatched Legend I · <name>!". Each check
+  logs `Legend egg: <what> steamid <id> slot <n> mode <mvm|aot|normal> result <code>`, and
+  the loot `Legend egg loot: legend.loot ...`.
 - Reports damage, kills and lost waves as above, and credits law `boss_damage` per hit.
 - Powers (all scripted, `titan-legends/powers.sp`):
   - `sentryNest`: two level 3 sentries beside the legend, repaired while it is near.

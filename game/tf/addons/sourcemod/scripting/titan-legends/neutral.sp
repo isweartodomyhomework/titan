@@ -41,7 +41,8 @@ static float s_fNeutralAddedAt;
 static int s_iNeutralBotUserId;
 static bool s_bNeutralWantPromote;
 static Legend s_NeutralLegend;
-static bool s_bNeutralTest;
+/** What the legend's fight reports (LEGENDS_ORIGIN_*: the cadence, an admin's test, a Legend Egg). */
+static int s_iNeutralOrigin;
 static bool s_bNeutralHasPoint;
 static float s_fNeutralPoint[3];
 /** The legend now out is neutral (set at its promotion). */
@@ -106,6 +107,10 @@ void Neutral_Shutdown()
 {
 	s_hNeutralTimer = null;
 	s_bNeutralActive = false;
+	if (s_bNeutralAdding || s_bNeutralWantPromote)
+	{
+		Neutral_EggLost();
+	}
 	s_bNeutralAdding = false;
 	s_bNeutralWantPromote = false;
 	Neutral_RestoreFriendlyFire();
@@ -148,9 +153,29 @@ void Neutral_OnDisconnect(int client)
 	{
 		return;
 	}
+	if (s_bNeutralWantPromote)
+	{
+		Neutral_EggLost(); // the bot left before it became the legend
+	}
 	s_iNeutralBotUserId = 0;
 	s_bNeutralWantPromote = false;
 	Neutral_RestoreQuota();
+}
+
+/** A neutral legend is on its way: its bot was asked for or joined and is not out yet (or is the legend now). */
+bool Neutral_IsComing()
+{
+	return s_bNeutralAdding || s_iNeutralBotUserId != 0;
+}
+
+/** The legend of a Legend Egg will not come: egg.sp gives the egg back. */
+static void Neutral_EggLost()
+{
+	if (s_iNeutralOrigin == LEGENDS_ORIGIN_EGG)
+	{
+		s_iNeutralOrigin = LEGENDS_ORIGIN_POOL;
+		Egg_OnFailed();
+	}
 }
 
 /* ------------------------------- the cadence ------------------------------- */
@@ -172,11 +197,13 @@ static void Neutral_Check()
 	{
 		LogMessage("Neutral legend: the bot did not join within %.0f s (bot quota or slots?)", NEUTRAL_ADD_TIMEOUT);
 		s_bNeutralAdding = false;
+		Neutral_EggLost();
 		Neutral_RestoreQuota();
 	}
 	if (s_bNeutralWantPromote && g_iBoss == 0 && now - s_fNeutralAddedAt > NEUTRAL_ADD_TIMEOUT * 2.0)
 	{
 		// Joined but never spawned (a full team, a stuck spawn): give up on it.
+		Neutral_EggLost();
 		Neutral_KickBot();
 	}
 	if (g_bRobotServer || g_iBoss != 0 || s_bNeutralAdding || s_iNeutralBotUserId != 0 || !g_bAttrib)
@@ -197,7 +224,7 @@ static void Neutral_Check()
 	{
 		return;
 	}
-	if (!Neutral_Start(legend, false, NULL_VECTOR, false, reason, sizeof(reason)))
+	if (!Neutral_Start(legend, LEGENDS_ORIGIN_POOL, NULL_VECTOR, false, reason, sizeof(reason)))
 	{
 		LogMessage("Neutral legend not started: %s", reason);
 	}
@@ -206,10 +233,8 @@ static void Neutral_Check()
 /** This map and round can have a neutral legend: CTF, CP, KOTH or payload, running, a nav mesh, an allowed mode. */
 static bool Neutral_MapAllows(char[] reason, int maxlen)
 {
-	int type = GameRules_GetProp("m_nGameType");
-	if (type < 1 || type > 3 || GameRules_GetProp("m_bPlayingMannVsMachine") != 0)
+	if (!Neutral_PlaceAllows(reason, maxlen))
 	{
-		strcopy(reason, maxlen, "not a CTF, CP, KOTH or payload map");
 		return false;
 	}
 	if (GameRules_GetRoundState() != RoundState_RoundRunning || GameRules_GetProp("m_bInWaitingForPlayers") != 0
@@ -218,11 +243,29 @@ static bool Neutral_MapAllows(char[] reason, int maxlen)
 		strcopy(reason, maxlen, "the round is not running");
 		return false;
 	}
+	return Neutral_ModeAllows(reason, maxlen);
+}
+
+/** The map can have a neutral legend: CTF, CP, KOTH or payload with a nav mesh (Legend Eggs too). */
+bool Neutral_PlaceAllows(char[] reason, int maxlen)
+{
+	int type = GameRules_GetProp("m_nGameType");
+	if (type < 1 || type > 3 || GameRules_GetProp("m_bPlayingMannVsMachine") != 0)
+	{
+		strcopy(reason, maxlen, "not a CTF, CP, KOTH or payload map");
+		return false;
+	}
 	if (!Neutral_HasNav())
 	{
 		strcopy(reason, maxlen, "the map has no nav mesh (bots cannot move)");
 		return false;
 	}
+	return true;
+}
+
+/** No titan-modes mode runs, or one of titan_legends_normal_modes (Legend Eggs too). */
+bool Neutral_ModeAllows(char[] reason, int maxlen)
+{
 	if (LibraryExists("titan-modes") && GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available)
 	{
 		char id[64];
@@ -274,10 +317,11 @@ static int Neutral_CountBots()
 
 /**
  * Bring a neutral legend: add its bot (promoted when it spawns). `usePoint`:
- * it appears at `point` (an admin's aim), else near an objective. `test`: its
- * fight is not reported (admin.sp). False with the reason when it cannot.
+ * it appears at `point` (an admin's or egg user's aim), else near an
+ * objective. `origin`: what its fight reports (LEGENDS_ORIGIN_*, admin.sp).
+ * False with the reason when it cannot.
  */
-bool Neutral_Start(const Legend legend, bool test, const float point[3], bool usePoint, char[] reason, int maxlen)
+bool Neutral_Start(const Legend legend, int origin, const float point[3], bool usePoint, char[] reason, int maxlen)
 {
 	if (g_bRobotServer)
 	{
@@ -331,7 +375,7 @@ bool Neutral_Start(const Legend legend, bool test, const float point[3], bool us
 	}
 
 	s_NeutralLegend = legend;
-	s_bNeutralTest = test;
+	s_iNeutralOrigin = origin;
 	s_bNeutralHasPoint = usePoint;
 	if (usePoint)
 	{
@@ -377,10 +421,8 @@ public Action Timer_NeutralPromote(Handle timer, int userid)
 		TeleportEntity(client, spot, NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
 	}
 	Spawn_Promote(client, s_NeutralLegend);
-	if (s_bNeutralTest)
-	{
-		Admin_MarkTest(GetClientUserId(client));
-	}
+	Admin_MarkOrigin(GetClientUserId(client), s_iNeutralOrigin);
+	s_iNeutralOrigin = LEGENDS_ORIGIN_POOL;
 	return Plugin_Stop;
 }
 

@@ -1,0 +1,181 @@
+// titan-legends: the Legend Eggs (#1075). titan-consumables' seven eggs hatch
+// a legend of the roster by slot (Legend I … VII) through the natives of
+// <titan/legends>, on the spawn path of sm_spawnlegend (admin.sp
+// Legends_SpawnAt): on MvM and Attack on Teufort the nearest robot becomes the
+// giant legend where the player aims (during a wave only); on a normal server
+// a bot joins and becomes the neutral legend there.
+// - An egg legend never touches the shared pool (no `legend:<id>` counters,
+//   no `legend.killed`, no `legend.wave.lost`, no Law code for hitting it);
+//   its robot loot (`legend.loot`) and the API's per-life and daily limits
+//   apply (robot-loot.sp).
+// - One legend per server: refused while one is out or coming. Then a
+//   cooldown per server, titan_legends_egg_cooldown seconds from the last
+//   hatch (it survives map changes). titan_legends_eggs 0 turns eggs off.
+// - Every refusal leaves the egg unspent: titan-consumables asks
+//   TitanLegends_CanSpawnFromEgg before it spends. A neutral legend whose bot
+//   never comes calls TitanLegends_OnEggFailed so the egg is given back, and
+//   the cooldown goes back to what it was.
+// - Every hatch and refusal of the native is logged: steamid, slot, mode, result.
+
+static ConVar s_cvEggs;
+static ConVar s_cvEggCooldown;
+static GlobalForward s_hEggFailed;
+/** GetEngineTime() of the last hatch (-1: none since the server started). */
+static float s_fEggLastHatch = -1.0;
+/** The last hatch before the current one: put back when the current one fails. */
+static float s_fEggPrevHatch = -1.0;
+/** Egg user (userid) and slot of the neutral legend on its way. */
+static int s_iEggPendingUserId;
+static int s_iEggPendingSlot;
+
+/** AskPluginLoad2: the library and the natives. */
+void Egg_RegisterNatives()
+{
+	RegPluginLibrary(TITAN_LEGENDS_LIBRARY);
+	CreateNative("TitanLegends_CanSpawnFromEgg", Native_CanSpawnFromEgg);
+	CreateNative("TitanLegends_SpawnFromEgg", Native_SpawnFromEgg);
+}
+
+void Egg_Init()
+{
+	s_cvEggs = CreateConVar("titan_legends_eggs", "1", "Legend Eggs (#1075) can hatch a legend on this server: 1 on, 0 off (refused, the egg is not spent)", _, true, 0.0, true, 1.0);
+	s_cvEggCooldown = CreateConVar("titan_legends_egg_cooldown", "600", "Seconds after a Legend Egg hatched before the next egg can hatch on this server", _, true, 0.0);
+	s_hEggFailed = new GlobalForward("TitanLegends_OnEggFailed", ET_Ignore, Param_Cell, Param_Cell);
+}
+
+/** The game mode's short name for the log. */
+static void Egg_ModeName(char[] out, int maxlen)
+{
+	if (Legends_IsMvM())
+	{
+		strcopy(out, maxlen, "mvm");
+	}
+	else if (g_bRobotServer)
+	{
+		strcopy(out, maxlen, "aot");
+	}
+	else
+	{
+		strcopy(out, maxlen, "normal");
+	}
+}
+
+/** Index in the poll of the awake legend of `slot` that can fight; -1 when none. */
+static int Egg_FindSlot(int slot)
+{
+	for (int i = 0; i < g_iLegendCount; i++)
+	{
+		if (g_Legends[i].slot == slot)
+		{
+			return g_Legends[i].classType != 0 && g_Legends[i].health > 0 && g_Legends[i].robotHealth > 0 ? i : -1;
+		}
+	}
+	return -1;
+}
+
+/** Every egg rule for `client` and `slot`; on Ok `index` is the legend's index in the poll. */
+static TitanLegendsEgg Egg_Check(int client, int slot, bool dryRun, int &index, int &seconds, char[] reason, int maxlen)
+{
+	reason[0] = '\0';
+	index = Legends_EggSlotValid(slot) ? Egg_FindSlot(slot) : -1;
+	seconds = Legends_EggCooldownLeft(GetEngineTime(), s_fEggLastHatch, s_cvEggCooldown.FloatValue);
+
+	LegendEggGate gate;
+	gate.enabled = s_cvEggs.BoolValue;
+	if (gate.enabled && !g_bRobotServer)
+	{
+		gate.enabled = Neutral_ModeAllows(reason, maxlen);
+	}
+	gate.ready = Poll_IsLive() && g_bAttrib && client > 0 && IsClientInGame(client) && IsPlayerAlive(client);
+	gate.legendOut = g_iBoss != 0 || (!g_bRobotServer && Neutral_IsComing());
+	gate.cooldownLeft = seconds;
+	gate.legendFound = index != -1;
+	gate.robotServer = g_bRobotServer;
+	gate.hasRobot = true; // Legends_SpawnAt tells the wave and the place
+	gate.hasPlace = true;
+	TitanLegendsEgg result = Legends_EggRefusal(gate);
+	if (result != TitanLegendsEgg_Ok)
+	{
+		return result;
+	}
+	return Legends_SpawnAt(client, g_Legends[index], LEGENDS_ORIGIN_EGG, dryRun, reason, maxlen);
+}
+
+/** The server log line of every egg the native saw (`index`: the legend in the poll, -1 when none). */
+static void Egg_Log(int client, int slot, const char[] what, TitanLegendsEgg result, const char[] reason, int index)
+{
+	char steamId[32], mode[16], name[24], legendId[32];
+	strcopy(legendId, sizeof(legendId), "-");
+	if (index != -1)
+	{
+		strcopy(legendId, sizeof(legendId), g_Legends[index].id);
+	}
+	if (client <= 0 || !IsClientInGame(client) || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId)))
+	{
+		strcopy(steamId, sizeof(steamId), "-");
+	}
+	Egg_ModeName(mode, sizeof(mode));
+	Legends_EggResultName(result, name, sizeof(name));
+	LogMessage("Legend egg: %s steamid %s slot %d mode %s result %s legend %s%s%s", what, steamId, slot, mode, name,
+		legendId, reason[0] != '\0' ? " reason " : "", reason);
+}
+
+public any Native_CanSpawnFromEgg(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	int slot = GetNativeCell(2);
+	int index, seconds;
+	char reason[128];
+	TitanLegendsEgg result = Egg_Check(client, slot, true, index, seconds, reason, sizeof(reason));
+	SetNativeCellRef(3, seconds);
+	if (result != TitanLegendsEgg_Ok)
+	{
+		Egg_Log(client, slot, "refused", result, reason, index);
+	}
+	return result;
+}
+
+public any Native_SpawnFromEgg(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	int slot = GetNativeCell(2);
+	int maxlen = GetNativeCell(4);
+	int index, seconds;
+	char reason[128];
+	TitanLegendsEgg result = Egg_Check(client, slot, false, index, seconds, reason, sizeof(reason));
+	SetNativeCellRef(5, seconds);
+	if (result != TitanLegendsEgg_Ok)
+	{
+		Egg_Log(client, slot, "refused", result, reason, index);
+		return result;
+	}
+	char title[128];
+	Legends_Title(g_Legends[index], title, sizeof(title));
+	if (maxlen > 0)
+	{
+		SetNativeString(3, title, maxlen);
+	}
+	s_fEggPrevHatch = s_fEggLastHatch;
+	s_fEggLastHatch = GetEngineTime();
+	s_iEggPendingUserId = g_bRobotServer ? 0 : GetClientUserId(client);
+	s_iEggPendingSlot = slot;
+	Egg_Log(client, slot, "hatched", result, "", index);
+	return result;
+}
+
+/** neutral.sp: the neutral legend of the last egg will not come (its bot never joined or spawned). */
+void Egg_OnFailed()
+{
+	int userid = s_iEggPendingUserId;
+	int slot = s_iEggPendingSlot;
+	s_iEggPendingUserId = 0;
+	s_fEggLastHatch = s_fEggPrevHatch;
+	LogMessage("Legend egg: failed userid %d slot %d: the neutral legend's bot never came, the egg goes back", userid, slot);
+	if (userid != 0)
+	{
+		Call_StartForward(s_hEggFailed);
+		Call_PushCell(userid);
+		Call_PushCell(slot);
+		Call_Finish();
+	}
+}

@@ -94,6 +94,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return TourTicket_CheckUsable(client);
 	}
+	if (LegendEgg_Slot(fn) != 0)
+	{
+		return LegendEgg_CheckUsable(client, fn); // #1075: titan-legends' rules
+	}
 	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
 	// Item_ContractBooster are refused by the server (Results_ShowFailure).
 	return true;
@@ -123,6 +127,10 @@ bool Slots_ModeAllows(const char[] fn)
 	if (StrEqual(fn, "Item_ThanosSnap"))
 	{
 		return Gamemode_IsNormalMode() && !Gamemode_IsMvM();
+	}
+	if (LegendEgg_Slot(fn) != 0)
+	{
+		return (Gamemode_IsNormalMode() && !Gamemode_IsDodgeball()) || Gamemode_IsMvM(); // #1075
 	}
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")

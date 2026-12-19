@@ -10,20 +10,47 @@
 //   without touching the real pool.
 // - sm_despawnlegend: remove the legend robot on this server (no kill reported).
 // - sm_legends: the roster of the last poll, with each legend's pool health.
+// The spawn path (Legends_SpawnAt) is shared with the Legend Eggs (egg.sp,
+// #1075): an egg legend comes the same way, with its own origin.
 
-/** Userid of the legend robot spawned with `test` (0 = none); self-clearing: a new robot has a new userid. */
-static int s_iTestUserId;
+/** Userid of the legend robot whose origin is not the pool (0 = none); self-clearing: a new robot has a new userid. */
+static int s_iMarkUserId;
+/** LEGENDS_ORIGIN_* of the robot s_iMarkUserId. */
+static int s_iMarkOrigin;
 
-/** The legend robot on this server is a test spawn: its fight is not reported. */
-bool Legends_IsTestBoss()
+/** Where the legend on this server came from (LEGENDS_ORIGIN_*, egg-pure.sp). */
+int Legends_BossOrigin()
 {
-	return g_iBoss != 0 && s_iTestUserId != 0 && s_iTestUserId == g_iBossUserId;
+	if (g_iBoss != 0 && s_iMarkUserId != 0 && s_iMarkUserId == g_iBossUserId)
+	{
+		return s_iMarkOrigin;
+	}
+	return LEGENDS_ORIGIN_POOL;
 }
 
-/** The legend with this userid is a test spawn (neutral.sp, once its bot is promoted). */
-void Admin_MarkTest(int userid)
+/** The legend robot on this server drops robot loot (not a test spawn). */
+bool Legends_DropsLoot()
 {
-	s_iTestUserId = userid;
+	return Legends_OriginReportsLoot(Legends_BossOrigin());
+}
+
+/** The legend robot on this server hatched from a Legend Egg: robot loot only. */
+bool Legends_IsEggBoss()
+{
+	return Legends_BossOrigin() == LEGENDS_ORIGIN_EGG;
+}
+
+/** The fight of the legend on this server hits the shared pool (counters, kill, wave lost). */
+bool Legends_ReportsPool()
+{
+	return Legends_OriginReportsPool(Legends_BossOrigin());
+}
+
+/** The legend with this userid came from `origin` (neutral.sp, once its bot is promoted). */
+void Admin_MarkOrigin(int userid, int origin)
+{
+	s_iMarkUserId = origin == LEGENDS_ORIGIN_POOL ? 0 : userid;
+	s_iMarkOrigin = origin;
 }
 
 void Admin_Register()
@@ -58,20 +85,66 @@ public bool Admin_TraceFilter(int entity, int contentsMask, any data)
 	return entity == 0 || entity > MaxClients;
 }
 
-/** Where the admin aims (the world or a prop), false when the trace hits nothing. */
+/** Where the player aims (the world or a prop), false when the trace hits nothing or the sky. */
 static bool Admin_AimPoint(int client, float point[3])
 {
 	float eyes[3], angles[3];
 	GetClientEyePosition(client, eyes);
 	GetClientEyeAngles(client, angles);
 	TR_TraceRayFilter(eyes, angles, MASK_SOLID, RayType_Infinite, Admin_TraceFilter, client);
-	if (!TR_DidHit())
+	if (!TR_DidHit() || (TR_GetSurfaceFlags() & SURF_SKY))
 	{
 		return false;
 	}
 	TR_GetEndPosition(point);
 	point[2] += 8.0;
 	return true;
+}
+
+/** A giant legend fits at `point` (its hull hits no wall, prop or ceiling). */
+static bool Admin_Fits(const float point[3])
+{
+	float mins[3], maxs[3];
+	mins[0] = -24.0 * LEGENDS_GIANT_SCALE;
+	mins[1] = mins[0];
+	mins[2] = 0.0;
+	maxs[0] = 24.0 * LEGENDS_GIANT_SCALE;
+	maxs[1] = maxs[0];
+	maxs[2] = 82.0 * LEGENDS_GIANT_SCALE;
+	TR_TraceHullFilter(point, point, mins, maxs, MASK_PLAYERSOLID, Admin_TraceFilter, 0);
+	return !TR_DidHit();
+}
+
+/**
+ * Room for a giant at the aim point: the point itself, else up to four steps
+ * of 24 units back toward the player (aiming at a wall's foot). The point is
+ * moved to the spot that fits.
+ */
+static bool Admin_FindRoom(int client, float point[3])
+{
+	float eyes[3], back[3];
+	GetClientEyePosition(client, eyes);
+	back[0] = eyes[0] - point[0];
+	back[1] = eyes[1] - point[1];
+	back[2] = 0.0;
+	float length = GetVectorLength(back);
+	if (length > 0.0)
+	{
+		ScaleVector(back, 24.0 / length);
+	}
+	for (int step = 0; step <= 4; step++)
+	{
+		if (Admin_Fits(point))
+		{
+			return true;
+		}
+		if (length <= 24.0 * float(step + 1))
+		{
+			return false;
+		}
+		AddVectors(point, back, point);
+	}
+	return false;
 }
 
 /** The living robot of the robots' side nearest to a point that may be promoted (not a sentry buster); 0 when none. */
@@ -105,6 +178,73 @@ static int Admin_NearestRobot(const float point[3])
 		}
 	}
 	return best;
+}
+
+/**
+ * The spawn path of sm_spawnlegend and the Legend Eggs: `legend` comes where
+ * `client` aims. Robot servers: the living robot of the robots' side nearest
+ * the aim point becomes it there (none: NoWave). Normal server: a bot joins
+ * and becomes the neutral legend there (neutral.sp). `origin`: what the fight
+ * reports (LEGENDS_ORIGIN_*). An egg also needs a running wave on a robot
+ * server, room for a giant at the point and, on a normal server, a map its
+ * bot can walk (BadPlace). `dryRun`: check only, nothing spawns. Ok, or why
+ * not with `reason` for the player.
+ */
+TitanLegendsEgg Legends_SpawnAt(int client, const Legend legend, int origin, bool dryRun, char[] reason, int maxlen)
+{
+	bool egg = origin == LEGENDS_ORIGIN_EGG;
+	float point[3];
+	if (!Admin_AimPoint(client, point))
+	{
+		strcopy(reason, maxlen, "aim at the ground where the legend should appear");
+		return TitanLegendsEgg_BadPlace;
+	}
+	if (!g_bRobotServer)
+	{
+		if (egg && !Neutral_PlaceAllows(reason, maxlen))
+		{
+			return TitanLegendsEgg_BadPlace;
+		}
+		if (egg && !Admin_FindRoom(client, point))
+		{
+			strcopy(reason, maxlen, "there is no room for a giant where you aim");
+			return TitanLegendsEgg_BadPlace;
+		}
+		if (dryRun)
+		{
+			return TitanLegendsEgg_Ok;
+		}
+		if (!Neutral_Start(legend, origin, point, true, reason, maxlen))
+		{
+			return Neutral_IsComing() || g_iBoss != 0 ? TitanLegendsEgg_AlreadyAlive : TitanLegendsEgg_UnknownLegend;
+		}
+		return TitanLegendsEgg_Ok;
+	}
+
+	if (egg && !g_bWindowOpen)
+	{
+		strcopy(reason, maxlen, "a legend egg hatches during a wave: start the wave first");
+		return TitanLegendsEgg_NoWave;
+	}
+	if (egg && !Admin_FindRoom(client, point))
+	{
+		strcopy(reason, maxlen, "there is no room for a giant where you aim");
+		return TitanLegendsEgg_BadPlace;
+	}
+	int robot = Admin_NearestRobot(point);
+	if (robot == 0)
+	{
+		strcopy(reason, maxlen, "no living robot of the robots' side to turn into a legend: start a wave first");
+		return TitanLegendsEgg_NoWave;
+	}
+	if (dryRun)
+	{
+		return TitanLegendsEgg_Ok;
+	}
+	TeleportEntity(robot, point, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
+	Spawn_Promote(robot, legend);
+	Admin_MarkOrigin(g_iBossUserId, origin);
+	return TitanLegendsEgg_Ok;
 }
 
 public Action Command_SpawnLegend(int client, int args)
@@ -169,39 +309,20 @@ public Action Command_SpawnLegend(int client, int args)
 		return Plugin_Handled;
 	}
 
-	float point[3];
-	if (!Admin_AimPoint(client, point))
+	char title[128], reason[128];
+	Legends_Title(legend, title, sizeof(title));
+	TitanLegendsEgg result = Legends_SpawnAt(client, legend, test ? LEGENDS_ORIGIN_TEST : LEGENDS_ORIGIN_POOL, false, reason, sizeof(reason));
+	if (result != TitanLegendsEgg_Ok)
 	{
-		ReplyToCommand(client, "[Legends] Aim at the ground where the legend should appear.");
+		ReplyToCommand(client, "[Legends] Cannot bring %s: %s.", title, reason);
 		return Plugin_Handled;
 	}
-
-	char title[128];
-	Legends_Title(legend, title, sizeof(title));
 	if (!g_bRobotServer)
 	{
-		char reason[96];
-		if (!Neutral_Start(legend, test, point, true, reason, sizeof(reason)))
-		{
-			ReplyToCommand(client, "[Legends] Cannot bring %s: %s.", title, reason);
-			return Plugin_Handled;
-		}
 		ReplyToCommand(client, "[Legends] Bringing %s: a bot joins and becomes the neutral legend where you aimed%s.", title, test ? " (test: nothing is reported to the pool)" : "");
 		LogAction(client, -1, "\"%L\" spawned neutral legend %s (%s)%s", client, title, legend.id, test ? " in test mode" : "");
 		return Plugin_Handled;
 	}
-
-	int robot = Admin_NearestRobot(point);
-	if (robot == 0)
-	{
-		ReplyToCommand(client, "[Legends] No living robot of the robots' side to turn into a legend: start a wave first.");
-		return Plugin_Handled;
-	}
-
-	TeleportEntity(robot, point, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
-	Spawn_Promote(robot, legend);
-	s_iTestUserId = test ? g_iBossUserId : 0;
-
 	ReplyToCommand(client, "[Legends] Spawned %s%s.", title, test ? " (test: nothing is reported to the pool)" : "");
 	LogAction(client, -1, "\"%L\" spawned legend %s (%s)%s", client, title, legend.id, test ? " in test mode" : "");
 	return Plugin_Handled;

@@ -28,6 +28,9 @@
 // On a normal server (no robots) a neutral legend comes every
 // titan_legends_normal_interval seconds: a bot both teams fight (neutral.sp,
 // #862). Admins spawn, remove and list legends (admin.sp, #898).
+// The Legend Eggs of titan-consumables hatch a legend by slot through the
+// natives of <titan/legends> on the same spawn path; an egg legend drops robot
+// loot but never touches the pool (egg.sp, #1075).
 // A legend whose pool is empty or that left the list is despawned. Names and
 // loadouts come from the API (the roster is data); nothing here names a player.
 // Optional dependencies: tf2attributes (required to spawn a legend: robot
@@ -37,7 +40,7 @@
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn, fight,
 // larper, powers, signature, signature-skills, weapon-pure, weapon-hold,
 // weapon-drop, robot-loot, target-pure, target, scale, neutral, neutral-fight,
-// admin.
+// admin, egg-pure, egg.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -58,6 +61,7 @@
 #include <titan/common/particle>
 #include <titan/common/tf2>
 #include <titan/events/presentation-gamemodes>
+#include <titan/legends>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
 #include <titan/law>
@@ -66,6 +70,7 @@
 
 #include "titan-legends/pure.sp"
 #include "titan-legends/pure-scale.sp"
+#include "titan-legends/egg-pure.sp"
 #include "titan-legends/globals.sp"
 #include "titan-legends/poll.sp"
 #include "titan-legends/spawn.sp"
@@ -84,6 +89,7 @@
 #include "titan-legends/neutral.sp"
 #include "titan-legends/neutral-fight.sp"
 #include "titan-legends/admin.sp"
+#include "titan-legends/egg.sp"
 
 public Plugin myinfo =
 {
@@ -99,6 +105,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Spawn_MarkOptional();
 	Signature_MarkOptional();
 	WeaponDrop_MarkOptional();
+	Egg_RegisterNatives();
 	return APLRes_Success;
 }
 
@@ -127,6 +134,7 @@ public void OnPluginStart()
 	Scale_Init();
 	Neutral_Init();
 	Admin_Register();
+	Egg_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -221,7 +229,7 @@ public void OnClientPutInServer(int client)
 
 public void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra)
 {
-	Fight_OnLaw(client, code, amount);
+	Fight_OnLaw(client, code, amount, client2);
 }
 
 public void OnClientDisconnect(int client)
