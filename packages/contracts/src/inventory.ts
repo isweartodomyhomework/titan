@@ -128,8 +128,20 @@ export interface CollectionResponse {
 	view: "book" | "checklist";
 }
 
+/** The card a Series 4 SFM edition is made from (#904). */
+export interface CardBaseView {
+	fullImage: string;
+	itemId: string;
+	name: string;
+}
+
 export interface CardSeries {
-	cards: (ItemDef & { count: number; fullImage: string })[];
+	cards: (ItemDef & {
+		/** SFM editions: the base card it is made from; null otherwise. */
+		base?: CardBaseView | null;
+		count: number;
+		fullImage: string;
+	})[];
 	craftable: boolean;
 	id: number;
 	owned: number;

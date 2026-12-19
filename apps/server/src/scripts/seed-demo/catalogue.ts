@@ -5,6 +5,7 @@ import { CHEAT_CODE_FUNCTION_PREFIX, CHEAT_CODES } from "@hype/game-contract";
 import {
 	SERIES_2_CARDS,
 	SERIES_3_CARDS,
+	SERIES_4_CARDS,
 } from "../../services/inventory/card-series";
 
 export interface DemoItem {
@@ -287,9 +288,9 @@ export const DEMO_ITEMS: DemoItem[] = [
 		"",
 		CARD_FIRST_LEGACY_ID + i,
 	]),
-	// Series 2 "Titan Maps" and 3 "The Legends" (services/inventory/card-series.ts),
-	// same art as live.
-	...[...SERIES_2_CARDS, ...SERIES_3_CARDS].map((c) => [
+	// Series 2 "Titan Maps", 3 "The Legends" and 4 "SFM Art"
+	// (services/inventory/card-series.ts), same art as live.
+	...[...SERIES_2_CARDS, ...SERIES_3_CARDS, ...SERIES_4_CARDS].map((c) => [
 		c.name,
 		"Trading Card",
 		c.quality,

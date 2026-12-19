@@ -69,6 +69,12 @@ export const COLLECTION_EVENTS: CollectionEventSection[] = [
 		title: "Series 3: The Legends",
 	},
 	{
+		key: "cards-4",
+		set: { ranges: [[3841, 3855]] },
+		subtitle: "Trading Cards",
+		title: "Series 4: SFM Art",
+	},
+	{
 		key: "promotions",
 		set: { ids: [15, 3198] },
 		subtitle: "2016-2019",

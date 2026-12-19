@@ -1,18 +1,22 @@
-// Trading cards after the legacy import: Series 2 (#350) and Series 3 (#903).
-// The ensure job adds each set once, and the set list, crafting, the collection
-// book and the timer card roll all see them. A legend drops its own card.
+// Trading cards after the legacy import: Series 2 (#350), Series 3 (#903) and
+// the Series 4 SFM editions of both (#904). The ensure job adds each set once,
+// and the set list, crafting, the collection book and the timer card roll all
+// see them. A legend drops its own card, now and then its SFM edition.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { rollTradingCard } from "../game/economy/loot";
-import { ownCardFilter } from "../legends/loot-items";
+import { ownCardFilter, resolveDrop } from "../legends/loot-items";
 import { rollDefeat, rollLife } from "../legends/loot-roll";
 import {
 	ensureCardSeries,
 	RELEASED_CARDS,
 	SERIES_2_CARDS,
 	SERIES_3_CARDS,
+	SERIES_4_CARDS,
+	SFM_BASE,
 	series3CardId,
+	series4LegendCardId,
 } from "./card-series";
 import { CARD_SERIES } from "./catalog";
 import { craftSet } from "./chests";
@@ -30,7 +34,9 @@ import { grantItems } from "./testing";
 const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;
 const S3_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series3\/[a-z0-9-]+\.png$/;
-const LATER_SERIES_NAME = /^Trading Card Series [23]: /;
+const S4_ART_URL =
+	/^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z0-9_-]+\.png$/;
+const LATER_SERIES_NAME = /^Trading Card Series [234]: /;
 const ALL = RELEASED_CARDS.length;
 
 setupInventoryDatabase();
@@ -195,5 +201,92 @@ describe("trading card series 3: the legends (#903)", () => {
 				expect(drop.slot).toBe(drop.kind === "card" ? 5 : undefined);
 			}
 		}
+	});
+});
+
+describe("trading card series 4: SFM editions (#904)", () => {
+	test("the set is an SFM edition of every map and legend card, a tier rarer", () => {
+		const series = CARD_SERIES.find((s) => s.id === 4);
+		expect(series?.title).toBe("Series 4: SFM Art");
+		expect(series?.set.ranges).toEqual([[3841, 3855]]);
+		expect(SERIES_4_CARDS.map((c) => c.legacyId)).toEqual(
+			Array.from({ length: 15 }, (_, i) => 3841 + i)
+		);
+		const byId = new Map(RELEASED_CARDS.map((c) => [c.legacyId, c]));
+		const bases = [...SERIES_3_CARDS, ...SERIES_2_CARDS];
+		const up: Record<string, string> = {
+			Common: "Uncommon",
+			Epic: "Legendary",
+			Legendary: "Mythic",
+			Rare: "Epic",
+			Uncommon: "Rare",
+		};
+		for (const [i, card] of SERIES_4_CARDS.entries()) {
+			const base = byId.get(SFM_BASE.get(card.legacyId) ?? 0);
+			expect(base).toBe(bases[i]);
+			expect(card.name.startsWith("Trading Card Series 4: SFM ")).toBe(true);
+			expect(card.image).toMatch(S4_ART_URL);
+			expect(card.description).toContain("SFM edition of Series ");
+			expect(card.description).toContain("Easy SFM");
+			expect<string>(card.quality).toBe(up[base?.quality ?? ""] ?? "");
+		}
+		expect(series4LegendCardId(1)).toBe(3841);
+		expect(series4LegendCardId(7)).toBe(3847);
+		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-4")?.set).toEqual({
+			ranges: [[3841, 3855]],
+		});
+	});
+
+	test("the set page links each SFM card to its base card", async () => {
+		await ensureCardSeries();
+		const sets = await listCardSeries(owner.userId);
+		const s4 = sets.find((s) => s.id === 4);
+		expect(s4?.total).toBe(15);
+		const jun = s4?.cards.find((c) => c.name.endsWith("SFM Jun"));
+		expect(jun?.fullImage).toBe(
+			"https://titan.tf/art/cards/series4/jun_full.jpg"
+		);
+		const base = await StoreItemModel.findOne({ legacyId: 3821 }).lean();
+		expect(jun?.base).toEqual({
+			fullImage: "https://titan.tf/art/cards/series3/jun_full.jpg",
+			itemId: String(base?._id),
+			name: "Series 3: Jun",
+		});
+		const plaza = s4?.cards.find((c) => c.name.endsWith("SFM Orange Plaza"));
+		expect(plaza?.base?.name).toBe("Series 2: Orange Plaza");
+		expect(
+			sets.find((s) => s.id === 3)?.cards.every((c) => c.base === null)
+		).toBe(true);
+		const book = await collectionBook(owner.userId, "book", true);
+		expect(book.sections.some((s) => s.title === "Series 4: SFM Art")).toBe(
+			true
+		);
+	});
+
+	test("a legend's card drop is its SFM edition one time in ten", async () => {
+		await ensureCardSeries();
+		const drop = { kind: "card" as const, slot: 3, tier: 1 };
+		expect(ownCardFilter(drop, 0.05)?.legacyId).toBe(3843);
+		expect(ownCardFilter(drop, 0.1)?.legacyId).toBe(3823);
+		const legacyOf = async (draw: number) => {
+			const got = await resolveDrop(drop, () => draw, null);
+			return (await StoreItemModel.findById(got.itemId).lean())?.legacyId;
+		};
+		expect(await legacyOf(0.05)).toBe(3843);
+		expect(await legacyOf(0.5)).toBe(3823);
+		// one draw per drop, so stored seeds replay the same drops
+		let draws = 0;
+		await resolveDrop(
+			drop,
+			() => {
+				draws += 1;
+				return 0.05;
+			},
+			null
+		);
+		expect(draws).toBe(1);
+		// without the SFM card in the catalogue it is the base card
+		await StoreItemModel.deleteOne({ legacyId: 3843 });
+		expect(await legacyOf(0.05)).toBe(3823);
 	});
 });

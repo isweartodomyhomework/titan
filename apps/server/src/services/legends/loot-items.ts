@@ -16,7 +16,7 @@ import type {
 } from "@hype/contracts/legends-loot";
 import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
 
-import { series3CardId } from "../inventory/card-series";
+import { series3CardId, series4LegendCardId } from "../inventory/card-series";
 import { DROP_EXCLUDED_FUNCTION_RE } from "../inventory/catalog";
 import { droppableFilter } from "../inventory/variants";
 import {
@@ -77,22 +77,41 @@ function filterOf(drop: RolledDrop): Record<string, unknown> | null {
 	return null;
 }
 
+/** How often a legend's own card drop is its Series 4 SFM edition (#904). */
+export const SFM_EDITION_CHANCE = 0.1;
+
 /**
- * A legend's card drop is that legend's own Series 3 card (#903). Null for
- * other drops; resolveDrop falls back to any card while the set is not in the
- * catalogue yet. Same single seeded pick, so stored seeds still replay.
+ * A legend's card drop is that legend's own Series 3 card (#903), or with
+ * SFM_EDITION_CHANCE its Series 4 SFM edition (#904). `pick` is the drop's one
+ * seeded draw in [0, 1), the same draw that picks any other card, so stored
+ * seeds still replay. Null for other drops; resolveDrop falls back to the base
+ * card while the SFM set is missing, and to any card while both are.
  */
 export function ownCardFilter(
-	drop: RolledDrop
+	drop: RolledDrop,
+	pick = 1
 ): Record<string, unknown> | null {
 	if (drop.kind !== "card" || !drop.slot || drop.slot < 1 || drop.slot > 7) {
 		return null;
 	}
 	return {
 		...base(),
-		legacyId: series3CardId(drop.slot),
+		legacyId:
+			pick < SFM_EDITION_CHANCE
+				? series4LegendCardId(drop.slot)
+				: series3CardId(drop.slot),
 		type: "Trading Card",
 	};
+}
+
+/** `filter` if the catalogue has an item for it, else null. */
+async function found(
+	filter: Record<string, unknown> | null,
+	session: mongoose.ClientSession | null
+): Promise<Record<string, unknown> | null> {
+	return filter && (await StoreItemModel.exists(filter).session(session))
+		? filter
+		: null;
 }
 
 const dollars = (cents: number) => (cents / 100).toFixed(2);
@@ -110,11 +129,19 @@ export async function resolveDrop(
 	rng: Rng,
 	session: mongoose.ClientSession | null
 ): Promise<LootDrop> {
-	const own = ownCardFilter(drop);
-	const filter =
-		own && (await StoreItemModel.countDocuments(own).session(session)) > 0
-			? own
-			: filterOf(drop);
+	// One draw per drop: it picks the SFM edition or the base card of a
+	// legend's own card drop, and the item of any other pool.
+	let draw: number | null = null;
+	const take = (): number => {
+		draw ??= rng();
+		return draw;
+	};
+	const baseCard = ownCardFilter(drop);
+	const own = baseCard
+		? ((await found(ownCardFilter(drop, take()), session)) ??
+			(await found(baseCard, session)))
+		: null;
+	const filter = own ?? filterOf(drop);
 	if (!filter) {
 		const kind = drop.kind === "gems" ? "gems" : "credits";
 		const amount = drop.amount ?? FALLBACK_CENTS;
@@ -134,7 +161,7 @@ export async function resolveDrop(
 					.select({ name: 1, quality: 1 })
 					.session(session)
 					.sort({ _id: 1 })
-					.skip(Math.floor(rng() * count))
+					.skip(Math.floor(take() * count))
 					.lean<{ _id: Id; name: string; quality?: string }>()
 			: null;
 	if (!item) {

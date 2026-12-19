@@ -13,7 +13,7 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
-
+import { cardBases, fullCardImage } from "./card-bases";
 import {
 	CARD_SERIES,
 	type InventoryMode,
@@ -447,12 +447,14 @@ export function listCardSeries(userId: Id) {
 				userId,
 				cards.map((c) => c._id)
 			);
+			const bases = await cardBases(cards);
 			const views = cards.map((card) => {
 				const view = toItemDefView(card as StoreItemLike);
 				return {
 					...view,
+					base: bases.get(card.legacyId ?? 0) ?? null,
 					count: counts.get(view.itemId) ?? 0,
-					fullImage: view.image.replace(".png", "_full.jpg"),
+					fullImage: fullCardImage(view.image),
 				};
 			});
 			const owned = views.filter((v) => v.count > 0).length;

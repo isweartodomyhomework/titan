@@ -39,13 +39,26 @@ import { api } from "@/lib/api-client";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
-import type { CardSeries, CraftReward } from "./types";
+import type { CardBaseView, CardSeries, CraftReward } from "./types";
 
 /** What a card set search reads: the set's title and its cards' names. */
 const seriesText = (s: CardSeries) =>
 	[s.title, ...s.cards.map((c) => `${c.quality} ${plainText(c.name)}`)].join(
 		" "
 	);
+
+/** Under a Series 4 SFM card (#904): the card it is an edition of, opening its art. */
+function SfmBaseChip({ base }: { base: CardBaseView }) {
+	return (
+		<a
+			className="rounded-md border bg-muted/40 px-1.5 py-1 text-center text-[11px] text-muted-foreground leading-tight hover:bg-muted hover:text-foreground"
+			href={base.fullImage}
+			{...linkTargetProps(base.fullImage)}
+		>
+			SFM edition of {base.name}
+		</a>
+	);
+}
 
 /**
  * cards.php + load_trading_cards.php + craft_set.php + reveal_item.php. The
@@ -152,30 +165,26 @@ export function TradingCards({ query }: { query: string }) {
 							value={s.total ? (s.owned / s.total) * 100 : 0}
 						/>
 						<ItemGrid>
-							{s.cards.map((card) =>
-								card.count > 0 ? (
-									<a
-										href={card.fullImage}
-										key={card.itemId}
-										{...linkTargetProps(card.fullImage)}
-									>
-										<ItemTile
-											count={card.count}
-											item={card}
-											size="lg"
-											tooltip={false}
-										/>
-									</a>
-								) : (
-									<ItemTile
-										item={card}
-										key={card.itemId}
-										missing
-										size="lg"
-										tooltip={false}
-									/>
-								)
-							)}
+							{s.cards.map((card) => (
+								<div className="flex w-28 flex-col gap-1.5" key={card.itemId}>
+									{card.count > 0 ? (
+										<a
+											href={card.fullImage}
+											{...linkTargetProps(card.fullImage)}
+										>
+											<ItemTile
+												count={card.count}
+												item={card}
+												size="lg"
+												tooltip={false}
+											/>
+										</a>
+									) : (
+										<ItemTile item={card} missing size="lg" tooltip={false} />
+									)}
+									{card.base ? <SfmBaseChip base={card.base} /> : null}
+								</div>
+							))}
 						</ItemGrid>
 					</CardContent>
 				</Card>

@@ -12,7 +12,7 @@ export interface CardDef {
 	image: string;
 	legacyId: number;
 	name: string;
-	quality: "Common" | "Epic" | "Legendary" | "Rare" | "Uncommon";
+	quality: "Common" | "Epic" | "Legendary" | "Mythic" | "Rare" | "Uncommon";
 }
 
 const S2_ART = "https://media.titan.tf/cards/series2";
@@ -209,8 +209,165 @@ export const SERIES_3_CARDS: CardDef[] = [
 	),
 ];
 
+const S4_ART = "https://titan.tf/art/cards/series4";
+
+/** Legacy id of the Series 4 SFM edition of the legend in `slot` (1-7). */
+export const SERIES_4_FIRST_ID = 3841;
+export const series4LegendCardId = (slot: number): number =>
+	SERIES_4_FIRST_ID + slot - 1;
+
+/** One rarity above the base card; Legendary steps up to Mythic. */
+const STEP_UP: Record<CardDef["quality"], CardDef["quality"]> = {
+	Common: "Uncommon",
+	Epic: "Legendary",
+	Legendary: "Mythic",
+	Mythic: "Mythic",
+	Rare: "Epic",
+	Uncommon: "Rare",
+};
+
+const HOW_MADE =
+	"Made in titan's Easy SFM stage (titan.tf/sfm) with TF2's own models and animations, since Source Filmmaker itself only runs on Windows.";
+
+const SERIES_PREFIX = /^Trading Card Series \d+: /;
+
+/** The base card's name without its series ("Orange Plaza", "Jun"). */
+const baseName = (base: CardDef): string =>
+	base.name.replace(SERIES_PREFIX, "");
+
+const sfmCard = (
+	legacyId: number,
+	slug: string,
+	base: CardDef,
+	scene: string
+): CardDef => ({
+	description: `SFM edition of ${base.name.replace("Trading Card ", "")}. ${scene} ${HOW_MADE}`,
+	image: `${S4_ART}/${slug}.png`,
+	legacyId,
+	name: `Trading Card Series 4: SFM ${baseName(base)}`,
+	quality: STEP_UP[base.quality],
+});
+
+const s3 = (slot: number): CardDef => SERIES_3_CARDS[slot - 1] as CardDef;
+const s2 = (legacyId: number): CardDef =>
+	SERIES_2_CARDS.find((c) => c.legacyId === legacyId) as CardDef;
+
+/**
+ * Series 4: SFM Art (#904), a posed scene of every Series 3 legend and every
+ * Series 2 map, one rarity above its base card. The legends first, in roster
+ * order (3841-3847), then the maps in Series 2 order (3848-3855). Each card
+ * names its base card in SFM_BASE.
+ */
+export const SERIES_4_CARDS: CardDef[] = [
+	sfmCard(
+		3841,
+		"jun",
+		s3(1),
+		"Jun calls for the push in RED's yard on Harvest, Vaccinator in hand."
+	),
+	sfmCard(
+		3842,
+		"poot-man",
+		s3(2),
+		"Poot Man charges down the mine tunnel by BLU's spawn on Dustbowl with the Gloves of Running Urgently."
+	),
+	sfmCard(
+		3843,
+		"lecubon",
+		s3(3),
+		"Lecubon rocket jumps through the bridge of 2Fort with the Direct Hit."
+	),
+	sfmCard(
+		3844,
+		"eightsheer",
+		s3(4),
+		"Eightsheer runs past the cart on Upward with the Rainblower."
+	),
+	sfmCard(
+		3845,
+		"leeroy",
+		s3(5),
+		"Leeroy crouches in the snow on Viaduct with the Festive Huntsman."
+	),
+	sfmCard(
+		3846,
+		"dude",
+		s3(6),
+		"dude crouches by the cart on Badwater Basin with the Rescue Ranger."
+	),
+	sfmCard(
+		3847,
+		"fk456",
+		s3(7),
+		"fk456 slips into RED's intelligence room on Turbine with the Ambassador."
+	),
+	sfmCard(
+		3848,
+		"orange_plaza",
+		s2(3801),
+		"A RED Soldier and a BLU Heavy hold Orange Plaza, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+	sfmCard(
+		3849,
+		"orange_transport",
+		s2(3802),
+		"A BLU Scout runs past a RED Heavy on Orange Transport, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+	sfmCard(
+		3850,
+		"the_waves",
+		s2(3803),
+		"A RED Engineer and Pyro hold The Waves, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+	sfmCard(
+		3851,
+		"main_base",
+		s2(3804),
+		"A BLU Engineer and Soldier hold Main Base at dusk, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+	sfmCard(
+		3852,
+		"mann_city",
+		s2(3805),
+		"A BLU Sniper takes aim over Mann City at night, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+	sfmCard(
+		3853,
+		"the_trial",
+		s2(3806),
+		"A RED Demoman and Medic charge on The Trial, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+	sfmCard(
+		3854,
+		"orange_x7",
+		s2(3807),
+		"A BLU Pyro dances the Kazotsky Kick on Orange X7, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+	sfmCard(
+		3855,
+		"dust",
+		s2(3808),
+		"A RED Spy creeps up behind a BLU Heavy on Dust, posed in front of a real in-game screenshot of the map, since the map itself cannot be loaded into the stage."
+	),
+];
+
+/**
+ * The base card of each Series 4 SFM card, by legacy id: the legends'
+ * Series 3 cards, then the Series 2 maps. Static, so no migration.
+ */
+export const SFM_BASE: ReadonlyMap<number, number> = new Map([
+	...SERIES_3_CARDS.map(
+		(c, i) => [series4LegendCardId(i + 1), c.legacyId] as const
+	),
+	...SERIES_2_CARDS.map((c, i) => [3848 + i, c.legacyId] as const),
+]);
+
 /** Every card defined here, for all released sets. */
-export const RELEASED_CARDS: CardDef[] = [...SERIES_2_CARDS, ...SERIES_3_CARDS];
+export const RELEASED_CARDS: CardDef[] = [
+	...SERIES_2_CARDS,
+	...SERIES_3_CARDS,
+	...SERIES_4_CARDS,
+];
 
 /**
  * Adds any released card missing from the catalog. Existing cards are left as
