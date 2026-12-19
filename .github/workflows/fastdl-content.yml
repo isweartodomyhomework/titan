@@ -1,0 +1,75 @@
+name: FastDL content
+
+# New game content for players' downloads (titantf/titan#60): maps, materials, models, sound and particles go
+# to the titan-fastdl bucket behind https://zeus.titan.tf/tf/ within a minute or two of a content release.
+# Game files stay out of git (scripts/hygiene/valve-assets.test.ts), so content comes as a release asset:
+#   gh release create content-<yyyymmdd>-<name> content.zip --repo titantf/titan --prerelease \
+#     --title "Content: <name>" --notes "<what it is, who made it>"
+# content.zip holds a tf folder layout (maps/, materials/, models/, sound/, particles/ at its top or under tf/).
+# Own or licensed files only, never Valve's. The upload adds new files and never replaces or deletes one
+# (scripts/game/fastdl-sync.ts --apply): give changed content a new file name, as clients and caches keep a file
+# under its name. A file whose name is taken with other content is left alone, with a warning on the run.
+# The game servers fetch maps from FastDL on demand (game/server/mapfetch.py); other content a plugin lists for
+# download must also be on the servers (setup.sh).
+# The R2 key (object read and write on titan-fastdl only) lives in the environment `fastdl`, which accepts
+# content-* tags only. Free GitHub-hosted runner (public repo). The tool runs from main, never from the tag.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fastdl-content
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: startsWith(github.event.release.tag_name, 'content-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: fastdl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - name: Unpack the release's zip files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -eu
+          dl="$RUNNER_TEMP/dl" out="$RUNNER_TEMP/content"
+          mkdir -p "$dl" "$out"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir "$dl"
+          n=0
+          for z in "$dl"/*.zip; do
+            [ -f "$z" ] || continue
+            size=$(stat -c %s "$z")
+            [ "$size" -le 2147483648 ] || { echo "::error::$(basename "$z") is over 2 GB"; exit 1; }
+            # -n: never overwrite; unzip also refuses ../ and absolute paths
+            unzip -q -n "$z" -d "$out"
+            n=$((n + 1))
+          done
+          [ "$n" -gt 0 ] || { echo "::error::no .zip asset on $TAG"; exit 1; }
+          if [ -n "$(find "$out" -type l -print -quit)" ]; then echo "::error::the zip holds a symlink"; exit 1; fi
+          root="$out"
+          [ -d "$out/tf" ] && root="$out/tf"
+          echo "TF_DIR=$root" >> "$GITHUB_ENV"
+          echo "files: $(find "$root" -type f | wc -l)"
+      - name: Upload new files to FastDL
+        env:
+          FASTDL_ACCESS_KEY_ID: ${{ secrets.FASTDL_ACCESS_KEY_ID }}
+          FASTDL_SECRET_ACCESS_KEY: ${{ secrets.FASTDL_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FASTDL_BUCKET: titan-fastdl
+        run: |
+          set -o pipefail
+          bun scripts/game/fastdl-sync.ts "$TF_DIR" --apply | tee "$RUNNER_TEMP/sync.log"
+          if grep -qE 'plan: [0-9]+ new, [1-9][0-9]* changed' "$RUNNER_TEMP/sync.log"; then
+            echo "::warning::some files already exist on FastDL with other content and were NOT replaced: give them a new name"
+          fi
