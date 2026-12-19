@@ -11,7 +11,10 @@
  *     /admin (public pages, sign-in prompts, redirects): no 5xx and no
  *     rendered error boundary (`data-error-boundary`);
  *   - `/healthz`, `/readyz` (web → API) and `/api/client-versions`;
- *   - robots.txt, the sitemap and the RSS feeds.
+ *   - robots.txt, the sitemap and the RSS feeds;
+ *   - every Climb map grid (`/arcade/climb/clearance/<map>.bin`): a build
+ *     can pass and still ship without them, and then the tower can't be
+ *     drawn at all (#874).
  * None of them may send search engines, share cards or feed readers to the
  * old site address: those links come from the deployment's env (#446).
  * Nothing is written. Exit 1 lists every failure.
@@ -19,6 +22,8 @@
  */
 import { parseArgs } from "node:util";
 
+import { CLIMB_MAPS } from "../scripts/climb/check-clearance";
+import { clearanceUrl } from "../src/components/arcade/climb/clearance";
 import { buildManifest } from "./routes";
 
 /** A rendered error boundary (`<div data-error-boundary="…">`). */
@@ -34,6 +39,14 @@ const READABLE = /text\/(?:html|plain)|xml/;
 export interface SmokeTarget {
 	kind: "page" | "probe";
 	path: string;
+}
+
+/** The Climb's map grids: static files that must answer 200 (#874). */
+export function climbGridProbes(): SmokeTarget[] {
+	return CLIMB_MAPS.map((map) => ({
+		kind: "probe" as const,
+		path: clearanceUrl(map),
+	}));
 }
 
 /** Pages a signed-out visitor can request without seed ids. */
@@ -55,6 +68,7 @@ export function smokeTargets(): SmokeTarget[] {
 		{ kind: "probe", path: "/updates/rss.xml" },
 		{ kind: "probe", path: "/api/social/rss/blogs" },
 		{ kind: "probe", path: "/api/social/rss/patches" },
+		...climbGridProbes(),
 		...pages,
 	];
 }
