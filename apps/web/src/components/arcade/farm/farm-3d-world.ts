@@ -21,6 +21,7 @@ import {
 	type StageKit,
 } from "@hype/tf-stage";
 import { createFarmBed, createFarmCrop } from "./farm-3d-crop";
+import { type FarmFrame, fitDistance } from "./farm-3d-frame";
 import {
 	clamp01,
 	cropPose,
@@ -67,13 +68,7 @@ export const FARM_VIEW: FarmView = {
 	plotY: 0.42,
 };
 
-/** The page box the bed is fitted into, in canvas pixels. */
-export interface FarmFrame {
-	height: number;
-	width: number;
-	x: number;
-	y: number;
-}
+export type { FarmFrame } from "./farm-3d-frame";
 
 export interface FarmWorld {
 	dispose: () => void;
@@ -236,14 +231,17 @@ export async function createFarmWorld(
 
 	function frame(plot: FarmFrame, width: number, height: number) {
 		const size = { height: Math.max(1, height), width: Math.max(1, width) };
+		// Far enough that the bed's width fills the box's width; a box that
+		// is not laid out keeps the last fit (#895).
+		const away = fitDistance(FARM_BED.width, view.fov, size.height, plot.width);
+		if (away === null) {
+			return;
+		}
+		distance = away;
 		const sharp = size.width < PHONE_WIDTH ? SHARP.phone : SHARP.desk;
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, sharp));
 		renderer.setSize(size.width, size.height, false);
 		camera.aspect = size.width / size.height;
-		// Far enough that the bed's width fills the box's width.
-		const tan = Math.tan((view.fov * DEG) / 2);
-		distance =
-			(FARM_BED.width * size.height) / (2 * tan * Math.max(1, plot.width));
 		const cx = plot.x + plot.width / 2;
 		const cy = plot.y + plot.height * view.plotY;
 		camera.setViewOffset(

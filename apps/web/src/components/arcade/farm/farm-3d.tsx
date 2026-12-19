@@ -11,14 +11,12 @@
 
 import { hasWebGL } from "@hype/tf-stage";
 import { useEffect, useRef, useState } from "react";
+import { plotFrame } from "./farm-3d-frame";
 import type { FarmTheme, FarmWorld } from "./farm-3d-world";
 import type { FarmStage } from "./farm-art-crops";
 import type { CropFx } from "./farm-scene-hooks";
 
 const SOIL = "/arcade/farm/tf2/soil.webp";
-
-/** How much wider than the crate the plot box is drawn (planter.webp). */
-const BED_IN_PLOT = 0.94;
 
 export function Farm3D({
 	crop,
@@ -86,33 +84,38 @@ export function Farm3D({
 		};
 	}, []);
 
-	// Fit the bed onto the plot box whenever the page moves it.
+	// Fit the bed onto the plot box whenever the page moves it. A watering
+	// draws the plot box anew, so it is looked up on each fit and the new one
+	// watched; the old one, gone from the page, measures nothing (#895).
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		const scene = canvas?.closest("section");
-		const plot = scene?.querySelector(".tf-plot");
-		if (!(world && canvas && scene && plot)) {
+		if (!(world && canvas && scene?.querySelector(".tf-plot"))) {
 			return;
 		}
-		const fit = () => {
-			const room = scene.getBoundingClientRect();
-			const box = plot.getBoundingClientRect();
-			const width = box.width * BED_IN_PLOT;
-			world.frame(
-				{
-					height: box.height,
-					width,
-					x: box.left - room.left + (box.width - width) / 2,
-					y: box.top - room.top,
-				},
-				room.width,
-				room.height
-			);
-		};
+		const live = world;
+		const room = scene;
+		let watched: Element | null = null;
+		const watch = new ResizeObserver(() => fit());
+		function fit() {
+			const plot = room.querySelector(".tf-plot");
+			if (plot !== watched) {
+				if (watched) {
+					watch.unobserve(watched);
+				}
+				if (plot) {
+					watch.observe(plot);
+				}
+				watched = plot;
+			}
+			const box = room.getBoundingClientRect();
+			const frame = plot && plotFrame(box, plot.getBoundingClientRect());
+			if (frame) {
+				live.frame(frame, box.width, box.height);
+			}
+		}
 		fit();
-		const watch = new ResizeObserver(fit);
-		watch.observe(scene);
-		watch.observe(plot);
+		watch.observe(room);
 		report.current(true);
 		return () => watch.disconnect();
 	}, [world]);
