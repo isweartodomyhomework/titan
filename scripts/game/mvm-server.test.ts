@@ -110,7 +110,12 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 describe("community MvM maps", () => {
 	const folder = "custom/mvm/population-community";
 	const files = readdirSync(join(GAME, folder));
-	const missions = files.filter((name) => name.startsWith("mvm_"));
+	// A mission out of play (missions-pulled.txt) needs no map: a map with only such missions leaves the rotation (#708).
+	const missions = files.filter(
+		(name) =>
+			name.startsWith("mvm_") &&
+			!pulled.has(name.replace(/\.pop$/u, "").toLowerCase())
+	);
 	const community = rotation.filter(
 		(map) =>
 			map.startsWith("mvm_") &&

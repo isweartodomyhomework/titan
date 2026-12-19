@@ -44,7 +44,7 @@ mvm_ma_ep16b_3_v6
 // The old titan MvM servers' community maps (titantf/titan#59), from FastDL. Only maps with a navigation
 // mesh and a mission in game/custom/mvm/population-community that plain TF2 can run.
 mvm_aeon_a16
-mvm_affinity_b3
+// mvm_affinity_b3: out of play, both its missions are (missions-pulled.txt, titantf/titan#708)
 mvm_airdrop_rc3
 mvm_akure_rc1a
 mvm_alps
