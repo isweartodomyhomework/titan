@@ -42,6 +42,7 @@
 #include <titan/economy>
 #include <titan/hud>
 #include <titan/law>
+#include <titan/spots>
 #include <idlesystem>
 
 #include "titan-supply/globals.sp"
@@ -58,6 +59,7 @@
 #include "titan-supply/runes.sp"
 #include "titan-supply/looting.sp"
 #include "titan-supply/commands.sp"
+#include "titan-supply/spots.sp"
 #include "titan-supply/panel.sp"
 
 public Plugin myinfo =
@@ -83,6 +85,7 @@ public void OnPluginStart()
 	Looting_Init();
 	Fragments_Init();
 	Commands_Register();
+	Spots_Register();
 
 	HookEvent("player_death", Event_FloorDeath);
 	HookEvent("teamplay_round_win", Event_SupplyRoundEnd);
@@ -91,7 +94,6 @@ public void OnPluginStart()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
 	g_bEconomy = LibraryExists("titan-economy");
-	g_bIdle = LibraryExists("idlesystem");
 	g_bHud = LibraryExists("titan-hud");
 
 	int entity = -1;
@@ -112,6 +114,7 @@ public void OnPluginStart()
 public void OnPluginEnd()
 {
 	Supply_RemoveAll();
+	TitanSpots_Cleanup();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -138,10 +141,6 @@ void Supply_SetLibrary(const char[] name, bool present)
 	{
 		g_bEconomy = present;
 	}
-	else if (StrEqual(name, "idlesystem"))
-	{
-		g_bIdle = present;
-	}
 	else if (StrEqual(name, "titan-hud"))
 	{
 		g_bHud = present;
@@ -160,6 +159,7 @@ public void OnMapStart()
 	Runes_Precache();
 	Util_WatchFalls();
 	Supply_ClearPositions();
+	Spots_OnMapStart();
 
 	SupplyDrop_Schedule();
 	SupplyChest_Schedule();
@@ -234,48 +234,6 @@ void Supply_ClearPositions()
 	{
 		g_flPosOddity[i] = none;
 	}
-}
-
-/** Legacy Timer_SavePositions_Supply / _Oddities: spawn points follow active players. */
-public Action Timer_SavePositions(Handle timer)
-{
-	int client = Util_RandomActivePlayer(false);
-	if (client > 0)
-	{
-		GetClientAbsOrigin(client, g_flPosSupplyDrop);
-	}
-	client = Util_RandomActivePlayer(false);
-	if (client > 0)
-	{
-		GetClientAbsOrigin(client, g_flPosVault);
-	}
-	client = Util_RandomActivePlayer(false);
-	if (client > 0)
-	{
-		GetClientAbsOrigin(client, g_flPosFaucet);
-	}
-	for (int i = 0; i < 3; i++)
-	{
-		client = Util_RandomActivePlayer(false);
-		if (client > 0)
-		{
-			GetClientAbsOrigin(client, g_flPosSupplyChest[i]);
-		}
-		client = Util_RandomActivePlayer(false);
-		if (client > 0)
-		{
-			GetClientAbsOrigin(client, g_flPosItemDrop[i]);
-		}
-	}
-	for (int i = 0; i < sizeof(g_flPosOddity); i++)
-	{
-		client = Titan_GetRandomPlayer(-1, true, true);
-		if (client > 0)
-		{
-			GetClientAbsOrigin(client, g_flPosOddity[i]);
-		}
-	}
-	return Plugin_Continue;
 }
 
 public void OnEntityCreated(int entity, const char[] classname)

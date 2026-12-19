@@ -219,31 +219,6 @@ public Action Hook_OutlineTransmit(int outline, int client)
 	return Util_GetAimTarget(client, LOOTING_DISTANCE) == EntRefToEntIndex(g_iOutline[outline]) ? Plugin_Continue : Plugin_Handled;
 }
 
-/** Legacy GetRandomAliveNonAFKPlayer: alive, on the ground, not AFK, not in spawn (unless allowed). */
-int Util_RandomActivePlayer(bool allowInSpawn)
-{
-	int candidates[MAXPLAYERS + 1];
-	int count = 0;
-	bool mvm = Titan_IsMvM();
-	for (int i = 1; i <= MaxClients; i++)
-	{
-		if (!Titan_IsValidClient(i) || !IsPlayerAlive(i) || !(GetEntityFlags(i) & FL_ONGROUND))
-		{
-			continue;
-		}
-		if (!IsFakeClient(i) && g_bIdle && IdleSys_IsClientIdle(i))
-		{
-			continue;
-		}
-		if ((mvm && IsFakeClient(i)) || (!allowInSpawn && g_bInSpawn[i]))
-		{
-			continue;
-		}
-		candidates[count++] = i;
-	}
-	return count == 0 ? -1 : candidates[GetRandomInt(0, count - 1)];
-}
-
 /** Legacy `sm_servertype` cvar (Idle/Sandbox = farm, Dodgeball). */
 bool Util_ServerTypeContains(const char[] needle)
 {

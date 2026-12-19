@@ -1,0 +1,104 @@
+// Spawn points for supply drops, vaults, faucets, chests, item drops and
+// oddities, from the shared spot finder (include/titan/spots.inc, #948): a
+// random nav mesh spot first, then near a player, then near a health or ammo
+// pack, each checked for ground, room, spawn rooms, hurt triggers, objectives,
+// players, spacing and team fairness. Positions are picked every 30-40 s and
+// used when the event fires; a slot keeps its last point when no spot passes.
+// Staff see fresh picks with sm_spots.
+
+#define SPOTS_SUPPLY 9 // drop, vault, faucet, 3 chests, 3 item drops
+
+static bool s_bSpotsLogged;
+
+void Spots_Register()
+{
+	RegAdminCmd("sm_spots", Command_Spots, ADMFLAG_GENERIC, "Show where the spot finder would put drops now (20 s); optional count 1-16");
+}
+
+void Spots_OnMapStart()
+{
+	TitanSpots_OnMapStart();
+	s_bSpotsLogged = false;
+}
+
+/** Log the first search of each map and any search that came up short (proof and support). */
+static void Spots_Log(int found, int want, const TitanSpotSource[] sources, const char[] who)
+{
+	if (s_bSpotsLogged && found == want)
+	{
+		return;
+	}
+	s_bSpotsLogged = true;
+	char line[512];
+	TitanSpots_Summary(who, found, want, sources, line, sizeof(line));
+	LogMessage("%s", line);
+}
+
+public Action Timer_SavePositions(Handle timer)
+{
+	TitanSpotOptions opt;
+	opt.Init();
+	opt.count = SPOTS_SUPPLY;
+	float spots[TITAN_SPOTS_MAX][3];
+	TitanSpotSource sources[TITAN_SPOTS_MAX];
+	int found = TitanSpots_Find(spots, sources, opt);
+	Spots_Log(found, opt.count, sources, "supply");
+	int next = 0;
+	Spots_Take(spots, found, next, g_flPosSupplyDrop);
+	Spots_Take(spots, found, next, g_flPosVault);
+	Spots_Take(spots, found, next, g_flPosFaucet);
+	for (int i = 0; i < 3; i++)
+	{
+		Spots_Take(spots, found, next, g_flPosSupplyChest[i]);
+		Spots_Take(spots, found, next, g_flPosItemDrop[i]);
+	}
+
+	opt.count = sizeof(g_flPosOddity);
+	opt.minSpacing = 384.0;
+	found = TitanSpots_Find(spots, sources, opt);
+	Spots_Log(found, opt.count, sources, "oddity");
+	next = 0;
+	for (int i = 0; i < sizeof(g_flPosOddity); i++)
+	{
+		Spots_Take(spots, found, next, g_flPosOddity[i]);
+	}
+	return Plugin_Continue;
+}
+
+static void Spots_Take(const float spots[][3], int found, int &next, float slot[3])
+{
+	if (next < found)
+	{
+		slot = spots[next++];
+	}
+}
+
+public Action Command_Spots(int client, int args)
+{
+	if (!Titan_IsValidClient(client, false))
+	{
+		ReplyToCommand(client, "%sIn-game only.", TITAN_TAG_PLAIN);
+		return Plugin_Handled;
+	}
+	TitanSpotOptions opt;
+	opt.Init();
+	opt.count = args > 0 ? GetCmdArgInt(1) : 8;
+	opt.remember = false;
+	float spots[TITAN_SPOTS_MAX][3];
+	TitanSpotSource sources[TITAN_SPOTS_MAX];
+	int found = TitanSpots_Find(spots, sources, opt);
+	TitanSpots_Show(client, spots, sources, found);
+	char line[512], source[16];
+	TitanSpots_Summary("sm_spots", found, opt.count, sources, line, sizeof(line));
+	LogAction(client, -1, "\"%L\" ran sm_spots: %s", client, line);
+	PrintToConsole(client, "%s", line);
+	for (int i = 0; i < found; i++)
+	{
+		TitanSpots_SourceName(sources[i], source, sizeof(source));
+		bool outdoor = TitanSpots_IsOutdoor(spots[i]);
+		PrintToConsole(client, "#%d %s %.0f %.0f %.0f %s", i + 1, source, spots[i][0], spots[i][1], spots[i][2], outdoor ? "outdoor" : "indoor");
+		LogMessage("spot #%d %s %.0f %.0f %.0f %s", i + 1, source, spots[i][0], spots[i][1], spots[i][2], outdoor ? "outdoor" : "indoor");
+	}
+	Titan_PrintToChat(client, "%d of %d spots shown for 20 s: green nav, yellow near a player, orange near a pack. Details in console.", found, opt.count);
+	return Plugin_Handled;
+}

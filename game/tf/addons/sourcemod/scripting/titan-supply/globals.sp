@@ -202,7 +202,6 @@ char g_sOddityModels[][] =
 bool g_bApi;
 bool g_bLaw;
 bool g_bEconomy;
-bool g_bIdle;
 bool g_bHud;
 
 ConVar g_cvForceHoliday;
