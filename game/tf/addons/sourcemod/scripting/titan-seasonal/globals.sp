@@ -36,7 +36,13 @@ void Seasonal_LoadSettings(int client)
 		return;
 	}
 	int value = 1;
-	g_bSnowSetting[client] = !TitanAPI_GetSetting(client, "snow", value) || value != 0;
+	bool snow = !TitanAPI_GetSetting(client, "snow", value) || value != 0;
+	if (snow != g_bSnowSetting[client])
+	{
+		// Changed in the settings menu or on the website: show or hide it now (winter.sp).
+		g_bSnowSetting[client] = snow;
+		Winter_ApplySetting(client);
+	}
 }
 
 void Seasonal_Reply(int client, const char[] format, any ...)

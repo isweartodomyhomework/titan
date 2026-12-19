@@ -3,15 +3,22 @@
 // (and aliases) toggles the `snow` game setting and creates / removes the
 // snow attached to the player: snowflakes in Christmas phase 2 and snow dust
 // for all of Christmas. The flakes only render when the sky is above the
-// player (checked every 0.25 s instead of every tick). The legacy automatic
-// spawn / round hooks were already disabled in core.sp and are not ported.
+// player (checked every 0.25 s instead of every tick).
+//
+// Players with `snow` on get their snow on every spawn while there is any
+// (Christmas or a Weather Machine), and the setting works from `!snow`, the
+// settings menu and the website alike (titantf/titan#558). The fog is a
+// controller of our own: the map's fog is never changed, so players with
+// `snow` off keep the map's look, and turning it off puts that look back.
 //
 // Weather Machine (titan-consumables, titantf/titan#1064): the native
 // TitanSeasonal_StartSnow makes the flakes fall for every player who keeps
 // `snow` on until the map ends, any time of year (outside Christmas: flakes
-// only, no snow dust or fog). Players who spawn or join later get them on spawn.
+// only, no snow dust or fog).
 
 #define SNOW_MODEL "particle/snow.vmt"
+#define SNOW_FOG_NAME "titan_snow_fog"
+#define MAP_FOG_NAME  "titan_map_fog"
 
 int g_iSnowFlake[MAXPLAYERS + 1][3];
 int g_iSnowDust[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
@@ -53,6 +60,25 @@ bool Winter_Snowing()
 	return g_bWeatherSnow || Holiday_Active(Holiday_ChristmasPhase2);
 }
 
+/** There is snow or fog to show on this map: Christmas or a Weather Machine. */
+static bool Winter_Visible()
+{
+	return Winter_Snowing() || Holiday_Active(Holiday_Christmas);
+}
+
+/** The player's `snow` setting changed (command, settings menu or website): show or hide it now. */
+void Winter_ApplySetting(int client)
+{
+	if (!g_bSnowSetting[client])
+	{
+		Winter_HideSnow(client);
+	}
+	else if (Winter_Visible() && Seasonal_IsHuman(client) && IsPlayerAlive(client))
+	{
+		Winter_CreateSnow(client);
+	}
+}
+
 /**
  * Native TitanSeasonal_StartSnow(): a Weather Machine. False when it already
  * snows here or there is no room for entities (the item is refunded).
@@ -80,10 +106,13 @@ public any Native_IsSnowing(Handle plugin, int numParams)
 	return Winter_Snowing();
 }
 
-/** player_spawn: a player without flakes gets them while a Weather Machine runs (snow opt-out kept). */
+/**
+ * player_spawn: players with `snow` on get their snow back on every spawn while
+ * there is any (a respawn also resets the player's fog to the map's).
+ */
 public void Event_WinterSpawn(Event event, const char[] name, bool dontBroadcast)
 {
-	if (g_bWeatherSnow)
+	if (Winter_Visible())
 	{
 		RequestFrame(Frame_WinterSpawn, event.GetInt("userid"));
 	}
@@ -92,8 +121,7 @@ public void Event_WinterSpawn(Event event, const char[] name, bool dontBroadcast
 public void Frame_WinterSpawn(any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (g_bWeatherSnow && Seasonal_IsHuman(client) && g_bSnowSetting[client] && IsPlayerAlive(client)
-		&& EntRefToEntIndex(g_iSnowFlake[client][0]) <= MaxClients)
+	if (Winter_Visible() && Seasonal_IsHuman(client) && g_bSnowSetting[client] && IsPlayerAlive(client))
 	{
 		Winter_CreateSnow(client);
 	}
@@ -111,16 +139,19 @@ public Action Command_SnowFog(int client, int args)
 	{
 		TitanAPI_SetSetting(client, "snow", g_bSnowSetting[client] ? 1 : 0);
 	}
-	if (g_bSnowSetting[client])
+	if (!g_bSnowSetting[client])
+	{
+		Seasonal_Reply(client, "Snow and fog are now hidden. Type !snow to show them again.");
+	}
+	else if (Winter_Visible())
 	{
 		Seasonal_Reply(client, "Snow and fog are now visible.");
-		Winter_CreateSnow(client);
 	}
 	else
 	{
-		Seasonal_Reply(client, "Snow and fog are no longer visible.");
-		Winter_KillSnow(client);
+		Seasonal_Reply(client, "Snow and fog are on. It is not snowing on this map right now.");
 	}
+	Winter_ApplySetting(client);
 	return Plugin_Handled;
 }
 
@@ -204,21 +235,37 @@ void Winter_CreateSnow(int client)
 	}
 }
 
-/** Legacy CreateFog + SetFogController "SFog". */
-void Winter_CreateFog(int client)
+/** The env_fog_controller named `name`, or -1. */
+static int Winter_FindFog(const char[] name)
 {
-	int fog = FindEntityByClassname(-1, "env_fog_controller");
-	if (fog == -1)
+	char target[64];
+	int fog = -1;
+	while ((fog = FindEntityByClassname(fog, "env_fog_controller")) != -1)
 	{
-		fog = CreateEntityByName("env_fog_controller");
+		GetEntPropString(fog, Prop_Data, "m_iName", target, sizeof(target));
+		if (StrEqual(target, name))
+		{
+			return fog;
+		}
 	}
+	return -1;
+}
+
+/** A fog controller of our own (the map's is never changed); fogEnable false = no fog. */
+static int Winter_OwnFog(const char[] name, bool fogEnable)
+{
+	int fog = Winter_FindFog(name);
+	if (fog != -1 || !Titan_CanSpawnEntity())
+	{
+		return fog;
+	}
+	fog = CreateEntityByName("env_fog_controller");
 	if (fog <= MaxClients)
 	{
-		return;
+		return -1;
 	}
-	DispatchKeyValue(fog, "targetname", "SFog");
-	DispatchKeyValue(fog, "fogenable", "1");
-	DispatchKeyValue(fog, "spawnflags", "1");
+	DispatchKeyValue(fog, "targetname", name);
+	DispatchKeyValue(fog, "fogenable", fogEnable ? "1" : "0");
 	DispatchKeyValue(fog, "fogblend", "0");
 	DispatchKeyValue(fog, "fogcolor", "221 249 241");
 	DispatchKeyValue(fog, "fogcolor2", "221 249 241");
@@ -226,9 +273,81 @@ void Winter_CreateFog(int client)
 	DispatchKeyValueFloat(fog, "fogend", 500.0);
 	DispatchKeyValueFloat(fog, "fogmaxdensity", 0.10);
 	DispatchSpawn(fog);
-	AcceptEntityInput(fog, "TurnOn");
-	SetVariantString("SFog");
+	if (fogEnable)
+	{
+		AcceptEntityInput(fog, "TurnOn");
+	}
+	return fog;
+}
+
+/** Legacy CreateFog + SetFogController: the player sees the snow fog. */
+void Winter_CreateFog(int client)
+{
+	if (Winter_OwnFog(SNOW_FOG_NAME, true) != -1)
+	{
+		SetVariantString(SNOW_FOG_NAME);
+		AcceptEntityInput(client, "SetFogController");
+	}
+}
+
+/**
+ * Puts the map's own fog back on the player: the map's master controller (the
+ * one players start with), named for the input when it has no name, or a
+ * controller without fog when the map has none.
+ */
+static void Winter_RestoreFog(int client)
+{
+	if (Winter_FindFog(SNOW_FOG_NAME) == -1)
+	{
+		return; // nobody got the snow fog on this map
+	}
+	char target[64];
+	int named = Winter_FindFog(MAP_FOG_NAME);
+	int mapFog = named;
+	bool master = false;
+	int fog = -1;
+	while (named == -1 && (fog = FindEntityByClassname(fog, "env_fog_controller")) != -1)
+	{
+		GetEntPropString(fog, Prop_Data, "m_iName", target, sizeof(target));
+		if (StrEqual(target, SNOW_FOG_NAME))
+		{
+			continue;
+		}
+		// The game's pick: the first with the Master flag, else the first one.
+		bool isMaster = (GetEntProp(fog, Prop_Data, "m_spawnflags") & 1) != 0;
+		if (mapFog == -1 || (isMaster && !master))
+		{
+			mapFog = fog;
+			master = isMaster;
+		}
+	}
+	if (mapFog == -1)
+	{
+		mapFog = Winter_OwnFog(MAP_FOG_NAME, false);
+		if (mapFog == -1)
+		{
+			return;
+		}
+	}
+	GetEntPropString(mapFog, Prop_Data, "m_iName", target, sizeof(target));
+	if (target[0] == '\0')
+	{
+		// Unnamed, so no map logic can target it: a name is safe to add.
+		DispatchKeyValue(mapFog, "targetname", MAP_FOG_NAME);
+		strcopy(target, sizeof(target), MAP_FOG_NAME);
+	}
+	SetVariantString(target);
 	AcceptEntityInput(client, "SetFogController");
+}
+
+/** `snow` turned off: the player's snow goes and the map's fog comes back. */
+void Winter_HideSnow(int client)
+{
+	Winter_KillSnow(client);
+	if (Seasonal_IsHuman(client))
+	{
+		Winter_RestoreFog(client);
+	}
 }
 
 void Winter_KillSnow(int client)
