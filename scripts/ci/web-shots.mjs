@@ -5,6 +5,7 @@
 // `SHOT_OUT` (default ./shots). Runs in the Playwright image, no repo install.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+// biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
 const url = process.env.SHOT_URL ?? "";
