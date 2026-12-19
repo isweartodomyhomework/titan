@@ -14,7 +14,7 @@ const VERSION_RE = /^(\d{1,6})\.(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/;
 const COMMIT_RE = /^[0-9a-f]{40}$/;
 const TAG_RE = /^plugins-v[0-9.]{1,40}$/;
 
-export type StableBuild = {
+export interface StableBuild {
 	build: number;
 	commit: string;
 	major: number;
@@ -22,7 +22,7 @@ export type StableBuild = {
 	revision: number;
 	tag: string;
 	version: string;
-};
+}
 
 /** The build a plugins-stable manifest.json names, or null when it is not one. */
 export function parseStableManifest(body: unknown): StableBuild | null {

@@ -1,10 +1,7 @@
 // What the server template routines share (titantf/titan#690): errors, how a
 // template is shown and stored, and the checks of a save. The routines:
 // ../templates.ts.
-import {
-	cleanPlugin,
-	packsClash,
-} from "@hype/contracts/staff-server-configs";
+import { cleanPlugin, packsClash } from "@hype/contracts/staff-server-configs";
 import {
 	type ServerTemplate,
 	type ServerTemplateSummary,
