@@ -3,7 +3,12 @@
 // change is one conditional update with its staff log row in the same
 // transaction; creating codes stays in ./coupons (root).
 
-import type { AdminCoupon, CouponState } from "@hype/contracts/exchange-hub";
+import type {
+	AdminCoupon,
+	CouponKind,
+	CouponSort,
+	CouponState,
+} from "@hype/contracts/exchange-hub";
 import type { PageResult } from "@hype/contracts/pagination";
 import { CouponModel, type CouponRewardType } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
@@ -83,9 +88,22 @@ export const toAdminCoupon = (c: CouponRow, now: Date): AdminCoupon => ({
 	validSeconds: c.validSeconds ?? 0,
 });
 
-/** Codes newest first; `q` matches the start of the code, any letter case. */
+const COUPON_ORDER: Record<CouponSort, Record<string, 1 | -1>> = {
+	code: { code: 1 },
+	newest: { _id: -1 },
+	oldest: { _id: 1 },
+};
+
+/** Codes newest first (or `sort`); `q` matches the start of the code, any letter case. */
 export async function searchCoupons(
-	query: { limit: number; page: number; q: string; state?: CouponState },
+	query: {
+		kind?: CouponKind;
+		limit: number;
+		page: number;
+		q: string;
+		sort?: CouponSort;
+		state?: CouponState;
+	},
 	now = new Date()
 ): Promise<PageResult<AdminCoupon>> {
 	const and: Record<string, unknown>[] = [];
@@ -95,10 +113,18 @@ export async function searchCoupons(
 	if (query.state) {
 		and.push(stateFilter(query.state, now));
 	}
+	if (query.kind) {
+		// Old codes have no kind: they are promo codes.
+		and.push(
+			query.kind === "promo"
+				? { kind: { $in: ["promo", null] } }
+				: { kind: query.kind }
+		);
+	}
 	const filter: Record<string, unknown> = and.length > 0 ? { $and: and } : {};
 	const [rows, total] = await Promise.all([
 		CouponModel.find(filter)
-			.sort({ _id: -1 })
+			.sort(COUPON_ORDER[query.sort ?? "newest"])
 			.skip((query.page - 1) * query.limit)
 			.limit(query.limit)
 			.lean<CouponRow[]>(),

@@ -86,10 +86,18 @@ export const COUPON_STATES = [
 ] as const;
 export type CouponState = (typeof COUPON_STATES)[number];
 
+/** Orders of the staff code list (`code` uses the code index). */
+export const COUPON_SORTS = ["newest", "oldest", "code"] as const;
+export type CouponSort = (typeof COUPON_SORTS)[number];
+export const COUPON_KINDS = ["promo", "giftcard"] as const;
+export type CouponKind = (typeof COUPON_KINDS)[number];
+
 export const couponListQuerySchema = z.object({
+	kind: z.enum(COUPON_KINDS).optional(),
 	limit: z.coerce.number().int().min(1).max(100).default(25),
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
 	q: z.string().trim().max(64).default(""),
+	sort: z.enum(COUPON_SORTS).default("newest"),
 	state: z.enum(COUPON_STATES).optional(),
 });
 

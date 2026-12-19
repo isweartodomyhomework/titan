@@ -1,27 +1,31 @@
 "use client";
 
-import { CouponsCard } from "./coupons-card";
-import { StaffActionCard } from "./staff-action-card";
-import { STAFF_ACTIONS } from "./staff-actions";
+import { AdminCoupons } from "../admin-coupons";
+import { GrantPanel } from "./grant-panel";
+import { PromoCodeCard } from "./promo-code-card";
 import { StockEditor } from "./stock-editor";
 
-/** edit.php: Titan+ grants, gems, credits, promo codes, giveaway gems + stock. */
+/**
+ * Edit players: give Titan+, gems, credits or giveaway gems to one player,
+ * add promo codes (root), item stock, and every code with search, filters and
+ * sort.
+ */
 export function AdminConsole({ isRoot }: { isRoot: boolean }) {
 	return (
 		<div className="space-y-6">
 			{isRoot ? (
-				<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-					{STAFF_ACTIONS.map((action) => (
-						<StaffActionCard action={action} key={action.title} />
-					))}
+				<div className="grid items-start gap-4 xl:grid-cols-2">
+					<GrantPanel />
+					<PromoCodeCard />
 				</div>
 			) : (
 				<p className="text-muted-foreground text-sm">
-					Grants and promo codes require the root role.
+					Giving Titan+, gems or credits and adding promo codes need the root
+					role. You can still edit stock and switch codes off below.
 				</p>
 			)}
 			<StockEditor />
-			<CouponsCard />
+			<AdminCoupons isRoot={isRoot} />
 		</div>
 	);
 }

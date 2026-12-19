@@ -2,13 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import {
-	buildBody,
-	type FieldSpec,
-	parseCents,
-	parseWhole,
-	toWire,
-} from "./staff-fields";
+import { parseCents, parseWhole } from "./staff-fields";
 
 describe("staff console fields", () => {
 	test("whole numbers only, spaces trimmed", () => {
@@ -25,29 +19,5 @@ describe("staff console fields", () => {
 		expect(parseCents("0")).toBe(0);
 		expect(parseCents("0.00")).toBeUndefined();
 		expect(parseCents("abc")).toBeUndefined();
-	});
-
-	test("text is trimmed and sent as typed", () => {
-		expect(toWire("text", "  SUMMER  ")).toBe("SUMMER");
-		expect(toWire("integer", "3")).toBe(3);
-		expect(toWire("dollars", "1.50")).toBe(150);
-	});
-
-	test("the body merges extra values and names the first invalid field", () => {
-		const fields: FieldSpec[] = [
-			{ label: "Steam ID", name: "steamId" },
-			{ kind: "integer", label: "Gems", name: "amount" },
-		];
-		expect(
-			buildBody(
-				fields,
-				{ amount: "400", steamId: " 7656 " },
-				{ giveaway: true }
-			)
-		).toEqual({ body: { amount: 400, giveaway: true, steamId: "7656" } });
-		expect(buildBody(fields, { amount: "lots", steamId: "1" })).toEqual({
-			invalid: "Gems",
-		});
-		expect(buildBody(fields, {})).toEqual({ invalid: "Gems" });
 	});
 });

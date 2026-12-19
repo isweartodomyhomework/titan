@@ -1,5 +1,6 @@
 "use client";
 
+import type { CouponKind, CouponSort } from "@hype/contracts/exchange-hub";
 import type { PageResult } from "@hype/contracts/pagination";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
@@ -27,6 +28,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { SortSelect } from "@/components/admin/kit/controls";
 import { CopyButton } from "@/components/core/copy-button";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
@@ -38,7 +40,8 @@ import { CouponEditDialog } from "./admin-coupon-edit";
 import type { AdminCoupon, CouponState } from "./exchange/types";
 import { toastError } from "./use-api-error";
 
-const KEY = ["commerce", "admin", "coupons"] as const;
+export const COUPONS_KEY = ["commerce", "admin", "coupons"] as const;
+const KEY = COUPONS_KEY;
 const PAGE_SIZE = 25;
 
 const STATE_LABEL: Record<CouponState, string> = {
@@ -57,6 +60,18 @@ const STATE_VARIANT: Record<
 	used_up: "secondary",
 };
 const STATES = Object.keys(STATE_LABEL) as CouponState[];
+
+const KIND_OPTIONS: { label: string; value: CouponKind | "" }[] = [
+	{ label: "Promo and gift cards", value: "" },
+	{ label: "Promo codes", value: "promo" },
+	{ label: "Gift cards", value: "giftcard" },
+];
+
+const SORT_OPTIONS: { label: string; value: CouponSort }[] = [
+	{ label: "Newest first", value: "newest" },
+	{ label: "Oldest first", value: "oldest" },
+	{ label: "Code A to Z", value: "code" },
+];
 
 /** Layout only, never shown: a usual first page of codes. */
 const SAMPLE_PAGE: PageResult<AdminCoupon> = {
@@ -126,13 +141,15 @@ function ToggleButton({ coupon }: { coupon: AdminCoupon }) {
 
 /**
  * Promo and gift card codes for staff: search, state, copy, switch off and on
- * (admin) and edit uses left and expiry (root). Creating a code stays in the
- * form above (root).
+ * (admin) and edit uses left and expiry (root). Creating a code is the
+ * Add promo code card above (root).
  */
 export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 	const [search, setSearch] = useState("");
 	const [q, setQ] = useState("");
 	const [state, setState] = useState<CouponState | "">("");
+	const [kind, setKind] = useState<CouponKind | "">("");
+	const [sort, setSort] = useState<CouponSort>("newest");
 	const [page, setPage] = useState(1);
 	const [editing, setEditing] = useState<AdminCoupon | null>(null);
 	useEffect(() => {
@@ -149,10 +166,12 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 			api.get<PageResult<AdminCoupon>>("/api/commerce/admin/coupons", {
 				limit: PAGE_SIZE,
 				page,
+				kind: kind || undefined,
 				q: q || undefined,
+				sort,
 				state: state || undefined,
 			}),
-		queryKey: [...KEY, q, state, page],
+		queryKey: [...KEY, q, state, kind, sort, page],
 	});
 	const { data } = coupons;
 
@@ -188,13 +207,32 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 							value={state}
 						/>
 					</div>
+					<div className="w-48">
+						<OptionSelect
+							aria-label="Kind"
+							onValueChange={(next) => {
+								setKind(next as CouponKind | "");
+								setPage(1);
+							}}
+							options={KIND_OPTIONS}
+							value={kind}
+						/>
+					</div>
+					<SortSelect
+						onChange={(next) => {
+							setSort(next);
+							setPage(1);
+						}}
+						options={SORT_OPTIONS}
+						value={sort}
+					/>
 				</div>
 				<QueryView
 					data={data}
 					empty={
 						<p className="text-muted-foreground text-sm">
-							{q || state
-								? "No code matches. Clear the search or pick another state."
+							{q || state || kind
+								? "No code matches. Clear the search or pick another filter."
 								: "No codes yet. Root can add one with the form above."}
 						</p>
 					}

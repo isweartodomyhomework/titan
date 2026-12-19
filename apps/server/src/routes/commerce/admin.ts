@@ -39,7 +39,7 @@ import {
 	QUEUE_TYPES,
 	setStock,
 } from "../../services/commerce/exchange-admin";
-import { grantPlus } from "../../services/commerce/plus";
+import { grantPlus, isLifetime } from "../../services/commerce/plus";
 import { getProfileBySteamInput } from "../../services/commerce/users";
 import { couponAdminRoutes } from "./admin-coupons";
 import { metalAdminRoutes } from "./admin-metal";
@@ -60,7 +60,8 @@ const rewardSchema = z.union([
 export const commerceAdminRoutes = new Hono<AppEnv>()
 	/**
 	 * GET /admin/players/resolve?steamId= — admin+: who a typed Steam ID (any
-	 * format) belongs to, so grant forms can confirm the recipient by name.
+	 * format) belongs to, with their Titan+, gems and credits, so grant forms
+	 * show the recipient and what they have before anything is granted.
 	 */
 	.get(
 		"/players/resolve",
@@ -68,10 +69,17 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 		validate("query", z.object({ steamId: z.string().trim().min(1).max(64) })),
 		async (c) => {
 			const p = await getProfileBySteamInput(c.req.valid("query").steamId);
+			const plusUntil = p.plusUntil ? new Date(p.plusUntil) : null;
 			return c.json({
 				avatar: p.avatar ?? "",
+				/** Wallet credits in integer cents. */
+				credits: p.credits ?? 0,
+				gems: p.gems ?? 0,
 				id: String(p.userId),
 				name: p.name ?? "",
+				plusLifetime: isLifetime(plusUntil),
+				/** Titan+ end (ISO), null when the player never had it. */
+				plusUntil: plusUntil ? plusUntil.toISOString() : null,
 				steamId: p.steamId,
 			});
 		}
