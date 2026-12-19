@@ -121,7 +121,7 @@ export async function findTitleDefinition(
 
 const openGrantFilter = (key: string, userId: Id) => ({
 	key,
-	removedAt: { $type: "null" },
+	removedAt: { $type: "null" as const },
 	userId: oid(userId),
 });
 
