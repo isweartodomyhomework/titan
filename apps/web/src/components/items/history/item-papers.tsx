@@ -3,12 +3,14 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemHistory, ItemState } from "@hype/contracts/item-history";
 import { formatSerial } from "@hype/contracts/item-history-limits";
+import { giftLead, type ItemGiftView } from "@hype/contracts/item-origin";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
+import { GiftGlyph } from "@/components/items/gift-badge";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -125,6 +127,32 @@ function StateLine({ history }: { history: ItemHistory }) {
 }
 
 /**
+ * How this copy came to its owner (#1053): "Gift from <player> · <date>",
+ * "Giveaway prize · <date>", "Staff grant · <date>". A private giver and the
+ * staff member of a grant are not named.
+ */
+function GiftLine({ gift }: { gift: ItemGiftView }) {
+	const giver = gift.kind === "staff-grant" ? null : gift.giver;
+	const player = giver ? { ...giver, private: false } : null;
+	return (
+		<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+			<span className="inline-flex items-center gap-1 rounded-full bg-brand/20 px-2.5 py-0.5 font-semibold text-brand-text text-xs">
+				<GiftGlyph />
+				{giftLead(gift.kind)}
+			</span>
+			<span className="min-w-0">
+				{player ? (
+					<>
+						from <HistoryPlayerChip player={player} /> ·{" "}
+					</>
+				) : null}
+				<DateText iso={gift.at} />
+			</span>
+		</div>
+	);
+}
+
+/**
  * The papers of one copy: its art on a wash of its quality colour, its
  * serial as the title, where it is now and its numbers.
  */
@@ -174,6 +202,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 						) : null}
 					</div>
 					<StateLine history={history} />
+					{history.gift ? <GiftLine gift={history.gift} /> : null}
 					<ItemSoundPlayer
 						className="max-w-md"
 						item={{ itemId: item.id, type: item.type }}

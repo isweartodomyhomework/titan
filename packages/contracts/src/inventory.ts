@@ -1,6 +1,7 @@
 // Response shapes of /api/inventory/* shared by the server, web and native.
 // The server builds these in apps/server/src/services/inventory; clients import
 // the types from here (never from apps/server).
+import type { ItemGiftView } from "./item-origin";
 import type { ItemLevelRange } from "./item-schema";
 import type { PageResult } from "./pagination";
 
@@ -27,6 +28,11 @@ export interface ItemDef {
 export interface InventoryRow extends ItemDef {
 	count: number;
 	favourite: boolean;
+	/**
+	 * Set when this copy was a gift, a giveaway prize or a staff grant (#1053).
+	 * Only on single copies (copies mode, inspect); grouped rows leave it out.
+	 */
+	gift?: ItemGiftView | null;
 	id: string;
 	/** This copy's level, rolled by the server at grant (null: no level). */
 	level?: number | null;

@@ -30,6 +30,7 @@ import {
 	isHistoryStaff,
 	loadHistoryPlayers,
 } from "./history-players";
+import { giftViews, originOfSerial } from "./item-gifts";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -188,7 +189,7 @@ export async function getItemHistory(
 		ownerDocs,
 		current.location === "gone" ? current.at : null
 	).slice(0, OWNERS_LIMIT);
-	const [players, items] = await Promise.all([
+	const [players, items, gift] = await Promise.all([
 		loadHistoryPlayers(
 			[
 				current.holderId,
@@ -198,6 +199,10 @@ export async function getItemHistory(
 			viewer
 		),
 		loadHistoryItems([first.itemId, ...paged.items.map((d) => d.sourceItemId)]),
+		// The gift badge (#1053): the origin stored on the copy where it is now.
+		originOfSerial(serial, current.location).then(
+			async (origin) => (await giftViews([origin], viewer))[0] ?? null
+		),
 	]);
 	const events = paged.items.map((d) =>
 		historyEventOf(d, players, items, staff)
@@ -205,6 +210,7 @@ export async function getItemHistory(
 	const item = items.get(String(first.itemId));
 	return {
 		events,
+		gift,
 		item: item ?? { ...UNKNOWN_ITEM(first.itemId), description: "" },
 		nextCursor: paged.nextCursor,
 		owners: spans.map((o) => ({

@@ -1,6 +1,7 @@
 // Work package: inventory — extra scheduled jobs owned by this package (append here).
 import { returnBankedItems } from "../services/inventory";
 import { ensureCardSeries } from "../services/inventory/card-series";
+import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { defineJob, type Job } from "./types";
 
@@ -61,8 +62,27 @@ export const ensureReleasedItemsJob = defineJob({
 	schedule: "*/10 * * * *",
 });
 
+/**
+ * Gift badges (#1053): marks copies given before the gift origin was stored
+ * (shop gifts, staff grants, Secret Santa, birthday gifts, giveaway prizes),
+ * read off the item history. Runs until it finishes once (a marker in
+ * `data_migrations`); after that every run is a single read.
+ */
+export const backfillItemOriginsJob = defineJob({
+	name: "item-origin-backfill",
+	async run(ctx) {
+		const result = await backfillItemOrigins({ signal: ctx.signal });
+		if (result) {
+			ctx.log("marked given copies with their gift origin", { ...result });
+		}
+		return result ?? { done: true };
+	},
+	schedule: "41 * * * *",
+});
+
 export const inventoryJobs: Job[] = [
 	returnBankedItemsJob,
 	ensureCardSeriesJob,
 	ensureReleasedItemsJob,
+	backfillItemOriginsJob,
 ];

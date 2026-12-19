@@ -49,6 +49,8 @@ import {
 	giftValue,
 	valueLabel,
 } from "@/components/items/brand-cards/spec";
+import { GiftGlyph } from "@/components/items/gift-badge";
+import { giftLine } from "@/components/items/gift-line";
 import { itemFrame } from "@/components/items/item-image";
 import {
 	itemKindLabel,
@@ -239,6 +241,12 @@ function InspectBody({
 					<Badge variant="outline">{itemKindLabel(item)}</Badge>
 					{item.limited ? <Badge>Limited</Badge> : null}
 					{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
+					{item.gift ? (
+						<Badge className="gap-1" variant="secondary">
+							<GiftGlyph className="text-brand-text" />
+							{giftLine(item.gift)}
+						</Badge>
+					) : null}
 				</DialogDescription>
 			</DialogHeader>
 			{shown ? (

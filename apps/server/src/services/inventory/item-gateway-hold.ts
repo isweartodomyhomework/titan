@@ -26,6 +26,7 @@ import {
 	recordItemEvents,
 	type TrackedRow,
 } from "./item-history";
+import { originOfHold, type StoredItemOrigin } from "./item-origin";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -42,6 +43,7 @@ interface HeldRowLean {
 	depositedAt?: Date;
 	itemId: ObjectId;
 	level?: number | null;
+	origin?: StoredItemOrigin | null;
 	paidPrice?: number | null;
 	serial?: number | null;
 	sourceInventoryItemId?: ObjectId | null;
@@ -267,7 +269,8 @@ export interface ReleasedCopy {
  * its own owner's, or `to`'s. `entry` writes the history of one row. The
  * copy gets the inventory row id it had before the hold when it goes back to
  * its owner and that id is free. Rows a racing request took are left out, so
- * a copy is never made twice.
+ * a copy is never made twice. `origin` marks a copy given on this move (a
+ * giveaway prize, #1053); otherwise the copy keeps the origin it had.
  */
 async function leaveHold(
 	filter: Record<string, unknown>,
@@ -275,7 +278,8 @@ async function leaveHold(
 	entry: (
 		row: HeldRowLean
 	) => Omit<ItemEventInput, "location" | "row" | "rowLocation">,
-	session: ClientSession
+	session: ClientSession,
+	origin?: (row: HeldRowLean, at: Date) => StoredItemOrigin | null
 ): Promise<ReleasedCopy[]> {
 	const rows = await BankItemModel.find({ ...filter, deleted: false }, null, {
 		session,
@@ -349,12 +353,14 @@ async function leaveHold(
 			// Two held rows of one source (never expected) must not share an id.
 			taken.add(String(source));
 		}
+		const given = origin?.(row, now);
 		return {
 			_id: reuse ? source : new mongoose.Types.ObjectId(),
 			favourite: false,
 			itemId: row.itemId,
 			loadoutSlot: null,
 			...pickCopyData(row, BANK_COPY_FIELDS),
+			...(given ? { origin: given } : {}),
 			quantity: 1,
 			serial: serials[i],
 			steamId: (to ? to.steamId : row.steamId) ?? undefined,
@@ -396,7 +402,8 @@ export async function returnHeld(
  * Hand the rows held by `ref` to `winner`'s inventory: `won` for a game or
  * giveaway, `sold` for a mystery box (the box has one price for all its
  * items, so an entry carries none). A row the winner staked is just
- * `unlocked`. Returns the moved copies.
+ * `unlocked`. A giveaway's prize is marked on the copy as given by its host
+ * (#1053). Returns the moved copies.
  */
 export function awardHeld(
 	ref: HoldRef,
@@ -417,7 +424,11 @@ export function awardHeld(
 				via: viaOf(ref),
 			};
 		},
-		session
+		session,
+		(row, at) =>
+			String(row.userId) === String(winner.userId)
+				? null
+				: originOfHold(ref.refType, row.userId, at)
 	);
 }
 

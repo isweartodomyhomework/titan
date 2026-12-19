@@ -1,10 +1,13 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import type { ItemGiftView } from "@hype/contracts/item-origin";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PopIcon } from "@/components/core/micro/pop-icon";
+import { GiftBadge } from "@/components/items/gift-badge";
+import { giftLabel } from "@/components/items/gift-line";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import type { PreviewItem } from "@/components/items/preview/preview-data";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
@@ -13,6 +16,8 @@ export interface TileItem {
 	description?: string;
 	/** Item function: text items draw their own text (effect-art.tsx). */
 	function?: string | null;
+	/** How this copy was given (#1053): draws the gift badge. */
+	gift?: ItemGiftView | null;
 	image: string;
 	/** Item definition id: the preview card reads what the tile lacks. */
 	itemId?: string | null;
@@ -64,6 +69,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	count: count ?? null,
 	description: item.description ?? null,
 	function: item.function ?? null,
+	gift: item.gift ?? null,
 	image: item.image,
 	itemId: item.itemId ?? null,
 	level: item.level ?? null,
@@ -76,9 +82,10 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 });
 
 /**
- * Square item tile in the old site's quality frame, with favourite heart and
- * count badge. Its picture opens the item preview card; `tooltip` makes the
- * tile a focus stop even without an action, so the card opens on focus.
+ * Square item tile in the old site's quality frame, with favourite heart,
+ * count badge and, on a copy that was given, the gift badge. Its picture
+ * opens the item preview card; `tooltip` makes the tile a focus stop even
+ * without an action, so the card opens on focus.
  */
 export function ItemTile({
 	item,
@@ -114,9 +121,10 @@ export function ItemTile({
 	// interactive content nested in an <a>.
 	const interactive = Boolean(onClick) || tooltip;
 	const Tag = interactive ? "button" : "span";
+	const label = `${item.quality} ${plainText(item.name)}`;
 	return (
 		<Tag
-			aria-label={`${item.quality} ${plainText(item.name)}`}
+			aria-label={item.gift ? `${label}, ${giftLabel(item.gift)}` : label}
 			className={cn(
 				"item-frame group relative flex aspect-square items-center justify-center overflow-hidden p-1.5 disabled:cursor-not-allowed disabled:opacity-50",
 				size === "sm" && "size-14",
@@ -151,6 +159,7 @@ export function ItemTile({
 			>
 				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
 			</PopIcon>
+			{item.gift ? <GiftBadge gift={item.gift} /> : null}
 			{count && count > 1 ? (
 				<span className="absolute top-0.5 right-0.5 rounded bg-background/90 px-1 font-mono text-[10px] tabular-nums">
 					x{count}

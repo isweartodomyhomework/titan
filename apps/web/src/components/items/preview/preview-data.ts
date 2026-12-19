@@ -3,11 +3,13 @@
 // Every line comes from a field of the item; nothing is made up. When a
 // field is missing the line is left out.
 
+import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
 import type { ReactNode } from "react";
 
+import { giftLine } from "../gift-line";
 import { itemKindLabel } from "../item-type-info";
 
 /** A site item (or a TF2 item from the TF2 builder) as the preview reads it. */
@@ -21,6 +23,8 @@ export interface PreviewItem {
 	extra?: ReactNode;
 	/** Item function: colours, text, the sound file name. */
 	function?: string | null;
+	/** How this copy was given (#1053): a gift, a giveaway prize, a staff grant. */
+	gift?: ItemGiftView | null;
 	image?: string | null;
 	/**
 	 * Item definition id. When the place showing the item has only some of
@@ -50,6 +54,8 @@ export interface Tf2PreviewItem {
 export type LineTone = "positive" | "negative" | "neutral";
 
 export interface PreviewLine {
+	/** A glyph shown before the text: the gift badge's. */
+	icon?: "gift";
 	/** A colour sample shown before the text (paints, dyes, tags). */
 	swatch?: string;
 	text: string;
@@ -190,6 +196,9 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	}
 	if (typeof item.count === "number" && item.count > 1) {
 		lines.push({ text: `${item.count} copies`, tone: "neutral" });
+	}
+	if (item.gift) {
+		lines.push({ icon: "gift", text: giftLine(item.gift), tone: "neutral" });
 	}
 	return lines;
 }

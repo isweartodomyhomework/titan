@@ -27,6 +27,7 @@ import {
 	recordItemEvents,
 	reserveSerials,
 } from "./item-history";
+import { originOfCause, type StoredItemOrigin } from "./item-origin";
 import { levelDefsOf, rollItemLevel } from "./levels";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -46,6 +47,8 @@ export interface InventoryRowLean {
 	itemId: ObjectId;
 	legacyId?: number | string | null;
 	loadoutSlot?: number | null;
+	/** Gift, giveaway prize or staff grant (#1053), carried with the copy. */
+	origin?: StoredItemOrigin | null;
 	paidPrice?: number | null;
 	quantity?: number;
 	serial?: number | null;
@@ -100,12 +103,15 @@ export async function createCopies(
 		session
 	);
 	const at = new Date();
+	// A shop gift or a staff grant is marked on the copy (#1053).
+	const origin = originOfCause(cause, at);
 	const docs = grants.flatMap((g) =>
 		Array.from({ length: g.quantity }, () => {
 			const level = rollItemLevel(levelDefs.get(String(g.itemId)));
 			return {
 				itemId: g.itemId,
 				...(level === undefined ? {} : { level }),
+				...(origin ? { origin } : {}),
 				...(g.paidPrice === undefined ? {} : { paidPrice: g.paidPrice }),
 				quantity: 1,
 				serial: serials.shift() as number,

@@ -12,6 +12,7 @@ import { InventoryItemModel, ITEM_COPY_FIELDS, type mongoose } from "@hype/db";
 
 import { type InventoryRowLean, pickCopyData } from "./item-gateway";
 import { type ItemRef, recordItemEvents } from "./item-history";
+import { originOfParcel, type StoredItemOrigin } from "./item-origin";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -23,6 +24,8 @@ export interface WrappedCopy {
 	itemId: ObjectId;
 	legacyId?: number | string | null;
 	level?: number | null;
+	/** An earlier gift origin of the copy (#1053), carried through. */
+	origin?: StoredItemOrigin | null;
 	paidPrice?: number | null;
 	quantity?: number | null;
 	serial?: number | null;
@@ -98,6 +101,8 @@ export async function unwrapFromParcel(
 		return;
 	}
 	const back = String(to.userId) === String(giverId);
+	// A delivered gift is marked on the copy (#1053); a return keeps what it had.
+	const gift = back ? null : originOfParcel(ref.type, giverId, new Date());
 	const serials = await recordItemEvents(
 		copies.map((copy) => ({
 			event: back ? ("unlocked" as const) : ("traded" as const),
@@ -120,6 +125,7 @@ export async function unwrapFromParcel(
 	await InventoryItemModel.insertMany(
 		copies.map((copy, i) => ({
 			...pickCopyData(copy, ITEM_COPY_FIELDS),
+			...(gift ? { origin: gift } : {}),
 			_id: copy.inventoryItemId,
 			favourite: false,
 			itemId: copy.itemId,

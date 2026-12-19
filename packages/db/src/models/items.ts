@@ -6,6 +6,7 @@
 // store_loadout (equipped slots).
 // SteamIDs are SteamID64 strings; owners are referenced by `userId`.
 import { plainText } from "@hype/contracts/colour-codes";
+import { ITEM_GIFT_KINDS, ITEM_GIFT_VIAS } from "@hype/contracts/item-origin";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -117,6 +118,24 @@ storeItemSchema.pre("validate", function deriveSearchName() {
 export const StoreItemModel = defineModel("StoreItem", storeItemSchema);
 export type StoreItem = InferSchemaType<typeof storeItemSchema>;
 
+/**
+ * How a copy reached its owner when somebody gave it (#1053): a gift (shop
+ * Gift button, Secret Santa, birthday gift), a giveaway prize or a staff
+ * grant. Written by the item gateway when the copy is given and carried like
+ * the serial (ITEM_COPY_FIELDS, BANK_COPY_FIELDS, parcels), so a traded copy
+ * keeps it. Absent on every other copy.
+ */
+export const itemOriginSchema = new Schema(
+	{
+		at: { required: true, type: Date },
+		/** The buyer of a shop gift, the Santa, the birthday sender, the giveaway host, the staff member. */
+		giverId: { ref: "User", type: ObjectId },
+		kind: { enum: ITEM_GIFT_KINDS, required: true, type: String },
+		via: { enum: ITEM_GIFT_VIAS, type: String },
+	},
+	{ _id: false }
+);
+
 /* store_inventory → InventoryItem ----------------------------------------- */
 const inventoryItemSchema = new Schema(
 	{
@@ -130,6 +149,8 @@ const inventoryItemSchema = new Schema(
 		 */
 		level: { max: 100, min: 1, type: Number },
 		loadoutSlot: { default: null, type: Number }, // loadoutid (slot where equipped)
+		/** Gift, giveaway prize or staff grant (itemOriginSchema); absent otherwise. */
+		origin: { default: undefined, type: itemOriginSchema },
 		/** Credits (cents) paid per unit when bought from the shop; caps the 60% buy-back. Absent for drops/legacy rows. */
 		paidPrice: { min: 0, type: Number },
 		quantity: { default: 1, min: 0, type: Number }, // item_quantity
@@ -161,6 +182,8 @@ inventoryItemSchema.index(
 export const ITEM_COPY_FIELDS = [
 	"legacyId",
 	"level",
+	// A gift stays a gift wherever the copy goes (#1053).
+	"origin",
 	// The shop price paid stays with the copy: listing and unlisting must not
 	// lift the 60% buy-back cap.
 	"paidPrice",
@@ -168,7 +191,12 @@ export const ITEM_COPY_FIELDS = [
 	"serial",
 ] as const;
 /** Carried onto the held row when a game takes a copy, and back onto the inventory row. */
-export const BANK_COPY_FIELDS = ["level", "paidPrice", "serial"] as const;
+export const BANK_COPY_FIELDS = [
+	"level",
+	"origin",
+	"paidPrice",
+	"serial",
+] as const;
 export type ItemCopyField = (typeof ITEM_COPY_FIELDS)[number];
 // {userId, itemId} lookups; the trailing _id lets the inventory list count
 // copies per definition from the index alone and page one definition's copies
@@ -206,6 +234,8 @@ const bankItemSchema = new Schema(
 			refId: { type: ObjectId },
 			refType: { type: String },
 		},
+		/** InventoryItem.origin, carried while the copy is held. */
+		origin: { default: undefined, type: itemOriginSchema },
 		/** InventoryItem.paidPrice, carried while the copy is held. */
 		paidPrice: { min: 0, type: Number },
 		/** InventoryItem.serial, carried while the copy is held (closed rows keep it). */

@@ -1,6 +1,7 @@
 // Read side of the inventory package (inventory grid, inspect, chests, cards).
 // The collection book lives in ./collection-book.ts, the loadout view in
 // ./loadout.ts.
+import type { ItemGiftView } from "@hype/contracts/item-origin";
 import {
 	itemTypeSearchTexts,
 	storedItemType,
@@ -27,6 +28,8 @@ import {
 	toItemDefView,
 } from "./catalog";
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
+import type { HistoryViewer } from "./history-players";
+import { giftViews, type OriginRead } from "./item-gifts";
 import { keptLevel } from "./levels";
 import type { SortDir } from "./sort";
 
@@ -44,6 +47,8 @@ export interface InventoryRow extends ItemDefView {
 	favourite: boolean;
 	/** InventoryItem _id (first copy when grouped). */
 	id: string;
+	/** How this copy was given (#1053). Single copies only, not grouped rows. */
+	gift?: ItemGiftView | null;
 	/** This copy's level (absent when grouped or the item has no level). */
 	level?: number | null;
 }
@@ -171,6 +176,7 @@ interface CopyRow {
 	favourite?: boolean;
 	itemId: ObjectId;
 	level?: number | null;
+	origin?: OriginRead | null;
 }
 
 /** `limit` copies of a tie class, skipping `skip`, newest (or oldest) first. */
@@ -193,6 +199,7 @@ function classCopies(
 		favourite: 1,
 		itemId: 1,
 		level: 1,
+		origin: 1,
 	})
 		.sort({ _id: dir })
 		.limit(limit);
@@ -209,6 +216,8 @@ interface PageRow {
 	item: CatalogItem;
 	/** The copy's level (copies view only). */
 	level?: number | null;
+	/** The copy's gift origin (copies view only). */
+	origin?: OriginRead | null;
 }
 
 interface PageQuery {
@@ -315,6 +324,7 @@ async function copiesPage(
 				id: String(copy._id),
 				item,
 				level: keptLevel(copy.level),
+				origin: copy.origin ?? null,
 			});
 		}
 	}
@@ -324,8 +334,15 @@ async function copiesPage(
 	return { rows, total: offset };
 }
 
-/** load_inventory_items.php as a paginated JSON list. */
-export async function listInventory(userId: Id, input: ListInventoryInput) {
+/**
+ * load_inventory_items.php as a paginated JSON list. `viewer` decides
+ * whether a gift's giver is named (see ./item-gifts.ts).
+ */
+export async function listInventory(
+	userId: Id,
+	input: ListInventoryInput,
+	viewer: HistoryViewer | null = null
+) {
 	const match: Record<string, unknown> = { userId: oid(userId) };
 	// Quick sell / quick delete only show unfavourited items with a price.
 	const sellOrDelete = input.mode === "sell" || input.mode === "delete";
@@ -357,13 +374,18 @@ export async function listInventory(userId: Id, input: ListInventoryInput) {
 					...q,
 					filtered: orphans || defs.length < owned.length,
 				});
-	const items: InventoryRow[] = rows.map((row) => ({
-		...toItemDefView(row.item),
-		count: row.count,
-		favourite: row.favourite,
-		id: row.id,
-		...(row.level === undefined ? {} : { level: row.level }),
-	}));
+	const gifts = await giftViews(rows.map((row) => row.origin), viewer);
+	const items: InventoryRow[] = rows.map((row, index) => {
+		const gift = gifts[index];
+		return {
+			...toItemDefView(row.item),
+			count: row.count,
+			favourite: row.favourite,
+			id: row.id,
+			...(row.level === undefined ? {} : { level: row.level }),
+			...(gift ? { gift } : {}),
+		};
+	});
 	return {
 		items,
 		limit: input.limit,
@@ -385,7 +407,10 @@ export async function inventorySummary(userId: Id) {
 
 /* --------------------------------- inspect -------------------------------- */
 
-export async function inspectItem(inventoryId: Id) {
+export async function inspectItem(
+	inventoryId: Id,
+	viewer: HistoryViewer | null = null
+) {
 	const row = await InventoryItemModel.findById(inventoryId).lean();
 	if (!row) {
 		return null;
@@ -395,6 +420,7 @@ export async function inspectItem(inventoryId: Id) {
 		return null;
 	}
 	const view = toItemDefView(item as StoreItemLike);
+	const [gift] = await giftViews([row.origin], viewer);
 	return {
 		actions: {
 			equipSlots: slotsForType(view.type),
@@ -407,6 +433,7 @@ export async function inspectItem(inventoryId: Id) {
 			...view,
 			count: 1,
 			favourite: row.favourite,
+			gift: gift ?? null,
 			id: String(row._id),
 			level: keptLevel(row.level) ?? null,
 		} satisfies InventoryRow,

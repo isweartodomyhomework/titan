@@ -10,6 +10,7 @@ import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import type { CSSProperties } from "react";
 
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
+import { GiftGlyph } from "../gift-badge";
 import { ItemImg } from "../item-image";
 import { ItemPreview } from "./item-preview";
 import {
@@ -87,6 +88,9 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 				<ul className="item-tip-lines">
 					{lines.map((line) => (
 						<li data-tone={line.tone} key={line.text}>
+							{line.icon === "gift" ? (
+								<GiftGlyph className="translate-y-px" />
+							) : null}
 							{line.swatch ? (
 								<span
 									aria-hidden

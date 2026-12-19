@@ -7,7 +7,7 @@ import {
 } from "@hype/contracts/inventory-schemas";
 import { MAX_PAGE } from "@hype/contracts/pagination";
 import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import {
@@ -65,6 +65,12 @@ const CHESTS_PER_OPEN = 100;
 /** Largest page of `GET /chests` (the web asks for CHEST_PAGE_SIZE). */
 const CHEST_LIST_MAX = 500;
 
+/** Who is looking, for the giver of a gift (#1053): masked like the item history. */
+const viewerOf = (c: Context<AppEnv>) => {
+	const user = c.get("user");
+	return user ? { id: user.id, role: user.role } : null;
+};
+
 export const itemRoutes = new Hono<AppEnv>()
 	/** Static metadata: categories, sort orders, modes, loadout slots, card series. */
 	.get("/meta", (c) =>
@@ -115,7 +121,7 @@ export const itemRoutes = new Hono<AppEnv>()
 			// Quick modes only apply to your own inventory.
 			const mode = owner.isOwner ? query.mode : "inspect";
 			const [page, summary] = await Promise.all([
-				listInventory(profile.userId, { ...query, mode }),
+				listInventory(profile.userId, { ...query, mode }, viewerOf(c)),
 				inventorySummary(profile.userId),
 			]);
 			const body: InventoryPage = { ...page, mode, owner, summary };
@@ -125,7 +131,7 @@ export const itemRoutes = new Hono<AppEnv>()
 
 	/** load_inventory_item.php — inspect one item (owner gets action metadata). */
 	.get("/items/:id", validate("param", idParam), async (c) => {
-		const result = await inspectItem(c.req.valid("param").id);
+		const result = await inspectItem(c.req.valid("param").id, viewerOf(c));
 		if (!result) {
 			throw notFound("This item does not exist.");
 		}

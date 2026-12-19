@@ -5,6 +5,8 @@
 // field travels with it (ITEM_COPY_FIELDS), so a copy comes out as it went in.
 import { Schema } from "mongoose";
 
+import { itemOriginSchema } from "./items";
+
 const { ObjectId } = Schema.Types;
 
 export const parcelItemSchema = new Schema(
@@ -16,6 +18,8 @@ export const parcelItemSchema = new Schema(
 		legacyId: { type: Schema.Types.Mixed },
 		/** InventoryItem.level, carried through (ITEM_COPY_FIELDS). */
 		level: { max: 100, min: 1, type: Number },
+		/** InventoryItem.origin (an earlier gift), carried through (ITEM_COPY_FIELDS). */
+		origin: { default: undefined, type: itemOriginSchema },
 		/** InventoryItem.paidPrice, carried through (caps the shop buy-back). */
 		paidPrice: { min: 0, type: Number },
 		quantity: { default: 1, min: 0, type: Number },
