@@ -3,7 +3,9 @@
 // and the actions that before existed only in game. Every action answers with
 // the hub after the change, so the page never shows a guess.
 //
-//   GET  /                         the hub (visitors: the job board only)
+//   GET  /                         the hub (visitors: the job board only),
+//                                  filtered and sorted by the query (`?kind=job&sort=reward`)
+//   PUT  /view                     remember the filters and sort of the page
 //   POST /contracts/:id/take       take a contract off the board (`contracts.accept`)
 //   POST /contracts/:id/claim      claim a finished run (`contracts.turnIn`)
 //   POST /contracts/:id/drop       drop the running contract (`contracts.abandon`)
@@ -25,6 +27,11 @@ import {
 	questPinBodySchema,
 	questReportBodySchema,
 } from "@hype/contracts/contracts-hub";
+import {
+	HUB_FACETS,
+	HUB_SORTS,
+	HubViewSchema,
+} from "@hype/contracts/contracts-hub-view";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -48,6 +55,11 @@ import {
 	takeContract,
 } from "../../services/progression/hub/hub-actions";
 import { dropPack, startPack } from "../../services/progression/hub/hub-packs";
+import {
+	requestedView,
+	saveView,
+	withView,
+} from "../../services/progression/hub/hub-view";
 
 const TAGS = ["progression"];
 const idParam = z.object({ id: objectId });
@@ -59,13 +71,32 @@ export const hubRoutes = new Hono<AppEnv>()
 	.get(
 		"/",
 		describe({
-			description:
-				"Every contract run (open and the 20 most recent) and active quest of the signed-in player, the live job board (offered, or locked with the reason), the server clock, the side contract count and the quest drop timer. Visitors get the board only.",
+			description: `Every contract run (open and the 20 most recent) and active quest of the signed-in player, the live job board (offered, or locked with the reason), the server clock, the side contract count and the quest drop timer. Visitors get the board only. Filters are comma lists in the query (${HUB_FACETS.join(", ")}; OR inside one, AND across them), \`q\` searches the text and \`sort\` is one of ${HUB_SORTS.join(", ")}. \`status\` defaults to new,active,ready (\`any\` for all). \`use=saved\` applies the view saved with PUT /view instead. \`view\` in the answer holds the matching ids in order and the count of every filter value; \`contracts\` always holds them all.`,
 			response: ContractsHubSchema,
 			summary: "Contracts hub",
 			tags: TAGS,
 		}),
-		async (c) => c.json(await buildHub(c.get("user")?.id ?? null))
+		async (c) => {
+			const userId = c.get("user")?.id ?? null;
+			const view = await requestedView(userId, c.req.query());
+			return c.json(withView(await buildHub(userId), view));
+		}
+	)
+	.put(
+		"/view",
+		describe({
+			description:
+				"Remember the filters and sort of the contracts page for the signed-in player. `GET /?use=saved` answers with them. The answer is the view as stored (lists cleaned and in a fixed order).",
+			errors: errors([400, "VALIDATION_ERROR", "Not a hub view"]),
+			response: HubViewSchema,
+			summary: "Save your contracts filters",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "progression.hub.view", max: 60, windowMs: 60_000 }),
+		idempotent({ required: false }),
+		validate("json", HubViewSchema),
+		async (c) => c.json(await saveView(currentUser(c).id, c.req.valid("json")))
 	)
 	.post(
 		"/contracts/:id/take",

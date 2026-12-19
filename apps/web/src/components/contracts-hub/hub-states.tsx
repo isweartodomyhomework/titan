@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
 import { LocalTime } from "./hub-clock";
 import { KIND } from "./kind-meta";
-import type { ContractsHub, HubFilter } from "./types";
+import type { ContractsHub, HubView } from "./types";
 
 /** A zone title in the display face with a short note beside it. */
 export function ZoneHeading({
@@ -90,45 +90,48 @@ export function RestockTile({
 	);
 }
 
-const NOTHING: Record<HubFilter["show"], { text: string; title: string }> = {
-	done: {
-		text: "Claimed, dropped and timed-out contracts are listed here.",
-		title: "Nothing finished yet",
-	},
-	open: {
-		text: "Nothing of this kind is running right now.",
-		title: "Nothing active",
-	},
-	ready: {
-		text: "A contract shows up here when every task is done. Quests pay out on their own.",
-		title: "Nothing to claim",
-	},
-};
+const same = (a: readonly string[], b: readonly string[]) =>
+	a.length === b.length && a.every((value) => b.includes(value));
 
-/** A filter that matches nothing: say which, and what would fill it. */
+/** What would fill the list, when only the status (and one type) is picked. */
+function hint(view: HubView, hub: ContractsHub): string {
+	if (view.kind.length === 1 && view.kind[0] === "side") {
+		return `Side contracts pop up while you play. Today: ${hub.side.today} of ${hub.side.perDay}.`;
+	}
+	if (same(view.status, ["ready"])) {
+		return "A contract shows up here when every task is done. Quests pay out on their own.";
+	}
+	if (same(view.status, ["claimed", "ended"]) || same(view.status, ["claimed"])) {
+		return "Claimed, dropped and timed-out contracts are listed here.";
+	}
+	if (same(view.track, ["tracked"])) {
+		return "Track a contract or quest from its card and it shows up here.";
+	}
+	return "Try fewer filters, or another status.";
+}
+
+/** A view that matches nothing: say so, what would fill it, and a way back. */
 export function FilterEmpty({
-	filter,
+	view,
 	hub,
 	onReset,
 }: {
-	filter: HubFilter;
+	view: HubView;
 	hub: ContractsHub;
 	onReset: () => void;
 }) {
-	const words = NOTHING[filter.show];
-	const side =
-		filter.kind === "side" && filter.show === "open"
-			? `Side contracts pop up while you play. Today: ${hub.side.today} of ${hub.side.perDay}.`
-			: null;
+	const kind = view.kind.length === 1 && view.kind[0] ? view.kind[0] : null;
+	let title = "Nothing matches these filters";
+	if (view.q.trim() !== "") {
+		title = `Nothing matches "${view.q.trim()}"`;
+	} else if (kind) {
+		title = `No ${KIND[kind].plural.toLowerCase()} match these filters`;
+	}
 	return (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
-				<EmptyTitle>
-					{filter.kind === "all"
-						? words.title
-						: `${words.title}: ${KIND[filter.kind].plural}`}
-				</EmptyTitle>
-				<EmptyDescription>{side ?? words.text}</EmptyDescription>
+				<EmptyTitle>{title}</EmptyTitle>
+				<EmptyDescription>{hint(view, hub)}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
 				<button
@@ -136,7 +139,7 @@ export function FilterEmpty({
 					onClick={onReset}
 					type="button"
 				>
-					Show everything active
+					Clear filters
 				</button>
 			</EmptyContent>
 		</Empty>

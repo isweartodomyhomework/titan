@@ -1,13 +1,18 @@
 // The contracts hub: jobs, side contracts, class contracts and quests in one
 // place (`GET /api/progression/hub`). Visitors see the job board. The quest
 // pool (every quest that can drop) is its second view, `?view=pool`; the old
-// /quests page redirects there.
+// /quests page redirects there. Filters and sort ride in the query and run
+// on the API; a bare /contracts opens the player's saved view.
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
 import type { Metadata } from "next";
 
 import { ContractsHeader } from "@/components/contracts-hub/contracts-header";
 import { ContractsHubPage } from "@/components/contracts-hub/contracts-hub-page";
-import { filterFromParams } from "@/components/contracts-hub/hub-url";
+import {
+	hasViewParams,
+	viewFromQuery,
+	viewToQuery,
+} from "@/components/contracts-hub/hub-url";
 import { QuestPool } from "@/components/contracts-hub/quest-pool";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import type { QuestsResponse } from "@/components/progression/types";
@@ -52,8 +57,11 @@ export default async function ContractsPage({ searchParams }: Props) {
 			</PageContainer>
 		);
 	}
+	const qs = hasViewParams(params)
+		? viewToQuery(viewFromQuery(params))
+		: "use=saved";
 	const [hub, hunt] = await Promise.all([
-		apiGet<ContractsHub>("/api/progression/hub"),
+		apiGet<ContractsHub>(`/api/progression/hub${qs ? `?${qs}` : ""}`),
 		getLegendsHunt(),
 	]);
 	return (
@@ -64,7 +72,7 @@ export default async function ContractsPage({ searchParams }: Props) {
 				) : null
 			}
 			initial={hub}
-			initialFilter={filterFromParams(params)}
+			initialView={hub.view?.filter ?? viewFromQuery(params)}
 		/>
 	);
 }

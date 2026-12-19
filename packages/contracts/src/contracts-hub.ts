@@ -13,6 +13,7 @@ import {
 	QUEST_REPORT_MAX,
 	QUEST_REPORT_REASONS,
 } from "./contract-time";
+import { HubViewResultSchema } from "./contracts-hub-view";
 
 export type {
 	ClassTier,
@@ -316,6 +317,12 @@ export const ContractsHubSchema = z.object({
 	}),
 	/** Last time progress from the game reached the server for this player. */
 	syncedAt: iso.nullable(),
+	/**
+	 * The filters and sort asked for (`?kind=job&sort=reward`, see
+	 * ./contracts-hub-view.ts): matching ids in order and the chip counts.
+	 * Every contract stays in `contracts`.
+	 */
+	view: HubViewResultSchema.optional(),
 	/** Null when signed out. */
 	viewer: z
 		.object({

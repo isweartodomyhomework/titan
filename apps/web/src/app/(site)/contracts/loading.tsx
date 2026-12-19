@@ -1,5 +1,5 @@
 import { ContractsHubPage } from "@/components/contracts-hub/contracts-hub-page";
-import { filterFromParams } from "@/components/contracts-hub/hub-url";
+import { DEFAULT_VIEW } from "@/components/contracts-hub/hub-url";
 import { sampleHub } from "@/components/contracts-hub/sample-hub";
 import { SampleSkeleton } from "@/components/site/skullet";
 
@@ -24,7 +24,7 @@ export default function ContractsLoading() {
 		<SampleSkeleton id="contracts" label="Loading your contracts">
 			<ContractsHubPage
 				initial={LOADING_HUB}
-				initialFilter={filterFromParams({})}
+				initialView={DEFAULT_VIEW}
 			/>
 		</SampleSkeleton>
 	);

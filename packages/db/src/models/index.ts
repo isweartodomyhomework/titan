@@ -44,6 +44,8 @@ export * from "./game-store";
 // Contributor sync: cached GitHub API answers.
 export * from "./github";
 export * from "./guilds";
+// The contracts hub filters a player last used (/api/progression/hub/view).
+export * from "./hub-view";
 export * from "./inventory";
 export * from "./ip-bans";
 export * from "./item-changes";

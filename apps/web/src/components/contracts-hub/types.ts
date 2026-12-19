@@ -1,6 +1,6 @@
 // Data shapes of the contracts hub. The wire types live in
 // `@hype/contracts/contracts-hub` (the API returns them); the page-only
-// shapes (actions, filters) are here.
+// shapes (actions) are here; filters: `@hype/contracts/contracts-hub-view`.
 import type { ContractKind } from "@hype/contracts/contracts-hub";
 
 export type {
@@ -38,10 +38,12 @@ export interface HubActions {
 	pending: string[];
 }
 
-export type KindFilter = ContractKind | "all";
-export type ShowFilter = "open" | "ready" | "done";
-
-export interface HubFilter {
-	kind: KindFilter;
-	show: ShowFilter;
-}
+/** The filters and sort of the page (in the URL, run by the API). */
+export type {
+	HubFacet,
+	HubFacets,
+	HubSort,
+	HubStatus,
+	HubView,
+	HubViewResult,
+} from "@hype/contracts/contracts-hub-view";

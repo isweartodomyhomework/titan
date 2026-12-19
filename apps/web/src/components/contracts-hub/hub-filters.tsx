@@ -1,46 +1,83 @@
 "use client";
 
+import {
+	activeFilterCount,
+	DEFAULT_VIEW,
+	HUB_SORTS,
+	type HubFacet,
+	type HubFacetValue,
+	type HubFacets,
+	type HubSort,
+	type HubView,
+} from "@hype/contracts/contracts-hub-view";
+import {
+	BottomSheet,
+	SheetBody,
+	SheetFooter,
+} from "@hype/ui/components/bottom-sheet";
+import { Button } from "@hype/ui/components/button";
+import { Input } from "@hype/ui/components/input";
+import { OptionSelect } from "@hype/ui/components/option-select";
+import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
+import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
-import { kindCounts, readyIds } from "./hub-model";
-import { KIND, kindVars } from "./kind-meta";
-import type {
-	ContractKind,
-	ContractsHub,
-	HubFilter,
-	KindFilter,
-	ShowFilter,
-} from "./types";
+import {
+	FACET_WORDS,
+	facetLabel,
+	SORT_WORDS,
+	STATUS_WORDS,
+} from "./hub-filter-words";
+import { kindVars } from "./kind-meta";
+import type { ContractKind, ContractsHub, HubStatus } from "./types";
 
-const KINDS: ContractKind[] = ["job", "side", "class", "quest", "challenge"];
-const SHOWS: { id: ShowFilter; label: string }[] = [
-	{ id: "open", label: "Active" },
-	{ id: "ready", label: "Ready to claim" },
-	{ id: "done", label: "Finished" },
+/** The groups of the filter panel, in order. Type and status sit on the page. */
+const PANEL: readonly HubFacet[] = [
+	"track",
+	"cls",
+	"mode",
+	"map",
+	"reward",
+	"level",
+	"tier",
+	"time",
 ];
+/** On a phone the sheet holds every group. */
+const SHEET: readonly HubFacet[] = ["status", "kind", ...PANEL];
+
+const SORT_OPTIONS = HUB_SORTS.map((value) => ({
+	label: SORT_WORDS[value],
+	value,
+}));
 
 function Chip({
 	pressed,
 	onPress,
 	children,
 	count,
+	label,
 }: {
 	pressed: boolean;
 	onPress: () => void;
 	children: ReactNode;
 	count?: number;
+	/** The name for screen readers when the chip shows more than words. */
+	label?: string;
 }) {
 	return (
 		<button
+			aria-label={label}
 			aria-pressed={pressed}
 			className={cn(
 				"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 font-medium text-sm outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring sm:px-3",
 				pressed
 					? "bg-primary text-primary-foreground"
-					: "bg-tint text-foreground hover:bg-tint-strong"
+					: "bg-tint text-foreground hover:bg-tint-strong",
+				!pressed && count === 0 && "text-muted-foreground"
 			)}
 			onClick={onPress}
 			type="button"
@@ -60,67 +97,274 @@ function Chip({
 	);
 }
 
+/** Values worth a chip: the ones that would show something, and the picked ones. */
+function chipValues(
+	facets: HubFacets,
+	facet: HubFacet,
+	view: HubView
+): HubFacetValue[] {
+	const picked: readonly string[] = view[facet];
+	return (facets[facet] ?? []).filter(
+		(f) => f.count > 0 || picked.includes(f.value)
+	);
+}
+
+function toggled(view: HubView, facet: HubFacet, value: string): HubView {
+	const list: readonly string[] = view[facet];
+	const next = list.includes(value)
+		? list.filter((v) => v !== value)
+		: [...list, value];
+	return { ...view, [facet]: next };
+}
+
+/** One group of chips: a facet with every value and its count. */
+function FacetGroup({
+	facet,
+	facets,
+	view,
+	onChange,
+}: {
+	facet: HubFacet;
+	facets: HubFacets;
+	view: HubView;
+	onChange: (next: HubView) => void;
+}) {
+	const values = chipValues(facets, facet, view);
+	// A group with one value and nothing picked filters nothing.
+	if (values.length < 2 && view[facet].length === 0) {
+		return null;
+	}
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: a fieldset will not lay its chips out as a wrapping row
+		<div aria-label={FACET_WORDS[facet]} className="space-y-2" role="group">
+			<p className="font-medium text-muted-foreground text-xs">
+				{FACET_WORDS[facet]}
+			</p>
+			<div className="flex flex-wrap gap-1.5">
+				{values.map((f) => (
+					<Chip
+						count={f.count}
+						key={f.value}
+						onPress={() => onChange(toggled(view, facet, f.value))}
+						pressed={(view[facet] as readonly string[]).includes(f.value)}
+					>
+						{facet === "kind" ? (
+							<span
+								aria-hidden="true"
+								className="size-2.5 rounded-[3px] bg-(--kind)"
+								style={kindVars(f.value as ContractKind)}
+							/>
+						) : null}
+						{facetLabel(facet, f.value)}
+					</Chip>
+				))}
+			</div>
+		</div>
+	);
+}
+
+/** The text search: the page asks the API once typing stops. */
+function SearchBox({
+	q,
+	onSearch,
+}: {
+	q: string;
+	onSearch: (q: string) => void;
+}) {
+	const [text, setText] = useState(q);
+	// Only typing searches; a search changed from outside only fills the box.
+	const typed = useRef(false);
+	const settled = useDebouncedValue(text, 300);
+	useEffect(() => {
+		typed.current = false;
+		setText(q);
+	}, [q]);
+	useEffect(() => {
+		if (typed.current && settled.trim() !== q.trim()) {
+			typed.current = false;
+			onSearch(settled);
+		}
+	}, [settled, q, onSearch]);
+	return (
+		<div className="relative min-w-0 flex-1 sm:max-w-sm">
+			<SearchIcon
+				aria-hidden="true"
+				className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+			/>
+			<Input
+				aria-label="Search contracts"
+				className="h-9 rounded-full pr-8 pl-8"
+				maxLength={100}
+				onChange={(e) => {
+					typed.current = true;
+					setText(e.target.value);
+				}}
+				onKeyDown={(e) => {
+					if (e.key === "Enter") {
+						typed.current = false;
+						onSearch(text);
+					}
+				}}
+				placeholder="Search by name, task, map or mode"
+				type="search"
+				value={text}
+			/>
+			{text ? (
+				<button
+					aria-label="Clear the search"
+					className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+					onClick={() => {
+						typed.current = false;
+						setText("");
+						onSearch("");
+					}}
+					type="button"
+				>
+					<XIcon aria-hidden="true" className="size-3.5" />
+				</button>
+			) : null}
+		</div>
+	);
+}
+
+/** The picked filters outside the page rows, each with a cross to drop it. */
+function PickedChips({
+	view,
+	onChange,
+}: {
+	view: HubView;
+	onChange: (next: HubView) => void;
+}) {
+	const picked = PANEL.flatMap((facet) =>
+		(view[facet] as readonly string[]).map((value) => ({ facet, value }))
+	);
+	if (picked.length === 0) {
+		return null;
+	}
+	return (
+		<ul aria-label="Filters on" className="flex flex-wrap gap-1.5">
+			{picked.map(({ facet, value }) => (
+				<li key={`${facet}:${value}`}>
+					<button
+						aria-label={`Remove ${FACET_WORDS[facet]}: ${facetLabel(facet, value)}`}
+						className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-xs outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
+						onClick={() => onChange(toggled(view, facet, value))}
+						type="button"
+					>
+						<span className="text-muted-foreground">{FACET_WORDS[facet]}:</span>
+						<span className="font-medium">{facetLabel(facet, value)}</span>
+						<XIcon aria-hidden="true" className="size-3" />
+					</button>
+				</li>
+			))}
+		</ul>
+	);
+}
+
 /**
- * Two rows of chips: which kind, and which state. Each kind chip carries
- * the colour its cards wear. On a phone the kind row is one line that
- * scrolls sideways and stays at the top while the board scrolls.
+ * The hub filters: a search, the sort, the type and status chips (each with
+ * how many contracts it would show), and a Filters button for the rest
+ * (tracking, class, mode, map, reward, difficulty, tier, time limit). The
+ * rest opens under the bar on a computer or tablet and as a bottom sheet on
+ * a phone. On a phone the type row scrolls sideways and stays at the top.
  */
 export function HubFilters({
 	hub,
-	nowMs,
-	filter,
+	view,
+	facets,
+	shown,
 	onChange,
 }: {
 	hub: ContractsHub;
-	nowMs: number;
-	filter: HubFilter;
-	onChange: (next: HubFilter) => void;
+	view: HubView;
+	facets: HubFacets;
+	/** How many contracts the view shows now. */
+	shown: number;
+	onChange: (next: HubView) => void;
 }) {
-	const counts = kindCounts(hub.contracts, filter.show, nowMs);
-	const ready = readyIds(hub.contracts, nowMs).length;
-	const kind = (id: KindFilter) => onChange({ ...filter, kind: id });
+	const phone = useIsMobile();
+	const [open, setOpen] = useState(false);
+	const panelOn = PANEL.reduce((n, facet) => n + view[facet].length, 0);
+	const anyOn = activeFilterCount(view) > 0;
+	const clear = () => onChange({ ...DEFAULT_VIEW, sort: view.sort });
+	const kinds = chipValues(facets, "kind", view);
+	const statuses = facets.status ?? [];
+	const allKinds = kinds.reduce((n, f) => n + f.count, 0);
+
 	return (
-		<div className="contents md:flex md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-2">
+		<div className="flex flex-col gap-3">
+			<div className="flex flex-wrap items-center gap-2">
+				<SearchBox
+					onSearch={(q) => onChange({ ...view, q: q.trim() })}
+					q={view.q}
+				/>
+				<div className="flex items-center gap-2">
+					<OptionSelect<HubSort>
+						aria-label="Sort"
+						className="h-9 w-44 rounded-full"
+						onValueChange={(sort) => onChange({ ...view, sort })}
+						options={SORT_OPTIONS}
+						value={view.sort}
+					/>
+					<Button
+						aria-expanded={open}
+						aria-haspopup={phone ? "dialog" : undefined}
+						className="h-9 rounded-full px-3"
+						onClick={() => setOpen((on) => !on)}
+						variant="outline"
+					>
+						<SlidersHorizontalIcon aria-hidden="true" />
+						Filters
+						{panelOn > 0 ? (
+							<span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-primary-foreground text-xs tabular-nums">
+								{panelOn}
+							</span>
+						) : null}
+					</Button>
+				</div>
+			</div>
+
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not shrink below its content, the chip row has to scroll */}
 			<div
-				aria-label="Kind"
+				aria-label="Type"
 				className="sticky top-0 z-10 -mx-4 -my-2 flex gap-1.5 overflow-x-auto bg-background px-4 py-2 md:static md:m-0 md:flex-wrap md:overflow-visible md:bg-transparent md:p-0"
 				role="group"
 			>
 				<Chip
-					count={counts.all}
-					onPress={() => kind("all")}
-					pressed={filter.kind === "all"}
+					count={allKinds}
+					onPress={() => onChange({ ...view, kind: [] })}
+					pressed={view.kind.length === 0}
 				>
 					All
 				</Chip>
-				{KINDS.map((id) => (
+				{kinds.map((f) => (
 					<Chip
-						count={counts[id]}
-						key={id}
-						onPress={() => kind(id)}
-						pressed={filter.kind === id}
+						count={f.count}
+						key={f.value}
+						onPress={() => onChange(toggled(view, "kind", f.value))}
+						pressed={(view.kind as readonly string[]).includes(f.value)}
 					>
 						<span
 							aria-hidden="true"
 							className="size-2.5 rounded-[3px] bg-(--kind)"
-							style={kindVars(id)}
+							style={kindVars(f.value as ContractKind)}
 						/>
-						{KIND[id].plural}
+						{facetLabel("kind", f.value)}
 					</Chip>
 				))}
 			</div>
+
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				{/* biome-ignore lint/a11y/useSemanticElements: same as the kind row */}
-				<div aria-label="State" className="flex flex-wrap gap-1.5" role="group">
-					{SHOWS.map((show) => (
+				{/* biome-ignore lint/a11y/useSemanticElements: same as the type row */}
+				<div aria-label="Status" className="flex flex-wrap gap-1.5" role="group">
+					{statuses.map((f) => (
 						<Chip
-							count={show.id === "ready" ? ready : undefined}
-							key={show.id}
-							onPress={() => onChange({ ...filter, show: show.id })}
-							pressed={filter.show === show.id}
+							count={f.count}
+							key={f.value}
+							onPress={() => onChange(toggled(view, "status", f.value))}
+							pressed={(view.status as readonly string[]).includes(f.value)}
 						>
-							{show.label}
+							{STATUS_WORDS[f.value as HubStatus] ?? f.value}
 						</Chip>
 					))}
 				</div>
@@ -131,6 +375,72 @@ export function HubFilters({
 					</p>
 				) : null}
 			</div>
+
+			{open && !phone ? (
+				<div className="grid gap-4 rounded-2xl bg-tint/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
+					{PANEL.map((facet) => (
+						<FacetGroup
+							facet={facet}
+							facets={facets}
+							key={facet}
+							onChange={onChange}
+							view={view}
+						/>
+					))}
+				</div>
+			) : null}
+
+			{anyOn ? (
+				<div className="flex flex-wrap items-center gap-2">
+					<PickedChips onChange={onChange} view={view} />
+					<Button onClick={clear} size="sm" variant="ghost">
+						Clear filters
+					</Button>
+				</div>
+			) : null}
+
+			{phone ? (
+				<BottomSheet
+					aside={
+						panelOn > 0 ? (
+							<span className="text-muted-foreground text-sm tabular-nums">
+								{panelOn}
+							</span>
+						) : null
+					}
+					onOpenChange={setOpen}
+					open={open}
+					title="Filters"
+				>
+					<SheetBody className="space-y-5 px-4 pt-3 pb-4">
+						{SHEET.map((facet) => (
+							<FacetGroup
+								facet={facet}
+								facets={facets}
+								key={facet}
+								onChange={onChange}
+								view={view}
+							/>
+						))}
+					</SheetBody>
+					<SheetFooter className="flex gap-2 pb-3">
+						<Button
+							className="h-11 flex-1 rounded-full"
+							disabled={!anyOn}
+							onClick={clear}
+							variant="outline"
+						>
+							Clear
+						</Button>
+						<Button
+							className="h-11 flex-[2] rounded-full"
+							onClick={() => setOpen(false)}
+						>
+							{shown === 1 ? "Show 1 contract" : `Show ${shown} contracts`}
+						</Button>
+					</SheetFooter>
+				</BottomSheet>
+			) : null}
 		</div>
 	);
 }

@@ -1,5 +1,11 @@
 "use client";
 
+import { applyHubView } from "@hype/contracts/contracts-hub-filter";
+import {
+	DEFAULT_VIEW,
+	isDefaultView,
+	viewToQuery,
+} from "@hype/contracts/contracts-hub-view";
 import { Button } from "@hype/ui/components/button";
 import type { ReactNode } from "react";
 import { PageContainer } from "@/components/site/page-header";
@@ -13,7 +19,6 @@ import { HubFilters } from "./hub-filters";
 import {
 	displayState,
 	fractionDone,
-	matchesFilter,
 	ms,
 	openCount,
 	sortContracts,
@@ -27,15 +32,52 @@ import {
 	ZoneHeading,
 } from "./hub-states";
 import { HubSummary } from "./hub-summary";
+import { viewOf } from "./hub-url";
 import { heldContract } from "./take-words";
-import type { ContractsHub, HubActions, HubContract, HubFilter } from "./types";
+import type {
+	ContractsHub,
+	HubActions,
+	HubContract,
+	HubView,
+	HubViewResult,
+} from "./types";
 
 interface BoardProps {
 	actions: HubActions;
-	filter: HubFilter;
 	hub: ContractsHub;
 	nowMs: number;
-	onFilterChange: (next: HubFilter) => void;
+	onViewChange: (next: HubView) => void;
+	view: HubView;
+}
+
+/**
+ * The filtered, sorted list and chip counts for a view. The server's answer
+ * is used while it is for this view and knows every card; after a pick it
+ * is worked out here until the fresh answer lands, so chips never wait.
+ */
+export function viewResult(
+	hub: ContractsHub,
+	view: HubView,
+	nowMs: number
+): Omit<HubViewResult, "filter"> {
+	const known = new Set(hub.contracts.map((c) => c.id));
+	if (
+		hub.view &&
+		viewToQuery(hub.view.filter) === viewToQuery(view) &&
+		hub.view.total === hub.contracts.length &&
+		hub.view.ids.every((id) => known.has(id))
+	) {
+		return hub.view;
+	}
+	return applyHubView(hub.contracts, view, nowMs);
+}
+
+function inOrder(hub: ContractsHub, ids: readonly string[]): HubContract[] {
+	const byId = new Map(hub.contracts.map((c) => [c.id, c]));
+	return ids.flatMap((id) => {
+		const c = byId.get(id);
+		return c ? [c] : [];
+	});
 }
 
 function Cards({
@@ -79,7 +121,7 @@ function TwoZones({
 	hub,
 	nowMs,
 	actions,
-	onFilterChange,
+	onViewChange,
 	visible,
 }: BoardProps & {
 	visible: HubContract[];
@@ -162,9 +204,7 @@ function TwoZones({
 						/>
 						{morePacks > 0 ? (
 							<Button
-								onClick={() =>
-									onFilterChange({ kind: "challenge", show: "open" })
-								}
+								onClick={() => onViewChange(viewOf({ kind: ["challenge"] }))}
 								variant="outline"
 							>
 								{packs.length > 0
@@ -179,28 +219,27 @@ function TwoZones({
 	);
 }
 
-function Board(props: BoardProps) {
-	const { hub, nowMs, filter, actions, onFilterChange } = props;
-	const visible = sortContracts(
-		hub.contracts.filter((c) => matchesFilter(c, filter, nowMs)),
-		nowMs
-	);
+function Board(props: BoardProps & { visible: HubContract[] }) {
+	const { hub, nowMs, view, actions, onViewChange, visible } = props;
 	if (hub.contracts.length === 0) {
 		return <HubEmpty hub={hub} nowMs={nowMs} />;
 	}
-	if (filter.kind === "all" && filter.show === "open") {
-		return <TwoZones {...props} visible={visible} />;
+	if (isDefaultView(view)) {
+		return <TwoZones {...props} />;
 	}
-	const questSlots =
-		filter.kind === "quest" && filter.show === "open"
-			? hub.quests.max - openCount(hub.contracts, "quest", nowMs)
-			: 0;
+	const onlyQuests =
+		view.kind.length === 1 &&
+		view.kind[0] === "quest" &&
+		isDefaultView({ ...view, kind: [] });
+	const questSlots = onlyQuests
+		? Math.max(0, hub.quests.max - openCount(hub.contracts, "quest", nowMs))
+		: 0;
 	if (visible.length === 0 && questSlots === 0) {
 		return (
 			<FilterEmpty
-				filter={filter}
 				hub={hub}
-				onReset={() => onFilterChange({ kind: "all", show: "open" })}
+				onReset={() => onViewChange({ ...DEFAULT_VIEW, sort: view.sort })}
+				view={view}
 			/>
 		);
 	}
@@ -225,21 +264,21 @@ function Board(props: BoardProps) {
 /**
  * The contracts hub: jobs, side contracts, class contracts and quests on
  * one page. It only draws what it is given; a container fetches the hub,
- * keeps the filter (in the URL) and wires the actions.
+ * keeps the view (in the URL and per user) and wires the actions.
  */
 export function ContractsHubView({
 	banner,
 	hub,
-	filter,
-	onFilterChange,
+	view,
+	onViewChange,
 	actions,
 	loading = false,
 }: {
 	/** A strip under the header (the legend hunt while it is on). */
 	banner?: ReactNode;
 	hub: ContractsHub;
-	filter: HubFilter;
-	onFilterChange: (next: HubFilter) => void;
+	view: HubView;
+	onViewChange: (next: HubView) => void;
 	actions: HubActions;
 	loading?: boolean;
 }) {
@@ -248,23 +287,27 @@ export function ContractsHubView({
 	if (loading) {
 		body = <HubSkeleton />;
 	} else if (hub.viewer) {
+		const result = viewResult(hub, view, nowMs);
+		const visible = inOrder(hub, result.ids);
 		body = (
 			<div className="flex flex-col gap-5">
 				<HubSummary actions={actions} hub={hub} nowMs={nowMs} />
 				{hub.contracts.length > 0 ? (
 					<HubFilters
-						filter={filter}
+						facets={result.facets}
 						hub={hub}
-						nowMs={nowMs}
-						onChange={onFilterChange}
+						onChange={onViewChange}
+						shown={visible.length}
+						view={view}
 					/>
 				) : null}
 				<Board
 					actions={actions}
-					filter={filter}
 					hub={hub}
 					nowMs={nowMs}
-					onFilterChange={onFilterChange}
+					onViewChange={onViewChange}
+					view={view}
+					visible={visible}
 				/>
 			</div>
 		);

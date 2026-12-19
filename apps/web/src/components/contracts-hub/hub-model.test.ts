@@ -1,13 +1,16 @@
 import { describe, expect, test } from "bun:test";
 
 import { DAY, HOUR, MINUTE } from "@hype/contracts/contract-time";
+import { applyHubView } from "@hype/contracts/contracts-hub-filter";
+import {
+	DEFAULT_VIEW,
+	type HubStatus,
+} from "@hype/contracts/contracts-hub-view";
 import {
 	displayState,
 	endingSoonest,
 	endsAtMs,
 	fractionDone,
-	kindCounts,
-	matchesFilter,
 	openCount,
 	readyIds,
 	sortContracts,
@@ -79,15 +82,26 @@ describe("endsAtMs", () => {
 });
 
 describe("filters and order", () => {
+	const OPTS = { gemCents: 30 };
+	const view = (status: HubStatus[]) =>
+		applyHubView(hub.contracts, { ...DEFAULT_VIEW, status }, NOW, OPTS);
+	const pick = (status: HubStatus[]) => {
+		const ids = new Set(view(status).ids);
+		return hub.contracts.filter((c) => ids.has(c.id));
+	};
+
 	test("open, ready and done split the list", () => {
-		const count = (show: "open" | "ready" | "done") =>
-			hub.contracts.filter((c) => matchesFilter(c, { kind: "all", show }, NOW))
-				.length;
-		expect(count("open")).toBe(12);
-		expect(count("ready")).toBe(1);
-		expect(count("done")).toBe(4);
-		expect(kindCounts(hub.contracts, "open", NOW)).toEqual({
-			all: 12,
+		expect(view([...DEFAULT_VIEW.status]).total).toBe(hub.contracts.length);
+		expect(view([...DEFAULT_VIEW.status]).ids).toHaveLength(12);
+		expect(view(["ready"]).ids).toEqual(["job-medic"]);
+		expect(view(["claimed", "ended"]).ids).toHaveLength(4);
+		const kinds = Object.fromEntries(
+			(view([...DEFAULT_VIEW.status]).facets.kind ?? []).map((f) => [
+				f.value,
+				f.count,
+			])
+		);
+		expect(kinds).toEqual({
 			challenge: 1,
 			class: 2,
 			job: 4,
@@ -97,10 +111,8 @@ describe("filters and order", () => {
 	});
 
 	test("pinned, ready, late, then the clock that ends first", () => {
-		const open = hub.contracts.filter(
-			(c) =>
-				c.kind !== "quest" &&
-				matchesFilter(c, { kind: "all", show: "open" }, NOW)
+		const open = pick([...DEFAULT_VIEW.status]).filter(
+			(c) => c.kind !== "quest"
 		);
 		expect(sortContracts(open, NOW).map((c) => c.id)).toEqual([
 			"job-cart",
@@ -115,10 +127,7 @@ describe("filters and order", () => {
 	});
 
 	test("finished ones come newest first", () => {
-		const done = hub.contracts.filter((c) =>
-			matchesFilter(c, { kind: "all", show: "done" }, NOW)
-		);
-		expect(sortContracts(done, NOW).map((c) => c.id)).toEqual([
+		expect(view(["claimed", "ended"]).ids).toEqual([
 			"done-stand",
 			"done-flags",
 			"done-supply",

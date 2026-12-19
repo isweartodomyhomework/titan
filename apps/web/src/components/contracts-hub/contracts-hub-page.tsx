@@ -10,7 +10,7 @@ import type {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api, errorMessage } from "@/lib/api-client";
@@ -20,12 +20,14 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { ContractsHubView } from "./contracts-hub-view";
-import { filterHref } from "./hub-url";
+import { hasViewParams, viewHref, viewToQuery } from "./hub-url";
 import { rewardsLine } from "./hub-words";
-import type { HubActions, HubFilter } from "./types";
+import type { HubActions, HubView } from "./types";
 
 const HUB = "/api/progression/hub";
 const QUERY_KEY = CONTRACTS_HUB_KEY;
+/** How long the view rests before it is saved for the player. */
+const SAVE_DELAY_MS = 800;
 
 /** Where a card's pin goes: a quest's held quest, else the contract run. */
 function pinPath(hub: ContractsHub, id: string): string {
@@ -39,30 +41,71 @@ function pinPath(hub: ContractsHub, id: string): string {
  * The contracts hub on live data: the first answer comes with the page, then
  * the hub refetches every minute and on focus (progress arrives from the game
  * servers). Every action answers with the hub after the change, so the page
- * shows what the server decided, never a guess.
+ * shows what the server decided, never a guess. The filters and sort run on
+ * the API, stay in the URL and are saved per player (a bare `/contracts`
+ * opens the last view).
  */
 export function ContractsHubPage({
 	banner,
 	initial,
-	initialFilter,
+	initialView,
 }: {
 	/** A strip under the header (the legend hunt while it is on). */
 	banner?: ReactNode;
 	initial: ContractsHub;
-	initialFilter: HubFilter;
+	/** The view the page opened with (from the URL, else the saved one). */
+	initialView: HubView;
 }) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
-	const [filter, setFilter] = useState(initialFilter);
+	const [view, setView] = useState(initialView);
+	const viewRef = useRef(initialView);
+	const savedRef = useRef(viewToQuery(initialView));
 	const [pending, setPending] = useState<string[]>([]);
-	const { data: hub } = useQuery({
+	const { data: hub, refetch } = useQuery({
 		initialData: initial,
-		queryFn: () => api.get<ContractsHub>(HUB),
+		queryFn: () => {
+			const qs = viewToQuery(viewRef.current);
+			return api.get<ContractsHub>(qs ? `${HUB}?${qs}` : HUB);
+		},
 		queryKey: QUERY_KEY,
 		refetchInterval: livePoll(60_000),
 		refetchOnWindowFocus: true,
 	});
+	const signedIn = Boolean(hub.viewer);
+
+	// A bare /contracts opened the saved view: show it in the address bar.
+	useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		if (!hasViewParams(params) && viewToQuery(initialView) !== "") {
+			router.replace(viewHref(initialView) as Route, { scroll: false });
+		}
+	}, [initialView, router]);
+
+	// Remember the view for the player once it rests. A shared link opened
+	// as is does not overwrite it; only a change made here does.
+	useEffect(() => {
+		const qs = viewToQuery(view);
+		if (!signedIn || qs === savedRef.current) {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			savedRef.current = qs;
+			api.put(`${HUB}/view`, view).catch(() => {
+				// Saving is a nicety; the URL still holds the view.
+				savedRef.current = "";
+			});
+		}, SAVE_DELAY_MS);
+		return () => window.clearTimeout(timer);
+	}, [view, signedIn]);
+
+	function changeView(next: HubView) {
+		viewRef.current = next;
+		setView(next);
+		router.replace(viewHref(next) as Route, { scroll: false });
+		refetch().catch(() => undefined);
+	}
 
 	/** Run one request per id; each answer replaces the hub. */
 	async function act<T extends { hub: ContractsHub }>(
@@ -181,12 +224,9 @@ export function ContractsHubPage({
 		<ContractsHubView
 			actions={actions}
 			banner={banner}
-			filter={filter}
 			hub={hub}
-			onFilterChange={(next) => {
-				setFilter(next);
-				router.replace(filterHref(next) as Route, { scroll: false });
-			}}
+			onViewChange={changeView}
+			view={view}
 		/>
 	);
 }

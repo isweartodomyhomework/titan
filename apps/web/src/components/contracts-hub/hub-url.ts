@@ -1,48 +1,29 @@
-// The hub's filter lives in the URL (`/contracts?kind=job&show=ready`), so a
-// filtered view can be shared and survives a reload. Unknown values fall
-// back to the default view.
-import type { HubFilter, KindFilter, ShowFilter } from "./types";
+// The hub's filters and sort live in the URL (`/contracts?kind=job&sort=reward`,
+// format in `@hype/contracts/contracts-hub-view`), so a filtered view can be
+// shared and survives a reload. Unknown values drop out; old `?show=` links
+// still open the view they meant.
+import {
+	DEFAULT_VIEW,
+	type HubView,
+	viewToQuery,
+} from "@hype/contracts/contracts-hub-view";
 
-const KINDS: readonly KindFilter[] = [
-	"all",
-	"job",
-	"side",
-	"class",
-	"quest",
-	"challenge",
-];
-const SHOWS: readonly ShowFilter[] = ["open", "ready", "done"];
+export {
+	DEFAULT_VIEW,
+	hasViewParams,
+	isDefaultView,
+	viewFromQuery,
+	viewToQuery,
+} from "@hype/contracts/contracts-hub-view";
 
-export const DEFAULT_FILTER: HubFilter = { kind: "all", show: "open" };
-
-const pick = <T extends string>(
-	value: string | string[] | null | undefined,
-	allowed: readonly T[],
-	fallback: T
-): T => {
-	const one = Array.isArray(value) ? value[0] : value;
-	return allowed.find((a) => a === one) ?? fallback;
-};
-
-export function filterFromParams(params: {
-	kind?: string | string[] | null;
-	show?: string | string[] | null;
-}): HubFilter {
-	return {
-		kind: pick(params.kind, KINDS, DEFAULT_FILTER.kind),
-		show: pick(params.show, SHOWS, DEFAULT_FILTER.show),
-	};
-}
-
-/** The page URL of a filter; the default view is the bare `/contracts`. */
-export function filterHref(filter: HubFilter): string {
-	const query = new URLSearchParams();
-	if (filter.kind !== DEFAULT_FILTER.kind) {
-		query.set("kind", filter.kind);
-	}
-	if (filter.show !== DEFAULT_FILTER.show) {
-		query.set("show", filter.show);
-	}
-	const qs = query.toString();
+/** The page URL of a view; the default view is the bare `/contracts`. */
+export function viewHref(view: HubView): string {
+	const qs = viewToQuery(view);
 	return qs ? `/contracts?${qs}` : "/contracts";
 }
+
+/** The view with only these fields changed from the default. */
+export const viewOf = (over: Partial<HubView>): HubView => ({
+	...DEFAULT_VIEW,
+	...over,
+});

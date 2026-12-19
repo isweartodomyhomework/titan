@@ -9,7 +9,8 @@ import { ContractsHubView } from "./contracts-hub-view";
 import { rewardsLine } from "./hub-words";
 import { claim, drop, pin, play, report, take } from "./sample-actions";
 import { type SampleState, sampleHub } from "./sample-hub";
-import type { ContractsHub, HubActions, HubFilter } from "./types";
+import { DEFAULT_VIEW } from "./hub-url";
+import type { ContractsHub, HubActions, HubView } from "./types";
 
 const STATES: { id: SampleState; label: string }[] = [
 	{ id: "busy", label: "Busy" },
@@ -36,10 +37,7 @@ export function ContractsHubPreview({
 	// set, plus the time since.
 	const [base, setBase] = useState(now);
 	const [hub, setHub] = useState<ContractsHub>(() => sampleHub(now, state));
-	const [filter, setFilter] = useState<HubFilter>({
-		kind: "all",
-		show: "open",
-	});
+	const [view, setView] = useState<HubView>(DEFAULT_VIEW);
 	const [pending, setPending] = useState<string[]>([]);
 	const baseAt = useRef(0);
 	useEffect(() => {
@@ -132,10 +130,10 @@ export function ContractsHubPreview({
 			</div>
 			<ContractsHubView
 				actions={actions}
-				filter={filter}
 				hub={{ ...hub, now: new Date(base).toISOString() }}
 				loading={state === "loading"}
-				onFilterChange={setFilter}
+				onViewChange={setView}
+				view={view}
 			/>
 		</>
 	);
