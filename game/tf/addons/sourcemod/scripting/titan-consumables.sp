@@ -22,6 +22,10 @@
 // and batch 2: deflator (Deflator, tiny heads via player.sp's frame loop),
 // dud (Dud Nuke, the Nuke warning with confetti instead of damage) and weather
 // (Weather Machine, snow through titan-seasonal's optional natives).
+// Batch 3 (#935): medal (Medal Shower, floor XP badges through titan-supply),
+// pinata (Piñata, supply chest loot through titan-supply), megaphone (Chat
+// Megaphone, the next chat line on everyone's screen) and potato (Hot Potato,
+// confetti only); titan-supply's natives are optional (<titan/supply>).
 // The Golden Key is server-side: the next chest rolls twice. Party Pack and
 // Contract Booster are API-only too: the plugin only calls them out on success
 // and shows the server's refusal otherwise (results.sp).
@@ -38,6 +42,7 @@
 #include <titan/version>
 #include <titan/common/stocks>
 #include <titan/events/store>
+#include <titan/item-effects>
 
 #undef REQUIRE_PLUGIN
 #include <titan/law>
@@ -45,6 +50,8 @@
 #include <titan/chat>
 #include <titan/effects>
 #include <titan/seasonal>
+#include <titan/supply>
+#include <basecomm>
 #include <tf2attributes>
 
 #include "titan-consumables/globals.sp"
@@ -64,6 +71,10 @@
 #include "titan-consumables/deflator.sp"
 #include "titan-consumables/dud.sp"
 #include "titan-consumables/weather.sp"
+#include "titan-consumables/medal.sp"
+#include "titan-consumables/pinata.sp"
+#include "titan-consumables/megaphone.sp"
+#include "titan-consumables/potato.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"
@@ -89,6 +100,8 @@ public void OnPluginStart()
 	World_Init();
 	Takeover_Init();
 	Ballot_Init();
+	Megaphone_Init();
+	Potato_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");

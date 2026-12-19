@@ -19,6 +19,10 @@ ConVar g_cvSlotPath;
 ConVar g_cvSsfssCommand;
 ConVar g_cvNukeCooldown;
 ConVar g_cvDeflatorCooldown;
+ConVar g_cvMedalShowerCooldown;
+ConVar g_cvPinataCooldown;
+ConVar g_cvMegaphoneCooldown;
+ConVar g_cvHotPotatoCooldown;
 
 int g_iBeamSprite;
 int g_iHaloSprite;
@@ -34,6 +38,14 @@ void Globals_Init()
 		"Seconds after a nuke before anyone on this server can launch another (0 = no cooldown).", _, true, 0.0);
 	g_cvDeflatorCooldown = CreateConVar("titan_consumables_deflator_cooldown", "600",
 		"Seconds after a Deflator starts before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvMedalShowerCooldown = CreateConVar("titan_consumables_medalshower_cooldown", "300",
+		"Seconds after a Medal Shower before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvPinataCooldown = CreateConVar("titan_consumables_pinata_cooldown", "300",
+		"Seconds after a Piñata is hung before anyone on this server can hang another (0 = no cooldown).", _, true, 0.0);
+	g_cvMegaphoneCooldown = CreateConVar("titan_consumables_megaphone_cooldown", "60",
+		"Seconds after a Chat Megaphone message is shown before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvHotPotatoCooldown = CreateConVar("titan_consumables_hotpotato_cooldown", "300",
+		"Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
 	LoadTranslations("common.phrases");
 }
@@ -49,6 +61,10 @@ void Globals_OnMapStart()
 	Horsemann_Precache();
 	Party_Precache();
 	Dud_Precache();
+	Medal_Precache();
+	Pinata_Precache();
+	Megaphone_Precache();
+	Potato_Precache();
 }
 
 bool Cons_IsHuman(int client)
@@ -197,6 +213,25 @@ public Action Timer_KillEntity(Handle timer, int ref)
 		RemoveEntity(entity);
 	}
 	return Plugin_Stop;
+}
+
+/** Seconds left of a server cooldown that started at GetTime() `at` (0 = never) and lasts `cv`. */
+int Cons_CooldownLeft(int at, ConVar cv)
+{
+	if (at == 0)
+	{
+		return 0;
+	}
+	int left = at + cv.IntValue - GetTime();
+	return left > 0 ? left : 0;
+}
+
+/** The refusal of a server cooldown: "A <item> was used recently…". */
+void Cons_PrintCooldown(int client, const char[] item, int left)
+{
+	int minutes = (left + 59) / 60;
+	Titan_PrintPlain(client, "\x07FF4040A %s was used recently. The next one is ready in %d minute%s. The item was not consumed.",
+		item, minutes, minutes == 1 ? "" : "s");
 }
 
 /** Legacy ShowParticle(pos, name, lifetime). */

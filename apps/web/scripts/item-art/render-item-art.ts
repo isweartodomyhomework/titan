@@ -1,7 +1,8 @@
 // Renders the code-built shop item pictures (titan#1048 Map Ballot, #1049
 // Horsemann Egg, #1050 Golden Key, #1051 Party Popper, #1062 Deflator, #1063
-// Dud Nuke, #1064 Weather Machine, #1065 Party Pack, #1066 Contract Booster)
-// into public/art/items/<name>.webp:
+// Dud Nuke, #1064 Weather Machine, #1065 Party Pack, #1066 Contract Booster,
+// #935 Medal Shower, Pinata, Chat Megaphone and Hot Potato) into
+// public/art/items/<name>.webp:
 //
 //   bun apps/web/scripts/item-art/render-item-art.ts [--out dir] [name ...]
 //

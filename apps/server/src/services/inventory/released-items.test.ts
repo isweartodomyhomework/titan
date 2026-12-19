@@ -9,6 +9,7 @@ import { shopCatalogFilter } from "../commerce/items";
 import { RELEASED_CARDS } from "./card-series";
 import { setupInventoryDatabase } from "./inventory.fixtures";
 import {
+	CHAT_MEGAPHONE_ID,
 	CONTRACT_BOOSTER_ID,
 	DEFLATOR_ID,
 	DUD_NUKE_ID,
@@ -18,16 +19,19 @@ import {
 	ensureReleasedItems,
 	GOLDEN_KEY_ID,
 	HORSEMANN_EGG_ID,
+	HOT_POTATO_ID,
 	MAP_BALLOT_ID,
+	MEDAL_SHOWER_ID,
 	PARTY_PACK_ID,
 	PARTY_POPPER_ID,
+	PINATA_ID,
 	RELEASED_ITEMS,
 	WEATHER_MACHINE_ID,
 } from "./released-items";
 
 setupInventoryDatabase();
 
-describe("released items (#928, #930)", () => {
+describe("released items (#928, #930, #935)", () => {
 	test("each item is a priced consumable with its own legacy id", () => {
 		const ids = RELEASED_ITEMS.map((i) => i.legacyId);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -53,6 +57,10 @@ describe("released items (#928, #930)", () => {
 			"Item_WeatherMachine",
 			"Item_PartyPack",
 			"Item_ContractBooster",
+			"Item_MedalShower",
+			"Item_Pinata",
+			"Item_ChatMegaphone",
+			"Item_HotPotato",
 		]);
 		expect(
 			RELEASED_ITEMS.slice(5).map((i) => [i.legacyId, i.quality, i.price])
@@ -62,13 +70,17 @@ describe("released items (#928, #930)", () => {
 			[WEATHER_MACHINE_ID, "Uncommon", 2999],
 			[PARTY_PACK_ID, "Epic", 7999],
 			[CONTRACT_BOOSTER_ID, "Rare", 3999],
+			[MEDAL_SHOWER_ID, "Rare", 3999],
+			[PINATA_ID, "Epic", 7999],
+			[CHAT_MEGAPHONE_ID, "Uncommon", 2999],
+			[HOT_POTATO_ID, "Rare", 3999],
 		]);
 		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
-			3995, 3996, 3997, 3998, 3999,
+			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003,
 		]);
 	});
 
-	test("the #930 batch is on sale once the game contract knows it", () => {
+	test("the #930 and #935 batches are on sale once the game contract knows them", () => {
 		expect(deliverableItems().map((i) => i.legacyId)).toEqual([
 			ENCORE_TICKET_ID,
 			MAP_BALLOT_ID,
@@ -80,6 +92,10 @@ describe("released items (#928, #930)", () => {
 			WEATHER_MACHINE_ID,
 			PARTY_PACK_ID,
 			CONTRACT_BOOSTER_ID,
+			MEDAL_SHOWER_ID,
+			PINATA_ID,
+			CHAT_MEGAPHONE_ID,
+			HOT_POTATO_ID,
 		]);
 	});
 
@@ -90,6 +106,19 @@ describe("released items (#928, #930)", () => {
 		for (const fn of ["Item_Deflator", "Item_DudNuke", "Item_WeatherMachine"]) {
 			expect(serverSide).not.toContain(fn);
 		}
+	});
+
+	test("the #935 items are in-game effects, never server-side consumables", () => {
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		for (const item of RELEASED_ITEMS.slice(10)) {
+			expect(serverSide).not.toContain(item.function);
+		}
+		expect(RELEASED_ITEMS.slice(10).map((i) => i.name)).toEqual([
+			"Medal Shower",
+			"Piñata",
+			"Chat Megaphone",
+			"Hot Potato",
+		]);
 	});
 
 	test("an item waits until the game contract knows its function", async () => {

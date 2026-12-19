@@ -177,6 +177,67 @@ export const CONTRACT_BOOSTER: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/** Consumables batch 3 (#935), legacy ids right after the Contract Booster. */
+export const MEDAL_SHOWER_ID = 4000;
+export const PINATA_ID = 4001;
+export const CHAT_MEGAPHONE_ID = 4002;
+export const HOT_POTATO_ID = 4003;
+
+/**
+ * Medal Shower (#935): ordinary floor XP badges, so every pickup is an
+ * `economy.loot` xpBadge under the normal hourly cap. Priced with the Deflator.
+ */
+export const MEDAL_SHOWER: ReleasedItemDef = {
+	description:
+		"Showers 10 XP badges on the ground around you. Anyone can grab them, you included. Each badge counts toward the normal hourly XP badge limit. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_MedalShower",
+	image: "art/items/medal-shower.webp",
+	legacyId: MEDAL_SHOWER_ID,
+	name: "Medal Shower",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
+/** Piñata (#935): loot for everyone nearby, priced with the Party Pack. */
+export const PINATA: ReleasedItemDef = {
+	description:
+		"Puts up a piñata. When anyone breaks it, it spills the loot of a supply chest (gems, gold and XP badges) for everyone nearby. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_Pinata",
+	image: "art/items/pinata.webp",
+	legacyId: PINATA_ID,
+	name: "Piñata",
+	price: 7999,
+	quality: "Epic",
+	type: "Consumable",
+};
+
+/** Chat Megaphone (#935): one message, priced with the Party Popper. */
+export const CHAT_MEGAPHONE: ReleasedItemDef = {
+	description:
+		"Your next chat message shows up in the middle of everyone's screen. It goes through the normal chat filter first. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_ChatMegaphone",
+	image: "art/items/chat-megaphone.webp",
+	legacyId: CHAT_MEGAPHONE_ID,
+	name: "Chat Megaphone",
+	price: 2999,
+	quality: "Uncommon",
+	type: "Consumable",
+};
+
+/** Hot Potato (#935): looks and sounds only, priced with the Deflator. */
+export const HOT_POTATO: ReleasedItemDef = {
+	description:
+		"Puts a ticking potato on a random player. Hit someone to pass it on. Whoever holds it after 30 seconds goes off in a blast of confetti. Nobody takes damage. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_HotPotato",
+	image: "art/items/hot-potato.webp",
+	legacyId: HOT_POTATO_ID,
+	name: "Hot Potato",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	ENCORE_TICKET,
 	MAP_BALLOT,
@@ -188,6 +249,10 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	WEATHER_MACHINE,
 	PARTY_PACK,
 	CONTRACT_BOOSTER,
+	MEDAL_SHOWER,
+	PINATA,
+	CHAT_MEGAPHONE,
+	HOT_POTATO,
 ];
 
 /** Items whose function the game already handles. */

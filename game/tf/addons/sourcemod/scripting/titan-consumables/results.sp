@@ -7,13 +7,13 @@
 bool Results_IsKnownFunction(const char[] fn)
 {
 	static const char known[][] = {
-		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", "Item_ContractBooster",
-		"Item_Deflator", "Item_DrTrager", "Item_DudNuke",
+		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", "Item_ChatMegaphone",
+		"Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
-		"Item_GoldenKey", "Item_HorsemannEgg", "Item_InflatableHands", "Item_InflatableHead",
+		"Item_GoldenKey", "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_MagicCircle", "Item_MapBallot",
-		"Item_MerasmusEgg", "Item_MonoculusEgg", "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack", "Item_PartyPopper",
-		"Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
+		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
+		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
 		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
 		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine"
 	};
@@ -27,8 +27,8 @@ bool Results_IsKnownFunction(const char[] fn)
 	return false;
 }
 
-/** Run the in-game effect. False = not delivered (refund). */
-static bool Results_ApplyEffect(int client, const ConsumePending pending)
+/** Run the in-game effect of consume `eventId`. False = not delivered (refund). */
+static bool Results_ApplyEffect(int client, const ConsumePending pending, const char[] eventId)
 {
 	char fn[48];
 	strcopy(fn, sizeof(fn), pending.func);
@@ -117,6 +117,22 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending)
 	{
 		return Weather_Apply(client);
 	}
+	if (StrEqual(fn, "Item_MedalShower"))
+	{
+		return Medal_Apply(client);
+	}
+	if (StrEqual(fn, "Item_Pinata"))
+	{
+		return Pinata_Apply(client);
+	}
+	if (StrEqual(fn, "Item_ChatMegaphone"))
+	{
+		return Megaphone_Apply(client, eventId); // refunded later when no line comes
+	}
+	if (StrEqual(fn, "Item_HotPotato"))
+	{
+		return Potato_Apply(client);
+	}
 	return Bridge_Apply(client, fn);
 }
 
@@ -196,7 +212,7 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 	char session[80];
 	TitanAPI_GetSessionId(client, session, sizeof(session));
 	bool sameSession = pending.session[0] == '\0' || StrEqual(session, pending.session);
-	bool delivered = sameSession && Results_ApplyEffect(client, pending);
+	bool delivered = sameSession && Results_ApplyEffect(client, pending, eventId);
 	if (!delivered && !serverSide)
 	{
 		Results_Undelivered(client, eventId);
@@ -312,8 +328,8 @@ void Results_OnGift(int client, JSONObject data)
 		StrEqual(source, "Item_StackOfChests") ? "received from a stack of chests" : "received from an egg basket", color, display);
 }
 
-/** Ask the server to refund a consume whose effect could not be delivered. */
-static void Results_Undelivered(int client, const char[] consumeEventId)
+/** Ask the server to refund a consume whose effect could not be delivered (also the Chat Megaphone's wait). */
+void Results_Undelivered(int client, const char[] consumeEventId)
 {
 	JSONObject payload = new JSONObject();
 	payload.SetString("consumeEventId", consumeEventId);

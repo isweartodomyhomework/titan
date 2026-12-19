@@ -143,6 +143,12 @@ public void Hook_SupplyChestLanded(int parent)
 	EmitSoundToAll("player/fall_damage_dealt.wav", parent);
 	float loot[3];
 	Supply_LootPoint(parent, loot);
+	SupplyChest_Spill(loot);
+}
+
+/** The loot a landed chest spills (also the Piñata of titan-consumables, #935). */
+void SupplyChest_Spill(const float loot[3])
+{
 	Floor_SpawnGems(loot, GetRandomInt(5, 10), SOURCE_SUPPLYCHEST);
 	Floor_SpawnGold(loot, GetRandomInt(1, 5));
 	Floor_SpawnBadges(loot, GetRandomInt(1, 5), SOURCE_SUPPLYCHEST);
@@ -150,6 +156,33 @@ public void Hook_SupplyChestLanded(int parent)
 	{
 		Floor_SpawnCrumpkins(loot, GetRandomInt(3, 5));
 	}
+}
+
+/** TitanSupply_SpillChestLoot(pos): the Piñata of titan-consumables (#935). */
+public any Native_SpillChestLoot(Handle plugin, int numParams)
+{
+	if (!Titan_CanSpawnEntity() || !Util_IsRoundActive())
+	{
+		return false;
+	}
+	float pos[3];
+	GetNativeArray(1, pos, sizeof(pos));
+	SupplyChest_Spill(pos);
+	return true;
+}
+
+/** TitanSupply_DropXpBadges(pos, count): the Medal Shower of titan-consumables (#935). */
+public any Native_DropXpBadges(Handle plugin, int numParams)
+{
+	int count = GetNativeCell(2);
+	if (count < 1 || !Titan_CanSpawnEntity() || !Util_IsRoundActive())
+	{
+		return false;
+	}
+	float pos[3];
+	GetNativeArray(1, pos, sizeof(pos));
+	Floor_SpawnBadges(pos, count, SOURCE_DROP);
+	return true;
 }
 
 void SupplyChest_Collect(int client, int pickup)

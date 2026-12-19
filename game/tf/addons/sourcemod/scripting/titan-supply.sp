@@ -37,6 +37,7 @@
 #include <titan/common/number>
 #include <titan/common/chat>
 #include <titan/events/economy>
+#include <titan/supply>
 
 #undef REQUIRE_PLUGIN
 #include <titan/economy>
@@ -73,7 +74,9 @@ public Plugin myinfo =
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
-	RegPluginLibrary("titan-supply");
+	CreateNative("TitanSupply_DropXpBadges", Native_DropXpBadges); // Medal Shower of titan-consumables (#935)
+	CreateNative("TitanSupply_SpillChestLoot", Native_SpillChestLoot); // Piñata of titan-consumables (#935)
+	RegPluginLibrary(TITAN_SUPPLY_LIBRARY);
 	return APLRes_Success;
 }
 

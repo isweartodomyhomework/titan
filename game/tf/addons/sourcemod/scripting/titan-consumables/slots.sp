@@ -217,7 +217,7 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	return false;
 }
 
-/** The refusals of the #930 batch (each prints why; the item is not spent). */
+/** The refusals of the #930 and #935 batches (each prints why; the item is not spent). */
 static bool Slots_CheckBatch(int client, const char[] fn)
 {
 	if (StrEqual(fn, "Item_EncoreTicket"))
@@ -243,6 +243,22 @@ static bool Slots_CheckBatch(int client, const char[] fn)
 	if (StrEqual(fn, "Item_WeatherMachine"))
 	{
 		return Weather_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_MedalShower"))
+	{
+		return Medal_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_Pinata"))
+	{
+		return Pinata_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_ChatMegaphone"))
+	{
+		return Megaphone_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_HotPotato"))
+	{
+		return Potato_CheckUsable(client);
 	}
 	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
 	// Item_ContractBooster are refused by the server (Results_ShowFailure).
@@ -292,9 +308,10 @@ static bool Slots_ModeAllows(const char[] fn)
 	}
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
-		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster"))
+		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster") || StrEqual(fn, "Item_MedalShower")
+		|| StrEqual(fn, "Item_Pinata") || StrEqual(fn, "Item_ChatMegaphone") || StrEqual(fn, "Item_HotPotato"))
 	{
-		// shared-cheat rules (#930): not in MvM, Attack on Teufort or Dodgeball
+		// shared-cheat rules (#930, #935): not in MvM, Attack on Teufort or Dodgeball
 		return Gamemode_SharedCheatRules();
 	}
 	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
