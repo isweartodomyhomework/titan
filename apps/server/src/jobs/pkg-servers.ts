@@ -1,5 +1,6 @@
 // Work package: servers. Extra scheduled jobs owned by this package (append here).
 // (save_server_stat.php is implemented by the stats package: `save-server-stat`.)
+import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
 import { pollServers } from "../services/servers/live-state/poller";
 import { defineJob, type Job } from "./types";
@@ -35,4 +36,21 @@ const serverStatusPoll = defineJob({
 	timeoutMs: 30_000,
 });
 
-export const serversJobs: Job[] = [sendSeeds, serverStatusPoll];
+/**
+ * A server added without a country (an Alchemy server, a quick registry
+ * entry) gets it from its own address, so the staff lists show the real
+ * country with no manual edit (titantf/titan#951). Rows staff already set
+ * are never touched.
+ */
+const serverCountryFill = defineJob({
+	name: "server-country-fill",
+	run: () => fillMissingCountries(),
+	schedule: "17 * * * *",
+	timeoutMs: 3 * 60_000,
+});
+
+export const serversJobs: Job[] = [
+	sendSeeds,
+	serverStatusPoll,
+	serverCountryFill,
+];
