@@ -7,7 +7,10 @@ import {
 } from "@/components/forum/forum-list-page";
 
 export const metadata: Metadata = {
-	alternates: { types: { "application/rss+xml": "/api/forum/rss" } },
+	alternates: {
+		canonical: "./",
+		types: { "application/rss+xml": "/api/forum/rss" },
+	},
 	description: "Discussions, guides, suggestions and announcements.",
 	title: "Forum",
 };

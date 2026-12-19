@@ -34,12 +34,16 @@ const description =
 	"Titan: Team Fortress 2 servers, a player economy and the community around them.";
 
 export const metadata: Metadata = {
+	// "./" resolves to each page's own path on titan.tf, so every page names
+	// titan.tf as its canonical home (not hype.titan.tf or a query variant).
+	alternates: { canonical: "./" },
 	description,
 	metadataBase: new URL(ENV.NEXT_PUBLIC_APP_URL),
 	openGraph: {
 		description,
 		siteName: "titan.tf",
 		type: "website",
+		url: "./",
 	},
 	title: { default: "titan.tf", template: "%s · titan.tf" },
 	twitter: { card: "summary_large_image" },
