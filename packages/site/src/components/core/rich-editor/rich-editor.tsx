@@ -41,6 +41,7 @@ import {
 	usePlateEditor,
 } from "platejs/react";
 import {
+	type CSSProperties,
 	type KeyboardEvent,
 	useEffect,
 	useLayoutEffect,
@@ -63,6 +64,7 @@ import {
 	markdownToValue,
 	valueToMarkdown,
 } from "./markdown";
+import { emptyEchoes, isBlank, received, sent } from "./sync";
 import type { RichEditorHandle, RichEditorProps } from "./types";
 import { usePicturePaste } from "./use-picture-paste";
 
@@ -126,6 +128,19 @@ const plugins = [
 export const POST_TYPOGRAPHY = cn(
 	proseClassName("sm"),
 	"[&_.slate-p:has(>ul,>ol)]:my-[0.286em] [&_.slate-p]:my-[1.143em]"
+);
+
+/**
+ * The prompt of an empty box. The editor library draws its own as an element
+ * in the text and takes it out when a phone keyboard starts a word, which
+ * swaps the nodes under that word and makes the keyboard type it twice
+ * (#911). This one is only a style on the first line (`data-prompt`), so the
+ * text under the keyboard never changes.
+ */
+const PROMPT_CLASS = cn(
+	"data-prompt:[&>:first-child]:relative",
+	"data-prompt:[&>:first-child]:before:pointer-events-none data-prompt:[&>:first-child]:before:absolute data-prompt:[&>:first-child]:before:inset-x-0 data-prompt:[&>:first-child]:before:top-0 data-prompt:[&>:first-child]:before:select-none",
+	"data-prompt:[&>:first-child]:before:text-muted-foreground data-prompt:[&>:first-child]:before:content-(--rich-prompt)"
 );
 
 const HEADINGS = [KEYS.h1, KEYS.h2, KEYS.h3, KEYS.h4, KEYS.h5, KEYS.h6];
@@ -244,20 +259,34 @@ export function RichEditor({
 		plugins,
 		value: () => markdownToValue(value),
 	});
-	// The Markdown this editor last handed out: a `value` that differs came
+	// The Markdown this editor last handed out, and what it handed out that
+	// the page has not passed back yet: only a `value` it never wrote came
 	// from outside (the form was cleared after posting, a reply was started).
+	// A late echo must not reset the box under a phone keyboard (sync.ts).
 	const emitted = useRef(value);
+	const echoes = useRef(emptyEchoes());
+	const seen = useRef(value);
 	const latest = useRef(onChange);
 	latest.current = onChange;
+	// A phone keyboard is building a word: the text under it stays as it is.
+	const [composing, setComposing] = useState(false);
+	const [blank, setBlank] = useState(() => isBlank(editor.children));
 
 	useEffect(() => {
-		if (value !== emitted.current) {
+		// While a word is being built, a new `value` waits for its end.
+		if (composing || value === seen.current) {
+			return;
+		}
+		seen.current = value;
+		const echo = received(echoes.current, value);
+		echoes.current = echo.queue;
+		if (echo.outside && value !== emitted.current) {
 			emitted.current = value;
 			editor.tf.setValue(markdownToValue(value));
 			// Carry on typing after what was put in.
 			editor.tf.select(editor.api.end([]));
 		}
-	}, [editor, value]);
+	}, [editor, value, composing]);
 
 	const picturePaste = usePicturePaste(editor, onPictures);
 	const handle = useMemo(() => createHandle(editor), [editor]);
@@ -278,12 +307,15 @@ export function RichEditor({
 	}, [id, ariaLabel]);
 
 	const handleChange = ({ value: next }: { value: Value }) => {
+		setBlank(isBlank(next));
 		const markdown = valueToMarkdown(next);
 		if (markdown !== emitted.current) {
 			emitted.current = markdown;
+			echoes.current = sent(echoes.current, markdown);
 			latest.current(markdown);
 		}
 	};
+	const prompt = Boolean(placeholder) && blank && !composing;
 
 	// Shift+Enter is a new line in the same paragraph, as in every chat box.
 	// Ctrl+Enter leaves a code block or a quote for a plain line below it.
@@ -307,21 +339,32 @@ export function RichEditor({
 				aria-invalid={invalid}
 				aria-label={ariaLabel ?? labelText ?? placeholder ?? "Message"}
 				aria-multiline
+				aria-placeholder={prompt ? placeholder : undefined}
 				autoFocus={autoFocus}
 				className={cn(
 					typography,
 					// Single newlines are line breaks on this site.
 					"whitespace-pre-wrap outline-none",
-					"[&_[data-slate-placeholder]]:text-muted-foreground [&_[data-slate-placeholder]]:opacity-100!",
+					PROMPT_CLASS,
 					"[&>:first-child]:mt-0! [&>:last-child]:mb-0!",
 					className
 				)}
+				data-prompt={prompt ? "" : undefined}
 				data-slot="rich-editor"
 				disableDefaultStyles
 				id={id}
+				onBlur={() => setComposing(false)}
+				onCompositionEnd={() => setComposing(false)}
+				onCompositionStart={() => setComposing(true)}
 				onKeyDown={handleKeyDown}
-				placeholder={placeholder}
 				role="textbox"
+				style={
+					placeholder
+						? ({
+								"--rich-prompt": JSON.stringify(placeholder),
+							} as CSSProperties)
+						: undefined
+				}
 				{...picturePaste}
 			/>
 		</Plate>
