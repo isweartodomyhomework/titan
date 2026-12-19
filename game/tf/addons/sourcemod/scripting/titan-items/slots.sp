@@ -22,14 +22,14 @@ static const char g_SlotKeys[SLOT_COUNT][] =
 /**
  * Loadout panel rows in legacy order (titan/item/loadout/menu.sp: 6 per page,
  * "" = padding row): "<slot key>|<label>|<inventory type filter>". The name
- * tag after the name joined page 1, so Trail and Dispenser Theme have their
+ * tag after the name joined page 1, so Trail and Dispenser Music have their
  * own page, before the reactions and cries.
  */
 static const char g_MenuSlots[MENU_SLOTS][] =
 {
-	"consumable1|Consumable 1|Consumable", "badge|Badge|Badge", "nametag|Name Tag|Name Tag", "nametagpost|Name Tag (after name)|Name Tag", "namedye|Name Dye|Name Dye", "chatdye|Chat Dye|Chat Dye",
-	"trail|Trail|Trail", "dispenser|Dispenser Theme|Dispenser Theme", "", "", "", "",
-	"taunt|Taunt Reaction|Taunt Reaction", "ubercharge|Ubercharge Reaction|Ubercharge Reaction", "charge|Charge Reaction|Charge Reaction", "mediccry|Medic Call|Medic Cry", "deathcry|Death Cry|Death Cry", "",
+	"consumable1|Consumable 1|Consumable", "badge|Badge|Badge", "nametag|Name Tag|Name Tag", "nametagpost|Name Tag (after name)|Name Tag", "namedye|Name Paint|Name Dye", "chatdye|Chat Paint|Chat Dye",
+	"trail|Trail|Trail", "dispenser|Dispenser Music|Dispenser Theme", "", "", "", "",
+	"taunt|Taunt Music|Taunt Reaction", "ubercharge|Ubercharge Music|Ubercharge Reaction", "charge|Charge Reaction|Charge Reaction", "mediccry|Medic Call|Medic Cry", "deathcry|Death Cry|Death Cry", "",
 	"battlecall1|Battle Cry 1|Battle Call", "battlecall2|Battle Cry 2|Battle Call", "battlecall3|Battle Cry 3|Battle Call", "battlecall4|Battle Cry 4|Battle Call", "battlecall5|Battle Cry 5|Battle Call", "battlecall6|Battle Cry 6|Battle Call",
 	"battlecall7|Battle Cry 7|Battle Call", "battlecall8|Battle Cry 8|Battle Call", "", "", "", "",
 	"rem1|REM 1|REM", "rem2|REM 2|REM", "rem3|REM 3|REM", "rem4|REM 4|REM", "rem5|REM 5|REM", "rem6|REM 6|REM",

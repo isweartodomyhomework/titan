@@ -16,19 +16,19 @@ export const COLLECTION_REWARDS: Record<string, number> = {
 /** Item-type sections (load_collection.php). */
 export const COLLECTION_CATEGORIES: [string, string][] = [
 	["Consumable", "Consumables"],
-	["Battle Call", "Battle Calls"],
+	["Battle Call", "Battle Cries"],
 	["Death Cry", "Death Cries"],
-	["Medic Cry", "Medic Cries"],
+	["Medic Cry", "Medic Calls"],
 	["Name Tag", "Name Tags"],
-	["Name Dye", "Name Dyes"],
-	["Chat Dye", "Chat Dyes"],
-	["Ubercharge Reaction", "Ubercharge Reactions"],
-	["Taunt Reaction", "Taunt Reactions"],
+	["Name Dye", "Name Paints"],
+	["Chat Dye", "Chat Paints"],
+	["Ubercharge Reaction", "Ubercharge Music"],
+	["Taunt Reaction", "Taunt Music"],
 	["Charge Reaction", "Charge Reactions"],
 	["Emote", "Emotes"],
 	["REM", "REMs"],
 	["Trail", "Trails"],
-	["Dispenser Theme", "Dispenser Themes"],
+	["Dispenser Theme", "Dispenser Music"],
 ];
 
 /** Category sections skip the Grand Quest 2017 range. */

@@ -32,15 +32,15 @@
 !em|!emote, !emotes|Backpack items of one type: Emote|Backpack and loadout
 !bad|!badge, !badges|Backpack items of one type: Badge|Backpack and loadout
 !nt||Backpack items of one type: Name Tag|Backpack and loadout
-!nd||Backpack items of one type: Name Dye|Backpack and loadout
-!cd||Backpack items of one type: Chat Dye|Backpack and loadout
-!bca||Backpack items of one type: Battle Call|Backpack and loadout
-!mc||Backpack items of one type: Medic Cry|Backpack and loadout
-!ur||Backpack items of one type: Ubercharge Reaction|Backpack and loadout
+!nd||Backpack items of one type: Name Paint|Backpack and loadout
+!cd||Backpack items of one type: Chat Paint|Backpack and loadout
+!bca||Backpack items of one type: Battle Cry|Backpack and loadout
+!mc||Backpack items of one type: Medic Call|Backpack and loadout
+!ur||Backpack items of one type: Ubercharge Music|Backpack and loadout
 !dc||Backpack items of one type: Death Cry|Backpack and loadout
 !trail|!trails|Backpack items of one type: Trail|Backpack and loadout
 !rem|!rems|Backpack items of one type: REM|Backpack and loadout
-!dt||Backpack items of one type: Dispenser Theme|Backpack and loadout
+!dt||Backpack items of one type: Dispenser Music|Backpack and loadout
 !cr||Backpack items of one type: Charge Reaction|Backpack and loadout
 !wep||Backpack items of one type: Weapon|Backpack and loadout
 !allbubbles||Backpack items of one type: Chat Bubble|Backpack and loadout

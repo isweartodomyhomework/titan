@@ -106,20 +106,21 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
 		return;
 	}
-	char display[160], kind[96], title[1400];
+	char display[160], kind[96], title[1400], typeName[64];
 	Store_DisplayName(item.quality, item.name, display, sizeof(display));
+	TitanItems_TypeName(item.type, typeName, sizeof(typeName));
 	// TF2 style "Level 1-100 Trail": a bought copy rolls its level on the server.
 	if (item.lmin > 0 && item.lmax > item.lmin)
 	{
-		Format(kind, sizeof(kind), "Level %d-%d %s", item.lmin, item.lmax, item.type);
+		Format(kind, sizeof(kind), "Level %d-%d %s", item.lmin, item.lmax, typeName);
 	}
 	else if (item.lmin > 0)
 	{
-		Format(kind, sizeof(kind), "Level %d %s", item.lmin, item.type);
+		Format(kind, sizeof(kind), "Level %d %s", item.lmin, typeName);
 	}
 	else
 	{
-		strcopy(kind, sizeof(kind), item.type);
+		strcopy(kind, sizeof(kind), typeName);
 	}
 	Format(title, sizeof(title), "%s\n%s\n \n%s\n \n", display, kind, description);
 	Titan_RemoveHexColors(title, sizeof(title));

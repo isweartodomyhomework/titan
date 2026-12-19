@@ -2,6 +2,10 @@
 // The collection book lives in ./collection-book.ts, the loadout view in
 // ./loadout.ts.
 import {
+	itemTypeSearchTexts,
+	storedItemType,
+} from "@hype/contracts/item-type-names";
+import {
 	BankItemModel,
 	type CollectionSlotModel,
 	InventoryItemModel,
@@ -111,11 +115,16 @@ const cmpId = (a: string, b: string): number => {
 	return a < b ? -1 : 1;
 };
 
-/** In-memory form of the legacy search (UPPER(quality name) LIKE / name ILIKE). */
+/**
+ * In-memory form of the legacy search (UPPER(quality name) LIKE / name
+ * ILIKE). A new type name also finds the stored one ("Battle Cry: X" finds
+ * "Battle Call: X", #846).
+ */
 function matchesSearch(item: CatalogItem, search: string): boolean {
-	return (
-		item.searchName.includes(search.toUpperCase()) ||
-		item.name.toLowerCase().includes(search.toLowerCase())
+	return itemTypeSearchTexts(search).some(
+		(text) =>
+			item.searchName.includes(text.toUpperCase()) ||
+			item.name.toLowerCase().includes(text.toLowerCase())
 	);
 }
 
@@ -324,7 +333,9 @@ export async function listInventory(userId: Id, input: ListInventoryInput) {
 		match.favourite = false;
 	}
 	const category =
-		input.category && input.category !== "Any" ? input.category : null;
+		input.category && input.category !== "Any"
+			? storedItemType(input.category)
+			: null;
 	const search = input.search?.trim() ?? "";
 	const { defs: owned, orphans } = await ownedDefs(match);
 	const defs = owned.filter(

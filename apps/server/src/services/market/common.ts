@@ -9,6 +9,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { DomainError } from "@hype/contracts/errors";
 import { publicEffectFunction } from "@hype/contracts/item-effect-functions";
+import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
 import type { MarketItem, MarketUser } from "@hype/contracts/market";
 import { dollarInputToCents } from "@hype/contracts/money";
 import {
@@ -153,9 +154,11 @@ export const matchesSearch = (item: ItemView, search?: string): boolean => {
 	if (!search) {
 		return true;
 	}
-	return `${item.quality} ${item.name}`
-		.toUpperCase()
-		.includes(search.trim().toUpperCase());
+	// A new type name also finds the stored one (#846).
+	const text = `${item.quality} ${item.name}`.toUpperCase();
+	return itemTypeSearchTexts(search.trim()).some((s) =>
+		text.includes(s.toUpperCase())
+	);
 };
 
 /* ------------------------------ user summaries ---------------------------- */

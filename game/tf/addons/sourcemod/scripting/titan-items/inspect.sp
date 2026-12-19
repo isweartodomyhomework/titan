@@ -155,15 +155,16 @@ static void Inspect_Panel(int client)
 	{
 		g_InspectKeys[client][i] = Action_None;
 	}
-	char title[512], kind[96];
+	char title[512], kind[96], typeName[64];
+	TitanItems_TypeName(g_Selected[client].type, typeName, sizeof(typeName));
 	// TF2 style "Level 42 Trail" when the copy has a level.
 	if (g_Selected[client].level > 0)
 	{
-		Format(kind, sizeof(kind), "Level %d %s", g_Selected[client].level, g_Selected[client].type);
+		Format(kind, sizeof(kind), "Level %d %s", g_Selected[client].level, typeName);
 	}
 	else
 	{
-		strcopy(kind, sizeof(kind), g_Selected[client].type);
+		strcopy(kind, sizeof(kind), typeName);
 	}
 	Format(title, sizeof(title), "%s%s %s\n%s", g_Selected[client].favourite ? "★" : "", g_Selected[client].quality, g_Selected[client].name, kind);
 	Titan_RemoveHexColors(title, sizeof(title));

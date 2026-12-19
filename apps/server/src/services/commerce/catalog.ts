@@ -1,5 +1,6 @@
 // Shop catalogue (load_shop_items.php / load_shop_item.php) and the gift shop
 // listing (gifts.php). Read-only.
+import { itemTypeSearchTexts } from "@hype/contracts/item-type-names";
 import { StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
@@ -97,7 +98,8 @@ async function loadCatalog(q: CatalogQuery, search: string) {
 					$regexMatch: {
 						input: { $concat: ["$quality", " ", "$name"] },
 						options: "i",
-						regex: escapeRegex(search),
+						// A new type name also finds the stored one (#846).
+						regex: itemTypeSearchTexts(search).map(escapeRegex).join("|"),
 					},
 				},
 			},

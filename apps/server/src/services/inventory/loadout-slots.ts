@@ -40,19 +40,19 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 	{
 		category: "Dispenser Theme",
 		group: "Cosmetics",
-		label: "Dispenser Theme",
+		label: "Dispenser Music",
 		slot: 22,
 	},
 	{
 		category: "Taunt Reaction",
 		group: "Reactions",
-		label: "Taunt Reaction",
+		label: "Taunt Music",
 		slot: 8,
 	},
 	{
 		category: "Ubercharge Reaction",
 		group: "Reactions",
-		label: "Ubercharge Reaction",
+		label: "Ubercharge Music",
 		slot: 9,
 	},
 	{
@@ -62,7 +62,7 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		slot: 23,
 	},
 	{ category: "Death Cry", group: "Cries", label: "Death Cry", slot: 15 },
-	{ category: "Medic Cry", group: "Cries", label: "Medic Cry", slot: 7 },
+	{ category: "Medic Cry", group: "Cries", label: "Medic Call", slot: 7 },
 	{ category: "Name Tag", group: "Name", label: "Name Tag", slot: 3 },
 	// The tag after the name (@hype/contracts/name-tags): any name tag fits
 	// either slot, and one item is never worn in both (loadout.ts).
@@ -72,8 +72,8 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		label: "Name Tag (after name)",
 		slot: 60,
 	},
-	{ category: "Name Dye", group: "Name", label: "Name Dye", slot: 4 },
-	{ category: "Chat Dye", group: "Name", label: "Chat Dye", slot: 5 },
+	{ category: "Name Dye", group: "Name", label: "Name Paint", slot: 4 },
+	{ category: "Chat Dye", group: "Name", label: "Chat Paint", slot: 5 },
 	...multi(
 		"Passive Name Tags",
 		"Passive Name Tag",
@@ -81,8 +81,8 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		[44, 45, 46, 47, 48, 49, 50, 51]
 	),
 	...multi(
-		"Battle Calls",
-		"Battle Call",
+		"Battle Cries",
+		"Battle Cry",
 		"Battle Call",
 		[6, 11, 12, 13, 14, 34, 35, 36]
 	),

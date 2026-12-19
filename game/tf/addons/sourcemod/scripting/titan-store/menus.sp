@@ -44,16 +44,16 @@ void Menus_Init()
 	Menus_AddCategory("Consumable", "Consumables", "Consumable", 0, Sort_SaleThenPrice);
 	Menus_AddCategory("Emotes", "Emotes", "Emote", 0, Sort_SaleThenNewest);
 	Menus_AddCategory("Name Tags", "Name Tags", "", 3, Sort_SaleThenName);
-	Menus_AddCategory("Name Dyes", "Name Dyes", "", 4, Sort_SaleThenPrice);
-	Menus_AddCategory("Chat Dyes", "Chat Dyes", "", 5, Sort_SaleThenName);
-	Menus_AddCategory("Battle Calls", "Battle Calls", "Battle Call", 0, Sort_SaleThenPrice);
-	Menus_AddCategory("Medic Cries", "Medic Cries", "", 7, Sort_SaleThenPrice);
-	Menus_AddCategory("Taunt Reactions", "Taunt Reactions", "", 8, Sort_SaleThenPrice);
-	Menus_AddCategory("Ubercharge Reactions", "Übercharge Effects", "", 9, Sort_SaleThenPrice);
+	Menus_AddCategory("Name Dyes", "Name Paints", "", 4, Sort_SaleThenPrice);
+	Menus_AddCategory("Chat Dyes", "Chat Paints", "", 5, Sort_SaleThenName);
+	Menus_AddCategory("Battle Calls", "Battle Cries", "Battle Call", 0, Sort_SaleThenPrice);
+	Menus_AddCategory("Medic Cries", "Medic Calls", "", 7, Sort_SaleThenPrice);
+	Menus_AddCategory("Taunt Reactions", "Taunt Music", "", 8, Sort_SaleThenPrice);
+	Menus_AddCategory("Ubercharge Reactions", "Ubercharge Music", "", 9, Sort_SaleThenPrice);
 	Menus_AddCategory("Death Cries", "Death Cries", "", 15, Sort_SaleThenPrice);
 	Menus_AddCategory("Trails", "Trails", "", 16, Sort_SaleThenName);
 	Menus_AddCategory("REM", "Round End Music", "", 24, Sort_SaleThenName);
-	Menus_AddCategory("Dispenser Theme", "Dispenser Theme", "", 22, Sort_SaleThenName);
+	Menus_AddCategory("Dispenser Theme", "Dispenser Music", "", 22, Sort_SaleThenName);
 	Menus_AddCategory("Charge Reaction", "Charge Reaction", "", 23, Sort_SaleThenName);
 
 	RegConsoleCmd("sm_buy", Command_Shop, "Open the item shop");

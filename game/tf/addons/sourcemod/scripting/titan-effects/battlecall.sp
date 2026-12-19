@@ -71,7 +71,7 @@ void BattleCall_Menu(int client)
 		}
 	}
 	panel.DrawItem("Random");
-	panel.DrawItem("Battle Call: Cancel", ITEMDRAW_CONTROL);
+	panel.DrawItem("Battle Cry: Cancel", ITEMDRAW_CONTROL);
 	panel.Send(client, BattleCall_MenuHandler, 5);
 	delete panel;
 }

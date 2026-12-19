@@ -7,11 +7,11 @@
 static const char g_TypeFilters[][][] =
 {
 	{ "Miscellaneous", "Miscellaneous" }, { "Passive", "Passive" }, { "Consumable", "Consumables" },
-	{ "Emote", "Emotes" }, { "Badge", "Badge" }, { "Name Tag", "Name Tags" }, { "Name Dye", "Name Dyes" },
-	{ "Chat Dye", "Chat Dyes" }, { "Battle Call", "Battle Calls" }, { "Medic Cry", "Medic Cries" },
-	{ "Taunt Reaction", "Taunt Reactions" }, { "Ubercharge Reaction", "Ubercharge Reactions" },
+	{ "Emote", "Emotes" }, { "Badge", "Badge" }, { "Name Tag", "Name Tags" }, { "Name Dye", "Name Paints" },
+	{ "Chat Dye", "Chat Paints" }, { "Battle Call", "Battle Cries" }, { "Medic Cry", "Medic Calls" },
+	{ "Taunt Reaction", "Taunt Music" }, { "Ubercharge Reaction", "Ubercharge Music" },
 	{ "Death Cry", "Death Cries" }, { "Trail", "Trails" }, { "REM", "Round End Music" },
-	{ "Dispenser Theme", "Dispenser Theme" }, { "Charge Reaction", "Charge Reaction" }, { "Weapon", "Weapon" },
+	{ "Dispenser Theme", "Dispenser Music" }, { "Charge Reaction", "Charge Reaction" }, { "Weapon", "Weapon" },
 	{ "Prefix Divider", "Prefix Dividers" }, { "Hud Title", "Hud Titles" }, { "Join Message", "Join Messages" },
 	{ "Join Team Message", "Join Team Messages" }, { "Leave Message", "Leave Messages" }, { "Death Card", "Death Cards" },
 	{ "Spectator Tag", "Spectator Tags" }, { "Dead Tag", "*DEAD* Tags" }, { "Chat Bubble", "Chat Bubbles" }
@@ -22,16 +22,23 @@ static const char g_Rarities[][] =
 	"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Holy", "Divine", "Grand", "Sacred", "Exotic", "Corrupted", "Lost", "Titanium"
 };
 
-/** Shortcut commands that open one type of the backpack (legacy Command_LoadoutFilter_*). */
+/**
+ * Shortcut commands that open one type of the backpack (legacy
+ * Command_LoadoutFilter_*): command, the type's name players see (the command
+ * docs read it, scripts/game/docs-gen.ts), stored type (#846).
+ */
 static const char g_TypeCommands[][][] =
 {
-	{ "sm_misc", "Miscellaneous" }, { "sm_miscellaneous", "Miscellaneous" }, { "sm_passive", "Passive" },
-	{ "sm_consumables", "Consumable" }, { "sm_em", "Emote" }, { "sm_emote", "Emote" }, { "sm_emotes", "Emote" },
-	{ "sm_bad", "Badge" }, { "sm_badge", "Badge" }, { "sm_badges", "Badge" }, { "sm_nt", "Name Tag" },
-	{ "sm_nd", "Name Dye" }, { "sm_cd", "Chat Dye" }, { "sm_bca", "Battle Call" }, { "sm_mc", "Medic Cry" },
-	{ "sm_ur", "Ubercharge Reaction" }, { "sm_dc", "Death Cry" }, { "sm_trail", "Trail" }, { "sm_trails", "Trail" },
-	{ "sm_rem", "REM" }, { "sm_rems", "REM" }, { "sm_dt", "Dispenser Theme" }, { "sm_cr", "Charge Reaction" },
-	{ "sm_wep", "Weapon" }, { "sm_allbubbles", "Chat Bubble" }
+	{ "sm_misc", "Miscellaneous", "Miscellaneous" }, { "sm_miscellaneous", "Miscellaneous", "Miscellaneous" },
+	{ "sm_passive", "Passive", "Passive" }, { "sm_consumables", "Consumable", "Consumable" },
+	{ "sm_em", "Emote", "Emote" }, { "sm_emote", "Emote", "Emote" }, { "sm_emotes", "Emote", "Emote" },
+	{ "sm_bad", "Badge", "Badge" }, { "sm_badge", "Badge", "Badge" }, { "sm_badges", "Badge", "Badge" },
+	{ "sm_nt", "Name Tag", "Name Tag" }, { "sm_nd", "Name Paint", "Name Dye" }, { "sm_cd", "Chat Paint", "Chat Dye" },
+	{ "sm_bca", "Battle Cry", "Battle Call" }, { "sm_mc", "Medic Call", "Medic Cry" },
+	{ "sm_ur", "Ubercharge Music", "Ubercharge Reaction" }, { "sm_dc", "Death Cry", "Death Cry" },
+	{ "sm_trail", "Trail", "Trail" }, { "sm_trails", "Trail", "Trail" }, { "sm_rem", "REM", "REM" }, { "sm_rems", "REM", "REM" },
+	{ "sm_dt", "Dispenser Music", "Dispenser Theme" }, { "sm_cr", "Charge Reaction", "Charge Reaction" },
+	{ "sm_wep", "Weapon", "Weapon" }, { "sm_allbubbles", "Chat Bubble", "Chat Bubble" }
 };
 
 void Backpack_Init()
@@ -114,7 +121,7 @@ public Action Command_TypeShortcut(int client, int args)
 	{
 		if (StrEqual(command, g_TypeCommands[i][0], false))
 		{
-			Backpack_Open(client, View_Type, g_TypeCommands[i][1]);
+			Backpack_Open(client, View_Type, g_TypeCommands[i][2]);
 			break;
 		}
 	}
@@ -189,7 +196,9 @@ public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 		}
 		default:
 		{
-			menu.SetTitle("Backpack -> %s\n \n", g_Menu[client].filter);
+			char shown[64];
+			TitanItems_TypeName(g_Menu[client].filter, shown, sizeof(shown));
+			menu.SetTitle("Backpack -> %s\n \n", shown);
 		}
 	}
 	if (g_Menu[client].view == View_Type && g_Menu[client].fromLoadout)

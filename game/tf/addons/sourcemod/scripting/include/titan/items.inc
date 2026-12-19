@@ -7,6 +7,7 @@
 // - TitanItems_OnItemUse: the inventory's "Use" button for item types owned by
 //   other plugins (consumables, miscellaneous items such as chests and gifts).
 // - TitanItems_RarityColor: legacy GetRarityColor (titan/item/function/rarity.sp).
+// - TitanItems_TypeName: the name players see for a stored item type (#846).
 //
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard native
 // calls with LibraryExists(TITAN_ITEMS_LIBRARY).
@@ -53,6 +54,26 @@ stock void TitanItems_RarityColor(const char[] rarity, char[] out, int maxlen)
 		}
 	}
 	strcopy(out, maxlen, "7E7E7E");
+}
+
+/**
+ * The name players see for a stored item type. Seven types were renamed
+ * (#846) while items keep the stored name (@hype/contracts/item-type-names);
+ * any other type is copied as it is.
+ */
+stock void TitanItems_TypeName(const char[] type, char[] out, int maxlen)
+{
+	static const char stored[][] = { "Battle Call", "Medic Cry", "Dispenser Theme", "Chat Dye", "Name Dye", "Ubercharge Reaction", "Taunt Reaction" };
+	static const char shown[][] = { "Battle Cry", "Medic Call", "Dispenser Music", "Chat Paint", "Name Paint", "Ubercharge Music", "Taunt Music" };
+	for (int i = 0; i < sizeof(stored); i++)
+	{
+		if (StrEqual(type, stored[i]))
+		{
+			strcopy(out, maxlen, shown[i]);
+			return;
+		}
+	}
+	strcopy(out, maxlen, type);
 }
 
 public SharedPlugin __pl_titan_items =

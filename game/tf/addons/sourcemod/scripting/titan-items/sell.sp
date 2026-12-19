@@ -8,8 +8,9 @@
 
 void Sell_Panel(int client)
 {
-	char title[512];
-	Format(title, sizeof(title), "%s%s %s\n%s", g_Selected[client].favourite ? "★ " : "", g_Selected[client].quality, g_Selected[client].name, g_Selected[client].type);
+	char title[512], typeName[64];
+	TitanItems_TypeName(g_Selected[client].type, typeName, sizeof(typeName));
+	Format(title, sizeof(title), "%s%s %s\n%s", g_Selected[client].favourite ? "★ " : "", g_Selected[client].quality, g_Selected[client].name, typeName);
 	Titan_RemoveHexColors(title, sizeof(title));
 
 	Panel panel = new Panel();

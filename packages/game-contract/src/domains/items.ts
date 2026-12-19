@@ -94,13 +94,13 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 			"nametagpost",
 			{ category: "Name Tag", id: 60, label: "Name Tag (after name)" },
 		],
-		["namedye", { category: "Name Dye", id: 4, label: "Name Dye" }],
-		["chatdye", { category: "Chat Dye", id: 5, label: "Chat Dye" }],
+		["namedye", { category: "Name Dye", id: 4, label: "Name Paint" }],
+		["chatdye", { category: "Chat Dye", id: 5, label: "Chat Paint" }],
 		["trail", { category: "Trail", id: 16, label: "Trail" }],
-		["taunt", { category: "Taunt Reaction", id: 8, label: "Taunt Reaction" }],
+		["taunt", { category: "Taunt Reaction", id: 8, label: "Taunt Music" }],
 		[
 			"ubercharge",
-			{ category: "Ubercharge Reaction", id: 9, label: "Ubercharge Reaction" },
+			{ category: "Ubercharge Reaction", id: 9, label: "Ubercharge Music" },
 		],
 		[
 			"charge",
@@ -110,7 +110,7 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		["deathcry", { category: "Death Cry", id: 15, label: "Death Cry" }],
 		[
 			"dispenser",
-			{ category: "Dispenser Theme", id: 22, label: "Dispenser Theme" },
+			{ category: "Dispenser Theme", id: 22, label: "Dispenser Music" },
 		],
 		...numbered(
 			"battlecall",
