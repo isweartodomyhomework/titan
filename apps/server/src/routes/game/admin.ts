@@ -2,7 +2,7 @@
 // `requireRole("admin")`, mounted before the Bearer middleware. Staff whose
 // grant is limited to some servers see and change only those
 // (docs/game/STAFF-SYNC.md).
-import { GameServerModel } from "@hype/db";
+import { GameServerModel, mongoose } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { EVENT_CLASSES, SteamId64, TRUST_TIERS } from "@hype/game-contract";
 import { Hono } from "hono";
@@ -23,7 +23,10 @@ import {
 	staffServerIds,
 } from "../../services/admin/server-scope";
 import { listEvents, serverSync } from "../../services/game/core/audit";
-import { unsuspendServer } from "../../services/game/core/budgets";
+import {
+	suspendServer,
+	unsuspendServer,
+} from "../../services/game/core/budgets";
 import { resolveDevServerAlert } from "../../services/game/core/dev-guard";
 import {
 	installServerId,
@@ -168,6 +171,38 @@ export const adminGameRoutes = new Hono<AppEnv>()
 			if (body.trust && body.trust !== "dev") {
 				await resolveDevServerAlert(id, new Date());
 			}
+			return c.json({ ok: true });
+		}
+	)
+	.post(
+		// Pauses a server's key without changing it (#731): every call is
+		// refused with SUSPENDED until an unsuspend. Not for a stolen key,
+		// rotate with `revoke: true` for that (ARCHITECTURE-RISKS.md).
+		"/servers/:id/suspend",
+		idempotent(),
+		validate("param", z.object({ id: objectId })),
+		validate("json", z.object({ reason: z.string().trim().min(3).max(500) })),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const { reason } = c.req.valid("json");
+			await assertServersWithinScope(actorOf(c), [id]);
+			const label = await serverLabel(id);
+			if (!label) {
+				throw notFound("Server not found");
+			}
+			// Also clears the server's cached tokens, so this holds at once.
+			const serverId = new mongoose.Types.ObjectId(id);
+			if (!(await suspendServer(serverId, reason))) {
+				throw new HttpError(
+					409,
+					"ALREADY_SUSPENDED",
+					"This server is already suspended."
+				);
+			}
+			await logStaffAction(
+				actorOf(c),
+				`suspended game server ${label} (${reason})`
+			);
 			return c.json({ ok: true });
 		}
 	)

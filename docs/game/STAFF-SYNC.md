@@ -58,7 +58,7 @@ also for a server id that is not in the registry. Lists show only the covered se
 | Plugin token | `POST /api/servers/admin/registry/:id/token` | Covered servers only |
 | Map pool servers | `PUT /api/servers/admin/map-pools/:id/servers` | Adds and removes covered servers only; the others stay as they are |
 | Game API events | `GET /api/game/v1/admin/events` | Events of the covered servers |
-| Game API sync, trust, unsuspend | `GET /api/game/v1/admin/servers/:id/sync`, `POST .../trust`, `POST .../unsuspend` | Covered servers only |
+| Game API sync, trust, suspend, unsuspend | `GET /api/game/v1/admin/servers/:id/sync`, `POST .../trust`, `POST .../suspend`, `POST .../unsuspend` | Covered servers only |
 | Install binding | `POST /api/game/v1/admin/installs/:installId/bind` | Both the server it is bound to now and the new one must be covered |
 
 Not limited by the grant, because they are not about one server: the root only tools (remove

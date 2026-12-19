@@ -1124,9 +1124,9 @@ New foundation endpoints:
   - `GET /api/game/v1/admin/events?serverId&steamId&type&status&cursor`
   - `GET /api/game/v1/admin/servers/:id/sync` (installs, lag, last seq, error counts, budgets)
   - `POST /api/game/v1/admin/servers/:id/trust` (`trust`, `capabilities`, `budgets`)
-  - `POST /api/game/v1/admin/servers/:id/unsuspend`
+  - `POST /api/game/v1/admin/servers/:id/suspend` (`reason`, #731) and `.../unsuspend`
   - `POST /api/game/v1/admin/installs/:installId/bind` (transfer an install to a server)
-  - The three mutations are written to the staff audit log (`logStaffAction`, `/admin/logs`).
+  - The mutations are written to the staff audit log (`logStaffAction`, `/admin/logs`).
   - Web UI: `/admin/servers/game-api` (admin nav → Servers → Game API): per-server sync
     view, trust tier, unsuspend, and the event audit with filters.
 
@@ -2498,7 +2498,7 @@ Run the suites from `apps/server` with `bun test src/services/game`.
 | `POST /players:revs?wait&since` (also `POST /players/revs`) | `{ steamIds }` (≤ 101) → `{ revs }` for players present on the calling server; long-poll fields `cursor`, `version`, `wait` (docs/game/LONG-POLL.md) |
 | `POST /players/:steamId64/motd-token` | Capability `sso`. Returns `{ url, expiresAt }`. `GET /public/motd/:token` creates a scoped session (`game-motd`, 2 h, read-only allow-list) |
 | `POST /heartbeat`, `POST /seed`, `GET /rcon`, `POST /rcon/:id`, `GET /news`, `GET /version` | v1 paths of the legacy `/api/servers/game/*` (still served). v1 heartbeat also refreshes presence. The v1 RCON ack redacts tokens. `/connect`, `/disconnect`, `/playtime` are not in v1 (see §8). |
-| `/admin/events`, `/admin/servers/:id/sync`, `POST /admin/servers/:id/trust`, `POST /admin/servers/:id/unsuspend`, `POST /admin/installs/:installId/bind` | cookie session + `requireRole("admin")` |
+| `/admin/events`, `/admin/servers/:id/sync`, `POST /admin/servers/:id/trust`, `POST /admin/servers/:id/suspend`, `POST /admin/servers/:id/unsuspend`, `POST /admin/installs/:installId/bind` | cookie session + `requireRole("admin")` |
 | domain routers | `routes/game/domains/<domain>.ts` (behind the Bearer middleware; `c.get("gameServer")`) |
 
 Jobs (`jobs/pkg-game.ts`):

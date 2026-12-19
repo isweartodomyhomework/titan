@@ -14,18 +14,23 @@ import {
 	RconCommandModel,
 	RoleGrantModel,
 	ServerLiveModel,
+	ServerLogModel,
 } from "@hype/db";
 
 import type { SessionUser } from "../../../testing/session-users";
 import { errorCode } from "../../../testing/test-client";
 import { loadParityAdminSuite } from "../../admin/parity-admin.fixtures";
 
-const { call, makeUser, staff } = await loadParityAdminSuite();
+const { app, call, makeUser, staff } = await loadParityAdminSuite();
 const { updateLive } = await import(
 	"../../../services/servers/live-state/store"
 );
+const { rotateServerToken } = await import("../../../services/servers/game");
 
 const RCON = "/api/servers/admin/rcon";
+const SUSPEND = { reason: "plugin spams events" };
+/** Staff log line of a suspend (an unsuspend reads "unsuspended"). */
+const SUSPENDED_LOG = /" suspended game server /;
 const REGISTRY = "/api/servers/admin/registry";
 const POOLS = "/api/servers/admin/map-pools";
 const GAME = "/api/game/v1/admin";
@@ -212,7 +217,7 @@ describe("registry and plugin tokens", () => {
 });
 
 describe("game API tools", () => {
-	test("trust, unsuspend and sync follow the grant", async () => {
+	test("trust, suspend, unsuspend and sync follow the grant", async () => {
 		const admin = await limitedAdmin([pub]);
 
 		await expectOutside(
@@ -222,14 +227,23 @@ describe("game API tools", () => {
 			})
 		);
 		await expectOutside(
+			await call("POST", `${GAME}/servers/${mvm}/suspend`, {
+				body: SUSPEND,
+				user: admin,
+			})
+		);
+		await expectOutside(
 			await call("POST", `${GAME}/servers/${mvm}/unsuspend`, { user: admin })
 		);
 		await expectOutside(
 			await call("GET", `${GAME}/servers/${mvm}/sync`, { user: admin })
 		);
+		const outside = await GameServerModel.findById(mvm).lean();
+		expect(outside?.suspendedAt ?? null).toBeNull();
 
 		const allowed: [string, string, unknown, SessionUser][] = [
 			["POST", `${GAME}/servers/${pub}/trust`, { capabilities: [] }, admin],
+			["POST", `${GAME}/servers/${pub}/suspend`, SUSPEND, admin],
 			["POST", `${GAME}/servers/${pub}/unsuspend`, undefined, admin],
 			["GET", `${GAME}/servers/${pub}/sync`, undefined, admin],
 			["POST", `${GAME}/servers/${mvm}/unsuspend`, undefined, staff.admin],
@@ -239,6 +253,52 @@ describe("game API tools", () => {
 			const res = await call(method, path, { body, user });
 			expect({ path, status: res.status }).toEqual({ path, status: 200 });
 		}
+	});
+
+	test("suspend refuses the server's calls until an unsuspend (#731)", async () => {
+		const token = await rotateServerToken(pub, 0);
+		const ping = () =>
+			app.request("/api/game/v1/ping", {
+				headers: { authorization: `Bearer ${token}` },
+			});
+		const suspend = () =>
+			call("POST", `${GAME}/servers/${pub}/suspend`, {
+				body: SUSPEND,
+				user: staff.admin,
+			});
+		const logged = () =>
+			ServerLogModel.countDocuments({ message: SUSPENDED_LOG });
+		const logsBefore = await logged();
+		expect((await ping()).status).toBe(200);
+
+		expect((await suspend()).status).toBe(200);
+		const refused = await ping();
+		expect(refused.status).toBe(403);
+		expect(await errorCode(refused)).toBe("SUSPENDED");
+		const row = await GameServerModel.findById(pub).lean();
+		expect(row?.suspendReason).toBe(SUSPEND.reason);
+		expect(await logged()).toBe(logsBefore + 1);
+
+		const twice = await suspend();
+		expect(twice.status).toBe(409);
+		expect(await errorCode(twice)).toBe("ALREADY_SUSPENDED");
+		const blank = await call("POST", `${GAME}/servers/${pub}/suspend`, {
+			body: { reason: " " },
+			user: staff.admin,
+		});
+		expect(blank.status).toBe(400);
+		const missing = await call(
+			"POST",
+			`${GAME}/servers/${new mongoose.Types.ObjectId()}/suspend`,
+			{ body: SUSPEND, user: staff.admin }
+		);
+		expect(missing.status).toBe(404);
+
+		const lifted = await call("POST", `${GAME}/servers/${pub}/unsuspend`, {
+			user: staff.admin,
+		});
+		expect(lifted.status).toBe(200);
+		expect((await ping()).status).toBe(200);
 	});
 
 	test("events are listed only for the servers of the grant", async () => {

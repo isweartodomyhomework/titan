@@ -94,6 +94,6 @@ Section 17 of [ARCHITECTURE.md](ARCHITECTURE.md); the section numbers (§) point
   3. Delete the limited sessions: `db.session.deleteMany({ scope: "game-motd" })`.
   4. Put the new key on the game server.
 
-  Suspending is not a step here. There is no admin route to suspend a server today (only
-  `/unsuspend` exists; a suspend is a database write done by Infra; a suspend route is
-  planned in #731), and the stolen key works again after an unsuspend.
+  Suspending is not a step here. `POST /api/game/v1/admin/servers/:id/suspend` with a
+  `reason` (admin role, logged to the staff log, #731) pauses a server that misbehaves,
+  but the stolen key works again after `/unsuspend`.

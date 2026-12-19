@@ -368,6 +368,7 @@
   "POST /api/forum/threads/{id}/subscription",
   "POST /api/forum/threads/{id}/view",
   "POST /api/game/v1/admin/installs/{installId}/bind",
+  "POST /api/game/v1/admin/servers/{id}/suspend",
   "POST /api/game/v1/admin/servers/{id}/trust",
   "POST /api/game/v1/admin/servers/{id}/unsuspend",
   "POST /api/game/v1/heartbeat",
