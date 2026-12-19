@@ -1,0 +1,398 @@
+// titan-legends: each legend's signature skill (#867), on top of its power
+// (powers.sp). The skill follows the roster's power key, one per legend (the
+// roster is data; nothing here names a player):
+// - kritzkrieg (medic): Nuclear Option. titan-consumables' own nuke
+//   (TitanConsumables_LaunchNuke) at the spots where most targets stand.
+// - brawl (heavy): Wall of Text. A shockwave: damage, knockback and a slow.
+// - mimic (pyro): Purple Inferno. Rings of fire that ignite and push back.
+// - arrowVolley (sniper): Hunter's Mark. Marked targets still in range take a
+//   shot through walls.
+// - revengeCrits (engineer): Thread Lock. Everyone near him is stunned.
+// - cloak (spy): Backstab Tour. Vanishes, then stabs from behind.
+// - barrage: none here (its skill is The Larper, #973).
+// Every skill is told first (chat, center text, a stock voice line or sound,
+// a stock particle), lands after a wind-up, runs on a cooldown with a cap per
+// fight (one spawn) and scales with the humans on the server. Targets: every
+// player not on the legend's side; where the legend is neutral (not a robot
+// server, #862) both teams. Damage is a share of the victim's max health. TF2
+// drops a hit between teammates, so a teammate of the legend's bot is hit by
+// the world and the kill feed still credits the legend
+// (Signature_OnPlayerDeathPre). The skills themselves: signature-skills.sp.
+
+// titan-consumables (optional): its nuke, launched for another plugin.
+native bool TitanConsumables_LaunchNuke(int client, const float pos[3], bool everyone);
+
+/** The first cast comes this many power ticks (seconds) after the legend joins. */
+#define SIG_FIRST_TICK   20
+#define SIG_NUKE_RADIUS  1200.0
+#define SIG_NUKE_MAX     3
+/** Rings of fire and stabs per cast, at most. */
+#define SIG_STEPS_MAX    3
+#define SIG_MARK_RANGE   2500.0
+#define SIG_FIRE_RADIUS  650.0
+#define SIG_TARGETS_MAX  4
+#define SIG_SOUND_ALARM  "vo/announcer_security_warning.mp3"
+#define SIG_SOUND_BEEP   "misc/rd_finale_beep01.wav"
+#define SIG_SOUND_BELL   "misc/halloween/strongman_bell_01.wav"
+#define SIG_SOUND_FIRE   "weapons/gas_can_explode.wav"
+#define SIG_SOUND_BLAST  "weapons/explode3.wav"
+#define SIG_SOUND_SHOT   "weapons/sniper_shoot_crit.wav"
+#define SIG_SOUND_STAB   "vo/spy_specialcompleted01.mp3"
+#define SIG_BEAM         "materials/sprites/laserbeam.vmt"
+
+enum
+{
+	Sig_None = 0,
+	Sig_Nuke,
+	Sig_Shockwave,
+	Sig_Inferno,
+	Sig_Mark,
+	Sig_Lock,
+	Sig_Stab
+};
+
+static const char s_sSigKeys[][] = { "", "kritzkrieg", "brawl", "mimic", "arrowVolley", "revengeCrits", "cloak" };
+static const char s_sSigNames[][] =
+{
+	"", "Nuclear Option", "Wall of Text", "Purple Inferno", "Hunter's Mark", "Thread Lock", "Backstab Tour"
+};
+static const char s_sSigWarnings[][] =
+{
+	"",
+	"is calling in a NUKE! Get away from the marked spot!",
+	"is winding up a shout! Get back!",
+	"takes a deep breath! Get away from the fire!",
+	"is marking targets! Get out of his range!",
+	"is locking the thread! Get away from him!",
+	"has vanished! Watch your back!"
+};
+static const char s_sSigSounds[][] =
+{
+	"", SIG_SOUND_ALARM, "vo/heavy_battlecry01.mp3", "vo/pyro_battlecry01.mp3", "vo/sniper_battlecry01.mp3",
+	"vo/engineer_battlecry01.mp3", "misc/halloween/spell_stealth.wav"
+};
+static const int s_iSigCooldowns[] = { 0, 50, 25, 25, 30, 30, 30 };
+static const int s_iSigCaps[] = { 0, 3, 6, 6, 5, 5, 5 };
+float g_fSigWindups[] = { 0.0, 3.0, 2.0, 2.0, 3.0, 2.5, 2.0 };
+
+static ConVar s_cvSignatures;
+static int s_iSig;
+static int s_iSigCasts;
+static int s_iSigNextTick;
+/** Bumped at every start and stop: the wind-up of an earlier legend does nothing. */
+static int s_iSigSerial;
+/** Steps left of a skill in steps (rings, stabs), one a second. */
+static int s_iSigSteps;
+/** Userids of this cast's targets (marked, stabbed). */
+int g_iSigTargets[SIG_TARGETS_MAX];
+int g_iSigTargetCount;
+int g_iSigBeam;
+/** GetGameTime() of a skill's last hit on each player (kill feed credit). */
+static float s_fSigHitAt[MAXPLAYERS + 1];
+
+void Signature_MarkOptional()
+{
+	MarkNativeAsOptional("TitanConsumables_LaunchNuke");
+}
+
+void Signature_Init()
+{
+	s_cvSignatures = CreateConVar("titan_legends_signatures", "1",
+		"Legends use their signature skill (#867): 1 on, 0 off", _, true, 0.0, true, 1.0);
+	HookEvent("player_death", Signature_OnPlayerDeathPre, EventHookMode_Pre);
+}
+
+void Signature_Precache()
+{
+	for (int i = 1; i < sizeof(s_sSigSounds); i++)
+	{
+		PrecacheSound(s_sSigSounds[i]);
+	}
+	PrecacheSound(SIG_SOUND_BEEP);
+	PrecacheSound(SIG_SOUND_BELL);
+	PrecacheSound(SIG_SOUND_FIRE);
+	PrecacheSound(SIG_SOUND_BLAST);
+	PrecacheSound(SIG_SOUND_SHOT);
+	PrecacheSound(SIG_SOUND_STAB);
+	g_iSigBeam = PrecacheModel(SIG_BEAM);
+	Titan_PrecacheParticle("ping_circle");
+	Titan_PrecacheParticle("heavy_ring_of_fire");
+	Titan_PrecacheParticle("teleported_mvm_bot");
+	for (int i = 0; i <= MaxClients; i++)
+	{
+		s_fSigHitAt[i] = -1000.0;
+	}
+}
+
+/** The legend's skill from its power key (g_Boss.power, never the power mimic borrowed). */
+void Signature_Start()
+{
+	s_iSigSerial++;
+	s_iSig = Sig_None;
+	for (int i = 1; i < sizeof(s_sSigKeys); i++)
+	{
+		if (StrEqual(g_Boss.power, s_sSigKeys[i]))
+		{
+			s_iSig = i;
+			break;
+		}
+	}
+	s_iSigCasts = 0;
+	s_iSigNextTick = SIG_FIRST_TICK;
+	g_iSigTargetCount = 0;
+}
+
+void Signature_Stop()
+{
+	s_iSigSerial++;
+	s_iSig = Sig_None;
+	s_iSigSteps = 0;
+	g_iSigTargetCount = 0;
+}
+
+/** Each power tick (1 s): cast when the cooldown is over, the cap not reached and someone is there to hit. */
+void Signature_Tick(int client)
+{
+	if (s_iSig == Sig_None || !s_cvSignatures.BoolValue || s_iSigCasts >= s_iSigCaps[s_iSig]
+		|| g_iBossTicks < s_iSigNextTick)
+	{
+		return;
+	}
+	if (s_iSig == Sig_Nuke && GetFeatureStatus(FeatureType_Native, "TitanConsumables_LaunchNuke") != FeatureStatus_Available)
+	{
+		return;
+	}
+	g_iSigTargetCount = 0;
+	if (Sig_Nearest(client, Sig_CastRange()) == 0)
+	{
+		return;
+	}
+	s_iSigCasts++;
+	s_iSigNextTick = g_iBossTicks + s_iSigCooldowns[s_iSig];
+	Sig_Announce(client);
+	if (s_iSig == Sig_Mark)
+	{
+		Sig_MarkTargets(client);
+	}
+	else if (s_iSig == Sig_Stab)
+	{
+		TF2_AddCondition(client, TFCond_Stealthed, g_fSigWindups[Sig_Stab] + float(SIG_STEPS_MAX) + 1.0);
+	}
+	CreateTimer(g_fSigWindups[s_iSig], Timer_SigFire, s_iSigSerial, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+static void Sig_Announce(int client)
+{
+	char title[128], color[8];
+	Legends_Title(g_Boss, title, sizeof(title));
+	Legends_TeamColor(g_Boss, color, sizeof(color));
+	PrintToChatAll("\x07%s%s\x01 uses \x07%s%s\x01: %s", color, title, color, s_sSigNames[s_iSig], s_sSigWarnings[s_iSig]);
+	PrintCenterTextAll("%s %s", title, s_sSigWarnings[s_iSig]);
+	EmitSoundToAll(s_sSigSounds[s_iSig]);
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	Titan_CreateParticleAt("ping_circle", pos, g_fSigWindups[s_iSig]);
+}
+
+public Action Timer_SigFire(Handle timer, int serial)
+{
+	int client = g_iBoss;
+	if (serial != s_iSigSerial || client == 0 || !IsClientInGame(client) || !IsPlayerAlive(client))
+	{
+		return Plugin_Stop;
+	}
+	switch (s_iSig)
+	{
+		case Sig_Nuke: Sig_FireNukes(client);
+		case Sig_Shockwave: Sig_DoShockwave(client);
+		case Sig_Mark: Sig_DoMarkShots(client);
+		case Sig_Lock: Sig_DoLock(client);
+		case Sig_Inferno, Sig_Stab:
+		{
+			s_iSigSteps = Sig_Scaled(1, 8, SIG_STEPS_MAX);
+			g_iSigTargetCount = 0;
+			Sig_Step(client);
+			if (s_iSigSteps > 0)
+			{
+				CreateTimer(1.0, Timer_SigStep, serial, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+			}
+		}
+	}
+	return Plugin_Stop;
+}
+
+public Action Timer_SigStep(Handle timer, int serial)
+{
+	int client = g_iBoss;
+	if (serial != s_iSigSerial || s_iSigSteps <= 0 || client == 0 || !IsClientInGame(client) || !IsPlayerAlive(client))
+	{
+		return Plugin_Stop;
+	}
+	Sig_Step(client);
+	return s_iSigSteps > 0 ? Plugin_Continue : Plugin_Stop;
+}
+
+static void Sig_Step(int client)
+{
+	s_iSigSteps--;
+	if (s_iSig == Sig_Inferno)
+	{
+		Sig_DoFireRing(client);
+		return;
+	}
+	Sig_DoStab(client);
+	if (s_iSigSteps <= 0)
+	{
+		TF2_RemoveCondition(client, TFCond_Stealthed);
+	}
+}
+
+/* -------------------------------- targets --------------------------------- */
+
+/** `base` plus one per `perHumans` humans on the server, at most `most`. */
+int Sig_Scaled(int base, int perHumans, int most)
+{
+	int value = base + Legends_CountHumans() / perHumans;
+	return value < most ? value : most;
+}
+
+/** Radius of the shockwave and the lock: 500 plus 15 per human, at most 800. */
+float Sig_Radius()
+{
+	float radius = 500.0 + 15.0 * float(Legends_CountHumans());
+	return radius < 800.0 ? radius : 800.0;
+}
+
+/** A skill is cast only with a target within its reach (0: anywhere on the map). */
+static float Sig_CastRange()
+{
+	switch (s_iSig)
+	{
+		case Sig_Shockwave, Sig_Lock: return Sig_Radius();
+		case Sig_Inferno: return SIG_FIRE_RADIUS;
+		case Sig_Mark: return SIG_MARK_RANGE;
+	}
+	return 0.0;
+}
+
+/** A living player not on the legend's side; on a server where the legend is neutral, either team. */
+bool Sig_IsTarget(int client, int victim)
+{
+	if (victim == client || !IsClientInGame(victim) || !IsPlayerAlive(victim))
+	{
+		return false;
+	}
+	int team = GetClientTeam(victim);
+	return team > 1 && (!g_bRobotServer || team != GetClientTeam(client));
+}
+
+bool Sig_InRange(int client, int victim, float range)
+{
+	if (!Sig_IsTarget(client, victim))
+	{
+		return false;
+	}
+	float pos[3], target[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientAbsOrigin(victim, target);
+	return GetVectorDistance(pos, target) <= range;
+}
+
+bool Sig_Picked(int victim)
+{
+	int userid = GetClientUserId(victim);
+	for (int i = 0; i < g_iSigTargetCount; i++)
+	{
+		if (g_iSigTargets[i] == userid)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void Sig_Pick(int victim)
+{
+	if (g_iSigTargetCount < SIG_TARGETS_MAX)
+	{
+		g_iSigTargets[g_iSigTargetCount++] = GetClientUserId(victim);
+	}
+}
+
+/** The nearest target not picked in this cast, within `range` (any range for 0); 0 when none. */
+int Sig_Nearest(int client, float range)
+{
+	float pos[3], target[3];
+	GetClientAbsOrigin(client, pos);
+	int best = 0;
+	float bestDistance = 0.0;
+	for (int victim = 1; victim <= MaxClients; victim++)
+	{
+		if (!Sig_IsTarget(client, victim) || Sig_Picked(victim))
+		{
+			continue;
+		}
+		GetClientAbsOrigin(victim, target);
+		float distance = GetVectorDistance(pos, target);
+		if ((range <= 0.0 || distance <= range) && (best == 0 || distance < bestDistance))
+		{
+			best = victim;
+			bestDistance = distance;
+		}
+	}
+	return best;
+}
+
+/** Max health with every bonus (the player resource), else the class's. */
+int Sig_MaxHealth(int victim)
+{
+	int resource = GetPlayerResourceEntity();
+	if (resource != -1)
+	{
+		int health = GetEntProp(resource, Prop_Send, "m_iMaxHealth", _, victim);
+		if (health > 0)
+		{
+			return health;
+		}
+	}
+	return GetEntProp(victim, Prop_Data, "m_iMaxHealth");
+}
+
+/** `share` of the victim's max health, dealt by the legend (by the world to the bot's teammates). */
+void Sig_Hurt(int client, int victim, float share, int type)
+{
+	float damage = float(Sig_MaxHealth(victim)) * share;
+	s_fSigHitAt[victim] = GetGameTime();
+	int by = GetClientTeam(victim) == GetClientTeam(client) ? 0 : client;
+	SDKHooks_TakeDamage(victim, by, by, damage > 1.0 ? damage : 1.0, type | DMG_PREVENT_PHYSICS_FORCE);
+}
+
+/** Throw the victim away from the legend. */
+void Sig_Push(int client, int victim, float speed, float lift)
+{
+	float from[3], to[3], velocity[3];
+	GetClientAbsOrigin(client, from);
+	GetClientAbsOrigin(victim, to);
+	SubtractVectors(to, from, velocity);
+	velocity[2] = 0.0;
+	NormalizeVector(velocity, velocity);
+	ScaleVector(velocity, speed);
+	velocity[2] = lift;
+	TeleportEntity(victim, NULL_VECTOR, NULL_VECTOR, velocity);
+}
+
+/** A kill by a skill's world hit (a teammate of a neutral legend's bot) is the legend's in the kill feed. */
+public Action Signature_OnPlayerDeathPre(Event event, const char[] name, bool dontBroadcast)
+{
+	if (g_iBoss == 0 || event.GetInt("attacker") != 0)
+	{
+		return Plugin_Continue;
+	}
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if (victim == 0 || victim == g_iBoss || GetGameTime() - s_fSigHitAt[victim] > 0.25)
+	{
+		return Plugin_Continue;
+	}
+	event.SetInt("attacker", g_iBossUserId);
+	return Plugin_Changed;
+}

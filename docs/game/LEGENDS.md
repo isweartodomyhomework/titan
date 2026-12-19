@@ -140,4 +140,25 @@ There is no permanent title system, so the spec's titles are not granted.
   - `brawl`: every 12 s, 4 s faster and harder to hurt.
   - `mimic`: borrows one of the powers above (any class, so not `barrage`) each time the
     legend wakes, and says which in chat.
+- Signature skills (#867, `titan-legends/signature.sp` and `signature-skills.sp`; the same
+  numbers as `LEGEND_SIGNATURES` in `packages/contracts`, so the site can show them): one per
+  legend on top of its power, keyed by the roster power (a mimic legend keeps its own skill).
+  Each cast is told in chat and as center text with a stock voice line or sound and a marker
+  on the floor, lands after the wind-up, then waits out the cooldown; at most the cap per
+  fight (each time the legend joins a server). The first cast comes 20 s after the legend
+  joins, and only with a target in reach. Damage is a share of the victim's max health.
+  Targets: the other team; where the legend is neutral (not a robot server, #862) both teams.
+  A hit on a teammate of the legend's bot comes from the world (TF2 drops a hit between
+  teammates) and the kill feed still credits the legend. `titan_legends_signatures 0` turns
+  them off.
+
+  | Power | Skill | Wind-up | Cooldown | Cap | What it does |
+  | --- | --- | --- | --- | --- | --- |
+  | `kritzkrieg` | Nuclear Option | 3 s | 50 s | 3 | titan-consumables' nuke (`TitanConsumables_LaunchNuke`) on the spots where most targets stand, 1200 units apart: 1, 2 at 8+ humans, 3 at 16+. A 5 s countdown on screen, then everyone within 1200 units dies; the kill feed shows the legend with the nuke icon. |
+  | `brawl` | Wall of Text | 2 s | 25 s | 6 | Shockwave within 500 units (+15 per human, up to 800): 25%, thrown back, slowed 2 s. |
+  | `mimic` | Purple Inferno | 2 s | 25 s | 6 | 1 ring of fire (+1 per 8 humans, up to 3), a second apart: within 650 units, set alight, pushed back, 10%. |
+  | `arrowVolley` | Hunter's Mark | 3 s | 30 s | 5 | Marks for death the nearest 1 (+1 per 6 humans, up to 4) within 2500 units, then shoots each one still in range through walls (a beam): 40%. |
+  | `revengeCrits` | Thread Lock | 2.5 s | 30 s | 5 | A bell, then within 500 units (+15 per human, up to 800): stunned in place 2 s, 10%. |
+  | `cloak` | Backstab Tour | 2 s | 30 s | 5 | Invisible, then behind 1 target (+1 per 8 humans, up to 3) a second, whoever hurt it most first (else the nearest), only where there is room and no wall: 60%. |
+  | `barrage` | The Larper | | | | #973, not in this file. |
 - Untested on a live server.

@@ -22,7 +22,8 @@
 // health and giant attributes), tf_econ_data (weapons; without it the robot
 // keeps its own), titan-law (law progress).
 //
-// Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, powers.
+// Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, powers,
+// signature, signature-skills.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -54,6 +55,8 @@
 #include "titan-legends/spawn.sp"
 #include "titan-legends/fight.sp"
 #include "titan-legends/powers.sp"
+#include "titan-legends/signature.sp"
+#include "titan-legends/signature-skills.sp"
 
 public Plugin myinfo =
 {
@@ -67,6 +70,7 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Spawn_MarkOptional();
+	Signature_MarkOptional();
 	return APLRes_Success;
 }
 
@@ -87,6 +91,7 @@ public void OnPluginStart()
 	HookEventEx("mvm_begin_wave", Fight_OnWaveBegin);
 	HookEventEx("mvm_wave_complete", Fight_OnWaveComplete);
 	HookEventEx("mvm_wave_failed", Fight_OnWaveFailed);
+	Signature_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -139,6 +144,7 @@ public void OnMapStart()
 {
 	Legends_Precache();
 	Powers_Precache();
+	Signature_Precache();
 	g_iLastSlot = -1;
 	g_bWindowOpen = false;
 	Poll_Start();

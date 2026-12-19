@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
 import {
 	LEGEND_COUNT,
 	LEGEND_POOL_MIN,
+	LEGEND_POWERS,
+	LEGEND_SIGNATURES,
 	legendPatchSchema,
 	legendStatusAt,
 	legendsRosterInputSchema,
@@ -108,5 +111,52 @@ describe("legendsRosterInputSchema", () => {
 		});
 		expect(ok.success).toBe(true);
 		expect(twice.success).toBe(false);
+	});
+});
+
+const SIGNATURE_SP = new URL(
+	"../../../game/tf/addons/sourcemod/scripting/titan-legends/signature.sp",
+	import.meta.url
+);
+
+/** The values of a SourcePawn array, by the array's name. */
+function spArray(source: string, name: string): string[] {
+	const match = source.match(
+		new RegExp(`${name}\\[\\]\\[?\\]? = \\{([^}]*)\\}`, "u")
+	);
+	if (!match?.[1]) {
+		throw new Error(`no array ${name}`);
+	}
+	return match[1]
+		.split(",")
+		.map((v) => v.trim().replace(/^"|"$/gu, ""))
+		.slice(1);
+}
+
+describe("LEGEND_SIGNATURES", () => {
+	test("every legend but barrage (The Larper, #973) has one, keyed by a power", () => {
+		const keys = Object.keys(LEGEND_SIGNATURES);
+		expect(keys).not.toContain("barrage");
+		for (const key of keys) {
+			expect(LEGEND_POWERS).toContain(key as (typeof LEGEND_POWERS)[number]);
+		}
+	});
+
+	test("matches the plugin's names, cooldowns, caps and wind-ups", () => {
+		const source = readFileSync(SIGNATURE_SP, "utf8");
+		const powers = spArray(source, "s_sSigKeys");
+		const names = spArray(source, "s_sSigNames");
+		const cooldowns = spArray(source, "s_iSigCooldowns").map(Number);
+		const caps = spArray(source, "s_iSigCaps").map(Number);
+		const windups = spArray(source, "g_fSigWindups").map(Number);
+		expect([...powers].sort()).toEqual(Object.keys(LEGEND_SIGNATURES).sort());
+		powers.forEach((power, i) => {
+			const signature =
+				LEGEND_SIGNATURES[power as keyof typeof LEGEND_SIGNATURES];
+			expect(signature?.name).toBe(names[i]);
+			expect(signature?.cooldownSeconds).toBe(cooldowns[i]);
+			expect(signature?.perFight).toBe(caps[i]);
+			expect(signature?.windupSeconds).toBe(windups[i]);
+		});
 	});
 });

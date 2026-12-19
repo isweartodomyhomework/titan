@@ -22,6 +22,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("FF2_GetRoundState");
 	MarkNativeAsOptional("SF2_IsRunning");
 	MarkNativeAsOptional("SF2_GetRoundState");
+	CreateNative("TitanConsumables_LaunchNuke", Native_LaunchNuke);
 	return APLRes_Success;
 }
 

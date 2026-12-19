@@ -59,6 +59,7 @@ void Powers_Start(int client)
 	s_iRebuildTick = 3;
 	s_fBarrageNext = 0.0;
 	g_hBossTick = CreateTimer(1.0, Timer_PowerTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	Signature_Start();
 	if (s_iPower == LegendPower_ArrowVolley && g_bAttrib)
 	{
 		int primary = GetPlayerWeaponSlot(client, 0);
@@ -72,6 +73,7 @@ void Powers_Start(int client)
 void Powers_Stop()
 {
 	delete g_hBossTick;
+	Signature_Stop();
 	for (int i = 0; i < sizeof(s_iSentries); i++)
 	{
 		int sentry = EntRefToEntIndex(s_iSentries[i]);
@@ -131,6 +133,7 @@ public Action Timer_PowerTick(Handle timer)
 			}
 		}
 	}
+	Signature_Tick(client);
 	Fight_ShowHud();
 	return Plugin_Continue;
 }

@@ -9,6 +9,10 @@
 // resistance applies) and is sized to the victim's health. Like any TF2
 // weapon it spares the launcher, and teammates unless mp_friendlyfire is on;
 // an ubercharge still blocks it. The kill feed shows NUKE_KILLICON.
+// TitanConsumables_LaunchNuke lets another plugin launch one (a legend's
+// signature skill, #867); with `everyone` it hits both teams but the
+// launcher. TF2 drops a hit between teammates, so a teammate is hit by the
+// world and the kill feed still credits the launcher (the nuke's owner).
 
 #define SOUND_NUKE_LAUNCH "misc/doomsday_missile_launch.wav"
 #define SOUND_NUKE_EXPLODE "misc/doomsday_missile_explosion.wav"
@@ -57,8 +61,8 @@ bool World_Nuke(int client)
 	return true;
 }
 
-/** Launch a nuke of `client` at `pos` (also the live-test entry point). */
-void Nuke_Launch(int client, const float pos[3])
+/** Launch a nuke of `client` at `pos` (also the live-test entry point); `everyone`: teammates too. */
+void Nuke_Launch(int client, const float pos[3], bool everyone = false)
 {
 	PrintCenterTextAll("%N has launched a nuke", client);
 	World_Shaker(pos, "16", "20");
@@ -72,6 +76,21 @@ void Nuke_Launch(int client, const float pos[3])
 	pack.WriteFloat(pos[2]);
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(GetClientTeam(client));
+	pack.WriteCell(everyone);
+}
+
+/** native bool TitanConsumables_LaunchNuke(int client, const float pos[3], bool everyone) */
+public any Native_LaunchNuke(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	if (client < 1 || client > MaxClients || !IsClientInGame(client))
+	{
+		return false;
+	}
+	float pos[3];
+	GetNativeArray(2, pos, sizeof(pos));
+	Nuke_Launch(client, pos, GetNativeCell(3));
+	return true;
 }
 
 /** The inflictor of every nuke hit: an inert tf_generic_bomb owned by the launcher. */
@@ -97,25 +116,31 @@ static int Nuke_CreateInflictor(const float pos[3], int attacker, int team)
 }
 
 /** True when the nuke of `team` (launched by `attacker`) may hurt `victim`. */
-static bool Nuke_CanHit(int victim, int attacker, int team)
+static bool Nuke_CanHit(int victim, int attacker, int team, bool everyone)
 {
 	if (victim == attacker)
 	{
 		return false;
 	}
 	int victimTeam = GetEntProp(victim, Prop_Send, "m_iTeamNum");
-	return victimTeam != team || (s_cvFriendlyFire != null && s_cvFriendlyFire.BoolValue);
+	return everyone || victimTeam != team || (s_cvFriendlyFire != null && s_cvFriendlyFire.BoolValue);
+}
+
+/** Who hits `victim`: the launcher, or the world for a teammate (TF2 drops that hit otherwise). */
+static int Nuke_HitBy(int victim, int attacker, int team)
+{
+	return GetEntProp(victim, Prop_Send, "m_iTeamNum") == team ? 0 : attacker;
 }
 
 /** Hit every player, building and boss of another team within the radius. */
-static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool radiation)
+static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool everyone, bool radiation)
 {
 	int hits = 0;
 	float target[3];
 	int inflictor = nuke != -1 ? nuke : 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientInGame(i) || !IsPlayerAlive(i) || !Nuke_CanHit(i, attacker, team))
+		if (!IsClientInGame(i) || !IsPlayerAlive(i) || !Nuke_CanHit(i, attacker, team, everyone))
 		{
 			continue;
 		}
@@ -124,14 +149,15 @@ static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool
 		{
 			continue;
 		}
+		int by = Nuke_HitBy(i, attacker, team);
 		if (radiation)
 		{
-			SDKHooks_TakeDamage(i, inflictor, attacker, NUKE_RADIATION_DAMAGE, NUKE_RADIATION_TYPE, _, _, pos);
+			SDKHooks_TakeDamage(i, inflictor, by, NUKE_RADIATION_DAMAGE, NUKE_RADIATION_TYPE, _, _, pos);
 		}
 		else
 		{
 			float damage = float(GetClientHealth(i)) * 10.0;
-			SDKHooks_TakeDamage(i, inflictor, attacker, damage > NUKE_MIN_DAMAGE ? damage : NUKE_MIN_DAMAGE,
+			SDKHooks_TakeDamage(i, inflictor, by, damage > NUKE_MIN_DAMAGE ? damage : NUKE_MIN_DAMAGE,
 				NUKE_DAMAGE_TYPE, _, _, pos);
 		}
 		hits++;
@@ -140,13 +166,14 @@ static int Nuke_Blast(const float pos[3], int nuke, int attacker, int team, bool
 	{
 		for (int i = 0; i < sizeof(s_sNukeTargets); i++)
 		{
-			hits += Nuke_BlastEntities(pos, inflictor, attacker, team, s_sNukeTargets[i]);
+			hits += Nuke_BlastEntities(pos, inflictor, attacker, team, everyone, s_sNukeTargets[i]);
 		}
 	}
 	return hits;
 }
 
-static int Nuke_BlastEntities(const float pos[3], int inflictor, int attacker, int team, const char[] classname)
+static int Nuke_BlastEntities(const float pos[3], int inflictor, int attacker, int team, bool everyone,
+	const char[] classname)
 {
 	int hits = 0;
 	float target[3];
@@ -154,14 +181,14 @@ static int Nuke_BlastEntities(const float pos[3], int inflictor, int attacker, i
 	while ((entity = FindEntityByClassname(entity, classname)) != -1)
 	{
 		bool friendly = GetEntProp(entity, Prop_Send, "m_iTeamNum") == team;
-		if (friendly && !(s_cvFriendlyFire != null && s_cvFriendlyFire.BoolValue))
+		if (friendly && !everyone && !(s_cvFriendlyFire != null && s_cvFriendlyFire.BoolValue))
 		{
 			continue;
 		}
 		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", target);
 		if (GetVectorDistance(pos, target) <= NUKE_RADIUS)
 		{
-			SDKHooks_TakeDamage(entity, inflictor, attacker, NUKE_MIN_DAMAGE, NUKE_DAMAGE_TYPE, _, _, pos);
+			SDKHooks_TakeDamage(entity, inflictor, friendly ? 0 : attacker, NUKE_MIN_DAMAGE, NUKE_DAMAGE_TYPE, _, _, pos);
 			hits++;
 		}
 	}
@@ -177,6 +204,7 @@ public Action Timer_NukeHits(Handle timer, DataPack pack)
 	pos[2] = pack.ReadFloat();
 	int userid = pack.ReadCell();
 	int team = pack.ReadCell();
+	bool everyone = pack.ReadCell();
 	int attacker = GetClientOfUserId(userid); // 0 when the launcher left: the world is credited
 	flash = pos;
 	column = pos;
@@ -191,7 +219,7 @@ public Action Timer_NukeHits(Handle timer, DataPack pack)
 	World_Shaker(pos, "50", "50");
 
 	int nuke = Nuke_CreateInflictor(pos, attacker, team);
-	Nuke_Blast(pos, nuke, attacker, team, false);
+	Nuke_Blast(pos, nuke, attacker, team, everyone, false);
 
 	DataPack radiation;
 	CreateDataTimer(NUKE_RADIATION_TICK, Timer_NukeRadiation, radiation, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -200,6 +228,7 @@ public Action Timer_NukeHits(Handle timer, DataPack pack)
 	radiation.WriteFloat(pos[2]);
 	radiation.WriteCell(userid);
 	radiation.WriteCell(team);
+	radiation.WriteCell(everyone);
 	radiation.WriteCell(nuke != -1 ? EntIndexToEntRef(nuke) : INVALID_ENT_REFERENCE);
 	radiation.WriteCell(NUKE_RADIATION_TICKS);
 	return Plugin_Stop;
@@ -214,6 +243,7 @@ public Action Timer_NukeRadiation(Handle timer, DataPack pack)
 	pos[2] = pack.ReadFloat();
 	int attacker = GetClientOfUserId(pack.ReadCell());
 	int team = pack.ReadCell();
+	bool everyone = pack.ReadCell();
 	int nuke = EntRefToEntIndex(pack.ReadCell());
 	DataPackPos repeatsAt = pack.Position;
 	int repeats = pack.ReadCell();
@@ -221,7 +251,7 @@ public Action Timer_NukeRadiation(Handle timer, DataPack pack)
 	{
 		return Plugin_Stop;
 	}
-	Nuke_Blast(pos, nuke, attacker, team, true);
+	Nuke_Blast(pos, nuke, attacker, team, everyone, true);
 	pack.Position = repeatsAt;
 	pack.WriteCell(repeats - 1);
 	return Plugin_Continue;
@@ -240,6 +270,11 @@ public Action Nuke_OnPlayerDeathPre(Event event, const char[] name, bool dontBro
 	if (!StrEqual(targetname, NUKE_TARGETNAME))
 	{
 		return Plugin_Continue;
+	}
+	int owner = GetEntPropEnt(inflictor, Prop_Send, "m_hOwnerEntity");
+	if (event.GetInt("attacker") == 0 && owner >= 1 && owner <= MaxClients && IsClientInGame(owner))
+	{
+		event.SetInt("attacker", GetClientUserId(owner)); // a teammate, hit by the world
 	}
 	event.SetString("weapon", NUKE_KILLICON);
 	event.SetString("weapon_logclassname", NUKE_LOG_NAME);

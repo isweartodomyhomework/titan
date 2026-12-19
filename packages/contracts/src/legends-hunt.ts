@@ -99,6 +99,69 @@ export const LEGEND_POWERS = [
 ] as const;
 export type LegendPower = (typeof LEGEND_POWERS)[number];
 
+/**
+ * A legend's signature skill (#867), cast by the game plugin
+ * (titan-legends/signature.sp) on top of its power, keyed by the power the
+ * roster gives the legend. `barrage` has none here: its skill is The Larper
+ * (#973). Each cast is warned in chat and on screen, lands `windupSeconds`
+ * later, then waits `cooldownSeconds`; at most `perFight` casts each time the
+ * legend joins a server. Targets: the other team; where the legend is neutral
+ * (not a robot server), both teams.
+ */
+export interface LegendSignature {
+	cooldownSeconds: number;
+	name: string;
+	perFight: number;
+	text: string;
+	windupSeconds: number;
+}
+
+export const LEGEND_SIGNATURES: Partial<Record<LegendPower, LegendSignature>> =
+	{
+		arrowVolley: {
+			cooldownSeconds: 30,
+			name: "Hunter's Mark",
+			perFight: 5,
+			text: "Marks the nearest players within 2500 units for death (1, plus 1 per 6 players on the server, up to 4). 3 s later he shoots each one still in range, through walls, for 40% of their max health.",
+			windupSeconds: 3,
+		},
+		brawl: {
+			cooldownSeconds: 25,
+			name: "Wall of Text",
+			perFight: 6,
+			text: "Shouts a shockwave: everyone within 500 units (plus 15 per player on the server, up to 800) takes 25% of their max health, is thrown back and slowed for 2 s.",
+			windupSeconds: 2,
+		},
+		cloak: {
+			cooldownSeconds: 30,
+			name: "Backstab Tour",
+			perFight: 5,
+			text: "Vanishes, then appears behind one player a second (1, plus 1 per 8 players on the server, up to 3), starting with whoever hurt him most, and stabs each for 60% of their max health.",
+			windupSeconds: 2,
+		},
+		kritzkrieg: {
+			cooldownSeconds: 50,
+			name: "Nuclear Option",
+			perFight: 3,
+			text: "Calls in titan's nuke on the spots where most players stand: 1 nuke, 2 with 8 or more players, 3 with 16 or more. A countdown runs on screen, then the blast kills everyone within 1200 units of the marked spot.",
+			windupSeconds: 3,
+		},
+		mimic: {
+			cooldownSeconds: 25,
+			name: "Purple Inferno",
+			perFight: 6,
+			text: "Sends out rings of fire a second apart (1, plus 1 per 8 players on the server, up to 3): everyone within 650 units is set alight, pushed back and takes 10% of their max health.",
+			windupSeconds: 2,
+		},
+		revengeCrits: {
+			cooldownSeconds: 30,
+			name: "Thread Lock",
+			perFight: 5,
+			text: "Rings a bell, then everyone within 500 units (plus 15 per player on the server, up to 800) is stunned in place for 2 s and takes 10% of their max health.",
+			windupSeconds: 2.5,
+		},
+	};
+
 /** Share of the pool a legend heals when a server loses a wave to it. */
 export const LEGEND_HEAL_SHARE = 0.02;
 /** Most damage one hit may score (titan-seasonal/boss.sp MAX_BOSS_DAMAGE). */
