@@ -298,7 +298,6 @@ bool Player_SpaceWarp(int client)
 		return false;
 	}
 	g_bTeleporting[client] = true;
-	QueryClientConVar(client, "fov_desired", Player_OnFovQueried);
 	float pos[3];
 	GetClientAbsOrigin(client, pos);
 	pos[2] += 45.0;
@@ -307,15 +306,6 @@ bool Player_SpaceWarp(int client)
 	EmitAmbientSound(SOUND_CHARGE, pos, client, _, _, _, 150);
 	CreateTimer(3.376 + 1.024, Timer_WarpVanish, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 	return true;
-}
-
-public void Player_OnFovQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] name, const char[] value)
-{
-	if (result == ConVarQuery_Okay && Cons_IsHuman(client))
-	{
-		g_iDefaultFOV[client] = StringToInt(value);
-		g_iFOV[client] = g_iDefaultFOV[client];
-	}
 }
 
 static void Player_Fade(int client, int duration, int hold, int flags, int alpha)
@@ -364,9 +354,19 @@ public Action Timer_WarpComplete(Handle timer, int userid)
 	TF2_RespawnPlayer(client);
 	TF2_StunPlayer(client, 1.0, _, TF_STUNFLAG_BONKSTUCK | TF_STUNFLAG_NOSOUNDOREFFECT);
 	Titan_ScreenShake(client, 30.0, 0.5);
+	// The zoom eases back to the field of view the player has now: the game's
+	// own, or their `!fov` setting, which titan-players put back on this spawn
+	// (#560: the old warp used the game's fov_desired and could leave the
+	// player's view and default field of view apart, which changes mouse speed).
+	g_iDefaultFOV[client] = GetEntProp(client, Prop_Send, "m_iDefaultFOV");
 	if (g_iDefaultFOV[client] > 0)
 	{
+		SDKUnhook(client, SDKHook_PreThink, Player_PerformZoom);
 		g_iFOV[client] = g_iDefaultFOV[client] + 60;
+		if (g_iFOV[client] > 160 && g_iDefaultFOV[client] < 160)
+		{
+			g_iFOV[client] = 160; // a wide `!fov` (up to 130) still starts from a sane view
+		}
 		SetEntProp(client, Prop_Send, "m_iFOV", g_iFOV[client]);
 		SetEntProp(client, Prop_Send, "m_iDefaultFOV", g_iDefaultFOV[client]);
 		SDKHook(client, SDKHook_PreThink, Player_PerformZoom);
@@ -382,15 +382,26 @@ public Action Timer_WarpComplete(Handle timer, int userid)
 	return Plugin_Stop;
 }
 
-/** Legacy PerformZoom: ease the FOV back to the player's default. */
+/**
+ * Legacy PerformZoom: ease the FOV back to the player's default. A death or a
+ * Sniper scope ends it at once; a scope keeps its own zoom.
+ */
 public void Player_PerformZoom(int client)
 {
-	if (g_iDefaultFOV[client] >= g_iFOV[client])
+	bool scoped = TF2_IsPlayerInCondition(client, TFCond_Zoomed);
+	if (g_iDefaultFOV[client] <= 0 || g_iDefaultFOV[client] >= g_iFOV[client] || scoped || !IsPlayerAlive(client))
 	{
-		SetEntProp(client, Prop_Send, "m_iFOV", g_iDefaultFOV[client]);
-		SetEntProp(client, Prop_Send, "m_iDefaultFOV", g_iDefaultFOV[client]);
-		g_iFOV[client] = g_iDefaultFOV[client];
 		SDKUnhook(client, SDKHook_PreThink, Player_PerformZoom);
+		if (g_iDefaultFOV[client] <= 0)
+		{
+			return;
+		}
+		SetEntProp(client, Prop_Send, "m_iDefaultFOV", g_iDefaultFOV[client]);
+		if (!scoped)
+		{
+			SetEntProp(client, Prop_Send, "m_iFOV", g_iDefaultFOV[client]);
+		}
+		g_iFOV[client] = g_iDefaultFOV[client];
 		return;
 	}
 	g_iFOV[client] -= 2;
