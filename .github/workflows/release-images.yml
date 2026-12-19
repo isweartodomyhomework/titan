@@ -11,14 +11,21 @@ name: Release images
 on:
   push:
     branches: [main]
+  # The deploy PC dispatches a build for one main commit whose push run was dropped (only the newest waiting push
+  # builds), when that commit is the one the release gate passed.
   workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit sha on main to build (empty = the branch head)
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 # One build at a time, and only the newest waiting push builds next (the ship takes the newest green main anyway).
 concurrency:
-  group: release-images
+  group: release-images${{ inputs.sha && format('-{0}', inputs.sha) || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -52,6 +59,7 @@ jobs:
       # Full commit history without file trees: the build number (HYPE_BUILD) is the commit count, as on the pool.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.sha || github.sha }}
           fetch-depth: 0
           filter: tree:0
           persist-credentials: false
@@ -62,7 +70,8 @@ jobs:
           ARGS: ${{ matrix.args }}
         run: |
           set -euo pipefail
-          S7=${GITHUB_SHA::7}
+          SHA=$(git rev-parse HEAD)
+          S7=${SHA::7}
           N=$(git rev-list --count HEAD)
           IMG=hype-$APP:$S7
           # Valve's TF2 fonts (the web Dockerfile's ADD lines from zeus.titan.tf) never go into this public build:
@@ -75,7 +84,7 @@ jobs:
           fi
           # shellcheck disable=SC2086
           docker build -f "$FILE" $ARGS \
-            --build-arg HYPE_COMMIT="$GITHUB_SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY" \
+            --build-arg HYPE_COMMIT="$SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY" \
             --label hype.builder=github --label hype.commit="$S7" \
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
             -t "$IMG" .
