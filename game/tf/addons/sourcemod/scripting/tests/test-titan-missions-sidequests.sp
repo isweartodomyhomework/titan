@@ -1,0 +1,142 @@
+// Tests of the side quest rules (titan-missions/sidequest-rules.sp, #865):
+// kinds, the director's pick, scaling, capture and defend steps, the class
+// pick, the clock and the mode block-list. Run by `bun run game:test:sm`.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+
+#include "harness.sp"
+#include "../titan-missions/sidequest-rules.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan tests: titan-missions side quests",
+	author = "Titan",
+	description = "SourceMod tests of titan-missions/sidequest-rules.sp",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	Tests_Begin("titan-missions-sidequests");
+	Tests_Run("SideQuest_KindFromId", Test_KindFromId);
+	Tests_Run("SideQuest_ParseKinds", Test_ParseKinds);
+	Tests_Run("SideQuest_PickKind", Test_PickKind);
+	Tests_Run("SideQuest_ScaledCount", Test_ScaledCount);
+	Tests_Run("SideQuest_CaptureStep", Test_CaptureStep);
+	Tests_Run("SideQuest_DefendStep", Test_DefendStep);
+	Tests_Run("SideQuest_MostCommonClass", Test_MostCommonClass);
+	Tests_Run("SideQuest_FormatClock", Test_FormatClock);
+	Tests_Run("SideQuest_ChanceHits", Test_ChanceHits);
+	Tests_Run("SideQuest_Percent", Test_Percent);
+	Tests_Run("SideQuest_IsBlocked", Test_IsBlocked);
+	Tests_Run("SideQuest_EscortMoves", Test_EscortMoves);
+	Tests_End();
+}
+
+void Test_KindFromId()
+{
+	AssertEq("escort", SideQuest_KindFromId("escort"), SQ_KIND_ESCORT);
+	AssertEq("case", SideQuest_KindFromId("Capture"), SQ_KIND_CAPTURE);
+	AssertEq("unknown", SideQuest_KindFromId("extract"), SQ_KIND_NONE);
+}
+
+void Test_ParseKinds()
+{
+	AssertEq("two", SideQuest_ParseKinds("escort, defend"), (1 << SQ_KIND_ESCORT) | (1 << SQ_KIND_DEFEND));
+	AssertEq("unknown left out", SideQuest_ParseKinds("nope,destroy"), 1 << SQ_KIND_DESTROY);
+	AssertEq("empty", SideQuest_ParseKinds(""), 0);
+	AssertEq("all", SideQuest_ParseKinds("escort,protect,defend,destroy,capture"), 31);
+}
+
+void Test_PickKind()
+{
+	AssertEq("none", SideQuest_PickKind(0, SQ_KIND_NONE, 3), SQ_KIND_NONE);
+	AssertEq("only the last one", SideQuest_PickKind(1 << SQ_KIND_DEFEND, SQ_KIND_DEFEND, 0), SQ_KIND_NONE);
+	AssertEq("never twice", SideQuest_PickKind((1 << SQ_KIND_DEFEND) | (1 << SQ_KIND_CAPTURE), SQ_KIND_DEFEND, 7), SQ_KIND_CAPTURE);
+	AssertEq("roll picks", SideQuest_PickKind(31, SQ_KIND_NONE, 1), SQ_KIND_PROTECT);
+	AssertEq("negative roll", SideQuest_PickKind(31, SQ_KIND_NONE, -2), SQ_KIND_DEFEND);
+}
+
+void Test_ScaledCount()
+{
+	AssertEq("one human", SideQuest_ScaledCount(4, 1, 1, 20), 4);
+	AssertEq("no humans", SideQuest_ScaledCount(4, 1, 0, 20), 4);
+	AssertEq("five humans", SideQuest_ScaledCount(4, 1, 5, 20), 8);
+	AssertEq("capped", SideQuest_ScaledCount(4, 1, 40, 20), 20);
+	AssertEq("no cap", SideQuest_ScaledCount(4, 1, 40, 0), 43);
+	AssertEq("at least one", SideQuest_ScaledCount(0, 0, 3, 0), 1);
+}
+
+void Test_CaptureStep()
+{
+	AssertTrue("owners alone", SideQuest_CaptureStep(1.0, 2, 0, 0.5) == 1.5);
+	AssertTrue("contested", SideQuest_CaptureStep(1.0, 2, 1, 0.5) == 1.0);
+	AssertTrue("enemy alone", SideQuest_CaptureStep(1.0, 0, 1, 0.5) == 1.0);
+	AssertTrue("empty slips", SideQuest_CaptureStep(1.0, 0, 0, 1.0) == 0.5);
+	AssertTrue("never below 0", SideQuest_CaptureStep(0.1, 0, 0, 1.0) == 0.0);
+}
+
+void Test_DefendStep()
+{
+	AssertTrue("guarded", SideQuest_DefendStep(50.0, 1, 3, 4.0, 1.0, 1.0) == 50.0);
+	AssertTrue("two enemies", SideQuest_DefendStep(50.0, 0, 2, 4.0, 1.0, 0.5) == 46.0);
+	AssertTrue("nobody", SideQuest_DefendStep(50.0, 0, 0, 4.0, 1.0, 0.5) == 49.5);
+	AssertTrue("never below 0", SideQuest_DefendStep(1.0, 0, 5, 4.0, 1.0, 1.0) == 0.0);
+}
+
+void Test_MostCommonClass()
+{
+	int counts[10];
+	AssertEq("none", SideQuest_MostCommonClass(counts), 0);
+	counts[1] = 1;
+	counts[6] = 3;
+	counts[4] = 3;
+	AssertEq("first of the most", SideQuest_MostCommonClass(counts), 4);
+	counts[0] = 9;
+	AssertEq("slot 0 ignored", SideQuest_MostCommonClass(counts), 4);
+}
+
+void Test_FormatClock()
+{
+	char out[16];
+	SideQuest_FormatClock(247, out, sizeof(out));
+	AssertStrEq("4:07", out, "4:07");
+	SideQuest_FormatClock(-3, out, sizeof(out));
+	AssertStrEq("negative", out, "0:00");
+}
+
+void Test_ChanceHits()
+{
+	AssertTrue("0 under 1", SideQuest_ChanceHits(1, 0));
+	AssertFalse("99 at 99", SideQuest_ChanceHits(99, 99));
+	AssertFalse("never at 0", SideQuest_ChanceHits(0, 0));
+	AssertTrue("always at 100", SideQuest_ChanceHits(100, 99));
+}
+
+void Test_Percent()
+{
+	AssertEq("half", SideQuest_Percent(12.5, 25.0), 50);
+	AssertEq("over", SideQuest_Percent(30.0, 25.0), 100);
+	AssertEq("none", SideQuest_Percent(5.0, 0.0), 0);
+}
+
+void Test_IsBlocked()
+{
+	char list[] = "deathrun, dr_, vsh_, Saxton";
+	AssertTrue("map prefix", SideQuest_IsBlocked(list, "", "dr_lazytown"));
+	AssertFalse("prefix only at the start", SideQuest_IsBlocked(list, "", "cp_dr_x"));
+	AssertTrue("mode part", SideQuest_IsBlocked(list, "Freak|saxton hale", "arena_x"));
+	AssertTrue("mode part, any case", SideQuest_IsBlocked(list, "DeathRun", "pl_x"));
+	AssertFalse("normal server", SideQuest_IsBlocked(list, "MvM|MvM", "mvm_rottenburg"));
+	AssertFalse("empty list", SideQuest_IsBlocked("", "Deathrun", "dr_x"));
+}
+
+void Test_EscortMoves()
+{
+	AssertTrue("owner near", SideQuest_EscortMoves(1, false));
+	AssertFalse("nobody near", SideQuest_EscortMoves(0, false));
+	AssertFalse("at the goal", SideQuest_EscortMoves(2, true));
+}

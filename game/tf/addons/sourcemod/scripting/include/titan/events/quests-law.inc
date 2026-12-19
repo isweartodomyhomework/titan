@@ -30,6 +30,16 @@
 #define TITAN_EV_QUESTS_REPORT_CLASS "progress"
 #define TITAN_EV_QUESTS_REPORT_FLAGS TitanEmit_Default
 
+// sidequests.complete [value] server-scoped, v1
+#define TITAN_EV_SIDEQUESTS_COMPLETE "sidequests.complete"
+#define TITAN_EV_SIDEQUESTS_COMPLETE_CLASS "value"
+#define TITAN_EV_SIDEQUESTS_COMPLETE_FLAGS (TitanEmit_ServerScoped)
+
+// sidequests.start [progress] server-scoped, v1
+#define TITAN_EV_SIDEQUESTS_START "sidequests.start"
+#define TITAN_EV_SIDEQUESTS_START_CLASS "progress"
+#define TITAN_EV_SIDEQUESTS_START_FLAGS (TitanEmit_ServerScoped)
+
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
 #define TITAN_COUNTER_MISSION "mission"
 #define TITAN_COUNTER_QUEST "quest"

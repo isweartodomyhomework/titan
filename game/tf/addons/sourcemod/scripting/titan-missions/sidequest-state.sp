@@ -1,0 +1,129 @@
+// titan-missions: side quest state and server settings (#865, #670). One
+// side quest runs at a time, owned by one team; the other team is the enemy.
+// docs/game/SIDEQUESTS.md has the rules, the settings and the staff command.
+
+#define SQ_TICK 0.5
+#define SQ_MAX_NPCS 3
+#define SQ_RUN_KEY_LEN 40
+#define SQ_GOAL_LEN 96
+
+#define SQ_ZONE_RADIUS 250.0
+#define SQ_ZONE_HEIGHT 120.0
+#define SQ_CAPTURE_HOLD 25.0
+#define SQ_DEFEND_DRAIN 4.0
+#define SQ_DEFEND_IDLE_DRAIN 0.5
+#define SQ_NEAR 600.0          // an owner this close to the Civilian or an Engineer helps
+#define SQ_ESCORT_FOLLOW 350.0 // the Civilian walks only with an owner this close
+
+#define SQ_SOUND_START "player/cyoa_pda_beep8.wav"
+#define SQ_SOUND_WIN "mvm/mvm_bought_upgrade.wav"
+#define SQ_SOUND_FAIL "ui/notification_alert.wav"
+
+// The running side quest (g_iSqKind != SQ_KIND_NONE).
+int g_iSqKind = SQ_KIND_NONE;
+int g_iSqLastKind = SQ_KIND_NONE;
+int g_iSqTeam;                    // owner team index (2 RED, 3 BLU)
+int g_iSqLastTeam;
+int g_iSqStartedAt;               // unix seconds
+float g_flSqEndsAt;               // engine time the clock runs out
+int g_iSqSeconds;                 // clock length
+char g_sSqRunKey[SQ_RUN_KEY_LEN];
+char g_sSqGoal[SQ_GOAL_LEN];      // "Keep both Engineers alive", chat, HUD and the website
+float g_flSqProgress;             // hold seconds, spot health, kills or path done
+float g_flSqGoal;                 // what the progress must reach (or start from)
+int g_iSqTargetClass;             // destroy: TFClassType
+bool g_bSqContributor[MAXPLAYERS + 1];
+bool g_bSqBot[MAXPLAYERS + 1];    // our fake clients (Engineers, the Civilian)
+float g_flSqNextDraw;             // engine time of the next random draw
+float g_flSqNextLabel;            // engine time of the next marker refresh
+Handle g_hSqTimer;
+Handle g_hSqHud;
+
+ConVar g_cvSqEnabled;
+ConVar g_cvSqRandom;
+ConVar g_cvSqInterval;
+ConVar g_cvSqChance;
+ConVar g_cvSqMinPlayers;
+ConVar g_cvSqKinds;
+ConVar g_cvSqBlocked;
+ConVar g_cvSqSeconds;
+ConVar g_cvSqXp;
+ConVar g_cvSqCivilianModel;
+
+void SideQuest_InitState()
+{
+	g_cvSqEnabled = CreateConVar("titan_sidequests", "1", "Side quests on this server (0 turns them off, also for sm_sidequest).", _, true, 0.0, true, 1.0);
+	g_cvSqRandom = CreateConVar("titan_sidequests_random", "0", "Start side quests at random during a match (1 on, 0 only by sm_sidequest).", _, true, 0.0, true, 1.0);
+	g_cvSqInterval = CreateConVar("titan_sidequests_interval", "600", "Seconds between two random side quest draws.", _, true, 60.0);
+	g_cvSqChance = CreateConVar("titan_sidequests_chance", "50", "Percent chance that a random draw starts a side quest.", _, true, 0.0, true, 100.0);
+	g_cvSqMinPlayers = CreateConVar("titan_sidequests_min_players", "2", "Humans on RED or BLU needed for a random side quest.", _, true, 1.0);
+	g_cvSqKinds = CreateConVar("titan_sidequests_kinds", "escort,protect,defend,destroy,capture", "Side quest kinds the random draws pick from (comma-separated).");
+	g_cvSqBlocked = CreateConVar("titan_sidequests_blocked", "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_", "Game modes (part of the mode name) and map prefixes (ending in _) where side quests never run.");
+	g_cvSqSeconds = CreateConVar("titan_sidequests_seconds", "240", "Seconds on a side quest's clock.", _, true, 30.0, true, 1800.0);
+	g_cvSqXp = CreateConVar("titan_sidequests_xp", "500", "Base XP every contributor gets for a won side quest (the API caps it at 2000).", _, true, 0.0, true, 2000.0);
+	g_cvSqCivilianModel = CreateConVar("titan_sidequests_civilian_model", "models/player/civilian.mdl", "Model of the escorted Civilian. Without this file on the server the escort quest does not run.");
+	g_hSqHud = CreateHudSynchronizer();
+}
+
+bool SideQuest_IsActive()
+{
+	return g_iSqKind != SQ_KIND_NONE;
+}
+
+/** A human (not our bots) alive on `team`. */
+bool SideQuest_IsLiving(int client, int team)
+{
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && !g_bSqBot[client]
+		&& GetClientTeam(client) == team && IsPlayerAlive(client);
+}
+
+/** The team that is not `team` (RED for BLU and back). */
+int SideQuest_Enemy(int team)
+{
+	return team == view_as<int>(TFTeam_Red) ? view_as<int>(TFTeam_Blue) : view_as<int>(TFTeam_Red);
+}
+
+/** Humans on RED or BLU (the random draws' head-count). */
+int SideQuest_CountPlaying()
+{
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (QL_IsHuman(client) && GetClientTeam(client) > view_as<int>(TFTeam_Spectator))
+		{
+			count++;
+		}
+	}
+	return count;
+}
+
+/** Humans on `team`. */
+int SideQuest_CountTeam(int team)
+{
+	int count = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (QL_IsHuman(client) && GetClientTeam(client) == team)
+		{
+			count++;
+		}
+	}
+	return count;
+}
+
+/** Seconds left on the clock. */
+int SideQuest_Left()
+{
+	int left = RoundToCeil(g_flSqEndsAt - GetGameTime());
+	return left < 0 ? 0 : left;
+}
+
+void SideQuest_TeamLabel(int team, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, team == view_as<int>(TFTeam_Red) ? "RED" : "BLU");
+}
+
+void SideQuest_TeamColor(int team, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, team == view_as<int>(TFTeam_Red) ? QL_COLOR_RED : QL_COLOR_BLUE);
+}

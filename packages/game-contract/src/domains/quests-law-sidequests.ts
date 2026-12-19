@@ -1,0 +1,106 @@
+// quests-law: side quests (#865, random capture and escort events #670), short
+// team quests ported from Renown that run inside titan-missions
+// (titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md): escort the
+// Civilian, protect the Engineers, defend a spot, destroy, capture and hold.
+// One at a time per server. The plugin runs the quest locally; the API
+// records the running quest (`sidequests.start`, shown on the website's
+// contracts page) and pays every contributor of a won quest
+// (`sidequests.complete`). A failed quest only costs the reward.
+import { z } from "zod";
+
+import { ObjectIdString, SteamId64, UnixSeconds } from "../common";
+import { defineEvent } from "../registry";
+
+/** Side quest rules the API enforces. */
+export const SIDEQUESTS = {
+	/** Longest run between `startedAt` and the completion (plugin cap 1800). */
+	maxSeconds: 1800,
+	/** Highest base XP per contributor (`titan_sidequests_xp` is clamped to it). */
+	maxXp: 2000,
+	/** Shortest run that can be rewarded. */
+	minSeconds: 15,
+	/** Rewarded side quests per player per hour (more are recorded, not paid). */
+	perPlayerPerHour: 4,
+} as const;
+
+export const SIDEQUEST_KINDS = [
+	"escort",
+	"protect",
+	"defend",
+	"destroy",
+	"capture",
+] as const;
+export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
+export type SideQuestKind = z.infer<typeof SideQuestKind>;
+
+export const SideQuestTeam = z.enum(["red", "blue"]);
+
+/** Plugin-generated id of one run (`sq-<unix>-<hex>`), unique per server. */
+const SideQuestRunKey = z
+	.string()
+	.regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid key");
+
+export const SideQuestStartPayload = z.object({
+	/** Unix seconds the quest's clock runs out. */
+	endsAt: UnixSeconds,
+	/** What the team has to do, as shown in game ("Escort the Civilian to the marker"). */
+	goal: z.string().max(96),
+	kind: SideQuestKind,
+	runKey: SideQuestRunKey,
+	startedAt: UnixSeconds,
+	team: SideQuestTeam,
+});
+export type SideQuestStartPayload = z.infer<typeof SideQuestStartPayload>;
+
+export const sidequestsStart = defineEvent({
+	class: "progress",
+	description:
+		"A side quest started on this server (`sm_sidequest` or a random draw). Server-scoped. Recorded as a `GameSideQuestRun` so the website's contracts page can show the running quest until `endsAt` or its `sidequests.complete`. A repeated `runKey` is accepted and changes nothing.",
+	domain: "quests-law",
+	emitters: ["titan-missions"],
+	limits: { perServerPerMinute: 6 },
+	payload: SideQuestStartPayload,
+	result: z.object({ runId: ObjectIdString }),
+	serverScoped: true,
+	type: "sidequests.start",
+});
+
+export const SideQuestCompletePayload = z
+	.object({
+		/** Humans of the owner team that helped (each paid on a win). */
+		contributors: z.array(SteamId64).max(64),
+		kind: SideQuestKind,
+		outcome: z.enum(["won", "failed"]),
+		runKey: SideQuestRunKey,
+		startedAt: UnixSeconds,
+		team: SideQuestTeam,
+		/** Base XP per contributor on a win (0 when failed). */
+		xp: z.number().int().min(0).max(SIDEQUESTS.maxXp),
+	})
+	.refine((p) => new Set(p.contributors).size === p.contributors.length, {
+		message: "Duplicate contributor",
+		path: ["contributors"],
+	});
+export type SideQuestCompletePayload = z.infer<typeof SideQuestCompletePayload>;
+
+export const SideQuestRewardSchema = z.object({
+	steamId: SteamId64,
+	xp: z.number().int().min(0),
+});
+
+export const sidequestsComplete = defineEvent({
+	class: "value",
+	description:
+		"A side quest ended. Server-scoped. On `won` every contributor with a profile gets `xp` base XP (boosted server-side) through the reward kernel and the notice `sidequests.rewarded`; `failed` only closes the run. One completion per `runKey` (`DUPLICATE`), the run must last `SIDEQUESTS.minSeconds` to `maxSeconds` (`EXPIRED`), and a player is paid for at most `perPlayerPerHour` side quests an hour (later ones are recorded without XP).",
+	domain: "quests-law",
+	emitters: ["titan-missions"],
+	limits: { perServerPerMinute: 6 },
+	payload: SideQuestCompletePayload,
+	referencedPlayers: (p) => p.contributors,
+	result: z.object({
+		rewards: z.array(SideQuestRewardSchema),
+		runId: ObjectIdString,
+	}),
+	serverScoped: true,
+	type: "sidequests.complete",
+});

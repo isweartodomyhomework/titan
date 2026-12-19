@@ -331,6 +331,194 @@ Result:
 }
 ```
 
+### `sidequests.complete`
+
+A side quest ended. Server-scoped. On `won` every contributor with a profile gets `xp` base XP (boosted server-side) through the reward kernel and the notice `sidequests.rewarded`; `failed` only closes the run. One completion per `runKey` (`DUPLICATE`), the run must last `SIDEQUESTS.minSeconds` to `maxSeconds` (`EXPIRED`), and a player is paid for at most `perPlayerPerHour` side quests an hour (later ones are recorded without XP).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | server | 1 | 6/min per server | 400 d | titan-missions |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "contributors": {
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "escort",
+        "protect",
+        "defend",
+        "destroy",
+        "capture"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "won",
+        "failed"
+      ]
+    },
+    "runKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "startedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "red",
+        "blue"
+      ]
+    },
+    "xp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2000
+    }
+  },
+  "required": [
+    "contributors",
+    "kind",
+    "outcome",
+    "runKey",
+    "startedAt",
+    "team",
+    "xp"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "rewards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "steamId": {
+            "type": "string"
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "steamId",
+          "xp"
+        ]
+      }
+    },
+    "runId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "rewards",
+    "runId"
+  ]
+}
+```
+
+### `sidequests.start`
+
+A side quest started on this server (`sm_sidequest` or a random draw). Server-scoped. Recorded as a `GameSideQuestRun` so the website's contracts page can show the running quest until `endsAt` or its `sidequests.complete`. A repeated `runKey` is accepted and changes nothing.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | no | – | server | 1 | 6/min per server | 30 d, payload 24 h | titan-missions |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "endsAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
+    "goal": {
+      "type": "string",
+      "maxLength": 96
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "escort",
+        "protect",
+        "defend",
+        "destroy",
+        "capture"
+      ]
+    },
+    "runKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "startedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4102444800
+    },
+    "team": {
+      "type": "string",
+      "enum": [
+        "red",
+        "blue"
+      ]
+    }
+  },
+  "required": [
+    "endsAt",
+    "goal",
+    "kind",
+    "runKey",
+    "startedAt",
+    "team"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "runId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "runId"
+  ]
+}
+```
+
 ## Counter prefixes
 
 | prefix | examples | owned id | cap | description |

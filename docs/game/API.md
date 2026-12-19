@@ -85,6 +85,8 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `server.seed` | [server-admin](./api/server-admin.md) | `social` | yes |
 | `session.end` | [foundation](#foundation) | `session` | no |
 | `session.start` | [foundation](#foundation) | `session` | no |
+| `sidequests.complete` | [quests-law](./api/quests-law.md) | `value` | no |
+| `sidequests.start` | [quests-law](./api/quests-law.md) | `progress` | no |
 | `social.coupleScore` | [players-chat](./api/players-chat.md) | `social` | no |
 | `social.divorce` | [players-chat](./api/players-chat.md) | `social` | no |
 | `social.wedding` | [players-chat](./api/players-chat.md) | `social` | no |

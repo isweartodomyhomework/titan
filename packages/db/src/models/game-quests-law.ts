@@ -16,6 +16,8 @@
 //   NOT the stats `mission` MvM-completion table).
 // - GameMissionRun: rewarded missions (one per `missionKey` and server).
 // - GameMissionTally: per-player contribution to a mission run (audit only).
+// - GameSideQuestRun: side quests (one per `runKey` and server), running or
+//   ended, with the contributors that were paid.
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -160,3 +162,45 @@ export const GameMissionTallyModel = defineModel(
 	gameMissionTallySchema
 );
 export type GameMissionTally = InferSchemaType<typeof gameMissionTallySchema>;
+
+/* -------------------------------------------------------------------------- */
+/* GameSideQuestRun: a side quest (#865), running until `endsAt` or ended.    */
+/* -------------------------------------------------------------------------- */
+const gameSideQuestRunSchema = new Schema(
+	{
+		/** Ended at (null while it runs). */
+		completedAt: { default: null, type: Date },
+		completeEventId: { ref: "GameEvent", type: ObjectId },
+		/** Humans of the owner team that helped (SteamID64). */
+		contributors: { default: [], type: [String] },
+		/** When the quest's clock runs out. */
+		endsAt: { required: true, type: Date },
+		/** What the team has to do, as shown in game. */
+		goal: { default: "", type: String },
+		kind: {
+			enum: ["escort", "protect", "defend", "destroy", "capture"],
+			required: true,
+			type: String,
+		},
+		outcome: { default: null, enum: ["won", "failed"], type: String },
+		/** Contributors that got the XP (the hourly cap leaves some out). */
+		paid: { default: [], type: [String] },
+		runKey: { required: true, type: String },
+		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		startedAt: { required: true, type: Date },
+		startEventId: { ref: "GameEvent", type: ObjectId },
+		team: { enum: ["red", "blue"], required: true, type: String },
+		/** Base XP per paid contributor. */
+		xp: { default: 0, min: 0, type: Number },
+	},
+	{ collection: "game_side_quest_runs", timestamps: true }
+);
+gameSideQuestRunSchema.index({ runKey: 1, serverId: 1 }, { unique: true });
+gameSideQuestRunSchema.index({ completedAt: 1, endsAt: -1 });
+gameSideQuestRunSchema.index({ paid: 1, completedAt: -1 });
+
+export const GameSideQuestRunModel = defineModel(
+	"GameSideQuestRun",
+	gameSideQuestRunSchema
+);
+export type GameSideQuestRun = InferSchemaType<typeof gameSideQuestRunSchema>;

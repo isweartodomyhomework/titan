@@ -1,0 +1,192 @@
+// titan-missions: side quest rules (#865, #670) with no game state, ported
+// from Renown's sidequest_rules.inc. Tested alone by
+// tests/test-titan-missions-sidequests.sp. Everything here is `stock`: the
+// plugin and the test each use their own part.
+
+#define SQ_KIND_NONE -1
+#define SQ_KIND_ESCORT 0
+#define SQ_KIND_PROTECT 1
+#define SQ_KIND_DEFEND 2
+#define SQ_KIND_DESTROY 3
+#define SQ_KIND_CAPTURE 4
+#define SQ_KIND_COUNT 5
+
+stock char g_sSqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture" };
+stock char g_sSqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE CIVILIAN", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY", "CAPTURE AND HOLD" };
+
+// Classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
+stock char g_sSqClassNames[10][] = { "Enemy", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+stock char g_sSqClassPlurals[10][] = { "Enemies", "Scouts", "Snipers", "Soldiers", "Demomen", "Medics", "Heavies", "Pyros", "Spies", "Engineers" };
+
+stock int SideQuest_KindFromId(const char[] id)
+{
+	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
+	{
+		if (StrEqual(id, g_sSqKindIds[kind], false))
+		{
+			return kind;
+		}
+	}
+	return SQ_KIND_NONE;
+}
+
+/** "escort,defend" to one bit a kind. Unknown names are left out. */
+stock int SideQuest_ParseKinds(const char[] list)
+{
+	char parts[SQ_KIND_COUNT + 3][16];
+	int count = ExplodeString(list, ",", parts, sizeof(parts), sizeof(parts[]));
+	int bits = 0;
+	for (int i = 0; i < count; i++)
+	{
+		TrimString(parts[i]);
+		int kind = SideQuest_KindFromId(parts[i]);
+		if (kind != SQ_KIND_NONE)
+		{
+			bits |= 1 << kind;
+		}
+	}
+	return bits;
+}
+
+/**
+ * One of the kinds in `feasible` (one bit a kind), never `last`: the same kind
+ * never runs twice in a row. `roll` picks among them. SQ_KIND_NONE when none.
+ */
+stock int SideQuest_PickKind(int feasible, int last, int roll)
+{
+	int choices[SQ_KIND_COUNT];
+	int count = 0;
+	for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
+	{
+		if ((feasible & (1 << kind)) != 0 && kind != last)
+		{
+			choices[count++] = kind;
+		}
+	}
+	if (count == 0)
+	{
+		return SQ_KIND_NONE;
+	}
+	return choices[(roll < 0 ? -roll : roll) % count];
+}
+
+/** `base`, and `perHuman` more for every human past the first, at least 1, at most `most` (0: no cap). */
+stock int SideQuest_ScaledCount(int base, int perHuman, int humans, int most)
+{
+	int count = base + perHuman * (humans > 1 ? humans - 1 : 0);
+	if (most > 0 && count > most)
+	{
+		count = most;
+	}
+	return count < 1 ? 1 : count;
+}
+
+/**
+ * Capture and hold: the hold grows while only the owners stand in the zone,
+ * stays while the enemy contests it, and slips back at half speed when empty.
+ */
+stock float SideQuest_CaptureStep(float held, int owners, int enemies, float elapsed)
+{
+	if (owners > 0 && enemies == 0)
+	{
+		held += elapsed;
+	}
+	else if (owners == 0 && enemies == 0)
+	{
+		held -= elapsed * 0.5;
+	}
+	return held < 0.0 ? 0.0 : held;
+}
+
+/**
+ * Defend: the spot (100 to 0) drops `drain` a second for every enemy standing
+ * in it while no owner does, and `idleDrain` a second while nobody guards it.
+ * Any owner in the zone stops the drop. At 0 the spot is lost.
+ */
+stock float SideQuest_DefendStep(float spot, int owners, int enemies, float drain, float idleDrain, float elapsed)
+{
+	if (owners == 0)
+	{
+		spot -= enemies > 0 ? drain * float(enemies) * elapsed : idleDrain * elapsed;
+	}
+	return spot < 0.0 ? 0.0 : spot;
+}
+
+/** The class with the most players (index TFClassType), 0 when none has any. */
+stock int SideQuest_MostCommonClass(const int counts[10])
+{
+	int best = 0;
+	for (int cls = 1; cls < 10; cls++)
+	{
+		if (counts[cls] > 0 && (best == 0 || counts[cls] > counts[best]))
+		{
+			best = cls;
+		}
+	}
+	return best;
+}
+
+/** "4:07". */
+stock void SideQuest_FormatClock(int seconds, char[] buffer, int maxlen)
+{
+	if (seconds < 0)
+	{
+		seconds = 0;
+	}
+	FormatEx(buffer, maxlen, "%d:%02d", seconds / 60, seconds % 60);
+}
+
+/** A random draw starts a side quest when the roll (0 to 99) is under the chance (0 to 100). */
+stock bool SideQuest_ChanceHits(int chance, int roll)
+{
+	return roll < chance;
+}
+
+/** Percent (0 to 100) of `value` out of `most`. */
+stock int SideQuest_Percent(float value, float most)
+{
+	if (most <= 0.0 || value <= 0.0)
+	{
+		return 0;
+	}
+	int percent = RoundToFloor(value * 100.0 / most);
+	return percent > 100 ? 100 : percent;
+}
+
+/**
+ * Is a side quest blocked here? `list` is comma-separated: an entry ending in
+ * "_" is a map prefix ("dr_" blocks dr_*), any other entry is a part of the
+ * game mode name (`mode`, "servertype|mode id"). Case does not matter.
+ */
+stock bool SideQuest_IsBlocked(const char[] list, const char[] mode, const char[] map)
+{
+	char parts[48][32];
+	int count = ExplodeString(list, ",", parts, sizeof(parts), sizeof(parts[]));
+	for (int i = 0; i < count; i++)
+	{
+		TrimString(parts[i]);
+		int len = strlen(parts[i]);
+		if (len == 0)
+		{
+			continue;
+		}
+		if (parts[i][len - 1] == '_')
+		{
+			if (StrContains(map, parts[i], false) == 0)
+			{
+				return true;
+			}
+		}
+		else if (StrContains(mode, parts[i], false) != -1)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** The escort walks on only while an owner is near it and it is not at its goal. */
+stock bool SideQuest_EscortMoves(int ownersNear, bool atGoal)
+{
+	return ownersNear > 0 && !atGoal;
+}

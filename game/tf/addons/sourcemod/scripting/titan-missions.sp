@@ -19,6 +19,14 @@
 // (timers, start, draw, completion, expiry), scale (goals from the humans,
 // raises), progress (Titan_OnLaw), hud (start panel, centre text, side-panel
 // lines), notices (rewards, results).
+//
+// Side quests (#865, #670; titan-missions/sidequest-*.sp, docs/game/SIDEQUESTS.md):
+// short team quests ported from Renown (escort the Civilian, protect the
+// Engineers, defend a spot, destroy, capture and hold), one at a time, at
+// random (titan_sidequests_random) or by the root-only sm_sidequest. Modules:
+// sidequest-rules (pure, tested), -state (settings), -zones (spots, ring),
+// -npc (fake clients), -escort (nav path walk), -hud, -api (events), -kinds,
+// -director (draws, command, round hooks).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -34,6 +42,7 @@
 #include <titan/events/quests-law>
 #include <titan/lawextra>
 #include <titan/modes>
+#include <titan/spots>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>
@@ -46,6 +55,15 @@
 #include "titan-missions/scale.sp"
 #include "titan-missions/progress.sp"
 #include "titan-missions/notices.sp"
+#include "titan-missions/sidequest-rules.sp"
+#include "titan-missions/sidequest-state.sp"
+#include "titan-missions/sidequest-zones.sp"
+#include "titan-missions/sidequest-npc.sp"
+#include "titan-missions/sidequest-escort.sp"
+#include "titan-missions/sidequest-hud.sp"
+#include "titan-missions/sidequest-api.sp"
+#include "titan-missions/sidequest-kinds.sp"
+#include "titan-missions/sidequest-director.sp"
 
 public Plugin myinfo =
 {
@@ -61,6 +79,7 @@ public void OnPluginStart()
 	Globals_Init();
 	Run_Init();
 	Hud_Init();
+	SideQuest_Init();
 	g_bHud = LibraryExists("titan-hud");
 	for (int client = 1; client <= MaxClients; client++)
 	{
@@ -74,6 +93,11 @@ public void OnPluginStart()
 	{
 		Pool_Fetch();
 	}
+}
+
+public void OnPluginEnd()
+{
+	SideQuest_OnPluginEnd();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -96,12 +120,14 @@ public void OnMapStart()
 {
 	Run_OnMapStart();
 	Hud_OnMapStart();
+	SideQuest_OnMapStart();
 }
 
 /** The pool is drawn for this map's gamemode, known only once the configs ran. */
 public void OnConfigsExecuted()
 {
 	Globals_OnConfigsExecuted();
+	SideQuest_OnConfigsExecuted();
 	if (TitanAPI_GetState() != TitanApi_Starting)
 	{
 		Pool_Fetch();
@@ -111,11 +137,23 @@ public void OnConfigsExecuted()
 public void OnMapEnd()
 {
 	Run_Reset();
+	SideQuest_OnMapEnd();
 }
 
 public void OnClientDisconnect(int client)
 {
 	Settings_Reset(client);
+	SideQuest_OnClientDisconnect(client);
+}
+
+/** The escorted Civilian walks through its own commands (sidequest-escort.sp). */
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
+{
+	if (!g_bSqBot[client])
+	{
+		return Plugin_Continue;
+	}
+	return SideQuestEscort_RunCmd(client, buttons, vel, angles);
 }
 
 public void TitanAPI_OnReady()
@@ -147,6 +185,10 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	{
 		Notices_Rewarded(client, data);
 	}
+	else if (StrEqual(kind, "sidequests.rewarded"))
+	{
+		SideQuestHud_Rewarded(client, data);
+	}
 }
 
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
@@ -154,5 +196,9 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	if (StrEqual(type, TITAN_EV_MISSIONS_COMPLETE))
 	{
 		Notices_OnResult(status, code);
+	}
+	else if (StrEqual(type, TITAN_EV_SIDEQUESTS_COMPLETE) || StrEqual(type, TITAN_EV_SIDEQUESTS_START))
+	{
+		SideQuestApi_OnResult(type, status, code);
 	}
 }

@@ -141,6 +141,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"game:playtime": { group: "rewards", text: "Play time reward" },
 	"game:quests.completed": { group: "rewards", text: "Quest completed" },
 	"game:roundWon": { group: "rewards", text: "Round won" },
+	"game:sidequests.complete": {
+		group: "rewards",
+		text: "Side quest completed",
+	},
 	"game:store.purchase": {
 		group: "shop",
 		text: "Bought from the in-game store",

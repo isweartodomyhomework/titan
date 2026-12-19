@@ -1,0 +1,145 @@
+// titan-missions: side quest places (#865). Spots come from titan/spots.inc
+// (nav mesh, never a spawn room or the map's own objectives); the zone of
+// "defend the spot" and "capture and hold" is a beam ring on the ground,
+// redrawn every tick, as in Renown's sidequest_zone.inc.
+
+#define SQ_BEAM "materials/sprites/laserbeam.vmt"
+#define SQ_HALO "materials/sprites/halo01.vmt"
+
+float g_flSqZone[3];
+int g_iSqBeam;
+int g_iSqHalo;
+
+void SideQuestZone_OnMapStart()
+{
+	g_iSqBeam = PrecacheModel(SQ_BEAM, true);
+	g_iSqHalo = PrecacheModel(SQ_HALO, true);
+	TitanSpots_OnMapStart();
+}
+
+/** The spawn side of `team` (MvM and other one-team modes: any side). */
+static TitanSpotSide SideQuestZone_Side(int team)
+{
+	if (QL_SingleTeam() != -1)
+	{
+		return TitanSpotSide_Any;
+	}
+	return team == view_as<int>(TFTeam_Red) ? TitanSpotSide_Red : TitanSpotSide_Blue;
+}
+
+/**
+ * One spot. `side`: 0 fair to both teams, 1 on the owner team's side, 2 on
+ * the enemy's side. False when the map has none.
+ */
+bool SideQuestZone_Find(float spot[3], int side)
+{
+	TitanSpotOptions opt;
+	opt.Init();
+	opt.count = 1;
+	if (side == 1)
+	{
+		opt.side = SideQuestZone_Side(g_iSqTeam);
+	}
+	else if (side == 2)
+	{
+		opt.side = SideQuestZone_Side(SideQuest_Enemy(g_iSqTeam));
+	}
+	float spots[1][3];
+	TitanSpotSource sources[1];
+	if (TitanSpots_Find(spots, sources, opt) < 1)
+	{
+		return false;
+	}
+	spot[0] = spots[0][0];
+	spot[1] = spots[0][1];
+	spot[2] = spots[0][2];
+	return true;
+}
+
+/** A start and a goal for the escort, at least `apart` units from each other. */
+bool SideQuestZone_FindRoute(float from[3], float to[3], float apart)
+{
+	for (int tries = 0; tries < 4; tries++)
+	{
+		if (SideQuestZone_Find(from, 1) && SideQuestZone_Find(to, 2) && GetVectorDistance(from, to) >= apart)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void SideQuestZone_Set(const float spot[3])
+{
+	g_flSqZone[0] = spot[0];
+	g_flSqZone[1] = spot[1];
+	g_flSqZone[2] = spot[2];
+}
+
+static bool SideQuestZone_Holds(int client)
+{
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	float dz = pos[2] - g_flSqZone[2];
+	if (dz < -SQ_ZONE_HEIGHT || dz > SQ_ZONE_HEIGHT)
+	{
+		return false;
+	}
+	pos[2] = g_flSqZone[2];
+	return GetVectorDistance(pos, g_flSqZone) <= SQ_ZONE_RADIUS;
+}
+
+/**
+ * Alive players in the zone: `owners` of the owner team (they become
+ * contributors) and `enemies` (robots and bots count, our own bots do not).
+ */
+void SideQuestZone_Count(int &owners, int &enemies)
+{
+	owners = 0;
+	enemies = 0;
+	int enemy = SideQuest_Enemy(g_iSqTeam);
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!IsClientInGame(client) || g_bSqBot[client] || !IsPlayerAlive(client))
+		{
+			continue;
+		}
+		int team = GetClientTeam(client);
+		if ((team != g_iSqTeam && team != enemy) || !SideQuestZone_Holds(client))
+		{
+			continue;
+		}
+		if (team == g_iSqTeam)
+		{
+			owners++;
+			g_bSqContributor[client] = true;
+		}
+		else
+		{
+			enemies++;
+		}
+	}
+}
+
+/** The ring in the owner team's colour, white while contested. */
+void SideQuestZone_Ring(bool contested)
+{
+	int color[4] = { 255, 255, 255, 255 };
+	if (!contested && g_iSqTeam == view_as<int>(TFTeam_Red))
+	{
+		color[1] = 64;
+		color[2] = 64;
+	}
+	else if (!contested)
+	{
+		color[0] = 80;
+		color[1] = 160;
+	}
+	float ground[3];
+	ground[0] = g_flSqZone[0];
+	ground[1] = g_flSqZone[1];
+	ground[2] = g_flSqZone[2] + 8.0;
+	float width = SQ_ZONE_RADIUS * 2.0;
+	TE_SetupBeamRingPoint(ground, width - 1.0, width, g_iSqBeam, g_iSqHalo, 0, 15, SQ_TICK * 2.0 + 0.1, 6.0, 0.0, color, 0, 0);
+	TE_SendToAll();
+}

@@ -2,7 +2,8 @@
 //
 // Registers (called once by ../index.ts, after the foundation):
 // - events `quests.pin`, `quests.replace` (imm), `quests.report` and the
-//   server-scoped `missions.complete` [value];
+//   server-scoped `missions.complete` [value], `sidequests.start` and
+//   `sidequests.complete` [value] (side quests, ./sidequests.ts);
 // - counter prefixes `quest` (progress, completion, rewards, drop check) and
 //   `mission` (team mission contributions, audit);
 // - the reward kernel's `battlepassXp` handler (level-up loop + level items);
@@ -21,6 +22,8 @@ import {
 	questsPin,
 	questsReplace,
 	questsReport,
+	sidequestsComplete,
+	sidequestsStart,
 } from "@hype/game-contract";
 
 import {
@@ -42,6 +45,7 @@ import {
 	reportQuest,
 } from "./quests";
 import { chainSessionStartDropCheck } from "./session-hook";
+import { completeSideQuest, startSideQuest } from "./sidequests";
 
 export { alterQuest } from "./quests";
 
@@ -65,6 +69,12 @@ export function register(): void {
 	registerEvent(questsReport, (ctx, payload) => reportQuest(ctx, payload));
 	registerEvent(missionsComplete, (ctx, payload) =>
 		completeMission(ctx, payload)
+	);
+	registerEvent(sidequestsStart, (ctx, payload) =>
+		startSideQuest(ctx, payload)
+	);
+	registerEvent(sidequestsComplete, (ctx, payload) =>
+		completeSideQuest(ctx, payload)
 	);
 
 	registerCounterPrefix("quest", applyQuestCounters);
