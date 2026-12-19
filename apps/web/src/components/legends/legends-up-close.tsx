@@ -2,9 +2,10 @@
 
 // One legend up close, for the roster of seven (legends-seven.tsx): their
 // player model on the 3D stage in the loadout they really wear (drag turns
-// it), then who they are, their power, their kit and, while the hunt is on,
-// how the fight with them stands and who hit them hardest. Beside the roster
-// on wide screens, in a bottom drawer on phones.
+// it), then who they are, their power, their signature skill (#867), their
+// kit and, while the hunt is on, how the fight with them stands and who hit
+// them hardest. Beside the roster on wide screens, in a bottom drawer on
+// phones.
 
 import { fullNumber } from "@hype/contracts/number-format";
 import { type MercSpec, outfitFor } from "@hype/tf-stage";
@@ -21,6 +22,11 @@ import { useCatalog } from "@/components/tf2/use-catalog";
 import { LegendsHuntTime } from "./legends-hunt-time";
 import type { RosterEntry } from "./legends-roster";
 import type { SevenLegend } from "./legends-seven-data";
+import {
+	signatureOf,
+	signatureTiming,
+	signatureWarning,
+} from "./legends-signature";
 
 const MercStageView = dynamic(
 	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
@@ -243,6 +249,23 @@ function UpCloseTop({ entry }: { entry: RosterEntry }) {
 	);
 }
 
+/** Their signature skill: what it does, the game's warning and how often. */
+function UpCloseSignature({ entry }: { entry: RosterEntry }) {
+	const signature = signatureOf(entry.seven?.powerKey);
+	if (!signature) {
+		return null;
+	}
+	const warning = signatureWarning(signature, entry.numeral, entry.name);
+	return (
+		<div className="rotl-up-power">
+			<p className="rotl-up-label">Signature skill: {signature.name}</p>
+			<p>{signature.text}</p>
+			<p className="rotl-up-note">Warning in game: “{warning}”</p>
+			<p className="rotl-up-note">{signatureTiming(signature)}</p>
+		</div>
+	);
+}
+
 /**
  * The picked legend up close. `inSheet` drops the big name (the drawer's
  * title says it) and makes the stage shorter, so the drawer shows the copy.
@@ -290,6 +313,7 @@ export function LegendUpClose({
 						<p>{power}</p>
 					</div>
 				) : null}
+				<UpCloseSignature entry={entry} />
 				{weapons.length > 0 || (seven?.cosmetics.length ?? 0) > 0 ? (
 					<dl className="rotl-up-kit">
 						{weapons.length > 0 ? (

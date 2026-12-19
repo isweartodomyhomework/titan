@@ -133,6 +133,12 @@ describe("/return-of-the-legends chapter I", () => {
 			expect(chapterOne(html)).toContain("The seven legends");
 			expect(chapterOne(html)).toContain("Meet the seven");
 			expect(chapterOne(html)).toContain("Kritzkrieg");
+			// The signature skill (#867) on the tile and up close, with the
+			// game's own warning.
+			expect(chapterOne(html)).toContain("Nuclear Option");
+			expect(chapterOne(html)).toContain(
+				"is calling in a NUKE! Get away from the marked spot!"
+			);
 			expect(html).not.toContain("Raise them all");
 			expect(html).not.toContain("data-hunt");
 			expect(html).not.toContain("Legend One");

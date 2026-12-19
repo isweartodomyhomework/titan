@@ -119,6 +119,9 @@ const SIGNATURE_SP = new URL(
 	import.meta.url
 );
 
+/** The end of a sentence in plain copy. */
+const SENTENCE_END = /[.!?](?:\s|$)/u;
+
 /** The values of a SourcePawn array, by the array's name. */
 function spArray(source: string, name: string): string[] {
 	const match = source.match(
@@ -142,10 +145,11 @@ describe("LEGEND_SIGNATURES", () => {
 		}
 	});
 
-	test("matches the plugin's names, cooldowns, caps and wind-ups", () => {
+	test("matches the plugin's names, warnings, cooldowns, caps and wind-ups", () => {
 		const source = readFileSync(SIGNATURE_SP, "utf8");
 		const powers = spArray(source, "s_sSigKeys");
 		const names = spArray(source, "s_sSigNames");
+		const warnings = spArray(source, "s_sSigWarnings");
 		const cooldowns = spArray(source, "s_iSigCooldowns").map(Number);
 		const caps = spArray(source, "s_iSigCaps").map(Number);
 		const windups = spArray(source, "g_fSigWindups").map(Number);
@@ -154,9 +158,21 @@ describe("LEGEND_SIGNATURES", () => {
 			const signature =
 				LEGEND_SIGNATURES[power as keyof typeof LEGEND_SIGNATURES];
 			expect(signature?.name).toBe(names[i]);
+			expect(signature?.warning).toBe(warnings[i]);
 			expect(signature?.cooldownSeconds).toBe(cooldowns[i]);
 			expect(signature?.perFight).toBe(caps[i]);
 			expect(signature?.windupSeconds).toBe(windups[i]);
 		});
+	});
+
+	test("say what they do in one or two plain sentences", () => {
+		for (const signature of Object.values(LEGEND_SIGNATURES)) {
+			const text = signature?.text ?? "";
+			const sentences = text.split(SENTENCE_END).filter(Boolean);
+			expect(sentences.length).toBeGreaterThan(0);
+			expect(sentences.length).toBeLessThanOrEqual(2);
+			expect(text).not.toContain("\u2014");
+			expect(signature?.warning ?? "").not.toContain("\u2014");
+		}
 	});
 });

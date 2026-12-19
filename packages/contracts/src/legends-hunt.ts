@@ -105,16 +105,20 @@ export type LegendPower = (typeof LEGEND_POWERS)[number];
  * A legend's signature skill (#867), cast by the game plugin
  * (titan-legends/signature.sp) on top of its power, keyed by the power the
  * roster gives the legend. `barrage` has none here: its skill is The Larper
- * (#973). Each cast is warned in chat and on screen, lands `windupSeconds`
- * later, then waits `cooldownSeconds`; at most `perFight` casts each time the
- * legend joins a server. Targets: the other team; where the legend is neutral
- * (not a robot server), both teams.
+ * (#973). Each cast is warned in chat and on screen (`warning`, after the
+ * legend's title "Legend I · Name"), lands `windupSeconds` later, then waits
+ * `cooldownSeconds`; at most `perFight` casts each time the legend joins a
+ * server. Targets: the other team; where the legend is neutral (not a robot
+ * server), both teams.
  */
 export interface LegendSignature {
 	cooldownSeconds: number;
 	name: string;
 	perFight: number;
+	/** What it does, in one or two plain sentences (the site's legend card). */
 	text: string;
+	/** The plugin's chat and center text after the legend's title (s_sSigWarnings). */
+	warning: string;
 	windupSeconds: number;
 }
 
@@ -125,6 +129,7 @@ export const LEGEND_SIGNATURES: Partial<Record<LegendPower, LegendSignature>> =
 			name: "Hunter's Mark",
 			perFight: 5,
 			text: "Marks the nearest players within 2500 units for death (1, plus 1 per 6 players on the server, up to 4). 3 s later he shoots each one still in range, through walls, for 40% of their max health.",
+			warning: "is marking targets! Get out of his range!",
 			windupSeconds: 3,
 		},
 		brawl: {
@@ -132,6 +137,7 @@ export const LEGEND_SIGNATURES: Partial<Record<LegendPower, LegendSignature>> =
 			name: "Wall of Text",
 			perFight: 6,
 			text: "Shouts a shockwave: everyone within 500 units (plus 15 per player on the server, up to 800) takes 25% of their max health, is thrown back and slowed for 2 s.",
+			warning: "is winding up a shout! Get back!",
 			windupSeconds: 2,
 		},
 		cloak: {
@@ -139,13 +145,15 @@ export const LEGEND_SIGNATURES: Partial<Record<LegendPower, LegendSignature>> =
 			name: "Backstab Tour",
 			perFight: 5,
 			text: "Vanishes, then appears behind one player a second (1, plus 1 per 8 players on the server, up to 3), starting with whoever hurt him most, and stabs each for 60% of their max health.",
+			warning: "has vanished! Watch your back!",
 			windupSeconds: 2,
 		},
 		kritzkrieg: {
 			cooldownSeconds: 50,
 			name: "Nuclear Option",
 			perFight: 3,
-			text: "Calls in titan's nuke on the spots where most players stand: 1 nuke, 2 with 8 or more players, 3 with 16 or more. A countdown runs on screen, then the blast kills everyone within 1200 units of the marked spot.",
+			text: "Calls in Titan's nuke on the spots where most players stand: 1 nuke, 2 with 8 or more players on the server, 3 with 16 or more. A countdown runs on screen, then the blast kills everyone within 1200 units of the marked spot.",
+			warning: "is calling in a NUKE! Get away from the marked spot!",
 			windupSeconds: 3,
 		},
 		mimic: {
@@ -153,13 +161,15 @@ export const LEGEND_SIGNATURES: Partial<Record<LegendPower, LegendSignature>> =
 			name: "Purple Inferno",
 			perFight: 6,
 			text: "Sends out rings of fire a second apart (1, plus 1 per 8 players on the server, up to 3): everyone within 650 units is set alight, pushed back and takes 10% of their max health.",
+			warning: "takes a deep breath! Get away from the fire!",
 			windupSeconds: 2,
 		},
 		revengeCrits: {
 			cooldownSeconds: 30,
 			name: "Thread Lock",
 			perFight: 5,
-			text: "Rings a bell, then everyone within 500 units (plus 15 per player on the server, up to 800) is stunned in place for 2 s and takes 10% of their max health.",
+			text: "A bell rings and everyone within 500 units (plus 15 per player on the server, up to 800) is stunned in place for 2 s and takes 10% of their max health.",
+			warning: "is locking the thread! Get away from him!",
 			windupSeconds: 2.5,
 		},
 	};

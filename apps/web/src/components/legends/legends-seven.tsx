@@ -3,9 +3,9 @@
 // Chapter I, the seven legends: seven of Titan's best known players, back as
 // the season's bosses. While the hunt is open its boss fight comes first
 // (children), then one roster of the seven: each legend once, on their team
-// colour, with where the fight with them stands. Picking one shows them up
-// close (legends-up-close.tsx): beside the roster on wide screens, in a
-// bottom drawer on phones.
+// colour, with their signature skill and where the fight with them stands.
+// Picking one shows them up close (legends-up-close.tsx): beside the roster
+// on wide screens, in a bottom drawer on phones.
 
 import { LEGEND_COUNT, type LegendsHunt } from "@hype/contracts/legends-hunt";
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
@@ -13,6 +13,7 @@ import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { LegendsHuntTime } from "./legends-hunt-time";
 import { firstPick, type RosterEntry, rosterEntries } from "./legends-roster";
+import { signatureOf } from "./legends-signature";
 import { LegendUpClose } from "./legends-up-close";
 
 /** From here the legend up close sits beside the roster, not in a drawer. */
@@ -44,7 +45,7 @@ function TileState({ entry }: { entry: RosterEntry }) {
 	const { live } = entry;
 	if (!live) {
 		return entry.seven ? (
-			<span className="rotl-tile-state">{entry.seven.power.name}</span>
+			<span className="rotl-tile-state">Power: {entry.seven.power.name}</span>
 		) : null;
 	}
 	switch (live.status) {
@@ -83,6 +84,14 @@ function TileState({ entry }: { entry: RosterEntry }) {
 				</span>
 			);
 	}
+}
+
+/** The tile's skill line: the name of their signature skill (#867). */
+function TileSkill({ entry }: { entry: RosterEntry }) {
+	const signature = signatureOf(entry.seven?.powerKey);
+	return signature ? (
+		<span className="rotl-tile-skill">Skill: {signature.name}</span>
+	) : null;
 }
 
 /** One legend on the roster: a button that shows them up close. */
@@ -134,6 +143,7 @@ function RosterTile({
 				{entry.classLabel ? (
 					<span className="rotl-tile-class">{entry.classLabel}</span>
 				) : null}
+				<TileSkill entry={entry} />
 				<TileState entry={entry} />
 			</span>
 		</button>

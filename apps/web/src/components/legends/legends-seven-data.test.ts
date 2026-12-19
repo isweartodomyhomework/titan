@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { LEGEND_POWERS } from "@hype/contracts/legends-hunt";
 
 import { SEVEN } from "./legends-seven-data";
 
@@ -42,6 +43,16 @@ describe("the seven legends", () => {
 			expect(legend.power.text).not.toContain("\u2014");
 		}
 		expect(new Set(SEVEN.map((l) => l.power.name)).size).toBe(7);
+	});
+
+	test("each has its own power key from the contract", () => {
+		for (const legend of SEVEN) {
+			expect(LEGEND_POWERS).toContain(legend.powerKey);
+			expect(legend.powerKey).not.toBe("none");
+		}
+		expect(new Set(SEVEN.map((l) => l.powerKey)).size).toBe(7);
+		// The mimic keeps its own signature skill whatever power it borrows.
+		expect(SEVEN.find((l) => l.numeral === "IV")?.powerKey).toBe("mimic");
 	});
 
 	test("Jun is the Medic, in the Vaccinator loadout under Hospitable Festivity", () => {

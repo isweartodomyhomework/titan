@@ -1,3 +1,4 @@
+import type { LegendPower } from "@hype/contracts/legends-hunt";
 import type { ItemPick, TfClass } from "@hype/tf-stage";
 
 /**
@@ -11,7 +12,8 @@ import type { ItemPick, TfClass } from "@hype/tf-stage";
  * The posters are those same stage renders, cut out and saved once
  * (public/legends/seven), so the wall of seven costs no WebGL.
  * Each has a power in the fight, the same as the titan-legends plugin scripts
- * (contract LEGEND_POWERS, docs/game/LEGENDS.md).
+ * (contract LEGEND_POWERS, docs/game/LEGENDS.md), and the roster's power key
+ * gives their signature skill (LEGEND_SIGNATURES, legends-signature.ts).
  */
 export interface SevenItem {
 	/** The weapon or cosmetic in plain words, for the loadout list. */
@@ -31,6 +33,8 @@ export interface SevenLegend {
 	poster: string;
 	/** Their twist in the fight, in plain words. */
 	power: { name: string; text: string };
+	/** The roster's power key (LEGEND_POWERS): picks their signature skill. */
+	powerKey: LegendPower;
 	/** One real line about them (legacy site data, as the trailer says it). */
 	stat: string;
 	/** The stat in a few words, for the poster's stamp. */
@@ -84,6 +88,7 @@ export const SEVEN: readonly SevenLegend[] = [
 			name: "Kritzkrieg",
 			text: "Heals every robot nearby, and every 15 s pops a Kritzkrieg: 6 s of crits for the whole group.",
 		},
+		powerKey: "kritzkrieg",
 		stat: "Admin since 2019. 4,243 hours on Titan.",
 		tag: "4,243 hours",
 		team: "red",
@@ -110,6 +115,7 @@ export const SEVEN: readonly SevenLegend[] = [
 			name: "Brawl",
 			text: "Fists up: every 12 s charges in faster and harder to hurt for 4 s, and every kill with the Gloves brings crits.",
 		},
+		powerKey: "brawl",
 		stat: "64,791 chat lines. The most on Titan.",
 		tag: "64,791 chat lines",
 		team: "blu",
@@ -131,6 +137,7 @@ export const SEVEN: readonly SevenLegend[] = [
 			name: "The Larper",
 			text: "Rolls a mode each spawn. Normal: just larping. Mad: under half health, crits and all three banners. Death: a ring that takes 20% health every 3 s. Tryhard: new launcher every 15 s, Ham Shank up close.",
 		},
+		powerKey: "larper",
 		stat: "270,767 kills. The most on Titan.",
 		tag: "270,767 kills",
 		team: "red",
@@ -157,9 +164,10 @@ export const SEVEN: readonly SevenLegend[] = [
 		numeral: "IV",
 		poster: "/legends/seven/eightsheer.webp",
 		power: {
-			name: "Airblast",
-			text: "Every 10 s a blast of air throws everyone near back and sets them alight, and burning players take mini-crits.",
+			name: "Mimic",
+			text: "Borrows another legend's power each time it wakes, and says which one in chat.",
 		},
+		powerKey: "mimic",
 		stat: "Admin since 2020. 1,950 hours on Titan.",
 		tag: "1,950 hours",
 		team: "red",
@@ -188,6 +196,7 @@ export const SEVEN: readonly SevenLegend[] = [
 			name: "Arrow Volley",
 			text: "Draws the bow twice as fast, and every 10 s looses 4 s of mini-crit arrows from behind the robots.",
 		},
+		powerKey: "arrowVolley",
 		stat: "On staff since February 2019.",
 		tag: "Staff since 2019",
 		team: "blu",
@@ -213,6 +222,7 @@ export const SEVEN: readonly SevenLegend[] = [
 			name: "Revenge Crits",
 			text: "Keeps a sentry up. When it falls, the Frontier Justice stores 3 revenge crits, and a new sentry goes up 20 s later.",
 		},
+		powerKey: "revengeCrits",
 		stat: "70 forum threads. The most on Titan.",
 		tag: "70 threads",
 		team: "red",
@@ -234,6 +244,7 @@ export const SEVEN: readonly SevenLegend[] = [
 			name: "Cloak",
 			text: "Goes invisible for 4 s every 12 s, and walks away from every kill disguised as the victim.",
 		},
+		powerKey: "cloak",
 		stat: "147,520 kills.",
 		tag: "147,520 kills",
 		team: "blu",

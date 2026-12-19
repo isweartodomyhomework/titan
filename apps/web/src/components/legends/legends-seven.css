@@ -189,6 +189,13 @@
 		font-weight: 700;
 		opacity: 0.8;
 	}
+	/* Their signature skill (#867), under the class. */
+	.rotl-tile-skill {
+		font-size: 0.8rem;
+		font-weight: 600;
+		line-height: 1.3;
+		opacity: 0.85;
+	}
 	.rotl-tile-state {
 		display: grid;
 		gap: 0.35rem;
