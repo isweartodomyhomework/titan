@@ -39,7 +39,7 @@ describe("global boss rotation (#871)", () => {
 			"2026-12-19T00:00:00.000Z"
 		);
 		expect(schedule[6]?.endsAt.toISOString()).toBe("2026-12-20T00:00:00.000Z");
-		for (let i = 0; i < schedule.length; i++) {
+		for (let i = 0; i < schedule.length; i += 1) {
 			const turn = schedule[i];
 			if (!turn) {
 				throw new Error("missing turn");

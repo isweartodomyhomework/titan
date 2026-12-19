@@ -12,6 +12,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
+import { rotationTurnAt } from "@hype/contracts/legends-hunt";
 import {
 	FeatureFlagModel,
 	LegendBossModel,
@@ -58,7 +59,7 @@ beforeEach(async () => {
 	clearFlagsCache();
 });
 
-/** A live hunt with one awake soldier legend. */
+/** A live hunt with one awake soldier legend, the rotation's target (#871). */
 async function seedBoss(maxHealth = 1_000_000): Promise<Id> {
 	const now = Date.now();
 	const hunt = await LegendHuntModel.create({
@@ -73,7 +74,7 @@ async function seedBoss(maxHealth = 1_000_000): Promise<Id> {
 		name: "Legend 1",
 		robotHealth: 40_000,
 		season: 1,
-		slot: 1,
+		slot: rotationTurnAt(new Date(now)).slot,
 		steamId: "76561198000000101",
 		team: "blu",
 		wakesAt: new Date(now - DAY),

@@ -18,7 +18,10 @@ import {
 } from "@/components/legends/legends-fight-text";
 import { LegendsHuntTime } from "@/components/legends/legends-hunt-time";
 import { LegendsRotation } from "@/components/legends/legends-rotation";
-import { stageLegend } from "@/components/legends/legends-stage";
+import {
+	type StageState,
+	stageLegend,
+} from "@/components/legends/legends-stage";
 import { LegendsTimeLeft } from "@/components/legends/legends-time-left";
 
 /** The bar and label colour of an order by its state. */
@@ -121,6 +124,13 @@ function TodaysOrders({ awake, legend }: { awake: boolean; legend: Legend }) {
  * a link to the fight. Before the first wakes, the next one and when its
  * orders start. Null when neither is known (the page shows the strip).
  */
+/** The card's title for each state of the stage. */
+const HEADINGS: Record<StageState, (name: string) => string> = {
+	defeated: (name) => `${name} is defeated`,
+	next: (name) => `${name} wakes next`,
+	target: (name) => `Defeat ${name}`,
+};
+
 export function LegendsContractCard({
 	className,
 	hunt,
@@ -162,11 +172,7 @@ export function LegendsContractCard({
 					className="mt-2 font-display font-extrabold text-2xl uppercase leading-none"
 					id={titleId}
 				>
-					{state === "next"
-						? `${legend.name} wakes next`
-						: state === "defeated"
-							? `${legend.name} is defeated`
-							: `Defeat ${legend.name}`}
+					{HEADINGS[state](legend.name)}
 				</h2>
 				{awake ? (
 					<LegendHealthBar

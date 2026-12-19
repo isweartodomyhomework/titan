@@ -247,7 +247,7 @@ export function targetLegend<T extends FrontCandidate>(
 	legends: readonly T[],
 	at: Date
 ): T | null {
-	const slot = rotationTurnAt(at).slot;
+	const { slot } = rotationTurnAt(at);
 	const legend = legends.find((l) => l.slot === slot);
 	return legend?.status === "awake" ? legend : null;
 }

@@ -101,21 +101,21 @@ describe("targetLegend (#871)", () => {
 
 	test("the legend of the running turn, not the lowest slot", () => {
 		// 19 Dec 2026 is an even UTC day: I to VII, III from 06:51 to 10:17.
-		expect(
-			targetLegend(seven(), new Date("2026-12-19T09:50:00Z"))?.slot
-		).toBe(3);
+		expect(targetLegend(seven(), new Date("2026-12-19T09:50:00Z"))?.slot).toBe(
+			3
+		);
 		// 20 Dec runs VII to I: VII first.
-		expect(
-			targetLegend(seven(), new Date("2026-12-20T00:10:00Z"))?.slot
-		).toBe(7);
+		expect(targetLegend(seven(), new Date("2026-12-20T00:10:00Z"))?.slot).toBe(
+			7
+		);
 	});
 
 	test("a defeated legend's turn has no target; the next turn has one", () => {
 		const roster = seven({ 3: "beaten" });
 		expect(targetLegend(roster, new Date("2026-12-19T09:50:00Z"))).toBeNull();
-		expect(
-			targetLegend(roster, new Date("2026-12-19T10:20:00Z"))?.slot
-		).toBe(4);
+		expect(targetLegend(roster, new Date("2026-12-19T10:20:00Z"))?.slot).toBe(
+			4
+		);
 	});
 
 	test("the API's rotation matches the target", () => {
@@ -138,9 +138,9 @@ describe("targetLegend (#871)", () => {
 	test("every legend is awake from the rotation's start", () => {
 		const late = { beatenAt: null, wakesAt: new Date("2026-12-26T12:00:00Z") };
 		const end = new Date("2027-01-01T00:00:00Z");
-		expect(
-			legendStatusAt(late, end, new Date("2026-12-18T23:59:59Z"))
-		).toBe("asleep");
+		expect(legendStatusAt(late, end, new Date("2026-12-18T23:59:59Z"))).toBe(
+			"asleep"
+		);
 		expect(legendStatusAt(late, end, LEGENDS_ALL_AWAKE_AT)).toBe("awake");
 	});
 });

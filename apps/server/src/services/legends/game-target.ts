@@ -1,0 +1,52 @@
+// The rotation for the plugin's chat (#871): the target of the running turn
+// (defeated or not), when the next takes over and today's order, all from
+// the clock (@hype/contracts/legends-rotation). Times are unix seconds.
+import {
+	LEGEND_NUMERALS,
+	rotationNextTurn,
+	rotationSchedule,
+	rotationTurnAt,
+} from "@hype/contracts/legends-hunt";
+import type { LegendsGameResponse } from "@hype/game-contract";
+
+interface TargetBoss {
+	beatenAt: Date | null;
+	name: string;
+	slot: number;
+}
+
+const numeralOf = (slot: number) => LEGEND_NUMERALS[slot - 1] ?? "I";
+const unix = (at: Date) => Math.floor(at.getTime() / 1000);
+
+/** The running turn's target, or null once the hunt is over. */
+export function gameTarget(
+	bosses: readonly TargetBoss[],
+	endsAt: Date,
+	now: Date
+): LegendsGameResponse["target"] {
+	if (endsAt <= now) {
+		return null;
+	}
+	const turn = rotationTurnAt(now);
+	const next = rotationNextTurn(turn);
+	const nameOf = (slot: number) =>
+		bosses.find((b) => b.slot === slot)?.name ?? numeralOf(slot);
+	const boss = bosses.find((b) => b.slot === turn.slot);
+	return {
+		defeated: Boolean(boss?.beatenAt),
+		endsAt: unix(turn.endsAt),
+		name: nameOf(turn.slot),
+		next: {
+			name: nameOf(next.slot),
+			numeral: numeralOf(next.slot),
+			slot: next.slot,
+		},
+		numeral: numeralOf(turn.slot),
+		slot: turn.slot,
+		today: rotationSchedule(now).map((t) => ({
+			numeral: numeralOf(t.slot),
+			slot: t.slot,
+			startsAt: unix(t.startsAt),
+		})),
+	};
+}

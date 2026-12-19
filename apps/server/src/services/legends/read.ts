@@ -35,8 +35,6 @@ import {
 	legendStatusAt,
 	legendTierOf,
 	legendVoteClosesAt,
-	rotationNextTurn,
-	rotationSchedule,
 	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
 import {
@@ -55,6 +53,7 @@ import { isFlagEnabled } from "../core/flags";
 import { loadProfileCards } from "../core/user-cards";
 import { legendVoteCounts } from "./fight";
 import { pendingLegendDeltas } from "./fold";
+import { gameTarget } from "./game-target";
 import { type HuntDoc, latestHunt } from "./roster";
 
 type Id = mongoose.Types.ObjectId;
@@ -411,43 +410,6 @@ export async function adminLegends(
 	};
 }
 
-/**
- * The rotation for the plugin's chat (#871): the target of the running turn
- * (defeated or not), when the next takes over, and today's order.
- */
-function gameTarget(
-	bosses: readonly BossDoc[],
-	hunt: HuntDoc,
-	now: Date
-): LegendsGameResponse["target"] {
-	if (hunt.endsAt <= now) {
-		return null;
-	}
-	const turn = rotationTurnAt(now);
-	const next = rotationNextTurn(turn);
-	const nameOf = (slot: number) =>
-		bosses.find((b) => b.slot === slot)?.name ?? numeralOf(slot);
-	const unix = (at: Date) => Math.floor(at.getTime() / 1000);
-	const boss = bosses.find((b) => b.slot === turn.slot);
-	return {
-		defeated: Boolean(boss?.beatenAt),
-		endsAt: unix(turn.endsAt),
-		name: nameOf(turn.slot),
-		next: {
-			name: nameOf(next.slot),
-			numeral: numeralOf(next.slot),
-			slot: next.slot,
-		},
-		numeral: numeralOf(turn.slot),
-		slot: turn.slot,
-		today: rotationSchedule(now).map((t) => ({
-			numeral: numeralOf(t.slot),
-			slot: t.slot,
-			startsAt: unix(t.startsAt),
-		})),
-	};
-}
-
 /** News the plugin gets: the last 30 minutes, at most 20 lines. */
 const GAME_NEWS_MS = 30 * 60_000;
 const GAME_NEWS_MAX = 20;
@@ -487,7 +449,7 @@ export async function gameLegends(
 		id: n.key,
 		text: n.text,
 	}));
-	out.target = gameTarget(bosses, hunt, now);
+	out.target = gameTarget(bosses, hunt.endsAt, now);
 	out.legends = awake.map((boss) => ({
 		className: boss.className,
 		cosmetics: boss.cosmetics,

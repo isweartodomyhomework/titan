@@ -12,10 +12,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	legendOrderCodes,
-	rotationTurnAt,
-} from "@hype/contracts/legends-hunt";
+import { legendOrderCodes, rotationTurnAt } from "@hype/contracts/legends-hunt";
 import {
 	LegendBossModel,
 	LegendDamageModel,

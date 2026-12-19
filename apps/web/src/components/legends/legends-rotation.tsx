@@ -7,9 +7,9 @@
 // servers; at the end of a turn the page reads again so its stage moves on.
 import {
 	type Legend,
+	type RotationTurn,
 	rotationNextTurn,
 	rotationSchedule,
-	type RotationTurn,
 	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
 import { cn } from "@hype/ui/lib/utils";
@@ -214,8 +214,8 @@ export function LegendsRotation({
 				})}
 			</ol>
 			<p className="mt-2 text-muted-foreground text-xs">
-				Today runs {order}, tomorrow {tomorrow}. The target changes every 3 h
-				26 min from 00:00 UTC, and each legend keeps its health between turns.
+				Today runs {order}, tomorrow {tomorrow}. The target changes every 3 h 26
+				min from 00:00 UTC, and each legend keeps its health between turns.
 			</p>
 		</section>
 	);

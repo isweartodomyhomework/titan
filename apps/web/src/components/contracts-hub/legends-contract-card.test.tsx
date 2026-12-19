@@ -41,9 +41,7 @@ const hunt = (legends: Legend[]): LegendsHunt => ({
 });
 
 const render = (legends: Legend[]) =>
-	renderToStaticMarkup(
-		<LegendsContractCard hunt={hunt(legends)} now={NOW} />,
-	);
+	renderToStaticMarkup(<LegendsContractCard hunt={hunt(legends)} now={NOW} />);
 
 describe("LegendsContractCard", () => {
 	test("the awake legend: bar, phase, orders, vote and the fight link", () => {
