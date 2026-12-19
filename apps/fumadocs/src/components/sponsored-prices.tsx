@@ -1,9 +1,11 @@
+"use client";
+
 import type { StartupMeta } from "@hype/contracts/support";
+import { useEffect, useState } from "react";
 
 import { siteHref } from "@/lib/shared";
 
-/** Refresh the prices every five minutes; give up after five seconds. */
-const REVALIDATE_SECONDS = 300;
+/** Give up on the price request after five seconds. */
 const TIMEOUT_MS = 5000;
 
 const money = new Intl.NumberFormat("en-US", {
@@ -12,28 +14,34 @@ const money = new Intl.NumberFormat("en-US", {
 });
 
 type Plan = StartupMeta["plans"][number];
+type Prices = StartupMeta | "loading" | "failed";
 
 const isPlan = (p: Partial<Plan> | null): p is Plan =>
 	typeof p?.cents === "number" &&
 	typeof p.months === "number" &&
 	typeof p.id === "string";
 
+const isMeta = (meta: Partial<StartupMeta> | null): meta is StartupMeta =>
+	typeof meta?.hosting?.name === "string" &&
+	typeof meta.hosting.memoryMb === "number" &&
+	Array.isArray(meta.plans) &&
+	meta.plans.every(isPlan);
+
+/**
+ * Loaded in the browser, not while the page renders: docs pages are built
+ * ahead of time, and a request during that render took the page down.
+ */
 async function loadPrices(): Promise<StartupMeta | null> {
 	try {
 		const res = await fetch(siteHref("/api/support/startups/meta"), {
 			headers: { accept: "application/json" },
-			next: { revalidate: REVALIDATE_SECONDS },
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		});
 		if (!res.ok) {
 			return null;
 		}
-		const meta = (await res.json()) as Partial<StartupMeta>;
-		const ok =
-			typeof meta.hosting?.name === "string" &&
-			Array.isArray(meta.plans) &&
-			meta.plans.every(isPlan);
-		return ok ? (meta as StartupMeta) : null;
+		const meta = (await res.json()) as Partial<StartupMeta> | null;
+		return isMeta(meta) ? meta : null;
 	} catch {
 		return null;
 	}
@@ -54,9 +62,25 @@ const priceOf = (p: Plan) =>
  * (GET /api/support/startups/meta, titantf/titan#672): the Alchemy hosting
  * plan's monthly price times the months, keys at the current key price.
  */
-export async function SponsoredPrices() {
-	const meta = await loadPrices();
-	if (!meta) {
+export function SponsoredPrices() {
+	const [prices, setPrices] = useState<Prices>("loading");
+
+	useEffect(() => {
+		let live = true;
+		loadPrices().then((meta) => {
+			if (live) {
+				setPrices(meta ?? "failed");
+			}
+		});
+		return () => {
+			live = false;
+		};
+	}, []);
+
+	if (prices === "loading") {
+		return <p aria-busy="true">Loading today&apos;s prices…</p>;
+	}
+	if (prices === "failed") {
 		return (
 			<p>
 				Prices could not be loaded right now. The{" "}
@@ -65,7 +89,7 @@ export async function SponsoredPrices() {
 			</p>
 		);
 	}
-	const gb = Math.round(meta.hosting.memoryMb / 1024);
+	const gb = Math.round(prices.hosting.memoryMb / 1024);
 	return (
 		<>
 			<table>
@@ -77,7 +101,7 @@ export async function SponsoredPrices() {
 					</tr>
 				</thead>
 				<tbody>
-					{meta.plans.map((p) => (
+					{prices.plans.map((p) => (
 						<tr key={p.id}>
 							<td>{p.id}</td>
 							<td>{priceOf(p)}</td>
@@ -89,7 +113,7 @@ export async function SponsoredPrices() {
 				</tbody>
 			</table>
 			<p>
-				Your server runs on the <strong>{meta.hosting.name}</strong> hosting
+				Your server runs on the <strong>{prices.hosting.name}</strong> hosting
 				plan ({gb} GB of memory). These are today&apos;s prices.
 			</p>
 		</>
