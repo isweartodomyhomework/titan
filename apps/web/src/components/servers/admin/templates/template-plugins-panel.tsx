@@ -81,8 +81,8 @@ function FillDialog({
 					<DialogTitle>Fill from a server's last plugin report</DialogTitle>
 					<DialogDescription>
 						Every plugin file the server reported goes in as on. Files the
-						template names already stay as they are. Nothing is saved until
-						you press Save changes.
+						template names already stay as they are. Nothing is saved until you
+						press Save changes.
 					</DialogDescription>
 				</DialogHeader>
 				<Select onValueChange={(v) => setServerId(String(v))} value={serverId}>

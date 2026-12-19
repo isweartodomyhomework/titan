@@ -49,9 +49,7 @@ describe("a server on a template", () => {
 		expect(playedPoolId(on)).toBe("p2");
 		expect(poolFromTemplate(on)).toBe(true);
 		expect(serverState(on, pool).label).toBe("From template MvM");
-		expect(serverState(on, { id: "p2", revision: 4 }).label).toBe(
-			"Up to date"
-		);
+		expect(serverState(on, { id: "p2", revision: 4 }).label).toBe("Up to date");
 	});
 
 	test("keeps its own pool when the template has none", () => {
