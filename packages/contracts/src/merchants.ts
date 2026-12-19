@@ -18,71 +18,33 @@
  * Kept free of zod (zod-free.test.ts): the site loads it in a client chunk.
  */
 import data from "./merchants.json";
+import {
+	MERCHANT_EVENT_INFO,
+	MERCHANT_GAME_LINE_MAX,
+	MERCHANT_IDS,
+	MERCHANT_INTERACTIONS,
+	MERCHANT_LINE_MAX,
+	MERCHANT_PAGES,
+	MERCHANT_SLOTS,
+	MERCHANT_TEAMS,
+	type Merchant,
+	type MerchantFile,
+	type MerchantId,
+	gameLineLength,
+	placeholdersOf,
+} from "./merchant-rules";
 import type { TfClass } from "./tf2-creations/common";
 
-export const MERCHANT_IDS = ["quartermaster", "broker", "handler"] as const;
-export type MerchantId = (typeof MERCHANT_IDS)[number];
+export * from "./merchant-rules";
 
-/** The site page each merchant stands on. */
-export const MERCHANT_PAGES = {
-	broker: "market",
-	handler: "contracts",
-	quartermaster: "supply",
-} as const satisfies Record<MerchantId, string>;
-export type MerchantPage = (typeof MERCHANT_PAGES)[MerchantId];
+/**
+ * Not allowed in any line: newlines, tabs and control characters, markup or
+ * colour tags, emoji (the TF2 font has none) and long dashes.
+ */
+const NOT_PLAIN_RE = /[\p{Cc}<>\u2013\u2014]|\p{Extended_Pictographic}/u;
 
-/** Each merchant's on-screen events and the placeholders their lines may use. */
-export const MERCHANT_EVENTS = {
-	broker: {
-		busy: ["sold", "forSale"],
-		hot: ["item", "count"],
-		listed: ["item", "price"],
-		quiet: ["forSale"],
-		sale: ["item", "price"],
-		wanted: ["item", "count", "price"],
-	},
-	handler: {
-		claimReady: ["count", "name"],
-		deadline: ["name", "time"],
-		emptyBoard: [],
-		newContract: ["name", "reward"],
-		overdue: ["name", "fee"],
-		restock: ["time"],
-		signedOut: [],
-	},
-	quartermaster: {
-		dailyDrop: ["item"],
-		deal: ["item", "price", "was", "percent"],
-		delivery: ["count", "time"],
-		dropLow: ["item", "left"],
-		dropSoldOut: ["item"],
-		empty: [],
-		restock: ["time"],
-	},
-} as const satisfies Record<MerchantId, Record<string, readonly string[]>>;
-
-/** The events of a merchant; of several, any event of any of them. */
-export type MerchantEvent<Id extends MerchantId> = Id extends MerchantId
-	? keyof (typeof MERCHANT_EVENTS)[Id] & string
-	: never;
-
-export const MERCHANT_INTERACTIONS = [
-	"click",
-	"hover",
-	"hidden",
-	"hiddenUndo",
-] as const;
-export type MerchantInteraction = (typeof MERCHANT_INTERACTIONS)[number];
-
-/** Weapon slots a merchant can hold. */
-export const MERCHANT_SLOTS = ["primary", "secondary", "melee"] as const;
-export type MerchantSlot = (typeof MERCHANT_SLOTS)[number];
-
-export const MERCHANT_TEAMS = ["red", "blu"] as const;
-export type MerchantTeam = (typeof MERCHANT_TEAMS)[number];
-
-/** Longest line, so a bubble stays short on a phone. */
-export const MERCHANT_LINE_MAX = 160;
+/** A stock TF2 voice soundscript of the merchant's class, e.g. Engineer.Thanks01. */
+const SOUNDSCRIPT_RE = /^([A-Z][a-z]+)\.[A-Za-z0-9_]+$/;
 
 const CLASSES = [
 	"scout",
@@ -95,63 +57,6 @@ const CLASSES = [
 	"sniper",
 	"spy",
 ] as const satisfies readonly TfClass[];
-
-export interface MerchantLook {
-	/** What the easter egg changes; unset fields stay as they are. */
-	egg: { held?: MerchantSlot; items?: number[]; team?: MerchantTeam };
-	/** The slot of the weapon in his hands (stock unless `items` has one). */
-	held: MerchantSlot;
-	/** TF2 item defindexes he wears or holds. */
-	items: number[];
-	team: MerchantTeam;
-}
-
-export interface MerchantLines {
-	greeting: string[];
-	interaction: Record<MerchantInteraction, string[]>;
-	onScreen: Record<string, string[]>;
-	secret: string[];
-}
-
-export interface Merchant {
-	class: TfClass;
-	id: MerchantId;
-	lines: MerchantLines;
-	look: MerchantLook;
-	name: string;
-	page: MerchantPage;
-}
-
-export interface MerchantFile {
-	merchants: Merchant[];
-	version: 1;
-}
-
-const PLACEHOLDER_RE = /\{(\w+)\}/g;
-
-/** The `{name}` placeholders in a line. */
-export function placeholdersOf(line: string): string[] {
-	return [...line.matchAll(PLACEHOLDER_RE)].map((match) => match[1] ?? "");
-}
-
-/** Fills a line's placeholders; one without a value is left as written. */
-export function fillLine(
-	line: string,
-	values: Readonly<Record<string, string>>
-): string {
-	return line.replace(PLACEHOLDER_RE, (whole, key: string) =>
-		Object.hasOwn(values, key) ? (values[key] ?? whole) : whole
-	);
-}
-
-/** A random entry of a non-empty list. */
-export function pickOne<T>(list: readonly T[], random = Math.random): T {
-	const item = list[Math.floor(random() * list.length)] ?? list[0];
-	if (item === undefined) {
-		throw new Error("pickOne: empty list");
-	}
-	return item;
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -166,10 +71,37 @@ function isOneOf<T extends string>(
 	);
 }
 
+function checkLine(
+	where: string,
+	line: string,
+	allowed: readonly string[],
+	inGame: boolean
+): string[] {
+	const problems: string[] = [];
+	if (line.length > MERCHANT_LINE_MAX) {
+		problems.push(`${where}: over ${MERCHANT_LINE_MAX} chars`);
+	}
+	if (inGame && gameLineLength(line) > MERCHANT_GAME_LINE_MAX) {
+		problems.push(
+			`${where}: over ${MERCHANT_GAME_LINE_MAX} chars in game once filled`
+		);
+	}
+	if (NOT_PLAIN_RE.test(line)) {
+		problems.push(`${where}: not plain text`);
+	}
+	for (const key of placeholdersOf(line)) {
+		if (!allowed.includes(key)) {
+			problems.push(`${where}: unknown placeholder {${key}}`);
+		}
+	}
+	return problems;
+}
+
 function checkLines(
 	where: string,
 	value: unknown,
-	allowed: readonly string[]
+	allowed: readonly string[],
+	inGame: boolean
 ): string[] {
 	if (!Array.isArray(value) || value.length === 0) {
 		return [`${where}: needs at least one line`];
@@ -180,14 +112,7 @@ function checkLines(
 			problems.push(`${where}[${index}]: not a line`);
 			continue;
 		}
-		if (line.length > MERCHANT_LINE_MAX) {
-			problems.push(`${where}[${index}]: over ${MERCHANT_LINE_MAX} chars`);
-		}
-		for (const key of placeholdersOf(line)) {
-			if (!allowed.includes(key)) {
-				problems.push(`${where}[${index}]: unknown placeholder {${key}}`);
-			}
-		}
+		problems.push(...checkLine(`${where}[${index}]`, line, allowed, inGame));
 	}
 	return problems;
 }
@@ -197,6 +122,56 @@ function checkItems(where: string, value: unknown): string[] {
 		Array.isArray(value) &&
 		value.every((item) => Number.isInteger(item) && item >= 0);
 	return ok ? [] : [`${where}: needs item defindexes`];
+}
+
+function checkWeapon(where: string, weapon: unknown, items: unknown): string[] {
+	if (weapon === undefined) {
+		return [];
+	}
+	const listed = Array.isArray(items) && items.includes(weapon);
+	return Number.isInteger(weapon) && listed
+		? []
+		: [`${where}: should be one of his items`];
+}
+
+function checkPaint(where: string, paint: unknown, items: unknown[]): string[] {
+	if (paint === undefined) {
+		return [];
+	}
+	if (!isRecord(paint)) {
+		return [`${where}: should map item defindexes to paint defindexes`];
+	}
+	const problems: string[] = [];
+	for (const [item, can] of Object.entries(paint)) {
+		if (!items.includes(Number(item))) {
+			problems.push(`${where}.${item}: not one of his items`);
+		}
+		if (!(Number.isInteger(can) && (can as number) > 0)) {
+			problems.push(`${where}.${item}: not a paint defindex`);
+		}
+	}
+	return problems;
+}
+
+function checkEgg(where: string, look: Record<string, unknown>): string[] {
+	const { egg } = look;
+	if (!isRecord(egg) || Object.keys(egg).length === 0) {
+		return [`${where}: must change something`];
+	}
+	const problems: string[] = [];
+	if (egg.held !== undefined && !isOneOf(MERCHANT_SLOTS, egg.held)) {
+		problems.push(`${where}.held: not a weapon slot`);
+	}
+	if (egg.team !== undefined && !isOneOf(MERCHANT_TEAMS, egg.team)) {
+		problems.push(`${where}.team: not red or blu`);
+	}
+	if (egg.items !== undefined) {
+		problems.push(...checkItems(`${where}.items`, egg.items));
+	}
+	problems.push(
+		...checkWeapon(`${where}.weapon`, egg.weapon, egg.items ?? look.items)
+	);
+	return problems;
 }
 
 function checkLook(where: string, look: unknown): string[] {
@@ -210,20 +185,14 @@ function checkLook(where: string, look: unknown): string[] {
 	if (!isOneOf(MERCHANT_TEAMS, look.team)) {
 		problems.push(`${where}.team: not red or blu`);
 	}
-	const egg = look.egg;
-	if (!isRecord(egg) || Object.keys(egg).length === 0) {
-		problems.push(`${where}.egg: must change something`);
-		return problems;
-	}
-	if (egg.held !== undefined && !isOneOf(MERCHANT_SLOTS, egg.held)) {
-		problems.push(`${where}.egg.held: not a weapon slot`);
-	}
-	if (egg.team !== undefined && !isOneOf(MERCHANT_TEAMS, egg.team)) {
-		problems.push(`${where}.egg.team: not red or blu`);
-	}
-	if (egg.items !== undefined) {
-		problems.push(...checkItems(`${where}.egg.items`, egg.items));
-	}
+	problems.push(...checkWeapon(`${where}.weapon`, look.weapon, look.items));
+	const egg = isRecord(look.egg) ? look.egg : {};
+	const allItems = [
+		...(Array.isArray(look.items) ? look.items : []),
+		...(Array.isArray(egg.items) ? egg.items : []),
+	];
+	problems.push(...checkPaint(`${where}.paint`, look.paint, allItems));
+	problems.push(...checkEgg(`${where}.egg`, look));
 	return problems;
 }
 
@@ -235,21 +204,34 @@ function checkMerchantLines(
 	if (!isRecord(lines)) {
 		return [`${where}: missing`];
 	}
+	// Greetings, secrets and interactions are said on the site and in game.
 	const problems = [
-		...checkLines(`${where}.greeting`, lines.greeting, []),
-		...checkLines(`${where}.secret`, lines.secret, []),
+		...checkLines(`${where}.greeting`, lines.greeting, [], true),
+		...checkLines(`${where}.secret`, lines.secret, [], true),
 	];
+	const chance = lines.secretChance;
+	if (
+		chance !== undefined &&
+		!(typeof chance === "number" && chance > 0 && chance <= 1)
+	) {
+		problems.push(`${where}.secretChance: should be above 0, at most 1`);
+	}
 	const interaction = isRecord(lines.interaction) ? lines.interaction : {};
 	for (const key of MERCHANT_INTERACTIONS) {
 		problems.push(
-			...checkLines(`${where}.interaction.${key}`, interaction[key], [])
+			...checkLines(`${where}.interaction.${key}`, interaction[key], [], true)
 		);
 	}
 	const onScreen = isRecord(lines.onScreen) ? lines.onScreen : {};
-	const events: Record<string, readonly string[]> = MERCHANT_EVENTS[id];
-	for (const [event, allowed] of Object.entries(events)) {
+	const events = MERCHANT_EVENT_INFO[id];
+	for (const [event, info] of Object.entries(events)) {
 		problems.push(
-			...checkLines(`${where}.onScreen.${event}`, onScreen[event], allowed)
+			...checkLines(
+				`${where}.onScreen.${event}`,
+				onScreen[event],
+				info.placeholders,
+				info.surfaces.includes("game")
+			)
 		);
 	}
 	for (const event of Object.keys(onScreen)) {
@@ -260,18 +242,62 @@ function checkMerchantLines(
 	return problems;
 }
 
+function checkSounds(
+	where: string,
+	id: MerchantId,
+	tfClass: unknown,
+	sounds: unknown
+): string[] {
+	if (sounds === undefined) {
+		return [];
+	}
+	if (!isRecord(sounds)) {
+		return [`${where}: should map lines to soundscripts`];
+	}
+	const triggers = new Set<string>([
+		"greeting",
+		"secret",
+		...MERCHANT_INTERACTIONS,
+		...Object.keys(MERCHANT_EVENT_INFO[id]),
+	]);
+	const voice =
+		typeof tfClass === "string"
+			? tfClass.charAt(0).toUpperCase() + tfClass.slice(1)
+			: "";
+	const problems: string[] = [];
+	for (const [trigger, list] of Object.entries(sounds)) {
+		if (!triggers.has(trigger)) {
+			problems.push(`${where}.${trigger}: unknown line`);
+		}
+		if (!Array.isArray(list) || list.length === 0) {
+			problems.push(`${where}.${trigger}: needs at least one soundscript`);
+			continue;
+		}
+		for (const [index, name] of list.entries()) {
+			const match = typeof name === "string" ? SOUNDSCRIPT_RE.exec(name) : null;
+			if (match?.[1] !== voice) {
+				problems.push(
+					`${where}.${trigger}[${index}]: not the ${voice}'s voice`
+				);
+			}
+		}
+	}
+	return problems;
+}
+
 function checkMerchant(merchant: unknown, index: number): string[] {
 	const where = `merchants[${index}]`;
 	if (!isRecord(merchant)) {
 		return [`${where}: not an object`];
 	}
-	if (!isOneOf(MERCHANT_IDS, merchant.id)) {
+	const { id } = merchant;
+	if (!isOneOf(MERCHANT_IDS, id)) {
 		return [`${where}.id: unknown merchant`];
 	}
-	const id = merchant.id;
 	const problems = [
 		...checkLook(`${id}.look`, merchant.look),
 		...checkMerchantLines(`${id}.lines`, id, merchant.lines),
+		...checkSounds(`${id}.sounds`, id, merchant.class, merchant.sounds),
 	];
 	if (!isOneOf(CLASSES, merchant.class)) {
 		problems.push(`${id}.class: not a TF2 class`);

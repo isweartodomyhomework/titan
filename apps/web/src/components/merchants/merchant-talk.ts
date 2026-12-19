@@ -3,6 +3,7 @@
 
 import {
 	fillLine,
+	MERCHANT_SECRET_CHANCE,
 	type Merchant,
 	type MerchantInteraction,
 	pickOne,
@@ -12,7 +13,10 @@ import type { MerchantNews } from "./merchant-events";
 
 /** How often a click, or the day's hello, turns into a secret. */
 export const SECRET_ON_CLICK = 1 / 25;
-export const SECRET_ON_GREETING = 1 / 40;
+/** The greeting's rate is the merchant's own, shared with the game (#340). */
+export function secretOnGreeting(merchant: Merchant): number {
+	return merchant.lines.secretChance ?? MERCHANT_SECRET_CHANCE;
+}
 /** How often a click gets page news instead of a click line. */
 const NEWS_ON_CLICK = 0.4;
 
@@ -34,7 +38,7 @@ export function greetingLine(
 	random: Random = Math.random
 ): string {
 	const { greeting, secret } = merchant.lines;
-	const pool = random() < SECRET_ON_GREETING ? secret : greeting;
+	const pool = random() < secretOnGreeting(merchant) ? secret : greeting;
 	return freshLine(pool, last, random);
 }
 

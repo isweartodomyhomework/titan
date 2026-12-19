@@ -3,7 +3,11 @@ import { describe, expect, test } from "bun:test";
 import {
 	checkMerchants,
 	fillLine,
+	gameLineLength,
+	MERCHANT_EVENT_INFO,
 	MERCHANT_EVENTS,
+	MERCHANT_GAME_EVENTS,
+	MERCHANT_GAME_LINE_MAX,
 	MERCHANT_IDS,
 	MERCHANTS,
 	merchantById,
@@ -11,6 +15,8 @@ import {
 	placeholdersOf,
 } from "./merchants";
 import data from "./merchants.json";
+
+const broken = () => structuredClone(data) as { merchants: unknown[] };
 
 describe("merchants.json", () => {
 	test("is valid", () => {
@@ -37,17 +43,36 @@ describe("merchants.json", () => {
 
 	test("has lines for every event, using only its placeholders", () => {
 		for (const id of MERCHANT_IDS) {
-			const events: Record<string, readonly string[]> = MERCHANT_EVENTS[id];
-			const onScreen = merchantById(id).lines.onScreen;
+			const events = MERCHANT_EVENT_INFO[id];
+			const { onScreen } = merchantById(id).lines;
 			expect(Object.keys(onScreen).sort()).toEqual(Object.keys(events).sort());
-			for (const [event, allowed] of Object.entries(events)) {
+			for (const [event, info] of Object.entries(events)) {
 				const used = new Set(
 					(onScreen[event] ?? []).flatMap((line) => placeholdersOf(line))
 				);
 				for (const key of used) {
-					expect(allowed).toContain(key);
+					expect(info.placeholders).toContain(key);
 				}
 			}
+		}
+	});
+
+	test("tags site events for the site and game events for the game", () => {
+		for (const id of MERCHANT_IDS) {
+			for (const event of Object.keys(MERCHANT_EVENTS[id])) {
+				expect(MERCHANT_EVENT_INFO[id][event]?.surfaces).toEqual(["site"]);
+			}
+			for (const event of Object.keys(MERCHANT_GAME_EVENTS)) {
+				expect(MERCHANT_EVENT_INFO[id][event]?.surfaces).toEqual(["game"]);
+			}
+		}
+	});
+
+	test("gives each merchant a weapon that he holds", () => {
+		for (const merchant of MERCHANTS) {
+			const { items, weapon } = merchant.look;
+			expect(weapon).toBeNumber();
+			expect(items.includes(weapon ?? -1)).toBe(true);
 		}
 	});
 
@@ -66,8 +91,6 @@ describe("merchants.json", () => {
 });
 
 describe("checkMerchants", () => {
-	const broken = () => structuredClone(data) as { merchants: unknown[] };
-
 	test("flags an unknown placeholder and a missing event", () => {
 		const file = broken();
 		const first = file.merchants[0] as {
@@ -99,6 +122,57 @@ describe("checkMerchants", () => {
 		expect(checkMerchants(file)).toContain(
 			"quartermaster.lines.greeting[0]: unknown placeholder {name}"
 		);
+	});
+});
+
+describe("game lines", () => {
+	test("count each placeholder at its longest value", () => {
+		expect(gameLineLength("Hi {player}, wave {wave}.")).toBe(
+			"Hi , wave .".length + 32 + 3
+		);
+	});
+
+	test("flags a game line that is too long once filled", () => {
+		const file = broken();
+		const first = file.merchants[0] as {
+			lines: { onScreen: Record<string, string[]> };
+		};
+		first.lines.onScreen.playerNear = [
+			`{player} ${"a".repeat(MERCHANT_GAME_LINE_MAX - 32)}`,
+		];
+		expect(checkMerchants(file)).toContain(
+			`quartermaster.lines.onScreen.playerNear[0]: over ${MERCHANT_GAME_LINE_MAX} chars in game once filled`
+		);
+	});
+
+	test("flags markup, newlines and emoji", () => {
+		const file = broken();
+		const first = file.merchants[0] as { lines: { secret: string[] } };
+		first.lines.secret = ["Two\nlines", "A <b>tag</b>", "A wrench \u{1F527}"];
+		const problems = checkMerchants(file);
+		for (const index of [0, 1, 2]) {
+			expect(problems).toContain(
+				`quartermaster.lines.secret[${index}]: not plain text`
+			);
+		}
+	});
+
+	test("flags a weapon he does not hold and a sound of another class", () => {
+		const file = broken();
+		const first = file.merchants[0] as {
+			look: { weapon: number };
+			sounds?: Record<string, string[]>;
+		};
+		first.look.weapon = 999_999;
+		first.sounds = { greeting: ["Spy.Yes01"], nope: ["Engineer.Yes01"] };
+		const problems = checkMerchants(file);
+		expect(problems).toContain(
+			"quartermaster.look.weapon: should be one of his items"
+		);
+		expect(problems).toContain(
+			"quartermaster.sounds.greeting[0]: not the Engineer's voice"
+		);
+		expect(problems).toContain("quartermaster.sounds.nope: unknown line");
 	});
 });
 
