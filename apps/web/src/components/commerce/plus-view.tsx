@@ -249,7 +249,7 @@ function StatusPill({ status }: { status: PlusPage["status"] }) {
 			</Button>
 			<Button
 				nativeButton={false}
-				render={<Link href="/settings/plus" />}
+				render={<Link href="/loadout?tab=site#plus" />}
 				variant="outline"
 			>
 				<SettingsIcon />

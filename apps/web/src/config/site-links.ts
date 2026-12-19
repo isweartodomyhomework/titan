@@ -87,7 +87,6 @@ const MENU_TITLES: Record<string, string> = {
 	"/leaderboards/dodgeball": "Dodgeball ranks",
 	"/leaderboards/seasons": "Season ranks",
 	"/privacy": "Privacy policy",
-	"/settings/plus": "Titan+",
 	"/startups": "Startups hosting",
 	"/support": "Contact support",
 	"/support/report": "Report a player",

@@ -25,12 +25,12 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
 		title: "Privacy",
 	},
 	{
-		description: "Theme, colours, snow and motion.",
+		description:
+			"Theme, menu, motion and sounds. What you wear is in your Loadout.",
 		href: "/settings/customization",
 		title: "Customization",
 	},
 	{ href: "/settings/game", title: "Game" },
-	{ href: "/settings/plus", title: "Titan+" },
 	{ href: "/settings/sessions", title: "Sessions" },
 	{ href: "/settings/connections", title: "Connections" },
 	{ href: "/settings/data", title: "Your data" },

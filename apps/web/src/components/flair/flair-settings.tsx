@@ -9,16 +9,13 @@ import {
 	type FlairLoadout,
 } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
-import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { tryOn } from "@/components/flair/flair-model";
-import { useLook } from "@/hooks/use-look";
 import {
 	FlairPreview,
 	type FlairSelf,
@@ -124,7 +121,10 @@ function Tile({
 	);
 }
 
-/** "Show other players' flair": a look setting kept in this browser. */
+/**
+ * "Show other players' flair": a viewing setting kept in this browser, on
+ * Settings, Customization (what you wear is in the Loadout's Site part).
+ */
 export function ShowOthersRow({
 	checked,
 	onChange,
@@ -232,43 +232,6 @@ export function FlairSettingsView({
 				</fieldset>
 			))}
 			<ShowOthersRow checked={showOthers} onChange={onShowOthers} />
-		</SettingsCard>
-	);
-}
-
-/**
- * Settings, Look and feel: what you wear lives in Loadout (profile look) and
- * the backpack (Cosmetics); Settings keeps the viewing switch and points there.
- */
-export function FlairSettings() {
-	const { look, setLook } = useLook();
-	return (
-		<SettingsCard
-			description="Your hats, frames, backdrops, name styles, nameplates, banners and effects are worn from your Loadout, next to your in-game presets. Everything you own is in the Cosmetics part of your backpack."
-			id="flair"
-			title="Profile flair"
-		>
-			<div className="flex flex-wrap gap-2 pt-1 pb-4">
-				<Button
-					nativeButton={false}
-					render={<Link href="/loadout#look" />}
-					size="sm"
-				>
-					Open Loadout
-				</Button>
-				<Button
-					nativeButton={false}
-					render={<Link href="/inventory?category=cosmetics" />}
-					size="sm"
-					variant="outline"
-				>
-					Open backpack
-				</Button>
-			</div>
-			<ShowOthersRow
-				checked={look.flairOthers}
-				onChange={(flairOthers) => setLook({ flairOthers })}
-			/>
 		</SettingsCard>
 	);
 }

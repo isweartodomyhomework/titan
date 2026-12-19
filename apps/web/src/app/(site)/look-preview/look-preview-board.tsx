@@ -10,7 +10,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { BackpackCosmeticsView } from "@/components/flair/backpack-cosmetics";
-import { FlairSettings } from "@/components/flair/flair-settings";
 import { ProfileLookView } from "@/components/flair/profile-look";
 import {
 	LOADOUT_KEY,
@@ -121,18 +120,20 @@ export function LookPreviewBoard() {
 				title="Look preview"
 			/>
 			<section className="space-y-3" data-shot="loadout">
-				<h2 className="font-semibold text-lg">Loadout</h2>
-				<LoadoutManager
-					look={
-						<ProfileLookView
-							equipped={equipped}
-							onEquip={wear}
-							owned={OWNED}
-							seasonProgress={SEASON_PROGRESS}
-							self={SELF}
-						/>
-					}
-				/>
+				<h2 className="font-semibold text-lg">Loadout, Site</h2>
+				<div className="grid gap-4 md:grid-cols-2">
+					<ProfileLookView
+						equipped={equipped}
+						onEquip={wear}
+						owned={OWNED}
+						seasonProgress={SEASON_PROGRESS}
+						self={SELF}
+					/>
+				</div>
+			</section>
+			<section className="space-y-3" data-shot="loadout-titan">
+				<h2 className="font-semibold text-lg">Loadout, Titan</h2>
+				<LoadoutManager />
 			</section>
 			<section className="space-y-3" data-shot="season-reward">
 				<h2 className="font-semibold text-lg">Contracts, season reward</h2>
@@ -163,10 +164,6 @@ export function LookPreviewBoard() {
 					owned={OWNED}
 					owner={SELF.steamId}
 				/>
-			</section>
-			<section className="space-y-3" data-shot="settings">
-				<h2 className="font-semibold text-lg">Settings</h2>
-				<FlairSettings />
 			</section>
 		</PageContainer>
 	);

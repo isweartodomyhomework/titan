@@ -18,14 +18,13 @@ import {
 	usePlayerSettings,
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
-import { FlairSettings } from "@/components/flair/flair-settings";
+import { ShowOthersRow } from "@/components/flair/flair-settings";
 import { MusicSettingRow } from "@/components/seasonal/music/music-setting-row";
 import { SnowSettingRow } from "@/components/seasonal/snow-toggle";
 import { LogoMark } from "@/components/site/logo";
 import { NavbarPicker } from "@/components/site/navbar-picker";
 import { QueryError } from "@/components/site/query-state";
 import { TeamPicker } from "@/components/site/team-picker";
-import { PageBackgroundRow } from "@/components/tf2/backdrop/page-background-row";
 import { useLook } from "@/hooks/use-look";
 import { useMode } from "@/hooks/use-mode";
 import { openCustomise } from "@/hooks/use-nav-layout";
@@ -38,15 +37,12 @@ import {
 	settingOf,
 	settingsIn,
 } from "@/lib/player-settings";
-import {
-	PICKED_LOOK,
-	SETTING_NOTES,
-	settingAnchor,
-} from "@/lib/settings-index";
+import { SETTING_NOTES, settingAnchor, themeRows } from "@/lib/settings-index";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
 
 const LOOK_SETTINGS = settingsIn("look", "site");
 const LOOK_KEYS = LOOK_SETTINGS.map(({ key }) => key);
+const THEME_ROWS = themeRows(LOOK_SETTINGS);
 const nameOf = (key: PlayerSettingKey) => sentenceLabel(settingOf(key).label);
 const accentName = (accent: Accent) =>
 	optionLabel("accent", accentToAccount(accent));
@@ -225,127 +221,125 @@ export function CustomizationSettings() {
 		);
 	}
 	return (
-		<>
-			<SettingsCard
-				action={<SaveNote keys={LOOK_KEYS} />}
-				description="Make the site yours. Changes show at once and follow you to every device you sign in on."
-				id="theme"
-				title="Theme"
-			>
-				<div className="pt-1 pb-4">
-					<Preview />
+		<SettingsCard
+			action={<SaveNote keys={LOOK_KEYS} />}
+			description="Make the site yours. Changes show at once and follow you to every device you sign in on."
+			id="theme"
+			title="Theme"
+		>
+			<div className="pt-1 pb-4">
+				<Preview />
+			</div>
+			<div className="space-y-3 py-4" id={settingAnchor("accent")}>
+				<div className="space-y-0.5">
+					<p className="font-medium text-sm">{nameOf("accent")}</p>
+					<p className="text-muted-foreground text-xs">
+						Buttons, links, badges and highlights. The first four are the TF2
+						team colours.
+					</p>
 				</div>
-				<div className="space-y-3 py-4" id={settingAnchor("accent")}>
-					<div className="space-y-0.5">
-						<p className="font-medium text-sm">{nameOf("accent")}</p>
-						<p className="text-muted-foreground text-xs">
-							Buttons, links, badges and highlights. The first four are the TF2
-							team colours.
-						</p>
-					</div>
-					<TeamPicker className="-mx-1.5" nameOf={accentName} set="all" />
+				<TeamPicker className="-mx-1.5" nameOf={accentName} set="all" />
+			</div>
+			<div className="space-y-3 py-4" id={settingAnchor("appearance")}>
+				<div className="space-y-0.5">
+					<p className="font-medium text-sm">{nameOf("appearance")}</p>
+					<p className="text-muted-foreground text-xs">
+						Dark is a soft graphite. Lights out is pure black, best on OLED
+						screens. Navy is a deep dark blue. Classic Titan is the blue slate
+						of the old site.
+					</p>
 				</div>
-				<div className="space-y-3 py-4" id={settingAnchor("appearance")}>
-					<div className="space-y-0.5">
-						<p className="font-medium text-sm">{nameOf("appearance")}</p>
-						<p className="text-muted-foreground text-xs">
-							Dark is a soft graphite. Lights out is pure black, best on OLED
-							screens. Navy is a deep dark blue. Classic Titan is the blue slate
-							of the old site.
-						</p>
-					</div>
-					<div className="-mx-1.5 grid grid-cols-3 gap-1 sm:grid-cols-6">
-						{MODES.map((mode) => (
-							<ModeTile
-								active={current === mode.id}
-								key={mode.id}
-								mode={mode}
-								onPick={() => pick(mode.id)}
-							/>
-						))}
-					</div>
-				</div>
-				<NavbarPicker />
-				<SettingRow
-					description="Put the menu in your own order and hide the pages you do not use."
-					id="setting-menu"
-					label="Menu"
-				>
-					<Button
-						className="rounded-full"
-						onClick={(event) => openCustomise(event.currentTarget)}
-						size="sm"
-						variant="secondary"
-					>
-						Customise
-					</Button>
-				</SettingRow>
-				<SettingRow
-					className="max-md:hidden"
-					description="On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Saved on this device."
-					id="setting-nav-dock"
-					label="Menu beside the page"
-				>
-					<Switch
-						aria-label="Menu beside the page"
-						checked={look.navDock}
-						disabled={look.fullWidth || look.quiet}
-						onCheckedChange={(navDock) => setLook({ navDock })}
-					/>
-				</SettingRow>
-				{LOOK_SETTINGS.filter(({ key }) => !PICKED_LOOK.includes(key)).map(
-					(setting) => (
-						<PlayerSettingRow
-							description={SETTING_NOTES[setting.key]}
-							key={setting.key}
-							label={sentenceLabel(setting.label)}
-							locked={data.lockedSettings.includes(setting.key)}
-							lockedOptions={data.lockedOptions[setting.key]}
-							onChange={(value, onSaved) => {
-								if (setting.key === "fullWidth") {
-									setLook({ fullWidth: value === true });
-								}
-								save.mutate(patchOf(setting.key, value), {
-									onSuccess: onSaved,
-								});
-							}}
-							setting={setting}
-							value={data.values[setting.key]}
+				<div className="-mx-1.5 grid grid-cols-3 gap-1 sm:grid-cols-6">
+					{MODES.map((mode) => (
+						<ModeTile
+							active={current === mode.id}
+							key={mode.id}
+							mode={mode}
+							onPick={() => pick(mode.id)}
 						/>
-					)
-				)}
-				<SettingRow
-					description="One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Saved on this device."
-					id="setting-quiet"
-					label="Quiet look"
+					))}
+				</div>
+			</div>
+			<NavbarPicker />
+			<SettingRow
+				description="Put the menu in your own order and hide the pages you do not use."
+				id="setting-menu"
+				label="Menu"
+			>
+				<Button
+					className="rounded-full"
+					onClick={(event) => openCustomise(event.currentTarget)}
+					size="sm"
+					variant="secondary"
 				>
-					<Switch
-						aria-label="Quiet look"
-						checked={look.quiet}
-						onCheckedChange={(quiet) => setLook({ quiet })}
-					/>
-				</SettingRow>
-				<PageBackgroundRow />
-				<SnowSettingRow />
-				<MusicSettingRow />
-				<SettingRow
-					description="Play sounds when you open crates and buy things."
-					id="setting-sfx"
-					label="Sounds"
-				>
-					<Switch
-						aria-label="Sounds"
-						checked={!sfxMuted}
-						onCheckedChange={(on) => {
-							setSfxMuted(!on);
-							if (on) {
-								playSfx("tick");
-							}
-						}}
-					/>
-				</SettingRow>
-			</SettingsCard>
-			<FlairSettings />
-		</>
+					Customise
+				</Button>
+			</SettingRow>
+			<SettingRow
+				className="max-md:hidden"
+				description="On a wide window the menu stands right beside the page with its labels shown, not at the far left. Full width and Quiet look place the menu themselves. Saved on this device."
+				id="setting-nav-dock"
+				label="Menu beside the page"
+			>
+				<Switch
+					aria-label="Menu beside the page"
+					checked={look.navDock}
+					disabled={look.fullWidth || look.quiet}
+					onCheckedChange={(navDock) => setLook({ navDock })}
+				/>
+			</SettingRow>
+			{THEME_ROWS.map((setting) => (
+				<PlayerSettingRow
+					description={SETTING_NOTES[setting.key]}
+					key={setting.key}
+					label={sentenceLabel(setting.label)}
+					locked={data.lockedSettings.includes(setting.key)}
+					lockedOptions={data.lockedOptions[setting.key]}
+					onChange={(value, onSaved) => {
+						if (setting.key === "fullWidth") {
+							setLook({ fullWidth: value === true });
+						}
+						save.mutate(patchOf(setting.key, value), {
+							onSuccess: onSaved,
+						});
+					}}
+					setting={setting}
+					value={data.values[setting.key]}
+				/>
+			))}
+			<SettingRow
+				description="One calm column: a menu of words, your device's own font, thin lines instead of cards, and no side panels. Saved on this device."
+				id="setting-quiet"
+				label="Quiet look"
+			>
+				<Switch
+					aria-label="Quiet look"
+					checked={look.quiet}
+					onCheckedChange={(quiet) => setLook({ quiet })}
+				/>
+			</SettingRow>
+			<SnowSettingRow />
+			<MusicSettingRow />
+			<SettingRow
+				description="Play sounds when you open crates and buy things."
+				id="setting-sfx"
+				label="Sounds"
+			>
+				<Switch
+					aria-label="Sounds"
+					checked={!sfxMuted}
+					onCheckedChange={(on) => {
+						setSfxMuted(!on);
+						if (on) {
+							playSfx("tick");
+						}
+					}}
+				/>
+			</SettingRow>
+			<ShowOthersRow
+				checked={look.flairOthers}
+				onChange={(flairOthers) => setLook({ flairOthers })}
+			/>
+		</SettingsCard>
 	);
 }

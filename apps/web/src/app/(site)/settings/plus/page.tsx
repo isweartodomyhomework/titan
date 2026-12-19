@@ -1,9 +1,7 @@
-import type { Metadata } from "next";
+import type { Route } from "next";
+import { permanentRedirect } from "next/navigation";
 
-import { PlusSettings } from "./plus-settings";
-
-export const metadata: Metadata = { title: "Titan+ settings" };
-
-export default function PlusSettingsPage() {
-	return <PlusSettings />;
+/** Titan+ perks are worn from the Loadout's Site part now (#933). */
+export default function PlusSettingsRedirect() {
+	permanentRedirect("/loadout?tab=site#plus" as Route);
 }

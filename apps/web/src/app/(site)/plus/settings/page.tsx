@@ -1,6 +1,7 @@
+import type { Route } from "next";
 import { permanentRedirect } from "next/navigation";
 
-/** Titan+ cosmetics are edited in the settings shell (core settings API). */
+/** Titan+ perks are worn from the Loadout's Site part (#933). */
 export default function PlusSettingsRedirect() {
-	permanentRedirect("/settings/plus");
+	permanentRedirect("/loadout?tab=site#plus" as Route);
 }

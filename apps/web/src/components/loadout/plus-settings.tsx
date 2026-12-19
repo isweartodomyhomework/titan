@@ -189,7 +189,7 @@ export function PlusSettings() {
 	}
 	return (
 		<>
-			<PlusDiscordRow className="mb-4" returnTo="/settings/plus" signedIn />
+			<PlusDiscordRow returnTo="/loadout?tab=site" signedIn />
 			{account.data.plus.active ? (
 				<PlusForm data={account.data} settings={settings.data} />
 			) : (

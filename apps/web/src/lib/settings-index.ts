@@ -19,7 +19,6 @@ export type SettingsTabId =
 	| "data"
 	| "game"
 	| "general"
-	| "plus"
 	| "privacy"
 	| "sessions";
 
@@ -29,7 +28,6 @@ export const SETTINGS_TAB_TITLES: Record<SettingsTabId, string> = {
 	privacy: "Privacy",
 	customization: "Customization",
 	game: "Game",
-	plus: "Titan+",
 	sessions: "Sessions",
 	connections: "Connections",
 	data: "Your data",
@@ -60,6 +58,12 @@ export const SETTING_NOTES: Partial<Record<PlayerSettingKey, string>> = {
 		"The leather of your wallet, opened from the balances in the menu and shown on Gems.",
 };
 
+/**
+ * Look settings shown in the Loadout's Site part, not in Settings: they
+ * choose among things you own.
+ */
+export const LOADOUT_LOOK: readonly PlayerSettingKey[] = ["walletLeather"];
+
 /** The look settings drawn by a picker of their own. */
 export const PICKED_LOOK: readonly PlayerSettingKey[] = [
 	"accent",
@@ -68,6 +72,12 @@ export const PICKED_LOOK: readonly PlayerSettingKey[] = [
 	"navbarIntensity",
 	"navbarInverse",
 ];
+
+/** The look settings the Theme card lists as plain rows. */
+export const themeRows = (settings: readonly ListedSetting[]) =>
+	settings.filter(
+		({ key }) => !(PICKED_LOOK.includes(key) || LOADOUT_LOOK.includes(key))
+	);
 
 const listed = (
 	tab: SettingsTabId,
@@ -96,7 +106,6 @@ const card = (
 
 function build(): SettingsEntry[] {
 	const look = settingsIn("look", "site");
-	const plus = settingsIn("plus");
 	return [
 		...card("general", "Profile", "profile", [
 			{ anchor: "username", label: "Username" },
@@ -229,7 +238,7 @@ function build(): SettingsEntry[] {
 			"customization",
 			"Theme",
 			"theme",
-			look.filter(({ key }) => !PICKED_LOOK.includes(key)),
+			themeRows(look),
 			sentenceLabel
 		),
 		...card("customization", "Theme", "theme", [
@@ -240,10 +249,6 @@ function build(): SettingsEntry[] {
 				label: "Quiet look",
 			},
 			{
-				description: "Your Studio scene behind every page.",
-				label: "Page background",
-			},
-			{
 				description:
 					"Falling snow over the site from 1 December to 15 January.",
 				label: "Snow",
@@ -252,13 +257,6 @@ function build(): SettingsEntry[] {
 				anchor: "setting-sfx",
 				description: "Play sounds when you open crates and buy things.",
 				label: "Sounds",
-			},
-		]),
-		...card("customization", "Profile flair", "flair", [
-			{
-				description:
-					"Hats, frames, backdrops, nameplates, name styles, banners and effects other players see.",
-				label: "Profile flair",
 			},
 			{
 				anchor: "setting-show-flair",
@@ -271,24 +269,6 @@ function build(): SettingsEntry[] {
 			listed("game", section.title, section.id, section.settings)
 		),
 		...listed("game", "Launcher", "launcher", settingsIn("launcher")),
-		...card("plus", "Titan+", undefined, [
-			{ anchor: "custom-url", label: "Profile URL" },
-			{ anchor: "banner", label: "Profile banner" },
-		]),
-		...listed(
-			"plus",
-			"Titan+",
-			undefined,
-			plus.filter(({ usedBy }) => !usedBy.includes("game")),
-			sentenceLabel
-		),
-		...listed(
-			"plus",
-			"Titan+",
-			undefined,
-			plus.filter(({ usedBy }) => usedBy.includes("game")),
-			sentenceLabel
-		),
 		...card("sessions", "Sessions", undefined, [
 			{
 				description: "Devices signed in to your account. Sign out the others.",

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { HashForward } from "@/components/core/hash-forward";
+
 import { CustomizationSettings } from "./customization-settings";
 
 export const metadata: Metadata = {
@@ -7,6 +9,17 @@ export const metadata: Metadata = {
 	title: "Customization",
 };
 
+/** What you own and wear moved to the Loadout's Site part (#933). */
+const MOVED = {
+	flair: "/loadout?tab=site#look",
+	"setting-walletLeather": "/loadout?tab=site#setting-walletLeather",
+};
+
 export default function CustomizationSettingsPage() {
-	return <CustomizationSettings />;
+	return (
+		<>
+			<HashForward moved={MOVED} />
+			<CustomizationSettings />
+		</>
+	);
 }

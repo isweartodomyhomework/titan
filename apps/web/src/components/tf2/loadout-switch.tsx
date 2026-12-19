@@ -1,16 +1,18 @@
-// The loadout page's three parts: what you wear on Titan, the cosmetics you
-// earn by playing (stances, taunts, avatars, unusual effects), and the TF2
-// builder. Bigger than a tab row and shaped differently on purpose, so it
-// never reads as one more row next to the A to H presets under it. Each part
-// is its name alone: nothing under it explains the page. A phone is too narrow
-// for the full names, so there each part shows a short one, and Cosmetics, the
-// longest, takes the width it needs while the other two share the rest.
+// The loadout page's four parts: what you wear in game on Titan (presets A
+// to H), how you look on the site (flair, Titan+ look, wallet, page
+// background: #933), the cosmetics you earn by playing (stances, taunts,
+// avatars, unusual effects), and the TF2 builder. Bigger than a tab row and
+// shaped differently on purpose, so it never reads as one more row next to
+// the A to H presets under it. Each part is its name alone: nothing under it
+// explains the page. A phone is too narrow for the full names, so there each
+// part shows a short one, and Cosmetics, the longest, takes the width it
+// needs while the other three share the rest.
 
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
-export type LoadoutHalf = "titan" | "cosmetics" | "tf2";
+export type LoadoutHalf = "titan" | "site" | "cosmetics" | "tf2";
 
 const HALVES: readonly {
 	href: Route;
@@ -19,6 +21,8 @@ const HALVES: readonly {
 	short: string;
 }[] = [
 	{ href: "/loadout", id: "titan", name: "Titan loadout", short: "Titan" },
+	{ href: "/loadout?tab=site", id: "site", name: "Site look", short: "Site" },
+
 	{
 		href: "/loadout?tab=cosmetics",
 		id: "cosmetics",
@@ -39,7 +43,7 @@ export function LoadoutSwitch({
 		<nav
 			aria-label="Loadout"
 			className={cn(
-				"grid grid-cols-[1fr_auto_1fr] gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:min-w-[36rem] sm:grid-cols-3",
+				"grid grid-cols-[1fr_1fr_auto_1fr] gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:min-w-[36rem] sm:grid-cols-4 lg:min-w-[44rem]",
 				className
 			)}
 		>

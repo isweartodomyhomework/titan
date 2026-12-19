@@ -26,10 +26,10 @@ import { SlotTile } from "./look-tiles";
 import { useMyFlair } from "./use-my-flair";
 
 /**
- * The profile look inside Loadout: Flair (hats, frames, backdrops, names,
- * banners, effects) and the Wardrobe kinds (unusual effect, stance, animated
- * avatar, taunt) as loadout slots, next to the in-game presets. One look for
- * the whole site, the same whatever preset is current. The item picker is a
+ * The profile look in the Loadout's Site part: Flair (hats, frames,
+ * backdrops, names, banners, effects) and the Wardrobe kinds (unusual effect,
+ * stance, animated avatar, taunt) as loadout slots. One look for the whole
+ * site, the same whatever in-game preset is current. The item picker is a
  * dialog, loaded as a chunk of its own when a slot is first pressed.
  */
 const LookPicker = dynamic(
@@ -61,8 +61,8 @@ export function ProfileLookView({
 }) {
 	const [picking, setPicking] = useState<LookSlot | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
-	// Grid items for the Loadout grid: a preview card, then one card per
-	// group, styled like the in-game slot groups next to them.
+	// Grid items for the Site part's grid: a preview card, then one card per
+	// group, styled like the in-game slot groups.
 	return (
 		<>
 			<section
@@ -139,24 +139,12 @@ export function ProfileLookView({
 	);
 }
 
-/**
- * A group title like the loadout's own, tagged "Site": these slots dress
- * you on the website and stay the same whatever preset is current.
- */
+/** A group title like the in-game loadout's own. */
 function GroupTitle({ title }: { title: string }) {
 	return (
-		<div className="mb-2 flex items-center justify-between gap-2">
-			<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-				{title}
-			</h3>
-			<span
-				className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 font-medium text-[10px] text-foreground/80"
-				title="Shows on the website. The same for every preset."
-			>
-				<span aria-hidden className="size-1.5 rounded-full bg-brand" />
-				Site, every preset
-			</span>
-		</div>
+		<h3 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+			{title}
+		</h3>
 	);
 }
 

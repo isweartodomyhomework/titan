@@ -210,7 +210,7 @@ export function CurrencyWallet({
 				<p className="mt-2 text-center text-muted-foreground text-xs">
 					<IntentLink
 						className="underline-offset-4 hover:text-foreground hover:underline"
-						href={"/settings/customization#setting-walletLeather" as Route}
+						href={"/loadout?tab=site#setting-walletLeather" as Route}
 						onClick={onNavigate}
 					>
 						Change the leather

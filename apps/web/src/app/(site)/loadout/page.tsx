@@ -2,8 +2,9 @@ import type { WardrobeResponse } from "@hype/contracts/wardrobe";
 import type { Metadata } from "next";
 import { type ReactNode, Suspense } from "react";
 
-import { ProfileLook } from "@/components/flair/profile-look";
+import { HashForward } from "@/components/core/hash-forward";
 import { LoadoutManager } from "@/components/inventory/loadout-manager";
+import { SiteLook } from "@/components/loadout/site-look";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { LoadoutSwitch } from "@/components/tf2/loadout-switch";
@@ -29,6 +30,9 @@ export const metadata: Metadata = {
 		"Your loadout: what you wear on the site and in game, and the stances, taunts, avatars and unusual effects you earn by playing.",
 	title: "Loadout",
 };
+
+/** The site look moved from the Titan part to the Site part (#933). */
+const MOVED = { look: "/loadout?tab=site#look" };
 
 /**
  * One view of the TF2 half. The builder and Browse need no account (a
@@ -87,19 +91,39 @@ export default async function LoadoutPage({
 		);
 	}
 	const me = await getMe();
+	if (tab === "site") {
+		return (
+			<PageContainer>
+				<PageHeader
+					actions={<LoadoutSwitch at="site" />}
+					description="Everything you wear and own on titan.tf: your look, your wallet, your page background and Titan+ perks. The same in every preset."
+					title="Loadout"
+				/>
+				{me ? (
+					<SiteLook />
+				) : (
+					<SignInRequired
+						callbackURL="/loadout?tab=site"
+						description="Sign in to manage your look on the site."
+					/>
+				)}
+			</PageContainer>
+		);
+	}
 	return (
 		<PageContainer>
+			<HashForward moved={MOVED} />
 			<PageHeader
 				actions={<LoadoutSwitch at="titan" />}
-				description="Everything you wear in one place. Site slots dress you on titan.tf and stay the same in every preset; in-game slots follow the preset (A–H) you pick."
+				description="What you use on the Titan servers. Every in-game slot follows the preset (A–H) you pick; your look on the site is in Site."
 				title="Loadout"
 			/>
 			{me ? (
-				<LoadoutManager look={<ProfileLook />} />
+				<LoadoutManager />
 			) : (
 				<SignInRequired
 					callbackURL="/loadout"
-					description="Sign in to manage your look and your loadouts."
+					description="Sign in to manage your loadouts."
 				/>
 			)}
 		</PageContainer>

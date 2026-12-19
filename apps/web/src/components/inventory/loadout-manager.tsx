@@ -4,7 +4,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { NameLoadout } from "@/components/name-tags/name-loadout";
@@ -32,11 +32,10 @@ export const LOADOUT_KEY = [...INVENTORY_KEY, "loadout"] as const;
 const CHAT_BUBBLE_GROUP = "Chat Bubbles";
 
 /**
- * loadout.php: 8 presets of every in-game slot with item picker. `look` puts the site
- * look's cards (components/flair/profile-look.tsx) first in the same grid,
- * so the website and in-game slots are one loadout.
+ * loadout.php: 8 presets of every in-game slot with item picker. The site
+ * look is the Loadout's Site part (components/loadout/site-look.tsx).
  */
-export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
+export function LoadoutManager() {
 	const invalidate = useInvalidateInventory();
 	const [tab, setTab] = useState<number | null>(null);
 	const [picking, setPicking] = useState<{
@@ -126,8 +125,8 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 					confirmLabel="Clear"
 					description={
 						<>
-							Every in-game slot of this preset will be unequipped.
-							{look ? " Your look on the site stays as it is." : null}
+							Every in-game slot of this preset will be unequipped. Your look on
+							the site stays as it is.
 						</>
 					}
 					destructive
@@ -147,7 +146,6 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 				/>
 			) : null}
 			<div className="grid gap-4 md:grid-cols-2">
-				{look}
 				{nameSlots ? (
 					<NameLoadout
 						activePreset={active}
@@ -164,16 +162,9 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 				) : null}
 				{[...groups.entries()].map(([group, slots]) => (
 					<section className="rounded-lg bg-tint p-3" key={group}>
-						<div className="mb-2 flex items-center justify-between gap-2">
-							<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-								{group}
-							</h3>
-							{look ? (
-								<span className="rounded-full bg-tint px-2 py-0.5 font-medium text-[10px] text-muted-foreground">
-									In game, preset {PRESETS[preset]}
-								</span>
-							) : null}
-						</div>
+						<h3 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+							{group}
+						</h3>
 						{group === CHAT_BUBBLE_GROUP ? (
 							<ChatBubbleLoadout
 								onPick={(slot) => setPicking({ preset, slot })}

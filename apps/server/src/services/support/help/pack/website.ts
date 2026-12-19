@@ -210,24 +210,23 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 | --- | --- |
 | **Full width** | On: pages use the whole window. Off: a narrower column for easier reading on wide screens |
 | **Quiet look** | One calm column with plain text menus, your device's font and no side panels |
-| **Page background** | Puts a scene you filmed in [Studio](/sfm) behind every page |
 | **Snow** | Falling snow from 1 December to 15 January |
 | **Sounds** | Plays sounds when you open crates and buy things |
 
-**Quiet look**, **Page background** and **Snow** are saved on the device you set them on, so set them again on other devices.
+**Quiet look** and **Snow** are saved on the device you set them on, so set them again on other devices.
 
-## Profile flair
+## What you wear
 
-The **Profile flair** card shows the hats, frames, backdrops, nameplates, name styles, banners and effects other players see on your profile. You equip them from your [Loadout](/loadout).
+Your look (hats, frames, backdrops, nameplates, name styles, banners and effects), your wallet leather, your page background and your Titan+ perks are in the **Site** part of your [Loadout](/loadout?tab=site).
 
-Turn off **Show other players' flair** if you prefer a cleaner page. Yours still shows to you. This switch is saved on this device.
+Settings keeps **Show other players' flair**: turn it off if you prefer a cleaner page. Yours still shows to you. This switch is saved on this device.
 
 Related: [Settings](/settings) · [Formatting guide](/formatting)
 `,
 		featured: false,
 		legacy: false,
 		number: 201,
-		revised: "2026-12-12T15:30:00.000Z",
+		revised: "2026-12-19T15:57:00.000Z",
 		slug: "website-look-and-feel",
 		title: "How do I change the site's theme, colours and layout?",
 	},

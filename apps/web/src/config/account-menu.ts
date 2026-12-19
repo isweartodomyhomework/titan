@@ -25,7 +25,6 @@ export const ACCOUNT_MENU_HREFS: {
 			"/settings/connections",
 			"/settings/sessions",
 			"/settings/data",
-			"/settings/plus",
 			"/billing",
 			"/referrals",
 		],

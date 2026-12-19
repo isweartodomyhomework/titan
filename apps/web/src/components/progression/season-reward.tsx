@@ -103,7 +103,7 @@ export function SeasonRewardsView({
 						{earned ? (
 							<Button
 								nativeButton={false}
-								render={<Link href="/loadout#look" />}
+								render={<Link href="/loadout?tab=site#look" />}
 								size="sm"
 								variant="outline"
 							>

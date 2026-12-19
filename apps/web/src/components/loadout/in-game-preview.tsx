@@ -1,10 +1,11 @@
 "use client";
 
-// The live preview of the In-game card on /settings/plus. "Screen": the chat
-// line with your tag, the level HUD and the target HUD in your colour, as the
-// Titan plugins print them (components/tf2-scene/screen/lines.ts). "Trail":
-// your merc running with your Titan+ trail (components/tf2-scene/merc). It
-// turns to the trail when a trail setting changes.
+// The live preview of the Titan+ In-game card (Loadout, Site part).
+// "Screen": the chat line with your tag, the level HUD and the target HUD in
+// your colour, as the Titan plugins print them
+// (components/tf2-scene/screen/lines.ts). "Trail": your merc running with
+// your Titan+ trail (components/tf2-scene/merc). It turns to the trail when a
+// trail setting changes.
 import type { PlayerSettingsResponse } from "@hype/contracts/player-settings";
 import { useEffect, useRef, useState } from "react";
 

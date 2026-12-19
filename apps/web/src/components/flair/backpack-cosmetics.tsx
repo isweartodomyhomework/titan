@@ -85,7 +85,7 @@ export function BackpackCosmeticsView({
 				</span>
 				<Link
 					className="font-medium text-foreground underline-offset-4 hover:underline"
-					href="/loadout#look"
+					href="/loadout?tab=site#look"
 				>
 					See your look in Loadout
 				</Link>

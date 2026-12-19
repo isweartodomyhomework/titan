@@ -326,6 +326,9 @@ export const navGroups: NavGroup[] = [
 							"taunts",
 							"unusual",
 							"avatar",
+							"site look",
+							"wallet leather",
+							"page background",
 						],
 						title: "Loadout",
 					},
@@ -407,7 +410,19 @@ export const navGroups: NavGroup[] = [
 				title: "Rebirth",
 			},
 			{
-				children: [{ auth: true, href: "/settings/plus", title: "Settings" }],
+				children: [
+					{
+						auth: true,
+						href: "/loadout?tab=site",
+						keywords: [
+							"titan+ settings",
+							"custom title",
+							"name colour",
+							"trail",
+						],
+						title: "Personalize",
+					},
+				],
 				href: "/plus",
 				icon: CrownIcon,
 				keywords: ["plus", "premium"],

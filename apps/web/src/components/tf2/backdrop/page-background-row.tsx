@@ -1,6 +1,6 @@
 "use client";
 
-// Settings > Customization: the page background made in Easy SFM. Shows
+// Loadout, Site part: the page background made in Easy SFM. Shows
 // it small, sets how dim it sits, takes it away, or sends the player to
 // Easy SFM to make one.
 
@@ -44,6 +44,7 @@ export function PageBackgroundRow() {
 		return (
 			<SettingRow
 				description="Film a scene in Studio and set it behind every page. Saved on this device."
+				id="setting-page-background"
 				label="Page background"
 			>
 				<Button
@@ -60,6 +61,7 @@ export function PageBackgroundRow() {
 	return (
 		<SettingRow
 			description="Your Studio scene behind every page. Hidden with the quiet look. Saved on this device."
+			id="setting-page-background"
 			label="Page background"
 		>
 			<div className="flex flex-wrap items-center gap-2">

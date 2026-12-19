@@ -14,6 +14,7 @@ import { gameSections, settingsIn } from "./player-settings";
 import {
 	entryGroup,
 	entryHref,
+	LOADOUT_LOOK,
 	PICKED_LOOK,
 	rangesOf,
 	SETTINGS_TAB_TITLES,
@@ -42,12 +43,10 @@ const FILES: Record<SettingsTabId, string[]> = {
 	customization: [
 		`${PAGES}/customization/customization-settings.tsx`,
 		"components/site/navbar-picker.tsx",
-		"components/tf2/backdrop/page-background-row.tsx",
 		"components/seasonal/snow-toggle.tsx",
 		"components/flair/flair-settings.tsx",
 	],
 	game: [`${PAGES}/game/game-settings.tsx`],
-	plus: [`${PAGES}/plus/plus-settings.tsx`],
 	sessions: [`${PAGES}/sessions/sessions-settings.tsx`],
 	connections: [`${PAGES}/connections/connections-settings.tsx`],
 	data: [`${PAGES}/data/data-settings.tsx`],
@@ -100,9 +99,10 @@ describe("settings index", () => {
 		const shown = [
 			...gameSections().flatMap(({ settings }) => settings),
 			...settingsIn("launcher"),
-			...settingsIn("look", "site"),
+			...settingsIn("look", "site").filter(
+				({ key }) => !LOADOUT_LOOK.includes(key)
+			),
 			...settingsIn("privacy"),
-			...settingsIn("plus"),
 		];
 		const anchors = new Set(settingsEntries().map(({ anchor }) => anchor));
 		for (const { key } of shown) {

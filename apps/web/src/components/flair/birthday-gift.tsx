@@ -51,7 +51,7 @@ export function BirthdayGift({
 						size: "sm",
 						variant: worn ? "ghost" : "default",
 					})}
-					href={"/loadout#look" as Route}
+					href={"/loadout?tab=site#look" as Route}
 				>
 					{worn ? "Wearing it" : "Wear it"}
 				</Link>
