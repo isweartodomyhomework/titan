@@ -67,6 +67,24 @@ bool Scale_Keeps(int index, int total, int keep)
 }
 
 /**
+ * Robots of one kind that stay over the whole wave: the `kept` that stayed of the first `spawned`,
+ * plus the ones Scale_Keeps keeps of the rest at `keep` percent now. At the wave start (nothing
+ * spawned) Scale_Kept(total, keep); when the percent rises mid-wave only the rest follows it.
+ */
+int Scale_KindStay(int total, int spawned, int kept, int keep)
+{
+	if (spawned > total)
+	{
+		spawned = total;
+	}
+	if (spawned < 0)
+	{
+		spawned = 0;
+	}
+	return kept + Scale_Kept(total, keep) - Scale_Kept(spawned, keep);
+}
+
+/**
  * Most robots alive at once (tf_mvm_max_invaders): `base` times the cut, rounded up, never under
  * `least` (one more than the mission's biggest SpawnCount, so every group still fits and the
  * wave cannot stall), never over `base`.

@@ -2,7 +2,8 @@
 // the wave bar (tf_objective_resource) lists every kind of robot with its count and flags. Plain
 // robots (no giants, tanks, support, mission robots such as sentry busters, spies, snipers and
 // engineers) are cut: of each kind titan_mvm_scale_count percent per missing defender fewer spawn,
-// spread over the wave, the first of each kind always. A cut robot is killed the frame after it
+// spread over the wave, the first of each kind always. Defenders who join RED during the wave
+// raise the percent for the rest of it (it never drops mid-wave). A cut robot is killed the frame after it
 // spawns, in the robots' spawn, without a kill feed line or ragdoll. TF2 counts it as dead, so the
 // wave still ends as designed, and its money drops in the robots' spawn, where TF2 gives a pack
 // straight to the defenders (CCurrencyPack in a BLU spawn room or off the nav mesh): a small team
@@ -23,10 +24,13 @@ static char g_sScaleKind[SCALE_SLOTS][SCALE_ICON_LEN];
 static int g_iScaleKindSlot[SCALE_SLOTS];
 static int g_iScaleKindTotal[SCALE_SLOTS];
 static int g_iScaleKindSpawned[SCALE_SLOTS];
+static int g_iScaleKindKept[SCALE_SLOTS];      // spawned and stayed, of the first total
 static int g_iScaleKindKeptDead[SCALE_SLOTS];
+static int g_iScaleWaveDefenders;   // most defenders seen in this wave
 static int g_iScaleAll;             // robots on the wave bar at the start
 static int g_iScalePlain;           // ... of them plain robots
 static int g_iScaleStay;            // plain robots that stay
+static int g_iScaleEnemiesAll;      // m_nMannVsMachineWaveEnemyCount at the start
 static int g_iScaleEnemies = -1;    // m_nMannVsMachineWaveEnemyCount to show
 static int g_iScaleCut;             // robots cut so far
 static int g_iScaleKept;            // plain robots spawned and kept so far
@@ -43,7 +47,8 @@ void Scale_StartWave(bool retried)
 	{
 		return;
 	}
-	if (!Scale_PlanWave(defenders) && !retried)
+	bool planned = Scale_PlanWave(defenders);
+	if (!planned && !retried)
 	{
 		// The wave bar is empty this frame: plan on the next one.
 		RequestFrame(Frame_ScaleStartWave);
@@ -63,7 +68,8 @@ void Scale_StartWave(bool retried)
 	char xh[16], xd[16];
 	Scale_Factor(g_cvScaleX1000Health.FloatValue, xh, sizeof(xh));
 	Scale_Factor(g_cvScaleX1000Damage.FloatValue, xd, sizeof(xd));
-	if (defenders < SCALE_BASE)
+	// Still no wave bar a frame later: no robot counts to tell, the health line only.
+	if (defenders < SCALE_BASE && planned)
 	{
 		if (g_bScaleX1000)
 		{
@@ -167,16 +173,51 @@ static bool Scale_PlanWave(int defenders)
 		g_iScalePlain += counts[slot];
 		g_iScaleStay += Scale_Kept(counts[slot], g_iScaleKeep);
 	}
+	g_iScaleWaveDefenders = defenders;
 	g_bScaleCutting = g_iScaleStay < g_iScalePlain;
 	if (g_bScaleCutting)
 	{
-		int enemies = GetEntProp(resource, Prop_Send, "m_nMannVsMachineWaveEnemyCount");
-		g_iScaleEnemies = enemies - (g_iScalePlain - g_iScaleStay);
+		g_iScaleEnemiesAll = GetEntProp(resource, Prop_Send, "m_nMannVsMachineWaveEnemyCount");
+		Scale_Recount();
 		Scale_WriteBar();
 		// Once more after TF2 has set up the wave.
 		CreateTimer(0.5, Timer_ScaleBar, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
 	return true;
+}
+
+/** Plain robots that stay over the whole wave, and the wave's robot count to show. */
+static void Scale_Recount()
+{
+	g_iScaleStay = 0;
+	for (int kind = 0; kind < g_iScaleKinds; kind++)
+	{
+		g_iScaleStay += Scale_KindStay(g_iScaleKindTotal[kind], g_iScaleKindSpawned[kind], g_iScaleKindKept[kind], g_iScaleKeep);
+	}
+	g_iScaleEnemies = g_iScaleEnemiesAll - (g_iScalePlain - g_iScaleStay);
+}
+
+/**
+ * Defenders joined RED during the wave: the rest of the wave follows them (a team that waits in
+ * spectator at the wave start or joins late gets the wave of its real size). The percent only
+ * rises; fewer defenders keep the wave as it is.
+ */
+void Scale_WaveDefenders(int defenders)
+{
+	if (!g_bScaleCutting || defenders <= g_iScaleWaveDefenders)
+	{
+		return;
+	}
+	g_iScaleWaveDefenders = defenders;
+	int keep = Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue);
+	if (keep <= g_iScaleKeep)
+	{
+		return;
+	}
+	g_iScaleKeep = keep;
+	Scale_Recount();
+	Scale_WriteBar();
+	LogMessage("MvM scale wave %d: %d defenders now, %d%% of the plain robots from here, %d of %d robots this wave", g_iScaleWave, defenders, keep, g_iScaleStay + g_iScaleAll - g_iScalePlain, g_iScaleAll);
 }
 
 /** The wave bar shows the robots that stay: of each cut kind, the ones still to come or alive. */
@@ -193,7 +234,7 @@ static void Scale_WriteBar()
 	}
 	for (int kind = 0; kind < g_iScaleKinds; kind++)
 	{
-		int shown = Scale_Kept(g_iScaleKindTotal[kind], g_iScaleKeep) - g_iScaleKindKeptDead[kind];
+		int shown = Scale_KindStay(g_iScaleKindTotal[kind], g_iScaleKindSpawned[kind], g_iScaleKindKept[kind], g_iScaleKeep) - g_iScaleKindKeptDead[kind];
 		if (shown < 0)
 		{
 			shown = 0;
@@ -286,6 +327,7 @@ public void Frame_ScaleSpawn(any userid)
 			if (index < g_iScaleKindTotal[kind])
 			{
 				g_iScaleClientKind[client] = kind + 1;
+				g_iScaleKindKept[kind]++;
 			}
 		}
 	}
@@ -401,6 +443,8 @@ void Scale_EndWave()
 	g_iScaleAll = 0;
 	g_iScalePlain = 0;
 	g_iScaleStay = 0;
+	g_iScaleWaveDefenders = 0;
+	g_iScaleEnemiesAll = 0;
 	g_iScaleEnemies = -1;
 	g_iScaleCut = 0;
 	g_iScaleKept = 0;
@@ -409,6 +453,7 @@ void Scale_EndWave()
 	for (int kind = 0; kind < SCALE_SLOTS; kind++)
 	{
 		g_iScaleKindSpawned[kind] = 0;
+		g_iScaleKindKept[kind] = 0;
 		g_iScaleKindKeptDead[kind] = 0;
 	}
 	for (int client = 0; client <= MaxClients; client++)

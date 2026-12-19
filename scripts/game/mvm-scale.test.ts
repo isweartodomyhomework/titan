@@ -112,7 +112,7 @@ describe("MvM scale-down below 6 defenders (#1073)", () => {
 		);
 		const bar = body(wave, "static void Scale_WriteBar()");
 		expect(bar).toContain(
-			"Scale_Kept(g_iScaleKindTotal[kind], g_iScaleKeep) - g_iScaleKindKeptDead[kind]"
+			"Scale_KindStay(g_iScaleKindTotal[kind], g_iScaleKindSpawned[kind], g_iScaleKindKept[kind], g_iScaleKeep) - g_iScaleKindKeptDead[kind]"
 		);
 		expect(bar).toContain('"m_nMannVsMachineWaveClassCounts"');
 		expect(bar).toContain('"m_nMannVsMachineWaveEnemyCount"');
@@ -135,8 +135,29 @@ describe("MvM scale-down below 6 defenders (#1073)", () => {
 		);
 	});
 
+	test("the wave size follows defenders who join during the wave, only up", () => {
+		expect(body(scale, "void Scale_Update()")).toContain(
+			"Scale_WaveDefenders(defenders);"
+		);
+		const raise = body(wave, "void Scale_WaveDefenders(int defenders)");
+		expect(raise).toContain("defenders <= g_iScaleWaveDefenders");
+		expect(raise).toContain("keep <= g_iScaleKeep");
+		expect(raise).toContain("g_iScaleKeep = keep;");
+		expect(raise).toContain("Scale_Recount();");
+		expect(raise).toContain("Scale_WriteBar();");
+		expect(body(wave, "static void Scale_Recount()")).toContain(
+			"g_iScaleEnemies = g_iScaleEnemiesAll - (g_iScalePlain - g_iScaleStay);"
+		);
+		// Frame_ScaleSpawn asks Scale_Keeps with the percent of the moment.
+		expect(body(wave, "public void Frame_ScaleSpawn(any userid)")).toContain(
+			"g_iScaleKindKept[kind]++;"
+		);
+	});
+
 	test("the wave start says what changed and logs it for every defender count", () => {
 		const start = body(wave, "void Scale_StartWave(bool retried)");
+		// No wave bar even a frame later: no "0 of 0 robots" line.
+		expect(start).toContain("defenders < SCALE_BASE && planned");
 		expect(start).toContain(
 			'"Robots at %d%% health and %d%% damage, %d of %d robots this wave, at most %d at once, for %d defender%s."'
 		);

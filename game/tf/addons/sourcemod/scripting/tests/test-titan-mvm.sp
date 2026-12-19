@@ -25,6 +25,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_KeepPercent", Test_KeepPercent);
 	Tests_Run("Scale_Kept", Test_Kept);
 	Tests_Run("Scale_Keeps", Test_Keeps);
+	Tests_Run("Scale_KindStay", Test_KindStay);
 	Tests_Run("Scale_AliveCap", Test_AliveCap);
 	Tests_Run("Scale_CanCut", Test_CanCut);
 	Tests_Run("Scale_SpawnCountOf", Test_SpawnCountOf);
@@ -98,6 +99,47 @@ void Test_Keeps()
 	AssertFalse("50%: 10th is cut", Scale_Keeps(9, 10, 50));
 	AssertTrue("past the wave's count: stays", Scale_Keeps(10, 10, 50));
 	AssertTrue("100%: all stay", Scale_Keeps(5, 10, 100));
+}
+
+void Test_KindStay()
+{
+	AssertEq("wave start: Scale_Kept", Scale_KindStay(10, 0, 0, 50), 5);
+	AssertEq("same percent mid-wave: unchanged", Scale_KindStay(10, 4, 2, 50), 5);
+	AssertEq("50% to 100% after 4 (2 stayed): 2 + 6", Scale_KindStay(10, 4, 2, 100), 8);
+	AssertEq("all spawned: what stayed", Scale_KindStay(10, 10, 5, 100), 5);
+	AssertEq("spawned past the count", Scale_KindStay(10, 12, 5, 100), 5);
+	// Mid-wave rises: the robots Scale_Keeps keeps from `spawned` on are exactly the rest.
+	int keeps[] = { 25, 50, 70, 90, 100 };
+	for (int from = 0; from < sizeof(keeps); from++)
+	{
+		for (int to = from; to < sizeof(keeps); to++)
+		{
+			for (int spawned = 0; spawned <= 24; spawned++)
+			{
+				int kept = 0;
+				for (int index = 0; index < spawned; index++)
+				{
+					if (Scale_Keeps(index, 24, keeps[from]))
+					{
+						kept++;
+					}
+				}
+				int stay = kept;
+				for (int index = spawned; index < 24; index++)
+				{
+					if (Scale_Keeps(index, 24, keeps[to]))
+					{
+						stay++;
+					}
+				}
+				char name[80];
+				FormatEx(name, sizeof(name), "24 robots, %d%% to %d%% after %d", keeps[from], keeps[to], spawned);
+				AssertEq(name, Scale_KindStay(24, spawned, kept, keeps[to]), stay);
+			}
+		}
+	}
+	// A rise never shows fewer robots than before it.
+	AssertTrue("a rise never takes robots off", Scale_KindStay(24, 7, 4, 90) >= Scale_KindStay(24, 7, 4, 50));
 }
 
 void Test_AliveCap()

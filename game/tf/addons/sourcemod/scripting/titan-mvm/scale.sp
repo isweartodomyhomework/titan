@@ -265,6 +265,8 @@ void Scale_Update()
 	health.FloatValue = Scale_Health(defenders);
 	damage.FloatValue = Scale_Damage(defenders);
 	Scale_SetAlive(alive);
+	// The robots per wave follow defenders who join mid-wave too (only up).
+	Scale_WaveDefenders(defenders);
 	if (defenders > 0)
 	{
 		LogMessage("MvM scale: %d defenders, robot health x%.2f, damage x%.2f, %d%% of the plain robots per wave, at most %d alive at once (server %d) (x1000 factor health x%.2f, damage x%.2f)", defenders, health.FloatValue, damage.FloatValue, Scale_KeepPercent(defenders, g_cvScaleCount.FloatValue), Scale_AliveNow(), g_iScaleAliveBase, Scale_X1000Health(), Scale_X1000Damage());
