@@ -134,6 +134,24 @@
 		transition: opacity 140ms ease-out;
 	}
 
+	/* The account row (rail-account.tsx, #742): the account button, then the
+	   bell in a fixed 3rem slot at the open rail's right edge. The closed rail
+	   clips the slot, so nothing moves while the rail opens or closes. */
+	[data-rail-account] > [data-rail-menu]:not([data-rail-bell]) {
+		max-width: 13rem;
+	}
+	[data-rail-bell] {
+		left: 13rem;
+	}
+
+	/* A control that only shows in the closed rail (the avatar's unread
+	   badge) stops taking clicks once the rail opens. */
+	@container style(--rail-open: 1) {
+		.rail-closed-only {
+			pointer-events: none;
+		}
+	}
+
 	/* A link row: a 3rem icon box, then the label. Its hover shape is a circle
 	   around the icon in the closed rail and a pill around the row in the open one. */
 	.rail-row {

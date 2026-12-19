@@ -1,6 +1,5 @@
 "use client";
 
-import { BellIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 
@@ -15,12 +14,13 @@ import { UserMenu } from "./user-menu";
 const LATE = { "--i": 6 } as CSSProperties;
 
 /**
- * Bottom of the desktop rail for a signed-in viewer: wallet, Play, the bell
- * and the account. The bell sits right beside the account button (#742, the
- * launcher's pattern, #547): in the rail's one column that is just above it.
- * The closed rail shows Play, the bell and the avatar; the wallet chip sits
- * above them and only shows in the open rail, so no button moves. Pressing
- * it opens the leather wallet beside the rail (above the chip in the drawer).
+ * Bottom of the desktop rail for a signed-in viewer: wallet, Play and the
+ * account row. The bell lives in the account row (#742, the launcher's
+ * pattern, #547): to the right of the account button in the open rail, and
+ * as an unread badge on the avatar in the closed one (rail-notifications.tsx).
+ * The wallet chip sits above them and only shows in the open rail, so no
+ * button moves. Pressing it opens the leather wallet beside the rail (above
+ * the chip in the drawer).
  * The phone drawer shows the same block with its labels always on, without
  * the bell: the phone bar has it, beside the avatar that opens the drawer.
  * Loaded with next/dynamic from the rail (see app-sidebar.tsx).
@@ -48,16 +48,17 @@ export function RailAccount({
 				/>
 			</div>
 			<RailPlay onNavigate={onNavigate} />
-			{drawer ? null : (
-				<RailNotifications
-					icon={BellIcon}
-					index={6}
-					pathname={pathname}
-					title="Notifications"
-					unread={me.unreadNotifications}
-				/>
+			{drawer ? (
+				<UserMenu me={me} variant="row" />
+			) : (
+				<div className="relative" data-rail-account="">
+					<UserMenu me={me} variant="row" />
+					<RailNotifications
+						pathname={pathname}
+						unread={me.unreadNotifications}
+					/>
+				</div>
 			)}
-			<UserMenu me={me} variant="row" />
 		</div>
 	);
 }

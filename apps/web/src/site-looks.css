@@ -147,6 +147,15 @@ html[data-quiet] {
 [data-quiet] .rail-label {
 	transition: none;
 }
+
+/* The narrower quiet rail keeps the bell in the account row's last 3rem (#742). */
+[data-quiet] [data-rail-account] > [data-rail-menu]:not([data-rail-bell]) {
+	max-width: calc(100% - 3rem);
+}
+[data-quiet] [data-rail-bell] {
+	right: 0;
+	left: auto;
+}
 [data-quiet] .rail-row > span:first-child {
 	display: none;
 }
