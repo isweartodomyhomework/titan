@@ -19,6 +19,7 @@ import {
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
 import { FlairSettings } from "@/components/flair/flair-settings";
+import { MusicSettingRow } from "@/components/seasonal/music/music-toggle";
 import { SnowSettingRow } from "@/components/seasonal/snow-toggle";
 import { LogoMark } from "@/components/site/logo";
 import { NavbarPicker } from "@/components/site/navbar-picker";
@@ -326,6 +327,7 @@ export function CustomizationSettings() {
 				</SettingRow>
 				<PageBackgroundRow />
 				<SnowSettingRow />
+				<MusicSettingRow />
 				<SettingRow
 					description="Play sounds when you open crates and buy things."
 					id="setting-sfx"

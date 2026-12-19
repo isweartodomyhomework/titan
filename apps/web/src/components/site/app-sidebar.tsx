@@ -10,6 +10,10 @@ import { usePathname } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { ModeToggle } from "@/components/mode-toggle";
+import {
+	MusicMenuButton,
+	MusicRailButton,
+} from "@/components/seasonal/music/music-toggle";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
@@ -186,14 +190,17 @@ export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
 						>
 							<Logo className="text-[2.25rem]" />
 						</IntentLink>
-						<Button
-							aria-label="Close menu"
-							onClick={() => setOpenMobile(false)}
-							size="icon"
-							variant="ghost"
-						>
-							<XIcon />
-						</Button>
+						<div className="flex items-center gap-1">
+							<MusicMenuButton />
+							<Button
+								aria-label="Close menu"
+								onClick={() => setOpenMobile(false)}
+								size="icon"
+								variant="ghost"
+							>
+								<XIcon />
+							</Button>
+						</div>
 					</div>
 					{/* One scroll area for the links and the footer (wallet, Play,
 					    account or sign-in, labels shown): the drawer is at most half
@@ -266,6 +273,7 @@ export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
 							</div>
 						</div>
 						<div className="shrink-0 py-3">
+							<MusicRailButton />
 							<KeepOpenButton
 								keptOpen={kept}
 								onChange={(next) => {
