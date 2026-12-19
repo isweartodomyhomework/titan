@@ -19,11 +19,15 @@ export type MercStageState = "loading" | "ready" | "failed";
 
 export function MercStageView({
 	className,
+	grounded = false,
 	label,
 	onState,
 	spec,
 }: {
 	className?: string;
+	/** His feet on the canvas's bottom edge (createMercStage's `grounded`),
+	 * for a canvas that stands on something. Read when the canvas mounts. */
+	grounded?: boolean;
 	/** What the merc is, for screen readers. */
 	label: string;
 	onState: (state: MercStageState) => void;
@@ -34,6 +38,7 @@ export function MercStageView({
 	const stageRef = useRef<Promise<MercStage | null> | null>(null);
 	// The newest listener, without recreating the stage when it changes.
 	const report = useRef(onState);
+	const grounding = useRef(grounded);
 	useEffect(() => {
 		report.current = onState;
 	}, [onState]);
@@ -55,6 +60,7 @@ export function MercStageView({
 			report.current("failed");
 		};
 		const pending = createMercStage(canvas, {
+			grounded: grounding.current,
 			onState: (next) => {
 				if (!live) {
 					return;

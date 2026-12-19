@@ -13,6 +13,7 @@ import { CLASS_HEIGHTS, CLASS_YAW, STAGE_YAW } from "./classes";
 import type { StageItem } from "./dress";
 import type { LightId } from "./lighting";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
+import { mercFrame } from "./merc-frame";
 import { blobShadow, shadowTexture } from "./room";
 import {
 	createStageCore,
@@ -26,6 +27,12 @@ import { type UnusualEffectId, unusualId } from "./unusual-ids";
 import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
 
 export interface MercStageOptions extends StageCoreOptions {
+	/** Stands him on the bottom edge of the canvas: a level camera puts the
+	 * front of the floor under him (his feet and his shadow) on the edge,
+	 * for every class, pose, weapon and canvas size, so a page can stand the
+	 * canvas on something (a podium block). Off by default: the loadout's
+	 * view, his feet some way above the bottom. */
+	grounded?: boolean;
 	/** Drag to turn, click to spin. On by default. */
 	interactive?: boolean;
 	/** Called as the stage loads a merc, shows it, or fails to. */
@@ -71,6 +78,9 @@ export interface MercStage {
 /** The view frames the tallest class with a little room over his hat. */
 const FRAME_HEIGHT = 1.1;
 const FOV = 24;
+/** The blob shadow across and deep, for the size of his footprint. */
+const SHADOW_WIDE = 1.1;
+const SHADOW_DEEP = 0.7;
 
 export async function createMercStage(
 	canvas: HTMLCanvasElement,
@@ -111,8 +121,8 @@ export async function createMercStage(
 		const scale = built.height > 0 ? tall / built.height : 1;
 		turntable.scale.setScalar(scale);
 		shadow.mesh.scale.set(
-			built.foot * scale * 1.1,
-			built.foot * scale * 0.7,
+			built.foot * scale * SHADOW_WIDE,
+			built.foot * scale * SHADOW_DEEP,
 			1
 		);
 		shadow.mesh.position.y = 0.002;
@@ -127,20 +137,19 @@ export async function createMercStage(
 		}
 		renderer.setSize(clientWidth, clientHeight, false);
 		camera.aspect = clientWidth / clientHeight;
-		const half = (FOV * Math.PI) / 360;
-		const height = FRAME_HEIGHT;
-		let distance = (height * 0.62) / Math.tan(half);
-		if (current) {
-			// A Heavy's minigun or a Sniper's rifle stays inside a narrow stage.
-			const width = current.built.width * turntable.scale.x;
-			const halfWide = Math.atan(Math.tan(half) * camera.aspect);
-			distance = Math.max(
-				distance,
-				(width * 0.5) / Math.tan(halfWide) + width * 0.3
-			);
-		}
-		camera.position.set(0, height * 0.55, distance);
-		camera.lookAt(0, height * 0.5, 0);
+		const scale = turntable.scale.x;
+		// Grounded, the front of his blob shadow (a little past his toes)
+		// is what touches the bottom edge.
+		const reach = current ? (current.built.foot * scale * SHADOW_DEEP) / 2 : 0;
+		const { position, target } = mercFrame({
+			aspect: camera.aspect,
+			fov: FOV,
+			ground: options.grounded ? { reach } : undefined,
+			height: FRAME_HEIGHT,
+			width: current ? current.built.width * scale : 0,
+		});
+		camera.position.set(...position);
+		camera.lookAt(...target);
 		camera.updateProjectionMatrix();
 	}
 

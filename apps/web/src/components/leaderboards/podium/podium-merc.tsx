@@ -71,6 +71,7 @@ function MercTry({
 	return spec ? (
 		<MercStageView
 			className="podium-merc-canvas"
+			grounded
 			label={`${name} as ${classTitle(look.class)}, as worn in game`}
 			onState={onState}
 			spec={spec}

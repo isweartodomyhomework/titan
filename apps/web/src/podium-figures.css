@@ -127,6 +127,8 @@
 		height: auto;
 		aspect-ratio: 3 / 4;
 	}
+	/* The canvas stands on the plinth top like the standee: the stage is
+	   grounded (podium-merc.tsx), the floor under his feet on its bottom edge. */
 	.podium-merc-canvas {
 		position: absolute;
 		inset: 0;
