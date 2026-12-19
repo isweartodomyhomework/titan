@@ -12,6 +12,12 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { api } from "@/lib/api-client";
 import type { Recipient } from "./types";
 
+/*
+ * Zero width stretched to full: a long row scrolls inside the list instead
+ * of widening the dialog past its edges (#839).
+ */
+const LIST_CLASS = "max-h-48 w-0 min-w-full overflow-y-auto rounded-lg border";
+
 /**
  * Gift recipient search (3+ characters, like the legacy dropdown); before
  * that, friends and recently active players to pick from.
@@ -82,7 +88,7 @@ export function RecipientPicker({
 				) : null}
 			</div>
 			{term && data ? (
-				<div className="max-h-48 overflow-y-auto rounded-lg border">
+				<div className={LIST_CLASS}>
 					{data.items.length === 0 ? (
 						<p className="p-2 text-muted-foreground text-xs">
 							No players found.
@@ -99,7 +105,7 @@ export function RecipientPicker({
 						Type at least 3 characters to search everyone.
 					</p>
 					{!term && data && data.items.length > 0 ? (
-						<div className="max-h-48 overflow-y-auto rounded-lg border">
+						<div className={LIST_CLASS}>
 							<p className="px-2 pt-1.5 font-medium text-muted-foreground text-xs">
 								Friends and recently active
 							</p>
