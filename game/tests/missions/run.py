@@ -99,7 +99,8 @@ def fetch(m, into):
         return ""
     for ext, need in (("bsp", True), ("nav", False)):
         try:
-            with urllib.request.urlopen(f"{FASTDL}/maps/{urllib.parse.quote(m)}.{ext}.bz2", timeout=300) as r:
+            url = f"{FASTDL}/maps/{urllib.parse.quote(m)}.{ext}.bz2"  # the game's own client name: FastDL turns Python's away
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Valve/Steam HTTP Client 1.0 (440)"}), timeout=300) as r:
                 data = bz2.decompress(r.read())
         except Exception as e:
             if need:
