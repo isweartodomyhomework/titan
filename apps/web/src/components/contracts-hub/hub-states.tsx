@@ -101,11 +101,14 @@ function hint(view: HubView, hub: ContractsHub): string {
 	if (same(view.status, ["ready"])) {
 		return "A contract shows up here when every task is done. Quests pay out on their own.";
 	}
-	if (same(view.status, ["claimed", "ended"]) || same(view.status, ["claimed"])) {
+	if (
+		same(view.status, ["claimed", "ended"]) ||
+		same(view.status, ["claimed"])
+	) {
 		return "Claimed, dropped and timed-out contracts are listed here.";
 	}
 	if (same(view.track, ["tracked"])) {
-		return "Track a contract or quest from its card and it shows up here.";
+		return "Pin a contract or quest from its card and it shows up here.";
 	}
 	return "Try fewer filters, or another status.";
 }

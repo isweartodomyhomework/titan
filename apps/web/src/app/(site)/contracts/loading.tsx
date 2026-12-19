@@ -22,10 +22,7 @@ const LOADING_HUB = { ...SAMPLE, contracts: SAMPLE.contracts.slice(0, 4) };
 export default function ContractsLoading() {
 	return (
 		<SampleSkeleton id="contracts" label="Loading your contracts">
-			<ContractsHubPage
-				initial={LOADING_HUB}
-				initialView={DEFAULT_VIEW}
-			/>
+			<ContractsHubPage initial={LOADING_HUB} initialView={DEFAULT_VIEW} />
 		</SampleSkeleton>
 	);
 }

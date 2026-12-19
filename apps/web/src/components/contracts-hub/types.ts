@@ -1,8 +1,6 @@
 // Data shapes of the contracts hub. The wire types live in
 // `@hype/contracts/contracts-hub` (the API returns them); the page-only
 // shapes (actions) are here; filters: `@hype/contracts/contracts-hub-view`.
-import type { ContractKind } from "@hype/contracts/contracts-hub";
-
 export type {
 	ClassTier,
 	Compare,

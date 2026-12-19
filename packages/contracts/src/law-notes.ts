@@ -13,6 +13,10 @@ const MAP_KINDS: Record<string, string> = {
 	plr_: "Payload Race maps",
 };
 
+/** A map filter in short words: "Payload maps", or the name as written. */
+export const mapLabel = (pattern: string): string =>
+	MAP_KINDS[pattern.toLowerCase()] ?? pattern;
+
 function mapWords(rule: LawMapRule): string {
 	const wave = rule.wave === undefined ? "" : `, wave ${rule.wave}`;
 	if (rule.match === "exact") {
@@ -63,6 +67,9 @@ const TEAMS: Record<string, string> = {
 };
 
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A game mode as the rules name it, capitalised ("Payload"). */
+export const modeLabel = upperFirst;
 const or = (items: string[]) => items.join(" or ");
 
 function placeNotes(filter: LawFilter): string[] {

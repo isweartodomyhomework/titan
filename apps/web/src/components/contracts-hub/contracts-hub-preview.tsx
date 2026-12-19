@@ -6,10 +6,10 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ContractsHubView } from "./contracts-hub-view";
+import { DEFAULT_VIEW } from "./hub-url";
 import { rewardsLine } from "./hub-words";
 import { claim, drop, pin, play, report, take } from "./sample-actions";
 import { type SampleState, sampleHub } from "./sample-hub";
-import { DEFAULT_VIEW } from "./hub-url";
 import type { ContractsHub, HubActions, HubView } from "./types";
 
 const STATES: { id: SampleState; label: string }[] = [

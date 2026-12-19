@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-	DEFAULT_VIEW,
-	viewFromQuery,
-	viewHref,
-	viewOf,
-} from "./hub-url";
+import { DEFAULT_VIEW, viewFromQuery, viewHref, viewOf } from "./hub-url";
 
 describe("hub view in the URL", () => {
 	test("reads the params, unknown values fall back", () => {
@@ -24,9 +19,7 @@ describe("hub view in the URL", () => {
 
 	test("writes the shortest URL", () => {
 		expect(viewHref(DEFAULT_VIEW)).toBe("/contracts");
-		expect(viewHref(viewOf({ kind: ["quest"] }))).toBe(
-			"/contracts?kind=quest"
-		);
+		expect(viewHref(viewOf({ kind: ["quest"] }))).toBe("/contracts?kind=quest");
 		expect(viewHref(viewOf({ sort: "ending", status: [] }))).toBe(
 			"/contracts?status=any&sort=ending"
 		);

@@ -221,6 +221,13 @@ function sorted(
 	return rows.map((row) => row.c);
 }
 
+/**
+ * What one gem is worth in credit cents when the reward sort weighs gems
+ * against credits: what the shop pays for a gem (the server's
+ * SELL_GEM_CREDIT_CENTS, which a server test keeps equal).
+ */
+export const HUB_GEM_CENTS = 30;
+
 export interface ApplyOptions {
 	/** What one gem is worth in credit cents, to weigh gem rewards. */
 	gemCents?: number;
@@ -308,9 +315,12 @@ export function applyHubView(
 		.map((row) => row.c);
 	return {
 		facets,
-		ids: sorted(matching, view.sort, nowMs, options.gemCents ?? 0).map(
-			(c) => c.id
-		),
+		ids: sorted(
+			matching,
+			view.sort,
+			nowMs,
+			options.gemCents ?? HUB_GEM_CENTS
+		).map((c) => c.id),
 		total: contracts.length,
 	};
 }

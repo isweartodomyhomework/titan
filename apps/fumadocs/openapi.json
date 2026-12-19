@@ -140134,6 +140134,242 @@
 														"null"
 													]
 												},
+												"view": {
+													"type": "object",
+													"properties": {
+														"facets": {
+															"type": "object",
+															"propertyNames": {
+																"type": "string",
+																"enum": [
+																	"track",
+																	"status",
+																	"kind",
+																	"cls",
+																	"mode",
+																	"map",
+																	"reward",
+																	"level",
+																	"tier",
+																	"time"
+																]
+															},
+															"additionalProperties": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"count": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		},
+																		"value": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"count",
+																		"value"
+																	],
+																	"additionalProperties": false
+																}
+															},
+															"required": [
+																"track",
+																"status",
+																"kind",
+																"cls",
+																"mode",
+																"map",
+																"reward",
+																"level",
+																"tier",
+																"time"
+															]
+														},
+														"filter": {
+															"type": "object",
+															"properties": {
+																"cls": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"scout",
+																			"soldier",
+																			"pyro",
+																			"demoman",
+																			"heavy",
+																			"engineer",
+																			"medic",
+																			"sniper",
+																			"spy",
+																			"any"
+																		]
+																	}
+																},
+																"kind": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"job",
+																			"side",
+																			"class",
+																			"quest",
+																			"challenge"
+																		]
+																	}
+																},
+																"level": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"1",
+																			"2",
+																			"3",
+																			"4",
+																			"5"
+																		]
+																	}
+																},
+																"map": {
+																	"maxItems": 20,
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 64
+																	}
+																},
+																"mode": {
+																	"maxItems": 20,
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 64
+																	}
+																},
+																"q": {
+																	"type": "string",
+																	"maxLength": 100
+																},
+																"reward": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"credits",
+																			"gems",
+																			"item",
+																			"xp",
+																			"battlepassXp",
+																			"luckycoins",
+																			"plus"
+																		]
+																	}
+																},
+																"sort": {
+																	"type": "string",
+																	"enum": [
+																		"board",
+																		"progress",
+																		"newest",
+																		"ending",
+																		"reward",
+																		"difficulty",
+																		"az"
+																	]
+																},
+																"status": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"new",
+																			"active",
+																			"ready",
+																			"claimed",
+																			"ended"
+																		]
+																	}
+																},
+																"tier": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"s",
+																			"ss",
+																			"sss",
+																			"grand",
+																			"year10",
+																			"year100",
+																			"hard"
+																		]
+																	}
+																},
+																"time": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"event",
+																			"timed",
+																			"none"
+																		]
+																	}
+																},
+																"track": {
+																	"type": "array",
+																	"items": {
+																		"type": "string",
+																		"enum": [
+																			"tracked",
+																			"untracked"
+																		]
+																	}
+																}
+															},
+															"required": [
+																"cls",
+																"kind",
+																"level",
+																"map",
+																"mode",
+																"q",
+																"reward",
+																"sort",
+																"status",
+																"tier",
+																"time",
+																"track"
+															],
+															"additionalProperties": false
+														},
+														"ids": {
+															"type": "array",
+															"items": {
+																"type": "string"
+															}
+														},
+														"total": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"facets",
+														"filter",
+														"ids",
+														"total"
+													],
+													"additionalProperties": false
+												},
 												"viewer": {
 													"anyOf": [
 														{

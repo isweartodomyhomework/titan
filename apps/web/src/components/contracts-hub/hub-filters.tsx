@@ -5,8 +5,8 @@ import {
 	DEFAULT_VIEW,
 	HUB_SORTS,
 	type HubFacet,
-	type HubFacetValue,
 	type HubFacets,
+	type HubFacetValue,
 	type HubSort,
 	type HubView,
 } from "@hype/contracts/contracts-hub-view";
@@ -172,19 +172,22 @@ function SearchBox({
 	onSearch: (q: string) => void;
 }) {
 	const [text, setText] = useState(q);
-	// Only typing searches; a search changed from outside only fills the box.
-	const typed = useRef(false);
 	const settled = useDebouncedValue(text, 300);
+	// The search last sent (or set from outside): only a new settled text
+	// searches, so a change made elsewhere just fills the box.
+	const sent = useRef(q);
+	const search = useRef(onSearch);
+	search.current = onSearch;
 	useEffect(() => {
-		typed.current = false;
+		sent.current = q;
 		setText(q);
 	}, [q]);
 	useEffect(() => {
-		if (typed.current && settled.trim() !== q.trim()) {
-			typed.current = false;
-			onSearch(settled);
+		if (settled.trim() !== sent.current.trim()) {
+			sent.current = settled;
+			search.current(settled);
 		}
-	}, [settled, q, onSearch]);
+	}, [settled]);
 	return (
 		<div className="relative min-w-0 flex-1 sm:max-w-sm">
 			<SearchIcon
@@ -195,13 +198,10 @@ function SearchBox({
 				aria-label="Search contracts"
 				className="h-9 rounded-full pr-8 pl-8"
 				maxLength={100}
-				onChange={(e) => {
-					typed.current = true;
-					setText(e.target.value);
-				}}
+				onChange={(e) => setText(e.target.value)}
 				onKeyDown={(e) => {
 					if (e.key === "Enter") {
-						typed.current = false;
+						sent.current = text;
 						onSearch(text);
 					}
 				}}
@@ -214,7 +214,7 @@ function SearchBox({
 					aria-label="Clear the search"
 					className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={() => {
-						typed.current = false;
+						sent.current = "";
 						setText("");
 						onSearch("");
 					}}
@@ -356,7 +356,11 @@ export function HubFilters({
 
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				{/* biome-ignore lint/a11y/useSemanticElements: same as the type row */}
-				<div aria-label="Status" className="flex flex-wrap gap-1.5" role="group">
+				<div
+					aria-label="Status"
+					className="flex flex-wrap gap-1.5"
+					role="group"
+				>
 					{statuses.map((f) => (
 						<Chip
 							count={f.count}

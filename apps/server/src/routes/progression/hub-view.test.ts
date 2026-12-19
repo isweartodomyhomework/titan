@@ -12,7 +12,10 @@ import {
 	test,
 } from "bun:test";
 
+import { HUB_GEM_CENTS } from "@hype/contracts/contracts-hub-filter";
+import type { HubView } from "@hype/contracts/contracts-hub-view";
 import { HubViewModel, mongoose } from "@hype/db";
+import { SELL_GEM_CREDIT_CENTS } from "../../services/commerce/constants";
 import {
 	player,
 	runOf,
@@ -107,7 +110,7 @@ describe("GET /hub with filters", () => {
 		const other = await player(0, 0);
 		await seedContract("Rank S", { category: "class", tier: "s" });
 		await seedContract("Street Sweeper", { category: "job" });
-		const view = {
+		const view: HubView = {
 			cls: [],
 			kind: ["class"],
 			level: [],
@@ -143,4 +146,8 @@ describe("GET /hub with filters", () => {
 		expect(broken.status).toBe(400);
 		expect(await codeOf(broken)).toBe("VALIDATION_ERROR");
 	});
+});
+
+test("the page weighs a gem reward as the shop pays for it", () => {
+	expect(HUB_GEM_CENTS).toBe(SELL_GEM_CREDIT_CENTS);
 });
