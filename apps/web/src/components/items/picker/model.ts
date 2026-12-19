@@ -22,6 +22,8 @@ export interface PickerItem {
 	itemId?: string | null;
 	name: string;
 	quality: string;
+	/** False for a copy that cannot be traded; null or absent when unknown. */
+	tradable?: boolean | null;
 	type?: string | null;
 	/** Value in cents (shop or market price): the value sorts. */
 	valueCents?: number | null;
@@ -53,6 +55,8 @@ export interface PickerQuery {
 	quality: string;
 	search: string;
 	sort: PickerSort;
+	/** Only items that can be traded. */
+	tradableOnly: boolean;
 	/** Only this type ("" for any). */
 	type: string;
 }
@@ -63,6 +67,7 @@ export const EMPTY_QUERY: PickerQuery = {
 	quality: "",
 	search: "",
 	sort: "newest",
+	tradableOnly: false,
 	type: "",
 };
 
@@ -120,6 +125,7 @@ export function pickerResults<T extends PickerItem>(
 	const out = items.filter(
 		(item) =>
 			(!query.pickedOnly || picked.has(item.id)) &&
+			(!query.tradableOnly || item.tradable !== false) &&
 			(!query.type || item.type === query.type) &&
 			(!query.quality ||
 				normalizeQuality(item.quality) === normalizeQuality(query.quality)) &&
@@ -171,6 +177,11 @@ export function pickerFacets(items: readonly PickerItem[]): {
 		),
 	};
 }
+
+/** True when the list mixes tradable and untradable items (the toggle helps). */
+export const hasTradableChoice = (items: readonly PickerItem[]): boolean =>
+	items.some((i) => i.tradable === false) &&
+	items.some((i) => i.tradable !== false);
 
 /** The sorts the data allows: no value sort without values, and so on. */
 export function pickerSorts(items: readonly PickerItem[]): PickerSort[] {

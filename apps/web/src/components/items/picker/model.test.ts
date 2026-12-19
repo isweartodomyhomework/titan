@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	EMPTY_QUERY,
+	hasTradableChoice,
 	type PickerItem,
 	pickerFacets,
 	pickerResults,
@@ -65,6 +66,23 @@ describe("item picker", () => {
 		expect(run({ quality: "Titanium" })).toEqual(["d"]);
 		expect(run({ cls: "Scout" })).toEqual(["d"]);
 		expect(run({ pickedOnly: true }, ["b", "c"])).toEqual(["b", "c"]);
+	});
+
+	test("tradable only drops copies marked untradable, keeps unknown ones", () => {
+		const list = [
+			item("t", { tradable: true }),
+			item("u", { tradable: false }),
+			item("n"),
+		];
+		expect(
+			ids(
+				pickerResults(list, { ...EMPTY_QUERY, tradableOnly: true }, new Set())
+			)
+		).toEqual(["t", "n"]);
+		expect(hasTradableChoice(list)).toBe(true);
+		expect(hasTradableChoice([item("t", { tradable: true }), item("n")])).toBe(
+			false
+		);
 	});
 
 	test("sorts, with items that cannot be picked last but still listed", () => {

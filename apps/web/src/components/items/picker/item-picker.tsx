@@ -27,22 +27,27 @@ import { PickerToolbar } from "./picker-toolbar";
 import { type ItemPickerState, useItemPicker } from "./use-item-picker";
 
 export type { PickerItem, PickerSort } from "./model";
+export type { ItemPickerOptions } from "./use-item-picker";
 
 export interface ItemPickerProps<T extends PickerItem> {
-	/** Every item the player could pick; undefined while loading. */
-	items: readonly T[] | undefined;
-	/** Ids picked so far. */
-	picked: readonly string[];
-	/** Tap on an item that can be picked (blocked items do nothing). */
-	onToggle: (item: T) => void;
-	loading?: boolean;
-	error?: unknown;
-	onRetry?: () => void;
-	/** A line under each name (the value, a price). */
-	meta?: (item: T) => ReactNode;
+	defaultSort?: PickerSort;
 	/** Shown instead when there is nothing at all to pick. */
 	empty?: ReactNode;
-	defaultSort?: PickerSort;
+	error?: unknown;
+	/** Every item the player could pick; undefined while loading. */
+	items: readonly T[] | undefined;
+	loading?: boolean;
+	/** A line under each name (the value, a price). */
+	meta?: (item: T) => ReactNode;
+	onRetry?: () => void;
+	/** Server search for a whole catalogue (see `ItemPickerOptions`). */
+	onSearch?: (search: string) => void;
+	/** Tap on an item that can be picked (blocked items do nothing). */
+	onToggle: (item: T) => void;
+	/** Ids picked so far. */
+	picked: readonly string[];
+	/** The feature's own controls under the search (tabs, "Add all"). */
+	toolbar?: ReactNode;
 }
 
 function Skeleton() {
@@ -68,6 +73,21 @@ function ResultLine<T extends PickerItem>({
 					? `${formatNumberFull(shown)} of ${formatNumberFull(picker.total)} items`
 					: `${formatNumberFull(picker.total)} items`}
 			</span>
+			{picker.tradableChoice ? (
+				<button
+					aria-pressed={picker.tradableOnly}
+					className={cn(
+						"rounded-full px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+						picker.tradableOnly
+							? "bg-brand text-brand-foreground"
+							: "bg-tint text-foreground hover:bg-tint/70"
+					)}
+					onClick={() => picker.set({ tradableOnly: !picker.tradableOnly })}
+					type="button"
+				>
+					Tradable only
+				</button>
+			) : null}
 			{picked > 0 ? (
 				<button
 					aria-pressed={picker.pickedOnly}
@@ -149,14 +169,14 @@ export function ItemPicker<T extends PickerItem>({
 	className,
 	...props
 }: ItemPickerProps<T> & { className?: string }) {
-	const picker = useItemPicker(
-		props.items ?? NONE,
-		props.picked,
-		props.defaultSort
-	);
+	const picker = useItemPicker(props.items ?? NONE, props.picked, {
+		defaultSort: props.defaultSort,
+		onSearch: props.onSearch,
+	});
 	return (
 		<div className={cn("flex min-h-0 flex-col gap-2", className)}>
 			<PickerToolbar picker={picker} />
+			{props.toolbar}
 			<ResultLine picker={picker} />
 			<div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
 				<Results picker={picker} props={props} />
@@ -220,11 +240,10 @@ function DialogBody<T extends PickerItem>({
 	doneLabel: string;
 	onDone: () => void;
 }) {
-	const picker = useItemPicker(
-		props.items ?? NONE,
-		props.picked,
-		props.defaultSort
-	);
+	const picker = useItemPicker(props.items ?? NONE, props.picked, {
+		defaultSort: props.defaultSort,
+		onSearch: props.onSearch,
+	});
 	return (
 		<>
 			<DialogHeader className="gap-2 bg-popover pb-1">
@@ -235,6 +254,7 @@ function DialogBody<T extends PickerItem>({
 					</DialogDescription>
 				) : null}
 				<PickerToolbar picker={picker} />
+				{props.toolbar}
 				<ResultLine picker={picker} />
 			</DialogHeader>
 			<div className="-mx-1 px-1 sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:overscroll-contain">
