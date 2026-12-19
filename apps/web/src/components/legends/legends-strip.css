@@ -60,8 +60,9 @@
 	.rotl-strip-art img:nth-child(4) {
 		z-index: 1;
 	}
-	/* The hunt: who is awake stands forward, in full colour. */
-	.rotl-strip-art img[data-state="awake"] {
+	/* The hunt: the target stands forward and lit; the other awake ones
+	   stay in full colour in the row. */
+	.rotl-strip-art img[data-state="target"] {
 		z-index: 2;
 		filter: drop-shadow(0 0 0.5rem rgb(255 176 90 / 0.65))
 			drop-shadow(0 0.35rem 0.5rem rgb(0 0 0 / 0.55));

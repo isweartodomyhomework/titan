@@ -4,7 +4,11 @@
 import { describe, expect, test } from "bun:test";
 import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
 
-import { huntStripWords, wakesIn } from "./legends-hunt-strip";
+import {
+	huntStripWords,
+	huntTargetSlot,
+	wakesIn,
+} from "./legends-hunt-strip";
 
 const NOW = Date.parse("2026-12-18T06:00:00.000Z");
 const HOUR = 3_600_000;
@@ -64,7 +68,18 @@ describe("huntStripWords", () => {
 		});
 	});
 
-	test("an awake legend comes first, with the count", () => {
+	// NOW is turn II of an odd UTC day, run VII to I: slot 6 has the turn.
+	test("the turn's legend is the target while it is awake", () => {
+		const all = hunt(seven(() => ({ status: "awake" })));
+		expect(huntStripWords(all, NOW)).toEqual({
+			go: "Join the fight",
+			kicker: "Legend hunt · 0 of 7 beaten",
+			name: "Legend 6 is the target",
+		});
+		expect(huntTargetSlot(all, NOW)).toBe(6);
+	});
+
+	test("its legend asleep: the longest awake is the target", () => {
 		const status = (s: number): Partial<Legend> => {
 			if (s === 1) {
 				return { status: "beaten" };
@@ -74,16 +89,24 @@ describe("huntStripWords", () => {
 		expect(huntStripWords(hunt(seven(status)), NOW)).toEqual({
 			go: "Join the fight",
 			kicker: "Legend hunt · 1 of 7 beaten",
-			name: "Legend 2 is awake",
+			name: "Legend 2 is the target",
 		});
 	});
 
-	test("two awake at once", () => {
+	test("two awake at once: the lowest slot is the target", () => {
 		const words = huntStripWords(
 			hunt(seven((s) => (s < 3 ? { status: "awake" } : {}))),
 			NOW
 		);
-		expect(words.name).toBe("Legend 1 and 1 more are awake");
+		expect(words.name).toBe("Legend 1 is the target");
+	});
+
+	test("the turn's legend beaten: no target, who is awake", () => {
+		const legends = seven((s) => ({ status: s === 6 ? "beaten" : "awake" }));
+		expect(huntTargetSlot(hunt(legends), NOW)).toBeNull();
+		expect(huntStripWords(hunt(legends), NOW).name).toBe(
+			"Legend 1 and 5 more are awake"
+		);
 	});
 
 	test("the next to wake is the earliest, not the lowest slot", () => {

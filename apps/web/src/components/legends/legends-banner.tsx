@@ -5,22 +5,32 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { UPDATE_NAME, UPDATE_SLUG } from "./legends-data";
-import { huntStripWords } from "./legends-hunt-strip";
+import { huntStripWords, huntTargetSlot } from "./legends-hunt-strip";
 import { SEVEN } from "./legends-seven-data";
 import "./legends.css";
 import "./legends-story.css";
 import "./legends-strip.css";
 
-type FigureState = "asleep" | "awake" | "beaten" | "home";
+type FigureState = "asleep" | "awake" | "beaten" | "home" | "target";
 
-/** Each of the seven's state in the hunt, matched by name; "home" without one. */
-function figureStates(hunt: LegendsHunt | null): FigureState[] {
+/**
+ * Each of the seven's state in the hunt, matched by name; "home" without one.
+ * The fight's target (the boss card's pick) is the one that steps forward.
+ */
+function figureStates(
+	hunt: LegendsHunt | null,
+	nowMs: number
+): FigureState[] {
+	const target = hunt ? huntTargetSlot(hunt, nowMs) : null;
 	return SEVEN.map((legend) => {
 		const live = hunt?.legends.find(
 			(l) => l.name.trim().toLowerCase() === legend.name.trim().toLowerCase()
 		);
 		if (!live) {
 			return "home";
+		}
+		if (live.slot === target) {
+			return "target";
 		}
 		if (live.status === "awake" || live.status === "asleep") {
 			return live.status;
@@ -35,7 +45,8 @@ function figureStates(hunt: LegendsHunt | null): FigureState[] {
  * words beside or under them (the box's own width decides). While the legend
  * hunt is on (`hunt`, from lib/legends-hunt.ts) the awake one stands in full
  * colour, the sleeping ones in the dark, the beaten ones grey, and the link
- * goes straight to the fight. `compact` is the narrow column's smaller type.
+ * goes straight to the fight. The fight's target steps forward. `compact`
+ * is the narrow column's smaller type.
  */
 export function LegendsBanner({
 	compact = false,
@@ -53,7 +64,7 @@ export function LegendsBanner({
 	const words = hunt
 		? huntStripWords(hunt, nowMs)
 		: { go: "Read the story", kicker: "Major update", name: UPDATE_NAME };
-	const states = figureStates(hunt);
+	const states = figureStates(hunt, nowMs);
 	return (
 		<Link
 			className={cn("rotl-strip", compact && "rotl-strip--compact", className)}

@@ -1,12 +1,16 @@
 // The words on the hunt strip (legends-banner.tsx) while Defeat the 7 Legends
-// is on: how many are beaten, and who is awake or wakes next. The strip shows
-// on the home page and the contracts page as plain server text with no
-// script, so the time is relative ("in 14 h") rather than a clock.
+// is on: how many are beaten, and who is the target, awake or wakes next. The
+// target is the same pick as the boss page and the home boss card
+// (legends-stage.ts), so the strip never names another legend than they do.
+// The strip shows on the home page and the contracts page as plain server
+// text with no script, so the time is relative ("in 14 h") rather than a clock.
 import {
 	LEGEND_COUNT,
 	type Legend,
 	type LegendsHunt,
 } from "@hype/contracts/legends-hunt";
+
+import { stageLegend } from "./legends-stage";
 
 export interface HuntStripWords {
 	/** The link text on wide strips. */
@@ -35,6 +39,15 @@ export function wakesIn(wakesAt: string, nowMs: number): string {
 	return `in ${Math.round(left / (24 * HOUR))} days`;
 }
 
+/** The slot of the legend every hit goes to at `nowMs`, or null. */
+export function huntTargetSlot(
+	hunt: LegendsHunt,
+	nowMs: number
+): number | null {
+	const pick = stageLegend(hunt.legends, new Date(nowMs));
+	return pick?.state === "target" ? pick.legend.slot : null;
+}
+
 const byWake = (a: Legend, b: Legend) =>
 	Date.parse(a.wakesAt) - Date.parse(b.wakesAt) || a.slot - b.slot;
 
@@ -53,6 +66,15 @@ export function huntStripWords(
 		};
 	}
 	const awake = hunt.legends.filter((l) => l.status === "awake").sort(byWake);
+	const target = huntTargetSlot(hunt, nowMs);
+	const targetLegend = hunt.legends.find((l) => l.slot === target);
+	if (targetLegend) {
+		return {
+			go: "Join the fight",
+			kicker: `Legend hunt · ${count}`,
+			name: `${targetLegend.name} is the target`,
+		};
+	}
 	if (awake[0]) {
 		return {
 			go: "Join the fight",
