@@ -29,7 +29,7 @@ import { formatCredits, formatNumber } from "@/lib/format";
 
 import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
-import { InventoryPicker } from "./inventory-picker";
+import { HasItems } from "./has-items";
 import { PostCard } from "./post-card";
 import {
 	draftErrors,
@@ -199,16 +199,16 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 			)}
 		>
 			<Step title="1. What you have">
-				<InventoryPicker
+				<HasItems
 					blocked={blocked}
 					error={form.error(ids.hasSearch)}
+					fieldId={ids.hasSearch}
 					invalid={form.invalid(ids.hasSearch)}
 					inventory={inventory}
 					onChange={(hasItems) => {
 						patch({ hasItems });
 						form.clear(ids.hasSearch);
 					}}
-					searchId={ids.hasSearch}
 					selected={draft.hasItems}
 				/>
 				<div className="flex flex-wrap gap-4">

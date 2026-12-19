@@ -12,7 +12,7 @@ import type {
 } from "@/components/market/types";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
-import { fixedCapNote, PickedItem } from "./item-picker";
+import { fixedCapNote, PickedItem } from "./picked-item";
 
 /**
  * The fixed-price half of the sell dialog: today's form (same field ids and

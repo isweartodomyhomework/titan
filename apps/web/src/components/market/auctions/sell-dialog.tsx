@@ -9,8 +9,11 @@ import {
 } from "@hype/ui/components/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { GavelIcon, TagIcon } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ItemPicker } from "@/components/items/picker/item-picker";
+import { entryPickerItem, shopPrice } from "@/components/market/market-picker";
 import type {
 	CreateListingBody,
 	InventoryEntry,
@@ -18,10 +21,11 @@ import type {
 
 import { AuctionForm } from "./auction-form";
 import { FixedPriceForm } from "./fixed-price-form";
-import { ItemPicker } from "./item-picker";
 import { type ExpanderActions, ShelfFull, ShelfLine } from "./shelf-parts";
 import { type ShelfUsage, shelfState } from "./shelves";
 import type { StartAuctionBody } from "./types";
+
+const FAVOURITE = "Favourited items cannot be sold. Unfavourite it first.";
 
 export type SellMode = "auction" | "fixed";
 
@@ -49,7 +53,6 @@ export function SellDialog({
 	mode,
 	onModeChange,
 	inventory,
-	inventoryStatus,
 	usage,
 	now,
 	pending = false,
@@ -64,8 +67,6 @@ export function SellDialog({
 	onModeChange: (mode: SellMode) => void;
 	/** Items the viewer can sell (favourites included, they are disabled). */
 	inventory: InventoryEntry[];
-	/** Loading skeleton or load error of the inventory. */
-	inventoryStatus?: ReactNode;
 	usage: ShelfUsage;
 	now: number;
 	onList: (body: CreateListingBody) => void;
@@ -90,6 +91,14 @@ export function SellDialog({
 	const picked =
 		inventory.find((e) => e.inventoryItemId === pickedId && !e.favourite) ??
 		null;
+	// Every copy is listed; a favourite shows greyed out with the reason.
+	const items = useMemo(
+		() =>
+			inventory.map((e) => entryPickerItem(e, e.favourite ? FAVOURITE : null)),
+		[inventory]
+	);
+	const pickedKey = picked?.inventoryItemId;
+	const pickedIds = useMemo(() => (pickedKey ? [pickedKey] : []), [pickedKey]);
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -136,10 +145,19 @@ export function SellDialog({
 							<ShelfLine usage={usage} />
 						</div>
 						<ItemPicker
-							entries={inventory}
-							onPick={(entry) => setPickedId(entry.inventoryItemId)}
-							selectedId={picked?.inventoryItemId}
-							status={inventoryStatus}
+							className="h-[min(50dvh,24rem)]"
+							empty={
+								<p className="text-muted-foreground text-sm">
+									No items in your inventory.{" "}
+									<Link className="underline" href="/inventory">
+										Open inventory
+									</Link>
+								</p>
+							}
+							items={items}
+							meta={shopPrice}
+							onToggle={(item) => setPickedId(item.id)}
+							picked={pickedIds}
 						/>
 						{mode === "fixed" ? (
 							<FixedPriceForm

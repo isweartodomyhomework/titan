@@ -1,0 +1,53 @@
+"use client";
+
+import { plainText } from "@hype/contracts/colour-codes";
+import type { ReactNode } from "react";
+
+import { listingCap } from "@/components/market/browse/price-words";
+import { ItemImage } from "@/components/market/item-tile";
+import type { InventoryEntry } from "@/components/market/types";
+import { formatCredits } from "@/lib/format";
+
+/**
+ * The picked item next to the price fields. `error` is the inline message of
+ * the form ("Pick an item"); the name takes focus when the form fails on it.
+ */
+export function PickedItem({
+	entry,
+	error,
+	capNote,
+}: {
+	entry: InventoryEntry | null;
+	error?: ReactNode;
+	/** What the price cap means in this form. */
+	capNote: (cap: number) => string;
+}) {
+	const cap = entry ? listingCap(entry.item.price) : null;
+	return (
+		<div className="flex min-w-0 items-center gap-3">
+			<ItemImage
+				className="size-12 shrink-0"
+				item={entry?.item ?? null}
+				preview={false}
+			/>
+			<div className="min-w-0 text-sm">
+				<p
+					className="truncate font-medium outline-none"
+					id="listing-item"
+					tabIndex={-1}
+				>
+					{entry
+						? `${entry.item.quality} ${plainText(entry.item.name)}`
+						: "Pick an item"}
+				</p>
+				{error}
+				<p className="text-muted-foreground text-xs">
+					{cap === null ? "No price cap" : capNote(cap)}
+				</p>
+			</div>
+		</div>
+	);
+}
+
+export const fixedCapNote = (cap: number) =>
+	`Max ${formatCredits(cap)} (2× shop price)`;

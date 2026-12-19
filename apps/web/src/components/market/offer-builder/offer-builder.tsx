@@ -20,7 +20,7 @@ import {
 	type Side,
 	sendOfferBody,
 } from "./offer-draft";
-import { OfferInventoryPicker } from "./offer-inventory-picker";
+import { OfferInventory } from "./offer-inventory";
 import { OfferSidePanel } from "./offer-side-panel";
 import { SendOfferButton } from "./send-offer-button";
 import { useOfferDraft } from "./use-offer-draft";
@@ -112,8 +112,9 @@ export function OfferBuilder({
 					pending={send.isPending}
 				/>
 			</div>
-			<OfferInventoryPicker
+			<OfferInventory
 				onAdd={(ids) => add(tab, ids)}
+				onRemove={(id) => remove(tab, id)}
 				onTab={setTab}
 				partner={partner}
 				selected={draft[tab].items}
@@ -140,7 +141,7 @@ export function OfferBuilder({
 					onAmount={(kind, value) => setAmount(tab, kind, value)}
 					side={draft[tab]}
 				/>
-			</OfferInventoryPicker>
+			</OfferInventory>
 		</div>
 	);
 }

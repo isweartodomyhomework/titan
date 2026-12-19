@@ -8,13 +8,15 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
+import { ItemPicker } from "@/components/items/picker/item-picker";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
-import { SellItemPicker } from "./sell/item-picker";
+import { entryPickerItem, shopPrice } from "./market-picker";
 import {
 	ListButton,
 	PickedItem,
@@ -37,6 +39,19 @@ import type {
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
 import { useShelves } from "./use-shelves";
 
+const FAVOURITE = "Favourited items cannot be listed. Unfavourite it first.";
+
+function NothingToSell() {
+	return (
+		<p className="text-muted-foreground text-sm">
+			Your inventory is empty, so there is nothing to sell yet.{" "}
+			<Link className="underline underline-offset-4" href="/inventory">
+				Open inventory
+			</Link>
+		</p>
+	);
+}
+
 /**
  * List an inventory item on the Marketplace. Pass `preselected` to skip the
  * picker, or `initialItemId` (inventory item id, e.g. `/market?sell=<id>` from
@@ -47,7 +62,7 @@ import { useShelves } from "./use-shelves";
  * last sale, and "Sell now" when a buyer is waiting), name the price. The
  * listing, the sale to a buy order and the "Sell for items" rules are the
  * market package's (`useSellExtras`, `sell/sell-*.tsx`); the pieces that only
- * show and suggest are in `sell/item-picker`, `sell/price-panel` and
+ * show and suggest are the shared item picker, `sell/price-panel` and
  * `sell/price-field`.
  */
 export function SellItemDialog({
@@ -80,6 +95,19 @@ export function SellItemDialog({
 				)
 			: undefined;
 	const selected = preselected ?? picked ?? initialPick ?? null;
+	// Every copy is listed; a favourite shows greyed out with the reason.
+	const items = useMemo(
+		() =>
+			inventory.data?.items.map((e) =>
+				entryPickerItem(e, e.favourite ? FAVOURITE : null)
+			),
+		[inventory.data]
+	);
+	const selectedId = selected?.inventoryItemId;
+	const pickedIds = useMemo(
+		() => (selectedId ? [selectedId] : []),
+		[selectedId]
+	);
 
 	const attempt = useAttemptKey();
 	const list = useMarketAction(
@@ -152,16 +180,19 @@ export function SellItemDialog({
 				</DialogHeader>
 				<ShelfGate onClose={() => onOpenChange(false)} shelves={shelves}>
 					{preselected ? null : (
-						<SellItemPicker
-							entries={inventory.data?.items}
+						<ItemPicker
+							className="h-[min(55dvh,26rem)]"
+							empty={<NothingToSell />}
 							error={inventory.error}
+							items={items}
 							loading={inventory.isPending}
-							onPick={(entry) => {
-								setPicked(entry);
+							meta={shopPrice}
+							onRetry={() => inventory.refetch()}
+							onToggle={(item) => {
+								setPicked(item.entry);
 								form.clear("listing-item");
 							}}
-							onRetry={() => inventory.refetch()}
-							selectedId={selected?.inventoryItemId}
+							picked={pickedIds}
 						/>
 					)}
 					<PickedItem error={form.error("listing-item")} selected={selected} />

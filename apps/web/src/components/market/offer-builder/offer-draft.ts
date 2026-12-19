@@ -1,10 +1,10 @@
-import { plainText } from "@hype/contracts/colour-codes";
 import {
 	CREDITS_FOR_GEMS_MESSAGE,
 	TRADE_MAX_ITEMS_PER_SIDE,
 	tradesCreditsForGems,
 } from "@hype/contracts/market-limits";
 // Pure model of a trade offer being built (unit-tested in offer-draft.test.ts).
+import { matchesSearch } from "../../items/picker/model";
 import type { InventoryEntry, SendOfferBody } from "../types";
 
 export type Side = "mine" | "theirs";
@@ -108,17 +108,28 @@ export function sendOfferBody(
 	};
 }
 
-/** Inventory entries not offered yet whose "quality name" contains `search` (any case). */
+/**
+ * Inventory entries not offered yet that match `search` the way the item
+ * picker does (every word in the name, type or quality, any case).
+ */
 export function availableEntries(
 	entries: InventoryEntry[],
 	selected: string[],
 	search: string
 ): InventoryEntry[] {
-	const q = search.trim().toUpperCase();
 	return entries.filter(
 		(e) =>
 			!selected.includes(e.inventoryItemId) &&
-			`${e.item.quality} ${plainText(e.item.name)}`.toUpperCase().includes(q)
+			matchesSearch(
+				{
+					id: e.inventoryItemId,
+					image: e.item.image,
+					name: e.item.name,
+					quality: e.item.quality,
+					type: e.item.type,
+				},
+				search
+			)
 	);
 }
 

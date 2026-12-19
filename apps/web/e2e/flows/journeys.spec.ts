@@ -84,7 +84,7 @@ test("market: list an item, another player buys it", async ({ browser }) => {
 	await page.goto("/market");
 	await page.getByRole("button", { name: "Sell an item" }).click();
 	const dialog = page.getByRole("dialog", { name: /Sell on the Market/ });
-	await dialog.getByPlaceholder("Search your inventory…").fill("Bonk");
+	await dialog.getByRole("searchbox", { name: "Search items" }).fill("Bonk");
 	await dialog.getByRole("button", { name: /Bonk/ }).first().click();
 	await dialog.getByLabel("Price ($)").fill("0.75");
 	const created = page.waitForResponse(

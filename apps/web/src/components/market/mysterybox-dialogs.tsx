@@ -17,19 +17,19 @@ import {
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { ScrollArea } from "@hype/ui/components/scroll-area";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { QueryError } from "@/components/site/query-state";
+import { ItemPicker } from "@/components/items/picker/item-picker";
 import { RevealCard } from "@/components/unbox/reveal-card";
 import type { UnboxItem } from "@/components/unbox/types";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { isSubmitEnter } from "@/lib/keys";
 
 import { ItemImage, ItemTooltip } from "./item-tile";
+import { marketPickerItem, shopPrice } from "./market-picker";
 import { PackingBox, SEAL_MS, stillPage } from "./mysterybox-pack";
 import type {
 	BoxContent,
@@ -52,7 +52,6 @@ export function CreateMysteryboxDialog({
 	const [name, setName] = useState("");
 	const [message, setMessage] = useState("");
 	const [price, setPrice] = useState("");
-	const [search, setSearch] = useState("");
 	const [selected, setSelected] = useState<string[]>([]);
 	const stake = useQuery({
 		enabled: open,
@@ -75,14 +74,41 @@ export function CreateMysteryboxDialog({
 	const [sealed, setSealed] = useState(false);
 	const sealTimer = useRef<number | undefined>(undefined);
 	useEffect(() => () => window.clearTimeout(sealTimer.current), []);
-	const filtered = useMemo(() => {
-		const q = search.trim().toUpperCase();
-		return (stake.data?.items ?? []).filter(
-			(b) =>
-				!selected.includes(b.id) &&
-				`${b.item.quality} ${plainText(b.item.name)}`.toUpperCase().includes(q)
-		);
-	}, [stake.data, search, selected]);
+	const items = useMemo(
+		() => stake.data?.items.map((b) => marketPickerItem(b.id, b.item)),
+		[stake.data]
+	);
+	// The tile last pressed in the picker: where the item flies from.
+	const picker = useRef<HTMLDivElement>(null);
+	const pressed = useRef<DOMRect | null>(null);
+	useEffect(() => {
+		const node = picker.current;
+		if (!node) {
+			return;
+		}
+		const press = (e: MouseEvent) => {
+			const tile = (e.target as Element | null)?.closest("button");
+			pressed.current = tile?.getBoundingClientRect() ?? null;
+		};
+		node.addEventListener("click", press, true);
+		return () => node.removeEventListener("click", press, true);
+	});
+	const toggle = (id: string) => {
+		if (sealed) {
+			return;
+		}
+		if (selected.includes(id)) {
+			setSelected((s) => s.filter((x) => x !== id));
+			return;
+		}
+		if (selected.length >= MAX_ITEMS) {
+			return;
+		}
+		if (pressed.current) {
+			origins.current.set(id, pressed.current);
+		}
+		setSelected((s) => [...s, id]);
+	};
 
 	const attempt = useAttemptKey();
 	const create = useMarketAction(
@@ -180,52 +206,34 @@ export function CreateMysteryboxDialog({
 								sealed={sealed}
 							/>
 						</div>
-						<div className="space-y-2">
-							<Input
-								aria-label="Search your inventory"
-								onChange={(e) => setSearch(e.target.value)}
-								placeholder="Search your inventory…"
-								value={search}
+						{/* biome-ignore lint/a11y/noStaticElementInteractions: only stops Enter in the search from sending the form */}
+						{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: same */}
+						<div
+							onKeyDown={(e) => {
+								if (isSubmitEnter(e) && e.target instanceof HTMLInputElement) {
+									e.preventDefault();
+								}
+							}}
+							ref={picker}
+						>
+							<ItemPicker
+								className="h-[min(50dvh,26rem)]"
+								error={stake.error}
+								items={items}
+								loading={stake.isPending}
+								meta={shopPrice}
+								onRetry={() => stake.refetch()}
+								onToggle={(item) => toggle(item.id)}
+								picked={selected}
+								toolbar={
+									selected.length >= MAX_ITEMS ? (
+										<p className="text-muted-foreground text-xs" role="status">
+											A box holds at most {MAX_ITEMS} items. Take one out to add
+											another.
+										</p>
+									) : null
+								}
 							/>
-							<ScrollArea className="h-72 rounded-md border">
-								{stake.isPending ? (
-									<div className="grid grid-cols-5 gap-2 p-2">
-										{Array.from({ length: 10 }, (_, i) => (
-											<Skeleton className="aspect-square" key={String(i)} />
-										))}
-									</div>
-								) : null}
-								{stake.error ? (
-									<div className="p-2">
-										<QueryError
-											error={stake.error}
-											onRetry={() => stake.refetch()}
-											title="Couldn't load your inventory"
-										/>
-									</div>
-								) : null}
-								<div className="grid grid-cols-5 gap-2 p-2">
-									{filtered.map((b) => (
-										<button
-											className="arcade-pop-in rounded-md p-0.5 outline-none transition-transform focus-visible:ring-2 active:scale-90"
-											disabled={selected.length >= MAX_ITEMS || sealed}
-											key={b.id}
-											onClick={(e) => {
-												origins.current.set(
-													b.id,
-													e.currentTarget.getBoundingClientRect()
-												);
-												setSelected((s) => [...s, b.id]);
-											}}
-											type="button"
-										>
-											<ItemTooltip item={b.item}>
-												<ItemImage item={b.item} />
-											</ItemTooltip>
-										</button>
-									))}
-								</div>
-							</ScrollArea>
 						</div>
 						<DialogFooter className="md:col-span-2">
 							<Button

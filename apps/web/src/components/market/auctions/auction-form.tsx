@@ -22,7 +22,7 @@ import {
 	toCents,
 } from "./auction-rules";
 import { EndTime } from "./countdown";
-import { PickedItem } from "./item-picker";
+import { PickedItem } from "./picked-item";
 import type { StartAuctionBody } from "./types";
 
 const auctionCapNote = (cap: number) =>

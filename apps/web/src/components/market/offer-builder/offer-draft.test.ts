@@ -78,7 +78,7 @@ describe("offer draft", () => {
 		});
 	});
 
-	test("available entries skip offered items and match quality and name in any case", () => {
+	test("available entries skip offered items and match like the item picker", () => {
 		const entries = [
 			entry("1", "Bonk! Atomic Punch"),
 			entry("2", "Scattergun", "Strange"),
@@ -89,6 +89,7 @@ describe("offer draft", () => {
 		).toEqual(["1"]);
 		expect(availableEntries(entries, [], "strange scat")).toHaveLength(1);
 		expect(availableEntries(entries, [], "")).toHaveLength(3);
+		expect(availableEntries(entries, [], "WEAPON bonk")).toHaveLength(2);
 	});
 
 	test("auto add needs a positive whole count within the available items", () => {

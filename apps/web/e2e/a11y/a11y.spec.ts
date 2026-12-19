@@ -241,14 +241,14 @@ test("sell dialog: tiles expose their state, tooltips open from the keyboard, em
 	await page.getByRole("button", { name: "Sell an item" }).click();
 	const dialog = page.getByRole("dialog", { name: /Sell on the Market/u });
 	await expect(
-		dialog.getByRole("textbox", { name: "Search your inventory" })
+		dialog.getByRole("searchbox", { name: "Search items" })
 	).toBeVisible();
 
 	// Submitting with nothing picked explains instead of a dead button.
 	await dialog.getByRole("button", { name: "List item" }).click();
 	await expect(dialog.getByText("Pick an item to list.")).toBeVisible();
 
-	const tile = dialog.locator("button[aria-pressed]").first();
+	const tile = dialog.locator("li > button[aria-pressed]").first();
 	await expect(tile).toBeVisible({ timeout: 10_000 });
 	await expect(tile).toHaveAttribute("aria-pressed", "false");
 	// Keyboard modality: reach the tile with Tab, as a keyboard user does.
@@ -256,7 +256,7 @@ test("sell dialog: tiles expose their state, tooltips open from the keyboard, em
 	await page.keyboard.press("Shift+Tab");
 	await page.keyboard.press("Tab");
 	await expect(tile).toBeFocused();
-	await expect(page.locator('[data-slot="tooltip-content"]')).toBeVisible();
+	await expect(page.locator("#item-preview-card")).toBeVisible();
 	if ((await tile.getAttribute("aria-disabled")) !== "true") {
 		await page.keyboard.press("Enter");
 		await expect(tile).toHaveAttribute("aria-pressed", "true");

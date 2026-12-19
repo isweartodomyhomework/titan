@@ -8,12 +8,13 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { announce } from "@/lib/a11y";
-import { InventoryPicker } from "./inventory-picker";
+
 import { ReviewPanel } from "./review-panel";
 import { eventLine } from "./table-view";
 import { TradeActions } from "./trade-actions";
 import { TradeChat } from "./trade-chat";
 import { TradeDone, TradeEnded } from "./trade-ending";
+import { TradeInventory } from "./trade-inventory";
 import { InviteWaiting } from "./trade-invite";
 import {
 	allowed,
@@ -187,7 +188,7 @@ export function LiveTradeView({
 							{review ? (
 								<ReviewPanel now={now} session={session} trade={trade} />
 							) : (
-								<InventoryPicker
+								<TradeInventory
 									canEdit={can.edit}
 									onAction={onAction}
 									session={session}
