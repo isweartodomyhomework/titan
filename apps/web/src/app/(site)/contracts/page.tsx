@@ -4,6 +4,11 @@
 // /quests page redirects there. Filters and sort ride in the query and run
 // on the API; a bare /contracts opens the player's saved view.
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
+import {
+	frontLegend,
+	type LegendsHunt,
+	nextLegend,
+} from "@hype/contracts/legends-hunt";
 import type { Metadata } from "next";
 
 import { ContractsHeader } from "@/components/contracts-hub/contracts-header";
@@ -13,6 +18,7 @@ import {
 	viewFromQuery,
 	viewToQuery,
 } from "@/components/contracts-hub/hub-url";
+import { LegendsContractCard } from "@/components/contracts-hub/legends-contract-card";
 import { QuestPool } from "@/components/contracts-hub/quest-pool";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import { ContractsMerchant } from "@/components/merchants/merchants";
@@ -31,6 +37,21 @@ interface Props {
 }
 
 const isPool = (params: PageSearchParams) => paramOf(params, "view") === "pool";
+
+/**
+ * The legend hunt over the board while it is on: its community contract
+ * card while a legend is awake or next, else (all beaten or got away) its
+ * strip to the update page.
+ */
+function huntBanner(hunt: LegendsHunt | null) {
+	if (!hunt) {
+		return null;
+	}
+	if (frontLegend(hunt.legends) ?? nextLegend(hunt.legends)) {
+		return <LegendsContractCard className="mb-5" hunt={hunt} />;
+	}
+	return <LegendsBanner className="mb-5" hunt={hunt} nowMs={Date.now()} />;
+}
 
 export async function generateMetadata({
 	searchParams,
@@ -69,11 +90,7 @@ export default async function ContractsPage({ searchParams }: Props) {
 		<>
 			<ContractsMerchant />
 			<ContractsHubPage
-				banner={
-					hunt ? (
-						<LegendsBanner className="mb-5" hunt={hunt} nowMs={Date.now()} />
-					) : null
-				}
+				banner={huntBanner(hunt)}
 				initial={hub}
 				initialView={hub.view?.filter ?? viewFromQuery(params)}
 			/>
