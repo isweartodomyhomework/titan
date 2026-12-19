@@ -7,9 +7,9 @@ export { countLabel } from "@/lib/format";
 export const padCode = (code: number): string => String(code).padStart(4, "0");
 
 /**
- * Tickets the "Maximum tickets" button pre-fills: the lucky coin balance,
- * capped at the per-purchase limit (`rules.maxBatch`) so it never exceeds
- * what the API accepts in one request.
+ * Tickets the "All" quick amount in "Auto buy" fills in: the lucky coin
+ * balance, capped at the per-purchase limit (`rules.maxBatch`) so it never
+ * exceeds what the API accepts in one request.
  */
 export const maxTicketPurchase = (luckycoins: number, maxBatch: number) =>
 	Math.max(0, Math.min(Math.floor(luckycoins), Math.floor(maxBatch)));

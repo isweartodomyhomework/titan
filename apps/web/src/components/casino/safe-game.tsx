@@ -13,7 +13,7 @@ import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BombIcon } from "lucide-react";
+import { BombIcon, DicesIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
@@ -29,7 +29,9 @@ import { toast } from "@/lib/toast";
 import { LiveTimeAgo } from "./countdown";
 import { countLabel, formatDuration, ordinal, padCode } from "./format";
 import { QueryState } from "./query-state";
+import { randomSafeCode, SAFE_CODES } from "./quick-stake";
 import { Safe3D, type SafeHandle, type SafeOutcome } from "./safe-3d/safe-3d";
+import { QuickTries } from "./safe-quick-tries";
 import type { SafeAttempt, SafeView, TryCodeResult } from "./types";
 import { UserChip } from "./user-chip";
 
@@ -166,10 +168,11 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 		);
 	}
 	const tried = new Set(view.triedCodes);
+	const taken = new Set([...view.triedCodes, ...mine]);
 	const signedIn = Boolean(me.data);
 	const luckycoins = me.data?.balances.luckycoins ?? view.luckycoins ?? 0;
-	const canTry =
-		signedIn && luckycoins >= view.rules.attemptCost && !attempt.isPending;
+	const canPay = signedIn && luckycoins >= view.rules.attemptCost;
+	const canTry = canPay && !attempt.isPending;
 	const manualCode = Number(manual);
 	const manualValid =
 		manual.length > 0 &&
@@ -235,7 +238,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 					</CardHeader>
 					<CardContent className="space-y-3">
 						<form
-							className="flex gap-2"
+							className="flex flex-wrap gap-2"
 							onSubmit={(e) => {
 								e.preventDefault();
 								if (manualValid) {
@@ -253,12 +256,34 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 								value={manual}
 							/>
 							<Button
+								disabled={taken.size >= SAFE_CODES}
+								onClick={() => {
+									const code = randomSafeCode(taken);
+									if (code !== null) {
+										setManual(padCode(code));
+										setBlock(Math.floor(code / 1000));
+									}
+								}}
+								type="button"
+								variant="outline"
+							>
+								<DicesIcon />
+								Random
+							</Button>
+							<Button
 								disabled={!(canTry && manualValid) || tried.has(manualCode)}
 								type="submit"
 							>
 								Try code
 							</Button>
 						</form>
+						<QuickTries
+							cost={view.rules.attemptCost}
+							luckycoins={luckycoins}
+							onTry={attempt.mutateAsync}
+							ready={canPay}
+							taken={taken}
+						/>
 						<div className="flex flex-wrap gap-1">
 							{BLOCKS.map((b) => (
 								<Button

@@ -38,14 +38,22 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { CasinoItemPicker } from "./casino-item-picker";
 import { Countdown } from "./countdown";
-import { formatDateTime, maxTicketPurchase, padTicket } from "./format";
+import {
+	countLabel,
+	formatDateTime,
+	maxTicketPurchase,
+	padTicket,
+} from "./format";
 import { ItemTile } from "./item-tile";
 import { CONTRIBUTION, itemsLine } from "./pick-limit";
+import { QuickAmounts, QuickItemPick } from "./quick-stake-bar";
 import { useInvalidateStakeItems } from "./stake-item-picker";
 import type { BuyTicketsResult, LotteryView } from "./types";
 
 /** Tickets per grid page (2,000-number grid → 10 pages; ~50 rows on a phone). */
 const PAGE = 200;
+/** Ticket chips in "Auto buy" (1 lucky coin each). */
+const TICKET_CHIPS = [10, 50, 100, 500];
 
 function ContributeDialog({
 	lotteryId,
@@ -92,18 +100,23 @@ function ContributeDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{open ? (
-					<CasinoItemPicker
-						maxItems={maxItems}
-						onChange={setSelected}
-						picked={selected}
-					/>
+					<>
+						<QuickItemPick maxItems={maxItems} onPick={setSelected} />
+						<CasinoItemPicker
+							maxItems={maxItems}
+							onChange={setSelected}
+							picked={selected}
+						/>
+					</>
 				) : null}
 				<DialogFooter className="sm:items-center">
 					<Button
 						disabled={selected.length === 0 || tooMany || contribute.isPending}
 						onClick={() => contribute.mutate()}
 					>
-						Contribute
+						{selected.length > 0
+							? `Contribute ${countLabel(selected.length, "item", "items")}`
+							: "Contribute"}
 					</Button>
 					{/* Last in the column so a phone shows it above the button. */}
 					<p
@@ -144,6 +157,7 @@ function AutoBuyDialog({
 		amountValue > 0 &&
 		Number.isInteger(startValue) &&
 		startValue > 0;
+	const affordable = maxTicketPurchase(luckycoins, maxBatch);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
@@ -176,21 +190,21 @@ function AutoBuyDialog({
 						/>
 					</div>
 				</div>
+				<QuickAmounts
+					chips={TICKET_CHIPS}
+					label="Number of tickets"
+					max={affordable}
+					onChange={(n) => setAmount(String(n))}
+					value={amountValue}
+				/>
 				<DialogFooter>
-					<Button
-						onClick={() =>
-							setAmount(String(maxTicketPurchase(luckycoins, maxBatch)))
-						}
-						type="button"
-						variant="outline"
-					>
-						Maximum tickets
-					</Button>
 					<Button
 						disabled={!valid || pending}
 						onClick={() => onBuy(startValue, amountValue)}
 					>
-						Buy
+						{valid
+							? `Buy ${countLabel(amountValue, "ticket", "tickets")} for ${countLabel(amountValue, "lucky coin", "lucky coins")}`
+							: "Buy"}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
