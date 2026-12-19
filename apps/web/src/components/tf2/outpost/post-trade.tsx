@@ -19,7 +19,7 @@ import { type ReactNode, useState } from "react";
 
 import { createTrade } from "@/lib/tf2/trading";
 
-import { BackpackPicker } from "./backpack-picker";
+import { BackpackItems } from "./backpack-items";
 import {
 	checkDraft,
 	type DraftField,
@@ -35,7 +35,7 @@ import { Slot, SlotGrid } from "./slot-grid";
 import { tradeError } from "./trade-errors";
 import { TradeItem } from "./trade-items";
 import { refreshTrades } from "./use-trades";
-import { WantPicker } from "./want-picker";
+import { WantDialog } from "./want-dialog";
 
 const STEAM_LINK_HELP =
 	"https://steamcommunity.com/my/tradeoffers/privacy#trade_offer_access_url";
@@ -243,14 +243,14 @@ export function PostTrade({
 				</div>
 			</form>
 			{/* Outside the form: a picker's own form must not post the trade. */}
-			<BackpackPicker
+			<BackpackItems
 				max={SIDE_MAX.haves}
 				onChange={(haves) => change({ haves })}
 				onOpenChange={(open) => setPicking(open ? "haves" : null)}
 				open={picking === "haves"}
 				picked={draft.haves}
 			/>
-			<WantPicker
+			<WantDialog
 				onOpenChange={(open) => setPicking(open ? "wants" : null)}
 				onPick={(want) => {
 					change({ wants: withWant(draft.wants, want) });

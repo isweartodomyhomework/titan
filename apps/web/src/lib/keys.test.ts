@@ -100,7 +100,6 @@ const RAW_ENTER_ALLOWED = new Set([
 	"components/social/photo-ring.tsx",
 	"components/market/posts/inventory-picker.tsx",
 	"components/market/posts/item-search.tsx",
-	"components/supply/admin/item-picker.tsx",
 	"components/core/mention-picker/use-mention-picker.tsx",
 ]);
 

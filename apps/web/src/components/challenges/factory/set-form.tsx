@@ -12,7 +12,7 @@ import { toast } from "@/lib/toast";
 
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
-import { type PickedReward, RewardPicker } from "./reward-picker";
+import { type PickedReward, RewardItems } from "./reward-items";
 
 import { Field, OPTIONS_KEY, toIso, toRewards } from "./shared";
 
@@ -227,7 +227,7 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 				hint="Awarded when the set reward requirement is fulfilled."
 				label="Set reward items"
 			>
-				<RewardPicker
+				<RewardItems
 					maxQuantity={options.limits?.maxRewardQuantity}
 					onChange={setRewards}
 					value={rewards}

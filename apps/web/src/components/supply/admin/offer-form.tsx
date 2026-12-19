@@ -36,7 +36,6 @@ import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
 import { linesLabel } from "../format";
-import { ItemPicker } from "./item-picker";
 import {
 	draftErrors,
 	draftOf,
@@ -44,6 +43,7 @@ import {
 	offerBody,
 	whole,
 } from "./offer-draft";
+import { OfferItems } from "./offer-items";
 
 const LIMIT_PERIODS: { label: string; value: SupplyLimitPeriod }[] = [
 	{ label: "Whole sale", value: "offer" },
@@ -190,7 +190,7 @@ export function OfferForm({
 					</Row>
 					{editing ? null : (
 						<div className="space-y-1">
-							<ItemPicker
+							<OfferItems
 								errorId={itemsId}
 								lines={draft.lines}
 								maxLines={SUPPLY_MAX_LINES}

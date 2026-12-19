@@ -11,11 +11,11 @@ import { CraftHistory } from "./craft-history";
 import { CraftResult } from "./craft-result";
 import { CraftingRules } from "./crafting-rules";
 import { autoFill, craftableTimes } from "./fill";
-import { ItemPicker } from "./item-picker";
 import { craftHint } from "./labels";
 import type { SheetPhase } from "./output-drawing";
 import { PoolChances } from "./pool-chances";
 import { type Picks, type Slot, slotsOf, validatePicks } from "./rules";
+import { SlotItems } from "./slot-items";
 import type {
 	Blueprint,
 	CraftRecord,
@@ -218,7 +218,7 @@ export function Workbench({
 						signedIn={signedIn}
 						whenDone={<CraftHistory history={history} />}
 						whenEditing={
-							<ItemPicker
+							<SlotItems
 								inventory={inventory}
 								onPick={onPick}
 								picks={picks}

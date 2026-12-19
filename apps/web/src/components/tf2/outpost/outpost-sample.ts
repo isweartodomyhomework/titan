@@ -1,11 +1,10 @@
-// What the Outpost's skeletons are measured from while the real trades,
-// backpack and catalog results load. None of it is ever shown: Skullet lays
+// What the Outpost's skeletons are measured from while the real trades
+// and comments load. None of it is ever shown: Skullet lays
 // the screen out unseen from it and draws bars and blocks in its place, and
 // the tiles inside a sample load no picture. A trade has as many items as a
 // usual one, so the skeleton is as tall.
 
 import type {
-	CatalogItem,
 	Listing,
 	OwnedItem,
 	TradeComment,
@@ -63,12 +62,6 @@ export const SAMPLE_TRADES: readonly Listing[] = [0, 1, 2, 3].map(
 /** One trade, the page of a shared link. */
 export const SAMPLE_TRADE: Listing = sampleListing(0);
 
-/** A backpack's first rows of tiles. */
-export const SAMPLE_BACKPACK: readonly OwnedItem[] = Array.from(
-	{ length: 21 },
-	(_, index) => sampleOwned(index)
-);
-
 /** The first comments under a trade. */
 export const SAMPLE_COMMENTS: readonly TradeComment[] = [0, 1].map((index) => ({
 	author: SAMPLE_TRADE.owner,
@@ -82,16 +75,3 @@ export const SAMPLE_COMMENTS: readonly TradeComment[] = [0, 1].map((index) => ({
 	postId: SAMPLE_TRADE.id,
 	when: SOME_TIME,
 }));
-
-/** A screen of catalog results. */
-export const SAMPLE_CATALOG_ITEMS: readonly CatalogItem[] = Array.from(
-	{ length: 8 },
-	(_, index) => ({
-		classes: [],
-		defindex: index + 1,
-		iconUrl: "",
-		kind: "cosmetic",
-		name: "Item name here",
-		slot: "cosmetic",
-	})
-);

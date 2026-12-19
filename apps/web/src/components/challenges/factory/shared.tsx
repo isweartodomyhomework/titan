@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { fromUtcInputValue } from "@/lib/utc";
 
-import type { PickedReward } from "./reward-picker";
+import type { PickedReward } from "./reward-items";
 
 export const OPTIONS_KEY = ["challenges", "factory"] as const;
 

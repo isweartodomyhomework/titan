@@ -10,7 +10,7 @@ import { toast } from "@/lib/toast";
 
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
-import { type PickedReward, RewardPicker } from "./reward-picker";
+import { type PickedReward, RewardItems } from "./reward-items";
 
 import { Field, toIso, toRewards } from "./shared";
 
@@ -151,7 +151,7 @@ export function CreateChallengeForm({ options }: { options: FactoryOptions }) {
 				/>
 			</Field>
 			<Field label="Reward items">
-				<RewardPicker
+				<RewardItems
 					maxQuantity={options.limits?.maxRewardQuantity}
 					onChange={setRewards}
 					value={rewards}
