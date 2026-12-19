@@ -1,6 +1,12 @@
 "use client";
 
-import type { ServerLogRow, ServerLogStatus } from "@hype/contracts/admin";
+import {
+	SERVER_LOG_SORTS,
+	SERVER_LOG_STATUS_VALUES,
+	type ServerLogRow,
+	type ServerLogSort,
+	type ServerLogStatus,
+} from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -8,7 +14,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { Input } from "@hype/ui/components/input";
 import {
 	Table,
 	TableBody,
@@ -18,9 +23,14 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { SearchIcon } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import {
+	FilterBar,
+	SearchField,
+	SortSelect,
+} from "@/components/admin/kit/controls";
+import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { api } from "@/lib/api-client";
 import type { CursorPage } from "@/lib/types";
 import { errorMessage, LogStatusBadge, TableSkeleton, When } from "./shared";
@@ -37,12 +47,33 @@ const STATUS_OPTIONS: { label: string; value: ServerLogStatus | "all" }[] = [
 	{ label: "None", value: "none" },
 ];
 
-/** Full staff audit log (legacy serverlogs) with filters and infinite scroll. */
+const SORT_OPTIONS: { label: string; value: ServerLogSort }[] = [
+	{ label: "Newest", value: "newest" },
+	{ label: "Oldest", value: "oldest" },
+];
+
+/** Address-bar filters (`?q&server&status&sort`); defaults stay out of it. */
+const DEFAULTS = { q: "", server: "all", sort: "newest", status: "all" };
+
+const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
+	values.find((v) => v === value) ?? or;
+
+/**
+ * Full staff audit log (legacy serverlogs) with filters and infinite scroll.
+ * Search, server, status and order live in the address bar, so a filtered
+ * log can be reloaded and shared.
+ */
 export function LogBrowser({ actor }: { actor?: string }) {
-	const [q, setQ] = useState("");
-	const [status, setStatus] = useState<ServerLogStatus | "all">("all");
-	const [hostname, setHostname] = useState("all");
-	const deferredQ = useDeferredValue(q.trim());
+	const [filters, setFilters] = useUrlFilters(DEFAULTS);
+	const [text, setText] = useSearchText(filters.q, (q) => setFilters({ q }));
+	const deferredQ = filters.q.trim();
+	const hostname = filters.server;
+	const status = pick<ServerLogStatus | "all">(
+		filters.status,
+		SERVER_LOG_STATUS_VALUES,
+		"all"
+	);
+	const sort = pick<ServerLogSort>(filters.sort, SERVER_LOG_SORTS, "newest");
 
 	const hosts = useQuery({
 		queryFn: () =>
@@ -62,28 +93,25 @@ export function LogBrowser({ actor }: { actor?: string }) {
 				hostname: hostname === "all" ? undefined : hostname,
 				limit: 50,
 				q: deferredQ || undefined,
+				sort: sort === "newest" ? undefined : sort,
 				status: status === "all" ? undefined : status,
 			}),
-		queryKey: ["admin", "logs", actor, deferredQ, status, hostname],
+		queryKey: ["admin", "logs", actor, deferredQ, status, hostname, sort],
 	});
 	const rows = logs.data?.pages.flatMap((p) => p.items) ?? [];
 
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-wrap items-center gap-2">
-				<div className="relative min-w-60 flex-1">
-					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						aria-label="Search logs"
-						className="pl-8"
-						onChange={(e) => setQ(e.target.value)}
-						placeholder="Search descriptions"
-						value={q}
-					/>
-				</div>
+			<FilterBar>
+				<SearchField
+					label="Search logs"
+					onChange={setText}
+					placeholder="Search descriptions"
+					value={text}
+				/>
 				<SimpleSelect
 					aria-label="Server"
-					onChange={setHostname}
+					onChange={(server) => setFilters({ server })}
 					options={[
 						{ label: "All servers", value: "all" },
 						...(hosts.data?.hostnames ?? []).map((h) => ({
@@ -95,11 +123,16 @@ export function LogBrowser({ actor }: { actor?: string }) {
 				/>
 				<SimpleSelect
 					aria-label="Status"
-					onChange={setStatus}
+					onChange={(next) => setFilters({ status: next })}
 					options={STATUS_OPTIONS}
 					value={status}
 				/>
-			</div>
+				<SortSelect
+					onChange={(next) => setFilters({ sort: next })}
+					options={SORT_OPTIONS}
+					value={sort}
+				/>
+			</FilterBar>
 			{logs.isPending ? <TableSkeleton rows={12} /> : null}
 			{logs.isError ? (
 				<p className="text-destructive text-sm">{errorMessage(logs.error)}</p>

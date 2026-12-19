@@ -295,11 +295,13 @@ export interface LogSearch {
 	before?: Date;
 	hostname?: string;
 	limit: number;
+	/** Oldest first instead of newest first (keyset on _id either way). */
+	oldestFirst?: boolean;
 	q?: string;
 	status?: ServerLogStatus;
 }
 
-/** Full server log browser (newest first, keyset on createdAt/_id). */
+/** Full server log browser (newest first unless asked, keyset on _id). */
 export async function searchLogs(input: LogSearch, cursorFilter = {}) {
 	const filter: Record<string, unknown> = { ...cursorFilter };
 	if (input.actorId) {
@@ -315,7 +317,7 @@ export async function searchLogs(input: LogSearch, cursorFilter = {}) {
 		filter.message = { $options: "i", $regex: escapeRegex(input.q) };
 	}
 	return await ServerLogModel.find(filter, LIST_FIELDS)
-		.sort({ _id: -1 })
+		.sort({ _id: input.oldestFirst ? 1 : -1 })
 		.limit(input.limit + 1)
 		.lean();
 }

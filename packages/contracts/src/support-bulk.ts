@@ -2,7 +2,11 @@
 // (server: apps/server/src/services/support/ticket-bulk.ts) and the staff a
 // ticket can be assigned to (GET /api/support/admin/tickets/assignees).
 // Zod-free: the admin ticket list imports these into client components.
-import type { TicketQueue, TicketStatusFilter } from "./support-queues";
+import type {
+	TicketGroupId,
+	TicketQueue,
+	TicketStatusFilter,
+} from "./support-queues";
 
 /** What staff can do to many tickets at once. */
 export const TICKET_BULK_ACTIONS = [
@@ -56,6 +60,8 @@ export function normalizeTicketTag(raw: string): string | null {
 
 /** The list filter "select all matching" stands for (the admin list's query). */
 export interface TicketBulkFilter {
+	/** Category group the list is narrowed to (#983). */
+	group?: TicketGroupId;
 	q?: string;
 	/** The queue the list shows; Support when left out (#857). */
 	queue?: TicketQueue;

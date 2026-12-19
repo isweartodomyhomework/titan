@@ -12,6 +12,7 @@ import {
 	type TicketBulkInput,
 } from "@hype/contracts/support-bulk";
 import {
+	TICKET_GROUP_IDS,
 	TICKET_QUEUES,
 	TICKET_STATUS_FILTERS,
 } from "@hype/contracts/support-queues";
@@ -33,6 +34,7 @@ import { actorOf } from "./shared";
 const target = {
 	filter: z
 		.object({
+			group: z.enum(TICKET_GROUP_IDS).optional(),
 			q: z.string().max(100).optional(),
 			queue: z.enum(TICKET_QUEUES).optional(),
 			status: z.enum([...TICKET_STATUS_FILTERS, "open"]).optional(),

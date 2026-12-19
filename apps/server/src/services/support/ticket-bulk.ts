@@ -45,7 +45,13 @@ import { queueTicketRelay } from "./relays";
 import { resolveTicketQuery } from "./ticket-admin-list";
 import { dropStoredFiles, type StoredAttachment } from "./ticket-attachments";
 import { statusLabel } from "./ticket-list";
-import { allOf, queueFilter, searchFilter, statusFilter } from "./ticket-query";
+import {
+	allOf,
+	groupFilter,
+	queueFilter,
+	searchFilter,
+	statusFilter,
+} from "./ticket-query";
 import { ticketClosedNotification } from "./ticket-replies";
 import { BAN_APPEAL_CATEGORY } from "./tickets";
 
@@ -97,12 +103,14 @@ export async function bulkTargets(input: TicketBulkInput): Promise<number[]> {
 	}
 	// "Select all matching": the same filter as the staff list shows.
 	const query = resolveTicketQuery({
+		group: input.filter?.group,
 		q: input.filter?.q,
 		queue: input.filter?.queue,
 		status: input.filter?.status,
 	});
 	const match = allOf(
 		queueFilter(query.queue),
+		query.group ? groupFilter(query.group) : {},
 		searchFilter(query.q),
 		statusFilter(query.status)
 	);

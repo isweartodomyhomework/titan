@@ -48,6 +48,10 @@ export const SERVER_LOG_STATUS_VALUES = [
 ] as const;
 export type ServerLogStatus = (typeof SERVER_LOG_STATUS_VALUES)[number];
 
+/** Order of the server log browser (GET /api/admin/logs?sort=). */
+export const SERVER_LOG_SORTS = ["newest", "oldest"] as const;
+export type ServerLogSort = (typeof SERVER_LOG_SORTS)[number];
+
 export const ADMIN_CURRENCY_VALUES = [
 	"credits",
 	"gems",

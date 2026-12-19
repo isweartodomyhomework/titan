@@ -17,6 +17,10 @@ export const IP_BAN_SOURCE_TEXT: Record<IpBanSource, string> = {
 export const IP_BAN_STATUSES = ["active", "ended"] as const;
 export type IpBanStatus = (typeof IP_BAN_STATUSES)[number];
 
+/** Order of the staff IP ban list (GET /api/admin/ip-bans?sort=). */
+export const IP_BAN_SORTS = ["newest", "oldest"] as const;
+export type IpBanSort = (typeof IP_BAN_SORTS)[number];
+
 export const IP_BAN_LIMITS = {
 	/** An address changes hands, so a ban of only an address always ends. */
 	maxDays: 365,

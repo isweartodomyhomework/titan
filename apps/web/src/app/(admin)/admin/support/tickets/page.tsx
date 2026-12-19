@@ -1,15 +1,27 @@
+import { pickOption } from "@hype/contracts/list-options";
 import type {
 	AdminTicketList as AdminTicketListData,
+	TicketGroupId,
 	TicketQueue,
+	TicketSort,
 } from "@hype/contracts/support-queues";
 import {
+	TICKET_GROUP_IDS,
 	TICKET_QUEUE_LABELS,
 	TICKET_QUEUES,
+	TICKET_SORT_LABELS,
+	TICKET_SORTS,
 } from "@hype/contracts/support-queues";
-import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+	ClearListFilters,
+	ListFilter,
+	ListSort,
+	ListToolbar,
+} from "@/components/site/list-controls";
+import { ListSearch } from "@/components/site/list-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { openIn, queueParam } from "@/components/support/admin-queues";
 import { AdminTicketList } from "@/components/support/admin-ticket-list";
@@ -22,6 +34,12 @@ export const metadata: Metadata = { title: "Support Tickets" };
 const TABS = ["open", "closed", "all"] as const;
 const PAGE_SIZE = 25;
 const PATH = "/admin/support/tickets";
+const SORT_OPTIONS = TICKET_SORTS.map((value) => ({
+	label: TICKET_SORT_LABELS[value],
+	value,
+}));
+/** The server's own default for these tabs (only "needs reply" waits longest). */
+const DEFAULT_SORT: TicketSort = "newest";
 
 const SEGMENTS = "flex gap-1 rounded-lg bg-muted p-[3px]";
 const segment = (active: boolean) =>
@@ -30,13 +48,33 @@ const segment = (active: boolean) =>
 		active ? "bg-background shadow-sm" : "text-muted-foreground"
 	);
 
+/** What the plain search form (no JavaScript) keeps besides the search. */
+function keptParams(params: Record<string, string | undefined>) {
+	const kept: Record<string, string> = {};
+	for (const [key, value] of Object.entries(params)) {
+		if (value) {
+			kept[key] = value;
+		}
+	}
+	return kept;
+}
+
+function emptyText(label: string, status: string, filtered: boolean) {
+	if (filtered) {
+		return `No ${label} ticket matches these filters.`;
+	}
+	return `There are no ${status === "all" ? "" : `${status} `}tickets in the ${label} queue.`;
+}
+
 export default async function AdminTicketsPage({
 	searchParams,
 }: {
 	searchParams: Promise<{
+		group?: string;
 		page?: string;
 		q?: string;
 		queue?: string;
+		sort?: string;
 		status?: string;
 	}>;
 }) {
@@ -44,16 +82,38 @@ export default async function AdminTicketsPage({
 	const queue: TicketQueue = queueParam(sp.queue);
 	const status = TABS.find((t) => t === sp.status) ?? "open";
 	const page = pageParam(sp.page);
+	const q = sp.q?.trim() || undefined;
+	const sort = pickOption(sp.sort, SORT_OPTIONS, DEFAULT_SORT);
+	const group: TicketGroupId | undefined = TICKET_GROUP_IDS.find(
+		(g) => g === sp.group
+	);
+	const sortQuery = sort === DEFAULT_SORT ? undefined : sort;
 	const res = await load<AdminTicketListData>("/api/support/admin/tickets", {
+		group,
 		limit: PAGE_SIZE,
 		page,
-		q: sp.q || undefined,
+		q,
 		queue,
+		sort,
 		status,
 	});
 	const label = TICKET_QUEUE_LABELS[queue];
 	// Support is the default queue, so its links stay as they were.
 	const queueQuery = queue === "support" ? undefined : queue;
+	// Groups belong to one queue, so a queue switch drops the group.
+	const view = { group, q, queue: queueQuery, sort: sortQuery, status };
+	const hidden = keptParams({
+		group,
+		queue: queueQuery,
+		sort: sortQuery,
+		status,
+	});
+	const groupOptions = res.ok
+		? res.data.facets.groups.map((f) => ({
+				label: `${f.label} (${f.count.toLocaleString("en-US")})`,
+				value: f.key as TicketGroupId,
+			}))
+		: [];
 	return (
 		<PageContainer>
 			<PageHeader
@@ -66,72 +126,77 @@ export default async function AdminTicketsPage({
 			/>
 			{res.ok ? (
 				<div className="space-y-3">
-					<div className="flex flex-wrap items-center justify-between gap-2">
-						<div className="flex flex-wrap gap-2">
-							<nav aria-label="Queue" className={SEGMENTS}>
-								{TICKET_QUEUES.map((key) => (
-									<Link
-										aria-current={key === queue ? "page" : undefined}
-										className={segment(key === queue)}
-										href={{
-											pathname: PATH,
-											query: {
-												q: sp.q,
-												queue: key === "support" ? undefined : key,
-												status,
-											},
-										}}
-										key={key}
-									>
-										{TICKET_QUEUE_LABELS[key]}
-										<span className="text-muted-foreground text-xs tabular-nums">
-											{openIn(res.data.queues, key).toLocaleString("en-US")}
-										</span>
-									</Link>
-								))}
-							</nav>
-							<nav aria-label="Status" className={SEGMENTS}>
-								{TABS.map((t) => (
-									<Link
-										aria-current={t === status ? "page" : undefined}
-										className={segment(t === status)}
-										href={{
-											pathname: PATH,
-											query: { q: sp.q, queue: queueQuery, status: t },
-										}}
-										key={t}
-									>
-										{t}
-									</Link>
-								))}
-							</nav>
-						</div>
-						<form action={PATH} className="w-full max-w-xs">
-							<input name="status" type="hidden" value={status} />
-							{queueQuery ? (
-								<input name="queue" type="hidden" value={queueQuery} />
-							) : null}
-							<Input
-								aria-label="Search tickets"
-								defaultValue={sp.q}
-								name="q"
-								placeholder="Search # / subject / category"
-								type="search"
-							/>
-						</form>
+					<div className="flex flex-wrap gap-2">
+						<nav aria-label="Queue" className={SEGMENTS}>
+							{TICKET_QUEUES.map((key) => (
+								<Link
+									aria-current={key === queue ? "page" : undefined}
+									className={segment(key === queue)}
+									href={{
+										pathname: PATH,
+										query: {
+											q,
+											queue: key === "support" ? undefined : key,
+											sort: sortQuery,
+											status,
+										},
+									}}
+									key={key}
+								>
+									{TICKET_QUEUE_LABELS[key]}
+									<span className="text-muted-foreground text-xs tabular-nums">
+										{openIn(res.data.queues, key).toLocaleString("en-US")}
+									</span>
+								</Link>
+							))}
+						</nav>
+						<nav aria-label="Status" className={SEGMENTS}>
+							{TABS.map((t) => (
+								<Link
+									aria-current={t === status ? "page" : undefined}
+									className={segment(t === status)}
+									href={{ pathname: PATH, query: { ...view, status: t } }}
+									key={t}
+								>
+									{t}
+								</Link>
+							))}
+						</nav>
 					</div>
+					<ListToolbar
+						search={
+							<ListSearch
+								hidden={hidden}
+								label="Search tickets"
+								placeholder="Search # / subject / category"
+							/>
+						}
+					>
+						<ListFilter
+							allLabel="All groups"
+							label="Group"
+							options={groupOptions}
+							param="group"
+							value={group ?? ""}
+						/>
+						<ListSort
+							defaultValue={DEFAULT_SORT}
+							options={SORT_OPTIONS}
+							value={sort}
+						/>
+						<ClearListFilters params={["group"]} />
+					</ListToolbar>
 					{res.data.items.length === 0 ? (
 						<p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
-							{sp.q
-								? `No ${label} ticket matches this search.`
-								: `There are no ${status === "all" ? "" : `${status} `}tickets in the ${label} queue.`}
+							{emptyText(label, status, Boolean(q || group))}
 						</p>
 					) : (
 						<AdminTicketList
+							group={group}
 							items={res.data.items}
 							page={res.data.page}
 							pageSize={PAGE_SIZE}
-							q={sp.q}
+							q={q}
 							queue={queue}
 							status={status}
 							total={res.data.total}
@@ -141,7 +206,7 @@ export default async function AdminTicketsPage({
 						page={res.data.page}
 						pages={res.data.pages}
 						pathname={PATH}
-						query={{ q: sp.q, queue: queueQuery, status }}
+						query={view}
 					/>
 				</div>
 			) : (

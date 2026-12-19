@@ -3,12 +3,13 @@
 // staff only. An admin may search by address (`q`), so one can be in a URL:
 // request logs hide IPv4 addresses (lib/logging.ts).
 //
-//   GET  /ip-bans?status=active|ended&q=  mod    newest first, 500 a page (addresses: admin)
+//   GET  /ip-bans?status=active|ended&q=&sort=newest|oldest  mod  500 a page (addresses: admin)
 //   POST /ip-bans                         admin  ban an address alone (1 to 365 days)
 //   POST /ip-bans/player                  mod    ban a player's account and address
 //   POST /ip-bans/:id/lift                mod    lift one: its issuer, or an admin
 import { staffReasonSchema } from "@hype/contracts/admin";
 import {
+	IP_BAN_SORTS,
 	IP_BAN_STATUSES,
 	ipBanInputSchema,
 	ipBanListResponse,
@@ -47,6 +48,7 @@ const listQuery = z.object({
 	cursor: z.string().max(512).optional(),
 	/** Reason, SteamID, player or issuer name; the start of an address (admin). */
 	q: z.string().trim().max(64).optional(),
+	sort: z.enum(IP_BAN_SORTS).default("newest"),
 	status: z.enum(IP_BAN_STATUSES).default("active"),
 });
 
@@ -63,8 +65,8 @@ export const ipBanRoutes = new Hono<AppEnv>()
 		requireRole("mod"),
 		validate("query", listQuery),
 		async (c) => {
-			const { cursor, q, status } = c.req.valid("query");
-			return c.json(await listIpBans(status, actorOf(c), { cursor, q }));
+			const { cursor, q, sort, status } = c.req.valid("query");
+			return c.json(await listIpBans(status, actorOf(c), { cursor, q, sort }));
 		}
 	)
 	.post(

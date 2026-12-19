@@ -10549,6 +10549,19 @@
 					},
 					{
 						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"default": "newest",
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest"
+							]
+						}
+					},
+					{
+						"in": "query",
 						"name": "status",
 						"required": false,
 						"schema": {
@@ -12686,6 +12699,18 @@
 						"schema": {
 							"type": "string",
 							"maxLength": 100
+						}
+					},
+					{
+						"in": "query",
+						"name": "sort",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"newest",
+								"oldest"
+							]
 						}
 					},
 					{
@@ -178722,6 +178747,21 @@
 												"description": "Every ticket the staff list filter matches",
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string",
+														"enum": [
+															"bugs",
+															"reports",
+															"exploits",
+															"payments",
+															"bans",
+															"applications",
+															"general",
+															"map-bugs",
+															"map-exploits",
+															"map-requests"
+														]
+													},
 													"q": {
 														"type": "string",
 														"maxLength": 100
@@ -178784,6 +178824,21 @@
 												"description": "Every ticket the staff list filter matches",
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string",
+														"enum": [
+															"bugs",
+															"reports",
+															"exploits",
+															"payments",
+															"bans",
+															"applications",
+															"general",
+															"map-bugs",
+															"map-exploits",
+															"map-requests"
+														]
+													},
 													"q": {
 														"type": "string",
 														"maxLength": 100
@@ -178844,6 +178899,21 @@
 												"description": "Every ticket the staff list filter matches",
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string",
+														"enum": [
+															"bugs",
+															"reports",
+															"exploits",
+															"payments",
+															"bans",
+															"applications",
+															"general",
+															"map-bugs",
+															"map-exploits",
+															"map-requests"
+														]
+													},
 													"q": {
 														"type": "string",
 														"maxLength": 100
@@ -178902,6 +178972,21 @@
 												"description": "Every ticket the staff list filter matches",
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string",
+														"enum": [
+															"bugs",
+															"reports",
+															"exploits",
+															"payments",
+															"bans",
+															"applications",
+															"general",
+															"map-bugs",
+															"map-exploits",
+															"map-requests"
+														]
+													},
 													"q": {
 														"type": "string",
 														"maxLength": 100
@@ -178958,6 +179043,21 @@
 												"description": "Every ticket the staff list filter matches",
 												"type": "object",
 												"properties": {
+													"group": {
+														"type": "string",
+														"enum": [
+															"bugs",
+															"reports",
+															"exploits",
+															"payments",
+															"bans",
+															"applications",
+															"general",
+															"map-bugs",
+															"map-exploits",
+															"map-requests"
+														]
+													},
 													"q": {
 														"type": "string",
 														"maxLength": 100

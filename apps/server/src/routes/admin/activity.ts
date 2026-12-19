@@ -5,6 +5,7 @@
 import {
 	followupInputSchema,
 	reviewInputSchema,
+	SERVER_LOG_SORTS,
 	SERVER_LOG_STATUS_VALUES,
 } from "@hype/contracts/admin";
 import {
@@ -83,7 +84,7 @@ export const activityRoutes = new Hono<AppEnv>()
 			return c.json({ log });
 		}
 	)
-	/** GET /api/admin/logs?cursor&limit&q&hostname&status&actor — admin+. */
+	/** GET /api/admin/logs?cursor&limit&q&hostname&status&actor&sort — admin+. */
 	.get(
 		"/logs",
 		requireRole("admin"),
@@ -93,15 +94,24 @@ export const activityRoutes = new Hono<AppEnv>()
 				actor: objectId.optional(),
 				hostname: z.string().max(128).optional(),
 				q: z.string().trim().max(100).optional(),
+				sort: z.enum(SERVER_LOG_SORTS).optional(),
 				status: z.enum(SERVER_LOG_STATUS_VALUES).optional(),
 			})
 		),
 		async (c) => {
-			const { cursor, limit, actor, hostname, q, status } =
+			const { cursor, limit, actor, hostname, q, sort, status } =
 				c.req.valid("query");
+			const oldestFirst = sort === "oldest";
 			const docs = await searchLogs(
-				{ actorId: actor, hostname, limit, q: q || undefined, status },
-				cursorFilter(cursor, "_id", -1)
+				{
+					actorId: actor,
+					hostname,
+					limit,
+					oldestFirst,
+					q: q || undefined,
+					status,
+				},
+				cursorFilter(cursor, "_id", oldestFirst ? 1 : -1)
 			);
 			const page = cursorPage(docs, limit, (d) => ({
 				id: d._id,

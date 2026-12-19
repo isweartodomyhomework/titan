@@ -10,7 +10,10 @@ import {
 	type TicketBulkAction,
 	type TicketBulkTarget,
 } from "@hype/contracts/support-bulk";
-import type { TicketQueue } from "@hype/contracts/support-queues";
+import type {
+	TicketGroupId,
+	TicketQueue,
+} from "@hype/contracts/support-queues";
 import {
 	CircleCheckIcon,
 	FlagIcon,
@@ -85,6 +88,7 @@ export function AdminTicketList({
 	total,
 	page,
 	pageSize,
+	group,
 	q,
 	queue,
 	status,
@@ -94,6 +98,8 @@ export function AdminTicketList({
 	total: number;
 	page: number;
 	pageSize: number;
+	/** Category group the list is narrowed to. */
+	group?: TicketGroupId;
 	q?: string;
 	queue: TicketQueue;
 	status: "open" | "closed" | "all";
@@ -104,7 +110,7 @@ export function AdminTicketList({
 	const selection = useBulkSelection(
 		ids,
 		total,
-		`${queue}|${status}|${q ?? ""}|${page}`
+		`${queue}|${status}|${group ?? ""}|${q ?? ""}|${page}`
 	);
 	const [action, setAction] = useState<TicketBulkAction | null>(null);
 	// Deleting is for admins; the server checks each ticket again.
@@ -112,7 +118,7 @@ export function AdminTicketList({
 		? [...ACTIONS, DELETE]
 		: ACTIONS;
 	const target: TicketBulkTarget = selection.allMatching
-		? { filter: { q: q || undefined, queue, status } }
+		? { filter: { group, q: q || undefined, queue, status } }
 		: { numbers: selection.ids.map(Number) };
 
 	return (

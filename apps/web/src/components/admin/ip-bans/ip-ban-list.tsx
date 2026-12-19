@@ -1,10 +1,12 @@
 "use client";
 
 import {
+	IP_BAN_SORTS,
 	IP_BAN_SOURCE_TEXT,
+	IP_BAN_STATUSES,
 	type IpBanListResponse,
 	type IpBanRow,
-	type IpBanStatus,
+	type IpBanSort,
 } from "@hype/contracts/ip-bans";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -13,21 +15,22 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { ShieldBanIcon } from "lucide-react";
-import { useState } from "react";
 
+import { useSearchText } from "@/components/admin/content/use-search-text";
 import {
 	FilterBar,
 	FilterChips,
 	SearchField,
+	SortSelect,
 } from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
+import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDate } from "@/lib/format";
@@ -40,6 +43,17 @@ const FILTERS = [
 	{ label: "Ended", value: "ended" },
 ] as const;
 
+const SORTS: { label: string; value: IpBanSort }[] = [
+	{ label: "Newest", value: "newest" },
+	{ label: "Oldest", value: "oldest" },
+];
+
+/** Address-bar filters (`?q&status&sort`); defaults stay out of it. */
+const DEFAULTS = { q: "", sort: "newest", status: "active" };
+
+const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
+	values.find((v) => v === value) ?? or;
+
 /** IP bans in force, or the ones that ended in the last 30 days. */
 export function IpBanList({
 	isAdmin,
@@ -48,10 +62,14 @@ export function IpBanList({
 	isAdmin: boolean;
 	viewerId: string;
 }) {
-	const [status, setStatus] = useState<IpBanStatus>("active");
-	const [search, setSearch] = useState("");
+	const [filters, setFilters] = useUrlFilters(DEFAULTS);
+	const status = pick(filters.status, IP_BAN_STATUSES, "active");
+	const sort = pick(filters.sort, IP_BAN_SORTS, "newest");
 	// The website searches every IP ban, not only the pages loaded.
-	const q = useDebouncedValue(search.trim(), 300);
+	const q = filters.q.trim();
+	const [search, setSearch] = useSearchText(q, (next) =>
+		setFilters({ q: next })
+	);
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: IpBanListResponse) => last.nextCursor ?? undefined,
 		initialPageParam: undefined as string | undefined,
@@ -59,9 +77,10 @@ export function IpBanList({
 			api.get<IpBanListResponse>("/api/admin/ip-bans", {
 				cursor: pageParam,
 				q: q || undefined,
+				sort: sort === "newest" ? undefined : sort,
 				status,
 			}),
-		queryKey: [...IP_BANS_KEY, status, q],
+		queryKey: [...IP_BANS_KEY, status, q, sort],
 	});
 	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	const emptyTitle =
@@ -81,9 +100,14 @@ export function IpBanList({
 				/>
 				<FilterChips
 					label="IP bans"
-					onChange={setStatus}
+					onChange={(next) => setFilters({ status: next })}
 					options={FILTERS}
 					value={status}
+				/>
+				<SortSelect
+					onChange={(next) => setFilters({ sort: next })}
+					options={SORTS}
+					value={sort}
 				/>
 			</FilterBar>
 			<QueryState

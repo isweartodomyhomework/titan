@@ -11,6 +11,7 @@ import {
 	type IpBanPlayerInput,
 	type IpBanPlayerResponse,
 	type IpBanRow,
+	type IpBanSort,
 	type IpBanSource,
 	type IpBanStatus,
 } from "@hype/contracts/ip-bans";
@@ -110,30 +111,39 @@ async function searchFilter(
 }
 
 /**
- * IP bans in force, or the ones that ended (kept 30 days), newest first, one
+ * IP bans in force, or the ones that ended (kept 30 days), newest first (or
+ * oldest first when asked), one
  * page of `maxRows` at a time, optionally only the ones a search finds. Like
  * the session IPs on a player's page, only admins get the address itself.
  */
 export async function listIpBans(
 	status: IpBanStatus,
 	viewer: { role?: string | null },
-	{ cursor, q }: { cursor?: string; q?: string } = {},
+	{
+		cursor,
+		q,
+		sort = "newest",
+	}: { cursor?: string; q?: string; sort?: IpBanSort } = {},
 	now = new Date()
 ): Promise<IpBanListResponse> {
 	const showIp = hasRole(viewer.role, "admin");
+	const dir: 1 | -1 = sort === "oldest" ? 1 : -1;
 	// Both filters may be an $or: one each in an $and.
 	const after = {
 		$match: {
-			$and: [await searchFilter(q, showIp), cursorFilter(cursor, "createdAt")],
+			$and: [
+				await searchFilter(q, showIp),
+				cursorFilter(cursor, "createdAt", dir),
+			],
 		},
 	};
-	const newest = { $sort: { createdAt: -1 as const, _id: -1 as const } };
+	const order = { $sort: { createdAt: dir, _id: dir } };
 	const page = { $limit: maxRows + 1 };
 	let found: Row[];
 	if (status === "active") {
 		found = await IpBanModel.aggregate<Row>([
 			after,
-			newest,
+			order,
 			...activeIpBanStages(now),
 			page,
 		]);
@@ -145,7 +155,7 @@ export async function listIpBans(
 		found = await IpBanModel.aggregate<Row>([
 			{ $match: { _id: { $nin: active.map((r) => r._id) } } },
 			after,
-			newest,
+			order,
 			page,
 		]);
 	}

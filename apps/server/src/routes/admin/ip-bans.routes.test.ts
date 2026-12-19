@@ -230,6 +230,19 @@ describe("IP bans", () => {
 		);
 	});
 
+	test("the list runs newest first, or oldest first when asked", async () => {
+		const first = (await json<{ id: string }>(await banIp("192.0.2.70"))).id;
+		const second = (await json<{ id: string }>(await banIp("192.0.2.71"))).id;
+		const order = (rows: IpBanRow[]) =>
+			rows.map((r) => r.id).filter((id) => id === first || id === second);
+		expect(order(await list())).toEqual([second, first]);
+		expect(order(await list("active&sort=oldest"))).toEqual([first, second]);
+		const bad = await call("GET", "/api/admin/ip-bans?sort=sideways", {
+			user: staff.admin,
+		});
+		expect(bad.status).toBe(400);
+	});
+
 	test("an account export holds the player's own rows, not those of their bans", () => {
 		const plan = accountPlans().find((p) => p.collection === "ip_bans");
 		expect(plan).toMatchObject({
