@@ -131,7 +131,7 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 		expect(physics).toContain(
 			"SetEntityCollisionGroup(carrier, SUPPLY_COLLISION_DEBRIS);"
 		);
-		expect(physics).toContain("Supply_SetCollisionBox(visible, row);");
+		expect(physics).toContain("Supply_SetCollisionBox(visible, row, ang[1]);");
 		expect(physics).toContain(
 			'SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_BBOX);'
 		);
