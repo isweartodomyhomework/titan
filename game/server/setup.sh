@@ -51,7 +51,9 @@ say() { echo "$(TZ=Asia/Singapore date '+%F %T') SGT setup: $*" | tee -a "$LOG";
 # belong to tf2, so root never writes, chmods or chowns through a link tf2 could have put there.
 tf2_write() { sudo -u tf2 sh -c 'umask 077; t=$(mktemp "$1.XXXXXX") && cat > "$t" && chmod "$2" "$t" && mv -fT "$t" "$1"' sh "$1" "$2"; }
 # Copy files into a tf2 folder, as tf2 (the sources under /srv/titan are world-readable).
-tf2_install() { sudo -u tf2 install -C -m 644 "$@"; }   # -C: same content keeps its file time, so no plugin reload or StAC alarm (#995)
+# -C leaves a file with the same content alone: a new file time makes SourceMod reload the plugin at
+# the next map change, and StAC then logs "unloaded" with its tamper alarm on every setup run (#995).
+tf2_install() { sudo -u tf2 install -C -m 644 "$@"; }
 # Run a command as tf2. Every step that writes under /srv/tf2 goes through tf2_write, tf2_install or
 # this: tf2 owns that tree and the game keeps running during setup, so a hijacked game process could
 # swap a folder for a link at any moment. As tf2, such a link only reaches what tf2 could write anyway.
@@ -266,8 +268,12 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 for p in unrestricted_fov addcond; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
+# Their build number is the commit, as for the titan-* plugins below (titantf/titan#952).
+mkdir -p "$BUILD.new/version/titan"
+printf '#if defined _titan_version_included\n #endinput\n#endif\n#define _titan_version_included\n#define TITAN_VERSION "%s"\n#define TITAN_COMMIT "%s"\n' \
+	"$COMMIT" "$COMMIT_FULL" > "$BUILD.new/version/titan/version.inc"
 for p in "${own[@]}"; do
-	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
+	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$BUILD.new/version" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
 done
 list=()

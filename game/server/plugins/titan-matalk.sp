@@ -9,6 +9,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 #include <entitylump>
 
 // Entity keyvalues are at most 1024 bytes (vbsp's MAX_VALUE).
@@ -42,7 +43,7 @@ public Plugin myinfo =
 	name        = "titan-matalk",
 	author      = "titan",
 	description = "Shorter waits between the story lines of the Machine Attacks maps",
-	version     = "1.0.0",
+	version     = TITAN_VERSION,
 	url         = "https://github.com/titantf/titan"
 };
 

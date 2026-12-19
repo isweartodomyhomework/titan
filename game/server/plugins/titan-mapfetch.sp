@@ -36,6 +36,7 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <titan/version>
 #include <sdktools>
 #include <ripext>
 #include <titan/common/tag>
@@ -47,7 +48,7 @@ public Plugin myinfo =
 	name = "Titan Map Fetch",
 	author = "Titan",
 	description = "Fetches a missing map from FastDL before a map change",
-	version = "1.4.0",
+	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
 

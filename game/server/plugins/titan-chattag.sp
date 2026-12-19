@@ -12,6 +12,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 #include <titan/common/tag>
 
 #define MAX_DATA 255     // bytes of one user message (engine limit)
@@ -49,7 +50,7 @@ public Plugin myinfo =
 	name        = "Titan Chat Tag",
 	author      = "titan.tf",
 	description = "Plugin chat lines with a tag start with titan.tf |",
-	version     = "1.0.0",
+	version     = TITAN_VERSION,
 	url         = "https://titan.tf"
 };
 

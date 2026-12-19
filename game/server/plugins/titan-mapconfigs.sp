@@ -9,6 +9,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 
 #define CONFIG_DIR "cfg/sourcemod/map-cfg"
 
@@ -16,7 +17,7 @@ public Plugin myinfo = {
 	name = "titan-mapconfigs",
 	author = "myst, titan",
 	description = "Per-map gamemode configs (old Hub loader)",
-	version = "1.2",
+	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
 

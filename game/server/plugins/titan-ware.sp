@@ -10,6 +10,7 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <titan/version>
 #include <sdktools>
 
 // Newest version of the author's plugin the script may expect.
@@ -21,7 +22,7 @@ public Plugin myinfo =
 	name = "Titan Ware",
 	author = "Titan",
 	description = "Runs TF2Ware Ultimate without sv_cheats",
-	version = "1.0.2",
+	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
 

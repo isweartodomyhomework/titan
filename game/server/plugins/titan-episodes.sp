@@ -14,6 +14,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 #include <sourcemod>
+#include <titan/version>
 #include <sdktools>
 #include <dhooks>
 #include <titan/common/tag>
@@ -43,7 +44,7 @@ public Plugin myinfo =
 	name = "Titan Episodes",
 	author = "Titan",
 	description = "Starts the next Machine Attacks episode",
-	version = "1.0.0",
+	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
 

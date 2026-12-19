@@ -35,6 +35,11 @@ and .45. A plugin copied onto these servers by hand is put back to the release c
 to main. Stop one server with `updates off` in its sources file. Pinned lines (`<repo> <tag> sha256=<sha256 of its
 manifest.json>`) stay the way to hold a server on one release.
 
+The published build (Admin, Servers, Builds; the build each server compares its own with) follows `titan stable`
+by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5
+minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. Every titan plugin, including
+the server's own ones in `game/server/plugins/` (titan-lock, titan-ware, titan-chattag, ...), carries that number.
+
 - Install: `sudo sh game/server/plugin-pull-install.sh <instance> github <plugins dir>`. Timer and updates
   start off. It also puts the GitHub CLI (pinned by sha256) into `/usr/local/lib/plugin-pull`. List the repos in
   `/etc/plugin-pull/<instance>.sources` (`plugin-sources.example`), set `updates on` there and enable the timer.

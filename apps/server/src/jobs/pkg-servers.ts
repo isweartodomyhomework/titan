@@ -5,6 +5,7 @@ import { syncServerCosts } from "../services/servers/cost-sync";
 import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
 import { pollServers } from "../services/servers/live-state/poller";
+import { syncPublishedBuild } from "../services/servers/stable-build";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -76,10 +77,29 @@ const fxRates = defineJob({
 	timeoutMs: 60_000,
 });
 
+/**
+ * The published build (Admin → Servers → Builds) is the plugins-stable
+ * release the servers install, read from its manifest on GitHub every 5
+ * minutes (titantf/titan#952). Staff no longer type it in by hand.
+ */
+const publishedBuildSync = defineJob({
+	name: "published-build-sync",
+	async run(ctx) {
+		const result = await syncPublishedBuild({ signal: ctx.signal });
+		if (result.changed) {
+			ctx.log("published build follows plugins-stable", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 60_000,
+});
+
 export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
 	serverCountryFill,
 	serverCostSync,
 	fxRates,
+	publishedBuildSync,
 ];

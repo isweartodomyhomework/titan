@@ -17,13 +17,14 @@
 #pragma newdecls required
 
 #include <sourcemod>
+#include <titan/version>
 
 public Plugin myinfo =
 {
 	name = "Titan Lock",
 	author = "Titan",
 	description = "Holds cheats, uploads, server downloads and map server commands off",
-	version = "1.1.0",
+	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
 
