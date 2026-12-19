@@ -17,11 +17,17 @@ type Loose = Record<string, unknown>;
 const asObject = (value: unknown): Loose =>
 	value && typeof value === "object" ? (value as Loose) : {};
 
-/** The keys of `defaults`, each from `saved` when it has one. */
+/**
+ * The keys of `defaults`, each from `saved` when it has one. A saved null
+ * stays null (a rarity's gem floor: null = sells for credits).
+ */
 function known<T extends object>(defaults: T, saved: unknown): T {
 	const source = asObject(saved);
 	return Object.fromEntries(
-		Object.entries(defaults).map(([key, value]) => [key, source[key] ?? value])
+		Object.entries(defaults).map(([key, value]) => [
+			key,
+			source[key] === undefined ? value : source[key],
+		])
 	) as T;
 }
 

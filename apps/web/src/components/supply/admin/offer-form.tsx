@@ -10,6 +10,7 @@ import {
 	SUPPLY_MAX_LINES,
 	SUPPLY_MAX_PER_PLAYER,
 	SUPPLY_MAX_STOCK,
+	SUPPLY_MIN_DELIVERY_HOURS,
 	SUPPLY_NON_ROOT_LINE_QUANTITY,
 	SUPPLY_PITCH_MAX,
 	SUPPLY_TITLE_MAX,
@@ -336,7 +337,7 @@ export function OfferForm({
 							)}
 						</div>
 						<Row
-							hint="0 delivers at once. An instant order cannot be cancelled."
+							hint="At least 24 (1 day). An item the shop does not sell takes as long as its rarity does in the daily drop (rotation settings)."
 							label="Delivery time in hours"
 						>
 							{(id) => (
@@ -344,7 +345,7 @@ export function OfferForm({
 									className="tabular-nums"
 									id={id}
 									max={SUPPLY_MAX_DELIVERY_HOURS}
-									min={0}
+									min={SUPPLY_MIN_DELIVERY_HOURS}
 									onChange={(e) => set("hours", e.target.value)}
 									required
 									type="number"

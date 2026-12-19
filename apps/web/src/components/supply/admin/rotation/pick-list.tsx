@@ -4,7 +4,7 @@ import type { SupplyDropPick } from "@hype/contracts/supply-drop";
 import { Button } from "@hype/ui/components/button";
 import { formatNumber } from "@/lib/format";
 
-import { priceLabel } from "../../format";
+import { hoursLabel, priceLabel } from "../../format";
 import type { OrdersOfferFilter } from "../orders-queue";
 import { ItemThumb, itemName } from "./item-thumb";
 
@@ -15,10 +15,12 @@ export function PickPrice({ pick }: { pick: SupplyDropPick }) {
 			{pick.compareAtPrice === null ? null : (
 				<s className="text-muted-foreground text-xs">
 					<span className="sr-only">Shop price </span>
-					{priceLabel("credits", pick.compareAtPrice)}
+					{priceLabel(pick.currency, pick.compareAtPrice)}
 				</s>
 			)}
-			<span className="font-medium">{priceLabel("credits", pick.price)}</span>
+			<span className="font-medium">
+				{priceLabel(pick.currency, pick.price)}
+			</span>
 			{pick.discount ? (
 				<span className="rounded-full bg-success/15 px-1.5 font-medium text-success text-xs">
 					-{pick.discount}%
@@ -29,7 +31,7 @@ export function PickPrice({ pick }: { pick: SupplyDropPick }) {
 }
 
 const stockText = (pick: SupplyDropPick): string =>
-	`${formatNumber(pick.sold)} sold, ${formatNumber(pick.stockRemaining)} of ${formatNumber(pick.stockTotal)} left`;
+	`${formatNumber(pick.sold)} sold, ${formatNumber(pick.stockRemaining)} of ${formatNumber(pick.stockTotal)} left, arrives in ${hoursLabel(pick.deliveryDays * 24)}`;
 
 /** Today's picks of one shelf: picture, rarity, price, sales and buyers. */
 export function PickList({

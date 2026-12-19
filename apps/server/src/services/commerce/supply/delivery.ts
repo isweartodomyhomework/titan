@@ -2,9 +2,9 @@
 // money goes back.
 //
 // Both start with a conditional update on the order's status inside the
-// caller's transaction, so each happens at most once per order: an instant
-// delivery, the delivery job, a staff "deliver now", a player's cancel and a
-// staff refund all race on the same document, and the loser's update matches
+// caller's transaction, so each happens at most once per order: the delivery
+// job, a staff "deliver now", a player's cancel and a staff refund all race on
+// the same document, and the loser's update matches
 // nothing (or its transaction is retried and then matches nothing).
 import type { SupplyOrderStatus } from "@hype/contracts/supply";
 import {

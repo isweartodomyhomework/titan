@@ -301,7 +301,18 @@ Each offer card shows its price in credits or gems, the stock left, when it ends
 2. Check the confirmation. It shows exactly what you pay and when the goods arrive.
 3. Pay. The full price leaves your balance at once.
 
-The longest delivery time is 7 days. When the order arrives you get a notification. If the price changed or the last unit sold before you paid, the order is refused and nothing is charged.
+Nothing arrives at once. Delivery takes 1 to 7 days, longer for rarer items:
+
+| Offer | Delivery |
+| --- | --- |
+| Always in stock, and daily deals below Legendary | 1 day |
+| Daily deals of Legendary or rarer items | 2 days |
+| Daily drop of an Uncommon, Rare or Epic item | 3 days |
+| Daily drop of a Legendary item | 4 days |
+| Daily drop of a Mythic item | 5 days |
+| Daily drop of a Holy or rarer item | 7 days |
+
+A bundle takes as long as its slowest item. Daily drops of Legendary or rarer items cost gems, not credits. When the order arrives you get a notification. If the price changed or the last unit sold before you paid, the order is refused and nothing is charged.
 
 ### Ordering for someone else
 
@@ -315,7 +326,6 @@ Your orders are under [My orders](/supply/orders).
 | --- | --- |
 | The order is still on the way | You can cancel it for a full refund, in the currency you paid |
 | The order has arrived | It cannot be cancelled |
-| The offer arrives at once | It cannot be cancelled |
 
 You can place at most 30 orders per minute, counted together with your other shop purchases.
 
@@ -324,7 +334,7 @@ Related: [Supply Store docs](https://titan.tf/docs/economy/supply-store), [Inven
 		featured: false,
 		legacy: false,
 		number: 144,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "store-supply-store",
 		title: "How does the Supply Store work?",
 	},

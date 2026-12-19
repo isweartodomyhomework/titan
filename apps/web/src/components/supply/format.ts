@@ -46,19 +46,28 @@ export function durationLabel(ms: number): string {
 	return `${minutes} min`;
 }
 
-/** "6 hours", "1 hour", "2 days" for a delivery time in hours. */
+/** The shortest delivery time: nothing arrives sooner than a day. */
+const MIN_DELIVERY_HOURS = 24;
+
+/** "1 day", "3 days", "30 hours" for a delivery time in hours. */
 export function hoursLabel(hours: number): string {
-	if (hours >= 48 && hours % 24 === 0) {
-		return `${hours / 24} days`;
+	if (hours >= 24 && hours % 24 === 0) {
+		return hours === 24 ? "1 day" : `${hours / 24} days`;
 	}
 	return hours === 1 ? "1 hour" : `${formatNumber(hours)} hours`;
 }
 
-/** What the card says about delivery. */
+/** Hours an order takes: at least a day, whatever the offer says. */
+export const orderHours = (hours: number): number =>
+	Math.max(MIN_DELIVERY_HOURS, hours);
+
+/** What the card says about delivery: "Arrives in 3 days". */
 export const deliveryLabel = (hours: number): string =>
-	hours === 0
-		? "Arrives at once"
-		: `Arrives ${hoursLabel(hours)} after you order`;
+	`Arrives in ${hoursLabel(orderHours(hours))}`;
+
+/** When an order placed at `now` arrives (ISO). */
+export const arrivalAt = (now: string, hours: number): string =>
+	new Date(Date.parse(now) + orderHours(hours) * HOUR).toISOString();
 
 const UTC = new Intl.DateTimeFormat("en-US", {
 	day: "numeric",
@@ -73,6 +82,16 @@ const UTC = new Intl.DateTimeFormat("en-US", {
 /** "Mar 4, 2027, 12:00 UTC": the moment as staff scheduled it. */
 export const utcLabel = (iso: string): string =>
 	`${UTC.format(new Date(iso))} UTC`;
+
+const UTC_DAY = new Intl.DateTimeFormat("en-US", {
+	day: "numeric",
+	month: "short",
+	timeZone: "UTC",
+	weekday: "short",
+});
+
+/** "Thu, Mar 4": the day of an arrival (UTC, like the store's days). */
+export const dayLabel = (iso: string): string => UTC_DAY.format(new Date(iso));
 
 /** Share of the stock that is left, 0..100, for the filled bar. */
 export const stockPercent = (stock: { remaining: number; total: number }) =>

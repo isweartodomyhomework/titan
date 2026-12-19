@@ -1,12 +1,12 @@
 // Supply Store, buying: charged once (replay, double click), limited stock is
 // never oversold, the per-player limit holds under concurrency, the sale
-// window edges, the confirmed price, and what a failed buy leaves behind.
+// window edges, the confirmed price, the wallet a buy charges, the 1 day
+// delivery floor, and what a failed buy leaves behind.
 import { describe, expect, test } from "bun:test";
 
 import { SUPPLY_ORDER_STATUSES } from "@hype/contracts/supply";
 import {
 	InventoryItemModel,
-	NotificationModel,
 	ShopPurchaseModel,
 	SUPPLY_ORDER_STATUS_VALUES,
 	SupplyBuyerCountModel,
@@ -47,7 +47,7 @@ describe("contract", () => {
 describe("buying an offer", () => {
 	test("charges the price once, queues the order and grants nothing yet", async () => {
 		const u = await makeUser({ credits: 2000 });
-		const offerId = await makeOffer({ deliveryHours: 2, stock: 10 });
+		const offerId = await makeOffer({ deliveryHours: 48, stock: 10 });
 		const now = new Date();
 		const res = await buySupplyOffer(u, offerId, credits, key(), now);
 		expect(res.replayed).toBe(false);
@@ -55,7 +55,7 @@ describe("buying an offer", () => {
 		expect(res.order.price).toBe(500);
 		expect(res.order.recipient).toBeNull();
 		expect(new Date(res.order.deliverAt).getTime()).toBe(
-			now.getTime() + 2 * HOUR
+			now.getTime() + 48 * HOUR
 		);
 		expect((await profileOf(u))?.credits).toBe(1500);
 		expect(await InventoryItemModel.countDocuments({ userId: u })).toBe(0);
@@ -206,10 +206,29 @@ describe("buying an offer", () => {
 	test("a gems offer debits gems, not credits", async () => {
 		const u = await makeUser({ credits: 100, gems: 300 });
 		const offerId = await makeOffer({ currency: "gems", price: 250 });
-		await buySupplyOffer(u, offerId, { currency: "gems", price: 250 }, key());
+		const res = await buySupplyOffer(
+			u,
+			offerId,
+			{ currency: "gems", price: 250 },
+			key()
+		);
 		const p = await profileOf(u);
 		expect(p?.gems).toBe(50);
 		expect(p?.credits).toBe(100);
+		expect(res.order.currency).toBe("gems");
+		expect(res.order.price).toBe(250);
+	});
+
+	test("a gems offer refuses a buyer short of gems, whatever their credits", async () => {
+		const u = await makeUser({ credits: 1_000_000, gems: 100 });
+		const offerId = await makeOffer({ currency: "gems", price: 250, stock: 5 });
+		await expect(
+			buySupplyOffer(u, offerId, { currency: "gems", price: 250 }, key())
+		).rejects.toMatchObject({ code: "INSUFFICIENT_FUNDS" });
+		const p = await profileOf(u);
+		expect(p?.gems).toBe(100);
+		expect(p?.credits).toBe(1_000_000);
+		expect((await offerOf(offerId))?.stockRemaining).toBe(5);
 	});
 });
 
@@ -304,24 +323,20 @@ describe("sale window (UTC instants, start inclusive, end exclusive)", () => {
 	});
 });
 
-describe("instant offers", () => {
-	test("deliver in the buying transaction and notify the buyer", async () => {
+describe("no instant delivery", () => {
+	test("an offer saved at 0 hours before the floor still takes a day", async () => {
 		const u = await makeUser({ credits: 1000 });
 		const itemId = await makeItem({ price: 2000 });
 		const offerId = await makeOffer({
 			deliveryHours: 0,
 			items: [{ itemId, quantity: 2 }],
 		});
-		const res = await buySupplyOffer(u, offerId, credits, key());
-		expect(res.order.status).toBe("delivered");
-		const rows = await InventoryItemModel.find({ userId: u }).lean();
-		expect(rows).toHaveLength(2);
-		// 500 credits for two units: each copy sells back for at most 60% of 250.
-		expect(rows.every((r) => r.paidPrice === 250)).toBe(true);
-		const note = await NotificationModel.findOne({
-			recipientId: u,
-			type: "supply.delivered",
-		}).lean();
-		expect(note?.message).toContain("Your supply order arrived");
+		const now = new Date();
+		const res = await buySupplyOffer(u, offerId, credits, key(), now);
+		expect(res.order.status).toBe("queued");
+		expect(new Date(res.order.deliverAt).getTime()).toBe(
+			now.getTime() + 24 * HOUR
+		);
+		expect(await InventoryItemModel.countDocuments({ userId: u })).toBe(0);
 	});
 });

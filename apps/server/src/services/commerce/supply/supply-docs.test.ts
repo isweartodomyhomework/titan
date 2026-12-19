@@ -5,12 +5,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+	SUPPLY_DEAL_HIGH_TIER,
 	SUPPLY_DROP_DEFAULTS,
 	SUPPLY_DROP_NO_REPEAT_DAYS,
 } from "@hype/contracts/supply-drop";
 import {
 	SUPPLY_LINGER_MS,
 	SUPPLY_MAX_DELIVERY_HOURS,
+	SUPPLY_MIN_DELIVERY_HOURS,
 	SUPPLY_PREVIEW_MS,
 } from "@hype/contracts/supply-limits";
 
@@ -18,6 +20,7 @@ import { supplyDailyDrop } from "../../../jobs/supply-daily-drop";
 import { supplyDelivery } from "../../../jobs/supply-delivery";
 import { SELL_RATE } from "../../inventory/catalog";
 import { SELL_GEM_CREDIT_CENTS } from "../constants";
+import { cleanGems, STOCK_DELIVERY_DAYS } from "./delivery-times";
 
 const page = readFileSync(
 	join(
@@ -40,6 +43,55 @@ describe("docs: economy/supply-store.mdx", () => {
 		);
 		expect(supplyDelivery.schedule).toBe("* * * * *");
 		expect(page).toContain("within about a minute of its delivery time");
+	});
+
+	test("delivery: the shortest time and the days by rarity", () => {
+		const { deals, rarities } = SUPPLY_DROP_DEFAULTS;
+		const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+		expect(page).toContain(
+			`| Shortest delivery time | ${SUPPLY_MIN_DELIVERY_HOURS} hours (${days(SUPPLY_MIN_DELIVERY_HOURS / 24)}) |`
+		);
+		expect(page).not.toContain("Arrives at once");
+		expect(page).toContain(
+			`| Always in stock | ${days(STOCK_DELIVERY_DAYS)} |`
+		);
+		expect(SUPPLY_DEAL_HIGH_TIER[0]).toBe("Legendary");
+		expect(page).toContain(
+			`| Daily deal | ${days(deals.deliveryDays)}, ${days(deals.highTierDeliveryDays)} for Legendary and rarer items |`
+		);
+		for (const quality of ["Uncommon", "Rare", "Epic"] as const) {
+			expect(rarities[quality].deliveryDays).toBe(rarities.Epic.deliveryDays);
+		}
+		expect(page).toContain(
+			`| Daily drop, Uncommon to Epic | ${days(rarities.Epic.deliveryDays)} |`
+		);
+		expect(page).toContain(
+			`| Daily drop, Legendary | ${days(rarities.Legendary.deliveryDays)} |`
+		);
+		expect(page).toContain(
+			`| Daily drop, Mythic | ${days(rarities.Mythic.deliveryDays)} |`
+		);
+		for (const quality of ["Divine", "Lost"] as const) {
+			expect(rarities[quality].deliveryDays).toBe(rarities.Holy.deliveryDays);
+		}
+		expect(page).toContain(
+			`| Daily drop, Holy and rarer | ${days(rarities.Holy.deliveryDays)} |`
+		);
+		expect(page).toContain("| Bundle | As long as its slowest item |");
+	});
+
+	test("gem prices of the rarest drops", () => {
+		const { rarities } = SUPPLY_DROP_DEFAULTS;
+		const gems = (n: number | null) => (n ?? 0).toLocaleString("en-US");
+		expect(rarities.Epic.gemFloor).toBeNull();
+		expect(page).toContain("A Legendary or rarer drop item costs gems");
+		expect(page).toContain(
+			`${SELL_GEM_CREDIT_CENTS} cents of credits per gem, rounded up to its first two digits (41,153 becomes ${gems(cleanGems(41_153))})`
+		);
+		expect(page).toContain(
+			`${gems(rarities.Legendary.gemFloor)} gems for Legendary, ${gems(rarities.Mythic.gemFloor)} for Mythic, ${gems(rarities.Holy.gemFloor)} for Holy and\n  ${gems(rarities.Divine.gemFloor)} for Divine and rarer`
+		);
+		expect(rarities.Lost.gemFloor).toBe(rarities.Divine.gemFloor);
 	});
 
 	test("buy-back of supply goods", () => {

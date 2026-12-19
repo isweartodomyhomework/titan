@@ -110,7 +110,9 @@ export function PoolRow({
 				<Stat
 					label="Drop price"
 					value={
-						entry.price === null ? "None" : priceLabel("credits", entry.price)
+						entry.price === null
+							? "None"
+							: priceLabel(entry.currency, entry.price)
 					}
 				/>
 			</dl>

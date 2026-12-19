@@ -83,22 +83,52 @@ export function ShelfSwitch({
 	);
 }
 
-const RARITY_FIELDS: {
+/** One column of a rarity grid. */
+interface RarityField {
+	/** Column heading. */
+	head: string;
 	key: keyof RarityDraft;
+	/** Name read out with the rarity ("Rare units"). */
 	label: string;
 	money: boolean;
-}[] = [
-	{ key: "floorPrice", label: "floor price (credits)", money: true },
-	{ key: "stock", label: "units", money: false },
-	{ key: "weight", label: "weight", money: false },
+}
+
+/** Price and stock of a drop pick. */
+export const RARITY_SALE_FIELDS: RarityField[] = [
+	{
+		head: "Floor ($)",
+		key: "floorPrice",
+		label: "floor price (credits)",
+		money: true,
+	},
+	{ head: "Units", key: "stock", label: "units", money: false },
+	{ head: "Weight", key: "weight", label: "weight", money: false },
 ];
 
-/** Floor price, units and weight of every rarity, one row each. */
+/** Delivery time and currency of a drop pick. */
+export const RARITY_DELIVERY_FIELDS: RarityField[] = [
+	{ head: "Days", key: "deliveryDays", label: "delivery days", money: false },
+	{ head: "Gem floor", key: "gemFloor", label: "gem floor", money: false },
+];
+
+/** Static grid classes (Tailwind reads them whole), by number of fields. */
+const COLUMNS: Record<number, string> = {
+	2: "grid grid-cols-[6.5rem_repeat(2,minmax(0,1fr))] gap-2",
+	3: "grid grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] gap-2",
+};
+
+/** `fields` of every rarity, one row each. */
 export function RarityGrid({
+	title,
+	hint,
+	fields,
 	rarities,
 	onChange,
 	wiring,
 }: {
+	title: string;
+	hint: string;
+	fields: RarityField[];
 	rarities: Record<SupplyDropQuality, RarityDraft>;
 	onChange: (
 		quality: SupplyDropQuality,
@@ -107,22 +137,18 @@ export function RarityGrid({
 	) => void;
 	wiring: FieldWiring;
 }) {
-	const columns = "grid grid-cols-[6.5rem_repeat(3,minmax(0,1fr))] gap-2";
+	const columns = COLUMNS[fields.length] ?? COLUMNS[3];
 	return (
 		<div className="space-y-2">
 			<div>
-				<p className="font-medium text-sm">Per rarity</p>
-				<p className="text-muted-foreground text-xs">
-					Floor: the lowest price, and the price of an item without enough
-					Marketplace sales. Units: stock of one pick. Weight: the chance of
-					being picked against the other rarities (0 = never).
-				</p>
+				<p className="font-medium text-sm">{title}</p>
+				<p className="text-muted-foreground text-xs">{hint}</p>
 			</div>
 			<div aria-hidden className={`${columns} text-muted-foreground text-xs`}>
 				<span>Rarity</span>
-				<span>Floor ($)</span>
-				<span>Units</span>
-				<span>Weight</span>
+				{fields.map((field) => (
+					<span key={field.key}>{field.head}</span>
+				))}
 			</div>
 			{SUPPLY_DROP_QUALITIES.map((quality) => (
 				<div className={`${columns} items-center`} key={quality}>
@@ -130,7 +156,7 @@ export function RarityGrid({
 						<QualityDot quality={quality} />
 						{quality}
 					</span>
-					{RARITY_FIELDS.map((field) => {
+					{fields.map((field) => {
 						const path = `rarities.${quality}.${field.key}`;
 						const id = wiring.id(path);
 						return (
@@ -153,7 +179,7 @@ export function RarityGrid({
 							</div>
 						);
 					})}
-					{RARITY_FIELDS.map((field) => (
+					{fields.map((field) => (
 						<div
 							className="col-span-full empty:hidden"
 							key={`${field.key}-error`}

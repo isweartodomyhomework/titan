@@ -22,6 +22,34 @@ describe("rotation settings draft", () => {
 		});
 	});
 
+	test("delivery days and gem floors: a blank floor sells for credits", () => {
+		const d = draft();
+		expect(d.rarities.Rare.gemFloor).toBe("");
+		expect(d.rarities.Legendary.gemFloor).toBe("3000");
+		expect(d.rarities.Holy.deliveryDays).toBe("7");
+		expect(d.deals.highTierDeliveryDays).toBe("2");
+		d.rarities.Legendary.gemFloor = " ";
+		d.rarities.Epic.gemFloor = "1500";
+		d.rarities.Mythic.deliveryDays = "6";
+		d.deals.deliveryDays = "2";
+		const read = readSettings(d);
+		expect(read.settings?.rarities.Legendary.gemFloor).toBeNull();
+		expect(read.settings?.rarities.Epic.gemFloor).toBe(1500);
+		expect(read.settings?.rarities.Mythic.deliveryDays).toBe(6);
+		expect(read.settings?.deals.deliveryDays).toBe(2);
+	});
+
+	test("delivery takes 1 to 7 days", () => {
+		const d = draft();
+		d.rarities.Rare.deliveryDays = "0";
+		d.deals.highTierDeliveryDays = "8";
+		d.rarities.Holy.gemFloor = "2.5";
+		const errors = readSettings(d).errors ?? {};
+		expect(errors["rarities.Rare.deliveryDays"]).toBe("Enter 1 or more.");
+		expect(errors["deals.highTierDeliveryDays"]).toBe("Enter 7 or less.");
+		expect(errors["rarities.Holy.gemFloor"]).toBe("Enter a whole number.");
+	});
+
 	test("credits typed by staff become cents", () => {
 		const d = draft();
 		d.rarities.Epic.floorPrice = "$1,250.5";

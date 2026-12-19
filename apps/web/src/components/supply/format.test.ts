@@ -2,8 +2,10 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	arrivalAt,
 	atLimit,
 	chargeLabel,
+	dayLabel,
 	deliveryLabel,
 	durationLabel,
 	fromUtcInput,
@@ -13,6 +15,7 @@ import {
 	linesLabel,
 	nextUtcMidnight,
 	orderBlock,
+	orderHours,
 	percentOff,
 	priceLabel,
 	stockPercent,
@@ -45,12 +48,26 @@ describe("supply format", () => {
 		expect(durationLabel(-5)).toBe("0 s");
 	});
 
-	test("delivery time", () => {
-		expect(deliveryLabel(0)).toBe("Arrives at once");
-		expect(deliveryLabel(1)).toBe("Arrives 1 hour after you order");
-		expect(deliveryLabel(6)).toBe("Arrives 6 hours after you order");
+	test("delivery time: at least a day, in days", () => {
+		expect(deliveryLabel(24)).toBe("Arrives in 1 day");
+		expect(deliveryLabel(72)).toBe("Arrives in 3 days");
+		expect(deliveryLabel(168)).toBe("Arrives in 7 days");
+		expect(deliveryLabel(30)).toBe("Arrives in 30 hours");
+		// An offer saved before the floor still takes a day.
+		expect(deliveryLabel(0)).toBe("Arrives in 1 day");
+		expect(orderHours(6)).toBe(24);
+		expect(orderHours(96)).toBe(96);
+		expect(hoursLabel(24)).toBe("1 day");
 		expect(hoursLabel(48)).toBe("2 days");
 		expect(hoursLabel(36)).toBe("36 hours");
+		expect(hoursLabel(1)).toBe("1 hour");
+	});
+
+	test("the arrival day of an order placed now", () => {
+		const now = "2027-03-04T22:30:00.000Z";
+		expect(arrivalAt(now, 72)).toBe("2027-03-07T22:30:00.000Z");
+		expect(arrivalAt(now, 0)).toBe("2027-03-05T22:30:00.000Z");
+		expect(dayLabel(arrivalAt(now, 72))).toBe("Sun, Mar 7");
 	});
 
 	test("a scheduled moment is written in UTC with the label", () => {

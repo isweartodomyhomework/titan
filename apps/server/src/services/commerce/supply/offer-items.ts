@@ -5,6 +5,7 @@
 // offer ordinary items, at most 5 copies of one item per order. Gift cards,
 // Titan+ passes and EXP packs turn into credits, Titan+ time and XP when
 // used, so an offer holding one is root only. Titanium items are never sold.
+// An offer takes as long to arrive as its slowest item (./delivery-times).
 import {
 	SUPPLY_NON_ROOT_LINE_QUANTITY,
 	type SupplyItemSearch,
@@ -14,8 +15,10 @@ import { escapeRegex } from "@hype/db/lib/text";
 
 import { VALUE_ITEM_FUNCTION_RE } from "../../challenges/factory-rewards";
 import { CommerceError } from "../errors";
-import { cleanItemName, type StoreItemLean } from "../items";
+import { cleanItemName, isShopItem, type StoreItemLean } from "../items";
 import { sortBy } from "../sort";
+import type { ClientSession } from "../types";
+import type { BundleItem } from "./delivery-times";
 
 /** The shop's own classes of value items (gift cards, Titan+ passes, EXP packs). */
 const SHOP_VALUE_FUNCTION_RE = /gift|exppack|plus/i;
@@ -29,6 +32,29 @@ export const isValueItem = (item: Pick<StoreItemLean, "function">): boolean => {
 export const rootOnly = (message: string) =>
 	new CommerceError(403, "ROOT_ONLY", message);
 
+/** Fields of an item its delivery time reads (bundleOf). */
+const BUNDLE_FIELDS = "quality function price retiredAt";
+
+/** The items of an offer as its delivery time sees them. */
+export const bundleOf = (items: readonly StoreItemLean[]): BundleItem[] =>
+	items.map((item) => ({
+		buyable: isShopItem(item) || isValueItem(item),
+		quality: item.quality ?? "Common",
+	}));
+
+/** The items of an offer by id (deleted items left out), for its delivery time. */
+export async function loadBundle(
+	itemIds: readonly unknown[],
+	session?: ClientSession | null
+): Promise<BundleItem[]> {
+	const items = await StoreItemModel.find(
+		{ _id: { $in: itemIds } },
+		BUNDLE_FIELDS,
+		{ session }
+	).lean<StoreItemLean[]>();
+	return bundleOf(items);
+}
+
 export interface OfferLineInput {
 	itemId: string;
 	quantity: number;
@@ -36,13 +62,13 @@ export interface OfferLineInput {
 
 /**
  * Check the items a staff member puts in an offer. Returns the lines as text
- * for the staff log and whether the offer holds value items (stored on the
- * offer: such an offer stays root only).
+ * for the staff log, whether the offer holds value items (stored on the
+ * offer: such an offer stays root only) and the items for its delivery time.
  */
 export async function assertOfferItems(
 	lines: OfferLineInput[],
 	isRoot: boolean
-): Promise<{ names: string; valueItems: boolean }> {
+): Promise<{ bundle: BundleItem[]; names: string; valueItems: boolean }> {
 	const ids = lines.map((l) => l.itemId.toLowerCase());
 	if (new Set(ids).size !== ids.length) {
 		throw new CommerceError(
@@ -53,7 +79,7 @@ export async function assertOfferItems(
 	}
 	const items = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		"name quality function"
+		`name ${BUNDLE_FIELDS}`
 	).lean<StoreItemLean[]>();
 	if (items.length !== ids.length) {
 		throw new CommerceError(
@@ -85,6 +111,7 @@ export async function assertOfferItems(
 	}
 	const byId = new Map(items.map((i) => [String(i._id), i]));
 	return {
+		bundle: bundleOf(items),
 		names: lines
 			.map((l) => {
 				const item = byId.get(l.itemId.toLowerCase());

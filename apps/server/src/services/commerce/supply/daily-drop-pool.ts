@@ -9,6 +9,7 @@ import {
 	type SupplyDropItemSearch,
 	type SupplyDropSettings,
 } from "@hype/contracts/supply-drop";
+import type { SupplyCurrency } from "@hype/contracts/supply-limits";
 import {
 	MarketSaleModel,
 	StoreItemModel,
@@ -28,6 +29,7 @@ import { sortBy } from "../sort";
 import type { ClientSession, ObjectId } from "../types";
 import { dropPrice, medianOf } from "./daily-drop-pick";
 import { getDropSettings } from "./daily-drop-settings";
+import { dropSalePrice } from "./delivery-times";
 import { isValueItem } from "./offer-items";
 
 const DAY_MS = 86_400_000;
@@ -208,10 +210,12 @@ export async function marketValues(
 export interface PoolRow {
 	addedAt: Date;
 	blocked: string | null;
+	/** Currency of `price`: gems for rarities with a gem floor. */
+	currency: SupplyCurrency;
 	item: StoreItemLean | undefined;
 	itemId: ObjectId;
 	marketValue: number | null;
-	/** null when blocked. */
+	/** Credit cents or gems (`currency`); null when blocked. */
 	price: number | null;
 	/** The weight the pick uses (own or the rarity's). */
 	usedWeight: number;
@@ -241,9 +245,8 @@ export async function loadPool(
 		marketValues(ids, now, session),
 	]);
 	const byId = new Map(items.map((i) => [String(i._id), i]));
-	const rarities = settings.rarities as Record<
-		string,
-		{ floorPrice: number; weight: number } | undefined
+	const rarities = settings.rarities as Partial<
+		Record<string, SupplyDropSettings["rarities"]["Rare"]>
 	>;
 	return entries.map((entry) => {
 		const item = byId.get(String(entry.itemId));
@@ -251,16 +254,21 @@ export async function loadPool(
 		const rarity = rarities[item?.quality ?? ""];
 		const marketValue = market.get(String(entry.itemId)) ?? null;
 		const weight = entry.weight ?? null;
+		const sale =
+			blocked || !rarity
+				? null
+				: dropSalePrice(
+						dropPrice(rarity.floorPrice, marketValue, settings.markupPercent),
+						rarity
+					);
 		return {
 			addedAt: entry.createdAt ?? now,
 			blocked,
+			currency: sale?.currency ?? (rarity?.gemFloor ? "gems" : "credits"),
 			item,
 			itemId: entry.itemId,
 			marketValue,
-			price:
-				blocked || !rarity
-					? null
-					: dropPrice(rarity.floorPrice, marketValue, settings.markupPercent),
+			price: sale?.price ?? null,
 			usedWeight: weight ?? rarity?.weight ?? 0,
 			weight,
 		};

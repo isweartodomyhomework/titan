@@ -23,7 +23,7 @@ export interface OfferFields {
 	valueItems?: boolean;
 }
 
-/** An offer on sale since an hour ago: 500 credits, 2 h delivery, unlimited. */
+/** An offer on sale since an hour ago: 500 credits, 1 day delivery, unlimited. */
 export async function makeOffer(fields: OfferFields = {}): Promise<string> {
 	const { stock, ...rest } = fields;
 	const items = fields.items ?? [
@@ -31,7 +31,7 @@ export async function makeOffer(fields: OfferFields = {}): Promise<string> {
 	];
 	const offer = await SupplyOfferModel.create({
 		currency: "credits",
-		deliveryHours: 2,
+		deliveryHours: 24,
 		price: 500,
 		startsAt: new Date(Date.now() - HOUR),
 		title: "Test crate",

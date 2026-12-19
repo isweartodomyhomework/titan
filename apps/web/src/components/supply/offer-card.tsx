@@ -12,7 +12,9 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { formatNumber } from "@/lib/format";
 
 import {
+	arrivalAt,
 	atLimit,
+	dayLabel,
 	deliveryLabel,
 	limitLine,
 	linesLabel,
@@ -272,6 +274,25 @@ function LimitLine({
 	);
 }
 
+/** "Arrives in 3 days, Sun, Mar 7": for an order placed now. */
+function DeliveryLine({
+	offer,
+	serverNow,
+}: {
+	offer: SupplyOffer;
+	serverNow: string;
+}) {
+	const arrival = arrivalAt(serverNow, offer.deliveryHours);
+	return (
+		<p className="text-muted-foreground text-sm">
+			{deliveryLabel(offer.deliveryHours)},{" "}
+			<time dateTime={arrival} title={utcLabel(arrival)}>
+				{dayLabel(arrival)}
+			</time>
+		</p>
+	);
+}
+
 /** The price; a daily deal also shows the shop price struck through. */
 function PriceTag({
 	offer,
@@ -364,11 +385,7 @@ export function OfferCard({
 			{offer.stock ? <StockBar stock={offer.stock} /> : null}
 			<div className="space-y-1">
 				<WindowLine offer={offer} onExpire={onExpire} serverNow={serverNow} />
-				{quiet ? null : (
-					<p className="text-muted-foreground text-sm">
-						{deliveryLabel(offer.deliveryHours)}
-					</p>
-				)}
+				{quiet ? null : <DeliveryLine offer={offer} serverNow={serverNow} />}
 				<LimitLine
 					offer={offer}
 					onExpire={onExpire}

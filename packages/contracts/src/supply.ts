@@ -21,6 +21,7 @@ import {
 	SUPPLY_MAX_PER_PLAYER,
 	SUPPLY_MAX_PRICE,
 	SUPPLY_MAX_STOCK,
+	SUPPLY_MIN_DELIVERY_HOURS,
 	SUPPLY_OFFER_STATES,
 	SUPPLY_ORDER_STATUSES,
 	SUPPLY_PITCH_MAX,
@@ -54,7 +55,7 @@ export const supplyOfferSchema = z.object({
 	/** Usual price struck through on the card (daily deals); null = none. */
 	compareAtPrice: z.number().int().nullable(),
 	currency: z.enum(SUPPLY_CURRENCIES),
-	/** 0 = arrives at once. */
+	/** Hours from the order to the delivery: 24 (1 day) or more. */
 	deliveryHours: z.number().int(),
 	endsAt: z.string().nullable(),
 	/** Only obtainable here. */
@@ -214,7 +215,11 @@ const offerText = {
 	title: z.string().trim().min(2).max(SUPPLY_TITLE_MAX),
 };
 const offerTerms = {
-	deliveryHours: z.number().int().min(0).max(SUPPLY_MAX_DELIVERY_HOURS),
+	deliveryHours: z
+		.number()
+		.int()
+		.min(SUPPLY_MIN_DELIVERY_HOURS)
+		.max(SUPPLY_MAX_DELIVERY_HOURS),
 	/** null = no end. */
 	endsAt: isoDateTimeSchema.nullable(),
 	exclusive: z.boolean(),

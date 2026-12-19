@@ -54,7 +54,7 @@ async function queuedOrder(
 	fields: Parameters<typeof makeOffer>[0] = {},
 	recipientId?: Oid
 ) {
-	const offerId = await makeOffer({ deliveryHours: 2, ...fields });
+	const offerId = await makeOffer({ deliveryHours: 24, ...fields });
 	const res = await buySupplyOffer(
 		buyer,
 		offerId,
@@ -68,7 +68,7 @@ describe("delivery job", () => {
 	test("leaves an order alone until its delivery time", async () => {
 		const u = await makeUser({ credits: 500 });
 		await queuedOrder(u);
-		await deliverDueOrders(later(1.99));
+		await deliverDueOrders(later(23.99));
 		expect(await inventoryCount(u)).toBe(0);
 		expect((await ordersOf(u))[0]?.status).toBe("queued");
 	});
@@ -79,7 +79,7 @@ describe("delivery job", () => {
 		const { orderId } = await queuedOrder(u, {
 			items: [{ itemId, quantity: 3 }],
 		});
-		const due = later(2.01);
+		const due = later(24.01);
 		const first = await deliverDueOrders(due);
 		expect(first.failed).toEqual([]);
 		expect(first.delivered).toBeGreaterThanOrEqual(1);
@@ -106,11 +106,11 @@ describe("delivery job", () => {
 		const itemId = await makeItem({ price: 2000 });
 		const offerId = await makeOffer({
 			currency: "gems",
-			deliveryHours: 0,
 			items: [{ itemId, quantity: 1 }],
 			price: 10,
 		});
 		await buySupplyOffer(u, offerId, { currency: "gems", price: 10 }, key());
+		await deliverDueOrders(later(25));
 		const row = await InventoryItemModel.findOne({ userId: u }).lean();
 		expect(row?.paidPrice).toBe(300);
 		expect(sellPrice({ price: 2000 }, row?.paidPrice)).toBe(180);
@@ -180,7 +180,7 @@ describe("cancelling", () => {
 		await expect(cancelSupplyOrder(other, orderId)).rejects.toMatchObject({
 			code: "ORDER_NOT_FOUND",
 		});
-		await deliverDueOrders(later(3));
+		await deliverDueOrders(later(25));
 		await expect(cancelSupplyOrder(u, orderId)).rejects.toMatchObject({
 			code: "ORDER_NOT_CANCELLABLE",
 		});
@@ -230,7 +230,7 @@ describe("gifting", () => {
 		const mine = await listMyOrders(buyer, { limit: 20 });
 		expect(mine.items[0]?.recipient?.id).toBe(String(friend));
 		expect((await listMyOrders(friend, { limit: 20 })).items).toHaveLength(0);
-		await deliverDueOrders(later(3));
+		await deliverDueOrders(later(25));
 		expect(await inventoryCount(friend)).toBe(1);
 		expect(await inventoryCount(buyer)).toBe(0);
 		expect((await profileOf(buyer))?.credits).toBe(0);
@@ -298,7 +298,7 @@ describe("staff order actions", () => {
 		expect(log?.message).toContain("refunded supply order");
 		expect(log?.message).toContain("reason: Wrong item listed");
 		// The job has nothing to deliver for it.
-		await deliverDueOrders(later(3));
+		await deliverDueOrders(later(25));
 		expect(await inventoryCount(u)).toBe(0);
 	});
 
@@ -308,7 +308,7 @@ describe("staff order actions", () => {
 		const b = await queuedOrder(u);
 		await actOnOrder("fail", a.orderId, staff, "Checking the buyer");
 		await actOnOrder("fail", b.orderId, staff, "Checking the buyer");
-		await deliverDueOrders(later(3));
+		await deliverDueOrders(later(25));
 		expect(await inventoryCount(u)).toBe(0);
 		expect((await profileOf(u))?.credits).toBe(0);
 		await expect(cancelSupplyOrder(u, a.orderId)).rejects.toMatchObject({
@@ -351,7 +351,7 @@ describe("ledger", () => {
 		const refunded = await queuedOrder(u, { price: 500 });
 		await cancelSupplyOrder(u, cancelled.orderId);
 		await actOnOrder("refund", refunded.orderId, staff, "Staff refund");
-		await deliverDueOrders(later(3));
+		await deliverDueOrders(later(25));
 		const rows = await LedgerEntryModel.find({ userId: u }).lean();
 		const sum = rows.reduce((n, r) => n + (r.delta ?? 0), 0);
 		// Paid 3 × 500, got 2 × 500 back.

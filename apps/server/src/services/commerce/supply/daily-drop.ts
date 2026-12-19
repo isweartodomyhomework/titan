@@ -3,9 +3,11 @@
 //
 // - the daily drop: a few rare items of the staff pool (./daily-drop-pool),
 //   weighted by rarity, priced from the Marketplace, stock per rarity, 1 per
-//   player, exclusive;
+//   player, exclusive; the rarest sell for gems;
 // - the daily deals: a few of the shop's priciest items at 15% to 40% off,
 //   the shop price struck through (`compareAtPrice`), 2 per player.
+//
+// Rarer picks take longer to arrive (./delivery-times).
 //
 // The offers and the day's SupplyDailyDrop row are written in one
 // transaction, and the row's `day` is unique, so a rotation happens once even
@@ -20,7 +22,10 @@ import {
 	type SupplyDropQuality,
 	type SupplyDropSettings,
 } from "@hype/contracts/supply-drop";
-import type { SupplyRotation } from "@hype/contracts/supply-limits";
+import type {
+	SupplyCurrency,
+	SupplyRotation,
+} from "@hype/contracts/supply-limits";
 import {
 	SUPPLY_DROP_SETTINGS_KEY,
 	SupplyDailyDropModel,
@@ -38,6 +43,11 @@ import type { ClientSession, ObjectId } from "../types";
 import { dealTier, pickDeals, pickDrop, rollCount } from "./daily-drop-pick";
 import { dealCandidates, loadPool, seedPool } from "./daily-drop-pool";
 import { getDropSettings } from "./daily-drop-settings";
+import {
+	dealDeliveryDays,
+	deliveryHoursOf,
+	dropDeliveryDays,
+} from "./delivery-times";
 
 const DAY_MS = 86_400_000;
 
@@ -57,9 +67,12 @@ export interface DailyDropResult {
 /** One pick before it becomes an offer. */
 interface PlannedPick {
 	compareAtPrice: number | null;
+	currency: SupplyCurrency;
+	deliveryHours: number;
 	discount: number | null;
 	item: StoreItemLean;
 	kind: SupplyRotation;
+	/** Credit cents or gems (`currency`). */
 	price: number;
 	stock: number;
 }
@@ -160,6 +173,10 @@ async function chooseDrops(
 		return [
 			{
 				compareAtPrice: null,
+				currency: row.currency,
+				deliveryHours: deliveryHoursOf(
+					dropDeliveryDays(row.item.quality ?? "", settings.rarities)
+				),
 				discount: null,
 				item: row.item,
 				kind: "drop" as const,
@@ -203,6 +220,10 @@ async function chooseDeals(
 			? [
 					{
 						compareAtPrice: pick.compareAtPrice,
+						currency: "credits" as const,
+						deliveryHours: deliveryHoursOf(
+							dealDeliveryDays(item.quality ?? "", deals)
+						),
 						discount: pick.discount,
 						item,
 						kind: "deal" as const,
@@ -230,8 +251,8 @@ async function writeRotation(
 	const offers = picks.map((pick, index) => ({
 		_id: new Types.ObjectId(),
 		compareAtPrice: pick.compareAtPrice,
-		currency: "credits" as const,
-		deliveryHours: 0,
+		currency: pick.currency,
+		deliveryHours: pick.deliveryHours,
 		endsAt,
 		exclusive: pick.kind === "drop",
 		items: [{ itemId: pick.item._id, quantity: 1 }],
@@ -257,6 +278,7 @@ async function writeRotation(
 				day,
 				endsAt,
 				picks: picks.map((pick, index) => ({
+					currency: pick.currency,
 					discount: pick.discount,
 					itemId: pick.item._id,
 					kind: pick.kind,

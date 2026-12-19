@@ -1,9 +1,10 @@
 // The offer form's state and its translation to the API body. Pure, so the
 // conversions (dollars to cents, UTC date fields, empty = none) are testable.
 import { dollarsToCents } from "@hype/contracts/money";
-import type {
-	SupplyAdminOffer,
-	SupplyLimitPeriod,
+import {
+	SUPPLY_MIN_DELIVERY_HOURS,
+	type SupplyAdminOffer,
+	type SupplyLimitPeriod,
 } from "@hype/contracts/supply";
 
 import { fromUtcInput, toUtcInput } from "../format";
@@ -53,7 +54,8 @@ export const draftOf = (offer: SupplyAdminOffer | null): OfferDraft => ({
 	currency: offer?.currency ?? "credits",
 	endsAt: toUtcInput(offer?.endsAt),
 	exclusive: offer?.exclusive ?? true,
-	hours: String(offer?.deliveryHours ?? 6),
+	// An offer saved before the 1 day floor opens at the floor.
+	hours: String(Math.max(SUPPLY_MIN_DELIVERY_HOURS, offer?.deliveryHours ?? 0)),
 	limit: offer?.perPlayerLimit ? String(offer.perPlayerLimit) : "",
 	limitPeriod: offer?.limitPeriod ?? "offer",
 	lines: [],
@@ -75,7 +77,7 @@ export const priceOf = (draft: OfferDraft): number | null =>
 export function offerBody(draft: OfferDraft, editing: boolean) {
 	const perPlayerLimit = whole(draft.limit);
 	const terms = {
-		deliveryHours: whole(draft.hours) ?? 0,
+		deliveryHours: whole(draft.hours) ?? SUPPLY_MIN_DELIVERY_HOURS,
 		endsAt: fromUtcInput(draft.endsAt),
 		exclusive: draft.exclusive,
 		// Without a limit there is nothing to count per day.

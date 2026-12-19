@@ -17,7 +17,7 @@ Every offer says what one order delivers, what it costs and on which terms.
 | **37 of 100 left** | The offer has a counted stock. When the last unit is ordered it is sold out. |
 | **Ends in 2 d 4 h** | The offer is on sale until that moment. Hover the time to see it in UTC. |
 | **1 per player** | The most orders of this offer you can hold at one time (waiting or arrived). |
-| **Arrives 6 hours after you order** | The delivery time. "Arrives at once" means the goods are in your inventory as soon as you pay. |
+| **Arrives in 3 days, Thu, Mar 7** | The delivery time, and the day (UTC) the goods reach your inventory if you order now. See [delivery times](#delivery-times). |
 | **Only here** | The goods are not sold anywhere else on the site. |
 
 Offers limited by stock or by time are on the **Exclusives** shelf. A scheduled offer shows there up to
@@ -41,11 +41,32 @@ rotation is.
 - An item picked on one day is not picked again for 7 days.
 - A drop item costs a little more than it sold for on the Marketplace in the last 30 days. When it
   has hardly been sold, it has a set price for its rarity.
+- A Legendary or rarer drop item costs gems, not credits. The gem price is its credit price at
+  30 cents of credits per gem, rounded up to its first two digits (41,153 becomes 42,000), and never
+  below a floor for its rarity: 3,000 gems for Legendary, 8,400 for Mythic, 10,000 for Holy and
+  17,000 for Divine and rarer.
 - Gift cards, Titan+, EXP packs and refund tickets are never a deal.
 - An item that is a daily deal is not discounted anywhere else at the same time, and an item already
   on sale in the shop is not picked as a deal.
 - Staff can change these numbers, and can pick or leave out an item on a given day. The card always
   shows the real stock, price and limit.
+
+## Delivery times
+
+Nothing arrives at once. Every order takes at least 1 day, and rarer goods take longer.
+
+| Offer | Delivery time |
+| --- | --- |
+| Always in stock | 1 day |
+| Daily deal | 1 day, 2 days for Legendary and rarer items |
+| Daily drop, Uncommon to Epic | 3 days |
+| Daily drop, Legendary | 4 days |
+| Daily drop, Mythic | 5 days |
+| Daily drop, Holy and rarer | 7 days |
+| Bundle | As long as its slowest item |
+
+For an offer staff put together, an item the shop sells counts as 1 day and any other item takes as
+long as its rarity does in the daily drop. Staff can change these days and can hurry a single order.
 
 ## Ordering
 
@@ -58,6 +79,7 @@ when the goods arrive.
 | Price shown is the price charged | If the price changed after you opened the confirmation, the order is refused and nothing is charged |
 | Stock | A unit is reserved for you when you pay. If the last unit goes to someone else first, you get "sold out" and nothing is charged |
 | Delivery | A queued order is delivered within about a minute of its delivery time. You get a notification: "Your supply order arrived" |
+| Shortest delivery time | 24 hours (1 day) |
 | Longest delivery time | 168 hours (7 days) |
 
 Your orders are listed under <SiteLink href="/supply/orders">My orders</SiteLink>: on the way, arrived,
@@ -68,9 +90,7 @@ with the time left.
 flowchart TD
     order(["Press Order and pay"]) --> check{{"Same price as shown,<br/>a unit still left?"}}
     check -- No --> refused["Refused,<br/>nothing charged"]
-    check -- Yes --> instant{{"Arrives at once?"}}
-    instant -- Yes --> arrived
-    instant -- No --> way["On the way"]
+    check -- Yes --> way["On the way"]
     way -- "Delivery time reached" --> arrived(["Arrived in the<br/>recipient's inventory"])
     way -- You cancel --> cancelled["Cancelled,<br/>full price back at once"]
     way -- Staff refund --> refunded["Refunded<br/>in full"]
@@ -93,7 +113,6 @@ a notification that names you as the sender. The order stays in your list, and o
 | --- | --- |
 | You cancel an order that is still on the way | The full price goes back to your balance at once, in the currency you paid. The stock unit goes back on sale and the order no longer counts toward your limit |
 | The order has arrived | It cannot be cancelled. The goods are yours |
-| An order that arrives at once | It cannot be cancelled: it is delivered the moment you pay |
 | Staff refund a waiting order | The full price goes back to your balance and you are notified |
 | Staff stop a delivery | The order is held. Staff then either deliver it or refund it in full. You cannot cancel it yourself while it is held |
 

@@ -46,8 +46,8 @@ const supplyOfferSchema = new Schema(
 		compareAtPrice: { default: null, min: 1, type: Number },
 		createdById: { ref: "User", type: ObjectId },
 		currency: { enum: ["credits", "gems"], required: true, type: String },
-		/** 0 = delivered in the buying transaction. */
-		deliveryHours: { default: 0, min: 0, required: true, type: Number },
+		/** Hours from the order to the delivery: 24 or more (contract). */
+		deliveryHours: { default: 24, min: 0, required: true, type: Number },
 		/** End of the sale window (UTC); null = no end. */
 		endsAt: { default: null, type: Date },
 		/** Only obtainable here (shown on the card). */

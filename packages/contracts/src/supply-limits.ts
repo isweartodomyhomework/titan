@@ -44,8 +44,12 @@ export const SUPPLY_MAX_LINES = 8;
 export const SUPPLY_MAX_LINE_QUANTITY = 25;
 /** Copies of one item in one offer for staff below root. */
 export const SUPPLY_NON_ROOT_LINE_QUANTITY = 5;
-/** Longest delivery time: 7 days. 0 = instant. */
+/** Shortest delivery time: 1 day. Nothing arrives at once. */
+export const SUPPLY_MIN_DELIVERY_HOURS = 24;
+/** Longest delivery time: 7 days. */
 export const SUPPLY_MAX_DELIVERY_HOURS = 168;
+/** Delivery times of the daily rotation, whole days. */
+export const SUPPLY_DELIVERY_DAYS = { max: 7, min: 1 } as const;
 export const SUPPLY_MAX_STOCK = 1_000_000;
 export const SUPPLY_MAX_PER_PLAYER = 100;
 /** Largest price in either currency (credits: cents, so $1,000,000). */

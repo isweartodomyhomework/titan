@@ -34221,6 +34221,18 @@
 																			}
 																		]
 																	},
+																	"currency": {
+																		"type": "string",
+																		"enum": [
+																			"credits",
+																			"gems"
+																		]
+																	},
+																	"deliveryDays": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
 																	"discount": {
 																		"anyOf": [
 																			{
@@ -34271,6 +34283,8 @@
 																	"quality",
 																	"type",
 																	"compareAtPrice",
+																	"currency",
+																	"deliveryDays",
 																	"discount",
 																	"kind",
 																	"offerId",
@@ -34342,6 +34356,18 @@
 																		}
 																	]
 																},
+																"currency": {
+																	"type": "string",
+																	"enum": [
+																		"credits",
+																		"gems"
+																	]
+																},
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
 																"discount": {
 																	"anyOf": [
 																		{
@@ -34392,6 +34418,8 @@
 																"quality",
 																"type",
 																"compareAtPrice",
+																"currency",
+																"deliveryDays",
 																"discount",
 																"kind",
 																"offerId",
@@ -34548,6 +34576,13 @@
 															}
 														]
 													},
+													"currency": {
+														"type": "string",
+														"enum": [
+															"credits",
+															"gems"
+														]
+													},
 													"price": {
 														"anyOf": [
 															{
@@ -34583,6 +34618,7 @@
 													"blocked",
 													"lastDropDay",
 													"marketValue",
+													"currency",
 													"price",
 													"weight"
 												],
@@ -34595,8 +34631,18 @@
 												"deals": {
 													"type": "object",
 													"properties": {
+														"deliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
+														},
 														"enabled": {
 															"type": "boolean"
+														},
+														"highTierDeliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
 														},
 														"maxDiscount": {
 															"type": "integer",
@@ -34645,7 +34691,9 @@
 														}
 													},
 													"required": [
+														"deliveryDays",
 														"enabled",
+														"highTierDeliveryDays",
 														"maxDiscount",
 														"maxCount",
 														"maxItemPrice",
@@ -34687,10 +34735,27 @@
 														"Uncommon": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34704,7 +34769,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34713,10 +34780,27 @@
 														"Rare": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34730,7 +34814,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34739,10 +34825,27 @@
 														"Epic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34756,7 +34859,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34765,10 +34870,27 @@
 														"Legendary": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34782,7 +34904,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34791,10 +34915,27 @@
 														"Mythic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34808,7 +34949,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34817,10 +34960,27 @@
 														"Holy": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34834,7 +34994,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34843,10 +35005,27 @@
 														"Divine": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34860,7 +35039,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34869,10 +35050,27 @@
 														"Grand": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34886,7 +35084,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34895,10 +35095,27 @@
 														"Sacred": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34912,7 +35129,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34921,10 +35140,27 @@
 														"Exotic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34938,7 +35174,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34947,10 +35185,27 @@
 														"Corrupted": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34964,7 +35219,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -34973,10 +35230,27 @@
 														"Lost": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -34990,7 +35264,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35280,6 +35556,18 @@
 																			}
 																		]
 																	},
+																	"currency": {
+																		"type": "string",
+																		"enum": [
+																			"credits",
+																			"gems"
+																		]
+																	},
+																	"deliveryDays": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
 																	"discount": {
 																		"anyOf": [
 																			{
@@ -35330,6 +35618,8 @@
 																	"quality",
 																	"type",
 																	"compareAtPrice",
+																	"currency",
+																	"deliveryDays",
 																	"discount",
 																	"kind",
 																	"offerId",
@@ -35401,6 +35691,18 @@
 																		}
 																	]
 																},
+																"currency": {
+																	"type": "string",
+																	"enum": [
+																		"credits",
+																		"gems"
+																	]
+																},
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
 																"discount": {
 																	"anyOf": [
 																		{
@@ -35451,6 +35753,8 @@
 																"quality",
 																"type",
 																"compareAtPrice",
+																"currency",
+																"deliveryDays",
 																"discount",
 																"kind",
 																"offerId",
@@ -35607,6 +35911,13 @@
 															}
 														]
 													},
+													"currency": {
+														"type": "string",
+														"enum": [
+															"credits",
+															"gems"
+														]
+													},
 													"price": {
 														"anyOf": [
 															{
@@ -35642,6 +35953,7 @@
 													"blocked",
 													"lastDropDay",
 													"marketValue",
+													"currency",
 													"price",
 													"weight"
 												],
@@ -35654,8 +35966,18 @@
 												"deals": {
 													"type": "object",
 													"properties": {
+														"deliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
+														},
 														"enabled": {
 															"type": "boolean"
+														},
+														"highTierDeliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
 														},
 														"maxDiscount": {
 															"type": "integer",
@@ -35704,7 +36026,9 @@
 														}
 													},
 													"required": [
+														"deliveryDays",
 														"enabled",
+														"highTierDeliveryDays",
 														"maxDiscount",
 														"maxCount",
 														"maxItemPrice",
@@ -35746,10 +36070,27 @@
 														"Uncommon": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35763,7 +36104,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35772,10 +36115,27 @@
 														"Rare": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35789,7 +36149,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35798,10 +36160,27 @@
 														"Epic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35815,7 +36194,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35824,10 +36205,27 @@
 														"Legendary": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35841,7 +36239,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35850,10 +36250,27 @@
 														"Mythic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35867,7 +36284,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35876,10 +36295,27 @@
 														"Holy": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35893,7 +36329,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35902,10 +36340,27 @@
 														"Divine": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35919,7 +36374,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35928,10 +36385,27 @@
 														"Grand": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35945,7 +36419,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35954,10 +36430,27 @@
 														"Sacred": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35971,7 +36464,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -35980,10 +36475,27 @@
 														"Exotic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -35997,7 +36509,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36006,10 +36520,27 @@
 														"Corrupted": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36023,7 +36554,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36032,10 +36565,27 @@
 														"Lost": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36049,7 +36599,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36323,6 +36875,18 @@
 																			}
 																		]
 																	},
+																	"currency": {
+																		"type": "string",
+																		"enum": [
+																			"credits",
+																			"gems"
+																		]
+																	},
+																	"deliveryDays": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
 																	"discount": {
 																		"anyOf": [
 																			{
@@ -36373,6 +36937,8 @@
 																	"quality",
 																	"type",
 																	"compareAtPrice",
+																	"currency",
+																	"deliveryDays",
 																	"discount",
 																	"kind",
 																	"offerId",
@@ -36444,6 +37010,18 @@
 																		}
 																	]
 																},
+																"currency": {
+																	"type": "string",
+																	"enum": [
+																		"credits",
+																		"gems"
+																	]
+																},
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
 																"discount": {
 																	"anyOf": [
 																		{
@@ -36494,6 +37072,8 @@
 																"quality",
 																"type",
 																"compareAtPrice",
+																"currency",
+																"deliveryDays",
 																"discount",
 																"kind",
 																"offerId",
@@ -36650,6 +37230,13 @@
 															}
 														]
 													},
+													"currency": {
+														"type": "string",
+														"enum": [
+															"credits",
+															"gems"
+														]
+													},
 													"price": {
 														"anyOf": [
 															{
@@ -36685,6 +37272,7 @@
 													"blocked",
 													"lastDropDay",
 													"marketValue",
+													"currency",
 													"price",
 													"weight"
 												],
@@ -36697,8 +37285,18 @@
 												"deals": {
 													"type": "object",
 													"properties": {
+														"deliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
+														},
 														"enabled": {
 															"type": "boolean"
+														},
+														"highTierDeliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
 														},
 														"maxDiscount": {
 															"type": "integer",
@@ -36747,7 +37345,9 @@
 														}
 													},
 													"required": [
+														"deliveryDays",
 														"enabled",
+														"highTierDeliveryDays",
 														"maxDiscount",
 														"maxCount",
 														"maxItemPrice",
@@ -36789,10 +37389,27 @@
 														"Uncommon": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36806,7 +37423,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36815,10 +37434,27 @@
 														"Rare": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36832,7 +37468,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36841,10 +37479,27 @@
 														"Epic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36858,7 +37513,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36867,10 +37524,27 @@
 														"Legendary": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36884,7 +37558,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36893,10 +37569,27 @@
 														"Mythic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36910,7 +37603,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36919,10 +37614,27 @@
 														"Holy": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36936,7 +37648,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36945,10 +37659,27 @@
 														"Divine": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36962,7 +37693,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36971,10 +37704,27 @@
 														"Grand": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -36988,7 +37738,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -36997,10 +37749,27 @@
 														"Sacred": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37014,7 +37783,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37023,10 +37794,27 @@
 														"Exotic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37040,7 +37828,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37049,10 +37839,27 @@
 														"Corrupted": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37066,7 +37873,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37075,10 +37884,27 @@
 														"Lost": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37092,7 +37918,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37348,6 +38176,18 @@
 																			}
 																		]
 																	},
+																	"currency": {
+																		"type": "string",
+																		"enum": [
+																			"credits",
+																			"gems"
+																		]
+																	},
+																	"deliveryDays": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
 																	"discount": {
 																		"anyOf": [
 																			{
@@ -37398,6 +38238,8 @@
 																	"quality",
 																	"type",
 																	"compareAtPrice",
+																	"currency",
+																	"deliveryDays",
 																	"discount",
 																	"kind",
 																	"offerId",
@@ -37469,6 +38311,18 @@
 																		}
 																	]
 																},
+																"currency": {
+																	"type": "string",
+																	"enum": [
+																		"credits",
+																		"gems"
+																	]
+																},
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
 																"discount": {
 																	"anyOf": [
 																		{
@@ -37519,6 +38373,8 @@
 																"quality",
 																"type",
 																"compareAtPrice",
+																"currency",
+																"deliveryDays",
 																"discount",
 																"kind",
 																"offerId",
@@ -37675,6 +38531,13 @@
 															}
 														]
 													},
+													"currency": {
+														"type": "string",
+														"enum": [
+															"credits",
+															"gems"
+														]
+													},
 													"price": {
 														"anyOf": [
 															{
@@ -37710,6 +38573,7 @@
 													"blocked",
 													"lastDropDay",
 													"marketValue",
+													"currency",
 													"price",
 													"weight"
 												],
@@ -37722,8 +38586,18 @@
 												"deals": {
 													"type": "object",
 													"properties": {
+														"deliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
+														},
 														"enabled": {
 															"type": "boolean"
+														},
+														"highTierDeliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
 														},
 														"maxDiscount": {
 															"type": "integer",
@@ -37772,7 +38646,9 @@
 														}
 													},
 													"required": [
+														"deliveryDays",
 														"enabled",
+														"highTierDeliveryDays",
 														"maxDiscount",
 														"maxCount",
 														"maxItemPrice",
@@ -37814,10 +38690,27 @@
 														"Uncommon": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37831,7 +38724,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37840,10 +38735,27 @@
 														"Rare": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37857,7 +38769,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37866,10 +38780,27 @@
 														"Epic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37883,7 +38814,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37892,10 +38825,27 @@
 														"Legendary": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37909,7 +38859,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37918,10 +38870,27 @@
 														"Mythic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37935,7 +38904,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37944,10 +38915,27 @@
 														"Holy": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37961,7 +38949,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37970,10 +38960,27 @@
 														"Divine": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -37987,7 +38994,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -37996,10 +39005,27 @@
 														"Grand": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38013,7 +39039,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38022,10 +39050,27 @@
 														"Sacred": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38039,7 +39084,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38048,10 +39095,27 @@
 														"Exotic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38065,7 +39129,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38074,10 +39140,27 @@
 														"Corrupted": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38091,7 +39174,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38100,10 +39185,27 @@
 														"Lost": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38117,7 +39219,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38322,6 +39426,18 @@
 																			}
 																		]
 																	},
+																	"currency": {
+																		"type": "string",
+																		"enum": [
+																			"credits",
+																			"gems"
+																		]
+																	},
+																	"deliveryDays": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
 																	"discount": {
 																		"anyOf": [
 																			{
@@ -38372,6 +39488,8 @@
 																	"quality",
 																	"type",
 																	"compareAtPrice",
+																	"currency",
+																	"deliveryDays",
 																	"discount",
 																	"kind",
 																	"offerId",
@@ -38443,6 +39561,18 @@
 																		}
 																	]
 																},
+																"currency": {
+																	"type": "string",
+																	"enum": [
+																		"credits",
+																		"gems"
+																	]
+																},
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
 																"discount": {
 																	"anyOf": [
 																		{
@@ -38493,6 +39623,8 @@
 																"quality",
 																"type",
 																"compareAtPrice",
+																"currency",
+																"deliveryDays",
 																"discount",
 																"kind",
 																"offerId",
@@ -38649,6 +39781,13 @@
 															}
 														]
 													},
+													"currency": {
+														"type": "string",
+														"enum": [
+															"credits",
+															"gems"
+														]
+													},
 													"price": {
 														"anyOf": [
 															{
@@ -38684,6 +39823,7 @@
 													"blocked",
 													"lastDropDay",
 													"marketValue",
+													"currency",
 													"price",
 													"weight"
 												],
@@ -38696,8 +39836,18 @@
 												"deals": {
 													"type": "object",
 													"properties": {
+														"deliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
+														},
 														"enabled": {
 															"type": "boolean"
+														},
+														"highTierDeliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
 														},
 														"maxDiscount": {
 															"type": "integer",
@@ -38746,7 +39896,9 @@
 														}
 													},
 													"required": [
+														"deliveryDays",
 														"enabled",
+														"highTierDeliveryDays",
 														"maxDiscount",
 														"maxCount",
 														"maxItemPrice",
@@ -38788,10 +39940,27 @@
 														"Uncommon": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38805,7 +39974,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38814,10 +39985,27 @@
 														"Rare": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38831,7 +40019,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38840,10 +40030,27 @@
 														"Epic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38857,7 +40064,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38866,10 +40075,27 @@
 														"Legendary": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38883,7 +40109,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38892,10 +40120,27 @@
 														"Mythic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38909,7 +40154,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38918,10 +40165,27 @@
 														"Holy": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38935,7 +40199,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38944,10 +40210,27 @@
 														"Divine": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38961,7 +40244,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38970,10 +40255,27 @@
 														"Grand": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -38987,7 +40289,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -38996,10 +40300,27 @@
 														"Sacred": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39013,7 +40334,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39022,10 +40345,27 @@
 														"Exotic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39039,7 +40379,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39048,10 +40390,27 @@
 														"Corrupted": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39065,7 +40424,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39074,10 +40435,27 @@
 														"Lost": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39091,7 +40469,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39325,6 +40705,18 @@
 																			}
 																		]
 																	},
+																	"currency": {
+																		"type": "string",
+																		"enum": [
+																			"credits",
+																			"gems"
+																		]
+																	},
+																	"deliveryDays": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
 																	"discount": {
 																		"anyOf": [
 																			{
@@ -39375,6 +40767,8 @@
 																	"quality",
 																	"type",
 																	"compareAtPrice",
+																	"currency",
+																	"deliveryDays",
 																	"discount",
 																	"kind",
 																	"offerId",
@@ -39446,6 +40840,18 @@
 																		}
 																	]
 																},
+																"currency": {
+																	"type": "string",
+																	"enum": [
+																		"credits",
+																		"gems"
+																	]
+																},
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
 																"discount": {
 																	"anyOf": [
 																		{
@@ -39496,6 +40902,8 @@
 																"quality",
 																"type",
 																"compareAtPrice",
+																"currency",
+																"deliveryDays",
 																"discount",
 																"kind",
 																"offerId",
@@ -39652,6 +41060,13 @@
 															}
 														]
 													},
+													"currency": {
+														"type": "string",
+														"enum": [
+															"credits",
+															"gems"
+														]
+													},
 													"price": {
 														"anyOf": [
 															{
@@ -39687,6 +41102,7 @@
 													"blocked",
 													"lastDropDay",
 													"marketValue",
+													"currency",
 													"price",
 													"weight"
 												],
@@ -39699,8 +41115,18 @@
 												"deals": {
 													"type": "object",
 													"properties": {
+														"deliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
+														},
 														"enabled": {
 															"type": "boolean"
+														},
+														"highTierDeliveryDays": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 7
 														},
 														"maxDiscount": {
 															"type": "integer",
@@ -39749,7 +41175,9 @@
 														}
 													},
 													"required": [
+														"deliveryDays",
 														"enabled",
+														"highTierDeliveryDays",
 														"maxDiscount",
 														"maxCount",
 														"maxItemPrice",
@@ -39791,10 +41219,27 @@
 														"Uncommon": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39808,7 +41253,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39817,10 +41264,27 @@
 														"Rare": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39834,7 +41298,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39843,10 +41309,27 @@
 														"Epic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39860,7 +41343,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39869,10 +41354,27 @@
 														"Legendary": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39886,7 +41388,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39895,10 +41399,27 @@
 														"Mythic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39912,7 +41433,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39921,10 +41444,27 @@
 														"Holy": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39938,7 +41478,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39947,10 +41489,27 @@
 														"Divine": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39964,7 +41523,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39973,10 +41534,27 @@
 														"Grand": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -39990,7 +41568,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -39999,10 +41579,27 @@
 														"Sacred": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -40016,7 +41613,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -40025,10 +41624,27 @@
 														"Exotic": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -40042,7 +41658,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -40051,10 +41669,27 @@
 														"Corrupted": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -40068,7 +41703,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -40077,10 +41714,27 @@
 														"Lost": {
 															"type": "object",
 															"properties": {
+																"deliveryDays": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 7
+																},
 																"floorPrice": {
 																	"type": "integer",
 																	"minimum": 1,
 																	"maximum": 100000000
+																},
+																"gemFloor": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 100000000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
 																},
 																"stock": {
 																	"type": "integer",
@@ -40094,7 +41748,9 @@
 																}
 															},
 															"required": [
+																"deliveryDays",
 																"floorPrice",
+																"gemFloor",
 																"stock",
 																"weight"
 															],
@@ -40206,8 +41862,18 @@
 									"deals": {
 										"type": "object",
 										"properties": {
+											"deliveryDays": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 7
+											},
 											"enabled": {
 												"type": "boolean"
+											},
+											"highTierDeliveryDays": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 7
 											},
 											"maxDiscount": {
 												"type": "integer",
@@ -40256,7 +41922,9 @@
 											}
 										},
 										"required": [
+											"deliveryDays",
 											"enabled",
+											"highTierDeliveryDays",
 											"maxDiscount",
 											"maxCount",
 											"maxItemPrice",
@@ -40298,10 +41966,27 @@
 											"Uncommon": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40315,7 +42000,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40323,10 +42010,27 @@
 											"Rare": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40340,7 +42044,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40348,10 +42054,27 @@
 											"Epic": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40365,7 +42088,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40373,10 +42098,27 @@
 											"Legendary": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40390,7 +42132,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40398,10 +42142,27 @@
 											"Mythic": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40415,7 +42176,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40423,10 +42186,27 @@
 											"Holy": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40440,7 +42220,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40448,10 +42230,27 @@
 											"Divine": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40465,7 +42264,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40473,10 +42274,27 @@
 											"Grand": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40490,7 +42308,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40498,10 +42318,27 @@
 											"Sacred": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40515,7 +42352,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40523,10 +42362,27 @@
 											"Exotic": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40540,7 +42396,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40548,10 +42406,27 @@
 											"Corrupted": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40565,7 +42440,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -40573,10 +42450,27 @@
 											"Lost": {
 												"type": "object",
 												"properties": {
+													"deliveryDays": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 7
+													},
 													"floorPrice": {
 														"type": "integer",
 														"minimum": 1,
 														"maximum": 100000000
+													},
+													"gemFloor": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 100000000
+															},
+															{
+																"type": "null"
+															}
+														]
 													},
 													"stock": {
 														"type": "integer",
@@ -40590,7 +42484,9 @@
 													}
 												},
 												"required": [
+													"deliveryDays",
 													"floorPrice",
+													"gemFloor",
 													"stock",
 													"weight"
 												]
@@ -41306,6 +43202,40 @@
 						},
 						"description": "Success"
 					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`DELIVERY_TOO_SHORT`",
+						"x-error-codes": [
+							"DELIVERY_TOO_SHORT"
+						]
+					},
 					"403": {
 						"content": {
 							"application/json": {
@@ -41405,7 +43335,7 @@
 									},
 									"deliveryHours": {
 										"type": "integer",
-										"minimum": 0,
+										"minimum": 24,
 										"maximum": 168
 									},
 									"endsAt": {
@@ -41776,6 +43706,40 @@
 						},
 						"description": "Success"
 					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`DELIVERY_TOO_SHORT`",
+						"x-error-codes": [
+							"DELIVERY_TOO_SHORT"
+						]
+					},
 					"403": {
 						"content": {
 							"application/json": {
@@ -41884,7 +43848,7 @@
 									},
 									"deliveryHours": {
 										"type": "integer",
-										"minimum": 0,
+										"minimum": 24,
 										"maximum": 168
 									},
 									"endsAt": {

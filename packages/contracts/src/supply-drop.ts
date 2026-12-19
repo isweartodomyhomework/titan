@@ -10,11 +10,14 @@
  * Each pick is an ordinary Supply offer (`rotation: "drop" | "deal"`). These
  * contracts cover the settings, the drop pool and the day plans staff edit.
  *
- * Prices are credits in cents. Days are UTC calendar days, `YYYY-MM-DD`.
+ * Prices are credits in cents, or whole gems where a pick sells for gems
+ * (`currency`). Days are UTC calendar days, `YYYY-MM-DD`.
  */
 import { z } from "zod";
 
 import {
+	SUPPLY_CURRENCIES,
+	SUPPLY_DELIVERY_DAYS,
 	SUPPLY_MAX_PER_PLAYER,
 	SUPPLY_MAX_PRICE,
 	SUPPLY_ROTATIONS,
@@ -63,6 +66,13 @@ export const SUPPLY_DROP_QUALITIES = [
 ] as const;
 export type SupplyDropQuality = (typeof SUPPLY_DROP_QUALITIES)[number];
 
+/**
+ * Deals of these rarities take the deals' higher-tier delivery time: the
+ * same line as the drop's higher tier (Legendary and rarer).
+ */
+export const SUPPLY_DEAL_HIGH_TIER: readonly SupplyDropQuality[] =
+	SUPPLY_DROP_QUALITIES.slice(SUPPLY_DROP_QUALITIES.indexOf("Legendary"));
+
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, "Invalid day");
 const idSchema = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -85,11 +95,19 @@ const discountSchema = int(
 	message: `Discounts go in steps of ${SUPPLY_DROP_LIMITS.discount.step}%`,
 });
 const perPlayerSchema = int(1, SUPPLY_MAX_PER_PLAYER);
+const daysSchema = int(SUPPLY_DELIVERY_DAYS.min, SUPPLY_DELIVERY_DAYS.max);
 
-/** Weight, stock and lowest price of one rarity. */
+/** Weight, stock, lowest price, delivery time and currency of one rarity. */
 export const supplyDropRaritySchema = z.object({
+	/** Days from the order to the delivery. */
+	deliveryDays: daysSchema,
 	/** Lowest price, in credit cents: the price when the item has no market. */
 	floorPrice: int(1, SUPPLY_MAX_PRICE),
+	/**
+	 * Lowest gem price; null = the rarity sells for credits. When set, the
+	 * credit price turns into gems at the site's rate, never below this.
+	 */
+	gemFloor: int(1, SUPPLY_MAX_PRICE).nullable(),
 	stock: stockSchema,
 	weight: weightSchema,
 });
@@ -98,7 +116,11 @@ export type SupplyDropRarity = z.infer<typeof supplyDropRaritySchema>;
 /** The daily deals shelf. */
 export const supplyDealSettingsSchema = z
 	.object({
+		/** Days from the order to the delivery, below the higher tier. */
+		deliveryDays: daysSchema,
 		enabled: z.boolean(),
+		/** Days for deals of SUPPLY_DEAL_HIGH_TIER (Legendary and rarer). */
+		highTierDeliveryDays: daysSchema,
 		/** Highest discount, whole percent (the rarest roll). */
 		maxDiscount: discountSchema,
 		maxCount: countSchema,
@@ -161,21 +183,29 @@ export const supplyDropSettingsSchema = z
 	});
 export type SupplyDropSettings = z.infer<typeof supplyDropSettingsSchema>;
 
-const rarity = (floorPrice: number, stock: number, weight: number) => ({
-	floorPrice,
-	stock,
-	weight,
-});
+const rarity = (
+	floorPrice: number,
+	stock: number,
+	weight: number,
+	deliveryDays: number,
+	gemFloor: number | null = null
+) => ({ deliveryDays, floorPrice, gemFloor, stock, weight });
 
 /**
  * Used until staff save their own. Drop: 4 to 6 items, rarer is less likely
  * and scarcer (25 down to 5 units); floors are about 1.5 times the shop
  * median of the same rarity. Deals: 4 to 6 of the priciest 30% of the shop,
  * 15% to 40% off, 25 (priciest) to 100 units, 2 per player.
+ *
+ * Delivery: deals 1 day, 2 for Legendary and rarer; drops 3 days up to Epic,
+ * 4 for Legendary, 5 for Mythic, 7 for the rarest. Legendary and rarer drops
+ * sell for gems; the gem floors are the credit floors at 30 cents a gem.
  */
 export const SUPPLY_DROP_DEFAULTS: SupplyDropSettings = {
 	deals: {
+		deliveryDays: 1,
 		enabled: true,
+		highTierDeliveryDays: 2,
 		maxCount: 6,
 		maxDiscount: 40,
 		maxItemPrice: 99_999,
@@ -192,18 +222,18 @@ export const SUPPLY_DROP_DEFAULTS: SupplyDropSettings = {
 	minCount: 4,
 	perPlayerLimit: 1,
 	rarities: {
-		Corrupted: rarity(499_999, 5, 2),
-		Divine: rarity(499_999, 5, 2),
-		Epic: rarity(44_999, 15, 30),
-		Exotic: rarity(499_999, 5, 2),
-		Grand: rarity(499_999, 5, 2),
-		Holy: rarity(299_999, 5, 4),
-		Legendary: rarity(89_999, 10, 15),
-		Lost: rarity(499_999, 5, 2),
-		Mythic: rarity(249_999, 5, 6),
-		Rare: rarity(8999, 20, 45),
-		Sacred: rarity(499_999, 5, 2),
-		Uncommon: rarity(4999, 25, 20),
+		Corrupted: rarity(499_999, 5, 2, 7, 17_000),
+		Divine: rarity(499_999, 5, 2, 7, 17_000),
+		Epic: rarity(44_999, 15, 30, 3),
+		Exotic: rarity(499_999, 5, 2, 7, 17_000),
+		Grand: rarity(499_999, 5, 2, 7, 17_000),
+		Holy: rarity(299_999, 5, 4, 7, 10_000),
+		Legendary: rarity(89_999, 10, 15, 4, 3000),
+		Lost: rarity(499_999, 5, 2, 7, 17_000),
+		Mythic: rarity(249_999, 5, 6, 5, 8400),
+		Rare: rarity(8999, 20, 45, 3),
+		Sacred: rarity(499_999, 5, 2, 7, 17_000),
+		Uncommon: rarity(4999, 25, 20, 3),
 	},
 };
 
@@ -226,7 +256,9 @@ export const supplyDropPoolEntrySchema = itemRefSchema.extend({
 	lastDropDay: z.string().nullable(),
 	/** Marketplace median of the last 30 days (cents); null = too few sales. */
 	marketValue: z.number().int().nullable(),
-	/** What it would cost in a drop today (cents); null = no price. */
+	/** Currency of `price`: gems for rarities with a gem floor. */
+	currency: z.enum(SUPPLY_CURRENCIES),
+	/** What it would cost in a drop today (cents or gems); null = no price. */
 	price: z.number().int().nullable(),
 	/** Own weight; null = its rarity's weight. */
 	weight: z.number().int().nullable(),
@@ -236,6 +268,9 @@ export type SupplyDropPoolEntry = z.infer<typeof supplyDropPoolEntrySchema>;
 export const supplyDropPickSchema = itemRefSchema.extend({
 	/** Shop price struck through (deals); null for drops. */
 	compareAtPrice: z.number().int().nullable(),
+	currency: z.enum(SUPPLY_CURRENCIES),
+	/** Days from the order to the delivery. */
+	deliveryDays: z.number().int(),
 	/** Percent off the shop price (deals); null for drops. */
 	discount: z.number().int().nullable(),
 	kind: z.enum(SUPPLY_ROTATIONS),

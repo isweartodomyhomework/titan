@@ -32,7 +32,7 @@ describe("offer draft", () => {
 	test("a new offer: dollars become cents, empty fields mean none", () => {
 		expect(offerBody(draft(), false)).toEqual({
 			currency: "credits",
-			deliveryHours: 6,
+			deliveryHours: 24,
 			endsAt: null,
 			exclusive: true,
 			items: [{ itemId: line.id, quantity: 2 }],
@@ -93,6 +93,16 @@ describe("offer draft", () => {
 		expect(draftOf(null).limitPeriod).toBe("offer");
 	});
 
+	test("delivery takes at least a day", () => {
+		expect(draftOf(null).hours).toBe("24");
+		// An offer saved before the floor opens at it.
+		const old = { deliveryHours: 0 } as SupplyAdminOffer;
+		expect(draftOf(old).hours).toBe("24");
+		expect(offerBody(draft({ hours: "72" }), false)).toMatchObject({
+			deliveryHours: 72,
+		});
+	});
+
 	test("prices that cannot be charged are refused", () => {
 		expect(priceOf(draft({ price: "4.505" }))).toBeNull();
 		expect(priceOf(draft({ price: "0" }))).toBeNull();
@@ -125,7 +135,7 @@ describe("offer draft", () => {
 	test("editing opens with the offer's values", () => {
 		const offer = {
 			currency: "credits",
-			deliveryHours: 0,
+			deliveryHours: 96,
 			endsAt: "2027-03-05T12:00:00.000Z",
 			exclusive: false,
 			limitPeriod: "day",
@@ -139,7 +149,7 @@ describe("offer draft", () => {
 		expect(draftOf(offer)).toMatchObject({
 			endsAt: "2027-03-05T12:00",
 			exclusive: false,
-			hours: "0",
+			hours: "96",
 			limit: "3",
 			limitPeriod: "day",
 			price: "4.50",

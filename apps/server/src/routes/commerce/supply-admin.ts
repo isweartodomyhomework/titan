@@ -91,7 +91,10 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 	.post(
 		"/offers",
 		describe({
-			errors: [{ code: "ROOT_ONLY", status: 403 }],
+			errors: [
+				{ code: "ROOT_ONLY", status: 403 },
+				{ code: "DELIVERY_TOO_SHORT", status: 400 },
+			],
 			response: supplyAdminOfferSchema,
 			status: 201,
 			summary: "Create a supply offer",
@@ -110,7 +113,10 @@ export const supplyAdminRoutes = new Hono<AppEnv>()
 	.patch(
 		"/offers/:id",
 		describe({
-			errors: [{ code: "ROOT_ONLY", status: 403 }],
+			errors: [
+				{ code: "ROOT_ONLY", status: 403 },
+				{ code: "DELIVERY_TOO_SHORT", status: 400 },
+			],
 			response: supplyAdminOfferSchema,
 			summary: "Edit the text and the terms of a supply offer",
 			tags: TAGS,

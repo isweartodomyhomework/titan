@@ -1,19 +1,31 @@
 // Supply Store staff tools for offers: create, edit, end now, restock. Every
 // change writes a staff log row with the values before and after, in the
-// same transaction as the change. Who may sell what: ./offer-items.
+// same transaction as the change. Who may sell what: ./offer-items. How long
+// an offer takes to arrive: at least a day, and at least the time of its
+// slowest item (./delivery-times).
 import {
 	SUPPLY_MAX_STOCK,
 	type SupplyAdminOffer,
 } from "@hype/contracts/supply";
-import type { SupplyLimitPeriod } from "@hype/contracts/supply-limits";
+import {
+	SUPPLY_MIN_DELIVERY_HOURS,
+	type SupplyLimitPeriod,
+} from "@hype/contracts/supply-limits";
 import { SupplyOfferModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../../admin/logs";
 import { CommerceError } from "../errors";
 import type { ClientSession } from "../types";
+import { getDropSettings } from "./daily-drop-settings";
+import { type BundleItem, bundleDeliveryHours } from "./delivery-times";
 import { isLimited, type OfferLean } from "./dto";
-import { assertOfferItems, type OfferLineInput, rootOnly } from "./offer-items";
+import {
+	assertOfferItems,
+	loadBundle,
+	type OfferLineInput,
+	rootOnly,
+} from "./offer-items";
 import { adminOfferDto } from "./offer-list";
 import { offerNotFound } from "./offers";
 
@@ -33,6 +45,36 @@ function assertWindow(startsAt: Date, endsAt: Date | null | undefined) {
 			400,
 			"INVALID_WINDOW",
 			"The sale must end after it starts"
+		);
+	}
+}
+
+const hoursText = (hours: number) =>
+	hours % 24 === 0
+		? `${hours} hours (${hours / 24} ${hours === 24 ? "day" : "days"})`
+		: `${hours} hours`;
+
+/**
+ * Refuse a delivery time below a day or below the slowest item of the offer
+ * (a rare item takes as long as it would in the daily drop).
+ */
+async function assertDelivery(
+	hours: number,
+	bundle: readonly BundleItem[],
+	session?: ClientSession | null
+) {
+	const settings = await getDropSettings(session);
+	const least = Math.max(
+		SUPPLY_MIN_DELIVERY_HOURS,
+		bundleDeliveryHours(bundle, settings.rarities)
+	);
+	if (hours < least) {
+		throw new CommerceError(
+			400,
+			"DELIVERY_TOO_SHORT",
+			least === SUPPLY_MIN_DELIVERY_HOURS
+				? `Delivery takes at least ${hoursText(least)}`
+				: `Delivery takes at least ${hoursText(least)}: the offer holds an item of that rarity`
 		);
 	}
 }
@@ -61,10 +103,11 @@ export async function createOffer(
 ): Promise<SupplyAdminOffer> {
 	const startsAt = input.startsAt ?? now;
 	assertWindow(startsAt, input.endsAt);
-	const { names, valueItems } = await assertOfferItems(
+	const { bundle, names, valueItems } = await assertOfferItems(
 		input.items,
 		staff.isRoot
 	);
+	await assertDelivery(input.deliveryHours, bundle);
 	const offer = await withTransaction(async (session) => {
 		const [doc] = await SupplyOfferModel.create(
 			[
@@ -184,6 +227,16 @@ export async function updateOffer(
 			(set.startsAt as Date | undefined) ?? before.startsAt,
 			"endsAt" in set ? (set.endsAt as Date | null) : before.endsAt
 		);
+		if ("deliveryHours" in set) {
+			await assertDelivery(
+				set.deliveryHours as number,
+				await loadBundle(
+					before.items.map((line) => line.itemId),
+					session
+				),
+				session
+			);
+		}
 		const after = changes.length
 			? await SupplyOfferModel.findOneAndUpdate(
 					{ _id: before._id },

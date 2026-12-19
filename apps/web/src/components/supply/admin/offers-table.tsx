@@ -167,11 +167,7 @@ function OfferRow({
 					{offer.endsAt ? `to ${utcLabel(offer.endsAt)}` : "No end"}
 				</p>
 			</TableCell>
-			<TableCell>
-				{offer.deliveryHours === 0
-					? "At once"
-					: hoursLabel(offer.deliveryHours)}
-			</TableCell>
+			<TableCell>{hoursLabel(offer.deliveryHours)}</TableCell>
 			<TableCell>
 				<span
 					className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATE_TONE[offer.state]}`}

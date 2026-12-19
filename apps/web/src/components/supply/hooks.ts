@@ -20,7 +20,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
-import { chargeLabel, hoursLabel } from "./format";
+import { chargeLabel, hoursLabel, orderHours } from "./format";
 
 // Under ["commerce"]: a purchase anywhere in the shop refreshes these too.
 export const SUPPLY_KEY = ["commerce", "supply"] as const;
@@ -132,9 +132,7 @@ export function useBuyOffer(onDone: (order: SupplyOrder) => void) {
 			const paid = chargeLabel(order.currency, order.price);
 			const who = input.recipient ? ` for ${input.recipient.name}` : "";
 			toast.success(
-				order.status === "delivered"
-					? `Paid ${paid}. ${order.title}${who} is in the inventory now.`
-					: `Paid ${paid}. ${order.title}${who} arrives in ${hoursLabel(input.offer.deliveryHours)}.`,
+				`Paid ${paid}. ${order.title}${who} arrives in ${hoursLabel(orderHours(input.offer.deliveryHours))}.`,
 				{
 					icon: order.currency === "credits" ? creditsToastIcon : undefined,
 				}

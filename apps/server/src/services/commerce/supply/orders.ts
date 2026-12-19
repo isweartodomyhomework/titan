@@ -3,9 +3,10 @@
 // A buy is one transaction: take a unit of limited stock (guarded `$inc`),
 // take a slot of the per-player limit (guarded `$inc` on the buyer's counter
 // row), charge the buyer through the shop purchase path (`executePurchase`,
-// kind "supply", delivery deferred) and create the order. An instant offer is
-// delivered in that same transaction. The stock and limit writes come first,
-// so two buyers of the last unit conflict before either is charged.
+// kind "supply", delivery deferred) and create the order, due at least a day
+// later (nothing arrives at once). The stock and limit writes come first, so
+// two buyers of the last unit conflict before either is charged. The buyer
+// pays in the offer's currency (credits, or gems for the rarest drops).
 import type {
 	SupplyBuyRequest,
 	SupplyBuyResult,
@@ -33,7 +34,8 @@ import {
 	takeAllowance,
 	takeUnit,
 } from "./buy-guards";
-import { deliverOrder, refundAndRelease } from "./delivery";
+import { refundAndRelease } from "./delivery";
+import { orderDeliveryHours } from "./delivery-times";
 import { type Id, loadLineItems, type OrderLean, serializeOrders } from "./dto";
 import { loadOffer } from "./offers";
 
@@ -112,7 +114,8 @@ export async function buySupplyOffer(
 							buyerId: buyer.userId,
 							currency: offer.currency,
 							deliverAt: new Date(
-								now.getTime() + offer.deliveryHours * HOUR_MS
+								now.getTime() +
+									orderDeliveryHours(offer.deliveryHours) * HOUR_MS
 							),
 							items: offer.items.map((l) => {
 								const item = items.get(String(l.itemId));
@@ -139,9 +142,6 @@ export async function buySupplyOffer(
 				);
 				if (!order) {
 					throw new Error("supply order insert failed");
-				}
-				if (offer.deliveryHours === 0) {
-					await deliverOrder(order._id, session, { from: ["queued"], now });
 				}
 				return charged;
 			},

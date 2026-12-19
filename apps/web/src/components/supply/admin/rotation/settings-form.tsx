@@ -21,6 +21,8 @@ import {
 import {
 	type FieldWiring,
 	NumField,
+	RARITY_DELIVERY_FIELDS,
+	RARITY_SALE_FIELDS,
 	RarityGrid,
 	ShelfSwitch,
 } from "./settings-fields";
@@ -60,6 +62,16 @@ const DEAL_FIELDS: {
 	{ key: "minStock", label: "Units of the priciest deal" },
 	{ key: "maxStock", label: "Units of the cheapest deal" },
 	{ key: "perPlayerLimit", label: "Per player" },
+	{
+		hint: "Days to arrive, below Legendary.",
+		key: "deliveryDays",
+		label: "Delivery (days)",
+	},
+	{
+		hint: "Days to arrive, Legendary and rarer.",
+		key: "highTierDeliveryDays",
+		label: "Delivery of rare deals (days)",
+	},
 ];
 
 /**
@@ -189,8 +201,19 @@ export function SettingsForm({
 						{top("perPlayerLimit", "Per player")}
 					</div>
 					<RarityGrid
+						fields={RARITY_SALE_FIELDS}
+						hint="Floor: the lowest price, and the price of an item without enough Marketplace sales. Units: stock of one pick. Weight: the chance of being picked against the other rarities (0 = never)."
 						onChange={setRarity}
 						rarities={draft.rarities}
+						title="Per rarity"
+						wiring={wiring}
+					/>
+					<RarityGrid
+						fields={RARITY_DELIVERY_FIELDS}
+						hint="Days: 1 to 7 to arrive. Gem floor: the rarity sells for gems, at the credit price turned into gems (rounded up), never below this floor. Blank: it sells for credits."
+						onChange={setRarity}
+						rarities={draft.rarities}
+						title="Delivery and gems per rarity"
 						wiring={wiring}
 					/>
 				</fieldset>

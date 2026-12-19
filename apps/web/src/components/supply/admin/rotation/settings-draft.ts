@@ -1,6 +1,7 @@
 // The rotation settings form's state and its translation to the API body.
 // Pure, unit-tested in settings-draft.test.ts. Prices are typed as credits
-// ("49.99") and sent as cents; the contract schema has the last word.
+// ("49.99") and sent as cents; a blank gem floor sells the rarity for
+// credits. The contract schema has the last word.
 import { dollarsToCents } from "@hype/contracts/money";
 import {
 	SUPPLY_DROP_QUALITIES,
@@ -14,13 +15,18 @@ import { formatCreditsFull } from "@/lib/format";
 const MONEY = new Set(["floorPrice", "maxItemPrice"]);
 
 export interface RarityDraft {
+	deliveryDays: string;
 	floorPrice: string;
+	/** Whole gems; blank = the rarity sells for credits. */
+	gemFloor: string;
 	stock: string;
 	weight: string;
 }
 
 export interface DealsDraft {
+	deliveryDays: string;
 	enabled: boolean;
+	highTierDeliveryDays: string;
 	maxCount: string;
 	maxDiscount: string;
 	maxItemPrice: string;
@@ -52,7 +58,9 @@ export function settingsDraftOf(s: SupplyDropSettings): SettingsDraft {
 	const d = s.deals;
 	return {
 		deals: {
+			deliveryDays: String(d.deliveryDays),
 			enabled: d.enabled,
+			highTierDeliveryDays: String(d.highTierDeliveryDays),
 			maxCount: String(d.maxCount),
 			maxDiscount: String(d.maxDiscount),
 			maxItemPrice: credits(d.maxItemPrice),
@@ -74,7 +82,9 @@ export function settingsDraftOf(s: SupplyDropSettings): SettingsDraft {
 				return [
 					q,
 					{
+						deliveryDays: String(r.deliveryDays),
 						floorPrice: credits(r.floorPrice),
+						gemFloor: r.gemFloor === null ? "" : String(r.gemFloor),
 						stock: String(r.stock),
 						weight: String(r.weight),
 					},
@@ -143,7 +153,12 @@ export function readSettings(
 	const d = draft.deals;
 	const body: SupplyDropSettings = {
 		deals: {
+			deliveryDays: read.whole("deals.deliveryDays", d.deliveryDays),
 			enabled: d.enabled,
+			highTierDeliveryDays: read.whole(
+				"deals.highTierDeliveryDays",
+				d.highTierDeliveryDays
+			),
 			maxCount: read.whole("deals.maxCount", d.maxCount),
 			maxDiscount: read.whole("deals.maxDiscount", d.maxDiscount),
 			maxItemPrice: read.money("deals.maxItemPrice", d.maxItemPrice),
@@ -166,7 +181,12 @@ export function readSettings(
 				return [
 					q,
 					{
+						deliveryDays: read.whole(`${at}.deliveryDays`, r.deliveryDays),
 						floorPrice: read.money(`${at}.floorPrice`, r.floorPrice),
+						gemFloor:
+							r.gemFloor.trim() === ""
+								? null
+								: read.whole(`${at}.gemFloor`, r.gemFloor),
 						stock: read.whole(`${at}.stock`, r.stock),
 						weight: read.whole(`${at}.weight`, r.weight),
 					},

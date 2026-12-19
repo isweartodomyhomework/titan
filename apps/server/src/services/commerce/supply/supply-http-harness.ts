@@ -84,7 +84,7 @@ export const offerBody = (
 	extra: Record<string, unknown> = {}
 ) => ({
 	currency: "credits",
-	deliveryHours: 2,
+	deliveryHours: 24,
 	endsAt: null,
 	exclusive: true,
 	items: [{ itemId, quantity: 1 }],

@@ -1,7 +1,8 @@
 // Supply Store: six offers (two live exclusives with counted stock, one
-// scheduled, one sold out, one instant, one with a 2 hour delivery) created
-// by an admin through the staff API, and a few orders placed by players: on
-// the way, arrived, a gift, a cancelled one.
+// scheduled, one sold out, two always in stock with a 1 and a 2 day
+// delivery) created by an admin through the staff API, and a few orders
+// placed by players: on the way, a gift, a cancelled one. Rare items take 7
+// days, the longest delivery, so no rarity refuses them.
 import { StoreItemModel, SupplyOfferModel } from "@hype/db";
 
 import type { Seeder, SeedUser } from "../context";
@@ -28,7 +29,7 @@ interface OfferSeed {
 const OFFERS: OfferSeed[] = [
 	{
 		currency: "credits",
-		deliveryHours: 6,
+		deliveryHours: 168,
 		endsAt: inHours(52),
 		exclusive: true,
 		items: [["Wonder Trail", 1]],
@@ -41,7 +42,7 @@ const OFFERS: OfferSeed[] = [
 	},
 	{
 		currency: "gems",
-		deliveryHours: 12,
+		deliveryHours: 168,
 		endsAt: inHours(120),
 		exclusive: true,
 		items: [
@@ -57,7 +58,7 @@ const OFFERS: OfferSeed[] = [
 	},
 	{
 		currency: "credits",
-		deliveryHours: 24,
+		deliveryHours: 168,
 		endsAt: inHours(240),
 		exclusive: true,
 		items: [["Glitched Orb", 1]],
@@ -71,7 +72,7 @@ const OFFERS: OfferSeed[] = [
 	},
 	{
 		currency: "credits",
-		deliveryHours: 4,
+		deliveryHours: 168,
 		endsAt: inHours(48),
 		exclusive: true,
 		items: [["Earbuds", 1]],
@@ -84,7 +85,7 @@ const OFFERS: OfferSeed[] = [
 	},
 	{
 		currency: "credits",
-		deliveryHours: 0,
+		deliveryHours: 24,
 		endsAt: null,
 		exclusive: false,
 		items: [
@@ -100,7 +101,7 @@ const OFFERS: OfferSeed[] = [
 	},
 	{
 		currency: "credits",
-		deliveryHours: 2,
+		deliveryHours: 48,
 		endsAt: null,
 		exclusive: false,
 		items: [
@@ -182,12 +183,12 @@ export async function seedSupply(s: Seeder): Promise<void> {
 		);
 	};
 
-	// On the way: a 6 hour drop, a 12 hour crate, a 2 hour parcel.
+	// On the way: a 7 day drop, a 7 day crate, a 2 day parcel.
 	await order(s.user("u06"), "Wonder Trail drop");
 	await order(s.user("u06"), "Reliquary crate");
 	await order(s.user("u07"), "Trail sampler");
 	await order(s.user("u09"), "Wonder Trail drop");
-	// Arrived at once.
+	// On the way for a day.
 	await order(s.user("u06"), "Field rations");
 	await order(s.user("u11"), "Field rations");
 	// The two Earbuds crates: sold out.

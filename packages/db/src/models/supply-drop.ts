@@ -96,6 +96,8 @@ export const SupplyDropPlanModel = defineModel(
 /* -------------------------------------------------------------------------- */
 const supplyDropPickSchema = new Schema(
 	{
+		/** Currency of `price` (gems for the rarest drops). */
+		currency: { default: "credits", enum: ["credits", "gems"], type: String },
 		/** Deals: percent off the shop price; null for drops. */
 		discount: { default: null, type: Number },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },

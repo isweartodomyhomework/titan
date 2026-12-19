@@ -23,8 +23,9 @@ import { formatDateTime } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import {
+	arrivalAt,
 	chargeLabel,
-	hoursLabel,
+	deliveryLabel,
 	limitLine,
 	orderBlock,
 	percentOff,
@@ -32,8 +33,6 @@ import {
 	utcLabel,
 } from "./format";
 import { type BuyInput, useBuyOffer } from "./hooks";
-
-const HOUR = 3_600_000;
 
 /** What happens to the money and the goods, in plain words. */
 function Terms({
@@ -49,9 +48,7 @@ function Terms({
 }) {
 	const charge = chargeLabel(offer.currency, offer.price);
 	const whose = recipient ? `${recipient.name}'s` : "your";
-	const arrival = new Date(
-		Date.parse(serverNow) + offer.deliveryHours * HOUR
-	).toISOString();
+	const arrival = arrivalAt(serverNow, offer.deliveryHours);
 	const off = percentOff(offer.price, offer.compareAtPrice);
 	const limit = limitLine(offer);
 	return (
@@ -76,26 +73,17 @@ function Terms({
 					</span>
 				) : null}
 			</li>
-			{offer.deliveryHours === 0 ? (
-				<li>
-					The goods go into {whose} inventory at once. This order cannot be
-					cancelled.
-				</li>
-			) : (
-				<>
-					<li>
-						The goods arrive in {whose} inventory in{" "}
-						{hoursLabel(offer.deliveryHours)}: about{" "}
-						<time dateTime={arrival} title={utcLabel(arrival)}>
-							{formatDateTime(arrival)}
-						</time>
-						.
-					</li>
-					<li>
-						Until then you can cancel under My orders and get {charge} back.
-					</li>
-				</>
-			)}
+			<li>
+				<span className="font-medium">
+					{deliveryLabel(offer.deliveryHours)}
+				</span>
+				: the goods reach {whose} inventory about{" "}
+				<time dateTime={arrival} title={utcLabel(arrival)}>
+					{formatDateTime(arrival)}
+				</time>
+				.
+			</li>
+			<li>Until then you can cancel under My orders and get {charge} back.</li>
 			{recipient ? (
 				<li>{recipient.name} is told that you sent it when it arrives.</li>
 			) : null}

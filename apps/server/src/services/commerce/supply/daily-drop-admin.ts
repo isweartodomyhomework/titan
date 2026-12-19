@@ -9,7 +9,11 @@ import {
 	type SupplyDropPlanInput,
 	type SupplyDropSettings,
 } from "@hype/contracts/supply-drop";
-import type { SupplyRotation } from "@hype/contracts/supply-limits";
+import {
+	SUPPLY_MIN_DELIVERY_HOURS,
+	type SupplyCurrency,
+	type SupplyRotation,
+} from "@hype/contracts/supply-limits";
 import {
 	StoreItemModel,
 	SUPPLY_DROP_SETTINGS_KEY,
@@ -43,6 +47,8 @@ const DAY_MS = 86_400_000;
 const HISTORY_DAYS = 7;
 
 interface PickRow {
+	/** Missing on rotations written before gem prices: credits. */
+	currency?: SupplyCurrency | null;
 	discount?: number | null;
 	itemId: ObjectId;
 	kind?: SupplyRotation | null;
@@ -59,6 +65,7 @@ interface DayRow {
 interface OfferRow {
 	_id: ObjectId;
 	compareAtPrice?: number | null;
+	deliveryHours?: number | null;
 	stockRemaining?: number | null;
 	stockTotal?: number | null;
 }
@@ -105,7 +112,7 @@ async function loadDays(today: string): Promise<SupplyDropDay[]> {
 		itemsById(picks.map((pick) => pick.itemId)),
 		SupplyOfferModel.find(
 			{ _id: { $in: offerIds } },
-			"compareAtPrice stockRemaining stockTotal"
+			"compareAtPrice deliveryHours stockRemaining stockTotal"
 		).lean<OfferRow[]>(),
 		soldCounts(offerIds),
 	]);
@@ -118,6 +125,13 @@ async function loadDays(today: string): Promise<SupplyDropDay[]> {
 			return {
 				...itemRef(pick.itemId, items.get(String(pick.itemId))),
 				compareAtPrice: offer?.compareAtPrice ?? null,
+				currency: pick.currency ?? "credits",
+				deliveryDays: Math.ceil(
+					Math.max(
+						SUPPLY_MIN_DELIVERY_HOURS,
+						offer?.deliveryHours ?? SUPPLY_MIN_DELIVERY_HOURS
+					) / 24
+				),
 				discount: pick.discount ?? null,
 				kind: pick.kind ?? "drop",
 				offerId: String(pick.offerId),
@@ -153,6 +167,7 @@ function poolDto(pool: PoolRow[], lastDays: Map<string, string>) {
 		...itemRef(row.itemId, row.item),
 		addedAt: new Date(row.addedAt).toISOString(),
 		blocked: row.blocked,
+		currency: row.currency,
 		lastDropDay: lastDays.get(String(row.itemId)) ?? null,
 		marketValue: row.marketValue,
 		price: row.price,
