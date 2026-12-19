@@ -54,6 +54,8 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 		queryKey: ["commerce", "plus"],
 	});
 	const status = data?.status ?? null;
+	// Only a real server cost makes a goal; none yet, so no card (#954).
+	const goal = data?.goal ?? null;
 	// Card checkout off: no Subscribe tab at all (no dead button); Keys first.
 	const card = Boolean(data?.checkoutAvailable);
 	const [tryPerk, setTryPerk] = useState<TryPerk>("Custom tag");
@@ -99,7 +101,11 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 
 			<PlusTry onPick={setTryPerk} perk={tryPerk} />
 
-			<div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+			<div
+				className={
+					goal ? "grid gap-6 lg:grid-cols-[1fr_300px]" : "max-w-3xl space-y-6"
+				}
+			>
 				<Tabs
 					defaultValue={card ? "subscribe" : "keys"}
 					key={card ? "card" : "keys"}
@@ -167,15 +173,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 						</Card>
 					</TabsContent>
 				</Tabs>
-				<GoalCard
-					goal={
-						data?.goal ?? {
-							currency: "SGD",
-							raisedCents: 0,
-							targetCents: 20_000,
-						}
-					}
-				/>
+				{goal ? <GoalCard goal={goal} /> : null}
 			</div>
 
 			<p className="mt-6 text-muted-foreground text-sm">

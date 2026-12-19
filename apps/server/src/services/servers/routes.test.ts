@@ -195,31 +195,40 @@ describe("GET /costs", () => {
 
 		const costs = await getServerCosts(NOW);
 		expect(costs.raised).toBe(75.5);
-		expect(costs.goal).toBe(200);
 		expect(costs.currency).toBe("SGD");
-		expect(costs.percent).toBeCloseTo(37.75);
-		expect(costs.width).toBeCloseTo(37.75);
 		expect(costs.otherCurrencies).toEqual([
 			{ amount: 10, amountCents: 1000, currency: "USD" },
 		]);
 		// Integer minor units next to the deprecated major-unit fields.
 		expect(costs.raisedCents).toBe(7550);
-		expect(costs.goalCents).toBe(20_000);
+		// The hand-typed goal is not a cost: no real cost, no goal (#954).
+		expect(costs).toMatchObject({
+			available: false,
+			goal: 0,
+			goalCents: 0,
+			percent: 0,
+			width: 0,
+		});
 	});
 
-	test("route reports a non-zero total and clamps the bar", async () => {
+	test("route reports this month's donations without a made-up goal", async () => {
 		await donate(50_000, "SGD", new Date());
 		const res = await app.request("/costs");
 		expect(res.status).toBe(200);
-		const body = (await res.json()) as { raised: number; width: number };
+		const body = (await res.json()) as {
+			available: boolean;
+			raised: number;
+			width: number;
+		};
 		expect(body.raised).toBe(500);
-		expect(body.width).toBe(100);
+		expect(body.available).toBe(false);
+		expect(body.width).toBe(0);
 	});
 
-	test("an empty month shows the 5% minimum bar", async () => {
+	test("an empty month raises nothing", async () => {
 		const costs = await getServerCosts(NOW);
 		expect(costs.raised).toBe(0);
-		expect(costs.width).toBe(5);
+		expect(costs.available).toBe(false);
 	});
 });
 

@@ -172,14 +172,20 @@ test("commerce: /plus goal uses the goal currency, /billing offers Titan+ withou
 	browser,
 }) => {
 	const { api, page } = await openSession(browser, "user");
-	const plus = await api.get<{ goal: { currency: string } }>(
+	const plus = await api.get<{ goal: { currency: string } | null }>(
 		"/api/commerce/plus"
 	);
 	await page.goto("/plus");
+	await expect(page.getByRole("heading", { name: "Titan+" })).toBeVisible();
 	const goal = page.getByTestId("plus-goal");
-	await expect(goal).toContainText(plus.body.goal.currency);
-	if (plus.body.goal.currency !== "USD") {
-		await expect(goal).not.toContainText("$");
+	// No real server cost yet: no goal card rather than a made-up goal (#954).
+	if (plus.body.goal === null) {
+		await expect(goal).toHaveCount(0);
+	} else {
+		await expect(goal).toContainText(plus.body.goal.currency);
+		if (plus.body.goal.currency !== "USD") {
+			await expect(goal).not.toContainText("$");
+		}
 	}
 
 	const billing = await api.get<{ payments: unknown[] }>(

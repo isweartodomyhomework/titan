@@ -19,8 +19,6 @@ import { toast } from "@/lib/toast";
 interface Config {
 	fastDlBaseUrl: string;
 	mapRequestWebhookUrl: string;
-	monthlyGoal: number;
-	monthlyGoalCurrency: string;
 	patchWebhookUrl: string;
 	seedRoleId: string;
 	seedWebhookUrl: string;
@@ -34,7 +32,10 @@ const WEBHOOKS = [
 	["patchWebhookUrl", "Patch announcement webhook"],
 ] as const;
 
-/** Integration settings legacy hardcoded (webhooks, role ping, cost goal, FastDL). */
+/**
+ * Integration settings legacy hardcoded (webhooks, role ping, FastDL). No
+ * hand-typed cost goal: the goal is the real server cost (#954).
+ */
 export function ConfigPanel() {
 	const queryClient = useQueryClient();
 	const { data, error, refetch } = useQuery({
@@ -43,13 +44,7 @@ export function ConfigPanel() {
 	});
 	const [patch, setPatch] = useState<Partial<Record<keyof Config, string>>>({});
 	const save = useMutation({
-		mutationFn: () => {
-			const body: Record<string, string | number> = { ...patch };
-			if (patch.monthlyGoal !== undefined) {
-				body.monthlyGoal = Number(patch.monthlyGoal);
-			}
-			return api.put("/api/servers/admin/config", body);
-		},
+		mutationFn: () => api.put("/api/servers/admin/config", patch),
 		onError: (e) => toast.error(e instanceof ApiError ? e.message : "Error"),
 		onSuccess: () => {
 			toast.success("Saved");
@@ -93,10 +88,6 @@ export function ConfigPanel() {
 					<FieldGroup>
 						{input("siteUrl", "Site URL", "Used in Discord links.")}
 						{input("fastDlBaseUrl", "FastDL base URL", "<base>/<map>.bsp.bz2")}
-						<div className="grid grid-cols-2 gap-3">
-							{input("monthlyGoal", "Monthly cost goal")}
-							{input("monthlyGoalCurrency", "Currency")}
-						</div>
 						{input(
 							"seedRoleId",
 							"Seed role id",

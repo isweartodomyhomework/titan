@@ -101,7 +101,6 @@ export const configSchema = z.object({
 		.union([z.url({ protocol: /^https?$/ }), z.literal("")])
 		.optional(),
 	mapRequestWebhookUrl: z.string().trim().max(300).optional(),
-	monthlyGoal: z.number().min(0).max(1_000_000).optional(),
 	monthlyGoalCurrency: z.string().trim().min(1).max(8).optional(),
 	patchWebhookUrl: z.string().trim().max(300).optional(),
 	seedRoleId: z.string().trim().regex(/^\d*$/).max(32).optional(),

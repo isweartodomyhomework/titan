@@ -18,14 +18,18 @@ export const dailyRaidSchema = z.object({
 });
 export type DailyRaidInfo = z.infer<typeof dailyRaidSchema>;
 
-/** GET /api/servers/costs — donations this month vs the monthly server-cost goal. */
+/** GET /api/servers/costs — donations this month vs the real monthly server cost. */
 export const serverCostsSchema = z.object({
-	/** False when donations could not be read (the bar shows the minimum). */
+	/**
+	 * False while the real monthly server cost is not known (no cost feed yet,
+	 * titantf/titan#954): goal, percent and width are then 0 and clients hide
+	 * the card. Never a hand-typed goal.
+	 */
 	available: z.boolean(),
 	/** Currency of `goal` and `raised` (ISO 4217, e.g. "SGD"). */
 	currency: z.string(),
 	/**
-	 * Monthly goal in major units of `currency`.
+	 * Real monthly server cost in major units of `currency`, 0 when unknown.
 	 * @deprecated use `goalCents` (money on the wire is integer minor units); kept until 2027-01-31.
 	 */
 	goal: z.number(),

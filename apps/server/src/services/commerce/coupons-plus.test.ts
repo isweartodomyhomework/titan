@@ -184,7 +184,7 @@ describe("titan plus", () => {
 		expect(staffLog?.message).toContain("granted 1 month(s) of Titan Plus");
 	});
 
-	test("monthly goal counts only the goal currency, like the /servers costs card", async () => {
+	test("costs count only the goal currency; no real cost means no goal (#954)", async () => {
 		const u = await makeUser();
 		// A future month, so donations recorded by other tests (dated now) are older.
 		const now = new Date(Date.UTC(2099, 2, 15));
@@ -209,16 +209,15 @@ describe("titan plus", () => {
 				userId: u,
 			},
 		]);
-		const goal = await monthlyGoal(now);
-		expect(goal).toEqual({
+		const costs = await getServerCosts(now);
+		expect(costs).toMatchObject({
+			available: false,
 			currency: "SGD",
+			goalCents: 0,
 			otherCurrencies: [{ amountCents: 3000, currency: "USD" }],
 			raisedCents: 5000,
-			targetCents: 20_000,
 		});
-		const costs = await getServerCosts(now);
-		expect(goal.raisedCents).toBe(Math.round(costs.raised * 100));
-		expect(goal.targetCents).toBe(Math.round(costs.goal * 100));
-		expect(goal.currency).toBe(costs.currency);
+		// The hand-typed config goal (200 SGD) is never a target any more.
+		expect(await monthlyGoal(now)).toBeNull();
 	});
 });

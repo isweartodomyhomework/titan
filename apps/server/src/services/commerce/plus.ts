@@ -213,12 +213,19 @@ export interface MonthlyGoal {
 }
 
 /**
- * This month's donations vs the server-cost goal — the same figures as the
- * /servers costs card (`getServerCosts`): only donations in the goal currency
- * count, others are listed separately (no exchange rates are stored).
+ * This month's donations vs the real monthly server cost — the same figures
+ * as GET /api/servers/costs (`getServerCosts`): only donations in the goal
+ * currency count, others are listed separately (no exchange rates are
+ * stored). Null while the real cost is unknown (#954): the page hides the
+ * card rather than show a made-up goal.
  */
-export async function monthlyGoal(now = new Date()): Promise<MonthlyGoal> {
+export async function monthlyGoal(
+	now = new Date()
+): Promise<MonthlyGoal | null> {
 	const costs = await getServerCosts(now);
+	if (!costs.available) {
+		return null;
+	}
 	return {
 		currency: costs.currency,
 		otherCurrencies: costs.otherCurrencies.map((o) => ({

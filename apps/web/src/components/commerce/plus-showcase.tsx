@@ -18,7 +18,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { nameColorStyle } from "@/lib/name-color";
 import { formatUsd, goalSummary } from "./format";
 import type { Perk } from "./plus-perks";
-import type { PlusPage } from "./types";
+import type { MonthlyGoal, PlusPage } from "./types";
 
 /** Rarity shows as the colour of the plate the perk's art stands on. */
 const RARITY_PLATE: Record<Perk["rarity"], string> = {
@@ -28,7 +28,8 @@ const RARITY_PLATE: Record<Perk["rarity"], string> = {
 	rare: "bg-sky-500/20",
 };
 
-export function GoalCard({ goal }: { goal: PlusPage["goal"] }) {
+/** Only with a real monthly server cost: the page hides it otherwise (#954). */
+export function GoalCard({ goal }: { goal: MonthlyGoal }) {
 	const { others, percent, raised, target } = goalSummary(goal);
 	return (
 		<Card className="h-fit" size="sm">

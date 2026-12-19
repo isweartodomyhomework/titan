@@ -113,7 +113,7 @@ export interface TopSubscriber {
 	userId: string;
 }
 
-/** Server-cost goal: the same figures as the /servers costs card. */
+/** Donations this month vs the real monthly server cost (GET /api/servers/costs). */
 export interface MonthlyGoal {
 	/** Currency of `raisedCents` / `targetCents` (e.g. "SGD"). */
 	currency: string;
@@ -125,7 +125,8 @@ export interface MonthlyGoal {
 
 export interface PlusPage {
 	checkoutAvailable: boolean;
-	goal: MonthlyGoal;
+	/** Null while the real server cost is unknown: the goal card is hidden. */
+	goal: MonthlyGoal | null;
 	status: PlusStatus | null;
 	steamGroupUrl: string;
 	topSubscribers: TopSubscriber[];
