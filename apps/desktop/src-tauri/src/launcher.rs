@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
@@ -159,7 +159,7 @@ pub fn launch_url(options: &str) -> AppResult<String> {
 async fn open(app: &AppHandle, state: &AppState, url: String) -> AppResult<()> {
     if cfg!(target_os = "macos") {
         let manual = state.settings.read().await.tf2_path.clone();
-        let log = app.path().app_log_dir()?.join("steam-in-wine.log");
+        let log = crate::portable::log_dir(app)?.join("steam-in-wine.log");
         let link = url.clone();
         let opened = tokio::task::spawn_blocking(move || -> AppResult<bool> {
             let scan = steam::scan();

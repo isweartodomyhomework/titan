@@ -177,7 +177,7 @@ function Assert-OneApp([string] $Folder) {
 	Assert-That (-not $oldKeys) 'no registry keys of the old name'
 }
 
-function Uninstall-App {
+function Uninstall-App([switch] $KeepRemembered) {
 	foreach ($entry in Get-Entry) {
 		$what = "the uninstaller of $($entry.DisplayName) $($entry.DisplayVersion)"
 		if ($entry.UninstallString -like 'msiexec*') {
@@ -218,7 +218,11 @@ function Uninstall-App {
 		}
 		Remove-Item $_ -Recurse -Force
 	}
-	Remove-Item 'HKCU:\Software\titan.tf', 'HKCU:\Software\titan' -Recurse -Force -ErrorAction SilentlyContinue
+	# A player's uninstall leaves the folder Tauri remembers in the registry;
+	# -KeepRemembered leaves it as the player has it (#734).
+	if (-not $KeepRemembered) {
+		Remove-Item 'HKCU:\Software\titan.tf', 'HKCU:\Software\titan' -Recurse -Force -ErrorAction SilentlyContinue
+	}
 }
 
 function Test-Update([string] $Name, [scriptblock] $Steps, [string] $Folder) {
@@ -270,6 +274,18 @@ Test-Update 'Auto-update in a folder the player picked' {
 	Invoke-Installer $oldSetup '/S', '/D=C:\Games\Titan'
 	Invoke-Installer $setup '/S', '/UPDATE'
 } 'C:\Games\Titan'
+
+# Titan Launcher in a folder of its own, uninstalled, then a Titan Desktop
+# release again: the uninstaller kept the folder of Titan Launcher, which now
+# holds no app. The update stays where the app is, with its shortcuts (#734).
+Test-Update 'Auto-update after an uninstall and an old release again' {
+	Invoke-Installer $setup '/S', '/D=C:\Games\Titan'
+	Uninstall-App -KeepRemembered
+	$remembered = (Get-ItemProperty 'HKCU:\Software\titan.tf\Titan Launcher' -ErrorAction SilentlyContinue).'(default)'
+	Assert-That ($remembered -eq 'C:\Games\Titan') "the uninstaller kept the folder it installed to: $remembered"
+	Invoke-Installer $oldSetup '/S'
+	Invoke-Installer $setup '/S', '/UPDATE'
+} "$local\Titan Desktop"
 
 Test-Update 'New setup run by hand' {
 	Invoke-Installer $oldSetup '/S'

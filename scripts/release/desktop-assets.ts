@@ -18,20 +18,20 @@
  *
  *   bun scripts/release/desktop-assets.ts manifest --dir <dir> --repo owner/name --tag <tag> --version <v> [--base-url <origin>]
  *     Flattens every staged platform directory into <dir>/release and writes:
- *     - `<installer>.sha256` beside every installer (exe, msi, AppImage, deb,
- *       rpm, dmg): one sha256sum line, `<hash>  <file>`;
+ *     - `<file>.sha256` beside every installer (exe, msi, AppImage, deb, rpm,
+ *       dmg) and the portable zip: one sha256sum line, `<hash>  <file>`;
  *     - latest.json, the Tauri v2 updater manifest: the `<os>-<arch>` entry
  *       of each updater-*.json fragment plus an `<os>-<arch>-<bundle>` entry
  *       (nsis, msi, appimage, deb, rpm, app) for every bundle with a `.sig`
  *       beside it; each entry also carries `sha256` and `size` of the file
  *       in <dir>/release, the bytes that are uploaded;
- *     - SHA256SUMS over every release file, sidecars and latest.json included.
- *     Entry urls are GitHub release downloads of <tag>; with --base-url they
- *     are `<origin>/launcher/releases/<version>/<file>`, the downloads origin
- *     layout the website promo accepts (scripts/release/launcher-feed.ts).
+ *     - latest-portable.json for a signed portable zip (portable-feed.ts);
+ *     - SHA256SUMS over every release file, sidecars and feeds included.
+ *     Entry urls are GitHub release downloads of <tag>; with --base-url
+ *     `<origin>/launcher/releases/<version>/<file>` (launcher-feed.ts).
  *     <dir>/release must be missing or empty. Only real directories of
  *     regular, non-empty, release-safe files are taken (symlinks fail). Duplicate asset names, staged files named
- *     latest.json, SHA256SUMS or like a sidecar, duplicate keys, empty
+ *     like a generated file or a sidecar, duplicate keys, empty
  *     signatures and a fragment whose signature is not its bundle's `.sig`
  *     fail.
  *
@@ -56,6 +56,7 @@ import {
 	sha256sumLine,
 	signedBundles,
 } from "./launcher-feed";
+import { PORTABLE_FEED, writePortableFeed } from "./portable-feed";
 
 /** Updater platform keys built by desktop.yml's matrix. */
 export const UPDATER_KEYS = [
@@ -253,7 +254,7 @@ interface StagedPlatform {
 }
 
 /** Files manifest writes itself; a staged file of that name fails. */
-const GENERATED = new Set(["latest.json", "SHA256SUMS"]);
+const GENERATED = new Set(["latest.json", "SHA256SUMS", PORTABLE_FEED]);
 
 const isNonEmptyString = (value: unknown): value is string =>
 	typeof value === "string" && value.length > 0;
@@ -430,6 +431,7 @@ export function manifest(input: {
 		);
 		names.add("latest.json");
 	}
+	writePortableFeed(release, names, input);
 	const files = [...names].map((name) => ({
 		name,
 		data: readFileSync(join(release, name)),

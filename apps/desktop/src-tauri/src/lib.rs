@@ -17,6 +17,7 @@
 //! - `chat`     Titan chat (channels, messages, send)
 //! - `site_api` the site's API for pages drawn with its components (the feed)
 //! - `site_view` titan.tf pages inside the window (profiles)
+//! - `portable` the portable launcher: data next to the exe (#961)
 //! - `mac_name` macOS: the app folder takes the new name after an update
 //! - `window_chrome` caption that blends into the app (Orchard's approach)
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
@@ -42,6 +43,7 @@ pub mod menu;
 pub mod nav_layout;
 pub mod ping;
 pub mod play;
+pub mod portable;
 pub mod settings;
 pub mod site_api;
 pub mod site_view;
@@ -63,7 +65,10 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri_plugin_log::Builder::new()
         .targets([
             Target::new(TargetKind::Stdout),
-            Target::new(TargetKind::LogDir { file_name: None }),
+            Target::new(match portable::folder(portable::Folder::Logs) {
+                Some(path) => TargetKind::Folder { path, file_name: None },
+                None => TargetKind::LogDir { file_name: None },
+            }),
         ])
         .level(if cfg!(debug_assertions) {
             log::LevelFilter::Debug
@@ -81,10 +86,11 @@ fn log_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let settings_path = app.path().app_config_dir()?.join("settings.json");
+    let settings_path = portable::config_dir(app.handle())?.join("settings.json");
     let settings = tauri::async_runtime::block_on(Settings::load(&settings_path));
     let favorites = settings.favorites.clone();
     let site = settings.site_origin();
+    let link_handler = settings.link_handler;
     app.manage(AppState::new(settings, settings_path)?);
     app.manage(live::LiveSlot::default());
     app.manage(chat::ChatStreamSlot::default());
@@ -101,11 +107,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // Deep links: register the scheme at runtime on Windows/Linux (needed in
-    // dev and for AppImage); macOS registers via the bundle's Info.plist.
-    #[cfg(any(windows, target_os = "linux"))]
-    if let Err(e) = app.deep_link().register_all() {
-        log::warn!("deep link registration failed: {e}");
-    }
+    // dev and for AppImage); macOS registers via the bundle's Info.plist. A
+    // portable launcher only when the player turned it on (#961).
+    portable::sync_link(app.handle(), link_handler);
     let handle = app.handle().clone();
     app.deep_link()
         .on_open_url(move |event| auth::handle_deep_links(&handle, event.urls()));
@@ -134,7 +138,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move { custom::huds::recover(&handle.state::<AppState>()).await });
     updater::spawn_background_checks(app.handle());
-    log::info!("Titan Launcher {} started (site {site})", app.package_info().version);
+    let mode = if portable::is_portable() { ", portable" } else { "" };
+    log::info!("Titan Launcher {} started (site {site}{mode})", app.package_info().version);
     Ok(())
 }
 
@@ -142,9 +147,15 @@ pub fn run() {
     if mac_name::moved_to_new_name() {
         return;
     }
+    // Portable (#961): its folders, WebView2's profile and the check that
+    // WebView2 is there, before anything opens a file or a window.
+    if !portable::prepare() {
+        return;
+    }
     let mut context = tauri::generate_context!();
     // Before the builder: the updater plugin reads its install mode at start.
     updater::configure(&mut context);
+    portable::configure(&mut context);
     let mut builder = tauri::Builder::default();
     #[cfg(desktop)]
     {

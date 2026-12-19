@@ -145,7 +145,7 @@ export const AUTH_OPENAPI_PATHS: Record<string, Record<string, unknown>> = {
 	"/api/auth/steam/sign-in": {
 		get: {
 			description:
-				"Redirects to Steam OpenID. Custom-scheme callbacks (`hype://auth`, `titan-desktop://auth`) require `codeChallenge` + `codeChallengeMethod=S256` (else 400 `CODE_CHALLENGE_REQUIRED`).",
+				"Redirects to Steam OpenID. Custom-scheme callbacks (`hype://auth`, `titan-desktop://auth`) and the portable launcher's loopback callback (`http://127.0.0.1:<port>/auth`, port 1024-65535) require `codeChallenge` + `codeChallengeMethod=S256` (else 400 `CODE_CHALLENGE_REQUIRED`).",
 			operationId: "auth_steamSignIn",
 			parameters: [
 				{

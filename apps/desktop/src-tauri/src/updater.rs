@@ -11,8 +11,12 @@
 //! of `tauri.conf.json`) and optionally `TITAN_UPDATER_ENDPOINT`
 //! (defaults to the endpoint in `tauri.conf.json`). Without a pubkey the
 //! updater reports itself as not configured instead of failing.
+//!
+//! A portable launcher (#961) reads its own feed, `latest-portable.json`,
+//! signed with the same key, and replaces its exe in place (`portable`).
 
 pub mod install_kind;
+pub mod portable;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -55,7 +59,12 @@ fn endpoint() -> Option<&'static str> {
 fn updater<R: Runtime>(app: &AppHandle<R>) -> AppResult<tauri_plugin_updater::Updater> {
     let key = pubkey().ok_or_else(|| AppError::Updater("updates are not configured for this build".into()))?;
     let mut builder = app.updater_builder().pubkey(key);
-    if let Some(endpoint) = endpoint() {
+    let endpoint = if crate::portable::is_portable() {
+        Some(portable::endpoint())
+    } else {
+        endpoint()
+    };
+    if let Some(endpoint) = endpoint {
         let url = url::Url::parse(endpoint).map_err(|e| AppError::Updater(e.to_string()))?;
         builder = builder
             .endpoints(vec![url])
@@ -259,8 +268,12 @@ pub fn install_update(app: AppHandle, state: tauri::State<'_, AppState>) -> AppR
         .take()
         .ok_or_else(|| AppError::Updater("no update is ready to install".into()))?;
     log::info!("installing update {}", ready.update.version);
-    if let Err(e) = ready.update.install(&ready.bytes) {
-        let message = e.to_string();
+    let installed = if crate::portable::is_portable() {
+        portable::install(&ready.bytes).map_err(|e| e.to_string())
+    } else {
+        ready.update.install(&ready.bytes).map_err(|e| e.to_string())
+    };
+    if let Err(message) = installed {
         fail(&app, "install", message.clone());
         return Err(AppError::Updater(message));
     }

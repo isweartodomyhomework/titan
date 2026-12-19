@@ -19,7 +19,8 @@
  * PKCE code exchange (RFC 7636 / RFC 8252) and never receive the session in
  * the redirect URL — any app can register a custom scheme on Android:
  *  - sign-in carries `codeChallenge` (+ `codeChallengeMethod=S256`); a custom
- *    scheme without one is rejected with 400 CODE_CHALLENGE_REQUIRED;
+ *    scheme or the portable launcher's loopback (steam-loopback.ts) without
+ *    one is rejected with 400 CODE_CHALLENGE_REQUIRED;
  *  - the callback redirects to `callbackURL?code=<one-time code>` (60 s,
  *    single use, bound to the challenge) and sets no cookie;
  *  - POST /api/auth/steam/exchange {code, codeVerifier} returns the session
@@ -56,11 +57,12 @@ import { signBanToken } from "../lib/ban-token";
 
 import { canonicalSignInUrl, SIGN_IN_PATH } from "./steam-canonical";
 import { nativeConfirmPage } from "./steam-confirm-page";
+import { isLoopbackCallback } from "./steam-loopback";
 import {
 	CODE_PREFIX,
 	CODE_RE,
 	cancelSignIn,
-	isCustomScheme,
+	isNativeCallback,
 	nativeErrorPage,
 	storeCancel,
 	withParams,
@@ -249,7 +251,11 @@ async function checkWithSteam(
 }
 
 function assertTrusted(ctx: Ctx, url: string, label: string): void {
-	if (!ctx.context.isTrustedOrigin(url, { allowRelativePaths: true })) {
+	// A loopback port is random, so no list holds it; begin() wants S256 for it.
+	const trusted =
+		isLoopbackCallback(url) ||
+		ctx.context.isTrustedOrigin(url, { allowRelativePaths: true });
+	if (!trusted) {
 		throw APIError.from("FORBIDDEN", {
 			code: "INVALID_CALLBACK_URL",
 			message: `Invalid ${label}`,
@@ -269,7 +275,7 @@ function errorRedirect(
 	for (const [k, v] of Object.entries(extra)) {
 		target.searchParams.set(k, v);
 	}
-	if (isCustomScheme(url)) {
+	if (isNativeCallback(url)) {
 		return nativeErrorPage(ctx, target.toString(), code, extra);
 	}
 	const isRelative = url.startsWith("/") && !url.startsWith("//");
@@ -350,7 +356,7 @@ async function handOffCode(
 		value: JSON.stringify(value),
 	});
 	const continueURL = withParams(stored.callbackURL, { code });
-	if (!isCustomScheme(stored.callbackURL)) {
+	if (!isNativeCallback(stored.callbackURL)) {
 		return ctx.redirect(continueURL);
 	}
 	const cancel = await storeCancel(ctx, code, stored.errorCallbackURL);
@@ -376,8 +382,12 @@ export const steam = (options: SteamPluginOptions = {}) => {
 		const errorCallbackURL = input.errorCallbackURL || callbackURL;
 		assertTrusted(ctx, callbackURL, "callbackURL");
 		assertTrusted(ctx, errorCallbackURL, "errorCallbackURL");
+		// A loopback error URL needs it too: any local app may hold that port.
+		const needsChallenge =
+			isNativeCallback(callbackURL) ||
+			isLoopbackCallback(errorCallbackURL);
 		if (
-			isCustomScheme(callbackURL) &&
+			needsChallenge &&
 			!(input.codeChallenge && input.codeChallengeMethod === "S256")
 		) {
 			throw APIError.from("BAD_REQUEST", {
@@ -647,7 +657,7 @@ export const nativeRedirectGuard = () =>
 					// biome-ignore lint/suspicious/useAwait: createAuthMiddleware expects an async handler
 					handler: createAuthMiddleware(async (ctx) => {
 						const location = ctx.context.responseHeaders?.get("location");
-						if (!(location && isCustomScheme(location))) {
+						if (!(location && isNativeCallback(location))) {
 							return;
 						}
 						let target: URL;

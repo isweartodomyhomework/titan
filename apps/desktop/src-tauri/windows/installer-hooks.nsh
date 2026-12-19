@@ -25,11 +25,22 @@
 !define TITAN_OLD_PRODUCTKEY "Software\titan.tf\${TITAN_OLD_NAME}"
 !define TITAN_OLDEST_PRODUCTKEY "Software\titan\${TITAN_OLD_NAME}"
 
-; Offers the folder the app is in instead of the new default folder. A folder
-; given with /D= or picked before is not the default one, and stays.
+; Where Titan Launcher remembers its folder (the template's MANUPRODUCTKEY).
+!define TITAN_PRODUCTKEY "Software\titan.tf\Titan Launcher"
+
+; Offers the folder the app is in instead of the folder the template chose: the
+; new default one, or the one remembered from an earlier Titan Launcher. Tauri's
+; uninstaller keeps that remembered folder, so after an uninstall and a
+; reinstall of a Titan Desktop release it holds no app. An update went there,
+; the old app's uninstaller took its shortcuts, and an update makes none (#734).
+; Any other folder given with /D= stays.
 !macro TITAN_KEEP_FOLDER
   Push $0
+  ReadRegStr $0 SHCTX "${TITAN_PRODUCTKEY}" ""
   ${If} $INSTDIR == "$LOCALAPPDATA\Titan Launcher"
+    StrCpy $0 $INSTDIR
+  ${EndIf}
+  ${If} $INSTDIR == $0
   ${AndIfNot} ${FileExists} "$INSTDIR\${TITAN_OLD_EXE}"
     ReadRegStr $0 SHCTX "${TITAN_OLD_PRODUCTKEY}" ""
     ${If} $0 == ""

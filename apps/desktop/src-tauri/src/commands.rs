@@ -34,6 +34,9 @@ pub async fn update_settings(app: AppHandle, state: State<'_, AppState>, patch: 
     if account_settings::needs_sync(&settings, &next) {
         account_settings::spawn(&app, true);
     }
+    if next.link_handler != settings.link_handler {
+        crate::portable::sync_link(&app, next.link_handler);
+    }
     *settings = next.clone();
     Ok(next)
 }
@@ -104,6 +107,8 @@ pub struct AppInfo {
     pub arch: &'static str,
     pub log_dir: Option<PathBuf>,
     pub updater_configured: bool,
+    /// Runs from its own folder with a `portable` file next to it (#961).
+    pub portable: bool,
 }
 
 #[tauri::command]
@@ -112,8 +117,9 @@ pub fn app_info(app: AppHandle) -> AppInfo {
         version: app.package_info().version.to_string(),
         platform: std::env::consts::OS,
         arch: std::env::consts::ARCH,
-        log_dir: app.path().app_log_dir().ok(),
+        log_dir: crate::portable::log_dir(&app).ok(),
         updater_configured: crate::updater::pubkey().is_some(),
+        portable: crate::portable::is_portable(),
     }
 }
 
@@ -126,7 +132,7 @@ pub fn quit_app(app: AppHandle) {
 
 #[tauri::command]
 pub async fn open_logs_dir(app: AppHandle) -> AppResult<()> {
-    let dir = app.path().app_log_dir()?;
+    let dir = crate::portable::log_dir(&app)?;
     tokio::fs::create_dir_all(&dir).await?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)

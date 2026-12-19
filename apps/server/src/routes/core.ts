@@ -62,6 +62,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		profile: profile ? toMeProfileDto(profile) : null,
 		...rebirthsOf(profile),
 		seenBadges: seenBadgesOf(profile),
+		// The launcher shows every time in this zone (#960); unset is null.
+		timezone: profile?.settings?.timezone || null,
 		unreadNotifications,
 		unviewedNotifications,
 		user: {

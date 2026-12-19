@@ -60,7 +60,8 @@ tauri-plugin-updater = "2"
 tauri = { version = "2", features = ["unstable"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+# Win32_Security_Cryptography: DPAPI for the portable launcher's session (#961).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_UI_WindowsAndMessaging"] }
 winreg = "0.56"
 
 [dev-dependencies]

@@ -1,8 +1,8 @@
 name: Desktop release
 
-# Titan Launcher for Windows (x64: NSIS installer + MSI) and macOS (Apple
-# Silicon: DMG + updater tarball), built on GitHub-hosted runners, which are
-# free for this public repository.
+# Titan Launcher for Windows (x64: NSIS installer, MSI and a portable zip) and
+# macOS (Apple Silicon: DMG + updater tarball), built on GitHub-hosted runners,
+# which are free for this public repository.
 #
 #   git tag desktop-v0.1.3 && git push origin desktop-v0.1.3     (admins only)
 #
@@ -17,11 +17,13 @@ name: Desktop release
 #   build    no secret, read-only token. Installs packages and compiles; the
 #            bundles leave as workflow artifacts, unsigned.
 #   update   no secret. Puts the bundles over the last Titan Desktop release on a
-#            clean Windows and Mac, and expects one app and one shortcut.
+#            clean Windows and Mac, and expects one app and one shortcut. First
+#            runs the portable zip, which must write only into its own folder.
 #   sign     the updater signing key (environment `release`), a read-only
 #            token, runs only a pinned signer from scripts/release/signer
 #            (lockfile, no install scripts). Checks every signature against
-#            the public key in tauri.conf.json, writes latest.json.
+#            the public key in tauri.conf.json, writes latest.json and
+#            latest-portable.json (the portable zip's feed).
 #   publish  the R2 key and the only write token (environment `release`).
 #            Installs and builds nothing.
 # The `release` environment only accepts desktop-v* tags, and a tag ruleset
@@ -70,6 +72,8 @@ jobs:
     env:
       CI: "true"
       TITAN_UPDATER_ENDPOINT: https://downloads.titan.tf/launcher/latest.json
+      # What a portable launcher (#961) reads instead: the zip, not an installer.
+      TITAN_PORTABLE_UPDATER_ENDPOINT: https://downloads.titan.tf/launcher/latest-portable.json
       TITAN_SITE_URL: https://titan.tf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,6 +129,20 @@ jobs:
         working-directory: apps/desktop
         shell: bash
         run: bun run tauri build --bundles nsis,msi --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+      # The portable build (#961): the exe the installers carry, the empty
+      # `portable` file that turns on portable mode, and a README.txt. Zipped
+      # here, so the update job tests the very zip that is signed and published.
+      - name: Portable zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $release = 'apps/desktop/src-tauri/target/release'
+          $dir = Join-Path $env:RUNNER_TEMP 'portable'
+          New-Item -ItemType Directory -Force $dir, "$release/bundle/portable" | Out-Null
+          Copy-Item "$release/titan-desktop.exe" $dir
+          New-Item -ItemType File "$dir/portable" | Out-Null
+          Copy-Item scripts/release/portable-README.txt "$dir/README.txt"
+          Compress-Archive -Path "$dir/*" -DestinationPath "$release/bundle/portable/titan-launcher-portable-x64.zip"
       - name: macOS app and DMG (ad-hoc signed)
         if: runner.os == 'macOS'
         working-directory: apps/desktop
@@ -157,10 +175,12 @@ jobs:
           B=apps/desktop/src-tauri/target/release/bundle
           if [ "$RUNNER_OS" = macOS ]; then
             files=("$B"/dmg/*.dmg "$B"/macos/*.app.tar.gz)
+            want=2
           else
-            files=("$B"/nsis/*-setup.exe "$B"/msi/*.msi)
+            files=("$B"/nsis/*-setup.exe "$B"/msi/*.msi "$B"/portable/*.zip)
+            want=3
           fi
-          [ "${#files[@]}" -eq 2 ] || { echo "::error::expected 2 bundles, found ${#files[@]}"; exit 1; }
+          [ "${#files[@]}" -eq "$want" ] || { echo "::error::expected $want bundles, found ${#files[@]}"; exit 1; }
           artifacts=$(jq -cn '$ARGS.positional' --args -- "${files[@]}")
           bun scripts/release/desktop-assets.ts stage --artifacts "$artifacts" --key "$UPDATER_KEY" --out "$RUNNER_TEMP/bundle"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -198,6 +218,14 @@ jobs:
         with:
           name: desktop-${{ matrix.updater-key }}
           path: bundles
+      # First, while this runner has never had the launcher: a release whose
+      # portable zip writes to AppData or the registry stops here (#961).
+      - name: Portable zip writes only into its own folder
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content apps/desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          ./scripts/release/portable-test.ps1 -Zip bundles/titan-launcher-portable-x64.zip -Version $version
       - name: Update over Titan Desktop (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -287,14 +315,14 @@ jobs:
           signer="$PWD/scripts/release/signer/node_modules/.bin/tauri"
           signed=0
           for dir in "$RUNNER_TEMP"/assets/desktop-*/; do
-            for file in "$dir"*-setup.exe "$dir"*.msi "$dir"*.app.tar.gz "$dir"*.dmg; do
+            for file in "$dir"*-setup.exe "$dir"*.msi "$dir"*.zip "$dir"*.app.tar.gz "$dir"*.dmg; do
               "$signer" signer sign "$file" > /dev/null
               bun scripts/release/verify-signature.mjs "$file" "$file.sig" "$RUNNER_TEMP/updater.pub"
               signed=$((signed + 1))
             done
           done
-          [ "$signed" -eq 4 ] || { echo "::error::signed $signed bundles, expected 4 (NSIS, MSI, DMG, updater tarball)"; exit 1; }
-      - name: latest.json, sidecars and SHA256SUMS
+          [ "$signed" -eq 5 ] || { echo "::error::signed $signed bundles, expected 5 (NSIS, MSI, portable zip, DMG, updater tarball)"; exit 1; }
+      - name: latest.json, latest-portable.json, sidecars and SHA256SUMS
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
@@ -308,6 +336,7 @@ jobs:
           cp -R "$RUNNER_TEMP/assets/release" "$RUNNER_TEMP/publish/release"
           cp "$RUNNER_TEMP/meta/notes.md" "$RUNNER_TEMP/publish/notes.md"
           jq '{version, platforms: (.platforms | keys)}' "$RUNNER_TEMP/publish/release/latest.json"
+          jq '{version, url}' "$RUNNER_TEMP/publish/release/latest-portable.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
@@ -350,7 +379,8 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/out/release"
           for file in *; do
-            [ "$file" = latest.json ] && continue
+            # The feeds go last, outside the versioned folder (Update feed).
+            case "$file" in latest.json | latest-portable.json) continue ;; esac
             key="launcher/releases/$VERSION/$file"
             have=$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" --endpoint-url "$R2_ENDPOINT" --query ContentLength --output text 2>/dev/null || true)
             if [ -n "$have" ]; then
@@ -377,6 +407,8 @@ jobs:
       # only once everything they point at is in place.
       - name: Update feed
         run: |
+          aws s3 cp "$RUNNER_TEMP/out/release/latest-portable.json" "s3://$R2_BUCKET/launcher/latest-portable.json" \
+            --endpoint-url "$R2_ENDPOINT" --cache-control "no-cache, max-age=0" --content-type application/json --only-show-errors
           aws s3 cp "$RUNNER_TEMP/out/release/latest.json" "s3://$R2_BUCKET/launcher/latest.json" \
             --endpoint-url "$R2_ENDPOINT" --cache-control "no-cache, max-age=0" --content-type application/json --only-show-errors
       - name: The live feed and every file it points at
@@ -390,3 +422,10 @@ jobs:
             [ "$got" = "$size" ] || { echo "::error::$key: $url is $got bytes, the feed says $size"; exit 1; }
             echo "ok $key $url"
           done < <(jq -r '.platforms | to_entries[] | [.key, .value.url, .value.size] | @tsv' <<< "$live")
+          portable=$(curl -fsS -H 'Cache-Control: no-cache' "$DOWNLOADS_ORIGIN/launcher/latest-portable.json")
+          [ "$(jq -r .version <<< "$portable")" = "$VERSION" ] || { echo "::error::the live portable feed is not $VERSION"; exit 1; }
+          url=$(jq -r .url <<< "$portable")
+          size=$(stat -c %s "$RUNNER_TEMP/out/release/titan-launcher-portable-x64.zip")
+          got=$(curl -fsSI "$url" | tr -d '\r' | awk 'tolower($1) == "content-length:" {print $2}')
+          [ "$got" = "$size" ] || { echo "::error::portable: $url is $got bytes, the release has $size"; exit 1; }
+          echo "ok portable $url"

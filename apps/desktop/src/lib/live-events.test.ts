@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { LiveEvents, LiveRaid } from "./live-events";
 import {
+	atTitle,
 	countLabel,
 	endsLine,
 	goalShown,
@@ -11,7 +12,6 @@ import {
 	nextLine,
 	raidMeta,
 	raidServers,
-	timeLeft,
 } from "./live-events";
 import { mockLiveEvents, noLiveEvents } from "./mock-live";
 import { mockServers } from "./mock-servers";
@@ -48,24 +48,6 @@ describe("goalShown", () => {
 	});
 });
 
-describe("timeLeft", () => {
-	test("days and hours, hours and minutes, then minutes (as the site)", () => {
-		expect(timeLeft(after(86 * HOUR + 5 * MIN), now)).toBe("3 d 14 h");
-		expect(timeLeft(after(48 * HOUR), now)).toBe("2 d");
-		expect(timeLeft(after(14 * HOUR + 39 * MIN), now)).toBe("14 h 39 min");
-		expect(timeLeft(after(2 * HOUR), now)).toBe("2 h");
-		expect(timeLeft(after(12 * MIN + 30_000), now)).toBe("13 min");
-		expect(timeLeft(after(10_000), now)).toBe("1 min");
-	});
-
-	test("null when passed or unknown", () => {
-		expect(timeLeft(after(-MIN), now)).toBeNull();
-		expect(timeLeft(after(0), now)).toBeNull();
-		expect(timeLeft(null, now)).toBeNull();
-		expect(timeLeft("not a date", now)).toBeNull();
-	});
-});
-
 describe("meta lines", () => {
 	test("countLabel", () => {
 		expect(countLabel(1, "player")).toBe("1 player");
@@ -86,6 +68,24 @@ describe("meta lines", () => {
 		expect(nextLine(next, now)).toBe("Next legend in 4 h");
 		expect(nextLine({ ...next, wakesAt: after(-MIN) }, now)).toBeNull();
 		expect(nextLine(null, now)).toBeNull();
+	});
+});
+
+// 00:01 UTC on 20 Dec in two zones. ICU may put a narrow space before AM/PM.
+const ENDS_SINGAPORE = /^Ends Dec 20, 2026, 8:01\sAM (SGT|UTC\+8)$/u;
+const ENDS_NEW_YORK = /^Ends Dec 19, 2026, 7:01\sPM EST$/u;
+
+describe("atTitle", () => {
+	test("the exact time in the player's zone, only beside a line", () => {
+		const ends = after(14 * HOUR + 40 * MIN);
+		expect(atTitle("Ends", ends, "Asia/Singapore", now)).toMatch(
+			ENDS_SINGAPORE
+		);
+		expect(atTitle("Ends", ends, "America/New_York", now)).toMatch(
+			ENDS_NEW_YORK
+		);
+		expect(atTitle("Ends", after(-MIN), "UTC", now)).toBeUndefined();
+		expect(atTitle("Ends", null, "UTC", now)).toBeUndefined();
 	});
 });
 

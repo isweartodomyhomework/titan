@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 
 use super::archive;
 use crate::error::{AppError, AppResult};
@@ -50,7 +50,7 @@ fn now_secs() -> u64 {
 }
 
 fn backups_dir(app: &AppHandle) -> AppResult<PathBuf> {
-    Ok(app.path().app_data_dir()?.join("backups"))
+    Ok(crate::portable::data_dir(app)?.join("backups"))
 }
 
 fn collect(tf_dir: &Path, include_titan: bool) -> Vec<(PathBuf, String)> {

@@ -11,6 +11,7 @@ import {
 	nativeResultPage,
 	schemeOf,
 } from "./steam-confirm-page";
+import { isLoopbackCallback } from "./steam-loopback";
 
 type Ctx = GenericEndpointContext;
 
@@ -35,6 +36,15 @@ export function isCustomScheme(url: string): boolean {
 	const scheme = schemeOf(url);
 	return scheme !== null && scheme !== "http:" && scheme !== "https:";
 }
+
+/**
+ * Callbacks that need the PKCE code exchange and get the code only after the
+ * user confirms: custom schemes and the portable launcher's loopback port
+ * (steam-loopback.ts). Any local app can listen on a port, as any app can
+ * claim a scheme (RFC 8252 §8.6).
+ */
+export const isNativeCallback = (url: string): boolean =>
+	isCustomScheme(url) || isLoopbackCallback(url);
 
 /** Appends query parameters to a (possibly custom-scheme) URL, keeping its query. */
 export function withParams(
@@ -128,8 +138,11 @@ export async function cancelSignIn(
 	if (
 		!(
 			typeof url === "string" &&
-			isCustomScheme(url) &&
-			ctx.context.isTrustedOrigin(url, { allowRelativePaths: false })
+			(isLoopbackCallback(url) ||
+				(isCustomScheme(url) &&
+					ctx.context.isTrustedOrigin(url, {
+						allowRelativePaths: false,
+					})))
 		)
 	) {
 		return ended();

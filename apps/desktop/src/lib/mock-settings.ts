@@ -65,11 +65,12 @@ export function createSettingsMock(
 					Math.max(1, Math.round(patch.concurrency))
 				);
 			}
-			const { autoUpdateContent, closeToTray, tf2Path } = patch;
+			const { autoUpdateContent, closeToTray, linkHandler, tf2Path } = patch;
 			Object.assign(
 				settings,
 				autoUpdateContent === undefined ? null : { autoUpdateContent },
 				closeToTray === undefined ? null : { closeToTray },
+				linkHandler === undefined ? null : { linkHandler },
 				tf2Path === undefined ? null : { tf2Path }
 			);
 			settings.appearance =

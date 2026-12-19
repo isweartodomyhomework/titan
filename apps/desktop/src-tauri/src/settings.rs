@@ -38,6 +38,10 @@ pub struct Settings {
     pub concurrency: u8,
     pub auto_update_content: bool,
     pub close_to_tray: bool,
+    /// Portable launcher (#961): opens `titan-desktop://` links. Off by
+    /// default, so it leaves nothing in the registry; an installed launcher
+    /// always opens them.
+    pub link_handler: bool,
     /// Website / API origin. The API lives at `${site_url}/api`.
     pub site_url: String,
     pub favorites: Vec<FavoriteServer>,
@@ -75,6 +79,7 @@ impl Default for Settings {
             concurrency: 4,
             auto_update_content: true,
             close_to_tray: DEFAULT_CLOSE_TO_TRAY,
+            link_handler: false,
             site_url: default_site_url(),
             favorites: Vec::new(),
             favorites_account: None,
@@ -124,6 +129,7 @@ pub struct SettingsPatch {
     pub concurrency: Option<u8>,
     pub auto_update_content: Option<bool>,
     pub close_to_tray: Option<bool>,
+    pub link_handler: Option<bool>,
     pub appearance: Option<String>,
     /// The theme the UI kept itself before it was a setting: used only while
     /// there is none yet.
@@ -180,6 +186,9 @@ impl Settings {
         }
         if let Some(v) = patch.close_to_tray {
             self.close_to_tray = v;
+        }
+        if let Some(v) = patch.link_handler {
+            self.link_handler = v;
         }
         if let Some(theme) = patch.appearance.or(patch.local_appearance.filter(|_| self.appearance.is_none())) {
             validate_appearance(&theme)?;
@@ -274,6 +283,18 @@ mod tests {
         // An explicit choice in settings.json is kept on every platform.
         let s: Settings = serde_json::from_str(r#"{"closeToTray": true}"#).expect("json");
         assert!(s.close_to_tray);
+    }
+
+    #[test]
+    fn the_link_handler_is_off_until_turned_on() {
+        let mut s: Settings = serde_json::from_str("{}").expect("json");
+        assert!(!s.link_handler);
+        let patch: SettingsPatch = serde_json::from_str(r#"{"linkHandler": true}"#).expect("json");
+        s.apply(patch).expect("apply");
+        assert!(s.link_handler);
+        let patch: SettingsPatch = serde_json::from_str(r#"{"concurrency": 2}"#).expect("json");
+        s.apply(patch).expect("apply");
+        assert!(s.link_handler, "absent field keeps it");
     }
 
     #[test]

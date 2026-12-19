@@ -20,16 +20,26 @@ export const isLauncherOs = (value: string): value is LauncherOs =>
 export const isLauncherArch = (value: string): value is LauncherArch =>
 	(LAUNCHER_ARCHES as readonly string[]).includes(value);
 
-/** Installer files, most preferred first within one system. */
+/**
+ * Downloads, most preferred first within one system. `portable` is the
+ * Windows zip that runs from a folder or USB stick (#961).
+ */
 const INSTALLER_KINDS = [
 	"exe",
 	"msi",
+	"portable",
 	"appimage",
 	"deb",
 	"rpm",
 	"dmg",
 ] as const;
 export type InstallerKind = (typeof INSTALLER_KINDS)[number];
+
+/** Kinds a file extension tells: a `.zip` is portable only by its feed key. */
+const FILE_KINDS = INSTALLER_KINDS.filter((kind) => kind !== "portable");
+
+/** The bundle of the portable zip's feed key: `windows-x86_64-portable`. */
+export const PORTABLE_BUNDLE = "portable";
 
 export interface LauncherBuild {
 	arch: LauncherArch;
@@ -70,6 +80,7 @@ const KIND_LABELS: Record<InstallerKind, string> = {
 	dmg: "disk image",
 	exe: "installer",
 	msi: "MSI installer",
+	portable: "portable (.zip)",
 	rpm: ".rpm package",
 };
 
@@ -79,7 +90,24 @@ const KIND_LABELS: Record<InstallerKind, string> = {
  */
 export function installerKindOf(pathname: string): InstallerKind | null {
 	const lower = pathname.toLowerCase();
-	return INSTALLER_KINDS.find((kind) => lower.endsWith(`.${kind}`)) ?? null;
+	return FILE_KINDS.find((kind) => lower.endsWith(`.${kind}`)) ?? null;
+}
+
+/**
+ * The kind of one feed entry's file, from the bundle of its key: the portable
+ * zip under `windows-<arch>-portable`, any other key by its file extension.
+ */
+export function buildKindOf(
+	os: string,
+	bundle: string | undefined,
+	pathname: string
+): InstallerKind | null {
+	if (bundle !== PORTABLE_BUNDLE) {
+		return installerKindOf(pathname);
+	}
+	return os === "windows" && pathname.toLowerCase().endsWith(".zip")
+		? "portable"
+		: null;
 }
 
 /** "Windows installer", "Linux ARM64 AppImage", "macOS Apple Silicon disk image". */

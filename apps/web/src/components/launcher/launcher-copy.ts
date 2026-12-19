@@ -9,6 +9,7 @@ export const LAUNCHER_COPY = {
 	docsLabel: "What it does",
 	eyebrow: "Titan Launcher",
 	others: "Other platforms",
+	portable: "Runs from a folder or USB stick, nothing installed.",
 	sha256: "SHA-256",
 	title: "The Titan launcher",
 	unnotarizedMac:

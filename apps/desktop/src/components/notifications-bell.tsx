@@ -11,7 +11,6 @@ import { cn } from "cn";
 import { ArrowRightIcon, BellIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-import { timeAgo } from "../lib/format";
 import {
 	categoryOf,
 	formatCount,
@@ -21,6 +20,7 @@ import {
 import { keys, useCommand } from "../lib/queries";
 import { openSitePage } from "../lib/site-pages";
 import { call, errorMessage } from "../lib/tauri";
+import { formatDateTime, timeAgo, useTimeZone } from "../lib/time";
 import type { NotificationItem } from "../lib/types";
 
 // The website's bell (apps/web/src/components/site/rail-notifications.tsx and
@@ -42,6 +42,7 @@ function Row({
 	onOpen: (item: NotificationItem) => void;
 }) {
 	const category = categoryOf(item.category);
+	const zone = useTimeZone();
 	const inner = (
 		<>
 			<span
@@ -66,7 +67,10 @@ function Row({
 						{item.message}
 					</span>
 				) : null}
-				<span className="mt-0.5 block text-[11px] text-muted-foreground leading-4">
+				<span
+					className="mt-0.5 block text-[11px] text-muted-foreground leading-4"
+					title={formatDateTime(item.createdAt, zone)}
+				>
 					{timeAgo(item.createdAt)}
 				</span>
 			</span>

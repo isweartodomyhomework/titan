@@ -15,6 +15,7 @@ import type {
 	LiveRaid,
 } from "../lib/live-events";
 import {
+	atTitle,
 	countLabel,
 	endsLine,
 	goalShown,
@@ -30,6 +31,7 @@ import { serverArt } from "../lib/map-art";
 import { useCommand, useLiveEvents, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
+import { useTimeZone } from "../lib/time";
 import type { FavoriteServer, Server } from "../lib/types";
 import { Picture } from "./picture";
 import "./home-live.css";
@@ -92,6 +94,7 @@ export function HomeLive() {
 	const { favorites } = useFavorites();
 	const connect = useCommand("connect_server");
 	const now = useNow();
+	const zone = useTimeZone();
 	const count = liveCount(events);
 	if (!events || count === 0) {
 		return null;
@@ -114,6 +117,7 @@ export function HomeLive() {
 						next={events.next}
 						now={now}
 						onJoin={join}
+						zone={zone}
 					/>
 				) : null}
 				{events.raid ? (
@@ -124,9 +128,12 @@ export function HomeLive() {
 						onJoin={join}
 						raid={events.raid}
 						servers={raidServers(servers)}
+						zone={zone}
 					/>
 				) : null}
-				{events.goal ? <GoalCard goal={events.goal} now={now} /> : null}
+				{events.goal ? (
+					<GoalCard goal={events.goal} now={now} zone={zone} />
+				) : null}
 			</div>
 		</section>
 	);
@@ -198,6 +205,7 @@ function LegendCard({
 	next,
 	now,
 	onJoin,
+	zone,
 }: {
 	className?: string;
 	connecting: boolean;
@@ -206,6 +214,7 @@ function LegendCard({
 	next: LiveNext | null;
 	now: number;
 	onJoin: (server: Server) => void;
+	zone: string;
 }) {
 	const [broken, setBroken] = useState<string | null>(null);
 	const own = legend.art && legend.art !== broken ? legend.art : null;
@@ -270,7 +279,14 @@ function LegendCard({
 				maxHealth={legend.maxHealth}
 				name={legend.name}
 			/>
-			{meta ? <p className={cn(BODY, "mt-2 tabular-nums")}>{meta}</p> : null}
+			{meta ? (
+				<p
+					className={cn(BODY, "mt-2 tabular-nums")}
+					title={atTitle("Wakes", next?.wakesAt ?? null, zone, now)}
+				>
+					{meta}
+				</p>
+			) : null}
 			<div className="mt-auto flex gap-2 pt-3">
 				{join ? (
 					<button
@@ -316,6 +332,7 @@ function RaidCard({
 	onJoin,
 	raid,
 	servers,
+	zone,
 }: {
 	connecting: boolean;
 	favorites: readonly FavoriteServer[];
@@ -323,6 +340,7 @@ function RaidCard({
 	onJoin: (server: Server) => void;
 	raid: LiveRaid;
 	servers: Server[];
+	zone: string;
 }) {
 	const best = bestServer(servers, favorites);
 	const shown = best ?? servers[0] ?? null;
@@ -337,7 +355,10 @@ function RaidCard({
 						Daily raid{bonus}
 					</Badge>
 					<h2 className={cn(TITLE, "mt-2")}>{raid.gamemode}</h2>
-					<p className={cn(BODY, "mt-1")}>
+					<p
+						className={cn(BODY, "mt-1")}
+						title={atTitle("Ends", raid.endsAt, zone, now)}
+					>
 						{raidMeta(raid, servers.length, now)}
 					</p>
 				</div>
@@ -371,7 +392,15 @@ function RaidCard({
  * 3. Community goal: this week's challenge, everyone's progress, the reward,
  * the top contributors and Open goal.
  */
-function GoalCard({ goal, now }: { goal: LiveGoal; now: number }) {
+function GoalCard({
+	goal,
+	now,
+	zone,
+}: {
+	goal: LiveGoal;
+	now: number;
+	zone: string;
+}) {
 	const shown = goalShown(goal.percent);
 	const reward = goal.reward ? `${goal.reward} for everyone who helps` : null;
 	// Two short lines beside the faces, so "ends in" is never cut off next to
@@ -427,7 +456,14 @@ function GoalCard({ goal, now }: { goal: LiveGoal; now: number }) {
 					) : null}
 					<span className="flex min-w-0 flex-col text-muted-foreground text-xs tabular-nums leading-tight">
 						<span className="truncate">{players}</span>
-						{ends ? <span className="whitespace-nowrap">{ends}</span> : null}
+						{ends ? (
+							<span
+								className="whitespace-nowrap"
+								title={atTitle("Ends", goal.expiresAt, zone, now)}
+							>
+								{ends}
+							</span>
+						) : null}
 					</span>
 				</div>
 				<button

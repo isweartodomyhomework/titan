@@ -76,7 +76,9 @@ export function mockListen<E extends keyof Events>(
  * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
  * - `settings-on-site`: see mock-settings.ts;
  * - `site-offline`, `site-sign-in`: see mock-site.ts;
- * - `live-none`: no legend, raid or community goal runs (mock-live.ts).
+ * - `live-none`: no legend, raid or community goal runs (mock-live.ts);
+ * - `portable`: the portable launcher (#961): its data folder and the
+ *   launcher-links switch in Settings.
  */
 const scenarios = new Set(
 	typeof window === "undefined"
@@ -308,8 +310,11 @@ const impl: Impl = {
 	},
 	app_info: () => ({
 		arch: "x86_64",
-		logDir: "~/.local/share/tf.titan.desktop/logs",
+		logDir: scenarios.has("portable")
+			? "E:\\Titan Launcher\\data\\logs"
+			: "~/.local/share/tf.titan.desktop/logs",
 		platform: "browser",
+		portable: scenarios.has("portable"),
 		updaterConfigured: updater.status().configured,
 		version: updater.status().currentVersion,
 	}),

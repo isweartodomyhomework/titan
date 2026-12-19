@@ -76,9 +76,12 @@ export function SettingsPage() {
 	}, [savedOptions]);
 
 	const twoInstalls = Boolean(g?.install && g.candidates.length > 1);
+	const portable = info.data?.portable ?? false;
 	const shown = useCallback(
-		(key: SettingKey) => key !== "tf2-install" || twoInstalls,
-		[twoInstalls]
+		(key: SettingKey) =>
+			(key !== "tf2-install" || twoInstalls) &&
+			(key !== "link-handler" || portable),
+		[twoInstalls, portable]
 	);
 	const search = useSettingsSearch(shown);
 
@@ -267,6 +270,21 @@ export function SettingsPage() {
 						/>
 					</Row>
 					<Separator />
+					{portable ? (
+						<>
+							<Row id="link-handler" setting="link-handler">
+								<Switch
+									aria-labelledby={rowIds("link-handler").label}
+									checked={s?.linkHandler ?? false}
+									id="link-handler"
+									onCheckedChange={(v) =>
+										update.mutate({ patch: { linkHandler: v } })
+									}
+								/>
+							</Row>
+							<Separator />
+						</>
+					) : null}
 					<Row setting="sidebar">
 						<Button onClick={() => setCustomising(true)} variant="outline">
 							<PanelLeftIcon data-icon="inline-start" />

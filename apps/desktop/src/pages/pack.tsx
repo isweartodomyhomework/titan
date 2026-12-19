@@ -26,7 +26,7 @@ import {
 import { PackFiles } from "../components/pack-files";
 import { PageBody } from "../components/page";
 import { Picture } from "../components/picture";
-import { formatNumber, timeAgo } from "../lib/format";
+import { formatNumber } from "../lib/format";
 import { MODS, type ModInfo } from "../lib/mods";
 import type { Art } from "../lib/pack-art";
 import {
@@ -41,6 +41,7 @@ import {
 import { isPicturesPack, savedToNote } from "../lib/pack-target";
 import { cardArt, WE_ARE_TITAN } from "../lib/pictures-art";
 import { useCommand } from "../lib/queries";
+import { formatDate, timeAgo, useTimeZone } from "../lib/time";
 import type { PackView, ProgressEvent } from "../lib/types";
 
 function Panel({ children, title }: { children: ReactNode; title: string }) {
@@ -255,18 +256,12 @@ function Live({
 	);
 }
 
-const DAY = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-});
-
 function PackFacts({ pack }: { pack: PackView }) {
 	const [count, ...noun] = packCount(pack).split(" ");
 	const mod = Boolean(MODS[pack.key]);
-	const published = pack.remote?.publishedAt
-		? new Date(pack.remote.publishedAt)
-		: null;
+	// The day it changed on the player's calendar (#960), not this PC's.
+	const zone = useTimeZone();
+	const published = formatDate(pack.remote?.publishedAt ?? "", zone);
 	return (
 		<Panel title={mod ? "About this download" : "About this pack"}>
 			<dl className="dl-facts">
@@ -280,10 +275,10 @@ function PackFacts({ pack }: { pack: PackView }) {
 						<dd>{count}</dd>
 					</div>
 				)}
-				{published && !Number.isNaN(published.getTime()) ? (
+				{published ? (
 					<div data-words="">
 						<dt>Last changed</dt>
-						<dd>{DAY.format(published)}</dd>
+						<dd>{published}</dd>
 					</div>
 				) : null}
 				{pack.local ? (

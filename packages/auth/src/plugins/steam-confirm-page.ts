@@ -10,6 +10,7 @@
  * the two site fonts, which the web app serves at a fixed public path; without
  * them the page falls back to the system font and still reads the same.
  */
+import { isLoopbackCallback } from "./steam-loopback";
 
 /** The URL's scheme (`titan-desktop:`), lower-cased, or null for relative URLs. */
 export function schemeOf(url: string): string | null {
@@ -175,7 +176,10 @@ ${input.body}
 
 /** The app's name for the page, and the short form used in the small print. */
 function appNames(url: string) {
-	const scheme = schemeOf(url) ?? "";
+	// The portable launcher's loopback callback is Titan Launcher too.
+	const scheme = isLoopbackCallback(url)
+		? "titan-desktop:"
+		: (schemeOf(url) ?? "");
 	const app = escapeHtml(NATIVE_APP_NAMES[scheme] ?? `an app (${scheme}//)`);
 	return {
 		app,

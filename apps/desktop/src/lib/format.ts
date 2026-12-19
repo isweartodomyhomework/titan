@@ -34,28 +34,3 @@ export const formatCredits = (cents: number): string => compactCents(cents);
 
 /** The exact credits amount ("$976,686,000.00"), for tooltips. */
 export const formatCreditsFull = (cents: number): string => fullCents(cents);
-
-export function timeAgo(input: number | string): string {
-	const ms =
-		typeof input === "number" ? input * 1000 : new Date(input).getTime();
-	const seconds = Math.max(0, Math.round((Date.now() - ms) / 1000));
-	if (seconds < 60) {
-		return "just now";
-	}
-	const steps: [number, string][] = [
-		[60, "m"],
-		[3600, "h"],
-		[86_400, "d"],
-		[2_592_000, "mo"],
-		[31_536_000, "y"],
-	];
-	let label = "m";
-	let size = 60;
-	for (const [s, l] of steps) {
-		if (seconds >= s) {
-			size = s;
-			label = l;
-		}
-	}
-	return `${Math.floor(seconds / size)}${label} ago`;
-}

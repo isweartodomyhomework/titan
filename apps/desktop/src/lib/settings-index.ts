@@ -61,6 +61,13 @@ export const SETTINGS = {
 		label: "Close to tray",
 		words: "minimise minimize background window",
 	},
+	"link-handler": {
+		description:
+			"Lets titan-desktop:// links from titan.tf open this portable launcher. Off, it leaves nothing in the registry.",
+		group: "App",
+		label: "Open launcher links",
+		words: "portable usb protocol deep link",
+	},
 	sidebar: {
 		description:
 			"Reorder the pages in the sidebar or hide the ones you don't use.",

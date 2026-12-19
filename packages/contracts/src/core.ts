@@ -75,6 +75,8 @@ export interface Me {
 	rebirths?: number;
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
 	seenBadges: string[];
+	/** The zone picked in settings ("Asia/Singapore"), null when unset (#960). */
+	timezone?: string | null;
 	unreadNotifications: number;
 	unviewedNotifications: number;
 	user: MeUser;

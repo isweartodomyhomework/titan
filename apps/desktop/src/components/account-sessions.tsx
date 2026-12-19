@@ -14,9 +14,9 @@ import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { MonitorIcon, RefreshCwIcon, SmartphoneIcon } from "lucide-react";
 
-import { timeAgo } from "../lib/format";
 import { keys, useCommand } from "../lib/queries";
 import { call, errorMessage } from "../lib/tauri";
+import { timeAgo } from "../lib/time";
 import { ConfirmAction } from "./confirm-action";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

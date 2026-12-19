@@ -14,8 +14,9 @@ import { LAUNCHER_COPY } from "./launcher-copy";
 /**
  * What a visitor checks before running a file: its SHA-256 (short on the
  * line, the full value in the title and the copy button) and, for Windows
- * and macOS, why the system warns before the first run. Under the main
- * button and under each file of "Other platforms".
+ * and macOS, why the system warns before the first run. The portable zip
+ * also says what it is. Under the main button and under each file of
+ * "Other platforms".
  */
 export function BuildChecks({
 	build,
@@ -37,6 +38,11 @@ export function BuildChecks({
 					value={build.sha256}
 				/>
 			</p>
+			{build.kind === "portable" ? (
+				<p className="max-w-72 leading-snug opacity-80">
+					{LAUNCHER_COPY.portable}
+				</p>
+			) : null}
 			{build.os === "windows" ? (
 				<p className="max-w-72 leading-snug opacity-80">
 					{LAUNCHER_COPY.unsignedWindows}

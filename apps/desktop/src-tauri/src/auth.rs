@@ -12,6 +12,13 @@
 //!    The app POSTs `{code, codeVerifier}` to `/api/auth/steam/desktop/
 //!    exchange` and keeps only the session cookie pair(s) from the response,
 //!    stored in the OS keyring together with the origin that issued them.
+//!
+//! A portable launcher (#961) registers no link: the code comes back to a
+//! loopback address instead (`loopback`), and the session is kept in its
+//! own folder (`store`).
+
+mod loopback;
+mod store;
 
 use std::time::{Duration, Instant};
 
@@ -32,8 +39,6 @@ pub const DEEP_LINK_SCHEME: &str = "titan-desktop";
 pub const DEEP_LINK_ORIGIN: &str = "titan-desktop://auth";
 const CALLBACK_URL: &str = "titan-desktop://auth";
 const EXCHANGE_PATH: &str = "/auth/steam/desktop/exchange";
-const KEYRING_SERVICE: &str = "tf.titan.desktop";
-const KEYRING_ACCOUNT: &str = "session";
 /// How long a started sign-in accepts its callback.
 const SIGN_IN_TTL: Duration = Duration::from_secs(10 * 60);
 
@@ -146,35 +151,10 @@ pub fn code_challenge(verifier: &str) -> String {
     b64(&Sha256::digest(verifier.as_bytes()))
 }
 
-fn keyring_entry() -> AppResult<keyring::Entry> {
-    Ok(keyring::Entry::new(KEYRING_SERVICE, KEYRING_ACCOUNT)?)
-}
-
-async fn keyring_get() -> AppResult<Option<String>> {
-    tokio::task::spawn_blocking(|| match keyring_entry()?.get_password() {
-        Ok(secret) => Ok(Some(secret)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(e.into()),
-    })
-    .await?
-}
-
-async fn keyring_set(secret: String) -> AppResult<()> {
-    tokio::task::spawn_blocking(move || Ok(keyring_entry()?.set_password(&secret)?)).await?
-}
-
-async fn keyring_delete() -> AppResult<()> {
-    tokio::task::spawn_blocking(|| match keyring_entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(e.into()),
-    })
-    .await?
-}
-
 /// Loads the stored session into memory (startup). Never overwrites a
 /// session set meanwhile (e.g. by a sign-in completing at launch).
 pub async fn restore_session(state: &AppState) {
-    let restored = match keyring_get().await {
+    let restored = match store::get().await {
         Ok(Some(raw)) => match serde_json::from_str::<Session>(&raw) {
             Ok(session) => Some(moved_session(session).await),
             Err(_) => {
@@ -203,7 +183,7 @@ async fn moved_session(session: Session) -> Session {
     };
     match serde_json::to_string(&session) {
         Ok(json) => {
-            if let Err(e) = keyring_set(json).await {
+            if let Err(e) = store::set(json).await {
                 log::warn!("cannot save the session for the new site address: {e}");
             }
         }
@@ -266,7 +246,7 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
         }
     }
     let stored = match serde_json::to_string(&session) {
-        Ok(json) => keyring_set(json).await,
+        Ok(json) => store::set(json).await,
         Err(e) => Err(e.into()),
     };
     match stored {
@@ -342,6 +322,10 @@ pub struct Account {
     /// The 16+ question; none from a site that doesn't ask it.
     #[serde(default)]
     pub age: Option<crate::age::AccountAge>,
+    /// The zone the player picked on titan.tf ("Asia/Singapore"), for every
+    /// time the launcher shows (#960); none when unset or from an older server.
+    #[serde(default)]
+    pub timezone: Option<String>,
 }
 
 #[tauri::command]
@@ -350,18 +334,23 @@ pub async fn start_sign_in(app: AppHandle, state: State<'_, AppState>) -> AppRes
     let origin = settings.site_origin();
     let verifier = b64(&random_bytes::<32>()?);
     let link_state = hex::encode(random_bytes::<16>()?);
+    let listener = if crate::portable::is_portable() { Some(loopback::bind().await?) } else { None };
+    let callback = listener.as_ref().map_or_else(|| CALLBACK_URL.to_owned(), |l| loopback::callback_url(l.port));
     let mut url = url::Url::parse(&settings.api_url("/auth/steam/sign-in")).map_err(|e| AppError::invalid(e.to_string()))?;
     url.query_pairs_mut()
-        .append_pair("callbackURL", &format!("{CALLBACK_URL}?state={link_state}"))
+        .append_pair("callbackURL", &format!("{callback}?state={link_state}"))
         .append_pair("codeChallenge", &code_challenge(&verifier))
         .append_pair("codeChallengeMethod", "S256");
     if let Ok(mut slot) = state.pending_sign_in.lock() {
         *slot = Some(PendingSignIn {
-            state: link_state,
+            state: link_state.clone(),
             verifier,
             origin,
             started: Instant::now(),
         });
+    }
+    if let Some(listener) = listener {
+        loopback::spawn(app.clone(), listener, link_state);
     }
     app.opener()
         .open_url(url.as_str(), None::<&str>)
@@ -387,7 +376,7 @@ pub async fn get_account(state: State<'_, AppState>) -> AppResult<Option<Account
         Ok(account) => Ok(Some(account)),
         Err(AppError::Api { status: 401, .. }) => {
             *state.session.write().await = None;
-            keyring_delete().await?;
+            store::delete().await?;
             Ok(None)
         }
         Err(e) => Err(e),
@@ -397,7 +386,7 @@ pub async fn get_account(state: State<'_, AppState>) -> AppResult<Option<Account
 /// Forgets the local session (memory and keyring) and tells the UI.
 pub(crate) async fn forget_session(app: &AppHandle, state: &AppState) -> AppResult<()> {
     *state.session.write().await = None;
-    keyring_delete().await?;
+    store::delete().await?;
     let _ = app.emit(EVENT_AUTH_CHANGED, false);
     Ok(())
 }

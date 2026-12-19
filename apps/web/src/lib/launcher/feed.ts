@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { type Failure, failure } from "./downloads-fetch";
 import {
-	installerKindOf,
+	buildKindOf,
 	isLauncherArch,
 	isLauncherOs,
 	type LauncherBuild,
@@ -24,18 +24,18 @@ export const LAUNCHER_FEED_PATH = "/launcher/latest.json";
  */
 export const LAUNCHER_RELEASES_PATH = "/launcher/releases/";
 /**
- * The most installer files one feed may offer. The real set is at most 24:
- * per architecture (x86_64, aarch64, i686, armv7) Windows has .exe and .msi,
- * Linux .AppImage, .deb and .rpm, macOS .dmg, so 6 x 4. A feed over this is
- * invalid as a whole: each build without a sha256 costs one parallel
- * `.sha256` fetch, and no release of ours names more files.
+ * The most installer files one feed may offer. The real set is at most 28:
+ * per architecture (x86_64, aarch64, i686, armv7) Windows has .exe, .msi and
+ * the portable .zip, Linux .AppImage, .deb and .rpm, macOS .dmg, so 7 x 4.
+ * A feed over this is invalid as a whole: each build without a sha256 costs
+ * one parallel `.sha256` fetch, and no release of ours names more files.
  */
 export const LAUNCHER_FEED_MAX_BUILDS = 32;
 
 const SEMVER =
 	/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 /** Tauri v2 updater keys: `<os>-<arch>` or `<os>-<arch>-<bundle>`. */
-const PLATFORM_KEY = /^([a-z]+)-([a-z0-9_]+)(?:-[a-z]+)?$/;
+const PLATFORM_KEY = /^([a-z]+)-([a-z0-9_]+)(?:-([a-z]+))?$/;
 const LEADING_V = /^v/;
 const SHA256_HEX = /^[0-9a-f]{64}$/i;
 /**
@@ -162,7 +162,7 @@ function toBuild(
 	const os = match?.[1] ?? "";
 	const arch = match?.[2] ?? "";
 	const url = withoutQuery(new URL(entry.url));
-	const kind = installerKindOf(url.pathname);
+	const kind = buildKindOf(os, match?.[3], url.pathname);
 	const sha256 =
 		entry.sha256 === undefined ? null : normaliseSha256(entry.sha256);
 	if (
@@ -183,7 +183,8 @@ function toBuild(
  * One build per installer file. A platform is dropped when its key is not a
  * Tauri target, its file is not in this release's folder on the downloads
  * origin, its `sha256` is present but not 64 hex characters, or the file is
- * an updater archive (`.zip`, `.tar.gz`) rather than an installer. Two keys
+ * an updater archive (`.zip`, `.tar.gz`) rather than an installer (a `.zip`
+ * is offered only under a `windows-<arch>-portable` key). Two keys
  * naming the same file (`windows-x86_64` and `windows-x86_64-nsis`) are one
  * build: a sha256 either states is kept, and two different ones drop the
  * file (the feed contradicts itself).

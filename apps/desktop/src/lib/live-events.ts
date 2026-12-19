@@ -6,6 +6,7 @@
 // (apps/web/src/components/servers/play/live-now-model.ts).
 import { formatNumber } from "./format";
 import { bestServer } from "./home";
+import { formatDateTime, timeLeft } from "./time";
 import type { FavoriteServer, Server } from "./types";
 
 export interface LiveLegend {
@@ -84,34 +85,6 @@ export function goalShown(percent: number): number {
 	return Math.round(clamped * 10) / 10;
 }
 
-/**
- * Time left in plain words: "3 d 14 h", "14 h 39 min", "5 min". Null once it
- * has passed or is unknown, so the line leaves it out (never "soon").
- */
-export function timeLeft(
-	iso: string | null,
-	now: number = Date.now()
-): string | null {
-	if (!iso) {
-		return null;
-	}
-	const ms = Date.parse(iso) - now;
-	if (!Number.isFinite(ms) || ms <= 0) {
-		return null;
-	}
-	const minutes = Math.ceil(ms / 60_000);
-	const days = Math.floor(minutes / 1440);
-	const hours = Math.floor((minutes % 1440) / 60);
-	const mins = minutes % 60;
-	if (days > 0) {
-		return hours > 0 ? `${days} d ${hours} h` : `${days} d`;
-	}
-	if (hours > 0) {
-		return mins > 0 ? `${hours} h ${mins} min` : `${hours} h`;
-	}
-	return `${mins} min`;
-}
-
 /** "57 players", "1 server", as on the site (`countLabel`). */
 export const countLabel = (count: number, one: string) =>
 	`${formatNumber(count)} ${count === 1 ? one : `${one}s`}`;
@@ -124,6 +97,22 @@ export const metaLine = (parts: readonly (string | null)[]): string =>
 export function endsLine(iso: string | null, now: number): string | null {
 	const left = timeLeft(iso, now);
 	return left ? `ends in ${left}` : null;
+}
+
+/**
+ * The exact time behind an "in" line, for its hover: "Ends Dec 21, 2026,
+ * 8:01 AM SGT" in the player's zone (#960). Undefined when the line is left
+ * out (passed or unknown).
+ */
+export function atTitle(
+	words: string,
+	iso: string | null,
+	zone: string,
+	now: number
+): string | undefined {
+	return iso && timeLeft(iso, now)
+		? `${words} ${formatDateTime(iso, zone)}`
+		: undefined;
 }
 
 /** "Next legend in 2 h 10 min", or null. */

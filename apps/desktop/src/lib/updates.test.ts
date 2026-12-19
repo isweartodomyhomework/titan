@@ -8,6 +8,7 @@ const info: AppInfo = {
 	arch: "x86_64",
 	logDir: "logs",
 	platform: "windows",
+	portable: false,
 	updaterConfigured: true,
 	version: "0.1.0",
 };

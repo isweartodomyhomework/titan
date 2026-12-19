@@ -50,6 +50,11 @@ export const meResponse = z.object({
 	seenBadges: z
 		.array(z.string())
 		.describe('"New" badge ids this account has opened'),
+	timezone: z
+		.string()
+		.nullable()
+		.optional()
+		.describe('Zone picked in settings ("Asia/Singapore"); null when unset'),
 	unreadNotifications: z.number().int(),
 	unviewedNotifications: z.number().int(),
 	user: z.object({

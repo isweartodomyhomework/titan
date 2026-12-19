@@ -27,7 +27,7 @@ import { useDeferredValue, useId, useState } from "react";
 
 import { customMenuItems } from "../lib/element-menus";
 import { fileCount } from "../lib/files-tree";
-import { formatBytes, formatNumberFull, timeAgo } from "../lib/format";
+import { formatBytes, formatNumberFull } from "../lib/format";
 import {
 	aboutEntry,
 	type ContentType,
@@ -46,6 +46,7 @@ import {
 } from "../lib/installs-view";
 import { keys, useCommand } from "../lib/queries";
 import { call } from "../lib/tauri";
+import { timeAgo } from "../lib/time";
 import { ConfirmAction } from "./confirm-action";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { FileSearch, FileTree } from "./file-tree";

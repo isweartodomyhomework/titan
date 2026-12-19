@@ -60,9 +60,12 @@ export function releaseUrls(input: {
  * macOS updater tarball). It never signs the .dmg: the release key holder
  * signs it by hand so the website can offer it (`darwin-aarch64-dmg`). The
  * macOS updater reads only `<os>-<arch>-app` and `<os>-<arch>`, never a
- * `-dmg` key.
+ * `-dmg` key. The portable zip (#961) is listed as `windows-x86_64-portable`
+ * for the website's downloads list; installed updaters never read that key,
+ * and the portable launcher updates from latest-portable.json.
  */
 const BUNDLES: readonly (readonly [suffix: string, bundle: string])[] = [
+	["-portable-x64.zip", "portable"],
 	["-setup.exe", "nsis"],
 	[".msi", "msi"],
 	[".AppImage", "appimage"],
@@ -99,7 +102,15 @@ export function signedBundles(
 /** Installer kinds a visitor runs, the promo's list; each gets a sidecar. */
 const INSTALLER = /\.(?:exe|msi|appimage|deb|rpm|dmg)$/iu;
 
-export const isInstaller = (name: string) => INSTALLER.test(name);
+/**
+ * The portable Windows build (#961): the release exe, a `portable` marker
+ * and a README.txt. Its feed is scripts/release/portable-feed.ts.
+ */
+export const PORTABLE_ZIP = "titan-launcher-portable-x64.zip";
+
+/** An installer, or the portable zip: a download that gets a sidecar. */
+export const isInstaller = (name: string) =>
+	INSTALLER.test(name) || name === PORTABLE_ZIP;
 
 /** `<file>.sha256` beside an installer: where the promo reads a hash the feed lacks. */
 export const SIDECAR_SUFFIX = ".sha256";

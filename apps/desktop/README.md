@@ -22,7 +22,7 @@ Tauri v2 (Rust) + React 19 + Vite + TypeScript, styled with the shared `@hype/ui
 | Installations | Lists folders and `.vpk`s (multi-chunk VPKs grouped) in `tf/custom` + `tf/custom_disabled` with type detection (HUD, hitsound, skin/model, map, sounds, config, Titan pack — VPK directory trees are parsed), where each one comes from (a Titan pack or mod from Downloads, TF2 itself, or added by hand), sizes, a branch tree with search of the files in each folder or VPK, read only when its row is opened (`src-tauri/src/custom/files.rs`), enable/disable, reveal in file manager, delete with confirmation, file-conflict detection, zip backup/restore (only Titan backups; zip-slip and zip-bomb safe; installed Titan packs are kept; the replaced folders go to `tf/titan_staging/pre-restore/<ts>`, newest 3 kept; rollback on failure). Titan pack folders are removed from the content page, and folder changes never race a pack install. |
 | Servers | The sidebar's Servers row is titan.tf's Play page (`/servers`) in the window (#944), with the real ping from this PC handed to it (`src-tauri/src/ping.rs`). Home's live servers and Quick connect use the list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (the alias only when it is a dialable host; display-name aliases like "titan.tf HK | MvM" use the address, see `src/lib/servers.ts`; saved favourites that stop matching are repaired from the list by server id or name), launch with configurable options (`steam://rungameid/440//<options>`). |
 | Feed and profiles | titan.tf pages inside the window: the feed in the sidebar, and profiles, notifications and other site links wherever the launcher opens one. It is the site itself in its own webview (`src-tauri/src/site_view.rs`), signed in with the launcher's session, with no access to the launcher's commands. Windows and macOS; on Linux these pages open in the browser. |
-| Account | Optional Sign in with Steam through the website; session stored in the OS keyring (Keychain / Credential Manager / Secret Service); balances and unread notifications from `/api/core/me`. |
+| Account | Optional Sign in with Steam through the website; session stored in the OS keyring (Keychain / Credential Manager / Secret Service; portable mode: a DPAPI-sealed file); balances and unread notifications from `/api/core/me`. |
 | App | Settings (TF2 path, launch options, concurrency, auto-update content on start, close to tray — off by default on Linux, where many desktops show no tray icon —, Quit), system tray, auto-updater, rotating logs. |
 
 ## Development
@@ -94,9 +94,9 @@ touching the app) runs clippy and `cargo test` on Linux plus the UI e2e;
 
 ### Releasing
 
-Windows (x64: NSIS installer and MSI) and macOS (Apple Silicon: DMG and updater
-tarball) release from this repository on GitHub-hosted runners, which are free
-for a public repository.
+Windows (x64: NSIS installer, MSI and the portable zip, see Portable mode) and
+macOS (Apple Silicon: DMG and updater tarball) release from this repository on
+GitHub-hosted runners, which are free for a public repository.
 
 1. Bump `version` in `src-tauri/tauri.conf.json` (and `Cargo.toml`), write
    `release-notes/<version>.md` (the text of the GitHub release; the run fails
@@ -157,6 +157,40 @@ The updater (tauri-plugin-updater) verifies every update with a minisign key.
    Keep the JSON on the release host (not the web app), and rotate the updater
    key after shipping a security fix so vulnerable builds stop verifying. The
    release run refuses a version that is not newer than the live one.
+
+### Portable mode (Windows)
+
+`titan-launcher-portable-x64.zip` holds `titan-desktop.exe`, an empty file
+named `portable` and a `README.txt` for players (`scripts/release/portable-README.txt`).
+
+- **Marker:** a *file* named `portable` next to the exe turns portable mode on
+  (a folder of that name does not). Without it the same exe is the installed app.
+- **Data folder:** everything goes to `data\` next to the exe: `config`
+  (settings.json), `data`, `logs`, `cache` and `webview` (the WebView2 profile). Nothing
+  goes to AppData or the registry, there is no Start menu entry or uninstaller;
+  deleting the folder removes it. TF2 content still goes into TF2's folder.
+- **Sign-in:** no `titan-desktop://` link is needed. The browser comes back to
+  `http://127.0.0.1:<port>/auth` on a port the launcher opened for that one
+  sign-in (RFC 8252 loopback; the server accepts it only with an S256 code
+  challenge). The session is `data\data\session.bin`, sealed with DPAPI for the
+  Windows user: on another PC or account it asks to sign in again.
+- **Link toggle:** `titan-desktop://` links from the website work only after
+  Settings turns them on, which registers `HKCU\Software\Classes\titan-desktop`
+  for this exe; turning it off removes that key again, only while it still points
+  at this exe. Off by default.
+- **Updates in place:** the launcher reads
+  `https://downloads.titan.tf/launcher/latest-portable.json`
+  (`{version, notes, pub_date, url, signature}`, written by
+  `scripts/release/portable-feed.ts`), checks the zip's minisign signature with
+  the updater key, and puts the new exe in place of its own (the running one
+  becomes `titan-desktop.exe.old`, removed at the next start). `data\` is not
+  touched.
+
+The release fails unless the zip writes only into its own folder:
+`scripts/release/portable-test.ps1` (update job of `desktop.yml`) unzips it on
+a clean runner, runs it, and fails on `%APPDATA%\tf.titan.desktop`,
+`%LOCALAPPDATA%\tf.titan.desktop` or `HKCU:\Software\Classes\titan-desktop`, or
+when `data\` is missing.
 
 ## Architecture
 

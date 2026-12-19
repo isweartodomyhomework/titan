@@ -13,6 +13,7 @@ import { bubblePosition, messageParts, originText } from "../lib/chat";
 import type { FailedMessage } from "../lib/chat-store";
 import { chatMenuItems } from "../lib/element-menus";
 import { copyText } from "../lib/menu-target";
+import { formatDateTime, relativeTime, useTimeZone } from "../lib/time";
 import {
 	AuthorAvatar,
 	AuthorName,
@@ -27,49 +28,14 @@ import { LevelChip } from "./level-chip";
 // --tint-strong, the player's own on --brand, the relative time of the last
 // message under each group (the full date on hover), staff delete on hover.
 
-const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-	["year", 31_536_000],
-	["month", 2_592_000],
-	["week", 604_800],
-	["day", 86_400],
-	["hour", 3600],
-	["minute", 60],
-	["second", 1],
-];
-const DATE_TIME = new Intl.DateTimeFormat("en-US", {
-	day: "numeric",
-	hour: "numeric",
-	minute: "2-digit",
-	month: "short",
-	year: "numeric",
-});
-
-/** "3 minutes ago", as the website's RelativeTime prints it. */
-function timeAgo(iso: string): string {
-	const at = Date.parse(iso);
-	if (Number.isNaN(at)) {
-		return "";
-	}
-	const seconds = (at - Date.now()) / 1000;
-	for (const [unit, size] of UNITS) {
-		if (Math.abs(seconds) >= size || unit === "second") {
-			return rtf.format(Math.round(seconds / size), unit);
-		}
-	}
-	return "";
-}
-
-const fullDate = (iso: string) => {
-	const at = Date.parse(iso);
-	return Number.isNaN(at) ? "" : DATE_TIME.format(at);
-};
-
-/** A relative time, refreshed every 30 s; the full date on hover. */
-function RelativeTime({ date }: { date: string }) {
-	const [label, setLabel] = useState(() => timeAgo(date));
+/**
+ * A relative time, refreshed every 30 s; on hover the full date in the
+ * player's zone, with the zone (#960).
+ */
+function RelativeTime({ date, zone }: { date: string; zone: string }) {
+	const [label, setLabel] = useState(() => relativeTime(date));
 	useEffect(() => {
-		const update = () => setLabel(timeAgo(date));
+		const update = () => setLabel(relativeTime(date));
 		update();
 		const timer = setInterval(update, 30_000);
 		return () => clearInterval(timer);
@@ -78,7 +44,7 @@ function RelativeTime({ date }: { date: string }) {
 		<time
 			className="text-muted-foreground text-xs"
 			dateTime={date}
-			title={fullDate(date)}
+			title={formatDateTime(date, zone)}
 		>
 			{label}
 		</time>
@@ -179,6 +145,7 @@ export function MessageBubbles({
 }) {
 	const { author, items, own } = group;
 	const menuFor = useContextMenu();
+	const zone = useTimeZone();
 	const [first] = items;
 	const last = items.at(-1);
 	if (!(first && last)) {
@@ -237,7 +204,7 @@ export function MessageBubbles({
 										}),
 									own ? "Your message" : author.name
 								)}
-								title={fullDate(item.createdAt)}
+								title={formatDateTime(item.createdAt, zone)}
 							>
 								<span className="sr-only">{own ? "You" : author.name}: </span>
 								<MessageText emotes={emotes} text={item.message} />
@@ -258,7 +225,7 @@ export function MessageBubbles({
 				</div>
 			</div>
 			<span aria-hidden="true" className={cn("mt-1 px-1", own ? "" : "pl-10")}>
-				<RelativeTime date={last.createdAt} />
+				<RelativeTime date={last.createdAt} zone={zone} />
 			</span>
 		</li>
 	);

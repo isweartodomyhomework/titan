@@ -18,8 +18,10 @@ import type { CustomOverview, InstallCommands } from "./installs";
 import type { LiveCommands } from "./live-events";
 import type { NavLayout } from "./nav-layout";
 import type { ServerPing } from "./pings";
+import type { LegacyCleanup, LegacyScan } from "./types-legacy";
 
 export type { ContentType, CustomEntry, CustomOverview } from "./installs";
+export type { LegacyCleanup, LegacyEntry, LegacyScan } from "./types-legacy";
 
 export interface AppError {
 	code: string;
@@ -54,6 +56,8 @@ export interface Settings {
 	concurrency: number;
 	favorites: FavoriteServer[];
 	launchOptions: string;
+	/** Portable launcher only (#961): opens `titan-desktop://` links. Off by default. */
+	linkHandler?: boolean;
 	siteUrl: string;
 	tf2Path: string | null;
 	/** Settings kept on this PC; the others follow the signed-in account. */
@@ -184,33 +188,6 @@ export interface VerifyReport {
 	ok: boolean;
 }
 
-/** Old Titan 2 DLC found directly in tf/custom (`scan_legacy_content`). */
-export interface LegacyEntry {
-	/** VPK data chunks moved with the entry. */
-	chunks: string[];
-	fileCount: number;
-	kind: "folder" | "vpk" | "file";
-	name: string;
-	/** Every file is a known DLC file, or it is named like the DLC. */
-	reason: "known_files" | "known_name";
-	size: number;
-}
-
-export interface LegacyScan {
-	customDir: string;
-	entries: LegacyEntry[];
-	totalSize: number;
-}
-
-export interface LegacyCleanup {
-	/** tf/custom/_titan_backup_<date>, where the entries were moved. */
-	backupDir: string;
-	/** Folder name inside tf/custom, passed back to undo the move. */
-	backupName: string;
-	moved: string[];
-	size: number;
-}
-
 export interface BackupInfo {
 	created: number;
 	name: string;
@@ -260,6 +237,8 @@ export interface Account {
 	/** 0 to 1 inside the level; null from an older server. */
 	levelProgress?: number | null;
 	plus: boolean;
+	/** The titan.tf account's zone (#960); null, "" or absent: this computer's. */
+	timezone?: string | null;
 	unreadNotifications: number;
 	user: {
 		id: string;
@@ -298,6 +277,8 @@ export interface AppInfo {
 	arch: string;
 	logDir: string | null;
 	platform: string;
+	/** Runs from its own folder with a `portable` file next to it (#961). */
+	portable: boolean;
 	updaterConfigured: boolean;
 	version: string;
 }
