@@ -3,7 +3,8 @@
 // legacy files were copies of one template; they are one data table here.
 // A flag prop is planted at the player's feet with a ground ring and a
 // vertical ring; every `rate` seconds players inside `radius` get the
-// effect, for `duration` seconds. One active field per kind and player.
+// effect. Each field lasts `duration` seconds (60 s for all six, #896).
+// One active field per kind and player.
 
 enum AoeEffect
 {
@@ -30,6 +31,9 @@ enum struct AoeKind
 }
 
 #define AOE_KINDS 6
+// A beam's life is networked as at most 25.6 s, so fields that last longer
+// draw their rings for this long and redraw them until the field ends.
+#define AOE_RING_LIFE 20.0
 
 static AoeKind s_Kinds[AOE_KINDS];
 static Handle s_hTimer[MAXPLAYERS + 1][AOE_KINDS];
@@ -60,17 +64,17 @@ static void Aoe_DefineAll()
 		return;
 	}
 	Aoe_Define(0, "Item_PandorasCamp", "models/flag/flag.mdl", "2.0", "items/powerup_pickup_supernova_activate.wav",
-		300.0, 0.2, 15.0, 255, 255, 0, 255, false, AoeEffect_HealRadius);
+		300.0, 0.2, 60.0, 255, 255, 0, 255, false, AoeEffect_HealRadius);
 	Aoe_Define(1, "Item_MagicCircle", "models/props_medieval/pendant_flag/pendant_flag.mdl", "1.0", "items/powerup_pickup_team_revenge.wav",
-		500.0, 1.0, 15.0, 0, 255, 0, 255, false, AoeEffect_SpeedBoost);
+		500.0, 1.0, 60.0, 0, 255, 0, 255, false, AoeEffect_SpeedBoost);
 	Aoe_Define(2, "Item_AbyssBreak", "models/props_farm/powertower01.mdl", "0.1", "items/powerup_pickup_base.wav",
-		300.0, 2.0, 10.0, 0, 255, 255, 255, false, AoeEffect_RobotRadiowave);
+		300.0, 2.0, 60.0, 0, 255, 255, 255, false, AoeEffect_RobotRadiowave);
 	Aoe_Define(3, "Item_Anomaly", "models/props_gameplay/weight_scale.mdl", "1.0", "misc/halloween/merasmus_disappear.wav",
-		500.0, 1.0, 12.0, 128, 128, 128, 255, false, AoeEffect_LowGravity);
+		500.0, 1.0, 60.0, 128, 128, 128, 255, false, AoeEffect_LowGravity);
 	Aoe_Define(4, "Item_BeastSoul", "models/props_doomsday/power_core_type1b.mdl", "0.6", "",
-		300.0, 1.0, 10.0, 255, 160, 0, 255, false, AoeEffect_Giant);
+		300.0, 1.0, 60.0, 255, 160, 0, 255, false, AoeEffect_Giant);
 	Aoe_Define(5, "Item_EternalMidnight", "models/error.mdl", "1.0", "misc/halloween/spell_stealth.wav",
-		400.0, 2.0, 20.0, 255, 255, 255, 10, true, AoeEffect_Stealth);
+		400.0, 2.0, 60.0, 255, 255, 255, 10, true, AoeEffect_Stealth);
 }
 
 void Aoe_Precache()
@@ -155,7 +159,15 @@ bool Aoe_Apply(int client, const char[] fn)
 	SetEntPropEnt(flag, Prop_Send, "m_hOwnerEntity", client);
 	s_iFlag[client][i] = EntIndexToEntRef(flag);
 
-	Cons_CreateCircle(pos, s_Kinds[i].radius, s_Kinds[i].duration, 2.0, s_Kinds[i].color, false);
+	Cons_CreateCircle(pos, s_Kinds[i].radius, Aoe_RingLife(s_Kinds[i].duration), 2.0, s_Kinds[i].color, false);
+	if (s_Kinds[i].duration > AOE_RING_LIFE)
+	{
+		DataPack redraw = new DataPack();
+		redraw.WriteCell(i);
+		redraw.WriteCell(s_iFlag[client][i]);
+		redraw.WriteFloat(GetGameTime() + s_Kinds[i].duration);
+		CreateTimer(AOE_RING_LIFE, Timer_AoeRedrawRings, redraw, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
+	}
 	DataPack ring = new DataPack();
 	ring.WriteCell(GetClientUserId(client));
 	ring.WriteCell(i);
@@ -197,9 +209,32 @@ public Action Timer_AoeVerticalRing(Handle timer, DataPack pack)
 	{
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
-		Cons_CreateCircle(pos, s_Kinds[i].radius, s_Kinds[i].duration, 2.0, s_Kinds[i].color, true);
+		Cons_CreateCircle(pos, s_Kinds[i].radius, Aoe_RingLife(s_Kinds[i].duration), 2.0, s_Kinds[i].color, true);
 	}
 	return Plugin_Stop;
+}
+
+static float Aoe_RingLife(float remaining)
+{
+	return remaining < AOE_RING_LIFE ? remaining : AOE_RING_LIFE;
+}
+
+public Action Timer_AoeRedrawRings(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int i = pack.ReadCell();
+	int flag = EntRefToEntIndex(pack.ReadCell());
+	float remaining = pack.ReadFloat() - GetGameTime();
+	if (flag == INVALID_ENT_REFERENCE || remaining < 0.5)
+	{
+		return Plugin_Stop;
+	}
+	float pos[3];
+	GetEntPropVector(flag, Prop_Data, "m_vecAbsOrigin", pos);
+	float life = Aoe_RingLife(remaining);
+	Cons_CreateCircle(pos, s_Kinds[i].radius, life, 2.0, s_Kinds[i].color, false);
+	Cons_CreateCircle(pos, s_Kinds[i].radius, life, 2.0, s_Kinds[i].color, true);
+	return remaining > AOE_RING_LIFE ? Plugin_Continue : Plugin_Stop;
 }
 
 public Action Timer_AoeTick(Handle timer, DataPack pack)
