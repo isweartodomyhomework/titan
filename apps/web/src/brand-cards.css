@@ -2,9 +2,10 @@
 /*
  * titan.tf's own cards (components/items/brand-cards): the Titan+ Access
  * Pass and the gift cards, held at an angle, tilting toward the pointer,
- * catching the light, and the 2026 foil drifting slowly across the $1000
- * card and the Titan+ stub (four times the card's width, so only a couple of
- * its colours show at once). Reduced motion and the Quiet look: still cards.
+ * catching the light, and the 2026 foil drifting slowly under the $1000
+ * card's print and through the days stamped on the Titan+ pass (four times
+ * the card's width, so only a couple of its colours show at once). Reduced
+ * motion and the Quiet look: still cards.
  */
 @layer components {
 	.bc {
@@ -76,18 +77,15 @@
 		transition-duration: 140ms;
 	}
 	/*
-	 * The 2026 foil: the full accent at four times the card's width, drifting
-	 * one way over 40 seconds and back, nudged by the tilt. `color` keeps the
-	 * printing on the stub legible; the drift only changes the hue.
+	 * The 2026 foil (parts.tsx, Foil): the full accent at four times the
+	 * card's width, drifting one way over 40 seconds and back, nudged by the
+	 * tilt. It is printed in its own shape, never blended over other print: a
+	 * blend mode on a moving layer inside a tilted card is dropped by Chrome,
+	 * which painted the foil flat over the words.
 	 */
 	.bc-drift {
-		mix-blend-mode: color;
 		transform: translateX(calc(-1900px - var(--mx) * 400px));
 		animation: bc-drift 40s ease-in-out infinite alternate;
-	}
-	.bc-drift[data-on="card"] {
-		mix-blend-mode: soft-light;
-		opacity: 0.9;
 	}
 	@keyframes bc-drift {
 		from {

@@ -8,7 +8,7 @@ import type { BrandMaterial } from "./spec";
 /**
  * Shared pieces of the brand card art (brand-card-art.tsx): sizes, the
  * materials, the engraving and brushing, the ticket outline, the placed mark,
- * the bevel and the live layers that brand-cards.css moves.
+ * the foil, the bevel and the live layers that brand-cards.css moves.
  */
 export const CARD_W = 1000;
 export const CARD_H = 630;
@@ -72,7 +72,7 @@ export const MATERIALS: Record<BrandMaterial, Material> = {
 	},
 };
 
-/** The 2026 accent, as flat colours for still art (the live card drifts it). */
+/** The 2026 accent, colour by colour. */
 export const ACCENT_2026 = [
 	"#FFB857",
 	"#FF50AD",
@@ -112,8 +112,13 @@ export const BRUSH = Array.from({ length: 22 }, (_, i) => ({
 }));
 
 /** The ticket outline: a rounded card with a notch above and below the stub. */
-export const STUB_X = 690;
-const NOTCH = 36;
+export const STUB_X = 650;
+const NOTCH = 34;
+/** The tear line between the notches: punched holes, top to bottom. */
+export const PERFORATION = Array.from(
+	{ length: 21 },
+	(_, i) => NOTCH + 31 + i * 25
+);
 export const TICKET_PATH = [
 	`M${RADIUS} 0H${STUB_X - NOTCH}`,
 	`A${NOTCH} ${NOTCH} 0 0 0 ${STUB_X + NOTCH} 0`,
@@ -200,36 +205,83 @@ export function Bevel({ id, shape }: { id: string; shape: ReactNode }) {
 	);
 }
 
-/** The 2026 accent at four times the card's width, for the drifting foil. */
-const DRIFT_STOPS = [...ACCENT_2026, ACCENT_2026[0]].map((color, i, all) => ({
+/** The 2026 accent at four times the card's width, for the foil. */
+const FOIL_STOPS = [...ACCENT_2026, ACCENT_2026[0]].map((color, i, all) => ({
 	color,
 	offset: i / (all.length - 1),
 }));
 
 /**
+ * The 2026 foil, seen through `clip` (a clipPath id): the accent four cards
+ * wide, so only a couple of its colours show at once. It is printed, never
+ * blended over other print, so what sits above it stays readable in every
+ * browser. Still art holds it `at` card units along; on a live card
+ * brand-cards.css drifts it.
+ */
+export function Foil({
+	id,
+	clip,
+	at,
+	live,
+	opacity,
+}: {
+	id: string;
+	clip: string;
+	at: number;
+	live: boolean;
+	opacity?: number;
+}) {
+	return (
+		<>
+			<defs>
+				<linearGradient
+					gradientUnits="userSpaceOnUse"
+					id={`${id}-foil`}
+					x1="0"
+					x2={CARD_W * 4}
+					y1="0"
+					y2="0"
+				>
+					{FOIL_STOPS.map((stop) => (
+						<stop
+							key={stop.offset}
+							offset={stop.offset}
+							stopColor={stop.color}
+						/>
+					))}
+				</linearGradient>
+			</defs>
+			<g clipPath={`url(#${clip})`} opacity={opacity}>
+				<rect
+					className={live ? "bc-drift" : undefined}
+					fill={`url(#${id}-foil)`}
+					height={CARD_H}
+					transform={`translate(${-at} 0)`}
+					width={CARD_W * 4}
+				/>
+			</g>
+		</>
+	);
+}
+
+/**
  * The layers that move (brand-cards.css): a soft light that follows the
- * pointer, a bright glint across metal and foil, and the 2026 foil drifting
- * slowly so only a couple of its colours show at once. All clipped to the
- * card's own outline.
+ * pointer and a bright glint across metal and foil, clipped to the card's
+ * own outline.
  */
 export function LiveLayers({
 	id,
 	shape,
-	drift,
 	glint,
 }: {
 	id: string;
 	shape: ReactNode;
-	drift: "none" | "card" | "stub";
 	glint: boolean;
 }) {
 	return (
 		<>
 			<defs>
 				<clipPath id={`${id}-live`}>{shape}</clipPath>
-				<clipPath id={`${id}-stubclip`}>
-					<rect height={CARD_H} width={CARD_W - STUB_X} x={STUB_X} />
-				</clipPath>
 				<radialGradient id={`${id}-sheen`}>
 					<stop offset="0" stopColor="#fff" stopOpacity="0.55" />
 					<stop offset="0.5" stopColor="#fff" stopOpacity="0.12" />
@@ -240,35 +292,8 @@ export function LiveLayers({
 					<stop offset="0.5" stopColor="#fff" stopOpacity="0.6" />
 					<stop offset="1" stopColor="#fff" stopOpacity="0" />
 				</linearGradient>
-				<linearGradient
-					gradientUnits="userSpaceOnUse"
-					id={`${id}-drift`}
-					x1="0"
-					x2={CARD_W * 4}
-					y1="0"
-					y2="0"
-				>
-					{DRIFT_STOPS.map((stop) => (
-						<stop
-							key={stop.offset}
-							offset={stop.offset}
-							stopColor={stop.color}
-						/>
-					))}
-				</linearGradient>
 			</defs>
 			<g clipPath={`url(#${id}-live)`}>
-				{drift === "none" ? null : (
-					<g clipPath={drift === "stub" ? `url(#${id}-stubclip)` : undefined}>
-						<rect
-							className="bc-drift"
-							data-on={drift}
-							fill={`url(#${id}-drift)`}
-							height={CARD_H}
-							width={CARD_W * 4}
-						/>
-					</g>
-				)}
 				{glint ? (
 					<rect
 						className="bc-glint"

@@ -7,10 +7,12 @@ import {
 	CARD_H,
 	CARD_W,
 	FONT,
+	Foil,
 	INK,
 	LiveLayers,
 	MATERIALS,
 	Mark,
+	PERFORATION,
 	RADIUS,
 	ROSETTE,
 	STUB_X,
@@ -28,7 +30,8 @@ import { valueLabel } from "./spec";
  *
  * Gift cards are bank-card shaped (1000 x 630), one material per value: a
  * guilloche rosette under enamel, brushed lines under metal. The Titan+
- * Access Pass is a ticket with a foil stub, so it never reads as a gift card.
+ * Access Pass is the same card cut as a ticket, in Titan's night blue with
+ * its days stamped in the 2026 foil, so it never reads as a gift card.
  */
 
 function GiftFace({
@@ -89,13 +92,17 @@ function GiftFace({
 				width={CARD_W}
 			/>
 			<g clipPath={`url(#${id}-clip)`}>
-				{material === "holo" ? (
+				{material === "holo" && !live ? (
 					<rect
 						fill={`url(#${id}-holo)`}
 						height={CARD_H}
 						opacity="0.5"
 						width={CARD_W}
 					/>
+				) : null}
+				{/* Live, the foil drifts under the print, so the value stays readable. */}
+				{material === "holo" && live ? (
+					<Foil at={0} clip={`${id}-clip`} id={id} live opacity={0.5} />
 				) : null}
 				{m.texture === "brushed" ? (
 					<rect fill={`url(#${id}-brush)`} height={CARD_H} width={CARD_W} />
@@ -167,7 +174,6 @@ function GiftFace({
 			</text>
 			{live ? (
 				<LiveLayers
-					drift={material === "holo" ? "card" : "none"}
 					glint={m.texture === "brushed" || material === "holo"}
 					id={id}
 					shape={card}
@@ -178,110 +184,169 @@ function GiftFace({
 	);
 }
 
+/** Where the pass's days are stamped: the stub's right edge and baselines. */
+const DAYS_X = 934;
+const DAYS_BASE = 474;
+const DAYS_SIZE = 236;
+const LABEL_BASE = 560;
+
 function PlusFace({ id, live }: { id: string; live: boolean }) {
 	const ticket = <path d={TICKET_PATH} />;
 	return (
 		<>
 			<defs>
 				<linearGradient id={`${id}-face`} x1="0" x2="1" y1="0" y2="1">
-					<stop offset="0" stopColor="#22384C" />
-					<stop offset="0.55" stopColor={INK} />
-					<stop offset="1" stopColor="#05080C" />
+					<stop offset="0" stopColor="#1A7FAE" />
+					<stop offset="0.46" stopColor="#0B3350" />
+					<stop offset="1" stopColor="#040910" />
 				</linearGradient>
-				<linearGradient id={`${id}-stub`} x1="0" x2="0.4" y1="0" y2="1">
-					<stop offset="0" stopColor={ACCENT_2026[4]} />
-					<stop offset="0.55" stopColor={ACCENT_2026[5]} />
-					<stop offset="1" stopColor={ACCENT_2026[6]} />
+				{/* Light from above on the stamped foil, shade at its foot. */}
+				<linearGradient
+					gradientUnits="userSpaceOnUse"
+					id={`${id}-lustre`}
+					x1="0"
+					x2="0"
+					y1={DAYS_BASE - 172}
+					y2={DAYS_BASE}
+				>
+					<stop offset="0" stopColor="#fff" stopOpacity="0.5" />
+					<stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+					<stop offset="1" stopColor="#000" stopOpacity="0.22" />
 				</linearGradient>
-				<linearGradient id={`${id}-blade`} x1="0" x2="0" y1="0" y2="1">
-					<stop offset="0" stopColor="#B8F4FF" />
-					<stop offset="1" stopColor={TITAN_BLUE} />
-				</linearGradient>
+				<radialGradient
+					cx={DAYS_X - 110}
+					cy={DAYS_BASE - 90}
+					gradientUnits="userSpaceOnUse"
+					id={`${id}-glow`}
+					r="430"
+				>
+					<stop offset="0" stopColor={TITAN_BLUE} stopOpacity="0.3" />
+					<stop offset="1" stopColor={TITAN_BLUE} stopOpacity="0" />
+				</radialGradient>
 				<clipPath id={`${id}-clip`}>{ticket}</clipPath>
+				{/* What the foil shows through: the days and the plus of TITAN+. */}
+				<clipPath id={`${id}-stamp`}>
+					<text
+						fontFamily={FONT}
+						fontSize={DAYS_SIZE}
+						fontStretch="112%"
+						fontWeight="800"
+						letterSpacing="-5"
+						textAnchor="end"
+						x={DAYS_X}
+						y={DAYS_BASE}
+					>
+						31
+					</text>
+					<text
+						fontFamily={FONT}
+						fontSize="60"
+						fontStretch="120%"
+						fontWeight="800"
+						x="150"
+						y="128"
+					>
+						<tspan visibility="hidden">TITAN</tspan>+
+					</text>
+				</clipPath>
 			</defs>
 			<path d={TICKET_PATH} fill={`url(#${id}-face)`} />
 			<g clipPath={`url(#${id}-clip)`}>
-				<g fill="none" opacity="0.13" stroke={TITAN_BLUE} strokeWidth="1.6">
+				<rect fill={`url(#${id}-glow)`} height={CARD_H} width={CARD_W} />
+				{/* The engraving and the mark sit across the tear line. */}
+				<g fill="none" opacity="0.2" stroke={TITAN_BLUE} strokeWidth="1.6">
 					{ROSETTE.map((d) => (
-						<path d={d} key={d} transform="translate(-440 40)" />
+						<path d={d} key={d} transform="translate(-230 15)" />
 					))}
 				</g>
+				<Mark
+					color={TITAN_BLUE}
+					height={900}
+					opacity="0.1"
+					x={STUB_X - 330}
+					y={-135}
+				/>
+				{/* The stub is the same stock, a shade lighter past the tear line. */}
 				<rect
-					fill={`url(#${id}-stub)`}
+					fill="#FFFFFF"
 					height={CARD_H}
+					opacity="0.04"
 					width={CARD_W - STUB_X}
 					x={STUB_X}
 				/>
-				<Mark color={INK} height={720} opacity="0.12" x={STUB_X + 40} y={-40} />
+				{PERFORATION.map((y) => (
+					<g key={y}>
+						<circle
+							cx={STUB_X}
+							cy={y + 1.5}
+							fill="#FFFFFF"
+							opacity="0.14"
+							r="5"
+						/>
+						<circle cx={STUB_X} cy={y} fill="#03060A" opacity="0.85" r="5" />
+					</g>
+				))}
 			</g>
-			<Mark
-				color={`url(#${id}-blade)`}
-				cut="small"
-				height={380}
-				maskId={`${id}-mark`}
-				x={40}
-				y={125}
-			/>
+			<Mark color="#FFFFFF" cut="tiny" height={96} x={66} y={58} />
 			<text
 				fill="#FFFFFF"
 				fontFamily={FONT}
-				fontSize="86"
+				fontSize="60"
 				fontStretch="120%"
 				fontWeight="800"
-				x="338"
-				y="310"
+				x="150"
+				y="128"
 			>
 				TITAN
-				<tspan fill={TITAN_BLUE}>+</tspan>
 			</text>
 			<text
-				fill={TITAN_BLUE}
+				fill="#FFFFFF"
 				fontFamily={FONT}
 				fontSize="30"
 				fontWeight="700"
-				letterSpacing="8"
-				x="342"
-				y="366"
+				letterSpacing="7"
+				opacity="0.82"
+				x="70"
+				y={LABEL_BASE}
 			>
 				ACCESS PASS
 			</text>
 			<text
 				fill="#FFFFFF"
 				fontFamily={FONT}
-				fontSize="26"
-				fontWeight="600"
-				letterSpacing="3"
-				opacity="0.6"
-				x="342"
-				y="520"
-			>
-				ADMIT ONE PLAYER
-			</text>
-			<text
-				fill={INK}
-				fontFamily={FONT}
-				fontSize="190"
-				fontStretch="112%"
-				fontWeight="800"
-				textAnchor="middle"
-				x={(STUB_X + CARD_W) / 2}
-				y="352"
-			>
-				31
-			</text>
-			<text
-				fill={INK}
-				fontFamily={FONT}
-				fontSize="40"
-				fontWeight="800"
-				letterSpacing="10"
-				textAnchor="middle"
-				x={(STUB_X + CARD_W) / 2 + 5}
-				y="418"
+				fontSize="30"
+				fontWeight="700"
+				letterSpacing="7"
+				opacity="0.82"
+				textAnchor="end"
+				x={DAYS_X + 7}
+				y={LABEL_BASE}
 			>
 				DAYS
 			</text>
-			{live ? <LiveLayers drift="stub" glint id={id} shape={ticket} /> : null}
+			{/* The days, pressed into the stock, then the foil and its lustre. */}
+			<text
+				fill="#02050A"
+				fontFamily={FONT}
+				fontSize={DAYS_SIZE}
+				fontStretch="112%"
+				fontWeight="800"
+				letterSpacing="-5"
+				opacity="0.55"
+				textAnchor="end"
+				x={DAYS_X}
+				y={DAYS_BASE + 6}
+			>
+				31
+			</text>
+			<Foil at={700} clip={`${id}-stamp`} id={id} live={live} />
+			<rect
+				clipPath={`url(#${id}-stamp)`}
+				fill={`url(#${id}-lustre)`}
+				height={CARD_H}
+				width={CARD_W}
+			/>
+			{live ? <LiveLayers glint id={id} shape={ticket} /> : null}
 			<Bevel id={id} shape={ticket} />
 		</>
 	);
