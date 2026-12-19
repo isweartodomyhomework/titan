@@ -1,12 +1,13 @@
 name: Release images
 
 # Infra 3, 19 Dec 2026 (titantf/titan#991). The titan.tf release images (hype-server, hype-web, hype-docs) build here,
-# on free GitHub-hosted runners (public repo), and go to ghcr.io/titantf/hype-<app>:<sha7>. No Azure machine builds
-# them any more: the titan.tf box only pulls and runs. Every push to main builds all three; the PC autoship ships
-# the newest main commit whose "CI OK" is green and whose three "Image ..." jobs passed.
-# Same build args and labels as the old Azure build (Shared/azure-build/images/hype.sh), so the images are the same.
-# Rollback on the box (one command): titan-ops/hype-ship.sh --rollback, which pulls the previous tag back from here
-# when the box no longer has it.
+# on free GitHub-hosted runners (public repo), not on an Azure machine. Each one is kept as a workflow artifact
+# hype-<app>-<sha7> (docker save | zstd, 30 days). The titan.tf box only downloads and runs them; the deploy PC asks
+# GitHub for a short-lived download link and passes it on, so the box holds no GitHub token and nothing goes through
+# the PC. The PC autoship ships the newest main commit whose "CI OK" is green and whose three "Image ..." jobs passed.
+# Same build args and labels as the old Azure build (Shared/azure-build/images/hype.sh).
+# Rollback on the box (one command): titan-ops/hype-ship.sh --rollback (fetches the previous version's artifacts
+# when the box no longer has its images).
 on:
   push:
     branches: [main]
@@ -25,9 +26,6 @@ jobs:
     name: Image ${{ matrix.app }}
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -57,21 +55,19 @@ jobs:
           fetch-depth: 0
           filter: tree:0
           persist-credentials: false
-      - name: Build and push hype-${{ matrix.app }}
+      - name: Build hype-${{ matrix.app }}
         env:
           APP: ${{ matrix.app }}
           FILE: ${{ matrix.file }}
           ARGS: ${{ matrix.args }}
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           S7=${GITHUB_SHA::7}
           N=$(git rev-list --count HEAD)
-          IMG=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hype-$APP:$S7
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # Valve's TF2 fonts (the web Dockerfile's ADD lines from zeus.titan.tf) never go into this public image: the
-          # build drops those lines here, and the titan.tf box adds the fonts after the pull, checked against the same
-          # sha256 pins (hype.sh). zeus.titan.tf only serves allow-listed machines anyway.
+          IMG=hype-$APP:$S7
+          # Valve's TF2 fonts (the web Dockerfile's ADD lines from zeus.titan.tf) never go into this public build:
+          # the lines are dropped here, and the titan.tf box adds the fonts after the download, checked against the
+          # same sha256 pins (hype.sh). zeus.titan.tf only serves allow-listed machines anyway.
           if [ "$APP" = web ]; then
             sed -E '/^ADD .*https:\/\/zeus\.titan\.tf\//d; /^RUN chmod 755 \/app\/apps\/web\/public\/update$/d' "$FILE" > "$RUNNER_TEMP/Dockerfile"
             ! grep -qE '^[^#]*zeus\.titan\.tf' "$RUNNER_TEMP/Dockerfile" || { echo "::error::a zeus.titan.tf line is still in the web Dockerfile"; exit 1; }
@@ -83,5 +79,14 @@ jobs:
             --label hype.builder=github --label hype.commit="$S7" \
             --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
             -t "$IMG" .
-          docker push -q "$IMG"
-          echo "$IMG build $N, $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}')" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/out"
+          docker save "$IMG" | zstd -T0 -3 -q > "$RUNNER_TEMP/out/hype-$APP.tar.zst"
+          echo "S7=$S7" >> "$GITHUB_ENV"
+          echo "$IMG build $N, image $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$RUNNER_TEMP/out/hype-$APP.tar.zst" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hype-${{ matrix.app }}-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/hype-${{ matrix.app }}.tar.zst
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
