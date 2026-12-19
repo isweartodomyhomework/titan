@@ -49,6 +49,10 @@ const OFF = allSwitches(false);
 const ON = allSwitches(true);
 const SERVERS_HREF = /href="\/servers(\/|")/;
 const SERVERS_PATH = /^\/servers(\/|$)/;
+/** Sponsored servers stay open with the switch off (FEATURE_SWITCH_KEEPS). */
+const SPONSORED_PATH = /^\/servers\/sponsored(\/|$)/;
+const serverList = (path: string) =>
+	SERVERS_PATH.test(path) && !SPONSORED_PATH.test(path);
 const APP = join(import.meta.dir, "..", "app");
 const SERVERS_DIR = join(APP, "(site)", "servers");
 
@@ -98,8 +102,10 @@ describe("the /servers pages with no game server registered", () => {
 		expect(existsSync(join(SERVERS_DIR, "layout.tsx"))).toBe(false);
 		expect(existsSync(join(import.meta.dir, "switch-gate.ts"))).toBe(false);
 		const pages = pagesBelow(SERVERS_DIR);
-		// Play, a server, disconnects, parties and a new party.
-		expect(pages.length).toBe(5);
+		// Play, a server, disconnects, parties, a new party and the seven
+		// Sponsored servers pages (landing, order, my servers, one server,
+		// billing, an invoice and its print view).
+		expect(pages.length).toBe(12);
 		for (const page of pages) {
 			const source = readFileSync(page, "utf8");
 			expect(source).not.toContain("getFeatureSwitches");
@@ -123,15 +129,21 @@ describe("servers switch off", () => {
 	test("the sidebar and the palette have no server entry", async () => {
 		const switches = await getFeatureSwitches();
 		const shown = shownNav(switches);
-		expect(shown.filter((href) => SERVERS_PATH.test(href))).toEqual([]);
+		expect(shown.filter(serverList)).toEqual([]);
 		expect(shown).toContain("/downloads");
 		expect(navHrefs()).toContain("/servers/parties");
 	});
 
 	test("the sitemap leaves the server pages out", async () => {
 		const paths = sitemapPaths(await getFeatureSwitches());
-		expect(paths.filter((path) => SERVERS_PATH.test(path))).toEqual([]);
+		expect(paths.filter(serverList)).toEqual([]);
 		expect(paths).toContain("/maps");
+	});
+
+	test("Sponsored servers stay in the nav and the sitemap", async () => {
+		const switches = await getFeatureSwitches();
+		expect(shownNav(switches)).toContain("/servers/sponsored");
+		expect(sitemapPaths(switches)).toContain("/servers/sponsored");
 	});
 
 	test("the rail's Play button still leads to the lobby", () => {

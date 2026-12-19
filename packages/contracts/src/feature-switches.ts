@@ -38,6 +38,16 @@ export const FEATURE_SWITCH_PATHS: Readonly<
 	servers: ["/servers"],
 };
 
+/**
+ * Pages below a switched section that stay open with the switch off:
+ * Sponsored servers are a paid offer with orders and invoices, not a part of
+ * the server list, so owners reach them with no game server registered.
+ */
+export const FEATURE_SWITCH_KEEPS: readonly string[] = ["/servers/sponsored"];
+
+const isBelow = (path: string, base: string) =>
+	path === base || path.startsWith(`${base}/`);
+
 const QUERY_OR_HASH = /[?#]/u;
 
 /**
@@ -84,12 +94,13 @@ export function isHeldOffHref(
 	switches: Partial<FeatureSwitches>
 ): boolean {
 	const path = href.split(QUERY_OR_HASH)[0] ?? "";
+	if (FEATURE_SWITCH_KEEPS.some((base) => isBelow(path, base))) {
+		return false;
+	}
 	return FEATURE_SWITCH_KEYS.some(
 		(key) =>
 			switches[key] !== true &&
-			FEATURE_SWITCH_PATHS[key].some(
-				(base) => path === base || path.startsWith(`${base}/`)
-			)
+			FEATURE_SWITCH_PATHS[key].some((base) => isBelow(path, base))
 	);
 }
 

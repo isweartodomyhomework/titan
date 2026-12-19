@@ -54,9 +54,9 @@ const SHORTCUTS: {
 	},
 	{
 		art: "/art/site/server.svg",
-		description: "Fund a community server in any gamemode, anywhere.",
-		href: "/startups",
-		title: "Startups",
+		description: "Fund your own server in any gamemode, anywhere.",
+		href: "/servers/sponsored",
+		title: "Sponsored servers",
 	},
 	{
 		art: "/art/tf2/spellbook-magazine.webp",

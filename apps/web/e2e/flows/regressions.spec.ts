@@ -65,7 +65,7 @@ test("printable invoice keeps light tokens in dark mode", async ({
 		window.print = () => undefined;
 	});
 	await page.goto(
-		`/startups/invoices/${ids()["startups/invoices/[number]"]}/print`
+		`/servers/sponsored/invoices/${ids()["servers/sponsored/invoices/[number]"]}/print`
 	);
 	await expect(page.locator("html")).toHaveClass(/dark/);
 	const sheet = page.locator("div.light.fixed");

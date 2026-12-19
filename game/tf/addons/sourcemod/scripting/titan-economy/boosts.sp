@@ -42,7 +42,7 @@ int g_iSuperPct[SUPERCHARGE_TIERS] = { 125, 150, 200, 400, 600, 800 };
 
 static const char g_sBoostDefaultNames[BOOST_COUNT][] =
 {
-	"Server Sponsor",
+	"Sponsored Server",
 	"Event",
 	"Daily Raids",
 	"Twilight Hours",

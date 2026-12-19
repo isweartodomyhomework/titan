@@ -36,10 +36,10 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 				</>,
 			],
 			[
-				"How do I create a sponsored server?",
+				"How do I get a sponsored server?",
 				<>
 					Place an{" "}
-					<Link className="underline" href="/startups/order">
+					<Link className="underline" href="/servers/sponsored/order">
 						order
 					</Link>{" "}
 					with the gamemode and region, then pay via PayPal (USD) or Steam trade
@@ -67,7 +67,7 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 				"What regions are available?",
 				<>
 					See the list on the{" "}
-					<Link className="underline" href="/startups/order">
+					<Link className="underline" href="/servers/sponsored/order">
 						order
 					</Link>{" "}
 					page. Missing a region? Open a{" "}
@@ -126,7 +126,7 @@ function Answer({ value }: { value: ReactNode }) {
 	return <>{value}</>;
 }
 
-export function StartupFaq() {
+export function SponsoredFaq() {
 	return (
 		<div className="space-y-6">
 			{SECTIONS.map((s) => (

@@ -131,18 +131,35 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/votes/edit/:id", "/votes/:id"],
 	["/workshop/my", "/workshop?scope=mine"],
 	["/workshop/edit/:id", "/workshop/:id"],
+	// Creator sponsorship (the YouTube programme).
 	["/sponsor", "/sponsorship"],
 	["/sponsorships", "/sponsorship"],
-	// The questions are a part of the page now; old patch notes link here.
-	["/startups/faq", "/startups#faq"],
-	["/sponsored", "/startups"],
-	["/sponsored/faq", "/startups#faq"],
-	["/sponsored/order", "/startups/order"],
-	["/sponsored/servers", "/startups/servers"],
-	["/sponsored/server/:number(\\d+)", "/startups/servers/:number"],
-	["/sponsored/billing", "/startups/billing"],
-	["/sponsored/invoice/:number(\\d+)", "/startups/invoices/:number"],
-	["/sponsored/print/:number(\\d+)", "/startups/invoices/:number/print"],
+	// Sponsored servers live under /servers/sponsored (#672, 20 Dec 2026):
+	// /startups was their address until then, /sponsored on the legacy site.
+	// Next keeps the query string. The questions are a part of the page.
+	["/startups", "/servers/sponsored"],
+	["/startups/faq", "/servers/sponsored#faq"],
+	["/startups/order", "/servers/sponsored/order"],
+	["/startups/servers", "/servers/sponsored/servers"],
+	["/startups/servers/:number(\\d+)", "/servers/sponsored/servers/:number"],
+	["/startups/billing", "/servers/sponsored/billing"],
+	["/startups/invoices/:number(\\d+)", "/servers/sponsored/invoices/:number"],
+	[
+		"/startups/invoices/:number(\\d+)/print",
+		"/servers/sponsored/invoices/:number/print",
+	],
+	["/sponsored", "/servers/sponsored"],
+	["/sponsored/faq", "/servers/sponsored#faq"],
+	["/sponsored/order", "/servers/sponsored/order"],
+	["/sponsored/servers", "/servers/sponsored/servers"],
+	["/sponsored/server/:number(\\d+)", "/servers/sponsored/servers/:number"],
+	["/sponsored/servers/:number(\\d+)", "/servers/sponsored/servers/:number"],
+	["/sponsored/billing", "/servers/sponsored/billing"],
+	["/sponsored/invoice/:number(\\d+)", "/servers/sponsored/invoices/:number"],
+	[
+		"/sponsored/print/:number(\\d+)",
+		"/servers/sponsored/invoices/:number/print",
+	],
 	["/support/tickets", "/tickets"],
 	["/support/tickets/:number(\\d+)", "/tickets/:number"],
 	// Printed in game chat by the legacy report plugin.

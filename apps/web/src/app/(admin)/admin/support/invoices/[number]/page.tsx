@@ -53,7 +53,7 @@ export default async function EditInvoicePage({
 						actions={
 							<Link
 								className={buttonVariants({ size: "sm", variant: "outline" })}
-								href={`/startups/invoices/${n}` as Route}
+								href={`/servers/sponsored/invoices/${n}` as Route}
 							>
 								<ArrowRightIcon /> View invoice
 							</Link>
@@ -66,7 +66,9 @@ export default async function EditInvoicePage({
 							{res.data.order ? (
 								<Link
 									className="text-right text-sm hover:underline"
-									href={`/startups/servers/${res.data.order.number}` as Route}
+									href={
+										`/servers/sponsored/servers/${res.data.order.number}` as Route
+									}
 								>
 									<div className="flex items-center justify-end gap-2 font-medium">
 										{res.data.order.gamemode}

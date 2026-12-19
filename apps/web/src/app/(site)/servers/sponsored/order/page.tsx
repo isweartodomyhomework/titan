@@ -9,7 +9,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
 	description: "Place a new order for a sponsored server.",
-	title: "New Sponsored Server",
+	title: "Order a sponsored server",
 };
 
 export default async function OrderPage() {
@@ -22,7 +22,7 @@ export default async function OrderPage() {
 			<SupportTabs />
 			<PageHeader
 				description="Tell us what to host and where. We'll set it up once the first invoice is paid."
-				title="Create"
+				title="Order a server"
 			/>
 			{me ? (
 				<OrderForm meta={meta} />

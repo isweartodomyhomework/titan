@@ -12,13 +12,13 @@ import Link from "next/link";
 
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { StartupFaq } from "@/components/support/startup-faq";
+import { SponsoredFaq } from "@/components/support/sponsored-faq";
 import { SupportTabs } from "@/components/support/support-tabs";
 
 export const metadata: Metadata = {
 	description:
 		"Crowd-funded community servers: any gamemode, anywhere, fully managed.",
-	title: "Sponsored Servers",
+	title: "Sponsored servers",
 };
 
 /** `art` is a card picture in public/art (see CardArt). */
@@ -45,25 +45,25 @@ const FEATURES: { art: string; title: string; text: string }[] = [
 	},
 ];
 
-export default function StartupsPage() {
+export default function SponsoredServersPage() {
 	return (
 		<PageContainer>
 			<SupportTabs />
 			<PageHeader
 				actions={
 					<>
-						<Link className={buttonVariants()} href="/startups/order">
+						<Link className={buttonVariants()} href="/servers/sponsored/order">
 							<PlusIcon /> New order
 						</Link>
 						<Link
 							className={buttonVariants({ variant: "outline" })}
-							href="/startups/servers"
+							href="/servers/sponsored/servers"
 						>
 							<ServerIcon /> My servers
 						</Link>
 						<Link
 							className={buttonVariants({ variant: "ghost" })}
-							href="/startups/billing"
+							href="/servers/sponsored/billing"
 						>
 							<ReceiptIcon /> Server invoices
 						</Link>
@@ -108,7 +108,7 @@ export default function StartupsPage() {
 				>
 					Frequently asked
 				</h2>
-				<StartupFaq />
+				<SponsoredFaq />
 			</section>
 		</PageContainer>
 	);

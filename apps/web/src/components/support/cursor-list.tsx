@@ -132,7 +132,7 @@ export function MyInvoiceList({
 		>
 			{(items) => (
 				<InvoiceTable
-					hrefFor={(n) => `/startups/invoices/${n}`}
+					hrefFor={(n) => `/servers/sponsored/invoices/${n}`}
 					items={items}
 				/>
 			)}

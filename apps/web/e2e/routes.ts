@@ -84,8 +84,8 @@ const EDITOR_PATTERNS = [
 ];
 const OWNER_PATTERNS = [
 	/^\/tickets\/\[number\]$/,
-	/^\/startups\/invoices\//,
-	/^\/startups\/servers\/\[number\]$/,
+	/^\/servers\/sponsored\/invoices\//,
+	/^\/servers\/sponsored\/servers\/\[number\]$/,
 	/^\/events\/\[id\]\/edit$/,
 	/^\/votes\/\[id\]\/edit$/,
 	/^\/workshop\/\[id\]\/edit$/,

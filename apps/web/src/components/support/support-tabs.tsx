@@ -9,8 +9,8 @@ const ITEMS: SubNavItem[] = [
 	{ href: "/tickets", title: "Tickets" },
 	{ href: "/support/report", title: "Report" },
 	{ href: "/apply", title: "Apply" },
-	{ href: "/sponsorship", title: "Sponsorship" },
-	{ href: "/startups", title: "Startups" },
+	{ href: "/sponsorship", title: "Creator sponsorship" },
+	{ href: "/servers/sponsored", title: "Sponsored servers" },
 ];
 
 /** Secondary navigation shared by the support area. */

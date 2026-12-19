@@ -1,8 +1,8 @@
 // The sidebar's list, the same layout as titan.tf's rail (#742): Home, then
 // Community, Chat and Market as main rows, then one short list. The Supply
 // Store (titan.tf/supply, its daily drop and deals, #939) follows Market. Stats, Maps,
-// Events, We are Titan, Startups hosting and Sponsorship sit under Community
-// and show under it while it is open. Chat is a main row of its own again, as
+// Events, We are Titan, Sponsored servers and Creator sponsorship sit under
+// Community and show under it while it is open. Chat is a main row of its own again, as
 // on the site since 18 Dec. Studio (with the HUD builder as its tab) is in the
 // account menu; the bell sits beside the account button. Servers is the
 // site's Play page (titan.tf/servers, #944), with the launcher's own ping.
@@ -53,14 +53,14 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
 			{ icon: ImagesIcon, id: "weare", label: "We are Titan", site: "/weare" },
 			{
 				icon: HandshakeIcon,
-				id: "startups",
-				label: "Startups hosting",
-				site: "/startups",
+				id: "sponsored",
+				label: "Sponsored servers",
+				site: "/servers/sponsored",
 			},
 			{
 				icon: HeartHandshakeIcon,
 				id: "sponsorship",
-				label: "Sponsorship",
+				label: "Creator sponsorship",
 				site: "/sponsorship",
 			},
 		],

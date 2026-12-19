@@ -28,7 +28,7 @@ import { load } from "@/components/support/server-api";
 import { ServerStatusBadge } from "@/components/support/status-badge";
 import { SupportTabs } from "@/components/support/support-tabs";
 
-export const metadata: Metadata = { title: "My Sponsored Servers" };
+export const metadata: Metadata = { title: "My sponsored servers" };
 
 export default async function MyServersPage() {
 	const res = await load<{
@@ -44,13 +44,13 @@ export default async function MyServersPage() {
 				actions={
 					<Link
 						className={buttonVariants({ size: "sm" })}
-						href="/startups/order"
+						href="/servers/sponsored/order"
 					>
 						<PlusIcon /> New server
 					</Link>
 				}
 				description="Servers that have been set up. Track new orders in billing."
-				title="My Servers"
+				title="My sponsored servers"
 			/>
 			{res.ok ? null : (
 				<SignInRequired description="Sign in with Steam to manage your sponsored servers." />
@@ -61,7 +61,7 @@ export default async function MyServersPage() {
 						<EmptyTitle>You have no sponsored servers</EmptyTitle>
 						<EmptyDescription>
 							Only servers that completed setup appear here. Track new orders in{" "}
-							<Link className="underline" href="/startups/billing">
+							<Link className="underline" href="/servers/sponsored/billing">
 								server invoices
 							</Link>
 							.
@@ -70,7 +70,7 @@ export default async function MyServersPage() {
 					<EmptyContent>
 						<Link
 							className={buttonVariants({ size: "sm", variant: "outline" })}
-							href="/startups/order"
+							href="/servers/sponsored/order"
 						>
 							Place an order
 						</Link>
@@ -85,7 +85,7 @@ export default async function MyServersPage() {
 								<CardTitle className="flex items-center justify-between gap-2">
 									<Link
 										className="truncate hover:underline"
-										href={`/startups/servers/${s.number}` as Route}
+										href={`/servers/sponsored/servers/${s.number}` as Route}
 									>
 										{s.gamemode}
 									</Link>

@@ -23,8 +23,8 @@ export const DAY_MS = 86_400_000;
 export const isMaster = (role: string | null | undefined) =>
 	hasRole(role, "root");
 
-export const serverHref = (n: number) => `/startups/servers/${n}`;
-export const invoiceHref = (n: number) => `/startups/invoices/${n}`;
+export const serverHref = (n: number) => `/servers/sponsored/servers/${n}`;
+export const invoiceHref = (n: number) => `/servers/sponsored/invoices/${n}`;
 
 export { isDuplicateKeyError as isDuplicateKey } from "@hype/db/lib/errors";
 export interface InvoiceDocInput {

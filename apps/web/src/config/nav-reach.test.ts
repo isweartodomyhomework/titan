@@ -95,8 +95,8 @@ describe("site navigation", () => {
 			["Maps", "/maps"],
 			["Events", "/events"],
 			["We are Titan", "/weare"],
-			["Startups hosting", "/startups"],
-			["Sponsorship", "/sponsorship"],
+			["Sponsored servers", "/servers/sponsored"],
+			["Creator sponsorship", "/sponsorship"],
 		]);
 		const stats = community?.children?.[0];
 		expect(stats?.pages?.map((page) => page.href)).toContain("/worldmap");
@@ -178,7 +178,7 @@ describe("site navigation", () => {
 		for (const href of [
 			"/updates",
 			"/weare",
-			"/startups",
+			"/servers/sponsored",
 			"/sponsorship",
 			"/history",
 			"/stats",

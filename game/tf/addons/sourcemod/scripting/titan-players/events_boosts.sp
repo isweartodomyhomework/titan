@@ -141,7 +141,7 @@ void Events_BuildList(int client, EventCategory category, ArrayList labels, Arra
 	}
 	if (Events_InCategory(category, Events_IsSponsor(client)))
 	{
-		Events_Push(labels, keys, "Startup Sponsor (5x XP)", "Startup Sponsor");
+		Events_Push(labels, keys, "Sponsored Server (5x XP)", "Sponsored Server");
 	}
 	// Manual events are listed only while they run (never as inactive).
 	if (now && Events_CvarEvent("titan_xp_eventname", value, sizeof(value)))

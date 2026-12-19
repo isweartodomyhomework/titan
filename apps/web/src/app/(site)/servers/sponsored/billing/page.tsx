@@ -48,7 +48,7 @@ export default async function BillingPage({
 					emptyAction={
 						<Link
 							className={buttonVariants({ size: "sm" })}
-							href="/startups/order"
+							href="/servers/sponsored/order"
 						>
 							<PlusIcon /> Order
 						</Link>

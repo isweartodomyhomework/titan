@@ -259,8 +259,8 @@ export const MORE: readonly MoreTile[] = [
 	},
 	{
 		group: "community",
-		href: "/startups",
-		line: "Crowd-funded community servers, any gamemode, fully managed",
+		href: "/servers/sponsored",
+		line: "Fund your own server in any gamemode, fully managed",
 		name: "Sponsored servers",
 	},
 	{

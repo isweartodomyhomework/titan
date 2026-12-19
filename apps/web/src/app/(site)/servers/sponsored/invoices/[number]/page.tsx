@@ -54,7 +54,11 @@ export default async function InvoicePage({
 		<PageContainer className="max-w-4xl">
 			<BackLink
 				className="mb-3"
-				href={view.canEdit ? "/admin/support/invoices" : "/startups/billing"}
+				href={
+					view.canEdit
+						? "/admin/support/invoices"
+						: "/servers/sponsored/billing"
+				}
 			>
 				{view.canEdit ? "All invoices" : "Server invoices"}
 			</BackLink>
@@ -71,7 +75,7 @@ export default async function InvoicePage({
 						) : null}
 						<Link
 							className={buttonVariants({ size: "sm", variant: "outline" })}
-							href={`/startups/invoices/${n}/print` as Route}
+							href={`/servers/sponsored/invoices/${n}/print` as Route}
 						>
 							<PrinterIcon /> Print
 						</Link>

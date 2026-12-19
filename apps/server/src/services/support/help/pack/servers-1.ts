@@ -299,11 +299,11 @@ Related: [Why can't I join because of a missing map?](/help/article/27)
 	},
 	{
 		category: "servers",
-		content: `Every payment for a sponsored server is an invoice, and each invoice must be paid within 10 days. All of yours are on [Billing](/startups/billing).
+		content: `Every payment for a sponsored server is an invoice, and each invoice must be paid within 10 days. All of yours are on [Billing](/servers/sponsored/billing).
 
 ## Paying an invoice
 
-1. Open the invoice from [Billing](/startups/billing) or from its notification.
+1. Open the invoice from [Billing](/servers/sponsored/billing) or from its notification.
 2. Press **Pay With** and choose **PayPal (USD)** or **Steam trade offer** (keys).
 3. Staff record the payment by hand, so it can take a little while to show as paid.
 
@@ -317,13 +317,13 @@ Invoices can also be printed from their page.
 | 7 days or less before it expires | You get one payment reminder. |
 | 10 days after it was issued, still unpaid | The invoice expires and the server is terminated. You get a notification. |
 
-Your next payment date is shown on your server in [My servers](/startups/servers). Dates in reminders are in UTC.
+Your next payment date is shown on your server in [My servers](/servers/sponsored/servers). Dates in reminders are in UTC.
 
 If the very first invoice of a new order expires unpaid, the order is cancelled and you need to place a new one.
 
 ## Cancelling
 
-1. Open [My servers](/startups/servers) and press **Cancel** on the server.
+1. Open [My servers](/servers/sponsored/servers) and press **Cancel** on the server.
 2. Confirm with **Cancel server**.
 
 The server becomes **Pending Cancellation**. You still receive the next invoice: ignore it, and when it expires the server is terminated. Until then you can press **Undo cancellation** to keep it.
@@ -334,19 +334,19 @@ There are no refunds for sponsored servers. You accept this when you place the o
 
 Questions about a payment? Open a ticket at [/tickets/new](/tickets/new).
 
-Related: [Sponsored server docs](https://titan.tf/docs/servers/sponsored)
+Related: [Sponsored servers docs](https://titan.tf/docs/servers/sponsored)
 `,
 		featured: false,
 		legacy: false,
 		number: 116,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-20T09:00:00.000Z",
 		slug: "servers-sponsored-server-billing",
 		title:
 			"How do invoices, renewals and cancelling work for sponsored servers?",
 	},
 	{
 		category: "servers",
-		content: `Order one on the [Sponsored servers](/startups) page. You pay for a server, choose its game mode and region, and Titan staff set it up and run it on the Titan network.
+		content: `Order one on the [Sponsored servers](/servers/sponsored) page. You pay for a server, choose its game mode and region, and Titan staff set it up and run it on the Titan network.
 
 ## Prices
 
@@ -360,19 +360,19 @@ The number of player slots does not change the price: up to 32 for PvP and 10 fo
 
 ## Order a server
 
-1. Sign in and open [Order a server](/startups/order).
+1. Sign in and open [Order a server](/servers/sponsored/order).
 2. Pick a plan, a **Region**, the **Player slots** and the **Gamemode**. The mode must already exist with code you can provide.
 3. Under **Plugins, assets, maps**, list everything the server needs. Add **Server settings** if you want any.
 4. Read the FAQ, then press **Create order**. A support ticket and your first invoice are created.
 5. Pay the invoice within 10 days with PayPal (USD) or a Steam trade offer (keys). Otherwise the order is cancelled.
 
-Staff then set up the server, and it appears on [My servers](/startups/servers).
+Staff then set up the server, and it appears on [My servers](/servers/sponsored/servers).
 
 ## Sponsor perks
 
 While you play on your own server:
 
-- **+500% XP**, shown in game as **Startup Sponsor (5x XP)**.
+- **+500% XP**, shown in game as **Sponsored Server (5x XP)**.
 - A pink **★ Sponsor** tag in front of your chat name.
 - Your name next to **Sponsor:** in the \`!today\` menu.
 
@@ -381,12 +381,12 @@ While you play on your own server:
 - Titan owns and manages the server. You get no access to its files and no admin rights. To change maps or settings, open a ticket.
 - There are no refunds.
 
-Related: [Sponsored server docs](https://titan.tf/docs/servers/sponsored)
+Related: [Sponsored servers docs](https://titan.tf/docs/servers/sponsored)
 `,
 		featured: false,
 		legacy: false,
 		number: 117,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-20T09:00:00.000Z",
 		slug: "servers-sponsored-servers",
 		title: "How do I sponsor my own Titan server?",
 	},

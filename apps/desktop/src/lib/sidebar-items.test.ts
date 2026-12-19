@@ -23,12 +23,12 @@ describe("sidebar items (#742)", () => {
 			"Maps",
 			"Events",
 			"We are Titan",
-			"Startups hosting",
-			"Sponsorship",
+			"Sponsored servers",
+			"Creator sponsorship",
 		]);
 		expect(community?.children?.slice(3).map(placeOfItem)).toEqual([
 			"site/weare",
-			"site/startups",
+			"site/servers/sponsored",
 			"site/sponsorship",
 		]);
 		const top = SIDEBAR_ITEMS.map((item) => item.id);
@@ -37,7 +37,7 @@ describe("sidebar items (#742)", () => {
 			"maps",
 			"events",
 			"weare",
-			"startups",
+			"sponsored",
 			"sponsorship",
 		]) {
 			expect(top).not.toContain(id);
@@ -65,9 +65,14 @@ describe("sidebar items (#742)", () => {
 			child: "stats",
 			top: "community",
 		});
-		expect(activeNav(SIDEBAR_ITEMS, "site/startups/order")).toEqual({
-			child: "startups",
+		expect(activeNav(SIDEBAR_ITEMS, "site/servers/sponsored/order")).toEqual({
+			child: "sponsored",
 			top: "community",
+		});
+		// The server list itself stays the Servers row.
+		expect(activeNav(SIDEBAR_ITEMS, "site/servers/parties")).toEqual({
+			child: null,
+			top: "servers",
 		});
 		expect(activeNav(SIDEBAR_ITEMS, "site/forum/42")).toEqual({
 			child: null,

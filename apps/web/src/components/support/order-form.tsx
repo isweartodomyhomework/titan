@@ -49,7 +49,8 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 				{ idempotencyKey }
 			),
 		{
-			onSuccess: () => router.push("/startups/billing?created=1" as Route),
+			onSuccess: () =>
+				router.push("/servers/sponsored/billing?created=1" as Route),
 			success: (r) =>
 				`Order #${r.number} placed. Invoice #${r.invoiceNumber} must be paid within 10 days.`,
 		}
@@ -89,7 +90,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 							))}
 						</div>
 						<FieldDescription>
-							Each month of sponsorship comes with a month of Titan+, for
+							Each month of a sponsored server comes with a month of Titan+, for
 							yourself or to gift to a friend.
 						</FieldDescription>
 					</Field>
@@ -195,7 +196,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 				<FieldLegend>3 · Confirm</FieldLegend>
 				<p className="text-muted-foreground text-sm">
 					By placing an order, you agree that you have read the{" "}
-					<Link className="underline" href="/startups#faq">
+					<Link className="underline" href="/servers/sponsored#faq">
 						sponsored servers FAQ
 					</Link>{" "}
 					and understand what this programme is about, including its

@@ -98,7 +98,11 @@ export const siteNavGroups: NavGroup[] = [
 				children: [
 					{ href: "/support/report", keywords: ["abuse"], title: "Report" },
 					{ href: "/apply", keywords: ["staff"], title: "Apply" },
-					{ href: "/sponsorship", title: "Sponsorship" },
+					{
+						href: "/sponsorship",
+						keywords: ["youtube", "creator", "sponsorship"],
+						title: "Creator sponsorship",
+					},
 				],
 				href: "/support",
 				icon: LifeBuoyIcon,
@@ -113,14 +117,26 @@ export const siteNavGroups: NavGroup[] = [
 			{ auth: true, href: "/tickets", icon: TicketIcon, title: "Tickets" },
 			{
 				children: [
-					{ auth: true, href: "/startups/order", title: "Order a server" },
-					{ auth: true, href: "/startups/servers", title: "My servers" },
-					{ auth: true, href: "/startups/billing", title: "Billing" },
+					{
+						auth: true,
+						href: "/servers/sponsored/order",
+						title: "Order a server",
+					},
+					{
+						auth: true,
+						href: "/servers/sponsored/servers",
+						title: "My servers",
+					},
+					{
+						auth: true,
+						href: "/servers/sponsored/billing",
+						title: "Billing",
+					},
 				],
-				href: "/startups",
+				href: "/servers/sponsored",
 				icon: HandshakeIcon,
-				keywords: ["hosting", "sponsored servers"],
-				title: "Startups",
+				keywords: ["hosting", "startups", "sponsor", "server hosting"],
+				title: "Sponsored servers",
 			},
 			{
 				children: [

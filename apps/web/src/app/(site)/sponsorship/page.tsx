@@ -22,7 +22,7 @@ import { SupportTabs } from "@/components/support/support-tabs";
 
 export const metadata: Metadata = {
 	description: "Get rewarded for publishing videos about our servers.",
-	title: "Sponsorship",
+	title: "Creator sponsorship",
 };
 
 const REQUIREMENTS = [
@@ -65,7 +65,7 @@ export default async function SponsorshipPage({
 		return (
 			<PageContainer>
 				<SupportTabs />
-				<PageHeader title="Sponsorship" />
+				<PageHeader title="Creator sponsorship" />
 				<SignInRequired description="Sign in with Steam to request a sponsorship." />
 			</PageContainer>
 		);
@@ -75,7 +75,7 @@ export default async function SponsorshipPage({
 			<PageContainer className="max-w-3xl">
 				<SupportTabs />
 				<BackLink className="mb-3" href="/sponsorship">
-					Sponsorship
+					Creator sponsorship
 				</BackLink>
 				<PageHeader
 					description="Claim your sponsorship reward by submitting a video you created, no later than 2 weeks after its publish date. The number of views it currently has determines the reward. Each video has only 1 payout."
@@ -123,7 +123,7 @@ export default async function SponsorshipPage({
 			<SupportTabs />
 			<PageHeader
 				description="Get paid in gems for videos you make on our servers."
-				title="Sponsorship"
+				title="Creator sponsorship"
 			/>
 			<div className="mb-10 grid gap-3 md:grid-cols-2">
 				<Card size="sm">

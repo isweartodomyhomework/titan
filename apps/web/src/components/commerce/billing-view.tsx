@@ -244,7 +244,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 						<Section empty="" title="Sponsored servers">
 							<p className="p-3 text-muted-foreground text-sm">
 								Sponsored server invoices are listed on the{" "}
-								<Link className="underline" href={"/startups" as never}>
+								<Link className="underline" href="/servers/sponsored">
 									Sponsored servers
 								</Link>{" "}
 								page.

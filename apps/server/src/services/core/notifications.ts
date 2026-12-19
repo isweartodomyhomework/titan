@@ -164,7 +164,7 @@ const LINK_RULES: LinkRule[] = [
 	[titleHas("Article "), withParam("/help", (p) => `/help/article/${p}`)],
 	[
 		titleHas("Invoice #"),
-		withParam("/startups", (p) => `/startups/invoices/${p}`),
+		withParam("/servers/sponsored", (p) => `/servers/sponsored/invoices/${p}`),
 	],
 	[titleHas("Moderation Activity"), () => "/admin"],
 ];

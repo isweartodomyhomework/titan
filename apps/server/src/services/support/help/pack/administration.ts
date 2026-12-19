@@ -55,7 +55,7 @@ Related: [What can moderators and admins do?](/help) · [Applications docs](http
 	},
 	{
 		category: "administration",
-		content: `If you publish YouTube videos about Titan, you can be paid in gems for them. Request a sponsorship for each video on the [Sponsorship](/sponsorship) page while signed in with Steam.
+		content: `If you publish YouTube videos about Titan, you can be paid in gems for them. Request a sponsorship for each video on the [Creator sponsorship](/sponsorship) page while signed in with Steam.
 
 ## Requirements
 
@@ -78,13 +78,13 @@ The view count when you submit sets your reward, and each video is paid once.
 
 ## How to request
 
-1. Open [Sponsorship](/sponsorship) and choose **Request** on the YouTube card.
+1. Open [Creator sponsorship](/sponsorship) and choose **Request a sponsorship** on the YouTube card.
 2. **Link**: paste the link to your YouTube video. Only YouTube links are accepted.
 3. **YouTube channel handle**: for example \`@YourChannel\`.
 4. **Description**: say briefly what the video is about.
 5. Choose **Submit request**.
 
-Your request opens a ticket you can follow on [Tickets](/tickets), and it is listed under **My Sponsorships**.
+Your request opens a ticket you can follow on [Tickets](/tickets), and it is listed under **My sponsorships**.
 
 ## Creator tags
 
@@ -93,14 +93,14 @@ Your request opens a ticket you can follow on [Tickets](/tickets), and it is lis
 
 Abusing the sponsorship, for example with false information, leads to a severe penalty.
 
-Related: [Sponsorship docs](https://titan.tf/docs/help/creator-sponsorship)
+Related: [Creator sponsorship docs](https://titan.tf/docs/help/creator-sponsorship)
 `,
 		featured: false,
 		legacy: false,
 		number: 214,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-20T09:00:00.000Z",
 		slug: "administration-creator-sponsorship",
-		title: "How does the content creator sponsorship work?",
+		title: "How does creator sponsorship work?",
 	},
 	{
 		category: "administration",

@@ -54,7 +54,7 @@ export default async function EditServerPage({
 						actions={
 							<Link
 								className={buttonVariants({ size: "sm", variant: "outline" })}
-								href={`/startups/servers/${n}` as Route}
+								href={`/servers/sponsored/servers/${n}` as Route}
 							>
 								<ArrowRightIcon /> Server page
 							</Link>

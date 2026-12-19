@@ -25,7 +25,7 @@ import { load } from "@/components/support/server-api";
 import { ServerStatusBadge } from "@/components/support/status-badge";
 import { parseRouteNumber } from "@/lib/route-params";
 
-export const metadata: Metadata = { title: "Sponsored Server" };
+export const metadata: Metadata = { title: "Sponsored server" };
 
 export default async function ServerPage({
 	params,
@@ -42,7 +42,7 @@ export default async function ServerPage({
 		notFound();
 	}
 	const back = (
-		<BackLink className="mb-3" href="/startups/servers">
+		<BackLink className="mb-3" href="/servers/sponsored/servers">
 			My servers
 		</BackLink>
 	);
@@ -101,7 +101,7 @@ export default async function ServerPage({
 				<h2 className="font-semibold">Invoices</h2>
 				{invoices.length > 0 ? (
 					<InvoiceTable
-						hrefFor={(i) => `/startups/invoices/${i}`}
+						hrefFor={(i) => `/servers/sponsored/invoices/${i}`}
 						items={invoices}
 						showState
 					/>

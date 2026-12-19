@@ -437,7 +437,7 @@ export async function buildBoostsSection(
 			sponsor: flag(
 				Boolean(state.sponsor),
 				XP_BONUS_PCT.sponsor,
-				"Server Sponsor"
+				"Sponsored Server"
 			),
 			twilight: flag(
 				isTwilight(local),

@@ -1,5 +1,5 @@
-// titan-server: startup sponsor tip (legacy titan/sponsored/*). The bootstrap
-// server section `sponsor` names the active startup order of this server
+// titan-server: sponsored server tip (legacy titan/sponsored/*). The bootstrap
+// server section `sponsor` names the active sponsored server order of this server
 // (matched by the token's GameServer, not by public IP). Every 120 s and on
 // join, players of a sponsored server are told who sponsors it.
 
@@ -48,6 +48,6 @@ void Sponsor_OnClientJoined(int client)
 
 static void Sponsor_Tip(int client)
 {
-	PrintToChat(client, "\x07FFFFFFThis server was sponsored and a startup by \x07EF4293%s\x07FFFFFF. The sponsor has the right to request gameplay modifications to this server such as maps, bosses, and custom edits to existing features like x10.\n \n", g_sSponsorName);
+	PrintToChat(client, "\x07FFFFFFThis is a sponsored server, funded by \x07EF4293%s\x07FFFFFF. The sponsor can ask for gameplay changes on it, such as maps, bosses and custom edits to features like x10.\n \n", g_sSponsorName);
 	PrintToChat(client, "\x07C8CBC2*Gameplay experience may differ from other standard Titan servers hosting the same gamemode.");
 }
