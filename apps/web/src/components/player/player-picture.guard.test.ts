@@ -45,6 +45,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":
 		"a stack of tiny faces: the level is in each face's title",
+	"packages/site/src/components/core/mention-picker/use-mention-picker.tsx":
+		"a row of the @ picker: face, name and username; the card it opens has the level",
 	"packages/site/src/components/social/author-marks.tsx":
 		"the tiny face on a like: the author's level is in the same post",
 };

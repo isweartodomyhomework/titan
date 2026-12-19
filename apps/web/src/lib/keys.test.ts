@@ -90,8 +90,9 @@ const RAW_ENTER = /\.key\s*===\s*"Enter"/u;
 /**
  * Raw Enter checks that are not a text field sending on Enter: the helpers
  * themselves, a hold button's key press, the post photo ring's open key
- * (Enter or Space on the focused ring, like a button), and search boxes that only stop
- * Enter from submitting the form around them (they never send anything).
+ * (Enter or Space on the focused ring, like a button), search boxes that only stop
+ * Enter from submitting the form around them (they never send anything), and
+ * the @ picker, where Enter picks the highlighted player into the text.
  */
 const RAW_ENTER_ALLOWED = new Set([
 	"lib/keys.ts",
@@ -100,6 +101,7 @@ const RAW_ENTER_ALLOWED = new Set([
 	"components/market/posts/inventory-picker.tsx",
 	"components/market/posts/item-search.tsx",
 	"components/supply/admin/item-picker.tsx",
+	"components/core/mention-picker/use-mention-picker.tsx",
 ]);
 
 const walk = (dir: string, out: string[] = []): string[] => {
