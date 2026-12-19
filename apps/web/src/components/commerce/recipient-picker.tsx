@@ -128,19 +128,22 @@ function RecipientRow({
 			type="button"
 		>
 			<PlayerPicture className="size-6" player={r} />
-			<span className="truncate">{r.name}</span>
-			<PlayerLevel steamId={r.steamId} />
-			{r.online ? (
-				<>
-					<span
-						aria-hidden="true"
-						className="size-2 shrink-0 rounded-full bg-sky-500"
-						title="Online on the site"
-					/>
-					<span className="sr-only">Online on the site</span>
-				</>
-			) : null}
-			<span className="ml-auto font-mono text-muted-foreground text-xs">
+			{/* Zero base width: a long name truncates instead of widening the dialog. */}
+			<span className="flex w-0 min-w-0 flex-1 items-center gap-2">
+				<span className="truncate">{r.name}</span>
+				<PlayerLevel steamId={r.steamId} />
+				{r.online ? (
+					<>
+						<span
+							aria-hidden="true"
+							className="size-2 shrink-0 rounded-full bg-sky-500"
+							title="Online on the site"
+						/>
+						<span className="sr-only">Online on the site</span>
+					</>
+				) : null}
+			</span>
+			<span className="shrink-0 font-mono text-muted-foreground text-xs">
 				{r.steamId}
 			</span>
 		</button>
