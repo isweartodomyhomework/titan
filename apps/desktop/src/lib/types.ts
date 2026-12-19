@@ -228,6 +228,8 @@ export interface Server {
 	address: string;
 	alias: string;
 	countryId: string;
+	/** Runs today's daily raid gamemode (Home's raid card joins it). */
+	dailyRaid?: boolean;
 	featured: boolean;
 	/** Hosting provider from the API, e.g. "Azure". */
 	host: string;

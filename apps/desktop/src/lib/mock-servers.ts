@@ -3,6 +3,7 @@
 // maps it: `region` is the API's region code, `regionName` the title of its
 // `region-<code>` section and `host` who runs the machine, as the API says.
 // Addresses are from the documentation range (RFC 5737), not real servers.
+// `dailyRaid` marks the servers running today's raid (Home's raid card).
 import type { Server } from "./types";
 
 const SEA = ["SEA", "Southeast Asia (Singapore)", "Azure", "HK"] as const;
@@ -28,6 +29,8 @@ export const mockServers: Server[] = rows.map(
 		address: `203.0.113.${10 + i}:27015`,
 		alias: aliases[i] ?? "",
 		countryId: SEA[3],
+		// Today's daily raid runs on the MvM servers, as x1000 does.
+		dailyRaid: map.startsWith("mvm_"),
 		featured: i === 0,
 		host: SEA[2],
 		id: `#${i + 1}`,

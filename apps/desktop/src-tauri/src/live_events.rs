@@ -1,15 +1,23 @@
-//! What is live on titan.tf for the Home page (#892): the legend awake today,
-//! the daily raid and the community goal, from the same feeds as the site's
-//! Play page. A feed that fails (a 404 while its flag is off, a network error)
-//! is left out; the call itself never fails, so one outage hides one card.
+//! What is live on titan.tf for the Home page (#892, #944): the legend awake
+//! today, the daily raid and the community goal, from the one feed the site's
+//! Play page reads too (GET /api/play/live,
+//! packages/contracts/src/play-live.ts). Each part is null while its event is
+//! not running, so its card hides. A part the launcher cannot read is left out
+//! on its own; a failed read fails the call, so Home keeps the last good row
+//! (or shows none before the first).
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tauri::State;
 
 use crate::api;
 use crate::error::AppResult;
 use crate::state::AppState;
 
+/// The feed, relative to /api.
+const FEED: &str = "/play/live";
+/// The feed is a few KB (a legend with its orders, the goal's top ten).
+const MAX_BYTES: u64 = 1024 * 1024;
 /// How many top contributors' pictures the goal card shows.
 const TOP_CONTRIBUTORS: usize = 3;
 
@@ -17,21 +25,37 @@ const TOP_CONTRIBUTORS: usize = 3;
 #[serde(rename_all = "camelCase")]
 pub struct LiveLegend {
     pub name: String,
-    /// "I" in "Legend I".
+    /// "IV" in "Legend IV".
     pub numeral: Option<String>,
-    /// The fight's phase when it has a name, e.g. "Last stand".
+    /// The fight's phase when it has a name, e.g. "Armour".
     pub phase_label: Option<String>,
+    /// Its picture (https only).
     pub art: Option<String>,
+    /// Its TF2 class ("pyro"), for the class picture when it has no art.
+    pub class_name: Option<String>,
     pub health: f64,
     pub max_health: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct LiveNext {
+    pub name: String,
+    pub numeral: Option<String>,
+    /// ISO time the next legend wakes.
+    pub wakes_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LiveRaid {
     pub gamemode: String,
-    pub day: String,
-    pub started_at: Option<String>,
+    /// ISO time it ends (the next raid starts at 00:01 UTC the day after).
+    pub ends_at: Option<String>,
+    /// Gems and XP times this on its servers (the "2X" chip).
+    pub multiplier: Option<f64>,
+    /// Its servers that are up now.
+    pub servers: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -43,6 +67,8 @@ pub struct LiveGoal {
     pub percent: f64,
     pub participants: u64,
     pub expires_at: Option<String>,
+    /// What everyone who helps gets once the goal is met.
+    pub reward: Option<String>,
     /// The top contributors' Steam pictures (https only), at most three.
     pub avatars: Vec<String>,
 }
@@ -50,18 +76,22 @@ pub struct LiveGoal {
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct LiveEvents {
     pub legend: Option<LiveLegend>,
+    pub next: Option<LiveNext>,
     pub raid: Option<LiveRaid>,
     pub goal: Option<LiveGoal>,
 }
 
-// The feeds as the API sends them (GET /api/legends, /api/events/raids,
-// /api/challenges/community). Every field is optional: a missing or null one
-// leaves the card out instead of failing the whole feed.
+// The feed as the API sends it. Each part is read on its own and every field
+// is optional, so a missing or odd one leaves that card out instead of
+// failing the whole row.
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
-struct HuntWire {
-    legends: Vec<LegendWire>,
+struct FeedWire {
+    legend: Option<Value>,
+    next: Option<Value>,
+    raid: Option<Value>,
+    goal: Option<Value>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -70,6 +100,7 @@ struct LegendWire {
     name: Option<String>,
     numeral: Option<String>,
     art: Option<String>,
+    class_name: Option<String>,
     health: Option<f64>,
     max_health: Option<f64>,
     status: Option<String>,
@@ -83,23 +114,20 @@ struct FightWire {
 }
 
 #[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct RaidsWire {
-    current: Option<RaidWire>,
+#[serde(rename_all = "camelCase", default)]
+struct NextWire {
+    name: Option<String>,
+    numeral: Option<String>,
+    wakes_at: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct RaidWire {
     gamemode: Option<String>,
-    day: Option<String>,
-    started_at: Option<String>,
-}
-
-#[derive(Debug, Default, Deserialize)]
-#[serde(default)]
-struct CommunityWire {
-    current: Option<GoalWire>,
+    ends_at: Option<String>,
+    multiplier: Option<f64>,
+    servers: Option<u64>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -111,6 +139,7 @@ struct GoalWire {
     percent: Option<f64>,
     participants: Option<u64>,
     expires_at: Option<String>,
+    reward: Option<String>,
     status: Option<String>,
     top_contributors: Vec<ContributorWire>,
 }
@@ -131,36 +160,61 @@ fn filled(text: Option<String>) -> Option<String> {
     text.map(|t| t.trim().to_owned()).filter(|t| !t.is_empty())
 }
 
-/// The legend awake today.
-fn legend_of(hunt: HuntWire) -> Option<LiveLegend> {
-    let legend = hunt
-        .legends
-        .into_iter()
-        .find(|l| l.status.as_deref() == Some("awake"))?;
+fn https(url: Option<String>) -> Option<String> {
+    filled(url).filter(|u| u.starts_with("https://"))
+}
+
+/// One part of the feed in its wire shape; null or unreadable is none.
+fn part<T: serde::de::DeserializeOwned>(name: &str, value: Option<Value>) -> Option<T> {
+    let value = value.filter(|v| !v.is_null())?;
+    match serde_json::from_value(value) {
+        Ok(part) => Some(part),
+        Err(error) => {
+            log::debug!("live events: {name} left out: {error}");
+            None
+        }
+    }
+}
+
+/// The legend while it is awake.
+fn legend_of(legend: LegendWire) -> Option<LiveLegend> {
+    if legend.status.as_deref() != Some("awake") {
+        return None;
+    }
     let max_health = legend.max_health.unwrap_or(0.0).max(0.0);
     Some(LiveLegend {
         name: filled(legend.name)?,
         numeral: filled(legend.numeral),
         phase_label: legend.fight.and_then(|f| filled(f.phase_label)),
-        art: filled(legend.art),
+        art: https(legend.art),
+        class_name: filled(legend.class_name)
+            .map(|c| c.to_ascii_lowercase())
+            .filter(|c| c.chars().all(|ch| ch.is_ascii_lowercase())),
         health: legend.health.unwrap_or(0.0).clamp(0.0, max_health),
         max_health,
     })
 }
 
+fn next_of(next: NextWire) -> Option<LiveNext> {
+    Some(LiveNext {
+        name: filled(next.name)?,
+        numeral: filled(next.numeral),
+        wakes_at: filled(next.wakes_at)?,
+    })
+}
+
 /// Today's raid; none between rotations.
-fn raid_of(raids: RaidsWire) -> Option<LiveRaid> {
-    let raid = raids.current?;
+fn raid_of(raid: RaidWire) -> Option<LiveRaid> {
     Some(LiveRaid {
         gamemode: filled(raid.gamemode)?,
-        day: filled(raid.day).unwrap_or_default(),
-        started_at: filled(raid.started_at),
+        ends_at: filled(raid.ends_at),
+        multiplier: raid.multiplier.filter(|m| m.is_finite() && *m > 0.0),
+        servers: raid.servers.unwrap_or(0),
     })
 }
 
 /// The community goal while it runs; a finished or expired one is left out.
-fn goal_of(community: CommunityWire) -> Option<LiveGoal> {
-    let goal = community.current?;
+fn goal_of(goal: GoalWire) -> Option<LiveGoal> {
     if goal.status.as_deref() != Some("active") {
         return None;
     }
@@ -168,8 +222,7 @@ fn goal_of(community: CommunityWire) -> Option<LiveGoal> {
     let avatars = goal
         .top_contributors
         .into_iter()
-        .filter_map(|c| filled(c.user?.avatar))
-        .filter(|a| a.starts_with("https://"))
+        .filter_map(|c| https(c.user?.avatar))
         .take(TOP_CONTRIBUTORS)
         .collect();
     Some(LiveGoal {
@@ -179,117 +232,93 @@ fn goal_of(community: CommunityWire) -> Option<LiveGoal> {
         percent: goal.percent.unwrap_or(0.0).clamp(0.0, 100.0),
         participants: goal.participants.unwrap_or(0),
         expires_at: filled(goal.expires_at),
+        reward: filled(goal.reward),
         avatars,
     })
 }
 
-fn kept<T>(feed: &str, result: AppResult<T>) -> Option<T> {
-    match result {
-        Ok(value) => Some(value),
-        Err(error) => {
-            log::debug!("live events: {feed} left out: {error}");
-            None
-        }
+fn events_of(feed: FeedWire) -> LiveEvents {
+    LiveEvents {
+        legend: part("legend", feed.legend).and_then(legend_of),
+        next: part("next legend", feed.next).and_then(next_of),
+        raid: part("raid", feed.raid).and_then(raid_of),
+        goal: part("community goal", feed.goal).and_then(goal_of),
     }
 }
 
-/// Today's legend, raid and community goal; each is null when nothing runs.
+/// Today's legend (and the next), raid and community goal; each is null when
+/// nothing of its kind runs.
 #[tauri::command]
 pub async fn live_events(state: State<'_, AppState>) -> AppResult<LiveEvents> {
-    let (hunt, raids, community) = tokio::join!(
-        api::get_json::<HuntWire>(&state, "/legends"),
-        api::get_json::<RaidsWire>(&state, "/events/raids"),
-        api::get_json::<CommunityWire>(&state, "/challenges/community"),
-    );
-    Ok(LiveEvents {
-        legend: kept("legends", hunt).and_then(legend_of),
-        raid: kept("raids", raids).and_then(raid_of),
-        goal: kept("community goal", community).and_then(goal_of),
-    })
+    let feed = api::get_json_limited::<FeedWire>(&state, FEED, MAX_BYTES).await?;
+    Ok(events_of(feed))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn parse<T: serde::de::DeserializeOwned>(json: &str) -> T {
-        serde_json::from_str(json).expect("valid feed")
+    fn events(json: &str) -> LiveEvents {
+        events_of(serde_json::from_str(json).expect("valid feed"))
     }
 
-    #[test]
-    fn picks_the_awake_legend() {
-        let hunt: HuntWire = parse(
-            r#"{"allBeaten":false,"legends":[
-                {"name":"Poot Man","numeral":"II","status":"asleep","fight":null},
-                {"name":"Jun","numeral":"I","className":"medic",
-                 "art":"https://titan.tf/legends/seven/jun.webp",
-                 "health":1333575,"maxHealth":5000000,"status":"awake","top":[],
-                 "fight":{"phase":"stand","phaseLabel":"Last stand","orders":[]}}
-            ]}"#,
-        );
-        assert_eq!(
-            legend_of(hunt),
-            Some(LiveLegend {
-                name: "Jun".into(),
-                numeral: Some("I".into()),
-                phase_label: Some("Last stand".into()),
-                art: Some("https://titan.tf/legends/seven/jun.webp".into()),
-                health: 1_333_575.0,
-                max_health: 5_000_000.0,
-            })
-        );
-    }
-
-    #[test]
-    fn no_legend_when_all_sleep_or_the_feed_is_empty() {
-        let asleep = r#"{"legends":[{"name":"Jun","status":"asleep"}]}"#;
-        assert_eq!(legend_of(parse(asleep)), None);
-        assert_eq!(legend_of(parse("{}")), None);
-        let nameless = r#"{"legends":[{"status":"awake","name":null}]}"#;
-        assert_eq!(legend_of(parse(nameless)), None);
-    }
-
-    #[test]
-    fn a_legend_without_a_phase_name_or_numeral() {
-        let hunt = r#"{"legends":[{"name":"Jun","status":"awake","fight":{"phaseLabel":" "}}]}"#;
-        let legend = legend_of(parse(hunt)).expect("Jun is awake");
-        assert_eq!(legend.numeral, None);
-        assert_eq!(legend.phase_label, None);
-        assert_eq!(legend.art, None);
-    }
-
-    #[test]
-    fn raid_of_today_or_none() {
-        let raid = raid_of(parse(
-            r#"{"current":{"day":"2026-12-19","gamemode":"x1000","id":"a",
-                "startedAt":"2026-12-19T00:01:00.085Z"},"history":[],"pool":[]}"#,
-        ));
-        assert_eq!(
-            raid,
-            Some(LiveRaid {
-                gamemode: "x1000".into(),
-                day: "2026-12-19".into(),
-                started_at: Some("2026-12-19T00:01:00.085Z".into()),
-            })
-        );
-        assert_eq!(raid_of(parse(r#"{"current":null,"history":[]}"#)), None);
-        assert_eq!(raid_of(parse(r#"{"current":{"gamemode":" "}}"#)), None);
-    }
-
-    #[test]
-    fn goal_only_while_active() {
-        let active = r#"{"current":{"challengeName":"Damage Tanks","progress":20561862,
-            "goal":100000000,"percent":20.561862,"participants":57,
-            "expiresAt":"2026-12-23T00:00:00.000Z","status":"active","topContributors":[
+    /// GET /api/play/live on 19 Dec 2026, trimmed.
+    const LIVE: &str = r#"{
+        "legend":{"art":"https://titan.tf/legends/seven/eightsheer.webp","className":"pyro",
+            "fight":{"orders":[],"phase":"armour","phaseLabel":"Armour"},
+            "health":4993491,"maxHealth":5000000,"name":"Eightsheer","numeral":"IV",
+            "slot":4,"status":"awake","top":[],"wakesAt":"2026-12-21T12:00:00.000Z"},
+        "next":{"name":"Leeroy","numeral":"V","wakesAt":"2026-12-19T13:42:51.429Z"},
+        "goal":{"challengeName":"Damage Tanks","completedAt":null,
+            "expiresAt":"2026-12-23T00:00:00.000Z","goal":100000000,"id":"g",
+            "participants":57,"percent":20.561862,"progress":20561862,
+            "reward":"Legendary chest","status":"active","week":326,"topContributors":[
                 {"points":9,"user":{"avatar":"https://avatars.steamstatic.com/a.jpg","name":"A"}},
                 {"points":8,"user":{"avatar":"http://example.com/b.jpg","name":"B"}},
-                {"points":7,"user":{"avatar":null,"name":"C"}},
+                {"points":7,"user":null},
                 {"points":6,"user":{"avatar":"https://avatars.steamstatic.com/d.jpg"}},
                 {"points":5,"user":{"avatar":"https://avatars.steamstatic.com/e.jpg"}},
                 {"points":4,"user":{"avatar":"https://avatars.steamstatic.com/f.jpg"}}
-            ]}}"#;
+            ]},
+        "raid":{"day":"2026-12-19","gamemode":"x1000","id":"r",
+            "startedAt":"2026-12-19T00:01:00.085Z","endsAt":"2026-12-20T00:01:00.000Z",
+            "multiplier":2,"servers":5}
+    }"#;
+
+    #[test]
+    fn reads_the_live_feed() {
+        let live = events(LIVE);
         assert_eq!(
-            goal_of(parse(active)),
+            live.legend,
+            Some(LiveLegend {
+                name: "Eightsheer".into(),
+                numeral: Some("IV".into()),
+                phase_label: Some("Armour".into()),
+                art: Some("https://titan.tf/legends/seven/eightsheer.webp".into()),
+                class_name: Some("pyro".into()),
+                health: 4_993_491.0,
+                max_health: 5_000_000.0,
+            })
+        );
+        assert_eq!(
+            live.next,
+            Some(LiveNext {
+                name: "Leeroy".into(),
+                numeral: Some("V".into()),
+                wakes_at: "2026-12-19T13:42:51.429Z".into(),
+            })
+        );
+        assert_eq!(
+            live.raid,
+            Some(LiveRaid {
+                gamemode: "x1000".into(),
+                ends_at: Some("2026-12-20T00:01:00.000Z".into()),
+                multiplier: Some(2.0),
+                servers: 5,
+            })
+        );
+        assert_eq!(
+            live.goal,
             Some(LiveGoal {
                 name: "Damage Tanks".into(),
                 progress: 20_561_862.0,
@@ -297,6 +326,7 @@ mod tests {
                 percent: 20.561862,
                 participants: 57,
                 expires_at: Some("2026-12-23T00:00:00.000Z".into()),
+                reward: Some("Legendary chest".into()),
                 avatars: vec![
                     "https://avatars.steamstatic.com/a.jpg".into(),
                     "https://avatars.steamstatic.com/d.jpg".into(),
@@ -304,33 +334,76 @@ mod tests {
                 ],
             })
         );
-        let done = active.replace("\"active\"", "\"completed\"");
-        assert_eq!(goal_of(parse(&done)), None);
-        assert_eq!(goal_of(parse(r#"{"current":null}"#)), None);
+    }
+
+    #[test]
+    fn a_quiet_day_is_all_null() {
+        let quiet = events(r#"{"legend":null,"next":null,"raid":null,"goal":null}"#);
+        assert_eq!(quiet, LiveEvents::default());
+        assert_eq!(events("{}"), LiveEvents::default());
+    }
+
+    #[test]
+    fn hide_rules_match_the_site() {
+        let asleep = LIVE.replace("\"awake\"", "\"asleep\"");
+        assert_eq!(events(&asleep).legend, None);
+        let done = LIVE.replace("\"active\"", "\"completed\"");
+        assert_eq!(events(&done).goal, None);
+        let nameless = LIVE.replace("\"x1000\"", "\" \"");
+        assert_eq!(events(&nameless).raid, None);
+    }
+
+    #[test]
+    fn one_odd_part_hides_only_its_card() {
+        let odd = r#"{"legend":{"name":5,"status":"awake"},"next":"soon",
+            "raid":{"gamemode":"x1000"},"goal":[]}"#;
+        let live = events(odd);
+        assert_eq!((live.legend, live.next, live.goal), (None, None, None));
+        assert_eq!(
+            live.raid,
+            Some(LiveRaid {
+                gamemode: "x1000".into(),
+                ends_at: None,
+                multiplier: None,
+                servers: 0,
+            })
+        );
+    }
+
+    #[test]
+    fn missing_parts_stay_missing() {
+        let bare = r#"{"legend":{"name":"Jun","status":"awake","className":"Medic",
+            "art":"http://example.com/jun.webp","fight":{"phaseLabel":" "}},
+            "next":{"name":"Leeroy"},
+            "goal":{"challengeName":"X","status":"active","reward":""}}"#;
+        let live = events(bare);
+        let legend = live.legend.expect("Jun is awake");
+        assert_eq!((legend.numeral, legend.phase_label, legend.art), (None, None, None));
+        assert_eq!(legend.class_name.as_deref(), Some("medic"));
+        assert_eq!(live.next, None);
+        assert_eq!(live.goal.and_then(|g| g.reward), None);
     }
 
     #[test]
     fn values_stay_in_range() {
-        let goal = goal_of(parse(
-            r#"{"current":{"challengeName":"X","percent":140,"progress":12,"goal":10,"status":"active"}}"#,
-        ))
-        .expect("active");
+        let live = events(
+            r#"{"goal":{"challengeName":"X","percent":140,"progress":12,"goal":10,"status":"active"},
+                "legend":{"name":"Jun","status":"awake","health":-5,"maxHealth":10,"className":"../x"},
+                "raid":{"gamemode":"x1000","multiplier":-2}}"#,
+        );
+        let goal = live.goal.expect("active");
         assert_eq!((goal.percent, goal.progress), (100.0, 10.0));
-        let legend = legend_of(parse(
-            r#"{"legends":[{"name":"Jun","status":"awake","health":-5,"maxHealth":10}]}"#,
-        ));
-        assert_eq!(legend.map(|l| l.health), Some(0.0));
-    }
-
-    #[test]
-    fn a_failed_feed_is_left_out() {
-        let failed: AppResult<RaidsWire> = Err(crate::error::AppError::invalid("404"));
-        assert!(kept("raids", failed).is_none());
+        let legend = live.legend.expect("awake");
+        assert_eq!((legend.health, legend.class_name), (0.0, None));
+        assert_eq!(live.raid.and_then(|r| r.multiplier), None);
     }
 
     #[test]
     fn empty_events_serialize_as_nulls() {
         let json = serde_json::to_value(LiveEvents::default()).expect("serializes");
-        assert_eq!(json, serde_json::json!({"legend": null, "raid": null, "goal": null}));
+        assert_eq!(
+            json,
+            serde_json::json!({"legend": null, "next": null, "raid": null, "goal": null})
+        );
     }
 }

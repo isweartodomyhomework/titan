@@ -58,6 +58,9 @@ pub struct Server {
     pub featured: bool,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Runs today's daily raid gamemode, so Home's raid card can join it.
+    #[serde(default)]
+    pub daily_raid: bool,
     pub state: Option<ServerState>,
 }
 
@@ -299,6 +302,16 @@ mod tests {
         assert_eq!(r.servers.len(), 2);
         assert_eq!(r.servers[0].state.as_ref().map(|s| s.players), Some(5));
         assert!(r.servers[1].state.is_none());
+        assert!(!r.servers[0].daily_raid);
+    }
+
+    #[test]
+    fn daily_raid_flag_comes_through() {
+        let json = r##"{"servers":[{"id":"#1","serverId":"a","alias":"","address":"1.2.3.4:27015","dailyRaid":true,"state":null}]}"##;
+        let r: ServersResponse = serde_json::from_str(json).expect("parse");
+        assert!(r.servers[0].daily_raid);
+        let out = serde_json::to_value(&r.servers[0]).expect("serializes");
+        assert_eq!(out["dailyRaid"], serde_json::json!(true));
     }
 
     #[test]

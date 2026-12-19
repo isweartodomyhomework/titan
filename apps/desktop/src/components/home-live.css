@@ -1,5 +1,5 @@
 /*
- * The community goal's bar on Home (components/home-live.tsx, #892): the
+ * The community goal's bar on Home (components/home-live.tsx, #892, #944): the
  * 2026 accent strip from the site (apps/web/src/birthday.css), four times
  * wider than the bar so only two or three colours show, drifting slowly.
  * Still when the system asks for less motion.
@@ -17,7 +17,7 @@
 		oklch(0.831 0.139 72) 100%
 	);
 	background-size: 400% 100%;
-	animation: ln-live-drift 20s ease-in-out infinite alternate;
+	animation: ln-live-drift 20s linear infinite alternate;
 }
 
 @keyframes ln-live-drift {

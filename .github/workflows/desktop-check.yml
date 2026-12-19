@@ -109,6 +109,9 @@ jobs:
       - run: bun run test:e2e:desktop
         env:
           CI: "true"
+          # Home's "Live now" row against the mock (e2e/home-live.spec.ts),
+          # light and dark, desktop and narrow: proof for issues (#944).
+          LIVE_SHOTS: ${{ github.workspace }}/apps/desktop/live-shots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -116,4 +119,12 @@ jobs:
           path: |
             apps/desktop/playwright-report
             apps/desktop/test-results
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        continue-on-error: true
+        with:
+          name: desktop-home-live-shots
+          path: apps/desktop/live-shots
+          if-no-files-found: ignore
           retention-days: 7
