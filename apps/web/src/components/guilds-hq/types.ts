@@ -227,7 +227,14 @@ export type ActivityEntry = { at: string; id: string } & (
 	  }
 	| {
 			how: "drop" | "unbox";
-			item: { image: string; name: string; quality: string };
+			/** `id` (the item definition) and `type` fill in its preview card. */
+			item: {
+				id?: string;
+				image: string;
+				name: string;
+				quality: string;
+				type?: string;
+			};
 			kind: "drop";
 			player: HqPlayer;
 	  }

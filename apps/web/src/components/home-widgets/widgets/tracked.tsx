@@ -16,6 +16,7 @@ import {
 } from "@/components/contracts-hub/hub-model";
 import { describeRule } from "@/components/contracts-hub/law-words";
 import { ItemImg } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -70,7 +71,10 @@ function clockLine(c: HubContract, nowMs: number): string | null {
 	return state === "late" ? `Late, ${left} to finish` : `${left} left`;
 }
 
-/** The contract's picture: its pack art, else its item reward, else a mark. */
+/**
+ * The contract's picture: its pack art, else its item reward (which opens
+ * the reward's preview card), else a mark.
+ */
 function TrackedThumb({ c }: { c: HubContract }) {
 	const item = c.rewards.find((r) => r.item)?.item ?? null;
 	if (c.pack?.image) {
@@ -82,7 +86,7 @@ function TrackedThumb({ c }: { c: HubContract }) {
 				<ItemImg
 					alt=""
 					image={item.image}
-					preview={false}
+					preview={fromBasic(item)}
 					quality={item.quality}
 					size={32}
 				/>

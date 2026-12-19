@@ -5,6 +5,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ItemImg } from "@/components/items/item-image";
+import { ItemHover } from "@/components/items/preview/item-hover";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { chargeLabel } from "@/components/supply/format";
 import { useSupplyPage } from "@/components/supply/hooks";
 import { TimeLeft } from "@/components/supply/time-left";
@@ -54,60 +56,80 @@ function DealRow({
 	onExpire: () => void;
 }) {
 	const [main] = offer.items;
+	const preview = main ? fromBasic(main) : null;
+	const content = (
+		<span className="flex min-w-0 flex-1 items-center gap-3">
+			<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-background/60">
+				<ItemImg
+					alt=""
+					image={main?.image}
+					preview={false}
+					quality={main?.quality}
+					size={40}
+				/>
+			</span>
+			<DealText offer={offer} onExpire={onExpire} serverNow={serverNow} />
+		</span>
+	);
 	return (
 		<li>
 			<Link
 				className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70"
 				href="/supply"
 			>
-				<span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-background/60">
-					<ItemImg
-						alt=""
-						image={main?.image}
-						preview={false}
-						quality={main?.quality}
-						size={40}
-					/>
-				</span>
-				<span className="min-w-0 flex-1">
-					<span className="flex items-center gap-1.5">
-						{offer.exclusive ? (
-							<span
-								className="shrink-0 rounded-full bg-brand px-1.5 py-px font-semibold text-[10px] text-brand-foreground uppercase"
-								title="Only sold here"
-							>
-								Rare
-							</span>
-						) : null}
-						<span className="truncate font-semibold text-sm">
-							{offer.title}
-						</span>
-					</span>
-					<span className="block truncate text-muted-foreground text-xs tabular-nums">
-						{offer.compareAtPrice ? (
-							<s className="mr-1">
-								{chargeLabel(offer.currency, offer.compareAtPrice)}
-							</s>
-						) : null}
-						{chargeLabel(offer.currency, offer.price)}
-						{offer.stock
-							? ` · ${formatNumber(offer.stock.remaining)} of ${formatNumber(offer.stock.total)} left`
-							: null}
-						{offer.endsAt ? (
-							<>
-								{" · ends in "}
-								<TimeLeft
-									doneLabel="a moment"
-									onDone={onExpire}
-									serverNow={serverNow}
-									to={offer.endsAt}
-								/>
-							</>
-						) : null}
-					</span>
-				</span>
+				{/* The offer's item opens its preview card, as on the store page. */}
+				{preview ? <ItemHover item={preview} render={content} /> : content}
 			</Link>
 		</li>
+	);
+}
+
+/** The offer's title, price, stock and time left. */
+function DealText({
+	offer,
+	serverNow,
+	onExpire,
+}: {
+	offer: SupplyOffer;
+	serverNow: string;
+	onExpire: () => void;
+}) {
+	return (
+		<span className="min-w-0 flex-1">
+			<span className="flex items-center gap-1.5">
+				{offer.exclusive ? (
+					<span
+						className="shrink-0 rounded-full bg-brand px-1.5 py-px font-semibold text-[10px] text-brand-foreground uppercase"
+						title="Only sold here"
+					>
+						Rare
+					</span>
+				) : null}
+				<span className="truncate font-semibold text-sm">{offer.title}</span>
+			</span>
+			<span className="block truncate text-muted-foreground text-xs tabular-nums">
+				{offer.compareAtPrice ? (
+					<s className="mr-1">
+						{chargeLabel(offer.currency, offer.compareAtPrice)}
+					</s>
+				) : null}
+				{chargeLabel(offer.currency, offer.price)}
+				{offer.stock
+					? ` · ${formatNumber(offer.stock.remaining)} of ${formatNumber(offer.stock.total)} left`
+					: null}
+				{offer.endsAt ? (
+					<>
+						{" · ends in "}
+						<TimeLeft
+							doneLabel="a moment"
+							onDone={onExpire}
+							serverNow={serverNow}
+							to={offer.endsAt}
+						/>
+					</>
+				) : null}
+			</span>
+		</span>
 	);
 }
 

@@ -10,6 +10,8 @@ import { type ReactNode, useState } from "react";
 
 import { DROPS_PATH } from "@/components/items/drops/drop-text";
 import { ItemImg } from "@/components/items/item-image";
+import { ItemHover } from "@/components/items/preview/item-hover";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ITEMS_KEY } from "@/components/items/query-keys";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
@@ -51,7 +53,11 @@ function useRecentDrops(player: string | null) {
 	});
 }
 
-/** One drop: the item's picture, its name in its quality colour, who and when. */
+/**
+ * One drop: the item's picture, its name in its quality colour, who and when.
+ * Hovering the picture or the name (or focusing the row, or a long press)
+ * opens the item preview card; a click opens /drops.
+ */
 function DropLine({ row }: { row: DropRow }) {
 	const { item, player } = row;
 	return (
@@ -60,30 +66,36 @@ function DropLine({ row }: { row: DropRow }) {
 				className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70"
 				href="/drops"
 			>
-				<span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-foreground/[0.06]">
-					<ItemImg
-						alt=""
-						image={item.image}
-						preview={false}
-						quality={item.quality}
-						size={32}
-					/>
-				</span>
-				<span className="min-w-0 flex-1">
-					<span
-						className="block truncate font-semibold text-sm"
-						style={{ color: qualityColor(item.quality) }}
-					>
-						{plainText(item.name)}
-					</span>
-					{/* The API masks a private player ("A private player"). */}
-					<span className="block truncate text-muted-foreground text-xs">
-						<span className={cn(player.private && "italic")}>
-							{player.name}
-						</span>{" "}
-						· <RelativeTime date={row.at} />
-					</span>
-				</span>
+				<ItemHover
+					item={fromBasic(item)}
+					render={
+						<span className="flex min-w-0 flex-1 items-center gap-3">
+							<span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-foreground/[0.06]">
+								<ItemImg
+									alt=""
+									image={item.image}
+									quality={item.quality}
+									size={32}
+								/>
+							</span>
+							<span className="min-w-0 flex-1">
+								<span
+									className="block truncate font-semibold text-sm"
+									style={{ color: qualityColor(item.quality) }}
+								>
+									{plainText(item.name)}
+								</span>
+								{/* The API masks a private player ("A private player"). */}
+								<span className="block truncate text-muted-foreground text-xs">
+									<span className={cn(player.private && "italic")}>
+										{player.name}
+									</span>{" "}
+									· <RelativeTime date={row.at} />
+								</span>
+							</span>
+						</span>
+					}
+				/>
 			</Link>
 		</li>
 	);
