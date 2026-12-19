@@ -247,8 +247,11 @@ function GoalCard({ goal, now }: { goal: LiveGoal; now: number }) {
 							))}
 						</span>
 					) : null}
-					<span className="truncate">
-						{joined(players(goal.participants), endsIn(left))}
+					<span className="flex min-w-0 flex-col tabular-nums leading-tight">
+						<span className="truncate">{players(goal.participants)}</span>
+						{left ? (
+							<span className="whitespace-nowrap">{endsIn(left)}</span>
+						) : null}
 					</span>
 				</div>
 				<div className="mt-auto flex flex-wrap gap-2">
