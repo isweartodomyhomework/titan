@@ -10,7 +10,7 @@ export default async function Page() {
 	const me = await getMe();
 	return (
 		<AdminShell
-			description="Map pictures, details and ratings, map requests and the newest maps list."
+			description="Map requests from players, and the map library the Maps page shows."
 			minRole="mod"
 			title="Maps"
 		>
