@@ -3,6 +3,7 @@
 
 #define PLUS_TAG_MAX   64
 #define PLUS_HEX_MAX   8
+#define PLUS_HUD_MAX   12 // target HUD colour: RRGGBB or RRGGBBAA
 #define LOST_POINTS    6
 #define LOST_VALUE_MAX 64
 
@@ -22,7 +23,7 @@ enum struct PlusState
 	char tagColor[PLUS_HEX_MAX];
 	int trailType;
 	char trailColor[PLUS_HEX_MAX];
-	char hudColor[PLUS_HEX_MAX];
+	char hudColor[PLUS_HUD_MAX];
 }
 
 PlusState g_Plus[MAXPLAYERS + 1];

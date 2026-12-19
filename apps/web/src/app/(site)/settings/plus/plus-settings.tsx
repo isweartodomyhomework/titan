@@ -83,6 +83,7 @@ function TypedField({ locked, onChange, setting, value }: FieldProps) {
 			</div>
 			{setting.type === "colour" ? (
 				<ColourInput
+					alpha={setting.alpha}
 					disabled={locked}
 					id={id}
 					label={label}
@@ -319,7 +320,9 @@ function PlusForm({
 		form.background !== data.plus.background ||
 		form.customUrl !== data.plus.customUrl;
 	const coloursOk = PLUS_SETTINGS.every(
-		({ key, type }) => type !== "colour" || isColour(String(values[key]))
+		(setting) =>
+			setting.type !== "colour" ||
+			isColour(String(values[setting.key]), setting.alpha)
 	);
 
 	const submit = async (event: FormEvent) => {

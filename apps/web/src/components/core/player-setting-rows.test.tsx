@@ -15,7 +15,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { type SettingValue, settingOf } from "@/lib/player-settings";
 
-import { PlayerSettingRow, SaveNote } from "./player-setting-rows";
+import {
+	isColour,
+	opacityOf,
+	PlayerSettingRow,
+	SaveNote,
+	withOpacity,
+} from "./player-setting-rows";
 import { withPending } from "./use-player-settings";
 
 const html = (node: ReactNode) =>
@@ -68,6 +74,21 @@ describe("one setting", () => {
 		expect(out).toContain('value="-novid"');
 		expect(out).toContain('maxLength="512"');
 		expect(out).toContain(">Save</button>");
+	});
+
+	test("the target HUD colour also takes an opacity, RRGGBBAA", () => {
+		const out = row("targetHudColor", "FF000080");
+		expect(out).toContain('value="FF000080"');
+		expect(out).toContain('maxLength="9"');
+		expect(out).toContain("Opacity");
+		expect(out).toContain("50%");
+		expect(row("trailColor", "FF0000")).not.toContain("Opacity");
+		expect(isColour("FF000080", true)).toBe(true);
+		expect(isColour("FF000080")).toBe(false);
+		expect(isColour("FF00008", true)).toBe(false);
+		expect(withOpacity("FF0000", 50)).toBe("FF000080");
+		expect(withOpacity("FF000080", 100)).toBe("FF0000");
+		expect(opacityOf("FF0000")).toBe(100);
 	});
 
 	test("locked: the control is off and the reason is beside the name", () => {

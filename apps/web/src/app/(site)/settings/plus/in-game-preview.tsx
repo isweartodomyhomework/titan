@@ -34,6 +34,8 @@ export interface InGamePlayer {
 	status: string;
 }
 
+const HUD_COLOUR = /^([0-9a-f]{6})([0-9a-f]{2})?$/i;
+
 const VIEWS = [
 	{ id: "screen", label: "Chat and HUD" },
 	{ id: "trail", label: "Trail" },
@@ -62,7 +64,12 @@ export function InGamePreview({
 		}
 	}, [trailKey]);
 	const prefix = Number(values.chatPrefix);
-	const color = hudColor(player.plus, String(values.targetHudColor));
+	// RRGGBBAA: the level HUD keeps its own opacity, the target HUD takes AA.
+	const [, rgb = "", alpha = ""] =
+		HUD_COLOUR.exec(String(values.targetHudColor)) ?? [];
+	const color = hudColor(player.plus, rgb);
+	const opacity =
+		player.plus && alpha ? Number.parseInt(alpha, 16) / 255 : undefined;
 	const chat = sayLineRuns(
 		{
 			customTag: String(values.customTitle),
@@ -117,7 +124,7 @@ export function InGamePreview({
 					chat={[chat]}
 					label="In-game preview: your chat line, level HUD and target HUD"
 					levelHud={{ color, lines: level }}
-					targetHud={{ color, lines: target }}
+					targetHud={{ color, lines: target, opacity }}
 				/>
 			) : (
 				<LazyMercScene

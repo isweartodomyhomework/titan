@@ -312,6 +312,25 @@ describe("PATCH /api/core/player-settings", () => {
 		expect(profile?.plusUpdatedAt?.nameColor).toBeInstanceOf(Date);
 	});
 
+	test("only the target HUD colour takes an opacity (RRGGBBAA)", async () => {
+		const plus = await makeUser({ plusUntil: plusUntil() });
+		const ok = await call("PATCH", PATH, plus, { targetHudColor: "#ff880080" });
+		expect(ok.status).toBe(200);
+		const view = (await ok.json()) as PlayerSettingsResponse;
+		expect(view.values.targetHudColor).toBe("FF880080");
+		const profile = await profileOf(plus);
+		expect(profile?.gameSettings?.targetHudColor).toBe("FF880080");
+
+		for (const body of [
+			{ trailColor: "FF880080" },
+			{ targetHudColor: "FF88008" },
+		]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential calls
+			const res = await call("PATCH", PATH, plus, body);
+			expect([body, res.status]).toEqual([body, 400]);
+		}
+	});
+
 	test("chat prefixes need Titan+ or the staff role they show", async () => {
 		const free = await makeUser();
 		const plus = await makeUser({ plusUntil: plusUntil() });

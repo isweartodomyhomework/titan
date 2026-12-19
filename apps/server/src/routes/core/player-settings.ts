@@ -34,6 +34,19 @@ const LIST: readonly (PlayerSetting & { key: PlayerSettingKey })[] =
 const ONE_LINE_RE = /^[^\p{Cc}\u2028\u2029]*$/u;
 const COLOUR_INPUT_RE = /^(#?[0-9a-f]{6})?$/i;
 const COLOUR_OUTPUT_RE = /^([0-9A-F]{6})?$/;
+// A colour with `alpha` may add an opacity: RRGGBBAA (RRGGBB is opaque).
+const ALPHA_INPUT_RE = /^(#?[0-9a-f]{6}([0-9a-f]{2})?)?$/i;
+const ALPHA_OUTPUT_RE = /^([0-9A-F]{6}([0-9A-F]{2})?)?$/;
+
+function colourSchema(alpha: boolean, io: "input" | "output") {
+	if (io === "output") {
+		return z.string().regex(alpha ? ALPHA_OUTPUT_RE : COLOUR_OUTPUT_RE);
+	}
+	return z
+		.string()
+		.regex(alpha ? ALPHA_INPUT_RE : COLOUR_INPUT_RE, "Use a hex colour")
+		.transform((value) => value.replace("#", "").toUpperCase());
+}
 
 function valueSchema(setting: PlayerSetting, io: "input" | "output") {
 	switch (setting.type) {
@@ -49,12 +62,7 @@ function valueSchema(setting: PlayerSetting, io: "input" | "output") {
 		case "choice":
 			return z.literal(setting.options.map((option) => option.value));
 		case "colour":
-			return io === "output"
-				? z.string().regex(COLOUR_OUTPUT_RE)
-				: z
-						.string()
-						.regex(COLOUR_INPUT_RE, "Use a hex colour")
-						.transform((value) => value.replace("#", "").toUpperCase());
+			return colourSchema(setting.alpha === true, io);
 		default:
 			return z
 				.string()
