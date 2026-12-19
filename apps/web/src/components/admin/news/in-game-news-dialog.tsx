@@ -34,10 +34,10 @@ import { MenuPreview } from "./menu-preview";
 import {
 	blankNews,
 	DAY_MS,
+	moveStart,
 	NEWS_FIELD,
 	type NewsFormMode,
 	type NewsFormValues,
-	moveStart,
 	newsFormErrors,
 	newsFromRow,
 	newsInput,

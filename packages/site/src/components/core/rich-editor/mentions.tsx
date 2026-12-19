@@ -1,8 +1,8 @@
 "use client";
 
 import {
-	mentionName,
 	type MentionQuery,
+	mentionName,
 	settledMentionQuery,
 } from "@hype/contracts/mentions";
 import { KEYS, TextApi } from "platejs";
@@ -54,10 +54,7 @@ function findTyped(editor: PlateEditor, composing: boolean): Found | null {
 		return null;
 	}
 	const at = settledMentionQuery(composing, node.text, anchor.offset);
-	if (
-		!at ||
-		editor.api.above({ at: anchor.path, match: { type: NOT_HERE } })
-	) {
+	if (!at || editor.api.above({ at: anchor.path, match: { type: NOT_HERE } })) {
 		return null;
 	}
 	return { at, path: anchor.path };

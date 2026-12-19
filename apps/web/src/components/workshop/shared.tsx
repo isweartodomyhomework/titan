@@ -119,9 +119,7 @@ export function VoteStatusBadge({
 	}
 	return (
 		<Badge
-			className={
-				expired ? "text-muted-foreground" : "border-foreground/30"
-			}
+			className={expired ? "text-muted-foreground" : "border-foreground/30"}
 			variant="outline"
 		>
 			{expired ? null : (
