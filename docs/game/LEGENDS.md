@@ -76,6 +76,23 @@ Like Renown's community goal, the whole community fights the legend at the front
 - `GET /legends` also answers each legend's `phase`, `phaseLabel` and `modifier`, and `news`:
   the news lines of the last 30 minutes (`id`, `at`, `text`).
 
+## Contribution ledger (#870)
+
+`legends_ledger` is the permanent statement of every contribution to a legend
+(`packages/db/src/models/legends-ledger.ts`, kinds in `@hype/contracts/legends-ledger`).
+
+- Each pool delta carries its kind, Law code, raw amount (`units`), time and source: the game
+  server, its map (the install's heartbeat) and the mode from the map prefix; class, weapon and
+  team when the plugin sends them, else null.
+- The fold writes the deltas it applies into the ledger in the transaction that deletes them, so
+  each counts exactly once; deltas dropped after the final blow stay out. Rows are buckets per
+  boss, player, kind, code, UTC minute and source (`$inc` upserts on a unique `bucket` key).
+- Kinds: `damage` (robot hits `boss_damage` and other play), `heal` (a lost wave or missed order,
+  negative, no player), `kill`, `assist`, `uber`, `legendKill` (the robot killed) and `order` (a
+  filled order, no player). No Law code is über yet, so `uber` stays empty until the plugin sends
+  one (any code containing `uber`).
+- The ledger starts on its deploy day; earlier totals live only in `legends_damage`.
+
 ## Jobs
 
 - `legends-fold` (every 10 min): backstop for an after-commit fold that never ran; then the

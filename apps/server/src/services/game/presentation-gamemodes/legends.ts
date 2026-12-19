@@ -20,6 +20,10 @@
 // the legend's phase and the vote's modifier, a robot kill takes a chunk of
 // the bar, and what today's orders ask for is ticked (`LegendOrderTick`,
 // folded by the `legends-fold` job).
+//
+// Each pool delta carries its kind, Law code, raw amount and source (server,
+// map, mode; class, weapon and team when the plugin says) for the
+// contribution ledger the fold writes (#870, services/legends/ledger.ts).
 import {
 	LEGEND_CLASSES,
 	LEGEND_HEAL_SHARE,
@@ -35,6 +39,10 @@ import {
 	legendPlayDamage,
 	legendWaveHeal,
 } from "@hype/contracts/legends-hunt";
+import {
+	type LegendLedgerKind,
+	legendLedgerKindOf,
+} from "@hype/contracts/legends-ledger";
 import {
 	LegendBossModel,
 	LegendDamageModel,
@@ -53,6 +61,7 @@ import type {
 	EventCtx,
 } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { type LegendPlayerDetail, legendSourceOf } from "./legends-source";
 
 /** Boss fields every handler reads. */
 const BOSS_FIELDS = {
@@ -162,23 +171,34 @@ async function addPlayerDamage(
 	);
 }
 
-/** Queue a pool change and fold it after commit. */
+/** One pool change: its amount and what the ledger says about it. */
+interface PoolPart {
+	code: string | null;
+	delta: number;
+	kind: LegendLedgerKind;
+	/** Raw amount behind it (kills, healing points, robot damage). */
+	units: number;
+}
+
+/** Queue pool changes and fold them after commit. */
 async function addPoolDelta(
 	ctx: EventCtx,
 	bossId: ObjectId,
-	delta: number,
-	player: { steamId: string; userId: ObjectId } | null
+	player: { steamId: string; userId: ObjectId } | null,
+	parts: readonly PoolPart[],
+	detail?: LegendPlayerDetail
 ): Promise<void> {
+	const src = await legendSourceOf(ctx, detail);
 	await LegendDeltaModel.create(
-		[
-			{
-				bossId,
-				delta,
-				steamId: player?.steamId ?? null,
-				userId: player?.userId ?? null,
-			},
-		],
-		{ session: ctx.session }
+		parts.map((part) => ({
+			...part,
+			at: ctx.occurredAt,
+			bossId,
+			src,
+			steamId: player?.steamId ?? null,
+			userId: player?.userId ?? null,
+		})),
+		{ ordered: true, session: ctx.session }
 	);
 	const key = String(bossId);
 	ctx.afterCommit(async () => {
@@ -233,16 +253,26 @@ async function hitFront(
 		return 0;
 	}
 	let damage = 0;
+	const parts: PoolPart[] = [];
 	for (const [code, amount] of amounts) {
-		damage += legendPlayDamage(code, amount, boss.className, boss.fight);
+		const dealt = legendPlayDamage(code, amount, boss.className, boss.fight);
+		damage += dealt;
+		if (dealt > 0) {
+			parts.push({
+				code,
+				delta: dealt,
+				kind: legendLedgerKindOf(code),
+				units: amount,
+			});
+		}
 	}
 	await tickOrders(ctx, boss, amounts);
-	if (damage <= 0) {
+	if (damage <= 0 || parts.length === 0) {
 		return 0;
 	}
 	const player = { steamId: ctx.steamId, userId: ctx.userId };
 	await addPlayerDamage(ctx, boss._id, player, damage);
-	await addPoolDelta(ctx, boss._id, damage, player);
+	await addPoolDelta(ctx, boss._id, player, parts);
 	return damage;
 }
 
@@ -299,7 +329,9 @@ export async function applyLegendCounters(
 			continue;
 		}
 		await addPlayerDamage(ctx, boss._id, player, damage);
-		await addPoolDelta(ctx, boss._id, damage, player);
+		await addPoolDelta(ctx, boss._id, player, [
+			{ code: "boss_damage", delta: damage, kind: "damage", units: damage },
+		]);
 	}
 	if (play.size > 0) {
 		await hitFront(ctx, play);
@@ -324,7 +356,9 @@ export async function applyLegendWaveLost(
 		LEGEND_HEAL_SHARE,
 		boss.fight.phase
 	);
-	await addPoolDelta(ctx, boss._id, -healed, null);
+	await addPoolDelta(ctx, boss._id, null, [
+		{ code: "wave_lost", delta: -healed, kind: "heal", units: 1 },
+	]);
 	ctx.audit({ legendId: p.legendId });
 	return { healed };
 }
@@ -366,7 +400,9 @@ export async function applyLegendKilled(
 	if (killer) {
 		await addPlayerDamage(ctx, boss._id, killer, credited);
 	}
-	await addPoolDelta(ctx, boss._id, credited, killer);
+	await addPoolDelta(ctx, boss._id, killer, [
+		{ code: null, delta: credited, kind: "legendKill", units: 1 },
+	]);
 	ctx.audit({ killer: p.killer, legendId: p.legendId });
 	return { credited };
 }

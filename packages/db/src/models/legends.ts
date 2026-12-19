@@ -20,6 +20,7 @@
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
+import { legendLedgerSourceSchema } from "./legends-ledger";
 
 const { ObjectId } = Schema.Types;
 
@@ -128,9 +129,15 @@ export type LegendDamage = InferSchemaType<typeof legendDamageSchema>;
 
 const legendDeltaSchema = new Schema(
 	{
+		/** For the ledger (#870, ./legends-ledger.ts): when, what and where. */
+		at: { default: null, type: Date },
 		bossId: { ref: "LegendBoss", required: true, type: ObjectId },
+		code: { default: null, type: String },
 		/** Pool change: damage is positive, a heal negative. */
 		delta: { required: true, type: Number },
+		kind: { default: null, type: String },
+		src: { default: null, type: legendLedgerSourceSchema },
+		units: { default: 0, type: Number },
 		/** Who dealt it (null for a heal or a kill without a killer). */
 		steamId: { default: null, type: String },
 		userId: { default: null, ref: "User", type: ObjectId },

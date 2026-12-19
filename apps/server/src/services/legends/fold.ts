@@ -8,6 +8,9 @@
 // of one boss are coalesced per process; the `legends-fold` job is the
 // backstop for an after-commit step that never ran.
 //
+// The deltas it applies go into the contribution ledger (#870, ./ledger.ts)
+// in the same transaction, before they are deleted.
+//
 // The fold also moves the boss into its next phase (never back) when the bar
 // crosses a line (@hype/contracts/legends-fight), and posts the news of a new
 // phase and of the final blow after commit.
@@ -21,6 +24,11 @@ import { LegendBossModel, LegendDeltaModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logGameError } from "../game/core/log";
+import {
+	type LegendLedgerDelta,
+	legendRowsApplied,
+	writeLegendLedger,
+} from "./ledger";
 import { announceFinalBlow, announcePhase } from "./news";
 import { payBossBanners } from "./rewards";
 
@@ -29,12 +37,7 @@ type Id = mongoose.Types.ObjectId;
 /** Rows folded per transaction (a backlog drains over several folds). */
 export const LEGEND_FOLD_BATCH = 5000;
 
-export interface LegendFoldRow {
-	_id: Id;
-	delta: number;
-	steamId: string | null;
-	userId: Id | null;
-}
+export type LegendFoldRow = LegendLedgerDelta;
 
 export interface LegendFoldStart {
 	beatenAt: Date | null;
@@ -103,10 +106,7 @@ export async function foldLegend(
 ): Promise<LegendFoldResult> {
 	const id = new mongoose.Types.ObjectId(String(bossId));
 	const out = await withTransaction(async (session) => {
-		const rows = await LegendDeltaModel.find(
-			{ bossId: id },
-			{ delta: 1, steamId: 1, userId: 1 }
-		)
+		const rows = await LegendDeltaModel.find({ bossId: id })
 			.sort({ _id: 1 })
 			.limit(LEGEND_FOLD_BATCH)
 			.session(session)
@@ -135,6 +135,12 @@ export async function foldLegend(
 		let news: FoldNews | null = null;
 		if (boss) {
 			const outcome = applyLegendRows(boss, rows);
+			const applied = legendRowsApplied(
+				boss,
+				rows,
+				outcome.beaten?.row ?? null
+			);
+			await writeLegendLedger(id, applied, session);
 			const set: Record<string, unknown> = { damage: outcome.damage };
 			const was = legendPhaseOf(boss.phase);
 			const phase = deeperLegendPhase(

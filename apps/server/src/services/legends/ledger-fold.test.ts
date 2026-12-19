@@ -1,0 +1,178 @@
+// The Legends contribution ledger (#870): the fold writes what it applies to
+// the pool into `legends_ledger` before it deletes the deltas, batched per
+// player, kind, code, minute and source; a second fold adds nothing, and
+// deltas after the final blow stay out.
+//
+// Run: bun test src/services/legends/ledger-fold.test.ts
+import {
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	setDefaultTimeout,
+	test,
+} from "bun:test";
+import {
+	FeatureFlagModel,
+	LegendBossModel,
+	LegendDeltaModel,
+	LegendHuntModel,
+	LegendLedgerModel,
+	mongoose,
+} from "@hype/db";
+
+import type { App } from "../../app";
+import { clearFlagsCache } from "../core/flags";
+import { clearGameDb, setupGameTests } from "../game/testing/setup";
+import { createSimServer, type SimServer } from "../game/testing/sim";
+import { foldLegend, requestLegendFold } from "./fold";
+
+setDefaultTimeout(30_000);
+
+const A = "76561198000008701";
+const DAY = 86_400_000;
+type Id = mongoose.Types.ObjectId;
+
+let app: App;
+let sim: SimServer;
+
+beforeAll(async () => {
+	app = await setupGameTests([
+		"LegendBoss",
+		"LegendDamage",
+		"LegendDelta",
+		"LegendHunt",
+		"LegendLedger",
+		"LegendOrderTick",
+	]);
+}, 120_000);
+
+beforeEach(async () => {
+	await clearGameDb();
+	sim = await createSimServer(app);
+	await FeatureFlagModel.updateOne(
+		{ key: "legendsHunt" },
+		{ $set: { enabled: true } },
+		{ upsert: true }
+	);
+	clearFlagsCache();
+});
+
+/** A live hunt with one awake soldier legend. */
+async function seedBoss(maxHealth = 1_000_000): Promise<Id> {
+	const now = Date.now();
+	const hunt = await LegendHuntModel.create({
+		endsAt: new Date(now + 20 * DAY),
+		launchAt: new Date(now - DAY),
+		season: 1,
+	});
+	const boss = await LegendBossModel.create({
+		className: "soldier",
+		hunt: hunt._id,
+		maxHealth,
+		name: "Legend 1",
+		robotHealth: 40_000,
+		season: 1,
+		slot: 1,
+		steamId: "76561198000000101",
+		team: "blu",
+		wakesAt: new Date(now - DAY),
+	});
+	return boss._id;
+}
+
+async function play(counters: Record<string, number>) {
+	for (const [key, delta] of Object.entries(counters)) {
+		sim.counter(A, key, delta);
+	}
+	sim.flushCounters(A);
+	await sim.drain();
+}
+
+async function ledgerOf(bossId: Id) {
+	await requestLegendFold(String(bossId));
+	expect(await LegendDeltaModel.countDocuments({ bossId })).toBe(0);
+	return await LegendLedgerModel.find({ bossId }).sort({ kind: 1 }).lean();
+}
+
+describe("legends ledger", () => {
+	test("hits, play and a robot kill land in the ledger once", async () => {
+		const bossId = await seedBoss();
+		sim.connect(A, undefined, sim.now() - 15);
+		await sim.drain();
+		await play({
+			[`legend:${String(bossId)}`]: 900,
+			"legend:do:assist": 2,
+			"legend:do:kill": 4,
+		});
+		sim.emit(
+			"legend.killed",
+			null,
+			{ killer: A, legendId: String(bossId), remaining: 100 },
+			{ immediate: true }
+		);
+		await sim.flush();
+		const rows = await ledgerOf(bossId);
+		// Summed per kind: the events may straddle a minute.
+		const totalOf = (kind: string, field: "amount" | "units") =>
+			rows.filter((r) => r.kind === kind).reduce((acc, r) => acc + r[field], 0);
+		expect(totalOf("damage", "amount")).toBe(900);
+		expect(rows.find((r) => r.kind === "damage")?.code).toBe("boss_damage");
+		expect(totalOf("kill", "units")).toBe(4);
+		expect(totalOf("assist", "units")).toBe(2);
+		// 100 left + 0.2% of 1,000,000.
+		expect(totalOf("legendKill", "amount")).toBe(2100);
+		for (const row of rows) {
+			expect(row.steamId).toBe(A);
+			expect(row.serverId).not.toBeNull();
+			expect(row.minute.getUTCSeconds()).toBe(0);
+		}
+		const boss = await LegendBossModel.findById(bossId).lean();
+		const total = rows.reduce((sum, r) => sum + r.amount, 0);
+		expect(total).toBe(boss?.damage ?? -1);
+		// A fold with nothing pending adds nothing.
+		expect((await foldLegend(bossId)).folded).toBe(0);
+		const again = await LegendLedgerModel.find({ bossId }).lean();
+		expect(again.reduce((sum, r) => sum + r.amount, 0)).toBe(total);
+	});
+
+	test("deltas of one bucket add up; a heal has no player", async () => {
+		const bossId = await seedBoss();
+		const at = new Date("2026-12-19T10:00:30Z");
+		const userId = new mongoose.Types.ObjectId();
+		const hit = { at, bossId, kind: "damage", steamId: A, userId };
+		await LegendDeltaModel.insertMany([
+			{ ...hit, delta: 100, units: 100 },
+			{ ...hit, at: new Date("2026-12-19T10:00:59Z"), delta: 50, units: 50 },
+			{ ...hit, at: new Date("2026-12-19T10:01:00Z"), delta: 25, units: 25 },
+			{ at, bossId, delta: -40, kind: "heal", units: 1 },
+		]);
+		await foldLegend(bossId);
+		const rows = await LegendLedgerModel.find({ bossId })
+			.sort({ minute: 1, amount: -1 })
+			.lean();
+		expect(
+			rows.map((r) => [r.kind, r.minute.toISOString(), r.amount, r.events])
+		).toEqual([
+			["damage", "2026-12-19T10:00:00.000Z", 150, 2],
+			["heal", "2026-12-19T10:00:00.000Z", -40, 1],
+			["damage", "2026-12-19T10:01:00.000Z", 25, 1],
+		]);
+		expect(rows[1]?.steamId).toBeNull();
+	});
+
+	test("deltas after the final blow stay out of the ledger", async () => {
+		const bossId = await seedBoss(1000);
+		const userId = new mongoose.Types.ObjectId();
+		const hit = { bossId, kind: "damage", steamId: A, userId };
+		await LegendDeltaModel.insertMany([
+			{ ...hit, delta: 600 },
+			{ ...hit, delta: 500 },
+			{ ...hit, delta: 70 },
+		]);
+		await foldLegend(bossId);
+		const rows = await LegendLedgerModel.find({ bossId }).lean();
+		expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(1100);
+		expect(rows.reduce((sum, r) => sum + r.events, 0)).toBe(2);
+	});
+});

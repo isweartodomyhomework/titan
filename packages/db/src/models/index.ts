@@ -54,6 +54,8 @@ export * from "./items";
 // Scheduler: delayed job queue (apps/server/src/jobs/queue).
 export * from "./jobs";
 export * from "./legends";
+// The Legends contribution ledger (#870), written by the legends fold.
+export * from "./legends-ledger";
 export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";

@@ -218,9 +218,14 @@ async function settleOrder(
 			await LegendDeltaModel.create(
 				[
 					{
+						// The ledger's kind and code (#870): a filled order or a heal.
+						at: now,
 						bossId: boss._id,
+						code: order.code,
 						delta: Math.round(boss.maxHealth * share),
+						kind: share > 0 ? "order" : "heal",
 						steamId: null,
+						units: 1,
 						userId: null,
 					},
 				],
