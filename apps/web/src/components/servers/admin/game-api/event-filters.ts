@@ -1,4 +1,4 @@
-const STEAMID64_RE = /^\d{17}$/;
+import { readPlayerQuery } from "@/components/admin/pickers/player-query";
 
 /** Statuses the event audit can filter by. */
 export const EVENT_STATUSES = ["applied", "rejected", "expired"] as const;
@@ -16,7 +16,8 @@ export interface EventFilterInput {
 /**
  * Query params of `/api/game/v1/admin/events` for the filter bar: only set
  * filters are sent, text is trimmed, and a SteamID is sent once it is a full
- * SteamID64 (17 digits).
+ * one in any format (STEAM_0:1:123, [U:1:246], 7656…, a /profiles/ link), as
+ * a SteamID64.
  */
 export function eventAuditParams({
 	flagged,
@@ -25,11 +26,12 @@ export function eventAuditParams({
 	steamId,
 	type,
 }: EventFilterInput): Record<string, string> {
+	const player = readPlayerQuery(steamId)?.steamId;
 	return {
 		...(serverId ? { serverId } : {}),
 		...(status ? { status } : {}),
 		...(flagged ? { flagged: "1" } : {}),
 		...(type.trim() ? { type: type.trim() } : {}),
-		...(STEAMID64_RE.test(steamId.trim()) ? { steamId: steamId.trim() } : {}),
+		...(player ? { steamId: player } : {}),
 	};
 }

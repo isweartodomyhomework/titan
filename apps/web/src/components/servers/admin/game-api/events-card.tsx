@@ -63,10 +63,10 @@ export function EventsCard({ serverId }: { serverId: string | null }) {
 						value={type}
 					/>
 					<Input
-						aria-label="SteamID64"
-						className="w-48"
+						aria-label="Player SteamID or profile link"
+						className="w-56"
 						onChange={(e) => setSteamId(e.target.value)}
-						placeholder="SteamID64"
+						placeholder="SteamID (any format) or profile link"
 						value={steamId}
 					/>
 					<div className="flex items-center gap-2 text-sm">

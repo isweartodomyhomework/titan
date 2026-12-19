@@ -52,9 +52,22 @@ describe("eventAuditParams", () => {
 		]);
 	});
 
-	test("waits for a full SteamID64", () => {
+	test("waits for a full SteamID", () => {
 		expect(eventAuditParams({ ...NONE, steamId: "7656119800" })).toEqual({});
 		expect(eventAuditParams({ ...NONE, steamId: "abc" })).toEqual({});
+	});
+
+	test("reads every SteamID format and profile links as a SteamID64", () => {
+		const want = { steamId: "76561197960265729" };
+		for (const typed of [
+			"STEAM_0:1:0",
+			"[U:1:1]",
+			"U:1:1",
+			" 76561197960265729 ",
+			"https://steamcommunity.com/profiles/76561197960265729/",
+		]) {
+			expect(eventAuditParams({ ...NONE, steamId: typed })).toEqual(want);
+		}
 	});
 
 	test("ignores a type of only spaces", () => {
