@@ -61,7 +61,7 @@ void SideQuest_InitState()
 	g_cvSqBlocked = CreateConVar("titan_sidequests_blocked", "deathrun,dr_,vsh_,saxton,ff2,freak,ph_,prop hunt,jb_,jail,slender,zombie,zf_,ze_,zs_,ware,mge,jump,rj_,surf,trade_,tfdb_,dodgeball,idle_,arena_,dm_,jump_,surf_", "Game modes (part of the mode name) and map prefixes (ending in _) where side quests never run.");
 	g_cvSqSeconds = CreateConVar("titan_sidequests_seconds", "240", "Seconds on a side quest's clock.", _, true, 30.0, true, 1800.0);
 	g_cvSqXp = CreateConVar("titan_sidequests_xp", "500", "Base XP every contributor gets for a won side quest (the API caps it at 2000).", _, true, 0.0, true, 2000.0);
-	g_cvSqCivilianModel = CreateConVar("titan_sidequests_civilian_model", "models/player/civilian.mdl", "Model of the escorted Civilian. Without this file on the server the escort quest does not run.");
+	g_cvSqCivilianModel = CreateConVar("titan_sidequests_civilian_model", "models/player/civilian/civilian.mdl", "Model of the escorted Civilian. Without this file on the server the escort quest does not run.");
 	g_hSqHud = CreateHudSynchronizer();
 }
 

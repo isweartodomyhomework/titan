@@ -20,6 +20,9 @@ void SideQuestNpc_OnMapStart()
 	g_bSqCivilianReady = false;
 }
 
+// The Civilian's skins: the titan content pack keeps them here (content-pack.txt).
+#define SQ_CIVILIAN_MATERIALS "materials/models/player/civilian_vip"
+
 /** After the server's config: is the Civilian's model on this server? */
 void SideQuestNpc_CheckModel()
 {
@@ -29,7 +32,61 @@ void SideQuestNpc_CheckModel()
 	if (g_bSqCivilianReady)
 	{
 		PrecacheModel(model, true);
+		SideQuestNpc_AddDownloads(model);
 	}
+}
+
+/**
+ * Players without the titan content pack fetch the Civilian from FastDL when they join:
+ * the model's own files next to the .mdl and its skins.
+ */
+static void SideQuestNpc_AddDownloads(const char[] model)
+{
+	char base[PLATFORM_MAX_PATH], file[PLATFORM_MAX_PATH];
+	strcopy(base, sizeof(base), model);
+	int dot = FindCharInString(base, '.', true);
+	if (dot != -1)
+	{
+		base[dot] = '\0';
+	}
+	char ext[][] = { ".mdl", ".vvd", ".phy", ".dx80.vtx", ".dx90.vtx", ".sw.vtx" };
+	for (int i = 0; i < sizeof(ext); i++)
+	{
+		FormatEx(file, sizeof(file), "%s%s", base, ext[i]);
+		if (FileExists(file, true))
+		{
+			AddFileToDownloadsTable(file);
+		}
+	}
+	SideQuestNpc_AddFolder(SQ_CIVILIAN_MATERIALS, 0);
+}
+
+static void SideQuestNpc_AddFolder(const char[] folder, int depth)
+{
+	DirectoryListing dir = OpenDirectory(folder, true);
+	if (dir == null)
+	{
+		return;
+	}
+	char name[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	FileType type;
+	while (dir.GetNext(name, sizeof(name), type))
+	{
+		if (name[0] == '.')
+		{
+			continue;
+		}
+		FormatEx(path, sizeof(path), "%s/%s", folder, name);
+		if (type == FileType_Directory && depth < 2)
+		{
+			SideQuestNpc_AddFolder(path, depth + 1);
+		}
+		else if (type == FileType_File)
+		{
+			AddFileToDownloadsTable(path);
+		}
+	}
+	delete dir;
 }
 
 /** The client of slot `slot`, 0 when it is gone. */

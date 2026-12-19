@@ -26,9 +26,12 @@ events of #670 are the same code (`titan_sidequests_random 1`).
   health (escort: 300 + 75 a teammate, up to 1500; protect: 400 + 50 a teammate, up to 1200).
   They leave when the quest ends. The Civilian walks a nav mesh path (VScript
   `GetNavAreasFromBuildPath`) while a teammate is within 350 units, and only then.
-- Escort uses the real Civilian model and is skipped while `titan_sidequests_civilian_model`
-  does not exist on the server: stock TF2 ships no Civilian player model, and an Engineer
-  stand-in is not allowed. See [open items](#open-items).
+- Escort uses the real Civilian model from the titan content pack
+  (`models/player/civilian/civilian.mdl` and its skins in `materials/models/player/civilian_vip`).
+  Players with the pack have it already; the others download it from FastDL when they join
+  (21 files, about 12 MB compressed, once). Escort is skipped while
+  `titan_sidequests_civilian_model` does not exist on the server: stock TF2 ships no Civilian
+  player model, and an Engineer stand-in is not allowed.
 
 ## Contributors and reward
 
@@ -51,7 +54,7 @@ hour). Bots and the quest's own NPCs never count.
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where side quests never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |
 | `titan_sidequests_xp` | `500` | Base XP a contributor gets for a win (0 to 2000). |
-| `titan_sidequests_civilian_model` | `models/player/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
+| `titan_sidequests_civilian_model` | `models/player/civilian/civilian.mdl` | The escorted Civilian's model; checked at each map start. |
 
 A random draw also waits for: no team mission running, the round running (no waiting for
 players, no setup time), and the map and mode not blocked.
@@ -108,8 +111,7 @@ escort are skipped on a full server.
 
 ## Open items
 
-- **Civilian model.** TF2 has no `models/player/civilian.mdl`; using a custom model needs a
-  client download, which #865 rules out. Until the owner decides (ship a model as a download,
-  or accept a stock prop), escort stays off by itself; protect, defend, destroy and capture run.
+- **Civilian model** (decided 19 Dec 2026, #865): the titan content pack's Civilian, offered
+  as a download with its skins. A server without the model file skips escort.
 - The fake clients' movement (`OnPlayerRunCmd`) and the NPCs on MvM are untested on a live
   server.
