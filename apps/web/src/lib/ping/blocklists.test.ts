@@ -8,23 +8,36 @@
  * matches than a real blocker, never fewer. Rules limited to other sites
  * (domain=) and first-party-only rules are skipped, as a blocker on titan.tf
  * skips them too. probe.test.ts keeps tracking words out of the address;
- * this checks the address against the lists themselves, as they are today.
+ * this checks the address against the lists themselves.
+ *
+ * The lists are not fetched when the test runs: blocklists/*.txt is a dated
+ * snapshot of every rule in them that could apply to a ping host (rules tied
+ * to other hosts are left out). To refresh it, run
+ *   BLOCKLISTS_REFRESH=1 bun test src/lib/ping/blocklists.test.ts
+ * and commit the new files with the reason.
  */
 import { describe, expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { withNonce } from "./probe";
 import { REGION_PING_POINTS } from "./regions";
 
 const LISTS = {
-	EasyList: [
+	easylist: [
 		"https://easylist.to/easylist/easylist.txt",
 		"https://ublockorigin.github.io/uAssets/thirdparties/easylist.txt",
 	],
-	EasyPrivacy: [
+	easyprivacy: [
 		"https://easylist.to/easylist/easyprivacy.txt",
 		"https://ublockorigin.github.io/uAssets/thirdparties/easyprivacy.txt",
 	],
 } as const;
+const REFRESH = process.env.BLOCKLISTS_REFRESH === "1";
+const snapshotUrl = (name: string) =>
+	new URL(`./blocklists/${name}.txt`, import.meta.url);
+const HEADER = /^! (Title|Version|Last modified|License|Homepage):/;
+const SNAPSHOT_DATE = /^! Snapshot taken: \d{4}-\d{2}-\d{2} from https:\/\//m;
+const HOST_ANCHOR = /^(?:\|\||\|[a-z]+:\/\/)([^/^*|$:]+)/i;
 
 const COSMETIC = /##|#@#|#\?#|#\$#|#%#/;
 const OPTIONS = /\$(~?[\w-]+(=[^,]*)?(,~?[\w-]+(=[^,]*)?)*)$/;
@@ -112,15 +125,51 @@ const rulesOf = (text: string) =>
 		return re ? [{ line: line.trim(), re }] : [];
 	});
 
-/** The list from its first mirror that answers, or null when none does. */
-async function download(urls: readonly string[]): Promise<string | null> {
+/** Every address the ping test calls, with the per-try nonce it adds. */
+const probeUrls = () =>
+	Object.values(REGION_PING_POINTS).flatMap((p) => [
+		p.target,
+		withNonce(p.target),
+	]);
+
+const PING_HOSTS = Object.values(REGION_PING_POINTS).map(
+	(p) => new URL(p.target).hostname
+);
+
+/** False for a rule tied to a host that is none of the ping hosts. */
+function canHitPingHost(line: string): boolean {
+	const host = HOST_ANCHOR.exec(line.trim())?.[1]?.toLowerCase();
+	return !host || PING_HOSTS.some((h) => h === host || h.endsWith(`.${host}`));
+}
+
+/** The header lines worth keeping, then every rule that could hit a ping host. */
+function snapshotOf(text: string, source: string): string {
+	const lines = text.split("\n").map((l) => l.trim());
+	const head = lines.filter((l) => HEADER.test(l));
+	const kept = lines.filter((l) => compileRule(l) && canHitPingHost(l));
+	const day = new Date().toISOString().slice(0, 10);
+	return [
+		"[Adblock Plus 2.0]",
+		...head,
+		`! Snapshot taken: ${day} from ${source}`,
+		"! Only rules that could apply to the Titan ping hosts; see blocklists.test.ts.",
+		"! EasyList and EasyPrivacy are dual licensed GPL-3.0 / CC BY-SA 3.0 (https://easylist.to).",
+		...kept,
+		"",
+	].join("\n");
+}
+
+/** The list from its first mirror that answers, or null when none does (refresh only). */
+async function download(
+	urls: readonly string[]
+): Promise<{ text: string; url: string } | null> {
 	for (const url of urls) {
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: mirrors are tried one after another
 			const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
 			const text = res.ok ? await res.text() : "";
 			if (text.includes("[Adblock Plus")) {
-				return text;
+				return { text, url };
 			}
 		} catch {
 			// try the next mirror
@@ -128,13 +177,6 @@ async function download(urls: readonly string[]): Promise<string | null> {
 	}
 	return null;
 }
-
-/** Every address the ping test calls, with the per-try nonce it adds. */
-const probeUrls = () =>
-	Object.values(REGION_PING_POINTS).flatMap((p) => [
-		p.target,
-		withNonce(p.target),
-	]);
 
 describe("ping addresses and blockers (#942)", () => {
 	test("the matcher catches the rule that broke the old ping file", () => {
@@ -146,19 +188,40 @@ describe("ping addresses and blockers (#942)", () => {
 		expect(rules).toHaveLength(1);
 	});
 
+	test("a rule tied to another host is left out of the snapshot", () => {
+		expect(canHitPingHost("||example.com/ping.gif")).toBe(false);
+		expect(canHitPingHost("||windows.net^$third-party")).toBe(true);
+		expect(canHitPingHost("/ping.gif?")).toBe(true);
+	});
+
 	for (const [name, mirrors] of Object.entries(LISTS)) {
-		test(`no rule in the current ${name} blocks a ping address`, async () => {
-			const text = await download(mirrors);
-			if (!text) {
-				console.warn(`${name}: no mirror answered, list check skipped`);
-				return;
-			}
+		test.if(REFRESH)(
+			`refresh the ${name} snapshot`,
+			async () => {
+				const got = await download(mirrors);
+				expect(got).not.toBeNull();
+				if (got) {
+					writeFileSync(snapshotUrl(name), snapshotOf(got.text, got.url));
+				}
+			},
+			60_000
+		);
+
+		test(`no rule in the ${name} snapshot blocks a ping address`, () => {
+			const text = readFileSync(snapshotUrl(name), "utf8");
+			expect(text).toMatch(SNAPSHOT_DATE);
 			const rules = rulesOf(text);
-			expect(rules.length).toBeGreaterThan(1000);
+			expect(rules.length).toBeGreaterThan(500);
 			const hits = probeUrls().flatMap((url) =>
 				rules.filter((r) => r.re.test(url)).map((r) => `${url} <- ${r.line}`)
 			);
 			expect(hits).toEqual([]);
-		}, 60_000);
+		});
 	}
+
+	test("the EasyPrivacy snapshot still blocks the old ping file", () => {
+		const rules = rulesOf(readFileSync(snapshotUrl("easyprivacy"), "utf8"));
+		const old = "https://titanpingeu.z1.web.core.windows.net/ping.gif?t=abc123";
+		expect(rules.some((r) => r.re.test(old))).toBe(true);
+	});
 });
