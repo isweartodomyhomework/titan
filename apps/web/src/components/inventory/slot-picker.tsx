@@ -2,29 +2,16 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "@hype/ui/components/dialog";
-import { Input } from "@hype/ui/components/input";
-import { Skeleton } from "@hype/ui/components/skeleton";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
+import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CircleSlashIcon, SearchIcon } from "lucide-react";
-import { useRef, useState } from "react";
-import { QueryError } from "@/components/site/query-state";
+import { CircleSlashIcon, ShuffleIcon } from "lucide-react";
+
+import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+
 import { PRESETS } from "./constants";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
-import { ItemGrid, ItemTile, RandomTile } from "./item-tile";
 import { EMPTY_POOL_WARNING } from "./loadout-slot-tile";
 import type {
 	InventoryRow,
@@ -32,23 +19,54 @@ import type {
 	LoadoutSlotView,
 } from "./types";
 
-const SPACES = /\s+/u;
+type Change = { inventoryId: string } | { random: true } | null;
 
-/** The rows whose name (colour codes left out) or quality has every word. */
-function matching(rows: InventoryRow[], query: string): InventoryRow[] {
-	const words = query.toLowerCase().split(SPACES).filter(Boolean);
-	if (words.length === 0) {
-		return rows;
-	}
-	return rows.filter((row) => {
-		const text = `${row.quality} ${plainText(row.name)}`.toLowerCase();
-		return words.every((word) => text.includes(word));
-	});
+/** Empty slot and Random item, above the search like the items' own tiles. */
+function SlotChoices({
+	busy,
+	noFavourites,
+	onChange,
+}: {
+	busy: boolean;
+	noFavourites: boolean;
+	onChange: (body: Change) => void;
+}) {
+	return (
+		<div className="flex flex-col gap-1.5">
+			<div className="grid grid-cols-2 gap-2">
+				<Button
+					disabled={busy}
+					onClick={() => onChange(null)}
+					variant="outline"
+				>
+					<CircleSlashIcon aria-hidden="true" />
+					Empty slot
+				</Button>
+				<Button
+					disabled={busy}
+					onClick={() => onChange({ random: true })}
+					variant="outline"
+				>
+					<ShuffleIcon aria-hidden="true" />
+					Random item
+				</Button>
+			</div>
+			<p className="text-muted-foreground text-xs">
+				Random item picks one of your favourite items that fit this slot, and
+				again every time you connect.
+				{noFavourites ? (
+					<span className="text-warning"> {EMPTY_POOL_WARNING}</span>
+				) : null}
+			</p>
+		</div>
+	);
 }
 
 /**
- * load_inventory_items_for_loadout.php modal + equip/random/unequip. A chunk
- * of its own: loadout-manager.tsx loads it when a slot is first pressed.
+ * "Select item to equip" for one loadout slot (#158, #937): the site's
+ * shared item picker with search, filters and sort, plus Empty slot and
+ * Random item. A tap equips at once. A chunk of its own: loadout-manager.tsx
+ * loads it when a slot is first pressed.
  */
 export function SlotPicker({
 	target,
@@ -58,12 +76,7 @@ export function SlotPicker({
 	onClose: () => void;
 }) {
 	const invalidate = useInvalidateInventory();
-	const popup = useRef<HTMLDivElement>(null);
 	const category = target?.slot.category ?? "";
-	// The search of the slot it was typed for (#158): another slot opens clear.
-	const slotKey = target ? `${target.preset}:${target.slot.slot}` : "";
-	const [search, setSearch] = useState({ q: "", slot: "" });
-	const query = search.slot === slotKey ? search.q : "";
 	const options = useQuery({
 		enabled: Boolean(target),
 		queryFn: () =>
@@ -74,7 +87,7 @@ export function SlotPicker({
 	});
 
 	const change = useMutation({
-		mutationFn: (body: { inventoryId: string } | { random: true } | null) => {
+		mutationFn: (body: Change) => {
 			if (!target) {
 				return Promise.resolve(null);
 			}
@@ -97,102 +110,45 @@ export function SlotPicker({
 			onClose();
 		},
 	});
-
-	const rows = options.data?.items ?? [];
-	const shown = matching(rows, query.trim());
+	const apply = (body: Change) => {
+		if (!change.isPending) {
+			change.mutate(body);
+		}
+	};
+	const kind = itemTypeName(category);
 
 	return (
-		<Dialog
+		<ItemPickerDialog
+			description={
+				target
+					? `${target.slot.label} · Preset ${PRESETS[target.preset]}`
+					: null
+			}
+			doneLabel="Close"
+			empty={
+				<p className="text-muted-foreground text-sm">
+					You do not own any {kind} items.
+				</p>
+			}
+			error={options.error}
+			items={options.data?.items}
+			loading={options.isPending}
+			meta={(row) => (row.favourite ? "Favourite" : null)}
 			onOpenChange={(open) => (open ? null : onClose())}
+			onRetry={() => options.refetch()}
+			onToggle={(row) => apply({ inventoryId: row.id })}
 			open={Boolean(target)}
-		>
-			<DialogContent
-				className="sm:max-w-2xl"
-				// Focus the dialog itself (tabIndex -1), not the first tile: every
-				// tile has a tooltip that opens on keyboard focus and would take the
-				// first Escape, so a keyboard user could not close the picker with
-				// one press. Tab then reaches the tiles.
-				initialFocus={popup}
-				ref={popup}
-			>
-				<DialogHeader>
-					<DialogTitle>Select item to equip</DialogTitle>
-					<DialogDescription>
-						{target
-							? `${target.slot.label} · Preset ${PRESETS[target.preset]}`
-							: null}
-					</DialogDescription>
-				</DialogHeader>
-				{rows.length > 0 ? (
-					<div className="relative">
-						<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
-						<Input
-							aria-label="Search items"
-							className="pl-8"
-							onChange={(e) => setSearch({ q: e.target.value, slot: slotKey })}
-							placeholder="Search items…"
-							type="search"
-							value={query}
-						/>
-					</div>
-				) : null}
-				<ItemGrid className="max-h-[60vh] overflow-y-auto">
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<button
-									aria-label="Empty slot"
-									className="flex size-20 items-center justify-center rounded-md border-2 border-dashed bg-muted/40 hover:bg-muted"
-									onClick={() => change.mutate(null)}
-									type="button"
-								/>
-							}
-						>
-							<CircleSlashIcon className="size-6 text-muted-foreground" />
-						</TooltipTrigger>
-						<TooltipContent>Empty Slot</TooltipContent>
-					</Tooltip>
-					<RandomTile onClick={() => change.mutate({ random: true })} />
-					{options.isPending
-						? Array.from({ length: 6 }, (_, i) => (
-								// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton
-								<Skeleton className="size-20" key={i} />
-							))
-						: null}
-					{shown.map((row) => (
-						<ItemTile
-							count={row.count}
-							disabled={change.isPending}
-							favourite={row.favourite}
-							item={row}
-							key={row.id}
-							onClick={() => change.mutate({ inventoryId: row.id })}
-						/>
-					))}
-				</ItemGrid>
-				{options.error ? (
-					<QueryError
-						error={options.error}
-						onRetry={() => options.refetch()}
-						title="Couldn't load your items"
-					/>
-				) : null}
-				{options.data && !options.data.items.some((row) => row.favourite) ? (
-					<p className="text-sm text-warning">
-						Random Item: {EMPTY_POOL_WARNING}
-					</p>
-				) : null}
-				{rows.length > 0 && shown.length === 0 ? (
-					<p className="text-muted-foreground text-sm">
-						No {itemTypeName(category)} items match your search.
-					</p>
-				) : null}
-				{options.data && options.data.items.length === 0 ? (
-					<p className="text-muted-foreground text-sm">
-						You do not own any {itemTypeName(category)} items.
-					</p>
-				) : null}
-			</DialogContent>
-		</Dialog>
+			picked={[]}
+			title="Select item to equip"
+			toolbar={
+				<SlotChoices
+					busy={change.isPending}
+					noFavourites={Boolean(
+						options.data && !options.data.items.some((row) => row.favourite)
+					)}
+					onChange={apply}
+				/>
+			}
+		/>
 	);
 }

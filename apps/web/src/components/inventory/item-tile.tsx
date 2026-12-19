@@ -1,13 +1,8 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { HeartIcon, ShuffleIcon } from "lucide-react";
+import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
@@ -163,43 +158,6 @@ export function ItemTile({
 			) : null}
 			{badge}
 		</Tag>
-	);
-}
-
-/** Tile for the "Random Item" loadout option. */
-export function RandomTile({
-	onClick,
-	size = "md",
-}: {
-	onClick?: () => void;
-	size?: "sm" | "md";
-}) {
-	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<button
-						aria-label="Random Item"
-						className={cn(
-							"flex aspect-square items-center justify-center rounded-md border-2 border-dashed bg-muted/40 hover:bg-muted",
-							size === "sm" ? "size-14" : "size-20"
-						)}
-						onClick={onClick}
-						type="button"
-					/>
-				}
-			>
-				<ShuffleIcon className="size-6 text-muted-foreground" />
-			</TooltipTrigger>
-			<TooltipContent className="max-w-64">
-				<p className="font-medium">Random Item</p>
-				<p className="mt-1 text-muted-foreground text-xs">
-					This loadout slot picks one of your favourite items that fit it right
-					away, and again every time you connect. You can favourite items from
-					your inventory.
-				</p>
-			</TooltipContent>
-		</Tooltip>
 	);
 }
 
