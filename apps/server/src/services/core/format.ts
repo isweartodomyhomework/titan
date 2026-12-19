@@ -9,7 +9,7 @@
  * table), `!thread <id>` and `!item <id>` (→ safe internal links). Code spans
  * and fenced blocks are left untouched.
  */
-import { EmoteModel, ProfileModel } from "@hype/db";
+import { EmoteModel } from "@hype/db";
 import { Marked, type MarkedExtension, type Tokens } from "marked";
 import sanitizeHtml from "sanitize-html";
 import {
@@ -21,6 +21,11 @@ import {
 import { SITE_ORIGIN } from "../../lib/site";
 import { emoteImageMap } from "./emote-image";
 import { contentSanitize, renderCentered } from "./legacy-center";
+import {
+	linkMentions,
+	lookupMentions,
+	mentionAttributes,
+} from "./mention-links";
 import { SPOILER_ATTRIBUTES, spoilerBlock, spoilerTag } from "./spoiler-markup";
 
 const HOST_PREFIX_RE = /^(www\.|m\.)/;
@@ -40,8 +45,6 @@ const SPOILER_RE = /^\[spoiler\]([\s\S]+?)\[\/spoiler\]/i;
 const COLOR_START_RE = /\[color/i;
 const COLOR_RE =
 	/^\[color:\s*(red|green|orange|blue|dark|light)\]([\s\S]+?)\[\/color\]/i;
-const LEGACY_ID_RE = /^\d{1,10}$/;
-const DIGITS_RE = /^\d+$/;
 
 const COLOR_CLASSES: Record<string, string> = {
 	blue: "text-info",
@@ -244,7 +247,10 @@ const SANITIZE: sanitizeHtml.IOptions = {
 	allowedSchemesByTag: { iframe: ["https"], img: ["https"] },
 	allowedTags: [...BASE_ALLOWED_TAGS, "span", "div", "iframe"],
 	transformTags: {
-		a: (tagName, attribs) => ({ attribs: linkAttributes(attribs), tagName }),
+		a: (tagName, attribs) => ({
+			attribs: mentionAttributes(linkAttributes(attribs)),
+			tagName,
+		}),
 		img: (tagName, attribs) => ({
 			attribs: {
 				...attribs,
@@ -262,7 +268,6 @@ const legacyHtml = (options: sanitizeHtml.IOptions) => (md: string) =>
 	sanitizeHtml(marked.parse(md) as string, options);
 const contentHtml = legacyHtml(contentSanitize(SANITIZE));
 
-const MENTION_RE = /(^|[^a-z0-9_/[`])@([a-z0-9_]{1,32})/gi;
 const CODE_SPLIT_RE = /(```[\s\S]*?```|`[^`\n]*`)/g;
 const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/g;
 const HAS_EMOTE_RE = /:[A-Za-z0-9_]{1,32}:/;
@@ -325,52 +330,13 @@ export async function expandLegacyTokens(markdown: string): Promise<string> {
 	);
 }
 
-/** Escape text for use inside a Markdown link label. */
-const mdLabel = (text: string) => text.replace(/[[\]\\*_`]/g, "\\$&");
-
 /**
- * Resolve @mentions (legacy numeric profile id, or username) into Markdown
- * links to the profile. Unknown mentions are left as text.
+ * Resolve @mentions (a picked player, a username, a legacy numeric profile id
+ * or a SteamID64) into links to the profile under the player's current name.
+ * Unknown handles are left as text.
  */
 export async function resolveMentions(markdown: string): Promise<string> {
-	const handles = new Set<string>();
-	for (const m of markdown.matchAll(MENTION_RE)) {
-		if (m[2]) {
-			handles.add(m[2]);
-		}
-	}
-	if (handles.size === 0) {
-		return markdown;
-	}
-	const list = [...handles].slice(0, 25);
-	const numeric = list.filter((h) => LEGACY_ID_RE.test(h)).map(Number);
-	const names = list.filter((h) => !DIGITS_RE.test(h));
-	const profiles = await ProfileModel.find({
-		$or: [
-			...(numeric.length ? [{ legacyId: { $in: numeric } }] : []),
-			...(names.length ? [{ username: { $in: names } }] : []),
-		],
-	})
-		.collation({ locale: "en", strength: 2 })
-		.select({ legacyId: 1, name: 1, steamId: 1, username: 1 })
-		.lean();
-	const byHandle = new Map<string, { name: string; steamId: string }>();
-	for (const p of profiles) {
-		const entry = {
-			name: p.name || p.username || p.steamId,
-			steamId: p.steamId,
-		};
-		if (typeof p.legacyId === "number") {
-			byHandle.set(String(p.legacyId), entry);
-		}
-		if (p.username) {
-			byHandle.set(p.username.toLowerCase(), entry);
-		}
-	}
-	return markdown.replace(MENTION_RE, (all, pre: string, handle: string) => {
-		const hit = byHandle.get(handle.toLowerCase());
-		return hit ? `${pre}[@${mdLabel(hit.name)}](/u/${hit.steamId})` : all;
-	});
+	return linkMentions(markdown, await lookupMentions([markdown]));
 }
 
 /** Render with legacy extensions WITHOUT mention lookup (sync). */

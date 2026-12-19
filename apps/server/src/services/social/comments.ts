@@ -15,6 +15,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import { mentionedUserIds } from "../core/mention-links";
 import {
 	guildPostAccess,
 	guildPostAudience,
@@ -278,10 +279,16 @@ export async function publishComment(
 			postId,
 		});
 	}
-	// Subscribers (excluding the commenter) get "New Comment"; then auto-subscribe.
+	// Subscribers (excluding the commenter) get "New Comment"; then
+	// auto-subscribe. A subscriber the comment mentions gets the mention alone.
+	const mentioned = await mentionedUserIds(content);
 	const subscribers = await PostSubscriptionModel.find({
 		postId: post._id,
-		userId: { $ne: authorId, ...(audience ? { $in: audience } : {}) },
+		userId: {
+			$ne: authorId,
+			...(audience ? { $in: audience } : {}),
+			...(mentioned.length > 0 ? { $nin: mentioned } : {}),
+		},
 	})
 		.select("userId")
 		.limit(MAX_SUBSCRIBER_FANOUT)
@@ -303,7 +310,8 @@ export async function publishComment(
 		audience,
 		authorId,
 		authorName: viewer.name,
-		context: "comment",
+		commentId: comment._id,
+		context: replyToId ? "reply" : "comment",
 		postId,
 		text: content,
 	});

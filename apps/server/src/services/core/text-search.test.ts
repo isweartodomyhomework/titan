@@ -122,6 +122,29 @@ describe("searchUsers", () => {
 		]);
 	});
 
+	test("finds names with spaces, accents and other alphabets (#770)", async () => {
+		const base = 76_561_198_100_090_000n;
+		await ProfileModel.insertMany([
+			{
+				name: "José Plaza",
+				score: 3,
+				steamId: String(base + 1n),
+				userId: new mongoose.Types.ObjectId(),
+			},
+			{
+				name: "Ёжик в тумане",
+				score: 3,
+				steamId: String(base + 2n),
+				userId: new mongoose.Types.ObjectId(),
+			},
+		]);
+		const names = async (q: string) =>
+			(await searchUsers(q, 5)).map((h) => h.name);
+		expect(await names("jose p")).toEqual(["José Plaza"]);
+		expect(await names("JOSÉ")).toEqual(["José Plaza"]);
+		expect(await names("ёжик в")).toEqual(["Ёжик в тумане"]);
+	});
+
 	test("reads only matching index keys, never the whole collection", async () => {
 		const { ops } = await profiled(() => searchUsers("zeb", 5));
 		const reads = ops.filter((op) => String(op.ns).endsWith(".profiles"));

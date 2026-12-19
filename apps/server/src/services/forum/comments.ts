@@ -18,6 +18,7 @@ import {
 import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { mentionedUserIds } from "../core/mention-links";
 import {
 	authorOf,
 	type ForumAuthor,
@@ -29,9 +30,7 @@ import { commentNotFound, ForumError, isDuplicateKey } from "./errors";
 import {
 	buildRenderContext,
 	extractReplyToken,
-	mentionTokens,
 	type RenderContext,
-	resolveMentions,
 } from "./format";
 import { type ObjectId, Types } from "./mongo";
 import {
@@ -56,9 +55,6 @@ export {
 } from "./comment-html";
 
 type CommentDoc = ForumComment & { _id: ObjectId };
-
-/** Max mentions notified per comment (anti-spam). */
-export const MAX_MENTIONS = 10;
 
 /** One "liked your comment" notification per liker and comment per day. */
 export const COMMENT_LIKE_NOTIFY_WINDOW_MS = 86_400_000;
@@ -242,7 +238,7 @@ export async function createComment(
 	const userId = new Types.ObjectId(viewer.id);
 	const [authors, mentions] = await Promise.all([
 		loadAuthors([userId]),
-		resolveMentions(mentionTokens(content).slice(0, MAX_MENTIONS)),
+		mentionedUserIds(content),
 	]);
 	const me = authorOf(authors, userId);
 
@@ -297,11 +293,11 @@ export async function createComment(
 				type: "forum.comment",
 			});
 		}
-		for (const target of mentions.values()) {
-			notes.set(target.userId, {
+		for (const mentioned of mentions) {
+			notes.set(String(mentioned), {
 				...base,
 				message: `${me.name} has mentioned you in a forum comment.`,
-				recipientId: target.userId,
+				recipientId: mentioned,
 				title: "New Mention",
 				type: "forum.mention",
 			});

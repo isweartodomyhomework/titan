@@ -16,10 +16,15 @@
  * heading line renders as bold text at body size instead of a page-sized
  * heading.
  *
+ * New posts mention players by account (`@[Name](/u/<SteamID64>)`, see
+ * @hype/contracts/mentions) or by typed handle; they link to the player under
+ * the name they have now.
+ *
  * Mentions need a lookup: callers load a `ContentRenderContext` for a page of
  * documents once (`loadContentRenderContext`) and pass it to each render.
  */
 import { htmlToPlainText } from "@hype/contracts/html-text";
+import { plainMentions } from "@hype/contracts/mentions";
 import {
 	isLegacyDoc,
 	type LegacyTextDoc,
@@ -42,10 +47,18 @@ import {
 	NO_LEGACY_MENTIONS,
 	resolveLegacyMentions,
 } from "../core/legacy-mentions";
+import {
+	linkMentions,
+	lookupMentions,
+	type MentionDirectory,
+	NO_MENTIONS,
+} from "../core/mention-links";
 
 /** Lookups a page of documents shares while rendering. */
 export interface ContentRenderContext {
 	mentions: LegacyMentions;
+	/** The players new posts mention (#770), under their current names. */
+	players?: MentionDirectory;
 }
 
 export const EMPTY_CONTENT_CONTEXT: ContentRenderContext = {
@@ -53,21 +66,26 @@ export const EMPTY_CONTENT_CONTEXT: ContentRenderContext = {
 };
 
 /**
- * Load what rendering these documents needs: the players their legacy
- * @mentions name and the emote table. New posts need nothing.
+ * Load what rendering these documents needs: the players their @mentions
+ * name (old and new) and, for old posts, the emote table.
  */
 export async function loadContentRenderContext(
 	docs: readonly LegacyTextDoc[]
 ): Promise<ContentRenderContext> {
 	const texts = docs.filter(isLegacyDoc).map(legacyAwareText);
-	if (texts.length === 0) {
+	const fresh = docs
+		.filter((doc) => !isLegacyDoc(doc))
+		.map(legacyAwareText)
+		.filter((text) => text.includes("@"));
+	if (texts.length === 0 && fresh.length === 0) {
 		return EMPTY_CONTENT_CONTEXT;
 	}
-	const [mentions] = await Promise.all([
-		resolveLegacyMentions(texts),
-		ensureEmoteCache(),
+	const [mentions, players] = await Promise.all([
+		texts.length > 0 ? resolveLegacyMentions(texts) : NO_LEGACY_MENTIONS,
+		fresh.length > 0 ? lookupMentions(fresh) : NO_MENTIONS,
+		texts.length > 0 ? ensureEmoteCache() : undefined,
 	]);
-	return { mentions };
+	return { mentions, players };
 }
 
 const profileHref = (steamId: string) => `/u/${steamId}`;
@@ -97,7 +115,7 @@ export const contentText = (doc: LegacyTextDoc): string => legacyAwareText(doc);
 export const contentPlainSource = (doc: LegacyTextDoc): string =>
 	isLegacyDoc(doc)
 		? maskSpoilers(normalizeLegacyMarkup(legacyAwareText(doc), "rich"))
-		: legacyAwareText(doc);
+		: plainMentions(legacyAwareText(doc));
 
 /** A legacy post's Markdown: tags and emotes repaired, mentions linked. */
 const legacySource = (text: string, context: ContentRenderContext): string =>
@@ -117,7 +135,12 @@ export function renderContentHtml(
 		return "";
 	}
 	if (!isLegacyDoc(doc)) {
-		return renderContentMarkdown(text);
+		// A picked player shows their current name (#770).
+		return renderContentMarkdown(
+			text.includes("@")
+				? linkMentions(text, context.players ?? NO_MENTIONS)
+				: text
+		);
 	}
 	return demoteLoneHeading(
 		renderRichTextSync(expandLegacyTokensSync(legacySource(text, context)))

@@ -1,6 +1,12 @@
 // Notifications + @mentions for the activity feed.
-import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
+import {
+	MENTION_MAX,
+	plainMentions,
+	readMentions,
+} from "@hype/contracts/mentions";
+import { type mongoose, NotificationModel } from "@hype/db";
 
+import { newlyMentionedUserIds } from "../core/mention-links";
 import { inAudience } from "../guilds/post-access";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -36,84 +42,47 @@ export async function notify(
 	);
 }
 
-/** Legacy mention regex: /(^|[^a-z0-9_])@([a-z0-9_]+)/i. */
-const MENTION_RE = /(^|[^a-z0-9_])@([a-z0-9_]+)/gi;
-const STEAMID64_RE = /^7656\d{13}$/;
-const DIGITS_RE = /^\d+$/;
 /** Bound the fan-out (legacy had none). */
-export const MAX_MENTIONS = 10;
-
-/** Unique mention tokens in order of appearance (max MAX_MENTIONS). */
-export function extractMentions(text: string): string[] {
-	const tokens: string[] = [];
-	for (const match of text.matchAll(MENTION_RE)) {
-		const [, , token] = match;
-		if (token && !tokens.includes(token.toLowerCase())) {
-			tokens.push(token.toLowerCase());
-		}
-		if (tokens.length >= MAX_MENTIONS) {
-			break;
-		}
-	}
-	return tokens;
-}
+export const MAX_MENTIONS = MENTION_MAX;
 
 /**
- * Resolve mention tokens to user ids. A token is a SteamID64, a legacy numeric
- * profile id (legacy `@<user.id>`), or a username (case-insensitive).
+ * Who a text mentions, as lookup keys in order (a SteamID64 for a picked
+ * player, the lower-cased handle as typed), each once, max MAX_MENTIONS.
  */
-export async function resolveMentions(
-	tokens: string[]
-): Promise<mongoose.Types.ObjectId[]> {
-	if (tokens.length === 0) {
-		return [];
-	}
-	const steamIds = tokens.filter((t) => STEAMID64_RE.test(t));
-	const legacyIds = tokens
-		.filter((t) => DIGITS_RE.test(t) && !STEAMID64_RE.test(t))
-		.map(Number);
-	const usernames = tokens.filter((t) => !DIGITS_RE.test(t));
-	const or: Record<string, unknown>[] = [];
-	if (steamIds.length > 0) {
-		or.push({ steamId: { $in: steamIds } });
-	}
-	if (legacyIds.length > 0) {
-		or.push({ legacyId: { $in: legacyIds } });
-	}
-	const [byIds, byName] = await Promise.all([
-		or.length > 0
-			? ProfileModel.find({ $or: or }).select("userId").lean()
-			: Promise.resolve([]),
-		usernames.length > 0
-			? ProfileModel.find({ username: { $in: usernames } })
-					.collation({ locale: "en", strength: 2 })
-					.select("userId")
-					.lean()
-			: Promise.resolve([]),
-	]);
-	const seen = new Set<string>();
-	const ids: mongoose.Types.ObjectId[] = [];
-	for (const p of [...byIds, ...byName]) {
-		const key = String(p.userId);
-		if (!seen.has(key)) {
-			seen.add(key);
-			ids.push(p.userId as mongoose.Types.ObjectId);
-		}
-	}
-	return ids;
+export const extractMentions = (text: string): string[] =>
+	readMentions(text, MAX_MENTIONS).map((mention) =>
+		mention.kind === "account" ? mention.steamId : mention.handle.toLowerCase()
+	);
+
+/** Where a mention was written: the post, or one comment or reply on it. */
+export interface MentionPlace {
+	/** The comment or reply, when the mention is in one. */
+	commentId?: Id;
+	context: "post" | "comment" | "reply";
+	postId: Id;
 }
 
-/** Notify every mentioned user except the author (and who may not read it). */
-export async function notifyMentions(opts: {
-	/** The only players who may read it; null: anyone may. */
-	audience?: readonly mongoose.Types.ObjectId[] | null;
-	authorId: Id;
-	authorName: string;
-	context: "post" | "comment";
-	postId: Id;
-	text: string;
-}): Promise<number> {
-	const ids = await resolveMentions(extractMentions(opts.text));
+/** The link a mention notification opens: the post, or the exact comment. */
+export const mentionHref = (place: MentionPlace): string =>
+	`/activity/${String(place.postId)}${place.commentId ? `#comment-${String(place.commentId)}` : ""}`;
+
+/**
+ * Tell each player a text mentions, once: never the author, never someone who
+ * may not read it, and after an edit only players the old text did not
+ * mention. Returns who was told.
+ */
+export async function notifyMentions(
+	opts: MentionPlace & {
+		/** The only players who may read it; null: anyone may. */
+		audience?: readonly mongoose.Types.ObjectId[] | null;
+		authorId: Id;
+		authorName: string;
+		/** The text before an edit: who it mentioned was told already. */
+		previous?: string;
+		text: string;
+	}
+): Promise<mongoose.Types.ObjectId[]> {
+	const ids = await newlyMentionedUserIds(opts.text, opts.previous);
 	const recipients = ids.filter(
 		(id) =>
 			String(id) !== String(opts.authorId) &&
@@ -123,7 +92,8 @@ export async function notifyMentions(opts: {
 		recipients.map((recipientId) => ({
 			message: `${opts.authorName} has mentioned you in a ${opts.context}.`,
 			payload: {
-				href: `/activity/${opts.postId}`,
+				...(opts.commentId ? { commentId: String(opts.commentId) } : {}),
+				href: mentionHref(opts),
 				postId: String(opts.postId),
 			},
 			recipientId,
@@ -132,9 +102,14 @@ export async function notifyMentions(opts: {
 			type: "social.mention",
 		}))
 	);
-	return recipients.length;
+	return recipients;
 }
 
-/** First `max` chars of a comment for notification text (plain text; React escapes on render). */
-export const snippet = (text: string, max = 100): string =>
-	text.length > max ? `${text.slice(0, max)}..` : text;
+/**
+ * First `max` chars of a comment for notification text (plain text; React
+ * escapes on render). A picked player reads as `@Name`.
+ */
+export function snippet(text: string, max = 100): string {
+	const plain = plainMentions(text);
+	return plain.length > max ? `${plain.slice(0, max)}..` : plain;
+}

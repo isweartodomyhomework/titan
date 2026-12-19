@@ -4,8 +4,8 @@
 // #789) is checked here, so the API holds the line, not just the page.
 import type { ReplyAudience, ReplyRules } from "@hype/contracts/social";
 import { FollowModel, mongoose } from "@hype/db";
+import { mentionedUserIds } from "../core/mention-links";
 import { SocialError } from "./errors";
-import { extractMentions, resolveMentions } from "./notify";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -87,7 +87,7 @@ export async function replyAllowed(
 			: Promise.resolve([]),
 		Promise.all(
 			mentioned.map(async (post) => {
-				const ids = await resolveMentions(extractMentions(post.message ?? ""));
+				const ids = await mentionedUserIds(post.message ?? "");
 				return ids.some((id) => String(id) === viewerId)
 					? String(post._id)
 					: null;

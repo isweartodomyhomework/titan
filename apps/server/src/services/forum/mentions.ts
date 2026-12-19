@@ -1,32 +1,23 @@
-// Mention autocomplete for the editor hotbar (legacy search_mentions.php was
-// triggered at ≥ 3 characters by load_markdown.php).
+// Mention autocomplete (GET /api/forum/mentions). The site's one @ picker
+// (#770) searches through /api/core/search/users; this route stays for older
+// clients and uses the same search, so both find the same players.
 import type { MentionSuggestion } from "@hype/contracts/forum";
-import { ProfileModel } from "@hype/db";
-import { escapeRegex } from "@hype/db/lib/text";
+
+import { searchUsers } from "../core/search";
+import { withSearchSlot } from "../core/text-search";
 
 export type { MentionSuggestion } from "@hype/contracts/forum";
 
-export const MENTION_MIN_LENGTH = 3;
+const MENTION_LIMIT = 10;
 
 export async function searchMentions(q: string): Promise<MentionSuggestion[]> {
-	const term = q.trim().slice(0, 32);
-	if (term.length < MENTION_MIN_LENGTH) {
-		return [];
-	}
-	const re = new RegExp(`^${escapeRegex(term)}`, "i");
-	const profiles = await ProfileModel.find({
-		$or: [{ name: re }, { username: re }],
-	})
-		.select({ avatar: 1, legacyId: 1, name: 1, steamId: 1, username: 1 })
-		.sort({ lastSeenWebAt: -1 })
-		.limit(10)
-		.lean();
-	return profiles.map((p) => ({
-		avatar: p.avatar ?? "",
+	const hits = await withSearchSlot(() =>
+		searchUsers(q.slice(0, 32), MENTION_LIMIT)
+	);
+	return hits.map((p) => ({
+		avatar: p.avatar,
 		name: p.name || p.username || p.steamId,
 		steamId: p.steamId,
-		token:
-			p.username ||
-			(typeof p.legacyId === "number" ? String(p.legacyId) : p.steamId),
+		token: p.username || (p.legacyId === null ? p.steamId : String(p.legacyId)),
 	}));
 }

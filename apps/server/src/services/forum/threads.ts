@@ -18,10 +18,11 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
+import { newlyMentionedUserIds } from "../core/mention-links";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
-import { postThreadToDiscord } from "./notify";
+import { notifyForum, postThreadToDiscord } from "./notify";
 import { forumDeleteAction, forumDeletedFields } from "./removal";
 import { claimDailyForumReward } from "./rewards";
 import {
@@ -141,13 +142,50 @@ export async function createThread(
 		});
 		return { id: String(threadId), reward };
 	});
+	const authorName = authorOf(await loadAuthors([userId]), userId).name;
 	postThreadToDiscord({
-		authorName: authorOf(await loadAuthors([userId]), userId).name,
+		authorName,
 		id: result.id,
 		message: input.message,
 		title: input.title,
 	});
+	await notifyThreadMentions({
+		authorId: userId,
+		authorName: () => authorName,
+		text: input.message,
+		threadId: result.id,
+	});
 	return result;
+}
+
+/**
+ * Players a thread mentions hear about it once (#770): when it is posted,
+ * and after an edit only the ones the edit adds. The forum is public, so
+ * anyone mentioned may read it.
+ */
+async function notifyThreadMentions(opts: {
+	authorId: ObjectId;
+	authorName: () => string | Promise<string>;
+	previous?: string;
+	text: string;
+	threadId: ObjectId | string;
+}): Promise<void> {
+	const ids = await newlyMentionedUserIds(opts.text, opts.previous);
+	const recipients = ids.filter((id) => String(id) !== String(opts.authorId));
+	if (recipients.length === 0) {
+		return;
+	}
+	const name = await opts.authorName();
+	await notifyForum(
+		recipients.map((recipientId) => ({
+			message: `${name} has mentioned you in a forum thread.`,
+			recipientId,
+			senderId: opts.authorId,
+			threadId: opts.threadId,
+			title: "New Mention",
+			type: "forum.mention",
+		}))
+	);
 }
 
 /** Author-only edit (legacy submit_edits); lock/pin only for admins. */
@@ -210,6 +248,14 @@ export async function editThread(
 				{ session }
 			);
 		}
+	});
+	await notifyThreadMentions({
+		authorId: thread.authorId,
+		authorName: async () =>
+			authorOf(await loadAuthors([thread.authorId]), thread.authorId).name,
+		previous: thread.message ?? "",
+		text: input.message,
+		threadId: thread._id,
 	});
 	return { id: String(thread._id) };
 }

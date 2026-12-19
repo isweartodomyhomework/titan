@@ -69,6 +69,12 @@ export function caseInsensitivePrefix(
 export const CASE_INSENSITIVE = { locale: "en", strength: 2 } as const;
 
 /**
+ * The collation of Profile.name's `name_folded` index: case and accents
+ * ignored, so a player is found however their name is typed (#770).
+ */
+export const FOLDED = { locale: "en", strength: 1 } as const;
+
+/**
  * "starts with `term`" on a field whose index uses CASE_INSENSITIVE: under
  * that collation `[term, term + U+FFFF)` is exactly the case-insensitive
  * prefix range (ICU gives U+FFFF the highest weight). Run the query with
@@ -81,6 +87,16 @@ export function collatedPrefix(term: string): Record<string, unknown> {
 		$options: "i",
 		$regex: `^${escapeText(term)}`,
 	};
+}
+
+/**
+ * "starts with `term`" on Profile.name, case and accents ignored: the
+ * `[term, term + U+FFFF)` range under FOLDED, with no regex (a regex would
+ * compare accents again). Run the query with `.collation(FOLDED)`.
+ */
+export function foldedPrefix(term: string): Record<string, unknown> {
+	const { $gte, $lt } = collatedPrefix(term);
+	return { $gte, $lt };
 }
 
 /**

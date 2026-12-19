@@ -2,6 +2,7 @@
 // `parent` must be the public site host, not localhost), hostile ids → no
 // embed, and @mentions of profiles with hostile display names.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mentionToken } from "@hype/contracts/mentions";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -26,6 +27,7 @@ const LINK_RE = /<a [^>]*href="([^"]*)"/g;
 const SCRIPT_URL_RE = /(href|src)="\s*javascript:/i;
 const IMG_ONERROR_RE = /<img[^>]*onerror/i;
 const EVENT_ATTR_RE = /<[a-z]+[^>]*\son[a-z]+=/i;
+const MENTION_CLASS_RE = /<a [^>]*class="mention"/;
 
 const HOSTILE_NAME =
 	"x](javascript:alert(1)) <img src=x onerror=alert(1)> `tick` [y]";
@@ -117,6 +119,26 @@ describe("@mentions with a hostile display name", () => {
 		expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
 		expect(html).not.toMatch(IMG_ONERROR_RE);
 		expect(html).not.toMatch(EVENT_ATTR_RE);
+	});
+
+	test("a picked player shows their name now, highlighted (#770)", async () => {
+		const token = mentionToken("Old name", evil.steamId);
+		const html = await renderRichText(`gg ${token}`);
+		expect([...html.matchAll(LINK_RE)].map((m) => m[1])).toEqual([
+			`/u/${evil.steamId}`,
+		]);
+		expect(html).toMatch(MENTION_CLASS_RE);
+		expect(html).not.toContain("Old name");
+		expect(html).not.toContain('title="mention"');
+		expect(html).not.toMatch(IMG_ONERROR_RE);
+
+		const md = `hi ${token}`;
+		const forum = renderForumMarkdown(md, await buildRenderContext([md]));
+		expect([...forum.matchAll(LINK_RE)].map((m) => m[1])).toEqual([
+			`/profiles/${evil.steamId}`,
+		]);
+		expect(forum).toMatch(MENTION_CLASS_RE);
+		expect(forum).not.toContain("Old name");
 	});
 
 	test("forum markdown: one profile link, no script vector", async () => {

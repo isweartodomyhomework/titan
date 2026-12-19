@@ -1,0 +1,224 @@
+/**
+ * @mentions on the server (#770): which players a text mentions, and the text
+ * with each mention as a link to the player's profile under the name they
+ * have now. How a mention is written and read is shared with the site
+ * (@hype/contracts/mentions), so the editors, the renderers and the
+ * notifications agree.
+ */
+import {
+	isSteamId64,
+	MENTION_MAX,
+	type Mention,
+	mapMentions,
+	readMentions,
+} from "@hype/contracts/mentions";
+import { type mongoose, ProfileModel } from "@hype/db";
+import type sanitizeHtml from "sanitize-html";
+
+export interface MentionTarget {
+	/** The name the player has now. */
+	name: string;
+	steamId: string;
+	userId: mongoose.Types.ObjectId;
+}
+
+/** The players a page of texts mentions, found once for all of them. */
+export interface MentionDirectory {
+	/** By SteamID64 (stored mentions). */
+	accounts: ReadonlyMap<string, MentionTarget>;
+	/** By lower-cased username, legacy id or SteamID64 (typed handles). */
+	handles: ReadonlyMap<string, MentionTarget>;
+}
+
+export const NO_MENTIONS: MentionDirectory = {
+	accounts: new Map(),
+	handles: new Map(),
+};
+
+/** Mentions one text may link (more stay as typed). */
+export const RENDER_MENTION_MAX = 25;
+/** Players one lookup may load (a page of posts). */
+const LOOKUP_MAX = 250;
+const DIGITS_RE = /^\d+$/u;
+const LEGACY_ID_RE = /^\d{1,10}$/u;
+const USERNAME_COLLATION = { locale: "en", strength: 2 } as const;
+const SELECT = { legacyId: 1, name: 1, steamId: 1, userId: 1, username: 1 };
+
+interface ProfileRow {
+	legacyId?: number | null;
+	name?: string | null;
+	steamId: string;
+	userId: mongoose.Types.ObjectId;
+	username?: string | null;
+}
+
+/** Finds the players the texts mention (one or two indexed queries). */
+export async function lookupMentions(
+	texts: readonly string[],
+	perText = RENDER_MENTION_MAX
+): Promise<MentionDirectory> {
+	const steamIds = new Set<string>();
+	const legacyIds = new Set<number>();
+	const usernames = new Set<string>();
+	for (const text of texts) {
+		for (const mention of readMentions(text, perText)) {
+			if (mention.kind === "account" || isSteamId64(mention.handle)) {
+				steamIds.add(
+					mention.kind === "account" ? mention.steamId : mention.handle
+				);
+			} else if (LEGACY_ID_RE.test(mention.handle)) {
+				legacyIds.add(Number(mention.handle));
+			} else if (!DIGITS_RE.test(mention.handle)) {
+				usernames.add(mention.handle.toLowerCase());
+			}
+		}
+	}
+	const or: Record<string, unknown>[] = [];
+	if (steamIds.size > 0) {
+		or.push({ steamId: { $in: [...steamIds].slice(0, LOOKUP_MAX) } });
+	}
+	if (legacyIds.size > 0) {
+		or.push({ legacyId: { $in: [...legacyIds].slice(0, LOOKUP_MAX) } });
+	}
+	if (or.length === 0 && usernames.size === 0) {
+		return NO_MENTIONS;
+	}
+	const [byId, byUsername] = await Promise.all([
+		or.length > 0
+			? ProfileModel.find({ $or: or }).select(SELECT).lean<ProfileRow[]>()
+			: Promise.resolve([] as ProfileRow[]),
+		usernames.size > 0
+			? ProfileModel.find({
+					username: { $in: [...usernames].slice(0, LOOKUP_MAX) },
+				})
+					.collation(USERNAME_COLLATION)
+					.select(SELECT)
+					.lean<ProfileRow[]>()
+			: Promise.resolve([] as ProfileRow[]),
+	]);
+	const accounts = new Map<string, MentionTarget>();
+	const handles = new Map<string, MentionTarget>();
+	for (const row of [...byId, ...byUsername]) {
+		const target: MentionTarget = {
+			name: row.name || row.username || row.steamId,
+			steamId: row.steamId,
+			userId: row.userId,
+		};
+		accounts.set(row.steamId, target);
+		handles.set(row.steamId, target);
+		if (typeof row.legacyId === "number") {
+			handles.set(String(row.legacyId), target);
+		}
+		if (row.username) {
+			handles.set(row.username.toLowerCase(), target);
+		}
+	}
+	return { accounts, handles };
+}
+
+/** The player a mention names, if they exist. */
+export const mentionTarget = (
+	directory: MentionDirectory,
+	mention: Mention
+): MentionTarget | undefined =>
+	mention.kind === "account"
+		? directory.accounts.get(mention.steamId)
+		: directory.handles.get(mention.handle.toLowerCase());
+
+/**
+ * The title that marks a rendered mention link until the sanitizer turns it
+ * into `class="mention"` (`mentionAttributes`).
+ */
+export const MENTION_LINK_TITLE = "mention";
+
+/** Escape text for use inside a Markdown link label. */
+const MD_LABEL_RE = /[[\]\\*_`~<>|]/gu;
+const mdLabel = (text: string) => text.replace(MD_LABEL_RE, "\\$&");
+
+export const profileHref = (steamId: string): string => `/u/${steamId}`;
+
+const mentionLink = (name: string, href: string) =>
+	`[@${mdLabel(name)}](${href} "${MENTION_LINK_TITLE}")`;
+
+/**
+ * Each mention as a Markdown link to the profile, showing the player's
+ * current name. A typed handle nobody has stays as typed; a stored mention
+ * not looked up shows the name it was written with.
+ */
+export function linkMentions(
+	markdown: string,
+	directory: MentionDirectory,
+	href: (steamId: string) => string = profileHref
+): string {
+	return mapMentions(markdown, (mention) => {
+		const target = mentionTarget(directory, mention);
+		if (target) {
+			return mentionLink(target.name, href(target.steamId));
+		}
+		return mention.kind === "account"
+			? mentionLink(mention.name, href(mention.steamId))
+			: null;
+	});
+}
+
+/** A profile link: `/u/<id>` or the forum's `/profiles/<id>`. */
+const PROFILE_HREF_RE = /^\/(?:u|profiles)\/7656\d{13}$/u;
+
+/**
+ * Sanitizer step for a rendered link: a mention link to a profile gets
+ * `class="mention"` (highlighted, opens the player's card on the site).
+ */
+export function mentionAttributes(
+	attribs: sanitizeHtml.Attributes
+): sanitizeHtml.Attributes {
+	if (attribs.title !== MENTION_LINK_TITLE) {
+		return attribs;
+	}
+	const { title: _title, ...rest } = attribs;
+	const href: string | undefined = rest.href;
+	return href && PROFILE_HREF_RE.test(href)
+		? { ...rest, class: "mention" }
+		: rest;
+}
+
+/** The ids of the players a text mentions, each once, at most MENTION_MAX. */
+export async function mentionedUserIds(
+	text: string,
+	directory?: MentionDirectory
+): Promise<mongoose.Types.ObjectId[]> {
+	const mentions = readMentions(text, MENTION_MAX);
+	if (mentions.length === 0) {
+		return [];
+	}
+	const found = directory ?? (await lookupMentions([text], MENTION_MAX));
+	const seen = new Set<string>();
+	const ids: mongoose.Types.ObjectId[] = [];
+	for (const mention of mentions) {
+		const target = mentionTarget(found, mention);
+		if (target && !seen.has(String(target.userId))) {
+			seen.add(String(target.userId));
+			ids.push(target.userId);
+		}
+	}
+	return ids;
+}
+
+/**
+ * The players `text` mentions that `previous` did not: an edit tells only
+ * those, never anyone a second time.
+ */
+export async function newlyMentionedUserIds(
+	text: string,
+	previous = ""
+): Promise<mongoose.Types.ObjectId[]> {
+	if (readMentions(text, MENTION_MAX).length === 0) {
+		return [];
+	}
+	const directory = await lookupMentions([text, previous], MENTION_MAX);
+	const [now, before] = await Promise.all([
+		mentionedUserIds(text, directory),
+		previous ? mentionedUserIds(previous, directory) : Promise.resolve([]),
+	]);
+	const old = new Set(before.map(String));
+	return now.filter((id) => !old.has(String(id)));
+}

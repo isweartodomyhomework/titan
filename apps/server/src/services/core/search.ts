@@ -17,8 +17,9 @@ import {
 import { levelTag, type ShownLevelSource } from "./shown-level";
 import {
 	CASE_INSENSITIVE,
-	caseInsensitivePrefix,
 	collatedPrefix,
+	FOLDED,
+	foldedPrefix,
 	SEARCH_MAX_TIME_MS,
 	withSearchSlot,
 } from "./text-search";
@@ -136,7 +137,9 @@ export async function searchUsers(
 	// (an unanchored /term/i scanned every profile per keystroke).
 	const take = Math.max(limit * 4, 20);
 	const [byName, byUsername] = await Promise.all([
-		ProfileModel.find(caseInsensitivePrefix("name", term))
+		// Case and accents ignored (`name_folded`): "jose" finds "José".
+		ProfileModel.find({ name: foldedPrefix(term) })
+			.collation(FOLDED)
 			.select(USER_HIT_FIELDS)
 			.sort({ score: -1 })
 			.limit(take)

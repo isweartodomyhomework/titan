@@ -16,6 +16,12 @@ export function indexProfileSchema(schema: Schema): void {
 		{ partialFilterExpression: { "birthday.month": { $gt: 0 } } }
 	);
 	schema.index({ name: 1 });
+	// The @ picker and player search (#770): "starts with" on the name, case
+	// and accents ignored ("jose" finds "José"). Queries use the same collation.
+	schema.index(
+		{ name: 1 },
+		{ collation: { locale: "en", strength: 1 }, name: "name_folded" }
+	);
 	// Profile view: country rank / total (countDocuments by country and score).
 	schema.index({ country: 1, score: -1, _id: 1 });
 	// Dodgeball leaderboards / records (services/game/presentation-gamemodes/

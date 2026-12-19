@@ -15,13 +15,13 @@
 // that are gone (core/legacy-emotes.ts), and link @mentions of old names,
 // spaces included (core/legacy-mentions.ts).
 import { htmlToPlainText } from "@hype/contracts/html-text";
-import { ProfileModel } from "@hype/db";
 import { cleanLegacyText } from "@hype/db/lib/legacy-content";
 import sanitizeHtml from "sanitize-html";
 
 import {
 	BASE_ALLOWED_TAGS,
 	BASE_SANITIZE_POLICY,
+	linkAttributes,
 	renderMarkdown,
 } from "../../lib/sanitize";
 import { usableEmoteImage } from "../core/emote-image";
@@ -33,19 +33,21 @@ import {
 	NO_LEGACY_MENTIONS,
 	resolveLegacyMentions,
 } from "../core/legacy-mentions";
+import {
+	linkMentions,
+	lookupMentions,
+	type MentionDirectory,
+	mentionAttributes,
+	NO_MENTIONS,
+} from "../core/mention-links";
 import { type EmoteLite, findEmotesByNames } from "./emotes";
-
-export interface MentionTarget {
-	name: string;
-	steamId: string;
-	userId: string;
-}
 
 export interface RenderContext {
 	emotes: Map<string, EmoteLite>;
 	/** @mentions in legacy text, by mention text (names may hold spaces). */
 	legacyMentions?: LegacyMentions;
-	mentions: Map<string, MentionTarget>;
+	/** The players new text mentions (#770), under their current names. */
+	mentions?: MentionDirectory;
 }
 
 export interface RenderOptions {
@@ -55,18 +57,14 @@ export interface RenderOptions {
 
 export const EMPTY_RENDER_CONTEXT: RenderContext = {
 	emotes: new Map(),
-	mentions: new Map(),
+	mentions: NO_MENTIONS,
 };
 
 const CODE_SPLIT = /(```[\s\S]*?```|`[^`\n]*`)/g;
-const MENTION_RE = /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,32})/g;
 const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/g;
 const THREAD_EMBED_RE = /!thread ([A-Za-z0-9]{1,24})/g;
 const ITEM_EMBED_RE = /!item ([A-Za-z0-9]{1,24})/g;
 const REPLY_TOKEN_RE = /(^|[^a-z0-9_])!reply ([0-9a-f]{1,24})\s?/i;
-const NUMERIC_RE = /^\d{1,10}$/;
-const STEAMID64_RE = /^\d{17}$/;
-const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/g;
 const COLORS = ["red", "green", "orange", "blue", "dark", "light"] as const;
 const COLOR_OPEN = new RegExp(
 	`\\[color:\\s*(${COLORS.join("|")})\\s*\\]`,
@@ -79,8 +77,6 @@ const YOUTUBE_RE =
 const URL_RE = /https?:\/\/\S+/g;
 /** `[video]url[/video]`: GFM autolinking would swallow the closing tag into the URL. */
 const VIDEO_SOURCE_RE = /\[video\]\s*(https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/gi;
-
-const escapeMd = (text: string) => text.replace(MD_SPECIAL, "\\$&");
 
 /** Apply `fn` to the parts of `md` that are not inline/fenced code. */
 function mapOutsideCode(md: string, fn: (text: string) => string): string {
@@ -112,20 +108,6 @@ export function extractReplyToken(content: string): {
 	};
 }
 
-/** All `@tokens` in the text (outside code), lower-cased, unique. */
-export function mentionTokens(md: string): string[] {
-	const tokens = new Set<string>();
-	mapOutsideCode(md, (text) => {
-		for (const m of text.matchAll(MENTION_RE)) {
-			if (m[2]) {
-				tokens.add(m[2]);
-			}
-		}
-		return text;
-	});
-	return [...tokens];
-}
-
 function emoteNames(md: string): string[] {
 	const names = new Set<string>();
 	mapOutsideCode(md, (text) => {
@@ -140,57 +122,6 @@ function emoteNames(md: string): string[] {
 }
 
 /**
- * Resolve mention tokens: numeric → legacy user id (Profile.legacyId),
- * 17 digits → SteamID64, otherwise the profile username (case-insensitive).
- */
-export async function resolveMentions(
-	tokens: string[]
-): Promise<Map<string, MentionTarget>> {
-	const map = new Map<string, MentionTarget>();
-	const list = tokens.slice(0, 50);
-	if (list.length === 0) {
-		return map;
-	}
-	const legacyIds = list.filter((t) => NUMERIC_RE.test(t)).map(Number);
-	const steamIds = list.filter((t) => STEAMID64_RE.test(t));
-	const usernames = list.filter(
-		(t) => !(NUMERIC_RE.test(t) || STEAMID64_RE.test(t))
-	);
-	const or: Record<string, unknown>[] = [];
-	if (legacyIds.length > 0) {
-		or.push({ legacyId: { $in: legacyIds } });
-	}
-	if (steamIds.length > 0) {
-		or.push({ steamId: { $in: steamIds } });
-	}
-	if (usernames.length > 0) {
-		or.push({ username: { $in: usernames } });
-	}
-	const profiles = await ProfileModel.find({ $or: or })
-		.collation({ locale: "en", strength: 2 })
-		.select({ legacyId: 1, name: 1, steamId: 1, userId: 1, username: 1 })
-		.limit(100)
-		.lean();
-	for (const token of list) {
-		const lower = token.toLowerCase();
-		const profile = profiles.find(
-			(p) =>
-				String(p.legacyId ?? "") === token ||
-				p.steamId === token ||
-				(p.username ?? "").toLowerCase() === lower
-		);
-		if (profile) {
-			map.set(token, {
-				name: profile.name || profile.username || token,
-				steamId: profile.steamId,
-				userId: String(profile.userId),
-			});
-		}
-	}
-	return map;
-}
-
-/**
  * Batch-resolve emotes + mentions used by a set of messages (one query each).
  * `legacySources` are the messages among them imported from the old site,
  * whose mentions may name players with spaces.
@@ -202,10 +133,10 @@ export async function buildRenderContext(
 	const joined = sources.join("\n");
 	// Legacy text links its mentions from `legacyMentions` alone.
 	const old = new Set(legacySources);
-	const current = sources.filter((s) => !old.has(s)).join("\n");
+	const current = sources.filter((s) => !old.has(s) && s.includes("@"));
 	const [emotes, mentions, legacyMentions] = await Promise.all([
 		findEmotesByNames(emoteNames(joined)),
-		resolveMentions(mentionTokens(current)),
+		current.length > 0 ? lookupMentions(current) : NO_MENTIONS,
 		legacySources.length > 0
 			? resolveLegacyMentions(legacySources.map(cleanLegacyText))
 			: NO_LEGACY_MENTIONS,
@@ -226,8 +157,14 @@ function legacyMarkup(md: string, ctx: RenderContext): string {
 	);
 }
 
+const forumProfileHref = (steamId: string) => `/profiles/${steamId}`;
+
 function preprocess(md: string, ctx: RenderContext, legacy: boolean): string {
-	return mapOutsideCode(md.replace(/\r/g, ""), (text) =>
+	// Legacy mentions were linked by legacyMarkup.
+	const linked = legacy
+		? md
+		: linkMentions(md, ctx.mentions ?? NO_MENTIONS, forumProfileHref);
+	return mapOutsideCode(linked.replace(/\r/g, ""), (text) =>
 		text
 			.replace(VIDEO_SOURCE_RE, (_m, url: string) => `[video]<${url}>[/video]`)
 			.replace(
@@ -238,13 +175,6 @@ function preprocess(md: string, ctx: RenderContext, legacy: boolean): string {
 				ITEM_EMBED_RE,
 				(_m, id: string) => `[Item #${id}](/inventory?item=${id})`
 			)
-			.replace(MENTION_RE, (m, lead: string, token: string) => {
-				// Legacy mentions were linked by legacyMarkup.
-				const target = legacy ? undefined : ctx.mentions.get(token);
-				return target
-					? `${lead}[@${escapeMd(target.name)}](/profiles/${target.steamId})`
-					: m;
-			})
 			.replace(EMOTE_RE, (m, name: string) => {
 				const image = usableEmoteImage(ctx.emotes.get(name)?.image);
 				return image ? `![:${name}:](${encodeURI(image)})` : m;
@@ -282,7 +212,7 @@ function postprocess(html: string): string {
 const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 	...BASE_SANITIZE_POLICY,
 	allowedAttributes: {
-		a: ["href", "title", "rel", "target"],
+		a: ["href", "title", "rel", "target", "class"],
 		code: ["class"],
 		iframe: ["src", "title", "allow", "allowfullscreen", "loading"],
 		img: ["src", "alt", "title", "width", "height", "loading", "class"],
@@ -292,6 +222,7 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 		th: ["align"],
 	},
 	allowedClasses: {
+		a: ["mention"],
 		code: [/^language-[\w-]+$/],
 		img: ["fm-emote"],
 		span: [
@@ -302,6 +233,12 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 	allowedSchemesByTag: { iframe: ["https"], img: ["https"] },
 	allowedTags: [...BASE_ALLOWED_TAGS, "input", "span", "iframe"],
 	allowIframeRelativeUrls: false,
+	transformTags: {
+		a: (tagName, attribs) => ({
+			attribs: mentionAttributes(linkAttributes(attribs)),
+			tagName,
+		}),
+	},
 };
 
 /** Render forum markup to sanitized HTML (safe for dangerouslySetInnerHTML). */

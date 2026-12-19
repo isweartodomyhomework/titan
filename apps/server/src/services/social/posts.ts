@@ -398,7 +398,7 @@ export async function editPost(
 		throw socialNotFound("Post not found");
 	}
 	// An author who left the guild can no longer write in its posts.
-	await getVisiblePost(postId, viewer, "write");
+	const before = await getVisiblePost(postId, viewer, "write");
 	const res = await PostModel.updateOne(
 		{
 			_id: postId,
@@ -419,6 +419,16 @@ export async function editPost(
 	if (res.matchedCount === 0) {
 		throw socialNotFound("Post not found");
 	}
+	// Players the edit adds hear about it; the ones told before do not again.
+	await notifyMentions({
+		audience: await guildPostAudience(before),
+		authorId: viewer.id,
+		authorName: viewer.name,
+		context: "post",
+		postId,
+		previous: before.message ?? "",
+		text: content,
+	});
 }
 
 /**

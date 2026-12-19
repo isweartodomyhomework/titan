@@ -19,7 +19,6 @@ const CTX: RenderContext = {
 		LEGACY_EMOTES.map((e) => [e.name, { ...e, id: e.name, mine: false }])
 	),
 	legacyMentions: LEGACY_MENTIONS,
-	mentions: new Map(),
 };
 
 const legacy = (key: keyof typeof LEGACY_FORUM) =>

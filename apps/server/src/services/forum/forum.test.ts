@@ -438,7 +438,6 @@ describe("formatting", () => {
 					},
 				],
 			]),
-			mentions: new Map(),
 		} as unknown as RenderContext;
 		const now = Date.now();
 		const first = renderCommentHtml(comment, EMPTY_RENDER_CONTEXT, now);
