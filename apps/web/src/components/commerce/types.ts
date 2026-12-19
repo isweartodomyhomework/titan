@@ -115,11 +115,11 @@ export interface TopSubscriber {
 	userId: string;
 }
 
-/** Donations this month vs the real monthly server cost (GET /api/servers/costs). */
+/** All supporter money this month vs the real game-server cost, in USD (GET /api/servers/costs, #954). */
 export interface MonthlyGoal {
-	/** Currency of `raisedCents` / `targetCents` (e.g. "SGD"). */
+	/** Currency of `raisedCents` / `targetCents`: always "USD". */
 	currency: string;
-	/** Donations this month in other currencies (not counted toward the goal). */
+	/** Money in a currency with no stored rate yet (not counted toward the goal). */
 	otherCurrencies?: { amountCents: number; currency: string }[];
 	raisedCents: number;
 	targetCents: number;

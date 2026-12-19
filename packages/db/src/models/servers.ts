@@ -292,9 +292,8 @@ const serversConfigSchema = new Schema(
 		},
 		key: { default: SERVERS_CONFIG_KEY, type: String },
 		mapRequestWebhookUrl: { default: "", select: false, type: String },
-		/** Monthly server-cost goal shown on /servers (legacy: 200 SGD). */
-		monthlyGoal: { default: 200, min: 0, type: Number },
-		monthlyGoalCurrency: { default: "SGD", type: String },
+		// monthlyGoal / monthlyGoalCurrency (the hand-typed S$200 cost goal) were
+		// removed: the goal is the real Azure cost now (titantf/titan#954).
 		patchWebhookUrl: { default: "", select: false, type: String },
 		seedRoleId: { default: "970646713448665128", type: String },
 		seedWebhookUrl: { default: "", select: false, type: String },

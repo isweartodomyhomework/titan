@@ -279,8 +279,6 @@ export async function sendHeartbeats(
 export async function seedServers(s: Seeder): Promise<void> {
 	const root = s.user("root");
 	await s.call(root, "PUT", "/servers/admin/config", {
-		monthlyGoal: 200,
-		monthlyGoalCurrency: "SGD",
 		siteUrl: s.origin,
 	});
 	for (const server of DEMO_SERVERS) {

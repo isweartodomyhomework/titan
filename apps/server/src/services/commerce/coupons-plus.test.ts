@@ -8,6 +8,7 @@ import {
 	PLUS_TRIAL_MS,
 	ProfileModel,
 	PromotionClaimModel,
+	ServerCostMonthModel,
 	ServerLogModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -184,7 +185,7 @@ describe("titan plus", () => {
 		expect(staffLog?.message).toContain("granted 1 month(s) of Titan Plus");
 	});
 
-	test("costs count only the goal currency; no real cost means no goal (#954)", async () => {
+	test("Titan+ goal = the Azure month cost vs all money in USD (#954)", async () => {
 		const u = await makeUser();
 		// A future month, so donations recorded by other tests (dated now) are older.
 		const now = new Date(Date.UTC(2099, 2, 15));
@@ -209,15 +210,28 @@ describe("titan plus", () => {
 				userId: u,
 			},
 		]);
+		// No cost read yet: no goal, nothing made up.
+		expect(await monthlyGoal(now)).toBeNull();
+		await ServerCostMonthModel.create({
+			actualCents: 4200,
+			fetchedAt: now,
+			forecastCents: 10_000,
+			month: "2099-03",
+		});
 		const costs = await getServerCosts(now);
 		expect(costs).toMatchObject({
-			available: false,
-			currency: "SGD",
-			goalCents: 0,
-			otherCurrencies: [{ amountCents: 3000, currency: "USD" }],
-			raisedCents: 5000,
+			available: true,
+			currency: "USD",
+			goalCents: 10_000,
+			// No SGD rate stored for 2099: kept apart, not guessed.
+			otherCurrencies: [{ amountCents: 5000, currency: "SGD" }],
+			raisedCents: 3000,
 		});
-		// The hand-typed config goal (200 SGD) is never a target any more.
-		expect(await monthlyGoal(now)).toBeNull();
+		expect(await monthlyGoal(now)).toEqual({
+			currency: "USD",
+			otherCurrencies: [{ amountCents: 5000, currency: "SGD" }],
+			raisedCents: 3000,
+			targetCents: 10_000,
+		});
 	});
 });

@@ -1,9 +1,21 @@
-// Monthly server-cost progress bar (legacy servers.php "Server costs").
-import type { ServerCostsResponse } from "@hype/contracts/servers";
+// What the game servers cost this month vs what supporters paid this month
+// (titantf/titan#954): the Play page card and the Titan+ goal.
+//
+// Cost: the current month's `server_cost_months` row, read from Azure Cost
+// Management by the server-cost-sync job (./cost-sync.ts). The goal is the
+// month-end forecast. Raised: every supporter payment this month, in US
+// dollars at the stored rate of its day (../commerce/raised.ts).
+import type {
+	ServerCostLine,
+	ServerCostsResponse,
+} from "@hype/contracts/servers";
+import { GameServerModel, ServerCostMonthModel } from "@hype/db";
 
-import { getServersConfig } from "./discord";
-import { startOfMonth } from "./format";
-import { sumDonationsSince } from "./integrations";
+import { loadRates } from "../commerce/fx-rates";
+import { paymentsBetween, sumRaised } from "../commerce/raised";
+import { monthOf, monthRange } from "./cost-sync";
+import { CONNECT_TARGET_RE } from "./format";
+import { liveHostnames } from "./live-names";
 
 const MIN_BAR_PERCENT = 5;
 
@@ -15,7 +27,7 @@ export const toMinorUnits = (major: number) => Math.round(major * 100);
 /**
  * The bar against what the servers really cost this month, or nothing:
  * without a real cost (`null`, or not above 0) there is no goal to show, so
- * `available` is false and every goal figure is 0 (titantf/titan#954).
+ * `available` is false and every goal figure is 0.
  */
 export function costProgress(
 	raised: number,
@@ -38,36 +50,106 @@ export function costProgress(
 	};
 }
 
+/** A server's public name: never its address. */
+export function publicServerName(
+	alias: string | null | undefined,
+	hostname: string | null | undefined
+): string {
+	const named = alias?.trim() ?? "";
+	if (named && !CONNECT_TARGET_RE.test(named)) {
+		return named;
+	}
+	return hostname?.trim() || "Game server";
+}
+
+interface MachineRow {
+	cents?: number | null;
+	serverIds?: string[] | null;
+}
+
 /**
- * Donations whose payment date falls in the current (UTC) month, in the
- * config currency. Donations in other currencies are reported separately, not
- * converted.
- *
- * The goal is the real monthly server cost. No cost feed exists yet (the
- * Azure Cost Management link of #954 needs a read-only cost credential), so
- * the cost is unknown and `available` is false: the cards that show it stay
- * hidden. The hand-typed `ServersConfig.monthlyGoal` is no longer read: it was
- * never what the servers cost.
+ * Cost per game server: each machine's cost split evenly between the game
+ * servers on it. Machines with no game server on them count as shared.
  */
+export function splitByServer(machines: MachineRow[]): {
+	perServer: Map<string, number>;
+	unmatched: number;
+} {
+	const perServer = new Map<string, number>();
+	let unmatched = 0;
+	for (const m of machines) {
+		const cents = m.cents ?? 0;
+		const ids = [...new Set(m.serverIds ?? [])];
+		if (ids.length === 0) {
+			unmatched += cents;
+			continue;
+		}
+		const share = Math.floor(cents / ids.length);
+		ids.forEach((id, i) => {
+			// The first server takes the odd cents so the parts add up.
+			const part = i === 0 ? cents - share * (ids.length - 1) : share;
+			perServer.set(id, (perServer.get(id) ?? 0) + part);
+		});
+	}
+	return { perServer, unmatched };
+}
+
+async function serverLines(
+	perServer: Map<string, number>
+): Promise<ServerCostLine[]> {
+	if (perServer.size === 0) {
+		return [];
+	}
+	const [rows, hostnames] = await Promise.all([
+		GameServerModel.find({ _id: { $in: [...perServer.keys()] } })
+			.select("alias countryId")
+			.lean<{ _id: unknown; alias?: string; countryId?: string }[]>(),
+		liveHostnames(),
+	]);
+	return rows
+		.map((s) => {
+			const id = String(s._id);
+			return {
+				cents: perServer.get(id) ?? 0,
+				countryId: (s.countryId ?? "").trim().toUpperCase(),
+				id,
+				name: publicServerName(s.alias, hostnames.get(id)),
+			};
+		})
+		.sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name));
+}
+
 export async function getServerCosts(
 	now = new Date()
 ): Promise<ServerCostsResponse> {
-	const config = await getServersConfig();
-	const currency = config.monthlyGoalCurrency.toUpperCase();
-	const { byCurrency } = await sumDonationsSince(startOfMonth(now));
-	const raised = round2(byCurrency[currency] ?? 0);
+	const month = monthOf(now);
+	const range = monthRange(now);
+	const [row, buckets, book] = await Promise.all([
+		ServerCostMonthModel.findOne({ month }).lean(),
+		paymentsBetween(range.start, range.next),
+		loadRates(now),
+	]);
+	const raised = sumRaised(buckets, book);
+	const costCents = row?.actualCents ?? 0;
+	const forecastCents = Math.max(costCents, row?.forecastCents ?? 0);
+	const { perServer, unmatched } = splitByServer(row?.machines ?? []);
+	const raisedMajor = raised.cents / 100;
 	return {
-		...costProgress(raised, null),
-		currency,
-		otherCurrencies: Object.entries(byCurrency)
-			.filter(([code]) => code !== currency)
-			.map(([code, amount]) => ({
-				amount: round2(amount),
-				amountCents: toMinorUnits(amount),
-				currency: code,
-			}))
-			.sort((a, b) => a.currency.localeCompare(b.currency)),
-		raised,
-		raisedCents: toMinorUnits(raised),
+		...costProgress(raisedMajor, row ? forecastCents / 100 : null),
+		bySource: raised.bySource,
+		costCents,
+		currency: "USD",
+		forecastCents,
+		month,
+		otherCurrencies: raised.unconverted.map((u) => ({
+			amount: u.amountCents / 100,
+			amountCents: u.amountCents,
+			currency: u.currency,
+		})),
+		raised: round2(raisedMajor),
+		raisedCents: raised.cents,
+		servers: await serverLines(perServer),
+		sharedCents: (row?.sharedCents ?? 0) + unmatched,
+		updatedAt: row?.fetchedAt ? new Date(row.fetchedAt).toISOString() : null,
 	};
 }

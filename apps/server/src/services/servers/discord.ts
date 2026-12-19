@@ -58,8 +58,6 @@ export async function getServersConfig() {
 	return {
 		fastDlBaseUrl: doc?.fastDlBaseUrl ?? "",
 		mapRequestWebhookUrl: doc?.mapRequestWebhookUrl ?? "",
-		monthlyGoal: doc?.monthlyGoal ?? 200,
-		monthlyGoalCurrency: doc?.monthlyGoalCurrency ?? "SGD",
 		patchWebhookUrl: doc?.patchWebhookUrl ?? "",
 		seedRoleId: doc?.seedRoleId ?? "",
 		seedWebhookUrl: doc?.seedWebhookUrl ?? "",

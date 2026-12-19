@@ -45,7 +45,8 @@ export function parseCountry(body: unknown): string | null {
 	return COUNTRY_CODE.test(upper) ? upper : null;
 }
 
-async function ipOf(host: string): Promise<string | null> {
+/** The IP of a host name (or the host itself when it is an IP), null when unknown. */
+export async function ipOf(host: string): Promise<string | null> {
 	if (!host) {
 		return null;
 	}

@@ -75,6 +75,8 @@ export * from "./rebirths";
 export * from "./reward-tickets";
 export * from "./seasons";
 export * from "./secret-santa";
+// Real game-server cost per month and daily exchange rates (#954).
+export * from "./server-costs";
 export * from "./server-live";
 export * from "./servers";
 export * from "./servers/server-plugins";

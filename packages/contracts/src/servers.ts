@@ -18,24 +18,61 @@ export const dailyRaidSchema = z.object({
 });
 export type DailyRaidInfo = z.infer<typeof dailyRaidSchema>;
 
-/** GET /api/servers/costs — donations this month vs the real monthly server cost. */
+/** One game server's share of this month's real cost (titantf/titan#954). */
+export const serverCostLineSchema = z.object({
+	/** USD cents billed this month for the machine(s) running this server. */
+	cents: z.number().int(),
+	/** ISO 3166-1 alpha-2 country of the server, "" when unknown. */
+	countryId: z.string(),
+	/** Game server id (links to /servers/:id). */
+	id: z.string(),
+	/** Public name: the alias, else the live hostname. Never an address. */
+	name: z.string(),
+});
+export type ServerCostLine = z.infer<typeof serverCostLineSchema>;
+
+export const RAISED_SOURCE_KEYS = [
+	"plus",
+	"shop",
+	"donations",
+	"sponsors",
+] as const;
+
+/**
+ * GET /api/servers/costs — supporter money this month vs what the game
+ * servers really cost this month (Azure Cost Management, titantf/titan#954).
+ * Every amount is in US dollars.
+ */
 export const serverCostsSchema = z.object({
 	/**
-	 * False while the real monthly server cost is not known (no cost feed yet,
-	 * titantf/titan#954): goal, percent and width are then 0 and clients hide
-	 * the card. Never a hand-typed goal.
+	 * False while the real monthly server cost is not known (the cost feed has
+	 * not run yet this month): goal, percent and width are then 0 and clients
+	 * hide the card. Never a hand-typed goal.
 	 */
 	available: z.boolean(),
-	/** Currency of `goal` and `raised` (ISO 4217, e.g. "SGD"). */
+	/** Supporter money this month by where it came from, USD cents. */
+	bySource: z.array(
+		z.object({ cents: z.number().int(), source: z.enum(RAISED_SOURCE_KEYS) })
+	),
+	/** Billed so far this month for the game servers, USD cents. */
+	costCents: z.number().int(),
+	/** Always "USD". */
 	currency: z.string(),
+	/** Expected cost for the whole month (Azure forecast), USD cents. */
+	forecastCents: z.number().int(),
 	/**
-	 * Real monthly server cost in major units of `currency`, 0 when unknown.
+	 * The goal in major units, 0 when unknown.
 	 * @deprecated use `goalCents` (money on the wire is integer minor units); kept until 2027-01-31.
 	 */
 	goal: z.number(),
-	/** Monthly goal in minor units (cents) of `currency`. */
+	/** The goal: the expected cost for the whole month, USD cents. */
 	goalCents: z.number().int(),
-	/** Donations this month in other currencies (not counted towards the goal). */
+	/** The month the figures are for, "YYYY-MM" (UTC). */
+	month: z.string(),
+	/**
+	 * Money this month in a currency with no stored exchange rate yet, not
+	 * counted in `raisedCents`.
+	 */
 	otherCurrencies: z.array(
 		z.object({
 			/** @deprecated major units; use `amountCents` (kept until 2027-01-31). */
@@ -46,12 +83,18 @@ export const serverCostsSchema = z.object({
 	),
 	percent: z.number(),
 	/**
-	 * Donations this month in `currency`, major units.
+	 * Raised this month, USD major units.
 	 * @deprecated use `raisedCents` (kept until 2027-01-31).
 	 */
 	raised: z.number(),
-	/** Donations this month in minor units (cents) of `currency`. */
+	/** All supporter money this month (Titan+, shop and gems, donations, sponsored servers), USD cents. */
 	raisedCents: z.number().int(),
+	/** Cost this month per game server, highest first. */
+	servers: z.array(serverCostLineSchema),
+	/** Cost not tied to one game server (shared network, storage...), USD cents. */
+	sharedCents: z.number().int(),
+	/** When the cost was last read from Azure (ISO), null before the first read. */
+	updatedAt: z.string().nullable(),
 	/** Bar width in percent: clamp(percent, 5, 100) like the legacy bar. */
 	width: z.number(),
 });

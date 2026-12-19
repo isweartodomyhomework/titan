@@ -33,6 +33,7 @@ import { LauncherBanner } from "./launcher-banner";
 import { LiveNow } from "./live-now";
 import { PartiesSection } from "./parties-section";
 import { PlayHero, randomPool } from "./play-hero";
+import { ServerCostsSection } from "./server-costs";
 
 const RENOWN_URL = "https://renown.tf/";
 
@@ -110,7 +111,8 @@ export interface PlayViewProps {
  * The Play page, one page with no tabs: one stage on top (you in the middle,
  * the people on the server beside you, one card with PLAY, Quick join and
  * Random server), the server list with your ping, the parties looking for
- * players, the Titan Desktop banner and a quiet line of links with the hop
+ * players, what the servers cost this month against what supporters paid
+ * (#954), the Titan Desktop banner and a quiet line of links with the hop
  * timer. Picking a server in the list puts it on the stage. Data:
  * server-lobby.tsx.
  */
@@ -233,6 +235,7 @@ export function PlayView({
 				/>
 			</section>
 			<PartiesSection />
+			<ServerCostsSection />
 			<LauncherBanner />
 			<PlayFooter />
 		</div>

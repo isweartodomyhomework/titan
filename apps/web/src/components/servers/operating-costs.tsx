@@ -50,9 +50,9 @@ export const OPERATING_COSTS: readonly CostRow[] = [
 	{
 		currency: "USD",
 		monthly: 0,
-		note: "Paid by Azure sponsorship credits",
+		note: "Paid by Azure sponsorship credits. Live cost per server is on the Play page",
 		provider: "Microsoft Azure",
-		service: "Game server (Hong Kong)",
+		service: "Game servers",
 	},
 	{
 		currency: "USD",

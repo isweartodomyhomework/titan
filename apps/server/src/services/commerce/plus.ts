@@ -204,20 +204,19 @@ export async function topSubscribers(limit = 10) {
 }
 
 export interface MonthlyGoal {
-	/** Goal currency (ISO code, upper-cased) — `raisedCents`/`targetCents` are in it. */
+	/** Always "USD": `raisedCents`/`targetCents` are US cents. */
 	currency: string;
-	/** Donations this month in other currencies (not converted, not counted). */
+	/** Money this month in a currency with no stored rate yet (not counted). */
 	otherCurrencies: { amountCents: number; currency: string }[];
 	raisedCents: number;
 	targetCents: number;
 }
 
 /**
- * This month's donations vs the real monthly server cost — the same figures
- * as GET /api/servers/costs (`getServerCosts`): only donations in the goal
- * currency count, others are listed separately (no exchange rates are
- * stored). Null while the real cost is unknown (#954): the page hides the
- * card rather than show a made-up goal.
+ * All supporter money this month vs the month-end server cost from Azure,
+ * in US dollars: the same figures as GET /api/servers/costs
+ * (`getServerCosts`, titantf/titan#954). Null before the first cost read:
+ * the page hides the card rather than show a made-up goal.
  */
 export async function monthlyGoal(
 	now = new Date()

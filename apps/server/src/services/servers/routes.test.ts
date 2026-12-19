@@ -28,15 +28,20 @@ process.env.JOBS_ENABLED = "false";
 const {
 	DailyRaidModel,
 	DonationModel,
+	FxRateModel,
 	GameServerModel,
 	HeartbeatSeedModel,
 	IdempotencyRecordModel,
 	MapRequestModel,
 	mongoose,
+	PaymentOrderModel,
 	RconCommandModel,
+	ServerCostMonthModel,
 	ServerStatDailyModel,
 	ServerStatModel,
 	ServersConfigModel,
+	StartupInvoiceModel,
+	TradeBotDonationModel,
 } = await import("@hype/db");
 const { Hono } = await import("hono");
 const { onError } = await import("../../lib/http");
@@ -173,61 +178,140 @@ describe("GET / (server browser)", () => {
 
 describe("GET /costs", () => {
 	const NOW = new Date("2026-10-15T12:00:00Z");
+	const user = () => new mongoose.Types.ObjectId();
 	const donate = (amountCents: number, currency: string, date: Date) =>
-		DonationModel.create({
-			amountCents,
-			currency,
-			date,
-			userId: new mongoose.Types.ObjectId(),
-		});
+		DonationModel.create({ amountCents, currency, date, userId: user() });
 
-	test("sums amountCents by payment date in the goal currency", async () => {
-		await ServersConfigModel.create({
-			key: "servers",
-			monthlyGoal: 200,
-			monthlyGoalCurrency: "SGD",
-		});
+	test("every supporter payment this month, in USD at its day's rate (#954)", async () => {
+		await FxRateModel.create({ day: "2026-09-30", perUsd: { SGD: 1.25 } });
 		await donate(5000, "SGD", new Date("2026-10-02T00:00:00Z"));
-		await donate(2550, "sgd", new Date("2026-10-10T00:00:00Z"));
-		await donate(1000, "USD", new Date("2026-10-03T00:00:00Z"));
+		await donate(1000, "usd", new Date("2026-10-03T00:00:00Z"));
 		// Last month's payment imported this month: counted by `date`, not createdAt.
 		await donate(9900, "SGD", new Date("2026-09-30T23:59:59Z"));
+		const paid = { fulfilledAt: new Date("2026-10-04T00:00:00Z") };
+		await PaymentOrderModel.create([
+			{
+				...paid,
+				amountCents: 499,
+				polarOrderId: "o1",
+				slug: "titan-plus",
+				status: "fulfilled",
+			},
+			{
+				...paid,
+				amountCents: 1000,
+				polarOrderId: "o2",
+				refundedCents: 200,
+				slug: "giftcard",
+				status: "partially_refunded",
+			},
+			{
+				...paid,
+				amountCents: 5000,
+				polarOrderId: "o3",
+				slug: "exp-pack",
+				status: "failed",
+			},
+		]);
+		await TradeBotDonationModel.create({
+			_id: "offer-1",
+			receivedAt: new Date("2026-10-05T00:00:00Z"),
+			state: "received",
+			steamId: STEAM,
+			valueCents: 250,
+		});
+		await StartupInvoiceModel.create({
+			description: "Sponsored server",
+			itemId: "plan",
+			number: 1,
+			orderId: user(),
+			paidAt: new Date("2026-10-06T00:00:00Z"),
+			priceCents: 699,
+			status: "paid",
+			userId: user(),
+		});
+		await donate(700, "JPY", new Date("2026-10-07T00:00:00Z"));
 
 		const costs = await getServerCosts(NOW);
-		expect(costs.raised).toBe(75.5);
-		expect(costs.currency).toBe("SGD");
-		expect(costs.otherCurrencies).toEqual([
-			{ amount: 10, amountCents: 1000, currency: "USD" },
+		expect(costs.currency).toBe("USD");
+		expect(costs.bySource).toEqual([
+			{ cents: 4000 + 1000 + 499, source: "plus" },
+			{ cents: 800, source: "shop" },
+			{ cents: 250, source: "donations" },
+			{ cents: 699, source: "sponsors" },
 		]);
-		// Integer minor units next to the deprecated major-unit fields.
-		expect(costs.raisedCents).toBe(7550);
-		// The hand-typed goal is not a cost: no real cost, no goal (#954).
+		expect(costs.raisedCents).toBe(7248);
+		expect(costs.otherCurrencies).toEqual([
+			{ amount: 7, amountCents: 700, currency: "JPY" },
+		]);
+		// No cost read yet this month: no goal, nothing made up.
 		expect(costs).toMatchObject({
 			available: false,
-			goal: 0,
+			costCents: 0,
 			goalCents: 0,
-			percent: 0,
-			width: 0,
+			month: "2026-10",
+			servers: [],
+			updatedAt: null,
 		});
 	});
 
-	test("route reports this month's donations without a made-up goal", async () => {
-		await donate(50_000, "SGD", new Date());
+	test("goal is the Azure month-end forecast, split per game server", async () => {
+		const [a, b] = await GameServerModel.create([
+			{
+				address: "203.0.113.7:27015",
+				alias: "Titan Payload",
+				countryId: "sg",
+				region: "SEA",
+			},
+			{
+				address: "203.0.113.7:27016",
+				alias: "203.0.113.7:27016",
+				countryId: "SG",
+				region: "SEA",
+			},
+		]);
+		await ServerCostMonthModel.create({
+			actualCents: 4000,
+			fetchedAt: new Date("2026-10-15T06:23:00Z"),
+			forecastCents: 9000,
+			machines: [
+				{
+					cents: 3001,
+					name: "vm-1",
+					serverIds: [String(a?._id), String(b?._id)],
+				},
+				{ cents: 400, name: "vm-2" },
+			],
+			month: "2026-10",
+			sharedCents: 599,
+		});
+		await donate(4500, "USD", new Date("2026-10-02T00:00:00Z"));
 		const res = await app.request("/costs");
 		expect(res.status).toBe(200);
-		const body = (await res.json()) as {
-			available: boolean;
-			raised: number;
-			width: number;
-		};
-		expect(body.raised).toBe(500);
-		expect(body.available).toBe(false);
-		expect(body.width).toBe(0);
+		const costs = await getServerCosts(NOW);
+		expect(costs).toMatchObject({
+			available: true,
+			costCents: 4000,
+			forecastCents: 9000,
+			goalCents: 9000,
+			percent: 50,
+			sharedCents: 999,
+			updatedAt: "2026-10-15T06:23:00.000Z",
+		});
+		expect(costs.servers).toEqual([
+			{
+				cents: 1501,
+				countryId: "SG",
+				id: String(a?._id),
+				name: "Titan Payload",
+			},
+			{ cents: 1500, countryId: "SG", id: String(b?._id), name: "Game server" },
+		]);
 	});
 
 	test("an empty month raises nothing", async () => {
 		const costs = await getServerCosts(NOW);
-		expect(costs.raised).toBe(0);
+		expect(costs.raisedCents).toBe(0);
 		expect(costs.available).toBe(false);
 	});
 });

@@ -35,7 +35,9 @@ export function GoalCard({ goal }: { goal: MonthlyGoal }) {
 		<Card className="h-fit" size="sm">
 			<CardHeader>
 				<CardTitle>Monthly goal</CardTitle>
-				<CardDescription>Keeps the servers running.</CardDescription>
+				<CardDescription>
+					What supporters paid this month vs what the game servers cost.
+				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-2">
 				<Progress aria-label="Monthly goal progress" value={percent} />
@@ -47,7 +49,7 @@ export function GoalCard({ goal }: { goal: MonthlyGoal }) {
 				</p>
 				{others ? (
 					<p className="text-muted-foreground text-xs">
-						Also raised this month: {others}
+						Also raised (not yet converted): {others}
 					</p>
 				) : null}
 			</CardContent>

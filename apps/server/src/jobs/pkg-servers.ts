@@ -1,5 +1,7 @@
 // Work package: servers. Extra scheduled jobs owned by this package (append here).
 // (save_server_stat.php is implemented by the stats package: `save-server-stat`.)
+import { ensureMonthRates } from "../services/commerce/raised";
+import { syncServerCosts } from "../services/servers/cost-sync";
 import { fillMissingCountries } from "../services/servers/geo-country";
 import { broadcastSeeds } from "../services/servers/jobs";
 import { pollServers } from "../services/servers/live-state/poller";
@@ -49,8 +51,35 @@ const serverCountryFill = defineJob({
 	timeoutMs: 3 * 60_000,
 });
 
+/**
+ * What the game servers cost this month, read from Azure Cost Management
+ * every 6 hours (Azure updates cost a few times a day) for the Play page card
+ * and the Titan+ goal (titantf/titan#954). Skipped while the AZURE_COST_*
+ * settings are unset.
+ */
+const serverCostSync = defineJob({
+	name: "server-cost-sync",
+	run: () => syncServerCosts(),
+	schedule: "23 */6 * * *",
+	timeoutMs: 5 * 60_000,
+});
+
+/**
+ * The day's exchange rates for payments this month in a currency other than
+ * US dollars, so the cost card counts them at the rate of their day
+ * (titantf/titan#954). Fetches nothing while every payment is in USD.
+ */
+const fxRates = defineJob({
+	name: "fx-rates",
+	run: () => ensureMonthRates(),
+	schedule: "41 */6 * * *",
+	timeoutMs: 60_000,
+});
+
 export const serversJobs: Job[] = [
 	sendSeeds,
 	serverStatusPoll,
 	serverCountryFill,
+	serverCostSync,
+	fxRates,
 ];

@@ -151403,11 +151403,6 @@
 										"type": "string",
 										"maxLength": 300
 									},
-									"monthlyGoalCurrency": {
-										"type": "string",
-										"minLength": 1,
-										"maxLength": 8
-									},
 									"patchWebhookUrl": {
 										"type": "string",
 										"maxLength": 300
@@ -162321,8 +162316,45 @@
 										"available": {
 											"type": "boolean"
 										},
+										"bySource": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"cents": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"source": {
+														"type": "string",
+														"enum": [
+															"plus",
+															"shop",
+															"donations",
+															"sponsors"
+														]
+													}
+												},
+												"required": [
+													"cents",
+													"source"
+												],
+												"additionalProperties": false
+											}
+										},
+										"costCents": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
 										"currency": {
 											"type": "string"
+										},
+										"forecastCents": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
 										},
 										"goal": {
 											"type": "number"
@@ -162331,6 +162363,9 @@
 											"type": "integer",
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
+										},
+										"month": {
+											"type": "string"
 										},
 										"otherCurrencies": {
 											"type": "array",
@@ -162368,19 +162403,66 @@
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
 										},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"cents": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"countryId": {
+														"type": "string"
+													},
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"cents",
+													"countryId",
+													"id",
+													"name"
+												],
+												"additionalProperties": false
+											}
+										},
+										"sharedCents": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
 										"width": {
 											"type": "number"
 										}
 									},
 									"required": [
 										"available",
+										"bySource",
+										"costCents",
 										"currency",
+										"forecastCents",
 										"goal",
 										"goalCents",
+										"month",
 										"otherCurrencies",
 										"percent",
 										"raised",
 										"raisedCents",
+										"servers",
+										"sharedCents",
+										"updatedAt",
 										"width"
 									],
 									"additionalProperties": false
@@ -162424,7 +162506,7 @@
 				"tags": [
 					"servers"
 				],
-				"summary": "Donations this month vs the monthly server-cost goal"
+				"summary": "Supporter money this month vs what the game servers cost (USD)"
 			}
 		},
 		"/api/servers/disconnects": {

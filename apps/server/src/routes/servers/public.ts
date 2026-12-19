@@ -128,12 +128,12 @@ export const publicRoutes = new Hono<AppEnv>()
 		cacheFor(c, 10, { staleWhileRevalidate: 20 });
 		return c.json(await getPlayerCount());
 	})
-	/** GET /api/servers/costs — monthly server-cost progress (donations this month). */
+	/** GET /api/servers/costs — supporter money this month vs the real server cost (#954). */
 	.get(
 		"/costs",
 		describe({
 			response: serverCostsSchema,
-			summary: "Donations this month vs the monthly server-cost goal",
+			summary: "Supporter money this month vs what the game servers cost (USD)",
 		}),
 		async (c) => {
 			cacheFor(c, 60, { staleWhileRevalidate: 120 });
