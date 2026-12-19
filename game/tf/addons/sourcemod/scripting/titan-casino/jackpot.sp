@@ -411,13 +411,10 @@ void Jackpot_OnSlideLanded()
 	// The styled name when the winner is here (#747); the API name otherwise. The slide row keeps the plain name.
 	int winner = GetClientOfUserId(s_WinnerUserId);
 	char name[TITAN_CHAT_NAME_BYTES];
+	FormatEx(name, sizeof(name), "%s%s", CASINO_GREEN, s_WinnerName);
 	if (winner > 0 && Casino_IsHuman(winner))
 	{
 		Casino_Name(winner, name, sizeof(name));
-	}
-	else
-	{
-		FormatEx(name, sizeof(name), "%s%s", CASINO_GREEN, s_WinnerName);
 	}
 	Casino_ChatAll("JACKPOT! %s %shas won the jackpot of %s$%s %swith a %.2f%% chance of winning! Jackpot resets in 5 seconds..", name, CASINO_WHITE, CASINO_BLUE, total, CASINO_WHITE, float(s_WinnerChanceBp) / 100.0);
 	if (winner > 0)

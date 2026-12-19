@@ -9,6 +9,8 @@ import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const SCRIPTING = join(ROOT, "game/tf/addons/sourcemod/scripting");
+// A plugin-wide name buffer (g_ or s_ prefix), seen by every function of the file.
+const GLOBAL_NAME = /^[gs]_/;
 // Chat print calls whose format still prints a plain %N name.
 const CHAT_CALL =
 	/\b(PrintToChat|PrintToChatAll|Titan_PrintToChat|Titan_PrintToChatAll|Titan_PrintPlain|Titan_PrintPlainAll|Titan_PrintNamed|Casino_Chat|Casino_ChatAll|Casino_Reply|Casino_ItemMessageAll|Db_PrintToChat)\([^;]*%N/;
@@ -159,7 +161,7 @@ describe("every chat line that names a player uses the styled name (#747)", () =
 			const source = read(path);
 			const globals = [...source.matchAll(NAME)]
 				.map((m) => m[1])
-				.filter((v) => /^[gs]_/.test(v));
+				.filter((v) => GLOBAL_NAME.test(v));
 			for (const fn of source.split("\n}\n")) {
 				const names = new Set([
 					...globals,

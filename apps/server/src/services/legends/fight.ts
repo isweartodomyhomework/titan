@@ -7,7 +7,8 @@
 // - the vote: 24 h from the wake, then the winner is written on the boss and
 //   counts from then on (services/game/presentation-gamemodes/legends.ts);
 // - contributor tiers: XP once per player when the legend falls or gets away
-//   (`payLegendTiers`, the hourly `legends-settle` job), with a notification;
+//   (`payLegendTiers` in ./tiers.ts, the hourly `legends-settle` job), with a
+//   notification;
 // - news of filled and missed orders and of the vote (./news.ts).
 // Every step is idempotent (conditional updates, unique news keys), so an
 // overlapping or repeated run changes nothing twice.
@@ -24,13 +25,11 @@ import {
 	legendOrderDay,
 	legendOrderDayEnd,
 	legendStatusAt,
-	legendTierOf,
 	legendVoteClosesAt,
 	legendVoteWinner,
 } from "@hype/contracts/legends-hunt";
 import {
 	LegendBossModel,
-	LegendDamageModel,
 	LegendDeltaModel,
 	LegendHuntModel,
 	LegendOrderModel,
@@ -41,10 +40,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError } from "../../lib/errors";
-import { grantProfileXp } from "../core/grant-xp";
-import { notify } from "../core/notifications";
 import { requestLegendFold } from "./fold";
-import { LEGENDS_PAGE, legendTitle, postLegendNews } from "./news";
+import { legendTitle, postLegendNews } from "./news";
 import { legendsNotFound } from "./roster";
 
 type Id = mongoose.Types.ObjectId;
@@ -58,7 +55,7 @@ export const LEGEND_TICK_BATCH = 20_000;
  */
 const LATE_ORDER_MS = 6 * 3_600_000;
 
-interface BossLite {
+export interface BossLite {
 	_id: Id;
 	beatenAt: Date | null;
 	hunt: Id;
@@ -82,7 +79,7 @@ async function latestHunt(): Promise<HuntLite | null> {
 		.lean<HuntLite>();
 }
 
-const BOSS_LITE = {
+export const BOSS_LITE = {
 	beatenAt: 1,
 	hunt: 1,
 	maxHealth: 1,
@@ -454,80 +451,6 @@ export async function voteOnLegend(
 		{ $set: { choice: input.choice } },
 		{ upsert: true }
 	);
-}
-
-/* ---------------------------------- tiers --------------------------------- */
-
-/** Contributor tier XP of one boss, once per player. */
-async function payBossTiers(boss: BossLite, now: Date): Promise<void> {
-	const rows = await LegendDamageModel.find(
-		{ bossId: boss._id, damage: { $gte: 1000 }, tierPaidAt: null },
-		{ damage: 1, userId: 1 }
-	).lean<{ _id: Id; damage: number; userId: Id }[]>();
-	const outcome = boss.beatenAt ? "fell" : "got away";
-	for (const row of rows) {
-		const tier = legendTierOf(row.damage);
-		if (!tier) {
-			continue;
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: one player per transaction
-		await withTransaction(async (session) => {
-			const res = await LegendDamageModel.updateOne(
-				{ _id: row._id, tierPaidAt: null },
-				{ $set: { tier: tier.id, tierPaidAt: now } },
-				{ session }
-			);
-			if (res.modifiedCount !== 1) {
-				return;
-			}
-			await grantProfileXp(
-				row.userId,
-				tier.xp,
-				{
-					meta: { damage: Math.floor(row.damage), tier: tier.id },
-					reason: "legends.tier",
-					ref: { id: boss._id, type: "LegendBoss" },
-				},
-				session
-			);
-			await notify(
-				{
-					href: LEGENDS_PAGE,
-					message: `${legendTitle(boss)} ${outcome}. You dealt ${Math.floor(row.damage).toLocaleString("en-US")} damage: ${tier.label} tier, ${tier.xp.toLocaleString("en-US")} XP.`,
-					recipientId: row.userId,
-					title: `${tier.label} contributor`,
-					type: "legends.tier",
-				},
-				session
-			);
-		});
-	}
-	await LegendBossModel.updateOne(
-		{ _id: boss._id, tiersPaidAt: null },
-		{ $set: { tiersPaidAt: now } }
-	);
-}
-
-/** Pay the tiers of every boss that fell or got away and is not paid yet. */
-export async function payLegendTiers(now: Date = new Date()): Promise<number> {
-	const ended = await LegendHuntModel.find(
-		{ endsAt: { $lte: now } },
-		{ _id: 1 }
-	)
-		.lean<{ _id: Id }[]>()
-		.then((hunts) => hunts.map((h) => h._id));
-	const bosses = await LegendBossModel.find(
-		{
-			$or: [{ beatenAt: { $ne: null } }, { hunt: { $in: ended } }],
-			tiersPaidAt: null,
-		},
-		BOSS_LITE
-	).lean<BossLite[]>();
-	for (const boss of bosses) {
-		// biome-ignore lint/performance/noAwaitInLoops: one boss at a time
-		await payBossTiers(boss, now);
-	}
-	return bosses.length;
 }
 
 /* ----------------------------------- job ---------------------------------- */

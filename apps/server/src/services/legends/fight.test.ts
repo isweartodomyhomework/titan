@@ -29,12 +29,12 @@ import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import {
 	ensureLegendOrders,
 	foldLegendOrderTicks,
-	payLegendTiers,
 	settleLegendOrders,
 	settleLegendVotes,
 	voteOnLegend,
 } from "./fight";
 import { requestLegendFold } from "./fold";
+import { payLegendTiers } from "./tiers";
 
 setDefaultTimeout(30_000);
 

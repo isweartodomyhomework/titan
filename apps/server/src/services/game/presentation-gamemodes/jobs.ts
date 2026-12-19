@@ -1,8 +1,9 @@
 // Game domain: presentation-gamemodes — scheduled jobs (aggregated by apps/server/src/jobs/pkg-game.ts).
 import { defineJob, type Job } from "../../../jobs/types";
-import { payLegendTiers, runLegendFight } from "../../legends/fight";
+import { runLegendFight } from "../../legends/fight";
 import { foldPendingLegends } from "../../legends/fold";
 import { settleLegends } from "../../legends/rewards";
+import { payLegendTiers } from "../../legends/tiers";
 
 /**
  * `legends-fold` (every 10 min): folds legend pool deltas an interrupted

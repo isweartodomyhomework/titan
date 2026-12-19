@@ -161,6 +161,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"inventory.use.exppack": { group: "rewards", text: "Used an EXP pack" },
 	"inventory.use.giftcard": { group: "gifts", text: "Used a gift card" },
 	"inventory.use.refund": { group: "shop", text: "Used a refund voucher" },
+	"legends.tier": { group: "rewards", text: "Legend contributor tier" },
 	"market.buyorder.cancel": {
 		group: "market",
 		refund: true,
