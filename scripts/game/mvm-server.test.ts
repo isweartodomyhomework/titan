@@ -192,9 +192,13 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	const mapCfg = readdirSync(join(GAME, "custom/mvm/map-cfg")).filter((name) =>
 		name.endsWith(".cfg")
 	);
-	// mvm_.cfg only names the mode of the stock MvM maps (#612), the other is
-	// hamn's config of one map (#643).
-	const NOT_A_MODE = new Set(["mvm_.cfg", "mvm_ma_ep13_3_v3.cfg"]);
+	// mvm_.cfg only names the mode of the stock MvM maps (#612), the others are
+	// the configs of one map: hamn's (#643) and a script guard (#905).
+	const NOT_A_MODE = new Set([
+		"mvm_.cfg",
+		"mvm_ma_ep13_3_v3.cfg",
+		"koth_trainsawlaser.cfg",
+	]);
 	const prefixes = mapCfg
 		.filter((name) => !(name.includes("load_") || NOT_A_MODE.has(name)))
 		.map((name) => name.slice(0, -".cfg".length));
@@ -214,7 +218,7 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 			"sm plugins unload disabled/blockweapons_ma",
 			"sig_perf_sendprop_optimize 0",
 			"tf_spells_enabled 0",
-			"tf_grapplinghook_enable 0",
+			"tf_grapplinghook_enable 1",
 		]);
 		for (const prefix of prefixes) {
 			expect(lines(`custom/mvm/map-cfg/${prefix}.cfg`)).toEqual([
@@ -346,16 +350,16 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		expect(new Set(ids).size).toBe(machineAttacks.length);
 	});
 
-	// Only the spells (10b) and the grappling hook (13), and every map turns them off again.
+	// Only the spells (10b) and the grappling hook (13), and every map sets them back: spells
+	// off, the grappling hook on (the server's default since #902).
 	test("titan-episodes lets a map set only its two settings, to 0 or 1 (#643)", () => {
 		const source = read("server/plugins/titan-episodes.sp");
 		const list = source.match(SETTINGS_LIST)?.groups?.names ?? "";
 		const names = [...list.matchAll(QUOTED)].map((m) => m.groups?.name);
 		expect(names).toEqual(["tf_spells_enabled", "tf_grapplinghook_enable"]);
 		const reset = lines("custom/mvm/map-cfg/unload_gamemodes.cfg");
-		for (const name of names) {
-			expect(reset).toContain(`${name} 0`);
-		}
+		expect(reset).toContain("tf_spells_enabled 0");
+		expect(reset).toContain("tf_grapplinghook_enable 1");
 		expect(source).toContain(
 			'|| !(StrEqual(parts[1], "0") || StrEqual(parts[1], "1")))'
 		);

@@ -304,7 +304,8 @@ there once setup writes them.
   A picked name that is not a plain map name (letters, digits, `_`, `-`, `.`) is logged and skipped.
   Of the settings the maps send, the plugin sets only `tf_spells_enabled` and `tf_grapplinghook_enable`
   to 0 or 1 (spells in episode 10b, the grappling hook in episode 13), and the MvM
-  `unload_gamemodes.cfg` turns both off on every map. A setting or an unknown episode is logged only
+  `unload_gamemodes.cfg` sets both back on every map: spells off, the grappling hook on (the server's
+  default since titantf/titan#902). A setting or an unknown episode is logged only
   when it changes. The plugin blocks nothing itself: every other command of a map stays refused
   because `titan-lock` (`TITAN_LOCK=1`) keeps `sv_allow_point_servercommand` at `disallow`. It reads
   the AcceptInput value with the 32-bit layout, so on a 64-bit server it stops at load

@@ -60,7 +60,13 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   Their configs also load `blockweapons_ma` (titantf/titan#593) and name the server `<its name> - Machine Attacks`
   from `cfg/titan-ma-hostname.cfg`, which `setup.sh` writes from `TITAN_HOSTNAME` (titantf/titan#929); `server.cfg` puts the normal name back on every other map. `unload_gamemodes.cfg` runs on every map and
   keeps `sig_perf_sendprop_optimize` off, a memory leak of the sigsegv extension (titantf/titan#691).
-  It also turns off the spells and the grappling hook that episodes 10b and 13 turn on (titantf/titan#643).
+  It also turns off the spells that episode 10b turns on (titantf/titan#643) and turns the grappling
+  hook on for every map (titantf/titan#902): players equip it in the Action slot instead of a canteen,
+  robots get it only from a popfile that names it.
+- `map-cfg/koth_trainsawlaser.cfg` and `vscripts/titan_tsl_counter_guard.nut`: the map's kill counter
+  registers its death handler again on every MvM wave or mission restart and never removes the old
+  one, whose entity is gone, so each death logged a script error (titantf/titan#905). The guard
+  runs the map's own cleanup on the old handlers. `setup-mvm-vscripts.sh` installs it.
 - `configs/customvotes.cfg` (with `TITAN_GAMEMODES=mvm`): the `!votemoneyregen` vote of the old Machine
   Attacks servers.
 - `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old titan MvM servers,
