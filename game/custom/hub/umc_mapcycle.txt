@@ -520,7 +520,6 @@
         "dr_fall_guys_v1" {}
         "dr_hallway_final" {}
         "dr_industrial_v2b" {}
-        "dr_marioworld_redux_final1" {}
         "dr_mineshaft_final" {}
         "dr_multirun_final1" {}
         "dr_nighttown_v1_3" {}

@@ -40,8 +40,9 @@ MAIN = {"titan", "Freak-Fortress-x10", "Weapon-Multipliers"}  # default branch m
 
 # Repo -> the plugins it may replace. titan-*.smx and the server's own plugins (game/server/plugins) are titan's.
 REPOS = {
-    "titan": {"addcond", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "sandbox-noupdater",
-              "steamtools-noop", "tf2x10", "tf2x1000", "translationhook", "unrestricted_fov", "vshbots_move"},
+    "titan": {"addcond", "mvm_headshots", "mvm_jumptowave", "mvm_restart_wave", "mvm_speedmode", "pets_tf2",
+              "sandbox-noupdater", "steamtools-noop", "tf2x10", "tf2x1000", "translationhook", "unrestricted_fov",
+              "vshbots_move"},
     "1-vs-All-Respawn": {"respawn"},
     "Any-Headshot": {"headshots"},
     "Bowling": {"bowling"},

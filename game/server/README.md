@@ -463,6 +463,8 @@ copied from the archive: the old build threw "Tracker stack is out of bounds" (t
 With titan-api loaded it saves the account's `fov` setting, which titan-players applies on every Titan
 server; titan-players registers `!fov` itself where this plugin is not loaded (titantf/titan#418).
 So is `addcond` (`plugins/addcond.sp`): the old build threw when anything but a player touched a trigger.
+And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123), ported from the recovered titan source: the old build
+kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity.
 
 Left out on purpose: `updater`, `UpdateCheck` and `auto_steam_update` (download and run code; setup.sh
 and tf2-update.sh do updates), `sbpp_*` (titan-admin owns bans), `discord*` and `calladmin` (webhook

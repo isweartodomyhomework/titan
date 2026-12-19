@@ -1,0 +1,77 @@
+// pets_tf2: configs/pets.cfg, read once per map (the old build read the file again for every pet).
+
+void LoadConfig()
+{
+	char path[PLATFORM_MAX_PATH], key[32], value[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, path, sizeof path, "configs/pets.cfg");
+	KeyValues kv = new KeyValues("Pets");
+	if (!kv.ImportFromFile(path))
+	{
+		delete kv;
+		SetFailState("Unable to read %s", path);
+	}
+	g_Text.Clear();
+	int count = 0;
+	for (int i = 1; i <= MAX_PETS; i++)
+	{
+		IntToString(i, key, sizeof key);
+		if (!kv.JumpToKey(key))
+			break;
+		count = i;
+		kv.GetString("name", g_Pet[i].name, NAME_LEN);
+		kv.GetString("model", g_Pet[i].model, PLATFORM_MAX_PATH);
+		kv.GetString("adminflag", value, sizeof value, "0");
+		g_Pet[i].flags = ReadFlagString(value);
+		g_Pet[i].canBeColored = kv.GetNum("can_be_colored", 1) == 1;
+		g_Pet[i].hidden = kv.GetNum("hidden") == 1;
+		g_Pet[i].skins = kv.GetNum("skins");
+		g_Pet[i].sounds = 0;
+		int sounds = kv.GetNum("sound_idle_amount");
+		for (int n = 1; n <= sounds && n <= MAX_SOUNDS; n++)
+		{
+			if (n == 1)
+				kv.GetString("sound_idle", value, sizeof value);
+			else
+			{
+				FormatEx(key, sizeof key, "sound_idle_%d", n);
+				kv.GetString(key, value, sizeof value);
+			}
+			if (value[0] == '\0')
+				continue; // the Bot Workers have none
+			FormatEx(key, sizeof key, "sound %d %d", i, ++g_Pet[i].sounds);
+			g_Text.SetString(key, value);
+		}
+		for (int n = 1; n <= g_Pet[i].skins && n <= MAX_SKINS; n++)
+		{
+			FormatEx(key, sizeof key, "skin_%d_name", n);
+			kv.GetString(key, value, sizeof value);
+			FormatEx(key, sizeof key, "skin %d %d", i, n);
+			g_Text.SetString(key, value);
+		}
+		kv.GetString("sound_jumping", g_Pet[i].soundJump, PLATFORM_MAX_PATH);
+		g_Pet[i].pitch = kv.GetNum("pitch", SNDPITCH_NORMAL);
+		kv.GetString("anim_idle", g_Pet[i].animIdle, NAME_LEN);
+		kv.GetString("anim_walk", g_Pet[i].animWalk, NAME_LEN);
+		kv.GetString("anim_jump", g_Pet[i].animJump, NAME_LEN);
+		g_Pet[i].height = kv.GetNum("height_type");
+		g_Pet[i].heightCustom = kv.GetNum("height_custom");
+		g_Pet[i].skin = kv.GetNum("skin");
+		g_Pet[i].modelScale = kv.GetFloat("modelscale");
+		kv.GoBack();
+	}
+	if (kv.JumpToKey("Downloads") && kv.GotoFirstSubKey(false))
+	{
+		do
+		{
+			kv.GetString(NULL_STRING, value, sizeof value);
+			if (value[0] != '\0')
+				AddFileToDownloadsTable(value);
+		}
+		while (kv.GotoNextKey(false));
+	}
+	delete kv;
+	if (count == 0)
+		SetFailState("No pets in %s", path);
+	g_PetCount = count;
+	LogMessage("pets_tf2 %s: %d pets from configs/pets.cfg", TITAN_VERSION, count);
+}

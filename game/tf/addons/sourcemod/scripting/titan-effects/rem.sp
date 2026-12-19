@@ -139,6 +139,8 @@ static bool Rem_Play(int client, bool encore = false)
 		Effects_PrintItemMessage(i, message);
 		Sound_ToClient(sound, i);
 	}
+	// One line per REM in the SourceMod log, no player details: shows that round-end REMs play (titantf/titan#118).
+	LogMessage("Played REM %s at round end%s", g_sRem[client][slot], encore ? " (encore)" : "");
 	return true;
 }
 
