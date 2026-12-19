@@ -227,7 +227,7 @@
     },
     "apps/web": {
       "name": "web",
-      "version": "0.1.0",
+      "version": "3.1.0",
       "dependencies": {
         "@hype/auth": "workspace:*",
         "@hype/contracts": "workspace:*",
