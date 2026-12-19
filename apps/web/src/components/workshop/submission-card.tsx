@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -148,7 +149,7 @@ export function SubmissionCard({
 				</h2>
 				<p className="truncate text-muted-foreground text-xs">
 					{item.type}
-					{item.subtitle ? `, ${item.subtitle}` : ""}
+					{item.subtitle ? `, ${itemTypeName(item.subtitle)}` : ""}
 				</p>
 				<p className="truncate text-muted-foreground text-xs">
 					by {item.author.name}

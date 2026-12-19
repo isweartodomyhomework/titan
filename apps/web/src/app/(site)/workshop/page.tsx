@@ -1,3 +1,4 @@
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
@@ -162,7 +163,7 @@ export default async function WorkshopPage({
 										<Stars stars={item.rating.stars} />
 										<p className="truncate text-muted-foreground text-xs">
 											{item.type}
-											{item.subtitle ? `, ${item.subtitle}` : ""}
+											{item.subtitle ? `, ${itemTypeName(item.subtitle)}` : ""}
 										</p>
 										<p className="truncate text-muted-foreground text-xs">
 											by {item.author.name}

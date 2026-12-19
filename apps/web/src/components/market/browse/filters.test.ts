@@ -79,6 +79,11 @@ describe("parseMarketFilters", () => {
 		expect(parseMarketFilters({ q: "x".repeat(200) }).q).toHaveLength(60);
 	});
 
+	test("a type's new name filters by its stored type", () => {
+		expect(parseMarketFilters({ type: "Battle Cry" }).type).toBe("Battle Call");
+		expect(parseMarketFilters({ type: "Chat Dye" }).type).toBe("Chat Dye");
+	});
+
 	test("a minimum above the maximum drops the maximum", () => {
 		expect(parseMarketFilters({ max: "5", min: "9" })).toMatchObject({
 			max: "",

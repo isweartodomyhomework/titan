@@ -1,4 +1,5 @@
 // Filters, sorts and views of the staff Items list, kept in the address bar.
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import {
 	ITEM_KIND_GROUP_LABEL,
@@ -72,7 +73,7 @@ export const typeOptions = (
 	types: readonly string[]
 ): SelectOption<string>[] => [
 	{ label: "Any type", value: ANY },
-	...types.map((value) => ({ label: value, value })),
+	...types.map((value) => ({ label: itemTypeName(value), value })),
 ];
 
 /** Quality chips, lowest rarity first, with the counts of the current search. */

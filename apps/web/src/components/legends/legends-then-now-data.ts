@@ -117,7 +117,7 @@ export const BRAND_NEW: readonly BrandNew[] = [
 	{
 		href: "/workshop",
 		id: "workshop",
-		line: "Design name tags, dyes, chat lines and sounds.",
+		line: "Design name tags, paints, chat lines and sounds.",
 		name: "Workshop",
 	},
 	{

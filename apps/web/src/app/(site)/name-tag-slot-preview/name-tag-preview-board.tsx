@@ -25,7 +25,7 @@ import { toast } from "@/lib/toast";
 
 /** The other slots of the "Name" group, as stand-ins. */
 function DyeSlots() {
-	return ["Name Dye", "Chat Dye"].map((label) => (
+	return ["Name Paint", "Chat Paint"].map((label) => (
 		<SlotTile
 			ariaLabel={`${label} (empty)`}
 			key={label}

@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	canEditStaffItemField,
 	STAFF_ITEM_LEVEL_MAX,
@@ -43,7 +44,7 @@ export function SlotGroup({ form, isRoot, meta }: GroupProps) {
 				field="loadoutSlot"
 				help={
 					fitting.size === 0
-						? `Items of type ${values.type} are not equipped, so there is no slot to pick.`
+						? `Items of type ${itemTypeName(values.type)} are not equipped, so there is no slot to pick.`
 						: undefined
 				}
 				locked={locked}

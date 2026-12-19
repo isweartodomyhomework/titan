@@ -1,3 +1,4 @@
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -71,7 +72,7 @@ export function PoolChances({
 				<ul className="py-2">
 					<ItemRow
 						item={output.item}
-						note={`${output.item.quality} ${output.item.type.toLowerCase()}`}
+						note={`${output.item.quality} ${itemTypeName(output.item.type).toLowerCase()}`}
 					>
 						<span className="font-display font-extrabold text-xl tabular-nums">
 							× {output.quantity}

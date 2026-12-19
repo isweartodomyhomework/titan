@@ -1,3 +1,4 @@
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
@@ -54,7 +55,7 @@ function SideList({ side, title }: { side: OfferSide; title: string }) {
 							</Text>
 							{item ? (
 								<Text className="text-muted text-xs" numberOfLines={1}>
-									{item.quality} · {item.type}
+									{item.quality} · {itemTypeName(item.type)}
 								</Text>
 							) : null}
 						</View>

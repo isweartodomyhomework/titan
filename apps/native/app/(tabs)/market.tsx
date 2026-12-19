@@ -1,3 +1,4 @@
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { Items, ListingGroup } from "@hype/contracts/market";
 import { router } from "expo-router";
 import { Button, Input } from "heroui-native";
@@ -33,7 +34,7 @@ function ListingRow({ group }: { group: ListingGroup }) {
 					{group.item.name}
 				</Text>
 				<Text className="text-muted text-xs" numberOfLines={1}>
-					{group.item.quality} · {group.item.type}
+					{group.item.quality} · {itemTypeName(group.item.type)}
 				</Text>
 			</View>
 			<View className="items-end">

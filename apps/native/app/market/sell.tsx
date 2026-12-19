@@ -1,3 +1,4 @@
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	type CreateListingBody,
 	type CreateListingResult,
@@ -186,7 +187,7 @@ function EntryRow({
 				</Text>
 				<Text className="text-muted text-xs" numberOfLines={1}>
 					{listable
-						? `${entry.item.quality} · ${entry.item.type}`
+						? `${entry.item.quality} · ${itemTypeName(entry.item.type)}`
 						: "Favourited · unfavourite to sell"}
 				</Text>
 			</View>

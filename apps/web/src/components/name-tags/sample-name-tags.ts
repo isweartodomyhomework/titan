@@ -7,6 +7,7 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotView,
 } from "@hype/contracts/inventory";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 
 import {
 	type ChatPrefix,
@@ -129,7 +130,7 @@ const view = (
 	favourite: false,
 	group,
 	item,
-	label,
+	label: itemTypeName(label),
 	poolSize: null,
 	random: false,
 	rolled: null,

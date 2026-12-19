@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
@@ -75,7 +76,7 @@ export function RewardPicker({
 									<ColouredText text={item.name} />
 								</span>
 								<span className="text-muted-foreground text-xs">
-									{item.quality} · {item.type}
+									{item.quality} · {itemTypeName(item.type)}
 								</span>
 							</button>
 						</li>

@@ -1,5 +1,6 @@
 // Shop catalogue filters <-> URL search params (shared by the server page and
 // the client view, so filtered views can be shared and survive Back).
+import { storedItemType } from "@hype/contracts/item-type-names";
 
 export const SHOP_ORDERS = [
 	{ label: "Name (A–Z)", value: "1" },
@@ -71,7 +72,9 @@ const first = (v: string | string[] | undefined) =>
 
 /** Read filters from the page's search params (invalid values → defaults). */
 export function parseShopFilters(params: SearchParams): ShopFilters {
-	const category = first(params.category);
+	// "?category=Battle Cry" (the name players see) means "Battle Call".
+	const raw = first(params.category);
+	const category = raw === undefined ? raw : storedItemType(raw);
 	const order = first(params.order);
 	const page = Number(first(params.page));
 	return {

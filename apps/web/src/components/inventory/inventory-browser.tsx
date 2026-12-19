@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -204,8 +205,11 @@ export function InventoryBrowser({
 	const items = query.data?.pages.flatMap((p) => p.items) ?? [];
 	const error = query.error instanceof ApiError ? query.error : null;
 	const activeMode = MODES.find((m) => m.mode === mode);
+	const categoryName = itemTypeName(category);
 	const resultLabel = `${
-		debouncedSearch ? `Results: "${debouncedSearch}" in ${category}` : category
+		debouncedSearch
+			? `Results: "${debouncedSearch}" in ${categoryName}`
+			: categoryName
 	}${first ? ` · ${formatNumber(first.total)}` : ""}`;
 
 	if (error?.status === 403 || error?.status === 404) {
@@ -358,7 +362,7 @@ function CategoryChips({
 						size="xs"
 						variant={category === c ? "default" : "outline"}
 					>
-						{c}
+						{itemTypeName(c)}
 					</Button>
 				)
 			)}

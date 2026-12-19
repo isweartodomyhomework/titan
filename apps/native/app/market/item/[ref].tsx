@@ -1,3 +1,4 @@
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type {
 	BuyListingResult,
 	ItemListings,
@@ -125,7 +126,7 @@ export default function ItemListingsScreen() {
 									{item.name}
 								</Text>
 								<Text className="text-muted text-xs">
-									{item.quality} · {item.type}
+									{item.quality} · {itemTypeName(item.type)}
 								</Text>
 								{item.price > 0 ? (
 									<Text className="text-muted text-xs">

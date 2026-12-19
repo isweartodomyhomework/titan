@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -108,7 +109,7 @@ export function OpeningDialog({
 							</p>
 							<p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm">
 								{many ? <span>Best pull of {results.length}</span> : null}
-								<span>{featured.item.type}</span>
+								<span>{itemTypeName(featured.item.type)}</span>
 								{featured.upgraded ? (
 									<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-medium text-success text-xs">
 										<ArrowUpIcon aria-hidden className="size-3" />

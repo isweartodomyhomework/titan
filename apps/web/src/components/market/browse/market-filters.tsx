@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { BrowseFacet, BrowsePage } from "@hype/contracts/market-browse";
 import {
 	BROWSE_MODES,
@@ -74,6 +75,7 @@ function FacetSelect({
 	facets,
 	value,
 	onChange,
+	name = (v) => v,
 }: {
 	id: string;
 	/** "All types". */
@@ -81,6 +83,8 @@ function FacetSelect({
 	facets: BrowseFacet[] | undefined;
 	value: string;
 	onChange: (value: string) => void;
+	/** What a value reads as (an item type's player-facing name). */
+	name?: (value: string) => string;
 }) {
 	return (
 		<OptionSelect
@@ -89,7 +93,7 @@ function FacetSelect({
 			options={[
 				{ label: all, value: ALL },
 				...optionsOf(facets, value).map((facet) => ({
-					label: `${facet.value} (${facet.count})`,
+					label: `${name(facet.value)} (${facet.count})`,
 					value: facet.value,
 				})),
 			]}
@@ -202,6 +206,7 @@ export function FilterControls({
 					all="All types"
 					facets={facets?.types}
 					id={`${id}-type`}
+					name={itemTypeName}
 					onChange={(type) => onChange({ type })}
 					value={filters.type}
 				/>

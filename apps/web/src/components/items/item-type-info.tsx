@@ -5,6 +5,7 @@ import {
 	itemLevelLabel,
 	itemLevelRangeLabel,
 } from "@hype/contracts/item-schema";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { InfoIcon } from "lucide-react";
 
 /** "Level 42 Trail" for a copy, "Level 1-100 Trail" for a definition. */
@@ -13,11 +14,12 @@ export function itemKindLabel(item: {
 	levelRange?: { max: number; min: number } | null;
 	type: string;
 }): string {
+	const type = itemTypeName(item.type);
 	if (typeof item.level === "number" && item.level > 0) {
-		return itemLevelLabel(item.level, item.type);
+		return itemLevelLabel(item.level, type);
 	}
 	const range = itemLevelRangeLabel(item.levelRange ?? null);
-	return range ? `${range} ${item.type}` : item.type;
+	return range ? `${range} ${type}` : type;
 }
 
 /** The type's shared explanation as a quiet note (nothing when the type has none). */

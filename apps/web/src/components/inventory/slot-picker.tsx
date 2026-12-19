@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	Dialog,
 	DialogContent,
@@ -183,12 +184,12 @@ export function SlotPicker({
 				) : null}
 				{rows.length > 0 && shown.length === 0 ? (
 					<p className="text-muted-foreground text-sm">
-						No {category} items match your search.
+						No {itemTypeName(category)} items match your search.
 					</p>
 				) : null}
 				{options.data && options.data.items.length === 0 ? (
 					<p className="text-muted-foreground text-sm">
-						You do not own any {category} items.
+						You do not own any {itemTypeName(category)} items.
 					</p>
 				) : null}
 			</DialogContent>

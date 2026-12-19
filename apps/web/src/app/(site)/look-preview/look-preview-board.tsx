@@ -5,6 +5,7 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotView,
 } from "@hype/contracts/inventory";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -50,18 +51,21 @@ const OWNED = new Set([
 	"effect-confetti",
 ]);
 
-/** Sample in-game presets (slot names as the server's LOADOUT_SLOTS). */
+/**
+ * Sample in-game presets (slot names as the server's LOADOUT_SLOTS): the
+ * stored category, read by its player-facing name.
+ */
 const slot = (
 	group: string,
-	label: string,
+	category: string,
 	n: number,
 	item: LoadoutSlotView["item"] = null
 ): LoadoutSlotView => ({
-	category: label,
+	category,
 	favourite: false,
 	group,
 	item,
-	label,
+	label: itemTypeName(category),
 	poolSize: null,
 	random: false,
 	rolled: null,

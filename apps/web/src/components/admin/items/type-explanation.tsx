@@ -9,6 +9,7 @@
 // `ITEM_TYPE_EXPLANATIONS[type] ?? null`. The editor shows the text
 // read-only under the Type field and never writes it into the description;
 // until then it only tells staff where the explanation will come from.
+import { itemTypeName } from "@hype/contracts/item-type-names";
 
 /** The shared explanation of an item type, or null while there is none. */
 export function typeExplanationOf(_type: string): string | null {
@@ -20,7 +21,9 @@ export function TypeExplanation({ type }: { type: string }) {
 	const explanation = typeExplanationOf(type);
 	return (
 		<div className="rounded-lg bg-tint p-3 text-sm sm:col-span-2">
-			<p className="font-medium">What players are told about {type} items</p>
+			<p className="font-medium">
+				What players are told about {itemTypeName(type)} items
+			</p>
 			{explanation ? (
 				<p className="mt-1 whitespace-pre-line text-muted-foreground">
 					{explanation}

@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { SupplyOffer } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -117,7 +118,7 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 							{line.quantity} × <ColouredText text={line.name} />
 						</span>
 						<span className="block text-muted-foreground text-xs">
-							{line.quality} {line.type}
+							{line.quality} {itemTypeName(line.type)}
 						</span>
 					</span>
 				</li>

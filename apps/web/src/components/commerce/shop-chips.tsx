@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 
@@ -57,7 +58,7 @@ export function ShopChips({
 					onClick={() => onCategory(c)}
 					type="button"
 				>
-					{c}
+					{itemTypeName(c)}
 				</button>
 			))}
 		</div>
@@ -79,6 +80,7 @@ export function shopSummary({
 	if (favouritesOnly) {
 		return "Your favourites";
 	}
-	const what = search ? `Results for “${search}” in ${category}` : category;
+	const name = itemTypeName(category);
+	const what = search ? `Results for “${search}” in ${name}` : name;
 	return total === null ? what : `${what} · ${total} items`;
 }

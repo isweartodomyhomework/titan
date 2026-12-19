@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { SupplyItemSearch } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -161,7 +162,7 @@ export function ItemPicker({
 							>
 								<span className="min-w-0 flex-1 truncate">{item.name}</span>
 								<span className="shrink-0 text-muted-foreground text-xs">
-									{item.quality} {item.type}
+									{item.quality} {itemTypeName(item.type)}
 								</span>
 							</button>
 						</li>

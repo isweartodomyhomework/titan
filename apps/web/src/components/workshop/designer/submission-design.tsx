@@ -1,6 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	type DesignerKind,
 	designerKind,
@@ -110,7 +111,7 @@ function ForTheGame({
 						/>
 					</>
 				) : null}
-				<Row label="Store item type" value={kind.itemType} />
+				<Row label="Store item type" value={itemTypeName(kind.itemType)} />
 				<Row
 					copy
 					label="Store item name"

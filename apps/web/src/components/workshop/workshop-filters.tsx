@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
@@ -137,7 +138,10 @@ export function WorkshopSidebar({
 			/>
 			<CheckGroup
 				listKey="items"
-				options={toOptions(filters.item)}
+				options={filters.item.map((r) => ({
+					label: itemTypeName(r.name),
+					value: r.name,
+				}))}
 				query={query}
 				title="Item Types"
 			/>
@@ -225,7 +229,7 @@ export function WorkshopToolbar({ query }: { query: string }) {
 							onClick={() => toggle(key, value)}
 							variant="secondary"
 						>
-							{LABELS[value] ?? value}
+							{LABELS[value] ?? itemTypeName(value)}
 							<XIcon />
 						</Badge>
 					))}

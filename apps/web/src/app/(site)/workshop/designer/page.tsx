@@ -6,7 +6,7 @@ import { ItemDesigner } from "@/components/workshop/designer/designer";
 
 export const metadata: Metadata = {
 	description:
-		"Make a Titan name tag, dye, chat line or sound, see and hear it as the game will, then download it or submit it to the workshop.",
+		"Make a Titan name tag, paint, chat line or sound, see and hear it as the game will, then download it or submit it to the workshop.",
 	title: "Item Designer",
 };
 
@@ -16,7 +16,7 @@ export default function ItemDesignerPage() {
 		<PageContainer className="max-w-7xl">
 			<BackLink href="/workshop">Workshop</BackLink>
 			<PageHeader
-				description="Make a name tag, a dye, a chat line or a sound. You see and hear it the way the game will show it, then download it or submit it to the workshop."
+				description="Make a name tag, a paint, a chat line or a sound. You see and hear it the way the game will show it, then download it or submit it to the workshop."
 				title="Item Designer"
 			/>
 			<ItemDesigner />

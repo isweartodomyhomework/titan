@@ -67,6 +67,7 @@ export function Choice({
 	onChange,
 	placeholder,
 	disabled,
+	label = (o) => o,
 }: {
 	id: string;
 	value: string;
@@ -74,13 +75,15 @@ export function Choice({
 	onChange: (v: string) => void;
 	placeholder?: string;
 	disabled?: boolean;
+	/** What an option reads as (an item type's player-facing name). */
+	label?: (option: string) => string;
 }) {
 	return (
 		<OptionSelect
 			disabled={disabled}
 			id={id}
 			onValueChange={onChange}
-			options={options.map((o) => ({ label: o, value: o }))}
+			options={options.map((o) => ({ label: label(o), value: o }))}
 			placeholder={placeholder}
 			value={value}
 		/>

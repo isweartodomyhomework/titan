@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { StaffItemRow } from "@hype/contracts/staff-items";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -132,7 +133,7 @@ export function ItemsTable({
 									{/* The phone's second line: what the hidden columns say. */}
 									<div className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs md:hidden">
 										<QualityTag quality={item.quality} />
-										<span>{item.type}</span>
+										<span>{itemTypeName(item.type)}</span>
 										<ItemPrice
 											className="sm:hidden"
 											fn={item.function}
@@ -145,7 +146,7 @@ export function ItemsTable({
 							</div>
 						</TableCell>
 						<TableCell className="hidden text-muted-foreground md:table-cell">
-							{item.type}
+							{itemTypeName(item.type)}
 						</TableCell>
 						<TableCell className="hidden md:table-cell">
 							<QualityTag quality={item.quality} />

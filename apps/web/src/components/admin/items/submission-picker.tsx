@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { StaffSubmissionPick } from "@hype/contracts/staff-items";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -86,8 +87,8 @@ function SubmissionRow({
 				<p className="truncate font-medium text-sm">{submission.title}</p>
 				<p className="truncate text-muted-foreground text-xs">
 					{cleanItemName(submission.itemName) || "No item name"},{" "}
-					{submission.itemRarity || "no rarity"} {submission.itemType || "item"}
-					, by {submission.author}
+					{submission.itemRarity || "no rarity"}{" "}
+					{itemTypeName(submission.itemType) || "item"}, by {submission.author}
 				</p>
 				<div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
 					<StatusPill tone={submission.result === "accepted" ? "good" : "wait"}>

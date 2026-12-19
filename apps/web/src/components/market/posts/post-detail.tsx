@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -59,7 +60,7 @@ function ItemNames({ post }: { post: TradePost }) {
 							{entry.item?.type ? (
 								<span className="text-muted-foreground">
 									{" "}
-									{entry.item.type}
+									{itemTypeName(entry.item.type)}
 								</span>
 							) : null}
 							{entry.gone ? " (no longer has this item)" : ""}

@@ -177,7 +177,7 @@ export const navGroups: NavGroup[] = [
 					},
 					{
 						href: "/workshop/designer",
-						keywords: ["name tag", "dye", "sound", "make an item"],
+						keywords: ["name tag", "paint", "dye", "sound", "make an item"],
 						title: "Item Designer",
 					},
 					{ href: "/votes", keywords: ["polls"], title: "Votes" },

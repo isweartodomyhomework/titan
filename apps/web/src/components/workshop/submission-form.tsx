@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
 	designerKindForItemType,
 	isSoundKind,
@@ -193,6 +194,7 @@ function ItemSections({
 								<Choice
 									disabled={designed}
 									id="ws-itype"
+									label={itemTypeName}
 									onChange={(v) => set("itemType", v)}
 									options={itemTypes}
 									placeholder="Select…"
@@ -243,7 +245,7 @@ function ItemSections({
 						</Field>
 					</div>
 					<ItemPreviewCard
-						caption={form.itemType}
+						caption={itemTypeName(form.itemType)}
 						description={form.itemDescription}
 						image={form.itemImage}
 						name={form.itemName}

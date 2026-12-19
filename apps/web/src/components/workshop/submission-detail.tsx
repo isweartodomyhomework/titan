@@ -1,6 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { linkTargetProps } from "@hype/contracts/own-site";
 import { Badge } from "@hype/ui/components/badge";
 import { Button, buttonVariants } from "@hype/ui/components/button";
@@ -95,7 +96,7 @@ function ItemCard({ detail }: { detail: WorkshopDetail }) {
 	if (s.type === "Item") {
 		return (
 			<ItemPreviewCard
-				caption={s.itemType}
+				caption={itemTypeName(s.itemType)}
 				description={s.itemDescription}
 				image={s.itemImage}
 				name={s.itemName}

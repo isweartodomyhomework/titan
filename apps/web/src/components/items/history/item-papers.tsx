@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import type { ItemHistory, ItemState } from "@hype/contracts/item-history";
 import { formatSerial } from "@hype/contracts/item-history-limits";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -167,7 +168,9 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 							<ColouredText text={item.name} />
 						</span>
 						{item.type ? (
-							<span className="text-muted-foreground text-sm">{item.type}</span>
+							<span className="text-muted-foreground text-sm">
+								{itemTypeName(item.type)}
+							</span>
 						) : null}
 					</div>
 					<StateLine history={history} />

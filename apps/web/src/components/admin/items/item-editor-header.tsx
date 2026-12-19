@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type {
 	StaffItemDetail,
 	StaffItemDraft,
@@ -78,8 +79,8 @@ export function EditorHeader({
 			}
 			description={
 				isRoot
-					? `Item ${id}, ${item.values.quality} ${item.values.type}. Changes reach the shop and the game as soon as you save.`
-					: `Item ${id}, ${item.values.quality} ${item.values.type}. ${ADMIN_EDIT_NOTE}`
+					? `Item ${id}, ${item.values.quality} ${itemTypeName(item.values.type)}. Changes reach the shop and the game as soon as you save.`
+					: `Item ${id}, ${item.values.quality} ${itemTypeName(item.values.type)}. ${ADMIN_EDIT_NOTE}`
 			}
 			title={cleanItemName(item.values.name) || "Unnamed item"}
 		/>

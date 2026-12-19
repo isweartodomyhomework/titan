@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { InventoryPage, InventoryRow } from "@hype/contracts/inventory";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { router } from "expo-router";
 import { Input, useThemeColor } from "heroui-native";
 import { useState } from "react";
@@ -52,7 +53,7 @@ function ItemRow({
 						{item.name}
 					</Text>
 					<Text className="text-muted text-xs" numberOfLines={1}>
-						{item.quality} · {item.type}
+						{item.quality} · {itemTypeName(item.type)}
 					</Text>
 				</View>
 				<View className="items-end">

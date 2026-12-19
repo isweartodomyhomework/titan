@@ -3,6 +3,7 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotDef,
 } from "@hype/contracts/inventory";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { ScrollView, Text, View } from "react-native";
@@ -178,7 +179,7 @@ export default function InventoryItemScreen() {
 					{item.name}
 				</Text>
 				<Text className="text-muted text-sm">
-					{item.quality} · {item.type}
+					{item.quality} · {itemTypeName(item.type)}
 				</Text>
 			</View>
 			{item.description ? (

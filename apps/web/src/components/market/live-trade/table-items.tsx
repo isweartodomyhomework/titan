@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, useRef } from "react";
@@ -245,7 +246,7 @@ export function OfferRows({
 							</p>
 							<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 								<QualityDot quality={entry.item.quality} />
-								{entry.item.quality} {entry.item.type}
+								{entry.item.quality} {itemTypeName(entry.item.type)}
 							</p>
 						</div>
 						<span className="inline-flex shrink-0 items-center gap-1 text-right text-sm tabular-nums">

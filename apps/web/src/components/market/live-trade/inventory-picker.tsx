@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
@@ -108,7 +109,7 @@ export function InventoryPicker({
 		return session.inventory.filter(
 			(e) =>
 				(!quality || e.item.quality === quality) &&
-				`${e.item.quality} ${plainText(e.item.name)} ${e.item.type}`
+				`${e.item.quality} ${plainText(e.item.name)} ${e.item.type} ${itemTypeName(e.item.type)}`
 					.toUpperCase()
 					.includes(q)
 		);

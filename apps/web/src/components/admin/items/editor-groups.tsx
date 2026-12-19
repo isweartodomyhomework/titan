@@ -1,5 +1,6 @@
 "use client";
 
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_KIND_BY_ID } from "@hype/contracts/staff-item-kinds";
 import {
 	canEditStaffItemField,
@@ -23,10 +24,15 @@ export interface GroupProps {
 	meta: StaffItemsMeta | undefined;
 }
 
-const options = (values: readonly string[], current: string) =>
+/** Select options; `name` is what a value reads as (an item type's name). */
+const options = (
+	values: readonly string[],
+	current: string,
+	name: (value: string) => string = (value) => value
+) =>
 	[...new Set([current, ...values])]
 		.filter(Boolean)
-		.map((value) => ({ label: value, value }));
+		.map((value) => ({ label: name(value), value }));
 
 /** Identity: name, type, quality, description. */
 export function IdentityGroup({ form, isRoot, meta }: GroupProps) {
@@ -54,12 +60,17 @@ export function IdentityGroup({ form, isRoot, meta }: GroupProps) {
 			</EditorField>
 			<EditorField field="type" locked={typeLocked}>
 				{typeLocked ? (
-					<Input disabled id={fieldId("type")} readOnly value={values.type} />
+					<Input
+						disabled
+						id={fieldId("type")}
+						readOnly
+						value={itemTypeName(values.type)}
+					/>
 				) : (
 					<SimpleSelect
 						id={fieldId("type")}
 						onChange={(next) => form.set("type", next)}
-						options={options(types, values.type)}
+						options={options(types, values.type, itemTypeName)}
 						value={values.type}
 					/>
 				)}
