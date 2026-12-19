@@ -1,4 +1,11 @@
+import { newIdempotencyKey } from "@hype/contracts/idempotency";
 import type { ApiRequestInit } from "@/lib/api-client";
+
+/**
+ * A fresh key for one opened balance form. The server only accepts a real
+ * UUID (dashes included), so never hand-roll it (#1060).
+ */
+export const newBalanceKey = (): string => newIdempotencyKey();
 
 export interface BalanceAdjustment {
 	amount: number;

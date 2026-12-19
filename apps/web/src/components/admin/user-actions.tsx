@@ -16,7 +16,7 @@ import { useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { balanceRequest } from "./balance-request";
+import { balanceRequest, newBalanceKey } from "./balance-request";
 import { SimpleSelect } from "./simple-select";
 
 // The role dialog lives in ./staff-role-dialog.tsx, the ban dialog in
@@ -41,8 +41,6 @@ const DIRECTIONS = [
 	{ label: "Remove", value: "remove" },
 ] as const;
 
-const newKey = () => crypto.randomUUID().replaceAll("-", "");
-
 /** Credit or debit a balance through the wallet (root only). */
 export function BalanceDialog({
 	open,
@@ -58,7 +56,7 @@ export function BalanceDialog({
 	// One Idempotency-Key per opened form: a double click, or a retry after
 	// a lost response (503 OUTCOME_UNKNOWN, network error), replays the first
 	// attempt instead of applying the adjustment twice.
-	const [key, setKey] = useState(newKey);
+	const [key, setKey] = useState(newBalanceKey);
 
 	const parsed = Number(amount);
 	const units =
@@ -92,7 +90,7 @@ export function BalanceDialog({
 			toast.success("Balance updated");
 			setAmount("");
 			setNote("");
-			setKey(newKey());
+			setKey(newBalanceKey());
 			onOpenChange(false);
 			onDone();
 		},

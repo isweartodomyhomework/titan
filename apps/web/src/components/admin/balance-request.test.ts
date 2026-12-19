@@ -2,8 +2,23 @@
 // Idempotency-Key header (the ledger reference); a body field is stripped by
 // balanceInputSchema and every click used to get a fresh header key.
 import { describe, expect, test } from "bun:test";
+import { isIdempotencyKey } from "@hype/contracts/idempotency";
 
-import { balanceRequest } from "./balance-request";
+import { balanceRequest, newBalanceKey } from "./balance-request";
+
+describe("newBalanceKey (#1060)", () => {
+	test("is a UUID the server's idempotent() accepts, fresh each time", () => {
+		const a = newBalanceKey();
+		const b = newBalanceKey();
+		expect(isIdempotencyKey(a)).toBe(true);
+		expect(isIdempotencyKey(b)).toBe(true);
+		expect(a).not.toBe(b);
+	});
+
+	test("a dashless UUID (the old hand-made key) is rejected", () => {
+		expect(isIdempotencyKey(newBalanceKey().replaceAll("-", ""))).toBe(false);
+	});
+});
 
 describe("balanceRequest", () => {
 	test("retries of one attempt carry the same Idempotency-Key header", () => {

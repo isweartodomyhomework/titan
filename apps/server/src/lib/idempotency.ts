@@ -170,7 +170,7 @@ function readKey(
 		throw new HttpError(
 			400,
 			"IDEMPOTENCY_KEY_INVALID",
-			`${IDEMPOTENCY_HEADER} must be a UUID`
+			`This page sent a malformed request ID (${IDEMPOTENCY_HEADER} must be a UUID). Reload the page and try again.`
 		);
 	}
 	return key;

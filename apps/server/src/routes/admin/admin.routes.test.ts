@@ -140,6 +140,18 @@ describe("POST /users/:id/balance (spend path)", () => {
 		);
 	});
 
+	test("a dashless key is refused with a readable message (#1060)", async () => {
+		const res = await call("POST", path(), {
+			body: { amount: 5, currency: "gems", note: "test grant" },
+			key: randomUUID().replaceAll("-", ""),
+			user: root,
+		});
+		expect(res.status).toBe(400);
+		const { error } = (await res.json()) as ErrorBody;
+		expect(error.code).toBe("IDEMPOTENCY_KEY_INVALID");
+		expect(error.message).toContain("Reload the page and try again");
+	});
+
 	test("an exact replay returns the stored response and applies once", async () => {
 		const key = randomUUID();
 		const body = { amount: 300, currency: "gems", note: "refund" };
