@@ -35,6 +35,7 @@ static const char s_sNukeTargets[][] = {
 };
 
 static ConVar s_cvFriendlyFire;
+static int s_iLastNukeAt; // GetTime() of the last launch on this server (#121)
 
 void Nuke_Init()
 {
@@ -48,9 +49,42 @@ void Nuke_Precache()
 	PrecacheSound(SOUND_NUKE_EXPLODE, true);
 }
 
+/** Seconds until the next nuke may launch on this server (titan_consumables_nuke_cooldown); 0 = ready. */
+int Nuke_CooldownLeft()
+{
+	if (s_iLastNukeAt == 0)
+	{
+		return 0;
+	}
+	int left = s_iLastNukeAt + g_cvNukeCooldown.IntValue - GetTime();
+	return left > 0 ? left : 0;
+}
+
+/** Tell `client` the nuke is cooling down (the item is not consumed). */
+void Nuke_PrintCooldown(int client)
+{
+	int left = Nuke_CooldownLeft();
+	if (left >= 60)
+	{
+		int minutes = (left + 59) / 60;
+		Titan_PrintPlain(client, "\x07FF4040A nuke was launched recently. The next one is ready in %d minute%s. The item was not consumed.",
+			minutes, minutes == 1 ? "" : "s");
+	}
+	else
+	{
+		Titan_PrintPlain(client, "\x07FF4040A nuke was launched recently. The next one is ready in %d second%s. The item was not consumed.",
+			left, left == 1 ? "" : "s");
+	}
+}
+
 /** Mark the aimed point, detonate 6.1 s later, radiation for 3.6 s (legacy nuke.sp). */
 bool World_Nuke(int client)
 {
+	if (Nuke_CooldownLeft() > 0)
+	{
+		Nuke_PrintCooldown(client); // another nuke landed while this consume was in flight: refunded
+		return false;
+	}
 	float pos[3];
 	if (!Cons_AimPoint(client, pos))
 	{
@@ -58,6 +92,7 @@ bool World_Nuke(int client)
 		return false;
 	}
 	Nuke_Launch(client, pos);
+	s_iLastNukeAt = GetTime();
 	return true;
 }
 

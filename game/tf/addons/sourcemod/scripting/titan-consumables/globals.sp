@@ -17,6 +17,7 @@ bool g_bAttrib;
 
 ConVar g_cvSlotPath;
 ConVar g_cvSsfssCommand;
+ConVar g_cvNukeCooldown;
 
 int g_iBeamSprite;
 int g_iHaloSprite;
@@ -28,6 +29,8 @@ void Globals_Init()
 	g_cvSsfssCommand = CreateConVar("titan_consumables_ssfss_command", "",
 		"Server command run for Item_SSfSS with the player's Steam3 id as argument (legacy hidden command of another plugin). Empty = item disabled.",
 		FCVAR_PROTECTED);
+	g_cvNukeCooldown = CreateConVar("titan_consumables_nuke_cooldown", "1800",
+		"Seconds after a nuke before anyone on this server can launch another (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
 	LoadTranslations("common.phrases");
 }

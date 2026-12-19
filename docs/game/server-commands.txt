@@ -1,5 +1,6 @@
 !inbox|!mail, !noti, !notification, !notifications|Open your website notifications|Profile, settings and stats
 !clearmotd||Close the MOTD panel|Profile, settings and stats
+!afk||Mark yourself AFK, or back again.|Profile, settings and stats
 !settings|!hud, !set, !setting, !titan|Open the settings menu|Profile, settings and stats
 !profiles|!p, !pro, !prof, !profile|View player profiles|Profile, settings and stats
 !rank|!pos, !position, !place, !xp, !exp, !level|Show your rank|Profile, settings and stats
@@ -111,6 +112,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !kiss||Kiss a player.|Server, links and fun
 !triggered||Announce that you are triggered.|Server, links and fun
 !tilt||Announce that you are tilted.|Server, links and fun
+!sus [player]||Call a player suspicious, or yourself: sm_sus [player]|Server, links and fun
 !melon|!water, !watermelon, !splash|Splash a melon.|Server, links and fun
 !like|!liked, !likes|Smash the like button.|Server, links and fun
 !payrespect|!pay, !res, !resp, !respect, !pr|Press F to pay respects.|Server, links and fun

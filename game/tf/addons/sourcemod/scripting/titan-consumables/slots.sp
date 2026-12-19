@@ -201,6 +201,14 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
 	}
+	else if (StrEqual(fn, "Item_Nuke") && Nuke_CooldownLeft() > 0)
+	{
+		Nuke_PrintCooldown(client);
+	}
+	else if (StrEqual(fn, "Item_ThanosSnap") && World_SnapUsed())
+	{
+		Titan_PrintPlain(client, "\x07FF4040Thanos Snap was already used on this map. The item was not consumed.");
+	}
 	else
 	{
 		return true;

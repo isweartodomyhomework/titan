@@ -16,14 +16,17 @@
 
 static Handle s_hBossHud;
 static bool s_bSnapping;
+static bool s_bSnapUsed; // once per map on each server (#122), reset in World_Precache
 
 void World_Init()
 {
 	HookEvent("player_death", World_OnPlayerDeathPre, EventHookMode_Pre);
 }
 
+/** Runs on every map start (Globals_OnMapStart). */
 void World_Precache()
 {
+	s_bSnapUsed = false;
 	Nuke_Precache();
 	PrecacheSound(SOUND_SNAP, true);
 	PrecacheSound(SOUND_LIGHTNING, true);
@@ -54,8 +57,20 @@ int World_Shaker(const float pos[3], const char[] amplitude, const char[] freque
 
 /* ------------------------------- Thanos snap ------------------------------ */
 
+bool World_SnapUsed()
+{
+	return s_bSnapUsed;
+}
+
 bool World_ThanosSnap(int client)
 {
+	if (s_bSnapUsed)
+	{
+		// another snap went off while this consume was in flight: refunded
+		Titan_PrintPlain(client, "\x07FF4040Thanos Snap was already used on this map. The item was not consumed.");
+		return false;
+	}
+	s_bSnapUsed = true;
 	EmitSoundToAll(SOUND_SNAP);
 	EmitSoundToAll(SOUND_SNAP);
 	PrintCenterTextAll("Thanos fingers has snapped!");

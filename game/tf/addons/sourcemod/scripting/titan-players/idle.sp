@@ -1,17 +1,24 @@
 // titan-players: AFK handling (legacy titan/external/idle.sp). The idle system
 // plugin (optional, include/idlesystem.inc) reports idle/return; we tag the
 // name "AFK | name", make the player invulnerable while idle in a spawn room
-// on normal game modes, and count `playtime:afk` seconds.
+// on normal game modes, and count `playtime:afk` seconds. `!afk` (#116) sets
+// the same state by hand; moving, shooting or `!afk` again clears it.
 // The AFK emote sprite of the legacy code belonged to the cosmetic effects
 // (Store_CreateEmote, items domain) and is not drawn here.
 
 #define AFK_PREFIX "AFK | "
+/** Input ignored this long after `!afk` (keys still held while typing it). */
+#define AFK_MANUAL_GRACE 2.0
+#define AFK_MOVE_BUTTONS (IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT | IN_JUMP | IN_DUCK | IN_ATTACK | IN_ATTACK2)
 
 static bool g_bIdle[MAXPLAYERS + 1];
 static bool g_bInSpawn[MAXPLAYERS + 1];
+static bool g_bManualAfk[MAXPLAYERS + 1];
+static float g_flManualAfkAt[MAXPLAYERS + 1];
 
 void Idle_Init()
 {
+	RegConsoleCmd("sm_afk", Command_Afk, "Mark yourself AFK, or back again.");
 	HookEvent("player_spawn", Event_IdleSpawn, EventHookMode_Post);
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "func_respawnroom")) != -1)
@@ -24,12 +31,14 @@ void Idle_OnClientPutInServer(int client)
 {
 	g_bIdle[client] = false;
 	g_bInSpawn[client] = false;
+	g_bManualAfk[client] = false;
 }
 
 void Idle_OnDisconnect(int client)
 {
 	g_bIdle[client] = false;
 	g_bInSpawn[client] = false;
+	g_bManualAfk[client] = false;
 }
 
 bool Idle_IsIdle(int client)
@@ -88,10 +97,53 @@ public void Event_IdleSpawn(Event event, const char[] name, bool dontBroadcast)
 /** Idle system forward (public function; no include needed). */
 public void IdleSys_OnClientIdle(int client)
 {
+	if (Players_IsHuman(client))
+	{
+		Idle_SetAway(client);
+	}
+}
+
+public void IdleSys_OnClientReturn(int client, int time)
+{
+	if (Players_IsHuman(client))
+	{
+		Idle_SetBack(client);
+	}
+}
+
+public Action Command_Afk(int client, int args)
+{
 	if (!Players_IsHuman(client))
 	{
-		return;
+		return Plugin_Handled;
 	}
+	if (g_bIdle[client])
+	{
+		Idle_SetBack(client);
+		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
+		return Plugin_Handled;
+	}
+	Idle_SetAway(client);
+	g_bManualAfk[client] = true;
+	g_flManualAfkAt[client] = GetEngineTime();
+	Titan_PrintToChat(client, "You are now AFK. Move or type !afk again to come back.");
+	return Plugin_Handled;
+}
+
+/** A player marked AFK by `!afk` comes back on the first movement or shot. */
+public void OnPlayerRunCmdPost(int client, int buttons)
+{
+	if (g_bManualAfk[client] && (buttons & AFK_MOVE_BUTTONS) != 0
+		&& GetEngineTime() - g_flManualAfkAt[client] > AFK_MANUAL_GRACE)
+	{
+		Idle_SetBack(client);
+		Titan_PrintToChat(client, "Welcome back! You are no longer AFK.");
+	}
+}
+
+/** AFK on: name tag, spawn-room protection on normal modes, `playtime:afk`. */
+static void Idle_SetAway(int client)
+{
 	g_bIdle[client] = true;
 	char name[MAX_NAME_LENGTH];
 	GetClientName(client, name, sizeof(name));
@@ -106,13 +158,10 @@ public void IdleSys_OnClientIdle(int client)
 	}
 }
 
-public void IdleSys_OnClientReturn(int client, int time)
+static void Idle_SetBack(int client)
 {
-	if (!Players_IsHuman(client))
-	{
-		return;
-	}
 	g_bIdle[client] = false;
+	g_bManualAfk[client] = false;
 	char name[MAX_NAME_LENGTH];
 	GetClientName(client, name, sizeof(name));
 	if (ReplaceString(name, sizeof(name), AFK_PREFIX, "") > 0)

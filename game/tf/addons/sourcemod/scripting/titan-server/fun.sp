@@ -1,5 +1,5 @@
 // titan-server: fun chat commands (legacy titan/command/fun.sp): hug, kiss,
-// triggered, tilt, melon, like, pay respects, emoji, bonk/stun/scare yourself,
+// triggered, tilt, sus, melon, like, pay respects, emoji, bonk/stun/scare yourself,
 // civilian, name. `!radio` belongs to titan-cosmetics (titan/radio).
 // Every social command shares one 5 s cooldown per player.
 
@@ -121,6 +121,7 @@ void Fun_Init()
 	RegConsoleCmd("sm_kiss", Command_Kiss, "Kiss a player.");
 	RegConsoleCmd("sm_triggered", Command_Triggered, "Announce that you are triggered.");
 	RegConsoleCmd("sm_tilt", Command_Tilted, "Announce that you are tilted.");
+	RegConsoleCmd("sm_sus", Command_Sus, "Call a player suspicious, or yourself: sm_sus [player]");
 	RegConsoleCmd("sm_melon", Command_Melon, "Splash a melon.");
 	RegConsoleCmd("sm_water", Command_Melon, "Splash a melon.");
 	RegConsoleCmd("sm_watermelon", Command_Melon, "Splash a melon.");
@@ -265,6 +266,40 @@ public Action Command_Triggered(int client, int args)
 public Action Command_Tilted(int client, int args)
 {
 	Fun_SayLine(client, "*tilted*");
+	return Plugin_Handled;
+}
+
+/** `!sus [player]`: "<name> thinks <target> is sus." (#143), yourself without a target. */
+public Action Command_Sus(int client, int args)
+{
+	if (!Server_IsHuman(client) || !Fun_Ready(client))
+	{
+		return Plugin_Handled;
+	}
+	int target = client;
+	if (args > 0)
+	{
+		char arg[MAX_NAME_LENGTH];
+		GetCmdArg(1, arg, sizeof(arg));
+		target = FindTarget(client, arg, false, false);
+		if (target == -1)
+		{
+			return Plugin_Handled;
+		}
+	}
+	char name[MAX_NAME_LENGTH * 4];
+	TitanChat_StyledName(client, name, sizeof(name), "\x07FF4040");
+	if (target == client)
+	{
+		Titan_PrintNamed(0, "%s\x07FF4040 is acting kinda sus.", name);
+	}
+	else
+	{
+		char other[MAX_NAME_LENGTH * 4];
+		TitanChat_StyledName(target, other, sizeof(other), "\x07FF4040");
+		Titan_PrintNamed(0, "%s\x07FF4040 thinks %s\x07FF4040 is sus.", name, other);
+	}
+	Fun_Used(client);
 	return Plugin_Handled;
 }
 

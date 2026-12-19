@@ -3,9 +3,13 @@
 // Website text is sanitised (TitanAPI_SanitizeRemoteText). A link that is an
 // `sm_` command runs only when it is a bare allow-listed command name (no
 // arguments, no separators), never arbitrary console input; http(s) links open
-// in the MOTD.
+// in the MOTD. The list shows headlines and age only (#145); an item without a
+// link prints its body in chat when picked.
 
 #define NEWS_CACHE_SECONDS 300
+/** Item info prefix of a news post without a link: the body follows. */
+#define NEWS_BODY_PREFIX "body:"
+#define NEWS_BODY_PREFIX_LEN 5
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define NEWS_FRESH_SECONDS 120
 
@@ -77,7 +81,7 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 	}
 	Menu menu = new Menu(News_MenuHandler, MENU_ACTIONS_DEFAULT);
 	menu.SetTitle("News\n \n");
-	char title[256], text[256], link[256], when[64], iso[40], label[640];
+	char title[256], text[256], link[256], when[64], iso[40], label[336], info[264];
 	int now = g_bApi ? TitanAPI_Now() : GetTime();
 	for (int i = 0; i < items.Length; i++)
 	{
@@ -103,8 +107,16 @@ public void News_OnLoaded(int httpStatus, JSON body, const char[] error, any use
 		{
 			strcopy(when, sizeof(when), "recently");
 		}
-		FormatEx(label, sizeof(label), "%s\n%s\n(%s)\n \n", title, text, when);
-		menu.AddItem(link, label);
+		FormatEx(label, sizeof(label), "%s (%s)", title, when);
+		if (link[0] == '\0' && text[0] != '\0')
+		{
+			FormatEx(info, sizeof(info), "%s%s", NEWS_BODY_PREFIX, text);
+		}
+		else
+		{
+			strcopy(info, sizeof(info), link);
+		}
+		menu.AddItem(info, label);
 	}
 	delete items;
 	menu.ExitBackButton = true;
@@ -117,9 +129,15 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	{
 		case MenuAction_Select:
 		{
-			char link[256];
-			menu.GetItem(item, link, sizeof(link));
-			if (News_IsAllowedCommand(link))
+			char link[264], title[256];
+			menu.GetItem(item, link, sizeof(link), _, title, sizeof(title));
+			if (strncmp(link, NEWS_BODY_PREFIX, NEWS_BODY_PREFIX_LEN) == 0)
+			{
+				Titan_PrintToChat(client, "%s", title);
+				Titan_PrintPlain(client, "%s", link[NEWS_BODY_PREFIX_LEN]);
+				Command_News(client, 0);
+			}
+			else if (News_IsAllowedCommand(link))
 			{
 				FakeClientCommand(client, "%s", link);
 				Titan_PrintPlain(client, "\x0799CCFFType !news to open the list of recent news again.");
