@@ -231,21 +231,27 @@ describe("global chat relay", () => {
 		});
 
 		const q = cursor ? `?after=${cursor}` : "";
-		const got = await getJson<{
-			items: {
-				message: string;
-				name: string;
-				serverName: string;
-				web: boolean;
-			}[];
-			nextCursor: string;
-		}>(s2, `/chat/messages${q}`);
-		expect(got.body.items.map((i) => i.message)).toEqual([
-			"hi all",
-			"from the web",
-		]);
-		expect(got.body.items[0]).toMatchObject({ name: "Alpha", web: false });
-		expect(got.body.items[1]?.serverName).toBe("Web");
+		// The live hub hears each line from the change stream on its own, so
+		// the two lines can come in two answers: listen until both are in.
+		const relayed: {
+			message: string;
+			name: string;
+			serverName: string;
+			web: boolean;
+		}[] = [];
+		let next = cursor;
+		for (let i = 0; i < 5 && relayed.length < 2; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: each call continues from the last cursor
+			const page = await getJson<{
+				items: typeof relayed;
+				nextCursor: string;
+			}>(s2, `/chat/messages?after=${next}&wait=2`);
+			relayed.push(...page.body.items);
+			next = page.body.nextCursor;
+		}
+		expect(relayed.map((i) => i.message)).toEqual(["hi all", "from the web"]);
+		expect(relayed[0]).toMatchObject({ name: "Alpha", web: false });
+		expect(relayed[1]?.serverName).toBe("Web");
 
 		// The sender's own server never gets its own lines back.
 		const own = await getJson<{ items: unknown[] }>(s1, `/chat/messages${q}`);
@@ -254,7 +260,7 @@ describe("global chat relay", () => {
 		// Long-poll: wakes up when a line arrives.
 		const waiting = getJson<{ items: { message: string }[] }>(
 			s2,
-			`/chat/messages?after=${got.body.nextCursor}&wait=5`
+			`/chat/messages?after=${next}&wait=5`
 		);
 		await sleep(300);
 		s1.emit(
