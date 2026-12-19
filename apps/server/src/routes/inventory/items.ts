@@ -1,7 +1,10 @@
 // Inventory grid, inspect, item actions, chests, trading cards and the public
 // catalog lookup (load_inventory_items.php, sell_item.php, use_chest.php, …).
 import type { InventoryPage } from "@hype/contracts/inventory";
-import { chestReelSchema } from "@hype/contracts/inventory-schemas";
+import {
+	chestReelSchema,
+	fragmentOpenSchema,
+} from "@hype/contracts/inventory-schemas";
 import { MAX_PAGE } from "@hype/contracts/pagination";
 import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
 import { Hono } from "hono";
@@ -10,6 +13,7 @@ import { z } from "zod";
 import {
 	type AppEnv,
 	currentProfile,
+	currentUser,
 	HttpError,
 	notFound,
 	objectId,
@@ -21,6 +25,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { fillRandomSlotsFromWebsite } from "../../services/game/items/rolls";
+import { openFragmentOnSite } from "../../services/game/store/fragment-site";
 import {
 	applyItem,
 	CARD_SERIES,
@@ -305,6 +310,23 @@ export const itemRoutes = new Hono<AppEnv>()
 			}
 			return c.json({ errors, results });
 		}
+	)
+
+	/** Open a Supply Drop / Supply Chest Fragment: the in-game `store.use` roll (#922). */
+	.post(
+		"/fragments/open",
+		describe({
+			response: fragmentOpenSchema,
+			summary: "Open a Supply Drop or Supply Chest Fragment",
+		}),
+		requireUser,
+		rateLimit({ key: "inventory.fragments", max: 60, windowMs: 60_000 }),
+		idempotent(),
+		validate("json", z.object({ id: objectId })),
+		async (c) =>
+			c.json(
+				await openFragmentOnSite(currentUser(c).id, c.req.valid("json").id)
+			)
 	)
 
 	/** load_trading_cards.php */

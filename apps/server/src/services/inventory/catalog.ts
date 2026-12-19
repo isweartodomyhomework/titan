@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/item-schema";
 import { itemImageUrl as resolveItemImage } from "@hype/contracts/items";
 import { cleanItemName } from "@hype/db";
+import { FRAGMENT_ROLLS } from "@hype/game-contract";
 
 /* ------------------------------- categories ------------------------------- */
 
@@ -146,7 +147,7 @@ const CHEAT_CODE_RE = /^Item_CheatCode_/i;
 export const isChestFunction = (fn: string): boolean =>
 	CHEST_RE.test(fn) && fn !== "Item_StackOfChests" && !FRAGMENT_RE.test(fn);
 
-export type ItemAction = "open" | "use" | "in-game" | null;
+export type ItemAction = "open" | "open-fragment" | "use" | "in-game" | null;
 
 /** Primary action of the inspect modal. */
 export function primaryAction(item: {
@@ -156,6 +157,10 @@ export function primaryAction(item: {
 	const fn = item.function;
 	if (CHEAT_CODE_RE.test(fn)) {
 		return "in-game";
+	}
+	// Supply Drop / Supply Chest Fragments open on the site too (#922).
+	if (Object.hasOwn(FRAGMENT_ROLLS, fn)) {
+		return "open-fragment";
 	}
 	if (fn.includes("Chest") && !fn.includes("Fragment")) {
 		return "open";

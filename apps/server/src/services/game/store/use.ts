@@ -100,13 +100,33 @@ async function consumeRow(
 	inventoryId: string
 ): Promise<void> {
 	const owner = ownerOf(ctx);
+	// A website action stores no GameEvent: its ledger ref names the action.
+	const site = ctx.origin === "site";
 	await consumeAndRelease(owner, inventoryId, item._id, ctx.session, {
 		event: "used",
-		ref: { id: ctx.gameEventId, type: "GameEvent" },
-		via: "in-game",
+		ref:
+			site && ctx.ledgerRef
+				? ctx.ledgerRef
+				: { id: ctx.gameEventId, type: "GameEvent" },
+		via: site ? "opened" : "in-game",
 	});
 	ctx.budget("itemsDestroyed", 1);
 	ctx.touch(owner.steamId, "inventory", "loadout");
+}
+
+/** Open a Supply Drop / Supply Chest Fragment: use up the unit, roll its items (in game and on the website). */
+export async function openFragment(
+	ctx: EventCtx,
+	item: StoreItemDoc,
+	inventoryId: string
+): Promise<GrantedItem[]> {
+	await consumeRow(ctx, item, inventoryId);
+	return await rollFragment(
+		ctx,
+		ownerOf(ctx),
+		item.function as FragmentFunction,
+		item._id
+	);
 }
 
 const emptyResult = (
@@ -237,13 +257,7 @@ export async function applyUse(
 		case "chest":
 			return await openChestUse(ctx, item, payload.inventoryId);
 		case "fragment": {
-			await consumeRow(ctx, item, payload.inventoryId);
-			const items = await rollFragment(
-				ctx,
-				owner,
-				fn as FragmentFunction,
-				item._id
-			);
+			const items = await openFragment(ctx, item, payload.inventoryId);
 			return {
 				...emptyResult(item, kind, `You have opened a ${item.name}.`),
 				items,

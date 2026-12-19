@@ -70,9 +70,20 @@ import { EquipPanel } from "./equip-panel";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ItemImage } from "./item-tile";
-import type { ChestResult, InspectResult, InventoryRow } from "./types";
+import type {
+	ChestResult,
+	FragmentOpenResult,
+	InspectResult,
+	InventoryRow,
+} from "./types";
 
-type ActionKind = "sell" | "delete" | "use" | "open" | "favourite";
+type ActionKind =
+	| "sell"
+	| "delete"
+	| "use"
+	| "open"
+	| "open-fragment"
+	| "favourite";
 type Actions = NonNullable<InspectResult["actions"]>;
 
 /** Run an owner action and return the toast message. */
@@ -95,6 +106,14 @@ async function runAction(
 	}
 	if (kind === "use") {
 		const { message } = await api.post<{ message: string }>(`${base}/use`);
+		return { message };
+	}
+	if (kind === "open-fragment") {
+		// The server names what the fragment gave in `message`.
+		const { message } = await api.post<FragmentOpenResult>(
+			"/api/inventory/fragments/open",
+			{ id: item.id }
+		);
 		return { message };
 	}
 	if (kind === "open") {
@@ -287,6 +306,14 @@ function PrimaryAction({
 			<Button disabled={pending} onClick={() => run("open")} size="sm">
 				<PackageOpenIcon />
 				Open chest
+			</Button>
+		);
+	}
+	if (primary === "open-fragment") {
+		return (
+			<Button disabled={pending} onClick={() => run("open-fragment")} size="sm">
+				<PackageOpenIcon />
+				Open fragment
 			</Button>
 		);
 	}

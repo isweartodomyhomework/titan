@@ -66,7 +66,7 @@ export interface InspectResult {
 	actions: {
 		equipSlots: LoadoutSlotDef[];
 		preview: boolean;
-		primary: "open" | "use" | "in-game" | null;
+		primary: "open" | "open-fragment" | "use" | "in-game" | null;
 		sellable: boolean;
 		sellPrice: number;
 	} | null;
@@ -194,6 +194,12 @@ export interface UseResult {
 export interface SlotResult {
 	item: ItemDef;
 	reward: number;
+}
+
+/** `POST /api/inventory/fragments/open`: what one Supply Drop / Chest Fragment gave. */
+export interface FragmentOpenResult {
+	items: { inventoryId: string; name: string; quality: string; type: string }[];
+	message: string;
 }
 
 export interface OpenChestsResponse {

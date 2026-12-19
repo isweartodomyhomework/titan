@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 
-import type { ChestReel, ItemDef } from "./inventory";
+import type { ChestReel, FragmentOpenResult, ItemDef } from "./inventory";
 
 export const itemDefSchema = z.object({
 	description: z.string(),
@@ -28,9 +28,23 @@ export const chestReelSchema = z.object({
 	upgradeChancePct: z.number(),
 });
 
+/** `POST /api/inventory/fragments/open`. */
+export const fragmentOpenSchema = z.object({
+	items: z.array(
+		z.object({
+			inventoryId: z.string(),
+			name: z.string(),
+			quality: z.string(),
+			type: z.string(),
+		})
+	),
+	message: z.string(),
+});
+
 // Compile-time check: the schemas describe exactly the exported types.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const INVENTORY_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof itemDefSchema>, ItemDef>,
 	Same<z.infer<typeof chestReelSchema>, ChestReel>,
-] = [true, true];
+	Same<z.infer<typeof fragmentOpenSchema>, FragmentOpenResult>,
+] = [true, true, true];

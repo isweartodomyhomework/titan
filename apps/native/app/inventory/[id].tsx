@@ -128,7 +128,8 @@ function ItemActions({ data }: { data: InspectResult }) {
 						</Button.Label>
 					</Button>
 				) : null}
-				{actions.primary === "in-game" ? (
+				{actions.primary === "in-game" ||
+				actions.primary === "open-fragment" ? (
 					<Text className="text-center text-muted text-xs">
 						This item is used in-game.
 					</Text>
