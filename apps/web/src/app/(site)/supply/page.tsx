@@ -1,6 +1,7 @@
 import type { SupplyPage } from "@hype/contracts/supply";
 import type { Metadata } from "next";
 
+import { SupplyMerchant } from "@/components/merchants/merchants";
 import { SupplyView } from "@/components/supply/supply-view";
 import { apiGetOrNull } from "@/lib/api";
 
@@ -14,5 +15,10 @@ export default async function SupplyStorePage() {
 	const initial = await apiGetOrNull<SupplyPage>("/api/commerce/supply").catch(
 		() => null
 	);
-	return <SupplyView initial={initial ?? undefined} />;
+	return (
+		<>
+			<SupplyMerchant />
+			<SupplyView initial={initial ?? undefined} />
+		</>
+	);
 }

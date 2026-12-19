@@ -10,6 +10,7 @@ import {
 } from "@/components/market/browse/filters";
 import { MarketBrowser } from "@/components/market/market-browser";
 import type { CursorPage, Mysterybox } from "@/components/market/types";
+import { MarketMerchant } from "@/components/merchants/merchants";
 import { apiGet, apiGetOrNull, apiGetPublic } from "@/lib/api";
 import { getMe } from "@/lib/session";
 
@@ -68,12 +69,15 @@ export default async function MarketPage({
 		onListings ? loadLimited() : undefined,
 	]);
 	return (
-		<MarketBrowser
-			initialBoxes={boxes}
-			initialLimited={limited}
-			initialPage={page}
-			initialPulse={pulse}
-			initialView={view}
-		/>
+		<>
+			<MarketMerchant />
+			<MarketBrowser
+				initialBoxes={boxes}
+				initialLimited={limited}
+				initialPage={page}
+				initialPulse={pulse}
+				initialView={view}
+			/>
+		</>
 	);
 }

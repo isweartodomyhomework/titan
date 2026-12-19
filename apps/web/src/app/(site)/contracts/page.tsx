@@ -15,6 +15,7 @@ import {
 } from "@/components/contracts-hub/hub-url";
 import { QuestPool } from "@/components/contracts-hub/quest-pool";
 import { LegendsBanner } from "@/components/legends/legends-banner";
+import { ContractsMerchant } from "@/components/merchants/merchants";
 import type { QuestsResponse } from "@/components/progression/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
@@ -65,14 +66,17 @@ export default async function ContractsPage({ searchParams }: Props) {
 		getLegendsHunt(),
 	]);
 	return (
-		<ContractsHubPage
-			banner={
-				hunt ? (
-					<LegendsBanner className="mb-5" hunt={hunt} nowMs={Date.now()} />
-				) : null
-			}
-			initial={hub}
-			initialView={hub.view?.filter ?? viewFromQuery(params)}
-		/>
+		<>
+			<ContractsMerchant />
+			<ContractsHubPage
+				banner={
+					hunt ? (
+						<LegendsBanner className="mb-5" hunt={hunt} nowMs={Date.now()} />
+					) : null
+				}
+				initial={hub}
+				initialView={hub.view?.filter ?? viewFromQuery(params)}
+			/>
+		</>
 	);
 }
