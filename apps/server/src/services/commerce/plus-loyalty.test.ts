@@ -17,11 +17,16 @@ import {
 	PlusSubscriptionModel,
 	PromotionClaimModel,
 	RewardTicketEntryModel,
+	RoleGrantModel,
 } from "@hype/db";
 
 import { PROMOTION_FREE_TRIAL } from "./constants";
 import { extendPlus, shortenPlus } from "./plus";
-import { loyaltyMonths, plusLoyalty } from "./plus-loyalty";
+import {
+	LEGACY_UNDATED_BEFORE,
+	loyaltyMonths,
+	plusLoyalty,
+} from "./plus-loyalty";
 import { makeUser, type Oid, profileOf, setupTestDb } from "./test-helpers";
 
 setupTestDb("plus-loyalty");
@@ -30,6 +35,8 @@ const M = PLUS_MONTH_MS;
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 13, 12);
 const ago = (ms: number) => new Date(NOW - ms);
+/** Months of a lifetime member counted from 22 Jan 2019. */
+const SINCE_2019 = Math.floor((NOW - LEGACY_UNDATED_BEFORE.getTime()) / M);
 
 const rec = (fields: Partial<Parameters<typeof loyaltyMonths>[0]>) => ({
 	firstAt: null,
@@ -87,6 +94,12 @@ describe("loyaltyMonths (the rule)", () => {
 		expect(
 			loyaltyMonths(rec({ grantedMs: 3 * M, plusUntil: PLUS_LIFETIME }), NOW)
 		).toBe(3);
+		// No dated record: from the start the records give (#879).
+		const life = { lifetimeStartAt: NOW - 30 * M, plusUntil: PLUS_LIFETIME };
+		expect(loyaltyMonths(rec(life), NOW)).toBe(30);
+		// A dated record wins over that start, the granted time if it is more.
+		expect(loyaltyMonths(rec({ ...life, firstAt: NOW - 5 * M }), NOW)).toBe(5);
+		expect(loyaltyMonths(rec({ ...life, grantedMs: 40 * M }), NOW)).toBe(40);
 	});
 
 	test("a staff perk is not counted, own time past it is prepaid", () => {
@@ -282,5 +295,44 @@ describe("plusLoyalty (records)", () => {
 			userId: u,
 		});
 		expect(await monthsOf(u)).toBe(40);
+	});
+
+	test("lifetime with an undated payment counts from 22 Jan 2019 (#879)", async () => {
+		const u = await makeUser({}, { plusUntil: PLUS_LIFETIME });
+		await DonationModel.collection.insertOne({
+			amountCents: 990,
+			currency: "SGD",
+			date: null,
+			legacyId: 7,
+			months: 3,
+			type: "plus",
+			userId: u,
+		});
+		expect(await monthsOf(u)).toBe(SINCE_2019);
+	});
+
+	test("lifetime with no record counts from the role: this site's date, else 22 Jan 2019 (#879)", async () => {
+		const onSite = await makeUser({}, { plusUntil: PLUS_LIFETIME });
+		await RoleGrantModel.collection.insertOne({
+			createdAt: ago(30 * M + DAY),
+			flags: "rt",
+			steamId: String(onSite),
+			userId: onSite,
+		});
+		expect(await monthsOf(onSite)).toBe(30);
+
+		// An imported role: its createdAt is the import, not when it was given.
+		const imported = await makeUser({}, { plusUntil: PLUS_LIFETIME });
+		await RoleGrantModel.collection.insertOne({
+			createdAt: ago(DAY),
+			flags: "rt",
+			legacyId: 9001,
+			steamId: String(imported),
+			userId: imported,
+		});
+		expect(await monthsOf(imported)).toBe(SINCE_2019);
+		// No role row at all: the same.
+		const none = await makeUser({}, { plusUntil: PLUS_LIFETIME });
+		expect(await monthsOf(none)).toBe(SINCE_2019);
 	});
 });
