@@ -241,7 +241,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   with the map in front of it where a 1.75x giant would fit (a door, a low ceiling), it is the
   MvM giant size 1.75x. The name tag floats 175 units above it.
 - Health and cadence scale with the humans and the mode (#1052, `titan-legends/scale.sp`, one
-  pure function each in `pure.sp`): robot health is the roster's robot health times
+  pure function each in `pure.sp` and `pure-scale.sp`): robot health is the roster's robot health times
   (1 + `titan_legends_scale_per_human` x humans) times the mode's multiplier, never more than
   the pool left or 200,000 (defaults: 1.5x alone, 6x with 10 players; MvM Normal 1.0,
   Intermediate 1.15, Advanced 1.3, Expert 1.5, Wave 666 2.0, Attack on Teufort 1.0, normal
@@ -270,7 +270,7 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   it and it fights every human. The roster team only colours the name. On Attack on Teufort a
   round won by the legend's side counts as a lost wave. With humans on both sides (AOT's mixed
   mode, off on titan) it stays BLU.
-- Neutral legend on normal servers (#862, `titan-legends/neutral.sp`; server side only, no
+- Neutral legend on normal servers (#862, `titan-legends/neutral.sp`, `neutral-fight.sp`; server side only, no
   client files): on CTF, CP, KOTH and payload maps with a nav mesh, while a round runs, with at
   least `titan_legends_normal_min_humans` (6) humans, every `titan_legends_normal_interval`
   (900 s, shorter with more humans) after the last one left or the map started, the plugin adds

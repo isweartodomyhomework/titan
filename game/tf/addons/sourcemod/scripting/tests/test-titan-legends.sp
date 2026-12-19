@@ -9,6 +9,7 @@
 
 #include "harness.sp"
 #include "../titan-legends/pure.sp"
+#include "../titan-legends/pure-scale.sp"
 
 public Plugin myinfo =
 {

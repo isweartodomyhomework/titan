@@ -34,9 +34,10 @@
 // health and giant attributes), tf_econ_data (weapons; without it the robot
 // keeps its own), titan-law (law progress).
 //
-// Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, larper, powers,
-// signature, signature-skills, weapon-pure, weapon-hold, weapon-drop, robot-loot,
-// target-pure, target, scale, neutral, admin.
+// Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn, fight,
+// larper, powers, signature, signature-skills, weapon-pure, weapon-hold,
+// weapon-drop, robot-loot, target-pure, target, scale, neutral, neutral-fight,
+// admin.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -64,6 +65,7 @@
 #define REQUIRE_PLUGIN
 
 #include "titan-legends/pure.sp"
+#include "titan-legends/pure-scale.sp"
 #include "titan-legends/globals.sp"
 #include "titan-legends/poll.sp"
 #include "titan-legends/spawn.sp"
@@ -80,6 +82,7 @@
 #include "titan-legends/target.sp"
 #include "titan-legends/scale.sp"
 #include "titan-legends/neutral.sp"
+#include "titan-legends/neutral-fight.sp"
 #include "titan-legends/admin.sp"
 
 public Plugin myinfo =
