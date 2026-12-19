@@ -7,6 +7,7 @@
 //   POST /contracts/:id/take       take a contract off the board (`contracts.accept`)
 //   POST /contracts/:id/claim      claim a finished run (`contracts.turnIn`)
 //   POST /contracts/:id/drop       drop the running contract (`contracts.abandon`)
+//   PUT  /contracts/:id/pin        pin (track) or unpin an open contract run
 //   PUT  /quests/:id/pin           pin or unpin an active quest (`quests.pin`)
 //   POST /quests/:id/report        report an active quest (`quests.report`)
 //   POST /challenges/:id/start     start (or resume) a challenge pack
@@ -41,6 +42,7 @@ import { buildHub } from "../../services/progression/hub/hub";
 import {
 	claimContract,
 	dropContract,
+	pinHubContract,
 	pinHubQuest,
 	reportHubQuest,
 	takeContract,
@@ -140,6 +142,31 @@ export const hubRoutes = new Hono<AppEnv>()
 			const user = currentUser(c);
 			const result = await dropContract(user.id, c.req.valid("param").id);
 			return c.json({ ...result, hub: await buildHub(user.id) });
+		}
+	)
+	.put(
+		"/contracts/:id/pin",
+		describe({
+			description:
+				"Track (pin) or untrack an open job, side contract or class contract the player holds (`:id` is the run id of a running or finished, unclaimed card). Tracked cards come first and show in the tracked list.",
+			errors: errors([404, "NOT_FOUND", "Not one of your open contracts"]),
+			response: HubResultSchema,
+			summary: "Pin or unpin an open contract",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "progression.hub.pin", max: 30, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		validate("json", questPinBodySchema),
+		async (c) => {
+			const user = currentUser(c);
+			await pinHubContract(
+				user.id,
+				c.req.valid("param").id,
+				c.req.valid("json").pinned
+			);
+			return c.json({ hub: await buildHub(user.id) });
 		}
 	)
 	.put(

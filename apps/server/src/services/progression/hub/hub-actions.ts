@@ -20,6 +20,7 @@ import { InsufficientFunds } from "@hype/db/lib/wallet";
 import { cleanString } from "@hype/game-contract";
 
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
+import { pinContract } from "../../game/challenges-contracts/contract-pin";
 import {
 	applyAbandon,
 	applyAccept,
@@ -168,6 +169,25 @@ export async function pinHubQuest(
 			userId,
 		},
 		(ctx) => pinQuest(ctx, { pinned, playerQuestId })
+	);
+}
+
+/**
+ * Track or untrack one of the player's open contract runs (job, side or
+ * class contract). Quests pin through `pinHubQuest`: they are another store.
+ */
+export async function pinHubContract(
+	userId: string,
+	runId: string,
+	pinned: boolean
+): Promise<void> {
+	await runSiteAction(
+		{
+			ledgerRef: { id: oid(runId), type: "ContractRun" },
+			type: "site.contracts.pin",
+			userId,
+		},
+		(ctx) => pinContract(ctx, { pinned, runId })
 	);
 }
 

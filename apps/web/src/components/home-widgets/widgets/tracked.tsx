@@ -101,7 +101,7 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 		return (
 			<WidgetEmpty>
 				<Link className={LINK} href="/contracts">
-					Pin a quest
+					Pin a contract
 				</Link>{" "}
 				to track it here.
 			</WidgetEmpty>

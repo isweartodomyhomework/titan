@@ -197,6 +197,8 @@ const contractRunSchema = new Schema(
 		lastProgressAt: { type: Date },
 		/** Game API: the offer the run was accepted from. */
 		offerId: { ref: "ContractOffer", type: ObjectId },
+		/** Tracked (pinned) by the player on the contracts hub (#979). */
+		pinned: { default: false, type: Boolean },
 		/**
 		 * Seconds played (AFK included) while the run was active, added by every
 		 * playtime flush of the game. Unset on runs from before tracking.

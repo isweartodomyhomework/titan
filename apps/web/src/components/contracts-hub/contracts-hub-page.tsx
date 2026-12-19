@@ -27,6 +27,14 @@ import type { HubActions, HubFilter } from "./types";
 const HUB = "/api/progression/hub";
 const QUERY_KEY = CONTRACTS_HUB_KEY;
 
+/** Where a card's pin goes: a quest's held quest, else the contract run. */
+function pinPath(hub: ContractsHub, id: string): string {
+	const kind = hub.contracts.find((c) => c.id === id)?.kind;
+	return kind === "quest"
+		? `${HUB}/quests/${id}/pin`
+		: `${HUB}/contracts/${id}/pin`;
+}
+
 /**
  * The contracts hub on live data: the first answer comes with the page, then
  * the hub refetches every minute and on focus (progress arrives from the game
@@ -151,7 +159,9 @@ export function ContractsHubPage({
 		onPin: (id, pinned) =>
 			act(
 				[id],
-				(one) => api.put<HubResult>(`${HUB}/quests/${one}/pin`, { pinned }),
+				// Quests pin their held quest; jobs, side and class contracts their
+				// run (#979). Each lives in its own store on the server.
+				(one) => api.put<HubResult>(pinPath(hub, one), { pinned }),
 				() => undefined
 			),
 		onReport: (id, body) =>

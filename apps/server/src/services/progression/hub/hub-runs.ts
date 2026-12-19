@@ -161,6 +161,7 @@ interface RunRow {
 	completedAt?: Date | null;
 	contractId: Id;
 	lastProgressAt?: Date | null;
+	pinned?: boolean | null;
 	playedSeconds?: number | null;
 	rewardedAt?: Date | null;
 	score?: number | null;
@@ -189,7 +190,7 @@ function runCard(
 		lateFeeCents: lateFeeOf(info),
 		lockedReason: null,
 		offerEndsAt: null,
-		pinned: false,
+		pinned: run.pinned === true,
 		playedSeconds:
 			typeof run.playedSeconds === "number"
 				? Math.max(0, Math.floor(run.playedSeconds))
@@ -220,6 +221,7 @@ export async function heldContracts(
 			completedAt: 1,
 			contractId: 1,
 			lastProgressAt: 1,
+			pinned: 1,
 			playedSeconds: 1,
 			rewardedAt: 1,
 			score: 1,
