@@ -43,37 +43,23 @@ function useFootLinks(viewer: Viewer): FootLink[] {
 	];
 }
 
-/** Our pages load in this tab; a third party (Discord, Steam) opens a new one. */
+/**
+ * Our pages load in this tab; a third party (Discord, Steam) opens a new one.
+ * Only the props given are set: as a menu item's `render`, an unset
+ * `children` would replace the item's label with nothing (#759).
+ */
 function anchor(
 	link: FootLink,
 	props: {
 		children?: ReactNode;
 		className?: string;
-		onNavigate?: () => void;
+		onClick?: () => void;
 	} = {}
 ): ReactElement {
 	if (link.external) {
-		return (
-			<a
-				className={props.className}
-				href={link.href}
-				onClick={props.onNavigate}
-				{...linkTargetProps(link.href)}
-			>
-				{props.children}
-			</a>
-		);
+		return <a href={link.href} {...linkTargetProps(link.href)} {...props} />;
 	}
-	return (
-		<Link
-			className={props.className}
-			href={link.href as Route}
-			onClick={props.onNavigate}
-			prefetch={false}
-		>
-			{props.children}
-		</Link>
-	);
+	return <Link href={link.href as Route} prefetch={false} {...props} />;
 }
 
 function NewTabMark({ link }: { link: FootLink }) {
@@ -170,7 +156,7 @@ export function SheetFinePrint({
 								</>
 							),
 							className: SHEET_LINK,
-							onNavigate,
+							onClick: onNavigate,
 						})}
 					</Fragment>
 				))}
