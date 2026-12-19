@@ -52,27 +52,41 @@ interface ProfileRow {
 	username?: string | null;
 }
 
+interface MentionKeys {
+	legacyIds: Set<number>;
+	steamIds: Set<string>;
+	usernames: Set<string>;
+}
+
+/** Sort one mention into the key it is looked up by. */
+function addMentionKey(keys: MentionKeys, mention: Mention): void {
+	if (mention.kind === "account") {
+		keys.steamIds.add(mention.steamId);
+	} else if (isSteamId64(mention.handle)) {
+		keys.steamIds.add(mention.handle);
+	} else if (LEGACY_ID_RE.test(mention.handle)) {
+		keys.legacyIds.add(Number(mention.handle));
+	} else if (!DIGITS_RE.test(mention.handle)) {
+		keys.usernames.add(mention.handle.toLowerCase());
+	}
+}
+
 /** Finds the players the texts mention (one or two indexed queries). */
 export async function lookupMentions(
 	texts: readonly string[],
 	perText = RENDER_MENTION_MAX
 ): Promise<MentionDirectory> {
-	const steamIds = new Set<string>();
-	const legacyIds = new Set<number>();
-	const usernames = new Set<string>();
+	const keys: MentionKeys = {
+		legacyIds: new Set(),
+		steamIds: new Set(),
+		usernames: new Set(),
+	};
 	for (const text of texts) {
 		for (const mention of readMentions(text, perText)) {
-			if (mention.kind === "account" || isSteamId64(mention.handle)) {
-				steamIds.add(
-					mention.kind === "account" ? mention.steamId : mention.handle
-				);
-			} else if (LEGACY_ID_RE.test(mention.handle)) {
-				legacyIds.add(Number(mention.handle));
-			} else if (!DIGITS_RE.test(mention.handle)) {
-				usernames.add(mention.handle.toLowerCase());
-			}
+			addMentionKey(keys, mention);
 		}
 	}
+	const { legacyIds, steamIds, usernames } = keys;
 	const or: Record<string, unknown>[] = [];
 	if (steamIds.size > 0) {
 		or.push({ steamId: { $in: [...steamIds].slice(0, LOOKUP_MAX) } });
@@ -96,9 +110,14 @@ export async function lookupMentions(
 					.lean<ProfileRow[]>()
 			: Promise.resolve([] as ProfileRow[]),
 	]);
+	return directoryOf([...byId, ...byUsername]);
+}
+
+/** The found players by account and by every handle they answer to. */
+function directoryOf(rows: readonly ProfileRow[]): MentionDirectory {
 	const accounts = new Map<string, MentionTarget>();
 	const handles = new Map<string, MentionTarget>();
-	for (const row of [...byId, ...byUsername]) {
+	for (const row of rows) {
 		const target: MentionTarget = {
 			name: row.name || row.username || row.steamId,
 			steamId: row.steamId,

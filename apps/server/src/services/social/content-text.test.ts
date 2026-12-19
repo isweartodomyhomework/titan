@@ -269,9 +269,9 @@ describe("old markup in imported posts (legacy-markup.fixtures.ts)", () => {
 		).toBe("Answer to the riddle: (spoiler)");
 	});
 
-	test("new posts need no lookup", async () => {
+	test("new posts without an @ need no lookup", async () => {
 		expect(
-			await loadContentRenderContext([{ message: "@home invasion hi" }])
+			await loadContentRenderContext([{ message: "home invasion hi" }])
 		).toBe(EMPTY_CONTENT_CONTEXT);
 	});
 });

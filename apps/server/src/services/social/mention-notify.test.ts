@@ -75,7 +75,7 @@ describe("mention notifications", () => {
 		}).lean();
 		expect(notes.map((n) => n.type)).toEqual(["social.mention"]);
 		expect(notes[0]?.payload).toMatchObject({
-			href: `/activity/${postId}#comment-${String(comment._id)}`,
+			href: `/activity/${postId}#comment-${comment.id}`,
 		});
 	});
 
