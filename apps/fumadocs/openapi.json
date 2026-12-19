@@ -86629,6 +86629,96 @@
 											"type": "integer",
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991
+										},
+										"target": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"name": {
+															"type": "string"
+														},
+														"numeral": {
+															"type": "string"
+														},
+														"slot": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"defeated": {
+															"type": "boolean"
+														},
+														"endsAt": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														"next": {
+															"type": "object",
+															"properties": {
+																"name": {
+																	"type": "string"
+																},
+																"numeral": {
+																	"type": "string"
+																},
+																"slot": {
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																}
+															},
+															"required": [
+																"name",
+																"numeral",
+																"slot"
+															],
+															"additionalProperties": false
+														},
+														"today": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"numeral": {
+																		"type": "string"
+																	},
+																	"slot": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	"startsAt": {
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	}
+																},
+																"required": [
+																	"numeral",
+																	"slot",
+																	"startsAt"
+																],
+																"additionalProperties": false
+															}
+														}
+													},
+													"required": [
+														"name",
+														"numeral",
+														"slot",
+														"defeated",
+														"endsAt",
+														"next",
+														"today"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
 										}
 									},
 									"required": [

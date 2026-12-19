@@ -59,9 +59,7 @@ describe("readMentions", () => {
 
 	test("an address, a path or code is not a mention", () => {
 		expect(
-			readMentions(
-				"me@site.tf /a/@b `@code` [@label](/x)\n```\n@fenced\n```"
-			)
+			readMentions("me@site.tf /a/@b `@code` [@label](/x)\n```\n@fenced\n```")
 		).toEqual([]);
 	});
 });

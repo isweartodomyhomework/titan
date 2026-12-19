@@ -101,9 +101,7 @@ export function mapMentions(
 						) => {
 							if (label !== undefined && steamId) {
 								const name = label.replace(LABEL_UNESCAPE_RE, "$1");
-								return (
-									replace({ kind: "account", name, steamId }, all) ?? all
-								);
+								return replace({ kind: "account", name, steamId }, all) ?? all;
 							}
 							if (handle) {
 								const written = `@${handle}`;
