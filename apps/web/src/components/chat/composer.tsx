@@ -3,6 +3,7 @@
 import type { PostMessageResponse } from "@hype/contracts/chat";
 import { CHAT_MESSAGE_MAX } from "@hype/contracts/chat-limits";
 import { Button } from "@hype/ui/components/button";
+import { PlainTextarea } from "@hype/ui/components/plain-input";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
@@ -138,7 +139,7 @@ export function Composer({
 					onPick={insertEmote}
 				/>
 				<div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-input transition-shadow focus-within:ring-2 focus-within:ring-ring">
-					<textarea
+					<PlainTextarea
 						aria-label="Message"
 						className={cn(
 							"field-sizing-content min-w-0 flex-1 resize-none bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",

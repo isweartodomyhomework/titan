@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@hype/ui/components/dialog";
+import { PlainInput } from "@hype/ui/components/plain-input";
 import { Textarea } from "@hype/ui/components/textarea";
 import {
 	useInfiniteQuery,
@@ -286,7 +287,7 @@ export function StringListInput({
 			{values.map((value, index) => (
 				// biome-ignore lint/suspicious/noArrayIndexKey: rows are positional and have no identity
 				<div className="flex gap-2" key={index}>
-					<input
+					<PlainInput
 						aria-label={placeholder?.(index) || `Option ${index + 1}`}
 						className="h-8 w-full rounded-lg border border-transparent bg-input px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50 dark:bg-input/30"
 						disabled={disabled}
@@ -354,7 +355,7 @@ export function TagsInput({
 					{tag} ×
 				</button>
 			))}
-			<input
+			<PlainInput
 				aria-label="Add tag"
 				className="h-6 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none"
 				id={id}

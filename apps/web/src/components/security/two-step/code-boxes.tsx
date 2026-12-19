@@ -1,5 +1,6 @@
 "use client";
 
+import { PlainInput } from "@hype/ui/components/plain-input";
 import { cn } from "@hype/ui/lib/utils";
 import { type RefObject, useState } from "react";
 
@@ -80,7 +81,7 @@ export function CodeBoxes({
 					</span>
 				))}
 			</div>
-			<input
+			<PlainInput
 				aria-describedby={describedBy}
 				aria-invalid={invalid || undefined}
 				autoComplete="one-time-code"

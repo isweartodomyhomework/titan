@@ -1,8 +1,28 @@
+"use client";
+
 import { Input as InputPrimitive } from "@base-ui/react/input";
 import { cn } from "cn";
 import type * as React from "react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+import { useSteadyValue } from "../hooks/use-steady-value";
+
+function Input({
+	className,
+	defaultValue,
+	onChange,
+	ref,
+	type,
+	value,
+	...props
+}: React.ComponentProps<"input">) {
+	// A typed value is never written back under the caret (#988).
+	const steady = useSteadyValue<HTMLInputElement>({
+		defaultValue,
+		onChange,
+		ref,
+		type,
+		value,
+	});
 	return (
 		<InputPrimitive
 			className={cn(
@@ -12,6 +32,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
 			data-slot="input"
 			type={type}
 			{...props}
+			{...steady}
 		/>
 	);
 }

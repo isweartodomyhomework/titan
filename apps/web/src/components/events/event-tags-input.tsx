@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@hype/ui/components/badge";
+import { PlainInput } from "@hype/ui/components/plain-input";
 import { XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -44,7 +45,7 @@ export function EventTagsInput({
 					</button>
 				</Badge>
 			))}
-			<input
+			<PlainInput
 				className="min-w-24 flex-1 bg-transparent py-0.5 text-sm outline-none"
 				id={id}
 				maxLength={24}

@@ -1,7 +1,25 @@
+"use client";
+
 import { cn } from "cn";
 import type * as React from "react";
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+import { useSteadyValue } from "../hooks/use-steady-value";
+
+function Textarea({
+	className,
+	defaultValue,
+	onChange,
+	ref,
+	value,
+	...props
+}: React.ComponentProps<"textarea">) {
+	// A typed value is never written back under the caret (#988).
+	const steady = useSteadyValue<HTMLTextAreaElement>({
+		defaultValue,
+		onChange,
+		ref,
+		value,
+	});
 	return (
 		<textarea
 			className={cn(
@@ -10,6 +28,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
 			)}
 			data-slot="textarea"
 			{...props}
+			{...steady}
 		/>
 	);
 }

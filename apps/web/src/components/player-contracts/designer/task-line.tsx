@@ -13,6 +13,7 @@ import {
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { PlainInput } from "@hype/ui/components/plain-input";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -86,7 +87,7 @@ export function TaskLine({
 				<div className="flex flex-1 flex-wrap items-center gap-x-1.5 gap-y-2 text-sm leading-8">
 					<Word>Get</Word>
 					<span className="inline-flex flex-col">
-						<input
+						<PlainInput
 							aria-describedby={`goal-hint-${index}`}
 							aria-invalid={problem !== null}
 							aria-label={`Task ${index + 1} goal`}

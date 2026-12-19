@@ -1,5 +1,6 @@
 "use client";
 
+import { PlainInput } from "@hype/ui/components/plain-input";
 import { type CSSProperties, useEffect, useId, useState } from "react";
 import { COIN_METALS } from "@/components/achievements/catalog";
 import { AchievementCoin } from "@/components/achievements/coin";
@@ -159,13 +160,15 @@ export function TagMaker() {
 	const [tag, setTag] = useState("TITN");
 	const [name, setName] = useState("The Night Shift");
 	const shown = tag || "TAG";
+	const id = useId();
 	return (
 		<div className="t2-try t2-tags">
 			<div className="t2-tags__form">
-				<label>
+				<label htmlFor={`${id}-tag`}>
 					<span className="t2-try__label">Tag</span>
-					<input
+					<PlainInput
 						aria-label="Tag"
+						id={`${id}-tag`}
 						maxLength={4}
 						onChange={(e) =>
 							setTag(e.target.value.toUpperCase().replace(TAG_RE, ""))
@@ -173,10 +176,11 @@ export function TagMaker() {
 						value={tag}
 					/>
 				</label>
-				<label>
+				<label htmlFor={`${id}-faction`}>
 					<span className="t2-try__label">Faction</span>
-					<input
+					<PlainInput
 						aria-label="Faction"
+						id={`${id}-faction`}
 						maxLength={24}
 						onChange={(e) => setName(e.target.value)}
 						value={name}

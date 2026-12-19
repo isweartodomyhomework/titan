@@ -8,6 +8,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { InputGroup, InputGroupAddon } from "@hype/ui/components/input-group";
+import { PlainInput } from "@hype/ui/components/plain-input";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import { CheckIcon, SearchIcon } from "lucide-react";
@@ -72,14 +73,18 @@ function CommandInput({
 	return (
 		<div className="p-1 pb-0" data-slot="command-input-wrapper">
 			<InputGroup className="h-14! rounded-lg! border-transparent bg-transparent! shadow-none! *:data-[slot=input-group-addon]:pl-3!">
+				{/* cmdk's props land on the steady box: typing never jumps (#988). */}
 				<CommandPrimitive.Input
+					asChild
 					className={cn(
 						"w-full text-lg outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
 						className
 					)}
 					data-slot="command-input"
 					{...props}
-				/>
+				>
+					<PlainInput />
+				</CommandPrimitive.Input>
 				<InputGroupAddon>
 					<SearchIcon className="size-5 shrink-0 opacity-60" />
 				</InputGroupAddon>

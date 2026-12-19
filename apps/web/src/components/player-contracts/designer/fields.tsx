@@ -11,6 +11,7 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { OptionSelect } from "@hype/ui/components/option-select";
+import { PlainInput } from "@hype/ui/components/plain-input";
 import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon } from "lucide-react";
 
@@ -142,7 +143,7 @@ export function DesignerFields({
 			<Block title="Reward and time">
 				<div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-sm leading-8">
 					<span className="text-muted-foreground">Pay $</span>
-					<input
+					<PlainInput
 						aria-label="Reward per completion in dollars"
 						className={`${PICKER} w-20 text-right`}
 						inputMode="numeric"
@@ -150,7 +151,7 @@ export function DesignerFields({
 						value={draft.reward}
 					/>
 					<span className="text-muted-foreground">to each of</span>
-					<input
+					<PlainInput
 						aria-label="Completions"
 						className={`${PICKER} w-14 text-right`}
 						inputMode="numeric"
