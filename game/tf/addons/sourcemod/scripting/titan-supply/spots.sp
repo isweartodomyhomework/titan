@@ -21,12 +21,21 @@ void Spots_OnMapStart()
 	s_bSpotsLogged = false;
 }
 
-/** Log the first search of each map and any search that came up short (proof and support). */
+/**
+ * Log the first search of each map, then a short search at most every 10
+ * minutes (a map without a nav mesh comes up short on most searches).
+ */
 static void Spots_Log(int found, int want, const TitanSpotSource[] sources, const char[] who)
 {
-	if (s_bSpotsLogged && found == want)
+	static int lastShort;
+	int now = GetTime();
+	if (s_bSpotsLogged && (found == want || now - lastShort < 600))
 	{
 		return;
+	}
+	if (found < want)
+	{
+		lastShort = now;
 	}
 	s_bSpotsLogged = true;
 	char line[512];

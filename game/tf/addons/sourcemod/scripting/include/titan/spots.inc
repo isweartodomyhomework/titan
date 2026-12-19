@@ -113,17 +113,28 @@ stock bool g_bTitanSpotsSpawn[2];
 // Nav attributes from Constants.FTFNavAttributeType: BLOCKED 1, SPAWN_ROOM_RED 2,
 // SPAWN_ROOM_BLUE 4, SPAWN_ROOM_EXIT 8, CONTROL_POINT 64, BLUE_SETUP_GATE 2048,
 // RED_SETUP_GATE 4096, NO_SPAWNING 33554432. Areas under 40 units a side are
-// skipped (stairs, ledges); the hull check below has the last word.
+// skipped (stairs, ledges); the hull check below has the last word. Areas no
+// team can walk to from its spawn are skipped too (closed-off rooms, roofs and
+// ledges out of bounds: titantf/titan#971), unless the map's nav has no
+// reachability at all.
 stock const char TITAN_SPOTS_SCRIPT[] =
 	"tsBad <- 1 | 2 | 4 | 8 | 64 | 2048 | 4096 | 33554432\n"
 ... "tsCache <- null\n"
 ... "function TitanSpots_Build() {\n"
 ... "	local all = {}\n"
 ... "	NavMesh.GetAllAreas(all)\n"
-... "	local list = [], cw = [], total = 0.0\n"
+... "	local list = [], cw = [], total = 0.0, reach = false\n"
+... "	foreach (k, a in all) {\n"
+... "		if (a.IsReachableByTeam(2) || a.IsReachableByTeam(3)) {\n"
+... "			reach = true\n"
+... "			break\n"
+... "		}\n"
+... "	}\n"
 ... "	foreach (k, a in all) {\n"
 ... "		local x = a.GetSizeX(), y = a.GetSizeY()\n"
 ... "		if (x < 40 || y < 40 || a.HasAttributeTF(tsBad) || a.IsDamaging() || a.IsUnderwater())\n"
+... "			continue\n"
+... "		if (reach && !a.IsReachableByTeam(2) && !a.IsReachableByTeam(3))\n"
 ... "			continue\n"
 ... "		total += x * y\n"
 ... "		list.append(a)\n"
@@ -272,7 +283,7 @@ stock int TitanSpots_Find(float spots[][3], TitanSpotSource[] sources, const Tit
 			break;
 		}
 		GetClientAbsOrigin(client, from);
-		if (TitanSpots_StepFrom(from, pos) && TitanSpots_Check(pos, opt, spots, found, spot))
+		if (TitanSpots_Walk(from, pos) &&TitanSpots_Check(pos, opt, spots, found, spot))
 		{
 			spots[found] = spot;
 			sources[found++] = TitanSpotSource_Player;
@@ -284,7 +295,7 @@ stock int TitanSpots_Find(float spots[][3], TitanSpotSource[] sources, const Tit
 		{
 			break;
 		}
-		if (TitanSpots_StepFrom(from, pos) && TitanSpots_Check(pos, opt, spots, found, spot))
+		if (TitanSpots_Walk(from, pos) && TitanSpots_Check(pos, opt, spots, found, spot))
 		{
 			spots[found] = spot;
 			sources[found++] = TitanSpotSource_Item;

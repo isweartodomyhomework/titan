@@ -260,21 +260,60 @@ stock bool TitanSpots_IsOutdoor(const float spot[3])
 	return !TR_DidHit() || (TR_GetSurfaceFlags() & SURF_SKY) != 0;
 }
 
-/** A point 96..320 units from `origin` that a player could walk to in a straight line. */
+/**
+ * A point 96..320 units from `origin` that a player could walk to in a straight
+ * line. A wall on the way shortens the step (indoor maps without a nav mesh
+ * would fail most steps otherwise); under 96 units is no step.
+ */
 stock bool TitanSpots_StepFrom(const float origin[3], float out[3])
 {
 	static const float mins[3] = { -16.0, -16.0, 0.0 };
 	static const float maxs[3] = { 16.0, 16.0, 48.0 };
-	float start[3];
+	float start[3], end[3];
 	start = origin;
 	start[2] += 18.0;
 	float angle = GetRandomFloat(0.0, 6.283185);
 	float dist = GetRandomFloat(96.0, 320.0);
+	end = start;
+	end[0] += Cosine(angle) * dist;
+	end[1] += Sine(angle) * dist;
+	TR_TraceHullFilter(start, end, mins, maxs, MASK_PLAYERSOLID_BRUSHONLY, TitanSpots_TraceWorld);
+	if (TR_StartSolid())
+	{
+		return false;
+	}
+	TR_GetEndPosition(out);
+	float walked = GetVectorDistance(start, out) - 16.0;
+	if (walked < 96.0)
+	{
+		return false;
+	}
 	out = start;
-	out[0] += Cosine(angle) * dist;
-	out[1] += Sine(angle) * dist;
-	TR_TraceHullFilter(start, out, mins, maxs, MASK_PLAYERSOLID_BRUSHONLY, TitanSpots_TraceWorld);
-	return !TR_DidHit() && !TR_StartSolid();
+	out[0] += Cosine(angle) * walked;
+	out[1] += Sine(angle) * walked;
+	return true;
+}
+
+/**
+ * One to three steps in a row from `origin`, each landing on the floor, so the
+ * fallbacks reach past the room a pack or player is in (on a map without a nav
+ * mesh most packs sit in the bases, which the fair-side check turns down).
+ */
+stock bool TitanSpots_Walk(const float origin[3], float out[3])
+{
+	float at[3], next[3];
+	at = origin;
+	int steps = 0;
+	for (int hop = GetRandomInt(1, 3); hop > 0; hop--)
+	{
+		if (!TitanSpots_StepFrom(at, next) || !TitanSpots_Ground(next, at))
+		{
+			break;
+		}
+		steps++;
+	}
+	out = at;
+	return steps > 0;
 }
 
 /** A random alive player on the ground (MvM robots and players in a spawn room do not count). */
