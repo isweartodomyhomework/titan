@@ -61,6 +61,22 @@ addons_fetch() {
 		u=https://github.com/gaejuck/vphysics/releases/download/v1.0.0-r100-d060fe3
 		V_TGZ=$(pinned "$u/vphysics-v1.0.0-r100-d060fe3-linux.tar.gz" f465b50b5624b348c5cf09a48ac5510265e97c30fe29260bb22775701ea5ce28) || exit 1
 	fi
+	# TITAN_GAMEMODES=1 on x1000: what the game modes of the #708 map sweep missed (titantf/titan#593). The 13 Dec
+	# clean-up moved the archive's extensions aside, so these come from pinned releases, all 32-bit, checked
+	# against today's server_srv.so (gamedata-check.py: no wrong offset, no stale signature) on 19 Dec 2026.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		M_SS=$(pinned https://github.com/nosoop/SMExt-SourceScramble/releases/download/0.8.2.5/package.tar.gz 62c7fe5b0c48f442e0cbefcb25eaf270859590f01e5a03a2ee195c9a7c198931) || exit 1
+		M_MVM=$(pinned https://github.com/Mikusch/MannVsMann/releases/download/1.22.6/MannVsMann.zip b8a155cb81dcea99affa69858e9d4864aa59e312d353dc5bdf435d0415b69481) || exit 1
+		M_RND=$(pinned https://github.com/FortyTwoFortyTwo/Randomizer/releases/download/1.11.3.282/Randomizer-1.11.3.282.zip 8a465ae0e9bd847a4f35ba9aef9111104f87aecedb0ad9eab43a443a2fce8718) || exit 1
+		M_BC=$(pinned https://github.com/voided/sourcemod-botcontroller/releases/download/v0.1.0.29/botcontroller-0.1.0.29-sm1.12-linux.tar.gz 8099d1f1750d785ad94a1cd7ee29c3f7791231f9009a74d7f320251ac4e7cb6e) || exit 1
+		M_LSS=$(pinned https://github.com/haxtonsale/LoadSoundScript/releases/download/1.1.0/LoadSoundScript-linux-14.zip c4e5102527e854a57aa27ff94fb852a36617d7f6205efe7f7943281d52007980) || exit 1
+		M_STT=$(pinned https://github.com/akowald/StopThatTank/releases/download/v1.6.0/StopThatTank-v1.6.0.zip e7be11e2eab43880e167cc62d6d8be38b1159e3359435507f27552fae9e8d864) || exit 1
+		u=https://raw.githubusercontent.com/Serafeline/tfgungame-redux/5644108dccf1feef7ba551bc57033c65e5419c1a/addons/sourcemod
+		M_GG=$(pinned "$u/plugins/tfgungame.smx" d7123ed0eb116f6077f4ec1fe2861c93858f78752f52110f03e39b7ab8e06d7e) || exit 1
+		M_GG_DATA=$(pinned "$u/data/gungame-data.txt" 9fbebe275a2600292476785a46de4e759ddfcce3c38154d67857a057132e9e79) || exit 1
+		M_GG_GD=$(pinned "$u/gamedata/tf2gungame.txt" 22f9b85622a3c211ba8f1cab6399375381324f7412eea6231a6204b60ec189d1) || exit 1
+		M_GG_TR=$(pinned "$u/translations/tfgungame.phrases.txt" 090f0c19eb19bf1531054409e1ea27cd62fdc858c51c115687e84ce1bac68ffb) || exit 1
+	fi
 }
 
 addons_install() {
@@ -149,6 +165,34 @@ addons_install() {
 	if [[ -n ${V_TGZ:-} ]]; then
 		rm -rf "$BUILD/vphysics"; mkdir -p "$BUILD/vphysics"; tar -xzf "$V_TGZ" -C "$BUILD/vphysics"; chmod -R a+rX "$BUILD/vphysics"
 		tf2_install "$BUILD/vphysics/addons/sourcemod/extensions/vphysics.ext.2.tf2.so" "$SM/extensions/"
+	fi
+	# The #708 game modes (M_*, titantf/titan#593). Extensions load only when a mode plugin asks for them:
+	# Source Scramble for mannvsmann (ctf_), BotController for jse_jumpbot (jump_), LoadSoundScript for tfgo
+	# (de_), tank.ext for Stop That Tank (pl_, plr_; its plugin stays the archive's, its gamedata is this repo's).
+	# MannVsMann and Randomizer: plugin, phrases and configs from the release, gamedata from this repo (setup.sh,
+	# the same files). Gun Game: tfgungame-redux with its weapon list, the archive's had none. steamtools-noop:
+	# chill/trade_.cfg loads it before portalmod_gun, which calls SteamTools (never installed) when a map starts.
+	if [[ -n ${M_SS:-} ]]; then
+		x=$BUILD/modes; rm -rf "$x"; mkdir -p "$x"/{ss,mvm,rnd,bc,lss,stt}
+		tar -xzf "$M_SS" -C "$x/ss"; tar -xzf "$M_BC" -C "$x/bc"
+		unzip -qo "$M_MVM" -d "$x/mvm"; unzip -qo "$M_RND" -d "$x/rnd"; unzip -qo "$M_LSS" -d "$x/lss"; unzip -qo "$M_STT" -d "$x/stt"
+		chmod -R a+rX "$x"; a=addons/sourcemod
+		tf2_install "$x/ss/$a/extensions/sourcescramble.ext.so" "$x/bc/$a/extensions/botcontroller.ext.2.tf2.so" \
+			"$x/lss/$a/extensions/loadsoundscript.ext.2.tf2.so" "$x/stt/$a/extensions/tank.ext.2.tf2.so" "$SM/extensions/"
+		as_tf2 mkdir -p "$SM/plugins/disabled/mannvsmann" "$SM/plugins/disabled/randomizer" "$SM/plugins/disabled/gungame" \
+			"$SM/configs/randomizer" "$SM/translations/ru" "$SM/translations/pt" "$TF/scripts/items"
+		tf2_install "$x/mvm/$a/plugins/mannvsmann.smx" "$SM/plugins/disabled/mannvsmann/"
+		tf2_install "$x/mvm/$a/translations/mannvsmann.phrases.txt" "$x/rnd/$a/translations/randomizer.phrases.txt" "$M_GG_TR" "$SM/translations/"
+		tf2_install "$x/mvm/scripts/items/mvm_upgrades_custom.txt" "$TF/scripts/items/"
+		tf2_install "$x/rnd/$a/plugins/randomizer.smx" "$SM/plugins/disabled/randomizer/"
+		tf2_install "$x/rnd/$a"/configs/randomizer/*.cfg "$SM/configs/randomizer/"
+		for p in ru pt; do tf2_install "$x/rnd/$a/translations/$p/randomizer.phrases.txt" "$SM/translations/$p/"; done
+		tf2_install "$M_GG" "$SM/plugins/disabled/gungame/"
+		tf2_install "$M_GG_DATA" "$SM/data/"; tf2_install "$M_GG_GD" "$SM/gamedata/"
+		s=$BUILD/sm/addons/sourcemod/scripting
+		"$s/spcomp64" "$G/server/plugins/steamtools-noop.sp" -i"$s/include" -E -O2 -v0 -o"$x/steamtools-noop.smx" >>"$LOG" 2>&1 \
+			|| { say "steamtools-noop compile FAILED (see $LOG)"; exit 1; }
+		tf2_install "$x/steamtools-noop.smx" "$SM/plugins/disabled/"
 	fi
 	# titan's wording and colours for votes, nominate, rtv and menus (titantf/titan#682), over the stock phrase
 	# files on every run. setup.sh copies SourceMod's own translations after this, only where a file is missing.

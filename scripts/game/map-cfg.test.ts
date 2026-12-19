@@ -360,3 +360,51 @@ describe("hub map-cfg: Sandbox loads its build menu (issue #970)", () => {
 		}
 	});
 });
+
+describe("hub map-cfg: mode plugins load after what they need (issue #593)", () => {
+	const NOOP = "disabled/steamtools-noop";
+	const GUN = "disabled/portalmod_gun";
+	const at = (rel: string, cmd: string) =>
+		lines(rel).findIndex((line) => tokens(line.trim()).join(" ") === cmd);
+	const before = (rel: string, first: string, then: string) => {
+		const a = at(rel, first);
+		expect(a).toBeGreaterThanOrEqual(0);
+		expect(a).toBeLessThan(at(rel, then));
+	};
+
+	test("the SteamTools stand-in loads before the portal gun, unloads after", () => {
+		before(
+			"chill/trade_.cfg",
+			`sm plugins load ${NOOP}`,
+			`sm plugins load ${GUN}`
+		);
+		before(
+			"unload_gamemodes.cfg",
+			`sm plugins unload ${GUN}`,
+			`sm plugins unload ${NOOP}`
+		);
+		const map = "ach_villains_city_day_v3";
+		const s = play(map);
+		expect(s.plugins.has(NOOP)).toBe(true);
+		expect(s.plugins.has(GUN)).toBe(true);
+		expect(play(map, X1000).plugins.has(NOOP)).toBe(false);
+	});
+
+	test("jse_tracker loads before the jump plugins that need it", () => {
+		for (const p of ["jse_scoreboard", "jse_teleport"]) {
+			before(
+				"jump/jump_.cfg",
+				"sm plugins load disabled/jump/jse_tracker",
+				`sm plugins load disabled/jump/${p}`
+			);
+		}
+	});
+
+	test("Gun Game loads tf_econ_data first", () => {
+		before(
+			"gungame/tfgungame.cfg",
+			"sm plugins load disabled/tf_econ_data",
+			"sm plugins load disabled/gungame/tfgungame"
+		);
+	});
+});

@@ -2,205 +2,133 @@
 {
 	"tf"
 	{
-		"Addresses"
-		{
-			"Patch_HealthDemomanClassCheck"
-			{
-				"signature" "CTFPlayer::GetMaxHealthForBuffing"
-				"linux"
-				{
-					"offset"	"386"
-				}
-				"windows"
-				{
-					"offset"	"81"
-				}
-			}
-			"Patch_SpeedDemomanClassCheck"
-			{
-				"signature" "CTFPlayer::TeamFortress_CalculateMaxSpeed"
-				"linux"
-				{
-					"offset"	"672"
-				}
-				"windows"
-				{
-					"offset"	"692"
-				}
-			}
-			"Patch_SpeedMedic1ClassCheck"
-			{
-				"signature" "CTFPlayer::TeamFortress_CalculateMaxSpeed"
-				"linux"
-				{
-					"offset"	"1173"
-				}
-				"windows"
-				{
-					"offset"	"979"
-				}
-			}
-			"Patch_SpeedMedic2ClassCheck"
-			{
-				"signature" "CTFPlayer::TeamFortress_CalculateMaxSpeed"
-				"linux"
-				{
-					"offset"	"1733"
-				}
-				"windows"
-				{
-					"offset"	"1270"
-				}
-			}
-			"Patch_SpeedHeavyClassCheck"
-			{
-				"signature" "CTFPlayer::TeamFortress_CalculateMaxSpeed"
-				"linux"
-				{
-					"offset"	"2141"
-				}
-				"windows"
-				{
-					"offset"	"1436"
-				}
-			}
-			"Patch_SpeedScoutClassCheck"
-			{
-				"signature" "CTFPlayer::TeamFortress_CalculateMaxSpeed"
-				"linux"
-				{
-					"offset"	"2150"
-				}
-				"windows"
-				{
-					"offset"	"1519"
-				}
-			}
-		}
 		"Keys"
 		{
-			"Patch_HealthDemomanClassCheck"
+			"PatchReplace_IsPlayerClass"	//Given class check, this patch makes it always return true
 			{
-				"linux"		"\x90\xE9"	// Replace 'jz' (if '==' jump) to 'jmp' (always jump)
-				"windows"	"\x90\x90"	// Replace 'jnz short' to NOP (skip)
+				// \xB8\x01\x00\x00\x00                            mov     eax, 1
+				// \xC3                                            retn
+				"linux"		"\xB8\x01\x00\x00\x00\xC3"
+				
+				// \xB8\x01\x00\x00\x00                            mov     eax, 1
+				// \x90                                            nop
+				"windows"	"\xB8\x01\x00\x00\x00\x90"
 			}
-			"Patch_SpeedDemomanClassCheck"
+			
+			"PatchSearch_Speed01"
 			{
-				"linux"		"\x90\xE9"	// Replace 'jz' (if '==' jump) to 'jmp' (always jump)
-				"windows"	"\x90\x90"	// Replace 'jnz short' to NOP (skip)
+				"linux"		"\x83\xFF\x2A\x0F"
+				"windows"	"\x83\x7D\xEC\x2A"
 			}
-			"Patch_SpeedMedic1ClassCheck"
+			
+			"PatchSearch_Speed02"
 			{
-				"linux"		"\x90\x90\x90\x90\x90\x90"	// Replace 'jz' (if '==' jump) to NOP (skip)
-				"windows"	"\x90\x90\x90\x90\x90\x90"	// Replace 'jz' (if '==' jump) to NOP (skip)
+				"windows"	"\x83\xF8\x2A"
 			}
-			"Patch_SpeedMedic2ClassCheck"
+			
+			"PatchCount_Speed"	"6"		// How many patches we should expect from searches, errors out if found different amount of it
+			"PatchBits_Speed"	"1800"	// How many bits to read from start to function to collect address
+			"PatchWildcard_Speed"	"\x01\x04\x05\x06"	// List of possible values from \x2A wildcard to consider it valid and replace it
+		}
+		"Addresses"
+		{
+			"PatchSig_IsPlayerClass"
 			{
-				"linux"		"\x90\xE9"	// Replace 'jz' (if '==' jump) to 'jmp' (always jump)
-				"windows"	"\x90\x90"	// Replace 'jnz short' to NOP (skip)
-			}
-			"Patch_SpeedHeavyClassCheck"
-			{
-				"linux"		"\x90\x90\x90\x90\x90\x90"	// Replace 'jz' (if '==' jump) to to NOP (skip)
-				"windows"	"\xEB"	// Replace 'jnz short' to 'jmp short' (always jump)
-			}
-			"Patch_SpeedScoutClassCheck"
-			{
-				"linux"		"\x90\xE9"	// Replace 'jz' (if '==' jump) to 'jmp' (always jump)
-				"windows"	"\x90\x90"	// Replace 'jnz short' to NOP (skip)
+				"signature" "PatchSig_IsPlayerClass"
+				"linux"
+				{
+					"offset"	"10"
+				}
+				"windows"
+				{
+					"offset"	"3"	//Start is pushed back by 3 to make good unique sig
+				}
 			}
 		}
 		"Signatures"
 		{
+			"PatchSig_IsPlayerClass"	//CTFPlayer::IsPlayerClass
+			{
+				"linux"		"@_ZNK9CTFPlayer13IsPlayerClassEi"
+				"windows"	"\x8B\x40\x04\x3B\x45\x08"
+			}
+			"CTFPlayer::GiveAmmo"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer8GiveAmmoEiib11EAmmoSource"
+				"windows"	"\x55\x8B\xEC\x53\x56\x8B\x75\x08\x8B\xD9\x57\x8B\x7D\x0C\x89\x75\x0C"
+			}
 			"CTFPlayer::GetMaxAmmo"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer10GetMaxAmmoEii"
-				"windows"	"\x55\x8B\xEC\x8B\x45\x0C\x56\x57\x8B\xF9\x83\xF8\xFF\x75\x2A\xFF\xB7\x2A\x2A\x2A\x2A\xEB\x01\x50\xE8"
+				"windows"	"\x55\x8B\xEC\x8B\x45\x0C\x53\x8B\xD9"
 			}
 			"CTFPlayer::Taunt"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer5TauntE8taunts_ti"
-				"windows"	"\x55\x8B\xEC\x81\xEC\xD4\x00\x00\x00\x53\x56\x57\x8B\xF9\xE8"
+				"windows"	"\x55\x8B\xEC\x81\xEC\xD0\x00\x00\x00\x53\x56\x57\x8B\xF9\xE8"
 			}
 			"CTFPlayer::CanAirDash"
 			{
 				"library"	"server"
 				"linux"		"@_ZNK9CTFPlayer10CanAirDashEv"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x08\x57\x8B\xF9\xF7\x87\x84\x1A\x00\x00\x00\x00\x04\x00"
-			}
-			"CTFPlayer::ValidateWeapons"
-			{
-				"library"	"server"
-				"linux"		"@_ZN9CTFPlayer15ValidateWeaponsEP19TFPlayerClassData_tb"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x38\x81\x65\xE4\xFF\xFF\x0F\xFF"
-			}
-			"CTFPlayer::ManageBuilderWeapons"
-			{
-				"library"	"server"
-				"linux"		"@_ZN9CTFPlayer20ManageBuilderWeaponsEP19TFPlayerClassData_t"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x28\x53\x56\x8B\xF1\xC7\x45\xF0\x30\x00\x00\x00"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x08\x53\x57\x8B\xF9\x8B\x87\xBC\x1B\x00\x00"
 			}
 			"CTFPlayer::AddObject"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer9AddObjectEP11CBaseObject"
-				"windows"	"\x55\x8B\xEC\x53\x56\x57\x8B\x7D\x08\x8B\xD9\x85\xFF\x74\x2A\x8B\x07\x8B\xCF\xFF\x50\x08\x8B\xCF"
+				"windows"	"\x55\x8B\xEC\x51\x53\x56\x57\x8B\x7D\x08\x8B\xD9\x85\xFF\x74\x2A\x8B\x07\x8B\xCF\xFF\x50\x08\x8B\x00\xEB\x2A\x83\xC8\xFF\x33\xF6\x89\x45\xFC\x39\xB3\x4C\x23\x00\x00"
 			}
 			"CTFPlayer::RemoveObject"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer12RemoveObjectEP11CBaseObject"
-				"windows"	"\x55\x8B\xEC\x8B\xD1\x56\x8B\xB2\x8C\x21\x00\x00"
+				"windows"	"\x55\x8B\xEC\x56\x57\x8B\xF9\x8B\xB7\x4C\x23\x00\x00"
+			}
+			"CTFPlayer::Weapon_GetWeaponByType"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer22Weapon_GetWeaponByTypeEi"
+				"windows"	"\x55\x8B\xEC\x53\x56\x57\x33\xF6"
 			}
 			"CTFPlayer::DoClassSpecialSkill"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer19DoClassSpecialSkillEv"
-				"windows"	"\x56\x8B\xF1\x8B\x06\x8B\x80\x04\x01\x00\x00\xFF\xD0\x84\xC0\x75\x2A\x32\xC0\x5E\xC3\xF7\x86\x84\x1A\x00\x00\x00\x00\x04\x00"
+				"windows"	"\x56\x8B\xF1\x57\x8B\x06\x8B\x80\x0C\x01\x00\x00\xFF\xD0\x84\xC0\x0F\x84\x2A\x2A\x2A\x2A\xF7\x86\xBC\x1B\x00\x00\x00\x00\x04\x00"
 			}
 			"CTFPlayer::EndClassSpecialSkill"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer20EndClassSpecialSkillEv"
-				"windows"	"\x56\x8B\xF1\x8B\x06\x8B\x80\x04\x01\x00\x00\xFF\xD0\x84\xC0\x75\x2A\x5E\xC3"
+				"windows"	"\x56\x8B\xF1\x8B\x06\x8B\x80\x0C\x01\x00\x00\xFF\xD0\x84\xC0\x75\x2A\x5E\xC3"
 			}
 			"CTFPlayer::GetChargeEffectBeingProvided"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer28GetChargeEffectBeingProvidedEv"
-				"windows"	"\x55\x8B\xEC\x51\x56\x8B\xF1\x8D\x86\x0C\x21\x00\x00"
-			}
-			"CTFPlayer::IsPlayerClass"
-			{
-				"library"	"server"
-				"linux"		"@_ZNK9CTFPlayer13IsPlayerClassEi"
-				"windows"	"\x55\x8B\xEC\x8D\x81\x0C\x21\x00\x00"
+				"windows"	"\x55\x8B\xEC\x51\x56\x8B\xF1\x8D\x86\xCC\x22\x00\x00"
 			}
 			"CTFPlayer::GetLoadoutItem"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer14GetLoadoutItemEiib"
-				"windows"	"\x55\x8B\xEC\x51\x53\x56\x8B\xF1\x8B\x0D\x2A\x2A\x2A\x2A\x57\x89\x75\xFC"
-			}
-			"CTFPlayer::GetEntityForLoadoutSlot"
-			{
-				"library"	"server"
-				"linux"		"@_ZN9CTFPlayer23GetEntityForLoadoutSlotEib"
-				"windows"	"\x55\x8B\xEC\x51\x53\x8B\x5D\x08\x57\x8B\xF9\x89\x7D\xFC\x83\xFB\x07"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x10\x53\x56\x8B\xF1\x8B\x0D\x2A\x2A\x2A\x2A"
 			}
 			"CTFPlayer::GetMaxHealthForBuffing"
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CTFPlayer22GetMaxHealthForBuffingEv"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x24\x53\x56\x57\x8B\xF9\xFF\xB7\x10\x21\x00\x00"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x20\x53\x56\x57\x8B\xF9\xFF\xB7\xD0\x22\x00\x00"
 			}
 			"CTFPlayer::TeamFortress_CalculateMaxSpeed"
 			{
 				"library"	"server"
 				"linux"		"@_ZNK9CTFPlayer30TeamFortress_CalculateMaxSpeedEb"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x18\x83\x3D\x2A\x2A\x2A\x2A\x00"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x18\x56\x8B\xF1\x8B\x0D\x2A\x2A\x2A\x2A"
 			}
 			"CTFPlayer::TakeHealth"
 			{
@@ -208,53 +136,101 @@
 				"linux"		"@_ZN9CTFPlayer10TakeHealthEfi"
 				"windows"	"\x55\x8B\xEC\x56\x8B\xF1\x6A\x1F"
 			}
+			"CTFPlayer::CheckBlockBackstab"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer18CheckBlockBackstabEPS_"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x14\x53\x56\x57\x8B\xF9\x8D\x8F\xE8\x1A\x00\x00"
+			}
+			"CTFPlayer::CanPickupBuilding"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer17CanPickupBuildingEP11CBaseObject"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x24\x53\x56\x57\x8B\x7D\x08\x8B\xD9\x85\xFF"
+			}
+			"CTFPlayer::DropRune"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer8DropRuneEbi"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x0C\x53\x56\x8B\xF1\x57\x8D\x8E\xE8\x1A\x00\x00"
+			}
 			"CTFPlayerClassShared::CanBuildObject"
 			{
 				"library"	"server"
 				"linux"		"@_ZN20CTFPlayerClassShared14CanBuildObjectEi"
 				"windows"	"\x55\x8B\xEC\x53\x56\xFF\x71\x04"
 			}
+			"CEconEntity::UpdateModelToClass"
+			{
+				"library"	"server"
+				"linux"		"@_ZN11CEconEntity18UpdateModelToClassEv"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x0C\x53\x56\x8B\x35\x2A\x2A\x2A\x2A\x8B\xD9"
+			}
 			"CTFKnife::DisguiseOnKill"
 			{
-				"library" "server"
-				"linux"  "@_ZN8CTFKnife14DisguiseOnKillEv"
-				"windows" "\x55\x8B\xEC\x51\x56\x8B\xF1\x8B\x96\x00\x08\x00\x00"
+				"library"	"server"
+				"linux"		"@_ZN8CTFKnife14DisguiseOnKillEv"
+				"windows"	"\x55\x8B\xEC\x51\x56\x8B\xF1\x8B\x96\x28\x08\x00\x00"
 			}
 			"CTFLunchBox::ApplyBiteEffects"
 			{
-				"library" "server"
-				"linux"  "@_ZN11CTFLunchBox16ApplyBiteEffectsEP9CTFPlayer"
-				"windows" "\x55\x8B\xEC\x51\x53\x8B\xD9\x56\x57\x6A\x01"
+				"library"	"server"
+				"linux"		"@_ZN11CTFLunchBox16ApplyBiteEffectsEP9CTFPlayer"
+				"windows"	"\x55\x8B\xEC\x51\x53\x8B\xD9\x56\x57\x6A\x01"
+			}
+			"CTFSpellBook::RollNewSpell"
+			{
+				"library"	"server"
+				"linux"		"@_ZN12CTFSpellBook12RollNewSpellEib"
+				"windows"	"\x55\x8B\xEC\x56\x8B\xF1\x83\xBE\x24\x08\x00\x00\x00"
 			}
 			"CTFGameStats::Event_PlayerFiredWeapon"
 			{
 				"library"	"server"
 				"linux"		"@_ZN12CTFGameStats23Event_PlayerFiredWeaponEP9CTFPlayerb"
-				"windows"	"\x55\x8B\xEC\xA1\x2A\x2A\x2A\x2A\x56\x8B\x75\x08"
+				"windows"	"\x55\x8B\xEC\xA1\x2A\x2A\x2A\x2A\x56\x8B\x75\x08\x57\x83\xB8\xCC\x03\x00\x00\x04"
 			}
 			"CTFPlayerShared::UpdateRageBuffsAndRage"
 			{
 				"library"	"server"
 				"linux"		"@_ZN15CTFPlayerShared22UpdateRageBuffsAndRageEv"
-				"windows"	"\x55\x8B\xEC\x83\xEC\x08\x53\x8B\xD9\x8B\x8B\x90\x01\x00\x00\x8B\x01\x8B\x80\x04\x01\x00\x00\xFF\xD0\x84\xC0\x2A\x2A\x8B\xCB"
+				"windows"	"\x55\x8B\xEC\x83\xEC\x10\x53\x8B\xD9\x8B\x8B\x8C\x01\x00\x00"
 			}
 			"CTFPlayerShared::ModifyRage"
 			{
 				"library"	"server"
 				"linux"		"@_ZN15CTFPlayerShared10ModifyRageEf"
-				"windows"	"\x55\x8B\xEC\xF3\x0F\x10\x81\x8C\x02\x00\x00"
+				"windows"	"\x55\x8B\xEC\xF3\x0F\x10\x45\x08\x83\xEC\x08"
 			}
 			"CTFPlayerShared::ActivateRageBuff"
 			{
 				"library"	"server"
 				"linux"		"@_ZN15CTFPlayerShared16ActivateRageBuffEP11CBaseEntityi"
-				"windows"	"\x55\x8B\xEC\x51\xF3\x0F\x10\x05\x2A\x2A\x2A\x2A\x56\x8B\xF1"
+				"windows"	"\x55\x8B\xEC\xF3\x0F\x10\x05\x2A\x2A\x2A\x2A\x56"
+			}
+			"CTFPlayerShared::SetCarryingRuneType"
+			{
+				"library"	"server"
+				"linux"		"@_ZN15CTFPlayerShared19SetCarryingRuneTypeE11RuneTypes_t"
+				"windows"	"\x55\x8B\xEC\x53\x8B\x5D\x08\x56\x57\x8B\xF9\x83\xFB\xFF"
+			}
+			"CTFGameRules::ApplyOnDamageModifyRules"
+			{
+				"library"	"server"
+				"linux"		"@_ZN12CTFGameRules24ApplyOnDamageModifyRulesER15CTakeDamageInfoP11CBaseEntityb"
+				"windows"	"\x55\x8B\xEC\x81\xEC\xD4\x00\x00\x00\x53\x8B\x5D\x0C"
 			}
 			"HandleRageGain"
 			{
 				"library"	"server"
 				"linux"		"@_Z14HandleRageGainP9CTFPlayerjff"
 				"windows"	"\x55\x8B\xEC\x56\x8B\x75\x08\x85\xF6\x0F\x84\x2A\x2A\x2A\x2A\x53"
+			}
+			"CEconItemView::operator="
+			{
+				"library"	"server"
+				"linux"		"@_ZN13CEconItemViewaSERKS_"
+				"windows"	"\x55\x8B\xEC\x53\x8B\x5D\x08\x56\x8B\xF1\x57\x66\x8B\x43\x04"
 			}
 		}
 		"Offsets"
@@ -264,79 +240,150 @@
 				"linux"		"6"
 				"windows"	"5"
 			}
-			"CBaseCombatCharacter::GiveAmmo"
+			"CBaseEntity::Event_Killed"
 			{
-				"linux"		"264"
-				"windows"	"256"
+				"linux"		"69"
+				"windows"	"68"
+			}
+			"CBaseEntity::Event_KilledOther"
+			{
+				"linux"		"70"
+				"windows"	"69"
+			}
+			"CBaseEntity::GetMaxHealth"
+			{
+				"linux"		"124"
+				"windows"	"123"
+			}
+			"CEconEntity::TranslateViewmodelHandActivityInternal"
+			{
+				"linux"		"236"
+				"windows"	"230"
 			}
 			"CBaseCombatWeapon::SecondaryAttack"
 			{
 				"linux"		"294"
-				"windows"	"281"
+				"windows"	"288"
 			}
-			"CBaseCombatWeapon::GetSlot"
+			"CTFWeaponBase::GetEffectBarAmmo"
 			{
-				"linux"		"340"
-				"windows"	"327"
+				"linux"		"472"
+				"windows"	"465"
+			}
+			"CTFWeaponBaseMelee::Smack"
+			{
+				"linux"		"480"
+				"windows"	"473"
 			}
 			"CTFWeaponBaseMelee::Swing"
 			{
 				"linux"		"489"
-				"windows"	"472"
+				"windows"	"482"
 			}
-			"CItem::MyTouch"
+			"CTFSword::GetSwordSpeedMod"
 			{
-				"linux"		"230"
-				"windows"	"222"
+				"linux"		"495"
+				"windows"	"487"
 			}
-			"CTFGrenadePipebombProjectile::PipebombTouch"
+			"CTFSword::GetSwordHealthMod"
 			{
-				"linux"		"262"
-				"windows"	"254"
+				"linux"		"496"
+				"windows"	"488"
 			}
-			"CTFDecapitationMeleeWeaponBase::OnDecapitation"
+			"CBaseObject::Killed"
 			{
-				"linux"		"493"
-				"windows"	"476"
+				"linux"		"357"
+				"windows"	"356"
 			}
 			"CBaseObject::CanBeUpgraded"
 			{
 				"linux"		"384"
-				"windows"	"376"
+				"windows"	"383"
 			}
 			"CBasePlayer::ForceRespawn"
 			{
 				"linux"		"338"
-				"windows"	"330"
+				"windows"	"337"
+			}
+			"CBasePlayer::ClientCommand"
+			{
+				"linux"		"381"
+				"windows"	"380"
 			}
 			"CBasePlayer::EquipWearable"
 			{
 				"linux"		"440"
-				"windows"	"434"
+				"windows"	"439"
+			}
+			"CBaseCombatCharacter::GetAmmoCount"
+			{
+				"linux"		"267"
+				"windows"	"266"
+			}
+			"CBaseCombatCharacter::Weapon_CanSwitchTo"
+			{
+				"linux"		"278"
+				"windows"	"277"
+			}
+			"CBaseMultiplayerPlayer::SpeakConceptIfAllowed"
+			{
+				"linux"		"474"
+				"windows"	"473"
 			}
 			"CTFPlayer::GiveNamedItem"
 			{
 				"linux"		"494"
-				"windows"	"478"
+				"windows"	"487"
 			}
-			"CTFPlayer::ClientCommand"
+			"CTFPlayer::InitClass"
 			{
-				"linux"		"381"
-				"windows"	"373"
+				"linux"		"496"
+				"windows"	"489"
 			}
 			"CGameRules::FrameUpdatePostEntityThink"
 			{
 				"linux"		"16"
 				"windows"	"15"
 			}
-			"CEconItemView::m_iItemDefinitionIndex"
+			"CTakeDamageInfo::m_bitsDamageType"
 			{
-				"linux"		"4"
-				"windows"	"4"
+				"linux"		"60"
+				"windows"	"60"
+			}
+			"CTakeDamageInfo::m_iDamageCustom"
+			{
+				"linux"		"64"
+				"windows"	"64"
 			}
 		}
 		"Functions"
 		{
+			"CTFPlayer::GiveAmmo"
+			{
+				"signature"	"CTFPlayer::GiveAmmo"
+				"callconv"	"thiscall"
+				"return"	"int"
+				"this"		"entity"
+				"arguments"
+				{
+					"iCount"
+					{
+						"type"	"int"
+					}
+					"iAmmoIndex"
+					{
+						"type"	"int"
+					}
+					"bSuppressSound"
+					{
+						"type"	"bool"
+					}
+					"eAmmoSource"
+					{
+						"type"	"int"
+					}
+				}
+			}
 			"CTFPlayer::GetMaxAmmo"
 			{
 				"signature"	"CTFPlayer::GetMaxAmmo"
@@ -380,35 +427,17 @@
 				"return"	"bool"
 				"this"		"entity"
 			}
-			"CTFPlayer::ValidateWeapons"
+			"CTFPlayer::Weapon_GetWeaponByType"
 			{
-				"signature"	"CTFPlayer::ValidateWeapons"
+				"signature"	"CTFPlayer::Weapon_GetWeaponByType"
 				"callconv"	"thiscall"
-				"return"	"void"
+				"return"	"cbaseentity"
 				"this"		"entity"
 				"arguments"
 				{
-					"pData"
+					"iType"
 					{
-						"type"	"objectptr"
-					}
-					"bResetWeapons"
-					{
-						"type"	"bool"
-					}
-				}
-			}
-			"CTFPlayer::ManageBuilderWeapons"
-			{
-				"signature"	"CTFPlayer::ManageBuilderWeapons"
-				"callconv"	"thiscall"
-				"return"	"void"
-				"this"		"entity"
-				"arguments"
-				{
-					"pData"
-					{
-						"type"	"objectptr"
+						"type"	"int"
 					}
 				}
 			}
@@ -433,55 +462,22 @@
 				"return"	"int"
 				"this"		"entity"
 			}
-			"CTFPlayer::IsPlayerClass"
+			"CTFPlayer::GetMaxHealthForBuffing"
 			{
-				"signature"	"CTFPlayer::IsPlayerClass"
-				"callconv"	"thiscall"
-				"return"	"bool"
-				"this"		"entity"
-				"arguments"
-				{
-					"iClass"
-					{
-						"type"	"int"
-					}
-				}
-			}
-			"CTFPlayer::GetLoadoutItem"
-			{
-				"signature"	"CTFPlayer::GetLoadoutItem"
+				"signature"	"CTFPlayer::GetMaxHealthForBuffing"
 				"callconv"	"thiscall"
 				"return"	"int"
 				"this"		"entity"
-				"arguments"
-				{
-					"iClass"
-					{
-						"type"	"int"
-					}
-					"iSlot"
-					{
-						"type"	"int"
-					}
-					"bReportWhitelistFails"
-					{
-						"type"	"bool"
-					}
-				}
 			}
-			"CTFPlayer::GetEntityForLoadoutSlot"
+			"CTFPlayer::TeamFortress_CalculateMaxSpeed"
 			{
-				"signature"	"CTFPlayer::GetEntityForLoadoutSlot"
+				"signature"	"CTFPlayer::TeamFortress_CalculateMaxSpeed"
 				"callconv"	"thiscall"
-				"return"	"cbaseentity"
+				"return"	"float"
 				"this"		"entity"
 				"arguments"
 				{
-					"iSlot"
-					{
-						"type"	"int"
-					}
-					"bool"
+					"bIgnoreSpecialAbility"
 					{
 						"type"	"bool"
 					}
@@ -505,6 +501,52 @@
 					}
 				}
 			}
+			"CTFPlayer::CheckBlockBackstab"
+			{
+				"signature"	"CTFPlayer::CheckBlockBackstab"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"pTFAttacker"
+					{
+						"type"	"cbaseentity"
+					}
+				}
+			}
+			"CTFPlayer::CanPickupBuilding"
+			{
+				"signature"	"CTFPlayer::CanPickupBuilding"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"pPickupObject"
+					{
+						"type"	"cbaseentity"
+					}
+				}
+			}
+			"CTFPlayer::DropRune"
+			{
+				"signature"	"CTFPlayer::DropRune"
+				"callconv"	"thiscall"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"bApplyForce"
+					{
+						"type"	"bool"
+					}
+					"nTeam"
+					{
+						"type"	"int"
+					}
+				}
+			}
 			"CTFPlayerClassShared::CanBuildObject"
 			{
 				"signature"	"CTFPlayerClassShared::CanBuildObject"
@@ -518,6 +560,13 @@
 						"type"	"int"
 					}
 				}
+			}
+			"CEconEntity::UpdateModelToClass"
+			{
+				"signature" "CEconEntity::UpdateModelToClass"
+				"callconv" "thiscall"
+				"return" "void"
+				"this" "entity"
 			}
 			"CTFKnife::DisguiseOnKill"
 			{
@@ -597,6 +646,28 @@
 					}
 				}
 			}
+			"CTFGameRules::ApplyOnDamageModifyRules"
+			{
+				"signature"	"CTFGameRules::ApplyOnDamageModifyRules"
+				"callconv"	"thiscall"
+				"return"	"bool"
+				"this"		"address"
+				"arguments"
+				{
+					"info"
+					{
+						"type"	"objectptr"
+					}
+					"pVictimBaseEntity"
+					{
+						"type"	"cbaseentity"
+					}
+					"bAllowDamage"
+					{
+						"type"	"bool"
+					}
+				}
+			}
 			"HandleRageGain"
 			{
 				"signature"	"HandleRageGain"
@@ -607,7 +678,7 @@
 				{
 					"pPlayer"
 					{
-						"type"    "cbaseentity"
+						"type"	"cbaseentity"
 					}
 					"iRequiredBuffFlags"
 					{
@@ -623,31 +694,69 @@
 					}
 				}
 			}
-			"CBaseCombatCharacter::GiveAmmo"
+			"CBaseEntity::Event_Killed"
 			{
-				"offset"	"CBaseCombatCharacter::GiveAmmo"
+				"offset"	"CBaseEntity::Event_Killed"
+				"hooktype"	"entity"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"info"
+					{
+						"type"    "objectptr"
+					}
+				}
+			}
+			"CBaseEntity::Event_KilledOther"
+			{
+				"offset"	"CBaseEntity::Event_KilledOther"
+				"hooktype"	"entity"
+				"return"	"void"
+				"this"		"entity"
+				"arguments"
+				{
+					"pVictim"
+					{
+						"type"	"cbaseentity"
+					}
+					"info"
+					{
+						"type"    "objectptr"
+					}
+				}
+			}
+			"CEconEntity::TranslateViewmodelHandActivityInternal"
+			{
+				"offset"	"CEconEntity::TranslateViewmodelHandActivityInternal"
 				"hooktype"	"entity"
 				"return"	"int"
 				"this"		"entity"
 				"arguments"
 				{
-					"iCount"
+					"actBase"
 					{
-						"type"	"int"
-					}
-					"iAmmoIndex"
-					{
-						"type"	"int"
-					}
-					"bSuppressSound"
-					{
-						"type"	"bool"
+						"type"    "int"
 					}
 				}
 			}
 			"CBaseCombatWeapon::SecondaryAttack"
 			{
 				"offset"	"CBaseCombatWeapon::SecondaryAttack"
+				"hooktype"	"entity"
+				"return"	"void"
+				"this"		"entity"
+			}
+			"CTFWeaponBase::GetEffectBarAmmo"
+			{
+				"offset"	"CTFWeaponBase::GetEffectBarAmmo"
+				"hooktype"	"entity"
+				"return"	"int"
+				"this"		"entity"
+			}
+			"CTFWeaponBaseMelee::Smack"
+			{
+				"offset"	"CTFWeaponBaseMelee::Smack"
 				"hooktype"	"entity"
 				"return"	"void"
 				"this"		"entity"
@@ -666,45 +775,34 @@
 					}
 				}
 			}
-			"CItem::MyTouch"
+			"CTFSword::GetSwordSpeedMod"
 			{
-				"offset"	"CItem::MyTouch"
+				"offset"	"CTFSword::GetSwordSpeedMod"
 				"hooktype"	"entity"
-				"return"	"bool"
+				"return"	"float"
 				"this"		"entity"
-				"arguments"
-				{
-					"pPlayer"
-					{
-						"type"	"cbaseentity"
-					}
-				}
 			}
-			"CTFGrenadePipebombProjectile::PipebombTouch"
+			"CTFSword::GetSwordHealthMod"
 			{
-				"offset"	"CTFGrenadePipebombProjectile::PipebombTouch"
+				"offset"	"CTFSword::GetSwordHealthMod"
+				"hooktype"	"entity"
+				"return"	"int"
+				"this"		"entity"
+			}
+			"CBaseObject::Killed"
+			{
+				"offset"	"CBaseObject::Killed"
 				"hooktype"	"entity"
 				"return"	"void"
 				"this"		"entity"
-				"arguments"
+				"linux"
 				{
-					"pOther"
+					"arguments"
 					{
-						"type"	"cbaseentity"
-					}
-				}
-			}
-			"CTFDecapitationMeleeWeaponBase::OnDecapitation"
-			{
-				"offset"	"CTFDecapitationMeleeWeaponBase::OnDecapitation"
-				"hooktype"	"entity"
-				"return"	"void"
-				"this"		"entity"
-				"arguments"
-				{
-					"pPlayer"
-					{
-						"type"	"cbaseentity"
+						"info"
+						{
+							"type"    "objectptr"
+						}
 					}
 				}
 			}
@@ -729,6 +827,20 @@
 				"return"	"void"
 				"this"		"entity"
 			}
+			"CBasePlayer::ClientCommand"
+			{
+				"offset"	"CBasePlayer::ClientCommand"
+				"hooktype"	"entity"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"pArgs"
+					{
+						"type"	"objectptr"
+					}
+				}
+			}
 			"CBasePlayer::EquipWearable"
 			{
 				"offset"	"CBasePlayer::EquipWearable"
@@ -740,6 +852,50 @@
 					"pItem"
 					{
 						"type"	"cbaseentity"
+					}
+				}
+			}
+			"CBaseCombatCharacter::GetAmmoCount"
+			{
+				"offset"	"CBaseCombatCharacter::GetAmmoCount"
+				"hooktype"	"entity"
+				"return"	"int"
+				"this"		"entity"
+				"arguments"
+				{
+					"iAmmoIndex"
+					{
+						"type"	"int"
+					}
+				}
+			}
+			"CBaseMultiplayerPlayer::SpeakConceptIfAllowed"
+			{
+				"offset"	"CBaseMultiplayerPlayer::SpeakConceptIfAllowed"
+				"hooktype"	"entity"
+				"return"	"bool"
+				"this"		"entity"
+				"arguments"
+				{
+					"iConcept"
+					{
+						"type"	"int"
+					}
+					"modifiers"
+					{
+						"type"	"charptr"
+					}
+					"pszOutResponseChosen"
+					{
+						"type"	"charptr"
+					}
+					"bufsize"
+					{
+						"type"	"int"
+					}
+					"filter"
+					{
+						"type"	"int"
 					}
 				}
 			}
@@ -769,19 +925,12 @@
 					}
 				}
 			}
-			"CTFPlayer::ClientCommand"
+			"CTFPlayer::InitClass"
 			{
-				"offset"	"CTFPlayer::ClientCommand"
+				"offset"	"CTFPlayer::InitClass"
 				"hooktype"	"entity"
-				"return"	"bool"
+				"return"	"void"
 				"this"		"entity"
-				"arguments"
-				{
-					"pArgs"
-					{
-						"type"	"objectptr"
-					}
-				}
 			}
 			"CGameRules::FrameUpdatePostEntityThink"
 			{
