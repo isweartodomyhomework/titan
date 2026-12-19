@@ -458,7 +458,7 @@ void Spawn_Clear()
 	}
 	g_iBossNameTag = INVALID_ENT_REFERENCE;
 	// A neutral legend's bot leaves with it (#862): kicked, friendly fire back as it was.
-	Neutral_OnCleared(client);
+	Neutral_OnCleared();
 	if (client == 0 || !IsClientInGame(client))
 	{
 		return;

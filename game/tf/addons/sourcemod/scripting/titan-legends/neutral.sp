@@ -486,7 +486,7 @@ void Neutral_OnPromoted(int client)
 }
 
 /** Spawn_Clear: a neutral legend left (killed, despawned, round end); its bot goes. */
-void Neutral_OnCleared(int client)
+void Neutral_OnCleared()
 {
 	if (!s_bNeutralActive)
 	{
