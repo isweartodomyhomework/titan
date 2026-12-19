@@ -60,7 +60,7 @@ describe("config", () => {
 
 	test("isSafeOrigin: https anywhere, http only for localhost and 127.0.0.1, no path", () => {
 		for (const allowed of [
-			"https://hype.titan.tf",
+			"https://titan.tf",
 			"https://api:3000",
 			"https://10.0.0.5:8443",
 			"http://localhost",
@@ -75,7 +75,7 @@ describe("config", () => {
 			// Names of a compose network: a resolver search domain can send them elsewhere.
 			"http://api:3000",
 			"http://server:3000",
-			"http://hype.titan.tf",
+			"http://titan.tf",
 			"http://evil.example",
 			"http://localhost.evil.example",
 			"http://127.0.0.1.evil.example",
@@ -86,9 +86,9 @@ describe("config", () => {
 			"http://192.168.1.5:3000",
 			"http://host.docker.internal:3000",
 			"http://user:pw@localhost:3000",
-			"https://hype.titan.tf/api",
-			"https://hype.titan.tf/?x=1",
-			"ftp://hype.titan.tf",
+			"https://titan.tf/api",
+			"https://titan.tf/?x=1",
+			"ftp://titan.tf",
 			"ws://localhost:3000",
 			"localhost:3000",
 			"",
@@ -101,7 +101,7 @@ describe("config", () => {
 		for (const url of [
 			"http://localhost:3000",
 			"http://127.0.0.1:3000",
-			"https://hype.titan.tf",
+			"https://titan.tf",
 		]) {
 			expect(loadConfig({ ...ENV, BACKEND_URL: url }).config.BACKEND_URL).toBe(
 				url
@@ -110,7 +110,7 @@ describe("config", () => {
 		for (const url of [
 			"http://api:3000",
 			"http://server:3000",
-			"http://hype.titan.tf",
+			"http://titan.tf",
 			"http://[::1]:3000",
 		]) {
 			const problem = issues({ ...ENV, BACKEND_URL: url });

@@ -6,7 +6,7 @@ import type { Board } from "../src/definitions";
 import { PANEL_SPECS } from "./panel-fixtures";
 import { fixturePlayer } from "./player-fixtures";
 
-export const SITE_HOST = "hype.titan.tf";
+export const SITE_HOST = "titan.tf";
 
 /** A 1x1 PNG, standing in for a Steam avatar. */
 export const TINY_PNG = Buffer.from(
