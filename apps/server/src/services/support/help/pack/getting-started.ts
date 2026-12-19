@@ -64,11 +64,11 @@ Type \`\\##\` followed by eight hex digits in the \`RRGGBBAA\` format. The last 
 - Hex digits are \`0\` to \`9\` and \`A\` to \`F\`. If the code is not valid, it is shown as normal text.
 - The backslash is required. A plain \`#FF0000\` is not turned into a colour.
 - Any image editor or colour picker that shows hex codes will give you a code to use.
-- If you have a chat dye equipped, it colours the start of your message, and your own codes take over from where you place them.
+- If you have a chat paint equipped, it colours the start of your message, and your own codes take over from where you place them.
 
 ## Other ways to stand out
 
-- Name tags, name dyes and chat dyes are items you equip in your [Loadout](/loadout).
+- Name tags, name paints and chat paints are items you equip in your [Loadout](/loadout).
 - [Titan+](/plus) members can set a custom tag with \`!tag\` (or \`!t\`) and its colour with \`!tcolor\`.
 
 Please keep colours readable. Chat still has to follow the [Rules](/rules).
@@ -78,7 +78,7 @@ Related: [Chat docs](https://titan.tf/docs/community/chat) · [Commands](/comman
 		featured: false,
 		legacy: true,
 		number: 29,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "getting-started-custom-chat-colours",
 		title: "Custom Chat Colors",
 	},
