@@ -287,7 +287,6 @@ Result:
               "gems",
               "battlepassXp",
               "luckycoins",
-              "tokens",
               "item",
               "display"
             ]
@@ -1317,7 +1316,6 @@ Hot paths: `contracts.active.score`, `contracts.active.tasks.*.progress`
                       "gems",
                       "battlepassXp",
                       "luckycoins",
-                      "tokens",
                       "item",
                       "display"
                     ]

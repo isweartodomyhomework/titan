@@ -64,9 +64,7 @@ const sampleLine = (
 /** Layout only, never shown. */
 const SAMPLE_CHECK: LedgerCheck = {
 	checkedAt: "2026-01-01T00:00:00.000Z",
-	lines: (["xp", "credits", "gems", "luckycoins", "tokens"] as const).map(
-		sampleLine
-	),
+	lines: (["xp", "credits", "gems", "luckycoins"] as const).map(sampleLine),
 	ok: true,
 };
 
