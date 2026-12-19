@@ -43,8 +43,8 @@ export function ReportedCommentPanel({
 			<div className="min-w-0 space-y-1 text-sm">
 				<h2 className="font-medium text-sm">Reported comment</h2>
 				<p className="text-muted-foreground">
-					Hidden for the reporter, and for everyone while several reports
-					wait. If it breaks no rule, show it again.
+					Hidden for the reporter, and for everyone while several reports wait.
+					If it breaks no rule, show it again.
 				</p>
 			</div>
 			<Button
