@@ -43,6 +43,7 @@ import {
 import { serverLabel } from "../../../services/servers/live";
 import { toLiveStatusDto } from "../../../services/servers/live-state/admin";
 import { loadLive } from "../../../services/servers/live-state/store";
+import { registrySponsors } from "../../../services/servers/sponsored/admin";
 import {
 	configSchema,
 	idParam,
@@ -58,7 +59,9 @@ export const registryRoutes = new Hono<AppEnv>()
 		const servers = (
 			await GameServerModel.find({}).select("+apiKeyHash").lean()
 		).filter(scope.covers);
-		const live = await loadLive(servers.map((s) => s._id));
+		const ids = servers.map((s) => s._id);
+		const live = await loadLive(ids);
+		const sponsors = await registrySponsors(ids);
 		const now = new Date();
 		const items = servers.map((s) => {
 			const doc = live.get(String(s._id));
@@ -68,6 +71,7 @@ export const registryRoutes = new Hono<AppEnv>()
 				live: toLiveStatusDto(doc, now),
 				// The stored fields stay for the edit form; this is what the list shows.
 				place: staffPlace(s, doc?.hostname),
+				sponsor: sponsors.get(String(s._id)) ?? null,
 			};
 		});
 		return c.json({

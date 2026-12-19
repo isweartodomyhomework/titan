@@ -2,6 +2,7 @@
 // external/accounts/src/html/_cron_invoice.php, _cron_cancellation.php and
 // _cron_invoice_notification.php, which were hit by an external cron with a
 // hardcoded key). All three are idempotent.
+import { syncSponsoredServers } from "../services/servers/sponsored/sync";
 import { filePendingIssues } from "../services/support/github-issues";
 import { syncHelpCenter } from "../services/support/help";
 import {
@@ -42,6 +43,19 @@ export const supportJobs: Job[] = [
 			return result;
 		},
 		schedule: "30 * * * *",
+	}),
+	/**
+	 * Sponsored server rows by GameServer id from the active Startup orders
+	 * (services/servers/sponsored/sync, #672): backfill and upkeep.
+	 */
+	defineJob({
+		name: "sponsored-servers-sync",
+		run: async (ctx) => {
+			const result = await syncSponsoredServers();
+			ctx.log("sponsored servers", { ...result });
+			return result;
+		},
+		schedule: "40 * * * *",
 	}),
 	/**
 	 * Help center content pack (services/support/help/sync): writes the

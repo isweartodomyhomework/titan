@@ -10,7 +10,6 @@ import {
 	GameWelcomeModel,
 	ProfileModel,
 	ServerCommandModel,
-	StartupOrderModel,
 } from "@hype/db";
 import {
 	type ContentFileType,
@@ -19,6 +18,7 @@ import {
 } from "@hype/game-contract";
 
 import { getGameVersion } from "../../servers/game";
+import { findServerSponsor } from "../../servers/sponsored/lookup";
 import type { GameServerCtx } from "../core/types";
 import { escapeRegex, revOf } from "./util";
 
@@ -187,25 +187,20 @@ export async function versionSectionBody() {
 	return version;
 }
 
-/** Active startup order of this server (legacy matched `startup_order.ip` to the public IP). */
+/** The active sponsor of this server (legacy matched `startup_order.ip` to the public IP). */
 export async function sponsorSectionBody(server: GameServerCtx) {
-	const host = server.address.split(":")[0] ?? server.address;
-	const order = await StartupOrderModel.findOne({
-		ip: { $in: [server.address, host] },
-		status: "active",
-	})
-		.sort({ startedAt: -1, _id: -1 })
-		.select({ steamId: 1, userId: 1 })
-		.lean();
-	if (!order) {
+	// By GameServer id; the old IP match only while the server has no
+	// sponsored_servers row (services/servers/sponsored/lookup.ts).
+	const sponsor = await findServerSponsor(server);
+	if (!sponsor) {
 		return { active: false, name: "", steamId: "" };
 	}
-	const profile = await ProfileModel.findOne({ userId: order.userId })
+	const profile = await ProfileModel.findOne({ userId: sponsor.userId })
 		.select({ name: 1, steamId: 1 })
 		.lean();
 	return {
 		active: true,
 		name: profile?.name ?? "",
-		steamId: order.steamId ?? profile?.steamId ?? "",
+		steamId: sponsor.steamId || profile?.steamId || "",
 	};
 }

@@ -3,6 +3,7 @@
 import { hasRole } from "@hype/auth/role-rank";
 import { PING_URL_HINT, pingTarget } from "@hype/contracts/servers-limits";
 import type { StaffServerPlace } from "@hype/contracts/staff-server-place";
+import type { RegistrySponsor } from "@hype/contracts/staff-sponsored-servers";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -54,6 +55,7 @@ import { toast } from "@/lib/toast";
 import { ListState } from "../list-state";
 import { REGIONS } from "./regions";
 import { ServerPlaceName } from "./server-place-name";
+import { SponsorActions, SponsorCell } from "./sponsor-dialog";
 
 const KEY = ["servers", "admin", "registry"] as const;
 
@@ -75,6 +77,8 @@ interface RegistryServer {
 	/** Name, country and listed region, as every staff list shows them. */
 	place: StaffServerPlace;
 	region: string;
+	/** The active sponsor (owner, plan, paid until), or null. */
+	sponsor: RegistrySponsor | null;
 	tags: string[];
 }
 
@@ -246,6 +250,7 @@ export function RegistryPanel({ role }: { role: string }) {
 								<TableHead>Server</TableHead>
 								<TableHead>Region</TableHead>
 								<TableHead>Tags</TableHead>
+								<TableHead>Sponsor</TableHead>
 								<TableHead>Heartbeat</TableHead>
 								<TableHead className="pr-4" />
 							</TableRow>
@@ -274,6 +279,9 @@ export function RegistryPanel({ role }: { role: string }) {
 												<Badge variant="destructive">no token</Badge>
 											)}
 										</div>
+									</TableCell>
+									<TableCell>
+										<SponsorCell sponsor={s.sponsor} />
 									</TableCell>
 									<TableCell className="text-muted-foreground text-xs">
 										{s.lastHeartbeatAt ? (
@@ -335,17 +343,20 @@ export function RegistryPanel({ role }: { role: string }) {
 												<ShieldOffIcon />
 											</ConfirmButton>
 											{hasRole(role, "root") ? (
-												<ConfirmButton
-													confirmLabel="Delete"
-													destructive
-													label="Delete"
-													onConfirm={() => remove.mutate(s.id)}
-													size="icon-xs"
-													title={`Delete ${s.address}?`}
-													variant="ghost"
-												>
-													<Trash2Icon />
-												</ConfirmButton>
+												<>
+													<SponsorActions server={s} />
+													<ConfirmButton
+														confirmLabel="Delete"
+														destructive
+														label="Delete"
+														onConfirm={() => remove.mutate(s.id)}
+														size="icon-xs"
+														title={`Delete ${s.address}?`}
+														variant="ghost"
+													>
+														<Trash2Icon />
+													</ConfirmButton>
+												</>
 											) : null}
 										</div>
 									</TableCell>

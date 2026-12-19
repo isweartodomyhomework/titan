@@ -13,7 +13,6 @@ import {
 	PartyPackModel,
 	ProfileModel,
 	ServerLiveModel,
-	StartupOrderModel,
 } from "@hype/db";
 import {
 	type BoostsSection,
@@ -24,6 +23,7 @@ import {
 
 import { LEVEL_CURVE } from "../../core/level";
 import { currentRaid } from "../../events/reports";
+import { findServerSponsor } from "../../servers/sponsored/lookup";
 import type { XpBoostInput } from "../core/rewards";
 import type { GameServerCtx, ObjectId } from "../core/types";
 import {
@@ -170,12 +170,9 @@ async function loadServerState(
 	});
 	const raid = await currentRaid();
 	const events = await activeEventBoosts(server, now);
-	const sponsor = await StartupOrderModel.findOne({
-		ip: server.address,
-		status: "active",
-	})
-		.select("steamId userId")
-		.lean();
+	// By GameServer id (sponsored_servers); the old IP match only while the
+	// server has no row (services/servers/sponsored/lookup.ts).
+	const sponsor = await findServerSponsor(server);
 	const partyPack = await PartyPackModel.findOne({
 		expiresAt: { $gt: now },
 		serverId: server._id,
@@ -200,9 +197,7 @@ async function loadServerState(
 				}
 			: null,
 		raid: { active: raidMatches(gamemode, hostname), gamemode },
-		sponsor: sponsor
-			? { steamId: sponsor.steamId ?? "", userId: String(sponsor.userId) }
-			: null,
+		sponsor,
 		xpEvent: events.xp,
 	};
 }

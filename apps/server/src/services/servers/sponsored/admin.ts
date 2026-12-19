@@ -1,0 +1,149 @@
+// Staff actions on sponsored servers (titantf/titan#672 S4, #956): make a
+// registry server sponsored without a ticket or order ("adopted"), remove
+// the sponsor, and the sponsor shown on each registry row. Routes:
+// routes/servers/admin/sponsors.ts.
+import type {
+	RegistrySponsor,
+	SponsoredServerPlan,
+} from "@hype/contracts/staff-sponsored-servers";
+import { GameServerModel, ProfileModel, SponsoredServerModel } from "@hype/db";
+import type { Types } from "mongoose";
+
+import { notFound } from "../../../lib/http";
+import { loadProfileCards } from "../../core/user-cards";
+
+export interface AdoptInput {
+	note: string;
+	ownerId: string;
+	paidUntil?: Date;
+	plan: SponsoredServerPlan;
+}
+
+interface SponsorRow {
+	gameServerId: Types.ObjectId;
+	note?: string | null;
+	paidUntil?: Date | null;
+	plan: string;
+	source: string;
+	startedAt: Date;
+	steamId?: string | null;
+	userId: Types.ObjectId;
+}
+
+const SPONSOR_FIELDS = {
+	gameServerId: 1,
+	note: 1,
+	paidUntil: 1,
+	plan: 1,
+	source: 1,
+	startedAt: 1,
+	steamId: 1,
+	userId: 1,
+} as const;
+
+/** Active sponsors keyed by GameServer id, with the owner's name and avatar. */
+export async function registrySponsors(
+	serverIds: Types.ObjectId[]
+): Promise<Map<string, RegistrySponsor>> {
+	const out = new Map<string, RegistrySponsor>();
+	if (serverIds.length === 0) {
+		return out;
+	}
+	const rows = (await SponsoredServerModel.find({
+		active: true,
+		gameServerId: { $in: serverIds },
+	})
+		.select(SPONSOR_FIELDS)
+		.lean()) as SponsorRow[];
+	const cards = await loadProfileCards(rows.map((r) => r.userId));
+	for (const row of rows) {
+		const card = cards.get(String(row.userId));
+		out.set(String(row.gameServerId), {
+			note: row.note ?? "",
+			ownerAvatar: card?.avatar ?? "",
+			ownerId: String(row.userId),
+			ownerName: card?.name ?? "",
+			ownerSteamId: row.steamId || card?.steamId || "",
+			paidUntil: row.paidUntil ? row.paidUntil.toISOString() : null,
+			plan: row.plan as RegistrySponsor["plan"],
+			source: row.source as RegistrySponsor["source"],
+			startedAt: row.startedAt.toISOString(),
+		});
+	}
+	return out;
+}
+
+/** The registry server, or 404. */
+async function serverOr404(id: string) {
+	const server = await GameServerModel.findById(id)
+		.select({ address: 1, legacyId: 1 })
+		.lean();
+	if (!server) {
+		throw notFound("Server not found");
+	}
+	return server;
+}
+
+/**
+ * Make a server sponsored by `ownerId` (adopted by staff). Replaces any row
+ * of the server, keeping its co-admins.
+ */
+export async function adoptSponsoredServer(
+	serverId: string,
+	input: AdoptInput,
+	now = new Date()
+) {
+	const server = await serverOr404(serverId);
+	const owner = await ProfileModel.findOne({ userId: input.ownerId })
+		.select({ name: 1, steamId: 1, userId: 1 })
+		.lean();
+	if (!owner) {
+		throw notFound("Player not found");
+	}
+	await SponsoredServerModel.updateOne(
+		{ gameServerId: server._id },
+		{
+			$set: {
+				active: true,
+				endedAt: null,
+				note: input.note,
+				orderId: null,
+				paidUntil: input.paidUntil ?? null,
+				plan: input.plan,
+				removedById: null,
+				source: "adopted",
+				startedAt: now,
+				steamId: owner.steamId ?? "",
+				userId: owner.userId,
+			},
+		},
+		{ runValidators: true, upsert: true }
+	);
+	const sponsor = (await registrySponsors([server._id])).get(
+		String(server._id)
+	);
+	if (!sponsor) {
+		throw new Error("adoptSponsoredServer: row not written");
+	}
+	return { owner, server, sponsor };
+}
+
+/** Remove the active sponsor of a server; the row stays as history. */
+export async function removeServerSponsor(
+	serverId: string,
+	staffId: string,
+	now = new Date()
+) {
+	const server = await serverOr404(serverId);
+	const row = await SponsoredServerModel.findOneAndUpdate(
+		{ active: true, gameServerId: server._id },
+		{ $set: { active: false, endedAt: now, removedById: staffId } },
+		{ returnDocument: "after" }
+	)
+		.select({ steamId: 1, userId: 1 })
+		.lean();
+	if (!row) {
+		throw notFound("This server has no sponsor");
+	}
+	return { row, server };
+}

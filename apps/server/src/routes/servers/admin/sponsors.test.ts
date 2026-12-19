@@ -1,0 +1,160 @@
+// Staff "Make sponsored" / "Remove sponsor" on the registry (#672 S4, #956):
+// root only, the row is adopted without an order, removing keeps the row,
+// every action is in the staff log, and the registry list shows the owner.
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
+import type { RegistrySponsor } from "@hype/contracts/staff-sponsored-servers";
+
+import {
+	buildApp,
+	connect,
+	db,
+	disconnect,
+	errorCode,
+	freshData,
+	logMessages,
+	PLAYER_ID,
+	PLAYER_STEAM,
+	send,
+} from "./maps-commands.testing";
+
+const { GameServerModel, SponsoredServerModel } = db;
+const root = buildApp("root");
+const admin = buildApp("admin");
+
+beforeAll(connect, 60_000);
+beforeEach(freshData);
+afterAll(disconnect);
+
+const newServer = () =>
+	GameServerModel.create({ address: "203.0.113.70:27015", region: "SEA" });
+const path = (id: unknown) => `/admin/registry/${String(id)}/sponsor`;
+
+describe("make sponsored", () => {
+	test("admin is refused; root adopts the server for a player", async () => {
+		const server = await newServer();
+		const body = {
+			note: "MvM x1000 for the event",
+			ownerId: String(PLAYER_ID),
+			paidUntil: "2027-03-01T00:00:00.000Z",
+			plan: "Annually",
+		};
+		expect((await send(admin, "PUT", path(server._id), body)).status).toBe(403);
+
+		const res = await send(root, "PUT", path(server._id), body);
+		expect(res.status).toBe(200);
+		const sponsor = (await res.json()) as RegistrySponsor;
+		expect(sponsor).toMatchObject({
+			note: "MvM x1000 for the event",
+			ownerId: String(PLAYER_ID),
+			ownerName: "Requester",
+			ownerSteamId: PLAYER_STEAM,
+			paidUntil: "2027-03-01T00:00:00.000Z",
+			plan: "Annually",
+			source: "adopted",
+		});
+
+		const row = await SponsoredServerModel.findOne({
+			gameServerId: server._id,
+		}).lean();
+		expect(row?.active).toBe(true);
+		expect(row?.orderId ?? null).toBeNull();
+		expect(row?.steamId).toBe(PLAYER_STEAM);
+
+		const logs = await logMessages();
+		expect(logs.some((m) => m.includes("sponsored by Requester"))).toBe(true);
+	});
+
+	test("plan defaults to Monthly and no end date; a second save keeps one row", async () => {
+		const server = await newServer();
+		const first = await send(root, "PUT", path(server._id), {
+			ownerId: String(PLAYER_ID),
+		});
+		expect(first.status).toBe(200);
+		expect(await first.json()).toMatchObject({
+			paidUntil: null,
+			plan: "Monthly",
+		});
+		const again = await send(root, "PUT", path(server._id), {
+			ownerId: String(PLAYER_ID),
+			plan: "Biannually",
+		});
+		expect(again.status).toBe(200);
+		expect(
+			await SponsoredServerModel.countDocuments({ gameServerId: server._id })
+		).toBe(1);
+	});
+
+	test("unknown server or player → 404", async () => {
+		const server = await newServer();
+		const missing = new db.mongoose.Types.ObjectId();
+		const noServer = await send(root, "PUT", path(missing), {
+			ownerId: String(PLAYER_ID),
+		});
+		expect(noServer.status).toBe(404);
+		const noPlayer = await send(root, "PUT", path(server._id), {
+			ownerId: String(missing),
+		});
+		expect(noPlayer.status).toBe(404);
+		expect(await SponsoredServerModel.countDocuments({})).toBe(0);
+	});
+
+	test("a bad owner id or plan → 400", async () => {
+		const server = await newServer();
+		const res = await send(root, "PUT", path(server._id), {
+			ownerId: "nope",
+			plan: "Weekly",
+		});
+		expect(res.status).toBe(400);
+		expect(await errorCode(res)).toBeDefined();
+	});
+});
+
+describe("remove sponsor", () => {
+	test("sets active false, keeps the row, logs; a second remove → 404", async () => {
+		const server = await newServer();
+		await send(root, "PUT", path(server._id), { ownerId: String(PLAYER_ID) });
+		expect((await send(admin, "DELETE", path(server._id))).status).toBe(403);
+
+		const res = await send(root, "DELETE", path(server._id));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ removed: true });
+		const row = await SponsoredServerModel.findOne({
+			gameServerId: server._id,
+		}).lean();
+		expect(row?.active).toBe(false);
+		expect(row?.endedAt).toBeInstanceOf(Date);
+		expect(String(row?.removedById)).toHaveLength(24);
+		const logs = await logMessages();
+		expect(logs.some((m) => m.includes("removed the sponsor"))).toBe(true);
+
+		expect((await send(root, "DELETE", path(server._id))).status).toBe(404);
+	});
+});
+
+describe("registry list", () => {
+	test("shows the active sponsor of a server, null otherwise", async () => {
+		const sponsored = await newServer();
+		const plain = await GameServerModel.create({
+			address: "203.0.113.71:27015",
+			region: "EU",
+		});
+		await send(root, "PUT", path(sponsored._id), {
+			ownerId: String(PLAYER_ID),
+		});
+		const res = await send(admin, "GET", "/admin/registry");
+		expect(res.status).toBe(200);
+		const { items } = (await res.json()) as {
+			items: { id: string; sponsor: RegistrySponsor | null }[];
+		};
+		const byId = new Map(items.map((i) => [i.id, i.sponsor]));
+		expect(byId.get(String(sponsored._id))?.ownerName).toBe("Requester");
+		expect(byId.get(String(plain._id))).toBeNull();
+	});
+});

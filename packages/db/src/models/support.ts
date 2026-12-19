@@ -12,6 +12,8 @@
 // Human-facing numbers (ticket #, invoice #, sponsored server #, article #) are
 // kept as a sequential `number` (legacy rows keep their legacy id as number;
 // new rows draw from `SupportCounter`, see `nextSupportNumber`).
+
+import { SPONSORED_SERVER_PLANS } from "@hype/contracts/staff-sponsored-servers";
 import { CONTENT_REPORT_TYPES, TICKET_SOURCES } from "@hype/contracts/support";
 import { TICKET_PRIORITIES } from "@hype/contracts/support-bulk";
 import type { Model } from "mongoose";
@@ -229,7 +231,8 @@ export type SupportReply = InferSchemaType<typeof supportReplySchema>;
 /* -------------------------------------------------------------------------- */
 /* Sponsored servers — legacy `startup_order`, `startup_invoice`.              */
 /* -------------------------------------------------------------------------- */
-export const STARTUP_PLANS = ["Monthly", "Biannually", "Annually"] as const;
+/** The plan names, shared with sponsored servers (./sponsored-servers). */
+export const STARTUP_PLANS = SPONSORED_SERVER_PLANS;
 export type StartupPlan = (typeof STARTUP_PLANS)[number];
 
 export const STARTUP_ORDER_STATUSES = [
