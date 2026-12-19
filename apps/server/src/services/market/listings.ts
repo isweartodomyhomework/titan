@@ -106,6 +106,13 @@ function listingTerms(
 }
 
 /**
+ * Every listing bumps the seller's own counter (`listingWrites`), so a burst
+ * of listings by one seller conflicts on one document: more retries than the
+ * default 5, as for event RSVPs.
+ */
+const LISTING_TX = { maxRetries: 30 };
+
+/**
  * list_item.php: move an inventory item onto the Marketplace, for a credit
  * price or (with `wants`) for items, with `priceCents` as credits on top.
  */
@@ -198,7 +205,8 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 				message: `${item.quality} ${item.name} was successfully listed on the Marketplace for ${asking}.`,
 				price: priceCents,
 			};
-		})
+		}),
+		LISTING_TX
 	);
 }, afterWriteEffect);
 
