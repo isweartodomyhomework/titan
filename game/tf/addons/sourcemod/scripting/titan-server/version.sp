@@ -8,8 +8,10 @@
 // A newer *required* build reloads the map after 5 s; a newer optional build
 // reloads an empty server after 30 s (also when the last player leaves),
 // otherwise it is applied at the next map change. `!version` prints the
-// running build (and the commit it was built from, TITAN_COMMIT) and the
-// published build.
+// running build (and the commit it was built from, TITAN_COMMIT); how it
+// compares with the published build goes to staff and the console only
+// (titantf/titan#1044). The published build follows the plugins-stable release
+// by itself (API job published-build-sync, #952): 3.1.0.N, like TITAN_VERSION.
 
 #define VERSION_CHECK_SECONDS 60.0
 
@@ -146,6 +148,12 @@ public Action Command_Version(int client, int args)
 	{
 		ReplyToCommand(client, "%sServer is running on build %s%s", client > 0 ? TITAN_CHAT_TAG : "", chat ? "\x074BDEFF" : "", TITAN_VERSION);
 	}
+	// The comparison with the published build is for staff and the console only: a mismatch is
+	// theirs to act on, and players have nothing to do with it.
+	if (client > 0 && !CheckCommandAccess(client, "sm_version_staff", ADMFLAG_GENERIC, true))
+	{
+		return Plugin_Handled;
+	}
 	bool dev = Version_IsDev();
 	if (dev)
 	{
@@ -241,7 +249,13 @@ static void Version_Evaluate()
 	{
 		return;
 	}
-	if (Version_Compare() <= 0)
+	int compare = Version_Compare();
+	if (compare < 0)
+	{
+		LogMessage("Server build %s is newer than the published build %s.", TITAN_VERSION, g_sVersionGlobal);
+		return;
+	}
+	if (compare == 0)
 	{
 		LogMessage("Server is up to date (%s).", TITAN_VERSION);
 		return;
