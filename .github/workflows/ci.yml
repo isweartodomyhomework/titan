@@ -2,8 +2,10 @@ name: CI
 
 # Single required check: `CI OK` (job ci-ok) aggregates every job below.
 #
-# Runners: GitHub-hosted (ubuntu-latest). Jobs here hold no secrets and a
-# read-only token; keep it that way (check:hygiene).
+# Runners: GitHub-hosted, but lint & types, the 8 test lanes and build use the
+# self-hosted titan-ci runners (Azure, warm caches, #966) on a push to main or a
+# manual run while TITAN_RUNNER is `azure`; else GitHub-hosted. Jobs hold no
+# secrets and a read-only token; keep it that way (check:hygiene).
 #
 # Two sizes, to keep pull requests fast:
 # - light, on every pull request and push to main: lint, types, hygiene,
@@ -69,20 +71,21 @@ jobs:
 
   lint-types:
     name: Lint & types
-    runs-on: ${{ 'ubuntu-latest' }}
+    runs-on: ${{ vars.TITAN_RUNNER == 'azure' && github.event_name != 'pull_request' && fromJSON('["self-hosted","titan-ci"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
+      # Node (every job) for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
       # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.environment == 'github-hosted' # titan-ci keeps its own warm cache
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -131,8 +134,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -158,15 +159,17 @@ jobs:
 
   test:
     name: Tests (MongoDB replica set)
-    runs-on: ${{ 'ubuntu-latest' }}
-    timeout-minutes: 30
+    runs-on: ${{ vars.TITAN_RUNNER == 'azure' && github.event_name != 'pull_request' && fromJSON('["self-hosted","titan-ci"]') || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7] # 0: the other suites; 1-7: server tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -174,6 +177,7 @@ jobs:
       - name: Start MongoDB replica set
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.environment == 'github-hosted' # titan-ci keeps its own warm cache
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -182,14 +186,16 @@ jobs:
       # Index / query-plan guards (profiler: no COLLSCAN, no blocking sort,
       # bounded docsExamined) first, so a plan regression is named on its own.
       - name: Query plans
+        if: matrix.shard == 0
         run: bun run test:query-plans
       # Security regressions (rate-limit store cost, IPv6 /64 buckets, staff
       # grant expiry, atomic ban appeal, Discord relay escaping), named on
       # their own like the plan guards.
       - name: Security regressions
+        if: matrix.shard == 0
         run: bun run test:security
-      - name: Tests
-        run: bunx turbo run test
+      - name: Tests (${{ matrix.shard == 0 && 'other packages' || format('server, shard {0} of 7', matrix.shard) }})
+        run: ${{ matrix.shard == 0 && 'bunx turbo run test --filter=!server' || format('bun run --cwd apps/server test --shard={0}/7', matrix.shard) }}
 
   game-probe:
     name: Game API protocol probe (short mode)
@@ -202,8 +208,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -242,8 +246,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -267,20 +269,19 @@ jobs:
 
   build:
     name: Build
-    runs-on: ${{ 'ubuntu-latest' }}
+    runs-on: ${{ vars.TITAN_RUNNER == 'azure' && github.event_name != 'pull_request' && fromJSON('["self-hosted","titan-ci"]') || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.environment == 'github-hosted' # titan-ci keeps its own warm cache
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -320,8 +321,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -350,8 +349,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
