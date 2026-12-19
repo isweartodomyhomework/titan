@@ -212,6 +212,33 @@ export async function tasksByOwner(
 	return out;
 }
 
+/** The progress of the changed tasks of a run, in one round trip (#41). */
+export async function saveTaskProgress(
+	tasks: readonly TaskRow[],
+	changed: ReadonlySet<number>,
+	progress: readonly number[],
+	session?: Session
+) {
+	const writes: { _id: Id; progress: number | undefined }[] = [];
+	for (const i of changed) {
+		const task = tasks[i];
+		if (task) {
+			writes.push({ _id: task._id, progress: progress[i] });
+		}
+	}
+	if (writes.length > 0) {
+		await ContractTaskModel.bulkWrite(
+			writes.map((w) => ({
+				updateOne: {
+					filter: { _id: w._id },
+					update: { $set: { progress: w.progress } },
+				},
+			})),
+			{ ordered: true, ...opt(session) }
+		);
+	}
+}
+
 /** Deadline and grace end of a run accepted at `acceptedAt`. */
 export function runClock(
 	acceptedAt: Date,

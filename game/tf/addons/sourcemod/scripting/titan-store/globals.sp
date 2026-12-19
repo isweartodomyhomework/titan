@@ -68,6 +68,12 @@ bool Store_IsHuman(int client)
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
+/** Wallet credits (cents) for a logic check (enough to buy, rollback match); false when unknown. Never shown. */
+bool Store_ReadCredits(int client, int &cents)
+{
+	return g_bApi && TitanAPI_GetInt(client, "wallet.credits", cents);
+}
+
 /** Wallet credits (cents) from the snapshot (economy `wallet.credits`); 0 when unknown. */
 int Store_GetCredits(int client)
 {

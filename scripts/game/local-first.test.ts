@@ -255,27 +255,69 @@ describe("!inv: backpack pages from memory", () => {
 		expect(open).not.toContain("TitanAPI_Get(");
 	});
 
-	test("any resolved event, section change or disconnect drops the pages", () => {
-		expect(
-			body("TitanAPI_OnEventResult", read("titan-items/actions.sp"))
-		).toContain("InvCache_OnEventResult(steamId64, status)");
-		const items = read("titan-items.sp");
-		expect(body("OnClientDisconnect", items)).toContain("InvCache_Reset(");
-		expect(body("TitanAPI_OnPlayerLoaded", items)).toContain("InvCache_Drop(");
-		expect(items).toMatch(/"inventory"[\s\S]*InvCache_Drop\(/u);
+	test("an applied event that moves items or a section change marks the pages stale, a leave drops them", () => {
+		const results = read("titan-items/actions_results.sp");
+		expect(body("TitanAPI_OnEventResult", results)).toContain(
+			"InvCache_OnEventResult(type, steamId64, status)"
+		);
 		const result = body("InvCache_OnEventResult", cache);
-		expect(result).toContain("status == TitanEvent_Retry");
-		expect(result).toContain("InvCache_Drop(client)");
+		expect(result).toMatch(
+			/if \(\(status != TitanEvent_Applied && status != TitanEvent_Duplicate\) \|\| steamId64\[0\] == '\\0'\s*\|\| !InvCache_MovesItems\(type\)\)\s*\{\s*return;/u
+		);
+		expect(result).toContain("InvCache_Invalidate(client)");
+		expect(result).not.toContain("InvCache_Drop(");
+		const invalidate = body("InvCache_Invalidate", cache);
+		expect(invalidate).toContain("InvCache_Bump(client)");
+		expect(invalidate).not.toContain("InvCache_Drop(");
+		expect(body("InvCache_Bump", cache)).toContain("s_Epoch[client]++");
+		const items = read("titan-items.sp");
+		expect(body("TitanAPI_OnPlayerSectionUpdated", items)).toMatch(
+			/StrEqual\(section, "inventory"\)[^{]*\{\s*InvCache_Invalidate\(client\);/u
+		);
+		expect(body("TitanAPI_OnPlayerUnloading", items)).toMatch(
+			/if \(!mapChange\)\s*\{\s*InvCache_Drop\(client\);/u
+		);
+		expect(body("OnClientDisconnect", items)).toContain(
+			"InvCache_OnDisconnect(client)"
+		);
+		const disconnect = body("InvCache_OnDisconnect", cache);
+		expect(disconnect).toContain("delete s_Refetch[client]");
+		expect(disconnect).not.toContain("InvCache_Drop(");
+		expect(body("TitanAPI_OnPlayerLoaded", items)).toContain(
+			"InvCache_OnPlayerLoaded(client, fromCache)"
+		);
+		const loaded = body("InvCache_OnPlayerLoaded", cache);
+		expect(loaded).toContain("InvCache_Claim(client)");
+		expect(loaded).toContain("InvCache_Bump(client)");
+		expect(body("InvCache_Claim", cache)).toMatch(
+			/if \(s_Owner\[client\] != userId\)\s*\{\s*InvCache_Drop\(client\);/u
+		);
+		expect(body("InvCache_Drop", cache)).toContain("s_Epoch[client]++");
 	});
 
-	test("a page read before a drop is never stored (epoch)", () => {
-		expect(body("InvCache_Drop", cache)).toContain("s_Epoch[client]++");
+	test("a page read before an item moved never overwrites a stored page (epoch)", () => {
 		expect(body("InvCache_Fetch", cache)).toContain(
 			"pack.WriteCell(s_Epoch[client])"
 		);
 		const onPage = body("InvCache_OnPage", cache);
-		expect(onPage).toContain("epoch == s_Epoch[client]");
-		expect(onPage).toContain("CloneHandle(body)");
-		expect(body("InvCache_Get", cache)).toContain("INVCACHE_SECONDS");
+		expect(onPage).toContain("int epoch = pack.ReadCell();");
+		expect(onPage).toContain(
+			"stored = InvCache_Store(client, key, epoch, body)"
+		);
+		const store = body("InvCache_Store", cache);
+		expect(store).toMatch(
+			/if \(had && epoch != s_Epoch\[client\]\)\s*\{\s*return false;/u
+		);
+		expect(store).toContain("s_Pages[client].SetValue(key, CloneHandle(body))");
+		expect(store).toContain("meta[0] = epoch;");
+		expect(store.indexOf("epoch != s_Epoch[client]")).toBeLessThan(
+			store.indexOf("CloneHandle(body)")
+		);
+		expect(body("InvCache_Stored", cache)).toContain(
+			"fresh = meta[0] == s_Epoch[client] && GetTime() - meta[1] < INVCACHE_SECONDS;"
+		);
+		expect(body("InvCache_Get", cache)).toMatch(
+			/if \(open && !fresh\)\s*\{\s*InvCache_Revalidate\(client, view, filter, page\);/u
+		);
 	});
 });

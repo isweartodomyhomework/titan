@@ -60,6 +60,8 @@
 #include "titan-consumables/globals.sp"
 #include "titan-consumables/gamemode.sp"
 #include "titan-consumables/slots.sp"
+#include "titan-consumables/slots_rules.sp"
+#include "titan-consumables/slots_emit.sp"
 #include "titan-consumables/aoe.sp"
 #include "titan-consumables/player.sp"
 #include "titan-consumables/world.sp"

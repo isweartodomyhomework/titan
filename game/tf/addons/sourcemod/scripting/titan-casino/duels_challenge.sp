@@ -250,7 +250,9 @@ static void Duels_EmitCreate(int client, int bluff)
 		g_DuelSetup[client].pending = true;
 		g_DuelCreateAt[client] = GetEngineTime();
 		// Instant feedback; the server escrows the stake and the result opens the opponent's menu.
-		Casino_Reply(client, "Sending your challenge to %N…", target);
+		char targetName[TITAN_CHAT_NAME_BYTES];
+		Casino_Name(target, targetName, sizeof(targetName));
+		Casino_Reply(client, "Sending your challenge to %s…", targetName);
 	}
 	delete payload;
 }

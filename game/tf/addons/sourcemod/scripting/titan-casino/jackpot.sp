@@ -6,7 +6,7 @@
 // The server picks the winner (provably fair, weighted by deposit) and pays the
 // pot; the plugin slides the names to the winner (jackpot_slide.sp), reveals
 // them and resets the round 5 s later. A plugin reload re-adopts the open
-// round from `GET /casino/jackpot/current`.
+// round from `GET /casino/jackpot/current`. The !jackpot answers: jackpot_command.sp.
 
 #define JACKPOT_COUNTDOWN     15
 #define JACKPOT_RESET_SECONDS 5.0
@@ -82,7 +82,7 @@ void Jackpot_Reset(bool announce)
 	}
 }
 
-static int Jackpot_DepositOf(int client)
+int Jackpot_DepositOf(int client)
 {
 	char steamId[32];
 	int cents = 0;
@@ -93,76 +93,24 @@ static int Jackpot_DepositOf(int client)
 	return cents;
 }
 
-static float Jackpot_Chance(int cents)
+float Jackpot_Chance(int cents)
 {
 	return s_TotalCents > 0 ? 100.0 * float(cents) / float(s_TotalCents) : 0.0;
 }
 
-public Action Command_Jackpot(int client, int args)
+/** The server is picking the winner of the open round: no deposits until the next one. */
+bool Jackpot_IsDrawing()
 {
-	Action gate;
-	if (!TitanArcade_Command(client, gate))
-	{
-		return gate;
-	}
-	char amount[32];
-	GetCmdArgString(amount, sizeof(amount));
-	Jackpot_Command(client, amount);
-	return Plugin_Handled;
+	return s_Selecting;
 }
 
-void Jackpot_Command(int client, const char[] amount)
+/** A deposit of `client` awaits its result. */
+bool Jackpot_IsDepositPending(int client)
 {
-	if (!Casino_IsHuman(client))
-	{
-		return;
-	}
-	// Every answer below is local; only the deposit itself waits on the server.
-	float startedAt = GetEngineTime();
-	bool sent = false;
-	int left = Casino_MapTimeLeft();
-	int mine = Jackpot_DepositOf(client);
-	int cents = 0;
-	char money[24];
-	if (left <= 1 && left > 0)
-	{
-		Casino_Reply(client, "Jackpot is no longer available. Please wait for the next map.");
-	}
-	else if (s_Selecting)
-	{
-		Casino_Reply(client, "The previous round has ended and the server is currently picking a winner. Please wait for the next round.");
-	}
-	else if (mine > 0)
-	{
-		Casino_Money(mine, money, sizeof(money));
-		Casino_Reply(client, "You're already in! You entered with %s$%s%s. You have a %.2f%% chance of winning the jackpot.", CASINO_BLUE, money, CASINO_WHITE, Jackpot_Chance(mine));
-	}
-	else if (s_PendingDeposit[client])
-	{
-		Casino_Reply(client, "Your deposit is being processed…");
-	}
-	else if (!Casino_ParseCents(amount, cents) || cents < 10 || cents > 500000)
-	{
-		Casino_Reply(client, "You have entered an invalid amount. Please only enter numerals within $0.10 to $5000. (eg. !deposit 12.99)");
-	}
-	else if (cents > Casino_Credits(client))
-	{
-		Casino_Reply(client, "You do not have enough money to deposit that amount.");
-	}
-	else if (Casino_RequireOnline(client))
-	{
-		sent = Jackpot_Deposit(client, cents, startedAt);
-	}
-	TitanPerf_Log("jackpot", "cache", startedAt);
-	if (sent)
-	{
-		// Instant feedback; the server still escrows the credits and answers in the result.
-		Casino_Money(cents, money, sizeof(money));
-		Casino_Reply(client, "Depositing %s$%s%s into the jackpot…", CASINO_BLUE, money, CASINO_WHITE);
-	}
+	return s_PendingDeposit[client];
 }
 
-static bool Jackpot_Deposit(int client, int cents, float startedAt)
+bool Jackpot_Deposit(int client, int cents, float startedAt)
 {
 	if (s_RoundId[0] == '\0')
 	{

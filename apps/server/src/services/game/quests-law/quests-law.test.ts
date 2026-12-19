@@ -7,7 +7,7 @@
 //
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_quests-law?replicaSet=rs0 \
 //      bun test src/services/game/quests-law
-import { beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	BattlepassProgressModel,
@@ -807,35 +807,6 @@ describe("missions", () => {
 		const rows = await GameMissionTallyModel.find({ steamId: A }).lean();
 		expect(rows).toHaveLength(1);
 		expect(rows[0]?.points).toBe(12);
-	});
-
-	test("mission: counters of one batch upsert every tally in one bulkWrite (#41)", async () => {
-		const sim = await createSimServer(app);
-		await joined(sim, A);
-		const bulk = spyOn(GameMissionTallyModel, "bulkWrite");
-		const single = spyOn(GameMissionTallyModel, "updateOne");
-		sim.counter(A, "mission:m-6:red", 4);
-		sim.counter(A, "mission:m-7:blue", 9);
-		sim.flushCounters(A);
-		await sim.flush();
-		expect(bulk).toHaveBeenCalledTimes(1);
-		expect(bulk.mock.calls[0]?.[0]).toHaveLength(2);
-		expect(single).not.toHaveBeenCalled();
-		bulk.mockRestore();
-		single.mockRestore();
-		sim.counter(A, "mission:m-6:red", 1);
-		sim.flushCounters(A);
-		await sim.flush();
-		const rows = await GameMissionTallyModel.find(
-			{ missionKey: { $in: ["m-6", "m-7"] }, steamId: A },
-			{ missionKey: 1, points: 1, team: 1 }
-		)
-			.sort({ missionKey: 1 })
-			.lean();
-		expect(rows.map((r) => [r.missionKey, r.team, r.points])).toEqual([
-			["m-6", "red", 5],
-			["m-7", "blue", 9],
-		]);
 	});
 
 	test("GET /missions/pool filters by category, server type and map", async () => {

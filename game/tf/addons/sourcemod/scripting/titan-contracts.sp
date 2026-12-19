@@ -50,6 +50,7 @@
 #include "titan-contracts/progress.sp"
 #include "titan-contracts/contracker.sp"
 #include "titan-contracts/offers.sp"
+#include "titan-contracts/offers_list.sp"
 #include "titan-contracts/actions.sp"
 #include "titan-contracts/panel.sp"
 

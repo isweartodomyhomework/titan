@@ -3,8 +3,9 @@
 // the ~0.4-1 s round trip to the API (#41). Page 1 of the whole backpack is
 // prefetched when the player loads, spread over a few seconds so a map change
 // is no burst. When that page holds the whole backpack (one page), every
-// filtered view (type, rarity, search, chests) is cut from it here with the
-// API's rules (services/game/items/reads.ts itemMatch): no read at all.
+// filtered view (type, rarity, search, chests) is cut from it with the API's
+// rules (invcache_filter.sp): no read at all. Lookups, optimistic edits and
+// inspect details live in invcache_details.sp.
 //
 // Stale-while-revalidate: nothing is dropped because an item may have moved.
 // Item moves (the inventory/loadout sections, item events, chest opens,
@@ -19,7 +20,6 @@
 /** A page younger than this and not invalidated is served without a refresh behind. */
 #define INVCACHE_SECONDS 120
 #define INVCACHE_MAX_PAGES 8
-#define INVCACHE_MAX_DETAILS 16
 /** A player who opened the backpack this recently gets page 1 refetched after an item moved. */
 #define INVCACHE_ACTIVE_SECONDS 300
 #define INVCACHE_REFETCH_DELAY 2.0
@@ -32,8 +32,6 @@
 static StringMap s_Pages[MAXPLAYERS + 1];     // key -> JSON page (owned)
 static StringMap s_Meta[MAXPLAYERS + 1];      // key -> { epoch, fetched at }
 static StringMap s_Inflight[MAXPLAYERS + 1];  // key -> epoch of the read in flight
-static StringMap s_Details[MAXPLAYERS + 1];   // inventoryId -> JSON detail (owned)
-static StringMap s_DetailEpoch[MAXPLAYERS + 1]; // inventoryId -> epoch it was read at
 static int s_Owner[MAXPLAYERS + 1];           // userid the cache belongs to
 static int s_Epoch[MAXPLAYERS + 1];
 static int s_LastOpen[MAXPLAYERS + 1];
@@ -51,7 +49,7 @@ void InvCache_PerfName(BackpackView view, char[] name, int maxlen)
 }
 
 /** Delete every JSON value of the map, then the map. */
-static void InvCache_FreeMap(StringMap &map)
+void InvCache_FreeMap(StringMap &map)
 {
 	if (map == null)
 	{
@@ -77,8 +75,7 @@ void InvCache_Drop(int client)
 {
 	s_Epoch[client]++;
 	InvCache_FreeMap(s_Pages[client]);
-	InvCache_FreeMap(s_Details[client]);
-	delete s_DetailEpoch[client];
+	InvCache_DropDetails(client);
 	delete s_Meta[client];
 	delete s_Inflight[client];
 	delete s_Refetch[client];
@@ -87,7 +84,7 @@ void InvCache_Drop(int client)
 }
 
 /** The cache of the slot belongs to the player in it now (a reused slot starts empty). */
-static void InvCache_Claim(int client)
+void InvCache_Claim(int client)
 {
 	int userId = GetClientUserId(client);
 	if (s_Owner[client] != userId)
@@ -108,8 +105,20 @@ int InvCache_Epoch(int client)
 	return s_Epoch[client];
 }
 
+/** The cache of the slot belongs to the player in it now (nothing to read or edit otherwise). */
+bool InvCache_Owns(int client)
+{
+	return s_Owner[client] == GetClientUserId(client);
+}
+
+/** The stored pages of the player (key -> JSON page, owned by the cache), or null. */
+StringMap InvCache_Pages(int client)
+{
+	return InvCache_Owns(client) ? s_Pages[client] : null;
+}
+
 /** Bump the epoch: every page is stale and reads in flight no longer overwrite. */
-static void InvCache_Bump(int client)
+void InvCache_Bump(int client)
 {
 	s_Epoch[client]++;
 }
@@ -205,78 +214,6 @@ static JSONObject InvCache_WholeBackpack(int client, bool &fresh)
 		return null;
 	}
 	return whole;
-}
-
-/** Legacy filters, as GET /inventory applies them (type contains, rarity equals, search, chests). */
-static bool InvCache_RowMatches(JSONObject row, BackpackView view, const char[] filter)
-{
-	char text[ITEM_NAME_LEN + 40];
-	switch (view)
-	{
-		case View_Type:
-		{
-			row.GetString("type", text, sizeof(text));
-			return StrContains(text, filter) != -1;
-		}
-		case View_Rarity:
-		{
-			row.GetString("quality", text, sizeof(text));
-			return StrEqual(text, filter);
-		}
-		case View_Search:
-		{
-			// The type, or "<quality> <name>" without colour codes, case-insensitive.
-			row.GetString("type", text, sizeof(text));
-			if (StrContains(text, filter, false) != -1)
-			{
-				return true;
-			}
-			char quality[32];
-			char name[ITEM_NAME_LEN];
-			row.GetString("quality", quality, sizeof(quality));
-			row.GetString("name", name, sizeof(name));
-			Format(text, sizeof(text), "%s %s", quality, name);
-			Titan_RemoveHexColors(text, sizeof(text));
-			return StrContains(text, filter, false) != -1;
-		}
-		case View_Chests:
-		{
-			row.GetString("type", text, sizeof(text));
-			if (!StrEqual(text, "Miscellaneous"))
-			{
-				return false;
-			}
-			row.GetString("function", text, sizeof(text));
-			return StrContains(text, "chest", false) != -1 && StrContains(text, "fragment", false) == -1
-				&& !StrEqual(text, "Item_StackOfChests");
-		}
-	}
-	return true;
-}
-
-/** A one-page list of the rows of `whole` that match the view (a new object). */
-static JSONObject InvCache_Cut(JSONObject whole, BackpackView view, const char[] filter)
-{
-	JSONArray all = view_as<JSONArray>(whole.Get("items"));
-	JSONArray rows = new JSONArray();
-	int count = all == null ? 0 : all.Length;
-	for (int i = 0; i < count; i++)
-	{
-		JSONObject row = view_as<JSONObject>(all.Get(i));
-		if (InvCache_RowMatches(row, view, filter))
-		{
-			rows.Push(row);
-		}
-		delete row;
-	}
-	delete all;
-	JSONObject cut = new JSONObject();
-	cut.SetInt("total", rows.Length);
-	cut.Set("items", rows);
-	delete rows;
-	cut.SetInt("page", 1);
-	cut.SetInt("pages", 1);
-	return cut;
 }
 
 /**
@@ -483,199 +420,6 @@ public void InvCache_OnPage(int status, JSON body, const char[] error, any data)
 	{
 		Backpack_OnPageRefreshed(client);
 	}
-}
-
-/* --------------------------- rows and inspect details --------------------------- */
-
-/** The first cached row whose `field` ("inventoryId", "itemRef") equals `value`; the CALLER deletes it. */
-JSONObject InvCache_FindRow(int client, const char[] field, const char[] value)
-{
-	if (s_Pages[client] == null || s_Owner[client] != GetClientUserId(client))
-	{
-		return null;
-	}
-	StringMapSnapshot snap = s_Pages[client].Snapshot();
-	char key[96];
-	char text[ITEM_ID_LEN];
-	JSONObject found = null;
-	for (int i = 0; i < snap.Length && found == null; i++)
-	{
-		snap.GetKey(i, key, sizeof(key));
-		JSONObject page;
-		s_Pages[client].GetValue(key, page);
-		JSONArray rows = view_as<JSONArray>(page.Get("items"));
-		int count = rows == null ? 0 : rows.Length;
-		for (int j = 0; j < count; j++)
-		{
-			JSONObject row = view_as<JSONObject>(rows.Get(j));
-			if (row.GetString(field, text, sizeof(text)) && StrEqual(text, value))
-			{
-				found = row;
-				break;
-			}
-			delete row;
-		}
-		delete rows;
-	}
-	delete snap;
-	return found;
-}
-
-/**
- * The cached detail of an inventory row, as a new handle the CALLER deletes, or
- * null. `fresh`: read after the last item move (no refresh needed).
- */
-JSON InvCache_GetDetail(int client, const char[] inventoryId, bool &fresh)
-{
-	fresh = false;
-	JSON body = null;
-	if (s_Details[client] == null || s_Owner[client] != GetClientUserId(client)
-		|| !s_Details[client].GetValue(inventoryId, body))
-	{
-		return null;
-	}
-	int epoch;
-	fresh = s_DetailEpoch[client] != null && s_DetailEpoch[client].GetValue(inventoryId, epoch) && epoch == s_Epoch[client];
-	return view_as<JSON>(CloneHandle(body));
-}
-
-/** Store a detail read at `epoch` (an older read only fills a missing entry). */
-void InvCache_PutDetail(int client, const char[] inventoryId, int epoch, JSON body)
-{
-	InvCache_Claim(client);
-	if (s_Details[client] == null)
-	{
-		s_Details[client] = new StringMap();
-		s_DetailEpoch[client] = new StringMap();
-	}
-	JSON old = null;
-	bool had = s_Details[client].GetValue(inventoryId, old);
-	if (had && epoch != s_Epoch[client])
-	{
-		return;
-	}
-	if (!had && s_Details[client].Size >= INVCACHE_MAX_DETAILS)
-	{
-		InvCache_FreeMap(s_Details[client]);
-		s_Details[client] = new StringMap();
-		s_DetailEpoch[client].Clear();
-	}
-	delete old;
-	s_Details[client].SetValue(inventoryId, CloneHandle(body));
-	s_DetailEpoch[client].SetValue(inventoryId, epoch);
-}
-
-void InvCache_ForgetDetail(int client, const char[] inventoryId)
-{
-	JSON old = null;
-	if (s_Details[client] != null && s_Details[client].GetValue(inventoryId, old))
-	{
-		delete old;
-		s_Details[client].Remove(inventoryId);
-		s_DetailEpoch[client].Remove(inventoryId);
-	}
-}
-
-/** Optimistic edit of the cached rows (and details) of one item; reads in flight no longer overwrite. */
-void InvCache_Edit(int client, InvCacheEdit edit, const char[] id, bool flag = false, const char[] slot = "")
-{
-	if (!Items_IsHuman(client) || s_Owner[client] != GetClientUserId(client))
-	{
-		return;
-	}
-	InvCache_Bump(client);
-	char field[16];
-	strcopy(field, sizeof(field), edit == Edit_Equipped ? "itemRef" : "inventoryId");
-	char key[96];
-	char text[ITEM_ID_LEN];
-	if (s_Pages[client] != null)
-	{
-		StringMapSnapshot snap = s_Pages[client].Snapshot();
-		for (int i = 0; i < snap.Length; i++)
-		{
-			snap.GetKey(i, key, sizeof(key));
-			JSONObject page;
-			s_Pages[client].GetValue(key, page);
-			JSONArray rows = view_as<JSONArray>(page.Get("items"));
-			int count = rows == null ? 0 : rows.Length;
-			for (int j = count - 1; j >= 0; j--)
-			{
-				JSONObject row = view_as<JSONObject>(rows.Get(j));
-				if (edit == Edit_UnequipAll)
-				{
-					row.SetBool("equipped", false);
-				}
-				else if (row.GetString(field, text, sizeof(text)) && StrEqual(text, id))
-				{
-					switch (edit)
-					{
-						case Edit_Favourite:
-						{
-							row.SetBool("favourite", flag);
-						}
-						case Edit_Equipped:
-						{
-							row.SetBool("equipped", flag);
-						}
-						case Edit_Consume:
-						{
-							int copies = row.GetInt("count");
-							if (copies <= 1)
-							{
-								rows.Remove(j);
-							}
-							else
-							{
-								row.SetInt("count", copies - 1);
-							}
-						}
-					}
-				}
-				delete row;
-			}
-			delete rows;
-		}
-		delete snap;
-	}
-	if (s_Details[client] == null)
-	{
-		return;
-	}
-	if (edit == Edit_Consume)
-	{
-		InvCache_ForgetDetail(client, id);
-		return;
-	}
-	StringMapSnapshot snap = s_Details[client].Snapshot();
-	for (int i = 0; i < snap.Length; i++)
-	{
-		snap.GetKey(i, key, sizeof(key));
-		JSONObject detail;
-		s_Details[client].GetValue(key, detail);
-		if (edit != Edit_UnequipAll && (!detail.GetString(field, text, sizeof(text)) || !StrEqual(text, id)))
-		{
-			continue;
-		}
-		if (edit == Edit_Favourite)
-		{
-			detail.SetBool("favourite", flag);
-		}
-		else if (flag && slot[0] == '\0')
-		{
-			InvCache_ForgetDetail(client, key); // the server picks the slot: read it again
-		}
-		else
-		{
-			JSONArray slots = new JSONArray();
-			if (flag)
-			{
-				slots.PushString(slot);
-			}
-			detail.Set("equippedSlots", slots);
-			delete slots;
-		}
-	}
-	delete snap;
 }
 
 /* ------------------------------- invalidation -------------------------------- */

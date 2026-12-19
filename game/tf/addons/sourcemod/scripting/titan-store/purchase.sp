@@ -65,7 +65,7 @@ static bool Purchase_InFlight(int client)
 static void Purchase_Rollback(int client)
 {
 	int credits;
-	if (s_bBuyPatched[client] && TitanAPI_GetInt(client, "wallet.credits", credits) && credits == s_iBuyWallet[client])
+	if (s_bBuyPatched[client] && Store_ReadCredits(client, credits) && credits == s_iBuyWallet[client])
 	{
 		Purchase_PatchWallet(client, credits + s_iBuyDebit[client]);
 	}
@@ -92,7 +92,7 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	int total = Store_BulkTotal(Store_UnitPrice(item), quantity);
 	int credits = 0;
 	bool live = g_bApi && TitanAPI_IsPlayerLoaded(client) && !TitanAPI_IsPlayerFromCache(client)
-		&& TitanAPI_GetInt(client, "wallet.credits", credits);
+		&& Store_ReadCredits(client, credits);
 	if (live && credits < total)
 	{
 		Store_Hud(client, 2.0, "You do not have enough credits.");

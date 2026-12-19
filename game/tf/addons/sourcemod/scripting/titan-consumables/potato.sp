@@ -110,10 +110,11 @@ bool Potato_Apply(int client)
 	s_iPotatoSerial++;
 	Potato_Give(holder);
 	CreateTimer(1.0, Timer_PotatoTick, s_iPotatoSerial, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	char name[TITAN_CHAT_NAME_BYTES];
+	char name[TITAN_CHAT_NAME_BYTES], target[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s tossed a \x07FF8C00Hot Potato\x01 to %N! Hit someone to pass it on before it goes off in %d seconds.",
-		name, holder, POTATO_FUSE);
+	TitanChat_StyledName(holder, target, sizeof(target));
+	Titan_PrintPlainAll("%s tossed a \x07FF8C00Hot Potato\x01 to %s! Hit someone to pass it on before it goes off in %d seconds.",
+		name, target, POTATO_FUSE);
 	LogMessage("Hot Potato: %L tossed it to %L", client, holder);
 	return true;
 }

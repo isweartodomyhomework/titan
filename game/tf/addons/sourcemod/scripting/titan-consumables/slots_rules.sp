@@ -1,0 +1,137 @@
+// titan-consumables: the per-item rules behind the slot gate (Slots_CheckUsable
+// in slots.sp): items whose delivering plugin is missing, the game modes each
+// item is meant for, and the own checks of the #930 and #935 batch items.
+
+/** The item belongs to this game mode but the plugin that delivers it is not loaded. */
+bool Slots_BridgeMissing(const char[] fn)
+{
+	if (StrEqual(fn, "Item_Saxxy"))
+	{
+		return !g_bAttrib; // tf2attributes delivers it
+	}
+	if (StrEqual(fn, "Item_TheDesigner"))
+	{
+		return !g_bChat; // titan-chat delivers it
+	}
+	// An unset titan_consumables_ssfss_command means the item is not offered on this
+	// server (a rule refusal by Slots_ModeAllows), not a missing plugin.
+	char command[64];
+	if (!Bridge_Command(fn, command, sizeof(command)) || Bridge_Available(fn))
+	{
+		return false;
+	}
+	if (StrEqual(fn, "Item_Slender_SpecialRound") || StrEqual(fn, "Item_DrTrager")
+		|| StrEqual(fn, "Item_EscapeTicket") || StrEqual(fn, "Item_EntryTicket"))
+	{
+		return Gamemode_IsSF2();
+	}
+	if (StrEqual(fn, "Item_QueueCutter"))
+	{
+		return Gamemode_IsVSH() || Gamemode_IsFF2();
+	}
+	if (StrEqual(fn, "Item_JuggernautDisc"))
+	{
+		return Gamemode_IsDodgeball();
+	}
+	return StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD");
+}
+
+/** The refusals of the #930 and #935 batches (each prints why; the item is not spent). */
+bool Slots_CheckBatch(int client, const char[] fn)
+{
+	if (StrEqual(fn, "Item_EncoreTicket"))
+	{
+		return Encore_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_MapBallot"))
+	{
+		return Ballot_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_HorsemannEgg"))
+	{
+		return Horsemann_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_PartyPopper"))
+	{
+		return Party_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_Deflator"))
+	{
+		return Deflator_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_WeatherMachine"))
+	{
+		return Weather_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_MedalShower"))
+	{
+		return Medal_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_Pinata"))
+	{
+		return Pinata_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_ChatMegaphone"))
+	{
+		return Megaphone_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_HotPotato"))
+	{
+		return Potato_CheckUsable(client);
+	}
+	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
+	// Item_ContractBooster are refused by the server (Results_ShowFailure).
+	return true;
+}
+
+/** Per-item game mode rules of the legacy dispatcher (and items this server can deliver). */
+bool Slots_ModeAllows(const char[] fn)
+{
+	if (StrEqual(fn, "Item_Slender_SpecialRound") || StrEqual(fn, "Item_DrTrager")
+		|| StrEqual(fn, "Item_EscapeTicket") || StrEqual(fn, "Item_EntryTicket"))
+	{
+		return Gamemode_IsSF2() && Bridge_Available(fn);
+	}
+	if (StrEqual(fn, "Item_QueueCutter"))
+	{
+		return (Gamemode_IsVSH() || Gamemode_IsFF2()) && Bridge_Available(fn);
+	}
+	if (StrEqual(fn, "Item_JuggernautDisc"))
+	{
+		return Gamemode_IsDodgeball() && Bridge_Available(fn);
+	}
+	if (StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_MerasmusEgg") || StrEqual(fn, "Item_MonoculusEgg")
+		|| StrEqual(fn, "Item_SkeletonHordeEgg"))
+	{
+		return Gamemode_IsNormalMode() || Gamemode_IsMvM();
+	}
+	if (StrEqual(fn, "Item_ThanosSnap"))
+	{
+		return Gamemode_IsNormalMode() && !Gamemode_IsMvM();
+	}
+	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
+		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
+		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster") || StrEqual(fn, "Item_MedalShower")
+		|| StrEqual(fn, "Item_Pinata") || StrEqual(fn, "Item_ChatMegaphone") || StrEqual(fn, "Item_HotPotato"))
+	{
+		// shared-cheat rules (#930, #935): not in MvM, Attack on Teufort or Dodgeball
+		return Gamemode_SharedCheatRules();
+	}
+	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
+	{
+		return Bridge_Available(fn);
+	}
+	if (StrEqual(fn, "Item_AbyssBreak"))
+	{
+		return Gamemode_IsMvM(); // it stuns robots only
+	}
+	if (StrEqual(fn, "Item_Saxxy"))
+	{
+		return g_bAttrib;
+	}
+	if (StrEqual(fn, "Item_TheDesigner"))
+	{
+		return g_bChat;
+	}
+	return Results_IsKnownFunction(fn);
+}

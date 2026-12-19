@@ -41,6 +41,7 @@
 #include "titan-casino/globals.sp"
 #include "titan-casino/menu.sp"
 #include "titan-casino/jackpot.sp"
+#include "titan-casino/jackpot_command.sp"
 #include "titan-casino/jackpot_slide.sp"
 #include "titan-casino/duels.sp"
 #include "titan-casino/duels_entry.sp"

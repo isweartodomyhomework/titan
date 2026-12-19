@@ -19,7 +19,7 @@
 /** accept / cancel / turn in: a second press inside this window waits for the first result. */
 #define CONTRACT_ACTION_TIMEOUT 65.0
 
-// Offer views drawn from the offers memory (offers.sp, #41); perf log names in s_ViewNames there.
+// Offer views drawn from the offers memory (offers_list.sp, #41); perf log names in s_ViewNames there.
 #define CONTRACT_VIEW_NONE 0
 #define CONTRACT_VIEW_MAIN 1
 #define CONTRACT_VIEW_AUTHORS 2

@@ -9,6 +9,8 @@
 // effect runs in the same frame; a refusal gives the unit back to the count.
 // Server-side consumables (chests, eggs, Golden Key, quest alter, Party Pack,
 // Contract Booster) still wait for the result, which carries their grants.
+//
+// The gate's per-item rules are in slots_rules.sp, the emit in slots_emit.sp.
 
 char g_sSlotRef[MAXPLAYERS + 1][CONS_SLOTS][CONS_REF_LEN];
 char g_sSlotName[MAXPLAYERS + 1][CONS_SLOTS][96];
@@ -250,7 +252,8 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	}
 	else if (alive && reanimate)
 	{
-		Cons_Refuse(client, fn, false, "alive", "You cannot use this item while alive.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use this item while alive.");
+		Cons_Log(client, fn, "refuse kind=rule reason=alive");
 	}
 	else if (Gamemode_IsJailbreak())
 	{
@@ -322,88 +325,6 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	return false;
 }
 
-/** The item belongs to this game mode but the plugin that delivers it is not loaded. */
-static bool Slots_BridgeMissing(const char[] fn)
-{
-	if (StrEqual(fn, "Item_Saxxy"))
-	{
-		return !g_bAttrib; // tf2attributes delivers it
-	}
-	if (StrEqual(fn, "Item_TheDesigner"))
-	{
-		return !g_bChat; // titan-chat delivers it
-	}
-	// An unset titan_consumables_ssfss_command means the item is not offered on this
-	// server (a rule refusal by Slots_ModeAllows), not a missing plugin.
-	char command[64];
-	if (!Bridge_Command(fn, command, sizeof(command)) || Bridge_Available(fn))
-	{
-		return false;
-	}
-	if (StrEqual(fn, "Item_Slender_SpecialRound") || StrEqual(fn, "Item_DrTrager")
-		|| StrEqual(fn, "Item_EscapeTicket") || StrEqual(fn, "Item_EntryTicket"))
-	{
-		return Gamemode_IsSF2();
-	}
-	if (StrEqual(fn, "Item_QueueCutter"))
-	{
-		return Gamemode_IsVSH() || Gamemode_IsFF2();
-	}
-	if (StrEqual(fn, "Item_JuggernautDisc"))
-	{
-		return Gamemode_IsDodgeball();
-	}
-	return StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD");
-}
-
-/** The refusals of the #930 and #935 batches (each prints why; the item is not spent). */
-static bool Slots_CheckBatch(int client, const char[] fn)
-{
-	if (StrEqual(fn, "Item_EncoreTicket"))
-	{
-		return Encore_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_MapBallot"))
-	{
-		return Ballot_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_HorsemannEgg"))
-	{
-		return Horsemann_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_PartyPopper"))
-	{
-		return Party_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_Deflator"))
-	{
-		return Deflator_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_WeatherMachine"))
-	{
-		return Weather_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_MedalShower"))
-	{
-		return Medal_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_Pinata"))
-	{
-		return Pinata_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_ChatMegaphone"))
-	{
-		return Megaphone_CheckUsable(client);
-	}
-	if (StrEqual(fn, "Item_HotPotato"))
-	{
-		return Potato_CheckUsable(client);
-	}
-	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
-	// Item_ContractBooster are refused by the server (Results_ShowFailure).
-	return true;
-}
-
 /** The menu of a slot was answered: the slot still holds `fn`, owned, and usable now. */
 bool Slots_StillUsable(int client, int slot, const char[] fn)
 {
@@ -418,58 +339,6 @@ bool Slots_StillUsable(int client, int slot, const char[] fn)
 		return false;
 	}
 	return Slots_CheckUsable(client, fn);
-}
-
-/** Per-item game mode rules of the legacy dispatcher (and items this server can deliver). */
-static bool Slots_ModeAllows(const char[] fn)
-{
-	if (StrEqual(fn, "Item_Slender_SpecialRound") || StrEqual(fn, "Item_DrTrager")
-		|| StrEqual(fn, "Item_EscapeTicket") || StrEqual(fn, "Item_EntryTicket"))
-	{
-		return Gamemode_IsSF2() && Bridge_Available(fn);
-	}
-	if (StrEqual(fn, "Item_QueueCutter"))
-	{
-		return (Gamemode_IsVSH() || Gamemode_IsFF2()) && Bridge_Available(fn);
-	}
-	if (StrEqual(fn, "Item_JuggernautDisc"))
-	{
-		return Gamemode_IsDodgeball() && Bridge_Available(fn);
-	}
-	if (StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_MerasmusEgg") || StrEqual(fn, "Item_MonoculusEgg")
-		|| StrEqual(fn, "Item_SkeletonHordeEgg"))
-	{
-		return Gamemode_IsNormalMode() || Gamemode_IsMvM();
-	}
-	if (StrEqual(fn, "Item_ThanosSnap"))
-	{
-		return Gamemode_IsNormalMode() && !Gamemode_IsMvM();
-	}
-	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
-		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
-		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster") || StrEqual(fn, "Item_MedalShower")
-		|| StrEqual(fn, "Item_Pinata") || StrEqual(fn, "Item_ChatMegaphone") || StrEqual(fn, "Item_HotPotato"))
-	{
-		// shared-cheat rules (#930, #935): not in MvM, Attack on Teufort or Dodgeball
-		return Gamemode_SharedCheatRules();
-	}
-	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
-	{
-		return Bridge_Available(fn);
-	}
-	if (StrEqual(fn, "Item_AbyssBreak"))
-	{
-		return Gamemode_IsMvM(); // it stuns robots only
-	}
-	if (StrEqual(fn, "Item_Saxxy"))
-	{
-		return g_bAttrib;
-	}
-	if (StrEqual(fn, "Item_TheDesigner"))
-	{
-		return g_bChat;
-	}
-	return Results_IsKnownFunction(fn);
 }
 
 /** Use the consumable in `slot` (1..8): gate locally, then emit `store.consume`. */
@@ -515,90 +384,6 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 		return;
 	}
 	Slots_Emit(client, slot, 0);
-}
-
-/**
- * Queue `store.consume` (durable outbox; the event id is the idempotency key)
- * and run the effect now. Server-side items wait for their result.
- *
- * Client-side items are queued without a deadline and without FailIfOffline:
- * the effect already ran from the cache, so the spend must land even when the
- * API link drops for a while (#39 cause 1). Only server-side items, where the
- * player waits for the backend's roll, still need the API online.
- */
-void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = "")
-{
-	float startedAt = GetEngineTime();
-	int index = slot - 1;
-	if (!g_bApi)
-	{
-		Cons_Refuse(client, g_sSlotFunction[client][index], true, "api_missing", "Items cannot be used on this server right now (its service plugin is not running). The item was not consumed.");
-		LogError("titan-api is not loaded; consumables are disabled.");
-		return;
-	}
-	bool serverSide = Results_IsServerSide(g_sSlotFunction[client][index]);
-	if (serverSide && !TitanAPI_IsOnline())
-	{
-		Cons_Refuse(client, g_sSlotFunction[client][index], true, "offline", "This item is opened by the titan.tf service, which this server cannot reach right now. The item was not consumed; try again in a minute.");
-		return;
-	}
-	if (serverSide && g_flWaitUntil[client] > startedAt)
-	{
-		Cons_Refuse(client, g_sSlotFunction[client][index], false, "busy", "Your last item is still being opened. Try again in a moment.");
-		return;
-	}
-	JSONObject payload = new JSONObject();
-	payload.SetString("itemRef", g_sSlotRef[client][index]);
-	payload.SetInt("slot", slot);
-	char eventId[80];
-	TitanEmitFlags flags = serverSide ? TITAN_EV_STORE_CONSUME_FLAGS : TitanEmit_Default;
-	bool queued = TitanAPI_EmitEx(client, TITAN_EV_STORE_CONSUME, payload, flags, eventId, sizeof(eventId));
-	delete payload;
-	if (!queued)
-	{
-		Cons_Refuse(client, g_sSlotFunction[client][index], true, "queue_failed", "The item could not be queued (the server's event queue is full or offline). The item was not consumed; try again in a minute.");
-		return;
-	}
-	if (!serverSide)
-	{
-		// Send within about a second instead of the 5 s debounce, keeping the normal lifetime.
-		TitanAPI_RequestFlush();
-	}
-	if (serverSide)
-	{
-		Cons_Log(client, g_sSlotFunction[client][index], "use path=wait");
-	}
-	else if (TitanAPI_IsOnline())
-	{
-		Cons_Log(client, g_sSlotFunction[client][index], "use path=cache");
-	}
-	else
-	{
-		Cons_Log(client, g_sSlotFunction[client][index], "use path=cache offline=1");
-	}
-	ConsumePending pending;
-	pending.userid = GetClientUserId(client);
-	pending.slot = slot;
-	pending.target = targetUserId;
-	TitanAPI_GetSessionId(client, pending.session, sizeof(pending.session));
-	strcopy(pending.itemRef, sizeof(pending.itemRef), g_sSlotRef[client][index]);
-	strcopy(pending.func, sizeof(pending.func), g_sSlotFunction[client][index]);
-	strcopy(pending.name, sizeof(pending.name), g_sSlotName[client][index]);
-	strcopy(pending.quality, sizeof(pending.quality), g_sSlotQuality[client][index]);
-	strcopy(pending.choice, sizeof(pending.choice), choice);
-	pending.queuedAt = startedAt;
-	pending.state = CONSUME_WAIT;
-	Slots_AddSpent(client, pending.itemRef, 1);
-	if (serverSide)
-	{
-		g_flWaitUntil[client] = startedAt + CONSUME_WAIT_LOCK;
-	}
-	else
-	{
-		pending.state = Results_ApplyNow(client, pending, eventId) ? CONSUME_APPLIED : CONSUME_REFUNDING;
-		TitanPerf_Log("c", "cache", startedAt);
-	}
-	g_Pending.SetArray(eventId, pending, sizeof(pending));
 }
 
 public Action Timer_SlotsRoomRetry(Handle timer, int data)
