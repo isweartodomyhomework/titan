@@ -12,7 +12,7 @@ import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { VoteStatusBadge } from "./shared";
 import type { VoteCard as VoteCardData } from "./types";
-import { PlaceTrophy, placeBar, podiumPlaces } from "./vote-podium";
+import { placeBar, PlaceTrophy, podiumPlaces } from "./vote-podium";
 
 /**
  * Segment shades off the podium (legacy cycled 15 bootstrap colours); the

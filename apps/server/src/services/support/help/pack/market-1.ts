@@ -215,7 +215,7 @@ Items of other rarities give no XP.
 
 The book is split into sections, each with a completion percentage, plus an overall total:
 
-- **Categories**, such as Name Tags, Trails, Emotes and Battle Calls. Only items with a shop price count here.
+- **Categories**, such as Name Tags, Trails, Emotes and Battle Cries. Only items with a shop price count here.
 - **Exclusive items** from supply drops and supply crates, and from quests, challenges, jobs and missions.
 - **Trading cards** (Series 1: The Nine and Series 2: Titan Maps).
 - **Special events** from past years.
@@ -229,13 +229,13 @@ Related: [Collection docs](https://titan.tf/docs/economy/collection). Still stuc
 		featured: false,
 		legacy: false,
 		number: 152,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "market-collection-book",
 		title: "What is the collection book?",
 	},
 	{
 		category: "market",
-		content: `Your [inventory](/inventory) (your backpack) holds every Titan item you own: name tags, dyes, trails, battle calls, chests, trading cards and more. Sign in to manage it. Without signing in you can still look up any player's public inventory.
+		content: `Your [inventory](/inventory) (your backpack) holds every Titan item you own: name tags, paints, trails, battle cries, chests, trading cards and more. Sign in to manage it. Without signing in you can still look up any player's public inventory.
 
 ## Finding items
 
@@ -280,7 +280,7 @@ Related: [Loadout](/loadout), [Inventory docs](https://titan.tf/docs/economy/inv
 		featured: false,
 		legacy: false,
 		number: 153,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "market-inventory",
 		title: "How does my inventory work?",
 	},
@@ -296,9 +296,9 @@ You have 8 presets, **A** to **H**, each with its own set of equipped items. Swi
 
 | Slot group | Slots per preset |
 | --- | --- |
-| Consumables, Battle Calls, Emotes, Sprays, REMs, Passive Name Tags, Chat Bubbles | 8 each |
-| Name Tag (before and after your name), Name Dye, Chat Dye, Badge, Trail, Dispenser Theme | 1 each |
-| Taunt, Ubercharge and Charge Reactions, Death Cry, Medic Cry | 1 each |
+| Consumables, Battle Cries, Emotes, Sprays, REMs, Passive Name Tags, Chat Bubbles | 8 each |
+| Name Tag (before and after your name), Name Paint, Chat Paint, Badge, Trail, Dispenser Music | 1 each |
+| Taunt Music, Ubercharge Music, Charge Reactions, Death Cry, Medic Call | 1 each |
 | Prefix Divider, Hud Title, Spectator Tag, \\*DEAD\\* Tag, Join, Join Team and Leave Messages, Death Card | 1 each |
 
 ## Random Item slots
@@ -317,7 +317,7 @@ If an equipped item leaves your inventory and it was your last copy, it is unequ
 
 - \`!loadout\` or \`!lo\` opens your loadout.
 - \`!preset <A-H>\` switches preset.
-- \`!preview <item id>\` previews items such as name tags, dyes and battle calls. The inspect window on the website copies the command for you.
+- \`!preview <item id>\` previews items such as name tags, paints and battle cries. The inspect window on the website copies the command for you.
 - \`!refresh\` picks new items for Random Item slots.
 
 Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
@@ -325,7 +325,7 @@ Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inv
 		featured: false,
 		legacy: false,
 		number: 154,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "market-loadout",
 		title: "How do I equip items in my loadout?",
 	},

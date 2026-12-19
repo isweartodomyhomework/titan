@@ -5,7 +5,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { formatCredits } from "@/lib/format";
 
 import type { VoteDetail } from "./types";
-import { PlaceTrophy, placeBar, podiumPlaces } from "./vote-podium";
+import { placeBar, PlaceTrophy, podiumPlaces } from "./vote-podium";
 
 /**
  * The vote's results as bars (gold, silver and bronze trophies for the top

@@ -274,15 +274,15 @@ Related: [How do I report a post, comment or forum thread?](/help) · [Forum](/f
 	},
 	{
 		category: "community",
-		content: `The [Item Designer](/workshop/designer) lets you make your own name tag, dye, chat line or sound in the browser, with a live preview. Anyone can design and download. To submit to the Workshop, sign in and hold at least 10 gems (they are not spent).
+		content: `The [Item Designer](/workshop/designer) lets you make your own name tag, paint, chat line or sound in the browser, with a live preview. Anyone can design and download. To submit to the Workshop, sign in and hold at least 10 gems (they are not spent).
 
 ## Text and colour items
 
 | Kind | What you make | Limit |
 |---|---|---|
 | **Name Tag** | A coloured title before or after your name | 63 bytes, each colour change uses 7 |
-| **Name Dye** | Your name's colour on RED and BLU | Two colours |
-| **Chat Dye** | The colour of what you type | One colour |
+| **Name Paint** | Your name's colour on RED and BLU | Two colours |
+| **Chat Paint** | The colour of what you type | One colour |
 | **Prefix Divider** | The mark between your name and message | 1 to 3 symbols |
 | **Hud Title** | A title teammates see when they aim at you | 24 characters |
 | **Join**, **Join Team** and **Leave Message** | Chat lines when you join or leave | 64 characters, must contain \`{name}\` |
@@ -298,13 +298,13 @@ Pick a song file (MP3, WAV, OGG or M4A, up to 30 MB). Nothing is uploaded until 
 
 | Kind | Longest |
 |---|---|
-| **Battle Call** | 5 seconds |
+| **Battle Cry** | 5 seconds |
 | **Death Cry** | 4 seconds |
-| **Medic Cry** | 3 seconds |
-| **Taunt Reaction** | 6 seconds |
-| **Ubercharge Reaction** | 10 seconds |
+| **Medic Call** | 3 seconds |
+| **Taunt Music** | 6 seconds |
+| **Ubercharge Music** | 10 seconds |
 | **Round End Music** | 20 seconds |
-| **Dispenser Theme** | 30 seconds |
+| **Dispenser Music** | 30 seconds |
 
 **Download WAV** saves a file the game can play. You can upload 10 sounds an hour, and an uploaded sound you do not submit is deleted after 24 hours.
 
@@ -315,7 +315,7 @@ Related: [Item Designer docs](https://titan.tf/docs/community/item-designer)
 		featured: false,
 		legacy: false,
 		number: 189,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "community-item-designer",
 		title: "What is the Item Designer?",
 	},
