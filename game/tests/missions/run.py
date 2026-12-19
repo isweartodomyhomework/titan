@@ -31,7 +31,7 @@ ROOT, USER = sys.argv[1], (sys.argv[5] if len(sys.argv) > 5 else "tester")
 END = time.time() + float(sys.argv[4]) * 3600
 BASE, MAPS, OUT = f"{ROOT}/base", f"{ROOT}/maps", f"{ROOT}/results"
 FAST, STUCK_FAST, STUCK_SLOW = 4, 240, 600  # times real speed; game seconds without any progress
-WALL = {1: 45 * 60, 2: 150 * 60}  # real seconds for one mission, first and second try
+WALL = {1: 45 * 60, 2: 150 * 60}  # real seconds for one mission, first and second try; a job's "wall" sets its minutes
 QUIET = 420  # real seconds without a line from the server: it hangs
 LOAD_SECONDS, LOAD_WALL = 90, 300  # a "load" job: seconds of play after the map started; real seconds to start it
 FASTDL = os.environ.get("FASTDL", "https://zeus.titan.tf/tf")
@@ -242,7 +242,7 @@ def play(slot, job, attempt):
             if b"TM RESULT" in tail or b"FULL643 RESULT" in tail:
                 time.sleep(2)
                 break
-            why = "hang" if now - seen[1] > QUIET else "time" if now - t0 > WALL[attempt] else "end of run" if now > END else ""
+            why = "hang" if now - seen[1] > QUIET else "time" if now - t0 > job.get("wall", WALL[attempt] / 60) * 60 else "end of run" if now > END else ""
             if why:
                 break
         if p.poll() is None:
