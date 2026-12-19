@@ -24,6 +24,27 @@ bool Legends_OriginReportsLoot(int origin)
 	return origin != LEGENDS_ORIGIN_TEST;
 }
 
+/**
+ * The userid admin.sp keeps marked after a legend from `origin` with `userid`
+ * is promoted (0 = none). A pool legend clears the mark: a bot keeps its userid
+ * (MvM reuses its robots, AOT respawns them), so an old egg or test mark must
+ * not stick to its next, wave legend (#1075).
+ */
+int Legends_MarkUserId(int userid, int origin)
+{
+	return origin == LEGENDS_ORIGIN_POOL ? 0 : userid;
+}
+
+/** Where the legend with `bossUserId` came from, given the mark (0 = no legend, no mark). */
+int Legends_MarkedOrigin(int bossUserId, int markUserId, int markOrigin)
+{
+	if (bossUserId != 0 && markUserId != 0 && markUserId == bossUserId)
+	{
+		return markOrigin;
+	}
+	return LEGENDS_ORIGIN_POOL;
+}
+
 /** A Legend Egg slot the roster can have (1-7). */
 bool Legends_EggSlotValid(int slot)
 {

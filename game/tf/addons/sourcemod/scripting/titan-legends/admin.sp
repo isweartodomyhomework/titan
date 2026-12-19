@@ -13,7 +13,7 @@
 // The spawn path (Legends_SpawnAt) is shared with the Legend Eggs (egg.sp,
 // #1075): an egg legend comes the same way, with its own origin.
 
-/** Userid of the legend robot whose origin is not the pool (0 = none); self-clearing: a new robot has a new userid. */
+/** Userid of the legend robot whose origin is not the pool (0 = none); cleared by Spawn_Clear and by a wave promote. */
 static int s_iMarkUserId;
 /** LEGENDS_ORIGIN_* of the robot s_iMarkUserId. */
 static int s_iMarkOrigin;
@@ -21,11 +21,7 @@ static int s_iMarkOrigin;
 /** Where the legend on this server came from (LEGENDS_ORIGIN_*, egg-pure.sp). */
 int Legends_BossOrigin()
 {
-	if (g_iBoss != 0 && s_iMarkUserId != 0 && s_iMarkUserId == g_iBossUserId)
-	{
-		return s_iMarkOrigin;
-	}
-	return LEGENDS_ORIGIN_POOL;
+	return Legends_MarkedOrigin(g_iBoss != 0 ? g_iBossUserId : 0, s_iMarkUserId, s_iMarkOrigin);
 }
 
 /** The legend robot on this server drops robot loot (not a test spawn). */
@@ -46,10 +42,10 @@ bool Legends_ReportsPool()
 	return Legends_OriginReportsPool(Legends_BossOrigin());
 }
 
-/** The legend with this userid came from `origin` (neutral.sp, once its bot is promoted). */
+/** The legend with this userid came from `origin` (every promote; Spawn_Clear clears it with 0, pool). */
 void Admin_MarkOrigin(int userid, int origin)
 {
-	s_iMarkUserId = origin == LEGENDS_ORIGIN_POOL ? 0 : userid;
+	s_iMarkUserId = Legends_MarkUserId(userid, origin);
 	s_iMarkOrigin = origin;
 }
 

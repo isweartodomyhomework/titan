@@ -74,6 +74,8 @@ public Action Timer_Promote(Handle timer, int userid)
 	if (Poll_Pick(legend))
 	{
 		Spawn_Promote(client, legend);
+		// A wave legend is a pool legend, even on a bot that was an egg or test legend before (#1075).
+		Admin_MarkOrigin(GetClientUserId(client), LEGENDS_ORIGIN_POOL);
 	}
 	return Plugin_Stop;
 }
@@ -453,6 +455,7 @@ void Spawn_Clear(bool leaving = false)
 	Powers_Stop();
 	g_iBoss = 0;
 	g_iBossUserId = 0;
+	Admin_MarkOrigin(0, LEGENDS_ORIGIN_POOL); // the next legend on this bot is not an egg or test one (#1075)
 	int tag = EntRefToEntIndex(g_iBossNameTag);
 	if (tag > MaxClients)
 	{

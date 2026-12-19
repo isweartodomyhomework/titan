@@ -26,6 +26,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-legends-egg");
 	Tests_Run("Legends_OriginReports", Test_OriginReports);
+	Tests_Run("Legends_MarkedOrigin", Test_MarkedOrigin);
 	Tests_Run("Legends_EggSlotValid", Test_EggSlotValid);
 	Tests_Run("Legends_EggCooldownLeft", Test_EggCooldownLeft);
 	Tests_Run("Legends_EggRefusal", Test_EggRefusal);
@@ -41,6 +42,25 @@ void Test_OriginReports()
 	AssertTrue("pool legend drops loot", Legends_OriginReportsLoot(LEGENDS_ORIGIN_POOL));
 	AssertFalse("test legend drops none", Legends_OriginReportsLoot(LEGENDS_ORIGIN_TEST));
 	AssertTrue("egg legend drops loot", Legends_OriginReportsLoot(LEGENDS_ORIGIN_EGG));
+}
+
+void Test_MarkedOrigin()
+{
+	AssertEq("no legend: pool", Legends_MarkedOrigin(0, 0, LEGENDS_ORIGIN_POOL), LEGENDS_ORIGIN_POOL);
+	// One bot (userid 7) hatched from an egg, then promoted again by a wave.
+	int mark = Legends_MarkUserId(7, LEGENDS_ORIGIN_EGG);
+	AssertEq("egg marks its bot", mark, 7);
+	AssertEq("egg legend is an egg", Legends_MarkedOrigin(7, mark, LEGENDS_ORIGIN_EGG), LEGENDS_ORIGIN_EGG);
+	AssertEq("another legend is not", Legends_MarkedOrigin(8, mark, LEGENDS_ORIGIN_EGG), LEGENDS_ORIGIN_POOL);
+	mark = Legends_MarkUserId(7, LEGENDS_ORIGIN_POOL);
+	AssertEq("wave promote clears the mark", mark, 0);
+	AssertEq("same bot as a wave legend is a pool legend", Legends_MarkedOrigin(7, mark, LEGENDS_ORIGIN_POOL), LEGENDS_ORIGIN_POOL);
+	// A test legend, then the legend goes (Spawn_Clear: 0, pool) and the bot comes back as a wave legend.
+	mark = Legends_MarkUserId(7, LEGENDS_ORIGIN_TEST);
+	AssertEq("test legend is a test one", Legends_MarkedOrigin(7, mark, LEGENDS_ORIGIN_TEST), LEGENDS_ORIGIN_TEST);
+	mark = Legends_MarkUserId(0, LEGENDS_ORIGIN_POOL);
+	AssertEq("cleared mark", mark, 0);
+	AssertEq("same bot after the clear is a pool legend", Legends_MarkedOrigin(7, mark, LEGENDS_ORIGIN_POOL), LEGENDS_ORIGIN_POOL);
 }
 
 void Test_EggSlotValid()
