@@ -166,7 +166,7 @@ describe("the season reward cards", () => {
 		const html = rewards([entry(true)]);
 		expect(html).toContain(`Christmas 2026 reward: ${SANTA_NAME}`);
 		expect(html).toContain(
-			"Complete 5 festive contracts by 15 January to earn it."
+			"Complete 5 festive contracts by 28 February to earn it."
 		);
 		expect(html).toContain("2 of 5");
 		expect(html).not.toMatch(STALE_CLOSED_LINE);

@@ -57,6 +57,7 @@ function authEndpoints() {
 }
 
 const EXTERNAL_RE = /^(https?:)?\/\//i;
+const INDEX_OPTIONS_CONFLICT = 85;
 
 const external = (location: string | null) =>
 	Boolean(
@@ -65,8 +66,17 @@ const external = (location: string | null) =>
 
 beforeAll(async () => {
 	await resetTestDatabase();
+	// Better Auth's adapter builds its own equal indexes (session_userId_idx,
+	// session_token_uidx) at the same time: one already there under the other
+	// name (IndexOptionsConflict) serves the same queries.
 	await Promise.all(
-		[UserModel, SessionModel, ProfileModel].map((m) => m.init())
+		[UserModel, SessionModel, ProfileModel].map((m) =>
+			m.init().catch((error: unknown) => {
+				if ((error as { code?: number }).code !== INDEX_OPTIONS_CONFLICT) {
+					throw error;
+				}
+			})
+		)
 	);
 	userId = (await makeUser(env, "user", "authz-auth")).id;
 }, 60_000);

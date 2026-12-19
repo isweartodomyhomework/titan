@@ -22,6 +22,7 @@ import { WidgetThumb } from "@/components/home-widgets/widget-card";
 import { legendPicture } from "@/components/home-widgets/widgets/boss";
 import { LegendHealthBar } from "@/components/legends/legend-health-bar";
 import { UPDATE_SLUG } from "@/components/legends/legends-data";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
@@ -303,8 +304,7 @@ function GoalCard({
 	const percent = Math.min(100, Math.max(0, week.percent));
 	const shown = Math.round(percent * 10) / 10;
 	const faces = week.topContributors
-		.map((c) => c.user)
-		.filter((user) => Boolean(user?.avatar))
+		.flatMap((c) => (c.user?.avatar ? [c.user] : []))
 		.slice(0, 3);
 	const meta = metaLine([
 		countLabel(week.participants, "player"),
@@ -353,16 +353,11 @@ function GoalCard({
 					{faces.length > 0 ? (
 						<span aria-hidden="true" className="flex shrink-0">
 							{faces.map((user) => (
-								// biome-ignore lint/performance/noImgElement: Steam avatars, 20 px
-								<img
-									alt=""
-									className="-ml-1.5 size-5 rounded-full bg-foreground/10 ring-2 ring-card first:ml-0"
-									decoding="async"
-									height={20}
-									key={user?.steamId}
-									loading="lazy"
-									src={user?.avatar ?? ""}
-									width={20}
+								<PlayerPicture
+									className="-ml-1.5 size-5 bg-foreground/10 ring-2 ring-card first:ml-0"
+									hat={false}
+									key={user.steamId}
+									player={user}
 								/>
 							))}
 						</span>

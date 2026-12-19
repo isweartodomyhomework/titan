@@ -41,6 +41,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 const NO_LEVEL_ALLOWED: Record<string, string> = {
 	"apps/web/src/components/guilds-hq/parts.tsx":
 		"only the face; the rows that use it put the level beside the name",
+	"apps/web/src/components/servers/play/live-now.tsx":
+		"three tiny faces of the goal's top helpers, decorative, no names",
 	"apps/web/src/components/servers/player-faces.tsx":
 		"a stack of tiny faces: the level is in each face's title",
 	"packages/site/src/components/social/author-marks.tsx":
