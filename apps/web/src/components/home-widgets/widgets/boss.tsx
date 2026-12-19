@@ -6,11 +6,10 @@ import {
 	type LegendsHunt,
 	nextLegend,
 } from "@hype/contracts/legends-hunt";
-import { fullNumber } from "@hype/contracts/number-format";
 import { useQuery } from "@tanstack/react-query";
 import { SwordsIcon } from "lucide-react";
+import { LegendHealthBar } from "@/components/legends/legend-health-bar";
 import { UPDATE_SLUG } from "@/components/legends/legends-data";
-import { fightHealthPercent } from "@/components/legends/legends-fight";
 import {
 	LEGENDS_HUNT_PATH,
 	legendsHuntFrom,
@@ -81,8 +80,6 @@ export function BossWidget() {
 			</WidgetCard>
 		);
 	}
-	const health = Math.max(0, legend.health);
-	const percent = fightHealthPercent(health, legend.maxHealth);
 	const wakes = new Date(legend.wakesAt);
 	return (
 		<WidgetCard
@@ -102,28 +99,12 @@ export function BossWidget() {
 				</div>
 			</div>
 			{front ? (
-				<>
-					<div
-						aria-label={`${legend.name}: health left`}
-						aria-valuemax={legend.maxHealth}
-						aria-valuemin={0}
-						aria-valuenow={Math.min(health, legend.maxHealth)}
-						aria-valuetext={`${percent}% health left`}
-						className="mt-2 h-2.5 overflow-hidden rounded-full bg-foreground/10"
-						role="progressbar"
-					>
-						<span
-							className="block h-full rounded-full bg-destructive transition-[width] duration-500"
-							style={{ width: `${percent}%` }}
-						/>
-					</div>
-					<p className="mt-1 flex justify-between text-muted-foreground text-xs">
-						<span>
-							{fullNumber(health)} of {fullNumber(legend.maxHealth)}
-						</span>
-						<b className="text-foreground">{percent}%</b>
-					</p>
-				</>
+				<LegendHealthBar
+					className="mt-2"
+					health={legend.health}
+					maxHealth={legend.maxHealth}
+					name={legend.name}
+				/>
 			) : (
 				<p className="mt-1 text-muted-foreground text-xs">
 					Wakes {Number.isNaN(wakes.getTime()) ? "soon" : START.format(wakes)}

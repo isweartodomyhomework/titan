@@ -1,0 +1,38 @@
+/*
+ * The Play page's Community goal bar (play/live-now.tsx, #892): the 2026
+ * accent gradient, four times wider than the bar so only two or three of its
+ * colours show, drifting slowly. Still with reduced motion.
+ */
+@layer components {
+	.live-goal-fill {
+		background: var(
+			--titan-accent,
+			linear-gradient(
+				90deg,
+				var(--brand),
+				oklch(0.68 0.2 330),
+				oklch(0.82 0.16 75),
+				var(--brand)
+			)
+		);
+		background-size: 400% 100%;
+		animation: live-goal-drift 20s linear infinite alternate;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.live-goal-fill {
+			animation: none;
+		}
+	}
+	[data-quiet] .live-goal-fill {
+		animation: none;
+	}
+}
+
+@keyframes live-goal-drift {
+	from {
+		background-position: 0% 50%;
+	}
+	to {
+		background-position: 100% 50%;
+	}
+}

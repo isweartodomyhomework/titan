@@ -1,0 +1,384 @@
+"use client";
+
+import type {
+	CommunityOverview,
+	CommunityWeek,
+} from "@hype/contracts/challenges";
+import type { RaidItem, RaidsResponse } from "@hype/contracts/events";
+import type { Legend } from "@hype/contracts/legends-hunt";
+import { fullNumber } from "@hype/contracts/number-format";
+import { Badge } from "@hype/ui/components/badge";
+import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { SwordsIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { type ReactNode, useEffect, useState } from "react";
+import { WidgetThumb } from "@/components/home-widgets/widget-card";
+import { legendPicture } from "@/components/home-widgets/widgets/boss";
+import { LegendHealthBar } from "@/components/legends/legend-health-bar";
+import { UPDATE_SLUG } from "@/components/legends/legends-data";
+import {
+	LEGENDS_HUNT_PATH,
+	legendsHuntFrom,
+} from "@/components/legends/legends-hunt-gate";
+import { useNow } from "@/hooks/use-now";
+import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
+import { livePoll } from "@/lib/query-policy";
+
+import { announceJoin } from "../announce-join";
+import { bestRow, type Row } from "../browser-model";
+import { serverName } from "../utils";
+import {
+	COMMUNITY_PATH,
+	type LiveNowFeeds,
+	legendJoinRow,
+	liveNowCards,
+	liveNowCount,
+	liveNowGrid,
+	RAIDS_PATH,
+	raidEndsAt,
+	raidRows,
+	timeLeft,
+} from "./live-now-model";
+
+/** All three move slowly: a new read every half minute is plenty. */
+const REFRESH_MS = 30_000;
+/** Where the community week's contract opens (contracts/adapters/community.ts). */
+const GOAL_HREF = "/challenges";
+
+const shell = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
+const title =
+	"truncate font-display font-extrabold text-lg uppercase leading-none";
+const chip =
+	"inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold text-[11px] uppercase leading-none";
+const pill =
+	"inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 font-semibold text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:flex-none";
+const secondary = `${pill} bg-foreground/[0.08] hover:bg-foreground/[0.14]`;
+const primary = `${pill} bg-brand text-brand-foreground hover:bg-brand/90`;
+
+/** The three public reads, from the page's server copy, then every 30 s. */
+function useLiveFeeds(seed: LiveNowFeeds | null): LiveNowFeeds {
+	const poll = {
+		refetchInterval: livePoll(REFRESH_MS),
+		refetchIntervalInBackground: false,
+		retry: false,
+	} as const;
+	const hunt = useQuery({
+		...poll,
+		initialData: seed?.hunt ?? undefined,
+		// The home boss widget's key: one read for both.
+		queryFn: () => legendsHuntFrom((path) => api.get(path)),
+		queryKey: ["legends", "hunt", LEGENDS_HUNT_PATH],
+	});
+	const raids = useQuery({
+		...poll,
+		initialData: seed?.raids ?? undefined,
+		queryFn: () => api.get<RaidsResponse>(RAIDS_PATH),
+		queryKey: ["events", "raids", RAIDS_PATH],
+	});
+	const community = useQuery({
+		...poll,
+		initialData: seed?.community ?? undefined,
+		queryFn: () => api.get<CommunityOverview>(COMMUNITY_PATH),
+		queryKey: ["challenges", "community", COMMUNITY_PATH],
+	});
+	return {
+		community: community.data ?? null,
+		hunt: hunt.data ?? null,
+		raids: raids.data ?? null,
+	};
+}
+
+/**
+ * The clock for "ends in", read only after the page has mounted, so the
+ * server HTML and the first client render agree; until then the line leaves
+ * the time out.
+ */
+function useClock(): number | null {
+	const now = useNow(REFRESH_MS);
+	const [mounted, setMounted] = useState(false);
+	useEffect(() => setMounted(true), []);
+	return mounted ? now : null;
+}
+
+const endsLine = (now: number | null, at: number): string | null => {
+	const left = now === null ? null : timeLeft(at - now);
+	return left ? `ends in ${left}` : null;
+};
+
+/** Parts of a meta line, the missing ones left out, joined by a dot. */
+const metaLine = (parts: readonly (string | null)[]): string =>
+	parts.filter((part): part is string => Boolean(part)).join(" · ");
+
+function LiveChip({ children }: { children: ReactNode }) {
+	return (
+		<span className={cn(chip, "bg-destructive text-white")}>
+			<span aria-hidden="true" className="relative flex size-1.5">
+				<span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75 motion-reduce:hidden" />
+				<span className="relative inline-flex size-1.5 rounded-full bg-white" />
+			</span>
+			{children}
+		</span>
+	);
+}
+
+/** 1. Legend of the day: the awake legend, its shared health, Join and Fight. */
+function LegendCard({
+	className,
+	join,
+	legend,
+}: {
+	className?: string;
+	join: Row | null;
+	legend: Legend;
+}) {
+	const art = legendPicture(legend);
+	const phase = legend.fight?.phaseLabel?.trim() || null;
+	return (
+		<article
+			aria-label={`Legend of the day: ${legend.name}`}
+			className={cn(shell, art && "sm:pl-[calc(40%+1rem)]", className)}
+		>
+			{art ? (
+				<div
+					aria-hidden="true"
+					className="absolute inset-y-0 left-0 hidden w-2/5 sm:block"
+				>
+					{/* biome-ignore lint/performance/noImgElement: legend art is an outside https picture of any size; a plain img keeps it off the image optimizer */}
+					<img
+						alt=""
+						className="size-full object-cover object-top"
+						decoding="async"
+						height={296}
+						src={art}
+						width={320}
+					/>
+					<span className="absolute inset-0 bg-linear-to-r from-transparent to-card" />
+				</div>
+			) : null}
+			<div className="flex gap-3">
+				{art ? (
+					// biome-ignore lint/performance/noImgElement: as above
+					<img
+						alt=""
+						aria-hidden="true"
+						className="size-[72px] shrink-0 rounded-2xl bg-foreground/[0.06] object-cover object-top sm:hidden"
+						decoding="async"
+						height={72}
+						src={art}
+						width={72}
+					/>
+				) : null}
+				<div className="min-w-0 flex-1">
+					<p className="flex flex-wrap items-center gap-1.5">
+						<LiveChip>Awake</LiveChip>
+						{phase ? <b className="font-bold text-xs">{phase}</b> : null}
+					</p>
+					<h3 className={cn(title, "mt-2")}>{legend.name}</h3>
+					<p className="mt-1 text-muted-foreground text-xs">
+						Legend {legend.numeral}
+					</p>
+				</div>
+			</div>
+			<LegendHealthBar
+				className="mt-3"
+				health={legend.health}
+				maxHealth={legend.maxHealth}
+				name={legend.name}
+			/>
+			<div className="mt-auto flex gap-2 pt-3">
+				{join ? (
+					<a
+						aria-label={`Join a legend server: ${serverName(join.server)}`}
+						className={primary}
+						href={join.server.connectUrl}
+						onClick={announceJoin}
+					>
+						Join
+					</a>
+				) : null}
+				<Link className={secondary} href={`/${UPDATE_SLUG}#legends` as Route}>
+					Fight
+				</Link>
+			</div>
+		</article>
+	);
+}
+
+/** 2. Daily raid: today's gamemode, its servers, when it ends, Join. */
+function RaidCard({
+	now,
+	raid,
+	rows,
+	thumbnails,
+}: {
+	now: number | null;
+	raid: RaidItem;
+	rows: readonly Row[];
+	thumbnails: ReadonlyMap<string, string>;
+}) {
+	const best = bestRow(rows);
+	const map = best?.server.state?.map ?? rows[0]?.server.state?.map;
+	const thumb = map ? (thumbnails.get(map) ?? null) : null;
+	const meta = metaLine([
+		rows.length > 0
+			? `2X gems and XP on ${countLabel(rows.length, "server")}`
+			: "2X gems and XP",
+		endsLine(now, raidEndsAt(raid)),
+	]);
+	return (
+		<article aria-label={`Daily raid: ${raid.gamemode}`} className={shell}>
+			<div className="flex gap-3">
+				<WidgetThumb
+					className="size-14 rounded-2xl"
+					icon={SwordsIcon}
+					src={thumb}
+				/>
+				<div className="min-w-0 flex-1">
+					<Badge className="bg-brand/20 text-foreground" variant="secondary">
+						Daily raid 2X
+					</Badge>
+					<h3 className={cn(title, "mt-2")}>{raid.gamemode}</h3>
+					<p className="mt-1 text-muted-foreground text-xs">{meta}</p>
+				</div>
+			</div>
+			<div className="mt-auto flex gap-2 pt-3">
+				{best ? (
+					<a
+						aria-label={`Join the daily raid: ${serverName(best.server)}`}
+						className={secondary}
+						href={best.server.connectUrl}
+						onClick={announceJoin}
+					>
+						Join
+					</a>
+				) : (
+					<a className={secondary} href="#servers-title">
+						See servers
+					</a>
+				)}
+			</div>
+		</article>
+	);
+}
+
+/** 3. Community goal: this week's challenge, everyone's progress, Open goal. */
+function GoalCard({ now, week }: { now: number | null; week: CommunityWeek }) {
+	const percent = Math.min(100, Math.max(0, week.percent));
+	const shown = Math.round(percent * 10) / 10;
+	const faces = week.topContributors
+		.map((c) => c.user)
+		.filter((user) => Boolean(user?.avatar))
+		.slice(0, 3);
+	const meta = metaLine([
+		countLabel(week.participants, "player"),
+		endsLine(now, Date.parse(week.expiresAt)),
+	]);
+	return (
+		<article
+			aria-label={`Community goal: ${week.challengeName}`}
+			className={shell}
+		>
+			<p>
+				<span className={cn(chip, "bg-foreground/[0.08] text-foreground")}>
+					Community goal
+				</span>
+			</p>
+			<h3 className={cn(title, "mt-2")}>{week.challengeName}</h3>
+			<div
+				aria-label={`${week.challengeName}: community progress`}
+				aria-valuemax={100}
+				aria-valuemin={0}
+				aria-valuenow={shown}
+				aria-valuetext={`${shown}% done`}
+				className="mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10"
+				role="progressbar"
+			>
+				<span
+					className="live-goal-fill block h-full rounded-full transition-[width] duration-500"
+					style={{ width: `${percent}%` }}
+				/>
+			</div>
+			<p className="mt-1 flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
+				<span className="truncate">
+					{fullNumber(week.progress)} of {fullNumber(week.goal)}
+				</span>
+				<b className="text-foreground">{shown}%</b>
+			</p>
+			<div className="mt-auto flex items-center gap-3 pt-3">
+				<div className="flex min-w-0 flex-1 items-center gap-2">
+					{faces.length > 0 ? (
+						<span aria-hidden="true" className="flex shrink-0">
+							{faces.map((user) => (
+								// biome-ignore lint/performance/noImgElement: Steam avatars, 20 px
+								<img
+									alt=""
+									className="-ml-1.5 size-5 rounded-full bg-foreground/10 ring-2 ring-card first:ml-0"
+									decoding="async"
+									height={20}
+									key={user?.steamId}
+									loading="lazy"
+									src={user?.avatar ?? ""}
+									width={20}
+								/>
+							))}
+						</span>
+					) : null}
+					<span className="truncate text-muted-foreground text-xs">{meta}</span>
+				</div>
+				<Link className={secondary} href={GOAL_HREF as Route}>
+					Open goal
+				</Link>
+			</div>
+		</article>
+	);
+}
+
+/**
+ * The Play page's live events (#892), above the stage: Legend of the day,
+ * Daily raid and Community goal, each only while it runs, with no heading
+ * and no empty or loading card. All three empty: nothing at all.
+ */
+export function LiveNow({
+	rows,
+	seed,
+	thumbnails,
+}: {
+	/** The page's server rows (browser-model `toRows`), for Join. */
+	rows: readonly Row[];
+	/** The three reads the page made on the server, for the first paint. */
+	seed: LiveNowFeeds | null;
+	/** Staff map thumbnails by map, for the raid's picture. */
+	thumbnails: ReadonlyMap<string, string>;
+}) {
+	const feeds = useLiveFeeds(seed);
+	const now = useClock();
+	const cards = liveNowCards(feeds);
+	const count = liveNowCount(cards);
+	if (count === 0) {
+		return null;
+	}
+	const { grid, legendSpan } = liveNowGrid(count);
+	return (
+		<section aria-label="Live now" className={grid}>
+			{cards.legend ? (
+				<LegendCard
+					className={legendSpan}
+					join={legendJoinRow(rows)}
+					legend={cards.legend}
+				/>
+			) : null}
+			{cards.raid ? (
+				<RaidCard
+					now={now}
+					raid={cards.raid}
+					rows={raidRows(rows)}
+					thumbnails={thumbnails}
+				/>
+			) : null}
+			{cards.goal ? <GoalCard now={now} week={cards.goal} /> : null}
+		</section>
+	);
+}
