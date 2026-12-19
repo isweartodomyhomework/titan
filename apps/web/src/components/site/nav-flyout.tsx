@@ -78,9 +78,9 @@ export function NavFlyout({
 	const panel = useRef<HTMLDivElement>(null);
 	const timer = useRef<number | undefined>(undefined);
 	/** The next focus on the row is a return from the flyout: stay closed. */
-	const skipFocus = useRef(false);
+	const skipFocus = useRef<boolean>(false);
 	/** Move the focus to the first link once the flyout is placed. */
-	const focusFirst = useRef(false);
+	const focusFirst = useRef<boolean>(false);
 	const panelId = useId();
 
 	const close = useCallback(() => {
@@ -292,6 +292,7 @@ export function NavFlyout({
 
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the focus, keys and pointer come from the row's link and arrow inside; the box only watches them
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: the focus, keys and pointer come from the row's link and arrow inside; the box only watches them
 		<div
 			className="relative"
 			data-popup-open={open || undefined}

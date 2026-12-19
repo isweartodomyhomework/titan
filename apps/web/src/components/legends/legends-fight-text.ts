@@ -75,7 +75,7 @@ export function votedOptions(
 	after: LegendModifier
 ): VoteOption[] {
 	return options.map((option) => {
-		let votes = option.votes;
+		let { votes } = option;
 		if (before !== after) {
 			if (option.id === before) {
 				votes -= 1;

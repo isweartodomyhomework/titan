@@ -30,9 +30,10 @@ export function LegendsTimeLeft({
 		return <LegendsHuntTime value={until} />;
 	}
 	const left = timeLeftText(Date.parse(until), now);
+	const text = left ? `${left} left` : ended;
 	return (
 		<time dateTime={until} suppressHydrationWarning>
-			{left ? `${left} left` : ended}
+			{text}
 		</time>
 	);
 }
