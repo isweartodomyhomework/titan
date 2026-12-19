@@ -127,8 +127,8 @@ export async function lifetimeStart(userId: ObjectId): Promise<number> {
 		{ userId },
 		{ createdAt: 1, legacyId: 1 }
 	).lean<{ createdAt?: Date; legacyId?: unknown }>();
-	const imported = grant?.legacyId !== undefined && grant?.legacyId !== null;
-	const at = grant && !imported ? grant.createdAt : null;
+	const at =
+		grant && (grant.legacyId ?? null) === null ? grant.createdAt : null;
 	return at ? at.getTime() : LEGACY_UNDATED_BEFORE.getTime();
 }
 
@@ -214,8 +214,9 @@ export async function loadLoyaltyRecords(
 				: 0),
 		0
 	);
-	const until = plusUntil?.getTime() ?? null;
-	const lifetime = until !== null && until >= PLUS_LIFETIME.getTime();
+	// A lifetime check, not an active one: plusUntil at or past PLUS_LIFETIME.
+	const untilMs = plusUntil?.getTime() ?? null;
+	const lifetime = untilMs !== null && untilMs >= PLUS_LIFETIME.getTime();
 	const lifetimeStartAt =
 		lifetime && perk === null && firstAt === null
 			? await lifetimeStart(uid)
