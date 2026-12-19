@@ -104,6 +104,7 @@ import { openCustomise } from "@/hooks/use-nav-layout";
 import { openNavHref } from "@/lib/open-nav-href";
 
 import { LogoMark } from "./logo";
+import { MenuFinePrint, SheetFinePrint } from "./menu-fine-print";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSubmenu } from "./theme-options";
@@ -368,6 +369,7 @@ function SheetLink({
  * Signed out there is no account menu, so every page off the rail (Studio,
  * help, titan, rules and legal) opens from "Explore" under the theme switch, at the foot of the rail
  * (a dropdown with submenus) and in the phone drawer (a sheet with sections).
+ * Both end with what the site footer held (menu-fine-print.tsx, #759).
  */
 export function HelpMenu({ style }: { style?: CSSProperties }) {
 	const { isMobile } = useSidebar();
@@ -412,6 +414,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 						<span className="font-medium text-sm">Theme</span>
 						<ThemePill />
 					</div>
+					<SheetFinePrint onNavigate={() => setOpen(false)} viewer={null} />
 				</DialogContent>
 			</Dialog>
 		);
@@ -429,6 +432,8 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				<CustomiseRow />
 				<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
+				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
+				<MenuFinePrint viewer={null} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

@@ -52,6 +52,7 @@ import {
 } from "./account-links";
 import { BalanceTiles } from "./balances";
 import { useSetAccent } from "./look-sync";
+import { MenuFinePrint, SheetFinePrint } from "./menu-fine-print";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
 import { StudioMenuItem, StudioSheetLink } from "./studio-row";
 import { ThemePill, ThemeSubmenu } from "./theme-options";
@@ -304,6 +305,10 @@ function AccountDropdown({
 					</span>
 					Sign out
 				</DropdownMenuItem>
+				{/* What the site footer held before #759: the other pages, the
+				    Titan+ line and the build. */}
+				<DropdownMenuSeparator className={GAP} />
+				<MenuFinePrint viewer={me.user} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -397,6 +402,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					<LogOutIcon aria-hidden="true" className="size-4" />
 					Sign out
 				</button>
+				<SheetFinePrint onNavigate={close} viewer={me.user} />
 			</DialogContent>
 		</Dialog>
 	);

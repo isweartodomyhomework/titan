@@ -14,7 +14,6 @@ import { AppSidebar } from "@/components/site/app-sidebar";
 import { BottomTabs } from "@/components/site/bottom-tabs";
 import { LookSync } from "@/components/site/look-sync";
 import { NavLayoutProvider } from "@/components/site/nav-layout-provider";
-import { PublicFooter } from "@/components/site/public-footer";
 import { SeenBadges } from "@/components/site/seen-badges";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
@@ -56,10 +55,11 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * edge to edge opts out, with PAGE_FLUSH (components/site/page-header.tsx),
  * and keeps its own words clear of the top. A full-height page
  * subtracts `--page-top` as well as `--shell-chrome`.
- * The public reading pages (help, news, legal) end with the site footer
- * (PublicFooter); app pages do not.
- * Inside Titan Desktop (lib/launcher-shell.ts) the page comes without rail,
- * phone bar and footer: the launcher around it has the navigation.
+ * No page ends with a footer (#759): its links, the Titan+ line and the
+ * build sit at the foot of the account menu, "Explore" when signed out
+ * (menu-fine-print.tsx).
+ * Inside Titan Desktop (lib/launcher-shell.ts) the page comes without rail
+ * and phone bar: the launcher around it has the navigation.
  */
 export default async function SiteLayout({
 	children,
@@ -102,7 +102,6 @@ export default async function SiteLayout({
 							>
 								{children}
 							</main>
-							{launcher ? null : <PublicFooter />}
 						</div>
 						<PresenceHeartbeat />
 						<NotifyLayer />

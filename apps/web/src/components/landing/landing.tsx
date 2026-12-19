@@ -9,7 +9,6 @@ import { OpenSection } from "@/components/core/open-section";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import type { BrowserResponse } from "@/components/servers/types";
 import { TitanMark } from "@/components/site/logo";
-import { SiteFooter } from "@/components/site/site-footer";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { liveTotals } from "@/components/social/live-servers";
 import {
@@ -529,7 +528,6 @@ export async function Landing({ arcade = true, reads }: LandingProps) {
 			</OpenSection>
 			<Questions />
 			<LastCall />
-			<SiteFooter />
 		</div>
 	);
 }

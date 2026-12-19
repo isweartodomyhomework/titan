@@ -11,7 +11,6 @@ import {
 } from "@/components/admin/admin-nav-state";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { requireAdminRole } from "@/components/admin/require-role";
-import { BuildFooter } from "@/components/site/build-stamp";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
 import { TopBar } from "@/components/site/top-bar";
@@ -63,8 +62,6 @@ export default async function AdminLayout({
 						tabIndex={-1}
 					>
 						{children}
-						{/* The build the site runs, as at the end of every site page. */}
-						<BuildFooter />
 					</main>
 				</SidebarInset>
 				<AdminBottomTabs role={me.user.role} />

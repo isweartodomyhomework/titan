@@ -5,7 +5,7 @@ import { SnowflakeIcon } from "lucide-react";
 
 import { useSeason, useSnowSetting } from "@/hooks/use-seasonal-theme";
 
-/** A small text switch for a page footer, for visitors who are not signed in. */
+/** A small text switch for the foot of the account menu (menu-fine-print.tsx). */
 export function SnowFooterToggle({ className }: { className?: string }) {
 	const season = useSeason();
 	const [enabled, setEnabled] = useSnowSetting();
