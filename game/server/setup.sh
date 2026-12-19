@@ -265,7 +265,7 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes)
 for p in unrestricted_fov addcond; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
-[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware)   # TF2Ware Ultimate without sv_cheats (titantf/titan#636)
+[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
 for p in "${own[@]}"; do
 	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
@@ -295,8 +295,8 @@ for f in "$BUILD"/plugins/*.smx; do
 	# TITAN_GAMEMODES=1: x1000 is one game mode among the others, as on the old Hub. map-cfg/load_base.cfg
 	# (exec'd by the x1000/ map configs) loads plugins/disabled/tf2x1000 and unload_gamemodes.cfg unloads
 	# it on every other map. In plugins/ it would load on every map, game modes included.
-	# tf2x10 too: freakfortress/vsh_.cfg loads it.
-	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^tf2x10(00)?\.smx$ ]]; then
+	# tf2x10 too: freakfortress/vsh_.cfg loads it. sandbox-noupdater: sandbox/gm_.cfg, before TF2Sandbox-AIO.
+	if [[ $TITAN_GAMEMODES == 1 && $(basename "$f") =~ ^(tf2x10(00)?|sandbox-noupdater)\.smx$ ]]; then
 		as_tf2 rm -f "$SM/plugins/$(basename "$f")"; tf2_install "$f" "$SM/plugins/disabled/"; continue
 	fi
 	tf2_install "$f" "$SM/plugins/"; want+="$(basename "$f") "

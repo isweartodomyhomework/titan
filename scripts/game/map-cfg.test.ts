@@ -295,3 +295,36 @@ describe("hub map-cfg: VScript modes keep the old mode plugins off", () => {
 		expect(crypto.cvars.get("sm_servertype")).toBe("Hangout");
 	});
 });
+
+describe("hub map-cfg: Sandbox loads its build menu (issue #970)", () => {
+	const AIO = "disabled/sandbox/TF2Sandbox-AIO";
+	const NO_UPDATER = "disabled/sandbox-noupdater";
+	const at = (rel: string, cmd: string) =>
+		lines(rel).findIndex((line) => tokens(line.trim()).join(" ") === cmd);
+
+	test("the Updater stand-in loads before TF2Sandbox-AIO and unloads after it", () => {
+		const load = "sandbox/gm_.cfg";
+		const stub = at(load, `sm plugins load ${NO_UPDATER}`);
+		expect(stub).toBeGreaterThanOrEqual(0);
+		expect(stub).toBeLessThan(at(load, `sm plugins load ${AIO}`));
+		const unload = "unload_gamemodes.cfg";
+		const aio = at(unload, `sm plugins unload ${AIO}`);
+		expect(aio).toBeGreaterThanOrEqual(0);
+		expect(at(unload, `sm plugins unload ${NO_UPDATER}`)).toBeGreaterThan(aio);
+	});
+
+	test("Sandbox maps load both; the next map has neither", () => {
+		for (const map of [
+			"gm_worldwide_tf2_v2",
+			"gm_tropics_v3b",
+			"pk_bigcity_tf",
+		]) {
+			const s = play(map);
+			expect(s.plugins.has(NO_UPDATER)).toBe(true);
+			expect(s.plugins.has(AIO)).toBe(true);
+			const next = play(map, X1000);
+			expect(next.plugins.has(NO_UPDATER)).toBe(false);
+			expect(next.plugins.has(AIO)).toBe(false);
+		}
+	});
+});

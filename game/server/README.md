@@ -326,6 +326,13 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
   built from `plugins/tf2x10.sp` without SteamTools and Updater, with its `configs/x10.default.txt` and
   `x10.vshff2.txt` (titantf/Freak-Fortress-x10).
 
+- Sandbox (`gm_` maps): the archive's `TF2Sandbox-AIO` (`/build`, `/sandbox`, the build menu) was built
+  with Updater as a required plugin and does not load without one (titantf/titan#970). Updater stays
+  out (below); `plugins/sandbox-noupdater.sp`, built with `TITAN_GAMEMODES=1` into
+  `plugins/disabled/` (like `tf2x10`), registers the library `updater` and its natives as no-ops, and updates
+  nothing. `map-cfg/sandbox/gm_.cfg` loads it just before `TF2Sandbox-AIO`; `unload_gamemodes.cfg`
+  unloads it after.
+
 - Freak Fortress 2 (`vsh_` and `ff2_` maps, titantf/titan#626) is FF2 Rewrite 1.3.319 (Batfoxkid) with
   its Blitzkrieg, Epic Scout and Gray Mann packs, pinned releases replaced on every run with
   `TITAN_MODE=x1000` into `plugins/disabled/freakfortress/`. The boss list is
