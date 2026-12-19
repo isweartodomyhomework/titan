@@ -130,16 +130,31 @@ There is no permanent title system, so the spec's titles are not granted.
 - Powers (all scripted, `titan-legends/powers.sp`):
   - `sentryNest`: two level 3 sentries beside the legend, repaired while it is near.
   - `rocketJump`: every 10 s a launch; the landing blasts enemies within 220 units.
-  - `barrage`: every rocket comes with two more; nearby robots get the Battalion's Backup
-    buff; below half health the legend speeds up.
+  - `larper` (The Larper, Lecubon's own design, #973; `titan-legends/larper.sp`): at each
+    spawn a Soldier gets a random rocket launcher that deals damage (Rocket Launcher, Original,
+    Direct Hit, Black Box, Liberty Launcher, Cow Mangler 5000, Air Strike, Beggar's Bazooka;
+    never the Rocket Jumper), a random banner (Buff Banner, Concheror, Battalion's Backup; rage
+    builds as normal) and the Ham Shank; the hat (Crone's Dome, Aged Moustache Grey) is in the
+    roster. Then it rolls one of four modes, told in chat, centre text and a stock sound:
+    - Normal: nothing extra ("only larping today").
+    - Mad: while below half health, crits plus all three banner effects (mini-crits, speed
+      and heal on hit, resistance and crit immunity); the banner effects, not the crits, also
+      go to its robots within 450 units.
+    - Death: a beam ring of 128 units around it; every 3 s each enemy player inside loses 20%
+      of their own max health (players only, never buildings or allies).
+    - Tryhard: every 15 s another launcher from the list, with a sound; the Ham Shank while an
+      enemy player is within 150 units, the launcher again when they leave.
+    The old key `barrage` is read as `larper`. `titan_legends_larper_mode` (-1 random, 0 to 3)
+    forces a mode for a test.
   - `arrowVolley`: fires twice as fast; every 10 s, 4 s of mini-crits.
   - `revengeCrits`: a sentry; when it falls the legend gets revenge crits; rebuilt 20 s later.
   - `cloak`: every 12 s, 4 s invisible; a spy legend disguises as its last victim.
   - `kritzkrieg`: robots within 450 units heal 30 a second; every 15 s the legend and those
     robots get 6 s of crits.
   - `brawl`: every 12 s, 4 s faster and harder to hurt.
-  - `mimic`: borrows one of the powers above (any class, so not `barrage`) each time the
-    legend wakes, and says which in chat.
+  - `mimic`: borrows one of the powers above each time the legend wakes, and says which in
+    chat. A borrowed `larper` rolls its modes without the Soldier weapons (Tryhard only switches
+    to melee and back).
 - Signature skills (#867, `titan-legends/signature.sp` and `signature-skills.sp`; the same
   numbers as `LEGEND_SIGNATURES` in `packages/contracts`, so the site can show them): one per
   legend on top of its power, keyed by the roster power (a mimic legend keeps its own skill).
@@ -160,5 +175,5 @@ There is no permanent title system, so the spec's titles are not granted.
   | `arrowVolley` | Hunter's Mark | 3 s | 30 s | 5 | Marks for death the nearest 1 (+1 per 6 humans, up to 4) within 2500 units, then shoots each one still in range through walls (a beam): 40%. |
   | `revengeCrits` | Thread Lock | 2.5 s | 30 s | 5 | A bell, then within 500 units (+15 per human, up to 800): stunned in place 2 s, 10%. |
   | `cloak` | Backstab Tour | 2 s | 30 s | 5 | Invisible, then behind 1 target (+1 per 8 humans, up to 3) a second, whoever hurt it most first (else the nearest), only where there is room and no wall: 60%. |
-  | `barrage` | The Larper | | | | #973, not in this file. |
+  | `larper` (old key `barrage`) | none | | | | The Larper's four modes are its skill (#973, `titan-legends/larper.sp`). |
 - Untested on a live server.

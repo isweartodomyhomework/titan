@@ -22,7 +22,7 @@
 // health and giant attributes), tf_econ_data (weapons; without it the robot
 // keeps its own), titan-law (law progress).
 //
-// Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, powers,
+// Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, larper, powers,
 // signature, signature-skills.
 #pragma semicolon 1
 #pragma newdecls required
@@ -54,6 +54,7 @@
 #include "titan-legends/poll.sp"
 #include "titan-legends/spawn.sp"
 #include "titan-legends/fight.sp"
+#include "titan-legends/larper.sp"
 #include "titan-legends/powers.sp"
 #include "titan-legends/signature.sp"
 #include "titan-legends/signature-skills.sp"
@@ -81,6 +82,7 @@ public void OnPluginStart()
 	g_cvSingleWaveInterval = CreateConVar("titan_legends_single_wave_interval", "300",
 		"Seconds after a legend leaves before the next one joins a one-wave MvM mission (0 = one legend per wave)",
 		_, true, 0.0);
+	Larper_Init();
 
 	HookEvent("player_spawn", Spawn_OnPlayerSpawn);
 	HookEvent("player_death", Fight_OnPlayerDeath);
@@ -176,11 +178,6 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 public void OnClientDisconnect(int client)
 {
 	Fight_OnDisconnect(client);
-}
-
-public void OnEntityCreated(int entity, const char[] classname)
-{
-	Powers_OnEntityCreated(entity, classname);
 }
 
 public void OnPluginEnd()

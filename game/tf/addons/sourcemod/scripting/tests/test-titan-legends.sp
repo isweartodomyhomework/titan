@@ -54,7 +54,8 @@ void Test_PowerFromKey()
 	AssertEq("none", Legends_PowerFromKey("none"), LegendPower_None);
 	AssertEq("sentryNest", Legends_PowerFromKey("sentryNest"), LegendPower_SentryNest);
 	AssertEq("rocketJump", Legends_PowerFromKey("rocketJump"), LegendPower_RocketJump);
-	AssertEq("barrage", Legends_PowerFromKey("barrage"), LegendPower_Barrage);
+	AssertEq("larper", Legends_PowerFromKey("larper"), LegendPower_Larper);
+	AssertEq("barrage is the old key of larper", Legends_PowerFromKey("barrage"), LegendPower_Larper);
 	AssertEq("arrowVolley", Legends_PowerFromKey("arrowVolley"), LegendPower_ArrowVolley);
 	AssertEq("revengeCrits", Legends_PowerFromKey("revengeCrits"), LegendPower_RevengeCrits);
 	AssertEq("cloak", Legends_PowerFromKey("cloak"), LegendPower_Cloak);
@@ -67,16 +68,16 @@ void Test_PowerFromKey()
 void Test_MimicPower()
 {
 	AssertEq("roll 0 is the first", Legends_MimicPower(0.0), LegendPower_SentryNest);
-	AssertEq("roll near 1 is the last", Legends_MimicPower(0.9999), LegendPower_Brawl);
-	AssertEq("roll 1 stays in range", Legends_MimicPower(1.0), LegendPower_Brawl);
+	AssertEq("roll near 1 is the last", Legends_MimicPower(0.9999), LegendPower_Larper);
+	AssertEq("roll 1 stays in range", Legends_MimicPower(1.0), LegendPower_Larper);
 	AssertEq("negative stays in range", Legends_MimicPower(-0.5), LegendPower_SentryNest);
 	for (int i = 0; i < 100; i++)
 	{
 		int power = Legends_MimicPower(float(i) / 100.0);
 		AssertTrue("never borrows mimic", power != LegendPower_Mimic);
 		AssertTrue("never borrows none", power != LegendPower_None);
-		AssertTrue("never borrows barrage (needs rockets)", power != LegendPower_Barrage);
 	}
+	AssertEq("may borrow The Larper", Legends_MimicPower(0.95), LegendPower_Larper);
 	char name[32];
 	Legends_PowerName(LegendPower_Kritzkrieg, name, sizeof(name));
 	AssertStrEq("power name", name, "Kritzkrieg");

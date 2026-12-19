@@ -128,16 +128,17 @@ export const SEVEN: readonly SevenLegend[] = [
 		numeral: "III",
 		poster: "/legends/seven/lecubon.webp",
 		power: {
-			name: "Barrage",
-			text: "Every rocket comes with two more. Robots nearby share the Battalion's Backup, and below half health comes a speed boost.",
+			name: "The Larper",
+			text: "Rolls a mode each spawn. Normal: just larping. Mad: under half health, crits and all three banners. Death: a ring that takes 20% health every 3 s. Tryhard: new launcher every 15 s, Ham Shank up close.",
 		},
 		stat: "270,767 kills. The most on Titan.",
 		tag: "270,767 kills",
 		team: "red",
+		// A random launcher and banner each spawn (#973): the stage draws one of each.
 		weapons: [
-			item("Direct Hit", 127),
-			item("Battalion's Backup", 226),
-			item("Prinny Machete", 30_758),
+			item("A random rocket launcher", 127),
+			item("A random banner", 226),
+			item("Ham Shank", 1013),
 		],
 	},
 	{

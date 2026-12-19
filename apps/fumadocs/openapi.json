@@ -109501,13 +109501,14 @@
 															"none",
 															"sentryNest",
 															"rocketJump",
-															"barrage",
+															"larper",
 															"arrowVolley",
 															"revengeCrits",
 															"cloak",
 															"kritzkrieg",
 															"brawl",
-															"mimic"
+															"mimic",
+															"barrage"
 														]
 													},
 													"robotHealth": {
@@ -110081,13 +110082,14 @@
 															"none",
 															"sentryNest",
 															"rocketJump",
-															"barrage",
+															"larper",
 															"arrowVolley",
 															"revengeCrits",
 															"cloak",
 															"kritzkrieg",
 															"brawl",
-															"mimic"
+															"mimic",
+															"barrage"
 														]
 													},
 													"robotHealth": {
@@ -110498,13 +110500,14 @@
 											"none",
 											"sentryNest",
 											"rocketJump",
-											"barrage",
+											"larper",
 											"arrowVolley",
 											"revengeCrits",
 											"cloak",
 											"kritzkrieg",
 											"brawl",
-											"mimic"
+											"mimic",
+											"barrage"
 										]
 									},
 									"powerText": {
@@ -111008,13 +111011,14 @@
 															"none",
 															"sentryNest",
 															"rocketJump",
-															"barrage",
+															"larper",
 															"arrowVolley",
 															"revengeCrits",
 															"cloak",
 															"kritzkrieg",
 															"brawl",
-															"mimic"
+															"mimic",
+															"barrage"
 														]
 													},
 													"robotHealth": {
@@ -111430,13 +111434,14 @@
 														"none",
 														"sentryNest",
 														"rocketJump",
-														"barrage",
+														"larper",
 														"arrowVolley",
 														"revengeCrits",
 														"cloak",
 														"kritzkrieg",
 														"brawl",
-														"mimic"
+														"mimic",
+														"barrage"
 													]
 												},
 												"powerText": {

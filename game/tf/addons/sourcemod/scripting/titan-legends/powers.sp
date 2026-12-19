@@ -5,9 +5,8 @@
 //   (+40 every 2 s) while the legend is within 1200 units.
 // - rocketJump: every 10 s on the ground, a launch forward and up; landing
 //   blasts enemies within 220 units (up to 50 damage, falloff).
-// - barrage: each rocket the legend fires comes with two more at ±6° (at most
-//   one pair per 0.8 s); BLU robots within 450 units get the Battalion's
-//   Backup buff; below half health the legend gets a speed boost.
+// - larper: The Larper, Lecubon's four random modes (Normal, Mad, Death,
+//   Tryhard) and his random launcher and banner: titan-legends/larper.sp.
 // - arrowVolley: a faster primary (fire rate bonus 0.5), and every 10 s a 4 s
 //   volley of mini-crits. Extra arrows are not cloned: arrow entities are not
 //   safe to spawn from a plugin.
@@ -20,12 +19,11 @@
 // - brawl: every 12 s, 4 s faster and harder to hurt (the Battalion's Backup
 //   buff). Crits on a kill are the Killing Gloves of Boxing's own.
 // - mimic: each time the legend wakes it borrows one of the powers above that
-//   work with any class (not barrage, which needs rockets), told in chat.
+//   work with any class (The Larper too, without the Soldier weapons), told in chat.
 
 #define POWERS_NEST_HEAL_RANGE 1200.0
 #define POWERS_BLAST_RADIUS    220.0
 #define POWERS_BLAST_DAMAGE    50.0
-#define POWERS_BANNER_RANGE    450.0
 #define POWERS_KRITZ_RANGE     450.0
 #define POWERS_KRITZ_HEAL      30
 #define POWERS_BLAST_SOUND     "weapons/explode3.wav"
@@ -33,13 +31,12 @@
 static int s_iPower;
 static int s_iSentries[3] = { INVALID_ENT_REFERENCE, ... };
 static int s_iRebuildTick;
-static float s_fBarrageNext;
-static bool s_bCloning;
 static float s_fJumpedAt;
 
 void Powers_Precache()
 {
 	PrecacheSound(POWERS_BLAST_SOUND);
+	Larper_Precache();
 }
 
 void Powers_Start(int client)
@@ -57,9 +54,12 @@ void Powers_Start(int client)
 	}
 	g_iBossTicks = 0;
 	s_iRebuildTick = 3;
-	s_fBarrageNext = 0.0;
 	g_hBossTick = CreateTimer(1.0, Timer_PowerTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	Signature_Start();
+	if (s_iPower == LegendPower_Larper)
+	{
+		Larper_Start(client);
+	}
 	if (s_iPower == LegendPower_ArrowVolley && g_bAttrib)
 	{
 		int primary = GetPlayerWeaponSlot(client, 0);
@@ -83,6 +83,7 @@ void Powers_Stop()
 		}
 		s_iSentries[i] = INVALID_ENT_REFERENCE;
 	}
+	Larper_Stop();
 	s_iPower = LegendPower_None;
 }
 
@@ -107,7 +108,7 @@ public Action Timer_PowerTick(Handle timer)
 	{
 		case LegendPower_SentryNest: Powers_NestTick(client);
 		case LegendPower_RocketJump: Powers_JumpTick(client);
-		case LegendPower_Barrage: Powers_BannerTick(client);
+		case LegendPower_Larper: Larper_Tick(client);
 		case LegendPower_RevengeCrits: Powers_RevengeTick(client);
 		case LegendPower_Cloak:
 		{
@@ -337,101 +338,6 @@ public Action Timer_JumpLanding(Handle timer, int userid)
 		}
 	}
 	return Plugin_Stop;
-}
-
-/* -------------------------------- barrage --------------------------------- */
-
-static void Powers_BannerTick(int client)
-{
-	float pos[3], target[3];
-	GetClientAbsOrigin(client, pos);
-	int team = GetClientTeam(client);
-	for (int robot = 1; robot <= MaxClients; robot++)
-	{
-		if (robot == client || !IsClientInGame(robot) || !IsPlayerAlive(robot) || GetClientTeam(robot) != team)
-		{
-			continue;
-		}
-		GetClientAbsOrigin(robot, target);
-		if (GetVectorDistance(pos, target) <= POWERS_BANNER_RANGE)
-		{
-			TF2_AddCondition(robot, TFCond_DefenseBuffed, 1.2);
-		}
-	}
-	if (GetClientHealth(client) * 2 < g_iBossRobotHealth)
-	{
-		TF2_AddCondition(client, TFCond_SpeedBuffAlly, 1.2);
-	}
-}
-
-void Powers_OnEntityCreated(int entity, const char[] classname)
-{
-	if (s_iPower == LegendPower_Barrage && !s_bCloning && g_iBoss != 0 && StrEqual(classname, "tf_projectile_rocket"))
-	{
-		SDKHook(entity, SDKHook_SpawnPost, Powers_OnRocketSpawn);
-	}
-}
-
-public void Powers_OnRocketSpawn(int rocket)
-{
-	SDKUnhook(rocket, SDKHook_SpawnPost, Powers_OnRocketSpawn);
-	// Owner, position and velocity are all set by the next frame.
-	RequestFrame(Frame_Barrage, EntIndexToEntRef(rocket));
-}
-
-public void Frame_Barrage(int ref)
-{
-	int rocket = EntRefToEntIndex(ref);
-	int owner = g_iBoss;
-	if (rocket <= MaxClients || owner == 0 || s_iPower != LegendPower_Barrage
-		|| GetEntPropEnt(rocket, Prop_Send, "m_hOwnerEntity") != owner || GetGameTime() < s_fBarrageNext)
-	{
-		return;
-	}
-	s_fBarrageNext = GetGameTime() + 0.8;
-	Powers_CloneRocket(rocket, owner, 6.0);
-	Powers_CloneRocket(rocket, owner, -6.0);
-}
-
-static void Powers_CloneRocket(int rocket, int owner, float yaw)
-{
-	// m_flDamage has no netprop: it sits right after m_iDeflected (the usual offset).
-	int deflected = FindSendPropInfo("CTFProjectile_Rocket", "m_iDeflected");
-	if (deflected <= 0 || !Titan_CanSpawnEntity())
-	{
-		return;
-	}
-	int damageOffset = deflected + 4;
-	float pos[3], angles[3], velocity[3], direction[3];
-	GetEntPropVector(rocket, Prop_Data, "m_vecAbsOrigin", pos);
-	GetEntPropVector(rocket, Prop_Data, "m_angRotation", angles);
-	GetEntPropVector(rocket, Prop_Data, "m_vecAbsVelocity", velocity);
-	float speed = GetVectorLength(velocity);
-	angles[1] += yaw;
-	GetAngleVectors(angles, direction, NULL_VECTOR, NULL_VECTOR);
-	ScaleVector(direction, speed);
-
-	s_bCloning = true;
-	int clone = CreateEntityByName("tf_projectile_rocket");
-	s_bCloning = false;
-	if (clone <= MaxClients)
-	{
-		return;
-	}
-	SetEntPropEnt(clone, Prop_Send, "m_hOwnerEntity", owner);
-	SetEntProp(clone, Prop_Send, "m_iTeamNum", GetEntProp(rocket, Prop_Send, "m_iTeamNum"));
-	SetEntProp(clone, Prop_Send, "m_bCritical", GetEntProp(rocket, Prop_Send, "m_bCritical"));
-	SetEntDataFloat(clone, damageOffset, GetEntDataFloat(rocket, damageOffset), true);
-	if (HasEntProp(rocket, Prop_Send, "m_hLauncher"))
-	{
-		SetEntPropEnt(clone, Prop_Send, "m_hLauncher", GetEntPropEnt(rocket, Prop_Send, "m_hLauncher"));
-	}
-	if (HasEntProp(rocket, Prop_Send, "m_hOriginalLauncher"))
-	{
-		SetEntPropEnt(clone, Prop_Send, "m_hOriginalLauncher", GetEntPropEnt(rocket, Prop_Send, "m_hOriginalLauncher"));
-	}
-	DispatchSpawn(clone);
-	TeleportEntity(clone, pos, angles, direction);
 }
 
 /* --------------------------------- cloak ---------------------------------- */

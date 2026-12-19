@@ -65,7 +65,7 @@ enum
 	LegendPower_None = 0,
 	LegendPower_SentryNest,
 	LegendPower_RocketJump,
-	LegendPower_Barrage,
+	LegendPower_Larper,
 	LegendPower_ArrowVolley,
 	LegendPower_RevengeCrits,
 	LegendPower_Cloak,
@@ -76,7 +76,7 @@ enum
 
 static const char g_sLegendPowerKeys[][] =
 {
-	"none", "sentryNest", "rocketJump", "barrage", "arrowVolley", "revengeCrits", "cloak",
+	"none", "sentryNest", "rocketJump", "larper", "arrowVolley", "revengeCrits", "cloak",
 	"kritzkrieg", "brawl", "mimic"
 };
 
@@ -84,12 +84,13 @@ static const char g_sLegendPowerKeys[][] =
 static const int g_iLegendMimicPowers[] =
 {
 	LegendPower_SentryNest, LegendPower_RocketJump, LegendPower_ArrowVolley,
-	LegendPower_RevengeCrits, LegendPower_Cloak, LegendPower_Kritzkrieg, LegendPower_Brawl
+	LegendPower_RevengeCrits, LegendPower_Cloak, LegendPower_Kritzkrieg, LegendPower_Brawl,
+	LegendPower_Larper
 };
 
 static const char g_sLegendPowerNames[][] =
 {
-	"", "Sentry Nest", "Rocket Jump", "Barrage", "Arrow Volley", "Revenge Crits", "Cloak",
+	"", "Sentry Nest", "Rocket Jump", "The Larper", "Arrow Volley", "Revenge Crits", "Cloak",
 	"Kritzkrieg", "Brawl", "Mimic"
 };
 
@@ -114,9 +115,13 @@ void Legends_PowerName(int power, char[] name, int maxlen)
 	strcopy(name, maxlen, power > 0 && power < sizeof(g_sLegendPowerNames) ? g_sLegendPowerNames[power] : "");
 }
 
-/** Power of an API power key; an unknown key is no power. */
+/** Power of an API power key; an unknown key is no power. `barrage` (the old key, #973) is The Larper. */
 int Legends_PowerFromKey(const char[] key)
 {
+	if (StrEqual(key, "barrage"))
+	{
+		return LegendPower_Larper;
+	}
 	for (int i = 1; i < sizeof(g_sLegendPowerKeys); i++)
 	{
 		if (StrEqual(key, g_sLegendPowerKeys[i]))

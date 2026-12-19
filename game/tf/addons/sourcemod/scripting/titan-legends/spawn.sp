@@ -168,8 +168,8 @@ static void Spawn_InitItem(int item, int defindex)
 	SetEntProp(item, Prop_Send, "m_bValidatedAttachedEntity", 1);
 }
 
-/** Replace the weapon of the item's slot with the item (a wearable weapon like a shield too). */
-static void Spawn_GiveWeapon(int client, int classType, int defindex)
+/** Replace the weapon of the item's slot with the item (a wearable weapon like a shield too; larper.sp too). */
+void Spawn_GiveWeapon(int client, int classType, int defindex)
 {
 	char classname[64];
 	if (!g_bEcon || !TF2Econ_GetItemClassName(defindex, classname, sizeof(classname)))

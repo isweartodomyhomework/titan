@@ -89,13 +89,15 @@ export const LEGEND_POWERS = [
 	"none",
 	"sentryNest",
 	"rocketJump",
-	"barrage",
+	"larper",
 	"arrowVolley",
 	"revengeCrits",
 	"cloak",
 	"kritzkrieg",
 	"brawl",
 	"mimic",
+	/** The Larper's old key (Barrage, before #973): the plugin reads it as `larper`. */
+	"barrage",
 ] as const;
 export type LegendPower = (typeof LEGEND_POWERS)[number];
 
