@@ -4,8 +4,8 @@
 //   - read requests resolve their token from a cache of at most 5 s, keyed
 //     by the token's sha256, bounded, positive results only. A rotation or
 //     revocation made through this process drops the entry at once, a
-//     server's own write drops it when that request ends (budget
-//     suspension), and requests that write never use it.
+//     server's own write drops it when that request ends, and requests that
+//     write never use it.
 // The cache is off in the other suites (they rewrite GameServer rows behind
 // the API's back); it is switched on here.
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
@@ -240,7 +240,7 @@ describe("token cache on read requests", () => {
 		expect((await ping(gone)).status).toBe(401);
 	});
 
-	test("a server's own write drops its entry: a budget suspension is seen by the next read", async () => {
+	test("a server's own write drops its entry; a budget breach keeps the token live (#825)", async () => {
 		const sim = await createSimServer(app);
 		await outOfBand(sim, { $set: { "budgets.creditsOutCents": 1000 } });
 		sim.connect(A);
@@ -255,9 +255,8 @@ describe("token cache on read requests", () => {
 			status: "rejected",
 		});
 		expect(serverTokenCacheKeys()).toEqual([]);
-		const res = await ping(sim);
-		expect(res.status).toBe(403);
-		expect(await codeOf(res)).toBe("SUSPENDED");
+		expect((await ping(sim)).status).toBe(200);
+		expect(serverTokenCacheKeys()).toHaveLength(1);
 	});
 
 	test("a write of one server leaves the other servers' entries alone", async () => {

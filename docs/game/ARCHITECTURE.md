@@ -1211,17 +1211,13 @@ is on that server. The server therefore bounds what each token can do.
   Game-originated player-to-player flows (duels, bounties) are additionally capped per
   player (1 000 000 cents lost per UTC day) and per pair (20 settled duels per day):
   official: 2 000 000 cents out/h, 250 000 000 cents spent/h, 500 000 cents player-to-player/h, 60 new users/h;
-  community: 200 000 / 0 / 10. Before applying an event, the current hour is read; an
-  event whose own flow would go over a limit is rejected `BUDGET_EXCEEDED`, and only that
-  event: every other event keeps working and a budget **never suspends the token** (#825,
-  one purchase used to cut a public server off for hours). The first breach of a field in
-  an hour raises one `budgetExceeded` alert, and for a value flow it also pages the admins
-  (notification `game.server.budgetExceeded`), who can suspend the token by hand
-  (`GameServer.suspendedAt`, `suspendReason`; every later request gets 403 `SUSPENDED`
-  except ban-only snapshot lookups for servers allowed private reads). Unsuspending
-  resolves the server's open `suspended` alerts. `newUsers` is not a value flow: a breach
-  rejects that `session.start` and raises the alert without paging (a busy community
-  server keeps running for players who already have an account). A limit of **0 forbids** the flow (or new users)
+  community: 200 000 / 0 / 10. Before applying an event, the current hour is read; an event whose own flow would go over a limit is
+  rejected `BUDGET_EXCEEDED`, and only that event: a budget **never suspends the token** (#825, one purchase used to cut a public
+  server off for hours). The first breach of a field in an hour raises one `budgetExceeded` alert; for a value flow it also pages
+  the admins (notification `game.server.budgetExceeded`), who can suspend the token by hand (`GameServer.suspendedAt`,
+  `suspendReason`; every later request gets 403 `SUSPENDED` except ban-only snapshot lookups for servers allowed private reads).
+  Unsuspending resolves the server's open `suspended` alerts. `newUsers` is not a value flow: a breach rejects that `session.start`
+  and alerts without paging (players who already have an account keep playing). A limit of **0 forbids** the flow (or new users)
   entirely; there is no "unlimited" value.
 - **Corroboration** of presence by the server's A2S/heartbeat player count (§5.4).
   Steam `GetPlayerSummaries.gameserverip` is **not** a gate (private profiles, API quota);
@@ -1236,10 +1232,8 @@ Each event goes through these checks:
 3. presence (§5.4) for the acting player and every referenced player;
 4. **per-type rate limits**, declared in the contract with
    `limits: { perPlayerPerMinute, perServerPerMinute }`. Both windows are counted inside the
-   event transaction on `applied` only (§5.3), so neither is consumed by retries and
-   concurrent groups can not overshoot them. They count the minute the event happened in
-   (`occurredAt`), so a queued flush after an outage is not rejected (#825); time order
-   per install keeps a server from spreading events further back than its last one. On non-official servers the per-player window
+   event transaction on `applied` only (§5.3), so neither is consumed by retries and concurrent groups can not overshoot them. They
+   count the minute of `occurredAt`, so a flush after an outage is not rejected (#825). On non-official servers the per-player window
    is keyed per (server, player), so a community token cannot burn a player's network-wide
    limits;
 5. **plausibility caps** per counter key and per type. The window is never taken from the

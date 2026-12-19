@@ -208,9 +208,8 @@ export const requireGameServer = tagRoute(
 		try {
 			await next();
 		} finally {
-			// A server's own write can end its standing (a budget breach
-			// suspends the token inside the request), so its cached answer
-			// does not outlive the request.
+			// A server's own write can change its row (its standing
+			// included), so its cached answer does not outlive the request.
 			forgetServerTokens(server._id);
 		}
 	}),
