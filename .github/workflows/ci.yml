@@ -1,25 +1,18 @@
 name: CI
 
-# Two summary checks:
-# - `Ship OK` (job ship-ok): type check, tests and build. The deploy signal:
-#   autoship ships the newest main commit where it passed.
-# - `CI OK` (job ci-ok): every job below, Biome, secret scan and dependency
-#   audit included. Red here does not stop a ship; fix it forward.
+# Ship OK (job ship-ok): type check, tests and build; the deploy signal
+# (autoship ships the newest main commit where it passed). CI OK (job ci-ok):
+# every job, Biome, secret scan and audit included; red there is fixed forward.
 #
-# Runners: GitHub-hosted only (public repository, free minutes; no self-hosted
-# or Azure build machines, #966). Free accounts run at most 20 jobs at once
-# across all workflows, so jobs are few and wide: the 12 server test shards run
-# three at a time per 4-core runner (each process has its own database), and
-# MongoDB starts in the background while dependencies install. Speed also comes
-# from the bun and turbo caches. Jobs hold no secrets and a read-only token;
-# keep it that way (check:hygiene).
+# GitHub-hosted runners only (public repository, free minutes, #966). Free
+# accounts run at most 20 jobs at once across all workflows, so jobs are few
+# and wide (scripts/ci/test-group.sh); bun and turbo caches do the rest. Jobs
+# hold no secrets and a read-only token; keep it that way (check:hygiene).
 #
-# Two sizes, to keep pull requests fast:
-# - light, on every pull request and push to main: lint, types, hygiene,
-#   secret scan, dependency audit, tests, build, and the game and desktop
-#   suites when their paths changed;
-# - full, every job: a manual run (`gh workflow run ci.yml --ref <branch>`),
-#   or every run once the repository variable CI_FULL is `true`.
+# Light (every pull request and push to main): lint, types, hygiene, secret
+# scan, audit, tests, build, and the game and desktop suites when their paths
+# changed. Full (every job): a manual run (`gh workflow run ci.yml --ref
+# <branch>`), or every run once the repository variable CI_FULL is `true`.
 on:
   push:
     branches: [main]
@@ -80,9 +73,7 @@ jobs:
     name: Lint & types
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
-    # The type check result on its own, for Ship OK: Biome and hygiene still
-    # fail this job (and CI OK), but not the ship.
-    outputs:
+    outputs: # the type check alone, for Ship OK
       types: ${{ steps.types.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,16 +174,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 0: the other suites; 1-4: server shards 3g-2, 3g-1 and 3g of 12,
-        # run side by side (4 cores; one database per test process).
-        group: [0, 1, 2, 3, 4]
+        group: [0, 1, 2, 3, 4] # scripts/ci/test-group.sh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # mongod pulls and starts while bun and the dependencies install; the
-      # step "MongoDB is primary" waits for it.
-      - name: Start MongoDB replica set (background)
-        run: |
-          (scripts/ci/mongo-replset.sh > "$RUNNER_TEMP/mongo.log" 2>&1; echo $? > "$RUNNER_TEMP/mongo.rc") &
+      - name: Start MongoDB replica set (in the background; test-group.sh waits)
+        run: (scripts/ci/mongo-replset.sh > "$RUNNER_TEMP/mongo.log" 2>&1; echo $? > "$RUNNER_TEMP/mongo.rc") &
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -206,50 +192,8 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - name: MongoDB is primary
-        run: |
-          for _ in $(seq 1 120); do [ -f "$RUNNER_TEMP/mongo.rc" ] && break; sleep 1; done
-          cat "$RUNNER_TEMP/mongo.log"
-          test "$(cat "$RUNNER_TEMP/mongo.rc" 2>/dev/null)" = 0
-      # Index / query-plan guards (profiler: no COLLSCAN, no blocking sort,
-      # bounded docsExamined) first, so a plan regression is named on its own.
-      - name: Query plans
-        if: matrix.group == 0
-        run: bun run test:query-plans
-      # Security regressions (rate-limit store cost, IPv6 /64 buckets, staff
-      # grant expiry, atomic ban appeal, Discord relay escaping), named on
-      # their own like the plan guards.
-      - name: Security regressions
-        if: matrix.group == 0
-        run: bun run test:security
-      - name: Tests (other packages)
-        if: matrix.group == 0
-        run: bunx turbo run test --filter=!server
-      # Each shard's output goes to its own log, printed whole (one group per
-      # shard) when all three are done; the step fails when any shard failed.
-      - name: Tests (server, shards ${{ fromJSON('["","1-3","4-6","7-9","10-12"]')[matrix.group] }} of 12)
-        if: matrix.group != 0
-        env:
-          GROUP: ${{ matrix.group }}
-        run: |
-          pids=""
-          for s in $((GROUP * 3 - 2)) $((GROUP * 3 - 1)) $((GROUP * 3)); do
-            bun run --cwd apps/server test --shard="$s/12" > "$RUNNER_TEMP/shard-$s.log" 2>&1 &
-            pids="$pids $s:$!"
-          done
-          failed=""
-          for p in $pids; do
-            s=${p%%:*}
-            if ! wait "${p#*:}"; then failed="$failed $s"; fi
-            echo "::group::Server shard $s of 12"
-            cat "$RUNNER_TEMP/shard-$s.log"
-            echo "::endgroup::"
-          done
-          for s in $failed; do
-            echo "::error::Server shard $s of 12 failed"
-            grep -E '^\(fail\)' "$RUNNER_TEMP/shard-$s.log" || true
-          done
-          test -z "$failed"
+      - name: Tests (${{ fromJSON('["plans, security, other packages","server 1-3 of 12","server 4-6 of 12","server 7-9 of 12","server 10-12 of 12"]')[matrix.group] }})
+        run: bash scripts/ci/test-group.sh ${{ matrix.group }}
 
   game-probe:
     name: Game API protocol probe (short mode)
@@ -435,9 +379,8 @@ jobs:
           git diff --exit-code apps/native/assets/third-party-notices.json
 
   # Fast e2e subset (docs/TESTING.md): production builds, a seeded hype_e2e
-  # database, the journeys (`flows`, Game API staff page included), the a11y
-  # regressions (`a11y`, docs/TESTING.md §3) and the crawl of every page for three role/theme/viewport combinations. The full
-  # 12-project crawl runs locally with `bun run test:e2e`.
+  # database, the journeys (`flows`), a11y regressions (§3) and a crawl of every
+  # page for three role/theme/viewport combinations; all 12: `bun run test:e2e`.
   e2e:
     name: E2E (journeys + crawl subset)
     needs: changes
@@ -449,8 +392,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -510,8 +451,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -533,9 +472,7 @@ jobs:
         run: bun run test:e2e:docs
       - name: Upload report
         if: ${{ !cancelled() }}
-        # Artifact storage is a metered GitHub quota (500 MB on Free): a full
-        # quota must not fail the job, and reports are kept only a few days.
-        continue-on-error: true
+        continue-on-error: true # artifact quota, as in e2e
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-docs-report
@@ -557,8 +494,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -586,10 +521,9 @@ jobs:
           path: ${{ runner.temp }}/native-probe
           retention-days: 14
 
-  # Runtime checks of the deploy artifacts without Docker (docs/ops): the API
-  # image layout (dist + package.json + .env.schema, no src/, read-only)
-  # boots, runs the sync-indexes one-shot, answers /readyz and drains; a
-  # standalone web build turns maintenance on from the RUNTIME environment.
+  # Deploy artifacts without Docker (docs/ops): the API image layout (dist,
+  # package.json, .env.schema, no src/, read-only) boots, syncs indexes, answers
+  # /readyz and drains; a standalone web build reads maintenance at RUNTIME.
   ops-smoke:
     name: Ops runtime checks
     needs: changes
@@ -601,8 +535,6 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
-      # the version tested and shipped (.node-version), not the runner's.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -620,13 +552,10 @@ jobs:
       - name: Maintenance mode on a standalone web build (scripts/ops/web-maintenance-smoke.ts)
         run: bun run test:ops:maintenance
 
-  # The real images, built from the Dockerfiles and run like the compose
-  # example (read-only root filesystem, uid 10001, no capabilities): the
-  # sync-indexes one-shot, the API until /readyz is 200, the web image with
-  # maintenance on (503) and off, the docs image and the trade bot's runtime
-  # dependencies. Every image gets a CycloneDX SBOM (artifact) and a grype
-  # scan that fails on fixable high/critical findings (.grype.yaml lists
-  # accepted ones with a reason).
+  # The real images, run like the compose example (read-only root, uid 10001,
+  # no capabilities): sync-indexes, the API to /readyz, web with maintenance on
+  # and off, docs, the trade bot's dependencies. Each gets a CycloneDX SBOM and
+  # a grype scan failing on fixable high/critical (.grype.yaml: accepted ones).
   docker-images:
     name: Docker images (build + run read-only)
     needs: changes
@@ -744,9 +673,7 @@ jobs:
       - name: Check the five SBOMs exist
         run: for i in server web docs trade-bot discord-bot; do test -s "$RUNNER_TEMP/sbom/hype-$i.cdx.json"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # Artifact storage is a metered GitHub quota (500 MB on Free): a full
-        # quota must not fail the job, and reports are kept only a few days.
-        continue-on-error: true
+        continue-on-error: true # artifact quota, as in e2e
         with:
           name: image-sboms
           path: ${{ runner.temp }}/sbom
@@ -806,9 +733,7 @@ jobs:
     if: needs.changes.outputs.desktop == 'true'
     uses: ./.github/workflows/desktop-check.yml
 
-  # The deploy signal (autoship, titantf/titan #991): the type check, every
-  # test group and the build passed. Not Biome, scans or the full-only suites:
-  # those report in CI OK and are fixed forward.
+  # The deploy signal (autoship, #991). Biome, scans, full-only suites: CI OK.
   ship-ok:
     name: Ship OK
     if: always()
@@ -818,12 +743,8 @@ jobs:
     steps:
       - name: Type check, tests and build passed
         env:
-          TYPES: ${{ needs.lint-types.outputs.types }}
-          TESTS: ${{ needs.test.result }}
-          BUILD: ${{ needs.build.result }}
-        run: |
-          echo "types: $TYPES, tests: $TESTS, build: $BUILD"
-          test "$TYPES" = success && test "$TESTS" = success && test "$BUILD" = success
+          RESULTS: ${{ needs.lint-types.outputs.types }} ${{ needs.test.result }} ${{ needs.build.result }}
+        run: echo "$RESULTS" && test "$RESULTS" = "success success success"
 
   # The one check to require on main (docs/ops/ci.md): fails when any job
   # failed or was cancelled; suites skipped by path and the full-only jobs of
