@@ -17,14 +17,15 @@ const DOWNLOADS_HREF = `/downloads#${LAUNCHER_ANCHOR}` as Route;
  * Titan Launcher on the Play page: the launcher's blue band with one button to
  * its banner on /downloads, where the Windows and Mac builds and their file
  * checks are. It reads no release feed, so it never shows a download button
- * of its own that could lead nowhere.
+ * of its own that could lead nowhere. Inside Titan Launcher itself (#944) the
+ * site shell carries `data-launcher`, and the band stays hidden.
  */
 export function LauncherBanner({ className }: { className?: string }) {
 	return (
 		<section
 			aria-labelledby="launcher-title"
 			className={cn(
-				"relative isolate overflow-hidden rounded-2xl",
+				"relative isolate overflow-hidden rounded-2xl group-data-launcher/shell:hidden",
 				LAUNCHER_FILL,
 				className
 			)}

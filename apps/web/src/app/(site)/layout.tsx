@@ -89,6 +89,7 @@ export default async function SiteLayout({
 							!launcher &&
 								"pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0"
 						)}
+						data-launcher={launcher ? "" : undefined}
 						data-shell=""
 					>
 						<div className="shell-column mx-auto flex w-full max-w-(--page-max) flex-1 flex-col has-data-shell-wide:max-w-none">
