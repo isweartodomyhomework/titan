@@ -4,7 +4,8 @@
   run.py <root> <missions.json> <servers> <hours> [user]
 
 <root> holds base/ (the server's files without maps and secrets), maps/tf/maps/ (maps and navs) and plugins/
-(mission-test.smx, story-test.smx). missions.json is a list of {"map", "mission"}. A mission that fails at high
+(mission-test.smx, story-test.smx, titan-matalk.smx). missions.json is a list of {"map", "mission"}; "talk": true plays a
+Machine Attacks map with titan-matalk and its file from <root>/ma-talk/ (#715). A mission that fails at high
 speed is played once more on a fresh server at normal speed, and only that second result counts.
 Results go to <root>/results and, with RESULTS_URL + RESULTS_SAS in the environment, to the results store.
 """
@@ -91,6 +92,10 @@ def play(slot, job, attempt):
         os.makedirs(f"{d}/{x}")
     plugin = "story-test.smx" if story else "mission-test.smx"
     shutil.copy(f"{ROOT}/plugins/{plugin}", f"{d}/up/tf/addons/sourcemod/plugins/")
+    if job.get("talk"):  # #715: the map with its shorter talk timing (titan-matalk and its file)
+        os.makedirs(f"{d}/up/tf/addons/sourcemod/configs/ma-talk")
+        shutil.copy(f"{ROOT}/plugins/titan-matalk.smx", f"{d}/up/tf/addons/sourcemod/plugins/")
+        shutil.copy(f"{ROOT}/ma-talk/{job['map']}.cfg", f"{d}/up/tf/addons/sourcemod/configs/ma-talk/")
     with open(f"{d}/up/tf/cfg/server.cfg", "w") as f:
         f.write(CFG)
     subprocess.run(["chown", "-R", USER, d], check=True)
@@ -121,7 +126,18 @@ def play(slot, job, attempt):
         p.wait()
     with open(log, "rb") as f:
         text = IP.sub("[ip]", f.read().decode("utf-8", "replace"))
+    talk = ""
+    if job.get("talk"):  # titan-matalk writes its line to SourceMod's log, not the console
+        logs = f"{d}/up/tf/addons/sourcemod/logs"
+        for name in sorted(x for x in os.listdir(logs) if os.path.isfile(f"{logs}/{x}")):  # skip folders such as stac/
+            with open(f"{logs}/{name}", "rb") as f:
+                talk += "".join(x for x in f.read().decode("utf-8", "replace").splitlines(True) if "titan-matalk" in x)
+        text += "\n" + talk
     r = judge_story(text) if story else judge(text)
+    if job.get("talk"):
+        r["talk"] = talk.strip()[-300:]
+        if "applied" not in talk:
+            r.update(status="FAIL", why="titan-matalk did not apply the map's file")
     if not r.pop("ended"):
         r["status"] = "FAIL"
         r["why"] = {"hang": "the server hung", "time": "not finished in time", "end of run": "not finished before the run ended"}.get(why, f"the server crashed (exit {p.returncode})")
@@ -193,7 +209,7 @@ def worker(slot, jobs, tries):
                     text = IP.sub("[ip]", f.read().decode("utf-8", "replace"))
             except OSError:
                 pass
-        name = f"{job['mission']}.{attempt}"
+        name = f"{job['mission']}{'.talk' if job.get('talk') else ''}.{attempt}"
         with open(f"{OUT}/{name}.json", "w") as f:
             json.dump(r, f)
         log = gzip.compress(text.encode())

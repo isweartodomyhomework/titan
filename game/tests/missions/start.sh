@@ -36,8 +36,8 @@ done
 useradd -m tester
 mkdir -p $ROOT/base $ROOT/maps/tf/maps $ROOT/w
 get "@KIT@" | tar xz -C $ROOT
-(get base.tar.zst | tar x --zstd -C $ROOT/base) & one=$!
-get maps.tar | tar x -C $ROOT/maps/tf/maps
+(get '@BASE@' | tar x --zstd -C $ROOT/base) & one=$!
+get '@MAPS@' | tar x -C $ROOT/maps/tf/maps
 wait $one
 chown -R tester:tester $ROOT/base $ROOT/maps $ROOT/w
 echo "files are here at $(date -u +%T)"

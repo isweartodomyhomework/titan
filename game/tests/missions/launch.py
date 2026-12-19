@@ -5,8 +5,10 @@
 
 Environment: AZ (the Azure CLI command), GROUP (resource group of the test machines), STORE and STORE_GROUP (the
 storage account with the containers "files" and "results"), OWNER, SSH_KEY (a public key file), PLUGINS (a folder
-with mission-test.smx and story-test.smx). "files" holds base.tar.zst (the MvM server without maps and secrets) and
-maps.tar. Every machine is gone 10 minutes after its work, and <hours> after this start in any case.
+with mission-test.smx and story-test.smx, and titan-matalk.smx for "talk" missions). "files" holds base.tar.zst (the
+MvM server without maps and secrets) and maps.tar; BASE_TAR and MAPS_TAR name others there. MATALK is the folder of the
+ma-talk files (default game/custom/mvm/ma-talk). Every machine is gone 10 minutes after its work, and <hours> after
+this start in any case.
 """
 import base64
 import datetime
@@ -65,8 +67,12 @@ def main():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
         tar.add(f"{HERE}/run.py", "run.py")
-        for p in ("mission-test.smx", "story-test.smx"):
-            tar.add(os.path.join(E["PLUGINS"], p), f"plugins/{p}")
+        for p in ("mission-test.smx", "story-test.smx", "titan-matalk.smx"):
+            if os.path.exists(os.path.join(E["PLUGINS"], p)) or p != "titan-matalk.smx":
+                tar.add(os.path.join(E["PLUGINS"], p), f"plugins/{p}")
+        talk = E.get("MATALK", f"{HERE}/../../custom/mvm/ma-talk")  # the maps' talk timing files (#715)
+        for m in {x["map"] for x in missions if x.get("talk")}:
+            tar.add(f"{talk}/{m}.cfg", f"ma-talk/{m}.cfg")
         for i in range(machines):
             part = json.dumps(missions[i::machines]).encode()
             info = tarfile.TarInfo(f"part-{i + 1}.json")
@@ -77,7 +83,8 @@ def main():
     with open(f"{HERE}/start.sh", encoding="utf-8") as f:
         script = f.read()
     fill = {"FILES": f"{store}/files", "FILES_SAS": sas(key, "files", "r", end), "RESULTS_URL": results, "RESULTS_SAS": sas(key, "results", "cw", end),
-            "KIT": f"{run}.tar.gz", "SERVERS": servers, "HOURS": str(round(hours - 0.5, 2))}
+            "KIT": f"{run}.tar.gz", "SERVERS": servers, "HOURS": str(round(hours - 0.5, 2)),
+            "BASE": E.get("BASE_TAR", "base.tar.zst"), "MAPS": E.get("MAPS_TAR", "maps.tar")}
     for k, v in fill.items():
         script = script.replace(f"@{k}@", v)
     with open(E["SSH_KEY"]) as f:

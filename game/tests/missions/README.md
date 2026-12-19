@@ -36,6 +36,10 @@ python3 launch.py run1 missions.json 5 16 8      # 5 machines, 16 servers on eac
 gh workflow run mission-test.yml -f run=run1
 ```
 
+A job with `"talk": true` plays a Machine Attacks map with `titan-matalk` and its file from
+`game/custom/mvm/ma-talk` ([#715](https://github.com/titantf/titan/issues/715)); it passes only when the story ends and
+the plugin's log says it applied the file. Run each map with and without it to compare.
+
 `launch.py` lists the environment it needs. The secret `MISSION_TEST_RESULTS` is the address of the results container
 with a token that can only read it. Servers have no network, so they are never on the server list. No machine holds an
 Azure or GitHub login. Delete the empty scale sets and networks of a run when its table is posted.
