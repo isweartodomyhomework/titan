@@ -289,7 +289,8 @@ describe("the default 2026 calendar", () => {
 		expect(cal?.doors).toHaveLength(25);
 		expect(cal?.doors[0]?.date).toBe("2026-12-01");
 		expect(cal?.doors[24]?.date).toBe("2026-12-25");
-		expect(cal?.closesAt.toISOString()).toBe("2027-01-16T00:00:00.000Z");
+		// The season's end: 28 Feb 2027 23:59 SGT since #872.
+		expect(cal?.closesAt.toISOString()).toBe("2027-02-28T15:59:00.000Z");
 		expect(String(cal?.doors[11]?.reward[0]?.itemId)).toBe(String(rare?._id));
 		const last = cal?.doors[24]?.reward ?? [];
 		expect(last.map((p) => p.kind).sort()).toEqual([

@@ -200,8 +200,9 @@ describe("flair catalogue", () => {
 		expect(new Date(CHRISTMAS_2026.from).toISOString()).toBe(
 			"2026-12-01T00:00:00.000Z"
 		);
+		// 28 Feb 2027 23:59 SGT since #872.
 		expect(new Date(CHRISTMAS_2026.until).toISOString()).toBe(
-			"2027-01-16T00:00:00.000Z"
+			"2027-02-28T15:59:00.000Z"
 		);
 	});
 

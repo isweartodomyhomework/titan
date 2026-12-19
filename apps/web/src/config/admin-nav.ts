@@ -210,6 +210,14 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Events",
 			},
 			{
+				description: "When running events, passes and seasons end",
+				href: "/admin/event-dates",
+				icon: CalendarIcon,
+				// Mirrors the admin guard of /api/admin/event-dates.
+				minRole: "admin",
+				title: "Event dates",
+			},
+			{
 				description: "Players' screenshots for the We Are Titan wall",
 				href: "/admin/gallery",
 				icon: ImageIcon,

@@ -24,7 +24,7 @@ export type CalendarDoc = CalendarLike & {
 
 /**
  * The season the default calendar belongs to: the one season source on main
- * (1 Dec 2026 00:00 UTC up to 16 Jan 2027 00:00 UTC). Door 1 is the season's
+ * (1 Dec 2026 00:00 UTC up to 28 Feb 2027 15:59 UTC since #872). Door 1 is the season's
  * first day and the keepsake wall comes down when the season ends.
  */
 const SEASON = CHRISTMAS_2026;

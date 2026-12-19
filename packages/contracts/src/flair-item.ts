@@ -147,12 +147,18 @@ export const flairItem = (
 	source: sourceOf(kind, id, quality, season, event),
 });
 
-/** Christmas 2026: 1 Dec 2026 00:00 UTC up to (not including) 16 Jan 2027, so it runs through 15 January. */
+/**
+ * Christmas 2026: 1 Dec 2026 00:00 UTC up to (not including) 28 Feb 2027
+ * 23:59 SGT (15:59 UTC). It ran to 16 Jan 2027 until Jia Wei extended every
+ * running event to the end of February (#872). The stored copies (the
+ * Smissmas pack's `expiresAt`, the advent calendar's `closesAt`) are moved
+ * on /admin/event-dates; this one is the catalogue's own window.
+ */
 export const CHRISTMAS_2026: FlairSeason = {
 	contracts: 5,
 	contractsName: "festive contracts",
 	from: Date.UTC(2026, 11, 1),
 	id: "christmas-2026",
 	label: "Christmas 2026",
-	until: Date.UTC(2027, 0, 16),
+	until: Date.UTC(2027, 1, 28, 15, 59),
 };

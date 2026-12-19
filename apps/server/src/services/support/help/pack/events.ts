@@ -78,7 +78,7 @@ Rewards other than credits need at least **5 hours** of total play on Titan serv
 
 ## Good to know
 
-- From 26 December no door can be opened. The calendar stays on the page until **15 January**, showing what each of your doors gave you.
+- From 26 December no door can be opened. The calendar stays on the page until **28 February**, showing what each of your doors gave you.
 - On 24 December, players who opened at least 10 doors get one reminder that the last door is coming.
 - Banned accounts cannot open doors.
 - Other players cannot see which doors you opened.
@@ -88,7 +88,7 @@ Related: [Advent calendar docs](https://titan.tf/docs/community/advent-calendar)
 		featured: false,
 		legacy: false,
 		number: 180,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T09:00:00.000Z",
 		slug: "events-how-does-the-advent-calendar-work",
 		title: "How does the advent calendar work?",
 	},

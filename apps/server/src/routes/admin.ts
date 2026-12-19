@@ -48,6 +48,7 @@ import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
 import { economyAdminRoutes } from "./admin/economy";
 import { emailRoutes } from "./admin/email";
+import { eventDatesAdminRoutes } from "./admin/event-dates";
 import { feedsRoutes } from "./admin/feeds";
 import { flagsAdminRoutes } from "./admin/flags";
 import { ipBanRoutes } from "./admin/ip-bans";
@@ -96,6 +97,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", queuesRoutes)
 	.route("/", contentRoutes)
 	.route("/", flagsAdminRoutes)
+	.route("/", eventDatesAdminRoutes)
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)

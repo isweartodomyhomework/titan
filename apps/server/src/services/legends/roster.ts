@@ -27,8 +27,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError } from "../../lib/errors";
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { seasonNumberAt, seasonWindow } from "../progression/seasons/clock";
-import { firstSeasonStart } from "../progression/seasons/seasons";
+import { firstSeasonStart, seasonAtTime } from "../progression/seasons/seasons";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -62,15 +61,14 @@ export async function latestHunt(): Promise<HuntDoc | null> {
 
 /** The season running at `at`: its number and end. */
 async function seasonAt(at: Date): Promise<{ endsAt: Date; number: number }> {
-	const first = await firstSeasonStart();
-	if (!first) {
+	if (!(await firstSeasonStart())) {
 		throw legendsInvalid("No season has started yet");
 	}
-	const number = seasonNumberAt(first, at);
-	if (number < 1) {
+	const season = await seasonAtTime(at);
+	if (!season) {
 		throw legendsInvalid("The launch is before Season 1");
 	}
-	return { endsAt: seasonWindow(first, number).endsAt, number };
+	return { endsAt: season.endsAt, number: season.number };
 }
 
 /** The stored fields of one legend. */
@@ -137,9 +135,11 @@ export async function loadRoster(
 		};
 	});
 	return await withTransaction(async (session) => {
+		// A new hunt ends with its season; a reloaded one keeps the end staff
+		// may have moved on /admin/event-dates (#872).
 		const hunt = await LegendHuntModel.findOneAndUpdate(
 			{ season: season.number },
-			{ $set: { endsAt: season.endsAt, launchAt } },
+			{ $set: { launchAt }, $setOnInsert: { endsAt: season.endsAt } },
 			{ returnDocument: "after", session, upsert: true }
 		).lean<HuntDoc>();
 		if (!hunt) {
@@ -159,6 +159,68 @@ export async function loadRoster(
 			{ session }
 		);
 		return hunt;
+	});
+}
+
+/**
+ * Move the end of the latest hunt (#872: staff extend a running hunt from
+ * /admin/event-dates). Legends still standing escape at the new end and the
+ * hunt settles then, so a settled or finished hunt cannot move, and the end
+ * must stay after every legend's wake time.
+ */
+export async function setHuntEnd(
+	actor: StaffActor,
+	endsAt: Date,
+	reason: string,
+	now: Date = new Date()
+): Promise<{ from: Date; to: Date }> {
+	return await withTransaction(async (session) => {
+		const hunt = await LegendHuntModel.findOne(
+			{},
+			{ endsAt: 1, launchAt: 1, season: 1, settledAt: 1 }
+		)
+			.sort({ season: -1 })
+			.session(session)
+			.lean<HuntDoc & { settledAt?: Date | null }>();
+		if (!hunt) {
+			throw legendsNotFound();
+		}
+		if (hunt.settledAt) {
+			throw legendsInvalid("The hunt has already settled");
+		}
+		if (now.getTime() >= hunt.endsAt.getTime()) {
+			throw legendsInvalid("The hunt has already ended");
+		}
+		if (endsAt.getTime() <= now.getTime()) {
+			throw legendsInvalid("The new end must be in the future");
+		}
+		if (endsAt.getTime() <= hunt.launchAt.getTime()) {
+			throw legendsInvalid("The new end must be after the launch");
+		}
+		const last = await LegendBossModel.findOne(
+			{ hunt: hunt._id },
+			{ wakesAt: 1 }
+		)
+			.sort({ wakesAt: -1 })
+			.session(session)
+			.lean<{ wakesAt: Date }>();
+		if (last && endsAt.getTime() <= last.wakesAt.getTime()) {
+			throw legendsInvalid("The new end must be after the last legend wakes");
+		}
+		const moved = await LegendHuntModel.updateOne(
+			{ _id: hunt._id, settledAt: null },
+			{ $set: { endsAt } },
+			{ session }
+		);
+		if (moved.matchedCount === 0) {
+			throw legendsInvalid("The hunt has already settled");
+		}
+		await logStaffAction(
+			actor,
+			`moved the end of the legends hunt of Season ${hunt.season} from ${hunt.endsAt.toISOString()} to ${endsAt.toISOString()}. Reason: ${reason}`,
+			{ session }
+		);
+		return { from: hunt.endsAt, to: endsAt };
 	});
 }
 
