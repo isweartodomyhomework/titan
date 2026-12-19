@@ -16,6 +16,7 @@ import { CodeBlock } from "./code-block";
 import { DocsTab, DocsTabs } from "./docs-tabs";
 import { Figure } from "./figure";
 import { Mermaid } from "./mermaid";
+import { SponsoredPrices } from "./sponsored-prices";
 
 /**
  * What the docs' MDX files are drawn with on this site: the site's own
@@ -236,6 +237,7 @@ export const docsMdxComponents = {
 	Mermaid,
 	pre: CodeBlock,
 	SiteLink,
+	SponsoredPrices,
 	Step,
 	Steps,
 	Tab: DocsTab,
