@@ -34,6 +34,7 @@ const ReportContentView = dynamic(
  * - uncontrolled with a default flag button: `<ReportContentDialog targetId={id} type="post" />`
  * - custom trigger: `<ReportContentDialog trigger={<Button … />} …><FlagIcon /></ReportContentDialog>`
  * - controlled (e.g. opened from a dropdown menu): pass `open` + `onOpenChange`; no trigger is rendered.
+ * - `onReported`: after a report is filed (comments fold for the reporter, #201).
  */
 export function ReportContentDialog({
 	type,
@@ -42,6 +43,7 @@ export function ReportContentDialog({
 	children,
 	open,
 	onOpenChange,
+	onReported,
 }: {
 	type: ContentReportType;
 	targetId: string;
@@ -49,6 +51,7 @@ export function ReportContentDialog({
 	children?: ReactNode;
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
+	onReported?: () => void;
 }) {
 	const { isOpen, mounted, setOpen } = useLazyDialogState(open, onOpenChange);
 	const controlled = open !== undefined;
@@ -76,6 +79,7 @@ export function ReportContentDialog({
 			{mounted ? (
 				<ReportContentView
 					finalFocus={controlled ? undefined : opener.ref}
+					onReported={onReported}
 					open={isOpen}
 					setOpen={setOpen}
 					targetId={targetId}

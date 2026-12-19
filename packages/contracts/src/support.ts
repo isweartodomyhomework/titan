@@ -16,6 +16,21 @@ export const CONTENT_REPORT_TYPES = [
 ] as const;
 export type ContentReportType = (typeof CONTENT_REPORT_TYPES)[number];
 
+/** Reports of comments (#201): the comment folds for the player who reported it. */
+export const COMMENT_REPORT_TYPES = [
+	"comment",
+	"profile_comment",
+	"forum_comment",
+] as const satisfies readonly ContentReportType[];
+export type CommentReportType = (typeof COMMENT_REPORT_TYPES)[number];
+
+/**
+ * Why a comment is folded for this viewer (#201), with "Show anyway":
+ * `reported` they reported it; `reviewing` several players did and staff
+ * have not closed those reports yet. Absent: it shows.
+ */
+export type CommentFold = "reported" | "reviewing";
+
 /** Max length of a content report `reason` (server-enforced). */
 export const REPORT_REASON_MAX = 2000;
 

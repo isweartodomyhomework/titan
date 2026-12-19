@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { ReportReviewPanel } from "@/components/support/report-review";
+import { ReportedCommentPanel } from "@/components/support/reported-comment";
 import { load } from "@/components/support/server-api";
 import { SponsorshipReviewPanel } from "@/components/support/sponsorship-review";
 import { StaffDenied } from "@/components/support/staff-denied";
@@ -55,10 +56,17 @@ export default async function AdminTicketPage({
 							/>
 						</div>
 					) : (
-						<ReportReviewPanel
-							number={res.data.ticket.number}
-							owner={res.data.ticket.owner.name}
-						/>
+						<>
+							<ReportReviewPanel
+								number={res.data.ticket.number}
+								owner={res.data.ticket.owner.name}
+							/>
+							<ReportedCommentPanel
+								number={res.data.ticket.number}
+								refType={res.data.ticket.ref?.type}
+								status={res.data.ticket.status}
+							/>
+						</>
 					)}
 					{res.data.ticket.github ? (
 						<TicketGithubPanel

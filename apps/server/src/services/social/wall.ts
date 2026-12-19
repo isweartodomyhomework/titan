@@ -8,6 +8,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
+import { withFolds } from "../support/reported-comments";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 import { loadContentRenderContext, renderContentHtml } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
@@ -89,7 +90,11 @@ export async function listWallComments(
 		.lean();
 	const page = cursorPage(docs, limit, (d) => ({ id: d._id, v: d.createdAt }));
 	return {
-		items: await serializeWall(page.items, viewer),
+		items: await withFolds(
+			"profile_comment",
+			await serializeWall(page.items, viewer),
+			viewer?.id ?? null
+		),
 		nextCursor: page.nextCursor,
 	};
 }

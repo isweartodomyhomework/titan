@@ -35,7 +35,7 @@ const description =
 
 export const metadata: Metadata = {
 	// "./" resolves to each page's own path on titan.tf, so every page names
-	// titan.tf as its canonical home (not the old docs host or a query variant).
+	// titan.tf as its canonical home (not hype.titan.tf or a query variant).
 	alternates: { canonical: "./" },
 	description,
 	metadataBase: new URL(ENV.NEXT_PUBLIC_APP_URL),

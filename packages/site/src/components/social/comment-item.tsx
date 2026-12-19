@@ -12,6 +12,7 @@ import { useMutation } from "@tanstack/react-query";
 import {
 	CopyIcon,
 	EllipsisIcon,
+	EyeOffIcon,
 	FlagIcon,
 	ReplyIcon,
 	Trash2Icon,
@@ -20,6 +21,10 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Prose } from "@/components/site/prose";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import {
+	ReportedNotice,
+	useReportedFold,
+} from "@/components/support/reported-fold";
 import { api } from "@/lib/api-client";
 import { splitPictures } from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
@@ -85,11 +90,16 @@ function CommentMenu({
 	open,
 	onOpenChange,
 	onDeleted,
+	onHide,
+	onReported,
 }: {
 	comment: FeedComment;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onDeleted: () => void;
+	/** A reported comment shown anyway: fold it again (#201). */
+	onHide?: () => void;
+	onReported: () => void;
 }) {
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
@@ -129,6 +139,11 @@ function CommentMenu({
 					<DropdownMenuItem onClick={copy}>
 						<CopyIcon /> Copy text
 					</DropdownMenuItem>
+					{onHide ? (
+						<DropdownMenuItem onClick={onHide}>
+							<EyeOffIcon /> Hide again
+						</DropdownMenuItem>
+					) : null}
 					{comment.canReport ? (
 						<DropdownMenuItem onClick={() => setReporting(true)}>
 							<FlagIcon /> Report
@@ -155,6 +170,7 @@ function CommentMenu({
 			/>
 			<ReportContentDialog
 				onOpenChange={setReporting}
+				onReported={onReported}
 				open={reporting}
 				targetId={comment.id}
 				type="comment"
@@ -290,12 +306,20 @@ function PostedComment({
 		onLongPress: () => setMenu(true),
 		onSwipe: () => onReply(comment),
 	});
+	const fold = useReportedFold(comment.fold);
 	const page = layout === "page";
 	const sheet = layout === "sheet";
 	// The sheet follows the phone apps: 28px photos at every depth.
 	const avatarSize =
 		sheet || !(nested || layout === "inline") ? "default" : "sm";
 	const avatarClass = sheet ? "size-7" : undefined;
+	const avatar = (
+		<AuthorAvatar
+			author={comment.author}
+			className={avatarClass}
+			size={avatarSize}
+		/>
+	);
 	const metaText = sheet ? "text-[13px]" : "text-xs";
 	if (pending) {
 		return (
@@ -310,11 +334,7 @@ function PostedComment({
 				data-comment=""
 				data-comment-id={comment.id}
 			>
-				<AuthorAvatar
-					author={comment.author}
-					className={avatarClass}
-					size={avatarSize}
-				/>
+				{avatar}
 				<div className="min-w-0 flex-1">
 					<div
 						className={cn(
@@ -328,6 +348,37 @@ function PostedComment({
 					</div>
 					<PendingMessage message={comment.message} />
 				</div>
+			</li>
+		);
+	}
+	// Reported (#201): a fold row until "Show anyway"; its replies still show.
+	if (fold.folded && fold.reason) {
+		return (
+			<li
+				className={cn(
+					"flex scroll-mt-24 gap-3 py-2",
+					page && "px-4 py-3",
+					sheet && "px-4",
+					nested && "pl-0"
+				)}
+				data-comment=""
+				data-comment-id={comment.id}
+				id={`comment-${comment.id}`}
+			>
+				<div className="flex shrink-0 flex-col items-center">
+					{avatar}
+					{threaded ? (
+						<span
+							aria-hidden="true"
+							className="mt-1.5 w-0.5 flex-1 rounded-full bg-foreground/15"
+						/>
+					) : null}
+				</div>
+				<ReportedNotice
+					className="flex-1 self-start"
+					onShow={fold.show}
+					reason={fold.reason}
+				/>
 			</li>
 		);
 	}
@@ -359,22 +410,14 @@ function PostedComment({
 			>
 				{threaded ? (
 					<div className="flex shrink-0 flex-col items-center">
-						<AuthorAvatar
-							author={comment.author}
-							className={avatarClass}
-							size={avatarSize}
-						/>
+						{avatar}
 						<span
 							aria-hidden="true"
 							className="mt-1.5 w-0.5 flex-1 rounded-full bg-foreground/15"
 						/>
 					</div>
 				) : (
-					<AuthorAvatar
-						author={comment.author}
-						className={avatarClass}
-						size={avatarSize}
-					/>
+					avatar
 				)}
 				<div className="min-w-0 flex-1">
 					<div className="flex items-center justify-between gap-2">
@@ -413,7 +456,9 @@ function PostedComment({
 						<CommentMenu
 							comment={comment}
 							onDeleted={onDeleted}
+							onHide={fold.canHide ? fold.hide : undefined}
 							onOpenChange={setMenu}
+							onReported={fold.reported}
 							open={menu}
 						/>
 					</div>

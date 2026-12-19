@@ -5,6 +5,7 @@
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { CursorPage } from "./pagination";
+import type { CommentFold } from "./support";
 import type { TitleRef } from "./titles-catalog";
 
 export type ForumBadge = "root" | "admin" | "mod" | "plus";
@@ -153,6 +154,8 @@ export interface ForumComment {
 	author: ForumAuthor & { posts: number };
 	canDelete: boolean;
 	createdAt: string;
+	/** Folded for this viewer after reports (#201); absent: it shows. */
+	fold?: CommentFold;
 	html: string;
 	id: string;
 	legacyId: number | null;

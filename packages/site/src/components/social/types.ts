@@ -5,6 +5,7 @@ import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
 import type { ReplyAudience } from "@hype/contracts/social";
+import type { CommentFold } from "@hype/contracts/support";
 import type { ProfileBirthday } from "@/components/birthday/birthday";
 import type { NameTags } from "@/components/name-tags/types";
 
@@ -133,6 +134,8 @@ export interface FeedComment {
 	canDelete: boolean;
 	canReport: boolean;
 	createdAt: string;
+	/** Folded for this viewer after reports (#201); absent: it shows. */
+	fold?: CommentFold;
 	html: string;
 	id: string;
 	likeCount: number;
@@ -385,6 +388,8 @@ export interface WallComment {
 	author: AuthorSummary;
 	canDelete: boolean;
 	createdAt: string;
+	/** Folded for this viewer after reports (#201); absent: it shows. */
+	fold?: CommentFold;
 	html: string;
 	id: string;
 }

@@ -28,6 +28,11 @@ import { SAMPLE_WALL } from "@/components/social/social-samples";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { WallComment } from "@/components/social/types";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import {
+	HideAgainButton,
+	ReportedNotice,
+	useReportedFold,
+} from "@/components/support/reported-fold";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
@@ -59,6 +64,20 @@ function WallItem({
 		},
 	});
 	const canReport = Boolean(me.data) && me.data?.user.id !== comment.author.id;
+	const fold = useReportedFold(comment.fold);
+	// Reported (#201): folded until "Show anyway".
+	if (fold.folded && fold.reason) {
+		return (
+			<li className="flex gap-3 py-3">
+				<AuthorAvatar author={comment.author} />
+				<ReportedNotice
+					className="flex-1 self-start"
+					onShow={fold.show}
+					reason={fold.reason}
+				/>
+			</li>
+		);
+	}
 	return (
 		<li className="flex gap-3 py-3">
 			<AuthorAvatar author={comment.author} />
@@ -67,6 +86,7 @@ function WallItem({
 					<AuthorLine author={comment.author} />
 					<div className="flex items-center gap-1 text-muted-foreground text-xs">
 						<TimeAgo date={comment.createdAt} />
+						{fold.canHide ? <HideAgainButton onHide={fold.hide} /> : null}
 						{canReport ? (
 							<Button
 								aria-label="Report"
@@ -102,6 +122,7 @@ function WallItem({
 			/>
 			<ReportContentDialog
 				onOpenChange={setReporting}
+				onReported={fold.reported}
 				open={reporting}
 				targetId={comment.id}
 				type="profile_comment"

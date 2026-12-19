@@ -7,7 +7,10 @@ import type {
 	ReportReview,
 	ReportReviewResult,
 } from "@hype/contracts/reward-tickets";
-import { CONTENT_REPORT_TYPES } from "@hype/contracts/support";
+import {
+	COMMENT_REPORT_TYPES,
+	CONTENT_REPORT_TYPES,
+} from "@hype/contracts/support";
 import { type mongoose, SupportTicketModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction } from "../../admin/logs";
@@ -19,7 +22,7 @@ import {
 } from "../../reward-tickets/grants";
 import { getTicketSettings } from "../../reward-tickets/settings";
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
-import type { Actor } from "../tickets";
+import { type Actor, closeTicket } from "../tickets";
 
 type ClientSession = mongoose.ClientSession;
 
@@ -33,7 +36,7 @@ export const REPORT_REF_TYPES: readonly string[] = [
 interface TicketRow {
 	category?: string;
 	number: number;
-	ref?: { type?: string | null } | null;
+	ref?: { id?: string | null; type?: string | null } | null;
 	userId: mongoose.Types.ObjectId;
 }
 
@@ -163,4 +166,33 @@ export async function reverseReport(
 		);
 		return { ...(await reviewOf(ticket, actor, session)), tickets };
 	});
+}
+
+/**
+ * POST /api/support/admin/tickets/:number/report/restore: close a comment
+ * report and show the comment again for everyone, the reporters included
+ * (#201). Every report of that comment so far stops folding it.
+ */
+export async function restoreReportedComment(number: number, actor: Actor) {
+	const ticket = await ticketOf(number);
+	const type = ticket.ref?.type ?? "";
+	const id = ticket.ref?.id;
+	if (!(id && (COMMENT_REPORT_TYPES as readonly string[]).includes(type))) {
+		throw supportConflict(
+			"NOT_A_COMMENT_REPORT",
+			"This ticket is not a comment report."
+		);
+	}
+	const res = await SupportTicketModel.updateMany(
+		{ "ref.id": id, "ref.type": type, restoredAt: { $exists: false } },
+		{ $set: { restoredAt: new Date() } }
+	);
+	if (res.modifiedCount > 0) {
+		await logStaffAction(
+			{ id: actor.userId, name: actor.name, steamId: actor.steamId },
+			`showed reported ${type.replace("_", " ")} ${id} again (report ticket #${number})`
+		);
+	}
+	const closed = await closeTicket(number, actor, { asStaff: true });
+	return { ...closed, restored: res.modifiedCount };
 }

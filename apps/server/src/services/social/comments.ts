@@ -20,6 +20,7 @@ import {
 	guildPostAudience,
 	inAudience,
 } from "../guilds/post-access";
+import { withFolds } from "../support/reported-comments";
 import { announceReply } from "./announce";
 import {
 	type CommentLean,
@@ -90,16 +91,21 @@ async function replyRoot(
 
 type VisiblePost = Awaited<ReturnType<typeof getVisiblePost>>;
 
+/** Comments the viewer reported come folded (#201). */
 const visibleComments = async (post: VisiblePost, viewer: Viewer | null) =>
-	serializeComments(
-		await CommentModel.find({
-			deleted: DELETED.visible,
-			postId: post._id,
-		})
-			.sort("createdAt _id")
-			.limit(500)
-			.lean(),
-		viewer
+	withFolds(
+		"comment",
+		await serializeComments(
+			await CommentModel.find({
+				deleted: DELETED.visible,
+				postId: post._id,
+			})
+				.sort("createdAt _id")
+				.limit(500)
+				.lean(),
+			viewer
+		),
+		viewer?.id ?? null
 	);
 
 /** Held replies the viewer may see: all for the post's author, else their own. */

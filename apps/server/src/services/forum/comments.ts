@@ -19,6 +19,7 @@ import { cursorFilter, cursorPage, cursorRange } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import { mentionedUserIds } from "../core/mention-links";
+import { withFolds } from "../support/reported-comments";
 import {
 	authorOf,
 	type ForumAuthor,
@@ -176,7 +177,11 @@ export async function listComments(
 				.limit(COMMENTS_MAX_REPLIES)
 				.lean<CommentDoc[]>()
 		: [];
-	const dtos = await hydrate([...top, ...replies], viewer);
+	const dtos = await withFolds(
+		"forum_comment",
+		await hydrate([...top, ...replies], viewer),
+		viewer?.id ?? null
+	);
 	const items = dtos.slice(0, top.length);
 	const byId = new Map(items.map((d) => [d.id, d]));
 	for (const reply of dtos.slice(top.length)) {

@@ -4,6 +4,8 @@
 //   GET  /tickets/:number/report-review           approval state, tickets
 //   POST /tickets/:number/report/approve          credit the reporter tickets
 //   POST /tickets/:number/report/reverse {reason} take them back
+//   POST /tickets/:number/report/restore          close a comment report and
+//                                                 show the comment again (#201)
 //
 // Approving is keyed on the ticket number, so approving twice never grants
 // twice (services/support/submissions/report-review.ts).
@@ -13,6 +15,7 @@ import {
 	reportReviewSchema,
 } from "@hype/contracts/reward-tickets";
 import { Hono } from "hono";
+import { z } from "zod";
 
 import { type AppEnv, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
@@ -20,9 +23,18 @@ import { describe } from "../../lib/route-meta";
 import {
 	approveReport,
 	getReportReview,
+	restoreReportedComment,
 	reverseReport,
 } from "../../services/support/submissions/report-review";
 import { actorOf, numberParam } from "./shared";
+
+const restoreResultSchema = z.object({
+	number: z.number().int(),
+	/** Reports of that comment that stopped folding it. */
+	restored: z.number().int(),
+	status: z.number().int(),
+	statusLabel: z.string(),
+});
 
 export const reportReviewRoutes = new Hono<AppEnv>()
 	.get(
@@ -76,5 +88,23 @@ export const reportReviewRoutes = new Hono<AppEnv>()
 					actorOf(c),
 					c.req.valid("json").reason
 				)
+			)
+	)
+	.post(
+		"/tickets/:number/report/restore",
+		describe({
+			errors: [
+				{ code: "NOT_A_COMMENT_REPORT", status: 409 },
+				{ code: "NOT_FOUND", status: 404 },
+			],
+			response: restoreResultSchema,
+			summary: "Close a comment report and show the comment again (#201)",
+		}),
+		requireRole("mod"),
+		idempotent(),
+		validate("param", numberParam),
+		async (c) =>
+			c.json(
+				await restoreReportedComment(c.req.valid("param").number, actorOf(c))
 			)
 	);

@@ -162,6 +162,8 @@ const supportTicketSchema = new Schema(
 			type: { enum: TICKET_REF_TYPES, type: String },
 		},
 		replyCount: { default: 0, type: Number }, // derived
+		/** A comment report staff closed with "show it again" (new, #201). */
+		restoredAt: { type: Date },
 		/** Where it was opened (TICKET_SOURCES); absent = the website. */
 		source: { enum: TICKET_SOURCES, type: String },
 		status: {
@@ -187,6 +189,11 @@ supportTicketSchema.index({ status: -1, number: -1 });
 supportTicketSchema.index({ category: 1, status: 1, number: -1 });
 supportTicketSchema.index(
 	{ userId: 1, "ref.type": 1, "ref.id": 1 },
+	{ partialFilterExpression: { "ref.type": { $gt: "" } } }
+);
+// Reports of a page of comments, whoever filed them (services/support/reported-comments.ts).
+supportTicketSchema.index(
+	{ "ref.type": 1, "ref.id": 1 },
 	{ partialFilterExpression: { "ref.type": { $gt: "" } } }
 );
 

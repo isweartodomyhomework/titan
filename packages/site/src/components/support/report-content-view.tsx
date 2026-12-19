@@ -27,6 +27,7 @@ const REPORT_REASON_MIN = 3;
  */
 export function ReportContentView({
 	finalFocus,
+	onReported,
 	open,
 	setOpen,
 	targetId,
@@ -34,6 +35,8 @@ export function ReportContentView({
 }: {
 	/** Where focus goes on close (the trigger); the focused element if unset. */
 	finalFocus?: RefObject<HTMLElement | null>;
+	/** After the report is filed; a reported comment hides for its reporter. */
+	onReported?: () => void;
 	open: boolean;
 	setOpen: (open: boolean) => void;
 	targetId: string;
@@ -51,8 +54,11 @@ export function ReportContentView({
 			onSuccess: () => {
 				setOpen(false);
 				setReason("");
+				onReported?.();
 			},
-			success: "Thanks. Staff will review your report.",
+			success: onReported
+				? "Thanks. It's hidden for you while staff review it."
+				: "Thanks. Staff will review your report.",
 		}
 	);
 	return (

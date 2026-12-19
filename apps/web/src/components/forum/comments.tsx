@@ -27,6 +27,11 @@ import { SignInRequired } from "@/components/site/sign-in-required";
 import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
 import { LikeHeart } from "@/components/social/like-heart";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import {
+	HideAgainButton,
+	ReportedNotice,
+	useReportedFold,
+} from "@/components/support/reported-fold";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { announce, moveFocus, scrollBehavior } from "@/lib/a11y";
@@ -108,6 +113,34 @@ function CommentCard({
 			onChanged();
 		},
 	});
+	const fold = useReportedFold(comment.fold);
+	const replies =
+		comment.replies.length > 0 ? (
+			<div className="mb-3 ml-3 rounded-xl bg-tint px-4">
+				{comment.replies.map((r) => (
+					<CommentCard
+						comment={r}
+						isReply
+						key={r.id}
+						onChanged={onChanged}
+						onReply={onReply}
+						signedIn={signedIn}
+					/>
+				))}
+			</div>
+		) : null;
+	// Reported (#201): folded until "Show anyway"; its replies still show.
+	if (fold.folded && fold.reason) {
+		return (
+			<article
+				className={cn("scroll-mt-20 space-y-2", isReply ? "py-2" : "py-3")}
+				id={`comment-${comment.id}`}
+			>
+				<ReportedNotice onShow={fold.show} reason={fold.reason} />
+				{replies}
+			</article>
+		);
+	}
 	return (
 		<article
 			className={cn("group scroll-mt-20 space-y-2", isReply ? "py-2" : "py-3")}
@@ -150,8 +183,10 @@ function CommentCard({
 							<ReplyIcon />
 						</Button>
 					) : null}
+					{fold.canHide ? <HideAgainButton onHide={fold.hide} /> : null}
 					{signedIn && !comment.canDelete ? (
 						<ReportContentDialog
+							onReported={fold.reported}
 							targetId={comment.id}
 							trigger={
 								<Button aria-label="Report" size="icon-xs" variant="ghost" />
@@ -178,20 +213,7 @@ function CommentCard({
 				</div>
 			</header>
 			<ForumMarkdown html={comment.html} />
-			{comment.replies.length > 0 ? (
-				<div className="mb-3 ml-3 rounded-xl bg-tint px-4">
-					{comment.replies.map((r) => (
-						<CommentCard
-							comment={r}
-							isReply
-							key={r.id}
-							onChanged={onChanged}
-							onReply={onReply}
-							signedIn={signedIn}
-						/>
-					))}
-				</div>
-			) : null}
+			{replies}
 		</article>
 	);
 }
