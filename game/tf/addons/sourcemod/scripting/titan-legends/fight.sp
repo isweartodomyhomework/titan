@@ -189,7 +189,7 @@ void Fight_OnDisconnect(int client)
 	Fight_ClearYours(client);
 	if (client == g_iBoss)
 	{
-		Spawn_Clear();
+		Spawn_Clear(true); // no rename while it leaves (#998)
 	}
 }
 

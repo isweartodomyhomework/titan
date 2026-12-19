@@ -440,8 +440,10 @@ static void Spawn_NameTag(int client, const char[] title)
 /**
  * Undo the legend on its bot (the name, the tag, the attributes, the hooks)
  * and forget it. The bot itself stays to the game (dead, or killed by the caller).
+ * leaving: the bot is disconnecting (also every client at a map change), so only
+ * the state is forgotten; renaming it then crashes the server in SetName (#998).
  */
-void Spawn_Clear()
+void Spawn_Clear(bool leaving = false)
 {
 	int client = g_iBoss;
 	if (client != 0)
@@ -459,8 +461,9 @@ void Spawn_Clear()
 	g_iBossNameTag = INVALID_ENT_REFERENCE;
 	// A neutral legend's bot leaves with it (#862): kicked, friendly fire back as it was.
 	Neutral_OnCleared();
-	if (client == 0 || !IsClientInGame(client))
+	if (client == 0 || leaving || !IsClientInGame(client))
 	{
+		g_sBossOriginalName[0] = '\0';
 		return;
 	}
 	SDKUnhook(client, SDKHook_OnTakeDamageAlive, Fight_OnTakeDamage);
