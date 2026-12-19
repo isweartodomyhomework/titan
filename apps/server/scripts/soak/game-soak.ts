@@ -625,7 +625,6 @@ function addPlaytimeRewards(p: P, active: number, at: number) {
 		gemsEvent: "",
 		humans: PLAYERS,
 		isMvM: false,
-		partyPack: null,
 		raid: { active: false, gamemode: "" },
 		sponsor: null,
 		xpEvent: "",

@@ -154,21 +154,18 @@ function buildBoard(font) {
 	}
 	board.add(new Mesh(geo, wood));
 	// The sheet, just in front of the board.
-	const sheet = new Mesh(
-		new BoxGeometry(SHEET.w, SHEET.h, 0.006),
-		[
-			paint(0xf6_ef_df),
-			paint(0xf6_ef_df),
-			paint(0xf6_ef_df),
-			paint(0xf6_ef_df),
-			paint(0xff_ff_ff, {
-				clearcoat: 0.1,
-				map: sheetTexture(font),
-				roughness: 0.75,
-			}),
-			paint(0xf6_ef_df),
-		]
-	);
+	const sheet = new Mesh(new BoxGeometry(SHEET.w, SHEET.h, 0.006), [
+		paint(0xf6_ef_df),
+		paint(0xf6_ef_df),
+		paint(0xf6_ef_df),
+		paint(0xf6_ef_df),
+		paint(0xff_ff_ff, {
+			clearcoat: 0.1,
+			map: sheetTexture(font),
+			roughness: 0.75,
+		}),
+		paint(0xf6_ef_df),
+	]);
 	sheet.position.set(0, -0.06, 0.02);
 	board.add(sheet);
 	// The clip at the top.

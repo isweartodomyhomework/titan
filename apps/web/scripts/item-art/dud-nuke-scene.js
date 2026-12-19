@@ -155,10 +155,7 @@ function buildBomb() {
 		uv.setY(i, (pos.getY(i) - low) / (BOMB.nose - low));
 	}
 	bomb.add(
-		new Mesh(
-			shell,
-			paint(0xff_ff_ff, { map: bodyTexture(), side: DoubleSide })
-		)
+		new Mesh(shell, paint(0xff_ff_ff, { map: bodyTexture(), side: DoubleSide }))
 	);
 	// A steel lip round the popped-open nose.
 	const lip = new Mesh(new TorusGeometry(0.18, 0.03, 16, 48), steel);

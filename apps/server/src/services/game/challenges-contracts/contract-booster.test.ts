@@ -105,24 +105,20 @@ const owned = (steamId: string, itemId: Id) =>
 	InventoryItemModel.countDocuments({ itemId, steamId });
 
 async function useBooster(steamId: string) {
-	const { result } = await emit(
+	const reply = await emit(
 		"store.consume",
 		steamId,
 		{ itemRef: String(BOOSTER), slot: 1 },
 		true
 	);
-	return result;
+	return reply.result;
 }
 
 async function accept(steamId: string, offerId: string) {
-	const { result } = await emit(
-		"contracts.accept",
-		steamId,
-		{ offerId },
-		true
-	);
-	expect(result?.status).toBe("applied");
-	return String((result?.result as { runId: string }).runId);
+	const reply = await emit("contracts.accept", steamId, { offerId }, true);
+	expect(reply.result?.status).toBe("applied");
+	const applied = reply.result?.result as { runId: string } | undefined;
+	return String(applied?.runId);
 }
 
 async function tasksOf(runId: string) {
@@ -177,8 +173,7 @@ describe("Contract Booster (#1066)", () => {
 		expect(await owned(A, booster)).toBe(1);
 		const profile = await ProfileModel.findOne({ steamId: A }).lean();
 		expect(String(profile?.contractBoost?.runId)).toBe(runA);
-		const left =
-			(profile?.contractBoost?.until.getTime() ?? 0) - Date.now();
+		const left = (profile?.contractBoost?.until.getTime() ?? 0) - Date.now();
 		expect(left).toBeGreaterThan(44 * 60 * 1000);
 		expect(left).toBeLessThanOrEqual(45 * 60 * 1000);
 

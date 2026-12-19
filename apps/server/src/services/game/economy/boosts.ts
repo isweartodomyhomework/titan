@@ -75,8 +75,8 @@ export interface ServerBoostState {
 	/** Open sessions on the server (legacy `GetPlayerCount()`, humans). */
 	humans: number;
 	isMvM: boolean;
-	/** Party Pack live on the server (#1065), or null. */
-	partyPack: { expiresAt: number; name: string; steamId: string } | null;
+	/** Party Pack live on the server (#1065); null or absent = none. */
+	partyPack?: { expiresAt: number; name: string; steamId: string } | null;
 	raid: { active: boolean; gamemode: string };
 	sponsor: { steamId: string; userId: string } | null;
 	/** Name of the event with an XP boost in force ("" = none). */

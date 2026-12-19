@@ -2,8 +2,7 @@
 // - `contracts` snapshot section (the open run, its tasks and rewards);
 // - `contracts.accept` / `contracts.abandon` / `contracts.turnIn` (immediate;
 //   the website runs abandon and turn-in through `runSiteAction`);
-// - `contract:<runId>:<taskId>` counters (task progress or score CP), doubled
-//   after the cap while a Contract Booster runs (./contract-booster.ts).
+// - `contract:<runId>:<taskId>` counters (task progress or score CP; x2 under a Contract Booster).
 // Offers: ./contract-offers.ts. Overdue and expiry sweep: ./contract-sweep.ts.
 // Player jobs (paid by their author) branch to ./player-jobs.ts: gates on
 // accept, payout from escrow on turn-in (never the reward kernel), the slot
@@ -38,7 +37,11 @@ import type {
 } from "../core/registry";
 import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
 import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
-import { boostsRun, contractBoostOf, trackedRun } from "./contract-booster";
+import {
+	boostDelta,
+	contractBoostFactor,
+	trackedRun,
+} from "./contract-booster";
 import { checkAcceptGates } from "./contract-gates";
 import {
 	type ContractInfo,
@@ -344,7 +347,6 @@ function accumulate(
 	modules: Map<string, string>,
 	entries: CounterEntryInput[],
 	window: CounterWindow,
-	/** 2 while a Contract Booster runs on this run (#1066), else 1. */
 	boost = 1
 ): RunProgress {
 	const index = new Map(tasks.map((t, i) => [String(t._id), i]));
@@ -368,27 +370,18 @@ function accumulate(
 		}
 		const goal = Math.max(0, Math.floor(task.goal ?? 0));
 		const module = modules.get(String(task.lawModuleId)) ?? "";
-		// A Contract Booster doubles what is left after the cap; the goal still caps it.
-		const boosted = (n: number) => (n > 0 ? n * boost : n);
+		// Score hits are capped by the hit rate of the task's module (scoreHitCap);
+		// a Contract Booster doubles what is left after the cap.
+		const cap = info.scoreGoal > 0 ? scoreHitCap(module) : undefined;
+		const n = boostDelta(
+			clampDelta(ctx, entry.key, entry.delta, module, window, cap),
+			boost
+		);
 		if (info.scoreGoal > 0) {
-			// Each qualifying hit is worth the task's CP (legacy: score += task points);
-			// hits are capped by the hit rate of the task's module (scoreHitCap).
-			const hits = boosted(
-				clampDelta(
-					ctx,
-					entry.key,
-					entry.delta,
-					module,
-					window,
-					scoreHitCap(module)
-				)
-			);
-			out.score = Math.min(info.scoreGoal, out.score + hits * goal);
+			// Each qualifying hit is worth the task's CP (legacy: score += task points).
+			out.score = Math.min(info.scoreGoal, out.score + n * goal);
 		} else {
-			const delta = boosted(
-				clampDelta(ctx, entry.key, entry.delta, module, window)
-			);
-			out.progress[i] = Math.min(goal, (out.progress[i] ?? 0) + delta);
+			out.progress[i] = Math.min(goal, (out.progress[i] ?? 0) + n);
 			out.changed.add(i);
 		}
 	}
@@ -449,14 +442,7 @@ export async function applyContractCounters(
 		tasks.map((t) => t.lawModuleId),
 		ctx.session
 	);
-	// Contract Booster (#1066): never on player jobs (it is refused there).
-	const boost =
-		!info.player &&
-		boostsRun(
-			await contractBoostOf(ctx.userId as Id, ctx.session),
-			run._id,
-			ctx.occurredAt
-		);
+	const boost = await contractBoostFactor(ctx, run._id, Boolean(info.player));
 	const { changed, ignored, progress, score } = accumulate(
 		ctx,
 		run,
@@ -465,7 +451,7 @@ export async function applyContractCounters(
 		modules,
 		entries,
 		window,
-		boost ? 2 : 1
+		boost
 	);
 	for (const i of changed) {
 		const task = tasks[i];

@@ -110,17 +110,14 @@ function buildBase() {
 	);
 	base.add(body);
 	// The painted front panel just proud of the box.
-	const panel = new Mesh(
-		new BoxGeometry(BASE.w * 0.92, BASE.h * 0.8, 0.02),
-		[
-			paint(0x2f_7f_86),
-			paint(0x2f_7f_86),
-			paint(0x2f_7f_86),
-			paint(0x2f_7f_86),
-			paint(0xff_ff_ff, { map: panelTexture() }),
-			paint(0x2f_7f_86),
-		]
-	);
+	const panel = new Mesh(new BoxGeometry(BASE.w * 0.92, BASE.h * 0.8, 0.02), [
+		paint(0x2f_7f_86),
+		paint(0x2f_7f_86),
+		paint(0x2f_7f_86),
+		paint(0x2f_7f_86),
+		paint(0xff_ff_ff, { map: panelTexture() }),
+		paint(0x2f_7f_86),
+	]);
 	panel.position.z = BASE.d / 2 + 0.01;
 	base.add(panel);
 	// Brass trim top and bottom, and four feet.
