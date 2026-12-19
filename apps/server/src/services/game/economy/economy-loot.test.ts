@@ -133,9 +133,11 @@ describe("economy.loot", () => {
 		const t = results.get(sim.eventId(timer.seq));
 		expect(t?.status).toBe("applied");
 		const timerItems = grantedOf(t).items.length;
+		// The timer misses (NO_DROP), or rolls a card, and this catalog has none
+		// (NO_ITEM, about 1 run in 16).
+		const skipped = (t?.result as LootResult | undefined)?.skipped;
 		expect(
-			timerItems === 1 ||
-				(t?.result as LootResult | undefined)?.skipped === "NO_DROP"
+			timerItems === 1 || skipped === "NO_DROP" || skipped === "NO_ITEM"
 		).toBe(true);
 		const p = await profileOf(A);
 		expect(await InventoryItemModel.countDocuments({ userId: p?.userId })).toBe(
