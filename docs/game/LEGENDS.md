@@ -312,4 +312,9 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   damage", capped at the robot health) and `life` `<unix time>-<bot user id>`, and prints
   each player's `text` from the result to that player. The defeat loot needs nothing from
   the plugin (the API pays it after the final blow).
+- Community target (#871, `titan-legends/target.sp`, pure logic in `target-pure.sp`): from
+  `target` and `now` of `GET /legends`, every server tells each player on their first spawn
+  of a map, and everyone in a team when the next turn takes over: "Community target: Legend
+  IV · <name>, next in 2h 13m: Legend V · <name>." ("(defeated)" after a beaten target).
+  Nothing while the hunt is over.
 - Untested on a live server.

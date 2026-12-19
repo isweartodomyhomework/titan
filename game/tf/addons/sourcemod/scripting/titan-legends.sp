@@ -20,7 +20,9 @@
 //   each human hitter's damage to that robot; the API rolls the robot loot
 //   (robot-loot.sp, #863).
 // A killed legend robot drops its signature weapon for a player of its class
-// to fight with (weapon-drop.sp, weapon-hold.sp, #863).
+// to fight with (weapon-drop.sp, weapon-hold.sp, #863). Every server prints
+// the community target of the rotation and when the next takes over
+// (target.sp, #871).
 // A legend whose pool is empty or that left the list is despawned. Names and
 // loadouts come from the API (the roster is data); nothing here names a player.
 // Optional dependencies: tf2attributes (required to spawn a legend: robot
@@ -28,7 +30,8 @@
 // keeps its own), titan-law (law progress).
 //
 // Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, larper, powers,
-// signature, signature-skills, weapon-pure, weapon-hold, weapon-drop, robot-loot.
+// signature, signature-skills, weapon-pure, weapon-hold, weapon-drop, robot-loot,
+// target-pure, target.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -67,6 +70,8 @@
 #include "titan-legends/weapon-hold.sp"
 #include "titan-legends/weapon-drop.sp"
 #include "titan-legends/robot-loot.sp"
+#include "titan-legends/target-pure.sp"
+#include "titan-legends/target.sp"
 
 public Plugin myinfo =
 {
@@ -106,6 +111,7 @@ public void OnPluginStart()
 	Signature_Init();
 	WeaponDrop_Start();
 	RobotLoot_Start();
+	Target_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -160,6 +166,7 @@ public void OnMapStart()
 	Powers_Precache();
 	Signature_Precache();
 	WeaponDrop_Precache();
+	Target_OnMapStart();
 	g_iLastSlot = -1;
 	g_bWindowOpen = false;
 	Poll_Start();
