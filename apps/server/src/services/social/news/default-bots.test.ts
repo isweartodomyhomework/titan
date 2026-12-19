@@ -30,7 +30,8 @@ const deps: FetchDeps = {
 	isAllowedAddress: (ip) => ip === "127.0.0.1",
 	resolve: async () => [{ address: "127.0.0.1", family: 4 }],
 };
-const t0 = new Date();
+// Set again once the feed exists (see below), so the first check is due.
+let t0 = new Date();
 /** Stories in the source, the newest first; each an hour after the next. */
 let stories = [5, 4, 3, 2, 1];
 let server: http.Server;
@@ -93,6 +94,10 @@ describe("the bots added from code", () => {
 		expect(await ensureDefaultBots(bots)).toEqual([]);
 		expect(await NewsBotModel.countDocuments()).toBe(1);
 		expect(await NewsFeedModel.countDocuments()).toBe(1);
+		// A new feed is due from the moment it is made. On a slow runner that
+		// came more than a second after the module loaded, so the first check
+		// (t0 + 1 s) found nothing due. Count the times from here instead.
+		t0 = new Date();
 	});
 
 	test("the first check posts the newest item only", async () => {
