@@ -61,7 +61,9 @@ bool Encore_Apply(int client)
 		int old = GetClientOfUserId(previous.userid);
 		if (old != 0)
 		{
-			Titan_PrintPlain(old, "\x07FF4040%N took over your Encore Ticket. Your ticket stays spent.", client);
+			char taker[TITAN_CHAT_NAME_BYTES];
+			TitanChat_StyledName(client, taker, sizeof(taker));
+			Titan_PrintPlain(old, "%s\x07FF4040 took over your Encore Ticket. Your ticket stays spent.", taker);
 		}
 		LogMessage("Encore Ticket: %L claimed the round-end music, taken from \"%s\" (%s)", client, previous.name, previous.steamId);
 	}
