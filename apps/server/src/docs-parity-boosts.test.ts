@@ -33,6 +33,7 @@ const idleState: ServerBoostState = {
 	gemsEvent: "",
 	humans: 10,
 	isMvM: false,
+	partyPack: null,
 	raid: { active: false, gamemode: "" },
 	sponsor: null,
 	xpEvent: "",
@@ -56,6 +57,7 @@ describe("levels docs quote the boosts the server applies", () => {
 			["Event", XP_BONUS_PCT.event],
 			["[Sponsored server]", XP_BONUS_PCT.sponsor],
 			["Seeding", XP_BONUS_PCT.lowPlayers],
+			["Party Pack", XP_BONUS_PCT.partyPack],
 		];
 		expect(rows.length).toBe(Object.keys(XP_BONUS_PCT).length);
 		for (const [label, pct] of rows) {

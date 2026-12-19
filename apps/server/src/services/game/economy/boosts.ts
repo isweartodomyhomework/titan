@@ -2,7 +2,7 @@
 // gem drop bonuses `titan/currency/gem.sp`, daily raid `titan/dailyraid.sp`).
 //
 // The plugin never multiplies (§1.7): it sends BASE amounts. This module
-// computes the server-wide boost state (raid, event, sponsor, player count) and
+// computes the server-wide boost state (raid, event, sponsor, Party Pack, player count) and
 // the per-award multiplier registered with the reward kernel
 // (`registerXpBoostProvider`). Legacy boosts are ADDITIVE: total = base × (1 +
 // Σ bonuses).
@@ -10,6 +10,7 @@ import {
 	EventBoostModel,
 	EventModel,
 	GamePresenceModel,
+	PartyPackModel,
 	ProfileModel,
 	ServerLiveModel,
 	StartupOrderModel,
@@ -40,6 +41,8 @@ export const XP_BONUS_PCT = {
 	friday: 200,
 	fridayNameTag: 200,
 	lowPlayers: 50,
+	/** A Party Pack used on the server (#1065), for everyone there; small for the hourly xpOut budget. */
+	partyPack: 20,
 	sponsor: 500,
 	twilight: 400,
 } as const;
@@ -72,6 +75,8 @@ export interface ServerBoostState {
 	/** Open sessions on the server (legacy `GetPlayerCount()`, humans). */
 	humans: number;
 	isMvM: boolean;
+	/** Party Pack live on the server (#1065), or null. */
+	partyPack: { expiresAt: number; name: string; steamId: string } | null;
 	raid: { active: boolean; gamemode: string };
 	sponsor: { steamId: string; userId: string } | null;
 	/** Name of the event with an XP boost in force ("" = none). */
@@ -84,6 +89,11 @@ const cache = new Map<string, ServerBoostState>();
 /** Tests: forget cached server state. */
 export function clearBoostCache(): void {
 	cache.clear();
+}
+
+/** Forget one server's cached state (a Party Pack just started there). */
+export function forgetServerBoosts(serverId: ObjectId | string): void {
+	cache.delete(String(serverId));
 }
 
 const REGION_PREFIX_RE = /^\s*(\[[^\]]*\]|\([^)]*\)|[A-Z]{2,4}\s*[|-])\s*/;
@@ -166,6 +176,14 @@ async function loadServerState(
 	})
 		.select("steamId userId")
 		.lean();
+	const partyPack = await PartyPackModel.findOne({
+		expiresAt: { $gt: now },
+		serverId: server._id,
+		startedAt: { $lte: now },
+	})
+		.select("expiresAt name steamId")
+		.sort({ expiresAt: -1 })
+		.lean();
 	const hostname = ping?.hostname || server.name;
 	const map = ping?.map ?? "";
 	const gamemode = raid?.gamemode ?? "";
@@ -174,6 +192,13 @@ async function loadServerState(
 		gemsEvent: events.gems,
 		humans,
 		isMvM: map.startsWith("mvm_") || server.tags.includes("mvm"),
+		partyPack: partyPack
+			? {
+					expiresAt: partyPack.expiresAt.getTime(),
+					name: partyPack.name ?? "",
+					steamId: partyPack.steamId,
+				}
+			: null,
 		raid: { active: raidMatches(gamemode, hostname), gamemode },
 		sponsor: sponsor
 			? { steamId: sponsor.steamId ?? "", userId: String(sponsor.userId) }
@@ -219,6 +244,9 @@ export function xpBonusPct(input: {
 	}
 	if (state.xpEvent) {
 		pct += XP_BONUS_PCT.event;
+	}
+	if (state.partyPack) {
+		pct += XP_BONUS_PCT.partyPack;
 	}
 	if (state.raid.active) {
 		pct += XP_BONUS_PCT.dailyRaid;

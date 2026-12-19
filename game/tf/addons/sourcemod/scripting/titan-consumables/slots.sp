@@ -202,7 +202,7 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
 	}
-	else if (StrEqual(fn, "Item_Nuke") && Nuke_CooldownLeft() > 0)
+	else if ((StrEqual(fn, "Item_Nuke") || StrEqual(fn, "Item_DudNuke")) && Nuke_CooldownLeft() > 0)
 	{
 		Nuke_PrintCooldown(client);
 	}
@@ -236,6 +236,16 @@ static bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Party_CheckUsable(client);
 	}
+	if (StrEqual(fn, "Item_Deflator"))
+	{
+		return Deflator_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_WeatherMachine"))
+	{
+		return Weather_CheckUsable(client);
+	}
+	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
+	// Item_ContractBooster are refused by the server (Results_ShowFailure).
 	return true;
 }
 
@@ -280,10 +290,12 @@ static bool Slots_ModeAllows(const char[] fn)
 	{
 		return Gamemode_IsNormalMode() && !Gamemode_IsMvM();
 	}
-	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper"))
+	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
+		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
+		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster"))
 	{
 		// shared-cheat rules (#930): not in MvM, Attack on Teufort or Dodgeball
-		return Gamemode_IsNormalMode() && !Gamemode_IsMvM() && !Gamemode_IsDodgeball();
+		return Gamemode_SharedCheatRules();
 	}
 	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
 	{

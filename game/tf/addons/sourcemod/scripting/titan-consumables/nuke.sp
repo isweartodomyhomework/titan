@@ -92,18 +92,33 @@ bool World_Nuke(int client)
 		return false;
 	}
 	Nuke_Launch(client, pos);
-	s_iLastNukeAt = GetTime();
+	Nuke_MarkLaunched();
 	return true;
 }
 
-/** Launch a nuke of `client` at `pos` (also the live-test entry point); `everyone`: teammates too. */
-void Nuke_Launch(int client, const float pos[3], bool everyone = false)
+/** Start this server's nuke cooldown now (a real Nuke or a Dud Nuke, dud.sp: shared both ways). */
+void Nuke_MarkLaunched()
+{
+	s_iLastNukeAt = GetTime();
+}
+
+/**
+ * The warning of a nuke at `pos`: centre text, shake, siren and the marker
+ * (also the Dud Nuke's, dud.sp). It lands NUKE_DELAY seconds later.
+ */
+void Nuke_Warn(int client, const float pos[3])
 {
 	PrintCenterTextAll("%N has launched a nuke", client);
 	World_Shaker(pos, "16", "20");
 	EmitSoundToAll(SOUND_NUKE_LAUNCH);
 	Cons_Particle(pos, "ping_circle", 5.0);
 	Cons_Particle(pos, "smoke_marker", 5.0);
+}
+
+/** Launch a nuke of `client` at `pos` (also the live-test entry point); `everyone`: teammates too. */
+void Nuke_Launch(int client, const float pos[3], bool everyone = false)
+{
+	Nuke_Warn(client, pos);
 	DataPack pack;
 	CreateDataTimer(NUKE_DELAY, Timer_NukeHits, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteFloat(pos[0]);

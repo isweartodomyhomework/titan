@@ -7,13 +7,15 @@
 bool Results_IsKnownFunction(const char[] fn)
 {
 	static const char known[][] = {
-		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", "Item_DrTrager",
+		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", "Item_ContractBooster",
+		"Item_Deflator", "Item_DrTrager", "Item_DudNuke",
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
 		"Item_GoldenKey", "Item_HorsemannEgg", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_MagicCircle", "Item_MapBallot",
-		"Item_MerasmusEgg", "Item_MonoculusEgg", "Item_Nuke", "Item_PandorasCamp", "Item_PartyPopper", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
+		"Item_MerasmusEgg", "Item_MonoculusEgg", "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack", "Item_PartyPopper",
+		"Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
 		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
-		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap"
+		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine"
 	};
 	for (int i = 0; i < sizeof(known); i++)
 	{
@@ -31,9 +33,9 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending)
 	char fn[48];
 	strcopy(fn, sizeof(fn), pending.func);
 	if (StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter")
-		|| StrEqual(fn, "Item_GoldenKey"))
+		|| StrEqual(fn, "Item_GoldenKey") || Results_IsApiOnly(fn))
 	{
-		return true; // server-side: the grants are in the result
+		return true; // server-side: the grants are in the result (never refunded)
 	}
 	if (!Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
@@ -103,7 +105,46 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending)
 	{
 		return Party_Apply(client);
 	}
+	if (StrEqual(fn, "Item_Deflator"))
+	{
+		return Deflator_Apply(client);
+	}
+	if (StrEqual(fn, "Item_DudNuke"))
+	{
+		return World_DudNuke(client);
+	}
+	if (StrEqual(fn, "Item_WeatherMachine"))
+	{
+		return Weather_Apply(client);
+	}
 	return Bridge_Apply(client, fn);
+}
+
+/**
+ * Consumables whose whole effect is on the server (#930 batch 2): the Party
+ * Pack's server XP boost and the Contract Booster. The plugin only calls them
+ * out; it never refunds them.
+ */
+static bool Results_IsApiOnly(const char[] fn)
+{
+	return StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster");
+}
+
+/** The chat call-out (and server log line) of an applied API-only consumable. */
+static void Results_CallOutApiOnly(int client, const char[] fn)
+{
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	if (StrEqual(fn, "Item_PartyPack"))
+	{
+		Titan_PrintPlainAll("%s opened a \x07AC00E6Party Pack\x01: +20%% XP for everyone on this server for 30 minutes!", name);
+		LogMessage("Party Pack: %L started +20%% XP for everyone on this server for 30 minutes", client);
+	}
+	else if (StrEqual(fn, "Item_ContractBooster"))
+	{
+		Titan_PrintPlainAll("%s used a \x07008EC1Contract Booster\x01: double contract progress for 45 minutes!", name);
+		LogMessage("Contract Booster: %L doubled their contract progress for 45 minutes", client);
+	}
 }
 
 /** Fill a pending record from the result when this plugin lost it (reload). */
@@ -167,6 +208,10 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 	{
 		Titan_PrintToChat(client, "Golden Key ready: your next chest rolls twice and you keep the better item.");
 	}
+	if (Results_IsApiOnly(pending.func))
+	{
+		Results_CallOutApiOnly(client, pending.func);
+	}
 	if (result.GetBool("questAltered"))
 	{
 		Titan_PrintToChat(client, "Your contract replace timer has been reset.");
@@ -192,6 +237,22 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	else if (StrEqual(code, "GOLDEN_KEY_ARMED"))
 	{
 		Titan_PrintPlain(client, "\x07FF4040You already have a Golden Key waiting for your next chest. The item was not consumed.");
+	}
+	else if (StrEqual(code, "PARTY_PACK_ACTIVE"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040A Party Pack is already running on this server. The item was not consumed.");
+	}
+	else if (StrEqual(code, "CONTRACT_NONE"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040You have no active contract to boost. The item was not consumed.");
+	}
+	else if (StrEqual(code, "CONTRACT_PLAYER_JOB"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040Player-made jobs cannot be boosted. The item was not consumed.");
+	}
+	else if (StrEqual(code, "CONTRACT_BOOST_ACTIVE"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040A Contract Booster is already running on your contract. The item was not consumed.");
 	}
 	else if (status == TitanEvent_Rejected)
 	{

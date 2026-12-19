@@ -88,6 +88,7 @@ Config file: `cfg/sourcemod/titan-consumables.cfg`.
 | `titan_consumables_slot_path` | `loadout.slots.consumable%d` |  | Snapshot path of consumable slot N (1-8) in the items `loadout` section; fields .itemRef .name .quality .function. |
 | `titan_consumables_ssfss_command` | `""` |  | Server command run for Item_SSfSS with the player's Steam3 id as argument (legacy hidden command of another plugin). Empty = item disabled. (protected: value hidden from clients) |
 | `titan_consumables_nuke_cooldown` | `1800` | 0 … ∞ | Seconds after a nuke before anyone on this server can launch another (0 = no cooldown). |
+| `titan_consumables_deflator_cooldown` | `600` | 0 … ∞ | Seconds after a Deflator starts before anyone on this server can use another (0 = no cooldown). |
 
 ## titan-cheats
 

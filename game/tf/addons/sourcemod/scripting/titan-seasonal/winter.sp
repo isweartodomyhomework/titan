@@ -5,11 +5,17 @@
 // for all of Christmas. The flakes only render when the sky is above the
 // player (checked every 0.25 s instead of every tick). The legacy automatic
 // spawn / round hooks were already disabled in core.sp and are not ported.
+//
+// Weather Machine (titan-consumables, titantf/titan#1064): the native
+// TitanSeasonal_StartSnow makes the flakes fall for every player who keeps
+// `snow` on until the map ends, any time of year (outside Christmas: flakes
+// only, no snow dust or fog). Players who spawn or join later get them on spawn.
 
 #define SNOW_MODEL "particle/snow.vmt"
 
 int g_iSnowFlake[MAXPLAYERS + 1][3];
 int g_iSnowDust[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+bool g_bWeatherSnow; // a Weather Machine made it snow on this map
 
 static const float g_flFlakeHeight[3] = { 20.0, 85.0, 160.0 };
 static const char g_sFlakeSpread[3][] = { "100", "300", "200" };
@@ -33,6 +39,64 @@ void Winter_Init()
 		RegConsoleCmd(aliases[i], Command_SnowFog, "Toggle snow and fog");
 	}
 	CreateTimer(0.25, Timer_SnowVisibility, _, TIMER_REPEAT);
+	HookEvent("player_spawn", Event_WinterSpawn);
+}
+
+void Winter_OnMapStart()
+{
+	g_bWeatherSnow = false; // a Weather Machine lasts until the map ends
+}
+
+/** The flakes fall on this map: Christmas phase 2 or a Weather Machine. */
+bool Winter_Snowing()
+{
+	return g_bWeatherSnow || Holiday_Active(Holiday_ChristmasPhase2);
+}
+
+/**
+ * Native TitanSeasonal_StartSnow(): a Weather Machine. False when it already
+ * snows here or there is no room for entities (the item is refunded).
+ */
+public any Native_StartSnow(Handle plugin, int numParams)
+{
+	if (Winter_Snowing() || !Titan_CanSpawnEntity())
+	{
+		return false;
+	}
+	g_bWeatherSnow = true;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Seasonal_IsHuman(client) && g_bSnowSetting[client] && IsPlayerAlive(client))
+		{
+			Winter_CreateSnow(client);
+		}
+	}
+	return true;
+}
+
+/** Native TitanSeasonal_IsSnowing(). */
+public any Native_IsSnowing(Handle plugin, int numParams)
+{
+	return Winter_Snowing();
+}
+
+/** player_spawn: a player without flakes gets them while a Weather Machine runs (snow opt-out kept). */
+public void Event_WinterSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	if (g_bWeatherSnow)
+	{
+		RequestFrame(Frame_WinterSpawn, event.GetInt("userid"));
+	}
+}
+
+public void Frame_WinterSpawn(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (g_bWeatherSnow && Seasonal_IsHuman(client) && g_bSnowSetting[client] && IsPlayerAlive(client)
+		&& EntRefToEntIndex(g_iSnowFlake[client][0]) <= MaxClients)
+	{
+		Winter_CreateSnow(client);
+	}
 }
 
 public Action Command_SnowFog(int client, int args)
@@ -80,6 +144,7 @@ int Winter_Smokestack(const char[] spread, const char[] spreadSpeed, const char[
 	return entity;
 }
 
+/** The snow of `client`: flakes while it snows, snow dust and fog for all of Christmas. */
 void Winter_CreateSnow(int client)
 {
 	if (!Seasonal_IsHuman(client) || !IsPlayerAlive(client))
@@ -89,7 +154,7 @@ void Winter_CreateSnow(int client)
 	Winter_KillSnow(client);
 	float origin[3];
 	GetEntPropVector(client, Prop_Send, "m_vecOrigin", origin);
-	if (Holiday_Active(Holiday_ChristmasPhase2))
+	if (Winter_Snowing())
 	{
 		for (int i = 0; i < 3; i++)
 		{
@@ -197,7 +262,7 @@ public bool Trace_DontHitSelf(int entity, int mask, any data)
 /** Flakes are visible only under the sky (legacy OnPlayerRunCmd trace straight up). */
 public Action Timer_SnowVisibility(Handle timer)
 {
-	if (!Holiday_Active(Holiday_ChristmasPhase2))
+	if (!Winter_Snowing())
 	{
 		return Plugin_Continue;
 	}

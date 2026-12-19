@@ -105,6 +105,28 @@ bool Gamemode_IsNormalMode()
 	return !Gamemode_TypeContains("Deathrun") && !Gamemode_TypeContains("Prop Hunt");
 }
 
+/**
+ * The shared-cheat rules (#930) of the consumable batch: a normal mode that
+ * is not MvM, Attack on Teufort or Dodgeball, detected the way titan-store's
+ * Use_SharedCheatsAllowed (use.sp) does: mvm_ / tfdb_ maps (any case),
+ * m_bPlayingMannVsMachine, and the "Dodgeball" / "Attack on Teufort" server types.
+ */
+bool Gamemode_SharedCheatRules()
+{
+	if (!Gamemode_IsNormalMode() || Gamemode_IsMvM() || Gamemode_IsDodgeball())
+	{
+		return false;
+	}
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	if (StrContains(map, "mvm_", false) != -1 || StrContains(map, "tfdb_", false) != -1
+		|| GameRules_GetProp("m_bPlayingMannVsMachine") != 0)
+	{
+		return false;
+	}
+	return !Gamemode_TypeContains("Attack on Teufort");
+}
+
 /** FF2 / VSH / Dodgeball: the reanimator limit and one-per-round rules apply. */
 bool Gamemode_IsBossMode()
 {

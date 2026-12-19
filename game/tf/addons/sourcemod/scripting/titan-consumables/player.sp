@@ -1,6 +1,7 @@
 // titan-consumables: effects on the consuming player (legacy consumable/
 // {saxxy,glowingdust,inflatable,designer,spacewarp}.sp, titan/stock/
-// {light,zoom}.sp and the spawn/frame glue of titan/event.sp).
+// {light,zoom}.sp and the spawn/frame glue of titan/event.sp). The Deflator
+// (deflator.sp) writes its tiny heads through Player_OnGameFrame.
 
 #define LIGHT_BRIGHTNESS 5
 #define LIGHT_DISTANCE 160.0
@@ -10,6 +11,7 @@
 #define PRTCL_DISAPPEAR "eb_tp_escape_bits"
 #define PRTCL_APPEAR "eb_tp_normal_bits"
 #define PRTCL_CHARGE "charge_up"
+#define DEFLATOR_HEAD_SCALE 0.5 // the Deflator's tiny heads (deflator.sp)
 
 static const char s_LightColors[][] = { "255 0 0", "255 255 0", "0 255 0", "0 255 255", "0 0 255", "255 0 255" };
 
@@ -19,6 +21,7 @@ int g_iLight[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 float g_flHeadScale[MAXPLAYERS + 1];
 float g_flHandsScale[MAXPLAYERS + 1];
 float g_flTorsoScale[MAXPLAYERS + 1];
+bool g_bDeflating;     // a Deflator runs (deflator.sp): every living head is DEFLATOR_HEAD_SCALE
 bool g_bTeleporting[MAXPLAYERS + 1];
 int g_iFOV[MAXPLAYERS + 1];
 int g_iDefaultFOV[MAXPLAYERS + 1];
@@ -195,12 +198,17 @@ bool Player_Inflatable(int client, const char[] fn)
 	return true;
 }
 
-/** Legacy OnGameFrame: keep inflated body parts (cached floats only). */
+/**
+ * Legacy OnGameFrame: keep inflated body parts (cached floats only). While a
+ * Deflator runs every living head is written small instead, inflated ones
+ * too; they are written big again on the first frame after it ends.
+ */
 void Player_OnGameFrame()
 {
+	bool deflating = g_bDeflating;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (g_flHeadScale[client] <= 1.0 && g_flHandsScale[client] <= 1.0 && g_flTorsoScale[client] <= 1.0)
+		if (!deflating && g_flHeadScale[client] <= 1.0 && g_flHandsScale[client] <= 1.0 && g_flTorsoScale[client] <= 1.0)
 		{
 			continue;
 		}
@@ -208,7 +216,11 @@ void Player_OnGameFrame()
 		{
 			continue;
 		}
-		if (g_flHeadScale[client] > 1.0)
+		if (deflating)
+		{
+			SetEntPropFloat(client, Prop_Send, "m_flHeadScale", DEFLATOR_HEAD_SCALE);
+		}
+		else if (g_flHeadScale[client] > 1.0)
 		{
 			SetEntPropFloat(client, Prop_Send, "m_flHeadScale", g_flHeadScale[client]);
 		}

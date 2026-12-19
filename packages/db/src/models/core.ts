@@ -133,6 +133,20 @@ const profileSchema = new Schema(
 			type: Map,
 		},
 		contactEmail: { default: "", type: String }, // email (user-entered; User.email is a synthetic steam address)
+		/**
+		 * (new) A used Contract Booster (#1066): progress on the contract run `runId` counts
+		 * double until `until`. Left in place after it ends; the next booster overwrites it.
+		 */
+		contractBoost: {
+			required: false,
+			type: new Schema(
+				{
+					runId: { required: true, type: ObjectId },
+					until: { required: true, type: Date },
+				},
+				{ _id: false }
+			),
+		},
 		country: { default: "", type: String }, // country
 
 		// Balances (see CURRENCY_FIELDS) — mutate ONLY via @hype/db/lib/wallet

@@ -6,7 +6,8 @@
 // has `reloadConsumable` off; the last unit is also unequipped from every
 // other preset by inventory `pruneLoadout`) and applies the server-side part of the effect:
 // grants through the reward kernel (Stack of Chests, Basket of Eggs), the
-// quest replace reset (Quest Alter) and the waiting Golden Key (#1050). Every in-game effect is applied by
+// quest replace reset (Quest Alter), the waiting Golden Key (#1050), the
+// server's Party Pack XP boost (#1065) and the Contract Booster (#1066). Every in-game effect is applied by
 // titan-consumables from the `applied` result; when it cannot be delivered the
 // plugin emits `store.consume.undelivered` and the unit is refunded once.
 import {
@@ -37,9 +38,14 @@ import {
 	pruneLoadout,
 	sortSpec,
 } from "../../inventory";
+import {
+	armContractBooster,
+	CONTRACT_BOOSTER_FUNCTION,
+} from "../challenges-contracts";
 import { GameRejection } from "../core/errors";
 import type { EventCtx, PlausibilityCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { PARTY_PACK_FUNCTION, startPartyPack } from "../economy";
 import { grantToServer } from "./grants";
 import { countOwned, loadItem, ownerOf, toItemRef } from "./items";
 import { alterQuest } from "./quest-alter";
@@ -70,6 +76,15 @@ export async function applyConsume(
 		!(await armGoldenKey(owner.userId, ctx.session))
 	) {
 		ctx.reject("GOLDEN_KEY_ARMED", GOLDEN_KEY_ARMED_MESSAGE);
+	}
+	// Party Pack (#1065): one live per server (PARTY_PACK_ACTIVE, not spent).
+	if (fn === PARTY_PACK_FUNCTION) {
+		await startPartyPack(ctx, owner);
+	}
+	// Contract Booster (#1066): CONTRACT_NONE / CONTRACT_PLAYER_JOB /
+	// CONTRACT_BOOST_ACTIVE are refused here, before the unit is spent.
+	if (fn === CONTRACT_BOOSTER_FUNCTION) {
+		await armContractBooster(ctx, owner.userId);
 	}
 	// Through the item gateway: the used unit gets its history entry.
 	const removed = await endCopy(

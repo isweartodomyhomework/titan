@@ -51,6 +51,12 @@ import {
 } from "./contracts";
 import { applyQuickWin } from "./quick";
 
+export {
+	armContractBooster,
+	CONTRACT_BOOST_SECONDS,
+	CONTRACT_BOOSTER_FUNCTION,
+} from "./contract-booster";
+
 let registered = false;
 
 const userKey = (doc: Record<string, unknown>) =>

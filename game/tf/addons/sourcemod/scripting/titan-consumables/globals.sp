@@ -18,6 +18,7 @@ bool g_bAttrib;
 ConVar g_cvSlotPath;
 ConVar g_cvSsfssCommand;
 ConVar g_cvNukeCooldown;
+ConVar g_cvDeflatorCooldown;
 
 int g_iBeamSprite;
 int g_iHaloSprite;
@@ -31,6 +32,8 @@ void Globals_Init()
 		FCVAR_PROTECTED);
 	g_cvNukeCooldown = CreateConVar("titan_consumables_nuke_cooldown", "1800",
 		"Seconds after a nuke before anyone on this server can launch another (0 = no cooldown).", _, true, 0.0);
+	g_cvDeflatorCooldown = CreateConVar("titan_consumables_deflator_cooldown", "600",
+		"Seconds after a Deflator starts before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
 	LoadTranslations("common.phrases");
 }
@@ -45,6 +48,7 @@ void Globals_OnMapStart()
 	Bridge_Precache();
 	Horsemann_Precache();
 	Party_Precache();
+	Dud_Precache();
 }
 
 bool Cons_IsHuman(int client)

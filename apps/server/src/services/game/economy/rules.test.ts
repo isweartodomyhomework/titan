@@ -19,6 +19,7 @@ const state = (over: Partial<ServerBoostState> = {}): ServerBoostState => ({
 	gemsEvent: "",
 	humans: 10,
 	isMvM: false,
+	partyPack: null,
 	raid: { active: false, gamemode: "" },
 	sponsor: null,
 	xpEvent: "",
@@ -60,6 +61,26 @@ describe("XP boosts (legacy Client_AddXP, additive)", () => {
 		});
 		// sponsor 500 + event 200 + raid 200 + twilight 400 + Friday 200 + tag 200 + low 50 + supercharge 200
 		expect(pct).toBe(1950);
+	});
+
+	test("a Party Pack adds +20% for everyone on the server (#1065)", () => {
+		const base = {
+			local: at("Tuesday", 14),
+			name: "x",
+			sessionSeconds: 0,
+			userId: "u",
+		};
+		const partyPack = { expiresAt: 1, name: "Bob", steamId: "s" };
+		expect(xpBonusPct({ ...base, state: state({ partyPack }) })).toBe(20);
+		expect(
+			xpBonusPct({ ...base, state: state({ partyPack }), userId: "other" })
+		).toBe(20);
+		expect(
+			xpBonusPct({
+				...base,
+				state: state({ partyPack, xpEvent: "Summer" }),
+			})
+		).toBe(220);
 	});
 
 	test("the Friday name tag needs titan.tf and not 'suck'", () => {

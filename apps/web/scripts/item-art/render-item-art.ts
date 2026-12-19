@@ -1,13 +1,14 @@
 // Renders the code-built shop item pictures (titan#1048 Map Ballot, #1049
-// Horsemann Egg, #1050 Golden Key, #1051 Party Popper) into
-// public/art/items/<name>.webp:
+// Horsemann Egg, #1050 Golden Key, #1051 Party Popper, #1062 Deflator, #1063
+// Dud Nuke, #1064 Weather Machine, #1065 Party Pack, #1066 Contract Booster)
+// into public/art/items/<name>.webp:
 //
 //   bun apps/web/scripts/item-art/render-item-art.ts [--out dir] [name ...]
 //
-// With no names, all four are drawn. Each item is a small scene file
-// (map-ballot-scene.js, horsemann-egg-scene.js, golden-key-scene.js,
-// party-popper-scene.js) on the shared stage in item-art-stage.js, which is
-// lit and framed like the Encore Ticket (render-encore-ticket.ts). Lettering
+// With no names, all of them are drawn. Each item is a small scene file
+// (<name>-scene.js, e.g. map-ballot-scene.js, party-pack-scene.js) on the
+// shared stage in item-art-stage.js, which is lit and framed like the Encore
+// Ticket (render-encore-ticket.ts). Lettering
 // uses the site's display font (public/fonts/og/MonaSans-ExtraBold-Wide.ttf).
 // With --out, a PNG copy is written too, for review.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

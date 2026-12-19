@@ -1,17 +1,27 @@
 // Runs in the browser for render-item-art.ts: loads the site's display font,
 // draws each item named in ?items= and hands them back as WebP (the item
 // picture) and PNG (for review), or an error message.
+import { contractBooster } from "./contract-booster-scene.js";
+import { deflator } from "./deflator-scene.js";
+import { dudNuke } from "./dud-nuke-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { horsemannEgg } from "./horsemann-egg-scene.js";
 import { renderItem } from "./item-art-stage.js";
 import { mapBallot } from "./map-ballot-scene.js";
+import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
+import { weatherMachine } from "./weather-machine-scene.js";
 
 const items: Record<string, unknown> = {
+	"contract-booster": contractBooster,
+	deflator,
+	"dud-nuke": dudNuke,
 	"golden-key": goldenKey,
 	"horsemann-egg": horsemannEgg,
 	"map-ballot": mapBallot,
+	"party-pack": partyPack,
 	"party-popper": partyPopper,
+	"weather-machine": weatherMachine,
 };
 const result = window as unknown as {
 	itemError?: string;

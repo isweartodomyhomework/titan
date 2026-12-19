@@ -31,6 +31,8 @@ export const SERVER_SIDE_CONSUMABLES = [
 	"Item_BasketOfEggs",
 	"Item_QuestAlter",
 	"Item_GoldenKey",
+	"Item_PartyPack",
+	"Item_ContractBooster",
 ] as const;
 
 /**
@@ -43,7 +45,10 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_Anomaly",
 	"Item_BasketOfEggs",
 	"Item_BeastSoul",
+	"Item_ContractBooster",
+	"Item_Deflator",
 	"Item_DrTrager",
+	"Item_DudNuke",
 	"Item_EncoreTicket",
 	"Item_EntryTicket",
 	"Item_EscapeTicket",
@@ -62,6 +67,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_MonoculusEgg",
 	"Item_Nuke",
 	"Item_PandorasCamp",
+	"Item_PartyPack",
 	"Item_PartyPopper",
 	"Item_PocketRTD",
 	"Item_QuestAlter",
@@ -75,6 +81,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_StackOfChests",
 	"Item_TheDesigner",
 	"Item_ThanosSnap",
+	"Item_WeatherMachine",
 ] as const;
 export type ConsumableFunction = (typeof CONSUMABLE_FUNCTIONS)[number];
 

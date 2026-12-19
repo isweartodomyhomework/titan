@@ -17,7 +17,9 @@
 // optional dependencies (§10.2).
 //
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, spells,
-// horde, boss, winter, fools, rickmay, gamemodes.
+// horde, boss, winter, fools, rickmay, gamemodes. Natives (include
+// <titan/seasonal>): TitanSeasonal_StartSnow / TitanSeasonal_IsSnowing, the
+// Weather Machine consumable of titan-consumables (winter.sp, #1064).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -38,6 +40,7 @@
 #include <titan/common/particle>
 #include <titan/common/tag>
 #include <titan/events/presentation-gamemodes>
+#include <titan/seasonal>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
 #include <idlesystem>
@@ -69,6 +72,9 @@ public Plugin myinfo =
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Gamemodes_MarkOptional();
+	CreateNative("TitanSeasonal_StartSnow", Native_StartSnow); // the Weather Machine of titan-consumables (winter.sp)
+	CreateNative("TitanSeasonal_IsSnowing", Native_IsSnowing);
+	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }
 
@@ -160,6 +166,7 @@ public void OnMapStart()
 	Boss_OnMapStart();
 	RickMay_OnMapStart();
 	Gamemodes_OnMapStart();
+	Winter_OnMapStart();
 }
 
 public void OnConfigsExecuted()

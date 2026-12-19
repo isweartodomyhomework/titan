@@ -6,6 +6,8 @@
 //   when two different undelivered events race).
 // - CheatCode / CheatCodeLock: cheat code activations (`store.use` kind
 //   `cheatCode`) and the per-server / per-player activation lock.
+// - PartyPack: a used Party Pack (#1065), +XP for everyone on its server
+//   until `expiresAt` (economy boosts.ts reads it).
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
@@ -104,3 +106,37 @@ export const CheatCodeLockModel = defineModel(
 	cheatCodeLockSchema
 );
 export type CheatCodeLock = InferSchemaType<typeof cheatCodeLockSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* PartyPack: one use of a Party Pack (#1065, `store.consume`): everyone on   */
+/* the server it was used on earns +20% XP until `expiresAt`. One live per    */
+/* server (the consume takes the CheatCodeLock `partyPack:<serverId>` first). */
+/* Rows are TTL-deleted a day after they end.                                 */
+/* -------------------------------------------------------------------------- */
+export const PARTY_PACK_RETENTION_SECONDS = 86_400;
+
+const partyPackSchema = new Schema(
+	{
+		/** `<installId>:<seq>` of the `store.consume` that started it. */
+		eventId: { required: true, type: String },
+		/** End of the boost; TTL deletes the row a day later. */
+		expiresAt: { required: true, type: Date },
+		/** Player name when it was used. */
+		name: { default: "", type: String },
+		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		startedAt: { required: true, type: Date },
+		steamId: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "game_party_packs", timestamps: true }
+);
+// The live Party Pack of a server (boost state, refusal while one runs).
+partyPackSchema.index({ serverId: 1, expiresAt: -1 });
+partyPackSchema.index({ eventId: 1 }, { unique: true });
+partyPackSchema.index(
+	{ expiresAt: 1 },
+	{ expireAfterSeconds: PARTY_PACK_RETENTION_SECONDS }
+);
+
+export const PartyPackModel = defineModel("PartyPack", partyPackSchema);
+export type PartyPack = InferSchemaType<typeof partyPackSchema>;

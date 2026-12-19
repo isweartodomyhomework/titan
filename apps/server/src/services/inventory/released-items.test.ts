@@ -4,10 +4,14 @@
 import { describe, expect, test } from "bun:test";
 
 import { StoreItemModel } from "@hype/db";
+import { SERVER_SIDE_CONSUMABLES } from "@hype/game-contract";
 import { shopCatalogFilter } from "../commerce/items";
 import { RELEASED_CARDS } from "./card-series";
 import { setupInventoryDatabase } from "./inventory.fixtures";
 import {
+	CONTRACT_BOOSTER_ID,
+	DEFLATOR_ID,
+	DUD_NUKE_ID,
 	deliverableItems,
 	ENCORE_TICKET,
 	ENCORE_TICKET_ID,
@@ -15,8 +19,10 @@ import {
 	GOLDEN_KEY_ID,
 	HORSEMANN_EGG_ID,
 	MAP_BALLOT_ID,
+	PARTY_PACK_ID,
 	PARTY_POPPER_ID,
 	RELEASED_ITEMS,
+	WEATHER_MACHINE_ID,
 } from "./released-items";
 
 setupInventoryDatabase();
@@ -42,6 +48,23 @@ describe("released items (#928, #930)", () => {
 			"Item_HorsemannEgg",
 			"Item_GoldenKey",
 			"Item_PartyPopper",
+			"Item_Deflator",
+			"Item_DudNuke",
+			"Item_WeatherMachine",
+			"Item_PartyPack",
+			"Item_ContractBooster",
+		]);
+		expect(
+			RELEASED_ITEMS.slice(5).map((i) => [i.legacyId, i.quality, i.price])
+		).toEqual([
+			[DEFLATOR_ID, "Rare", 3999],
+			[DUD_NUKE_ID, "Epic", 9999],
+			[WEATHER_MACHINE_ID, "Uncommon", 2999],
+			[PARTY_PACK_ID, "Epic", 7999],
+			[CONTRACT_BOOSTER_ID, "Rare", 3999],
+		]);
+		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
+			3995, 3996, 3997, 3998, 3999,
 		]);
 	});
 
@@ -52,7 +75,21 @@ describe("released items (#928, #930)", () => {
 			HORSEMANN_EGG_ID,
 			GOLDEN_KEY_ID,
 			PARTY_POPPER_ID,
+			DEFLATOR_ID,
+			DUD_NUKE_ID,
+			WEATHER_MACHINE_ID,
+			PARTY_PACK_ID,
+			CONTRACT_BOOSTER_ID,
 		]);
+	});
+
+	test("the API-side items of batch 2 are server-side consumables", () => {
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		expect(serverSide).toContain("Item_PartyPack");
+		expect(serverSide).toContain("Item_ContractBooster");
+		for (const fn of ["Item_Deflator", "Item_DudNuke", "Item_WeatherMachine"]) {
+			expect(serverSide).not.toContain(fn);
+		}
 	});
 
 	test("an item waits until the game contract knows its function", async () => {

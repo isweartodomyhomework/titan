@@ -105,12 +105,89 @@ export const PARTY_POPPER: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/** Consumables batch 2 (#930), legacy ids right after the Party Popper. */
+export const DEFLATOR_ID = 3995;
+export const DUD_NUKE_ID = 3996;
+export const WEATHER_MACHINE_ID = 3997;
+export const PARTY_PACK_ID = 3998;
+export const CONTRACT_BOOSTER_ID = 3999;
+
+/** Deflator (#1062): priced with the Inflatable Head, Hands and Torso. */
+export const DEFLATOR: ReleasedItemDef = {
+	description:
+		"Gives every player on the server a tiny head for 60 seconds. Looks only: hitboxes stay the same. One at a time, then a 10 minute wait on the server; refused and not spent while Big Heads is on. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_Deflator",
+	image: "art/items/deflator.webp",
+	legacyId: DEFLATOR_ID,
+	name: "Deflator",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
+/** Dud Nuke (#1063): a cheaper fake of the Nuke. */
+export const DUD_NUKE: ReleasedItemDef = {
+	description:
+		"Plays the full Nuke warning where you aim, then goes off as confetti and party horns. Nobody takes damage. Shares the Nuke's server cooldown. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_DudNuke",
+	image: "art/items/dud-nuke.webp",
+	legacyId: DUD_NUKE_ID,
+	name: "Dud Nuke",
+	price: 9999,
+	quality: "Epic",
+	type: "Consumable",
+};
+
+/** Weather Machine (#1064): priced with the Party Popper. */
+export const WEATHER_MACHINE: ReleasedItemDef = {
+	description:
+		"Makes it snow on the server for the rest of the map. One per map; refused and not spent while it already snows. Players who turned snow off keep it off. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_WeatherMachine",
+	image: "art/items/weather-machine.webp",
+	legacyId: WEATHER_MACHINE_ID,
+	name: "Weather Machine",
+	price: 2999,
+	quality: "Uncommon",
+	type: "Consumable",
+};
+
+/** Party Pack (#1065): the boost lives on the API (game/economy party-pack.ts). */
+export const PARTY_PACK: ReleasedItemDef = {
+	description:
+		"Everyone on the server earns +20% XP for 30 minutes. One Party Pack per server at a time; refused and not spent while one is running. XP earned on the website is not boosted. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_PartyPack",
+	image: "art/items/party-pack.webp",
+	legacyId: PARTY_PACK_ID,
+	name: "Party Pack",
+	price: 7999,
+	quality: "Epic",
+	type: "Consumable",
+};
+
+/** Contract Booster (#1066): the boost lives on the API (challenges-contracts). */
+export const CONTRACT_BOOSTER: ReleasedItemDef = {
+	description:
+		"Doubles progress on your active contract for 45 minutes, never past the goal. Needs an active contract; does not work on player-made jobs. Refused and not spent while a booster is already running. Not usable in MvM, Attack on Teufort or Dodgeball.",
+	function: "Item_ContractBooster",
+	image: "art/items/contract-booster.webp",
+	legacyId: CONTRACT_BOOSTER_ID,
+	name: "Contract Booster",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	ENCORE_TICKET,
 	MAP_BALLOT,
 	HORSEMANN_EGG,
 	GOLDEN_KEY,
 	PARTY_POPPER,
+	DEFLATOR,
+	DUD_NUKE,
+	WEATHER_MACHINE,
+	PARTY_PACK,
+	CONTRACT_BOOSTER,
 ];
 
 /** Items whose function the game already handles. */

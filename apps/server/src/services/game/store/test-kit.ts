@@ -27,6 +27,7 @@ export const STORE_MODELS = [
 	"CheatCodeLock",
 	"GameStoreRefund",
 	"LoadoutSlot",
+	"PartyPack",
 	"ShopPurchase",
 ] as const;
 

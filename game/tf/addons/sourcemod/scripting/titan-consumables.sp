@@ -18,8 +18,13 @@
 // player, world, nuke, bridge, reanimate, events, panel (titan-hud side panel:
 // reanimator count and countdowns in FF2 / VSH), and the #930 batch: takeover
 // ("latest use takes over" claims), encore (Encore Ticket, with titan-effects'
-// REM), ballot (Map Ballot), horsemann (Horsemann Egg), party (Party Popper).
-// The Golden Key is server-side: the next chest rolls twice.
+// REM), ballot (Map Ballot), horsemann (Horsemann Egg), party (Party Popper),
+// and batch 2: deflator (Deflator, tiny heads via player.sp's frame loop),
+// dud (Dud Nuke, the Nuke warning with confetti instead of damage) and weather
+// (Weather Machine, snow through titan-seasonal's optional natives).
+// The Golden Key is server-side: the next chest rolls twice. Party Pack and
+// Contract Booster are API-only too: the plugin only calls them out on success
+// and shows the server's refusal otherwise (results.sp).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -39,6 +44,7 @@
 #include <titan/hud>
 #include <titan/chat>
 #include <titan/effects>
+#include <titan/seasonal>
 #include <tf2attributes>
 
 #include "titan-consumables/globals.sp"
@@ -55,6 +61,9 @@
 #include "titan-consumables/ballot.sp"
 #include "titan-consumables/horsemann.sp"
 #include "titan-consumables/party.sp"
+#include "titan-consumables/deflator.sp"
+#include "titan-consumables/dud.sp"
+#include "titan-consumables/weather.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"
@@ -164,6 +173,8 @@ public void OnMapStart()
 	Reanimate_OnMapStart();
 	Encore_OnMapStart();
 	Ballot_OnMapStart();
+	Deflator_OnMapStart();
+	Weather_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -212,6 +223,11 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(type, TITAN_EV_STORE_CONSUME_UNDELIVERED))
 	{
 		Results_OnRefund(steamId64, status, code);
+	}
+	else if (StrEqual(type, TITAN_EV_STORE_USE))
+	{
+		// titan-store's cheat code results: a Big Heads code blocks the Deflator.
+		Deflator_OnUseResult(status, result);
 	}
 }
 

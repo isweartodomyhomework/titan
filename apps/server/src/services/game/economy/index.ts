@@ -39,6 +39,12 @@ import { applyPlaytimeRewards } from "./playtime";
 import { applyStatCounters, applyXpCounters } from "./progress";
 import { loadSeasonSection } from "./season";
 
+export {
+	PARTY_PACK_ACTIVE_MESSAGE,
+	PARTY_PACK_FUNCTION,
+	PARTY_PACK_SECONDS,
+	startPartyPack,
+} from "./party-pack";
 export { applyPlaytimeRewards, type PlaytimeRewardSummary } from "./playtime";
 
 // Daily tokens are retired (#1000): stored, but not sent to the game.
