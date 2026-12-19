@@ -31,6 +31,7 @@ import {
 } from "../../game/challenges-contracts/contract-info";
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
 import { dropFeeCents } from "../../game/challenges-contracts/contracts";
+import { authorFor } from "../../game/challenges-contracts/guild-author";
 import { filterOf } from "../../game/challenges-contracts/law";
 import {
 	type RankViewer,
@@ -38,6 +39,7 @@ import {
 	rankLockFor,
 	rankRules,
 } from "../../game/challenges-contracts/ranks";
+import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
 import { guildPicksOf } from "../../guilds/guild-picks";
 import {
 	hubRewardsOf,
@@ -53,6 +55,8 @@ export const RECENT_RUNS = 20;
 
 interface Lookups {
 	descriptions: Map<string, string>;
+	/** The viewer's side-contract author: their own guild (#980). */
+	guildAuthor: string;
 	images: Map<string, string>;
 	modules: Map<string, string>;
 	rewards: Map<string, RewardView[]>;
@@ -60,12 +64,14 @@ interface Lookups {
 
 async function lookups(
 	contractIds: readonly Id[],
-	tasks: readonly TaskRow[]
+	tasks: readonly TaskRow[],
+	userId?: Id | null
 ): Promise<Lookups> {
 	const unique = [...new Map(contractIds.map((id) => [String(id), id]))];
-	const [rewardList, modules] = await Promise.all([
+	const [rewardList, modules, side] = await Promise.all([
 		Promise.all(unique.map(([, id]) => contractRewards(id))),
 		moduleCodes(tasks.map((t) => t.lawModuleId)),
+		authorFor(SIDE_CONTRACT_AUTHOR, userId),
 	]);
 	const rewards = new Map(
 		unique.map(([key], i) => [key, (rewardList[i] ?? []).map((r) => r.view)])
@@ -74,7 +80,7 @@ async function lookups(
 		moduleDescriptions([...modules.values()]),
 		itemImages([...rewards.values()].flat()),
 	]);
-	return { descriptions, images, modules, rewards };
+	return { descriptions, guildAuthor: side, images, modules, rewards };
 }
 
 function taskOf(t: TaskRow, look: Lookups): HubTask {
@@ -119,7 +125,8 @@ function fromInfo(
 	| "tier"
 > {
 	return {
-		author: info.author,
+		author:
+			info.author === SIDE_CONTRACT_AUTHOR ? look.guildAuthor : info.author,
 		description: info.description,
 		hard: false,
 		kind: info.category,
@@ -236,7 +243,7 @@ export async function heldContracts(
 		contractInfos(ids),
 		tasksByOwner({ runId: { $in: runs.map((r) => r._id) } }),
 	]);
-	const look = await lookups(ids, [...tasks.values()].flat());
+	const look = await lookups(ids, [...tasks.values()].flat(), userId);
 	let lastProgressAt: Date | null = null;
 	const cards = runs.flatMap((run) => {
 		const info = infos.get(String(run.contractId));
@@ -336,7 +343,7 @@ export async function boardContracts(
 		(info) => info.category === "class" && info.tier
 	);
 	const [look, rank] = await Promise.all([
-		lookups(ids, [...templates.values()].flat()),
+		lookups(ids, [...templates.values()].flat(), viewer?.userId),
 		viewer && ranked ? boardRankViewer(viewer) : Promise.resolve(null),
 	]);
 	const cards = [...groups.values()].flatMap((group): HubContract[] => {

@@ -38,6 +38,7 @@ import type {
 import { dealFrontLegendDamage } from "../presentation-gamemodes/legends";
 import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
 import { checkAcceptGates } from "./contract-gates";
+import { authorFor } from "./guild-author";
 import {
 	type ContractInfo,
 	contractInfos,
@@ -86,7 +87,7 @@ export async function loadContractsSection(
 	return {
 		active: {
 			acceptedAt: unix(run.acceptedAt),
-			author: info.author,
+			author: await authorFor(info.author, ctx.userId),
 			category: info.category,
 			contractId: String(info.id),
 			deadline: unix(runClock(run.acceptedAt, info).deadline),
@@ -206,7 +207,7 @@ export async function applyAccept(
 	);
 	ctx.touch(ctx.steamId as string, "contracts");
 	return {
-		author: info.author,
+		author: await authorFor(info.author, userId),
 		contractId: String(info.id),
 		deadline: unix(runClock(ctx.occurredAt, info).deadline),
 		level: info.level,
@@ -272,7 +273,7 @@ export async function applyAbandon(
 	}
 	ctx.touch(ctx.steamId as string, "contracts");
 	return {
-		author: info?.author ?? "",
+		author: await authorFor(info?.author ?? "", userId),
 		chargedCents: fee,
 		level,
 		name: info?.name ?? "",
