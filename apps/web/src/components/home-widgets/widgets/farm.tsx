@@ -64,7 +64,7 @@ function FarmBody({
 			<div className="flex items-center gap-3">
 				<WidgetThumb icon={SproutIcon} />
 				<div className="min-w-0 flex-1">
-					<WidgetEmpty>Nothing planted yet.</WidgetEmpty>
+					<WidgetEmpty icon={SproutIcon}>Nothing planted yet.</WidgetEmpty>
 				</div>
 				{open}
 			</div>
@@ -147,7 +147,7 @@ export function FarmWidget() {
 		body = <WidgetLoading />;
 	} else if (!signedIn) {
 		body = (
-			<WidgetEmpty>
+			<WidgetEmpty icon={SproutIcon}>
 				<Link
 					className="font-semibold text-brand-text hover:underline"
 					href="/login"
@@ -166,7 +166,11 @@ export function FarmWidget() {
 			/>
 		);
 	} else {
-		body = <WidgetEmpty>Your farm could not be loaded.</WidgetEmpty>;
+		body = (
+			<WidgetEmpty icon={SproutIcon}>
+				Your farm could not be loaded.
+			</WidgetEmpty>
+		);
 	}
 	return <WidgetCard title={HOME_WIDGET_TITLES.farm}>{body}</WidgetCard>;
 }

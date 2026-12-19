@@ -2,6 +2,7 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { ServerIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Flag } from "@/components/core/flag";
@@ -120,7 +121,7 @@ export function ServersWidget() {
 			</ul>
 		);
 	} else if (data || isError) {
-		body = <WidgetEmpty>{noLiveText(data)}</WidgetEmpty>;
+		body = <WidgetEmpty icon={ServerIcon}>{noLiveText(data)}</WidgetEmpty>;
 	} else {
 		body = <WidgetLoading rows={3} />;
 	}

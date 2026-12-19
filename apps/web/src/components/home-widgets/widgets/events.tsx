@@ -214,7 +214,11 @@ export function EventsWidget() {
 		return card(<WidgetLoading rows={3} />);
 	}
 	if (live.length + next.length === 0) {
-		return card(<WidgetEmpty>No events are running or scheduled.</WidgetEmpty>);
+		return card(
+			<WidgetEmpty icon={CalendarClockIcon}>
+				No events are running or scheduled.
+			</WidgetEmpty>
+		);
 	}
 	return card(
 		<ul>

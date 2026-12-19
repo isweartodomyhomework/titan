@@ -99,7 +99,9 @@ export function CountdownWidget() {
 	if (overview.isPending) {
 		body = <WidgetLoading rows={2} />;
 	} else if (overview.isError) {
-		body = <WidgetEmpty>Could not load the season.</WidgetEmpty>;
+		body = (
+			<WidgetEmpty icon={HourglassIcon}>Could not load the season.</WidgetEmpty>
+		);
 	} else if (season && running) {
 		const theme = seasonTheme(season);
 		body = (
@@ -134,7 +136,9 @@ export function CountdownWidget() {
 			</div>
 		);
 	} else {
-		body = <WidgetEmpty>No season is running.</WidgetEmpty>;
+		body = (
+			<WidgetEmpty icon={HourglassIcon}>No season is running.</WidgetEmpty>
+		);
 	}
 
 	return (

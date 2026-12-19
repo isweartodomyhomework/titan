@@ -72,7 +72,9 @@ export function BossWidget() {
 		return (
 			<WidgetCard title={HOME_WIDGET_TITLES.boss}>
 				{isFetched ? (
-					<WidgetEmpty>No boss fight is on right now.</WidgetEmpty>
+					<WidgetEmpty icon={SwordsIcon}>
+						No boss fight is on right now.
+					</WidgetEmpty>
 				) : (
 					<WidgetLoading rows={1} />
 				)}

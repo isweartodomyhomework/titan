@@ -80,7 +80,7 @@ export function NewsWidget() {
 		return (
 			<WidgetCard title={HOME_WIDGET_TITLES.news}>
 				{data || isError ? (
-					<WidgetEmpty>No news yet.</WidgetEmpty>
+					<WidgetEmpty icon={NewspaperIcon}>No news yet.</WidgetEmpty>
 				) : (
 					<WidgetLoading rows={1} />
 				)}

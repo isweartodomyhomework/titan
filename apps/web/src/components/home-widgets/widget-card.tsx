@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, type LucideIcon } from "lucide-react";
+import { ArrowRightIcon, InboxIcon, type LucideIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -56,9 +56,24 @@ export function WidgetLink({
 	);
 }
 
-/** What a widget says when it has nothing to show; one plain line. */
-export function WidgetEmpty({ children }: { children: ReactNode }) {
-	return <p className="text-muted-foreground text-sm">{children}</p>;
+/**
+ * What a widget says when it has nothing to show: the same soft picture tile
+ * as its rows (#977), so an empty widget is never text only, and one plain
+ * line. `icon` names the widget's subject; a tray by default.
+ */
+export function WidgetEmpty({
+	children,
+	icon = InboxIcon,
+}: {
+	children: ReactNode;
+	icon?: LucideIcon;
+}) {
+	return (
+		<div className="flex items-center gap-3">
+			<WidgetThumb icon={icon} />
+			<p className="min-w-0 flex-1 text-muted-foreground text-sm">{children}</p>
+		</div>
+	);
 }
 
 /** While a widget's data loads: grey bars where its rows go, no words. */

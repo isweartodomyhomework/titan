@@ -99,7 +99,7 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 		.slice(0, 4);
 	if (pinned.length === 0) {
 		return (
-			<WidgetEmpty>
+			<WidgetEmpty icon={TargetIcon}>
 				<Link className={LINK} href="/contracts">
 					Pin a contract
 				</Link>{" "}
@@ -176,7 +176,7 @@ export function TrackedWidget() {
 		body = <WidgetLoading rows={3} />;
 	} else if (!signedIn) {
 		body = (
-			<WidgetEmpty>
+			<WidgetEmpty icon={TargetIcon}>
 				<Link className={LINK} href="/login">
 					Sign in
 				</Link>{" "}
@@ -186,7 +186,11 @@ export function TrackedWidget() {
 	} else if (hub.data) {
 		body = <TrackedList hub={hub.data} />;
 	} else {
-		body = <WidgetEmpty>Your quests could not be loaded.</WidgetEmpty>;
+		body = (
+			<WidgetEmpty icon={TargetIcon}>
+				Your quests could not be loaded.
+			</WidgetEmpty>
+		);
 	}
 	return (
 		<WidgetCard

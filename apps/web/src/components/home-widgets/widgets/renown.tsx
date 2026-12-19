@@ -1,5 +1,7 @@
 "use client";
 
+import { CrownIcon } from "lucide-react";
+
 import { RenownPromoCard } from "@/components/admin/renown-promo-card";
 import { useSiteAlertsQuery } from "@/components/admin/site-alerts-query";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
@@ -20,7 +22,7 @@ export function RenownWidget() {
 	return (
 		<WidgetCard title={HOME_WIDGET_TITLES.renown}>
 			{data || isError ? (
-				<WidgetEmpty>No Renown news right now.</WidgetEmpty>
+				<WidgetEmpty icon={CrownIcon}>No Renown news right now.</WidgetEmpty>
 			) : (
 				<WidgetLoading rows={1} />
 			)}
