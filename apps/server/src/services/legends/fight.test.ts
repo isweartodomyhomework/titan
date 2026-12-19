@@ -12,7 +12,10 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { legendOrderCodes } from "@hype/contracts/legends-hunt";
+import {
+	legendOrderCodes,
+	rotationTurnAt,
+} from "@hype/contracts/legends-hunt";
 import {
 	LegendBossModel,
 	LegendDamageModel,
@@ -62,8 +65,13 @@ beforeEach(async () => {
 	await clearGameDb();
 });
 
-/** A hunt launched a day and an hour ago: slot 1 awake (the front), slot 2 asleep. */
-async function seed(now: number): Promise<{ front: Id; launchAt: Date }> {
+/**
+ * A hunt launched a day and an hour ago: the rotation's target now (#871) and
+ * the legend of the slot after it.
+ */
+async function seed(
+	now: number
+): Promise<{ front: Id; launchAt: Date; nextSlot: number; slot: number }> {
 	const launchAt = new Date(now - DAY - HOUR);
 	const hunt = await LegendHuntModel.create({
 		endsAt: new Date(now + 10 * DAY),
@@ -82,14 +90,20 @@ async function seed(now: number): Promise<{ front: Id; launchAt: Date }> {
 		team: "blu",
 		wakesAt: new Date(wakesAt),
 	});
+	const target = rotationTurnAt(new Date(now)).slot;
 	const [front] = await LegendBossModel.insertMany([
-		boss(1, now - HOUR),
-		boss(2, now + DAY),
+		boss(target, now - HOUR),
+		boss((target % 7) + 1, now + DAY),
 	]);
 	if (!front) {
 		throw new Error("no boss");
 	}
-	return { front: front._id, launchAt };
+	return {
+		front: front._id,
+		launchAt,
+		nextSlot: (target % 7) + 1,
+		slot: target,
+	};
 }
 
 async function poolOf(bossId: Id): Promise<number> {
@@ -167,18 +181,19 @@ describe("orders", () => {
 describe("vote", () => {
 	test("open for 24 h from the wake, one vote per account, then the winner holds", async () => {
 		const now = Date.now();
-		const { front } = await seed(now);
+		const { front, nextSlot, slot } = await seed(now);
 		const a = new mongoose.Types.ObjectId();
 		const b = new mongoose.Types.ObjectId();
 		const c = new mongoose.Types.ObjectId();
-		await voteOnLegend(a, { choice: "rally", slot: 1 }, new Date(now));
-		await voteOnLegend(a, { choice: "bounty", slot: 1 }, new Date(now));
-		await voteOnLegend(b, { choice: "bounty", slot: 1 }, new Date(now));
-		await voteOnLegend(c, { choice: "rally", slot: 1 }, new Date(now));
+		await voteOnLegend(a, { choice: "rally", slot }, new Date(now));
+		await voteOnLegend(a, { choice: "bounty", slot }, new Date(now));
+		await voteOnLegend(b, { choice: "bounty", slot }, new Date(now));
+		await voteOnLegend(c, { choice: "rally", slot }, new Date(now));
 		expect(await LegendVoteModel.countDocuments({ bossId: front })).toBe(3);
-		await expect(
-			voteOnLegend(a, { choice: "rally", slot: 2 }, new Date(now))
-		).rejects.toMatchObject({ code: "LEGENDS_VOTE_CLOSED" });
+		// Every legend is awake in the rotation (#871): one whose roster wake
+		// is still ahead takes votes too, until a day after that wake.
+		await voteOnLegend(a, { choice: "rally", slot: nextSlot }, new Date(now));
+		expect(await LegendVoteModel.countDocuments({ userId: a })).toBe(2);
 
 		expect(await settleLegendVotes(new Date(now))).toBe(0);
 		const closed = new Date(now + DAY);
@@ -187,7 +202,7 @@ describe("vote", () => {
 		const boss = await LegendBossModel.findById(front, { modifier: 1 }).lean();
 		expect(boss?.modifier).toBe("bounty");
 		await expect(
-			voteOnLegend(c, { choice: "rally", slot: 1 }, closed)
+			voteOnLegend(c, { choice: "rally", slot }, closed)
 		).rejects.toMatchObject({ code: "LEGENDS_VOTE_CLOSED" });
 	});
 });

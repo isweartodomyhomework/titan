@@ -6,8 +6,12 @@ import {
 	LEGEND_DAMAGE_RULES,
 	LEGEND_WEAK_POINT_BASE,
 	LEGEND_WEAK_POINTS,
+	LEGENDS_ALL_AWAKE_AT,
 	legendDamageFor,
+	legendRotationAt,
+	legendStatusAt,
 	nextLegend,
+	targetLegend,
 } from "./legends-hunt";
 
 describe("legendDamageFor", () => {
@@ -80,5 +84,63 @@ describe("frontLegend and nextLegend", () => {
 		const done = [{ slot: 1, status: "beaten" as const }];
 		expect(frontLegend(done)).toBeNull();
 		expect(nextLegend(done)).toBeNull();
+	});
+});
+
+interface Row {
+	slot: number;
+	status: "asleep" | "awake" | "beaten" | "escaped";
+}
+
+describe("targetLegend (#871)", () => {
+	const seven = (over: Record<number, Row["status"]> = {}): Row[] =>
+		[1, 2, 3, 4, 5, 6, 7].map((slot) => ({
+			slot,
+			status: over[slot] ?? "awake",
+		}));
+
+	test("the legend of the running turn, not the lowest slot", () => {
+		// 19 Dec 2026 is an even UTC day: I to VII, III from 06:51 to 10:17.
+		expect(
+			targetLegend(seven(), new Date("2026-12-19T09:50:00Z"))?.slot
+		).toBe(3);
+		// 20 Dec runs VII to I: VII first.
+		expect(
+			targetLegend(seven(), new Date("2026-12-20T00:10:00Z"))?.slot
+		).toBe(7);
+	});
+
+	test("a defeated legend's turn has no target; the next turn has one", () => {
+		const roster = seven({ 3: "beaten" });
+		expect(targetLegend(roster, new Date("2026-12-19T09:50:00Z"))).toBeNull();
+		expect(
+			targetLegend(roster, new Date("2026-12-19T10:20:00Z"))?.slot
+		).toBe(4);
+	});
+
+	test("the API's rotation matches the target", () => {
+		const at = new Date("2026-12-20T13:00:00Z");
+		const rotation = legendRotationAt(at);
+		expect(rotation.reversed).toBe(true);
+		expect(rotation.today.map((t) => t.numeral)).toEqual([
+			"VII",
+			"VI",
+			"V",
+			"IV",
+			"III",
+			"II",
+			"I",
+		]);
+		expect(rotation.current.slot).toBe(targetLegend(seven(), at)?.slot ?? 0);
+		expect(rotation.next.startsAt).toBe(rotation.current.endsAt);
+	});
+
+	test("every legend is awake from the rotation's start", () => {
+		const late = { beatenAt: null, wakesAt: new Date("2026-12-26T12:00:00Z") };
+		const end = new Date("2027-01-01T00:00:00Z");
+		expect(
+			legendStatusAt(late, end, new Date("2026-12-18T23:59:59Z"))
+		).toBe("asleep");
+		expect(legendStatusAt(late, end, LEGENDS_ALL_AWAKE_AT)).toBe("awake");
 	});
 });

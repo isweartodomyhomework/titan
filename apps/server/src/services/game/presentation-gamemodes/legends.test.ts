@@ -21,6 +21,7 @@ import {
 	LEGEND_DAMAGE_RULES,
 	LEGEND_WEAK_POINT_BASE,
 	legendOrderCodes,
+	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
 import {
 	ContractModel,
@@ -86,9 +87,13 @@ async function setHunt(enabled: boolean) {
 	clearFlagsCache();
 }
 
-/** A live hunt: slot 1 (engineer) and slot 2 (soldier) awake, slot 3 asleep. */
+/**
+ * A live hunt: the target of the rotation's turn now (#871, an engineer) and
+ * the legend of the slot after it (a soldier), both awake.
+ */
 async function seedHunt(): Promise<{ front: Id; second: Id }> {
 	const now = Date.now();
+	const target = rotationTurnAt(new Date(now)).slot;
 	const hunt = await LegendHuntModel.create({
 		endsAt: new Date(now + 20 * DAY),
 		launchAt: new Date(now - DAY),
@@ -107,9 +112,8 @@ async function seedHunt(): Promise<{ front: Id; second: Id }> {
 		wakesAt: new Date(now + wakesIn),
 	});
 	const [front, second] = await LegendBossModel.insertMany([
-		boss(1, "engineer", -DAY),
-		boss(2, "soldier", -DAY / 2),
-		boss(3, "spy", DAY),
+		boss(target, "engineer", -DAY),
+		boss((target % 7) + 1, "soldier", -DAY / 2),
 	]);
 	if (!(front && second)) {
 		throw new Error("no bosses");
@@ -199,7 +203,16 @@ describe("legend:do:<code>", () => {
 		expect(ticks.every((t) => t.day === day)).toBe(true);
 	});
 
-	test("the next legend takes the hits once the front one is beaten", async () => {
+	test("only the rotation's target takes the hits", async () => {
+		await setHunt(true);
+		const { front, second } = await seedHunt();
+		await join(A);
+		await play({ "legend:do:destroy_tank": 1 });
+		expect(await damageOn(front)).toEqual({ player: 400, pool: 400 });
+		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
+	});
+
+	test("a defeated target's turn takes no hits; the others wait", async () => {
 		await setHunt(true);
 		const { front, second } = await seedHunt();
 		await LegendBossModel.updateOne(
@@ -208,7 +221,7 @@ describe("legend:do:<code>", () => {
 		);
 		await join(A);
 		await play({ "legend:do:destroy_tank": 1 });
-		expect(await damageOn(second)).toEqual({ player: 400, pool: 400 });
+		expect(await damageOn(second)).toEqual({ player: 0, pool: 0 });
 	});
 
 	test("nothing counts while the hunt is off", async () => {

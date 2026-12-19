@@ -23,10 +23,12 @@ import {
 	type LegendVoteInput,
 	legendOrderCodes,
 	legendOrderDay,
+	legendAwakeFrom,
 	legendOrderDayEnd,
 	legendStatusAt,
 	legendVoteClosesAt,
 	legendVoteWinner,
+	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
 import {
 	LegendBossModel,
@@ -88,17 +90,19 @@ export const BOSS_LITE = {
 	wakesAt: 1,
 } as const;
 
-/** The legend at the front now (awake, lowest slot), or null. */
+/**
+ * The target of the rotation's turn now (#871, legends-rotation.ts) while it
+ * is awake, or null (a defeated target's turn has none).
+ */
 async function frontNow(hunt: HuntLite, now: Date): Promise<BossLite | null> {
 	if (hunt.endsAt <= now) {
 		return null;
 	}
-	return await LegendBossModel.findOne(
-		{ beatenAt: null, hunt: hunt._id, wakesAt: { $lte: now } },
+	const boss = await LegendBossModel.findOne(
+		{ beatenAt: null, hunt: hunt._id, slot: rotationTurnAt(now).slot },
 		BOSS_LITE
-	)
-		.sort({ slot: 1 })
-		.lean<BossLite>();
+	).lean<BossLite>();
+	return boss && legendAwakeFrom(boss.wakesAt) <= now ? boss : null;
 }
 
 /** Today's three orders of the front legend exist (at 0). */

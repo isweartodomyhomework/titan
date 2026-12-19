@@ -118,6 +118,34 @@ export const LegendNewsGameSchema = z.object({
 	text: z.string(),
 });
 
+/** A legend of the rotation, by slot. */
+const LegendTurnGameSchema = z.object({
+	name: z.string(),
+	numeral: z.string(),
+	slot: z.number().int(),
+});
+
+/**
+ * The community fight's target (#871): the rotation gives each legend a turn
+ * of 24/7 hours a day, I to VII on even UTC days and VII to I on odd ones.
+ */
+export const LegendTargetGameSchema = LegendTurnGameSchema.extend({
+	/** The target is beaten: its turn runs on with no hits to land. */
+	defeated: z.boolean(),
+	/** Unix seconds the turn ends (the next one starts). */
+	endsAt: z.number().int(),
+	next: LegendTurnGameSchema,
+	/** Today's turns (UTC), in order. */
+	today: z.array(
+		z.object({
+			numeral: z.string(),
+			slot: z.number().int(),
+			/** Unix seconds. */
+			startsAt: z.number().int(),
+		})
+	),
+});
+
 /** `GET /api/game/v1/legends`: the legends awake now (empty while the event is off). */
 export const LegendsGameResponseSchema = z.object({
 	legends: z.array(LegendGameSchema),
@@ -125,5 +153,7 @@ export const LegendsGameResponseSchema = z.object({
 	news: z.array(LegendNewsGameSchema),
 	/** Unix seconds of this answer. */
 	now: z.number().int(),
+	/** The rotation's target now; null or absent while the event is off. */
+	target: LegendTargetGameSchema.nullable().optional(),
 });
 export type LegendsGameResponse = z.infer<typeof LegendsGameResponseSchema>;

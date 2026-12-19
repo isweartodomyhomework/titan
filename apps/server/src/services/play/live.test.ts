@@ -60,32 +60,31 @@ const week = (over: Partial<CommunityWeek>): CommunityWeek => ({
 });
 
 describe("legendPart", () => {
-	test("the awake front legend, and the next one with its wake time", () => {
+	// 19 Dec 2026 runs I to VII: at 09:50 UTC it is III's turn, IV's from
+	// 10:17:08.571.
+	test("the rotation's target, and the next turn's legend with its start", () => {
 		const part = legendPart(
 			hunt([
 				legend({ name: "A", slot: 1, status: "awake" }),
-				legend({
-					name: "B",
-					numeral: "II",
-					slot: 2,
-					wakesAt: "2026-12-19T12:00:00.000Z",
-				}),
+				legend({ name: "C", numeral: "III", slot: 3, status: "awake" }),
+				legend({ name: "D", numeral: "IV", slot: 4, status: "awake" }),
 			]),
 			NOW
 		);
-		expect(part.legend?.name).toBe("A");
+		expect(part.legend?.name).toBe("C");
 		expect(part.next).toEqual({
-			name: "B",
-			numeral: "II",
-			wakesAt: "2026-12-19T12:00:00.000Z",
+			name: "D",
+			numeral: "IV",
+			wakesAt: "2026-12-19T10:17:08.571Z",
 		});
 	});
 
-	test("no awake legend: no legend; a wake time already past: no next", () => {
+	test("a defeated target or a beaten next: no legend, no next", () => {
 		const part = legendPart(
 			hunt([
-				legend({ slot: 1, status: "beaten" }),
-				legend({ slot: 2, wakesAt: "2026-12-19T09:00:00.000Z" }),
+				legend({ slot: 1, status: "awake" }),
+				legend({ slot: 3, status: "beaten" }),
+				legend({ slot: 4, status: "beaten" }),
 			]),
 			NOW
 		);

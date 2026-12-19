@@ -16,10 +16,17 @@ import {
 	LEGEND_TIER_IDS,
 	legendFightSchema,
 } from "./legends-fight";
+import {
+	type RotationTurn,
+	rotationNextTurn,
+	rotationSchedule,
+	rotationTurnAt,
+} from "./legends-rotation";
 
 export * from "./flair-legends";
 export * from "./legends-damage";
 export * from "./legends-fight";
+export * from "./legends-rotation";
 
 /** Seven legends, always. */
 export const LEGEND_COUNT = 7;
@@ -215,6 +222,20 @@ export function legendWakeTimes(
 	);
 }
 
+/**
+ * From this moment every legend is awake (#871): the community fight rotates
+ * through all seven every day (legends-rotation.ts) and the game spawns any
+ * of them, so the wake dates of the roster only matter before it.
+ */
+export const LEGENDS_ALL_AWAKE_AT = new Date("2026-12-19T00:00:00.000Z");
+
+/** When a legend with the roster's `wakesAt` is awake from. */
+export function legendAwakeFrom(wakesAt: Date): Date {
+	return wakesAt.getTime() < LEGENDS_ALL_AWAKE_AT.getTime()
+		? wakesAt
+		: LEGENDS_ALL_AWAKE_AT;
+}
+
 /** Status of a legend at `now` (pure; the API and its tests share it). */
 export function legendStatusAt(
 	legend: { beatenAt: Date | null; wakesAt: Date },
@@ -227,7 +248,9 @@ export function legendStatusAt(
 	if (now.getTime() >= seasonEnd.getTime()) {
 		return "escaped";
 	}
-	return now.getTime() >= legend.wakesAt.getTime() ? "awake" : "asleep";
+	return now.getTime() >= legendAwakeFrom(legend.wakesAt).getTime()
+		? "awake"
+		: "asleep";
 }
 
 /* ------------------------------- public read ------------------------------ */
@@ -276,6 +299,44 @@ export const legendSchema = z.object({
 });
 export type Legend = z.infer<typeof legendSchema>;
 
+/** One turn of the rotation, for the API. */
+export const legendRotationTurnSchema = z.object({
+	endsAt: z.string(),
+	numeral: z.enum(LEGEND_NUMERALS),
+	slot: z.number().int().min(1).max(LEGEND_COUNT),
+	startsAt: z.string(),
+});
+export type LegendRotationTurn = z.infer<typeof legendRotationTurnSchema>;
+
+export const legendRotationSchema = z.object({
+	/** The turn running now: its legend is the target. */
+	current: legendRotationTurnSchema,
+	/** The turn after it (the first of tomorrow after the last of today). */
+	next: legendRotationTurnSchema,
+	/** True on the days that run VII to I. */
+	reversed: z.boolean(),
+	/** Every turn of today (UTC), in order. */
+	today: z.array(legendRotationTurnSchema),
+});
+export type LegendRotation = z.infer<typeof legendRotationSchema>;
+
+/** The rotation at `now`, as the API sends it. */
+export function legendRotationAt(now: Date): LegendRotation {
+	const view = (turn: RotationTurn): LegendRotationTurn => ({
+		endsAt: turn.endsAt.toISOString(),
+		numeral: LEGEND_NUMERALS[turn.slot - 1] ?? "I",
+		slot: turn.slot,
+		startsAt: turn.startsAt.toISOString(),
+	});
+	const current = rotationTurnAt(now, LEGEND_COUNT);
+	return {
+		current: view(current),
+		next: view(rotationNextTurn(current, LEGEND_COUNT)),
+		reversed: current.reversed,
+		today: rotationSchedule(now, LEGEND_COUNT).map(view),
+	};
+}
+
 /** `GET /api/legends`: the hunt (cached a few seconds). */
 export const legendsHuntSchema = z.object({
 	/** Every legend is beaten: the crest flies. */
@@ -285,6 +346,12 @@ export const legendsHuntSchema = z.object({
 	legends: z.array(legendSchema),
 	/** True: the hunt is on (the route 404s while the flag is off). */
 	open: z.boolean(),
+	/**
+	 * The community fight's rotation now (#871): today's turns, the one
+	 * running and the next. Optional for readers of an older API; the same
+	 * comes from `rotationTurnAt` and `rotationSchedule` on any clock.
+	 */
+	rotation: legendRotationSchema.optional(),
 	season: z.number().int(),
 });
 export type LegendsHunt = z.infer<typeof legendsHuntSchema>;

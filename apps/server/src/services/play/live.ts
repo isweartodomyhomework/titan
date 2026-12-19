@@ -6,10 +6,12 @@
 import type { CommunityWeek } from "@hype/contracts/challenges";
 import type { RaidItem } from "@hype/contracts/events";
 import {
-	frontLegend,
 	type LegendsHunt,
 	type LegendsMe,
-	nextLegend,
+	legendOfSlot,
+	rotationNextTurn,
+	rotationTurnAt,
+	targetLegend,
 } from "@hype/contracts/legends-hunt";
 import type {
 	PlayLive,
@@ -40,7 +42,10 @@ export function raidEndsAt(raid: Pick<RaidItem, "day">): Date {
 	return new Date(Date.parse(`${raid.day}T00:00:00Z`) + DAY_MS + RAID_START_MS);
 }
 
-/** The legend part: the awake one at the front, and who wakes next. */
+/**
+ * The legend part: the target of the rotation's turn (#871) while it is
+ * awake, and the next turn's legend with the time it takes over (`wakesAt`).
+ */
 export function legendPart(
 	hunt: LegendsHunt | null,
 	now: Date
@@ -48,13 +53,16 @@ export function legendPart(
 	if (!hunt?.open) {
 		return { legend: null, next: null };
 	}
-	const front = frontLegend(hunt.legends);
-	const legend = front?.status === "awake" ? front : null;
-	const after = nextLegend(hunt.legends);
-	const wakes = after ? Date.parse(after.wakesAt) : Number.NaN;
+	const legend = targetLegend(hunt.legends, now);
+	const turn = rotationNextTurn(rotationTurnAt(now));
+	const after = legendOfSlot(hunt.legends, turn.slot);
 	const next: PlayLiveNext | null =
-		after && Number.isFinite(wakes) && wakes > now.getTime()
-			? { name: after.name, numeral: after.numeral, wakesAt: after.wakesAt }
+		after?.status === "awake"
+			? {
+					name: after.name,
+					numeral: after.numeral,
+					wakesAt: turn.startsAt.toISOString(),
+				}
 			: null;
 	return { legend, next };
 }

@@ -9,7 +9,7 @@
 //   credited to the killer.
 // - `legend:do:<code>` counters: everything else a player does on any server
 //   (a Titan Law code: kills, captures, healing, the weak points) hits the
-//   legend at the front, at the rate of the shared table
+//   target of the rotation's turn (#871), at the rate of the shared table
 //   (@hype/contracts/legends-damage); a finished contract does too
 //   (`dealFrontLegendDamage`, from the contracts handler). The community boss
 //   fight of the update page.
@@ -30,6 +30,7 @@ import {
 	LEGEND_WEAK_POINT_BASE,
 	type LegendClass,
 	type LegendFightState,
+	legendAwakeFrom,
 	legendDamageRule,
 	legendKillChunk,
 	legendModifierOf,
@@ -38,6 +39,7 @@ import {
 	legendPhaseOf,
 	legendPlayDamage,
 	legendWaveHeal,
+	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
 import {
 	type LegendLedgerKind,
@@ -122,7 +124,11 @@ async function awakeBoss(
 	const boss = await LegendBossModel.findById(legendId, BOSS_FIELDS, {
 		session: ctx.session,
 	}).lean<BossRow>();
-	if (!boss || boss.beatenAt || boss.wakesAt > ctx.occurredAt) {
+	if (
+		!boss ||
+		boss.beatenAt ||
+		legendAwakeFrom(boss.wakesAt) > ctx.occurredAt
+	) {
 		return null;
 	}
 	const hunt = await LegendHuntModel.findById(
@@ -207,8 +213,8 @@ async function addPoolDelta(
 }
 
 /**
- * The legend at the front at the event's time: the awake one with the lowest
- * slot of the latest hunt (`frontLegend` of the page), or null.
+ * The target at the event's time: the legend of the rotation's turn (#871,
+ * `targetLegend` of the page) while it is awake, or null.
  */
 async function frontBoss(ctx: EventCtx): Promise<AwakeBoss | null> {
 	const hunt = await LegendHuntModel.findOne(
@@ -222,13 +228,17 @@ async function frontBoss(ctx: EventCtx): Promise<AwakeBoss | null> {
 		return null;
 	}
 	const boss = await LegendBossModel.findOne(
-		{ beatenAt: null, hunt: hunt._id, wakesAt: { $lte: ctx.occurredAt } },
+		{
+			beatenAt: null,
+			hunt: hunt._id,
+			slot: rotationTurnAt(ctx.occurredAt).slot,
+		},
 		BOSS_FIELDS,
 		{ session: ctx.session }
-	)
-		.sort({ slot: 1 })
-		.lean<BossRow>();
-	return boss ? awake(boss, hunt.launchAt, ctx.occurredAt) : null;
+	).lean<BossRow>();
+	return boss && legendAwakeFrom(boss.wakesAt) <= ctx.occurredAt
+		? awake(boss, hunt.launchAt, ctx.occurredAt)
+		: null;
 }
 
 /** A Law code the game may report as `legend:do:<code>` (not the robot hit). */

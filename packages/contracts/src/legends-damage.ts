@@ -10,6 +10,7 @@
 // default 20,000 health is still the biggest hit, so the boss waves on Mann vs.
 // Machine and Attack on Teufort stay the heart of the fight.
 import type { LegendClass } from "./legends-hunt";
+import { rotationTurnAt } from "./legends-rotation";
 
 /** Where a line of the table comes from: the game plugin or the site. */
 export type LegendDamageOrigin = "game" | "site";
@@ -220,9 +221,9 @@ interface FrontCandidate {
 }
 
 /**
- * The legend at the front: the awake one with the lowest slot (the longest
- * awake). Everything players do hits it; a hit on a legend's own giant robot
- * still hits that legend. Null while none is awake.
+ * The awake legend with the lowest slot (the longest awake), or null. Before
+ * the rotation (#871) everything players did hit it; the community fight's
+ * target is `targetLegend` now.
  */
 export function frontLegend<T extends FrontCandidate>(
 	legends: readonly T[]
@@ -234,6 +235,29 @@ export function frontLegend<T extends FrontCandidate>(
 		}
 	}
 	return front;
+}
+
+/**
+ * The target of the community fight at `at` (#871): the legend whose turn of
+ * the rotation runs then (legends-rotation.ts), while it is awake. Null during
+ * the turn of a defeated legend: the rotation keeps its clock and moves on.
+ * A hit on a legend's own giant robot still hits that legend.
+ */
+export function targetLegend<T extends FrontCandidate>(
+	legends: readonly T[],
+	at: Date
+): T | null {
+	const slot = rotationTurnAt(at).slot;
+	const legend = legends.find((l) => l.slot === slot);
+	return legend?.status === "awake" ? legend : null;
+}
+
+/** The legend of a turn's slot, whatever its status, or null. */
+export function legendOfSlot<T extends FrontCandidate>(
+	legends: readonly T[],
+	slot: number
+): T | null {
+	return legends.find((l) => l.slot === slot) ?? null;
 }
 
 /** The next legend to wake (asleep, lowest slot), or null. */
