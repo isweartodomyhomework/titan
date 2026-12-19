@@ -4,7 +4,7 @@
 //
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_challenges-contracts?replicaSet=rs0 \
 //      bun test src/services/game/challenges-contracts
-import { describe, expect, setSystemTime, test } from "bun:test";
+import { describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
 
 import {
@@ -210,6 +210,33 @@ describe("contracts", () => {
 		expect(await activeSection(A)).toBeNull();
 		const again = await emit("contracts.turnIn", A, { runId }, true);
 		expect(again.result?.code).toBe("NOT_COMPLETE");
+	});
+
+	test("counters on several tasks write them in one bulkWrite (#41)", async () => {
+		await join(A);
+		const { offerIds } = await seedContract();
+		await accept(A, offerIds[0] as string);
+		const active = await activeSection(A);
+		const [damage, kills] = active?.tasks ?? [];
+		const runId = active?.runId as string;
+		const bulk = spyOn(ContractTaskModel, "bulkWrite");
+		const single = spyOn(ContractTaskModel, "updateOne");
+		counters(A, {
+			[`contract:${runId}:${damage?.id}`]: 300,
+			[`contract:${runId}:${kills?.id}`]: 2,
+		});
+		const step = await suite.sim.flush();
+		expect(bulk).toHaveBeenCalledTimes(1);
+		expect(bulk.mock.calls[0]?.[0]).toHaveLength(2);
+		expect(single).not.toHaveBeenCalled();
+		bulk.mockRestore();
+		single.mockRestore();
+		const hot = step.responses[0]?.body?.hot[A];
+		expect(hot?.["contracts.active.tasks.0.progress"]).toBe("300");
+		expect(hot?.["contracts.active.tasks.1.progress"]).toBe("2");
+		const after = await activeSection(A);
+		expect(after?.status).toBe("active");
+		expect(after?.tasks.map((t) => t.progress)).toEqual([300, 2]);
 	});
 
 	test("turning in season contracts gives the season Flair item at the goal, through the game event", async () => {

@@ -1,18 +1,40 @@
-// titan-items: backpack pages kept per player in memory, so !inv (and the type
-// and chest lists) opens without the ~0.4-1 s round trip to the API. The first
-// page is prefetched when the player loads. Every cached page of a player is
-// dropped when ANY event of that player resolves (an item may have moved), when
-// the inventory or loadout section changes (website, other servers), and after
-// INVCACHE_SECONDS. A read that flew while a drop happened is not stored.
+// titan-items: backpack pages and inspect details kept per player in memory, so
+// !inv, !si, !chests, the type/rarity lists and the inspect panel open without
+// the ~0.4-1 s round trip to the API (#41). Page 1 of the whole backpack is
+// prefetched when the player loads, spread over a few seconds so a map change
+// is no burst. When that page holds the whole backpack (one page), every
+// filtered view (type, rarity, search, chests) is cut from it here with the
+// API's rules (services/game/items/reads.ts itemMatch): no read at all.
+//
+// Stale-while-revalidate: nothing is dropped because an item may have moved.
+// Item moves (the inventory/loadout sections, item events, chest opens,
+// purchases, drops: InvCache_MovesItems) bump the player's epoch, which marks
+// every page stale: the next open shows the cached page at once and refreshes
+// it behind, and the list is redrawn only when it is still on screen and its
+// rows changed. A read that started before a bump never overwrites a page
+// (it may predate an optimistic patch); it only fills a missing one. Pages
+// survive a map change (owned by the userid) and are freed when the player
+// leaves.
 
+/** A page younger than this and not invalidated is served without a refresh behind. */
 #define INVCACHE_SECONDS 120
 #define INVCACHE_MAX_PAGES 8
-/** A player who opened the backpack this recently gets page 1 refetched after a drop. */
+#define INVCACHE_MAX_DETAILS 16
+/** A player who opened the backpack this recently gets page 1 refetched after an item moved. */
 #define INVCACHE_ACTIVE_SECONDS 300
 #define INVCACHE_REFETCH_DELAY 2.0
+/** A list on screen is refreshed sooner (several moves of one action are still coalesced). */
+#define INVCACHE_REDRAW_DELAY 0.5
+/** Prefetch window after a load: players of one map change do not all read at once. */
+#define INVCACHE_PREFETCH_MIN 1.0
+#define INVCACHE_PREFETCH_MAX 10.0
 
-static StringMap s_Pages[MAXPLAYERS + 1];
-static int s_At[MAXPLAYERS + 1];
+static StringMap s_Pages[MAXPLAYERS + 1];     // key -> JSON page (owned)
+static StringMap s_Meta[MAXPLAYERS + 1];      // key -> { epoch, fetched at }
+static StringMap s_Inflight[MAXPLAYERS + 1];  // key -> epoch of the read in flight
+static StringMap s_Details[MAXPLAYERS + 1];   // inventoryId -> JSON detail (owned)
+static StringMap s_DetailEpoch[MAXPLAYERS + 1]; // inventoryId -> epoch it was read at
+static int s_Owner[MAXPLAYERS + 1];           // userid the cache belongs to
 static int s_Epoch[MAXPLAYERS + 1];
 static int s_LastOpen[MAXPLAYERS + 1];
 static Handle s_Refetch[MAXPLAYERS + 1];
@@ -22,80 +44,315 @@ static void InvCache_Key(BackpackView view, const char[] filter, int page, char[
 	Format(key, maxlen, "%d|%d|%s", view, page, filter);
 }
 
-/** Drop every cached page of the player (and supersede reads in flight). */
-void InvCache_Drop(int client, bool refetch = true)
+/** titan-perf command name of a backpack view. */
+void InvCache_PerfName(BackpackView view, char[] name, int maxlen)
+{
+	strcopy(name, maxlen, view == View_Search ? "si" : (view == View_Chests ? "chest" : "inv"));
+}
+
+/** Delete every JSON value of the map, then the map. */
+static void InvCache_FreeMap(StringMap &map)
+{
+	if (map == null)
+	{
+		return;
+	}
+	StringMapSnapshot snap = map.Snapshot();
+	char key[96];
+	for (int i = 0; i < snap.Length; i++)
+	{
+		snap.GetKey(i, key, sizeof(key));
+		JSON value;
+		if (map.GetValue(key, value))
+		{
+			delete value;
+		}
+	}
+	delete snap;
+	delete map;
+}
+
+/** Forget everything cached in the slot (a new player, a leave, a reload). */
+void InvCache_Drop(int client)
 {
 	s_Epoch[client]++;
-	if (s_Pages[client] != null)
+	InvCache_FreeMap(s_Pages[client]);
+	InvCache_FreeMap(s_Details[client]);
+	delete s_DetailEpoch[client];
+	delete s_Meta[client];
+	delete s_Inflight[client];
+	delete s_Refetch[client];
+	s_Owner[client] = 0;
+	s_LastOpen[client] = 0;
+}
+
+/** The cache of the slot belongs to the player in it now (a reused slot starts empty). */
+static void InvCache_Claim(int client)
+{
+	int userId = GetClientUserId(client);
+	if (s_Owner[client] != userId)
 	{
-		StringMapSnapshot snap = s_Pages[client].Snapshot();
-		char key[96];
-		for (int i = 0; i < snap.Length; i++)
-		{
-			snap.GetKey(i, key, sizeof(key));
-			JSON page;
-			if (s_Pages[client].GetValue(key, page))
-			{
-				delete page;
-			}
-		}
-		delete snap;
-		delete s_Pages[client];
-	}
-	if (refetch && s_Refetch[client] == null && s_LastOpen[client] > 0
-		&& GetTime() - s_LastOpen[client] < INVCACHE_ACTIVE_SECONDS && IsClientInGame(client))
-	{
-		s_Refetch[client] = CreateTimer(INVCACHE_REFETCH_DELAY, Timer_InvCacheRefetch, GetClientUserId(client));
+		InvCache_Drop(client);
+		s_Owner[client] = userId;
 	}
 }
 
-/** Disconnect: drop and forget the player. */
-void InvCache_Reset(int client)
+/** Disconnect (also every map change): the pages stay for the same userid; timers go. */
+void InvCache_OnDisconnect(int client)
 {
-	InvCache_Drop(client, false);
-	s_LastOpen[client] = 0;
 	delete s_Refetch[client];
+}
+
+int InvCache_Epoch(int client)
+{
+	return s_Epoch[client];
+}
+
+/** Bump the epoch: every page is stale and reads in flight no longer overwrite. */
+static void InvCache_Bump(int client)
+{
+	s_Epoch[client]++;
+}
+
+static void InvCache_Schedule(int client, float delay)
+{
+	if (s_Refetch[client] == null)
+	{
+		s_Refetch[client] = CreateTimer(delay, Timer_InvCacheRefetch, GetClientUserId(client));
+	}
+}
+
+/** Load: prefetch page 1 at a random moment of the next seconds (kept pages turn stale). */
+void InvCache_OnPlayerLoaded(int client, bool fromCache)
+{
+	if (!Items_IsHuman(client))
+	{
+		return;
+	}
+	InvCache_Claim(client);
+	if (fromCache || !TitanAPI_IsOnline())
+	{
+		return; // the live load follows
+	}
+	InvCache_Bump(client); // pages kept over a map change may be older than this snapshot
+	InvCache_Schedule(client, GetRandomFloat(INVCACHE_PREFETCH_MIN, INVCACHE_PREFETCH_MAX));
+}
+
+/** An item of the player may have moved: everything turns stale, what is looked at is refreshed. */
+void InvCache_Invalidate(int client)
+{
+	if (!Items_IsHuman(client) || s_Owner[client] != GetClientUserId(client))
+	{
+		return; // nothing cached for this player
+	}
+	InvCache_Bump(client);
+	if (g_Menu[client].listOpen)
+	{
+		InvCache_Schedule(client, INVCACHE_REDRAW_DELAY);
+	}
+	else if (s_LastOpen[client] > 0 && GetTime() - s_LastOpen[client] < INVCACHE_ACTIVE_SECONDS)
+	{
+		InvCache_Schedule(client, INVCACHE_REFETCH_DELAY);
+	}
 }
 
 public Action Timer_InvCacheRefetch(Handle timer, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (client != 0)
+	if (client == 0)
 	{
-		s_Refetch[client] = null;
-		InvCache_Fetch(client, View_All, "", 1, 0);
+		return Plugin_Stop;
+	}
+	s_Refetch[client] = null;
+	if (g_Menu[client].listOpen)
+	{
+		char filter[64];
+		strcopy(filter, sizeof(filter), g_Menu[client].filter);
+		InvCache_Revalidate(client, g_Menu[client].view, filter, g_Menu[client].page);
+	}
+	else
+	{
+		InvCache_Revalidate(client, View_All, "", 1);
 	}
 	return Plugin_Stop;
 }
 
-/** The cached page (a handle the cache owns, valid until the next drop) or null. */
-JSON InvCache_Get(int client, BackpackView view, const char[] filter, int page)
+/** The stored page of a key (owned by the cache) and whether it is fresh. */
+static JSON InvCache_Stored(int client, const char[] key, bool &fresh)
 {
-	s_LastOpen[client] = GetTime();
-	if (s_Pages[client] == null || view == View_Search || view == View_Rarity)
-	{
-		return null;
-	}
-	if (GetTime() - s_At[client] > INVCACHE_SECONDS)
-	{
-		InvCache_Drop(client, false);
-		return null;
-	}
-	char key[96];
-	InvCache_Key(view, filter, page, key, sizeof(key));
+	fresh = false;
 	JSON body = null;
-	s_Pages[client].GetValue(key, body);
+	if (s_Pages[client] == null || !s_Pages[client].GetValue(key, body))
+	{
+		return null;
+	}
+	int meta[2];
+	if (s_Meta[client] != null && s_Meta[client].GetArray(key, meta, sizeof(meta)))
+	{
+		fresh = meta[0] == s_Epoch[client] && GetTime() - meta[1] < INVCACHE_SECONDS;
+	}
 	return body;
 }
 
-/** GET one backpack page; stored when no drop happened meanwhile. requestData != 0: then render it. */
-void InvCache_Fetch(int client, BackpackView view, const char[] filter, int page, int requestData)
+/** Page 1 of the whole backpack when it holds every item (filtered views are cut from it). */
+static JSONObject InvCache_WholeBackpack(int client, bool &fresh)
+{
+	char key[96];
+	InvCache_Key(View_All, "", 1, key, sizeof(key));
+	JSONObject whole = view_as<JSONObject>(InvCache_Stored(client, key, fresh));
+	if (whole == null || !whole.HasKey("pages") || whole.GetInt("pages") > 1)
+	{
+		return null;
+	}
+	return whole;
+}
+
+/** Legacy filters, as GET /inventory applies them (type contains, rarity equals, search, chests). */
+static bool InvCache_RowMatches(JSONObject row, BackpackView view, const char[] filter)
+{
+	char text[ITEM_NAME_LEN + 40];
+	switch (view)
+	{
+		case View_Type:
+		{
+			row.GetString("type", text, sizeof(text));
+			return StrContains(text, filter) != -1;
+		}
+		case View_Rarity:
+		{
+			row.GetString("quality", text, sizeof(text));
+			return StrEqual(text, filter);
+		}
+		case View_Search:
+		{
+			// The type, or "<quality> <name>" without colour codes, case-insensitive.
+			row.GetString("type", text, sizeof(text));
+			if (StrContains(text, filter, false) != -1)
+			{
+				return true;
+			}
+			char quality[32];
+			char name[ITEM_NAME_LEN];
+			row.GetString("quality", quality, sizeof(quality));
+			row.GetString("name", name, sizeof(name));
+			Format(text, sizeof(text), "%s %s", quality, name);
+			Titan_RemoveHexColors(text, sizeof(text));
+			return StrContains(text, filter, false) != -1;
+		}
+		case View_Chests:
+		{
+			row.GetString("type", text, sizeof(text));
+			if (!StrEqual(text, "Miscellaneous"))
+			{
+				return false;
+			}
+			row.GetString("function", text, sizeof(text));
+			return StrContains(text, "chest", false) != -1 && StrContains(text, "fragment", false) == -1
+				&& !StrEqual(text, "Item_StackOfChests");
+		}
+	}
+	return true;
+}
+
+/** A one-page list of the rows of `whole` that match the view (a new object). */
+static JSONObject InvCache_Cut(JSONObject whole, BackpackView view, const char[] filter)
+{
+	JSONArray all = view_as<JSONArray>(whole.Get("items"));
+	JSONArray rows = new JSONArray();
+	int count = all == null ? 0 : all.Length;
+	for (int i = 0; i < count; i++)
+	{
+		JSONObject row = view_as<JSONObject>(all.Get(i));
+		if (InvCache_RowMatches(row, view, filter))
+		{
+			rows.Push(row);
+		}
+		delete row;
+	}
+	delete all;
+	JSONObject cut = new JSONObject();
+	cut.SetInt("total", rows.Length);
+	cut.Set("items", rows);
+	delete rows;
+	cut.SetInt("page", 1);
+	cut.SetInt("pages", 1);
+	return cut;
+}
+
+/**
+ * The page to show at once, as a new handle the CALLER deletes, or null (then
+ * read it with InvCache_Fetch). `open`: the player opens it now; a stale page
+ * is then refreshed behind (Backpack_OnPageRefreshed redraws it).
+ */
+JSON InvCache_Get(int client, BackpackView view, const char[] filter, int page, bool open = true)
+{
+	InvCache_Claim(client);
+	if (open)
+	{
+		s_LastOpen[client] = GetTime();
+	}
+	bool fresh;
+	if (view != View_All && page == 1)
+	{
+		JSONObject whole = InvCache_WholeBackpack(client, fresh);
+		if (whole != null)
+		{
+			if (open && !fresh)
+			{
+				InvCache_Revalidate(client, View_All, "", 1);
+			}
+			return InvCache_Cut(whole, view, filter);
+		}
+	}
+	char key[96];
+	InvCache_Key(view, filter, page, key, sizeof(key));
+	JSON body = InvCache_Stored(client, key, fresh);
+	if (body == null)
+	{
+		return null;
+	}
+	if (open && !fresh)
+	{
+		InvCache_Revalidate(client, view, filter, page);
+	}
+	return view_as<JSON>(CloneHandle(body));
+}
+
+/** Refresh behind (nobody waits): skipped when fresh or already in flight. */
+void InvCache_Revalidate(int client, BackpackView view, const char[] filter, int page)
+{
+	InvCache_Claim(client);
+	char own[64];
+	strcopy(own, sizeof(own), filter);
+	bool fresh;
+	if (view != View_All && page == 1 && InvCache_WholeBackpack(client, fresh) != null)
+	{
+		view = View_All; // filtered views are cut from the whole backpack
+		own[0] = '\0';
+	}
+	char key[96];
+	InvCache_Key(view, own, page, key, sizeof(key));
+	int flying;
+	if (s_Inflight[client] != null && s_Inflight[client].GetValue(key, flying) && flying == s_Epoch[client])
+	{
+		return;
+	}
+	if (InvCache_Stored(client, key, fresh) != null && fresh)
+	{
+		return;
+	}
+	InvCache_Fetch(client, view, own, page, 0, GetEngineTime());
+}
+
+/** GET one backpack page and store it. requestData != 0: a player waits, render it then. */
+void InvCache_Fetch(int client, BackpackView view, const char[] filter, int page, int requestData, float startedAt)
 {
 	char path[96];
 	if (!Items_PlayerPath(client, "/inventory", path, sizeof(path)))
 	{
 		return;
 	}
+	InvCache_Claim(client);
 	StringMap query = new StringMap();
 	char pageText[8];
 	IntToString(page, pageText, sizeof(pageText));
@@ -120,67 +377,340 @@ void InvCache_Fetch(int client, BackpackView view, const char[] filter, int page
 			query.SetString("kind", "chest");
 		}
 	}
+	char key[96];
+	InvCache_Key(view, filter, page, key, sizeof(key));
+	if (s_Inflight[client] == null)
+	{
+		s_Inflight[client] = new StringMap();
+	}
+	s_Inflight[client].SetValue(key, s_Epoch[client]);
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(s_Epoch[client]);
 	pack.WriteCell(requestData);
 	pack.WriteCell(view);
 	pack.WriteCell(page);
+	pack.WriteFloat(startedAt);
 	pack.WriteString(filter);
 	TitanAPI_Get(path, query, InvCache_OnPage, pack);
 	delete query;
+}
+
+/** Store a read; false when it was not stored (older than a stored page). */
+static bool InvCache_Store(int client, const char[] key, int epoch, JSON body)
+{
+	if (s_Pages[client] == null)
+	{
+		s_Pages[client] = new StringMap();
+		s_Meta[client] = new StringMap();
+	}
+	JSON old = null;
+	bool had = s_Pages[client].GetValue(key, old);
+	if (had && epoch != s_Epoch[client])
+	{
+		return false; // may predate a move or an optimistic patch: the stored page stays
+	}
+	if (!had && s_Pages[client].Size >= INVCACHE_MAX_PAGES)
+	{
+		// Full: keep page 1 of the whole backpack (every view is cut from it), drop the rest.
+		char whole[96];
+		InvCache_Key(View_All, "", 1, whole, sizeof(whole));
+		StringMapSnapshot snap = s_Pages[client].Snapshot();
+		char other[96];
+		for (int i = 0; i < snap.Length; i++)
+		{
+			snap.GetKey(i, other, sizeof(other));
+			if (!StrEqual(other, whole))
+			{
+				JSON page;
+				s_Pages[client].GetValue(other, page);
+				delete page;
+				s_Pages[client].Remove(other);
+				s_Meta[client].Remove(other);
+			}
+		}
+		delete snap;
+	}
+	delete old;
+	s_Pages[client].SetValue(key, CloneHandle(body));
+	int meta[2];
+	meta[0] = epoch;
+	meta[1] = GetTime();
+	s_Meta[client].SetArray(key, meta, sizeof(meta));
+	return true;
 }
 
 public void InvCache_OnPage(int status, JSON body, const char[] error, any data)
 {
 	DataPack pack = view_as<DataPack>(data);
 	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
+	int userId = pack.ReadCell();
 	int epoch = pack.ReadCell();
 	int requestData = pack.ReadCell();
 	BackpackView view = pack.ReadCell();
 	int page = pack.ReadCell();
+	float startedAt = pack.ReadFloat();
 	char filter[64];
 	pack.ReadString(filter, sizeof(filter));
 	delete pack;
-	if (client == 0)
+
+	char name[16];
+	InvCache_PerfName(view, name, sizeof(name));
+	int client = GetClientOfUserId(userId);
+	bool stored = false;
+	if (client != 0 && s_Owner[client] == userId)
 	{
-		return;
-	}
-	if (status == 200 && body != null && epoch == s_Epoch[client]
-		&& view != View_Search && view != View_Rarity)
-	{
-		if (s_Pages[client] == null || s_Pages[client].Size >= INVCACHE_MAX_PAGES)
-		{
-			InvCache_Drop(client, false);
-			s_Pages[client] = new StringMap();
-			s_At[client] = GetTime();
-		}
 		char key[96];
 		InvCache_Key(view, filter, page, key, sizeof(key));
-		JSON old;
-		if (s_Pages[client].GetValue(key, old))
+		int flying;
+		if (s_Inflight[client] != null && s_Inflight[client].GetValue(key, flying) && flying == epoch)
 		{
-			delete old;
+			s_Inflight[client].Remove(key);
 		}
-		s_Pages[client].SetValue(key, CloneHandle(body));
+		if (status == 200 && body != null)
+		{
+			stored = InvCache_Store(client, key, epoch, body);
+		}
 	}
 	if (requestData != 0)
 	{
 		Backpack_OnList(status, body, error, requestData);
+		TitanPerf_Log(name, "api", startedAt);
+		return;
+	}
+	TitanPerf_Log(name, "bg", startedAt);
+	if (stored)
+	{
+		Backpack_OnPageRefreshed(client);
 	}
 }
 
-/** Any resolved event of an in-game player may have changed the backpack. */
-void InvCache_OnEventResult(const char[] steamId64, TitanEventStatus status)
+/* --------------------------- rows and inspect details --------------------------- */
+
+/** The first cached row whose `field` ("inventoryId", "itemRef") equals `value`; the CALLER deletes it. */
+JSONObject InvCache_FindRow(int client, const char[] field, const char[] value)
 {
-	if (status == TitanEvent_Retry || steamId64[0] == '\0')
+	if (s_Pages[client] == null || s_Owner[client] != GetClientUserId(client))
+	{
+		return null;
+	}
+	StringMapSnapshot snap = s_Pages[client].Snapshot();
+	char key[96];
+	char text[ITEM_ID_LEN];
+	JSONObject found = null;
+	for (int i = 0; i < snap.Length && found == null; i++)
+	{
+		snap.GetKey(i, key, sizeof(key));
+		JSONObject page;
+		s_Pages[client].GetValue(key, page);
+		JSONArray rows = view_as<JSONArray>(page.Get("items"));
+		int count = rows == null ? 0 : rows.Length;
+		for (int j = 0; j < count; j++)
+		{
+			JSONObject row = view_as<JSONObject>(rows.Get(j));
+			if (row.GetString(field, text, sizeof(text)) && StrEqual(text, value))
+			{
+				found = row;
+				break;
+			}
+			delete row;
+		}
+		delete rows;
+	}
+	delete snap;
+	return found;
+}
+
+/**
+ * The cached detail of an inventory row, as a new handle the CALLER deletes, or
+ * null. `fresh`: read after the last item move (no refresh needed).
+ */
+JSON InvCache_GetDetail(int client, const char[] inventoryId, bool &fresh)
+{
+	fresh = false;
+	JSON body = null;
+	if (s_Details[client] == null || s_Owner[client] != GetClientUserId(client)
+		|| !s_Details[client].GetValue(inventoryId, body))
+	{
+		return null;
+	}
+	int epoch;
+	fresh = s_DetailEpoch[client] != null && s_DetailEpoch[client].GetValue(inventoryId, epoch) && epoch == s_Epoch[client];
+	return view_as<JSON>(CloneHandle(body));
+}
+
+/** Store a detail read at `epoch` (an older read only fills a missing entry). */
+void InvCache_PutDetail(int client, const char[] inventoryId, int epoch, JSON body)
+{
+	InvCache_Claim(client);
+	if (s_Details[client] == null)
+	{
+		s_Details[client] = new StringMap();
+		s_DetailEpoch[client] = new StringMap();
+	}
+	JSON old = null;
+	bool had = s_Details[client].GetValue(inventoryId, old);
+	if (had && epoch != s_Epoch[client])
+	{
+		return;
+	}
+	if (!had && s_Details[client].Size >= INVCACHE_MAX_DETAILS)
+	{
+		InvCache_FreeMap(s_Details[client]);
+		s_Details[client] = new StringMap();
+		s_DetailEpoch[client].Clear();
+	}
+	delete old;
+	s_Details[client].SetValue(inventoryId, CloneHandle(body));
+	s_DetailEpoch[client].SetValue(inventoryId, epoch);
+}
+
+void InvCache_ForgetDetail(int client, const char[] inventoryId)
+{
+	JSON old = null;
+	if (s_Details[client] != null && s_Details[client].GetValue(inventoryId, old))
+	{
+		delete old;
+		s_Details[client].Remove(inventoryId);
+		s_DetailEpoch[client].Remove(inventoryId);
+	}
+}
+
+/** Optimistic edit of the cached rows (and details) of one item; reads in flight no longer overwrite. */
+void InvCache_Edit(int client, InvCacheEdit edit, const char[] id, bool flag = false, const char[] slot = "")
+{
+	if (!Items_IsHuman(client) || s_Owner[client] != GetClientUserId(client))
+	{
+		return;
+	}
+	InvCache_Bump(client);
+	char field[16];
+	strcopy(field, sizeof(field), edit == Edit_Equipped ? "itemRef" : "inventoryId");
+	char key[96];
+	char text[ITEM_ID_LEN];
+	if (s_Pages[client] != null)
+	{
+		StringMapSnapshot snap = s_Pages[client].Snapshot();
+		for (int i = 0; i < snap.Length; i++)
+		{
+			snap.GetKey(i, key, sizeof(key));
+			JSONObject page;
+			s_Pages[client].GetValue(key, page);
+			JSONArray rows = view_as<JSONArray>(page.Get("items"));
+			int count = rows == null ? 0 : rows.Length;
+			for (int j = count - 1; j >= 0; j--)
+			{
+				JSONObject row = view_as<JSONObject>(rows.Get(j));
+				if (edit == Edit_UnequipAll)
+				{
+					row.SetBool("equipped", false);
+				}
+				else if (row.GetString(field, text, sizeof(text)) && StrEqual(text, id))
+				{
+					switch (edit)
+					{
+						case Edit_Favourite:
+						{
+							row.SetBool("favourite", flag);
+						}
+						case Edit_Equipped:
+						{
+							row.SetBool("equipped", flag);
+						}
+						case Edit_Consume:
+						{
+							int copies = row.GetInt("count");
+							if (copies <= 1)
+							{
+								rows.Remove(j);
+							}
+							else
+							{
+								row.SetInt("count", copies - 1);
+							}
+						}
+					}
+				}
+				delete row;
+			}
+			delete rows;
+		}
+		delete snap;
+	}
+	if (s_Details[client] == null)
+	{
+		return;
+	}
+	if (edit == Edit_Consume)
+	{
+		InvCache_ForgetDetail(client, id);
+		return;
+	}
+	StringMapSnapshot snap = s_Details[client].Snapshot();
+	for (int i = 0; i < snap.Length; i++)
+	{
+		snap.GetKey(i, key, sizeof(key));
+		JSONObject detail;
+		s_Details[client].GetValue(key, detail);
+		if (edit != Edit_UnequipAll && (!detail.GetString(field, text, sizeof(text)) || !StrEqual(text, id)))
+		{
+			continue;
+		}
+		if (edit == Edit_Favourite)
+		{
+			detail.SetBool("favourite", flag);
+		}
+		else if (flag && slot[0] == '\0')
+		{
+			InvCache_ForgetDetail(client, key); // the server picks the slot: read it again
+		}
+		else
+		{
+			JSONArray slots = new JSONArray();
+			if (flag)
+			{
+				slots.PushString(slot);
+			}
+			detail.Set("equippedSlots", slots);
+			delete slots;
+		}
+	}
+	delete snap;
+}
+
+/* ------------------------------- invalidation -------------------------------- */
+
+/**
+ * Event types that can move, grant or consume items (or change the equipped
+ * flag): this plugin's item events, chest opens and other uses, purchases,
+ * drops, rewards. Everything else (counters, chat, sessions, settings, ...)
+ * leaves the backpack alone.
+ */
+static bool InvCache_MovesItems(const char[] type)
+{
+	if (StrContains(type, "items.") == 0)
+	{
+		return !StrEqual(type, TITAN_EV_ITEMS_TRADE_LINK);
+	}
+	if (StrContains(type, "store.") == 0)
+	{
+		return !StrEqual(type, "store.cart.add"); // store.use (chests), store.purchase, store.consume*
+	}
+	return StrContains(type, "casino.") == 0 || StrEqual(type, "economy.loot")
+		|| StrEqual(type, "contracts.turnIn") || StrEqual(type, "farm.harvest");
+}
+
+/** An applied event that moves items marks the player's backpack stale. */
+void InvCache_OnEventResult(const char[] type, const char[] steamId64, TitanEventStatus status)
+{
+	if ((status != TitanEvent_Applied && status != TitanEvent_Duplicate) || steamId64[0] == '\0'
+		|| !InvCache_MovesItems(type))
 	{
 		return;
 	}
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
 	if (client > 0 && client <= MaxClients)
 	{
-		InvCache_Drop(client);
+		InvCache_Invalidate(client);
 	}
 }

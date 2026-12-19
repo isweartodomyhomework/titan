@@ -14,6 +14,17 @@
 #define CONTRACT_OFFERS_CACHE 30
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define CONTRACT_OFFERS_FRESH 15
+/** A request older than this is taken as lost: ask again (#41). */
+#define CONTRACT_REQUEST_TIMEOUT 40.0
+/** accept / cancel / turn in: a second press inside this window waits for the first result. */
+#define CONTRACT_ACTION_TIMEOUT 65.0
+
+// Offer views drawn from the offers memory (offers.sp, #41); perf log names in s_ViewNames there.
+#define CONTRACT_VIEW_NONE 0
+#define CONTRACT_VIEW_MAIN 1
+#define CONTRACT_VIEW_AUTHORS 2
+#define CONTRACT_VIEW_LIST 3
+#define CONTRACT_VIEW_DETAIL 4
 
 #define SND_CYOA_OPEN "ui/cyoa_map_open.wav"
 #define SND_CYOA_CLOSE "ui/cyoa_map_close.wav"
@@ -81,6 +92,15 @@ float g_fRoundStart;
 // navigation (legacy g_sJobs_CurrentAuthor, g_jJobDetails)
 char g_sAuthor[MAXPLAYERS + 1][64];
 char g_sDetailContract[MAXPLAYERS + 1][32];
+
+// #41: the offer view on screen (redrawn when a background answer changes it),
+// the view a player waits for while nothing is in memory yet, and the press
+// time of an accept / cancel / turn in still waiting for its result.
+Menu g_hShown[MAXPLAYERS + 1];
+int g_iShown[MAXPLAYERS + 1];
+int g_iWaiting[MAXPLAYERS + 1];
+float g_fWaitingAt[MAXPLAYERS + 1];
+float g_fActionAt[MAXPLAYERS + 1];
 
 void Globals_Init()
 {
@@ -153,6 +173,27 @@ void Globals_ResetClient(int client)
 {
 	g_sAuthor[client][0] = '\0';
 	g_sDetailContract[client][0] = '\0';
+	g_hShown[client] = null; // the menu's own End deletes it
+	g_iShown[client] = CONTRACT_VIEW_NONE;
+	g_iWaiting[client] = CONTRACT_VIEW_NONE;
+	g_fWaitingAt[client] = 0.0;
+	g_fActionAt[client] = 0.0;
+}
+
+/** True while an accept / cancel / turn in of this player waits for its result. */
+bool Contracts_ActionBusy(int client)
+{
+	return g_fActionAt[client] > 0.0 && GetEngineTime() - g_fActionAt[client] < CONTRACT_ACTION_TIMEOUT;
+}
+
+/** Log an action's wait (press → result) and free the player for the next one. */
+void Contracts_ActionDone(int client, const char[] command)
+{
+	if (g_fActionAt[client] > 0.0)
+	{
+		TitanPerf_Log(command, "api", g_fActionAt[client]);
+	}
+	g_fActionAt[client] = 0.0;
 }
 
 bool Contracts_IsHuman(int client)

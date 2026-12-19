@@ -226,17 +226,36 @@ export async function applyMissionCounters(
 ): Promise<{ ignored: string[] }> {
 	const ignored: string[] = [];
 	const { steamId } = ctx;
+	// One bulkWrite for every tally (was one upsert per entry), in entry order.
+	const writes: {
+		delta: number;
+		missionKey: string;
+		steamId: string;
+		team: "blue" | "red";
+	}[] = [];
 	for (const e of entries) {
 		const [missionKey, team] = e.parts;
 		if (!(steamId && missionKey && isTeam(team) && e.parts.length === 2)) {
 			ignored.push(e.key);
 			continue;
 		}
-		// biome-ignore lint/performance/noAwaitInLoops: one transaction, few keys
-		await GameMissionTallyModel.updateOne(
-			{ missionKey, serverId: ctx.server._id, steamId, team },
-			{ $inc: { points: e.delta } },
-			{ session: ctx.session, upsert: true }
+		writes.push({ delta: e.delta, missionKey, steamId, team });
+	}
+	if (writes.length > 0) {
+		await GameMissionTallyModel.bulkWrite(
+			writes.map((w) => ({
+				updateOne: {
+					filter: {
+						missionKey: w.missionKey,
+						serverId: ctx.server._id,
+						steamId: w.steamId,
+						team: w.team,
+					},
+					update: { $inc: { points: w.delta } },
+					upsert: true,
+				},
+			})),
+			{ ordered: true, session: ctx.session }
 		);
 	}
 	return { ignored };

@@ -31,6 +31,7 @@ enum struct TowerRun
 
 TowerRun g_TowerRun[MAXPLAYERS + 1];
 static int s_PendingStake[MAXPLAYERS + 1];
+static float s_SentAt[MAXPLAYERS + 1];   // GetEngineTime() of the press whose result is pending (perf log)
 
 static const char s_Difficulty[][] = { "", "easy", "medium", "hard" };
 static const char s_DifficultyUpper[][] = { "", "EASY", "MEDIUM", "HARD" };
@@ -107,6 +108,8 @@ void Towers_Command(int client, const char[] amount)
 	{
 		return;
 	}
+	// Every answer here is local (snapshot + run state); the difficulty menu opens at once.
+	float startedAt = GetEngineTime();
 	int left = Casino_MapTimeLeft();
 	int lucky = 0;
 	TitanAPI_GetInt(client, "wallet.luckycoins", lucky);
@@ -140,6 +143,7 @@ void Towers_Command(int client, const char[] amount)
 		s_PendingStake[client] = cents;
 		Towers_ShowDifficulty(client);
 	}
+	TitanPerf_Log("towers", "cache", startedAt);
 }
 
 static void Towers_ShowDifficulty(int client)
@@ -167,6 +171,12 @@ public int Towers_DifficultyHandler(Menu menu, MenuAction action, int client, in
 		{
 			return 0;
 		}
+		if (g_TowerRun[client].pending)
+		{
+			// A second difficulty menu picked while the first start is in flight.
+			Casino_Reply(client, "Your towers game is being processed…");
+			return 0;
+		}
 		JSONObject payload = new JSONObject();
 		payload.SetString("difficulty", s_Difficulty[difficulty]);
 		payload.SetInt("stakeCents", s_PendingStake[client]);
@@ -174,6 +184,9 @@ public int Towers_DifficultyHandler(Menu menu, MenuAction action, int client, in
 		if (Casino_Emit(client, TITAN_EV_CASINO_TOWERS_START, payload, TITAN_EV_CASINO_TOWERS_START_FLAGS, eventId, sizeof(eventId)))
 		{
 			g_TowerRun[client].pending = true;
+			s_SentAt[client] = GetEngineTime();
+			// Instant feedback; the server takes the stake and lucky coins and builds the tower.
+			Casino_Reply(client, "Starting your towers game…");
 		}
 		delete payload;
 		s_PendingStake[client] = 0;
@@ -193,9 +206,14 @@ static int Towers_DifficultyIndex(const char[] name)
 	return 1;
 }
 
-/** casino.towers.step (column 1..3) or casino.towers.cashout (column 0) for the current run. */
+/**
+ * casino.towers.step (column 1..3) or casino.towers.cashout (column 0) for the
+ * current run. On send the panel is redrawn at once with its keys disabled, so
+ * the press shows before the server's answer.
+ */
 void Towers_Emit(int client, const char[] type, TitanEmitFlags flags, int column)
 {
+	float startedAt = GetEngineTime();
 	JSONObject payload = new JSONObject();
 	payload.SetString("runId", g_TowerRun[client].runId);
 	if (column > 0)
@@ -206,6 +224,9 @@ void Towers_Emit(int client, const char[] type, TitanEmitFlags flags, int column
 	if (Casino_Emit(client, type, payload, flags, eventId, sizeof(eventId)))
 	{
 		g_TowerRun[client].pending = true;
+		s_SentAt[client] = startedAt;
+		Towers_ShowPanel(client);
+		TitanPerf_Log("towers-step", "cache", startedAt);
 	}
 	delete payload;
 }
@@ -217,6 +238,10 @@ void Towers_OnStartResult(int client, TitanEventStatus status, const char[] code
 	if (client == 0)
 	{
 		return;
+	}
+	if (g_TowerRun[client].pending)
+	{
+		TitanPerf_Log("towers", "api", s_SentAt[client]);
 	}
 	g_TowerRun[client].pending = false;
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
@@ -274,6 +299,10 @@ void Towers_OnStartResult(int client, TitanEventStatus status, const char[] code
  */
 static bool Towers_ResultApplies(int client, TitanEventStatus status, const char[] code, JSONObject result)
 {
+	if (g_TowerRun[client].pending)
+	{
+		TitanPerf_Log("towers-step", "api", s_SentAt[client]);
+	}
 	g_TowerRun[client].pending = false;
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{

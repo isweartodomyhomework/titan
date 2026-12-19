@@ -93,6 +93,171 @@ bool Slots_MenuRow(int row, char[] key, int keyLen, char[] label, int labelLen, 
 	return true;
 }
 
+/**
+ * The one loadout slot an item type fits ("" when it fits several or none):
+ * where items.equip without a slot puts it, so it can be shown at once.
+ */
+void Slots_SingleSlotOf(const char[] type, char[] slot, int maxlen)
+{
+	slot[0] = '\0';
+	char parts[3][64];
+	for (int row = 0; row < MENU_SLOTS; row++)
+	{
+		if (g_MenuSlots[row][0] == '\0')
+		{
+			continue;
+		}
+		ExplodeString(g_MenuSlots[row], "|", parts, sizeof(parts), sizeof(parts[]));
+		if (!StrEqual(parts[2], type))
+		{
+			continue;
+		}
+		if (slot[0] != '\0' && !StrEqual(slot, parts[0]))
+		{
+			slot[0] = '\0'; // several slots: the server picks one
+			return;
+		}
+		strcopy(slot, maxlen, parts[0]);
+	}
+}
+
+/** Some loadout slot takes this item type (the inspect panel offers "Equip"). */
+bool Slots_TypeFits(const char[] type)
+{
+	char parts[3][64];
+	for (int row = 0; row < MENU_SLOTS; row++)
+	{
+		if (g_MenuSlots[row][0] == '\0')
+		{
+			continue;
+		}
+		ExplodeString(g_MenuSlots[row], "|", parts, sizeof(parts), sizeof(parts[]));
+		if (StrEqual(parts[2], type))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** The slot the player chose this item for (not a random roll), or "" when none. */
+void Slots_FindByRef(int client, const char[] itemRef, char[] slot, int maxlen)
+{
+	slot[0] = '\0';
+	if (itemRef[0] == '\0')
+	{
+		return;
+	}
+	for (int i = 0; i < SLOT_COUNT; i++)
+	{
+		if (g_bSlotFilled[client][i] && !g_bSlotRandom[client][i] && StrEqual(g_sSlotRef[client][i], itemRef))
+		{
+			strcopy(slot, maxlen, g_SlotKeys[i]);
+			return;
+		}
+	}
+}
+
+/** Text items (TITAN_FX_SLOT_*): the slot carries the owner's effective text, not the raw function. */
+bool Slots_IsTextSlot(const char[] key)
+{
+	int i = Slots_IndexOf(key);
+	return i >= 0 && i >= Slots_IndexOf("prefixdivider");
+}
+
+/**
+ * Optimistic local write of one slot (TitanAPI_PatchLocal, then the cache
+ * arrays): the panel shows the change before the server applies it. The
+ * refreshed `loadout` section replaces it. random + empty name = "[↻]".
+ */
+void Slots_Patch(int client, const char[] key, bool random, const char[] name, const char[] quality,
+	const char[] itemRef, const char[] itemFn, const char[] type, bool load = true)
+{
+	if (!g_bApi || Slots_IndexOf(key) < 0)
+	{
+		return;
+	}
+	JSONObject slot = new JSONObject();
+	slot.SetBool("random", random);
+	slot.SetString("name", name);
+	slot.SetString("quality", quality);
+	slot.SetString("itemRef", itemRef);
+	slot.SetString("function", itemFn);
+	slot.SetString("type", type);
+	char path[64];
+	Format(path, sizeof(path), "loadout.slots.%s", key);
+	TitanAPI_PatchLocal(client, path, slot);
+	delete slot;
+	if (load)
+	{
+		Slots_Load(client);
+	}
+}
+
+/** Optimistic "unequip all" of the active preset: every slot shown empty. */
+void Slots_ClearAll(int client)
+{
+	for (int i = 0; i < SLOT_COUNT; i++)
+	{
+		if (g_bSlotFilled[client][i] || g_bSlotRandom[client][i])
+		{
+			Slots_Patch(client, g_SlotKeys[i], false, "", "", "", "", "", false);
+		}
+	}
+	Slots_Load(client);
+}
+
+/** Snapshot of one slot, for a rollback of an optimistic write. */
+enum struct SlotContent
+{
+	bool random;
+	char name[ITEM_NAME_LEN];
+	char quality[32];
+	char itemRef[ITEM_ID_LEN];
+	char itemFn[ITEM_FN_LEN];
+	char type[ITEM_TYPE_LEN];
+}
+
+void Slots_Read(int client, const char[] key, SlotContent content)
+{
+	content.random = false;
+	content.name[0] = '\0';
+	content.quality[0] = '\0';
+	content.itemRef[0] = '\0';
+	content.itemFn[0] = '\0';
+	content.type[0] = '\0';
+	int i = Slots_IndexOf(key);
+	if (i < 0 || (!g_bSlotFilled[client][i] && !g_bSlotRandom[client][i]))
+	{
+		return;
+	}
+	content.random = g_bSlotRandom[client][i];
+	strcopy(content.name, sizeof(content.name), g_sSlotName[client][i]);
+	strcopy(content.quality, sizeof(content.quality), g_sSlotQuality[client][i]);
+	strcopy(content.itemRef, sizeof(content.itemRef), g_sSlotRef[client][i]);
+	strcopy(content.itemFn, sizeof(content.itemFn), g_sSlotFunction[client][i]);
+	if (!g_bApi)
+	{
+		return;
+	}
+	char path[64];
+	Format(path, sizeof(path), "loadout.slots.%s.type", key);
+	TitanAPI_GetString(client, path, content.type, sizeof(content.type));
+}
+
+/** Holds some slot this item (chosen or rolled). */
+bool Slots_HoldsRef(int client, const char[] itemRef)
+{
+	for (int i = 0; i < SLOT_COUNT && itemRef[0] != '\0'; i++)
+	{
+		if (g_bSlotFilled[client][i] && StrEqual(g_sSlotRef[client][i], itemRef))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void Slots_Reset(int client)
 {
 	g_iPreset[client] = 0;

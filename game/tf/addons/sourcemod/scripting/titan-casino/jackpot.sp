@@ -24,6 +24,8 @@ static int s_WinnerChanceBp;
 static int s_DrawTries;
 static StringMap s_Deposits;            // steamId64 → cents (entrants of the open round)
 static bool s_PendingDeposit[MAXPLAYERS + 1];
+static float s_DepositAt[MAXPLAYERS + 1];  // GetEngineTime() of the press, for "jackpot api"
+static float s_ResyncAt;                    // GetEngineTime() of the open /current read, for "jackpot bg"
 static Handle s_hHud;
 static Handle s_hCountdown;
 static Handle s_hHudTimer;
@@ -115,6 +117,9 @@ void Jackpot_Command(int client, const char[] amount)
 	{
 		return;
 	}
+	// Every answer below is local; only the deposit itself waits on the server.
+	float startedAt = GetEngineTime();
+	bool sent = false;
 	int left = Casino_MapTimeLeft();
 	int mine = Jackpot_DepositOf(client);
 	int cents = 0;
@@ -146,11 +151,18 @@ void Jackpot_Command(int client, const char[] amount)
 	}
 	else if (Casino_RequireOnline(client))
 	{
-		Jackpot_Deposit(client, cents);
+		sent = Jackpot_Deposit(client, cents, startedAt);
+	}
+	TitanPerf_Log("jackpot", "cache", startedAt);
+	if (sent)
+	{
+		// Instant feedback; the server still escrows the credits and answers in the result.
+		Casino_Money(cents, money, sizeof(money));
+		Casino_Reply(client, "Depositing %s$%s%s into the jackpot…", CASINO_BLUE, money, CASINO_WHITE);
 	}
 }
 
-static void Jackpot_Deposit(int client, int cents)
+static bool Jackpot_Deposit(int client, int cents, float startedAt)
 {
 	if (s_RoundId[0] == '\0')
 	{
@@ -160,17 +172,24 @@ static void Jackpot_Deposit(int client, int cents)
 	payload.SetString("roundId", s_RoundId);
 	payload.SetInt("amountCents", cents);
 	char eventId[80];
-	if (Casino_Emit(client, TITAN_EV_CASINO_JACKPOT_DEPOSIT, payload, TITAN_EV_CASINO_JACKPOT_DEPOSIT_FLAGS, eventId, sizeof(eventId)))
+	bool sent = Casino_Emit(client, TITAN_EV_CASINO_JACKPOT_DEPOSIT, payload, TITAN_EV_CASINO_JACKPOT_DEPOSIT_FLAGS, eventId, sizeof(eventId));
+	if (sent)
 	{
 		s_PendingDeposit[client] = true;
+		s_DepositAt[client] = startedAt;
 	}
 	delete payload;
+	return sent;
 }
 
 void Jackpot_OnDepositResult(int client, TitanEventStatus status, const char[] code, JSONObject result)
 {
 	if (client > 0)
 	{
+		if (s_PendingDeposit[client])
+		{
+			TitanPerf_Log("jackpot", "api", s_DepositAt[client]);
+		}
 		s_PendingDeposit[client] = false;
 	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
@@ -440,11 +459,14 @@ void Jackpot_Resync()
 	{
 		return;
 	}
+	s_ResyncAt = GetEngineTime();
 	TitanAPI_Get("/casino/jackpot/current", null, Jackpot_OnCurrent);
 }
 
 public void Jackpot_OnCurrent(int httpStatus, JSON body, const char[] error, any data)
 {
+	// ~310 ms from HK; nobody waits on it (commands answer from the round kept in memory).
+	TitanPerf_Log("jackpot", "bg", s_ResyncAt);
 	if (httpStatus != 200 || body == null || s_Selecting)
 	{
 		return;

@@ -33,6 +33,7 @@
 #include <titan/version>
 #include <titan/common/number>
 #include <titan/common/chat>
+#include <titan/perf>
 #undef REQUIRE_PLUGIN
 #include <idlesystem>
 #include <titan/chat>

@@ -6,13 +6,15 @@
 // death hooks of titan/item/function/event.sp.
 //
 // Flow: the player picks a slot → local gating (game mode, alive, round,
-// entity limit, per-effect rules, reanimate target) → `store.consume`
-// (immediate, refused while offline). The server removes the unit, unequips
+// entity limit, per-effect rules, reanimate target; every refusal says why and
+// is logged to logs/titan-consumables.log, #39) → `store.consume` (durable,
+// no deadline for client-side items; server-side ones need the API). The server removes the unit, unequips
 // the slot when needed and grants server-side rewards (stack of chests, basket
-// of eggs, quest alter). The effect is applied from TitanAPI_OnEventResult
-// only; when it can no longer be delivered (player dead, target respawned,
-// round over, entity limit) the plugin emits `store.consume.undelivered` and
-// the unit is refunded once.
+// of eggs, quest alter). Client-side effects run when the consume is queued,
+// from the local count (#41: no backend wait; a refusal gives the unit back);
+// server-side ones run from TitanAPI_OnEventResult. When an effect cannot be
+// delivered (player dead, target respawned, round over, entity limit) the
+// plugin emits `store.consume.undelivered` and the unit is refunded once.
 //
 // Modules (titan-consumables/*.sp): globals, gamemode, slots, results, aoe,
 // player, world, nuke, bridge, reanimate, events, panel (titan-hud side panel:
@@ -42,6 +44,7 @@
 #include <titan/version>
 #include <titan/common/stocks>
 #include <titan/events/store>
+#include <titan/perf>
 #include <titan/item-effects>
 
 #undef REQUIRE_PLUGIN
@@ -220,6 +223,10 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
+	if (StrEqual(section, "inventory"))
+	{
+		Slots_OnInventory(client); // the units this server spent are in the snapshot now
+	}
 	if (StrEqual(section, "loadout") || StrEqual(section, "inventory"))
 	{
 		Slots_Load(client);

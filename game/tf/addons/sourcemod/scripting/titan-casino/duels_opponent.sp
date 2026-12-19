@@ -10,6 +10,10 @@ void Duels_OnCreateResult(int challenger, TitanEventStatus status, const char[] 
 		return;
 	}
 	bool wasPending = g_DuelSetup[challenger].pending;
+	if (wasPending)
+	{
+		TitanPerf_Log("duel-create", "api", g_DuelCreateAt[challenger]);
+	}
 	g_DuelSetup[challenger].pending = false;
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
@@ -155,6 +159,9 @@ public int Duels_OpponentHandler(Menu menu, MenuAction action, int client, int p
 	if (Casino_Emit(client, TITAN_EV_CASINO_DUEL_ACCEPT, payload, TITAN_EV_CASINO_DUEL_ACCEPT_FLAGS, eventId, sizeof(eventId)))
 	{
 		g_Duel[client].pending = true;
+		g_DuelAcceptAt[client] = GetEngineTime();
+		// Instant feedback; the server settles the duel and the result shows who won.
+		Casino_Reply(client, "Accepting the battle…");
 	}
 	delete payload;
 	return 0;

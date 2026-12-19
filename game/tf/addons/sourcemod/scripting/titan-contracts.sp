@@ -6,8 +6,9 @@
 // variable, command, contracker_campaign).
 //
 // No SQL: the active contract is the `contracts` snapshot section; offers come
-// from GET /contracts/offers and /contracts/offers/:contractId (cached 30 s by
-// titan-api). Accepting, cancelling and turning in are immediate events
+// from GET /contracts/offers and /contracts/offers/:contractId, kept in plugin
+// memory and refreshed in the background (offers.sp, #41). Accepting,
+// cancelling and turning in are immediate events
 // (`contracts.accept|abandon|turnIn`): fees and rewards are server-side and
 // shown from TitanAPI_OnEventResult. Task progress is debounced hot counters
 // `contract:<runId>:<taskId>`; completion is detected server-side (notice
@@ -35,6 +36,7 @@
 #include <titan/common/entity>
 #include <titan/common/chat>
 #include <titan/loading>
+#include <titan/perf>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
 
@@ -81,6 +83,7 @@ public void OnPluginStart()
 			Cache_Load(client);
 		}
 	}
+	Offers_Revalidate();
 }
 
 public void OnPluginEnd()
@@ -89,6 +92,7 @@ public void OnPluginEnd()
 	{
 		Cache_Clear(client);
 	}
+	Offers_Free();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -96,6 +100,7 @@ public void OnLibraryAdded(const char[] name)
 	if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = true;
+		Offers_Revalidate();
 	}
 	else if (StrEqual(name, "titan-hud"))
 	{
@@ -132,6 +137,12 @@ public void OnClientDisconnect(int client)
 }
 
 /* ------------------------------- titan-api -------------------------------- */
+
+/** Warm the offers memory so the first !contract of the map does not wait (#41). */
+public void TitanAPI_OnBootstrap()
+{
+	Offers_Revalidate();
+}
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {

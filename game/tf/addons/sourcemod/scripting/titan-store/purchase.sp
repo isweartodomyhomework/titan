@@ -3,10 +3,25 @@
 // (`store.purchase`, immediate, refused while offline); the plugin only shows
 // "processing", then the outcome from TitanAPI_OnEventResult, and offers to
 // equip the new item (`items.equip`, cross-domain emitter allowed by §13).
+// #41: a purchase the live wallet cannot cover is refused at once; otherwise the
+// wallet shown is lowered locally (PatchLocal) until the result settles it, and
+// raised back when the server refused (nothing was charged).
 
 #define ITEMS_EQUIP_EVENT "items.equip"
+/** The event deadline is 60 s: a result that never came frees the guard after this. */
+#define PURCHASE_GUARD_SECONDS 65.0
 
 StringMap g_PendingPurchases;   // eventId → userid (purchases this plugin is waiting for)
+
+// One purchase in flight per player (double presses, a second panel). Kept by
+// userid, not cleared on disconnect: a map change reconnects the same userid and
+// its result still settles the wallet shown in the snapshot.
+static char s_sBuyEvent[MAXPLAYERS + 1][80];
+static int s_iBuyUser[MAXPLAYERS + 1];
+static float s_fBuyStarted[MAXPLAYERS + 1];
+static bool s_bBuyPatched[MAXPLAYERS + 1];   // wallet.credits lowered locally
+static int s_iBuyWallet[MAXPLAYERS + 1];     // the value written
+static int s_iBuyDebit[MAXPLAYERS + 1];      // what it was lowered by
 
 static void Purchase_Init()
 {
@@ -16,13 +31,74 @@ static void Purchase_Init()
 	}
 }
 
+/** Optimistic local write of the wallet (the next snapshot refresh or hot patch wins). */
+static void Purchase_PatchWallet(int client, int cents)
+{
+	JSONObject wallet = new JSONObject();
+	wallet.SetInt("credits", cents);
+	TitanAPI_PatchLocal(client, "wallet", wallet);
+	delete wallet;
+}
+
+/** This player's purchase still waiting for its result (false once it timed out). */
+static bool Purchase_InFlight(int client)
+{
+	if (s_sBuyEvent[client][0] == '\0' || s_iBuyUser[client] != GetClientUserId(client))
+	{
+		return false;
+	}
+	if (GetEngineTime() - s_fBuyStarted[client] < PURCHASE_GUARD_SECONDS)
+	{
+		return true;
+	}
+	// The result never came: we cannot know whether it was charged, so the server's balance decides.
+	s_sBuyEvent[client][0] = '\0';
+	if (s_bBuyPatched[client] && g_bApi)
+	{
+		TitanAPI_RefreshPlayer(client, "wallet");
+	}
+	s_bBuyPatched[client] = false;
+	return false;
+}
+
+/** Refused or expired: nothing was charged, undo our debit unless a refresh already replaced it. */
+static void Purchase_Rollback(int client)
+{
+	int credits;
+	if (s_bBuyPatched[client] && TitanAPI_GetInt(client, "wallet.credits", credits) && credits == s_iBuyWallet[client])
+	{
+		Purchase_PatchWallet(client, credits + s_iBuyDebit[client]);
+	}
+	s_bBuyPatched[client] = false;
+}
+
 void Purchase_Start(int client, const char[] id, int quantity)
 {
+	float started = GetEngineTime();
 	Purchase_Init();
 	CatalogItem item;
 	if (!Catalog_Find(id, item))
 	{
 		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+		return;
+	}
+	if (Purchase_InFlight(client))
+	{
+		Titan_PrintToChat(client, "Please wait for your previous purchase to finish.");
+		return;
+	}
+	// The live wallet refuses at once what the server would refuse (INSUFFICIENT_FUNDS).
+	// A snapshot read from the local cache may be old: then only the server decides.
+	int total = Store_BulkTotal(Store_UnitPrice(item), quantity);
+	int credits = 0;
+	bool live = g_bApi && TitanAPI_IsPlayerLoaded(client) && !TitanAPI_IsPlayerFromCache(client)
+		&& TitanAPI_GetInt(client, "wallet.credits", credits);
+	if (live && credits < total)
+	{
+		Store_Hud(client, 2.0, "You do not have enough credits.");
+		Titan_PrintToChat(client, "You do not have enough credits.");
+		Menus_ShowMain(client);
+		TitanPerf_Log("buy", "cache", started);
 		return;
 	}
 	if (!Store_RequireOnline(client))
@@ -42,7 +118,18 @@ void Purchase_Start(int client, const char[] id, int quantity)
 		return;
 	}
 	g_PendingPurchases.SetValue(eventId, GetClientUserId(client));
-	Titan_ShowLoading(client);
+	strcopy(s_sBuyEvent[client], sizeof(s_sBuyEvent[]), eventId);
+	s_iBuyUser[client] = GetClientUserId(client);
+	s_fBuyStarted[client] = started;
+	s_bBuyPatched[client] = live;
+	if (live)
+	{
+		// The wallet shows the debit now; the result settles it (or the refusal undoes it).
+		s_iBuyWallet[client] = credits - total;
+		s_iBuyDebit[client] = total;
+		Purchase_PatchWallet(client, credits - total);
+	}
+	Titan_ShowLoading(client, "Buying...");
 	Store_Hud(client, 2.0, "Processing purchase…");
 }
 
@@ -61,10 +148,33 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 	{
 		return;
 	}
-	if (status != TitanEvent_Retry)
+	if (status == TitanEvent_Retry)
 	{
-		Titan_HideLoading(client);
+		return; // still queued: keep waiting (and the guard)
 	}
+	if (s_iBuyUser[client] == GetClientUserId(client) && StrEqual(s_sBuyEvent[client], eventId))
+	{
+		TitanPerf_Log("buy", "api", s_fBuyStarted[client]);
+		s_sBuyEvent[client][0] = '\0';
+		if (status == TitanEvent_Applied)
+		{
+			// The server's balance after the debit (the same value its hot patch brings next).
+			if (result != null && result.HasKey("balanceCents"))
+			{
+				Purchase_PatchWallet(client, result.GetInt("balanceCents"));
+			}
+			s_bBuyPatched[client] = false;
+		}
+		else if (status == TitanEvent_Duplicate)
+		{
+			s_bBuyPatched[client] = false; // charged once before: our debit stands
+		}
+		else
+		{
+			Purchase_Rollback(client);
+		}
+	}
+	Titan_HideLoading(client);
 	switch (status)
 	{
 		case TitanEvent_Applied, TitanEvent_Duplicate:

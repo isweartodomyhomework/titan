@@ -13,7 +13,9 @@ public Action Command_Coinflip(int client, int args)
 	}
 	if (Casino_IsHuman(client))
 	{
+		float startedAt = GetEngineTime();
 		Duels_ShowGameMenu(client, Duel_Coinflip);
+		TitanPerf_Log("coin", "cache", startedAt);
 	}
 	return Plugin_Handled;
 }
@@ -27,7 +29,9 @@ public Action Command_Rps(int client, int args)
 	}
 	if (Casino_IsHuman(client))
 	{
+		float startedAt = GetEngineTime();
 		Duels_ShowGameMenu(client, Duel_Rps);
+		TitanPerf_Log("rps", "cache", startedAt);
 	}
 	return Plugin_Handled;
 }

@@ -1,9 +1,11 @@
 // titan-farm: the player's choices as game events (`farm.water`,
-// `farm.harvest`, `farm.plant`). One request at a time per player; the
+// `farm.harvest`, `farm.plant`). One request at a time per player. On send the
+// kept menu is redrawn at once with "Watering…" and its actions disabled; the
 // answer prints what happened and redraws the menu from the new farm.
 
-static bool Actions_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags)
+static bool Actions_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags, const char[] doing)
 {
+	float startedAt = GetEngineTime();
 	if (g_Pending[client])
 	{
 		Titan_PrintToChat(client, "Your last farm action is still on its way.");
@@ -21,27 +23,36 @@ static bool Actions_Emit(int client, const char[] type, JSONObject payload, Tita
 	if (!g_Pending[client])
 	{
 		Farm_Unavailable(client);
+		return false;
 	}
-	return g_Pending[client];
+	// Instant feedback: the same menu, actions disabled, until the server answers.
+	g_PendingAt[client] = startedAt;
+	strcopy(g_PendingText[client], sizeof(g_PendingText[]), doing);
+	if (Farm_HasView(client))
+	{
+		Menu_Show(client);
+	}
+	TitanPerf_Log("farm-action", "cache", startedAt);
+	return true;
 }
 
 void Actions_Water(int client, const char[] mode)
 {
 	JSONObject payload = new JSONObject();
 	payload.SetString("mode", mode);
-	Actions_Emit(client, TITAN_EV_FARM_WATER, payload, TITAN_EV_FARM_WATER_FLAGS);
+	Actions_Emit(client, TITAN_EV_FARM_WATER, payload, TITAN_EV_FARM_WATER_FLAGS, "Watering…");
 }
 
 void Actions_Harvest(int client)
 {
-	Actions_Emit(client, TITAN_EV_FARM_HARVEST, new JSONObject(), TITAN_EV_FARM_HARVEST_FLAGS);
+	Actions_Emit(client, TITAN_EV_FARM_HARVEST, new JSONObject(), TITAN_EV_FARM_HARVEST_FLAGS, "Harvesting…");
 }
 
 void Actions_Plant(int client, const char[] cropId)
 {
 	JSONObject payload = new JSONObject();
 	payload.SetString("cropId", cropId);
-	Actions_Emit(client, TITAN_EV_FARM_PLANT, payload, TITAN_EV_FARM_PLANT_FLAGS);
+	Actions_Emit(client, TITAN_EV_FARM_PLANT, payload, TITAN_EV_FARM_PLANT_FLAGS, "Planting…");
 }
 
 /** Player-facing text of a refusal code (the server's codes, see the contract). */
@@ -127,18 +138,23 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 	{
 		return;
 	}
+	if (g_Pending[client])
+	{
+		TitanPerf_Log("farm-action", "api", g_PendingAt[client]);
+	}
 	g_Pending[client] = false;
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		char text[128];
 		Actions_FailureText(status, code, text, sizeof(text));
 		Titan_PrintToChat(client, "%s", text);
-		Menu_Load(client);
+		// The kept farm was wrong or old: show it again and read the real one behind.
+		Menu_Load(client, true);
 		return;
 	}
 	if (result == null)
 	{
-		Menu_Load(client);
+		Menu_Load(client, true);
 		return;
 	}
 	char type[32];
@@ -150,11 +166,14 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 	JSONObject state = view_as<JSONObject>(result.Get("state"));
 	if (state == null)
 	{
-		Menu_Load(client);
+		Menu_Load(client, true);
 		return;
 	}
-	Menu_Show(client, state);
+	// Newer than any read in flight: that read must not overwrite it.
+	g_Epoch[client]++;
+	Farm_StoreState(client, state);
 	delete state;
+	Menu_Show(client);
 }
 
 /** Which event a result answers, from its shape (the callback has no type). */

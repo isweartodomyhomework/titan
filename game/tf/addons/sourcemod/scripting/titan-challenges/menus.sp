@@ -12,6 +12,7 @@ void Menus_Init()
 
 public Action Command_Challenges(int client, int args)
 {
+	float started = GetEngineTime();
 	if (!Challenges_IsHuman(client))
 	{
 		return Plugin_Handled;
@@ -22,6 +23,8 @@ public Action Command_Challenges(int client, int args)
 		return Plugin_Handled;
 	}
 	Menus_Main(client);
+	// Slots and catalog names are plugin memory: nothing waits on the backend (#41).
+	TitanPerf_Log("challenge", "cache", started);
 	return Plugin_Handled;
 }
 
@@ -352,6 +355,7 @@ public int Menus_ActionsHandler(Menu menu, MenuAction action, int client, int pa
 /** Legacy Confirm_PinChallenge: toggle locally, emit `challenges.pin`, reopen the view. */
 void Menus_TogglePin(int client, const char[] id, int first)
 {
+	float started = GetEngineTime();
 	ChallengeSlot slot;
 	int pos = Cache_Find(client, id, slot);
 	if (pos == -1)
@@ -366,6 +370,15 @@ void Menus_TogglePin(int client, const char[] id, int first)
 	payload.SetBool("pinned", slot.pinned);
 	TitanAPI_Emit(client, TITAN_EV_CHALLENGES_PIN, payload, TITAN_EV_CHALLENGES_PIN_FLAGS);
 	delete payload;
+	// Also in the local snapshot: a `challenges` update (progress) before the
+	// debounced event is applied re-reads `pinned` and would flip it back (#41).
+	// A refusal refreshes the section (TitanAPI_OnEventResult).
+	char path[48];
+	Format(path, sizeof(path), "challenges.items.%d", slot.index);
+	JSONObject patch = new JSONObject();
+	patch.SetBool("pinned", slot.pinned);
+	TitanAPI_PatchLocal(client, path, patch);
+	delete patch;
 
 	if (slot.pinned)
 	{
@@ -383,4 +396,5 @@ void Menus_TogglePin(int client, const char[] id, int first)
 		case CHALLENGES_VIEW_LOCAL: Menus_Local(client, first);
 		default: Menus_SetChallenges(client);
 	}
+	TitanPerf_Log("challenge-pin", "cache", started);
 }

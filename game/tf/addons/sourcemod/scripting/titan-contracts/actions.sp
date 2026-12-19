@@ -25,11 +25,21 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 		Titan_PrintToChat(client, "Unable to accept contract as you are currently on another one.");
 		return;
 	}
+	// The claim stays a server answer (one offer, first come first served): the
+	// loading text is the instant feedback; a second press waits for the first (#41).
 	Titan_ShowLoading(client, "Accepting Contract");
+	if (Contracts_ActionBusy(client))
+	{
+		return;
+	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("offerId", offerId);
 	payload.SetString("contractId", contractId);
-	if (!TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ACCEPT, payload, TITAN_EV_CONTRACTS_ACCEPT_FLAGS))
+	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ACCEPT, payload, TITAN_EV_CONTRACTS_ACCEPT_FLAGS))
+	{
+		g_fActionAt[client] = GetEngineTime();
+	}
+	else
 	{
 		Titan_HideLoading(client);
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
@@ -40,9 +50,16 @@ void Actions_Accept(int client, const char[] contractId, const char[] offerId)
 void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
 {
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
+	// Claimed or not, the market changed: refresh the offers memory past every cache.
+	Offers_Revalidate(true);
 	if (client <= 0)
 	{
 		return;
+	}
+	// Retry: still queued, its real result follows; keep the guard so no second claim is sent.
+	if (status != TitanEvent_Retry)
+	{
+		Contracts_ActionDone(client, "accept");
 	}
 	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
@@ -146,10 +163,19 @@ void Actions_Abandon(int client, const char[] runId)
 		Titan_PrintToChat(client, "Unable to abandon contract as you are not on one.");
 		return;
 	}
+	// The fee is charged server-side: wait for it, one request at a time (#41).
 	Titan_ShowLoading(client, "Abandoning Job");
+	if (Contracts_ActionBusy(client))
+	{
+		return;
+	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("runId", runId);
-	if (!TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ABANDON, payload, TITAN_EV_CONTRACTS_ABANDON_FLAGS))
+	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_ABANDON, payload, TITAN_EV_CONTRACTS_ABANDON_FLAGS))
+	{
+		g_fActionAt[client] = GetEngineTime();
+	}
+	else
 	{
 		Titan_HideLoading(client);
 		Titan_PrintToChat(client, "Service temporarily unavailable. Please try again later.");
@@ -163,6 +189,11 @@ void Actions_OnAbandonResult(const char[] steamId64, TitanEventStatus status, co
 	if (client <= 0)
 	{
 		return;
+	}
+	// Retry: still queued, its real result follows; keep the guard so no second fee is risked.
+	if (status != TitanEvent_Retry)
+	{
+		Contracts_ActionDone(client, "abandon");
 	}
 	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
@@ -214,6 +245,7 @@ void Actions_TurnIn(int client)
 	if (TitanAPI_Emit(client, TITAN_EV_CONTRACTS_TURN_IN, payload, TITAN_EV_CONTRACTS_TURN_IN_FLAGS))
 	{
 		g_Contract[client].status = CONTRACT_STATUS_TURNING_IN;
+		g_fActionAt[client] = GetEngineTime();
 		EmitSoundToClient(client, SND_DECODE);
 	}
 	else
@@ -231,6 +263,20 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 	{
 		return;
 	}
+	// The decode sound started at the press: the round trip is part of its 4.2 s.
+	float decode = 4.2;
+	if (g_fActionAt[client] > 0.0)
+	{
+		decode -= GetEngineTime() - g_fActionAt[client];
+	}
+	if (decode < 0.1)
+	{
+		decode = 0.1;
+	}
+	if (status != TitanEvent_Retry)
+	{
+		Contracts_ActionDone(client, "turnin");
+	}
 	Titan_HideLoading(client);
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
@@ -246,7 +292,7 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 		Actions_Refresh(client);
 		return;
 	}
-	// Legacy pacing: decode (4.2 s) → accepted sound → rewards 2 s later.
+	// Legacy pacing: decode (4.2 s from the press) → accepted sound → rewards 2 s later.
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
 	JSONArray rewards = result != null && result.HasKey("rewards") ? view_as<JSONArray>(result.Get("rewards")) : null;
@@ -268,7 +314,7 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 		pack.WriteString(quality);
 	}
 	delete rewards;
-	CreateTimer(4.2, Actions_Timer_Accepted, pack, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
+	CreateTimer(decode, Actions_Timer_Accepted, pack, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
 }
 
 public Action Actions_Timer_Accepted(Handle timer, DataPack pack)

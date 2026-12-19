@@ -12,14 +12,17 @@
 // PanelLine, Panel_Find, Panel_Compare and the composition are in pure.sp.
 #define PANEL_HINT_LEN   255     // KeyHintText user message limit
 #define ORDER_STUCK      0
+#define PANEL_PERF_EVERY 60.0    // seconds between "side" perf lines per player
 
 ArrayList g_hPanel[MAXPLAYERS + 1];
 bool g_bPanelShown[MAXPLAYERS + 1];
+float g_fPanelPerfAt[MAXPLAYERS + 1];
 
 void Panel_ClearClient(int client)
 {
 	delete g_hPanel[client];
 	g_bPanelShown[client] = false;
+	g_fPanelPerfAt[client] = 0.0;
 }
 
 ArrayList Panel_Lines(int client)
@@ -99,7 +102,15 @@ public Action Timer_RightPanel(Handle timer)
 	{
 		if (Hud_IsHuman(client) && Hud_NotInScore(client))
 		{
+			float started = GetEngineTime();
 			Panel_Draw(client);
+			// Drawn every second from the owners' memory (refresh forward included):
+			// sampled once a minute per player so the perf log stays readable (#41).
+			if (g_fPanelPerfAt[client] <= 0.0 || started - g_fPanelPerfAt[client] >= PANEL_PERF_EVERY)
+			{
+				g_fPanelPerfAt[client] = started;
+				TitanPerf_Log("side", "cache", started);
+			}
 		}
 	}
 	return Plugin_Continue;

@@ -35,6 +35,7 @@
 #include <titan/common/string>
 #include <titan/casino>
 #include <titan/arcade>
+#include <titan/perf>
 #include <titan/events/casino>
 
 #include "titan-casino/globals.sp"

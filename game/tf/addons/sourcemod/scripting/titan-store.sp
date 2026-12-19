@@ -30,6 +30,7 @@
 #include <titan/version>
 #include <titan/common/stocks>
 #include <titan/loading>
+#include <titan/perf>
 #include <titan/events/store>
 #include <titan/arcade>
 #undef REQUIRE_PLUGIN
@@ -65,6 +66,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 public void OnPluginStart()
 {
 	Globals_Init();
+	Catalog_Init();
 	Menus_Init();
 	Use_Init();
 	Web_Init();
@@ -101,12 +103,15 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Use_OnMapStart();
+	// Server-wide, in the background: the first !shop of the map is served from memory.
+	Catalog_Sync();
 }
 
 public void OnClientDisconnect(int client)
 {
 	Globals_ResetClient(client);
 	Use_ResetClient(client);
+	Inspect_ResetClient(client);
 }
 
 public void TitanAPI_OnBootstrap()

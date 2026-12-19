@@ -27,16 +27,19 @@ public Action Command_ConTracker(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Fetch the offer count (cached 30 s), then show the main menu. */
+/**
+ * The main menu. The offer count comes from the offers memory (#41), refreshed
+ * in the background; only the very first open after a start waits for it.
+ */
 void ConTracker_Open(int client)
 {
+	float started = GetEngineTime();
 	if (!g_bApi)
 	{
 		Titan_PrintToChat(client, "The ConTracker is temporarily unavailable.");
 		return;
 	}
-	Titan_ShowLoading(client, "Powering on ConTracker");
-	TitanAPI_Get("/contracts/offers", null, ConTracker_OnOffers, GetClientUserId(client), CONTRACT_OFFERS_CACHE, 0, CONTRACT_OFFERS_FRESH);
+	Offers_Open(client, CONTRACT_VIEW_MAIN, "Powering on ConTracker", started);
 }
 
 public Action ConTracker_Timer_Open(Handle timer, any userid)
@@ -47,21 +50,6 @@ public Action ConTracker_Timer_Open(Handle timer, any userid)
 		ConTracker_Open(client);
 	}
 	return Plugin_Stop;
-}
-
-public void ConTracker_OnOffers(int httpStatus, JSON body, const char[] error, any userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client <= 0 || !Titan_HideLoading(client))
-	{
-		return;
-	}
-	int available = 0;
-	if (httpStatus == 200 && body != null)
-	{
-		available = view_as<JSONObject>(body).GetInt("total");
-	}
-	ConTracker_Main(client, available);
 }
 
 /** "Name ★★★\nDescription\n— Author" header of the active contract. */
@@ -79,11 +67,15 @@ static void ConTracker_TimeLeft(int client, bool &overdue, char[] out, int maxle
 	Objective_TimeToString(overdue ? -left : left, out, maxlen);
 }
 
-void ConTracker_Main(int client, int available)
+/** quiet: a background redraw of the open menu (no sound). */
+void ConTracker_Main(int client, int available, bool quiet = false)
 {
 	Menu menu = new Menu(ConTracker_MainHandler);
 	menu.SetTitle("ConTracker");
-	EmitSoundToClient(client, SND_CYOA_OPEN);
+	if (!quiet)
+	{
+		EmitSoundToClient(client, SND_CYOA_OPEN);
+	}
 	char line[768];
 	if (g_Contract[client].active)
 	{
@@ -116,7 +108,10 @@ void ConTracker_Main(int client, int available)
 	}
 	menu.AddItem("Off", "Power Off");
 	menu.ExitBackButton = false;
-	menu.Display(client, MENU_TIME_FOREVER);
+	if (menu.Display(client, MENU_TIME_FOREVER))
+	{
+		Offers_Shown(client, menu, CONTRACT_VIEW_MAIN);
+	}
 }
 
 public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int param)
@@ -144,6 +139,7 @@ public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int 
 	}
 	else if (action == MenuAction_End)
 	{
+		Offers_Closed(menu);
 		delete menu;
 	}
 	return 0;

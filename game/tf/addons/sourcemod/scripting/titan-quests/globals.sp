@@ -50,6 +50,10 @@ bool g_bSyncNotify[MAXPLAYERS + 1];
 /** Quest being reported with !rq (Quest definition id), "" when none. */
 char g_sReportQuest[MAXPLAYERS + 1][QUEST_ID_LEN];
 
+/** A replace waiting for its result since (GetEngineTime), 0.0 = none (#41). */
+float g_fReplaceAt[MAXPLAYERS + 1];
+#define QUESTS_REPLACE_TIMEOUT 30.0
+
 char g_sServerType[128];   // titan-modes: "servertype|mode name"
 float g_flRoundStart;
 

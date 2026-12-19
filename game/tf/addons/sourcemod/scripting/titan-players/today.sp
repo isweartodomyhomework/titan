@@ -5,6 +5,27 @@
 // (quests, community, contracts sections); entries of other domains open
 // their commands (sm_news, sm_quests, sm_challenges, sm_contracts, sm_shop,
 // sm_casino, sm_plus, sm_commands, sm_welcome).
+//
+// #41: the last feed is kept per player (a copy, keyed by userid), so the menu
+// opens from memory and the read runs behind it when the copy is older than
+// TODAY_FRESH_SECONDS; the menu is redrawn only if it is still on screen and
+// the feed changed. Only a player's first open waits on the read (~300 ms).
+
+#include <titan/perf>
+
+#define TODAY_FRESH_SECONDS 30.0
+#define TODAY_FETCH_LIMIT 30.0
+#define TODAY_FEED_BYTES 16384
+
+static JSONObject s_Feed[MAXPLAYERS + 1];   // owned copy of the last feed, or null
+static int s_FeedUser[MAXPLAYERS + 1];       // userid the copy belongs to
+static float s_FeedAt[MAXPLAYERS + 1];
+static int s_FeedHash[MAXPLAYERS + 1];
+static bool s_Fetching[MAXPLAYERS + 1];
+static int s_FetchUser[MAXPLAYERS + 1];
+static float s_FetchAt[MAXPLAYERS + 1];
+static bool s_Waiting[MAXPLAYERS + 1];       // the player waits on the read (loading panel)
+static Menu s_TodayMenu[MAXPLAYERS + 1];     // the today menu on screen, null otherwise
 
 static const char g_sTodayMessages[][] =
 {
@@ -36,32 +57,126 @@ public Action Command_Today(int client, int args)
 	return Plugin_Handled;
 }
 
+/** The kept feed of this player (borrowed, not to delete), or null. */
+static JSONObject Today_Cached(int client)
+{
+	return s_Feed[client] != null && s_FeedUser[client] == GetClientUserId(client) ? s_Feed[client] : null;
+}
+
 void Today_Show(int client)
 {
 	if (!Players_IsHuman(client))
 	{
 		return;
 	}
+	float startedAt = GetEngineTime();
 	char steamId[24], path[96];
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
 		Today_Render(client, null);
+		TitanPerf_Log("today", "cache", startedAt);
 		return;
 	}
 	PrintHintText(client, "Hey %N!\n%s", client, g_sTodayMessages[GetRandomInt(0, sizeof(g_sTodayMessages) - 1)]);
+	JSONObject feed = Today_Cached(client);
+	if (feed != null)
+	{
+		Titan_ResetLoading(client);
+		Today_Render(client, feed);
+		TitanPerf_Log("today", "cache", startedAt);
+		if (startedAt - s_FeedAt[client] < TODAY_FRESH_SECONDS)
+		{
+			return;
+		}
+	}
+	else
+	{
+		Titan_ShowLoading(client);
+		s_Waiting[client] = true;
+	}
+	int userid = GetClientUserId(client);
+	if (s_Fetching[client] && s_FetchUser[client] == userid && startedAt - s_FetchAt[client] < TODAY_FETCH_LIMIT)
+	{
+		return; // one read per player; its answer serves this open too
+	}
+	s_Fetching[client] = true;
+	s_FetchUser[client] = userid;
+	s_FetchAt[client] = startedAt;
 	Format(path, sizeof(path), "/players/%s/today", steamId);
-	Titan_ShowLoading(client);
-	TitanAPI_Get(path, null, OnToday, GetClientUserId(client), 30);
+	TitanAPI_Get(path, null, OnToday, userid, 30);
+}
+
+/** djb2 of the serialized feed: tells a changed feed from the kept one. */
+static int Today_Hash(const char[] text)
+{
+	int hash = 5381;
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		hash = ((hash << 5) + hash) + text[i];
+	}
+	return hash;
+}
+
+/** Keep an owned copy of `body` (titan-api owns it only during the callback). True when it changed. */
+static bool Today_Store(int client, JSONObject body)
+{
+	static char s_Text[TODAY_FEED_BYTES];
+	if (!body.ToString(s_Text, sizeof(s_Text)))
+	{
+		return true;
+	}
+	int length = strlen(s_Text);
+	if (length == 0 || length >= sizeof(s_Text) - 1)
+	{
+		return true; // too big to copy safely: shown, not kept
+	}
+	int hash = Today_Hash(s_Text);
+	int userid = GetClientUserId(client);
+	bool kept = s_Feed[client] != null && s_FeedUser[client] == userid;
+	s_FeedAt[client] = GetEngineTime();
+	if (kept && hash == s_FeedHash[client])
+	{
+		return false;
+	}
+	JSONObject copy = JSONObject.FromString(s_Text);
+	if (copy == null)
+	{
+		return true;
+	}
+	delete s_Feed[client];
+	s_Feed[client] = copy;
+	s_FeedUser[client] = userid;
+	s_FeedHash[client] = hash;
+	return true;
 }
 
 public void OnToday(int status, JSON body, const char[] error, any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || !Titan_HideLoading(client))
+	if (client == 0 || !s_Fetching[client] || s_FetchUser[client] != userid)
 	{
 		return;
 	}
-	Today_Render(client, status == 200 && body != null ? view_as<JSONObject>(body) : null);
+	s_Fetching[client] = false;
+	bool waiting = s_Waiting[client];
+	s_Waiting[client] = false;
+	TitanPerf_Log("today", waiting ? "api" : "bg", s_FetchAt[client]);
+	bool ok = status == 200 && body != null;
+	bool changed = ok && Players_IsHuman(client) && Today_Store(client, view_as<JSONObject>(body));
+	if (waiting)
+	{
+		if (!Titan_HideLoading(client))
+		{
+			return;
+		}
+		// The kept copy when there is one; the answer itself when it could not be kept.
+		JSONObject feed = Today_Cached(client);
+		Today_Render(client, feed != null ? feed : (ok ? view_as<JSONObject>(body) : null));
+	}
+	else if (changed && s_TodayMenu[client] != null && Today_Cached(client) != null)
+	{
+		Today_Render(client, Today_Cached(client)); // only over our own menu, never over another one
+	}
 }
 
 static void Today_Tick(bool done, const char[] label, char[] out, int maxlen)
@@ -276,7 +391,10 @@ static void Today_Render(int client, JSONObject feed)
 	menu.AddItem("commands", "Commands List");
 	menu.AddItem("profile", "Profile");
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	if (menu.Display(client, MENU_TIME_FOREVER))
+	{
+		s_TodayMenu[client] = menu;
+	}
 }
 
 /** "\n  Title (start - end)" lines of the today feed's events. */
@@ -337,6 +455,14 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 		}
 		case MenuAction_End:
 		{
+			// param1 is not the client here: forget the menu wherever it is kept.
+			for (int i = 1; i <= MaxClients; i++)
+			{
+				if (s_TodayMenu[i] == menu)
+				{
+					s_TodayMenu[i] = null;
+				}
+			}
 			delete menu;
 		}
 	}

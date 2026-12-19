@@ -1,7 +1,8 @@
 // titan-consumables: the Reanimator (legacy consumable/reanimate.sp and the
 // round-start reset of consumable.sp). The target is chosen BEFORE the
 // consume is emitted (legacy consumed first and lost the item when the menu
-// was closed); the respawn timer starts when `store.consume` is applied.
+// was closed); the respawn timer starts as soon as `store.consume` is queued
+// (#41: applied from the local count, refunded when it cannot be delivered).
 // Delay by rarity: Rare 120 s, Epic 10 s, Legendary 4 s, Titanium 2 s.
 // FF2 / VSH / Dodgeball: 5 reanimations per round and one per player.
 
@@ -111,13 +112,14 @@ public int Reanimate_MenuHandler(Menu menu, MenuAction action, int client, int p
 		ExplodeString(info, "_", parts, sizeof(parts), sizeof(parts[]));
 		int targetUserId = StringToInt(parts[0]);
 		int target = GetClientOfUserId(targetUserId);
+		int slot = StringToInt(parts[1]);
 		if (target == 0 || !Reanimate_CanTarget(target))
 		{
 			Titan_PrintPlain(client, "\x07FF4040This player can no longer be reanimated. The item was not consumed.");
 		}
-		else
+		else if (Slots_StillUsable(client, slot, "Item_Reanimate")) // the cap, once-per-round and count again
 		{
-			Slots_Emit(client, StringToInt(parts[1]), targetUserId);
+			Slots_Emit(client, slot, targetUserId);
 		}
 	}
 	else if (action == MenuAction_End)
@@ -134,6 +136,10 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality)
 	if (target == 0 || !Reanimate_CanTarget(target) || GetClientTeam(target) != GetClientTeam(client))
 	{
 		return false;
+	}
+	if (Gamemode_IsBossMode() && (Reanimate_TeamLimitReached() || Reanimate_UsedThisRound(client)))
+	{
+		return false; // two uses at once must not beat the team cap or once per round (#804): refunded
 	}
 	float delay;
 	if (StrEqual(quality, "Rare"))

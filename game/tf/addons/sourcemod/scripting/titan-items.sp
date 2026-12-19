@@ -24,12 +24,14 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/events/items>
+#include <titan/events/store>
 #include <titan/common/entity>
 #include <titan/common/string>
 #include <titan/common/number>
 #include <titan/common/format>
 #include <titan/common/motd>
 #include <titan/loading>
+#include <titan/perf>
 #include <titan/items>
 #include <titan/arcade>
 
@@ -91,6 +93,7 @@ public void OnAllPluginsLoaded()
 		{
 			Slots_Load(client);
 			Loadout_AdoptSession(client);
+			InvCache_OnPlayerLoaded(client, false); // plugin reload: prefetch again
 		}
 	}
 }
@@ -137,18 +140,22 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Trade_OnClientDisconnect(client);
-	InvCache_Reset(client);
+	InvCache_OnDisconnect(client); // also on a map change: the pages stay for the same player
+}
+
+public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
+{
+	if (!mapChange)
+	{
+		InvCache_Drop(client); // the player left
+	}
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Slots_Load(client);
 	Loadout_OnPlayerLoaded(client);
-	InvCache_Drop(client, false);
-	if (Items_IsHuman(client) && !fromCache && TitanAPI_IsOnline())
-	{
-		InvCache_Fetch(client, View_All, "", 1, 0); // prefetch: the first !inv is instant
-	}
+	InvCache_OnPlayerLoaded(client, fromCache); // prefetch page 1: the first !inv is instant
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -163,6 +170,6 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	}
 	if (StrEqual(section, "inventory") || StrEqual(section, "loadout"))
 	{
-		InvCache_Drop(client);
+		InvCache_Invalidate(client); // stale: served once more and refreshed behind
 	}
 }

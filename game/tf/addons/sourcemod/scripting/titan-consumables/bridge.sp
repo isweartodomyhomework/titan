@@ -22,7 +22,7 @@ void Bridge_Precache()
 }
 
 /** The command (or cvar) an item runs. False when `fn` is not a bridge item or has none here. */
-static bool Bridge_Command(const char[] fn, char[] command, int maxlen)
+bool Bridge_Command(const char[] fn, char[] command, int maxlen)
 {
 	command[0] = '\0';
 	if (StrEqual(fn, "Item_QueueCutter"))

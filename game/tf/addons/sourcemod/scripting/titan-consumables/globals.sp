@@ -3,7 +3,11 @@
 // CanSpawnEntity, PrintItemMessage, GetRarityColor).
 
 #define CONS_SLOTS 8
-#define CONS_ENTITY_RESERVE 460   // free edicts kept: 60 more than TITAN_ENTITY_RESERVE (1588 of 2048)
+// Free edicts kept for a consumable spawn (1708 of 2048). Below the loot reserve
+// (TITAN_ENTITY_RESERVE, 400) so ambient supply loot can never starve a paid
+// item (#39: at 460 a busy x1000 or MvM map refused every consumable), and
+// still 84 above the edict watchdog's own 256 margin (titan-server/edicts.sp).
+#define CONS_ENTITY_RESERVE 340
 #define CONS_REANIMATOR_LIMIT 5
 // Item refs are a legacy id (digits) or a 24 hex StoreItem id (every item made
 // on the new site, Titanium variants included), so 16 chars cut them short.
@@ -77,18 +81,82 @@ bool Cons_IsValid(int client)
 	return client > 0 && client <= MaxClients && IsClientInGame(client);
 }
 
-/** Legacy CanSpawnEntity(client): refuse near the entity limit (tell the player). */
+/** Room for a consumable spawn (no message). */
+bool Cons_HasRoom()
+{
+	return Titan_EntityRoom(CONS_ENTITY_RESERVE);
+}
+
+/** Legacy CanSpawnEntity(client): refuse near the entity limit (tell the player, log it). */
 bool Cons_CanSpawnEntity(int client = 0)
 {
-	if (Titan_EntityRoom(CONS_ENTITY_RESERVE))
+	if (Cons_HasRoom())
 	{
 		return true;
 	}
 	if (Cons_IsHuman(client))
 	{
-		PrintToChat(client, "\x07FF4040The server is reaching the entity limit. To protect the server from crashing, the entity you requested was not spawned.");
+		Cons_Refuse(client, "", true, "entity_limit", "The server is too full of entities to spawn this right now. To protect it from crashing, nothing was spawned.");
 	}
 	return false;
+}
+
+/**
+ * Free edicts before refusing a spawn (#39): dropped weapons and dropped ammo
+ * packs, the clutter that fills a busy server. The engine reuses a freed edict
+ * only after about a second, so the caller retries after that.
+ */
+int Cons_FreeRoom()
+{
+	static const char clutter[][] = { "tf_dropped_weapon", "tf_ammo_pack" };
+	int freed = 0;
+	for (int c = 0; c < sizeof(clutter); c++)
+	{
+		int entity = -1;
+		while ((entity = FindEntityByClassname(entity, clutter[c])) != -1)
+		{
+			if (entity > MaxClients)
+			{
+				RemoveEntity(entity); // map ammo is item_ammopack_*, never these
+				freed++;
+			}
+		}
+	}
+	return freed;
+}
+
+/** One line per consumable use or refusal (#39): logs/titan-consumables.log. */
+void Cons_Log(int client, const char[] fn, const char[] what)
+{
+	static char s_File[PLATFORM_MAX_PATH];
+	if (s_File[0] == '\0')
+	{
+		BuildPath(Path_SM, s_File, sizeof(s_File), "logs/titan-consumables.log");
+	}
+	char auth[24], map[64];
+	if (!Cons_IsValid(client) || !GetClientAuthId(client, AuthId_SteamID64, auth, sizeof(auth)))
+	{
+		strcopy(auth, sizeof(auth), "-");
+	}
+	GetCurrentMap(map, sizeof(map));
+	LogToFileEx(s_File, "%s fn=%s player=%s map=%s", what, fn[0] != '\0' ? fn : "-", auth, map);
+}
+
+/**
+ * A consumable use that did not happen: tell the player why (never a silent
+ * no-op) and log it. `fault` = not a game rule (link down, entity limit, a
+ * missing mode plugin, an undeliverable effect), the refusals #39 removes.
+ */
+void Cons_Refuse(int client, const char[] fn, bool fault, const char[] reason, const char[] format, any ...)
+{
+	char message[256], what[96];
+	VFormat(message, sizeof(message), format, 6);
+	if (Cons_IsHuman(client))
+	{
+		Titan_PrintPlain(client, "\x07FF4040%s", message);
+	}
+	Format(what, sizeof(what), "refuse kind=%s reason=%s", fault ? "fault" : "rule", reason);
+	Cons_Log(client, fn, what);
 }
 
 /** Legacy GetRarityColor (hex, no "#"). */

@@ -453,16 +453,24 @@ export async function applyContractCounters(
 		window,
 		boost
 	);
+	// One round trip for every changed task (was one updateOne per task).
+	const taskWrites: { _id: Id; progress: number | undefined }[] = [];
 	for (const i of changed) {
 		const task = tasks[i];
 		if (task) {
-			// biome-ignore lint/performance/noAwaitInLoops: ≤ 10 tasks, one transaction
-			await ContractTaskModel.updateOne(
-				{ _id: task._id },
-				{ $set: { progress: progress[i] } },
-				{ session: ctx.session }
-			);
+			taskWrites.push({ _id: task._id, progress: progress[i] });
 		}
+	}
+	if (taskWrites.length > 0) {
+		await ContractTaskModel.bulkWrite(
+			taskWrites.map((w) => ({
+				updateOne: {
+					filter: { _id: w._id },
+					update: { $set: { progress: w.progress } },
+				},
+			})),
+			{ ordered: true, session: ctx.session }
+		);
 	}
 	const complete =
 		info.scoreGoal > 0

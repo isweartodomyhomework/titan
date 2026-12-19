@@ -26,6 +26,11 @@ static ShopCategory s_Categories[16];
 static int s_CategoryCount;
 static StoreSort s_SortMode;
 
+// Sorted lists (catalog indexes) per list key, kept until the catalog changes:
+// a page is then a copy of a ready list, not a sort of the whole catalog.
+static StringMap s_Lists;
+static int s_iListsVersion = -1;
+
 static void Menus_AddCategory(const char[] key, const char[] label, const char[] typeLike, int slot, StoreSort sort)
 {
 	ShopCategory cat;
@@ -75,7 +80,9 @@ public Action Command_Shop(int client, int args)
 {
 	if (Store_IsHuman(client))
 	{
+		float started = GetEngineTime();
 		Menus_ShowMain(client);
+		TitanPerf_Log("shop", "cache", started);
 	}
 	return Plugin_Handled;
 }
@@ -268,13 +275,46 @@ static int Menus_CompareNewest(const CatalogItem a, const CatalogItem b)
 	return StringToInt(b.id) - StringToInt(a.id);
 }
 
+/** The ready sorted list of `key` (owned by s_Lists), or null. */
+static ArrayList Menus_CachedList(const char[] key)
+{
+	if (s_Lists == null)
+	{
+		s_Lists = new StringMap();
+	}
+	if (s_iListsVersion != g_iCatalogVersion)
+	{
+		// Indexes of an older catalog point at other items now.
+		StringMapSnapshot snap = s_Lists.Snapshot();
+		char name[32];
+		ArrayList old;
+		for (int i = 0; i < snap.Length; i++)
+		{
+			snap.GetKey(i, name, sizeof(name));
+			if (s_Lists.GetValue(name, old))
+			{
+				delete old;
+			}
+		}
+		delete snap;
+		s_Lists.Clear();
+		s_iListsVersion = g_iCatalogVersion;
+	}
+	ArrayList list = null;
+	s_Lists.GetValue(key, list);
+	return list;
+}
+
 /** Open a list: "Hot", "Sale", "New", "Search" or a Browse category key. */
 void Menus_ShowCategory(int client, const char[] key)
 {
+	float started = GetEngineTime();
 	if (Catalog_Count() == 0)
 	{
+		// Only before the very first sync of a plugin start with no local copy.
 		Titan_PrintToChat(client, "The shop is still loading. Please try again in a moment.");
 		Catalog_Sync();
+		TitanPerf_Log("shop-page", "api", started);
 		return;
 	}
 	strcopy(g_sCategory[client], sizeof(g_sCategory[]), key);
@@ -315,36 +355,46 @@ void Menus_ShowCategory(int client, const char[] key)
 		return;
 	}
 
-	ArrayList list = new ArrayList();
+	// A search is per player; every other list is the same for everyone.
+	bool search = StrEqual(key, "Search");
 	CatalogItem item;
-	for (int i = 0; i < Catalog_Count(); i++)
+	ArrayList list = search ? null : Menus_CachedList(key);
+	if (list == null)
 	{
-		Catalog_GetAt(i, item);
-		bool match;
-		if (StrEqual(key, "Sale"))
+		list = new ArrayList();
+		for (int i = 0; i < Catalog_Count(); i++)
 		{
-			match = item.sale > 0.0;
+			Catalog_GetAt(i, item);
+			bool match;
+			if (StrEqual(key, "Sale"))
+			{
+				match = item.sale > 0.0;
+			}
+			else if (search)
+			{
+				match = Menus_MatchesSearch(item, g_sSearch[client]);
+			}
+			else if (category != -1)
+			{
+				match = s_Categories[category].slot > 0
+					? item.slot == s_Categories[category].slot
+					: StrContains(item.type, s_Categories[category].typeLike, false) != -1;
+			}
+			else
+			{
+				match = true; // Hot / New: whole catalog
+			}
+			if (match)
+			{
+				list.Push(i);
+			}
 		}
-		else if (StrEqual(key, "Search"))
+		list.SortCustom(Menus_Compare);
+		if (!search)
 		{
-			match = Menus_MatchesSearch(item, g_sSearch[client]);
-		}
-		else if (category != -1)
-		{
-			match = s_Categories[category].slot > 0
-				? item.slot == s_Categories[category].slot
-				: StrContains(item.type, s_Categories[category].typeLike, false) != -1;
-		}
-		else
-		{
-			match = true; // Hot / New: whole catalog
-		}
-		if (match)
-		{
-			list.Push(i);
+			s_Lists.SetValue(key, list);
 		}
 	}
-	list.SortCustom(Menus_Compare);
 
 	Menu menu = new Menu(Menus_ListHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	menu.SetTitle("%s", title);
@@ -365,13 +415,17 @@ void Menus_ShowCategory(int client, const char[] key)
 		}
 		menu.AddItem(item.id, line);
 	}
-	delete list;
+	if (search)
+	{
+		delete list;
+	}
 	if (menu.ItemCount == 0)
 	{
 		menu.AddItem("", StrEqual(key, "Sale") ? "No items are on sale." : "No items found.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
 	menu.DisplayAt(client, g_iPage[client], MENU_TIME_FOREVER);
+	TitanPerf_Log("shop-page", "cache", started);
 }
 
 public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param)

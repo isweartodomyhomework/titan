@@ -40,7 +40,9 @@ public Action Command_Trade(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
-		Trade_Menu(client);
+		float startedAt = GetEngineTime();
+		Trade_Menu(client); // players on the server: nothing waits
+		TitanPerf_Log("trade", "cache", startedAt);
 	}
 	return Plugin_Handled;
 }
@@ -250,6 +252,8 @@ static void Trade_RequestLinks(int client, int partner, TradeLinkMode mode)
 		Items_Unavailable(client);
 		return;
 	}
+	// The website secret is made server-side: the links stay one round trip away.
+	g_Menu[client].tradeSince = GetEngineTime();
 	JSONObject payload = new JSONObject();
 	payload.SetString("partnerSteamId", partnerId);
 	TitanAPI_EmitWithCallback(client, TITAN_EV_ITEMS_TRADE_LINK, payload, TITAN_EV_ITEMS_TRADE_LINK_FLAGS,
@@ -264,6 +268,11 @@ public void Trade_OnLinks(TitanEventStatus status, const char[] eventId, const c
 	if (!Items_IsHuman(client))
 	{
 		return;
+	}
+	if (g_Menu[client].tradeSince > 0.0)
+	{
+		TitanPerf_Log("trade", "api", g_Menu[client].tradeSince);
+		g_Menu[client].tradeSince = 0.0;
 	}
 	TradeLinkMode mode = view_as<TradeLinkMode>(data & 3);
 	if ((status != TitanEvent_Applied && status != TitanEvent_Duplicate) || result == null)

@@ -37,7 +37,9 @@ public Action Command_Store(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
-		Store_Menu(client);
+		float startedAt = GetEngineTime();
+		Store_Menu(client); // wallet from the snapshot: nothing waits
+		TitanPerf_Log("store", "cache", startedAt);
 	}
 	return Plugin_Handled;
 }

@@ -78,6 +78,10 @@ storeItemSchema.index({ name: 1, _id: 1 });
 storeItemSchema.index({ createdAt: -1, _id: -1 });
 storeItemSchema.index({ price: 1, _id: 1 });
 storeItemSchema.index({ sold: -1, _id: 1 });
+// In-game shop catalog (services/game/store/catalog.ts): the `catalog` section
+// rev is the newest `updatedAt`, and `GET /catalog?since=` pages the items
+// changed since a rev. Without it both scan every store item.
+storeItemSchema.index({ updatedAt: -1 });
 // Rarity variants of one base item (shop detail, Titanium grants, Chemistry
 // Set crafts): one definition per base and rarity. Unique, so two concurrent
 // "find or create the variant" calls can never make two

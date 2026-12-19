@@ -5,9 +5,69 @@
 #define INSPECT_CACHE_SECONDS 3600
 /** Served locally while this young (titan-api freshSeconds): no round trip. */
 #define INSPECT_FRESH_SECONDS 300
+#define INSPECT_TEXT_LEN 1024
+
+// Descriptions read before (item id → text, id → GetEngineTime of the read):
+// the panel is drawn at once from the catalog and this text (#41); an
+// unknown or old text is read behind it and the panel redrawn if it changed.
+static StringMap s_Texts;
+static StringMap s_TextAt;
+// Our panel is still on the player's screen (a redraw must not pop it back up).
+static bool s_bPanelOpen[MAXPLAYERS + 1];
+
+/** The description kept for `id`; `stale` when older than INSPECT_FRESH_SECONDS. */
+static bool Inspect_GetText(const char[] id, char[] text, int maxlen, bool &stale)
+{
+	float at;
+	if (s_Texts == null || !s_Texts.GetString(id, text, maxlen) || !s_TextAt.GetValue(id, at))
+	{
+		text[0] = '\0';
+		stale = true;
+		return false;
+	}
+	stale = GetEngineTime() - at >= float(INSPECT_FRESH_SECONDS);
+	return true;
+}
+
+static void Inspect_SetText(const char[] id, const char[] text)
+{
+	if (s_Texts == null)
+	{
+		s_Texts = new StringMap();
+		s_TextAt = new StringMap();
+	}
+	s_Texts.SetString(id, text);
+	s_TextAt.SetValue(id, GetEngineTime());
+}
+
+/** The catalog changed this item: read its description again next time. */
+void Inspect_Forget(const char[] id)
+{
+	if (s_Texts != null)
+	{
+		s_Texts.Remove(id);
+		s_TextAt.Remove(id);
+	}
+}
+
+/** A full catalog sync: every description is read again. */
+void Inspect_ForgetAll()
+{
+	if (s_Texts != null)
+	{
+		s_Texts.Clear();
+		s_TextAt.Clear();
+	}
+}
+
+void Inspect_ResetClient(int client)
+{
+	s_bPanelOpen[client] = false;
+}
 
 void Inspect_Show(int client, const char[] id)
 {
+	float started = GetEngineTime();
 	CatalogItem item;
 	if (!Catalog_Find(id, item))
 	{
@@ -21,13 +81,26 @@ void Inspect_Show(int client, const char[] id)
 		// legacy PreviewItem(): the preview itself belongs to titan-items
 		FakeClientCommandEx(client, "sm_preview %s", id);
 	}
+	char description[INSPECT_TEXT_LEN];
+	bool stale;
+	bool known = Inspect_GetText(id, description, sizeof(description), stale);
+	int serial = ++g_iInspectSerial[client];
+	// Opens without a request: a cancelled wait before must not block it.
+	Titan_ResetLoading(client);
+	Inspect_Panel(client, id, description);
+	TitanPerf_Log("inspect", "cache", started);
+	if (known && !stale)
+	{
+		return;
+	}
 	char path[64];
 	Format(path, sizeof(path), "/catalog/items/%s", id);
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(++g_iInspectSerial[client]);
+	pack.WriteCell(serial);
+	pack.WriteFloat(started);
 	pack.WriteString(id);
-	Titan_ShowLoading(client);
+	pack.WriteString(description);
 	TitanAPI_Get(path, null, Inspect_OnDetail, pack, INSPECT_CACHE_SECONDS, 0, INSPECT_FRESH_SECONDS);
 }
 
@@ -37,34 +110,42 @@ public void Inspect_OnDetail(int httpStatus, JSON body, const char[] error, any 
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
 	int serial = pack.ReadCell();
-	char id[STORE_ID_LEN];
+	float started = pack.ReadFloat();
+	char id[STORE_ID_LEN], shown[INSPECT_TEXT_LEN];
 	pack.ReadString(id, sizeof(id));
+	pack.ReadString(shown, sizeof(shown));
 	delete pack;
-	if (client == 0 || serial != g_iInspectSerial[client] || !Titan_HideLoading(client))
+	char description[INSPECT_TEXT_LEN];
+	JSONObject root = view_as<JSONObject>(body);
+	if (httpStatus != 200 || root == null || !root.HasKey("description"))
+	{
+		return; // the panel stays as drawn (without the text, as before on a failed read)
+	}
+	root.GetString("description", description, sizeof(description));
+	TitanAPI_SanitizeRemoteText(description, sizeof(description));
+	// One shared explanation per item type, kept on the server (item-schema).
+	char explanation[256];
+	if (root.HasKey("typeExplanation"))
+	{
+		root.GetString("typeExplanation", explanation, sizeof(explanation));
+		TitanAPI_SanitizeRemoteText(explanation, sizeof(explanation));
+	}
+	if (explanation[0] != '\0')
+	{
+		if (description[0] != '\0')
+		{
+			StrCat(description, sizeof(description), "\n \n");
+		}
+		StrCat(description, sizeof(description), explanation);
+	}
+	// Kept even when the player left: the next inspect of this item is instant.
+	Inspect_SetText(id, description);
+	// The old wait before the panel opened; nobody waits on it now.
+	TitanPerf_Log("inspect", "bg", started);
+	// Redraw only the same panel, still on screen, and only when the text changed.
+	if (client == 0 || serial != g_iInspectSerial[client] || !s_bPanelOpen[client] || StrEqual(description, shown))
 	{
 		return;
-	}
-	char description[1024];
-	JSONObject root = view_as<JSONObject>(body);
-	if (httpStatus == 200 && root != null && root.HasKey("description"))
-	{
-		root.GetString("description", description, sizeof(description));
-		TitanAPI_SanitizeRemoteText(description, sizeof(description));
-		// One shared explanation per item type, kept on the server (item-schema).
-		char explanation[256];
-		if (root.HasKey("typeExplanation"))
-		{
-			root.GetString("typeExplanation", explanation, sizeof(explanation));
-			TitanAPI_SanitizeRemoteText(explanation, sizeof(explanation));
-		}
-		if (explanation[0] != '\0')
-		{
-			if (description[0] != '\0')
-			{
-				StrCat(description, sizeof(description), "\n \n");
-			}
-			StrCat(description, sizeof(description), explanation);
-		}
 	}
 	Inspect_Panel(client, id, description);
 }
@@ -139,12 +220,17 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	panel.DrawItem("[< Back]", ITEMDRAW_CONTROL);
 	panel.DrawItem("[>]", ITEMDRAW_DISABLED);
 	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
-	panel.Send(client, Inspect_PanelHandler, MENU_TIME_FOREVER);
+	// Send cancels the panel on screen first (its handler clears the flag), then opens this one.
+	s_bPanelOpen[client] = panel.Send(client, Inspect_PanelHandler, MENU_TIME_FOREVER);
 	delete panel;
 }
 
 public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int param)
 {
+	if (client > 0 && client <= MaxClients)
+	{
+		s_bPanelOpen[client] = false; // a key, another menu or a timeout took it away
+	}
 	if (action != MenuAction_Select || !Store_IsHuman(client))
 	{
 		return 0;

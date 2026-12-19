@@ -12,6 +12,7 @@ void Actions_Init()
 /** Toggle the pin of one quest (optimistic; the snapshot confirms). */
 void Actions_Pin(int client, int slot)
 {
+	float started = GetEngineTime();
 	int index = Quest_Index(client, slot);
 	if (!g_Quest[index].used)
 	{
@@ -29,7 +30,17 @@ void Actions_Pin(int client, int slot)
 		return;
 	}
 	g_Quest[index].pinned = pinned;
+	// Also in the local snapshot: a `quests` update before the (debounced) event
+	// is applied re-reads `pinned` and would flip the star back (#41). A refusal
+	// refreshes the section (Actions_OnResult).
+	char path[32];
+	Format(path, sizeof(path), "quests.items.%d", slot);
+	JSONObject patch = new JSONObject();
+	patch.SetBool("pinned", pinned);
+	TitanAPI_PatchLocal(client, path, patch);
+	delete patch;
 	PrintHintText(client, pinned ? "Contract pinned." : "Contract unpinned.");
+	TitanPerf_Log("quest-pin", "cache", started);
 }
 
 /** Replace one quest with a quest of the same / a different gamemode. */
@@ -45,6 +56,12 @@ void Actions_Replace(int client, int slot, bool sameGamemode)
 		Actions_PrintCooldown(client);
 		return;
 	}
+	// One replace at a time: the cooldown in memory only moves when the server
+	// answers, so a quick second confirm would spend a second request (#41).
+	if (g_fReplaceAt[client] > 0.0 && GetEngineTime() - g_fReplaceAt[client] < QUESTS_REPLACE_TIMEOUT)
+	{
+		return;
+	}
 	JSONObject payload = new JSONObject();
 	payload.SetString("playerQuestId", g_Quest[index].id);
 	payload.SetString("mode", sameGamemode ? "same" : "different");
@@ -53,7 +70,9 @@ void Actions_Replace(int client, int slot, bool sameGamemode)
 	if (!queued)
 	{
 		Titan_PrintToChat(client, "Contracts are unavailable right now. Please try again later.");
+		return;
 	}
+	g_fReplaceAt[client] = GetEngineTime();
 }
 
 bool Actions_CanReplace(int client)
@@ -87,9 +106,12 @@ public Action Command_ReportQuest(int client, int args)
 	{
 		return Plugin_Handled;
 	}
+	// The report is a queued event: nothing waits on the backend (#41).
+	float started = GetEngineTime();
 	if (g_sReportQuest[client][0] == '\0')
 	{
 		Menu_ShowQuests(client);
+		TitanPerf_Log("quest-report", "cache", started);
 		return Plugin_Handled;
 	}
 	char message[256];
@@ -113,6 +135,7 @@ public Action Command_ReportQuest(int client, int args)
 	}
 	g_sReportQuest[client][0] = '\0';
 	Titan_PrintToChat(client, "Your report has been submitted.");
+	TitanPerf_Log("quest-report", "cache", started);
 	return Plugin_Handled;
 }
 
@@ -120,8 +143,10 @@ public Action Command_ReportQuestCancel(int client, int args)
 {
 	if (client > 0)
 	{
+		float started = GetEngineTime();
 		g_sReportQuest[client][0] = '\0';
 		Titan_PrintToChat(client, "Contract reporting has been cancelled.");
+		TitanPerf_Log("quest-report-cancel", "cache", started);
 	}
 	return Plugin_Handled;
 }
@@ -129,6 +154,16 @@ public Action Command_ReportQuestCancel(int client, int args)
 /** Failures of pin / replace (success arrives as a notice / snapshot update). */
 void Actions_OnResult(const char[] type, const char[] steamId64, TitanEventStatus status, const char[] code)
 {
+	if (StrEqual(type, TITAN_EV_QUESTS_REPLACE) && status != TitanEvent_Retry)
+	{
+		// The replace's server time (nobody waits: the notice / snapshot shows it).
+		int owner = TitanAPI_FindClientBySteamId64(steamId64);
+		if (owner > 0 && g_fReplaceAt[owner] > 0.0)
+		{
+			TitanPerf_Log("quest-replace", "bg", g_fReplaceAt[owner]);
+			g_fReplaceAt[owner] = 0.0;
+		}
+	}
 	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate || status == TitanEvent_Retry)
 	{
 		return;

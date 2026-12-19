@@ -1,7 +1,11 @@
-// titan-consumables: applying consumes from TitanAPI_OnEventResult. The
-// effect runs only for an `applied` consume (or a `duplicate` this plugin was
-// still waiting for); when it cannot be delivered any more the plugin emits
-// `store.consume.undelivered` (refunded once by the server, within 120 s).
+// titan-consumables: applying consumes. Since #41 the effect of a client-side
+// consumable runs when `store.consume` is queued (Results_ApplyNow); its
+// result only settles the local count, or gives the unit back on a refusal.
+// Server-side consumables still run from TitanAPI_OnEventResult (`applied`, or
+// a `duplicate` this plugin was still waiting for). When an effect cannot be
+// delivered the plugin emits `store.consume.undelivered` (refunded once by the
+// server, within 120 s); it chains after the consume, so the server sees the
+// consume first.
 
 /** Every consumable function this plugin can deliver (contract CONSUMABLE_FUNCTIONS). */
 bool Results_IsKnownFunction(const char[] fn)
@@ -32,8 +36,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 {
 	char fn[48];
 	strcopy(fn, sizeof(fn), pending.func);
-	if (StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter")
-		|| StrEqual(fn, "Item_GoldenKey") || Results_IsApiOnly(fn))
+	if (Results_IsServerSide(fn))
 	{
 		return true; // server-side: the grants are in the result (never refunded)
 	}
@@ -136,6 +139,29 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	return Bridge_Apply(client, fn);
 }
 
+/** Consumables whose grants come from the server: they wait for the result (never refunded). */
+bool Results_IsServerSide(const char[] fn)
+{
+	return StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter")
+		|| StrEqual(fn, "Item_GoldenKey") || Results_IsApiOnly(fn);
+}
+
+/**
+ * Run a client-side consume the moment it is queued (#41). False = it could
+ * not be delivered: the refund is queued behind the consume.
+ */
+bool Results_ApplyNow(int client, const ConsumePending pending, const char[] eventId)
+{
+	if (!Results_ApplyEffect(client, pending, eventId))
+	{
+		Results_Undelivered(client, eventId, pending.func);
+		return false;
+	}
+	int team = StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0;
+	Cons_PrintItemMessage(client, "consumed", pending.quality, pending.name, team);
+	return true;
+}
+
 /**
  * Consumables whose whole effect is on the server (#930 batch 2): the Party
  * Pack's server XP boost and the Contract Booster. The plugin only calls them
@@ -182,22 +208,57 @@ static void Results_FromResult(int client, JSONObject result, ConsumePending pen
 void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventStatus status,
                        const char[] code, JSONObject result)
 {
+	if (status == TitanEvent_Retry)
+	{
+		return; // still queued: the final result follows (#804)
+	}
 	ConsumePending pending;
 	bool known = g_Pending.GetArray(eventId, pending, sizeof(pending));
 	g_Pending.Remove(eventId);
 	int client = g_bApi ? TitanAPI_FindClientBySteamId64(steamId64) : 0;
 	if (client == 0)
 	{
-		// Gone: no session to emit the refund from (the server never applies a late effect).
+		// Gone: its counts were dropped on disconnect, and an effect that could
+		// not run had its refund queued with the consume, while it was here.
 		return;
+	}
+	bool applied = status == TitanEvent_Applied || status == TitanEvent_Duplicate;
+	if (known)
+	{
+		TitanPerf_Log("c", "api", pending.queuedAt);
+		if (GetClientUserId(client) == pending.userid)
+		{
+			if (applied)
+			{
+				Slots_Settle(client, pending.itemRef);
+			}
+			else
+			{
+				Slots_AddSpent(client, pending.itemRef, -1); // refused: the unit is back in the count
+			}
+			if (pending.state == CONSUME_WAIT)
+			{
+				Slots_ClearWait(client);
+			}
+		}
+		if (pending.state != CONSUME_WAIT)
+		{
+			// The effect ran when it was queued; nothing more on success.
+			if (!applied)
+			{
+				LogMessage("store.consume of %s by %L refused after its effect ran: %s", pending.func, client, code);
+				Results_ShowFailure(client, status, code, pending.name, pending.func);
+			}
+			return;
+		}
 	}
 	if (status == TitanEvent_Duplicate && !known)
 	{
 		return; // delivered before a reload
 	}
-	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
+	if (!applied)
 	{
-		Results_ShowFailure(client, status, code, pending.name);
+		Results_ShowFailure(client, status, code, pending.name, pending.func);
 		return;
 	}
 	if (result == null)
@@ -215,7 +276,7 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 	bool delivered = sameSession && Results_ApplyEffect(client, pending, eventId);
 	if (!delivered && !serverSide)
 	{
-		Results_Undelivered(client, eventId);
+		Results_Undelivered(client, eventId, pending.func);
 		return;
 	}
 	int team = StrEqual(pending.func, "Item_Reanimate") ? GetClientTeam(client) : 0;
@@ -239,11 +300,30 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 	Slots_Load(client);
 }
 
-static void Results_ShowFailure(int client, TitanEventStatus status, const char[] code, const char[] name)
+/**
+ * Code-specific refusals are game rules; the rest are faults #39 tracks.
+ * NOT_OWNED is a fault: the cached count said the player had one (stale cache).
+ */
+static bool Results_IsRuleCode(const char[] code)
 {
+	return StrEqual(code, "GOLDEN_KEY_ARMED") || StrEqual(code, "PARTY_PACK_ACTIVE")
+		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE");
+}
+
+static void Results_ShowFailure(int client, TitanEventStatus status, const char[] code, const char[] name, const char[] fn)
+{
+	static const char statusNames[][] = { "applied", "duplicate", "rejected", "retry", "expired", "offline", "dropped" };
+	char what[96];
+	Format(what, sizeof(what), "refuse kind=%s reason=server:%s:%s", Results_IsRuleCode(code) ? "rule" : "fault",
+		statusNames[view_as<int>(status)], code[0] != '\0' ? code : "-");
+	Cons_Log(client, fn, what);
 	if (status == TitanEvent_Expired)
 	{
 		Titan_PrintToChat(client, "Using the consumable timed out. The item was not consumed.");
+	}
+	else if (status == TitanEvent_Offline || status == TitanEvent_Dropped)
+	{
+		Titan_PrintPlain(client, "\x07FF4040The titan.tf service could not be reached, so the item could not be used. The item was not consumed.");
 	}
 	else if (StrEqual(code, "NOT_OWNED"))
 	{
@@ -270,9 +350,9 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	{
 		Titan_PrintPlain(client, "\x07FF4040A Contract Booster is already running on your contract. The item was not consumed.");
 	}
-	else if (status == TitanEvent_Rejected)
+	else
 	{
-		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed. (%s)", code);
+		Titan_PrintPlain(client, "\x07FF4040The titan.tf service refused this item. The item was not consumed. (%s)", code[0] != '\0' ? code : "no reason given");
 	}
 }
 
@@ -329,21 +409,34 @@ void Results_OnGift(int client, JSONObject data)
 }
 
 /** Ask the server to refund a consume whose effect could not be delivered (also the Chat Megaphone's wait). */
-void Results_Undelivered(int client, const char[] consumeEventId)
+void Results_Undelivered(int client, const char[] consumeEventId, const char[] fn = "")
 {
+	bool alive = IsPlayerAlive(client);
 	JSONObject payload = new JSONObject();
 	payload.SetString("consumeEventId", consumeEventId);
-	payload.SetString("reason", IsPlayerAlive(client) ? "notDelivered" : "dead");
+	payload.SetString("reason", alive ? "notDelivered" : "dead");
 	bool queued = TitanAPI_Emit(client, TITAN_EV_STORE_CONSUME_UNDELIVERED, payload, TITAN_EV_STORE_CONSUME_UNDELIVERED_FLAGS);
 	delete payload;
-	Titan_PrintToChat(client, queued ? "The item could not be used right now. It will be returned to your inventory."
-		: "The item could not be used right now.");
+	Cons_Log(client, fn, queued ? (alive ? "undelivered refund=queued alive=1" : "undelivered refund=queued alive=0")
+		: "refuse kind=fault reason=refund_not_queued");
+	if (queued)
+	{
+		Titan_PrintToChat(client, "The item could not be used right now. It will be returned to your inventory.");
+	}
+	else
+	{
+		Titan_PrintToChat(client, "The item could not be used right now, and its refund could not be queued. Contact staff with the time if it is missing.");
+	}
 }
 
 void Results_OnRefund(const char[] steamId64, TitanEventStatus status, const char[] code)
 {
+	if (status == TitanEvent_Retry)
+	{
+		return; // still queued: the final result follows
+	}
 	int client = g_bApi ? TitanAPI_FindClientBySteamId64(steamId64) : 0;
-	if (client == 0 || status == TitanEvent_Duplicate)
+	if (client == 0 || status == TitanEvent_Duplicate || StrEqual(code, "ALREADY_REFUNDED"))
 	{
 		return;
 	}
@@ -351,9 +444,15 @@ void Results_OnRefund(const char[] steamId64, TitanEventStatus status, const cha
 	{
 		Titan_PrintPlain(client, "Your unused consumable was returned to your inventory.");
 		Slots_Load(client);
+		return;
 	}
-	else if (status == TitanEvent_Rejected && !StrEqual(code, "ALREADY_REFUNDED"))
+	// CONSUME_NOT_FOUND: the consume itself was refused, so nothing was taken (its refusal was shown).
+	char what[96];
+	Format(what, sizeof(what), "refuse kind=%s reason=refund_refused:%s", StrEqual(code, "CONSUME_NOT_FOUND") ? "rule" : "fault", code[0] != '\0' ? code : "-");
+	Cons_Log(client, "", what);
+	LogMessage("store.consume.undelivered refused for %N: %s", client, code);
+	if (!StrEqual(code, "CONSUME_NOT_FOUND"))
 	{
-		LogMessage("store.consume.undelivered refused for %N: %s", client, code);
+		Titan_PrintPlain(client, "\x07FF4040Your unused item could not be returned automatically (%s). Contact staff with the time and we will return it.", code[0] != '\0' ? code : "no reason given");
 	}
 }

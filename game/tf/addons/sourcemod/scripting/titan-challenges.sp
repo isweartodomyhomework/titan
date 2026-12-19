@@ -38,6 +38,7 @@
 #include <titan/common/motd>
 #include <titan/challenges>
 #include <titan/events/challenges-contracts>
+#include <titan/perf>
 
 #undef REQUIRE_PLUGIN
 #include <titan/hud>

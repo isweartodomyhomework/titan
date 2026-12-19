@@ -23,6 +23,17 @@
 #define CONNECT_ROLL_RETRIES 30
 #define CONNECT_ROLL_RETRY_SECONDS 2.0
 #define LOADOUT_PRESETS 8
+/** A store.use result later than this after the press is not matched to the press (titan-store refused it locally). */
+#define USE_RESULT_SECONDS 30.0
+
+/** Local edits of the cached backpack (InvCache_Edit); declared here, actions.sp uses them first. */
+enum InvCacheEdit
+{
+	Edit_Favourite = 0,   // rows/details of one inventory id: favourite = flag
+	Edit_Equipped,        // rows/details of one item ref: equipped = flag (details: slot)
+	Edit_Consume,         // the row of one inventory id: one copy less
+	Edit_UnequipAll       // every row/detail: not equipped (id ignored)
+}
 
 bool g_bApi;
 bool g_bEffects;
@@ -60,6 +71,8 @@ enum struct SelectedItem
 	int priceCents;
 	int count;
 	int level;  // rolled by the server at grant; 0 = no level
+	/** Filled from GET .../inventory/:id; false while only the cached backpack row is known. */
+	bool detailed;
 }
 
 /** Per-player menu state. */
@@ -80,6 +93,21 @@ enum struct MenuState
 	char rolledSession[64];
 	/** Connect-roll retries left while its timer runs (0 = no timer). */
 	int rollRetries;
+	/** A backpack list of this plugin is on screen (redrawn when its rows change behind). */
+	bool listOpen;
+	/** Hash of the rows on screen (Items_Hash), to redraw only on a change. */
+	int listSig;
+	/** The inspect panel is on screen (redrawn when the item's detail arrives behind). */
+	bool inspectOpen;
+	/** When the player pressed the button a server answer is awaited for (titan-perf timings). */
+	float waitSince;
+	/** The item the player last used (store.use, titan-store): one copy less in the cached pages. */
+	char usedId[ITEM_ID_LEN];
+	/** When it was used (0 = no use awaited); a chest's roll is timed until the result. */
+	float useSince;
+	bool useChest;
+	/** When trade links were requested (0 = none awaited; titan-perf timing). */
+	float tradeSince;
 }
 
 SelectedItem g_Selected[MAXPLAYERS + 1];
@@ -162,6 +190,16 @@ stock bool Items_PlayerPath(int client, const char[] suffix, char[] out, int max
 	}
 	Format(out, maxlen, "/players/%s%s", steamId, suffix);
 	return true;
+}
+
+/** FNV-1a over `text`, chained from `hash` (change detection of redrawn menus). */
+stock int Items_Hash(int hash, const char[] text)
+{
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		hash = (hash ^ (text[i] & 0xFF)) * 16777619;
+	}
+	return hash;
 }
 
 /** Callback data of a read: userid in the high bits, a per-player request token below. */

@@ -14,6 +14,7 @@ void Cache_Reset(int client)
 	g_bNotify[client] = true;
 	g_bSyncNotify[client] = true;
 	g_sReportQuest[client][0] = '\0';
+	g_fReplaceAt[client] = 0.0;
 	for (int slot = 0; slot < QUESTS_MAX; slot++)
 	{
 		Cache_ClearSlot(client, slot);

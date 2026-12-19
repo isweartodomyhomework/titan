@@ -177,7 +177,7 @@ static void Megaphone_Refund(int client, const char[] why, const char[] logWhy)
 	s_iMegaphoneUser = 0;
 	Titan_PrintPlain(client, "\x07FF4040%s", why);
 	LogMessage("Chat Megaphone: %L refunded (%s)", client, logWhy);
-	Results_Undelivered(client, s_sMegaphoneEvent);
+	Results_Undelivered(client, s_sMegaphoneEvent, "Item_ChatMegaphone");
 }
 
 static void Megaphone_Show(int client, const char[] line)

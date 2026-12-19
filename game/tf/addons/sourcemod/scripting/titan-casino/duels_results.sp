@@ -77,6 +77,10 @@ void Duels_OnCancelResult(int actor, TitanEventStatus status, const char[] code,
 
 void Duels_OnAcceptResult(int actor, TitanEventStatus status, const char[] code, JSONObject result)
 {
+	if (actor > 0 && g_Duel[actor].pending)
+	{
+		TitanPerf_Log("duel-accept", "api", g_DuelAcceptAt[actor]);
+	}
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		if (actor > 0)

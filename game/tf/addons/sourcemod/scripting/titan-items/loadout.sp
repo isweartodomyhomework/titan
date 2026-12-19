@@ -1,7 +1,7 @@
 // titan-items: the loadout panel, presets and refresh (legacy
 // titan/item/loadout/{menu,function}.sp). The panel reads the cached `loadout`
-// section; changes are `items.*` events and the panel reopens when the
-// refreshed section arrives.
+// section. Equips and unequip-all show at the press (actions.sp); a preset
+// switch still reopens the panel when the refreshed section arrives.
 
 #define LOADOUT_ROWS_PER_PAGE 6
 
@@ -19,7 +19,9 @@ public Action Command_Loadout(int client, int args)
 {
 	if (Items_IsHuman(client))
 	{
+		float startedAt = GetEngineTime();
 		Loadout_Menu(client);
+		TitanPerf_Log("loadout", "cache", startedAt);
 	}
 	return Plugin_Handled;
 }
@@ -166,8 +168,7 @@ public int Loadout_UnequipAllHandler(Menu menu, MenuAction action, int client, i
 	}
 	if (key == 3)
 	{
-		Items_Loading(client);
-		Actions_UnequipAll(client);
+		Actions_UnequipAll(client); // shows the emptied panel itself
 	}
 	else if (key == 4)
 	{
@@ -191,8 +192,9 @@ public Action Command_RefreshLoadout(int client, int args)
 	g_Menu[client].lastRefresh = GetEngineTime();
 	if (Actions_Reroll(client))
 	{
+		// The loadout is read once the roll is applied (actions.sp): a read here
+		// could answer with the slots before the roll and announce too early.
 		g_Menu[client].announceRefresh = true;
-		TitanAPI_RefreshPlayer(client, "loadout,inventory");
 		ReplyToCommand(client, "%s Refreshing Loadout..", CHAT_TAG);
 	}
 	return Plugin_Handled;
@@ -302,6 +304,11 @@ public Action Timer_ConnectRoll(Handle timer, int userid)
 /** The refreshed loadout section arrived. */
 void Loadout_OnSectionUpdated(int client)
 {
+	if ((g_Menu[client].announceRefresh || g_Menu[client].awaitLoadout) && g_Menu[client].waitSince > 0.0)
+	{
+		TitanPerf_Log("loadout", "api", g_Menu[client].waitSince);
+		g_Menu[client].waitSince = 0.0;
+	}
 	if (g_Menu[client].announceRefresh)
 	{
 		g_Menu[client].announceRefresh = false;

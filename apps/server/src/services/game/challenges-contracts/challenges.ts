@@ -352,6 +352,30 @@ export async function applyChallengeCounters(
 	);
 	let touched = false;
 	const hot: [string, number][] = [];
+	// Progress writes go out in one bulkWrite (was one updateOne per entry).
+	// They are flushed before each completion and at the end, so the writes
+	// reach the database in the same order as before.
+	let pending: { _id: Id; progress: number }[] = [];
+	const flush = async () => {
+		if (pending.length === 0) {
+			return;
+		}
+		const writes = pending;
+		pending = [];
+		await UserChallengeModel.bulkWrite(
+			writes.map(({ _id, progress }) => ({
+				updateOne: {
+					filter: { _id, status: "active" },
+					update: { $set: { progress } },
+				},
+			})),
+			{ ordered: true, session: ctx.session }
+		);
+	};
+	const flushThenComplete = async (r: (typeof rows)[number]) => {
+		await flush();
+		await completeChallenge(ctx, userId, r);
+	};
 	for (const entry of entries) {
 		const [id] = entry.parts;
 		const found =
@@ -367,18 +391,15 @@ export async function applyChallengeCounters(
 		const next = Math.min(goal, Math.floor(r.row.progress) + delta);
 		if (next >= goal) {
 			// biome-ignore lint/performance/noAwaitInLoops: completions are ordered in one transaction
-			await completeChallenge(ctx, userId, r);
+			await flushThenComplete(r);
 			touched = true;
 			continue;
 		}
-		await UserChallengeModel.updateOne(
-			{ _id: r.row._id, status: "active" },
-			{ $set: { progress: next } },
-			{ session: ctx.session }
-		);
+		pending.push({ _id: r.row._id, progress: next });
 		r.row.progress = next;
 		hot.push([`challenges.items.${i}.progress`, next]);
 	}
+	await flush();
 	if (touched) {
 		// A completed item leaves the list: indexes shift, refetch the section.
 		ctx.touch(steamId, "challenges");

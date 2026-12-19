@@ -153,8 +153,13 @@ const contractOfferSchema = new Schema(
 	{ collection: "contract_offers", versionKey: false }
 );
 contractOfferSchema.plugin(legacyPlugin);
-contractOfferSchema.index({ contractId: 1, expiresAt: 1 });
-contractOfferSchema.index({ expiresAt: 1 });
+// The contract board (services/game/challenges-contracts/contract-offers.ts)
+// reads live offers sorted `{ expiresAt, _id }`, all of them or one
+// contract's. Both indexes end in `_id` so the sort needs no SORT stage, and
+// the board read is covered (it only projects `contractId` and `expiresAt`).
+// They replace `{ contractId, expiresAt }` and `{ expiresAt }`, their prefixes.
+contractOfferSchema.index({ contractId: 1, expiresAt: 1, _id: 1 });
+contractOfferSchema.index({ expiresAt: 1, _id: 1, contractId: 1 });
 contractOfferSchema.index(
 	{ contractId: 1, restockKey: 1, slot: 1 },
 	{

@@ -8,8 +8,21 @@
 // signed out. The tokenised URL is never printed; chat shows the public URL.
 // Legacy appended a long-lived session key to every URL (and leaked it to
 // third-party sites) and wrote/deleted website `session` rows: both dropped.
+//
+// #41: the link is a one-time secret, so a signed-in page still waits on the
+// mint (~300 ms; the public URL in chat is the instant answer). When the
+// server would refuse anyway (a link minted < 30 s ago → 429, no account or
+// sign-in off → 404, staff → 403), the public page opens at once instead.
+
+#include <titan/perf>
+
+#define MOTD_LINK_EVERY 30.0       // the server mints one link per player per 30 s
+#define MOTD_NO_LINK_404 120.0     // no account / sign-in off: ask again after this
+#define MOTD_NO_LINK_403 600.0     // staff or a refused server: ask again after this
 
 static float g_fLastRefresh[MAXPLAYERS + 1];
+static int g_iNoLinkUser[MAXPLAYERS + 1];      // userid the hold below belongs to
+static float g_fNoLinkUntil[MAXPLAYERS + 1];   // no mint until this GetEngineTime()
 
 void Motd_Init()
 {
@@ -37,16 +50,32 @@ void Motd_OpenUrl(int client, const char[] url)
 	PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, url);
 }
 
+/** True while the server would refuse a link for this player (see the hold above). */
+static bool Motd_LinkHeld(int client, float now)
+{
+	return g_iNoLinkUser[client] == GetClientUserId(client) && now < g_fNoLinkUntil[client];
+}
+
+/** No mint for `client` for `seconds`. */
+static void Motd_HoldLink(int client, float seconds)
+{
+	g_iNoLinkUser[client] = GetClientUserId(client);
+	g_fNoLinkUntil[client] = GetEngineTime() + seconds;
+}
+
 /** Open a website page, signed in when the server may mint a one-time link. */
 void Motd_OpenSite(int client, const char[] path)
 {
+	float startedAt = GetEngineTime();
 	char publicUrl[256];
 	Motd_SiteUrl(path, publicUrl, sizeof(publicUrl));
 	PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, publicUrl);
 	char steamId[24];
-	if (!g_bApi || !TitanAPI_IsOnline() || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+	if (!g_bApi || !TitanAPI_IsOnline() || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId))
+		|| Motd_LinkHeld(client, startedAt))
 	{
 		Titan_ShowMOTD(client, "", publicUrl, true);
+		TitanPerf_Log("motd", "cache", startedAt);
 		return;
 	}
 	char route[96];
@@ -55,6 +84,7 @@ void Motd_OpenSite(int client, const char[] path)
 	query.SetString("redirect", path);
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
+	pack.WriteFloat(startedAt);
 	pack.WriteString(publicUrl);
 	TitanAPI_Get(route, query, OnMotdLink, pack);
 	delete query;
@@ -65,12 +95,27 @@ public void OnMotdLink(int status, JSON body, const char[] error, any data)
 	DataPack pack = view_as<DataPack>(data);
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
+	float startedAt = pack.ReadFloat();
 	char publicUrl[256];
 	pack.ReadString(publicUrl, sizeof(publicUrl));
 	delete pack;
+	TitanPerf_Log("motd", "api", startedAt);
 	if (client == 0)
 	{
 		return;
+	}
+	// Remember what the server will answer next time (its rules, above).
+	if (status == 200 || status == 429)
+	{
+		Motd_HoldLink(client, MOTD_LINK_EVERY);
+	}
+	else if (status == 404)
+	{
+		Motd_HoldLink(client, MOTD_NO_LINK_404);
+	}
+	else if (status == 403)
+	{
+		Motd_HoldLink(client, MOTD_NO_LINK_403);
 	}
 	char url[512];
 	if (status == 200 && body != null && view_as<JSONObject>(body).GetString("url", url, sizeof(url))

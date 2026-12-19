@@ -170,7 +170,8 @@ void Cache_LoadCatalog()
 {
 	if (g_bApi)
 	{
-		TitanAPI_Get("/challenges/catalog", null, Cache_OnCatalog, 0, 300);
+		// Start time rides in `data` for the background perf log.
+		TitanAPI_Get("/challenges/catalog", null, Cache_OnCatalog, GetEngineTime(), 300);
 	}
 }
 
@@ -203,6 +204,7 @@ static void Cache_ReadNames(JSONObject body, const char[] key)
 
 public void Cache_OnCatalog(int httpStatus, JSON body, const char[] error, any data)
 {
+	TitanPerf_Log("challenge", "bg", view_as<float>(data));
 	if (httpStatus != 200 || body == null)
 	{
 		return;

@@ -128,9 +128,10 @@ public Action Command_TypeShortcut(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Request a backpack list. */
+/** Request a backpack list: from memory at once when cached, else from the API. */
 void Backpack_Open(int client, BackpackView view, const char[] filter, int page = 1)
 {
+	float startedAt = GetEngineTime();
 	if (g_Menu[client].view != view || !StrEqual(g_Menu[client].filter, filter))
 	{
 		g_Menu[client].listPosition = 0;
@@ -146,17 +147,25 @@ void Backpack_Open(int client, BackpackView view, const char[] filter, int page 
 		Items_Unavailable(client);
 		return;
 	}
-	// Local first (titan-items/invcache.sp): a cached page renders at once.
+	char perf[16];
+	InvCache_PerfName(view, perf, sizeof(perf));
+	// Local first (titan-items/invcache.sp): a cached page renders at once; a stale
+	// one is refreshed behind and redrawn by Backpack_OnPageRefreshed if it changed.
 	JSON cached = InvCache_Get(client, view, filter, page);
 	if (cached != null)
 	{
-		Backpack_OnList(200, cached, "", Items_RequestData(client));
+		Items_RequestData(client); // a list still awaited from the API no longer opens
+		Titan_ResetLoading(client); // opens without a request: a cancelled earlier wait does not block it
+		Backpack_Display(client, view_as<JSONObject>(cached));
+		delete cached;
+		TitanPerf_Log(perf, "cache", startedAt);
 		return;
 	}
 	Items_Loading(client);
-	InvCache_Fetch(client, view, filter, page, Items_RequestData(client));
+	InvCache_Fetch(client, view, filter, page, Items_RequestData(client), startedAt);
 }
 
+/** A backpack page read for a waiting player (InvCache_OnPage). */
 public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 {
 	int client = Items_RequestClient(data);
@@ -169,7 +178,56 @@ public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 		Items_Unavailable(client);
 		return;
 	}
-	JSONObject obj = view_as<JSONObject>(body);
+	Backpack_Display(client, view_as<JSONObject>(body));
+}
+
+/**
+ * A page was refreshed behind: redraw the list when it is still on screen and
+ * its rows changed (client 0: the player left).
+ */
+void Backpack_OnPageRefreshed(int client)
+{
+	if (client == 0 || !g_Menu[client].listOpen || !Items_IsHuman(client))
+	{
+		return;
+	}
+	char filter[64];
+	strcopy(filter, sizeof(filter), g_Menu[client].filter);
+	JSON body = InvCache_Get(client, g_Menu[client].view, filter, g_Menu[client].page, false);
+	if (body == null)
+	{
+		return;
+	}
+	int sig;
+	Menu menu = Backpack_Build(client, view_as<JSONObject>(body), sig);
+	delete body;
+	if (sig == g_Menu[client].listSig)
+	{
+		delete menu; // same rows: the player's menu stays as it is
+		return;
+	}
+	Backpack_Show(client, menu, sig);
+}
+
+/** Build and show one list page. */
+static void Backpack_Display(int client, JSONObject obj)
+{
+	int sig;
+	Menu menu = Backpack_Build(client, obj, sig);
+	Backpack_Show(client, menu, sig);
+}
+
+static void Backpack_Show(int client, Menu menu, int sig)
+{
+	menu.DisplayAt(client, g_Menu[client].listPosition, MENU_TIME_FOREVER);
+	// After DisplayAt: the list it replaces is cancelled inside the call.
+	g_Menu[client].listOpen = true;
+	g_Menu[client].listSig = sig;
+}
+
+/** The menu of one list page; `sig` hashes its rows (redraw only on a change). */
+static Menu Backpack_Build(int client, JSONObject obj, int &sig)
+{
 	JSONArray rows = view_as<JSONArray>(obj.Get("items"));
 	int page = obj.GetInt("page");
 	int pages = obj.GetInt("pages");
@@ -207,6 +265,7 @@ public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 	}
 
 	int count = rows == null ? 0 : rows.Length;
+	sig = 17 + page * 31 + pages * 7 + count;
 	char id[ITEM_ID_LEN];
 	char name[ITEM_NAME_LEN];
 	char quality[32];
@@ -225,6 +284,7 @@ public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 		}
 		Titan_RemoveHexColors(display, sizeof(display));
 		menu.AddItem(id, display);
+		sig = Items_Hash(Items_Hash(sig, id), display);
 		delete row;
 	}
 	delete rows;
@@ -237,7 +297,7 @@ public void Backpack_OnList(int status, JSON body, const char[] error, any data)
 		menu.AddItem("", "Empty.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.DisplayAt(client, g_Menu[client].listPosition, MENU_TIME_FOREVER);
+	return menu;
 }
 
 public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int item)
@@ -246,6 +306,10 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	{
 		delete menu;
 		return 0;
+	}
+	if (action == MenuAction_Cancel || action == MenuAction_Select)
+	{
+		g_Menu[client].listOpen = false; // replaced, closed or answered: no redraw behind
 	}
 	if (!Items_IsHuman(client))
 	{

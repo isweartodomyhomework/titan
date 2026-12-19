@@ -1,6 +1,7 @@
 // titan-items: item previews (legacy titan/item/function/preview.sp).
-// `/preview <item id>` reads the item definition from GET /items/:itemRef
-// (cached by titan-api for an hour); the inspect panel previews the selected
+// `/preview <item id>` previews from the cached backpack row when the player
+// owns the item, else reads the item definition from GET /items/:itemRef
+// (served locally by titan-api for 10 minutes); the inspect panel previews the selected
 // item. Name tags/dyes and chat dyes are shown as chat lines with the player's
 // equipped tag/dye; voice items play to the player only.
 
@@ -36,9 +37,22 @@ public Action Command_PreviewItem(int client, int args)
 		Items_Unavailable(client);
 		return Plugin_Handled;
 	}
+	float startedAt = GetEngineTime();
+	JSONObject row = InvCache_FindRow(client, "itemRef", ref);
+	if (row != null)
+	{
+		Preview_FromJson(client, row);
+		delete row;
+		TitanPerf_Log("preview", "cache", startedAt);
+		return Plugin_Handled;
+	}
 	char path[48];
 	Format(path, sizeof(path), "/items/%s", ref);
-	TitanAPI_Get(path, null, Preview_OnItem, GetClientUserId(client), 3600, 0, 60);
+	DataPack pack = new DataPack();
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteFloat(startedAt);
+	// Item definitions change rarely: a 10-minute-old answer is served without a round trip.
+	TitanAPI_Get(path, null, Preview_OnItem, pack, 3600, 0, 600);
 	return Plugin_Handled;
 }
 
@@ -66,13 +80,18 @@ static bool Preview_IsItemRef(const char[] ref)
 	return digits || hex;
 }
 
-public void Preview_OnItem(int status, JSON body, const char[] error, any userid)
+public void Preview_OnItem(int status, JSON body, const char[] error, any data)
 {
-	int client = GetClientOfUserId(userid);
+	DataPack pack = view_as<DataPack>(data);
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	float startedAt = pack.ReadFloat();
+	delete pack;
 	if (client == 0)
 	{
 		return;
 	}
+	TitanPerf_Log("preview", "api", startedAt);
 	if (status == 404)
 	{
 		PrintToChat(client, "%s That item does not exist.", CHAT_TAG);
@@ -83,13 +102,30 @@ public void Preview_OnItem(int status, JSON body, const char[] error, any userid
 		Items_Unavailable(client);
 		return;
 	}
-	JSONObject obj = view_as<JSONObject>(body);
+	Preview_FromJson(client, view_as<JSONObject>(body));
+}
+
+/** An item definition or backpack row: both carry type, function and name. */
+static void Preview_FromJson(int client, JSONObject obj)
+{
 	char type[ITEM_TYPE_LEN];
 	char itemFn[ITEM_FN_LEN];
 	char name[ITEM_NAME_LEN];
-	obj.GetString("type", type, sizeof(type));
-	obj.GetString("function", itemFn, sizeof(itemFn));
-	obj.GetString("name", name, sizeof(name));
+	type[0] = '\0';
+	itemFn[0] = '\0';
+	name[0] = '\0';
+	if (obj.HasKey("type"))
+	{
+		obj.GetString("type", type, sizeof(type));
+	}
+	if (obj.HasKey("function"))
+	{
+		obj.GetString("function", itemFn, sizeof(itemFn));
+	}
+	if (obj.HasKey("name"))
+	{
+		obj.GetString("name", name, sizeof(name));
+	}
 	Preview_Item(client, type, itemFn, name);
 }
 

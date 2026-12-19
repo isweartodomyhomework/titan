@@ -29,6 +29,7 @@
 #include <titan/common/number>
 #include <titan/common/motd>
 #include <titan/common/chat>
+#include <titan/perf>
 #include <titan/events/quests-law>
 #include <titan/lawextra>
 #include <titan/modes>

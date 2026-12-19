@@ -1,18 +1,55 @@
 // titan-farm: the farm menu. Status (crop, stage, drips, next drip) from the
-// server's farm state, then water 1 / 10 / all, harvest, or plant a seed from
-// the bag. The menu is redrawn from every answer the server sends.
+// kept farm state, then water 1 / 10 / all, harvest, or plant a seed from
+// the bag. `!farm` opens from memory (#41: GET /players/<id>/farm is ~300 ms
+// from HK) and reads the farm behind when the copy is older than
+// FARM_FRESH_SECONDS; only a player whose farm was never read waits on it.
+// Every action result carries the new farm, which redraws the menu.
 
-void Menu_Load(int client)
+/** Open the farm: from memory when kept (read behind when stale or `refresh`), else wait on the read. */
+void Menu_Load(int client, bool refresh = false)
+{
+	float startedAt = GetEngineTime();
+	if (Farm_HasView(client))
+	{
+		Titan_ResetLoading(client);
+		Menu_Show(client);
+		TitanPerf_Log("farm", "cache", startedAt);
+		if (refresh || g_View[client].stale || startedAt - g_View[client].at >= FARM_FRESH_SECONDS)
+		{
+			Menu_Fetch(client, false);
+		}
+		return;
+	}
+	Menu_Fetch(client, true);
+}
+
+/** Read the farm. `wait`: the player has nothing to see yet (loading panel, menu on the answer). */
+void Menu_Fetch(int client, bool wait)
 {
 	char steamId[32], path[64];
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
-		Farm_Unavailable(client);
+		if (wait)
+		{
+			Farm_Unavailable(client);
+		}
 		return;
 	}
+	if (wait)
+	{
+		Titan_ShowLoading(client);
+		g_Waiting[client] = true;
+	}
+	float now = GetEngineTime();
+	if (g_Fetching[client] && now - g_FetchAt[client] < FARM_FETCH_LIMIT)
+	{
+		return; // one read per player; its answer serves this open too
+	}
+	g_Fetching[client] = true;
+	g_FetchAt[client] = now;
+	g_FetchEpoch[client] = g_Epoch[client];
 	Format(path, sizeof(path), "/players/%s/farm", steamId);
 	StringMap query = new StringMap();
-	Titan_ShowLoading(client);
 	TitanAPI_Get(path, query, Menu_OnLoaded, GetClientUserId(client));
 	delete query;
 }
@@ -20,82 +57,119 @@ void Menu_Load(int client)
 public void Menu_OnLoaded(int httpStatus, JSON body, const char[] error, any userId)
 {
 	int client = GetClientOfUserId(userId);
-	if (!Farm_IsHuman(client) || !Titan_HideLoading(client))
+	if (client == 0 || !g_Fetching[client])
 	{
 		return;
 	}
-	if (httpStatus != 200 || body == null)
+	g_Fetching[client] = false;
+	bool waiting = g_Waiting[client];
+	g_Waiting[client] = false;
+	TitanPerf_Log("farm", waiting ? "api" : "bg", g_FetchAt[client]);
+	if (!Farm_IsHuman(client))
 	{
-		Farm_Unavailable(client);
 		return;
 	}
-	Menu_Show(client, view_as<JSONObject>(body));
+	bool ok = httpStatus == 200 && body != null;
+	bool changed = false;
+	// An action result newer than this read (or still on its way) owns the farm.
+	if (ok && g_FetchEpoch[client] == g_Epoch[client] && !g_Pending[client])
+	{
+		changed = Farm_StoreState(client, view_as<JSONObject>(body));
+	}
+	if (waiting)
+	{
+		if (!Titan_HideLoading(client))
+		{
+			return;
+		}
+		if (!Farm_HasView(client))
+		{
+			Farm_Unavailable(client);
+			return;
+		}
+		Menu_Show(client);
+	}
+	else if (changed && g_FarmMenu[client] != null)
+	{
+		Menu_Show(client); // only over our own status menu, never over another one
+	}
 }
 
 /** "Med Cabbage - Tree (45%)" or "Nothing planted". */
-static void Menu_CropLine(JSONObject state, char[] out, int maxlen)
+static void Menu_CropLine(int client, char[] out, int maxlen)
 {
-	if (!state.GetBool("hasCrop"))
+	if (!g_View[client].hasCrop)
 	{
 		strcopy(out, maxlen, "Nothing planted. Plant a seed!");
 		return;
 	}
-	char name[FARM_NAME_LEN], stage[16];
-	state.GetString("cropName", name, sizeof(name));
-	state.GetString("stageName", stage, sizeof(stage));
-	TitanAPI_SanitizeRemoteText(name, sizeof(name));
-	TitanAPI_SanitizeRemoteText(stage, sizeof(stage));
-	Format(out, maxlen, "%s - %s (%d%%, %d/%d water)", name, stage,
-		state.GetInt("progressPct"), state.GetInt("water"), state.GetInt("waterNeeded"));
+	Format(out, maxlen, "%s - %s (%d%%, %d/%d water)", g_View[client].cropName, g_View[client].stageName,
+		g_View[client].progressPct, g_View[client].water, g_View[client].waterNeeded);
 }
 
-/** "Drips: 42/50, next in 3m" (or "full"). */
-static void Menu_DripLine(JSONObject state, char[] out, int maxlen)
+/** "Drips: 42/50, next in 3m" (or "full"), aged from the kept state to now. */
+static void Menu_DripLine(int client, int drips, int next, int full, char[] out, int maxlen)
 {
-	int drips = state.GetInt("drips");
-	int cap = state.GetInt("dripCap");
-	int next = state.GetInt("nextDripIn");
+	int cap = g_View[client].dripCap;
 	if (next <= 0)
 	{
 		Format(out, maxlen, "Drips: %d/%d (full)", drips, cap);
 		return;
 	}
-	char wait[32], full[32];
+	char wait[32], fullText[32];
 	Titan_DurationToString(next, wait, sizeof(wait));
-	Titan_DurationToString(state.GetInt("fullIn"), full, sizeof(full));
-	Format(out, maxlen, "Drips: %d/%d, next in %s (full in %s)", drips, cap, wait, full);
+	Titan_DurationToString(full, fullText, sizeof(fullText));
+	Format(out, maxlen, "Drips: %d/%d, next in %s (full in %s)", drips, cap, wait, fullText);
 }
 
-void Menu_Show(int client, JSONObject state)
+/** Draw the status menu from the kept farm (Farm_HasView must be true). */
+void Menu_Show(int client)
 {
-	Farm_StoreSeeds(client, state);
-	char crop[128], drips[96], week[64], paid[24], cap[24];
-	Menu_CropLine(state, crop, sizeof(crop));
-	Menu_DripLine(state, drips, sizeof(drips));
-	Titan_FormatCredits(state.GetInt("weekPaidCents"), paid, sizeof(paid));
-	Titan_FormatCredits(state.GetInt("weekCapCents"), cap, sizeof(cap));
+	int dripCount = 0, next = 0, full = 0;
+	Farm_AgedDrips(client, dripCount, next, full);
+	char crop[128], drips[96], week[64], paid[24], cap[24], status[48];
+	Menu_CropLine(client, crop, sizeof(crop));
+	Menu_DripLine(client, dripCount, next, full, drips, sizeof(drips));
+	Titan_FormatCredits(g_View[client].weekPaidCents, paid, sizeof(paid));
+	Titan_FormatCredits(g_View[client].weekCapCents, cap, sizeof(cap));
 	Format(week, sizeof(week), "This week: %s of %s", paid, cap);
+	status[0] = '\0';
+	if (g_Pending[client])
+	{
+		Format(status, sizeof(status), "\n%s", g_PendingText[client]);
+	}
 
-	bool hasCrop = state.GetBool("hasCrop");
-	bool canHarvest = state.GetBool("canHarvest");
-	bool canWater = hasCrop && !canHarvest && state.GetInt("drips") > 0;
+	bool hasCrop = g_View[client].hasCrop;
+	bool canHarvest = g_View[client].canHarvest;
+	bool canWater = hasCrop && !canHarvest && dripCount > 0;
 	int draw = g_Pending[client] ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT;
 
 	Menu menu = new Menu(Menu_Handler);
-	menu.SetTitle("Titan Farm\n%s\n%s\n%s\n ", crop, drips, week);
+	menu.SetTitle("Titan Farm\n%s\n%s\n%s%s\n ", crop, drips, week, status);
 	menu.AddItem("w1", "Water 1 drip", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("w10", "Water 10 drips", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("wall", "Water all", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("harvest", "Harvest", canHarvest ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("plant", "Plant a seed", hasCrop ? ITEMDRAW_DISABLED : draw);
 	menu.AddItem("refresh", "Refresh");
-	menu.Display(client, MENU_TIME_FOREVER);
+	if (menu.Display(client, MENU_TIME_FOREVER))
+	{
+		g_FarmMenu[client] = menu;
+	}
 }
 
 public int Menu_Handler(Menu menu, MenuAction action, int client, int param)
 {
 	if (action == MenuAction_End)
 	{
+		// param1 is not the client here: forget the menu wherever it is kept.
+		for (int i = 1; i <= MaxClients; i++)
+		{
+			if (g_FarmMenu[i] == menu)
+			{
+				g_FarmMenu[i] = null;
+			}
+		}
 		delete menu;
 		return 0;
 	}
@@ -127,7 +201,7 @@ public int Menu_Handler(Menu menu, MenuAction action, int client, int param)
 	}
 	else
 	{
-		Menu_Load(client);
+		Menu_Load(client, true);
 	}
 	return 0;
 }

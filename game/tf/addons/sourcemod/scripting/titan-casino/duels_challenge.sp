@@ -2,6 +2,9 @@
 // the opponent list (only players who can afford the stake), the side and
 // (rps) the bluff, then `casino.duel.create`, which escrows the stake.
 
+float g_DuelCreateAt[MAXPLAYERS + 1];   // GetEngineTime() of the create press (perf log)
+float g_DuelAcceptAt[MAXPLAYERS + 1];   // GetEngineTime() of the accept press (perf log)
+
 public Action Command_CoinBet(int client, int args)
 {
 	Action gate;
@@ -9,7 +12,9 @@ public Action Command_CoinBet(int client, int args)
 	{
 		return gate;
 	}
+	float startedAt = GetEngineTime();
 	Duels_SetBet(client, Duel_Coinflip);
+	TitanPerf_Log("coinbet", "cache", startedAt);
 	return Plugin_Handled;
 }
 
@@ -20,7 +25,9 @@ public Action Command_RpsBet(int client, int args)
 	{
 		return gate;
 	}
+	float startedAt = GetEngineTime();
 	Duels_SetBet(client, Duel_Rps);
+	TitanPerf_Log("rpsbet", "cache", startedAt);
 	return Plugin_Handled;
 }
 
@@ -241,6 +248,9 @@ static void Duels_EmitCreate(int client, int bluff)
 	if (Casino_Emit(client, TITAN_EV_CASINO_DUEL_CREATE, payload, TITAN_EV_CASINO_DUEL_CREATE_FLAGS, eventId, sizeof(eventId)))
 	{
 		g_DuelSetup[client].pending = true;
+		g_DuelCreateAt[client] = GetEngineTime();
+		// Instant feedback; the server escrows the stake and the result opens the opponent's menu.
+		Casino_Reply(client, "Sending your challenge to %N…", target);
 	}
 	delete payload;
 }

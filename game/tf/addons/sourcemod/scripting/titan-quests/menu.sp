@@ -10,11 +10,14 @@ void Menu_Init()
 	RegConsoleCmd("sm_quests", Command_MyContracts, "Show your contracts.");
 }
 
+/** From the quest slots in memory (the `quests` snapshot section): no request (#41). */
 public Action Command_MyContracts(int client, int args)
 {
 	if (QL_IsHuman(client))
 	{
+		float started = GetEngineTime();
 		Menu_ShowQuests(client);
+		TitanPerf_Log("quest", "cache", started);
 	}
 	return Plugin_Handled;
 }

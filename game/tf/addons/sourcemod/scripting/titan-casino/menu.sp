@@ -44,7 +44,9 @@ public Action Command_Casino(int client, int args)
 	{
 		return Plugin_Handled;
 	}
+	float startedAt = GetEngineTime();
 	Menu_ShowHub(client);
+	TitanPerf_Log("casino", "cache", startedAt);
 	return Plugin_Handled;
 }
 
