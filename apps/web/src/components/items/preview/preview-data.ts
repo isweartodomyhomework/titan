@@ -197,10 +197,16 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	if (typeof item.count === "number" && item.count > 1) {
 		lines.push({ text: `${item.count} copies`, tone: "neutral" });
 	}
-	if (item.gift) {
-		lines.push({ icon: "gift", text: giftLine(item.gift), tone: "neutral" });
-	}
+	lines.push(...giftLines(item));
 	return lines;
+}
+
+/** The gift badge's line (#1053), last: who gave the copy and when. */
+function giftLines(item: PreviewItem): PreviewLine[] {
+	if (!item.gift) {
+		return [];
+	}
+	return [{ icon: "gift", text: giftLine(item.gift), tone: "neutral" }];
 }
 
 /** Fields a place may leave out; any of them missing means "read the catalog". */

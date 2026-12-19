@@ -24,6 +24,7 @@ import {
 } from "./history-test-helpers";
 import { awardHeldItems, holdItems } from "./holds";
 import { unwrapFromParcel, wrapInParcel } from "./item-gateway-parcel";
+import type { ItemRef } from "./item-history";
 import { type OriginHistoryEntry, originFromHistory } from "./item-origin";
 import {
 	backfillItemOrigins,
@@ -64,20 +65,15 @@ const holdRef = (refType: string) => ({
 	refType,
 });
 
-interface ParcelRef {
-	id: mongoose.Types.ObjectId;
-	type: string;
-}
-
 /** A new Secret Santa parcel. */
-const santaParcel = (): ParcelRef => parcelRef(new mongoose.Types.ObjectId());
+const santaParcel = (): ItemRef => parcelRef(new mongoose.Types.ObjectId());
 
 /** `giver` wraps `copyId` in a parcel `ref` and it is delivered to `to`. */
 async function sendParcel(
 	giver: Player,
 	to: Player,
 	copyId: string,
-	ref: ParcelRef = santaParcel()
+	ref: ItemRef = santaParcel()
 ) {
 	await withTransaction(async (session) => {
 		const wrapped = await wrapInParcel(giver.userId, [copyId], ref, session);
@@ -147,7 +143,7 @@ describe("grant paths mark the copy", () => {
 		const birthday = await makePlayer("birthday");
 		const hat = await makeStoreItem();
 		const copy = await giveCopy(sender, hat._id);
-		const ref = giftRef(new mongoose.Types.ObjectId()) as ParcelRef;
+		const ref = giftRef(new mongoose.Types.ObjectId());
 		await sendParcel(sender, birthday, copy.id, ref);
 		await expectOrigin(copy.serial, "gift", "birthday", sender);
 	});
@@ -201,7 +197,8 @@ describe("the origin stays with the copy", () => {
 		const rowId = await rowIdOf(copy.serial);
 		await withTransaction(async (session) => {
 			await holdItems(buyer.userId, [rowId], flip, session);
-			const held = await BankItemModel.findOne({ serial: copy.serial }).lean();
+			const query = { serial: copy.serial };
+			const held = await BankItemModel.findOne(query, null, { session }).lean();
 			expect(held?.origin).toEqual(given as never);
 			await awardHeldItems(flip, kid, session);
 		});

@@ -45,10 +45,10 @@ export interface InventoryRow extends ItemDefView {
 	/** Copies (grouped mode / loadout picker). */
 	count: number;
 	favourite: boolean;
-	/** InventoryItem _id (first copy when grouped). */
-	id: string;
 	/** How this copy was given (#1053). Single copies only, not grouped rows. */
 	gift?: ItemGiftView | null;
+	/** InventoryItem _id (first copy when grouped). */
+	id: string;
 	/** This copy's level (absent when grouped or the item has no level). */
 	level?: number | null;
 }
@@ -334,10 +334,7 @@ async function copiesPage(
 	return { rows, total: offset };
 }
 
-/**
- * load_inventory_items.php as a paginated JSON list. `viewer` decides
- * whether a gift's giver is named (see ./item-gifts.ts).
- */
+/** load_inventory_items.php as a paginated JSON list (`viewer`: gift givers). */
 export async function listInventory(
 	userId: Id,
 	input: ListInventoryInput,
@@ -374,7 +371,10 @@ export async function listInventory(
 					...q,
 					filtered: orphans || defs.length < owned.length,
 				});
-	const gifts = await giftViews(rows.map((row) => row.origin), viewer);
+	const gifts = await giftViews(
+		rows.map((row) => row.origin),
+		viewer
+	);
 	const items: InventoryRow[] = rows.map((row, index) => {
 		const gift = gifts[index];
 		return {

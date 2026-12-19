@@ -157,11 +157,6 @@ public void OnMapStart()
 	Global_Listen();
 }
 
-public void OnClientConnected(int client)
-{
-	Tips_OnClientConnected(client);
-}
-
 public void OnClientPutInServer(int client)
 {
 	Cache_Reset(client);

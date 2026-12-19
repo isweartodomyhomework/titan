@@ -53,15 +53,15 @@ export async function giftViews(
 		const player =
 			origin.kind === "staff-grant" ? null : players.get(origin.giverId);
 		// A masked (private) or unknown player has no Steam id: no name then.
-		const giver: ItemGiver | null =
-			player?.steamId != null
-				? {
-						avatar: player.avatar,
-						name: player.name,
-						nameColor: player.nameColor,
-						steamId: player.steamId,
-					}
-				: null;
+		let giver: ItemGiver | null = null;
+		if (player?.steamId) {
+			giver = {
+				avatar: player.avatar,
+				name: player.name,
+				nameColor: player.nameColor,
+				steamId: player.steamId,
+			};
+		}
 		return {
 			at: new Date(origin.at).toISOString(),
 			giver,

@@ -108801,6 +108801,87 @@
 												"additionalProperties": false
 											}
 										},
+										"gift": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"at": {
+															"type": "string"
+														},
+														"giver": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"avatar": {
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"nameColor": {
+																			"type": "string"
+																		},
+																		"steamId": {
+																			"type": [
+																				"string",
+																				"null"
+																			]
+																		}
+																	},
+																	"required": [
+																		"avatar",
+																		"name",
+																		"nameColor",
+																		"steamId"
+																	],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"kind": {
+															"type": "string",
+															"enum": [
+																"gift",
+																"giveaway",
+																"staff-grant"
+															]
+														},
+														"via": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"enum": [
+																		"shop",
+																		"secret-santa",
+																		"birthday",
+																		"giveaway",
+																		"staff"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"at",
+														"giver",
+														"kind",
+														"via"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"item": {
 											"type": "object",
 											"properties": {
