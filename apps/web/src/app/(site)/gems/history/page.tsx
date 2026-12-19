@@ -28,7 +28,11 @@ export default async function WalletHistoryPage({
 }) {
 	const params = await searchParams;
 	return (
-		<RequireSignIn callbackURL="/gems/history" title="Ledger">
+		<RequireSignIn
+			callbackURL="/gems/history"
+			preview={<CurrencyWallet className="mb-6 max-w-md" />}
+			title="Ledger"
+		>
 			<HistoryView
 				actions={
 					<>

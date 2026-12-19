@@ -13,12 +13,15 @@ export async function RequireSignIn({
 	callbackURL,
 	title,
 	nav,
+	preview,
 }: {
 	children: ReactNode;
 	callbackURL: string;
 	title: string;
 	/** The section's SubNav, above the title as on the signed-in page. */
 	nav?: ReactNode;
+	/** Shown above the sign-in state to signed-out visitors (the empty wallet, #968). */
+	preview?: ReactNode;
 }) {
 	if (await getMe()) {
 		return children;
@@ -27,6 +30,7 @@ export async function RequireSignIn({
 		<PageContainer>
 			{nav}
 			<PageHeader title={title} />
+			{preview}
 			<SignInRequired callbackURL={callbackURL} />
 		</PageContainer>
 	);
