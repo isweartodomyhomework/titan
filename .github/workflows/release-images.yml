@@ -1,0 +1,74 @@
+name: Release images
+
+# Infra 3, 19 Dec 2026 (titantf/titan#991). The titan.tf release images (hype-server, hype-web, hype-docs) build here,
+# on free GitHub-hosted runners (public repo), and go to ghcr.io/titantf/hype-<app>:<sha7>. No Azure machine builds
+# them any more: the titan.tf box only pulls and runs. Every push to main builds all three; the PC autoship ships
+# the newest main commit whose "CI OK" is green and whose three "Image ..." jobs passed.
+# Same build args and labels as the old Azure build (Shared/azure-build/images/hype.sh), so the images are the same.
+# Rollback on the box (one command): titan-ops/hype-ship.sh --rollback, which pulls the previous tag back from here
+# when the box no longer has it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Image ${{ matrix.app }}
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: server
+            file: apps/server/Dockerfile
+            args: ""
+          - app: web
+            file: apps/web/Dockerfile
+            args: >-
+              --build-arg SERVER_URL=http://api:3000
+              --build-arg NEXT_PUBLIC_APP_URL=https://titan.tf
+              --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf
+              --build-arg CLIENT_IP_HEADER=x-real-ip
+              --build-arg DOCS_SERVER_URL=http://docs:4000
+              --build-arg TRUSTED_PROXY_HOPS=0
+              --build-arg TF2_ASSETS_DIR=/srv/hype-assets/tf2
+          - app: docs
+            file: apps/fumadocs/Dockerfile
+            args: >-
+              --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.titan.tf
+              --build-arg NEXT_PUBLIC_SITE_URL=https://titan.tf
+    steps:
+      # Full commit history without file trees: the build number (HYPE_BUILD) is the commit count, as on the pool.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: tree:0
+          persist-credentials: false
+      - name: Build and push hype-${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
+          FILE: ${{ matrix.file }}
+          ARGS: ${{ matrix.args }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          S7=${GITHUB_SHA::7}
+          N=$(git rev-list --count HEAD)
+          IMG=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hype-$APP:$S7
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # shellcheck disable=SC2086
+          docker build -f "$FILE" $ARGS \
+            --build-arg HYPE_COMMIT="$GITHUB_SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY" \
+            --label hype.builder=github --label hype.commit="$S7" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            -t "$IMG" .
+          docker push -q "$IMG"
+          echo "$IMG build $N, $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}')" | tee -a "$GITHUB_STEP_SUMMARY"
