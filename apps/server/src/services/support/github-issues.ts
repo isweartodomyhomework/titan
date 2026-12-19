@@ -116,7 +116,7 @@ function claim(number: number, now: Date) {
 			number,
 		},
 		{ $inc: { "github.attempts": 1 }, $set: { "github.claimAt": now } },
-		{ new: true }
+		{ returnDocument: "after" }
 	);
 }
 

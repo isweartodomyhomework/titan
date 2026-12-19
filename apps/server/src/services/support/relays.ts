@@ -152,7 +152,7 @@ export async function claimRelays(
 		const row = await SupportRelayModel.findOneAndUpdate(
 			{ _id, ...free },
 			{ $inc: { attempts: 1 }, $set: { claimedUntil: until } },
-			{ new: true }
+			{ returnDocument: "after" }
 		)
 			.populate<{ ticketId: { number: number } | null }>("ticketId", {
 				number: 1,

@@ -54,7 +54,7 @@ async function legendsBot(): Promise<Id> {
 				slug: BOT_SLUG,
 			},
 		},
-		{ new: true, projection: { _id: 1 }, upsert: true }
+		{ returnDocument: "after", projection: { _id: 1 }, upsert: true }
 	).lean<{ _id: Id }>();
 	botId = bot?._id ?? null;
 	if (!botId) {
