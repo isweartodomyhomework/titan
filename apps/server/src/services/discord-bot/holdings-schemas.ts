@@ -36,7 +36,7 @@ export type InventoryView = z.infer<typeof inventoryViewSchema>;
 export const walletViewSchema = z.discriminatedUnion("status", [
 	z.object({
 		status: z.literal("ok"),
-		/** credits in cents; gems, luckycoins and tokens whole. */
+		/** credits in cents; gems and luckycoins whole. */
 		wallets: z.array(
 			z.object({
 				balance: z.number(),

@@ -145,12 +145,8 @@ const inventorySchema = z.discriminatedUnion("status", [
 ]);
 export type InventoryView = z.infer<typeof inventorySchema>;
 
-export const WALLET_CURRENCIES = [
-	"credits",
-	"gems",
-	"luckycoins",
-	"tokens",
-] as const;
+/** Daily tokens are retired (#1000), so the API no longer sends them. */
+export const WALLET_CURRENCIES = ["credits", "gems", "luckycoins"] as const;
 
 const walletSchema = z.discriminatedUnion("status", [
 	z.object({

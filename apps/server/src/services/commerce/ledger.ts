@@ -189,13 +189,15 @@ export async function ledgerRows(
 					])
 					.option({ maxTimeMS: LEDGER_MAX_TIME_MS })
 					.exec();
+	// Without a pick: the shown wallets only, so old rows of retired daily
+	// tokens (#1000) stay stored but never list.
 	const wallet =
 		query.currency === "xp"
 			? []
-			: read<LedgerRow>(
-					LedgerEntryModel,
-					query.currency ? { ...filter, currency: query.currency } : filter
-				);
+			: read<LedgerRow>(LedgerEntryModel, {
+					...filter,
+					currency: query.currency ?? { $in: [...WALLET_CURRENCIES] },
+				});
 	const xp =
 		query.currency && query.currency !== "xp"
 			? []

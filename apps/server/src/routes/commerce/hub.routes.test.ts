@@ -310,6 +310,7 @@ describe("GET /wallets", () => {
 			{ at: daysAgo(10), delta: 500, reason: "inventory.sell" },
 			{ at: daysAgo(0.2), delta: -200, reason: "shop.purchase" },
 			{ at: daysAgo(0.1), currency: "gems", delta: 30, reason: "game:xp" },
+			{ at: daysAgo(0.1), currency: "tokens", delta: 5, reason: "admin" },
 		]);
 		const body = await json<WalletsOverview>(
 			await call("GET", "/wallets", { as: a })
@@ -323,9 +324,15 @@ describe("GET /wallets", () => {
 		expect(credits?.series[0]).toBe(1000);
 		expect(credits?.series.at(-1)).toBe(1300);
 		expect(credits?.series).toContain(1500);
-		const tokens = body.wallets.find((w) => w.currency === "tokens");
-		expect(tokens).toMatchObject({ balance: 0, change24h: 0 });
-		expect(new Set(tokens?.series)).toEqual(new Set([0]));
+		// Daily tokens are retired (#1000): stored, but no wallet and no row.
+		expect(body.wallets.map((w) => w.currency)).toEqual([
+			"credits",
+			"gems",
+			"luckycoins",
+		]);
+		const rows = await ledger(a);
+		expect(rows.items.some((i) => String(i.currency) === "tokens")).toBe(false);
+		expect(rows.items.length).toBeGreaterThan(0);
 		expect(body.wallets.find((w) => w.currency === "gems")?.change24h).toBe(30);
 	});
 });

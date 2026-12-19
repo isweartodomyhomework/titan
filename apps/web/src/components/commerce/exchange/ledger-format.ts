@@ -1,5 +1,5 @@
 // How ledger amounts are written on the exchange pages. Credits are integer
-// cents ("$12.34"); XP, gems, lucky coins and tokens are whole numbers.
+// cents ("$12.34"); XP, gems and lucky coins are whole numbers.
 import {
 	LEDGER_CURRENCIES,
 	LEDGER_GROUPS,
@@ -20,7 +20,6 @@ export const CURRENCY_LABELS: Record<LedgerCurrency, string> = {
 	credits: "Credits",
 	gems: "Gems",
 	luckycoins: "Lucky coins",
-	tokens: "Daily tokens",
 	xp: "XP",
 };
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { TicketIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -18,9 +17,6 @@ import {
 import type { LedgerItem } from "./types";
 
 function RowIcon({ currency }: { currency: LedgerItem["currency"] }) {
-	if (currency === "tokens") {
-		return <TicketIcon aria-hidden="true" className="size-4 shrink-0" />;
-	}
 	return <CurrencyIcon className="size-4" currency={currency} />;
 }
 

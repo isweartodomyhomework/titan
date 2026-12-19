@@ -150,17 +150,10 @@ export default function MeScreen() {
 							label="Gems"
 							value={formatNumber(data.balances.gems)}
 						/>
-					</View>
-					<View className="flex-row gap-2 px-4 pt-2">
 						<Stat
 							exact={formatNumberFull(data.balances.luckycoins)}
 							label="Lucky coins"
 							value={formatNumber(data.balances.luckycoins)}
-						/>
-						<Stat
-							exact={formatNumberFull(data.balances.tokens)}
-							label="Tokens"
-							value={formatNumber(data.balances.tokens)}
 						/>
 					</View>
 				</>

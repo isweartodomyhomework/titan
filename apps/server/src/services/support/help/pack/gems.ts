@@ -37,14 +37,13 @@ Related: [Ledger](/gems/history), [Gems docs](https://titan.tf/docs/economy/gems
 	},
 	{
 		category: "gems",
-		content: `Credits are what you spend in the shop, gems are what you earn by playing, and lucky coins and daily tokens are smaller rewards. All four show on the **Overview** tab of [Gems](/gems).
+		content: `Titan has three currencies. Credits are what you spend in the shop, gems are what you earn by playing, and lucky coins are a smaller reward you spend on lottery tickets. All three show on the **Overview** tab of [Gems](/gems).
 
 | Currency | How you get it | What it is for |
 | --- | --- | --- |
 | **Credits** | Converting gems, selling items back, gift cards, promo codes, credit packs paid with Refined Metal | Buying items in the [Shop](/shop), gift cards and other site purchases |
 | **Gems** | Gem drops while you play on Titan servers, referrals, promo codes, buying them with Refined Metal | Converting to credits, EXP packs, Titan+ gift passes |
 | **Lucky coins** | Playing on Titan servers | Tickets for the [Lottery](/arcade/lottery). They reset every Saturday at 16:00 UTC |
-| **Daily tokens** | Playing the daily games on Titan servers | Collect 7 for bonus loot |
 
 Credits are shown as dollars, for example $0.30, but they are not real money.
 
@@ -65,10 +64,9 @@ Related: [What are gems?](/help/article/7), [Gems docs](https://titan.tf/docs/ec
 		featured: false,
 		legacy: false,
 		number: 132,
-		revised: "2026-12-12T15:20:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "gems-currencies-explained",
-		title:
-			"What is the difference between credits, gems, lucky coins and daily tokens?",
+		title: "What is the difference between credits, gems and lucky coins?",
 	},
 	{
 		category: "gems",
@@ -224,7 +222,7 @@ Related: [Referrals docs](https://titan.tf/docs/economy/referrals), [What are ge
 	},
 	{
 		category: "gems",
-		content: `Open [Ledger](/gems/history). It lists every change to your XP, credits, gems, lucky coins and daily tokens, newest first. Other players cannot see it.
+		content: `Open [Ledger](/gems/history). It lists every change to your XP, credits, gems and lucky coins, newest first. Other players cannot see it.
 
 ## Filtering
 
@@ -232,7 +230,7 @@ Narrow the list with the filters at the top:
 
 | Filter | What it does |
 | --- | --- |
-| **Currency** | Credits, gems, lucky coins or daily tokens |
+| **Currency** | XP, credits, gems or lucky coins |
 | **Kind** | Market, Trades, Shop, Casino, Rewards, Exchange, Gifts, Staff or Other |
 | **From** and **To** | A date range |
 
@@ -257,7 +255,7 @@ Related: [Orders](/orders), [Gems docs](https://titan.tf/docs/economy/gems).
 		featured: false,
 		legacy: false,
 		number: 135,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T12:00:00.000Z",
 		slug: "gems-wallet-history",
 		title: "Where can I see every change to my credits and gems?",
 	},

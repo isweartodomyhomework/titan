@@ -8,7 +8,7 @@ import { CurrencyWallet } from "@/components/commerce/wallet/currency-wallet";
 
 export const metadata: Metadata = {
 	description:
-		"Every change to your XP, credits, gems, lucky coins and daily tokens, and every item you got or gave away.",
+		"Every change to your XP, credits, gems and lucky coins, and every item you got or gave away.",
 	title: "Ledger",
 };
 
@@ -52,7 +52,7 @@ export default async function WalletHistoryPage({
 						</Button>
 					</>
 				}
-				description="Every change to your XP, credits, gems, lucky coins and daily tokens, and every item you got or gave away, newest first. Other players cannot see it."
+				description="Every change to your XP, credits, gems and lucky coins, and every item you got or gave away, newest first. Other players cannot see it."
 				initial={{
 					currency: one(params.currency),
 					from: one(params.from),

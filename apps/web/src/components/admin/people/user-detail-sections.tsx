@@ -34,7 +34,6 @@ const CURRENCY_LABEL: Record<string, string> = {
 	credits: "Credits",
 	gems: "Gems",
 	luckycoins: "Lucky coins",
-	tokens: "Tokens",
 };
 
 export const currencyLabel = (currency: string) =>

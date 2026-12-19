@@ -171,7 +171,7 @@ describe("POST /users/:id/balance (spend path)", () => {
 		const responses = await Promise.all(
 			Array.from({ length: 6 }, () =>
 				call("POST", path(), {
-					body: { amount: 7, currency: "tokens", note: "test grant" },
+					body: { amount: 7, currency: "luckycoins", note: "test grant" },
 					key,
 					user: root,
 				})
@@ -181,7 +181,7 @@ describe("POST /users/:id/balance (spend path)", () => {
 		expect(statuses.filter((s) => s === 200).length).toBeGreaterThanOrEqual(1);
 		expect(statuses.every((s) => s === 200 || s === 409)).toBe(true);
 		const after = await ProfileModel.findOne({ userId: member.id }).lean();
-		expect((after?.tokens ?? 0) - (before?.tokens ?? 0)).toBe(7);
+		expect((after?.luckycoins ?? 0) - (before?.luckycoins ?? 0)).toBe(7);
 		expect(await LedgerEntryModel.countDocuments({ refId: key })).toBe(1);
 	});
 
@@ -216,6 +216,15 @@ describe("POST /users/:id/balance (spend path)", () => {
 			)
 		);
 		expect(responses.map((r) => r.status)).toEqual([400, 400, 400]);
+	});
+
+	test("retired daily tokens cannot be granted (#1000)", async () => {
+		const res = await call("POST", path(), {
+			body: { amount: 5, currency: "tokens", note: "test grant" },
+			key: randomUUID(),
+			user: root,
+		});
+		expect(res.status).toBe(400);
 	});
 
 	test("service errors render in the standard shape", async () => {

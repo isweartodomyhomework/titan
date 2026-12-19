@@ -226,11 +226,12 @@ describe("balance check routes", () => {
 			await staff(`/ledger/${a}/check`, boss)
 		).json()) as LedgerCheck;
 		expect(ok.ok).toBe(true);
-		expect(ok.lines.map((l) => l.currency).sort()).toEqual(
-			(["credits", "gems", "luckycoins", "tokens", "xp"] as const)
-				.slice()
-				.sort()
-		);
+		expect(ok.lines.map((l) => l.currency).sort()).toEqual([
+			"credits",
+			"gems",
+			"luckycoins",
+			"xp",
+		]);
 		await ProfileModel.updateOne({ userId: a }, { $inc: { gems: 7 } });
 		const off = (await (
 			await staff(`/ledger/${a}/check`, boss)

@@ -166,7 +166,7 @@ export function AccountPage() {
 						</Button>
 					) : null}
 				</section>
-				<div className="grid grid-cols-4 gap-3">
+				<div className="grid grid-cols-3 gap-3">
 					<Stat
 						full={formatCreditsFull(balances.credits ?? 0)}
 						label="Credits"
@@ -181,11 +181,6 @@ export function AccountPage() {
 						full={formatNumberFull(balances.luckycoins ?? 0)}
 						label="Lucky coins"
 						value={formatNumber(balances.luckycoins ?? 0)}
-					/>
-					<Stat
-						full={formatNumberFull(balances.tokens ?? 0)}
-						label="Tokens"
-						value={formatNumber(balances.tokens ?? 0)}
 					/>
 				</div>
 				<AccountSessions />

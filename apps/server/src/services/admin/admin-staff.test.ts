@@ -255,7 +255,10 @@ describe("contracts agree with the models", () => {
 		expect([...SITE_ALERT_VIDEO_VALUES]).toEqual([...SITE_ALERT_VIDEO_TYPES]);
 		expect([...SITE_PROMO_KEY_VALUES]).toEqual([...SITE_PROMO_KEYS]);
 		expect([...SERVER_LOG_STATUS_VALUES]).toEqual([...SERVER_LOG_STATUSES]);
-		expect([...ADMIN_CURRENCY_VALUES]).toEqual([...CURRENCY_FIELDS]);
+		// Daily tokens stay stored but are retired from staff pickers (#1000).
+		expect(CURRENCY_FIELDS.filter((c) => c !== "tokens")).toEqual([
+			...ADMIN_CURRENCY_VALUES,
+		]);
 	});
 });
 

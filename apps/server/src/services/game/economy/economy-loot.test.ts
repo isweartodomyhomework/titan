@@ -344,7 +344,6 @@ describe("sections", () => {
 			credits: 12_345,
 			gems: 7,
 			luckycoins: 0,
-			tokens: 0,
 		});
 		expect(sections.stats.kills).toBe(4);
 		const second = await sim.snapshot(A, { sections: ["wallet", "stats"] });

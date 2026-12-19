@@ -355,7 +355,6 @@ export const WalletSectionSchema = z.object({
 	credits: z.number().int(),
 	gems: z.number().int(),
 	luckycoins: z.number().int(),
-	tokens: z.number().int(),
 });
 export type WalletSection = z.infer<typeof WalletSectionSchema>;
 

@@ -41,7 +41,8 @@ import { loadSeasonSection } from "./season";
 
 export { applyPlaytimeRewards, type PlaytimeRewardSummary } from "./playtime";
 
-const WALLET_FIELDS = ["credits", "gems", "luckycoins", "tokens"];
+// Daily tokens are retired (#1000): stored, but not sent to the game.
+const WALLET_FIELDS = ["credits", "gems", "luckycoins"];
 
 const int = (v: unknown) =>
 	typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0;
@@ -81,7 +82,6 @@ export function register(): void {
 							credits: int(profile.credits),
 							gems: int(profile.gems),
 							luckycoins: int(profile.luckycoins),
-							tokens: int(profile.tokens),
 						})
 					: null
 			),

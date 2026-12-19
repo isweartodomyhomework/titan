@@ -3,6 +3,7 @@
 
 import { staffRoleQuery } from "@hype/auth";
 import { hasRole, highestRole, type Role } from "@hype/auth/lib/roles";
+import { WALLET_CURRENCIES } from "@hype/contracts/ledger";
 import type { AdminUserSort } from "@hype/contracts/staff-people";
 import {
 	LedgerEntryModel,
@@ -13,7 +14,6 @@ import {
 	UserModel,
 } from "@hype/db";
 import { isAllServers, normalizeServers } from "@hype/db/lib/server-scope";
-import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
 
 import { isLifetime } from "../commerce/plus";
 import { staffPerkUserIds } from "../commerce/staff-perk";
@@ -254,7 +254,13 @@ export async function getUserDetail(
 	const [grant, sessions, ledger, logs, bans, perk] = await Promise.all([
 		steamId ? RoleGrantModel.findOne({ steamId }).lean() : null,
 		loadSessions(user._id, sessionDetails),
-		LedgerEntryModel.find({ userId }).sort({ createdAt: -1 }).limit(25).lean(),
+		LedgerEntryModel.find({
+			currency: { $in: [...WALLET_CURRENCIES] },
+			userId,
+		})
+			.sort({ createdAt: -1 })
+			.limit(25)
+			.lean(),
 		ServerLogModel.find({ actorId: userId })
 			.sort({ createdAt: -1 })
 			.limit(10)
@@ -262,8 +268,9 @@ export async function getUserDetail(
 		banHistory(steamId),
 		staffWithPlus ? staffPerkUserIds(now, [user._id]) : new Set<string>(),
 	]);
+	// The shown wallets: retired daily tokens (#1000) stay stored, unlisted.
 	const balances = Object.fromEntries(
-		CURRENCY_FIELDS.map((c) => [c, profile?.[c] ?? 0])
+		WALLET_CURRENCIES.map((c) => [c, profile?.[c] ?? 0])
 	);
 	// An active ban limited to some servers (newest first); site bans are `user.banned`.
 	const serverBan = bans.find(

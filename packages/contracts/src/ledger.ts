@@ -3,16 +3,16 @@
 // and the response shapes. No imports (zod-free): client components read the
 // labels from here.
 
-export const WALLET_CURRENCIES = [
-	"credits",
-	"gems",
-	"luckycoins",
-	"tokens",
-] as const;
+/**
+ * The wallets players see. Daily tokens are retired (#1000): `profile.tokens`
+ * and their old ledger rows stay in the database, but no page, list or
+ * picker shows them and nothing grants them.
+ */
+export const WALLET_CURRENCIES = ["credits", "gems", "luckycoins"] as const;
 export type WalletCurrency = (typeof WALLET_CURRENCIES)[number];
 
 /**
- * What the ledger lists: the four wallets plus XP (the profile's score, logged
+ * What the ledger lists: the three wallets plus XP (the profile's score, logged
  * in `xp_entries` since the ledger began showing it; older XP has no rows).
  */
 export const LEDGER_CURRENCIES = [...WALLET_CURRENCIES, "xp"] as const;

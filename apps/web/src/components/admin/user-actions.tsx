@@ -33,7 +33,6 @@ const CURRENCIES = [
 	{ label: "Credits ($)", value: "credits" },
 	{ label: "Gems", value: "gems" },
 	{ label: "Lucky coins", value: "luckycoins" },
-	{ label: "Tokens", value: "tokens" },
 ] as const;
 type CurrencyKey = (typeof CURRENCIES)[number]["value"];
 

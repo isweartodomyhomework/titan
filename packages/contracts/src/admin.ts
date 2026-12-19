@@ -52,12 +52,11 @@ export type ServerLogStatus = (typeof SERVER_LOG_STATUS_VALUES)[number];
 export const SERVER_LOG_SORTS = ["newest", "oldest"] as const;
 export type ServerLogSort = (typeof SERVER_LOG_SORTS)[number];
 
-export const ADMIN_CURRENCY_VALUES = [
-	"credits",
-	"gems",
-	"luckycoins",
-	"tokens",
-] as const;
+/**
+ * Currencies staff can adjust: the stored ones (`CURRENCY_FIELDS` in
+ * @hype/db) minus daily tokens, which are retired (#1000).
+ */
+export const ADMIN_CURRENCY_VALUES = ["credits", "gems", "luckycoins"] as const;
 
 /** Upper bound per single balance adjustment (sanity guard against typos). */
 export const MAX_BALANCE_ADJUSTMENT = 1_000_000_000;

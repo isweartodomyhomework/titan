@@ -188,7 +188,7 @@ export const MORE: readonly MoreTile[] = [
 	{
 		group: "trade",
 		href: "/gems/history",
-		line: "Every change to your XP, credits, gems, lucky coins and daily tokens",
+		line: "Every change to your XP, credits, gems and lucky coins",
 		name: "Your ledger",
 	},
 	{

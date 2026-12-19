@@ -3,7 +3,6 @@
 import type { PlayerSettingsResponse } from "@hype/contracts/player-settings";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { TicketIcon } from "lucide-react";
 import type { Route } from "next";
 
 import { CurrencyIcon } from "@/components/core/currency-icon";
@@ -78,18 +77,6 @@ const KINDS: Record<
 		name: "Lucky coins",
 		note: "Resets Saturday 16:00 UTC",
 	},
-	tokens: {
-		// Daily tokens come from the daily games on Titan's servers.
-		actions: [
-			{ href: "/servers" as Route, label: "Play" },
-			{ href: history("tokens"), label: "History" },
-		],
-		color: "#5b3a9e",
-		format: formatNumber,
-		full: formatNumberFull,
-		name: "Daily tokens",
-		note: "Collect 7 for bonus loot",
-	},
 };
 
 const DAYS = 30;
@@ -141,11 +128,7 @@ function card(
 		color: kind.color,
 		head: (
 			<>
-				{wallet.currency === "tokens" ? (
-					<TicketIcon aria-hidden="true" className="pw-icon" />
-				) : (
-					<CurrencyIcon className="pw-icon" currency={wallet.currency} />
-				)}
+				<CurrencyIcon className="pw-icon" currency={wallet.currency} />
 				<span className="pw-name">{kind.name}</span>
 				<span className="pw-short" title={full}>
 					{kind.format(balance)}
@@ -158,7 +141,7 @@ function card(
 	};
 }
 
-/** The four wallets in the API's order, a missing one as zero. */
+/** The three wallets in the API's order, a missing one as zero. */
 const ordered = (overview: WalletsOverview): WalletView[] =>
 	WALLET_CURRENCIES.map(
 		(currency) =>
@@ -171,10 +154,10 @@ const ordered = (overview: WalletsOverview): WalletView[] =>
 	);
 
 /**
- * The viewer's credits, gems, lucky coins and daily tokens as cards in a
- * leather wallet (#968), from `GET /api/commerce/wallets`: on the Gems
- * overview, the ledger and in the balance chip's popover. Signed out, every
- * card reads 0; nothing is ever made up. The leather is the player's
+ * The viewer's credits, gems and lucky coins as cards in a leather wallet
+ * (#968; daily tokens are retired, #1000), from `GET /api/commerce/wallets`:
+ * on the Gems overview, the ledger and in the balance chip's popover. Signed
+ * out, every card reads 0; nothing is ever made up. The leather is the player's
  * "Wallet leather" setting (onyx unless they pick another).
  */
 export function CurrencyWallet({

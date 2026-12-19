@@ -48,17 +48,15 @@ export const SAMPLE_LEDGER_CHART: LedgerChart = {
 	})),
 };
 
-/** The four wallets with a 30 day line each. */
+/** The three wallets with a 30 day line each. */
 export const SAMPLE_WALLETS: WalletsOverview = {
 	days: 30,
-	wallets: (["credits", "gems", "luckycoins", "tokens"] as const).map(
-		(currency) => ({
-			balance: 125_000,
-			change24h: 1000,
-			currency,
-			series: many(30, (day) => 100_000 + day * 1000),
-		})
-	),
+	wallets: (["credits", "gems", "luckycoins"] as const).map((currency) => ({
+		balance: 125_000,
+		change24h: 1000,
+		currency,
+		series: many(30, (day) => 100_000 + day * 1000),
+	})),
 };
 
 function sampleProfit(currency: "credits" | "gems"): ProfitCurrency {

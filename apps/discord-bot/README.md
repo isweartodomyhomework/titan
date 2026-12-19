@@ -18,7 +18,7 @@ added the app to their own account (user install):
 | `/item name` | An item found by name: shop price, cheapest listing, other matches |
 | `/market name` | An item's market: listings, top buy order, medians and sales |
 | `/inventory` | Your item count, value and most valuable items (always private; needs a linked account) |
-| `/wallet` | Your credits, gems, lucky coins and daily tokens with the 24 hour change (always private) |
+| `/wallet` | Your credits, gems and lucky coins with the 24 hour change (always private) |
 | `/events` | Events running now and the next ones in the coming two weeks |
 | `/servers` | Servers that are up, with join buttons |
 | `/bug` | A form that files a bug report, with up to three files (needs a linked account) |

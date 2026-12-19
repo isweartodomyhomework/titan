@@ -136,7 +136,6 @@ export const RewardViewSchema = z.object({
 		"gems",
 		"battlepassXp",
 		"luckycoins",
-		"tokens",
 		"item",
 		"display",
 	]),

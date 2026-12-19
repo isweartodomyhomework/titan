@@ -40,7 +40,8 @@ export type Reward =
 	| { kind: "credits"; cents: number }
 	/** Honours `gameSettings.autoConvert` (0.30 credits per gem). */
 	| { kind: "gems"; amount: number }
-	| { kind: "luckycoins" | "tokens"; amount: number }
+	/** Daily tokens are retired (#1000): no reward grants them. */
+	| { kind: "luckycoins"; amount: number }
 	/**
 	 * `itemRef`: StoreItem `_id` (24 hex) or legacy item id (digits). `found`:
 	 * how it reached the player (default: from the grant reason, ./found).
@@ -433,8 +434,7 @@ export async function grantRewards(
 				}
 				break;
 			case "luckycoins":
-			case "tokens":
-				add(reward.kind, reward.amount);
+				add("luckycoins", reward.amount);
 				break;
 			case "item":
 				// biome-ignore lint/performance/noAwaitInLoops: grants are ordered
@@ -458,7 +458,6 @@ export async function grantRewards(
 		ctx.budget("creditsOutCents", nonZero.credits ?? 0);
 		ctx.budget("gemsOut", nonZero.gems ?? 0);
 		ctx.budget("luckycoinsOut", nonZero.luckycoins ?? 0);
-		ctx.budget("tokensOut", nonZero.tokens ?? 0);
 		const balances = await applyDeltas(userId, nonZero, {
 			...ledgerLine(ctx, opts),
 			session: ctx.session,

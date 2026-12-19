@@ -60,7 +60,7 @@ export default async function AdminPlayerLedgerPage({
 				</>
 			}
 			className="max-w-7xl"
-			description={`Every change to ${name}'s XP, credits, gems, lucky coins and daily tokens, and every item they got or gave away, newest first.`}
+			description={`Every change to ${name}'s XP, credits, gems and lucky coins, and every item they got or gave away, newest first.`}
 			initial={{
 				currency: one(query.currency),
 				from: one(query.from),

@@ -21,6 +21,7 @@ import {
 	type LedgerCurrency,
 	ledgerRule,
 	ledgerSentence,
+	WALLET_CURRENCIES,
 } from "@hype/contracts/ledger";
 import {
 	LedgerEntryModel,
@@ -82,7 +83,7 @@ interface MovementDoc {
 
 /**
  * Every row since `from` (all rows when null) summed per player, reason and
- * currency. `currency` null reads every currency.
+ * currency. `currency` null reads every shown currency.
  */
 async function movements(
 	from: Date | null,
@@ -115,7 +116,13 @@ async function movements(
 		currency === "xp"
 			? []
 			: LedgerEntryModel.aggregate<MovementDoc>([
-					{ $match: currency ? { ...match, currency } : match },
+					// Retired daily tokens (#1000) are left out.
+					{
+						$match: {
+							...match,
+							currency: currency ?? { $in: [...WALLET_CURRENCIES] },
+						},
+					},
 					group(true),
 				])
 					.allowDiskUse(true)

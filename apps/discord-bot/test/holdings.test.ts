@@ -84,7 +84,6 @@ describe("/wallet", () => {
 			},
 			{ note: "+40 in 24 hours", text: "Gems", values: ["340"] },
 			{ note: "No change in 24 hours", text: "Lucky coins", values: ["12"] },
-			{ note: "+1 in 24 hours", text: "Daily tokens", values: ["5"] },
 		]);
 	});
 

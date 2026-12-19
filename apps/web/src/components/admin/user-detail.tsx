@@ -308,7 +308,7 @@ export function UserDetail({
 				/>
 			</Panel>
 			<BanNotice data={data} />
-			<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+			<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
 				{Object.entries(data.balances).map(([currency, amount]) => (
 					<StatTile
 						key={currency}

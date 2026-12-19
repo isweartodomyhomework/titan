@@ -133,7 +133,6 @@ export const wallet = (): WalletView => ({
 		{ balance: 123_450, change24h: -2500, currency: "credits" },
 		{ balance: 340, change24h: 40, currency: "gems" },
 		{ balance: 12, change24h: 0, currency: "luckycoins" },
-		{ balance: 5, change24h: 1, currency: "tokens" },
 	],
 });
 
