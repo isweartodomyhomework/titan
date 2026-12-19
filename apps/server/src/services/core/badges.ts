@@ -28,12 +28,16 @@ export const MASTER_STEAM_ID: string = ENV.OWNER_STEAM_ID?.trim() ?? "";
 
 export type UserBadge = "root" | "admin" | "mod" | "plus";
 
-/** Legacy badge labels: root 'Chief Admin' > admin 'Admin' > mod 'Mod' > plus 'Titan+'. */
+/**
+ * Badge labels, by precedence root > admin > mod > plus. The owner (root) is
+ * shown as Admin too (#767); only the label is shared, owner-only rights stay
+ * with root.
+ */
 export const USER_BADGE_LABELS: Record<UserBadge, string> = {
 	admin: "Admin",
 	mod: "Mod",
 	plus: "Titan+",
-	root: "Chief Admin",
+	root: "Admin",
 };
 
 type Instant = Date | number;

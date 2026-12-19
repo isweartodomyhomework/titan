@@ -70,12 +70,17 @@ const author = (
 const ME = author("mockplayer", "76561198000000000", 42, {
 	badge: "plus",
 });
-const KIWI = author("kiwi.mock", "76561198000000001", 17);
+const KIWI = author("kiwi.mock", "76561198000000001", 17, {
+	badge: "plus",
+});
 const RIVET = author("rivet.mock", "76561198000000002", 63, {
 	badge: "mod",
 	nameColor: "3f9fd8",
 });
-const BOLT = author("bolt.mock", "76561198000000003", 8);
+// The owner (root): shown with the Admin mark (#767).
+const BOLT = author("bolt.mock", "76561198000000003", 8, {
+	badge: "root",
+});
 
 const US1 = "74.91.123.229:27015";
 /** Empty server: listed but not joinable. */

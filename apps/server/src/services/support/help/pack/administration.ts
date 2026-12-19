@@ -169,7 +169,7 @@ Only current moderators can become admins.
 
 ## Owners
 
-The owners hold the **Chief Admin** role. Balances, staff roles and sponsored server billing stay with them.
+The owners wear the same **Admin** mark as admins, but balances, staff roles and sponsored server billing stay with the owners only.
 
 ## Heroes
 
@@ -188,7 +188,7 @@ Related: [How do I apply to join the staff team?](/help) · [Applications docs](
 		featured: false,
 		legacy: false,
 		number: 216,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T00:00:00.000Z",
 		slug: "administration-staff-roles",
 		title: "What can moderators and admins do?",
 	},
@@ -198,13 +198,13 @@ Related: [How do I apply to join the staff team?](/help) · [Applications docs](
 
 ## Who is on the team
 
-| Role | Badge you will see | What they do |
+| Role | Mark you will see | What they do |
 |---|---|---|
-| Moderator | **Mod** | Keep the servers, chat and forums friendly. Handle reports, tickets, bans and ban appeals. |
-| Admin | **Admin** | Everything a moderator does, plus tools that look after the network itself, such as game servers, site alerts and shop orders. |
-| Chief Admin | **Chief Admin** | The top role, held by the owners who run Titan. Staff roles, balances and sponsored server billing stay with them. |
+| Moderator | Green star, **Mod** on hover | Keep the servers, chat and forums friendly. Handle reports, tickets, bans and ban appeals. |
+| Admin | Purple star, **Admin** on hover | Everything a moderator does, plus tools that look after the network itself, such as game servers, site alerts and shop orders. |
+| Owner | Purple star, **Admin** on hover | The top role, held by the owners who run Titan. Staff roles, balances and sponsored server billing stay with them. |
 
-Staff badges appear next to names in chat, on the forum and on profiles, so you can tell when a message comes from the team.
+Staff marks appear next to names in chat, on the forum and on profiles, so you can tell when a message comes from the team. Hover over a mark, or tap it on a phone, to see the role's name.
 
 ## Heroes
 
@@ -223,7 +223,7 @@ Related: [Who is responsible for the moderation team?](/help) · [Staff roles do
 		featured: false,
 		legacy: true,
 		number: 6,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T00:00:00.000Z",
 		slug: "administration-what-is-team-titan",
 		title: "What is Team Titan?",
 	},
@@ -233,7 +233,7 @@ Related: [Who is responsible for the moderation team?](/help) · [Staff roles do
 
 ## How the team is organised
 
-- **Owners** (shown with the **Chief Admin** badge) run the network. Staff roles, balances and sponsored server billing stay with them.
+- **Owners** (shown with the **Admin** mark) run the network. Staff roles, balances and sponsored server billing stay with them.
 - **Admins** look after the network itself, such as game servers, site alerts and shop orders. Only current moderators can apply to become an admin.
 - **Moderators** handle reports, tickets, bans, ban appeals and forum moderation, and use the in-game admin menu.
 
@@ -254,7 +254,7 @@ Related: [What is Team Titan?](/help) · [Applications docs](https://titan.tf/do
 		featured: false,
 		legacy: true,
 		number: 15,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T00:00:00.000Z",
 		slug: "administration-who-runs-the-moderation-team",
 		title: "Who is responsible for the moderation team?",
 	},

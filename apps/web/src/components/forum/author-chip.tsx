@@ -1,3 +1,4 @@
+import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -5,14 +6,8 @@ import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { RoleMark } from "@/components/social/role-mark";
 import type { ForumAuthor, ForumBadge } from "./types";
-
-const BADGE_LABEL: Record<ForumBadge, string> = {
-	admin: "Admin",
-	mod: "Mod",
-	plus: "Titan+",
-	root: "Chief Admin",
-};
 
 const HEX_RE = /^[0-9a-f]{3,8}$/i;
 
@@ -20,22 +15,9 @@ const HEX_RE = /^[0-9a-f]{3,8}$/i;
 export const hexColor = (hex: string | null | undefined) =>
 	hex && HEX_RE.test(hex) ? `#${hex}` : undefined;
 
+/** Staff / Titan+ mark (#767): the role's symbol, its name in the tooltip. */
 export function RoleBadge({ badge }: { badge: ForumBadge | null }) {
-	if (!badge) {
-		return null;
-	}
-	return (
-		<span
-			className={cn(
-				"inline-flex h-4 items-center rounded px-1 font-medium text-[10px] uppercase tracking-wide",
-				badge === "plus"
-					? "bg-tint-strong text-muted-foreground"
-					: "bg-foreground text-background"
-			)}
-		>
-			{BADGE_LABEL[badge]}
-		</span>
-	);
+	return badge ? <RoleMark kind={roleMarkOf(badge)} /> : null;
 }
 
 export const profileHref = (author: Pick<ForumAuthor, "steamId" | "id">) =>

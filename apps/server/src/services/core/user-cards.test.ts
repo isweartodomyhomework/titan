@@ -20,7 +20,7 @@ describe("userBadge (shared author-card badge rule)", () => {
 	});
 
 	test("legacy labels", () => {
-		expect(USER_BADGE_LABELS.root).toBe("Chief Admin");
+		expect(USER_BADGE_LABELS.root).toBe("Admin");
 		expect(USER_BADGE_LABELS.plus).toBe("Titan+");
 	});
 });

@@ -34,7 +34,7 @@ export interface Badge {
 }
 
 /**
- * Legacy badge priority: root 'Chief Admin' > admin 'Admin' > mod 'Mod' > plus 'Titan+'.
+ * Legacy badge priority: root (shown as 'Admin') > admin 'Admin' > mod 'Mod' > plus 'Titan+'.
  * Accepts a raw (possibly multi-role, e.g. "admin,mod") role string.
  */
 export function badgeFor(

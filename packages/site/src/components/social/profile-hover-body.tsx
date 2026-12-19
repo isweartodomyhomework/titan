@@ -3,6 +3,7 @@
 // What the profile hover card shows (profile-hover.tsx): who the player is,
 // their levels, a few stats and the follow / view actions. Every field comes
 // from the profile API and is left out when the player has none.
+import { roleMarkOf } from "@hype/contracts/role-marks";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import { formatNumber } from "@/lib/format";
 import { ContributorBadge } from "./contributor-badge";
 import { FollowButton } from "./follow-button";
 import { useFollowCounts } from "./follow-queries";
+import { RoleMark } from "./role-mark";
 import type {
 	AuthorSummary,
 	Presence,
@@ -77,11 +79,7 @@ function Identity({
 				>
 					{user.name}
 				</PlayerName>
-				{user.badge ? (
-					<span className="shrink-0 rounded-full bg-muted px-1.5 py-px font-medium text-[10px] text-muted-foreground">
-						{user.badge.label}
-					</span>
-				) : null}
+				{user.badge ? <RoleMark kind={roleMarkOf(user.badge.kind)} /> : null}
 				<ContributorBadge contributor={contributor} />
 			</p>
 			{user.username ? (

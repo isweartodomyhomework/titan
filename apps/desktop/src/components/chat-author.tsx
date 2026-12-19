@@ -1,4 +1,6 @@
 import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
+import { roleMarkOf } from "@hype/contracts/role-marks";
+import { RoleMark } from "@hype/site/components/social/role-mark";
 import {
 	Avatar,
 	AvatarFallback,
@@ -14,14 +16,8 @@ import { classLook } from "../lib/web-assets";
 // The author pieces of the website's chat (apps/web/src/components/chat/
 // author.tsx) for the launcher: the avatar with the class silhouette when a
 // player has no picture and the Santa hat in December, the name in the
-// player's colour linking to their profile on titan.tf, and the role badge.
-
-const BADGE_LABEL: Record<Exclude<ChatBadge, null>, string> = {
-	admin: "Admin",
-	mod: "Mod",
-	plus: "Titan+",
-	root: "Chief Admin",
-};
+// player's colour linking to their profile on titan.tf, and the role mark
+// (the website's own, from packages/site).
 
 /** The website's Christmas decor runs through December. */
 const isChristmas = () => new Date().getMonth() === 11;
@@ -84,23 +80,12 @@ export function AuthorAvatar({
 	);
 }
 
-/** Staff / Titan+ badge (Chief Admin > Admin > Mod > Titan+). */
+/**
+ * Staff / Titan+ mark (#767): the website's role symbol, with the role's name
+ * in the tooltip. The owner wears Admin's mark and name.
+ */
 export function RoleBadge({ badge }: { badge: ChatBadge }) {
-	if (!badge) {
-		return null;
-	}
-	return (
-		<span
-			className={cn(
-				"inline-flex h-4 items-center rounded-sm px-1 font-medium text-[10px] uppercase tracking-wide",
-				badge === "plus"
-					? "bg-tint-strong text-muted-foreground"
-					: "bg-foreground text-background"
-			)}
-		>
-			{BADGE_LABEL[badge]}
-		</span>
-	);
+	return badge ? <RoleMark kind={roleMarkOf(badge)} /> : null;
 }
 
 /** Opens a player's titan.tf profile. */

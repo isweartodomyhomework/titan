@@ -1,16 +1,11 @@
 import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
+import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
-
-const BADGE_LABEL: Record<Exclude<ChatBadge, null>, string> = {
-	admin: "Admin",
-	mod: "Mod",
-	plus: "Titan+",
-	root: "Chief Admin",
-};
+import { RoleMark } from "@/components/social/role-mark";
 
 /** Public profile URL of a player (social package route). */
 export const profileHref = (steamId: string) => `/u/${steamId}`;
@@ -28,23 +23,9 @@ export function AuthorAvatar({
 	return <PlayerPicture className={className} player={author} size={size} />;
 }
 
-/** Staff / Titan+ badge (legacy precedence: Chief Admin > Admin > Mod > Titan+). */
+/** Staff / Titan+ mark (#767): the role's symbol, its name in the tooltip. */
 export function RoleBadge({ badge }: { badge: ChatBadge }) {
-	if (!badge) {
-		return null;
-	}
-	return (
-		<span
-			className={cn(
-				"inline-flex h-4 items-center rounded-sm px-1 font-medium text-[10px] uppercase tracking-wide",
-				badge === "plus"
-					? "bg-tint-strong text-muted-foreground"
-					: "bg-foreground text-background"
-			)}
-		>
-			{BADGE_LABEL[badge]}
-		</span>
-	);
+	return badge ? <RoleMark kind={roleMarkOf(badge)} /> : null;
 }
 
 /** The author's career level: our own badge with the number beside it. */

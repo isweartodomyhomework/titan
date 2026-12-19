@@ -1,18 +1,19 @@
 import {
 	CONTRIBUTOR_NAME,
-	CONTRIBUTOR_TONE,
 	type ContributorRepo,
 	contributorTooltip,
 } from "@hype/contracts/linked-accounts";
 import { cn } from "@hype/ui/lib/utils";
-import { GitCommitHorizontalIcon } from "lucide-react";
+
+import { RoleMark } from "./role-mark";
 
 /**
- * The Contributor badge: a player whose linked GitHub account has commits in
- * a public titantf repository (synced from GitHub every 6 hours). Drawn like
- * a title chip, in the same place after the name; the tooltip lists the
- * repositories. `label` is the roomy form; without it a phone shows the icon
- * alone, like a title chip in a name row. Renders nothing for anyone else.
+ * The Contributor mark: a player whose linked GitHub account has commits in
+ * a public titantf repository (synced from GitHub every 6 hours). Next to the
+ * name it is the symbol alone, like the staff and Titan+ marks (#766); the
+ * tooltip names the repositories. `label` adds the word beside the symbol,
+ * for places that explain the mark (Settings > Connections). Renders nothing
+ * for anyone else.
  */
 export function ContributorBadge({
 	className,
@@ -26,28 +27,25 @@ export function ContributorBadge({
 	if (!contributor || contributor.repos.length === 0) {
 		return null;
 	}
-	const tooltip = contributorTooltip(contributor.repos);
+	const mark = (
+		<RoleMark
+			className={label ? undefined : className}
+			kind="contributor"
+			label={contributorTooltip(contributor.repos)}
+		/>
+	);
+	if (!label) {
+		return mark;
+	}
 	return (
 		<span
-			aria-label={tooltip}
 			className={cn(
-				"title-fill title-chip",
-				// The title tone's fill (titles.css), as titleToneClass draws it.
-				`title-tone--${CONTRIBUTOR_TONE}`,
-				label ? "title-chip--label" : "title-chip--dot",
+				"inline-flex shrink-0 items-center gap-1 font-medium text-xs",
 				className
 			)}
-			role="img"
-			title={tooltip}
 		>
-			<GitCommitHorizontalIcon
-				aria-hidden="true"
-				className="title-chip__icon"
-				strokeWidth={2.4}
-			/>
-			<span aria-hidden="true" className="title-chip__name">
-				{CONTRIBUTOR_NAME}
-			</span>
+			{mark}
+			{CONTRIBUTOR_NAME}
 		</span>
 	);
 }

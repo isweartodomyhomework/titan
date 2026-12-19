@@ -1,4 +1,4 @@
-import { Badge } from "@hype/ui/components/badge";
+import { roleMarkOf } from "@hype/contracts/role-marks";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 
@@ -8,6 +8,7 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { RoleMark } from "./role-mark";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
 
 /** Shared /u/<steamId> link; unknown authors (no SteamID) fall back to the directory. */
@@ -37,18 +38,12 @@ export function AuthorAvatar({
 	);
 }
 
+/**
+ * Staff / Titan+ mark (#767): the role's symbol, its name in the tooltip. The
+ * owner wears Admin's mark and name.
+ */
 export function RoleBadge({ badge }: { badge: BadgeT | null }) {
-	if (!badge) {
-		return null;
-	}
-	return (
-		<Badge
-			className="h-4 px-1.5 text-[10px]"
-			variant={badge.kind === "plus" ? "outline" : "secondary"}
-		>
-			{badge.label}
-		</Badge>
-	);
+	return badge ? <RoleMark kind={roleMarkOf(badge.kind)} /> : null;
 }
 
 /** Name (coloured), role badge and level — the legacy author line. */

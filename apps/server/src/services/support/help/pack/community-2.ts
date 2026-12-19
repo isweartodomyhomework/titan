@@ -77,9 +77,16 @@ Messages sent from the website are marked **(Web)** in game, so players can tell
 
 Add an emote by typing its name between colons, like \`:name:\`, or pick one from the emote menu. The menu has **My Emotes**, **My Favourites** and **All Emotes**. See [How do emotes work?](/help) to make your own.
 
-## Badges
+## Role marks
 
-Staff and Titan+ members show a badge next to their name: **Mod**, **Admin**, **Chief Admin** or **Titan+**.
+Staff, Titan+ members and contributors show a small mark next to their name, the same symbols as in game chat:
+
+- Purple star: **Admin**
+- Green star: **Mod**
+- Pink heart: **Titan+**
+- Red outlined star: **Contributor**
+
+Hover over a mark, or tap it on a phone, to see its name.
 
 ## Mini chat on the home page
 
@@ -94,7 +101,7 @@ Related: [Chat docs](https://titan.tf/docs/community/chat)
 		featured: false,
 		legacy: false,
 		number: 193,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-19T00:00:00.000Z",
 		slug: "community-website-chat",
 		title: "How does the website chat work?",
 	},

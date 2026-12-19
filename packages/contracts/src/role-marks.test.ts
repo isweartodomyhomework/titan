@@ -1,0 +1,51 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	ROLE_MARKS,
+	type RoleMarkKind,
+	roleMarkOf,
+	staffBadgeLabel,
+} from "./role-marks";
+
+/** WCAG relative luminance of a #rrggbb colour. */
+function luminance(hex: string): number {
+	const channel = (i: number) => {
+		const c = Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+		return c <= 0.040_45 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	};
+	return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+}
+
+const contrast = (a: string, b: string) => {
+	const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+};
+
+describe("role marks", () => {
+	test("the owner is shown as Admin, with Admin's mark", () => {
+		expect(roleMarkOf("root")).toBe("admin");
+		expect(staffBadgeLabel("root")).toBe("Admin");
+		expect(staffBadgeLabel("admin")).toBe("Admin");
+		expect(staffBadgeLabel("mod")).toBe("Mod");
+		expect(staffBadgeLabel("plus")).toBe("Titan+");
+	});
+
+	test("no mark is called Chief Admin", () => {
+		for (const mark of Object.values(ROLE_MARKS)) {
+			expect(mark.label).not.toContain("Chief");
+		}
+	});
+
+	test("each mark differs from the others in shape or colour", () => {
+		const looks = Object.values(ROLE_MARKS).map((m) => `${m.shape} ${m.color}`);
+		expect(new Set(looks).size).toBe(looks.length);
+	});
+
+	test("every colour reads on the light and the dark page (3:1)", () => {
+		for (const kind of Object.keys(ROLE_MARKS) as RoleMarkKind[]) {
+			const { color } = ROLE_MARKS[kind];
+			expect(contrast(color, "#ffffff")).toBeGreaterThanOrEqual(3);
+			expect(contrast(color, "#0a0a0a")).toBeGreaterThanOrEqual(3);
+		}
+	});
+});

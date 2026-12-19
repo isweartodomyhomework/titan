@@ -56,7 +56,7 @@ export function levelBucket(level: number): number {
 }
 
 /**
- * Role badge, legacy precedence: master (none) > root "Chief Admin" > admin >
+ * Role badge, legacy precedence: master (none) > root (shown as "Admin") > admin >
  * mod > Titan+. Legacy flags map to `user.role` (z → root, b → admin,
  * o → mod) and `profile.plusUntil` (r).
  */

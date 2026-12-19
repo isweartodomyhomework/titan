@@ -48,6 +48,8 @@ const MEMBER = /^\s*(\w+)\??:/gmu;
 const FEED_PROPS = /export function ActivityFeed\(\{([^}]*)\}/u;
 const PROP = /(\w+)(?:\s*=[^,]*)?,/gu;
 const DECLARED_PROPS = /ActivityFeed: ComponentType<\{([^}]*)\}/u;
+const MARK_PROPS = /export function RoleMark\(\{([^}]*)\}/u;
+const DECLARED_MARK = /RoleMark: ComponentType<\{([^}]*)\}/u;
 
 describe("the launcher's view of packages/site", () => {
 	const site = (path: string) =>
@@ -80,6 +82,15 @@ describe("the launcher's view of packages/site", () => {
 			.filter((name) => name !== "initial")
 			.sort();
 		const mine = declared.match(DECLARED_PROPS);
+		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
+	});
+
+	test("the role mark's props are the ones declared", () => {
+		const mark = site("components/social/role-mark.tsx");
+		const props = mark.match(MARK_PROPS)?.[1] ?? "";
+		const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
+		expect(real).toEqual(["className", "kind", "label"]);
+		const mine = declared.match(DECLARED_MARK);
 		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
 	});
 });

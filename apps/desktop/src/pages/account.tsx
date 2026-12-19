@@ -25,10 +25,11 @@ import { keys, useAccount, useCommand } from "../lib/queries";
 import { openSitePage } from "../lib/site-pages";
 import { errorMessage } from "../lib/tauri";
 
+/** Staff role names; the owner (root) is called Admin too (#767). */
 const ROLE_LABEL: Record<string, string> = {
 	admin: "Admin",
 	mod: "Mod",
-	root: "Chief Admin",
+	root: "Admin",
 };
 
 export function AccountPage() {

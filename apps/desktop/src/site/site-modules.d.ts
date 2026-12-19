@@ -14,6 +14,17 @@ declare module "@hype/site/components/social/feed" {
 	}>;
 }
 
+declare module "@hype/site/components/social/role-mark" {
+	import type { RoleMarkKind } from "@hype/contracts/role-marks";
+	import type { ComponentType } from "react";
+
+	export const RoleMark: ComponentType<{
+		className?: string;
+		kind: RoleMarkKind;
+		label?: string;
+	}>;
+}
+
 declare module "@hype/site/lib/platform" {
 	export type SiteFetch = (
 		path: string,
