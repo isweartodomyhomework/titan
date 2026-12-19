@@ -1,0 +1,354 @@
+// Role titles (#945): the titles a role brings follow the role. Admin or Mod
+// (`user.role`; the owner wears Admin, as on the site), Titan+
+// (`Profile.plusUntil`) and Contributor (a linked GitHub account with a merged
+// contribution) are granted and taken back through grants.ts. Nothing here
+// equips a title: the player chooses to wear one.
+//
+// - syncRoleTitlesSoon (./role-sync-soon.ts) runs `syncRoleTitlesOf` after the
+//   write that changes a role: staff console, role grant sync, Titan+ start
+//   and end, the contributor sync, the GitHub webhook and unlink.
+// - The `titles-role-sync` job (jobs/pkg-core.ts) runs `runRoleTitleSync`
+//   every 15 minutes: every player at once, for roles that end without an
+//   event (Titan+ running out, a lapsed staff grant).
+// - The job's first complete run is the one-time backfill: silent grants to
+//   everyone who already holds a role, then a `data_migrations` marker. Until
+//   the marker exists the per-player sync does nothing, so nobody is told
+//   "New title" for a role they had all along.
+//
+// Only grants this file made (source "role-sync" or "backfill") are taken
+// back; a grant from anywhere else stays with its maker.
+import { highestRole, staffRoleQuery } from "@hype/auth";
+import {
+	CONTRIBUTOR_NAME,
+	CONTRIBUTOR_TAG_COLOR,
+} from "@hype/contracts/linked-accounts";
+import { ROLE_MARKS } from "@hype/contracts/role-marks";
+import { TITLE_TONE_HEX } from "@hype/contracts/titles-catalog";
+import {
+	AccountModel,
+	mongoose,
+	ProfileModel,
+	TitleGrantModel,
+	UserModel,
+} from "@hype/db";
+
+import { logEvent } from "../../lib/request-log";
+import {
+	ensureGrant,
+	ensureTitleDefinition,
+	revokeGrant,
+	type TitleDefinitionInput,
+} from "./grants";
+
+type ObjectId = mongoose.Types.ObjectId;
+type Id = string | ObjectId;
+
+const oid = (id: Id): ObjectId =>
+	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
+
+/** The titles this file grants and takes back. */
+export const SYNCED_TITLE_KEYS = [
+	"role.admin",
+	"role.mod",
+	"plus",
+	"contributor",
+] as const;
+export type SyncedTitleKey = (typeof SYNCED_TITLE_KEYS)[number];
+
+/** `TitleGrant.source` of a grant made after the backfill. */
+export const ROLE_SYNC_SOURCE = "role-sync";
+/** `TitleGrant.source` of a silent grant of the one-time backfill. */
+export const BACKFILL_SOURCE = "backfill";
+const OWN_SOURCES: readonly string[] = [ROLE_SYNC_SOURCE, BACKFILL_SOURCE];
+
+/** `data_migrations` marker written when the backfill has run in full. */
+export const ROLE_TITLE_BACKFILL_ID = "titles-role-backfill";
+
+/**
+ * The title items of the site's fixed keys, named and coloured as the site
+ * already shows them: the Admin, Mod and Titan+ role marks next to a name
+ * (contracts/role-marks.ts) and the Contributor chat tag worn in game
+ * (contracts/linked-accounts.ts). The event host title has no look yet: the
+ * staff screen's name for the key and the blue title tone. Sponsor titles
+ * belong to the sponsored-server work and donor levels to #676.
+ */
+export const ROLE_TITLE_DEFINITIONS: readonly TitleDefinitionInput[] = [
+	{
+		color: ROLE_MARKS.admin.color,
+		key: "role.admin",
+		text: ROLE_MARKS.admin.label,
+	},
+	{ color: ROLE_MARKS.mod.color, key: "role.mod", text: ROLE_MARKS.mod.label },
+	{ color: ROLE_MARKS.plus.color, key: "plus", text: ROLE_MARKS.plus.label },
+	{ color: CONTRIBUTOR_TAG_COLOR, key: "contributor", text: CONTRIBUTOR_NAME },
+	{ color: TITLE_TONE_HEX.blue, key: "event.host", text: "Event host" },
+];
+
+/** Make the title items of ROLE_TITLE_DEFINITIONS that do not exist yet. */
+export async function ensureRoleTitleDefinitions(): Promise<void> {
+	for (const def of ROLE_TITLE_DEFINITIONS) {
+		// biome-ignore lint/performance/noAwaitInLoops: five items, made once
+		await ensureTitleDefinition(def);
+	}
+}
+
+/** The staff title of a stored `user.role`: root and admin wear Admin. */
+export function staffTitleKey(
+	role: string | null | undefined
+): SyncedTitleKey | null {
+	const best = highestRole(role);
+	if (best === "root" || best === "admin") {
+		return "role.admin";
+	}
+	return best === "mod" ? "role.mod" : null;
+}
+
+export interface RoleTitleSyncResult {
+	/** Grant or revoke that threw (logged; the next run tries again). */
+	failed: number;
+	granted: number;
+	/** Grants skipped because the title item does not exist. */
+	missing: number;
+	/** Players whose titles were compared. */
+	players: number;
+	revoked: number;
+}
+
+type Wanted = Map<string, Set<string>>;
+
+function want(map: Wanted, userId: ObjectId, key: SyncedTitleKey): void {
+	const id = String(userId);
+	const keys = map.get(id) ?? new Set<string>();
+	keys.add(key);
+	map.set(id, keys);
+}
+
+/** Who should hold which synced title now (players with a profile only). */
+async function wantedTitles(now: Date, only?: ObjectId[]): Promise<Wanted> {
+	const users = only ? { _id: { $in: only } } : {};
+	const owners = only ? { userId: { $in: only } } : {};
+	const [staff, plus, contributors] = await Promise.all([
+		UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
+			{ _id: ObjectId; role?: string | null }[]
+		>(),
+		ProfileModel.find(
+			{ plusUntil: { $gt: now }, ...owners },
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+		AccountModel.find(
+			{ "contributions.0": { $exists: true }, providerId: "github", ...owners },
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+	]);
+	// A title is an inventory copy, which needs a profile.
+	const others = [
+		...staff.map((u) => u._id),
+		...contributors.map((a) => a.userId),
+	];
+	const profiles = await ProfileModel.find(
+		{ userId: { $in: others } },
+		{ userId: 1 }
+	).lean<{ userId: ObjectId }[]>();
+	const hasProfile = new Set(profiles.map((p) => String(p.userId)));
+	const map: Wanted = new Map();
+	for (const user of staff) {
+		const key = staffTitleKey(user.role);
+		if (key && hasProfile.has(String(user._id))) {
+			want(map, user._id, key);
+		}
+	}
+	for (const profile of plus) {
+		want(map, profile.userId, "plus");
+	}
+	for (const account of contributors) {
+		if (hasProfile.has(String(account.userId))) {
+			want(map, account.userId, "contributor");
+		}
+	}
+	return map;
+}
+
+interface HeldGrant {
+	key: string;
+	source: string;
+	userId: ObjectId;
+}
+
+interface Change {
+	key: string;
+	op: "grant" | "revoke";
+	userId: ObjectId;
+}
+
+/** The grants and revokes that make the held titles match `wanted`. */
+function changesFor(wanted: Wanted, held: HeldGrant[]): Change[] {
+	const holding = new Set(held.map((g) => `${String(g.userId)}:${g.key}`));
+	const changes: Change[] = [];
+	for (const [userId, keys] of wanted) {
+		for (const key of keys) {
+			if (!holding.has(`${userId}:${key}`)) {
+				changes.push({ key, op: "grant", userId: oid(userId) });
+			}
+		}
+	}
+	for (const grant of held) {
+		const keep = wanted.get(String(grant.userId))?.has(grant.key);
+		if (!keep && OWN_SOURCES.includes(grant.source)) {
+			changes.push({ key: grant.key, op: "revoke", userId: grant.userId });
+		}
+	}
+	return changes;
+}
+
+export interface ReconcileOptions {
+	now?: Date;
+	signal?: AbortSignal;
+	/** Grant without a notification (the backfill). */
+	silent?: boolean;
+	/** `TitleGrant.source` of new grants. Default "role-sync". */
+	source?: string;
+	/** Only these players; every player when absent. */
+	userIds?: Id[];
+}
+
+/**
+ * Grant the synced titles players should hold and take back the ones they
+ * no longer should. One grant or revoke at a time, each in its own
+ * transaction; a failure is logged and counted, and the rest carry on.
+ */
+export async function reconcileRoleTitles(
+	options: ReconcileOptions = {}
+): Promise<RoleTitleSyncResult> {
+	const now = options.now ?? new Date();
+	const only = options.userIds?.map(oid);
+	const [wanted, held] = await Promise.all([
+		wantedTitles(now, only),
+		TitleGrantModel.find(
+			{
+				key: { $in: [...SYNCED_TITLE_KEYS] },
+				removedAt: { $type: "null" },
+				...(only ? { userId: { $in: only } } : {}),
+			},
+			{ key: 1, source: 1, userId: 1 }
+		).lean<HeldGrant[]>(),
+	]);
+	const players = new Set([
+		...wanted.keys(),
+		...held.map((g) => String(g.userId)),
+	]);
+	const result: RoleTitleSyncResult = {
+		failed: 0,
+		granted: 0,
+		missing: 0,
+		players: players.size,
+		revoked: 0,
+	};
+	for (const change of changesFor(wanted, held)) {
+		if (options.signal?.aborted) {
+			break;
+		}
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one transaction at a time, honouring the abort signal
+			await applyChange(change, options, result);
+		} catch (error) {
+			result.failed += 1;
+			logEvent(
+				"warn",
+				{
+					action: "titles.role_sync_failed",
+					key: change.key,
+					op: change.op,
+					userId: String(change.userId),
+				},
+				error
+			);
+		}
+	}
+	return result;
+}
+
+async function applyChange(
+	change: Change,
+	options: ReconcileOptions,
+	result: RoleTitleSyncResult
+): Promise<void> {
+	if (change.op === "revoke") {
+		if (await revokeGrant({ key: change.key, userId: change.userId })) {
+			result.revoked += 1;
+		}
+		return;
+	}
+	const grant = await ensureGrant({
+		key: change.key,
+		silent: options.silent ?? false,
+		source: options.source ?? ROLE_SYNC_SOURCE,
+		userId: change.userId,
+	});
+	if (grant.status === "granted") {
+		result.granted += 1;
+	} else if (grant.status === "missing") {
+		result.missing += 1;
+	}
+}
+
+interface MigrationMarker {
+	_id: string;
+	at: Date;
+	changed: number;
+}
+
+const markers = () =>
+	mongoose.connection.collection<MigrationMarker>("data_migrations");
+
+/** Whether the one-time backfill has run in full. */
+export async function roleTitlesBackfilled(): Promise<boolean> {
+	const marker = await markers().findOne(
+		{ _id: ROLE_TITLE_BACKFILL_ID },
+		{ projection: { _id: 1 } }
+	);
+	return marker !== null;
+}
+
+/**
+ * One player's synced titles, right after a role change. Does nothing (null)
+ * before the backfill has run: the backfill grants those titles silently.
+ */
+export async function syncRoleTitlesOf(
+	userId: Id,
+	now = new Date()
+): Promise<RoleTitleSyncResult | null> {
+	if (!(await roleTitlesBackfilled())) {
+		return null;
+	}
+	return await reconcileRoleTitles({ now, userIds: [userId] });
+}
+
+/**
+ * The job's run: make the title items, then sync every player. The first
+ * run is the backfill (silent, source "backfill"); once it got through
+ * without being stopped the marker is written and later runs notify.
+ */
+export async function runRoleTitleSync({
+	now = new Date(),
+	signal,
+}: {
+	now?: Date;
+	signal?: AbortSignal;
+} = {}): Promise<RoleTitleSyncResult & { backfill: boolean }> {
+	await ensureRoleTitleDefinitions();
+	const backfill = !(await roleTitlesBackfilled());
+	const result = await reconcileRoleTitles({
+		now,
+		signal,
+		silent: backfill,
+		source: backfill ? BACKFILL_SOURCE : ROLE_SYNC_SOURCE,
+	});
+	if (backfill && !signal?.aborted) {
+		await markers().updateOne(
+			{ _id: ROLE_TITLE_BACKFILL_ID },
+			{ $setOnInsert: { at: new Date(), changed: result.granted } },
+			{ upsert: true }
+		);
+	}
+	return { ...result, backfill };
+}

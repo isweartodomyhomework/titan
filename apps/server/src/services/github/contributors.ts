@@ -25,6 +25,7 @@ import {
 import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
 import { refreshGameTitles } from "../titles/game-tag";
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 
 const API = "https://api.github.com";
 const PER_PAGE = 100;
@@ -266,6 +267,24 @@ const sameRepos = (
 		(row, i) => row.repo === b[i]?.repo && row.commits === b[i]?.commits
 	);
 
+/** The chat tag in game and the Contributor title (#945) follow the badge. */
+async function badgesChanged(
+	userIds: mongoose.Types.ObjectId[],
+	now: Date
+): Promise<void> {
+	const users = await UserModel.find(
+		{ _id: { $in: userIds } },
+		{ steamId: 1 }
+	).lean<{ steamId?: string }[]>();
+	await refreshGameTitles(
+		users.map((u) => u.steamId),
+		now
+	);
+	for (const userId of userIds) {
+		syncRoleTitlesSoon(userId);
+	}
+}
+
 /**
  * Write each linked GitHub account's contributions (all of them, or only
  * `userIds`) and update the in-game chat tag of players whose badge came or
@@ -335,14 +354,7 @@ export async function syncContributors(
 	}
 	await AccountModel.bulkWrite(writes, { ordered: false });
 	if (statusChanged.length > 0) {
-		const users = await UserModel.find(
-			{ _id: { $in: statusChanged } },
-			{ steamId: 1 }
-		).lean<{ steamId?: string }[]>();
-		await refreshGameTitles(
-			users.map((u) => u.steamId),
-			now
-		);
+		await badgesChanged(statusChanged, now);
 	}
 	return {
 		changed: statusChanged.length,

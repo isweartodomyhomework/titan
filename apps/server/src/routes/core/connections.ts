@@ -27,6 +27,7 @@ import {
 import { describe } from "../../lib/route-meta";
 import { checkRolesOfDiscord } from "../../services/discord-bot/role-nudge";
 import { refreshGameTitles } from "../../services/titles/game-tag";
+import { syncRoleTitlesSoon } from "../../services/titles/role-sync-soon";
 
 /** Discord or GitHub; Steam is the account itself and never unlinks. */
 const connectionParam = z.object({
@@ -197,6 +198,8 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				.lean();
 			if (provider === "github" && (result?.contributions?.length ?? 0) > 0) {
 				await refreshGameTitles([user.steamId as string | undefined]);
+				// The Contributor title (#945) goes with the link.
+				syncRoleTitlesSoon(user.id);
 			}
 			// The bot takes the Titan+ role and the others back on its next round.
 			if (provider === "discord" && result?.accountId) {

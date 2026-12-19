@@ -16,6 +16,7 @@ import { queueInGameBroadcast, rconSafe } from "../casino/common";
 import { isPlusActive } from "../core/badges";
 import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { getServerCosts } from "../servers/costs";
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { PROMOTION_FREE_TRIAL } from "./constants";
 import { CommerceError, isDuplicateKey, wrapError } from "./errors";
 import { plusLoyalty } from "./plus-loyalty";
@@ -66,6 +67,8 @@ export async function extendPlus(
 	}
 	// Start or renewal: the Discord Titan+ role follows within a minute or two.
 	checkRolesOfUser(userId);
+	// So does the Titan+ title (#945), once the transaction is over.
+	syncRoleTitlesSoon(userId, session);
 	return updated.plusUntil;
 }
 
@@ -103,6 +106,7 @@ export async function shortenPlus(
 	}
 	// Cut short or ended: the Discord Titan+ role goes when nothing is left.
 	checkRolesOfUser(userId);
+	syncRoleTitlesSoon(userId, session);
 	const previous = before.plusUntil.getTime();
 	return previous - Math.max(now.getTime(), previous - ms);
 }

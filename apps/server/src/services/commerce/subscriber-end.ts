@@ -24,6 +24,7 @@ import { logStaffAction, type StaffActor } from "../admin/logs";
 import { isPlusActive } from "../core/badges";
 import { isGrantActive, roleFromFlags } from "../core/roles";
 import { checkRolesOfUser } from "../discord-bot/role-nudge";
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { CommerceError } from "./errors";
 import { isLifetime, shortenPlus } from "./plus";
 import { renewingUserIds } from "./staff-perk";
@@ -148,6 +149,7 @@ export async function endPlus(
 			}
 			// shortenPlus does this for timed Titan+.
 			checkRolesOfUser(userId);
+			syncRoleTitlesSoon(userId, session);
 		} else {
 			const removed = await shortenPlus(
 				userId,

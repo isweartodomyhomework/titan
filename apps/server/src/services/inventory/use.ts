@@ -17,6 +17,7 @@ import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
 import { checkRolesOfUser } from "../discord-bot/role-nudge";
 import { addSeasonXp } from "../progression/seasons/xp";
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
 import { InventoryError } from "./errors";
 import { type FoundRef, itemRefs, recordUnboxed } from "./found";
@@ -185,6 +186,8 @@ async function applyPlusGift({
 	);
 	// The Discord Titan+ role follows within a minute or two.
 	checkRolesOfUser(owner.userId);
+	// The Titan+ title (#945) follows once the use is committed.
+	syncRoleTitlesSoon(owner.userId, session);
 	return {
 		consumed: true,
 		message:

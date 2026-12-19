@@ -19,6 +19,7 @@ import {
 	parseFlags,
 	syncRoleGrant,
 } from "../core/roles";
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { assertScopeExists } from "./ban-scope";
 import { AdminError } from "./errors";
 
@@ -194,6 +195,8 @@ export async function removeStaff(
 		{ _id: userId, role: { $in: STAFF_ROLES } },
 		{ $set: { role: "user", updatedAt: new Date() } }
 	);
+	// The Admin / Mod title goes with the role (#945).
+	syncRoleTitlesSoon(userId);
 	return servers;
 }
 

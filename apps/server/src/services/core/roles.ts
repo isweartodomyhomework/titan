@@ -1,6 +1,8 @@
 import { hasRole, highestRole, type Role } from "@hype/auth";
 import { ProfileModel, RoleGrantModel, UserModel } from "@hype/db";
 
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
+
 /** Split a SourceMod flag string "abc:80" → { flags: "abc", immunity: 80 }. */
 export function parseFlags(raw: string): { flags: string; immunity: number } {
 	const [letters = "", immunity = "0"] = raw.trim().split(":");
@@ -63,6 +65,7 @@ export async function syncRoleGrant(
 	const granted: Role = grant ? roleFromFlags(grant.flags) : "user";
 	const role: Role = active ? granted : "user";
 	const user = await UserModel.findOne({ steamId }).select({ role: 1 }).lean();
+	let changed = false;
 	if (user && grant) {
 		const current = highestRole(user.role);
 		const raise = active && !hasRole(current, granted);
@@ -70,13 +73,19 @@ export async function syncRoleGrant(
 		const exact = authoritative && current !== role;
 		if (exact || raise || demote) {
 			await UserModel.updateOne({ _id: user._id }, { $set: { role } });
+			changed = true;
 		}
 	}
 	if (grant && active && isPlusFlags(grant.flags)) {
-		await ProfileModel.updateOne(
+		const plus = await ProfileModel.updateOne(
 			{ steamId },
 			{ $max: { plusUntil: grant.expiresAt ?? PERMANENT_PLUS } }
 		);
+		changed ||= plus.modifiedCount > 0;
+	}
+	// The Admin / Mod and Titan+ titles follow (#945).
+	if (changed) {
+		syncRoleTitlesSoon(user?._id);
 	}
 	return { active, role };
 }

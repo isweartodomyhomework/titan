@@ -14,6 +14,7 @@ import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
 import { syncContributors } from "../services/github/contributors";
 import { runTitleAwards } from "../services/titles/award";
+import { runRoleTitleSync } from "../services/titles/role-sync";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -226,6 +227,35 @@ export const numberMembersJob = defineJob({
 	timeoutMs: 20 * 60_000,
 });
 
+/**
+ * Role titles (#945, services/titles/role-sync.ts): every 15 minutes, gives
+ * the Admin / Mod, Titan+ and Contributor titles to whoever holds the role
+ * and takes back the ones whose role ended without an event (Titan+ ran out,
+ * a staff grant lapsed). Never equips. The first run that gets through is the
+ * one-time backfill: silent grants, then a `data_migrations` marker; later
+ * runs, and the per-player sync after each role change, notify. Idempotent.
+ */
+export const syncRoleTitles = defineJob({
+	name: "titles-role-sync",
+	async run(ctx) {
+		const result = await runRoleTitleSync({
+			now: ctx.startedAt,
+			signal: ctx.signal,
+		});
+		ctx.log("role titles synced", { ...result });
+		if (result.failed > 0) {
+			await ctx.alert(
+				"role-titles-failed",
+				`${result.failed} role title grants or revokes failed; the next run tries again.`,
+				{ failed: result.failed }
+			);
+		}
+		return result;
+	},
+	schedule: "*/15 * * * *",
+	timeoutMs: 30 * 60_000,
+});
+
 export const coreJobs: Job[] = [
 	expireRoleGrants,
 	pruneDeviceSessions,
@@ -233,4 +263,5 @@ export const coreJobs: Job[] = [
 	runAccountDeletions,
 	syncGithubContributors,
 	numberMembersJob,
+	syncRoleTitles,
 ];

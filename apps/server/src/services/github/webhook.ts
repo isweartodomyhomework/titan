@@ -25,6 +25,7 @@ import { z } from "zod";
 
 import { logEvent } from "../../lib/request-log";
 import { refreshGameTitles } from "../titles/game-tag";
+import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { hexEqual, sha256Hex } from "../tradebot/signing";
 
 /** Shorter secrets are refused: the webhook stays off. */
@@ -188,6 +189,8 @@ export async function handlePullRequestEvent(
 			steamId: 1,
 		}).lean<{ steamId?: string }>();
 		await refreshGameTitles([user?.steamId], now);
+		// The first merge brings the Contributor title (#945).
+		syncRoleTitlesSoon(account.userId);
 	}
 	logEvent("info", {
 		action: "github.webhook_contribution",
