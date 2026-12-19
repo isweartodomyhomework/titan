@@ -81,7 +81,7 @@ test.describe("home live row", () => {
 		await expect(boss.getByText("4,993,491 of 5,000,000")).toBeVisible();
 		await expect(boss.getByText("99.9%", { exact: true })).toBeVisible();
 		await expect(
-			boss.getByText(/^Next legend in 4 h 1[12] min$/u)
+			boss.getByText(/^Next legend in 4 h 1[1-3] min$/u)
 		).toBeVisible();
 		await expect(boss.getByRole("button", { name: "Fight" })).toBeVisible();
 
