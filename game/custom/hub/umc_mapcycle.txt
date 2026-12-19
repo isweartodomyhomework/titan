@@ -248,10 +248,13 @@
         "dm_sdm_final" {}
         "mario_kart_2012_b3" {}
         "workshop_756788998" { "display" "oot3d_hyrule" }
+        "palm_plaza_1c" {}
+        "restless_plaza_b2" {}
         "trade_Appleloosa_v2" {}
         "trade_clocktown_b2a" {}
         "trade_hopi_plaza_v2" {}
         "trade_icerink_b3a" {}
+        "trade_mall" {}
         "trade_mega" {}
         "trade_mega_oagwinter" {}
         "trade_minecraft_neon_v195" {}
@@ -301,11 +304,13 @@
         "mario_kart_2012_b3" {}
         "monodies_alpha" {}
         "oot3d_hyrule" {}
+        "palm_plaza_1c" {}
         "pkmn_goldenrodcity_b3" {}
         "pkmn_mountsilver_b2f" {}
         "pkmn_olivinecity_b3f" {}
         "pkmn_sootopoliscity_b4f" {}
         "rats_tequila_b01" {}
+        "restless_plaza_b2" {}
         "sa2b_chao_world_v1" {}
         "sb_atlantis_b14a" {}
         "sm64_big_boos_haunt" {}
@@ -332,6 +337,7 @@
         "trade_justplay_b1" {}
         "trade_krustykrab" {}
         "trade_madagascar" {}
+        "trade_mall" {}
         "trade_manhatten" {}
         "trade_mega" {}
         "trade_minecraft_neon_v195" {}
