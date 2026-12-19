@@ -50,7 +50,8 @@ export type Reward =
 	/** Base milli-XP; boosts from the registered XP boost providers, then rebirth. */
 	| { kind: "xp"; baseMilliXp: number; reason: string }
 	| { kind: "battlepassXp"; amount: number }
-	| { kind: "chest"; tier?: string };
+	/** `found`: how it reached the player (default: a reward, ./found). */
+	| { kind: "chest"; tier?: string; found?: FoundVia };
 
 export interface GrantSummary {
 	/** Results of pluggable kinds (battlepassXp, chest), in order. */

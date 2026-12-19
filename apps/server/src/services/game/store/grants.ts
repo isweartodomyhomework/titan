@@ -77,8 +77,10 @@ const CHEST_BY_TIER = new Map(
 );
 
 /**
- * `{ kind: "chest", tier? }` for every domain (level-ups, quests, contracts):
- * one chest item of that rarity (default Common).
+ * `{ kind: "chest", tier?, found? }` for every domain (level-ups, quests,
+ * contracts, rebirth): one chest item of that rarity (default Common).
+ * `found` names how it reached the player (a rebirth's chests say so in the
+ * new items window); left out, it is a reward.
  */
 export const chestRewardHandler: RewardHandler = async (
 	ctx,
@@ -94,7 +96,14 @@ export const chestRewardHandler: RewardHandler = async (
 	if (!item) {
 		throw new GameRejection("REWARD_MISSING", "Chest item is not available");
 	}
-	return await grantOne(ctx, { steamId, userId }, item, "chest");
+	const found = reward.kind === "chest" ? reward.found : undefined;
+	return await grantOne(
+		ctx,
+		{ steamId, userId },
+		item,
+		"chest",
+		found ? { found } : {}
+	);
 };
 
 /* ------------------------- server-wide consumables ------------------------- */

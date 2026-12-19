@@ -189,6 +189,7 @@ async function applyRebirth(
 	await ctx.rewards.grant(
 		userId,
 		Array.from({ length: plan.chests }, () => ({
+			found: { method: "rebirth" as const },
 			kind: "chest" as const,
 			tier: REBIRTH_CHEST_TIER,
 		})),

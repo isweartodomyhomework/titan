@@ -8,6 +8,9 @@
  * out once when the item lands. Mythic's rays cycle pink, yellow and blue, like
  * its frame on the old site.
  *
+ * `rays={false}` (the new items window, #771): only the pool of light, the
+ * drop and the ring, no sunburst behind the item.
+ *
  * Plain CSS (tw-animate and arbitrary animations), no motion library. With
  * reduced motion nothing turns or flies: the item and the rays just show.
  */
@@ -47,10 +50,13 @@ export function ItemReveal({
 	quality,
 	children,
 	size = 168,
+	rays: withRays = true,
 }: {
 	quality: string | null | undefined;
 	children: ReactNode;
 	size?: number;
+	/** The turning rays behind the item (off: light, drop and ring only). */
+	rays?: boolean;
 }) {
 	const tier = revealTier(quality);
 	const color = qualityColor(quality);
@@ -69,29 +75,33 @@ export function ItemReveal({
 				}}
 			/>
 			{/* Rays. */}
-			<span
-				aria-hidden="true"
-				className="absolute inset-0 animate-spin rounded-full motion-reduce:animate-none"
-				style={{
-					animationDuration: "56s",
-					background: rays(quality, RAY_STRENGTH[tier]),
-					mask: RAY_MASK,
-					WebkitMask: RAY_MASK,
-				}}
-			/>
+			{withRays ? (
+				<span
+					aria-hidden="true"
+					className="absolute inset-0 animate-spin rounded-full motion-reduce:animate-none"
+					style={{
+						animationDuration: "56s",
+						background: rays(quality, RAY_STRENGTH[tier]),
+						mask: RAY_MASK,
+						WebkitMask: RAY_MASK,
+					}}
+				/>
+			) : null}
 			{tier === 3 ? (
 				<>
-					<span
-						aria-hidden="true"
-						className="absolute inset-[12%] animate-spin rounded-full motion-reduce:animate-none"
-						style={{
-							animationDirection: "reverse",
-							animationDuration: "80s",
-							background: rays(quality, 40),
-							mask: RAY_MASK,
-							WebkitMask: RAY_MASK,
-						}}
-					/>
+					{withRays ? (
+						<span
+							aria-hidden="true"
+							className="absolute inset-[12%] animate-spin rounded-full motion-reduce:animate-none"
+							style={{
+								animationDirection: "reverse",
+								animationDuration: "80s",
+								background: rays(quality, 40),
+								mask: RAY_MASK,
+								WebkitMask: RAY_MASK,
+							}}
+						/>
+					) : null}
 					{/* A ring that bursts out once as the item lands, then is gone. */}
 					<span
 						aria-hidden="true"

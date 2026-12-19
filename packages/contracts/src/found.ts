@@ -16,6 +16,8 @@ export const FOUND_METHODS = [
 	"season",
 	"staff",
 	"legacy",
+	/** The Legendary chests of a rebirth (#675). */
+	"rebirth",
 ] as const;
 export type FoundMethod = (typeof FOUND_METHODS)[number];
 
@@ -77,6 +79,7 @@ export const FOUND_HEADLINES: Readonly<Record<FoundMethod, string>> = {
 	drop: "You have found a new item!",
 	gift: "You received a gift!",
 	legacy: "A medal from your history",
+	rebirth: "Your rebirth rewards",
 	reward: "You earned a reward!",
 	season: "Season reward unlocked!",
 	staff: "You have been given an item",
@@ -90,6 +93,7 @@ export const FOUND_LINES: Readonly<Record<FoundMethod, string>> = {
 	drop: "Found while playing",
 	gift: "A gift",
 	legacy: "Earned on Titan before",
+	rebirth: "For your rebirth",
 	reward: "A reward",
 	season: "Season reward",
 	staff: "Given by Titan staff",

@@ -32,7 +32,6 @@
 #undef REQUIRE_EXTENSIONS
 #include <dhooks>
 #define REQUIRE_EXTENSIONS
-#include <titan/common/tag>
 
 #define EDICTS_TICK 0.1
 #define EDICTS_LOCK_TICKS 13
@@ -262,7 +261,7 @@ int Edicts_Sweep(int max)
 
 public Action Command_Edicts(int client, int args)
 {
-	ReplyToCommand(client, TITAN_TAG_PLAIN ... "Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn guard: %s, %d refused this map. World guard: %s, %d removals stopped.",
+	ReplyToCommand(client, "[titan] Edicts: %d in use, %d recently freed, %d free of %d. Most in use this map: %d. Spawn guard: %s, %d refused this map. World guard: %s, %d removals stopped.",
 		g_iEdUsed, g_iEdLocked, GetMaxEntities() - g_iEdUsed - g_iEdLocked, GetMaxEntities(), g_iEdMaxUsed,
 		g_bEdBlock ? "on" : "off (see the error log)", g_iEdRefused,
 		g_bEdWorldGuard ? "on" : "off (see the error log)", g_iEdWorldSaves);
