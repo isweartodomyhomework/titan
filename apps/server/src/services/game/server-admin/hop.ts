@@ -82,29 +82,36 @@ export function numberTwins(
 		groups.set(key, [...(groups.get(key) ?? []), row]);
 	}
 	for (const twins of groups.values()) {
-		if (twins.length < 2) {
+		if (twins.length >= 2) {
+			numberGroup(twins, aliases);
+		}
+	}
+}
+
+/** Numbers one group of same-named servers (see `numberTwins`). */
+function numberGroup(
+	twins: HopServer[],
+	aliases: { get(id: string): string | undefined }
+): void {
+	const numbers = new Map<HopServer, number | null>();
+	for (const row of twins) {
+		const match = ALIAS_NUMBER_RE.exec(aliases.get(row.id) ?? "");
+		numbers.set(row, match ? Number(match[1]) : null);
+	}
+	let next = Math.max(1, ...[...numbers.values()].map((n) => n ?? 0)) + 1;
+	let plainTaken = false;
+	for (const row of [...twins].sort((a, b) => a.id.localeCompare(b.id))) {
+		let n = numbers.get(row) ?? null;
+		if (n === null && !plainTaken) {
+			plainTaken = true;
 			continue;
 		}
-		const numbers = new Map<HopServer, number | null>();
-		for (const row of twins) {
-			const match = ALIAS_NUMBER_RE.exec(aliases.get(row.id) ?? "");
-			numbers.set(row, match ? Number(match[1]) : null);
+		if (n === null) {
+			n = next;
+			next += 1;
 		}
-		let next = Math.max(1, ...[...numbers.values()].map((n) => n ?? 0)) + 1;
-		let plainTaken = false;
-		for (const row of [...twins].sort((a, b) => a.id.localeCompare(b.id))) {
-			let n = numbers.get(row) ?? null;
-			if (n === null && !plainTaken) {
-				plainTaken = true;
-				continue;
-			}
-			if (n === null) {
-				n = next;
-				next += 1;
-			}
-			const suffix = ` #${n}`;
-			row.name = row.name.slice(0, HOP_NAME_MAX - suffix.length) + suffix;
-		}
+		const suffix = ` #${n}`;
+		row.name = row.name.slice(0, HOP_NAME_MAX - suffix.length) + suffix;
 	}
 }
 
