@@ -1504,7 +1504,7 @@ kernel that every domain imports:
 type Reward =
   | { kind: "credits"; cents: number }
   | { kind: "gems"; amount: number }                    // honours gameSettings.autoConvert (0.30 credits/gem)
-  | { kind: "luckycoins" | "tokens"; amount: number }
+  | { kind: "luckycoins"; amount: number }
   | { kind: "item"; itemRef: string; qty: number }      // grantItems(owner, itemId, qty, session)
   | { kind: "xp"; baseMilliXp: number; reason: string } // boosts applied via the economy boost provider
   | { kind: "battlepassXp"; amount: number }            // level-up loop + battle-pass reward grants
@@ -1655,7 +1655,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `profile` | foundation | public | `steamId, userId, name, country, score, level, levelProgress, rebirth{count, boost, lifetimeLevel, spentXp}, joinedAt, siteRole, description, plus{active, expiresAt}, username` |
 | `settings` | foundation | private | every `Profile.gameSettings` key (camelCase, as in `core.ts`), incl. `autoConvert` |
 | `social` | players-chat | public | `unreadNotifications, creator{youtube, twitch}, weeklyHours, discordInvited, contentInstalled, rank{global, national}` (rank cached 10 min server-side) |
-| `wallet` | economy | private | `credits` (cents), `gems, luckycoins, tokens` |
+| `wallet` | economy | private | `credits` (cents), `gems, luckycoins` |
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `inventory` | items | private | `used, maxSlots, byType{…}, consumables{itemRef: count}, perks{spoiler…}, hasSteamTradeUrl` (the URL itself only via `items.tradeLink`) |
 | `loadout` | items | public | `preset, slots{<slotKey>: {itemRef, name, quality, function, random}}` (slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |

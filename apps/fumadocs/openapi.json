@@ -3002,7 +3002,6 @@
 												"credits",
 												"gems",
 												"luckycoins",
-												"tokens",
 												"xp"
 											]
 										},
@@ -3119,7 +3118,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -3261,7 +3259,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -3317,7 +3314,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -3520,7 +3516,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -3607,7 +3602,6 @@
 												"credits",
 												"gems",
 												"luckycoins",
-												"tokens",
 												"xp"
 											]
 										},
@@ -3741,7 +3735,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -3820,7 +3813,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -4013,7 +4005,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -4100,7 +4091,6 @@
 												"credits",
 												"gems",
 												"luckycoins",
-												"tokens",
 												"xp"
 											]
 										},
@@ -4224,7 +4214,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -11432,7 +11421,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -11556,7 +11544,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -11692,7 +11679,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -11894,7 +11880,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -11981,7 +11966,6 @@
 												"credits",
 												"gems",
 												"luckycoins",
-												"tokens",
 												"xp"
 											]
 										},
@@ -12148,7 +12132,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -12227,7 +12210,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -15118,8 +15100,7 @@
 										"enum": [
 											"credits",
 											"gems",
-											"luckycoins",
-											"tokens"
+											"luckycoins"
 										]
 									},
 									"note": {
@@ -48505,7 +48486,6 @@
 															"credits",
 															"gems",
 															"luckycoins",
-															"tokens",
 															"xp"
 														]
 													},
@@ -48664,7 +48644,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -48751,7 +48730,6 @@
 												"credits",
 												"gems",
 												"luckycoins",
-												"tokens",
 												"xp"
 											]
 										},
@@ -48875,7 +48853,6 @@
 								"credits",
 								"gems",
 								"luckycoins",
-								"tokens",
 								"xp"
 							]
 						}
@@ -49837,8 +49814,7 @@
 														"enum": [
 															"credits",
 															"gems",
-															"luckycoins",
-															"tokens"
+															"luckycoins"
 														]
 													},
 													"groups": {
@@ -52649,8 +52625,7 @@
 														"enum": [
 															"credits",
 															"gems",
-															"luckycoins",
-															"tokens"
+															"luckycoins"
 														]
 													},
 													"series": {
@@ -65061,8 +65036,7 @@
 																"enum": [
 																	"credits",
 																	"gems",
-																	"luckycoins",
-																	"tokens"
+																	"luckycoins"
 																]
 															}
 														},
