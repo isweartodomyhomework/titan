@@ -1,6 +1,7 @@
-// Trading cards after the legacy import: Series 2 (#350), Series 3 (#903) and
-// the Series 4 SFM editions of both (#904), and Series 6: MvM on Titan (#247).
-// The ensure job adds each set once,
+// Trading cards after the legacy import: Series 2 (#350), Series 3 (#903),
+// Series 4: Titan EX (#1053), the Series 5 SFM editions of Series 2 and 3
+// (#904) and Series 6: Machine Attacks (#247). The ensure job adds each set
+// once and keeps it on its definition,
 // and the set list, crafting, the collection book and the timer card roll all
 // see them. A legend drops its own card, now and then its SFM edition.
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -14,11 +15,12 @@ import {
 	RELEASED_CARDS,
 	SERIES_2_CARDS,
 	SERIES_3_CARDS,
-	SERIES_4_CARDS,
+	SERIES_5_CARDS,
 	SFM_BASE,
 	series3CardId,
-	series4LegendCardId,
+	series5LegendCardId,
 } from "./card-series";
+import { SERIES_4_CARDS, SERIES_4_RANGE } from "./card-series-4";
 import { SERIES_6_CARDS, SERIES_6_RANGE } from "./card-series-6";
 import { CARD_SERIES } from "./catalog";
 import { craftSet } from "./chests";
@@ -36,11 +38,13 @@ import { grantItems } from "./testing";
 const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;
 const S3_ART_URL =
 	/^https:\/\/titan\.tf\/art\/cards\/series3\/[a-z0-9-]+\.png$/;
-const S4_ART_URL =
-	/^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z0-9_-]+\.png$/;
+const S4_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series4\/[a-z-]+\.png$/;
+const S5_ART_URL =
+	/^https:\/\/titan\.tf\/art\/cards\/series5\/[a-z0-9_-]+\.png$/;
 const S6_ART_URL = /^https:\/\/titan\.tf\/art\/cards\/series6\/[a-z]+\.png$/;
 const S6_NAME = /^Trading Card Series 6: /;
-const LATER_SERIES_NAME = /^Trading Card Series [2346]: /;
+const SERIES_PREFIX = /^Trading Card Series \d: /;
+const LATER_SERIES_NAME = /^Trading Card Series [2-6]: /;
 const ALL = RELEASED_CARDS.length;
 
 setupInventoryDatabase();
@@ -68,7 +72,7 @@ describe("trading card series 2 (#350)", () => {
 		});
 	});
 
-	test("ensure adds the cards once and leaves staff edits alone", async () => {
+	test("ensure adds the cards once and leaves price and flags alone", async () => {
 		expect(await ensureCardSeries()).toBe(ALL);
 		expect(await ensureCardSeries()).toBe(0);
 		const plaza = await StoreItemModel.findOne({ legacyId: 3801 }).lean();
@@ -80,15 +84,46 @@ describe("trading card series 2 (#350)", () => {
 		);
 		await StoreItemModel.updateOne(
 			{ legacyId: 3801 },
-			{ description: "edited" }
+			{ isMarketable: false, price: 5 }
 		);
-		await ensureCardSeries();
-		expect(
-			(await StoreItemModel.findOne({ legacyId: 3801 }).lean())?.description
-		).toBe("edited");
+		expect(await ensureCardSeries()).toBe(0);
+		const kept = await StoreItemModel.findOne({ legacyId: 3801 }).lean();
+		expect(kept?.price).toBe(5);
+		expect(kept?.isMarketable).toBe(false);
 		expect(await StoreItemModel.countDocuments({ type: "Trading Card" })).toBe(
 			ALL
 		);
+	});
+
+	test("ensure brings a renamed or re-graded card back to its definition, once", async () => {
+		await ensureCardSeries();
+		// a row as the last release left it: old name, rarity, text and art
+		await StoreItemModel.updateOne(
+			{ legacyId: 3841 },
+			{
+				description: "old",
+				image: "https://titan.tf/art/cards/series4/jun.png",
+				name: "Trading Card Series 4: SFM Jun",
+				quality: "Rare",
+			}
+		);
+		await StoreItemModel.updateOne({ legacyId: 3821 }, { quality: "Uncommon" });
+		const owned = await StoreItemModel.findOne({ legacyId: 3821 }).lean();
+		await grantItems(owner, String(owned?._id));
+		expect(await ensureCardSeries()).toBe(2);
+		expect(await ensureCardSeries()).toBe(0);
+		const jun = await StoreItemModel.findOne({ legacyId: 3841 }).lean();
+		const [def] = SERIES_5_CARDS;
+		expect(jun?.name).toBe("Trading Card Series 5: Jun");
+		expect(jun?.quality).toBe("Mythic");
+		expect(jun?.description).toBe(def?.description);
+		expect(jun?.image).toBe("https://titan.tf/art/cards/series5/jun.png");
+		expect(jun?.searchName).toBe("MYTHIC TRADING CARD SERIES 5: JUN");
+		// an owned copy reads its rarity from the catalogue row
+		const s3 = (await listCardSeries(owner.userId)).find((s) => s.id === 3);
+		const mine = s3?.cards.find((c) => c.name.endsWith("Series 3: Jun"));
+		expect(mine?.count).toBe(1);
+		expect(mine?.quality).toBe("Legendary");
 	});
 
 	test("two API instances racing add each card once", async () => {
@@ -141,7 +176,7 @@ describe("trading card series 2 (#350)", () => {
 });
 
 describe("trading card series 3: the legends (#903)", () => {
-	test("the set is 7 legend cards with art, rarer for later legends", () => {
+	test("the set is 7 legend cards with art, every one Legendary", () => {
 		const series = CARD_SERIES.find((s) => s.id === 3);
 		expect(series?.title).toBe("Series 3: The Legends");
 		expect(series?.set.ranges).toEqual([[3821, 3827]]);
@@ -153,15 +188,7 @@ describe("trading card series 3: the legends (#903)", () => {
 			expect(card.name.startsWith("Trading Card Series 3: ")).toBe(true);
 			expect(card.image).toMatch(S3_ART_URL);
 		}
-		expect(SERIES_3_CARDS.map((c) => c.quality)).toEqual([
-			"Uncommon",
-			"Uncommon",
-			"Rare",
-			"Rare",
-			"Epic",
-			"Epic",
-			"Legendary",
-		]);
+		expect(SERIES_3_CARDS.every((c) => c.quality === "Legendary")).toBe(true);
 		expect(new Set(RELEASED_CARDS.map((c) => c.legacyId)).size).toBe(ALL);
 		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-3")?.set).toEqual({
 			ranges: [[3821, 3827]],
@@ -208,12 +235,62 @@ describe("trading card series 3: the legends (#903)", () => {
 	});
 });
 
-describe("trading card series 4: SFM editions (#904)", () => {
-	test("the set is an SFM edition of every map and legend card, a tier rarer", () => {
+describe("trading card series 4: titan ex (#1053)", () => {
+	test("the set is Sarah's 5 SFM scenes, Rare to Legendary, credited", () => {
 		const series = CARD_SERIES.find((s) => s.id === 4);
-		expect(series?.title).toBe("Series 4: SFM Art");
+		expect(series?.title).toBe("Series 4: Titan EX");
+		expect(series?.set.ranges).toEqual([[...SERIES_4_RANGE]]);
+		expect(SERIES_4_CARDS.map((c) => c.legacyId)).toEqual([
+			3881, 3882, 3883, 3884, 3885,
+		]);
+		for (const card of SERIES_4_CARDS) {
+			expect(card.name.startsWith("Trading Card Series 4: ")).toBe(true);
+			expect(card.image).toMatch(S4_ART_URL);
+			expect(card.description).toContain("Sarah's Titan SFM scene");
+			expect(card.description).toEndWith("SFM art by Sarah.");
+		}
+		expect(
+			SERIES_4_CARDS.filter((c) =>
+				c.description.includes("Main Menu Backgrounds mod")
+			)
+		).toHaveLength(4);
+		expect(SERIES_4_CARDS.map((c) => c.quality)).toEqual([
+			"Epic",
+			"Rare",
+			"Epic",
+			"Rare",
+			"Legendary",
+		]);
+		expect(new Set(RELEASED_CARDS.map((c) => c.legacyId)).size).toBe(ALL);
+		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-4")).toMatchObject({
+			set: { ranges: [[3881, 3885]] },
+			subtitle: "Trading Cards · SFM art by Sarah",
+			title: "Series 4: Titan EX",
+		});
+	});
+
+	test("the set page and the book list series 4 with its full art", async () => {
+		await ensureCardSeries();
+		const s4 = (await listCardSeries(owner.userId)).find((s) => s.id === 4);
+		expect(s4?.title).toBe("Series 4: Titan EX");
+		expect(s4?.total).toBe(5);
+		expect(
+			s4?.cards.find((c) => c.name.endsWith("Series 4: Titan HQ"))?.fullImage
+		).toBe("https://titan.tf/art/cards/series4/titan-hq_full.jpg");
+		expect(s4?.cards.every((c) => c.base === null)).toBe(true);
+		const book = await collectionBook(owner.userId, "book", true);
+		expect(
+			book.sections.find((s) => s.title === "Series 4: Titan EX")
+		).toMatchObject({ subtitle: "Trading Cards · SFM art by Sarah", total: 5 });
+	});
+});
+
+describe("trading card series 5: return of the legends, SFM editions (#904)", () => {
+	test("the set is an SFM edition of every map and legend card, a tier rarer", () => {
+		const series = CARD_SERIES.find((s) => s.id === 5);
+		expect(series?.title).toBe("Series 5: Return of the Legends");
 		expect(series?.set.ranges).toEqual([[3841, 3855]]);
-		expect(SERIES_4_CARDS.map((c) => c.legacyId)).toEqual(
+		expect(SERIES_5_CARDS.map((c) => c.legacyId)).toEqual(
 			Array.from({ length: 15 }, (_, i) => 3841 + i)
 		);
 		const byId = new Map(RELEASED_CARDS.map((c) => [c.legacyId, c]));
@@ -225,30 +302,37 @@ describe("trading card series 4: SFM editions (#904)", () => {
 			Rare: "Epic",
 			Uncommon: "Rare",
 		};
-		for (const [i, card] of SERIES_4_CARDS.entries()) {
+		for (const [i, card] of SERIES_5_CARDS.entries()) {
 			const base = byId.get(SFM_BASE.get(card.legacyId) ?? 0);
 			expect(base).toBe(bases[i]);
-			expect(card.name.startsWith("Trading Card Series 4: SFM ")).toBe(true);
-			expect(card.image).toMatch(S4_ART_URL);
+			expect(card.name).toBe(
+				`Trading Card Series 5: ${base?.name.replace(SERIES_PREFIX, "")}`
+			);
+			expect(card.image).toMatch(S5_ART_URL);
 			expect(card.description).toContain("SFM edition of Series ");
 			expect(card.description).toContain("Easy SFM");
 			expect<string>(card.quality).toBe(up[base?.quality ?? ""] ?? "");
 		}
-		expect(series4LegendCardId(1)).toBe(3841);
-		expect(series4LegendCardId(7)).toBe(3847);
-		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-4")?.set).toEqual({
-			ranges: [[3841, 3855]],
+		// the Legendary legends' SFM editions are Mythic
+		expect(
+			SERIES_5_CARDS.slice(0, 7).every((c) => c.quality === "Mythic")
+		).toBe(true);
+		expect(series5LegendCardId(1)).toBe(3841);
+		expect(series5LegendCardId(7)).toBe(3847);
+		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-5")).toMatchObject({
+			set: { ranges: [[3841, 3855]] },
+			title: "Series 5: Return of the Legends",
 		});
 	});
 
 	test("the set page links each SFM card to its base card", async () => {
 		await ensureCardSeries();
 		const sets = await listCardSeries(owner.userId);
-		const s4 = sets.find((s) => s.id === 4);
-		expect(s4?.total).toBe(15);
-		const jun = s4?.cards.find((c) => c.name.endsWith("SFM Jun"));
+		const s5 = sets.find((s) => s.id === 5);
+		expect(s5?.total).toBe(15);
+		const jun = s5?.cards.find((c) => c.name.endsWith("Series 5: Jun"));
 		expect(jun?.fullImage).toBe(
-			"https://titan.tf/art/cards/series4/jun_full.jpg"
+			"https://titan.tf/art/cards/series5/jun_full.jpg"
 		);
 		const base = await StoreItemModel.findOne({ legacyId: 3821 }).lean();
 		expect(jun?.base).toEqual({
@@ -256,15 +340,15 @@ describe("trading card series 4: SFM editions (#904)", () => {
 			itemId: String(base?._id),
 			name: "Series 3: Jun",
 		});
-		const plaza = s4?.cards.find((c) => c.name.endsWith("SFM Orange Plaza"));
+		const plaza = s5?.cards.find((c) => c.name.endsWith(": Orange Plaza"));
 		expect(plaza?.base?.name).toBe("Series 2: Orange Plaza");
 		expect(
 			sets.find((s) => s.id === 3)?.cards.every((c) => c.base === null)
 		).toBe(true);
 		const book = await collectionBook(owner.userId, "book", true);
-		expect(book.sections.some((s) => s.title === "Series 4: SFM Art")).toBe(
-			true
-		);
+		expect(
+			book.sections.some((s) => s.title === "Series 5: Return of the Legends")
+		).toBe(true);
 	});
 
 	test("a legend's card drop is its SFM edition one time in ten", async () => {
@@ -295,10 +379,10 @@ describe("trading card series 4: SFM editions (#904)", () => {
 	});
 });
 
-describe("trading card series 6: mvm on titan (#247)", () => {
+describe("trading card series 6: machine attacks (#247)", () => {
 	test("the set is 12 Machine Attacks cards with art, Common to Legendary", () => {
 		const series = CARD_SERIES.find((s) => s.id === 6);
-		expect(series?.title).toBe("Series 6: MvM on Titan");
+		expect(series?.title).toBe("Series 6: Machine Attacks");
 		expect(series?.set.ranges).toEqual([[...SERIES_6_RANGE]]);
 		expect(SERIES_6_RANGE).toEqual([3861, 3872]);
 		expect(SERIES_6_CARDS.map((c) => c.legacyId)).toEqual([
@@ -321,21 +405,21 @@ describe("trading card series 6: mvm on titan (#247)", () => {
 		expect(new Set(RELEASED_CARDS.map((c) => c.legacyId)).size).toBe(ALL);
 		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-6")).toMatchObject({
 			set: { ranges: [[3861, 3872]] },
-			title: "Series 6: MvM on Titan",
+			title: "Series 6: Machine Attacks",
 		});
 	});
 
 	test("the set page, the book, crafting and the set roll see series 6", async () => {
 		await ensureCardSeries();
 		const s6 = (await listCardSeries(owner.userId)).find((s) => s.id === 6);
-		expect(s6?.title).toBe("Series 6: MvM on Titan");
+		expect(s6?.title).toBe("Series 6: Machine Attacks");
 		expect(s6?.total).toBe(12);
 		expect(s6?.cards[0]?.fullImage).toBe(
 			"https://titan.tf/art/cards/series6/cymanic_full.jpg"
 		);
 		const book = await collectionBook(owner.userId, "book", true);
 		expect(
-			book.sections.some((s) => s.title === "Series 6: MvM on Titan")
+			book.sections.some((s) => s.title === "Series 6: Machine Attacks")
 		).toBe(true);
 		// a full set crafts into the supply crate rolls like every set
 		await Promise.all(

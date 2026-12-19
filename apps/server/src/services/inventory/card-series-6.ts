@@ -1,4 +1,4 @@
-// Trading Card Series 6: MvM on Titan (#247), in its own file next to the
+// Trading Card Series 6: Machine Attacks (#247), in its own file next to the
 // other sets in card-series.ts, which releases it with them.
 import type { CardDef } from "./card-series";
 
@@ -44,7 +44,7 @@ const reaperCard = (
 	);
 
 /**
- * Series 6: MvM on Titan (#247), the villains of Machine Attacks, the
+ * Series 6: Machine Attacks (#247), the villains of Machine Attacks, the
  * campaign Titan's MvM servers run: Gray Mann's nine Reapers in the order the
  * RED team meets them, the Tank, a Titan robot and Gray Mann. Later Reapers
  * are rarer, the two big robots sit a step lower and Gray Mann, the end of the

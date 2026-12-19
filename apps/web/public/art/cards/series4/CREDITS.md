@@ -1,30 +1,18 @@
-# Trading Card Series 4: SFM Art
+# Trading Card Series 4: Titan EX
 
-The SFM edition of every Series 3 legend card and every Series 2 map card (#904), one rarity above the card it is made from (Legendary steps up to Mythic). When a legend or one of its robots drops that legend's card, about one time in ten it is the SFM edition.
+Five cards of Titan scenes made in Source Filmmaker by **Sarah** (#1053). The art is hers; every card names her on its face ("SFM by Sarah") and in its description, and the collection book credits her under the set's title. No image is AI generated and nothing is hotlinked.
 
-Each scene was posed on 19 December 2026 in titan's Easy SFM stage (`/sfm`, the `@hype/tf-stage` package) with TF2's own class models, animations, items and stock maps, and rendered headless. Real Source Filmmaker only runs on Windows, so the stage stands in for it.
+- **Movie Night, Gravel Pit Night, The Long Table, Control Room:** the four scenes of Sarah's Main Menu Backgrounds mod (released 29 August 2021, ported into TF2 by myst; on the `/downloads` page), which swaps TF2's 2Fort, Gravel Pit, Upward and Mann vs. Machine main menu backgrounds for them. Cut from the mod's own VTF textures. The game stores them squeezed to 2:1 and draws them at 16:9, so each was first stretched back to 16:9: 2Fort and Gravel Pit from 2048x1024 to 1820x1024, Upward and Mann vs. Machine from 4096x2048 to 3641x2048.
+- **Titan HQ:** "Meanwhile at titan HQ", the SFM scene on titan.tf's front page (`apps/web/public/landing/headquarters.webp`, 1200x675).
 
-- **Legends:** the legend in their roster loadout and team, frozen mid-clip in a stock TF2 map the stage loads (Harvest, Dustbowl, 2Fort, Upward, Viaduct, Badwater Basin, Turbine).
-- **Maps:** our community maps cannot be loaded into the stage (converting them needs the TF2 client's textures), so the mercs are rendered on a transparent background and set in front of the map's own Series 2 in-game screenshot, blurred like a lens's depth of field. Game HUD text in the Orange Transport screenshot is smudged out.
+Each card face (1164x1668) is a portrait crop chosen by hand around the scene's strongest group, taken from the full-size original and scaled up by at most 1.7x. Titan HQ is too small to fill the face at 1.7x, so its sharp art fills the top and a blurred, darkened copy of the same scene runs under the name. On top: a team colour frame, a "SERIES 4 · TITAN EX" chip, the name and the line "SFM by Sarah · <scene>", in the site's own fonts (Mona Sans and Hanken Grotesk). The scenes use TF2's models: Team Fortress 2, its characters and models are trademarks and copyright of Valve Corporation.
 
-On top: a team colour frame, a "SERIES 4 · SFM" chip, the name and one line, set in the site's own fonts (Mona Sans and Hanken Grotesk). Nothing is hotlinked and no image is AI generated. The models, animations and stock maps are Valve's: Team Fortress 2, its characters and models are trademarks and copyright of Valve Corporation.
+`<card>.png` is the 512x512 tile the inventory shows (the whole card, like every other set); `<card>_full.jpg` is the full card face the card viewer opens.
 
-`<card>.png` is the 512x512 tile the inventory shows; `<card>_full.jpg` is the full card face (1188x1716) the card viewer opens.
-
-| Files | Card | SFM edition of | Scene | Rarity |
-| --- | --- | --- | --- | --- |
-| `jun.png`, `jun_full.jpg` | SFM Jun | Series 3: Jun | Harvest, RED's yard | Rare |
-| `poot-man.png`, `poot-man_full.jpg` | SFM Poot Man | Series 3: Poot Man | Dustbowl, BLU's spawn tunnel | Rare |
-| `lecubon.png`, `lecubon_full.jpg` | SFM Lecubon | Series 3: Lecubon | 2Fort, the bridge | Epic |
-| `eightsheer.png`, `eightsheer_full.jpg` | SFM Eightsheer | Series 3: Eightsheer | Upward, the cart | Epic |
-| `leeroy.png`, `leeroy_full.jpg` | SFM Leeroy | Series 3: Leeroy | Viaduct, BLU's side | Legendary |
-| `dude.png`, `dude_full.jpg` | SFM dude | Series 3: dude | Badwater Basin, the cart | Legendary |
-| `fk456.png`, `fk456_full.jpg` | SFM fk456 | Series 3: fk456 | Turbine, RED's intelligence room | Mythic |
-| `orange_plaza.png`, `orange_plaza_full.jpg` | SFM Orange Plaza | Series 2: Orange Plaza | RED Soldier, BLU Heavy | Mythic |
-| `orange_transport.png`, `orange_transport_full.jpg` | SFM Orange Transport | Series 2: Orange Transport | BLU Scout, RED Heavy | Legendary |
-| `the_waves.png`, `the_waves_full.jpg` | SFM The Waves | Series 2: The Waves | RED Engineer and Pyro | Legendary |
-| `main_base.png`, `main_base_full.jpg` | SFM Main Base | Series 2: Main Base | BLU Engineer and Soldier | Epic |
-| `mann_city.png`, `mann_city_full.jpg` | SFM Mann City | Series 2: Mann City | BLU Sniper | Rare |
-| `the_trial.png`, `the_trial_full.jpg` | SFM The Trial | Series 2: The Trial | RED Demoman and Medic | Rare |
-| `orange_x7.png`, `orange_x7_full.jpg` | SFM Orange X7 | Series 2: Orange X7 | BLU Pyro | Uncommon |
-| `dust.png`, `dust_full.jpg` | SFM Dust | Series 2: Dust | RED Spy, BLU Heavy | Uncommon |
+| Files | Card | Scene | Crop (of the 16:9 original) | Scale | Frame | Rarity |
+| --- | --- | --- | --- | --- | --- | --- |
+| `movie-night.png`, `movie-night_full.jpg` | Movie Night | 2Fort cinema | full height, centred on the Scout in 3D glasses | 1.63x | RED | Epic |
+| `gravel-pit-night.png`, `gravel-pit-night_full.jpg` | Gravel Pit Night | Gravel Pit night street | full height, centred on the Scout with the megaphone and banjo | 1.63x | BLU | Rare |
+| `the-long-table.png`, `the-long-table_full.jpg` | The Long Table | Upward long table | 58% of the height from 16% down, centred on the head of the table | 1.40x | RED | Epic |
+| `control-room.png`, `control-room_full.jpg` | Control Room | MvM control room | 90% of the height, centred on the Scout in the chair | 0.91x | BLU | Rare |
+| `titan-hq.png`, `titan-hq_full.jpg` | Titan HQ | Meanwhile at titan HQ | full height, the chessboard and the Scout | 1.70x | BLU | Legendary |

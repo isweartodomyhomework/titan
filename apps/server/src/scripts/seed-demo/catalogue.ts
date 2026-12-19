@@ -5,8 +5,9 @@ import { CHEAT_CODE_FUNCTION_PREFIX, CHEAT_CODES } from "@hype/game-contract";
 import {
 	SERIES_2_CARDS,
 	SERIES_3_CARDS,
-	SERIES_4_CARDS,
+	SERIES_5_CARDS,
 } from "../../services/inventory/card-series";
+import { SERIES_4_CARDS } from "../../services/inventory/card-series-4";
 import { SERIES_6_CARDS } from "../../services/inventory/card-series-6";
 
 export interface DemoItem {
@@ -289,12 +290,14 @@ export const DEMO_ITEMS: DemoItem[] = [
 		"",
 		CARD_FIRST_LEGACY_ID + i,
 	]),
-	// Series 2 "Titan Maps", 3 "The Legends", 4 "SFM Art" and 6 "MvM on Titan"
-	// (services/inventory/card-series.ts), same art as live.
+	// Series 2 "Titan Maps", 3 "The Legends", 4 "Titan EX", 5 "Return of the
+	// Legends" and 6 "Machine Attacks" (services/inventory/card-series.ts), same
+	// art as live.
 	...[
 		...SERIES_2_CARDS,
 		...SERIES_3_CARDS,
 		...SERIES_4_CARDS,
+		...SERIES_5_CARDS,
 		...SERIES_6_CARDS,
 	].map((c) => [c.name, "Trading Card", c.quality, c.image, 0, "", c.legacyId]),
 	// Cheat codes (gems, sold on /gems; used in game). Personal 40 gems,

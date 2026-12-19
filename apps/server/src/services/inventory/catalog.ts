@@ -276,8 +276,17 @@ export const CARD_SERIES: CardSeries[] = [
 	{ id: 1, set: { ranges: [[3201, 3209]] }, title: "Series 1: The Nine" },
 	{ id: 2, set: { ranges: [[3801, 3808]] }, title: "Series 2: Titan Maps" },
 	{ id: 3, set: { ranges: [[3821, 3827]] }, title: "Series 3: The Legends" },
-	{ id: 4, set: { ranges: [[3841, 3855]] }, title: "Series 4: SFM Art" },
-	{ id: 6, set: { ranges: [[3861, 3872]] }, title: "Series 6: MvM on Titan" },
+	{ id: 4, set: { ranges: [[3881, 3885]] }, title: "Series 4: Titan EX" },
+	{
+		id: 5,
+		set: { ranges: [[3841, 3855]] },
+		title: "Series 5: Return of the Legends",
+	},
+	{
+		id: 6,
+		set: { ranges: [[3861, 3872]] },
+		title: "Series 6: Machine Attacks",
+	},
 ];
 
 /** Supply crate reward rolls for a crafted set (craft_set.php). [rarity, minQty, maxQty] × 10. */

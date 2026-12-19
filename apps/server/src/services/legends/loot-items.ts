@@ -16,7 +16,7 @@ import type {
 } from "@hype/contracts/legends-loot";
 import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
 
-import { series3CardId, series4LegendCardId } from "../inventory/card-series";
+import { series3CardId, series5LegendCardId } from "../inventory/card-series";
 import { DROP_EXCLUDED_FUNCTION_RE } from "../inventory/catalog";
 import { droppableFilter } from "../inventory/variants";
 import {
@@ -77,12 +77,12 @@ function filterOf(drop: RolledDrop): Record<string, unknown> | null {
 	return null;
 }
 
-/** How often a legend's own card drop is its Series 4 SFM edition (#904). */
+/** How often a legend's own card drop is its Series 5 SFM edition (#904). */
 export const SFM_EDITION_CHANCE = 0.1;
 
 /**
  * A legend's card drop is that legend's own Series 3 card (#903), or with
- * SFM_EDITION_CHANCE its Series 4 SFM edition (#904). `pick` is the drop's one
+ * SFM_EDITION_CHANCE its Series 5 SFM edition (#904). `pick` is the drop's one
  * seeded draw in [0, 1), the same draw that picks any other card, so stored
  * seeds still replay. Null for other drops; resolveDrop falls back to the base
  * card while the SFM set is missing, and to any card while both are.
@@ -98,7 +98,7 @@ export function ownCardFilter(
 		...base(),
 		legacyId:
 			pick < SFM_EDITION_CHANCE
-				? series4LegendCardId(drop.slot)
+				? series5LegendCardId(drop.slot)
 				: series3CardId(drop.slot),
 		type: "Trading Card",
 	};

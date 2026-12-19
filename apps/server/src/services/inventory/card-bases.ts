@@ -1,4 +1,4 @@
-// The base card each Series 4 SFM edition is made from (#904), as the set page
+// The base card each Series 5 SFM edition is made from (#904), as the set page
 // sends it: the SFM card's tile links its base card's art.
 
 import type { CardBaseView } from "@hype/contracts/inventory";

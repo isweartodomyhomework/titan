@@ -26,18 +26,19 @@ export const returnBankedItemsJob = defineJob({
 
 /**
  * Trading card sets released after the legacy import (#350): every 10 minutes
- * (UTC), adds any card of a released set that the catalog is missing, so a new
- * set goes live with the API deploy. One small indexed read when nothing is
- * missing; existing cards (and staff edits to them) are left alone.
+ * (UTC), adds any card of a released set that the catalog is missing and brings
+ * an existing card's name, rarity, description and art in line with its
+ * definition (#1053), so a new or renamed set goes live with the API deploy.
+ * One small indexed read when nothing differs.
  */
 export const ensureCardSeriesJob = defineJob({
 	name: "ensure-card-series",
 	async run(ctx) {
-		const added = await ensureCardSeries();
-		if (added > 0) {
-			ctx.log("added trading cards to the catalog", { added });
+		const changed = await ensureCardSeries();
+		if (changed > 0) {
+			ctx.log("added or updated trading cards in the catalog", { changed });
 		}
-		return { added };
+		return { changed };
 	},
 	schedule: "*/10 * * * *",
 });

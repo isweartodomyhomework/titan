@@ -289,7 +289,7 @@ export async function rollTradingCard(
 
 /**
  * The play timer's card: on an MvM server (an `mvm_` map or the `mvm` tag, as
- * the boosts read it) half of them are Series 6: MvM on Titan (#247), the rest
+ * the boosts read it) half of them are Series 6: Machine Attacks (#247), the rest
  * any card. `coin(0, 2)` is the fair flip. Exported for tests.
  */
 export async function rollTimerCard(

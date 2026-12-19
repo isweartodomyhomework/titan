@@ -6,6 +6,7 @@
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
+import { SERIES_4_CARDS } from "./card-series-4";
 import { SERIES_6_CARDS } from "./card-series-6";
 
 export interface CardDef {
@@ -121,22 +122,20 @@ const legendCard = (
 	numeral: string,
 	className: string,
 	signature: string,
-	line: string,
-	quality: CardDef["quality"]
+	line: string
 ): CardDef => ({
 	description: `Legend ${numeral} of Return of the Legends: ${name}, the ${className}. Signature skill: ${signature}. ${line} Drops when ${name} or one of ${name}'s robots falls. Art from ${name}'s Return of the Legends poster.`,
 	image: `${S3_ART}/${slug}.png`,
 	legacyId: series3CardId(slot),
 	name: `Trading Card Series 3: ${name}`,
-	quality,
+	quality: "Legendary",
 });
 
 /**
  * Series 3: The Legends, one card per boss of Return of the Legends (#903), in
  * the in-game look of the legend roster (#860), with their signature skill
  * (#867) and one real line about them. A legend and its robots drop its own
- * card (#863). Later legends wake later and are rarer: 2 Uncommon, 2 Rare,
- * 2 Epic, 1 Legendary.
+ * card (#863). Every legend card is Legendary (#1053).
  */
 export const SERIES_3_CARDS: CardDef[] = [
 	legendCard(
@@ -146,8 +145,7 @@ export const SERIES_3_CARDS: CardDef[] = [
 		"I",
 		"Medic",
 		"Nuclear Option",
-		"Admin since 2019. 4,243 hours on Titan.",
-		"Uncommon"
+		"Admin since 2019. 4,243 hours on Titan."
 	),
 	legendCard(
 		2,
@@ -156,8 +154,7 @@ export const SERIES_3_CARDS: CardDef[] = [
 		"II",
 		"Heavy",
 		"Wall of Text",
-		"64,791 chat lines. The most on Titan.",
-		"Uncommon"
+		"64,791 chat lines. The most on Titan."
 	),
 	legendCard(
 		3,
@@ -166,8 +163,7 @@ export const SERIES_3_CARDS: CardDef[] = [
 		"III",
 		"Soldier",
 		"The Larper",
-		"270,767 kills. The most on Titan.",
-		"Rare"
+		"270,767 kills. The most on Titan."
 	),
 	legendCard(
 		4,
@@ -176,8 +172,7 @@ export const SERIES_3_CARDS: CardDef[] = [
 		"IV",
 		"Pyro",
 		"Purple Inferno",
-		"Admin since 2020. 1,950 hours on Titan.",
-		"Rare"
+		"Admin since 2020. 1,950 hours on Titan."
 	),
 	legendCard(
 		5,
@@ -186,8 +181,7 @@ export const SERIES_3_CARDS: CardDef[] = [
 		"V",
 		"Sniper",
 		"Hunter's Mark",
-		"On staff since February 2019.",
-		"Epic"
+		"On staff since February 2019."
 	),
 	legendCard(
 		6,
@@ -196,8 +190,7 @@ export const SERIES_3_CARDS: CardDef[] = [
 		"VI",
 		"Engineer",
 		"Thread Lock",
-		"70 forum threads. The most on Titan.",
-		"Epic"
+		"70 forum threads. The most on Titan."
 	),
 	legendCard(
 		7,
@@ -206,17 +199,16 @@ export const SERIES_3_CARDS: CardDef[] = [
 		"VII",
 		"Spy",
 		"Backstab Tour",
-		"147,520 kills.",
-		"Legendary"
+		"147,520 kills."
 	),
 ];
 
-const S4_ART = "https://titan.tf/art/cards/series4";
+const S5_ART = "https://titan.tf/art/cards/series5";
 
-/** Legacy id of the Series 4 SFM edition of the legend in `slot` (1-7). */
-export const SERIES_4_FIRST_ID = 3841;
-export const series4LegendCardId = (slot: number): number =>
-	SERIES_4_FIRST_ID + slot - 1;
+/** Legacy id of the Series 5 SFM edition of the legend in `slot` (1-7). */
+export const SERIES_5_FIRST_ID = 3841;
+export const series5LegendCardId = (slot: number): number =>
+	SERIES_5_FIRST_ID + slot - 1;
 
 /** One rarity above the base card; Legendary steps up to Mythic. */
 const STEP_UP: Record<CardDef["quality"], CardDef["quality"]> = {
@@ -244,9 +236,9 @@ const sfmCard = (
 	scene: string
 ): CardDef => ({
 	description: `SFM edition of ${base.name.replace("Trading Card ", "")}. ${scene} ${HOW_MADE}`,
-	image: `${S4_ART}/${slug}.png`,
+	image: `${S5_ART}/${slug}.png`,
 	legacyId,
-	name: `Trading Card Series 4: SFM ${baseName(base)}`,
+	name: `Trading Card Series 5: ${baseName(base)}`,
 	quality: STEP_UP[base.quality],
 });
 
@@ -255,12 +247,13 @@ const s2 = (legacyId: number): CardDef =>
 	SERIES_2_CARDS.find((c) => c.legacyId === legacyId) as CardDef;
 
 /**
- * Series 4: SFM Art (#904), a posed scene of every Series 3 legend and every
- * Series 2 map, one rarity above its base card. The legends first, in roster
- * order (3841-3847), then the maps in Series 2 order (3848-3855). Each card
- * names its base card in SFM_BASE.
+ * Series 5: Return of the Legends (#904, numbered Series 4 "SFM Art" until
+ * #1053), the SFM edition of every Series 3 legend and every Series 2 map: a
+ * posed scene, one rarity above its base card, so the Legendary legends' are
+ * Mythic. The legends first, in roster order (3841-3847), then the maps in
+ * Series 2 order (3848-3855). Each card names its base card in SFM_BASE.
  */
-export const SERIES_4_CARDS: CardDef[] = [
+export const SERIES_5_CARDS: CardDef[] = [
 	sfmCard(
 		3841,
 		"jun",
@@ -354,12 +347,12 @@ export const SERIES_4_CARDS: CardDef[] = [
 ];
 
 /**
- * The base card of each Series 4 SFM card, by legacy id: the legends'
+ * The base card of each Series 5 SFM card, by legacy id: the legends'
  * Series 3 cards, then the Series 2 maps. Static, so no migration.
  */
 export const SFM_BASE: ReadonlyMap<number, number> = new Map([
 	...SERIES_3_CARDS.map(
-		(c, i) => [series4LegendCardId(i + 1), c.legacyId] as const
+		(c, i) => [series5LegendCardId(i + 1), c.legacyId] as const
 	),
 	...SERIES_2_CARDS.map((c, i) => [3848 + i, c.legacyId] as const),
 ]);
@@ -369,30 +362,49 @@ export const RELEASED_CARDS: CardDef[] = [
 	...SERIES_2_CARDS,
 	...SERIES_3_CARDS,
 	...SERIES_4_CARDS,
+	...SERIES_5_CARDS,
 	...SERIES_6_CARDS,
 ];
 
+/** The fields a card's definition decides; the job keeps the catalog on them. */
+const SYNCED = ["description", "image", "name", "quality"] as const;
+
 /**
- * Adds any released card missing from the catalog. Existing cards are left as
- * they are (staff edits stay). Safe to run often and on several API instances:
- * the unique legacy id turns a race into a no-op. Returns how many were added.
+ * Keeps every released card in the catalog as defined here: adds a missing
+ * card, and brings an existing card's name, rarity, description and art back
+ * to its definition, so a renamed or re-graded set (#1053) goes live with the
+ * API deploy and owned copies, which read these from the catalog, follow. The
+ * definition wins over hand edits to those four fields; price and flags stay.
+ * Safe to run often and on several API instances: when nothing differs it is
+ * one indexed read, and the unique legacy id turns an insert race into a
+ * no-op. Returns how many cards it added or changed.
  */
 export async function ensureCardSeries(
 	cards: CardDef[] = RELEASED_CARDS
 ): Promise<number> {
-	const have = new Set(
+	const have = new Map(
 		(
-			await StoreItemModel.find(
-				{ legacyId: { $in: cards.map((c) => c.legacyId) } },
-				{ legacyId: 1 }
-			).lean()
-		).map((d) => d.legacyId)
+			await StoreItemModel.find({
+				legacyId: { $in: cards.map((c) => c.legacyId) },
+			})
+		).map((d) => [d.legacyId, d] as const)
 	);
-	const missing = cards.filter((c) => !have.has(c.legacyId));
-	let added = 0;
-	for (const card of missing) {
+	let changed = 0;
+	for (const card of cards) {
+		const doc = have.get(card.legacyId);
+		if (doc) {
+			if (SYNCED.every((k) => doc.get(k) === card[k])) {
+				continue;
+			}
+			for (const k of SYNCED) {
+				doc.set(k, card[k]);
+			}
+			// biome-ignore lint/performance/noAwaitInLoops: a few rows, only when a definition changed; save() keeps searchName in step
+			await doc.save();
+			changed += 1;
+			continue;
+		}
 		try {
-			// biome-ignore lint/performance/noAwaitInLoops: a handful of inserts, each may lose a race on its own
 			await StoreItemModel.create({
 				...card,
 				isGiftable: true,
@@ -403,12 +415,12 @@ export async function ensureCardSeries(
 				price: 0,
 				type: "Trading Card",
 			});
-			added += 1;
+			changed += 1;
 		} catch (err) {
 			if (!isDuplicateKeyError(err)) {
 				throw err;
 			}
 		}
 	}
-	return added;
+	return changed;
 }

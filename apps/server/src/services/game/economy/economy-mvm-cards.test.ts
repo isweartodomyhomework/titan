@@ -1,4 +1,4 @@
-// Series 6: MvM on Titan (#247): on an MvM server half the play-timer card
+// Series 6: Machine Attacks (#247): on an MvM server half the play-timer card
 // drops are from the set. Shared harness in economy.fixtures.ts.
 import { describe, expect, test } from "bun:test";
 import { StoreItemModel } from "@hype/db";

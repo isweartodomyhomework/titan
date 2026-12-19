@@ -47,7 +47,7 @@ const seriesText = (s: CardSeries) =>
 		" "
 	);
 
-/** Under a Series 4 SFM card (#904): the card it is an edition of, opening its art. */
+/** Under a Series 5 SFM card (#904): the card it is an edition of, opening its art. */
 function SfmBaseChip({ base }: { base: CardBaseView }) {
 	return (
 		<a

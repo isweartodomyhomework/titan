@@ -1,4 +1,4 @@
-# Trading Card Series 6: MvM on Titan
+# Trading Card Series 6: Machine Attacks
 
 Twelve cards of Machine Attacks, the MvM campaign Titan's MvM servers run (#247): Gray Mann's nine Reapers in the order the RED team meets them, the Tank, a Titan robot and Gray Mann. Machine Attacks was made by redmyclan; Titan runs hamn's New Version of its 21 maps.
 

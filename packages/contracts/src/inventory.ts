@@ -128,7 +128,7 @@ export interface CollectionResponse {
 	view: "book" | "checklist";
 }
 
-/** The card a Series 4 SFM edition is made from (#904). */
+/** The card a Series 5 SFM edition is made from (#904). */
 export interface CardBaseView {
 	fullImage: string;
 	itemId: string;
