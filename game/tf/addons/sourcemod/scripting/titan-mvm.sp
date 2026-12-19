@@ -11,12 +11,14 @@
 // MvM currency stays in game (TF2's own cash); credit/item rewards of waves
 // are economy's (`xp:waveCompleted` …) and never sent from here.
 //
-// Robots scale to the number of human defenders (scale.sp, #615).
+// Robots scale to the number of human defenders (scale.sp, #615): health and
+// damage, and below 6 defenders smaller waves and fewer robots alive at once
+// (#1073).
 //
 // Players change the mission between waves with !mission (#683).
 //
 // Modules (titan-mvm/*.sp): globals, mission, catalog, menu, vote, wave,
-// entities, novus, scale.
+// entities, novus, scale-pure, scale, scale-wave.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -43,7 +45,9 @@
 #include "titan-mvm/wave.sp"
 #include "titan-mvm/entities.sp"
 #include "titan-mvm/novus.sp"
+#include "titan-mvm/scale-pure.sp"
 #include "titan-mvm/scale.sp"
+#include "titan-mvm/scale-wave.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-mvm/livetest.sp"
@@ -118,6 +122,8 @@ public void OnMapStart()
 public void OnMapEnd()
 {
 	Mission_OnMapEnd();
+	// TF2 sets up the next map's robots with tf_mvm_max_invaders: the server's own value.
+	Scale_Reset();
 }
 
 public void OnPluginEnd()
@@ -133,6 +139,7 @@ public void OnClientDisconnect_Post(int client)
 public void OnClientDisconnect(int client)
 {
 	Novus_OnDisconnect(client);
+	Scale_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 
