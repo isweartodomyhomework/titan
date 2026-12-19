@@ -46,6 +46,7 @@ describe("zod-free contract entry points", () => {
 		"request-id.ts",
 		"servers-limits.ts",
 		"social-limits.ts",
+		"staff-server-place.ts",
 		"umc-cycle.ts",
 	]) {
 		test(`${file} has no imports`, () => {
@@ -64,12 +65,13 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
-	test("staff-map-pools.ts imports only ./umc-cycle (itself import free)", () => {
+	test("staff-map-pools.ts imports only ./staff-server-place and ./umc-cycle (both import free)", () => {
 		const source = readFileSync(
 			new URL("staff-map-pools.ts", import.meta.url),
 			"utf8"
 		);
 		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
+			"./staff-server-place",
 			"./umc-cycle",
 		]);
 	});
