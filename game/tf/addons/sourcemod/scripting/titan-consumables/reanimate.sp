@@ -171,7 +171,8 @@ bool Reanimate_Apply(int client, int targetUserId, const char[] quality)
 		{
 			if (Cons_IsHuman(i) && GetClientTeam(i) == team)
 			{
-				PrintToChat(i, "\x07FFFFFF%d resurrects left.", CONS_REANIMATOR_LIMIT - g_iReanimators);
+				int left = CONS_REANIMATOR_LIMIT - g_iReanimators;
+				PrintToChat(i, "\x07FFFFFF%d %s left.", left, left == 1 ? "resurrect" : "resurrects");
 			}
 		}
 	}

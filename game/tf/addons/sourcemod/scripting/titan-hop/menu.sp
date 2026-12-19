@@ -81,7 +81,8 @@ void Menu_ShowTop(int client)
 	int servers, players;
 	Cache_Totals(servers, players);
 	Menu menu = new Menu(Menu_TopHandler);
-	menu.SetTitle("Titan Servers\n%d servers online, %d players\n ", servers, players);
+	menu.SetTitle("Titan Servers\n%d %s online, %d %s\n ", servers, servers == 1 ? "server" : "servers",
+		players, players == 1 ? "player" : "players");
 	menu.AddItem("rec", "Recommended");
 	menu.AddItem("region", "By region");
 	menu.AddItem("mode", "By mode");
