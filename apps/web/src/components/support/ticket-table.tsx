@@ -79,17 +79,17 @@ function SubjectCell({
 			>
 				<Highlight text={t.subject} words={words} />
 			</Link>
-			<span className="text-muted-foreground text-xs">
+			<span className="block truncate text-muted-foreground text-xs">
 				<Highlight text={t.category} words={words} />
 				{source}
 				{t.replyCount > 0 ? ` · ${t.replyCount} replies` : ""}
-				<span className="sm:hidden">
-					{" · updated "}
-					<RelativeTime date={updatedAt(t)} />
-				</span>
 				{selection && t.assignee ? (
 					<span className="lg:hidden"> · {t.assignee.name}</span>
 				) : null}
+			</span>
+			{/* Phones have no Last updated column: the time gets its own line. */}
+			<span className="block truncate text-muted-foreground text-xs sm:hidden">
+				Updated <RelativeTime date={updatedAt(t)} />
 			</span>
 			{selection ? <StaffMarks ticket={t} /> : null}
 		</TableCell>
