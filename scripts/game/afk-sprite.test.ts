@@ -1,0 +1,98 @@
+// AFK sprite (titan-effects/emote.sp): source pins that keep every draw of the
+// AFK sprite behind EmotePure_MayDraw, so a player who is back never keeps it
+// (spawn race, respawn and uncloak restores, missed idle returns). The rules
+// themselves are tested in tests/test-titan-effects.sp. `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const SCRIPTING = join(
+	import.meta.dir,
+	"..",
+	"..",
+	"game/tf/addons/sourcemod/scripting"
+);
+const read = (rel: string) =>
+	readFileSync(join(SCRIPTING, rel), "utf8").replaceAll("\r\n", "\n");
+
+/** Body of a SourcePawn function: from its signature to the next top-level "}". */
+const body = (src: string, signature: string) => {
+	const start = src.indexOf(signature);
+	expect(start).toBeGreaterThan(-1);
+	const end = src.indexOf("\n}\n", start);
+	expect(end).toBeGreaterThan(start);
+	return src.slice(start, end);
+};
+
+describe("AFK sprite in titan-effects", () => {
+	const emote = read("titan-effects/emote.sp");
+	const main = read("titan-effects.sp");
+
+	test("the sprite entity is only made in Emote_Create, which asks the rule first", () => {
+		expect(emote.split('CreateEntityByName("env_sprite")').length).toBe(2);
+		const create = body(emote, "void Emote_Create(int client, const char[] sprite)");
+		const guard = create.indexOf("if (!Emote_MayDraw(client, sprite))");
+		expect(guard).toBeGreaterThan(-1);
+		expect(guard).toBeLessThan(create.indexOf('CreateEntityByName("env_sprite")'));
+		expect(create.indexOf("strcopy(g_sCurrentEmote[client]")).toBeGreaterThan(guard);
+	});
+
+	test("the rule is EmotePure_MayDraw with the idle state and the last seen action", () => {
+		expect(body(emote, "static bool Emote_MayDraw(int client")).toContain(
+			"EmotePure_MayDraw(Emote_IsAfkSprite(sprite), Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE)"
+		);
+	});
+
+	test("the idle forward and the spawn check ask the rule", () => {
+		expect(body(emote, "public void IdleSys_OnClientIdle(int client)")).toContain(
+			"Emote_MayDraw(client, EMOTE_AFK_SPRITE)"
+		);
+		expect(body(emote, "public Action Timer_EmoteCheckAfk(")).toContain(
+			"Emote_MayDraw(client, EMOTE_AFK_SPRITE)"
+		);
+	});
+
+	test("a spawn drops a kept AFK sprite instead of restoring it", () => {
+		const spawn = body(emote, "public void Event_EmoteSpawn(");
+		expect(spawn).toContain("CreateTimer(2.0, Timer_EmoteCheckAfk, userid, TIMER_FLAG_NO_MAPCHANGE);");
+		expect(spawn).toContain("EmotePure_RestoreOnSpawn(");
+		expect(spawn.indexOf("g_sCurrentEmote[client][0] = '\\0';")).toBeLessThan(
+			spawn.indexOf("Emote_CreateLater(client, sprite, 1.0);")
+		);
+	});
+
+	test("the return path clears the sprite", () => {
+		expect(body(emote, "public void IdleSys_OnClientReturn(")).toContain(
+			"Emote_Remove(client, true);"
+		);
+	});
+
+	test("a safety sweep runs every second and clears it from anyone not AFK", () => {
+		expect(emote).toContain("CreateTimer(1.0, Timer_EmoteAfkSweep, _, TIMER_REPEAT);");
+		const sweep = body(emote, "public Action Timer_EmoteAfkSweep(");
+		expect(sweep).toContain("EmotePure_SweepClears(");
+		expect(sweep).toContain("Emote_Remove(client, true);");
+		expect(sweep).toContain("return Plugin_Continue;");
+	});
+
+	test("damage, building, disguise, taunts and chat count as seen actions", () => {
+		expect(emote).toContain('HookEvent("player_hurt", Event_EmoteHurt);');
+		expect(emote).toContain('HookEvent("player_builtobject", Event_EmoteBuilt);');
+		expect(body(main, "public void TF2_OnConditionAdded(")).toContain(
+			"condition == TFCond_Disguising || condition == TFCond_Taunting"
+		);
+		expect(body(main, "public void OnClientSayCommand_Post(")).toContain(
+			"Emote_OnAction(client);"
+		);
+	});
+
+	test("the plugin and the SourceMod tests share emote_pure.sp", () => {
+		expect(main.indexOf('#include "titan-effects/emote_pure.sp"')).toBeLessThan(
+			main.indexOf('#include "titan-effects/emote.sp"')
+		);
+		const tests = read("tests/test-titan-effects.sp");
+		expect(tests).toContain('#include "../titan-effects/emote_pure.sp"');
+		expect(tests).toContain("Spawn race: back before the delayed draw");
+		expect(tests).toContain("Return path: sprite cleared and not redrawn");
+	});
+});

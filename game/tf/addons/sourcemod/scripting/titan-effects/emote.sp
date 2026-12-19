@@ -4,7 +4,8 @@
 // An emote is an env_sprite parented to an invisible anchor on the player's
 // head, only transmitted to players with the content pack. `em`/`emote` opens
 // the slot menu (or `em <1-8>` uses a slot directly); "Random" picks one of the
-// equipped emotes on every spawn. AFK players get the AFK sprite.
+// equipped emotes on every spawn. AFK players get the AFK sprite, and only
+// while they are AFK: the rules are in emote_pure.sp.
 
 #define EMOTE_OFFSET 100.0
 
@@ -12,6 +13,8 @@ int g_iEmoteAnchor[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** Sprite to show (kept across death/cloak, cleared by "Remove"). */
 char g_sCurrentEmote[MAXPLAYERS + 1][PLATFORM_MAX_PATH];
 bool g_bRandomEmote[MAXPLAYERS + 1];
+/** Game time of the player's last seen action (damage, build, disguise, taunt, chat), -1 for none. */
+float g_fEmoteActionAt[MAXPLAYERS + 1] = { -1.0, ... };
 
 void Emote_Init()
 {
@@ -19,6 +22,9 @@ void Emote_Init()
 	RegConsoleCmd("emote", Command_Emotes, "Use or pick an equipped emote: emote [1-8]");
 	HookEvent("player_spawn", Event_EmoteSpawn);
 	HookEvent("player_death", Event_EmoteDeath);
+	HookEvent("player_hurt", Event_EmoteHurt);
+	HookEvent("player_builtobject", Event_EmoteBuilt);
+	CreateTimer(1.0, Timer_EmoteAfkSweep, _, TIMER_REPEAT);
 }
 
 void Emote_OnClientPutInServer(int client)
@@ -26,6 +32,7 @@ void Emote_OnClientPutInServer(int client)
 	g_iEmoteAnchor[client] = INVALID_ENT_REFERENCE;
 	g_sCurrentEmote[client][0] = '\0';
 	g_bRandomEmote[client] = false;
+	g_fEmoteActionAt[client] = -1.0;
 }
 
 static void Emote_SpritePath(const char[] itemFunction, char[] out, int maxlen)
@@ -183,9 +190,13 @@ public void Event_EmoteSpawn(Event event, const char[] name, bool dontBroadcast)
 	{
 		return;
 	}
-	if (!Emote_IsIdle(client))
+	// The AFK sprite is never restored as such: this check draws it again
+	// 3 s after the spawn only if the player is still AFK then.
+	CreateTimer(2.0, Timer_EmoteCheckAfk, userid, TIMER_FLAG_NO_MAPCHANGE);
+	bool afkKept = Emote_IsAfkSprite(g_sCurrentEmote[client]);
+	if (afkKept)
 	{
-		CreateTimer(2.0, Timer_EmoteCheckAfk, userid, TIMER_FLAG_NO_MAPCHANGE);
+		g_sCurrentEmote[client][0] = '\0';
 	}
 	char sprite[PLATFORM_MAX_PATH];
 	if (g_bRandomEmote[client])
@@ -195,7 +206,7 @@ public void Event_EmoteSpawn(Event event, const char[] name, bool dontBroadcast)
 			return;
 		}
 	}
-	else if (g_sCurrentEmote[client][0] != '\0')
+	else if (EmotePure_RestoreOnSpawn(g_sCurrentEmote[client][0] != '\0', afkKept))
 	{
 		strcopy(sprite, sizeof(sprite), g_sCurrentEmote[client]);
 	}
@@ -204,6 +215,20 @@ public void Event_EmoteSpawn(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	Emote_CreateLater(client, sprite, 1.0);
+}
+
+public void Event_EmoteHurt(Event event, const char[] name, bool dontBroadcast)
+{
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if (attacker != GetClientOfUserId(event.GetInt("userid")))
+	{
+		Emote_OnAction(attacker);
+	}
+}
+
+public void Event_EmoteBuilt(Event event, const char[] name, bool dontBroadcast)
+{
+	Emote_OnAction(GetClientOfUserId(event.GetInt("userid")));
 }
 
 public void Event_EmoteDeath(Event event, const char[] name, bool dontBroadcast)
@@ -220,14 +245,58 @@ static bool Emote_IsIdle(int client)
 	return g_bIdleSystem && IdleSys_IsClientIdle(client);
 }
 
+static bool Emote_IsAfkSprite(const char[] sprite)
+{
+	return StrEqual(sprite, EMOTE_AFK_SPRITE, false);
+}
+
+static float Emote_SinceAction(int client)
+{
+	return g_fEmoteActionAt[client] < 0.0 ? -1.0 : GetGameTime() - g_fEmoteActionAt[client];
+}
+
+/** The rule every AFK sprite draw goes through (EmotePure_MayDraw). */
+static bool Emote_MayDraw(int client, const char[] sprite)
+{
+	return EmotePure_MayDraw(Emote_IsAfkSprite(sprite), Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE);
+}
+
+/** A seen action: the player is not AFK, whatever the idle detector says. */
+void Emote_OnAction(int client)
+{
+	if (!Effects_IsHuman(client))
+	{
+		return;
+	}
+	g_fEmoteActionAt[client] = GetGameTime();
+	if (Emote_IsAfkSprite(g_sCurrentEmote[client]))
+	{
+		Emote_Remove(client, true);
+	}
+}
+
 public Action Timer_EmoteCheckAfk(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (Effects_IsHuman(client) && Emote_IsIdle(client))
+	if (Effects_IsHuman(client) && Emote_MayDraw(client, EMOTE_AFK_SPRITE))
 	{
 		Emote_CreateLater(client, EMOTE_AFK_SPRITE, 1.0);
 	}
 	return Plugin_Stop;
+}
+
+/** Safety sweep: clear the AFK sprite (drawn or kept) from anyone who isn't AFK. */
+public Action Timer_EmoteAfkSweep(Handle timer)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Effects_IsHuman(client) && Emote_IsAfkSprite(g_sCurrentEmote[client])
+			&& EmotePure_SweepClears(true, Emote_IsIdle(client), Emote_SinceAction(client), EMOTE_AFK_GRACE))
+		{
+			Emote_Remove(client, true);
+		}
+	}
+	return Plugin_Continue;
 }
 
 static void Emote_CreateLater(int client, const char[] sprite, float delay)
@@ -256,6 +325,16 @@ void Emote_Create(int client, const char[] sprite)
 {
 	if (!Effects_IsHuman(client) || !IsPlayerAlive(client) || Effects_IsGhost(client))
 	{
+		return;
+	}
+	// Delayed spawn draws and uncloak restores land here too: an AFK sprite
+	// for a player who is back is dropped, not drawn or kept.
+	if (!Emote_MayDraw(client, sprite))
+	{
+		if (Emote_IsAfkSprite(g_sCurrentEmote[client]))
+		{
+			Emote_Remove(client, true);
+		}
 		return;
 	}
 	if (g_iEmoteAnchor[client] != INVALID_ENT_REFERENCE)
@@ -304,7 +383,7 @@ void Emote_Create(int client, const char[] sprite)
 	DispatchKeyValue(spriteEnt, "rendercolor", "255 255 255");
 	DispatchSpawn(spriteEnt);
 
-	if (!StrEqual(sprite, EMOTE_AFK_SPRITE))
+	if (!Emote_IsAfkSprite(sprite))
 	{
 		SDKHook(spriteEnt, SDKHook_SetTransmit, Hook_VisibleToInstalled);
 	}
@@ -386,7 +465,7 @@ void Emote_Show(int client)
 
 public void IdleSys_OnClientIdle(int client)
 {
-	if (Effects_IsHuman(client))
+	if (Effects_IsHuman(client) && Emote_MayDraw(client, EMOTE_AFK_SPRITE))
 	{
 		Emote_Remove(client, true);
 		Emote_Create(client, EMOTE_AFK_SPRITE);

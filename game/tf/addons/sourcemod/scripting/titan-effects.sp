@@ -40,6 +40,7 @@
 #include "titan-effects/sound.sp"
 #include "titan-effects/voice.sp"
 #include "titan-effects/visibility.sp"
+#include "titan-effects/emote_pure.sp"
 #include "titan-effects/emote.sp"
 #include "titan-effects/spray.sp"
 #include "titan-effects/battlecall.sp"
@@ -187,6 +188,10 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 
 public void TF2_OnConditionAdded(int client, TFCond condition)
 {
+	if (condition == TFCond_Disguising || condition == TFCond_Taunting)
+	{
+		Emote_OnAction(client);
+	}
 	if (Effects_IsCloakCondition(condition) && Effects_IsHuman(client) && IsPlayerAlive(client))
 	{
 		Trail_Remove(client);
@@ -200,5 +205,14 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	{
 		Trail_Schedule(client);
 		Emote_Show(client);
+	}
+}
+
+/** Chat counts as a seen action for the AFK sprite. */
+public void OnClientSayCommand_Post(int client, const char[] command, const char[] sArgs)
+{
+	if (client > 0)
+	{
+		Emote_OnAction(client);
 	}
 }
