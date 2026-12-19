@@ -2,7 +2,12 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import {
+	type CSSProperties,
+	type KeyboardEvent,
+	type ReactNode,
+	useState,
+} from "react";
 import {
 	RichEditor,
 	type RichEditorHandle,
@@ -12,7 +17,45 @@ import { api } from "@/lib/api-client";
 import { wantsPreview } from "@/lib/live-preview";
 
 import { ForumMarkdown, forumMarkdownClassName } from "./forum-markdown";
-import { MarkdownToolbar } from "./markdown-toolbar";
+import { LINK_TOOL, MarkdownToolbar } from "./markdown-toolbar";
+
+/** Ctrl or ⌘ with these keys, in the text: the hotbar's marks (#415). */
+const MARK_KEYS = { b: "bold", e: "code", i: "italic" } as const;
+
+/**
+ * Ctrl or ⌘ + B, I and E toggle bold, italic and inline code; + K opens the
+ * hotbar's link box (and not the site search, which has ⌘K elsewhere). Only
+ * keys typed in the text count: a popover's field is drawn in a portal, and
+ * its keys pass through here too.
+ */
+function formatKeys(editor: RichEditorHandle | null) {
+	return (event: KeyboardEvent<HTMLDivElement>) => {
+		const mod = event.ctrlKey || event.metaKey;
+		if (
+			!mod ||
+			event.altKey ||
+			event.shiftKey ||
+			event.nativeEvent.isComposing ||
+			!(event.target instanceof Element) ||
+			!event.target.closest("[data-slot=rich-editor]")
+		) {
+			return;
+		}
+		const key = event.key.toLowerCase();
+		if (key in MARK_KEYS) {
+			editor?.toggleMark(MARK_KEYS[key as keyof typeof MARK_KEYS]);
+		} else if (key === "k") {
+			const link = event.currentTarget.querySelector(`[${LINK_TOOL}]`);
+			if (link instanceof HTMLElement) {
+				link.click();
+			}
+		} else {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+	};
+}
 
 /**
  * The look of a forum post while typing. Paragraphs are drawn as <div> in
@@ -160,6 +203,8 @@ export function MarkdownEditor({
 		value,
 	};
 	const toolbar = <MarkdownToolbar editor={editor} />;
+	// Capture: the editor's own key handling must not see these keys too.
+	const onKeyDownCapture = formatKeys(editor);
 
 	if (minimal) {
 		// While a hotbar menu or picker is open, focus sits in its popup, so
@@ -169,6 +214,7 @@ export function MarkdownEditor({
 				className="group/editor [&_:not(pre)>code]:bg-background/60! [&_pre]:bg-background/60!"
 				data-invalid={invalid || over ? "" : undefined}
 				data-slot="editor-box"
+				onKeyDownCapture={onKeyDownCapture}
 			>
 				<RichEditor {...editorProps} className="py-2 text-[15px] leading-6" />
 				{preview}
@@ -206,6 +252,7 @@ export function MarkdownEditor({
 			className="overflow-hidden rounded-lg bg-input not-data-invalid:focus-within:ring-2 not-data-invalid:focus-within:ring-ring data-invalid:ring-3 data-invalid:ring-destructive/30 dark:data-invalid:ring-destructive/50 [&_:not(pre)>code]:bg-background/60! [&_pre]:bg-background/60!"
 			data-invalid={invalid || over ? "" : undefined}
 			data-slot="editor-box"
+			onKeyDownCapture={onKeyDownCapture}
 		>
 			<div className="flex flex-wrap items-center gap-0.5 bg-foreground/5 px-1.5 py-1">
 				{toolbar}

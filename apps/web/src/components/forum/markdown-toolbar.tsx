@@ -1,6 +1,7 @@
 "use client";
 
 import { buttonVariants } from "@hype/ui/components/button";
+import { Kbd } from "@hype/ui/components/kbd";
 import { Toolbar, ToolbarButton } from "@hype/ui/components/toolbar";
 import {
 	Tooltip,
@@ -28,7 +29,12 @@ import {
 	SmileIcon,
 	VideoIcon,
 } from "lucide-react";
-import { lazy, type ReactElement, type ReactNode } from "react";
+import {
+	lazy,
+	type ReactElement,
+	type ReactNode,
+	useSyncExternalStore,
+} from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import type { RichEditorHandle } from "@/components/core/rich-editor";
@@ -38,6 +44,41 @@ import { UrlPopover } from "@/components/core/rich-editor/url-popover";
 import { EmotePicker } from "./emote-picker";
 
 const TOOL_CLASS = buttonVariants({ size: "icon-xs", variant: "ghost" });
+
+/** Marks the link tool, which Ctrl or ⌘ + K in the text presses (#415). */
+export const LINK_TOOL = "data-link-tool";
+
+const APPLE = /mac|iphone|ipad|ipod/i;
+const noSubscribe = () => () => undefined;
+
+/** "⌘" on Apple systems, "Ctrl" elsewhere; null while server rendering. */
+function useModKey(): string | null {
+	return useSyncExternalStore(
+		noSubscribe,
+		() => {
+			const nav = navigator as Navigator & {
+				userAgentData?: { platform?: string };
+			};
+			return APPLE.test(nav.userAgentData?.platform ?? nav.platform)
+				? "⌘"
+				: "Ctrl";
+		},
+		() => null
+	);
+}
+
+/** A tool's name and, when it has one, its key, as its tooltip shows them. */
+function ToolTip({ label, keys }: { label: string; keys?: string }) {
+	const mod = useModKey();
+	return (
+		<TooltipContent>
+			{label}
+			{keys && mod ? (
+				<Kbd>{mod === "⌘" ? `⌘${keys}` : `Ctrl ${keys}`}</Kbd>
+			) : null}
+		</TooltipContent>
+	);
+}
 
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -81,18 +122,23 @@ function LazyTool({
 
 function ToolButton({
 	label,
+	keys,
 	onClick,
 	children,
 }: {
 	label: string;
+	/** The letter that, with Ctrl or ⌘, does the same in the text. */
+	keys?: string;
 	onClick?: () => void;
 	children: ReactNode;
 }) {
+	const shortcut = keys ? `Control+${keys} Meta+${keys}` : undefined;
 	return (
 		<Tooltip>
 			<TooltipTrigger
 				render={
 					<ToolbarButton
+						aria-keyshortcuts={shortcut}
 						aria-label={label}
 						className={TOOL_CLASS}
 						onClick={onClick}
@@ -104,7 +150,7 @@ function ToolButton({
 			>
 				{children}
 			</TooltipTrigger>
-			<TooltipContent>{label}</TooltipContent>
+			<ToolTip keys={keys} label={label} />
 		</Tooltip>
 	);
 }
@@ -138,10 +184,18 @@ export function MarkdownToolbar({
 					/>
 				)}
 			/>
-			<ToolButton label="Bold" onClick={() => editor?.toggleMark("bold")}>
+			<ToolButton
+				keys="B"
+				label="Bold"
+				onClick={() => editor?.toggleMark("bold")}
+			>
 				<BoldIcon />
 			</ToolButton>
-			<ToolButton label="Italic" onClick={() => editor?.toggleMark("italic")}>
+			<ToolButton
+				keys="I"
+				label="Italic"
+				onClick={() => editor?.toggleMark("italic")}
+			>
 				<ItalicIcon />
 			</ToolButton>
 			<LazyTool
@@ -161,14 +215,29 @@ export function MarkdownToolbar({
 			>
 				<AlignCenterIcon />
 			</ToolButton>
-			<UrlPopover
-				action="Add link"
-				label="Link address"
-				onPick={(url) => editor?.insertLink(url)}
-				trigger={toolTrigger("Link")}
-			>
-				<LinkIcon />
-			</UrlPopover>
+			<Tooltip>
+				<UrlPopover
+					action="Add link"
+					label="Link address"
+					onPick={(url) => editor?.insertLink(url)}
+					trigger={
+						<TooltipTrigger
+							render={
+								<ToolbarButton
+									aria-keyshortcuts="Control+K Meta+K"
+									aria-label="Link"
+									className={TOOL_CLASS}
+									data-link-tool=""
+									type="button"
+								/>
+							}
+						/>
+					}
+				>
+					<LinkIcon />
+				</UrlPopover>
+				<ToolTip keys="K" label="Link" />
+			</Tooltip>
 			<PicturePopover
 				onPick={(url) => editor?.insertImage(url)}
 				trigger={toolTrigger("Image")}
@@ -197,6 +266,7 @@ export function MarkdownToolbar({
 				<ListOrderedIcon />
 			</ToolButton>
 			<ToolButton
+				keys="E"
 				label="Inline code"
 				onClick={() => editor?.toggleMark("code")}
 			>
