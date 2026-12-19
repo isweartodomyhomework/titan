@@ -64,6 +64,7 @@
     "allow-remove-legacy-content",
     "allow-restore-legacy-content",
     "allow-list-servers",
+    "allow-live-events",
     "allow-live-stream",
     "allow-live-close",
     "allow-connect-server",

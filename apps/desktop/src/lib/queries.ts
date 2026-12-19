@@ -57,6 +57,18 @@ export function useServers() {
 		refetchInterval,
 	});
 }
+/**
+ * Today's legend, raid and community goal (#892), every 30 s. Not
+ * `useLivePoll`: the live stream sends no hints for these feeds, so it would
+ * slow them to the 5-minute safety net.
+ */
+export const useLiveEvents = () =>
+	useQuery({
+		queryFn: () => call("live_events"),
+		queryKey: keys.liveEvents,
+		refetchInterval: 30_000,
+		retry: false,
+	});
 export const useAccount = () =>
 	useQuery({ queryFn: () => call("get_account"), queryKey: keys.account });
 export const useAppInfo = () =>

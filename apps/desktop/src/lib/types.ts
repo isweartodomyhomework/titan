@@ -15,6 +15,7 @@ import type { PackFile } from "./files-tree";
 import type { GameCommands } from "./game-run";
 import type { HudCommands } from "./huds";
 import type { CustomOverview, InstallCommands } from "./installs";
+import type { LiveCommands } from "./live-events";
 import type { NavLayout } from "./nav-layout";
 import type { ServerPing } from "./pings";
 
@@ -322,7 +323,11 @@ export type UpdateStatus = UpdatePhase & {
 };
 
 /** Every command the UI invokes, with its args and result. */
-export interface Commands extends GameCommands, HudCommands, InstallCommands {
+export interface Commands
+	extends GameCommands,
+		HudCommands,
+		InstallCommands,
+		LiveCommands {
 	/** `signedOut`: the answer was "under 16". */
 	answer_age: { args: { sixteen: boolean }; result: { signedOut: boolean } };
 	app_info: { args: undefined; result: AppInfo };

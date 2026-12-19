@@ -14,6 +14,7 @@ export const keys = {
 	huds: ["custom", "huds"],
 	info: ["info"],
 	legacy: ["legacy"],
+	liveEvents: ["live-events"],
 	notifications: ["notifications"],
 	pings: ["pings"],
 	servers: ["servers"],

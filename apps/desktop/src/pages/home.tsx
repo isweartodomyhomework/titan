@@ -1,19 +1,22 @@
 import { AccountCard, NewsCard } from "../components/home-account";
 import { DownloadsCard } from "../components/home-downloads";
 import { HomeHero } from "../components/home-hero";
+import { HomeLive } from "../components/home-live";
 import { ServersCard } from "../components/home-servers";
 import { MacSetup } from "../components/mac-setup";
 import { PageBody } from "../components/page";
 
 /**
  * The launcher at a glance, laid out as Designer 2's mock-up (#654): the
- * play header, then live servers (wider) beside downloads, then account
- * beside what's new (wider). Cards in a row share its height.
+ * play header, what is live on titan.tf today (#892), then live servers
+ * (wider) beside downloads, then account beside what's new (wider). Cards in
+ * a row share its height.
  */
 export function HomePage({ onGo }: { onGo: (page: string) => void }) {
 	return (
 		<PageBody className="space-y-4 pt-4">
 			<HomeHero />
+			<HomeLive />
 			<MacSetup />
 			<div className="grid @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-4">
 				<ServersCard />

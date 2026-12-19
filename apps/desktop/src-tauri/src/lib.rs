@@ -36,6 +36,7 @@ pub mod favorites;
 pub mod fsutil;
 pub mod launcher;
 pub mod live;
+pub mod live_events;
 pub mod mac_name;
 pub mod menu;
 pub mod nav_layout;
@@ -225,6 +226,7 @@ pub fn run() {
             custom::legacy::cleanup::remove_legacy_content,
             custom::legacy::cleanup::restore_legacy_content,
             launcher::list_servers,
+            live_events::live_events,
             live::live_stream,
             live::live_close,
             launcher::connect_server,

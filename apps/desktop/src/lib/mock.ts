@@ -7,6 +7,7 @@ import { createCustomMock, seedCustomEntries } from "./mock-custom";
 import { createFavoritesMock } from "./mock-favorites";
 import { createGameMock, hasTf2, mockGame } from "./mock-game";
 import { createLegacyMock } from "./mock-legacy";
+import { mockLiveEvents, noLiveEvents } from "./mock-live";
 import { createMockMe } from "./mock-me";
 import { createModsMock } from "./mock-mods";
 import { createMockPacks, moveSplitPack, needsTf2 } from "./mock-packs";
@@ -74,7 +75,8 @@ export function mockListen<E extends keyof Events>(
  * - `update-downloading`, `update-ready`: see mock-updates.ts;
  * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts;
  * - `settings-on-site`: see mock-settings.ts;
- * - `site-offline`, `site-sign-in`: see mock-site.ts.
+ * - `site-offline`, `site-sign-in`: see mock-site.ts;
+ * - `live-none`: no legend, raid or community goal runs (mock-live.ts).
  */
 const scenarios = new Set(
 	typeof window === "undefined"
@@ -371,6 +373,8 @@ const impl: Impl = {
 			size: 58 * MB,
 		},
 	],
+	live_events: () =>
+		scenarios.has("live-none") ? noLiveEvents : mockLiveEvents,
 	list_content_packs: () => ({
 		freeSpace: 84 * 1024 * MB,
 		offlineReason: null,
