@@ -39,10 +39,10 @@ interface SteamPlayer {
 export class SteamRateLimited extends Error {
 	readonly retryAfterMs: number | null;
 
-	constructor(retryAfterMs: number | null) {
+	constructor(waitMs: number | null) {
 		super("Steam API responded 429");
 		this.name = "SteamRateLimited";
-		this.retryAfterMs = retryAfterMs;
+		this.retryAfterMs = waitMs;
 	}
 }
 
