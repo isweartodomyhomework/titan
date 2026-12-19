@@ -76,6 +76,10 @@ export const legendKilled = defineEvent({
 export const LegendGameItemSchema = z.object({
 	defindex: z.number().int().nullable(),
 	name: z.string(),
+	/** Cosmetics only: paint as 0xRRGGBB, style index, unusual effect id (#860). */
+	paint: z.number().int().nullable().optional(),
+	style: z.number().int().nullable().optional(),
+	unusual: z.number().int().nullable().optional(),
 });
 
 export const LegendGameSchema = z.object({

@@ -36,6 +36,9 @@ type Id = mongoose.Types.ObjectId;
 interface Item {
 	defindex: number | null;
 	name: string;
+	paint?: number | null;
+	style?: number | null;
+	unusual?: number | null;
 }
 
 export interface BossDoc {

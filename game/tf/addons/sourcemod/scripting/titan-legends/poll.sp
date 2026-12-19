@@ -79,6 +79,51 @@ static int Poll_Int(JSONObject row, const char[] key)
 	return row.GetInt(key);
 }
 
+/** An optional whole number of a row, or `fallback` when missing or null. */
+static int Poll_IntOr(JSONObject row, const char[] key, int fallback)
+{
+	if (!row.HasKey(key) || row.IsNull(key))
+	{
+		return fallback;
+	}
+	return row.GetInt(key);
+}
+
+/** The legend's cosmetics with their paint, style and unusual effect (#860). */
+static void Poll_ReadCosmetics(JSONObject row, Legend legend)
+{
+	legend.cosmeticCount = 0;
+	if (!row.HasKey("cosmetics") || row.IsNull("cosmetics"))
+	{
+		return;
+	}
+	JSONArray list = view_as<JSONArray>(row.Get("cosmetics"));
+	if (list == null)
+	{
+		return;
+	}
+	for (int i = 0; i < list.Length && legend.cosmeticCount < LEGENDS_ITEMS_MAX; i++)
+	{
+		JSONObject item = view_as<JSONObject>(list.Get(i));
+		if (item == null)
+		{
+			continue;
+		}
+		int defindex = Poll_Int(item, "defindex");
+		if (defindex > 0)
+		{
+			int n = legend.cosmeticCount;
+			legend.cosmetics[n] = defindex;
+			legend.cosmeticPaint[n] = Poll_IntOr(item, "paint", -1);
+			legend.cosmeticStyle[n] = Poll_IntOr(item, "style", -1);
+			legend.cosmeticUnusual[n] = Poll_IntOr(item, "unusual", 0);
+			legend.cosmeticCount = n + 1;
+		}
+		delete item;
+	}
+	delete list;
+}
+
 static void Poll_String(JSONObject row, const char[] key, char[] out, int maxlen)
 {
 	out[0] = '\0';
@@ -144,7 +189,7 @@ static bool Poll_ReadLegend(JSONObject row, Legend legend)
 	legend.health = Poll_Int(row, "health");
 	legend.maxHealth = Poll_Int(row, "maxHealth");
 	legend.weaponCount = Poll_ReadItems(row, "weapons", legend.weapons, LEGENDS_ITEMS_MAX);
-	legend.cosmeticCount = Poll_ReadItems(row, "cosmetics", legend.cosmetics, LEGENDS_ITEMS_MAX);
+	Poll_ReadCosmetics(row, legend);
 	return true;
 }
 

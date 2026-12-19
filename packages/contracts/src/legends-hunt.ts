@@ -230,10 +230,18 @@ const httpsUrl = z
 	.max(500)
 	.regex(/^https:\/\//u, "https URL");
 
-/** A weapon or cosmetic: plain name, and its TF2 item index for the plugin. */
+/**
+ * A weapon or cosmetic: plain name, and its TF2 item index for the plugin.
+ * A cosmetic can carry the player's own look from their backpack: paint
+ * (0xRRGGBB), style index and unusual effect (TF2 particle id); the plugin
+ * puts them on the in-game legend (#860).
+ */
 export const legendItemSchema = z.object({
 	defindex: z.number().int().min(0).max(100_000).nullable().default(null),
 	name: z.string().trim().min(1).max(60),
+	paint: z.number().int().min(0).max(0xff_ff_ff).nullable().optional(),
+	style: z.number().int().min(0).max(16).nullable().optional(),
+	unusual: z.number().int().min(1).max(100_000).nullable().optional(),
 });
 export type LegendItem = z.infer<typeof legendItemSchema>;
 

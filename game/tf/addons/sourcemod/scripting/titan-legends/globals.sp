@@ -28,6 +28,12 @@ enum struct Legend
 	int weapons[LEGENDS_ITEMS_MAX];
 	int weaponCount;
 	int cosmetics[LEGENDS_ITEMS_MAX];
+	/** Paint as 0xRRGGBB, -1 for none (#860). */
+	int cosmeticPaint[LEGENDS_ITEMS_MAX];
+	/** Style index, -1 for the default. */
+	int cosmeticStyle[LEGENDS_ITEMS_MAX];
+	/** Unusual effect id (TF2 particle), 0 for none. */
+	int cosmeticUnusual[LEGENDS_ITEMS_MAX];
 	int cosmeticCount;
 }
 

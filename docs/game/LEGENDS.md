@@ -21,7 +21,7 @@ away. The roster is data loaded by an admin, never code (the repo is public).
 | `GET /api/legends/me` | user (flag) | the viewer's damage, final blows and banners |
 | `GET /api/legends/admin` | root | roster, health, plugin fields and the flag |
 | `PUT /api/legends/admin/roster` | root | load the seven (replace only before the first hit) |
-| `PATCH /api/legends/admin/legends/:slot` | root | change one legend (class, loadout, health, wake time) |
+| `PATCH /api/legends/admin/legends/:slot` | root | change one legend (class, loadout and looks, health, wake time) |
 
 The admin routes answer while the flag is off, so a roster can be loaded and checked first.
 
@@ -59,6 +59,11 @@ There is no permanent title system, so the spec's titles are not granted.
   spawns becomes an awake legend with a known class: its weapons and cosmetics by defindex, the
   giant robot model, its robot health and the title "Legend <numeral> · <name>" in chat, on the
   HUD and the scoreboard. Needs tf2attributes; without tf_econ_data it keeps the bot's weapons.
+- Looks: each cosmetic of the roster can carry the player's paint (`paint`, 0xRRGGBB), style
+  (`style`) and unusual effect (`unusual`, TF2 particle id). The plugin puts them on the hat as
+  item attributes (142 and 261 paint, 542 style, 134 unusual, Unusual quality), so the legend
+  wears the player's own loadout, the same one as its card on the site. A cosmetic the class
+  cannot wear is skipped.
 - The robot is always BLU; the roster team only colours the name. On Attack on Teufort a BLU
   round win counts as a lost wave.
 - Reports damage, kills and lost waves as above, and credits law `boss_damage` per hit.

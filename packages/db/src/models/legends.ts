@@ -40,6 +40,10 @@ const legendItemSchema = new Schema(
 	{
 		defindex: { default: null, type: Number },
 		name: { required: true, type: String },
+		/** Cosmetic look (#860): paint 0xRRGGBB, style index, unusual effect id. */
+		paint: { default: null, type: Number },
+		style: { default: null, type: Number },
+		unusual: { default: null, type: Number },
 	},
 	{ _id: false }
 );
