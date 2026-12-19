@@ -1,6 +1,7 @@
 // Sidebar layouts saved on the account (`/api/me/nav-layout`, shape in
 // `@hype/contracts/nav-layout`): per player and surface ("web" for titan.tf,
-// "launcher" for the desktop app), the order of each section's items and the
+// "launcher" for the desktop app, "home" for the home page right panel's
+// widgets), the order of each section's items and the
 // ones they hid. No row = the default sidebar.
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -21,7 +22,11 @@ const navLayoutSectionSchema = new Schema(
 const navLayoutSchema = new Schema(
 	{
 		sections: { default: [], type: [navLayoutSectionSchema] },
-		surface: { enum: ["web", "launcher"], required: true, type: String },
+		surface: {
+			enum: ["web", "launcher", "home"],
+			required: true,
+			type: String,
+		},
 		updatedAt: { required: true, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId },
 		version: { default: 1, type: Number },

@@ -1,0 +1,169 @@
+"use client";
+
+import { plainText } from "@hype/contracts/colour-codes";
+import type { DropRow, DropsPage } from "@hype/contracts/item-history";
+import { ITEM_QUALITIES, qualityColor } from "@hype/contracts/items";
+import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
+
+import { DROPS_PATH } from "@/components/items/drops/drop-text";
+import { ItemImg } from "@/components/items/item-image";
+import { ITEMS_KEY } from "@/components/items/query-keys";
+import { RelativeTime } from "@/components/site/relative-time";
+import { useMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
+import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
+
+import {
+	WidgetCard,
+	WidgetEmpty,
+	WidgetLink,
+	WidgetLoading,
+} from "../widget-card";
+
+/** Rows the widget shows. */
+const DROP_ROWS = 4;
+/** The feed is cached for a few seconds on the server; a minute is fresh here. */
+const STALE_MS = 60_000;
+
+type Scope = "everyone" | "mine";
+
+/**
+ * The newest rows of the drops feed (GET /api/items/drops, `DropsPage`).
+ * Everyone: the feed's default view (notable rows), as on /drops. Mine:
+ * `player=<my SteamID64>` and the lowest quality, so every one of my drops
+ * counts, not only the notable ones. The /drops page reads pages with an
+ * infinite query under ["items", "drops", how, quality], so this plain read
+ * has a key of its own under ["items", "drops", "widget"].
+ */
+function useRecentDrops(player: string | null) {
+	return useQuery({
+		queryFn: () =>
+			api.get<DropsPage>(DROPS_PATH, {
+				limit: DROP_ROWS,
+				...(player ? { player, quality: ITEM_QUALITIES[0] } : {}),
+			}),
+		queryKey: [...ITEMS_KEY, "drops", "widget", player],
+		retry: false,
+		staleTime: STALE_MS,
+	});
+}
+
+/** One drop: the item's picture, its name in its quality colour, who and when. */
+function DropLine({ row }: { row: DropRow }) {
+	const { item, player } = row;
+	return (
+		<li>
+			<Link
+				className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70"
+				href="/drops"
+			>
+				<span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-foreground/[0.06]">
+					<ItemImg
+						alt=""
+						image={item.image}
+						preview={false}
+						quality={item.quality}
+						size={32}
+					/>
+				</span>
+				<span className="min-w-0 flex-1">
+					<span
+						className="block truncate font-semibold text-sm"
+						style={{ color: qualityColor(item.quality) }}
+					>
+						{plainText(item.name)}
+					</span>
+					{/* The API masks a private player ("A private player"). */}
+					<span className="block truncate text-muted-foreground text-xs">
+						<span className={cn(player.private && "italic")}>
+							{player.name}
+						</span>{" "}
+						· <RelativeTime date={row.at} />
+					</span>
+				</span>
+			</Link>
+		</li>
+	);
+}
+
+/** "Everyone / Mine": two segmented buttons. */
+function ScopeSwitch({
+	onChange,
+	scope,
+}: {
+	onChange: (scope: Scope) => void;
+	scope: Scope;
+}) {
+	const options: { label: string; value: Scope }[] = [
+		{ label: "Everyone", value: "everyone" },
+		{ label: "Mine", value: "mine" },
+	];
+	return (
+		<div className="mb-2 inline-flex rounded-full bg-foreground/[0.06] p-0.5">
+			{options.map((option) => (
+				<button
+					aria-pressed={scope === option.value}
+					className={cn(
+						"h-6 rounded-full px-3 font-semibold text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+						scope === option.value
+							? "bg-background text-foreground shadow-sm"
+							: "text-muted-foreground hover:text-foreground"
+					)}
+					key={option.value}
+					onClick={() => onChange(option.value)}
+					type="button"
+				>
+					{option.label}
+				</button>
+			))}
+		</div>
+	);
+}
+
+/**
+ * Recent drops: the latest items players found by luck or play (drops,
+ * unboxes, crafts and rewards), from the /drops feed. Signed in, a switch
+ * shows only your own. Every row opens /drops.
+ */
+export function DropsWidget() {
+	const { data: me } = useMe();
+	const steamId = me?.user.steamId ?? null;
+	const [scope, setScope] = useState<Scope>("everyone");
+	const mine = scope === "mine" && steamId !== null;
+	const { data, isError, isPending } = useRecentDrops(mine ? steamId : null);
+	const rows = (data?.items ?? []).slice(0, DROP_ROWS);
+
+	let body: ReactNode;
+	if (isPending) {
+		body = <WidgetLoading rows={DROP_ROWS} />;
+	} else if (isError || rows.length === 0) {
+		body = (
+			<WidgetEmpty>
+				{mine ? "You have no drops yet." : "No drops yet."}
+			</WidgetEmpty>
+		);
+	} else {
+		body = (
+			<ul>
+				{rows.map((row) => (
+					<DropLine key={row.id} row={row} />
+				))}
+			</ul>
+		);
+	}
+
+	return (
+		<WidgetCard
+			action={<WidgetLink href="/drops">All drops</WidgetLink>}
+			title={HOME_WIDGET_TITLES.drops}
+		>
+			{steamId ? (
+				<ScopeSwitch onChange={setScope} scope={mine ? "mine" : "everyone"} />
+			) : null}
+			{body}
+		</WidgetCard>
+	);
+}

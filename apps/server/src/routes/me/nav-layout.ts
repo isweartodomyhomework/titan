@@ -2,7 +2,7 @@
 // ("web" for titan.tf, "launcher" for the desktop app). Shape, limits and
 // paths are @hype/contracts/nav-layout.
 //
-//   GET  /                both surfaces, null where default        signed in
+//   GET  /                every surface, null where default        signed in
 //   PUT  /:surface        body NavLayout, replaces it; answers it  signed in
 //
 // Every route acts on the session's own account: no route takes a user id.
@@ -59,7 +59,7 @@ export const navLayoutRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Both surfaces' layouts; null for a surface the player never changed.",
+				"Every surface's layout (web sidebar, launcher sidebar, home page widgets); null for a surface the player never changed.",
 			errors: [{ code: "VALIDATION_ERROR", status: 400 }],
 			response: navLayoutsSchema,
 			summary: "Your sidebar layouts",
@@ -76,7 +76,7 @@ export const navLayoutRoutes = new Hono<AppEnv>()
 	.put(
 		"/:surface",
 		describe({
-			description: `Replaces the layout of one surface ("web" or "launcher"). At most ${LIMITS.sections} sections and ${LIMITS.idsPerSection} ids per list, ids up to ${LIMITS.idLength} characters; ids the server does not know are kept; no sections is the default sidebar. The answer carries the server's save time in updatedAt.`,
+			description: `Replaces the layout of one surface ("web", "launcher" or "home", the home page right panel's widgets). At most ${LIMITS.sections} sections and ${LIMITS.idsPerSection} ids per list, ids up to ${LIMITS.idLength} characters; ids the server does not know are kept; no sections is the default sidebar. The answer carries the server's save time in updatedAt.`,
 			errors: [
 				{ code: "VALIDATION_ERROR", status: 400 },
 				{ code: "RATE_LIMITED", status: 429 },

@@ -1,0 +1,105 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
+
+import { HOME_WIDGET_TITLES, type HomeWidgetId } from "@/lib/home-widgets";
+
+import { WidgetCard, WidgetLoading } from "./widget-card";
+import { NewsWidget } from "./widgets/news";
+import { ServersWidget } from "./widgets/servers";
+
+/*
+ * Every widget of the home page's right panel by id. Servers and news start
+ * from what the page read on the server, so they render in the first HTML;
+ * the others read their own data in the browser, each in a chunk of its own
+ * (`/` is first-load JS for everyone, bundle budget), with grey bars in the
+ * widget's frame until it is in.
+ */
+
+/** The widget's frame with grey bars while its chunk and data load. */
+const loadingOf = (id: HomeWidgetId) =>
+	function WidgetChunkLoading() {
+		return (
+			<WidgetCard title={HOME_WIDGET_TITLES[id]}>
+				<WidgetLoading />
+			</WidgetCard>
+		);
+	};
+
+export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
+	boss: dynamic(() => import("./widgets/boss").then((m) => m.BossWidget), {
+		loading: loadingOf("boss"),
+		ssr: false,
+	}),
+	countdown: dynamic(
+		() => import("./widgets/countdown").then((m) => m.CountdownWidget),
+		{
+			loading: loadingOf("countdown"),
+			ssr: false,
+		}
+	),
+	drops: dynamic(() => import("./widgets/drops").then((m) => m.DropsWidget), {
+		loading: loadingOf("drops"),
+		ssr: false,
+	}),
+	events: dynamic(
+		() => import("./widgets/events").then((m) => m.EventsWidget),
+		{
+			loading: loadingOf("events"),
+			ssr: false,
+		}
+	),
+	farm: dynamic(() => import("./widgets/farm").then((m) => m.FarmWidget), {
+		loading: loadingOf("farm"),
+		ssr: false,
+	}),
+	friends: dynamic(
+		() => import("./widgets/friends").then((m) => m.FriendsWidget),
+		{
+			loading: loadingOf("friends"),
+			ssr: false,
+		}
+	),
+	guild: dynamic(() => import("./widgets/guild").then((m) => m.GuildWidget), {
+		loading: loadingOf("guild"),
+		ssr: false,
+	}),
+	news: NewsWidget,
+	renown: dynamic(
+		() => import("./widgets/renown").then((m) => m.RenownWidget),
+		{
+			loading: loadingOf("renown"),
+			ssr: false,
+		}
+	),
+	season: dynamic(
+		() => import("./widgets/season").then((m) => m.SeasonWidget),
+		{
+			loading: loadingOf("season"),
+			ssr: false,
+		}
+	),
+	servers: ServersWidget,
+	supply: dynamic(
+		() => import("./widgets/supply").then((m) => m.SupplyWidget),
+		{
+			loading: loadingOf("supply"),
+			ssr: false,
+		}
+	),
+	titles: dynamic(
+		() => import("./widgets/titles").then((m) => m.TitlesWidget),
+		{
+			loading: loadingOf("titles"),
+			ssr: false,
+		}
+	),
+	tracked: dynamic(
+		() => import("./widgets/tracked").then((m) => m.TrackedWidget),
+		{
+			loading: loadingOf("tracked"),
+			ssr: false,
+		}
+	),
+};

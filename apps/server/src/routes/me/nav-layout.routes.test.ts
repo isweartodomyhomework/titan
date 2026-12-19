@@ -132,7 +132,11 @@ describe("signed out", () => {
 
 describe("save, read, reset", () => {
 	test("a new account has no layouts", async () => {
-		expect(await read(await makeUser())).toEqual({ launcher: null, web: null });
+		expect(await read(await makeUser())).toEqual({
+			home: null,
+			launcher: null,
+			web: null,
+		});
 	});
 
 	test("a save answers the layout with the server's time and reads back on another device", async () => {
@@ -151,7 +155,11 @@ describe("save, read, reset", () => {
 		);
 		expect(Date.parse(saved.updatedAt)).toBeGreaterThanOrEqual(before - 1000);
 		const phone = { ...user, ...(await login(user.id)) };
-		expect(await read(phone)).toEqual({ launcher: null, web: saved });
+		expect(await read(phone)).toEqual({
+			home: null,
+			launcher: null,
+			web: saved,
+		});
 	});
 
 	test("surfaces are separate and a second save replaces the first", async () => {
@@ -163,6 +171,24 @@ describe("save, read, reset", () => {
 		expect(both.web?.sections).toEqual(layout(["b"], ["c"]).sections);
 		expect(both.launcher?.sections).toEqual(layout(["home"]).sections);
 		expect(await NavLayoutModel.countDocuments({ userId: user.id })).toBe(2);
+	});
+
+	test("the home page widgets are a surface of their own", async () => {
+		const user = await makeUser();
+		await call("PUT", `${NAV_LAYOUT_PATH}/web`, user, layout(["a"]));
+		const res = await call(
+			"PUT",
+			`${NAV_LAYOUT_PATH}/home`,
+			user,
+			layout(["events", "servers"], ["farm"])
+		);
+		expect(res.status).toBe(200);
+		const all = await read(user);
+		expect(all.home?.sections).toEqual(
+			layout(["events", "servers"], ["farm"]).sections
+		);
+		expect(all.web?.sections).toEqual(layout(["a"]).sections);
+		expect(all.launcher).toBeNull();
 	});
 
 	test("a reset is a save with no sections, so it keeps its time", async () => {
@@ -268,7 +294,11 @@ describe("one account per layout", () => {
 		const owner = await makeUser();
 		const other = await makeUser();
 		await call("PUT", `${NAV_LAYOUT_PATH}/web`, owner, layout(["mine"]));
-		expect(await read(other)).toEqual({ launcher: null, web: null });
+		expect(await read(other)).toEqual({
+			home: null,
+			launcher: null,
+			web: null,
+		});
 		await call("PUT", `${NAV_LAYOUT_PATH}/web`, other, layout(["theirs"]));
 		expect((await read(owner)).web?.sections).toEqual(
 			layout(["mine"]).sections

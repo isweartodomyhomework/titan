@@ -1,0 +1,199 @@
+"use client";
+
+import type {
+	EventItem,
+	LiveAndSoon,
+	RsvpResult,
+} from "@hype/contracts/events";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BellIcon, BellRingIcon } from "lucide-react";
+import Link from "next/link";
+import { type ReactNode, useMemo } from "react";
+
+import {
+	addDays,
+	formatDate,
+	startOfDay,
+	steamConnectUrl,
+} from "@/components/events/utils";
+import { durationLabel } from "@/components/supply/format";
+import { useMe } from "@/hooks/use-me";
+import { useNow } from "@/hooks/use-now";
+import { api, errorMessage } from "@/lib/api-client";
+import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
+import {
+	EVENTS_LIVE_KEY,
+	EVENTS_RANGE_KEY,
+	eventsRangeKey,
+} from "@/lib/live/query-keys";
+import { livePoll } from "@/lib/query-policy";
+import { toast } from "@/lib/toast";
+import { formatViewerDateTime } from "@/lib/utc";
+
+import {
+	WidgetButton,
+	WidgetCard,
+	WidgetEmpty,
+	WidgetLink,
+	WidgetLoading,
+} from "../widget-card";
+
+/** "Ends in 1 h 20 min" for a running event (all day: until 23:59). */
+export function endsInLabel(e: EventItem, nowMs: number): string {
+	let end = e.endAt ? Date.parse(e.endAt) : null;
+	if (e.allDay) {
+		end = Date.parse(e.startAt) + 86_400_000 - 60_000;
+	}
+	return end !== null && end > nowMs
+		? `Ends in ${durationLabel(end - nowMs)}`
+		: "Live now";
+}
+
+/** The next 3 events of the week that have not started yet, soonest first. */
+export function nextEvents(week: EventItem[], nowMs: number): EventItem[] {
+	return week
+		.filter((e) => Date.parse(e.startAt) > nowMs)
+		.sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))
+		.slice(0, 3);
+}
+
+/**
+ * "Remind me" is the RSVP (`PUT /api/events/:id/rsvp`): the
+ * push-event-reminders job notifies "yes" and "maybe" RSVPs 30 minutes before
+ * the start. On sends "maybe" (off is no RSVP or "no", a "yes" is already
+ * on), off clears it. Both cached lists change at once, then are read again.
+ */
+function RemindToggle({ event }: { event: EventItem }) {
+	const queryClient = useQueryClient();
+	const keys = [EVENTS_LIVE_KEY, EVENTS_RANGE_KEY];
+	const on = event.myRsvp === "yes" || event.myRsvp === "maybe";
+	const remind = useMutation({
+		mutationFn: (response: "maybe" | null) =>
+			api.put<RsvpResult>(`/api/events/${event.id}/rsvp`, { response }),
+		onError: (error) => toast.error(errorMessage(error)),
+		onMutate: async (response) => {
+			await Promise.all(
+				keys.map((queryKey) => queryClient.cancelQueries({ queryKey }))
+			);
+			const set = (e: EventItem) =>
+				e.id === event.id ? { ...e, myRsvp: response } : e;
+			queryClient.setQueryData<LiveAndSoon>(EVENTS_LIVE_KEY, (d) =>
+				d ? { ...d, live: d.live.map(set), soon: d.soon.map(set) } : d
+			);
+			queryClient.setQueriesData<{ items: EventItem[] }>(
+				{ queryKey: EVENTS_RANGE_KEY },
+				(d) => (d ? { items: d.items.map(set) } : d)
+			);
+		},
+		onSettled: () =>
+			Promise.all(
+				keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+			),
+	});
+	const Icon = on ? BellRingIcon : BellIcon;
+	return (
+		<button
+			aria-label={`Remind me about ${event.title}`}
+			aria-pressed={on}
+			className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-pressed:text-brand-text"
+			disabled={remind.isPending}
+			onClick={() => remind.mutate(on ? null : "maybe")}
+			title={on ? "Notification 30 minutes before it starts" : "Remind me"}
+			type="button"
+		>
+			<Icon aria-hidden="true" className="size-4" />
+		</button>
+	);
+}
+
+/** One event: title and a meta line linking to its page, then its button. */
+function EventRow(props: { e: EventItem; meta: ReactNode; end: ReactNode }) {
+	return (
+		<li className="-mx-2 flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-background/70">
+			<Link className="min-w-0 flex-1" href={`/events/${props.e.id}`}>
+				<p className="truncate font-semibold text-sm">{props.e.title}</p>
+				<p className="text-muted-foreground text-xs tabular-nums">
+					{props.meta}
+				</p>
+			</Link>
+			{props.end}
+		</li>
+	);
+}
+
+/**
+ * Live and upcoming events. Running now: `GET /api/events` (LiveAndSoon) on
+ * the events page's `EVENTS_LIVE_KEY`. Next: this week's
+ * `GET /api/events/range` on the events page's own "This week, All" key (its
+ * `soon` only covers the next hour), so the page and widget share one cache.
+ */
+export function EventsWidget() {
+	const signedIn = Boolean(useMe().data);
+	const now = useNow(1000);
+	const from = useMemo(() => startOfDay(new Date()), []);
+	const liveQuery = useQuery({
+		queryFn: () => api.get<LiveAndSoon>("/api/events"),
+		queryKey: EVENTS_LIVE_KEY,
+		refetchInterval: livePoll(60_000),
+	});
+	const weekQuery = useQuery({
+		queryFn: () =>
+			api.get<{ items: EventItem[] }>("/api/events/range", {
+				filter: "all",
+				from: from.toISOString(),
+				to: new Date(addDays(from, 7).getTime() - 1).toISOString(),
+			}),
+		queryKey: eventsRangeKey("week", "all", from.toISOString()),
+		refetchInterval: livePoll(120_000),
+	});
+	const live = (liveQuery.data?.live ?? []).slice(0, 2);
+	const next = nextEvents(weekQuery.data?.items ?? [], now);
+	const card = (body: ReactNode) => (
+		<WidgetCard
+			action={<WidgetLink href="/events">All events</WidgetLink>}
+			title={HOME_WIDGET_TITLES.events}
+		>
+			{body}
+		</WidgetCard>
+	);
+	if (liveQuery.isPending || weekQuery.isPending) {
+		return card(<WidgetLoading rows={3} />);
+	}
+	if (live.length + next.length === 0) {
+		return card(<WidgetEmpty>No events are running or scheduled.</WidgetEmpty>);
+	}
+	return card(
+		<ul>
+			{live.map((e) => (
+				<EventRow
+					e={e}
+					end={
+						e.serverIp ? (
+							<WidgetButton external href={steamConnectUrl(e.serverIp)}>
+								Join
+							</WidgetButton>
+						) : (
+							<WidgetButton href={`/events/${e.id}`}>Watch</WidgetButton>
+						)
+					}
+					key={e.id}
+					meta={endsInLabel(e, now)}
+				/>
+			))}
+			{next.map((e) => (
+				<EventRow
+					e={e}
+					end={signedIn && e.canRegister ? <RemindToggle event={e} /> : null}
+					key={e.id}
+					meta={
+						<time dateTime={e.startAt}>
+							{e.allDay
+								? formatDate(e.startAt)
+								: formatViewerDateTime(e.startAt)}
+						</time>
+					}
+				/>
+			))}
+		</ul>
+	);
+}

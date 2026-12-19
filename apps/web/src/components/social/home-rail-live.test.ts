@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { BrowserResponse } from "@/components/servers/types";
-import { noLiveText } from "./home-rail";
+import { noLiveText } from "./live-servers";
 
 const list = (statusKnown: boolean): BrowserResponse => ({
 	countries: {},

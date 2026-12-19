@@ -6,7 +6,7 @@ import {
 	LiveTitle,
 	liveServers,
 	noLiveText,
-} from "@/components/social/home-rail";
+} from "@/components/social/live-servers";
 
 /**
  * The front page's live board: players right now and the five fullest

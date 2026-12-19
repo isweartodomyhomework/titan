@@ -16,7 +16,7 @@ import {
 	liveServers,
 	liveTotals,
 	noLiveText,
-} from "@/components/social/home-rail";
+} from "@/components/social/live-servers";
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
 import type { WelcomeData, WelcomeTile } from "./welcome-data";

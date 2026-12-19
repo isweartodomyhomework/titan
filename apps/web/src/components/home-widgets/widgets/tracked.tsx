@@ -1,0 +1,162 @@
+"use client";
+
+import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { formatSpan } from "@/components/contracts-hub/duration";
+import { useHubClock } from "@/components/contracts-hub/hub-clock";
+import {
+	displayState,
+	endsAtMs,
+	fractionDone,
+	isOpen,
+} from "@/components/contracts-hub/hub-model";
+import { describeRule } from "@/components/contracts-hub/law-words";
+import { useMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
+import { formatNumber } from "@/lib/format";
+import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
+import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
+import { livePoll } from "@/lib/query-policy";
+
+import {
+	WidgetCard,
+	WidgetEmpty,
+	WidgetLink,
+	WidgetLoading,
+} from "../widget-card";
+
+const LINK = "font-semibold text-brand-text hover:underline";
+
+/** The name the hub card shows: a one-task quest's name is its objective. */
+export function trackedName(c: HubContract): string {
+	const [first] = c.tasks;
+	if (c.kind === "quest" && c.tasks.length === 1 && first) {
+		return first.label ?? describeRule(first.rule, first.goal).sentence;
+	}
+	return c.name;
+}
+
+/** "120 / 500 CP" (score), "3 / 10" (one task) or "1 / 3 tasks". */
+export function trackedCount(c: HubContract): string {
+	if (c.mode === "score") {
+		return `${formatNumber(c.score)} / ${formatNumber(c.scoreGoal)} CP`;
+	}
+	const [first] = c.tasks;
+	if (c.tasks.length === 1 && first) {
+		return `${formatNumber(Math.min(first.progress, first.goal))} / ${formatNumber(first.goal)}`;
+	}
+	const done = c.tasks.filter((t) => t.progress >= t.goal).length;
+	return `${done} / ${c.tasks.length} tasks`;
+}
+
+/** The clock line: ready to claim, time left, or grace time left once late. */
+function clockLine(c: HubContract, nowMs: number): string | null {
+	const state = displayState(c, nowMs);
+	if (state === "ready") {
+		return "Ready to claim";
+	}
+	const end = endsAtMs(c, state);
+	if (end === null) {
+		return null;
+	}
+	const left = formatSpan(end - nowMs);
+	return state === "late" ? `Late, ${left} to finish` : `${left} left`;
+}
+
+function TrackedList({ hub }: { hub: ContractsHub }) {
+	const now = useHubClock(Date.parse(hub.now));
+	const pinned = hub.contracts
+		.filter((c) => c.pinned && isOpen(displayState(c, now)))
+		.slice(0, 4);
+	if (pinned.length === 0) {
+		return (
+			<WidgetEmpty>
+				<Link className={LINK} href="/contracts">
+					Pin a quest
+				</Link>{" "}
+				to track it here.
+			</WidgetEmpty>
+		);
+	}
+	return (
+		<ul>
+			{pinned.map((c) => {
+				const name = trackedName(c);
+				const clock = clockLine(c, now);
+				const done = Math.round(fractionDone(c) * 100);
+				return (
+					<li key={c.id}>
+						<Link
+							className="-mx-2 block rounded-xl px-2 py-2 hover:bg-background/70"
+							href="/contracts"
+						>
+							<p className="truncate font-semibold text-sm">{name}</p>
+							<div
+								aria-label={`${name}: ${done}% done`}
+								aria-valuemax={100}
+								aria-valuemin={0}
+								aria-valuenow={done}
+								className="my-1.5 h-1 overflow-hidden rounded-full bg-foreground/10"
+								role="progressbar"
+							>
+								<div
+									className="h-full rounded-full bg-brand"
+									style={{ width: `${done}%` }}
+								/>
+							</div>
+							<p className="flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
+								<span>{trackedCount(c)}</span>
+								{clock ? <span className="truncate">{clock}</span> : null}
+							</p>
+						</Link>
+					</li>
+				);
+			})}
+		</ul>
+	);
+}
+
+/**
+ * Tracked quests: the contracts the player pinned on the contracts hub, from
+ * `GET /api/progression/hub` (ContractsHub) under the hub page's own
+ * `CONTRACTS_HUB_KEY`, so both share one cache. Signed in only; countdowns
+ * run on the hub's server clock like the hub page.
+ */
+export function TrackedWidget() {
+	const me = useMe();
+	const signedIn = Boolean(me.data);
+	const hub = useQuery({
+		enabled: signedIn,
+		queryFn: () => api.get<ContractsHub>("/api/progression/hub"),
+		queryKey: CONTRACTS_HUB_KEY,
+		refetchInterval: livePoll(60_000),
+	});
+	let body: ReactNode;
+	if (me.isPending || (signedIn && hub.isPending)) {
+		body = <WidgetLoading rows={3} />;
+	} else if (!signedIn) {
+		body = (
+			<WidgetEmpty>
+				<Link className={LINK} href="/login">
+					Sign in
+				</Link>{" "}
+				to track quests.
+			</WidgetEmpty>
+		);
+	} else if (hub.data) {
+		body = <TrackedList hub={hub.data} />;
+	} else {
+		body = <WidgetEmpty>Your quests could not be loaded.</WidgetEmpty>;
+	}
+	return (
+		<WidgetCard
+			action={<WidgetLink href="/contracts">Contracts</WidgetLink>}
+			title={HOME_WIDGET_TITLES.tracked}
+		>
+			{body}
+		</WidgetCard>
+	);
+}

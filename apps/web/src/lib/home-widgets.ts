@@ -1,0 +1,194 @@
+// The home page right panel's widgets (#927): which ones there are, the
+// default set, and the player's order and hidden ones. Saved on the account
+// like the sidebar (#849): the "home" surface of /api/me/nav-layout
+// (@hype/contracts/nav-layout), one section, `widgets`. Pure, so the panel,
+// the phone drawer and the tests share the rules.
+//
+// Rules: an id in the saved order has the visibility the player gave it; an
+// id the saved order does not have yet (a widget added after the save) goes to
+// its default spot with its default visibility. Every edit saves the full
+// order, so a later default-hidden widget stays hidden for everyone. Ids this
+// client does not know (a newer client's) are kept in the saved order but not
+// shown. Reset is a save with no sections, so it keeps its time.
+import type { NavLayout } from "@hype/contracts/nav-layout";
+import { mergeOrder, sectionOf } from "@hype/contracts/nav-layout-merge";
+
+export const HOME_WIDGETS_SECTION = "widgets";
+
+export const HOME_WIDGET_IDS = [
+	"events",
+	"servers",
+	"season",
+	"supply",
+	"tracked",
+	"countdown",
+	"friends",
+	"drops",
+	"farm",
+	"boss",
+	"guild",
+	"titles",
+	"news",
+	"renown",
+] as const;
+
+export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
+
+/** The names in the Customise list. */
+export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
+	boss: "Boss fight",
+	countdown: "Season countdown",
+	drops: "Recent drops",
+	events: "Live and upcoming events",
+	farm: "Farm",
+	friends: "Friends playing",
+	guild: "Guild",
+	news: "Latest news",
+	renown: "Renown",
+	season: "Season",
+	servers: "Servers now",
+	supply: "Supply Store today",
+	titles: "Titles leaderboard",
+	tracked: "Tracked quests",
+};
+
+/** What a new player and a signed-out visitor see, in this order. */
+export const DEFAULT_HOME_WIDGETS: readonly HomeWidgetId[] = [
+	"events",
+	"servers",
+	"season",
+	"supply",
+	"tracked",
+];
+
+const DEFAULT_SHOWN = new Set<string>(DEFAULT_HOME_WIDGETS);
+const KNOWN = new Set<string>(HOME_WIDGET_IDS);
+
+export const isHomeWidget = (id: string): id is HomeWidgetId => KNOWN.has(id);
+
+export interface ArrangedWidgets {
+	/** Every widget in the player's order, hidden ones included. */
+	all: HomeWidgetId[];
+	hidden: HomeWidgetId[];
+	/** The widgets that show, in order. */
+	shown: HomeWidgetId[];
+}
+
+/** The saved order with every id in it, unknown ones kept in place. */
+function fullOrder(layout: NavLayout | null): string[] {
+	return mergeOrder(
+		HOME_WIDGET_IDS,
+		sectionOf(layout, HOME_WIDGETS_SECTION)?.order
+	);
+}
+
+function hiddenSet(layout: NavLayout | null): Set<string> {
+	const section = sectionOf(layout, HOME_WIDGETS_SECTION);
+	const saved = new Set(section?.order);
+	const hidden = new Set(section?.hidden);
+	return new Set(
+		fullOrder(layout).filter((id) =>
+			saved.has(id) ? hidden.has(id) : !DEFAULT_SHOWN.has(id)
+		)
+	);
+}
+
+/** The panel as the player arranged it (null: the default set). */
+export function arrangeWidgets(layout: NavLayout | null): ArrangedWidgets {
+	const all = fullOrder(layout).filter(isHomeWidget);
+	const hide = hiddenSet(layout);
+	return {
+		all,
+		hidden: all.filter((id) => hide.has(id)),
+		shown: all.filter((id) => !hide.has(id)),
+	};
+}
+
+/** The layout with the widgets section written out in full, stamped `now`. */
+function save(
+	layout: NavLayout | null,
+	order: string[],
+	hidden: Set<string>,
+	now: Date
+): NavLayout {
+	const others = (layout?.sections ?? []).filter(
+		(section) => section.id !== HOME_WIDGETS_SECTION
+	);
+	return {
+		sections: [
+			...others,
+			{
+				hidden: order.filter((id) => hidden.has(id)),
+				id: HOME_WIDGETS_SECTION,
+				order,
+			},
+		],
+		updatedAt: now.toISOString(),
+		version: 1,
+	};
+}
+
+/** Shows or hides one widget. */
+export function toggleWidget(
+	layout: NavLayout | null,
+	id: HomeWidgetId,
+	now: Date
+): NavLayout {
+	const hidden = hiddenSet(layout);
+	if (hidden.has(id)) {
+		hidden.delete(id);
+	} else {
+		hidden.add(id);
+	}
+	return save(layout, fullOrder(layout), hidden, now);
+}
+
+/**
+ * Moves `id` to `to`, an index in the widgets this client knows (the
+ * Customise list); unchanged when it is already there or `to` is out of range.
+ */
+export function moveWidget(
+	layout: NavLayout | null,
+	id: HomeWidgetId,
+	to: number,
+	now: Date
+): NavLayout | null {
+	const known = arrangeWidgets(layout).all;
+	const from = known.indexOf(id);
+	const target = known[to];
+	if (from < 0 || target === undefined || to === from) {
+		return layout;
+	}
+	const order = fullOrder(layout).filter((x) => x !== id);
+	const at = order.indexOf(target);
+	order.splice(to < from ? at : at + 1, 0, id);
+	return save(layout, order, hiddenSet(layout), now);
+}
+
+/** Back to the default set, as a save with its own time. */
+export const resetWidgets = (now: Date): NavLayout => ({
+	sections: [],
+	updatedAt: now.toISOString(),
+	version: 1,
+});
+
+/** Whether the panel shows the default set in the default order. */
+export function isDefaultWidgets(layout: NavLayout | null): boolean {
+	const { all, shown } = arrangeWidgets(layout);
+	return (
+		all.every((id, index) => id === HOME_WIDGET_IDS[index]) &&
+		shown.length === DEFAULT_HOME_WIDGETS.length &&
+		shown.every((id, index) => id === DEFAULT_HOME_WIDGETS[index])
+	);
+}
+
+/** The newer of two saves (by `updatedAt`); null when neither is there. */
+export function newerLayout(
+	a: NavLayout | null | undefined,
+	b: NavLayout | null | undefined
+): NavLayout | null {
+	if (!(a && b)) {
+		return a ?? b ?? null;
+	}
+	return Date.parse(a.updatedAt) >= Date.parse(b.updatedAt) ? a : b;
+}

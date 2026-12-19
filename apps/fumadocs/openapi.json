@@ -122436,6 +122436,74 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"home": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"sections": {
+															"maxItems": 16,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"hidden": {
+																		"maxItems": 64,
+																		"type": "array",
+																		"items": {
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 64,
+																			"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																		}
+																	},
+																	"id": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 64,
+																		"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																	},
+																	"order": {
+																		"maxItems": 64,
+																		"type": "array",
+																		"items": {
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 64,
+																			"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																		}
+																	}
+																},
+																"required": [
+																	"hidden",
+																	"id",
+																	"order"
+																],
+																"additionalProperties": false
+															}
+														},
+														"updatedAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														},
+														"version": {
+															"type": "number",
+															"const": 1
+														}
+													},
+													"required": [
+														"sections",
+														"updatedAt",
+														"version"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"launcher": {
 											"anyOf": [
 												{
@@ -122574,6 +122642,7 @@
 										}
 									},
 									"required": [
+										"home",
 										"launcher",
 										"web"
 									],
@@ -122653,7 +122722,7 @@
 					"me"
 				],
 				"summary": "Your sidebar layouts",
-				"description": "Both surfaces' layouts; null for a surface the player never changed.",
+				"description": "Every surface's layout (web sidebar, launcher sidebar, home page widgets); null for a surface the player never changed.",
 				"security": [
 					{
 						"session": []
@@ -122838,7 +122907,7 @@
 					"me"
 				],
 				"summary": "Save your sidebar layout",
-				"description": "Replaces the layout of one surface (\"web\" or \"launcher\"). At most 16 sections and 64 ids per list, ids up to 64 characters; ids the server does not know are kept; no sections is the default sidebar. The answer carries the server's save time in updatedAt.",
+				"description": "Replaces the layout of one surface (\"web\", \"launcher\" or \"home\", the home page right panel's widgets). At most 16 sections and 64 ids per list, ids up to 64 characters; ids the server does not know are kept; no sections is the default sidebar. The answer carries the server's save time in updatedAt.",
 				"parameters": [
 					{
 						"in": "path",
@@ -122848,7 +122917,8 @@
 							"type": "string",
 							"enum": [
 								"web",
-								"launcher"
+								"launcher",
+								"home"
 							]
 						}
 					},

@@ -30,7 +30,7 @@ export function toNavLayout(row: StoredRow): NavLayout | null {
 	});
 }
 
-/** Both surfaces' saved layouts; null where the player keeps the default. */
+/** Every surface's saved layout; null where the player keeps the default. */
 export async function readNavLayouts(userId: string): Promise<NavLayouts> {
 	const rows = await NavLayoutModel.find({ userId: userObjectId(userId) })
 		.select({ sections: 1, surface: 1, updatedAt: 1 })
@@ -39,7 +39,7 @@ export async function readNavLayouts(userId: string): Promise<NavLayouts> {
 		const row = rows.find((r) => r.surface === surface);
 		return row ? toNavLayout(row) : null;
 	};
-	return { launcher: of("launcher"), web: of("web") };
+	return { home: of("home"), launcher: of("launcher"), web: of("web") };
 }
 
 /**

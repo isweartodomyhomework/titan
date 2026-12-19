@@ -1,6 +1,7 @@
 /**
  * A player's sidebar layout: the order of the items in each section and the
- * ones they hid, per surface (the titan.tf sidebar, the launcher's). Saved on
+ * ones they hid, per surface (the titan.tf sidebar, the launcher's, and the
+ * widgets of titan.tf's home page right panel, "home"). Saved on
  * the account so a signed-in player gets the same sidebar on every device;
  * signed out, each client keeps it locally in the same shape.
  *
@@ -19,7 +20,7 @@
  * No zod here: the site's shell loads this file. The checks of what comes in
  * are ./nav-layout-schema.
  */
-export const NAV_SURFACES = ["web", "launcher"] as const;
+export const NAV_SURFACES = ["web", "launcher", "home"] as const;
 export type NavSurface = (typeof NAV_SURFACES)[number];
 
 export const NAV_LAYOUT_PATH = "/api/me/nav-layout";
@@ -62,6 +63,8 @@ export interface NavLayout {
 
 /** `GET /api/me/nav-layout`: each surface's saved layout, null while default. */
 export interface NavLayouts {
+	/** The home page right panel's widgets (apps/web/src/lib/home-widgets). */
+	home: NavLayout | null;
 	launcher: NavLayout | null;
 	web: NavLayout | null;
 }

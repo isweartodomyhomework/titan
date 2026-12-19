@@ -1,0 +1,142 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+
+import { Flag } from "@/components/core/flag";
+import { Num } from "@/components/core/num";
+import { OpenSection } from "@/components/core/open-section";
+import { announceJoin } from "@/components/servers/announce-join";
+import type { BrowserResponse, ServerView } from "@/components/servers/types";
+import { regionName } from "@/components/servers/utils";
+import {
+	LiveDot,
+	liveServers,
+	liveTotals,
+	noLiveText,
+} from "@/components/social/live-servers";
+import { api } from "@/lib/api-client";
+import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
+import { serverBrowserKey } from "@/lib/live/query-keys";
+import { livePoll } from "@/lib/query-policy";
+
+import {
+	WidgetButton,
+	WidgetCard,
+	WidgetEmpty,
+	WidgetLink,
+	WidgetLoading,
+} from "../widget-card";
+import { useWidgetSeed } from "../widget-seed";
+
+/** How many regions the widget lists, busiest first. */
+const MAX_REGIONS = 4;
+
+/**
+ * The fullest live server of each region, busiest region first (the Play
+ * page's own list, GET /api/servers). A region with nobody on still shows its
+ * fullest server, after the busy ones.
+ */
+export function busiestByRegion(
+	data: BrowserResponse | null,
+	limit = MAX_REGIONS
+): ServerView[] {
+	const best = new Map<string, ServerView>();
+	for (const server of liveServers(data)) {
+		const region = server.region || "-";
+		if (!best.has(region)) {
+			best.set(region, server);
+		}
+	}
+	return [...best.values()].slice(0, limit);
+}
+
+function ServerLine({ server }: { server: ServerView }) {
+	const players = server.state?.players ?? 0;
+	const slots = server.state?.slots ?? 0;
+	const name = server.state?.hostname || server.address;
+	return (
+		<li className="flex items-center gap-3 py-1.5">
+			<span className="min-w-0 flex-1">
+				<span className="block text-muted-foreground text-xs">
+					{regionName(server.region)}
+				</span>
+				<span className="block truncate font-semibold text-sm">
+					<Flag className="mr-1.5" code={server.flagId || server.countryId} />
+					{name}
+				</span>
+				<span className="block truncate text-muted-foreground text-xs">
+					<span className="font-mono">
+						{players}/{slots}
+					</span>{" "}
+					· {server.state?.mapName || server.state?.map || "Loading map"}
+				</span>
+			</span>
+			<WidgetButton
+				external
+				href={server.connectUrl}
+				label={`Join ${name}`}
+				onClick={announceJoin}
+			>
+				Join
+			</WidgetButton>
+		</li>
+	);
+}
+
+/**
+ * Servers now: players online across every region, then the busiest server
+ * of each region with one-click Join (steam://connect, as on the Play page).
+ * Starts from the list the page read on the server and refreshes with the
+ * Play page's own query (same key, same poll). Hidden with the server list
+ * (the `servers` switch, OpenSection).
+ */
+export function ServersWidget() {
+	const seed = useWidgetSeed();
+	const { data = null, isError } = useQuery({
+		initialData: seed.servers ?? undefined,
+		queryFn: () => api.get<BrowserResponse>("/api/servers"),
+		queryKey: serverBrowserKey(""),
+		refetchInterval: livePoll(15_000),
+		refetchIntervalInBackground: false,
+		retry: false,
+	});
+	const rows = busiestByRegion(data);
+	const totals = liveTotals(data);
+	let body: ReactNode;
+	if (rows.length > 0) {
+		body = (
+			<ul className="divide-y divide-foreground/5">
+				{rows.map((server) => (
+					<ServerLine key={server.id} server={server} />
+				))}
+			</ul>
+		);
+	} else if (data || isError) {
+		body = <WidgetEmpty>{noLiveText(data)}</WidgetEmpty>;
+	} else {
+		body = <WidgetLoading rows={3} />;
+	}
+	return (
+		<OpenSection href="/servers">
+			<WidgetCard
+				action={<WidgetLink href="/servers">All servers</WidgetLink>}
+				title={HOME_WIDGET_TITLES.servers}
+			>
+				{data ? (
+					<p className="mb-2 flex items-center gap-2 text-sm">
+						<LiveDot />
+						<span>
+							<b>
+								<Num value={totals.players} />
+							</b>{" "}
+							playing now on <Num value={totals.servers} />{" "}
+							{totals.servers === 1 ? "server" : "servers"}
+						</span>
+					</p>
+				) : null}
+				{body}
+			</WidgetCard>
+		</OpenSection>
+	);
+}

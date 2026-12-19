@@ -43,6 +43,7 @@ export const navLayoutSchema = z.strictObject({
 }) satisfies z.ZodType<NavLayout>;
 
 export const navLayoutsSchema = z.object({
+	home: navLayoutSchema.nullable(),
 	launcher: navLayoutSchema.nullable(),
 	web: navLayoutSchema.nullable(),
 }) satisfies z.ZodType<NavLayouts>;
