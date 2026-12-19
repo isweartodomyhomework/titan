@@ -133,7 +133,11 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 		);
 		expect(physics).toContain("Supply_SetCollisionBox(visible, row);");
 		expect(physics).toContain(
-			'SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_OBB_YAW);'
+			'SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_BBOX);'
 		);
+		// SOLID_OBB_YAW boxes let swept player hulls through: players walked
+		// straight through the Christmas tree on a live server with it.
+		expect(physics).not.toContain("SOLID_OBB_YAW 4");
+		expect(physics).toContain("Supply_YawBox(mins, maxs, yaw);");
 	});
 });

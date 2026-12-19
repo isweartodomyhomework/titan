@@ -21,7 +21,7 @@ enum
 
 ArrayList g_hFalling;       // the physics props in the world, WATCH_* fields
 
-#define SUPPLY_SOLID_OBB_YAW 4      // SOLID_OBB_YAW: a box that turns with the prop's yaw
+#define SUPPLY_SOLID_BBOX 2         // SOLID_BBOX: a world-aligned box; swept player and bullet traces stop at it (SOLID_OBB_YAW lets player hulls through)
 #define SUPPLY_COLLISION_DEBRIS 1   // COLLISION_GROUP_DEBRIS: collides with the world only
 #define SUPPLY_SPAWN_HEIGHT 8.0     // a carrier starts this far above its spawn point
 #define SUPPLY_LOOT_ABOVE 24.0      // landing loot starts this far above the top of the box (deeper than any gem box reaches below its origin)
@@ -75,8 +75,8 @@ int Supply_CreateCarrier(const char[] classname, const char[] prefix, const floa
 
 /**
  * The visible model of a supply prop on `carrier`: a prop_dynamic_override whose
- * collision is the row's box (bounds × scale, turning with its yaw), never the
- * model's own unscaled hull. Damage and looting traces hit this box.
+ * collision is the row's box (bounds × scale, turned to its spawn yaw), never
+ * the model's own unscaled hull. Damage and looting traces hit this box.
  * `model` is usually row.model (the Halloween chest also uses coffin_02 with
  * coffin_01's box). `pos` receives its origin.
  */
@@ -100,21 +100,62 @@ int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model,
 		SetEntProp(visible, Prop_Send, "m_nSkin", skin);
 	}
 	DispatchSpawn(visible);
-	Supply_SetCollisionBox(visible, row);
+	Supply_SetCollisionBox(visible, row, ang[1]);
 	TeleportEntity(visible, pos, NULL_VECTOR, NULL_VECTOR); // moves the new box into the world's collision lists
 	return visible;
 }
 
-/** Set the collision of a spawned supply prop to the row's box (bounds × scale), turning with its yaw. */
-void Supply_SetCollisionBox(int entity, const SupplyModel row)
+/**
+ * The world-aligned box that holds a box turned by `yaw` degrees: the min and max
+ * of its four turned corners. Height is unchanged.
+ */
+void Supply_YawBox(float mins[3], float maxs[3], float yaw)
+{
+	float c = Cosine(DegToRad(yaw)), s = Sine(DegToRad(yaw));
+	float lo[2] = { 999999.0, 999999.0 }, hi[2] = { -999999.0, -999999.0 };
+	for (int i = 0; i < 4; i++)
+	{
+		float x = (i & 1) ? maxs[0] : mins[0];
+		float y = (i & 2) ? maxs[1] : mins[1];
+		float wx = x * c - y * s, wy = x * s + y * c;
+		lo[0] = wx < lo[0] ? wx : lo[0];
+		lo[1] = wy < lo[1] ? wy : lo[1];
+		hi[0] = wx > hi[0] ? wx : hi[0];
+		hi[1] = wy > hi[1] ? wy : hi[1];
+	}
+	for (int k = 0; k < 2; k++)
+	{
+		mins[k] = lo[k];
+		maxs[k] = hi[k];
+	}
+}
+
+/**
+ * Set the collision of a spawned supply prop to the row's box (bounds × scale)
+ * turned to `yaw`, as a world-aligned SOLID_BBOX. Players walk into it and shots
+ * hit it, also while it rides its carrier.
+ */
+void Supply_SetCollisionBox(int entity, const SupplyModel row, float yaw = 0.0)
 {
 	float mins[3], maxs[3];
 	Supply_Box(row, mins, maxs);
-	SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_OBB_YAW);
+	Supply_YawBox(mins, maxs, yaw);
+	SetEntProp(entity, Prop_Send, "m_nSolidType", SUPPLY_SOLID_BBOX);
+	SetEntProp(entity, Prop_Send, "m_usSolidFlags", GetEntProp(entity, Prop_Send, "m_usSolidFlags") & ~0x0004); // clear FSOLID_NOT_SOLID
 	if (HasEntProp(entity, Prop_Send, "m_vecMinsPreScaled"))
 	{
-		SetEntPropVector(entity, Prop_Send, "m_vecMinsPreScaled", row.mins);
-		SetEntPropVector(entity, Prop_Send, "m_vecMaxsPreScaled", row.maxs);
+		float scale = StringToFloat(row.scale);
+		float pre[3];
+		for (int k = 0; k < 3; k++)
+		{
+			pre[k] = mins[k] / scale;
+		}
+		SetEntPropVector(entity, Prop_Send, "m_vecMinsPreScaled", pre);
+		for (int k = 0; k < 3; k++)
+		{
+			pre[k] = maxs[k] / scale;
+		}
+		SetEntPropVector(entity, Prop_Send, "m_vecMaxsPreScaled", pre);
 	}
 	SetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
 	SetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
