@@ -5,6 +5,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import {
+	FilterBar,
+	FilterChips,
+	SearchField,
+	SortSelect,
+} from "@/components/admin/kit/controls";
+import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -16,6 +24,12 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import type { MetalQueueRow } from "./exchange/types";
+import {
+	choiceOf,
+	filterMetalOrders,
+	METAL_SORTS,
+	METAL_WANTS,
+} from "./metal-filters";
 import { toastError } from "./use-api-error";
 
 const KEY = ["commerce", "admin", "metal-orders"] as const;
@@ -154,6 +168,65 @@ function QueueRow({
 	);
 }
 
+/** Address bar keys of the metal queue ("m": the delivery queue below shares the page). */
+const METAL_DEFAULTS = { mq: "", msort: "closing", mwant: "all" };
+
+/** The waiting orders with search, payout chips and order once there are two or more. */
+function MetalList({
+	isRoot,
+	orders,
+}: {
+	isRoot: boolean;
+	orders: MetalQueueRow[];
+}) {
+	const [raw, set] = useUrlFilters(METAL_DEFAULTS);
+	const filter = {
+		q: raw.mq,
+		sort: choiceOf(METAL_SORTS, raw.msort),
+		want: choiceOf(METAL_WANTS, raw.mwant),
+	};
+	const [text, setText] = useSearchText(filter.q, (mq) => set({ mq }));
+	const rows = filterMetalOrders(orders, filter);
+	return (
+		<div className="space-y-2">
+			{orders.length > 1 ? (
+				<>
+					<FilterBar>
+						<SearchField
+							label="Search metal orders"
+							onChange={setText}
+							placeholder="Player name, SteamID or profile link"
+							value={text}
+						/>
+						<SortSelect
+							onChange={(msort) => set({ msort })}
+							options={METAL_SORTS}
+							value={filter.sort}
+						/>
+					</FilterBar>
+					<FilterChips
+						label="Payout"
+						onChange={(mwant) => set({ mwant })}
+						options={METAL_WANTS}
+						value={filter.want}
+					/>
+				</>
+			) : null}
+			{rows.length > 0 ? (
+				<ul>
+					{rows.map((order) => (
+						<QueueRow isRoot={isRoot} key={order.id} order={order} />
+					))}
+				</ul>
+			) : (
+				<p className="rounded-lg bg-tint px-3 py-3 text-muted-foreground text-sm">
+					No metal order matches. Try another player or payout.
+				</p>
+			)}
+		</div>
+	);
+}
+
 /**
  * Metal orders waiting for a confirmation: a player said they sent Refined
  * Metal by Steam trade. Confirming credits the gems or credits (root, like
@@ -200,13 +273,7 @@ export function AdminMetalOrders({ isRoot }: { isRoot: boolean }) {
 				onRetry={() => refetch()}
 				sample={SAMPLE_QUEUE}
 			>
-				{(queue) => (
-					<ul>
-						{queue.items.map((order) => (
-							<QueueRow isRoot={isRoot} key={order.id} order={order} />
-						))}
-					</ul>
-				)}
+				{(queue) => <MetalList isRoot={isRoot} orders={queue.items} />}
 			</QueryView>
 		</section>
 	);
