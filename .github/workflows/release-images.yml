@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+# One build at a time, and only the newest waiting push builds next (the ship takes the newest green main anyway).
+concurrency:
+  group: release-images
+  cancel-in-progress: false
+
 jobs:
   image:
     name: Image ${{ matrix.app }}
