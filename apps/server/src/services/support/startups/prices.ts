@@ -9,7 +9,7 @@
 import { DomainError } from "@hype/contracts/errors";
 import { STARTUP_PLANS, type StartupPlan } from "@hype/db";
 import { getStock } from "../../commerce/exchange";
-import { panelOrigin } from "../../servers/hosts/targets";
+import { type Env, panelOrigin } from "../../servers/hosts/targets";
 import { keysFor, STARTUP_PLAN_INFO } from "../constants";
 
 const PUBLIC_ALCHEMY_API = "https://alchemy-api.titan.tf";
@@ -74,7 +74,9 @@ export function pickHostingPlan(catalog: unknown): HostingPlan | null {
 }
 
 async function fetchHostingPlan(): Promise<HostingPlan> {
-	const origin = panelOrigin(process.env.ALCHEMY_API_URL) ?? PUBLIC_ALCHEMY_API;
+	// Optional, like the other panel settings (servers/hosts/targets.ts).
+	const env: Env = process.env;
+	const origin = panelOrigin(env.ALCHEMY_API_URL) ?? PUBLIC_ALCHEMY_API;
 	const res = await fetch(`${origin}/api/catalog`, {
 		headers: { accept: "application/json" },
 		signal: AbortSignal.timeout(TIMEOUT_MS),

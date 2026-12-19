@@ -37,15 +37,7 @@ export interface AzureCostConfig {
 
 /** The credential from the environment, or null when any part is missing. */
 export function azureCostConfig(
-	env: Partial<
-		Record<
-			| "AZURE_COST_CLIENT_ID"
-			| "AZURE_COST_CLIENT_SECRET"
-			| "AZURE_COST_SCOPES"
-			| "AZURE_COST_TENANT_ID",
-			string | undefined
-		>
-	> = process.env
+	env: Readonly<Record<string, string | undefined>> = process.env
 ): AzureCostConfig | null {
 	const tenantId = env.AZURE_COST_TENANT_ID?.trim() ?? "";
 	const clientId = env.AZURE_COST_CLIENT_ID?.trim() ?? "";
