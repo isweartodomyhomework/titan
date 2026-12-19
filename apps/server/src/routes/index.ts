@@ -42,6 +42,7 @@ import { tradePostRoutes } from "./market/posts";
 import { meRoutes } from "./me";
 import { mediaUploadRoutes } from "./media-uploads";
 import { pageBackgroundRoutes } from "./page-background";
+import { playRoutes } from "./play";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
 import { secretSantaRoutes } from "./secret-santa";
@@ -100,6 +101,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/content", contentRoutes)
 	.route("/flair", flairRoutes)
 	.route("/game/v1", gameV1Routes)
+	.route("/play", playRoutes)
 	.route("/player-contracts", playerContractsRoutes)
 	.route("/chemistry", chemistryRoutes)
 	.use("/climb/*", arcadeGate)

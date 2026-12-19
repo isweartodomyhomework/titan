@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlayLive } from "@hype/contracts/play-live";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -24,7 +25,6 @@ import { livePoll } from "@/lib/query-policy";
 
 import { pingTargets, type Row, toRows } from "./browser-model";
 import type { LobbyMe } from "./lobby/you-figure";
-import type { LiveNowFeeds } from "./play/live-now-model";
 import { PlayView } from "./play/play-view";
 import type { BrowserResponse } from "./types";
 import { useListFavorites } from "./use-favorites";
@@ -51,7 +51,7 @@ export function ServerLobby({
 	region: string;
 	connect?: string;
 	/** The server's first read of the live cards' feeds (play/live-now.tsx). */
-	live?: LiveNowFeeds;
+	live?: PlayLive | null;
 	/** The converted 3D class models are served here. */
 	live3d: boolean;
 	/** The figure's class for a first visit or a signed-out visitor. */

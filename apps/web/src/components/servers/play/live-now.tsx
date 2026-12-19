@@ -1,12 +1,16 @@
 "use client";
 
-import type {
-	CommunityOverview,
-	CommunityWeek,
-} from "@hype/contracts/challenges";
-import type { RaidItem, RaidsResponse } from "@hype/contracts/events";
 import type { Legend } from "@hype/contracts/legends-hunt";
 import { fullNumber } from "@hype/contracts/number-format";
+import {
+	PLAY_LIVE_ME_PATH,
+	PLAY_LIVE_PATH,
+	type PlayLive,
+	type PlayLiveGoal,
+	type PlayLiveMe,
+	type PlayLiveNext,
+	type PlayLiveRaid,
+} from "@hype/contracts/play-live";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -18,10 +22,6 @@ import { WidgetThumb } from "@/components/home-widgets/widget-card";
 import { legendPicture } from "@/components/home-widgets/widgets/boss";
 import { LegendHealthBar } from "@/components/legends/legend-health-bar";
 import { UPDATE_SLUG } from "@/components/legends/legends-data";
-import {
-	LEGENDS_HUNT_PATH,
-	legendsHuntFrom,
-} from "@/components/legends/legends-hunt-gate";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
@@ -31,20 +31,18 @@ import { announceJoin } from "../announce-join";
 import { bestRow, type Row } from "../browser-model";
 import { serverName } from "../utils";
 import {
-	COMMUNITY_PATH,
-	type LiveNowFeeds,
 	legendJoinRow,
 	liveNowCards,
 	liveNowCount,
 	liveNowGrid,
-	RAIDS_PATH,
-	raidEndsAt,
 	raidRows,
 	timeLeft,
 } from "./live-now-model";
 
 /** All three move slowly: a new read every half minute is plenty. */
 const REFRESH_MS = 30_000;
+/** The viewer's own damage and points: once a minute. */
+const ME_REFRESH_MS = 60_000;
 /** Where the community week's contract opens (contracts/adapters/community.ts). */
 const GOAL_HREF = "/challenges";
 
@@ -58,37 +56,33 @@ const pill =
 const secondary = `${pill} bg-foreground/[0.08] hover:bg-foreground/[0.14]`;
 const primary = `${pill} bg-brand text-brand-foreground hover:bg-brand/90`;
 
-/** The three public reads, from the page's server copy, then every 30 s. */
-function useLiveFeeds(seed: LiveNowFeeds | null): LiveNowFeeds {
-	const poll = {
+/**
+ * The one live feed (the launcher reads it too), from the page's server
+ * copy, then every 30 s.
+ */
+function useLiveFeed(seed: PlayLive | null): PlayLive | null {
+	const feed = useQuery({
+		initialData: seed ?? undefined,
+		queryFn: () => api.get<PlayLive>(PLAY_LIVE_PATH),
+		queryKey: ["play", "live", PLAY_LIVE_PATH],
 		refetchInterval: livePoll(REFRESH_MS),
 		refetchIntervalInBackground: false,
 		retry: false,
-	} as const;
-	const hunt = useQuery({
-		...poll,
-		initialData: seed?.hunt ?? undefined,
-		// The home boss widget's key: one read for both.
-		queryFn: () => legendsHuntFrom((path) => api.get(path)),
-		queryKey: ["legends", "hunt", LEGENDS_HUNT_PATH],
 	});
-	const raids = useQuery({
-		...poll,
-		initialData: seed?.raids ?? undefined,
-		queryFn: () => api.get<RaidsResponse>(RAIDS_PATH),
-		queryKey: ["events", "raids", RAIDS_PATH],
+	return feed.data ?? null;
+}
+
+/** The viewer's own part, only when signed in and a legend or goal is live. */
+function useLiveMe(enabled: boolean): PlayLiveMe | null {
+	const me = useQuery({
+		enabled,
+		queryFn: () => api.get<PlayLiveMe>(PLAY_LIVE_ME_PATH),
+		queryKey: ["play", "live", PLAY_LIVE_ME_PATH],
+		refetchInterval: livePoll(ME_REFRESH_MS),
+		refetchIntervalInBackground: false,
+		retry: false,
 	});
-	const community = useQuery({
-		...poll,
-		initialData: seed?.community ?? undefined,
-		queryFn: () => api.get<CommunityOverview>(COMMUNITY_PATH),
-		queryKey: ["challenges", "community", COMMUNITY_PATH],
-	});
-	return {
-		community: community.data ?? null,
-		hunt: hunt.data ?? null,
-		raids: raids.data ?? null,
-	};
+	return enabled ? (me.data ?? null) : null;
 }
 
 /**
@@ -108,6 +102,20 @@ const endsLine = (now: number | null, at: number): string | null => {
 	return left ? `ends in ${left}` : null;
 };
 
+/** "Next legend in 2 h 10 min": the time to the next rotation. */
+const nextLine = (
+	now: number | null,
+	next: PlayLiveNext | null
+): string | null => {
+	const left =
+		now === null || !next ? null : timeLeft(Date.parse(next.wakesAt) - now);
+	return left ? `Next legend in ${left}` : null;
+};
+
+/** The viewer's own share, left out at 0 or signed out. */
+const youLine = (value: number | undefined, unit: string): string | null =>
+	value && value > 0 ? `You: ${fullNumber(value)} ${unit}` : null;
+
 /** Parts of a meta line, the missing ones left out, joined by a dot. */
 const metaLine = (parts: readonly (string | null)[]): string =>
 	parts.filter((part): part is string => Boolean(part)).join(" · ");
@@ -124,18 +132,28 @@ function LiveChip({ children }: { children: ReactNode }) {
 	);
 }
 
-/** 1. Legend of the day: the awake legend, its shared health, Join and Fight. */
+/**
+ * 1. Legend of the day: the awake legend, its shared health, the next
+ * rotation, the viewer's damage, Join and Fight.
+ */
 function LegendCard({
 	className,
+	damage,
 	join,
 	legend,
+	next,
+	now,
 }: {
 	className?: string;
+	damage: number | undefined;
 	join: Row | null;
 	legend: Legend;
+	next: PlayLiveNext | null;
+	now: number | null;
 }) {
 	const art = legendPicture(legend);
 	const phase = legend.fight?.phaseLabel?.trim() || null;
+	const meta = metaLine([nextLine(now, next), youLine(damage, "damage")]);
 	return (
 		<article
 			aria-label={`Legend of the day: ${legend.name}`}
@@ -188,6 +206,11 @@ function LegendCard({
 				maxHealth={legend.maxHealth}
 				name={legend.name}
 			/>
+			{meta ? (
+				<p className="mt-2 text-muted-foreground text-xs tabular-nums">
+					{meta}
+				</p>
+			) : null}
 			<div className="mt-auto flex gap-2 pt-3">
 				{join ? (
 					<a
@@ -215,18 +238,18 @@ function RaidCard({
 	thumbnails,
 }: {
 	now: number | null;
-	raid: RaidItem;
+	raid: PlayLiveRaid;
 	rows: readonly Row[];
 	thumbnails: ReadonlyMap<string, string>;
 }) {
 	const best = bestRow(rows);
 	const map = best?.server.state?.map ?? rows[0]?.server.state?.map;
 	const thumb = map ? (thumbnails.get(map) ?? null) : null;
+	const servers = rows.length > 0 ? rows.length : raid.servers;
+	const bonus = `${raid.multiplier}X gems and XP`;
 	const meta = metaLine([
-		rows.length > 0
-			? `2X gems and XP on ${countLabel(rows.length, "server")}`
-			: "2X gems and XP",
-		endsLine(now, raidEndsAt(raid)),
+		servers > 0 ? `${bonus} on ${countLabel(servers, "server")}` : bonus,
+		endsLine(now, Date.parse(raid.endsAt)),
 	]);
 	return (
 		<article aria-label={`Daily raid: ${raid.gamemode}`} className={shell}>
@@ -238,7 +261,7 @@ function RaidCard({
 				/>
 				<div className="min-w-0 flex-1">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">
-						Daily raid 2X
+						Daily raid {raid.multiplier}X
 					</Badge>
 					<h3 className={cn(title, "mt-2")}>{raid.gamemode}</h3>
 					<p className="mt-1 text-muted-foreground text-xs">{meta}</p>
@@ -264,8 +287,19 @@ function RaidCard({
 	);
 }
 
-/** 3. Community goal: this week's challenge, everyone's progress, Open goal. */
-function GoalCard({ now, week }: { now: number | null; week: CommunityWeek }) {
+/**
+ * 3. Community goal: this week's challenge, everyone's progress, the reward,
+ * the viewer's points, Open goal.
+ */
+function GoalCard({
+	now,
+	points,
+	week,
+}: {
+	now: number | null;
+	points: number | undefined;
+	week: PlayLiveGoal;
+}) {
 	const percent = Math.min(100, Math.max(0, week.percent));
 	const shown = Math.round(percent * 10) / 10;
 	const faces = week.topContributors
@@ -275,6 +309,10 @@ function GoalCard({ now, week }: { now: number | null; week: CommunityWeek }) {
 	const meta = metaLine([
 		countLabel(week.participants, "player"),
 		endsLine(now, Date.parse(week.expiresAt)),
+	]);
+	const reward = metaLine([
+		`${week.reward} for everyone who helps`,
+		youLine(points, "points"),
 	]);
 	return (
 		<article
@@ -306,6 +344,9 @@ function GoalCard({ now, week }: { now: number | null; week: CommunityWeek }) {
 					{fullNumber(week.progress)} of {fullNumber(week.goal)}
 				</span>
 				<b className="text-foreground">{shown}%</b>
+			</p>
+			<p className="mt-1 text-muted-foreground text-xs tabular-nums">
+				{reward}
 			</p>
 			<div className="mt-auto flex items-center gap-3 pt-3">
 				<div className="flex min-w-0 flex-1 items-center gap-2">
@@ -344,18 +385,24 @@ function GoalCard({ now, week }: { now: number | null; week: CommunityWeek }) {
 export function LiveNow({
 	rows,
 	seed,
+	signedIn,
 	thumbnails,
 }: {
 	/** The page's server rows (browser-model `toRows`), for Join. */
 	rows: readonly Row[];
-	/** The three reads the page made on the server, for the first paint. */
-	seed: LiveNowFeeds | null;
+	/** The page's server read of the live feed, for the first paint. */
+	seed: PlayLive | null;
+	/** Signed in: also read the viewer's own damage and points. */
+	signedIn: boolean;
 	/** Staff map thumbnails by map, for the raid's picture. */
 	thumbnails: ReadonlyMap<string, string>;
 }) {
-	const feeds = useLiveFeeds(seed);
+	const feed = useLiveFeed(seed);
 	const now = useClock();
-	const cards = liveNowCards(feeds);
+	const cards = liveNowCards(feed);
+	const mine = useLiveMe(
+		signedIn && (cards.legend !== null || cards.goal !== null)
+	);
 	const count = liveNowCount(cards);
 	if (count === 0) {
 		return null;
@@ -366,8 +413,11 @@ export function LiveNow({
 			{cards.legend ? (
 				<LegendCard
 					className={legendSpan}
+					damage={mine?.legendDamage}
 					join={legendJoinRow(rows)}
 					legend={cards.legend}
+					next={feed?.next ?? null}
+					now={now}
 				/>
 			) : null}
 			{cards.raid ? (
@@ -378,7 +428,9 @@ export function LiveNow({
 					thumbnails={thumbnails}
 				/>
 			) : null}
-			{cards.goal ? <GoalCard now={now} week={cards.goal} /> : null}
+			{cards.goal ? (
+				<GoalCard now={now} points={mine?.goalPoints} week={cards.goal} />
+			) : null}
 		</section>
 	);
 }

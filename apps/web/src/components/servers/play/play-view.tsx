@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlayLive } from "@hype/contracts/play-live";
 import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -30,7 +31,6 @@ import { REGIONS, serverName } from "../utils";
 import { CostsLink } from "./costs-link";
 import { LauncherBanner } from "./launcher-banner";
 import { LiveNow } from "./live-now";
-import type { LiveNowFeeds } from "./live-now-model";
 import { PartiesSection } from "./parties-section";
 import { PlayHero, randomPool } from "./play-hero";
 
@@ -86,7 +86,7 @@ export interface PlayViewProps {
 	/** The account's favourites, read once for the page (server-lobby.tsx). */
 	favorites: ListFavorites;
 	/** The server's first read of the live cards' feeds, for first paint. */
-	live?: LiveNowFeeds;
+	live?: PlayLive | null;
 	/** The converted 3D class models are served (TF2_ASSETS_DIR is set). */
 	live3d: boolean;
 	/** The signed-in player, null signed out. */
@@ -189,7 +189,12 @@ export function PlayView({
 
 	return (
 		<div className="space-y-8">
-			<LiveNow rows={scoped} seed={live ?? null} thumbnails={thumbnails} />
+			<LiveNow
+				rows={scoped}
+				seed={live ?? null}
+				signedIn={me !== null}
+				thumbnails={thumbnails}
+			/>
 			<PlayHero
 				fallback={fallback}
 				favorites={favorites}

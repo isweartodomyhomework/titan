@@ -1,0 +1,181 @@
+// The Play page's live feed (#892): the hide rules and times of each part,
+// without a database (the pure part builders of ./live.ts).
+import { describe, expect, test } from "bun:test";
+import type { CommunityWeek } from "@hype/contracts/challenges";
+import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
+
+import {
+	GOAL_REWARD,
+	goalPart,
+	legendPart,
+	mePart,
+	RAID_MULTIPLIER,
+	raidEndsAt,
+	raidPart,
+} from "./live";
+
+const NOW = new Date("2026-12-19T09:50:00.000Z");
+
+const legend = (over: Partial<Legend>): Legend => ({
+	art: null,
+	beatenAt: null,
+	className: "medic",
+	finalBlow: null,
+	health: 1_000,
+	maxHealth: 5_000,
+	name: "Legend",
+	numeral: "I",
+	power: "",
+	slot: 1,
+	status: "asleep",
+	team: "red",
+	top: [],
+	wakesAt: "2026-12-18T12:00:00.000Z",
+	weapons: [],
+	...over,
+});
+
+const hunt = (legends: Legend[], open = true): LegendsHunt => ({
+	allBeaten: false,
+	endsAt: "2027-01-01T00:00:00.000Z",
+	legends,
+	open,
+	season: 1,
+});
+
+const week = (over: Partial<CommunityWeek>): CommunityWeek => ({
+	challengeName: "Damage Tanks",
+	completedAt: null,
+	expiresAt: "2026-12-23T00:00:00.000Z",
+	goal: 100,
+	id: "w1",
+	participants: 3,
+	percent: 20,
+	progress: 20,
+	startedAt: "2026-12-16T00:00:01.000Z",
+	status: "active",
+	topContributors: [],
+	week: 1,
+	...over,
+});
+
+describe("legendPart", () => {
+	test("the awake front legend, and the next one with its wake time", () => {
+		const part = legendPart(
+			hunt([
+				legend({ name: "A", slot: 1, status: "awake" }),
+				legend({
+					name: "B",
+					numeral: "II",
+					slot: 2,
+					wakesAt: "2026-12-19T12:00:00.000Z",
+				}),
+			]),
+			NOW
+		);
+		expect(part.legend?.name).toBe("A");
+		expect(part.next).toEqual({
+			name: "B",
+			numeral: "II",
+			wakesAt: "2026-12-19T12:00:00.000Z",
+		});
+	});
+
+	test("no awake legend: no legend; a wake time already past: no next", () => {
+		const part = legendPart(
+			hunt([
+				legend({ slot: 1, status: "beaten" }),
+				legend({ slot: 2, wakesAt: "2026-12-19T09:00:00.000Z" }),
+			]),
+			NOW
+		);
+		expect(part).toEqual({ legend: null, next: null });
+	});
+
+	test("a closed hunt or none: nothing", () => {
+		const awake = [legend({ status: "awake" })];
+		expect(legendPart(hunt(awake, false), NOW)).toEqual({
+			legend: null,
+			next: null,
+		});
+		expect(legendPart(null, NOW)).toEqual({ legend: null, next: null });
+	});
+});
+
+describe("raidPart", () => {
+	const raid = {
+		day: "2026-12-19",
+		gamemode: "x1000",
+		id: "r1",
+		startedAt: "2026-12-19T00:01:00.085Z",
+	};
+
+	test("today's raid ends when tomorrow's starts, 00:01 UTC", () => {
+		expect(raidEndsAt(raid).toISOString()).toBe("2026-12-20T00:01:00.000Z");
+		expect(raidPart(raid, 4, NOW)).toEqual({
+			...raid,
+			endsAt: "2026-12-20T00:01:00.000Z",
+			multiplier: RAID_MULTIPLIER,
+			servers: 4,
+		});
+	});
+
+	test("a raid of an earlier day, or none: no raid card", () => {
+		expect(raidPart({ ...raid, day: "2026-12-18" }, 4, NOW)).toBeNull();
+		expect(raidPart(null, 0, NOW)).toBeNull();
+	});
+});
+
+describe("goalPart", () => {
+	test("an active week, with its reward", () => {
+		expect(goalPart(week({}), NOW)).toEqual({
+			...week({}),
+			reward: GOAL_REWARD,
+		});
+	});
+
+	test("a completed or ended week, or none: no goal card", () => {
+		expect(goalPart(week({ status: "completed" }), NOW)).toBeNull();
+		expect(
+			goalPart(week({ expiresAt: "2026-12-19T09:00:00.000Z" }), NOW)
+		).toBeNull();
+		expect(goalPart(null, NOW)).toBeNull();
+	});
+});
+
+describe("mePart", () => {
+	const feed = {
+		goal: goalPart(week({}), NOW),
+		legend: legend({ slot: 2, status: "awake" }),
+	};
+
+	test("damage on the awake legend and points in the goal", () => {
+		const me = mePart(
+			feed,
+			{
+				isLegend: false,
+				legends: [
+					{ bannerEarned: false, damage: 50, finalBlow: false, rank: 9, slot: 1 },
+					{ bannerEarned: true, damage: 1234, finalBlow: false, rank: 3, slot: 2 },
+				],
+				slayer: false,
+			},
+			{ points: 77, rank: 5 }
+		);
+		expect(me).toEqual({
+			goalPoints: 77,
+			goalRank: 5,
+			legendDamage: 1234,
+			legendRank: 3,
+		});
+	});
+
+	test("nothing running, or nothing done: zeros", () => {
+		expect(mePart({ goal: null, legend: null }, null, null)).toEqual({
+			goalPoints: 0,
+			goalRank: null,
+			legendDamage: 0,
+			legendRank: null,
+		});
+	});
+});

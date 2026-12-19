@@ -1,13 +1,10 @@
-import type { CommunityOverview } from "@hype/contracts/challenges";
-import type { RaidsResponse } from "@hype/contracts/events";
+import { PLAY_LIVE_PATH, type PlayLive } from "@hype/contracts/play-live";
 
 import { PageContainer } from "@/components/site/page-header";
 import { ENV } from "@/env";
 import { apiGet, apiGetPublic } from "@/lib/api";
 import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
-import { getLegendsHunt } from "@/lib/legends-hunt";
 
-import { COMMUNITY_PATH, RAIDS_PATH } from "./play/live-now-model";
 import { ServerLobby } from "./server-lobby";
 import type { BrowserResponse } from "./types";
 
@@ -35,24 +32,20 @@ export async function ServersPage({
 	region: string;
 	connect?: string;
 }) {
-	// The live cards on top (legend, raid, goal) paint from this first read,
-	// then poll on their own (play/live-now.tsx).
-	const [initial, hunt, raids, community] = await Promise.all([
+	// The live cards on top (legend, raid, goal) paint from this first read
+	// of the shared live feed, then poll on their own (play/live-now.tsx).
+	const [initial, live] = await Promise.all([
 		safe(() =>
 			apiGet<BrowserResponse>("/api/servers", region ? { region } : undefined)
 		),
-		safe(getLegendsHunt),
-		safe(() => apiGetPublic<RaidsResponse>(RAIDS_PATH, {}, { revalidate: 30 })),
-		safe(() =>
-			apiGetPublic<CommunityOverview>(COMMUNITY_PATH, {}, { revalidate: 30 })
-		),
+		safe(() => apiGetPublic<PlayLive>(PLAY_LIVE_PATH, {}, { revalidate: 15 })),
 	]);
 	return (
 		<PageContainer className="max-w-7xl">
 			<ServerLobby
 				connect={connect}
 				initial={initial}
-				live={{ community, hunt, raids }}
+				live={live}
 				// The 3D figure needs the converted models, served where
 				// TF2_ASSETS_DIR points at them; elsewhere the class picture
 				// stands in and three.js is never loaded.

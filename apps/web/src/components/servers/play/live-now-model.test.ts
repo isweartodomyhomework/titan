@@ -1,18 +1,17 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import type { Legend } from "@hype/contracts/legends-hunt";
 import type {
-	CommunityOverview,
-	CommunityWeek,
-} from "@hype/contracts/challenges";
-import type { RaidsResponse } from "@hype/contracts/events";
-import type { Legend, LegendsHunt } from "@hype/contracts/legends-hunt";
+	PlayLive,
+	PlayLiveGoal,
+	PlayLiveRaid,
+} from "@hype/contracts/play-live";
 
 import {
 	liveNowCards,
 	liveNowCount,
 	liveNowGrid,
-	raidEndsAt,
 	timeLeft,
 } from "./live-now-model";
 
@@ -28,95 +27,69 @@ const legend = (slot: number, status: Legend["status"]): Legend =>
 		status,
 	}) as Legend;
 
-const hunt = (...legends: Legend[]): LegendsHunt =>
-	({
-		allBeaten: false,
-		endsAt: "",
-		legends,
-		open: true,
-		season: 1,
-	}) as LegendsHunt;
-
-const raids = (current: RaidsResponse["current"]): RaidsResponse => ({
-	current,
-	history: [],
-	pool: [],
+const goal = (status: PlayLiveGoal["status"]): PlayLiveGoal => ({
+	challengeName: "Damage Tanks",
+	completedAt: null,
+	expiresAt: "2026-12-23T00:00:00.000Z",
+	goal: 100,
+	id: "w",
+	participants: 3,
+	percent: 20,
+	progress: 20,
+	reward: "Legendary chest",
+	startedAt: "2026-12-16T00:00:01.220Z",
+	status,
+	topContributors: [],
+	week: 1,
 });
 
-const week = (status: CommunityWeek["status"]): CommunityOverview => ({
-	current: {
-		challengeName: "Damage Tanks",
-		completedAt: null,
-		expiresAt: "2026-12-23T00:00:00.000Z",
-		goal: 100,
-		id: "w",
-		participants: 3,
-		percent: 20,
-		progress: 20,
-		startedAt: "2026-12-16T00:00:01.220Z",
-		status,
-		topContributors: [],
-		week: 1,
-	},
-	recent: [],
-});
-
-const RAID = {
+const RAID: PlayLiveRaid = {
 	day: "2026-12-19",
+	endsAt: "2026-12-20T00:01:00.000Z",
 	gamemode: "x1000",
 	id: "r",
+	multiplier: 2,
+	servers: 3,
 	startedAt: "2026-12-19T00:01:00.085Z",
 };
 
+const feed = (over: Partial<PlayLive>): PlayLive => ({
+	goal: null,
+	legend: null,
+	next: null,
+	raid: null,
+	...over,
+});
+
 describe("live now hide rules", () => {
 	test("all three live: the awake legend, today's raid, the active week", () => {
-		const cards = liveNowCards({
-			community: week("active"),
-			hunt: hunt(legend(1, "beaten"), legend(2, "awake"), legend(3, "asleep")),
-			raids: raids(RAID),
-		});
+		const cards = liveNowCards(
+			feed({ goal: goal("active"), legend: legend(2, "awake"), raid: RAID })
+		);
 		expect(cards.legend?.slot).toBe(2);
 		expect(cards.raid?.gamemode).toBe("x1000");
 		expect(cards.goal?.challengeName).toBe("Damage Tanks");
 		expect(liveNowCount(cards)).toBe(3);
 	});
 
-	test("no awake legend hides the legend card", () => {
-		const cards = liveNowCards({
-			community: null,
-			hunt: hunt(legend(1, "beaten"), legend(2, "asleep")),
-			raids: null,
-		});
-		expect(cards.legend).toBeNull();
+	test("a legend that is not awake hides the legend card", () => {
+		expect(liveNowCards(feed({ legend: legend(1, "beaten") })).legend).toBe(
+			null
+		);
 	});
 
-	test("no current raid hides the raid card", () => {
-		const cards = liveNowCards({
-			community: null,
-			hunt: null,
-			raids: raids(null),
-		});
-		expect(cards.raid).toBeNull();
+	test("no raid today hides the raid card", () => {
+		expect(liveNowCards(feed({})).raid).toBeNull();
 	});
 
 	test("a completed week or none hides the goal card", () => {
-		expect(
-			liveNowCards({ community: week("completed"), hunt: null, raids: null })
-				.goal
-		).toBeNull();
-		expect(
-			liveNowCards({
-				community: { current: null, recent: [] },
-				hunt: null,
-				raids: null,
-			}).goal
-		).toBeNull();
+		expect(liveNowCards(feed({ goal: goal("completed") })).goal).toBeNull();
+		expect(liveNowCards(feed({})).goal).toBeNull();
 	});
 
-	test("nothing live: no cards, so no row", () => {
-		expect(
-			liveNowCount(liveNowCards({ community: null, hunt: null, raids: null }))
-		).toBe(0);
+	test("nothing live, or no feed yet: no cards, so no row", () => {
+		expect(liveNowCount(liveNowCards(feed({})))).toBe(0);
+		expect(liveNowCount(liveNowCards(null))).toBe(0);
 	});
 });
 
@@ -135,17 +108,6 @@ describe("live now grid", () => {
 });
 
 describe("live now times", () => {
-	test("a raid ends when the next one starts, 00:01 UTC the next day", () => {
-		expect(new Date(raidEndsAt(RAID)).toISOString()).toBe(
-			"2026-12-20T00:01:00.000Z"
-		);
-		expect(
-			new Date(
-				raidEndsAt({ day: "", startedAt: "2026-12-18T00:01:00.000Z" })
-			).toISOString()
-		).toBe("2026-12-19T00:01:00.000Z");
-	});
-
 	test("time left in plain words, nothing once it has passed", () => {
 		const min = 60_000;
 		expect(timeLeft((3 * 1440 + 14 * 60) * min)).toBe("3 d 14 h");

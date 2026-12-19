@@ -1,55 +1,38 @@
 // The Play page's "Live now" row (#892): Legend of the day, Daily raid and
 // Community goal, each only while its event runs. Pure, so the hide rules,
 // the grid and the times are tested without a page (live-now-model.test.ts).
-// The launcher's Home row follows the same rules.
+// Data: the one live feed the launcher's Home row reads too
+// (GET /api/play/live, packages/contracts/src/play-live.ts).
+import type { Legend } from "@hype/contracts/legends-hunt";
 import type {
-	CommunityOverview,
-	CommunityWeek,
-} from "@hype/contracts/challenges";
-import type { RaidItem, RaidsResponse } from "@hype/contracts/events";
-import {
-	frontLegend,
-	type Legend,
-	type LegendsHunt,
-} from "@hype/contracts/legends-hunt";
+	PlayLive,
+	PlayLiveGoal,
+	PlayLiveRaid,
+} from "@hype/contracts/play-live";
 
 import { bestRow, type Row } from "../browser-model";
 import { isOnline } from "../server-status";
 
-export const RAIDS_PATH = "/api/events/raids";
-export const COMMUNITY_PATH = "/api/challenges/community";
-
-/** The three public reads the row is drawn from (null: none, or not read). */
-export interface LiveNowFeeds {
-	/** GET /api/challenges/community. */
-	community: CommunityOverview | null;
-	/** GET /api/legends, through the hunt gate (null while the hunt is off). */
-	hunt: LegendsHunt | null;
-	/** GET /api/events/raids. */
-	raids: RaidsResponse | null;
-}
-
 /** What each card shows; null hides that card. */
 export interface LiveNowCards {
 	/** The community week, only while it is active. */
-	goal: CommunityWeek | null;
+	goal: PlayLiveGoal | null;
 	/** The awake legend at the front of the hunt. */
 	legend: Legend | null;
 	/** Today's daily raid. */
-	raid: RaidItem | null;
+	raid: PlayLiveRaid | null;
 }
 
 /**
- * The hide rules: no awake legend, no legend card; no current raid, no raid
- * card; no community week or one that is not active, no goal card.
+ * The hide rules (the feed applies them too): no awake legend, no legend
+ * card; no raid today, no raid card; no community week or one that is not
+ * active, no goal card.
  */
-export function liveNowCards(feeds: LiveNowFeeds): LiveNowCards {
-	const front = feeds.hunt ? frontLegend(feeds.hunt.legends) : null;
-	const week = feeds.community?.current ?? null;
+export function liveNowCards(feed: PlayLive | null): LiveNowCards {
 	return {
-		goal: week?.status === "active" ? week : null,
-		legend: front?.status === "awake" ? front : null,
-		raid: feeds.raids?.current ?? null,
+		goal: feed?.goal?.status === "active" ? feed.goal : null,
+		legend: feed?.legend?.status === "awake" ? feed.legend : null,
+		raid: feed?.raid ?? null,
 	};
 }
 
@@ -76,20 +59,6 @@ export function liveNowGrid(count: number): {
 		return { grid: "grid gap-3 sm:grid-cols-2", legendSpan: "" };
 	}
 	return { grid: "grid gap-3", legendSpan: "" };
-}
-
-const DAY_MS = 86_400_000;
-/** Daily raids start at 00:01 UTC (apps/server daily raid job). */
-const RAID_START_MS = 60_000;
-
-/** When today's raid ends: the next raid starts at 00:01 UTC the day after. */
-export function raidEndsAt(raid: Pick<RaidItem, "day" | "startedAt">): number {
-	let day = Date.parse(`${raid.day}T00:00:00Z`);
-	if (Number.isNaN(day)) {
-		const started = Date.parse(raid.startedAt);
-		day = Number.isNaN(started) ? Number.NaN : started - (started % DAY_MS);
-	}
-	return day + DAY_MS + RAID_START_MS;
 }
 
 /**
