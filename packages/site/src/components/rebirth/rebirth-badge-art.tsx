@@ -69,29 +69,53 @@ const METALS: readonly (Metal & { from: number })[] = [
 ];
 
 const metalOf = (rebirths: number): Metal =>
-	METALS.findLast((m) => rebirths >= m.from) ?? (METALS[0] as Metal);
+	METALS.filter((m) => rebirths >= m.from).at(-1) ?? (METALS[0] as Metal);
 
 /** Eight points of a ring of flames around the coin, every 45 degrees. */
 const FLAMES = [0, 45, 90, 135, 180, 225, 270, 315];
 
+/** The coin and its number: the full badge, or the compact one for rows. */
+const FACE = {
+	compact: { coin: 23, ring: false },
+	full: { coin: 19, ring: true },
+} as const;
+
+/** Font size of the number, in the badge's 64-unit box. */
+function numberSize(rebirths: number, compact: boolean): number {
+	if (compact) {
+		return rebirths >= 100 ? 23 : 31;
+	}
+	return rebirths >= 10 ? 15 : 17;
+}
+
 /**
  * A rebirth badge: a coin with the number of rebirths in a ring of flames.
  * `earned={false}` draws it as an empty place, for the badges still to come.
+ * `compact` is the one for name rows (16 to 32 pixels): a bigger coin with
+ * just the number, so it still reads at that size. `label` replaces the
+ * spoken and hover text.
  */
 export function RebirthBadgeArt({
 	className,
+	compact = false,
 	earned = true,
+	label: spoken,
 	rebirths,
 	size = 56,
 }: {
 	className?: string;
+	compact?: boolean;
 	earned?: boolean;
+	label?: string;
 	rebirths: number;
 	size?: number;
 }) {
 	const id = `rb${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 	const metal = metalOf(rebirths);
-	const label = `${rebirths} ${rebirths === 1 ? "rebirth" : "rebirths"}${earned ? "" : ", not earned yet"}`;
+	const face = compact ? FACE.compact : FACE.full;
+	const label =
+		spoken ??
+		`${rebirths} ${rebirths === 1 ? "rebirth" : "rebirths"}${earned ? "" : ", not earned yet"}`;
 	return (
 		<svg
 			aria-label={label}
@@ -124,28 +148,30 @@ export function RebirthBadgeArt({
 					transform={`rotate(${turn} 32 32)`}
 				/>
 			))}
-			<circle cx="32" cy="32" fill={metal.dark} r="21" />
-			<circle cx="32" cy="32" fill={`url(#${id}m)`} r="19" />
-			<circle
-				cx="32"
-				cy="32"
-				fill="none"
-				opacity="0.55"
-				r="15.5"
-				stroke={metal.dark}
-				strokeWidth="1"
-			/>
+			<circle cx="32" cy="32" fill={metal.dark} r={face.coin + 2} />
+			<circle cx="32" cy="32" fill={`url(#${id}m)`} r={face.coin} />
+			{face.ring ? (
+				<circle
+					cx="32"
+					cy="32"
+					fill="none"
+					opacity="0.55"
+					r="15.5"
+					stroke={metal.dark}
+					strokeWidth="1"
+				/>
+			) : null}
 			<text
 				dominantBaseline="central"
 				fill={metal.ink}
 				fontFamily="var(--font-display, inherit)"
-				fontSize={rebirths >= 10 ? 15 : 17}
+				fontSize={numberSize(rebirths, compact)}
 				fontWeight="800"
 				textAnchor="middle"
 				x="32"
 				y="32.5"
 			>
-				{`R${rebirths}`}
+				{compact ? rebirths : `R${rebirths}`}
 			</text>
 		</svg>
 	);

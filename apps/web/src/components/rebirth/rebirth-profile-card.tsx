@@ -10,8 +10,8 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { LevelNum } from "@/components/core/num";
+import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
-import { RebirthBadgeArt } from "./rebirth-badge-art";
 
 /**
  * Profile column: rebirths, the boost they give, the lifetime level and every

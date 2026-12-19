@@ -1,10 +1,30 @@
-import { rebirthBoost, rebirthMark } from "@hype/contracts/rebirth";
-import { cn } from "@hype/ui/lib/utils";
+"use client";
 
+import { rebirthBoost } from "@hype/contracts/rebirth";
+import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
+
+/*
+ * The badge art is its own chunk: the mark sits on every post, comment and
+ * list row, so the art must not grow each page's first load. Pages drawn on
+ * the server already carry the art in their HTML; until the chunk is in, the
+ * holder below keeps the badge's room.
+ */
+const Art = dynamic(() =>
+	import("@/components/rebirth/rebirth-badge-art").then(
+		(m) => m.RebirthBadgeArt
+	)
+);
+
+/**
+ * Pixels of the badge, and the room it takes in the line: the flames reach
+ * past the line (negative margin), so a row keeps the height it had with
+ * text alone.
+ */
 const SIZES = {
-	lg: "h-7 rounded-lg px-2 text-base",
-	md: "h-5 rounded-md px-1.5 text-xs",
-	sm: "h-4 rounded-[5px] px-1 text-[10px]",
+	lg: { box: "-my-0.5 size-8", px: 32 },
+	md: { box: "-my-[3px] size-[26px]", px: 26 },
+	sm: { box: "-my-[3px] size-[22px]", px: 22 },
 } as const;
 
 /** "4 rebirths, 3x career XP". */
@@ -12,9 +32,10 @@ export const rebirthWords = (count: number): string =>
 	`${count} ${count === 1 ? "rebirth" : "rebirths"}, ${rebirthBoost(count)}x career XP`;
 
 /**
- * The rebirth mark (R1, R2 and so on) that sits before a level, wherever a
- * player's level shows. Nothing for a player without a rebirth, so a list can
- * always pass what the API sent. Its own fill: the same in every theme.
+ * The rebirth badge the player earned, small, with the number of rebirths on
+ * the coin: it sits before a level wherever a player's level shows. Nothing
+ * for a player without a rebirth, so a list can always pass what the API
+ * sent. The art has its own colours: the same in every theme.
  */
 export function RebirthMark({
 	className,
@@ -25,21 +46,20 @@ export function RebirthMark({
 	count: number | null | undefined;
 	size?: keyof typeof SIZES;
 }) {
-	const mark = rebirthMark(count);
-	if (!(mark && count)) {
+	const n = Math.floor(count ?? 0);
+	if (!(n > 0)) {
 		return null;
 	}
+	const { box, px } = SIZES[size];
 	return (
 		<span
 			className={cn(
-				"inline-flex shrink-0 items-center justify-center bg-linear-to-br from-red-700 to-orange-700 align-middle font-bold text-white tabular-nums leading-none",
-				SIZES[size],
+				"inline-flex shrink-0 items-center justify-center align-middle",
+				box,
 				className
 			)}
-			title={rebirthWords(count)}
 		>
-			{mark}
-			<span className="sr-only"> ({rebirthWords(count)}) </span>
+			<Art compact label={rebirthWords(n)} rebirths={n} size={px} />
 		</span>
 	);
 }

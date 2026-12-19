@@ -9,9 +9,9 @@ import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { LevelNum, Num } from "@/components/core/num";
+import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import { RebirthMark } from "@/components/rebirth/rebirth-mark";
 import { formatDate } from "@/lib/format";
-import { RebirthBadgeArt } from "./rebirth-badge-art";
 
 export function Panel({
 	children,
