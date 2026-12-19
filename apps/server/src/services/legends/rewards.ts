@@ -22,6 +22,8 @@ import {
 	type mongoose,
 } from "@hype/db";
 
+import { startDefeatLoot } from "./loot-grant";
+
 type Id = mongoose.Types.ObjectId;
 
 /** Unlocks written per bulk write. */
@@ -72,6 +74,8 @@ export async function payBossBanners(
 	if (!boss) {
 		return { crest: 0, paid: 0 };
 	}
+	// The loot (#863) runs in the background: it is one transaction per player.
+	startDefeatLoot(boss._id);
 	const paid = await grantLegendFlair(
 		legendBannerId(boss.slot),
 		await hittersOf(boss._id),

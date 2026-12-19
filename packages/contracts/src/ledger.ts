@@ -131,6 +131,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "shop",
 		text: "Sold an item back to the shop in game",
 	},
+	"game:legends.loot": { group: "rewards", text: "Legend robot loot" },
 	"game:levelUp": { group: "rewards", text: "Level up reward" },
 	"game:minigames.target.win": {
 		group: "casino",
@@ -161,6 +162,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"inventory.use.exppack": { group: "rewards", text: "Used an EXP pack" },
 	"inventory.use.giftcard": { group: "gifts", text: "Used a gift card" },
 	"inventory.use.refund": { group: "shop", text: "Used a refund voucher" },
+	"legends.loot": { group: "rewards", text: "Legend loot" },
 	"legends.tier": { group: "rewards", text: "Legend contributor tier" },
 	"market.buyorder.cancel": {
 		group: "market",

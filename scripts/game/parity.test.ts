@@ -119,6 +119,13 @@ describe("contract events are emitted by their declared emitters", () => {
 	 * until eng/mapdb-plugin wrote it, now is).
 	 */
 	const PLANNED = new Set<string>();
+	/**
+	 * Pairs whose API side ships before the plugin sends them. Drop a pair
+	 * once its plugin references the event.
+	 */
+	const PLUGIN_PENDING = new Set([
+		"legend.loot titan-legends", // #863: the robot loot report comes next
+	]);
 
 	test("planned emitter plugins are not in the tree yet", () => {
 		for (const plugin of PLANNED) {
@@ -139,7 +146,8 @@ describe("contract events are emitted by their declared emitters", () => {
 					!(
 						source.includes(macro) ||
 						source.includes(`"${e.type}"`) ||
-						INDIRECT.has(`${e.type} ${plugin}`)
+						INDIRECT.has(`${e.type} ${plugin}`) ||
+						PLUGIN_PENDING.has(`${e.type} ${plugin}`)
 					)
 				) {
 					missing.push(`${e.type} ${plugin}`);

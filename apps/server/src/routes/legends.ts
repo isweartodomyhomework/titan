@@ -7,6 +7,7 @@
 //   GET   /                         anyone  the hunt: seven cards (cached 10 s)
 //   GET   /me                       user    the viewer's damage, final blows and banners
 //   POST  /vote                     user    vote Bounty or Rally on an awake legend (24 h from its wake)
+//   GET   /loot/...                 anyone  legend loot (#863, ./legends-loot.ts)
 //
 // The public routes sit behind the `legendsHunt` flag (off by default): they
 // 404 while it is off and are left out of /api/openapi.json. The admin routes
@@ -51,6 +52,7 @@ import {
 	loadRoster,
 	patchLegend,
 } from "../services/legends/roster";
+import { legendsLootRoutes } from "./legends-loot";
 
 const TAGS = ["legends"];
 const ADMIN_ERRORS = [
@@ -138,6 +140,7 @@ const adminRoutes = new Hono<AppEnv>()
 export const legendsRoutes = new Hono<AppEnv>()
 	.route("/admin", adminRoutes)
 	.use(requireFlag("legendsHunt"))
+	.route("/loot", legendsLootRoutes)
 	.get(
 		"/",
 		describe({

@@ -30,6 +30,11 @@
 #define TITAN_EV_LEGEND_KILLED_CLASS "progress"
 #define TITAN_EV_LEGEND_KILLED_FLAGS (TitanEmit_ServerScoped)
 
+// legend.loot [value] server-scoped, v1
+#define TITAN_EV_LEGEND_LOOT "legend.loot"
+#define TITAN_EV_LEGEND_LOOT_CLASS "value"
+#define TITAN_EV_LEGEND_LOOT_FLAGS (TitanEmit_ServerScoped)
+
 // legend.wave.lost [progress] server-scoped, v1
 #define TITAN_EV_LEGEND_WAVE_LOST "legend.wave.lost"
 #define TITAN_EV_LEGEND_WAVE_LOST_CLASS "progress"

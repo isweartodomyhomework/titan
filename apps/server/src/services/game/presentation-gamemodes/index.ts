@@ -21,6 +21,7 @@ import {
 	dodgeballKill,
 	dodgeballSpeed,
 	legendKilled,
+	legendLoot,
 	legendWaveLost,
 	mvmMissionComplete,
 	mvmWave,
@@ -30,7 +31,7 @@ import {
 	SeasonalServerSectionSchema,
 	seasonalBossDefeated,
 } from "@hype/game-contract";
-
+import { applyLegendLoot } from "../../legends/loot-life";
 import {
 	registerCounterPrefix,
 	registerEvent,
@@ -80,6 +81,7 @@ export function register(): void {
 	registerEvent(seasonalBossDefeated, (ctx, p) => applyBossDefeated(ctx, p));
 	registerEvent(legendWaveLost, (ctx, p) => applyLegendWaveLost(ctx, p));
 	registerEvent(legendKilled, (ctx, p) => applyLegendKilled(ctx, p));
+	registerEvent(legendLoot, (ctx, p) => applyLegendLoot(ctx, p));
 	registerCounterPrefix("legend", applyLegendCounters);
 
 	registerSnapshotSection("cosmetics", {

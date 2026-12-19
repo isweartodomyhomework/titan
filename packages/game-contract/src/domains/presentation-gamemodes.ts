@@ -34,6 +34,7 @@ import "./presentation-gamemodes/dodgeball";
 import "./presentation-gamemodes/mvm";
 import "./presentation-gamemodes/seasonal";
 import "./presentation-gamemodes/legends";
+import "./presentation-gamemodes/legends-loot";
 
 /** Domain key. */
 export const presentationGamemodesDomain = "presentation-gamemodes" as const;
@@ -42,6 +43,7 @@ export * from "./presentation-gamemodes/cosmetic-options";
 export * from "./presentation-gamemodes/cosmetics";
 export * from "./presentation-gamemodes/dodgeball";
 export * from "./presentation-gamemodes/legends";
+export * from "./presentation-gamemodes/legends-loot";
 export * from "./presentation-gamemodes/lost-trail-options";
 export * from "./presentation-gamemodes/mvm";
 export * from "./presentation-gamemodes/plus";

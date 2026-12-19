@@ -2,6 +2,7 @@
 import { defineJob, type Job } from "../../../jobs/types";
 import { runLegendFight } from "../../legends/fight";
 import { foldPendingLegends } from "../../legends/fold";
+import { payPendingDefeatLoot } from "../../legends/loot-grant";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
 
@@ -48,7 +49,25 @@ export const legendsSettleJob = defineJob({
 	schedule: "27 * * * *",
 });
 
+/**
+ * `legends-loot` (every 5 min): the defeat loot of every beaten legend not
+ * fully paid (services/legends/loot-grant.ts). The final blow starts it at
+ * once; this is the retry, and the catch-up for legends beaten before loot.
+ */
+export const legendsLootJob = defineJob({
+	name: "legends-loot",
+	async run(ctx) {
+		const result = await payPendingDefeatLoot(new Date());
+		if (result.paid + result.failed > 0) {
+			ctx.log("legends loot", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/5 * * * *",
+});
+
 export const presentationGamemodesGameJobs: Job[] = [
 	legendsFoldJob,
 	legendsSettleJob,
+	legendsLootJob,
 ];

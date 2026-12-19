@@ -315,6 +315,189 @@ Result:
 }
 ```
 
+### `legend.loot`
+
+A server killed a legend's robot (send it right after `legend.killed`): `hitters` is the damage each player dealt to that robot (`life`: the robot's id on this server, never reused). The API rolls the legend's loot table once per player with at least 5% of the robot's health (150 minimum), better odds for the top hitters, grants it through the reward kernel and returns each player's drops styled for chat. One drop per player and robot (a repeated `life` pays nothing), at most 3 robot drops per player, legend and UTC day; absent players, players under the floor and legends that are not awake (or beaten more than 30 minutes ago) are skipped with a reason. Ignored while the `legendsHunt` flag is off.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | server | 1 | 3/min per server | 400 d | titan-legends |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "hitters": {
+      "minItems": 1,
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "damage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200000
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "damage",
+          "steamId"
+        ]
+      }
+    },
+    "legendId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "life": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9:_.-]{1,64}$"
+    }
+  },
+  "required": [
+    "hitters",
+    "legendId",
+    "life"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "capPerDay": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "floor": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "players": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "damage": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "color": {
+                  "type": "string"
+                },
+                "hex": {
+                  "type": "string"
+                },
+                "itemId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "quality": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "amount",
+                "color",
+                "hex",
+                "itemId",
+                "kind",
+                "name",
+                "quality"
+              ]
+            }
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "steamId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "damage",
+          "drops",
+          "rank",
+          "steamId",
+          "text"
+        ]
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ABSENT",
+              "CAP",
+              "FLOOR",
+              "GRANTED",
+              "INACTIVE",
+              "NO_PROFILE"
+            ]
+          },
+          "steamId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "steamId"
+        ]
+      }
+    }
+  },
+  "required": [
+    "capPerDay",
+    "floor",
+    "players",
+    "skipped"
+  ]
+}
+```
+
 ### `legend.wave.lost`
 
 An MvM server lost a wave to an awake legend: the legend heals 2% of its pool (4% in its last stand; never above full). Ignored for a legend that is not awake.

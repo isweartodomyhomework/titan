@@ -56,6 +56,8 @@ export * from "./jobs";
 export * from "./legends";
 // The Legends contribution ledger (#870), written by the legends fold.
 export * from "./legends-ledger";
+// Legend loot grants (#863).
+export * from "./legends-loot";
 export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";
