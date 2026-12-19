@@ -282,7 +282,7 @@ export function revokeGrant(input: RevokeGrantInput): Promise<boolean> {
 			const grant = await TitleGrantModel.findOneAndUpdate(
 				openGrantFilter(input.key, userId),
 				{ $set: { removedAt: new Date() } },
-				{ new: true, session }
+				{ returnDocument: "after", session }
 			).lean<{ _id: ObjectId; serial?: number | null }>();
 			if (!grant) {
 				return false;
