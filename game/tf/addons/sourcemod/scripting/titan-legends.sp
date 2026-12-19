@@ -16,6 +16,11 @@
 // at the front: counter `legend:do:<code>` for each Titan Law code of the
 // shared damage table (kills, captures, tanks, buildings, revives, healing,
 // the weak points); the API applies the rate (fight.sp Fight_OnLaw).
+// - `legend.loot` {hitters, legendId, life}: right after `legend.killed`,
+//   each human hitter's damage to that robot; the API rolls the robot loot
+//   (robot-loot.sp, #863).
+// A killed legend robot drops its signature weapon for a player of its class
+// to fight with (weapon-drop.sp, weapon-hold.sp, #863).
 // A legend whose pool is empty or that left the list is despawned. Names and
 // loadouts come from the API (the roster is data); nothing here names a player.
 // Optional dependencies: tf2attributes (required to spawn a legend: robot
@@ -23,7 +28,7 @@
 // keeps its own), titan-law (law progress).
 //
 // Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, larper, powers,
-// signature, signature-skills.
+// signature, signature-skills, weapon-pure, weapon-hold, weapon-drop, robot-loot.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -58,6 +63,10 @@
 #include "titan-legends/powers.sp"
 #include "titan-legends/signature.sp"
 #include "titan-legends/signature-skills.sp"
+#include "titan-legends/weapon-pure.sp"
+#include "titan-legends/weapon-hold.sp"
+#include "titan-legends/weapon-drop.sp"
+#include "titan-legends/robot-loot.sp"
 
 public Plugin myinfo =
 {
@@ -72,6 +81,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	Spawn_MarkOptional();
 	Signature_MarkOptional();
+	WeaponDrop_MarkOptional();
 	return APLRes_Success;
 }
 
@@ -94,6 +104,8 @@ public void OnPluginStart()
 	HookEventEx("mvm_wave_complete", Fight_OnWaveComplete);
 	HookEventEx("mvm_wave_failed", Fight_OnWaveFailed);
 	Signature_Init();
+	WeaponDrop_Start();
+	RobotLoot_Start();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -147,6 +159,7 @@ public void OnMapStart()
 	Legends_Precache();
 	Powers_Precache();
 	Signature_Precache();
+	WeaponDrop_Precache();
 	g_iLastSlot = -1;
 	g_bWindowOpen = false;
 	Poll_Start();
@@ -168,6 +181,12 @@ public void OnMapEnd()
 	g_iBossNameTag = INVALID_ENT_REFERENCE;
 	g_bWindowOpen = false;
 	g_bRobotServer = false;
+	WeaponDrop_Reset();
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	WeaponHold_OnEntityCreated(entity, classname);
 }
 
 public void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra)
@@ -182,6 +201,7 @@ public void OnClientDisconnect(int client)
 
 public void OnPluginEnd()
 {
+	WeaponDrop_Unload();
 	int client = g_iBoss;
 	Spawn_Clear();
 	if (client != 0 && IsClientInGame(client) && IsPlayerAlive(client))

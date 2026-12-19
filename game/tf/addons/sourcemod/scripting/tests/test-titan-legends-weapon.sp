@@ -1,0 +1,107 @@
+// Tests of the legend signature weapon's pure logic (titan-legends/weapon-pure.sp):
+// which weapons drop, the boosted stats, who may pick it up. Run by
+// `bun run game:test:sm`.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+
+#include "harness.sp"
+#include "../titan-legends/weapon-pure.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan tests: titan-legends weapon",
+	author = "Titan",
+	description = "SourceMod tests of titan-legends/weapon-pure.sp",
+	version = "1.0.0",
+	url = "https://titan.tf"
+};
+
+public void OnPluginStart()
+{
+	Tests_Begin("titan-legends-weapon");
+	Tests_Run("LegendWeapon_IsHoldable", Test_IsHoldable);
+	Tests_Run("LegendWeapon_Stats", Test_Stats);
+	Tests_Run("LegendWeapon_CanPick", Test_CanPick);
+	Tests_Run("LegendWeapon_ClassName", Test_ClassName);
+	Tests_End();
+}
+
+void Test_IsHoldable()
+{
+	AssertTrue("rocket launcher", LegendWeapon_IsHoldable("tf_weapon_rocketlauncher"));
+	AssertTrue("compound bow", LegendWeapon_IsHoldable("tf_weapon_compound_bow"));
+	AssertTrue("medigun", LegendWeapon_IsHoldable("tf_weapon_medigun"));
+	AssertTrue("all-class melee", LegendWeapon_IsHoldable("saxxy"));
+	AssertFalse("shield", LegendWeapon_IsHoldable("tf_wearable_demoshield"));
+	AssertFalse("boots", LegendWeapon_IsHoldable("tf_wearable"));
+	AssertFalse("builder", LegendWeapon_IsHoldable("tf_weapon_builder"));
+	AssertFalse("sapper", LegendWeapon_IsHoldable("tf_weapon_sapper"));
+	AssertFalse("construction pda", LegendWeapon_IsHoldable("tf_weapon_pda_engineer_build"));
+	AssertFalse("disguise kit", LegendWeapon_IsHoldable("tf_weapon_pda_spy"));
+	AssertFalse("watch", LegendWeapon_IsHoldable("tf_weapon_invis"));
+	AssertFalse("empty", LegendWeapon_IsHoldable(""));
+}
+
+static float Test_StatOf(const int[] attrs, const float[] values, int count, int attr)
+{
+	for (int i = 0; i < count; i++)
+	{
+		if (attrs[i] == attr)
+		{
+			return values[i];
+		}
+	}
+	return -1.0;
+}
+
+void Test_Stats()
+{
+	int attrs[LEGEND_WEAPON_STATS_MAX];
+	float values[LEGEND_WEAPON_STATS_MAX];
+	int count = LegendWeapon_Stats(false, false, attrs, values, sizeof(attrs));
+	AssertEq("weapon stats", count, 6);
+	AssertTrue("+50% damage", Test_StatOf(attrs, values, count, 2) == 1.5);
+	AssertTrue("faster fire", Test_StatOf(attrs, values, count, 6) == 0.8);
+	AssertTrue("bigger clip", Test_StatOf(attrs, values, count, 4) == 1.5);
+	AssertTrue("faster reload", Test_StatOf(attrs, values, count, 97) == 0.7);
+	AssertTrue("no heal stat on a launcher", Test_StatOf(attrs, values, count, 8) == -1.0);
+
+	count = LegendWeapon_Stats(true, false, attrs, values, sizeof(attrs));
+	AssertTrue("the volley legend's bow fires twice as fast", Test_StatOf(attrs, values, count, 6) == 0.5);
+
+	count = LegendWeapon_Stats(false, true, attrs, values, sizeof(attrs));
+	AssertEq("medigun stats", count, 8);
+	AssertTrue("heal rate", Test_StatOf(attrs, values, count, 8) == 1.5);
+	AssertTrue("charge rate", Test_StatOf(attrs, values, count, 10) == 1.5);
+
+	AssertEq("never past the buffer", LegendWeapon_Stats(false, true, attrs, values, 3), 3);
+}
+
+void Test_CanPick()
+{
+	AssertTrue("soldier on soldier weapon", LegendWeapon_CanPick(3, 3, true, false, false, 40.0));
+	AssertTrue("at the edge of range", LegendWeapon_CanPick(3, 3, true, false, false, LEGEND_WEAPON_PICKUP_RANGE));
+	AssertFalse("other class", LegendWeapon_CanPick(1, 3, true, false, false, 40.0));
+	AssertFalse("dead", LegendWeapon_CanPick(3, 3, false, false, false, 40.0));
+	AssertFalse("bot", LegendWeapon_CanPick(3, 3, true, true, false, 40.0));
+	AssertFalse("already holds one", LegendWeapon_CanPick(3, 3, true, false, true, 40.0));
+	AssertFalse("too far", LegendWeapon_CanPick(3, 3, true, false, false, LEGEND_WEAPON_PICKUP_RANGE + 1.0));
+	AssertFalse("no class", LegendWeapon_CanPick(0, 0, true, false, false, 40.0));
+}
+
+void Test_ClassName()
+{
+	char name[16];
+	LegendWeapon_ClassName(3, name, sizeof(name));
+	AssertStrEq("soldier", name, "Soldier");
+	LegendWeapon_ClassName(4, name, sizeof(name));
+	AssertStrEq("demoman", name, "Demoman");
+	LegendWeapon_ClassName(9, name, sizeof(name));
+	AssertStrEq("engineer", name, "Engineer");
+	LegendWeapon_ClassName(0, name, sizeof(name));
+	AssertStrEq("none", name, "");
+	LegendWeapon_ClassName(12, name, sizeof(name));
+	AssertStrEq("out of range", name, "");
+}

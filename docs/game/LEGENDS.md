@@ -295,4 +295,21 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   | `revengeCrits` | Thread Lock | 2.5 s | 30 s | 5 | A bell, then within 500 units (+15 per human, up to 800): stunned in place 2 s, 10%. |
   | `cloak` | Backstab Tour | 2 s | 30 s | 5 | Invisible, then behind 1 target (+1 per 8 humans, up to 3) a second, whoever hurt it most first (else the nearest), only where there is room and no wall: 60%. |
   | `larper` (old key `barrage`) | none | | | | The Larper's four modes are its skill (#973, `titan-legends/larper.sp`). |
+- Signature weapon (#863, `titan-legends/weapon-drop.sp`, `weapon-hold.sp`, pure logic in
+  `weapon-pure.sp`): when the legend robot dies it drops its signature weapon where it fell,
+  the first weapon of its loadout a player can hold (no shield, builder, sapper or PDA); The
+  Larper drops the launcher it fought with. The stock world model turns and glows, with a
+  marker and a chat line. The first human of the legend's class (either team) who walks over
+  it gets it in place of their own, active, with normal item attributes: +50% damage, 20%
+  faster fire (50% for an `arrowVolley` legend), +50% clip, 30% faster reload, a medigun +50%
+  heal and uber rate, plus a killstreak sheen. They keep it until they die, change class or
+  the round or wave ends; a resupply gives it back. TF2's own dropped copies are removed, so
+  the stats never pass on. A drop nobody takes vanishes after 60 s. Root-only
+  `sm_legendweapon <legend number 1-7> <player>` makes the same drop in front of a player for
+  a test (no fight, kill or reward).
+- Robot loot (#863, `titan-legends/robot-loot.sp`): right after `legend.killed` the plugin
+  sends `legend.loot` with each human's scored damage on that robot (the HUD's "Your
+  damage", capped at the robot health) and `life` `<unix time>-<bot user id>`, and prints
+  each player's `text` from the result to that player. The defeat loot needs nothing from
+  the plugin (the API pays it after the final blow).
 - Untested on a live server.
