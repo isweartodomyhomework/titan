@@ -1,0 +1,306 @@
+// titan-matalk: shorter waits between the story lines of the Machine Attacks maps (titantf/titan#715).
+// Before a map's entities spawn, its entity lump gets the edits of configs/ma-talk/<map>.cfg
+// (game/custom/mvm/ma-talk, made by game/tests/missions/ma-talk/matalk.py): a new delay for an output
+// of a story scene, or a new fadein, holdtime or fadeout of a game_text. An edit applies only where
+// the map still has the old value, so a map that was updated keeps its own timing there. No file for
+// a map: nothing happens. titan_matalk_enabled 0 turns it off from the next map.
+// One log line per map with a file: "titan-matalk: <map> applied <n> of <total> talk timing edits".
+// Built by setup.sh with TITAN_GAMEMODES=mvm.
+#pragma semicolon 1
+#pragma newdecls required
+#include <sourcemod>
+#include <entitylump>
+
+// Entity keyvalues are at most 1024 bytes (vbsp's MAX_VALUE).
+#define VALUE_LEN 1024
+#define KEY_LEN 64
+#define SLOT_LEN 160
+// Newer compiled maps separate the fields of an output with ESC instead of commas.
+#define ESC '\x1B'
+// The lump index chains of the lookup: by hammerid and by targetname.
+#define CHAIN_ID 0
+#define CHAIN_NAME 1
+
+enum MatalkState
+{
+	State_NoMap,   // no map loaded since the plugin started
+	State_NoFile,  // the map has no file: its own timing
+	State_Off,     // titan_matalk_enabled 0 when the map loaded
+	State_Broken,  // the file could not be read
+	State_Applied
+}
+
+ConVar g_cvEnabled;
+MatalkState g_iState = State_NoMap;
+char g_sMap[PLATFORM_MAX_PATH];
+int g_iApplied;
+int g_iTotal;
+float g_fMilliseconds;
+
+public Plugin myinfo =
+{
+	name        = "titan-matalk",
+	author      = "titan",
+	description = "Shorter waits between the story lines of the Machine Attacks maps",
+	version     = "1.0.0",
+	url         = "https://github.com/titantf/titan"
+};
+
+public void OnPluginStart()
+{
+	g_cvEnabled = CreateConVar("titan_matalk_enabled", "1", "Shorter waits between Machine Attacks story lines (configs/ma-talk), read when a map loads (0 = the maps' own timing)", FCVAR_NONE, true, 0.0, true, 1.0);
+	RegAdminCmd("sm_matalk_status", Command_Status, ADMFLAG_GENERIC, "Talk timing edits of the current map: applied and skipped");
+}
+
+// Before the map's entities exist: the lump is read once they spawn.
+public void OnMapInit(const char[] mapName)
+{
+	strcopy(g_sMap, sizeof(g_sMap), mapName);
+	g_iState = State_NoFile;
+	g_iApplied = 0;
+	g_iTotal = 0;
+	g_fMilliseconds = 0.0;
+
+	char path[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, path, sizeof(path), "configs/ma-talk/%s.cfg", mapName);
+	if (!FileExists(path))
+	{
+		return;
+	}
+	if (!g_cvEnabled.BoolValue)
+	{
+		g_iState = State_Off;
+		LogMessage("titan-matalk: off (titan_matalk_enabled 0), %s keeps its own timing", mapName);
+		return;
+	}
+	KeyValues edits = new KeyValues("ma_talk");
+	if (!edits.ImportFromFile(path))
+	{
+		delete edits;
+		g_iState = State_Broken;
+		LogError("titan-matalk: cannot read %s, %s keeps its own timing", path, mapName);
+		return;
+	}
+
+	float start = GetEngineTime();
+	StringMap heads = new StringMap();
+	ArrayList next = new ArrayList(2, EntityLump.Length());
+	StringMap done = new StringMap();
+	IndexLump(heads, next);
+	if (edits.GotoFirstSubKey())
+	{
+		do
+		{
+			g_iTotal++;
+			if (ApplyEdit(edits, heads, next, done))
+			{
+				g_iApplied++;
+			}
+		}
+		while (edits.GotoNextKey());
+	}
+	delete edits;
+	delete heads;
+	delete next;
+	delete done;
+	g_fMilliseconds = (GetEngineTime() - start) * 1000.0;
+	g_iState = State_Applied;
+	LogMessage("titan-matalk: %s applied %d of %d talk timing edits (%d skipped: map changed)", mapName, g_iApplied, g_iTotal, g_iTotal - g_iApplied);
+}
+
+// Every entity once: heads maps "#<hammerid>" and "@<targetname>" to the first lump index with it,
+// next holds the following index of the same hammerid (block 0) or targetname (block 1), -1 at the end.
+void IndexLump(StringMap heads, ArrayList next)
+{
+	char key[KEY_LEN], value[VALUE_LEN];
+	for (int i = next.Length - 1; i >= 0; i--)
+	{
+		next.Set(i, -1, CHAIN_ID);
+		next.Set(i, -1, CHAIN_NAME);
+		EntityLumpEntry entry = EntityLump.Get(i);
+		int keys = entry.Length;
+		for (int k = 0; k < keys; k++)
+		{
+			entry.Get(k, key, sizeof(key), value, sizeof(value));
+			if (StrEqual(key, "hammerid", false))
+			{
+				Link(heads, next, CHAIN_ID, value, i);
+			}
+			else if (StrEqual(key, "targetname", false))
+			{
+				Link(heads, next, CHAIN_NAME, value, i);
+			}
+		}
+		delete entry;
+	}
+}
+
+// Walked from the end of the lump, so each chain starts at the lowest index.
+void Link(StringMap heads, ArrayList next, int chain, const char[] value, int index)
+{
+	char slot[SLOT_LEN];
+	Slot(chain, value, slot, sizeof(slot));
+	int head;
+	if (heads.GetValue(slot, head))
+	{
+		next.Set(index, head, chain);
+	}
+	heads.SetValue(slot, index);
+}
+
+void Slot(int chain, const char[] value, char[] slot, int maxlen)
+{
+	FormatEx(slot, maxlen, "%s%s", chain == CHAIN_ID ? "#" : "@", value);
+	for (int i = 1; slot[i] != '\0'; i++)
+	{
+		slot[i] = CharToLower(slot[i]);
+	}
+}
+
+// One section of the file. The entity: its hammerid when "id" is set, else its targetname, and its class.
+bool ApplyEdit(KeyValues edits, StringMap heads, ArrayList next, StringMap done)
+{
+	char id[32], name[KEY_LEN * 2], classname[KEY_LEN], key[KEY_LEN], old[VALUE_LEN], delay[32], value[VALUE_LEN];
+	edits.GetString("id", id, sizeof(id));
+	edits.GetString("name", name, sizeof(name));
+	edits.GetString("class", classname, sizeof(classname));
+	edits.GetString("key", key, sizeof(key));
+	edits.GetString("old", old, sizeof(old));
+	edits.GetString("delay", delay, sizeof(delay));
+	edits.GetString("new", value, sizeof(value));
+	int chain = id[0] != '\0' ? CHAIN_ID : CHAIN_NAME;
+	if (classname[0] == '\0' || key[0] == '\0' || (chain == CHAIN_NAME && name[0] == '\0') || (delay[0] == '\0' && value[0] == '\0'))
+	{
+		return false;
+	}
+	char slot[SLOT_LEN];
+	Slot(chain, chain == CHAIN_ID ? id : name, slot, sizeof(slot));
+	int i;
+	if (!heads.GetValue(slot, i))
+	{
+		return false;
+	}
+	for (; i != -1; i = next.Get(i, chain))
+	{
+		EntityLumpEntry entry = EntityLump.Get(i);
+		bool applied = IsClass(entry, classname) && EditEntry(entry, i, key, old, delay, value, done);
+		delete entry;
+		if (applied)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool IsClass(EntityLumpEntry entry, const char[] classname)
+{
+	char key[KEY_LEN], value[VALUE_LEN];
+	int keys = entry.Length;
+	for (int k = 0; k < keys; k++)
+	{
+		entry.Get(k, key, sizeof(key), value, sizeof(value));
+		if (StrEqual(key, "classname", false))
+		{
+			return StrEqual(value, classname, false);
+		}
+	}
+	return false;
+}
+
+// The first pair of this key with the old value that no edit of this map changed yet: an entity can
+// have the same output several times, and the file has one edit for each.
+bool EditEntry(EntityLumpEntry entry, int index, const char[] key, const char[] old, const char[] delay, const char[] value, StringMap done)
+{
+	char pairKey[KEY_LEN], pairValue[VALUE_LEN], pair[24], updated[VALUE_LEN];
+	int keys = entry.Length;
+	for (int k = 0; k < keys; k++)
+	{
+		entry.Get(k, pairKey, sizeof(pairKey), pairValue, sizeof(pairValue));
+		if (!StrEqual(pairKey, key, false) || !SameValue(pairValue, old))
+		{
+			continue;
+		}
+		FormatEx(pair, sizeof(pair), "%d:%d", index, k);
+		if (done.ContainsKey(pair))
+		{
+			continue;
+		}
+		if (delay[0] == '\0')
+		{
+			strcopy(updated, sizeof(updated), value);
+		}
+		else if (!NewDelay(pairValue, delay, updated, sizeof(updated)))
+		{
+			return false;
+		}
+		entry.Update(k, NULL_STRING, updated);
+		done.SetValue(pair, true);
+		return true;
+	}
+	return false;
+}
+
+// The map's value equals the file's, with ESC read as the comma the file writes.
+bool SameValue(const char[] map, const char[] old)
+{
+	int i;
+	for (; map[i] != '\0' && old[i] != '\0'; i++)
+	{
+		if (map[i] != old[i] && !(map[i] == ESC && old[i] == ','))
+		{
+			return false;
+		}
+	}
+	return map[i] == old[i];
+}
+
+// "target,input,parameter,delay,times": the delay is the second-to-last field. The map's own
+// separator stays, and the parameter may hold commas when the separator is ESC.
+bool NewDelay(const char[] output, const char[] delay, char[] updated, int maxlen)
+{
+	char separator = FindCharInString(output, ESC) != -1 ? ESC : ',';
+	int last = FindCharInString(output, separator, true);
+	int before = last - 1;
+	while (before >= 0 && output[before] != separator)
+	{
+		before--;
+	}
+	if (before < 0 || before + 1 + strlen(delay) + strlen(output[last]) >= maxlen)
+	{
+		return false;
+	}
+	strcopy(updated, before + 2, output);
+	StrCat(updated, maxlen, delay);
+	StrCat(updated, maxlen, output[last]);
+	return true;
+}
+
+public Action Command_Status(int client, int args)
+{
+	switch (g_iState)
+	{
+		case State_NoMap:
+		{
+			ReplyToCommand(client, "titan-matalk: no map has loaded since the plugin started");
+		}
+		case State_NoFile:
+		{
+			ReplyToCommand(client, "titan-matalk: %s has no talk timing file, it keeps its own timing", g_sMap);
+		}
+		case State_Off:
+		{
+			ReplyToCommand(client, "titan-matalk: off (titan_matalk_enabled 0), %s keeps its own timing", g_sMap);
+		}
+		case State_Broken:
+		{
+			ReplyToCommand(client, "titan-matalk: the talk timing file of %s could not be read, it keeps its own timing", g_sMap);
+		}
+		case State_Applied:
+		{
+			ReplyToCommand(client, "titan-matalk: %s applied %d of %d talk timing edits (%d skipped: map changed) in %.1f ms", g_sMap, g_iApplied, g_iTotal, g_iTotal - g_iApplied, g_fMilliseconds);
+		}
+	}
+	ReplyToCommand(client, "titan-matalk: titan_matalk_enabled %d (read when a map loads)", g_cvEnabled.IntValue);
+	return Plugin_Handled;
+}

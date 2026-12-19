@@ -283,6 +283,14 @@ there once setup writes them.
   screen and in chat, from `game/custom/mvm/maps_translation/<map>.cfg` (installed into
   `configs/maps_translation/`). The AcceptInput offset is SourceMod's own, so the old
   `gamedata/translationhook.txt` (offset 37, TF2 now has 39) is not used.
+- `titan-matalk` (titantf/titan#715): shorter waits between the story lines of the Machine Attacks
+  maps. Before a map's entities spawn, it changes the delays and text fade times that
+  `game/custom/mvm/ma-talk/<map>.cfg` lists (installed into `configs/ma-talk/`, replaced as a whole
+  by `setup-ma-talk.sh`), each only where the map still has the old value. A map without a file keeps
+  its own timing. One log line per map (`titan-matalk: <map> applied <n> of <total> talk timing
+  edits`); `sm_matalk_status` (generic admin flag) shows it for the current map. `titan_matalk_enabled`
+  (default 1; 0 = off) is read when a map loads, so 0 takes effect from the next map. Not in
+  docs/game/CONVARS.md, which lists the `game/plugins.txt` plugins only.
 - `titan-episodes` (titantf/titan#643): the next Machine Attacks episode starts when one ends. The map
   asks for it with a console command (`changelevel mvm_ma_ep8_3`), which `titan-lock` refuses, and
   under a name without the version. The plugin reads the ask, runs nothing of it, and five seconds later

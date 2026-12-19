@@ -313,9 +313,10 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 	});
 
 	// titantf/titan#593: headshots and the Machine Attacks subtitles of the old MvM servers.
+	// titan-matalk (#715): scripts/game/ma-talk.test.ts.
 	test("setup.sh builds the MvM headshots, subtitles and next episode", () => {
 		expect(setup).toContain(
-			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes)"
+			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)"
 		);
 		expect(setup).toContain(
 			'"$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"'

@@ -261,8 +261,8 @@ own=(titan-mapfetch titan-chattag); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-l
 # MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
 # !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
 [[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
-# titantf/titan#593: MvM headshots, Machine Attacks subtitles and next episode (#643); !fov; x10 for the Hub's vsh_ maps.
-[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes)
+# titantf/titan#593: MvM headshots, Machine Attacks subtitles, next episode (#643), talk timing (#715); !fov; x10 for vsh_ maps.
+[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)
 for p in unrestricted_fov addcond; do if [[ " $TITAN_HUB_PLUGINS " == *" $p "* ]]; then own+=("$p"); fi; done
 [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]] && own+=(tf2x10)
 [[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-ware sandbox-noupdater)   # TF2Ware without sv_cheats (titantf/titan#636); Updater stand-in for Sandbox's /build (#970)
@@ -354,11 +354,11 @@ if ! as_tf2 grep -Eq '^[[:space:]]*"DisableAutoUpdate"[[:space:]]+"yes"' "$CORE"
 fi
 as_tf2 cp -rn "$BUILD/sm/cfg/sourcemod" "$TF/cfg/" 2>/dev/null || true
 # TITAN_GAMEMODES=1: the Hub's per-map configs (game/custom/hub/map-cfg); mvm: game/custom/mvm/map-cfg
-# and its cfg/ (cash regen). map-cfg is replaced as a whole.
+# and its cfg/ (cash regen), subtitles, talk timing (setup-ma-talk.sh, #715). map-cfg is replaced as a whole.
 if [[ $TITAN_GAMEMODES != 0 ]]; then
 	mc=$G/custom/hub/map-cfg
 	[[ $TITAN_GAMEMODES == mvm ]] && { mc=$G/custom/mvm/map-cfg; tf2_install "$G"/custom/mvm/cfg/*.cfg "$TF/cfg/sourcemod/"; }
-	[[ $TITAN_GAMEMODES == mvm ]] && { as_tf2 mkdir -p "$SM/configs/maps_translation"; tf2_install "$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"; }
+	[[ $TITAN_GAMEMODES == mvm ]] && { as_tf2 mkdir -p "$SM/configs/maps_translation"; tf2_install "$G"/custom/mvm/maps_translation/*.cfg "$SM/configs/maps_translation/"; . "$G/server/setup-ma-talk.sh"; }
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 cp -r "$mc" "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg"

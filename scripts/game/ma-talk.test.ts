@@ -1,0 +1,84 @@
+// Machine Attacks talk timing (titantf/titan#715): titan-matalk, its files in
+// game/custom/mvm/ma-talk and how setup.sh installs them. Source pins.
+// `bun run game:test`.
+import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { kvBlock, kvString, parseKeyValues } from "./keyvalues";
+
+const GAME = join(import.meta.dir, "..", "..", "game");
+const FOLDER = "custom/mvm/ma-talk";
+const SECTION = /^\d+$/u;
+const DELAY = /^\d+(?:\.\d+)?$/u;
+const read = (rel: string) =>
+	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
+const plugin = read("server/plugins/titan-matalk.sp");
+const machineAttacks = read("server/rotations/mvm.txt")
+	.split("\n")
+	.map((line) => line.split("//")[0].trim())
+	.filter((map) => map.startsWith("mvm_ma_"));
+const files = readdirSync(join(GAME, FOLDER)).filter((name) =>
+	name.endsWith(".cfg")
+);
+
+describe("titan-matalk (#715)", () => {
+	test("setup.sh builds it for MvM and installs the files with the subtitles", () => {
+		const setup = read("server/setup.sh");
+		expect(setup).toContain(
+			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_headshots translationhook titan-episodes titan-matalk)"
+		);
+		expect(setup).toContain(
+			'"$SM/configs/maps_translation/"; . "$G/server/setup-ma-talk.sh"; }'
+		);
+	});
+
+	test("setup-ma-talk.sh replaces the folder as a whole and accepts no file", () => {
+		const install = read("server/setup-ma-talk.sh");
+		expect(install).toContain('for f in "$G"/custom/mvm/ma-talk/*.cfg; do');
+		expect(install).toContain("[[ -e $f ]] || continue");
+		expect(install).toContain(
+			'as_tf2 mv -T "$SM/configs/ma-talk.new" "$SM/configs/ma-talk"'
+		);
+	});
+
+	test("the plugin edits the lump before entities spawn, behind its kill switch", () => {
+		expect(plugin).toContain("public void OnMapInit(const char[] mapName)");
+		expect(plugin).toContain('"configs/ma-talk/%s.cfg", mapName');
+		expect(plugin).toContain('CreateConVar("titan_matalk_enabled", "1",');
+		expect(plugin).toContain(
+			'RegAdminCmd("sm_matalk_status", Command_Status, ADMFLAG_GENERIC,'
+		);
+		expect(plugin).toContain(
+			'"titan-matalk: %s applied %d of %d talk timing edits (%d skipped: map changed)"'
+		);
+	});
+
+	test("every file is for a Machine Attacks map of the rotation, each edit complete", () => {
+		for (const file of files) {
+			expect(machineAttacks).toContain(file.slice(0, -".cfg".length));
+			const root = parseKeyValues(read(`${FOLDER}/${file}`));
+			expect(Object.keys(root)).toEqual(["ma_talk"]);
+			const edits = kvBlock(root, "ma_talk");
+			for (const section of Object.keys(edits)) {
+				expect(section).toMatch(SECTION);
+				expect(typeof edits[section]).toBe("object");
+				const block = kvBlock(edits, section);
+				for (const key of ["class", "key", "old"]) {
+					expect(
+						kvString(block, key),
+						`${file} ${section} ${key}`
+					).toBeTruthy();
+				}
+				const delay = kvString(block, "delay");
+				const value = kvString(block, "new");
+				expect(delay === undefined, `${file} ${section}`).not.toBe(
+					value === undefined
+				);
+				if (delay !== undefined) {
+					expect(delay).toMatch(DELAY);
+				}
+			}
+		}
+	});
+});
