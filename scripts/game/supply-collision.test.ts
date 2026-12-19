@@ -163,21 +163,32 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 
 	test("every visible prop gets a shot box that passes shots on to it", () => {
 		// Bullet traces test hitboxes, which modelscale throws off: the Christmas
-		// tree (scale 0.5) took no bullet. A model-less box catches those shots.
+		// tree (scale 0.5) took no bullet, and scaled-up props caught shots in
+		// the air beside them. A model-less box is hit on its box, so it is the
+		// only solid part and the scaled model stays out of every trace.
 		const titan = read("titan-supply.sp");
 		const util = read("titan-supply/util.sp");
 		expect(physics).toContain(
-			"Supply_CreateShotBox(carrier, visible, row, ang[1], pos);"
+			"if (Supply_CreateShotBox(carrier, visible, row, ang[1], pos))"
 		);
+		expect(physics).toContain('SetVariantString("self.AddSolidFlags(4)");');
+		expect(physics).toContain('AcceptEntityInput(visible, "RunScriptCode");');
 		expect(physics).toContain('CreateEntityByName("info_target")');
-		expect(physics).toContain("Supply_SetCollisionBox(box, row, yaw);");
-		// DEBRIS (1) skips MASK_SOLID bullets; DEBRIS_TRIGGER (2) only meets
-		// traces of group NONE, so players and blast lines pass through.
-		expect(physics).toContain("#define SUPPLY_COLLISION_SHOTS 2");
+		// Sized through the engine: bare m_vecMins/Maxs writes leave the box
+		// filed at its empty spawn size, and players walked into the tree.
+		expect(physics).toContain("if (!Supply_SizeShotBox(box, row, yaw))");
+		expect(physics).toContain(
+			'"self.SetSolid(%d);self.SetSize(Vector(%.3f,%.3f,%.3f),Vector(%.3f,%.3f,%.3f))"'
+		);
+		expect(physics).toContain('AcceptEntityInput(box, "RunScriptCode");');
+		// Group NONE: players, bullets, melee, projectiles and blast lines all
+		// meet the box (DEBRIS skips MASK_SOLID bullets, DEBRIS_TRIGGER players).
+		expect(physics).toContain("#define SUPPLY_COLLISION_SHOTS 0");
 		expect(physics).toContain(
 			"SetEntityCollisionGroup(box, SUPPLY_COLLISION_SHOTS);"
 		);
-		expect(physics).toContain("!(damagetype & DMG_BLAST)");
+		// The model takes no blast of its own any more, so the box passes it on.
+		expect(physics).not.toContain("DMG_BLAST");
 		expect(physics).toMatch(SHOT_DAMAGE_PASSED_ON);
 		expect(util).toContain("Supply_ShotTarget(TR_GetEntityIndex(trace))");
 		expect(titan).toContain("Supply_ShotBoxDestroyed(entity);");

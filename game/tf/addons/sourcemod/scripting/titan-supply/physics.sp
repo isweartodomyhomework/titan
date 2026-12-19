@@ -23,7 +23,7 @@ ArrayList g_hFalling;       // the physics props in the world, WATCH_* fields
 
 #define SUPPLY_SOLID_BBOX 2         // SOLID_BBOX: a world-aligned box; swept player and bullet traces stop at it (SOLID_OBB_YAW lets player hulls through)
 #define SUPPLY_COLLISION_DEBRIS 1   // COLLISION_GROUP_DEBRIS: collides with the world only
-#define SUPPLY_COLLISION_SHOTS 2    // COLLISION_GROUP_DEBRIS_TRIGGER: only traces of group NONE meet it (bullets, melee), not players, projectiles nor blast lines
+#define SUPPLY_COLLISION_SHOTS 0    // COLLISION_GROUP_NONE: the shot box meets players, bullets, melee, projectiles and blast lines alike
 #define SUPPLY_SPAWN_HEIGHT 8.0     // a carrier starts this far above its spawn point
 #define SUPPLY_LOOT_ABOVE 24.0      // landing loot starts this far above the top of the box (deeper than any gem box reaches below its origin)
 
@@ -76,8 +76,9 @@ int Supply_CreateCarrier(const char[] classname, const char[] prefix, const floa
 
 /**
  * The visible model of a supply prop on `carrier`: a prop_dynamic_override whose
- * collision is the row's box (bounds × scale, turned to its spawn yaw), never
- * the model's own unscaled hull. Damage and looting traces hit this box.
+ * box is the row's box (bounds × scale, turned to its spawn yaw), never the
+ * model's own unscaled hull. Its shot box carries that box for players and
+ * shots; the model itself stays out of every trace (see Supply_CreateShotBox).
  * `model` is usually row.model (the Halloween chest also uses coffin_02 with
  * coffin_01's box). `pos` receives its origin.
  */
@@ -102,23 +103,30 @@ int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model,
 	}
 	DispatchSpawn(visible);
 	Supply_SetCollisionBox(visible, row, ang[1]);
+	if (Supply_CreateShotBox(carrier, visible, row, ang[1], pos))
+	{
+		// The shot box stands in for the model: a solid scaled model would still
+		// catch bullets on its own hitboxes, which modelscale throws off. The
+		// engine's AddSolidFlags (FSOLID_NOT_SOLID) also takes it out of the
+		// world's collision lists, which a bare m_usSolidFlags write does not.
+		SetVariantString("self.AddSolidFlags(4)");
+		AcceptEntityInput(visible, "RunScriptCode");
+	}
 	TeleportEntity(visible, pos, NULL_VECTOR, NULL_VECTOR); // moves the new box into the world's collision lists
-	Supply_CreateShotBox(carrier, visible, row, ang[1], pos);
 	return visible;
 }
 
 /**
  * The shot box of a visible supply prop (#925): a hidden info_target with the
- * same box, riding the same carrier. Bullet and melee traces test a studio
- * model's hitboxes, not its box, and with modelscale those miss the model
- * where it is seen: the Christmas tree (scale 0.5) took no bullet at all. A
- * model-less entity is hit on its box, so it catches those shots and passes the
- * damage on to the visible prop, which keeps its health and damage hooks.
- * Players, projectiles and blast lines pass through it (DEBRIS_TRIGGER; plain
- * DEBRIS would also let MASK_SOLID bullets through); blast damage already
- * reaches the visible prop, so the shot box drops it.
+ * row's box, riding the same carrier, and the only solid part of the prop.
+ * Bullet and melee traces test a studio model's hitboxes, not its box, and
+ * modelscale throws those off: the Christmas tree (scale 0.5) took no bullet
+ * at all, and props scaled up caught shots well outside the model. A
+ * model-less entity is hit on its box, so players stop at it and every shot,
+ * rocket and blast that reaches it passes its damage on to the visible prop,
+ * which keeps its health and damage hooks. False when no box could be made.
  */
-void Supply_CreateShotBox(int carrier, int visible, const SupplyModel row, float yaw, const float pos[3])
+bool Supply_CreateShotBox(int carrier, int visible, const SupplyModel row, float yaw, const float pos[3])
 {
 	int box = CreateEntityByName("info_target");
 	if (!Titan_IsValidEnt(box) || !Titan_EntSlot(box) || !Titan_EntSlot(visible))
@@ -127,25 +135,51 @@ void Supply_CreateShotBox(int carrier, int visible, const SupplyModel row, float
 		{
 			RemoveEntity(box);
 		}
-		return;
+		return false;
 	}
 	DispatchKeyValueVector(box, "origin", pos);
 	DispatchSpawn(box);
-	Supply_SetCollisionBox(box, row, yaw);
+	if (!Supply_SizeShotBox(box, row, yaw))
+	{
+		RemoveEntity(box);
+		return false;
+	}
 	SetEntityCollisionGroup(box, SUPPLY_COLLISION_SHOTS);
 	SetEntProp(box, Prop_Data, "m_takedamage", 2);
-	TeleportEntity(box, pos, NULL_VECTOR, NULL_VECTOR); // moves the new box into the world's collision lists
+	TeleportEntity(box, pos, NULL_VECTOR, NULL_VECTOR);
 	Titan_SetParent(carrier, box);
 	g_iShotBoxOwner[box] = EntIndexToEntRef(visible);
 	g_iShotBox[visible] = EntIndexToEntRef(box);
 	SDKHook(box, SDKHook_OnTakeDamage, Hook_ShotBoxDamage);
+	return true;
+}
+
+/**
+ * Make a new shot box solid with the row's box (bounds × scale, turned to
+ * `yaw`) through the engine's own SetSolid and SetSize, which also file it in
+ * the world's collision lists at that size. Writing m_vecMins/Maxs alone left
+ * those lists with the empty box it spawned with: players walked into it and
+ * most shots missed it. False when VScript did not run.
+ */
+bool Supply_SizeShotBox(int box, const SupplyModel row, float yaw)
+{
+	float mins[3], maxs[3], got[3];
+	Supply_Box(row, mins, maxs);
+	Supply_YawBox(mins, maxs, yaw);
+	char code[256];
+	FormatEx(code, sizeof(code), "self.SetSolid(%d);self.SetSize(Vector(%.3f,%.3f,%.3f),Vector(%.3f,%.3f,%.3f))",
+		SUPPLY_SOLID_BBOX, mins[0], mins[1], mins[2], maxs[0], maxs[1], maxs[2]);
+	SetVariantString(code);
+	AcceptEntityInput(box, "RunScriptCode"); // runs now, in this frame
+	GetEntPropVector(box, Prop_Send, "m_vecMaxs", got);
+	return GetVectorDistance(got, maxs) < 0.01;
 }
 
 /** A shot on a shot box hurts its visible supply prop instead (only one that takes damage: drops and vaults). */
 public Action Hook_ShotBoxDamage(int box, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3])
 {
 	int visible = EntRefToEntIndex(g_iShotBoxOwner[box]);
-	if (visible > 0 && !(damagetype & DMG_BLAST) && GetEntProp(visible, Prop_Data, "m_takedamage") == 2)
+	if (visible > 0 && GetEntProp(visible, Prop_Data, "m_takedamage") == 2)
 	{
 		SDKHooks_TakeDamage(visible, inflictor, attacker, damage, damagetype, weapon, damageForce, damagePosition, false);
 	}
