@@ -20,8 +20,8 @@
 		position: relative;
 		height: clamp(13rem, 70cqi, 17rem);
 		overflow: hidden;
-		isolation: isolate;
 		background-color: var(--brand);
+		isolation: isolate;
 	}
 	/* The legend's numeral, huge and faint behind them. */
 	.rotl-hc-numeral {
@@ -61,8 +61,8 @@
 		display: block;
 		width: 100%;
 		height: calc(100% - 1.25rem);
-		cursor: grab;
 		touch-action: pan-y;
+		cursor: grab;
 	}
 	.rotl-hc-canvas:active {
 		cursor: grabbing;

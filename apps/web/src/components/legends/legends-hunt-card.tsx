@@ -160,10 +160,7 @@ export function LegendsHuntCard({
 				<StageChip pick={pick} />
 				<HuntMarks pick={pick} />
 			</div>
-			<Link
-				className="rotl-hc-text"
-				href={`/${UPDATE_SLUG}#legends` as Route}
-			>
+			<Link className="rotl-hc-text" href={`/${UPDATE_SLUG}#legends` as Route}>
 				<span className="rotl-hc-kicker">{pick.kicker}</span>
 				<span className="rotl-hc-name">{pick.name}</span>
 				<span className="rotl-hc-go">
