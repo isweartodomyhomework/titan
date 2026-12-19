@@ -6,13 +6,30 @@ import {
 
 import type { Tone } from "@/components/admin/kit/status-pill";
 
-/** Where a server stands with its pool, as a pill. */
+/**
+ * The pool a server plays: the pool of its server template wins over the one
+ * staff gave the server itself (titantf/titan#690).
+ */
+export const playedPoolId = (
+	server: Pick<PoolServer, "poolId" | "template">
+): string | null => server.template?.poolId ?? server.poolId;
+
+/** Its server template sets the pool: no pool can be given to it here. */
+export const poolFromTemplate = (server: Pick<PoolServer, "template">) =>
+	Boolean(server.template?.poolId);
+
+/** Where a server stands with the pool it plays, as a pill. */
 export function serverState(
 	server: PoolServer,
 	pool: Pick<MapPoolSummary, "id" | "revision"> | undefined
 ): { label: string; tone: Tone } {
-	if (!pool || server.poolId !== pool.id) {
-		return { label: "Own rotation file", tone: "neutral" };
+	if (!pool || playedPoolId(server) !== pool.id) {
+		return {
+			label: server.template?.poolId
+				? `From template ${server.template.name}`
+				: "Own rotation file",
+			tone: "neutral",
+		};
 	}
 	if (server.readRevision === null) {
 		return { label: "Not read yet", tone: "wait" };

@@ -27,6 +27,7 @@ import { countLabel } from "@/lib/format";
 
 import { placeFlag } from "../server-place";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
+import { templateHref } from "../templates/template-queries";
 import { configHref, configResultQuery } from "./config-queries";
 
 function Values({ title, values }: { title: string; values: ResolvedValue[] }) {
@@ -91,7 +92,7 @@ function Result({ server, map }: { server: string; map: string }) {
 			<SkeletonRows className="h-10 rounded-lg" count={3} />
 		);
 	}
-	const { pack, plugins, settings } = result.data;
+	const { pack, plugins, settings, template } = result.data;
 	return (
 		<div className="space-y-4">
 			<p className="text-muted-foreground text-sm">
@@ -109,6 +110,18 @@ function Result({ server, map }: { server: string; map: string }) {
 					`No pack of this server is for ${map}.`
 				)}
 			</p>
+			{template ? (
+				<p className="text-muted-foreground text-sm">
+					On the server template{" "}
+					<Link
+						className="text-foreground underline-offset-4 hover:underline"
+						href={templateHref(template.id)}
+					>
+						{template.name}
+					</Link>
+					: its mode packs replace the server&apos;s own.
+				</p>
+			) : null}
 			<Values title="Plugins" values={plugins} />
 			<Values title="Settings" values={settings} />
 		</div>

@@ -51,6 +51,7 @@ import {
 import type { Route } from "next";
 
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
+import { TEMPLATES_NAV_ITEM } from "@/components/servers/admin/templates/templates-nav";
 
 /** Work waiting for staff, counted by GET /api/admin/queues. */
 export type AdminQueueKey = StaffQueueKey;
@@ -289,6 +290,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				queue: "mapRequests",
 				title: "Maps",
 			},
+			TEMPLATES_NAV_ITEM,
 			{
 				description: "Named map rotations and the servers that play them",
 				href: "/admin/servers/map-pools",

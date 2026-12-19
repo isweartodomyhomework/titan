@@ -85017,6 +85017,150 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/configs/current": {
+			"get": {
+				"operationId": "get_api_game_v1_configs_current",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"on": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"name",
+													"on"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"value": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"name",
+													"value"
+												],
+												"additionalProperties": false
+											}
+										},
+										"template": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"revision": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"revision"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"plugins",
+										"settings",
+										"template"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"game"
+				],
+				"summary": "Settings and plugins of the calling server for one map (ETag/304)",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "map",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_.-]{1,128}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"gameServer": []
+					}
+				],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/contracts/offers": {
 			"get": {
 				"operationId": "get_api_game_v1_contracts_offers",
@@ -87042,10 +87186,40 @@
 													"type": "null"
 												}
 											]
+										},
+										"template": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"revision": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"revision"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
 										}
 									},
 									"required": [
-										"pool"
+										"pool",
+										"template"
 									],
 									"additionalProperties": false
 								}
@@ -89186,6 +89360,31 @@
 												"status"
 											]
 										}
+									},
+									"template": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string",
+														"maxLength": 64
+													},
+													"revision": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"id",
+													"revision"
+												]
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"required": [
@@ -89224,11 +89423,41 @@
 											"type": "integer",
 											"minimum": 0,
 											"maximum": 9007199254740991
+										},
+										"template": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"revision": {
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"revision"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
 										}
 									},
 									"required": [
 										"off",
-										"revision"
+										"revision",
+										"template"
 									],
 									"additionalProperties": false
 								}
@@ -153755,6 +153984,7 @@
 														"type": "string",
 														"enum": [
 															"all",
+															"template",
 															"pack",
 															"server",
 															"map"
@@ -153772,6 +154002,7 @@
 																	"type": "string",
 																	"enum": [
 																		"all",
+																		"template",
 																		"pack",
 																		"server",
 																		"map"
@@ -153810,6 +154041,7 @@
 														"type": "string",
 														"enum": [
 															"all",
+															"template",
 															"pack",
 															"server",
 															"map"
@@ -153827,6 +154059,7 @@
 																	"type": "string",
 																	"enum": [
 																		"all",
+																		"template",
 																		"pack",
 																		"server",
 																		"map"
@@ -153855,12 +154088,36 @@
 												],
 												"additionalProperties": false
 											}
+										},
+										"template": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"id",
+														"name"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
 										}
 									},
 									"required": [
 										"pack",
 										"plugins",
-										"settings"
+										"settings",
+										"template"
 									],
 									"additionalProperties": false
 								}
@@ -157583,6 +157840,36 @@
 																"type": "null"
 															}
 														]
+													},
+													"template": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"poolId": {
+																		"type": [
+																			"string",
+																			"null"
+																		]
+																	}
+																},
+																"required": [
+																	"id",
+																	"name",
+																	"poolId"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
 													}
 												},
 												"required": [
@@ -157595,7 +157882,8 @@
 													"id",
 													"poolId",
 													"readAt",
-													"readRevision"
+													"readRevision",
+													"template"
 												],
 												"additionalProperties": false
 											}
@@ -160915,6 +161203,29 @@
 														"type": "integer",
 														"minimum": -9007199254740991,
 														"maximum": 9007199254740991
+													},
+													"template": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"id",
+																	"name"
+																],
+																"additionalProperties": false
+															},
+															{
+																"type": "null"
+															}
+														]
 													}
 												},
 												"required": [
@@ -160931,7 +161242,8 @@
 													"readAt",
 													"readRevision",
 													"reportedAt",
-													"revision"
+													"revision",
+													"template"
 												],
 												"additionalProperties": false
 											}
@@ -161014,6 +161326,9 @@
 													"file": {
 														"type": "string"
 													},
+													"fromTemplate": {
+														"type": "boolean"
+													},
 													"name": {
 														"type": "string"
 													},
@@ -161049,6 +161364,7 @@
 													"core",
 													"error",
 													"file",
+													"fromTemplate",
 													"name",
 													"pending",
 													"status",
@@ -161142,6 +161458,29 @@
 													"type": "integer",
 													"minimum": -9007199254740991,
 													"maximum": 9007199254740991
+												},
+												"template": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"name"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
 												}
 											},
 											"required": [
@@ -161158,7 +161497,8 @@
 												"readAt",
 												"readRevision",
 												"reportedAt",
-												"revision"
+												"revision",
+												"template"
 											],
 											"additionalProperties": false
 										}
@@ -161252,6 +161592,9 @@
 													"file": {
 														"type": "string"
 													},
+													"fromTemplate": {
+														"type": "boolean"
+													},
 													"name": {
 														"type": "string"
 													},
@@ -161287,6 +161630,7 @@
 													"core",
 													"error",
 													"file",
+													"fromTemplate",
 													"name",
 													"pending",
 													"status",
@@ -161380,6 +161724,29 @@
 													"type": "integer",
 													"minimum": -9007199254740991,
 													"maximum": 9007199254740991
+												},
+												"template": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"id": {
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"id",
+																"name"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														}
+													]
 												}
 											},
 											"required": [
@@ -161396,7 +161763,8 @@
 												"readAt",
 												"readRevision",
 												"reportedAt",
-												"revision"
+												"revision",
+												"template"
 											],
 											"additionalProperties": false
 										}
@@ -161474,10 +161842,11 @@
 								}
 							}
 						},
-						"description": "`PLUGIN_CORE`: A core plugin (titan-api, titan-server) is never switched off; `PLUGIN_LOCKED`: A plugin a map config loads from plugins/disabled/ has no switch",
+						"description": "`PLUGIN_CORE`: A core plugin (titan-api, titan-server) is never switched off; `PLUGIN_LOCKED`: A plugin a map config loads from plugins/disabled/ has no switch; `PLUGIN_TEMPLATE`: The server's template has this plugin off; switch it there",
 						"x-error-codes": [
 							"PLUGIN_CORE",
-							"PLUGIN_LOCKED"
+							"PLUGIN_LOCKED",
+							"PLUGIN_TEMPLATE"
 						]
 					},
 					"default": {
@@ -162545,6 +162914,1702 @@
 				},
 				"tags": [
 					"servers"
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/templates": {
+			"get": {
+				"operationId": "get_api_servers_admin_templates",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {
+														"type": "string"
+													},
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"packIds": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
+													"pluginCount": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"poolId": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"revision": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"serverIds": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
+													"settingCount": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"updatedAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"description",
+													"id",
+													"name",
+													"packIds",
+													"pluginCount",
+													"poolId",
+													"revision",
+													"serverIds",
+													"settingCount",
+													"updatedAt"
+												],
+												"additionalProperties": false
+											}
+										},
+										"packs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"matches": {
+														"type": "array",
+														"items": {
+															"type": "string"
+														}
+													},
+													"name": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"id",
+													"matches",
+													"name"
+												],
+												"additionalProperties": false
+											}
+										},
+										"pools": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"id",
+													"name"
+												],
+												"additionalProperties": false
+											}
+										},
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"address": {
+														"type": "string"
+													},
+													"countryId": {
+														"type": "string"
+													},
+													"flagId": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"region": {
+														"type": "string"
+													},
+													"enabled": {
+														"type": "boolean"
+													},
+													"id": {
+														"type": "string"
+													},
+													"reportedAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"reportedTemplateId": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"reportedTemplateRevision": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"templateId": {
+														"type": [
+															"string",
+															"null"
+														]
+													}
+												},
+												"required": [
+													"address",
+													"countryId",
+													"flagId",
+													"name",
+													"region",
+													"enabled",
+													"id",
+													"reportedAt",
+													"reportedTemplateId",
+													"reportedTemplateRevision",
+													"templateId"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items",
+										"packs",
+										"pools",
+										"servers"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Server templates, with the pools, packs and servers to pick",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_servers_admin_templates",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string"
+										},
+										"packIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"pluginCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"poolId": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"settingCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"on": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"name",
+													"on"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"value": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"name",
+													"value"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"name",
+										"packIds",
+										"pluginCount",
+										"poolId",
+										"revision",
+										"serverIds",
+										"settingCount",
+										"updatedAt",
+										"plugins",
+										"settings"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_PACKS_CLASH`: Two mode packs of the template are for the same maps",
+						"x-error-codes": [
+							"TEMPLATE_NAME_TAKEN",
+							"TEMPLATE_PACKS_CLASH"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Create a server template",
+				"parameters": [
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {
+										"type": "string",
+										"maxLength": 300
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 60
+									},
+									"packIds": {
+										"default": [],
+										"maxItems": 30,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{24}$"
+										}
+									},
+									"plugins": {
+										"default": [],
+										"maxItems": 250,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"maxLength": 400
+												},
+												"on": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"name",
+												"on"
+											]
+										}
+									},
+									"poolId": {
+										"default": null,
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-f0-9]{24}$"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"settings": {
+										"default": [],
+										"maxItems": 300,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"maxLength": 400
+												},
+												"value": {
+													"type": "string",
+													"maxLength": 400
+												}
+											},
+											"required": [
+												"name",
+												"value"
+											]
+										}
+									}
+								},
+								"required": [
+									"name"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/templates/{id}": {
+			"delete": {
+				"operationId": "delete_api_servers_admin_templates_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ok": {
+											"type": "boolean",
+											"const": true
+										}
+									},
+									"required": [
+										"ok"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TEMPLATE_IN_USE`: A server is still on this template",
+						"x-error-codes": [
+							"TEMPLATE_IN_USE"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Delete a server template no server is on",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			},
+			"get": {
+				"operationId": "get_api_servers_admin_templates_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string"
+										},
+										"packIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"pluginCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"poolId": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"settingCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"on": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"name",
+													"on"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"value": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"name",
+													"value"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"name",
+										"packIds",
+										"pluginCount",
+										"poolId",
+										"revision",
+										"serverIds",
+										"settingCount",
+										"updatedAt",
+										"plugins",
+										"settings"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "One server template",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
+				],
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			},
+			"patch": {
+				"operationId": "patch_api_servers_admin_templates_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string"
+										},
+										"packIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"pluginCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"poolId": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"settingCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"on": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"name",
+													"on"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"value": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"name",
+													"value"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"name",
+										"packIds",
+										"pluginCount",
+										"poolId",
+										"revision",
+										"serverIds",
+										"settingCount",
+										"updatedAt",
+										"plugins",
+										"settings"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_CHANGED`: Somebody saved this template after `revision` was read; `TEMPLATE_PACKS_CLASH`: Two mode packs of the template are for the same maps",
+						"x-error-codes": [
+							"TEMPLATE_NAME_TAKEN",
+							"TEMPLATE_CHANGED",
+							"TEMPLATE_PACKS_CLASH"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Save a server template; servers get it at the next map",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {
+										"type": "string",
+										"maxLength": 300
+									},
+									"name": {
+										"type": "string",
+										"maxLength": 60
+									},
+									"packIds": {
+										"maxItems": 30,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{24}$"
+										}
+									},
+									"plugins": {
+										"maxItems": 250,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"maxLength": 400
+												},
+												"on": {
+													"type": "boolean"
+												}
+											},
+											"required": [
+												"name",
+												"on"
+											]
+										}
+									},
+									"poolId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-f0-9]{24}$"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"revision": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									},
+									"settings": {
+										"maxItems": 300,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"maxLength": 400
+												},
+												"value": {
+													"type": "string",
+													"maxLength": 400
+												}
+											},
+											"required": [
+												"name",
+												"value"
+											]
+										}
+									}
+								},
+								"required": [
+									"revision"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/templates/{id}/restore": {
+			"post": {
+				"operationId": "post_api_servers_admin_templates_id_restore",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string"
+										},
+										"packIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"pluginCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"poolId": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"settingCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"on": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"name",
+													"on"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"value": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"name",
+													"value"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"name",
+										"packIds",
+										"pluginCount",
+										"poolId",
+										"revision",
+										"serverIds",
+										"settingCount",
+										"updatedAt",
+										"plugins",
+										"settings"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`TEMPLATE_CHANGED`: Somebody saved this template after `revision` was read; `TEMPLATE_NAME_TAKEN`: Another template has this name (case is ignored); `TEMPLATE_PACKS_CLASH`: Two mode packs of the template are for the same maps",
+						"x-error-codes": [
+							"TEMPLATE_CHANGED",
+							"TEMPLATE_NAME_TAKEN",
+							"TEMPLATE_PACKS_CLASH"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Go back to an older version of a server template",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"revision": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									},
+									"version": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9007199254740991
+									}
+								},
+								"required": [
+									"revision",
+									"version"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/templates/{id}/servers": {
+			"put": {
+				"operationId": "put_api_servers_admin_templates_id_servers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {
+											"type": "string"
+										},
+										"id": {
+											"type": "string"
+										},
+										"name": {
+											"type": "string"
+										},
+										"packIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"pluginCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"poolId": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"revision": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"serverIds": {
+											"type": "array",
+											"items": {
+												"type": "string"
+											}
+										},
+										"settingCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"updatedAt": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"plugins": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"on": {
+														"type": "boolean"
+													}
+												},
+												"required": [
+													"name",
+													"on"
+												],
+												"additionalProperties": false
+											}
+										},
+										"settings": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {
+														"type": "string"
+													},
+													"value": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"name",
+													"value"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"description",
+										"id",
+										"name",
+										"packIds",
+										"pluginCount",
+										"poolId",
+										"revision",
+										"serverIds",
+										"settingCount",
+										"updatedAt",
+										"plugins",
+										"settings"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Set the servers on a template; moves them off another one",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"serverIds": {
+										"maxItems": 200,
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-f0-9]{24}$"
+										}
+									}
+								},
+								"required": [
+									"serverIds"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/templates/{id}/versions": {
+			"get": {
+				"operationId": "get_api_servers_admin_templates_id_versions",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"change": {
+														"type": "string"
+													},
+													"createdAt": {
+														"type": [
+															"string",
+															"null"
+														]
+													},
+													"revision": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"change",
+													"createdAt",
+													"revision"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"items"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"servers"
+				],
+				"summary": "Saved versions of a server template, newest first",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "id",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-f0-9]{24}$"
+						}
+					}
 				],
 				"security": [
 					{

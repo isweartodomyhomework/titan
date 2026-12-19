@@ -28,6 +28,7 @@ import {
 	useDialogTarget,
 	useUrlSearch,
 } from "../staff-list-parts";
+import { templateHref } from "../templates/template-queries";
 import { PluginDetails } from "./plugin-details";
 import {
 	isPluginFilter,
@@ -81,6 +82,21 @@ function Summary({ data }: { data: ServerPluginList }) {
 					<dd>{server.reportedAt ? countLabel(reported, "plugin") : "None"}</dd>
 				</div>
 				<div>
+					<dt className="text-muted-foreground">Server template</dt>
+					<dd>
+						{server.template ? (
+							<Link
+								className="underline-offset-4 hover:underline"
+								href={templateHref(server.template.id)}
+							>
+								From template {server.template.name}
+							</Link>
+						) : (
+							"None"
+						)}
+					</dd>
+				</div>
+				<div>
 					<dt className="text-muted-foreground">Last read the switches</dt>
 					<dd>
 						<StaffTime date={server.readAt} empty="Never" />
@@ -95,7 +111,8 @@ function Summary({ data }: { data: ServerPluginList }) {
 			<p className="text-muted-foreground">
 				A switch applies at the server&apos;s next map change: it moves the file
 				to plugins/disabled/ then, and back when switched on. Core plugins
-				(titan-api, titan-server) are always on.
+				(titan-api, titan-server) are always on. A plugin the server&apos;s
+				template has off is switched in the template.
 			</p>
 		</Panel>
 	);

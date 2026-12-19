@@ -31,6 +31,9 @@ function switchText(plugin: ServerPlugin): string {
 	if (!plugin.switchable) {
 		return "A map config loads it from plugins/disabled/, so it has no switch here.";
 	}
+	if (plugin.fromTemplate) {
+		return "Off in the server's template. Switch it there, for every server on it.";
+	}
 	return plugin.wantedOff ? "Switched off by staff." : "On.";
 }
 
@@ -101,7 +104,7 @@ export function PluginDetails({
 								</div>
 							</Row>
 						</dl>
-						{canSwitch && plugin.switchable ? (
+						{canSwitch && plugin.switchable && !plugin.fromTemplate ? (
 							<div className="flex items-center justify-between gap-3 rounded-lg bg-tint px-3 py-2.5">
 								<span className="text-sm">On after the next map change</span>
 								<PluginSwitch

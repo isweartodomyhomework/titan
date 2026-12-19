@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import type { PoolServer } from "@hype/contracts/staff-map-pools";
 
-import { assignText, serverState } from "./pool-server-state";
+import {
+	assignText,
+	playedPoolId,
+	poolFromTemplate,
+	serverState,
+} from "./pool-server-state";
 
 const pool = { id: "p1", revision: 4 };
 const server = (patch: Partial<PoolServer>): PoolServer => ({
@@ -33,6 +38,26 @@ describe("serverState", () => {
 			label: "Up to date",
 			tone: "good",
 		});
+	});
+});
+
+describe("a server on a template", () => {
+	const template = { id: "t1", name: "MvM", poolId: "p2" };
+
+	test("plays the pool of its template", () => {
+		const on = server({ readRevision: 4, template });
+		expect(playedPoolId(on)).toBe("p2");
+		expect(poolFromTemplate(on)).toBe(true);
+		expect(serverState(on, pool).label).toBe("From template MvM");
+		expect(serverState(on, { id: "p2", revision: 4 }).label).toBe(
+			"Up to date"
+		);
+	});
+
+	test("keeps its own pool when the template has none", () => {
+		const on = server({ template: { ...template, poolId: null } });
+		expect(playedPoolId(on)).toBe("p1");
+		expect(poolFromTemplate(on)).toBe(false);
 	});
 });
 

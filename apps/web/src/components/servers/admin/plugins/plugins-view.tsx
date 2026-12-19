@@ -67,6 +67,11 @@ function ServerRow({ server }: { server: PluginServerSummary }) {
 							"Has not reported its plugins yet"
 						)}
 					</p>
+					{server.template ? (
+						<p className="text-muted-foreground text-sm">
+							From template {server.template.name}
+						</p>
+					) : null}
 				</div>
 				<StatusPill dot tone={state.tone}>
 					{state.label}

@@ -18,9 +18,13 @@ import { countLabel } from "@/lib/format";
 
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
+import { templateHref } from "../templates/template-queries";
 import { CreatePoolDialog } from "./create-pool-dialog";
 import { poolHref, poolListQuery } from "./pool-queries";
-import { serverState } from "./pool-server-state";
+import { playedPoolId, serverState } from "./pool-server-state";
+
+const LINK =
+	"text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline";
 
 function PoolCard({ pool }: { pool: MapPoolSummary }) {
 	const servers = pool.serverIds.length;
@@ -74,14 +78,18 @@ function ServerRow({
 					note={server.enabled ? null : "switched off"}
 					place={server}
 				/>
-				{pool ? (
-					<Link
-						className="text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
-						href={poolHref(pool.id)}
-					>
-						{pool.name}
-					</Link>
-				) : null}
+				<p className="flex flex-wrap gap-x-2">
+					{pool ? (
+						<Link className={LINK} href={poolHref(pool.id)}>
+							{pool.name}
+						</Link>
+					) : null}
+					{server.template?.poolId ? (
+						<Link className={LINK} href={templateHref(server.template.id)}>
+							From template {server.template.name}
+						</Link>
+					) : null}
+				</p>
 			</div>
 			<StatusPill tone={state.tone}>{state.label}</StatusPill>
 		</li>
@@ -93,7 +101,7 @@ function ServersPanel({ data }: { data: MapPoolList }) {
 	return (
 		<Panel aria-label="Servers">
 			<PanelTitle
-				hint="A server without a pool keeps the rotation file it has."
+				hint="A server without a pool keeps the rotation file it has. A server template with a pool sets the pool of its servers."
 				title="Servers"
 			/>
 			{data.servers.length > 0 ? (
@@ -101,7 +109,7 @@ function ServersPanel({ data }: { data: MapPoolList }) {
 					{data.servers.map((server) => (
 						<ServerRow
 							key={server.id}
-							pool={server.poolId ? pools.get(server.poolId) : undefined}
+							pool={pools.get(playedPoolId(server) ?? "")}
 							server={server}
 						/>
 					))}

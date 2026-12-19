@@ -7,7 +7,8 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 
 /**
  * The on/off switch of one plugin, for admins. Core plugins and plugins a map
- * config loads from `plugins/disabled/` have none; mods see the state in words.
+ * config loads from `plugins/disabled/` have none, nor has a plugin the
+ * server's template has off (switched there); mods see the state in words.
  */
 export function PluginSwitch({
 	busy,
@@ -25,6 +26,11 @@ export function PluginSwitch({
 	}
 	if (!plugin.switchable) {
 		return <span className="text-muted-foreground text-sm">Map config</span>;
+	}
+	if (plugin.fromTemplate) {
+		return (
+			<span className="text-muted-foreground text-sm">Off by template</span>
+		);
 	}
 	if (!canSwitch) {
 		return (

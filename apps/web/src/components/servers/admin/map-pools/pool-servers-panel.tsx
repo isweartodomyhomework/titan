@@ -8,6 +8,7 @@ import type {
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
 import { useId, useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
@@ -18,8 +19,32 @@ import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { ServerPlaceName } from "../server-place-name";
+import { templateHref } from "../templates/template-queries";
 import { POOLS_API, useKeepPool } from "./pool-queries";
-import { assignText, serverState } from "./pool-server-state";
+import {
+	assignText,
+	playedPoolId,
+	poolFromTemplate,
+	serverState,
+} from "./pool-server-state";
+
+/** The template sets its pool: a note and a link instead of a choice here. */
+function TemplateNote({ server }: { server: PoolServer }) {
+	if (!server.template) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-xs">
+			<Link
+				className="text-foreground underline-offset-4 hover:underline"
+				href={templateHref(server.template.id)}
+			>
+				From template {server.template.name}
+			</Link>
+			: change its pool there.
+		</p>
+	);
+}
 
 function ServerRow({
 	server,
@@ -39,12 +64,13 @@ function ServerRow({
 }) {
 	const id = useId();
 	const state = serverState(server, pool);
+	const locked = poolFromTemplate(server);
 	return (
 		<li className="flex items-start gap-3 py-2.5">
 			<Checkbox
-				checked={checked}
+				checked={locked ? playedPoolId(server) === pool.id : checked}
 				className="mt-0.5"
-				disabled={!canEdit}
+				disabled={!canEdit || locked}
 				id={id}
 				onCheckedChange={onCheck}
 			/>
@@ -55,7 +81,8 @@ function ServerRow({
 						place={server}
 					/>
 				</label>
-				{server.poolId === pool.id ? (
+				{locked ? <TemplateNote server={server} /> : null}
+				{playedPoolId(server) === pool.id ? (
 					<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
 						<StatusPill tone={state.tone}>{state.label}</StatusPill>
 						{server.readAt ? (
@@ -64,7 +91,8 @@ function ServerRow({
 							</span>
 						) : null}
 					</p>
-				) : (
+				) : null}
+				{locked || playedPoolId(server) === pool.id ? null : (
 					<p className="text-muted-foreground text-xs">
 						{otherPool ? `Plays ${otherPool}` : "Plays its own rotation file"}
 					</p>
@@ -89,8 +117,10 @@ export function PoolServersPanel({
 	const [ticked, setTicked] = useState<Record<string, boolean>>({});
 	const names = new Map(list.items.map((item) => [item.id, item.name]));
 	const { servers } = list;
+	/** A server whose template sets the pool keeps what staff gave it. */
 	const isOn = (server: PoolServer) =>
-		ticked[server.id] ?? server.poolId === pool.id;
+		(poolFromTemplate(server) ? undefined : ticked[server.id]) ??
+		server.poolId === pool.id;
 	const turnedOn = servers.filter((s) => isOn(s) && s.poolId !== pool.id);
 	const turnedOff = servers.filter((s) => !isOn(s) && s.poolId === pool.id);
 	const assign = useMutation({
@@ -109,7 +139,7 @@ export function PoolServersPanel({
 	return (
 		<Panel aria-label="Servers">
 			<PanelTitle
-				hint="A server without a pool keeps its own rotation file."
+				hint="A server without a pool keeps its own rotation file. A server on a template with a pool plays that pool."
 				title="Servers"
 			/>
 			{servers.length > 0 ? (
