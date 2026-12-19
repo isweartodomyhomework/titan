@@ -146,6 +146,12 @@ public void TourTicket_OnMissionComplete(Event event, const char[] name, bool do
 	}
 }
 
+/** The server refused the redeem as too old (DEADLINE): titan.tf was out of reach at the win. */
+void TourTicket_ShowLate(int client)
+{
+	Titan_PrintPlain(client, "\x07FF4040titan.tf could not be reached in time when the mission was won, so no Tour Ticket bonus was given. Your ticket stays in your inventory.");
+}
+
 /** Consume the armed ticket: the server spends it and grants the bonus. */
 static void TourTicket_Redeem(int client)
 {

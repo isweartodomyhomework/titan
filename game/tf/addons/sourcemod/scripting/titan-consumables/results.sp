@@ -317,7 +317,7 @@ void Results_OnConsume(const char[] eventId, const char[] steamId64, TitanEventS
 static bool Results_IsRuleCode(const char[] code)
 {
 	return StrEqual(code, "GOLDEN_KEY_ARMED") || StrEqual(code, "PARTY_PACK_ACTIVE")
-		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE");
+		|| StrEqual(code, "CONTRACT_NONE") || StrEqual(code, "CONTRACT_PLAYER_JOB") || StrEqual(code, "CONTRACT_BOOST_ACTIVE") || StrEqual(code, "NOT_MVM");
 }
 
 static void Results_ShowFailure(int client, TitanEventStatus status, const char[] code, const char[] name, const char[] fn)
@@ -360,6 +360,14 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	{
 		Titan_PrintPlain(client, "\x07FF4040A Contract Booster is already running on your contract. The item was not consumed.");
 	}
+	else if (StrEqual(code, "NOT_MVM"))
+	{
+		Titan_PrintPlain(client, "\x07FF4040This item works only on MvM servers. The item was not consumed.");
+	}
+	else if (StrEqual(code, "DEADLINE") && StrEqual(fn, TOURTICKET_FUNCTION))
+	{
+		TourTicket_ShowLate(client);
+	}
 	else
 	{
 		Titan_PrintPlain(client, "\x07FF4040The titan.tf service refused this item. The item was not consumed. (%s)", code[0] != '\0' ? code : "no reason given");
@@ -381,6 +389,10 @@ static void Results_ShowGrants(int client, const char[] fn, JSONArray grants)
 		delete granted;
 		if (StrEqual(steamId, mine))
 		{
+			if (StrEqual(fn, TOURTICKET_FUNCTION))
+			{
+				Format(name, sizeof(name), "%s %s", quality, name); // "Rare Chest"
+			}
 			Cons_PrintItemMessage(client, StrEqual(fn, "Item_StackOfChests") ? "received from a stack of chests"
 				: (StrEqual(fn, TOURTICKET_FUNCTION) ? "received from a Tour Ticket" : "received from an egg basket"), quality, name);
 		}
