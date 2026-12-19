@@ -179,7 +179,7 @@ async function claim(now: Date): Promise<OutboxRow | null> {
 				status: "sending",
 			},
 		},
-		{ new: true, sort: { nextAttemptAt: 1 } }
+		{ returnDocument: "after", sort: { nextAttemptAt: 1 } }
 	).lean<OutboxRow>();
 }
 

@@ -170,7 +170,7 @@ export const grantBattlepassXp: RewardHandler = async (
 			$set: { steamId },
 			$setOnInsert: { level: 0, swords: 0 },
 		},
-		{ new: true, session: ctx.session, upsert: true }
+		{ returnDocument: "after", session: ctx.session, upsert: true }
 	).lean<{ _id: ObjectId; level: number; xp: number }>();
 	if (!row) {
 		throw new GameRejection("INTERNAL", "Battle pass progress not written");

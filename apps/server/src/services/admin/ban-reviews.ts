@@ -205,7 +205,7 @@ export async function castBanReviewVote(
 			{
 				$push: { votes: { choice, createdAt: now, reason, voterId: actor.id } },
 			},
-			{ new: true, session }
+			{ returnDocument: "after", session }
 		).lean<ReviewCase & { required: number }>();
 		if (!doc) {
 			throw await voteRefusal(id, actor.id, session);
