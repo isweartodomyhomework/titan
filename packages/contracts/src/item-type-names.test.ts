@@ -1,0 +1,51 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	ITEM_TYPE_NAMES,
+	ITEM_TYPE_PLURALS,
+	itemTypeName,
+	itemTypePlural,
+	itemTypeSearchTexts,
+	storedItemType,
+} from "./item-type-names";
+
+describe("item type names (#846)", () => {
+	test("the seven renamed types show their new names", () => {
+		expect(itemTypeName("Battle Call")).toBe("Battle Cry");
+		expect(itemTypeName("Medic Cry")).toBe("Medic Call");
+		expect(itemTypeName("Dispenser Theme")).toBe("Dispenser Music");
+		expect(itemTypeName("Chat Dye")).toBe("Chat Paint");
+		expect(itemTypeName("Name Dye")).toBe("Name Paint");
+		expect(itemTypeName("Ubercharge Reaction")).toBe("Ubercharge Music");
+		expect(itemTypeName("Taunt Reaction")).toBe("Taunt Music");
+	});
+
+	test("other types keep their name", () => {
+		expect(itemTypeName("Death Cry")).toBe("Death Cry");
+		expect(itemTypeName("Charge Reaction")).toBe("Charge Reaction");
+		expect(itemTypeName("")).toBe("");
+	});
+
+	test("every renamed type has a plural", () => {
+		expect(Object.keys(ITEM_TYPE_PLURALS).sort()).toEqual(
+			Object.keys(ITEM_TYPE_NAMES).sort()
+		);
+		expect(itemTypePlural("Medic Cry", "Medic Cries")).toBe("Medic Calls");
+		expect(itemTypePlural("Trail", "Trails")).toBe("Trails");
+	});
+
+	test("filters accept the new name and keep the stored one", () => {
+		expect(storedItemType("Battle Cry")).toBe("Battle Call");
+		expect(storedItemType("chat paint")).toBe("Chat Dye");
+		expect(storedItemType("Battle Call")).toBe("Battle Call");
+		expect(storedItemType("Any")).toBe("Any");
+	});
+
+	test("a search with a new name also tries the stored name", () => {
+		expect(itemTypeSearchTexts("battle cry: trager")).toEqual([
+			"battle cry: trager",
+			"Battle Call: trager",
+		]);
+		expect(itemTypeSearchTexts("Trager")).toEqual(["Trager"]);
+	});
+});
