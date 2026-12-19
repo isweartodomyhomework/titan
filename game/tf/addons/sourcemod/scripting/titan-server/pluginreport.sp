@@ -5,6 +5,8 @@
 
 static char s_PluginsList[32768]; // "sm plugins list" (its Errors: part)
 static int s_iReportRevision = -1;
+static char s_ReportTemplate[32];
+static int s_iReportTemplateRevision = -1;
 
 /** The report's file pattern: up to 3 folders, [A-Za-z0-9_.+-], no part starting with '.', .smx. */
 bool Plugins_ValidFile(const char[] file)
@@ -189,6 +191,30 @@ void Plugins_Report(ArrayList moved, int revision)
 	{
 		body.SetInt("revision", revision);
 	}
+	// The template in effect on this map (template.sp), so the panel shows who runs which revision.
+	char templateId[32];
+	int templateRevision;
+	if (Template_Applied(templateId, sizeof(templateId), templateRevision))
+	{
+		if (templateId[0] == '\0')
+		{
+			body.SetNull("template");
+		}
+		else
+		{
+			JSONObject tpl = new JSONObject();
+			tpl.SetString("id", templateId);
+			tpl.SetInt("revision", templateRevision);
+			body.Set("template", tpl);
+			delete tpl;
+		}
+		Template_Applied(s_ReportTemplate, sizeof(s_ReportTemplate), s_iReportTemplateRevision);
+	}
+	else
+	{
+		s_ReportTemplate[0] = '\0';
+		s_iReportTemplateRevision = -1;
+	}
 	int count = list.Length;
 	delete list;
 	TitanAPI_Post("/plugins/report", body, Plugins_OnReported, count);
@@ -249,7 +275,15 @@ public void Plugins_OnReported(int httpStatus, JSON body, const char[] error, an
 {
 	if (httpStatus == 200)
 	{
-		LogMessage("Plugins: reported %d plugins (switch revision %d)", data, s_iReportRevision);
+		if (s_ReportTemplate[0] != '\0')
+		{
+			LogMessage("Plugins: reported %d plugins (switch revision %d, template %s r%d)", data, s_iReportRevision,
+				s_ReportTemplate, s_iReportTemplateRevision);
+		}
+		else
+		{
+			LogMessage("Plugins: reported %d plugins (switch revision %d)", data, s_iReportRevision);
+		}
 	}
 	else
 	{

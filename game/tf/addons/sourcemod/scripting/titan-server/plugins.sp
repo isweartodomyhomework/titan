@@ -11,6 +11,7 @@
 // map change; the next map start checks it did and does it otherwise. Files moved
 // by hand or by map configs (disabled/...) and the core plugins are never touched.
 // No answer from the website: no change. The report is built in pluginreport.sp.
+// With a server template the off list is the template's plugin pack (template.sp).
 
 #define PLUGINS_AFTER_MAP_START 15.0
 #define PLUGINS_INTERVAL 300.0
@@ -109,6 +110,10 @@ static void Plugins_CheckLoaded()
 public void Plugins_OnWanted(int httpStatus, JSON body, const char[] error, any data)
 {
 	JSONObject root = view_as<JSONObject>(body);
+	if (httpStatus == 200 && root != null)
+	{
+		Template_Seen(root);
+	}
 	if (httpStatus == 200 && root != null && root.HasKey("off") && root.HasKey("revision"))
 	{
 		JSONArray off = view_as<JSONArray>(root.Get("off"));
@@ -137,18 +142,20 @@ public void Plugins_OnWanted(int httpStatus, JSON body, const char[] error, any 
 /** A file under plugins/ that this server may switch: safe path, not core, not disabled/. */
 static bool Plugins_Switchable(const char[] file)
 {
-	if (!Plugins_ValidFile(file) || StrContains(file, "disabled/", false) == 0)
-	{
-		return false;
-	}
+	return Plugins_ValidFile(file) && StrContains(file, "disabled/", false) != 0 && !Plugins_IsCore(file);
+}
+
+/** One of the plugins that are never off (also not for a map of a server template, template.sp). */
+bool Plugins_IsCore(const char[] file)
+{
 	for (int i = 0; i < sizeof(s_PluginsCore); i++)
 	{
 		if (StrEqual(file, s_PluginsCore[i], false))
 		{
-			return false;
+			return true;
 		}
 	}
-	return true;
+	return false;
 }
 
 

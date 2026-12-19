@@ -35,7 +35,13 @@ public Action Timer_MapPool(Handle timer)
 public void MapPool_OnLoaded(int httpStatus, JSON body, const char[] error, any data)
 {
 	JSONObject root = view_as<JSONObject>(body);
-	if (httpStatus != 200 || root == null || !root.HasKey("pool"))
+	if (httpStatus != 200 || root == null)
+	{
+		return;
+	}
+	// The pool of the server's template when it has one (template.sp).
+	Template_Seen(root);
+	if (!root.HasKey("pool"))
 	{
 		return;
 	}
