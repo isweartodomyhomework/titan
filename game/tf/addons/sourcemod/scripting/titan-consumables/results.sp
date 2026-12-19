@@ -16,7 +16,7 @@ bool Results_IsKnownFunction(const char[] fn)
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", "Item_GlowingDust",
 		"Item_GoldenKey", "Item_HorsemannEgg", "Item_HotPotato", "Item_InflatableHands", "Item_InflatableHead",
 		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_MagicCircle", "Item_MapBallot",
-		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
+		"Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, TOURTICKET_FUNCTION, "Item_Nuke", "Item_PandorasCamp", "Item_PartyPack",
 		"Item_PartyPopper", "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", "Item_Reanimate",
 		"Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
 		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine"
@@ -39,6 +39,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	if (Results_IsServerSide(fn))
 	{
 		return true; // server-side: the grants are in the result (never refunded)
+	}
+	if (StrEqual(fn, CASHPACK_FUNCTION))
+	{
+		return CashPack_Apply(client); // its own window: MvM setup or a running wave
 	}
 	if (!Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
@@ -143,7 +147,13 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 bool Results_IsServerSide(const char[] fn)
 {
 	return StrEqual(fn, "Item_StackOfChests") || StrEqual(fn, "Item_BasketOfEggs") || StrEqual(fn, "Item_QuestAlter")
-		|| StrEqual(fn, "Item_GoldenKey") || Results_IsApiOnly(fn);
+		|| StrEqual(fn, "Item_GoldenKey") || StrEqual(fn, TOURTICKET_FUNCTION) || Results_IsApiOnly(fn);
+}
+
+/** Consumes that wait for the server's result: server-side ones, and the Cash Pack (refundable). */
+bool Results_WaitsForResult(const char[] fn)
+{
+	return Results_IsServerSide(fn) || StrEqual(fn, CASHPACK_FUNCTION);
 }
 
 /**
@@ -371,7 +381,8 @@ static void Results_ShowGrants(int client, const char[] fn, JSONArray grants)
 		delete granted;
 		if (StrEqual(steamId, mine))
 		{
-			Cons_PrintItemMessage(client, StrEqual(fn, "Item_StackOfChests") ? "received from a stack of chests" : "received from an egg basket", quality, name);
+			Cons_PrintItemMessage(client, StrEqual(fn, "Item_StackOfChests") ? "received from a stack of chests"
+				: (StrEqual(fn, TOURTICKET_FUNCTION) ? "received from a Tour Ticket" : "received from an egg basket"), quality, name);
 		}
 		else
 		{

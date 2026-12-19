@@ -287,7 +287,7 @@ static bool Slots_CheckUsable(int client, const char[] fn)
 	{
 		// told and logged by the entity-limit check (Slots_Use already tried to make room)
 	}
-	else if (!Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
+	else if (!Slots_IsMvMItem(fn) && !Gamemode_IsDodgeball() && !Gamemode_IsRoundActive())
 	{
 		Cons_Refuse(client, fn, false, "round_not_running", "You cannot use consumables while a round is not running.");
 	}
@@ -381,6 +381,11 @@ void Slots_Use(int client, int slot, bool roomRetried = false)
 	if (StrEqual(g_sSlotFunction[client][index], "Item_MapBallot"))
 	{
 		Ballot_Choose(client, slot);
+		return;
+	}
+	if (StrEqual(g_sSlotFunction[client][index], TOURTICKET_FUNCTION))
+	{
+		TourTicket_Arm(client, slot, g_sSlotRef[client][index], g_sSlotName[client][index], g_sSlotQuality[client][index]);
 		return;
 	}
 	Slots_Emit(client, slot, 0);

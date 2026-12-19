@@ -12,6 +12,9 @@
 // Item refs are a legacy id (digits) or a 24 hex StoreItem id (every item made
 // on the new site, Titanium variants included), so 16 chars cut them short.
 #define CONS_REF_LEN 32
+// The MvM items (#1074, #295), named here because the slot gate uses them first.
+#define CASHPACK_FUNCTION "Item_MvMCashPack"
+#define TOURTICKET_FUNCTION "Item_MvMTourTicket"
 
 bool g_bApi;
 bool g_bHud;
@@ -27,6 +30,9 @@ ConVar g_cvMedalShowerCooldown;
 ConVar g_cvPinataCooldown;
 ConVar g_cvMegaphoneCooldown;
 ConVar g_cvHotPotatoCooldown;
+ConVar g_cvCashPackShare;
+ConVar g_cvCashPackMin;
+ConVar g_cvCashPackMax;
 
 int g_iBeamSprite;
 int g_iHaloSprite;
@@ -50,6 +56,13 @@ void Globals_Init()
 		"Seconds after a Chat Megaphone message is shown before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	g_cvHotPotatoCooldown = CreateConVar("titan_consumables_hotpotato_cooldown", "300",
 		"Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).", _, true, 0.0);
+	g_cvCashPackShare = CreateConVar("titan_cashpack_share", "0.25",
+		"Share of the wave's cash an MvM Cash Pack gives: the credits the previous wave dropped (tf_mann_vs_machine_stats m_previousWaveStats), so it follows any money scaling.",
+		_, true, 0.0, true, 10.0);
+	g_cvCashPackMin = CreateConVar("titan_cashpack_min", "100",
+		"Fewest credits an MvM Cash Pack gives; also the amount in wave 1, before any wave has dropped cash.", _, true, 0.0);
+	g_cvCashPackMax = CreateConVar("titan_cashpack_max", "0",
+		"Most credits an MvM Cash Pack gives (0 = no upper limit, so x10 and x1000 missions get their full share).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
 	LoadTranslations("common.phrases");
 }
@@ -69,6 +82,7 @@ void Globals_OnMapStart()
 	Pinata_Precache();
 	Megaphone_Precache();
 	Potato_Precache();
+	CashPack_Precache();
 }
 
 bool Cons_IsHuman(int client)

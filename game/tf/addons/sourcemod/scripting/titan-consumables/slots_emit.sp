@@ -22,7 +22,7 @@ void Slots_Emit(int client, int slot, int targetUserId, const char[] choice = ""
 		LogError("titan-api is not loaded; consumables are disabled.");
 		return;
 	}
-	bool serverSide = Results_IsServerSide(g_sSlotFunction[client][index]);
+	bool serverSide = Results_WaitsForResult(g_sSlotFunction[client][index]); // the Cash Pack waits too
 	if (serverSide && !TitanAPI_IsOnline())
 	{
 		Cons_Refuse(client, g_sSlotFunction[client][index], true, "offline", "This item is opened by the titan.tf service, which this server cannot reach right now. The item was not consumed; try again in a minute.");

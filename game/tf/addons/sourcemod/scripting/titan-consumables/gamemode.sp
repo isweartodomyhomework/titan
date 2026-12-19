@@ -127,6 +127,36 @@ bool Gamemode_SharedCheatRules()
 	return !Gamemode_TypeContains("Attack on Teufort");
 }
 
+/**
+ * A Mann vs. Machine mission is loaded: the normal, Machine Attacks and x1000
+ * MvM servers. Attack on Teufort plays rounds on normal maps, so it is not one.
+ */
+bool Gamemode_PlayingMvM()
+{
+	return GameRules_GetProp("m_bPlayingMannVsMachine") != 0;
+}
+
+/** The MvM wave as the HUD shows it (1-based, the coming wave during setup); 0 = none. */
+int Gamemode_MvMWave()
+{
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	return resource == -1 ? 0 : GetEntProp(resource, Prop_Send, "m_nMannVsMachineWaveCount");
+}
+
+/** An MvM mission is under way: its setup or a running wave (not after the win). */
+bool Gamemode_MvMMissionOpen()
+{
+	if (!Gamemode_PlayingMvM() || Gamemode_MvMWave() <= 0)
+	{
+		return false;
+	}
+	// Setup is BetweenRounds (Pregame / Preround on a fresh map); a won mission
+	// or a lost wave sits in TeamWin until the next state.
+	RoundState state = GameRules_GetRoundState();
+	return state == RoundState_RoundRunning || state == RoundState_BetweenRounds
+		|| state == RoundState_Pregame || state == RoundState_Preround;
+}
+
 /** FF2 / VSH / Dodgeball: the reanimator limit and one-per-round rules apply. */
 bool Gamemode_IsBossMode()
 {

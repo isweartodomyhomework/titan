@@ -31,6 +31,9 @@
 // The Golden Key is server-side: the next chest rolls twice. Party Pack and
 // Contract Booster are API-only too: the plugin only calls them out on success
 // and shows the server's refusal otherwise (results.sp).
+// MvM items (#1074, #295): cashpack (MvM Cash Pack, credits once per wave after
+// the server confirms) and tourticket (MvM Tour Ticket, armed for the mission
+// and consumed for its bonus on mvm_mission_complete).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -80,6 +83,8 @@
 #include "titan-consumables/pinata.sp"
 #include "titan-consumables/megaphone.sp"
 #include "titan-consumables/potato.sp"
+#include "titan-consumables/cashpack.sp"
+#include "titan-consumables/tourticket.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/events.sp"
 #include "titan-consumables/panel.sp"
@@ -107,6 +112,8 @@ public void OnPluginStart()
 	Ballot_Init();
 	Megaphone_Init();
 	Potato_Init();
+	CashPack_Init();
+	TourTicket_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -195,6 +202,11 @@ public void OnMapStart()
 	Weather_OnMapStart();
 }
 
+public void OnMapEnd()
+{
+	TourTicket_OnMapEnd();
+}
+
 public void OnConfigsExecuted()
 {
 	Ballot_OnConfigsExecuted();
@@ -205,6 +217,7 @@ public void OnClientDisconnect(int client)
 	Aoe_ResetClient(client);
 	Player_ResetClient(client);
 	Reanimate_ResetClient(client);
+	TourTicket_ResetClient(client);
 	Slots_ResetClient(client);
 }
 

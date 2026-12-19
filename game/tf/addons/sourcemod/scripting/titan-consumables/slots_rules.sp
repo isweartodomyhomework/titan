@@ -1,6 +1,13 @@
 // titan-consumables: the per-item rules behind the slot gate (Slots_CheckUsable
 // in slots.sp): items whose delivering plugin is missing, the game modes each
-// item is meant for, and the own checks of the #930 and #935 batch items.
+// item is meant for, and the own checks of the #930 and #935 batch items and
+// the MvM items (#1074, #295).
+
+/** The MvM Cash Pack and Tour Ticket: their own check replaces the round gate (MvM setup counts). */
+bool Slots_IsMvMItem(const char[] fn)
+{
+	return StrEqual(fn, CASHPACK_FUNCTION) || StrEqual(fn, TOURTICKET_FUNCTION);
+}
 
 /** The item belongs to this game mode but the plugin that delivers it is not loaded. */
 bool Slots_BridgeMissing(const char[] fn)
@@ -78,6 +85,14 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	if (StrEqual(fn, "Item_HotPotato"))
 	{
 		return Potato_CheckUsable(client);
+	}
+	if (StrEqual(fn, CASHPACK_FUNCTION))
+	{
+		return CashPack_CheckUsable(client);
+	}
+	if (StrEqual(fn, TOURTICKET_FUNCTION))
+	{
+		return TourTicket_CheckUsable(client);
 	}
 	// Item_DudNuke: the shared nuke cooldown is checked above. Item_PartyPack and
 	// Item_ContractBooster are refused by the server (Results_ShowFailure).
