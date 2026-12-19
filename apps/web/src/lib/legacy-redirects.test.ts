@@ -160,6 +160,14 @@ describe("legacy redirects", () => {
 		}
 	});
 
+	test("the old Jobs link leads to staff applications", () => {
+		const map = new Map(LEGACY_REDIRECTS);
+		expect(map.get("/jobs")).toBe("/apply");
+		expect(map.get("/careers")).toBe("/apply");
+		expect(served("/apply")).toBe(true);
+		expect(served("/jobs")).toBe(false);
+	});
+
 	test("the gradient page answers its legacy addresses", () => {
 		const map = new Map(LEGACY_REDIRECTS);
 		expect(served("/gradient")).toBe(true);

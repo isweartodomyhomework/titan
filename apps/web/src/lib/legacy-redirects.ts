@@ -152,6 +152,10 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/reports", "/support/report"],
 	["/application", "/apply"],
 	["/applications", "/apply"],
+	// The old site's "Jobs" link (#555): staff openings are the applications
+	// page now.
+	["/jobs", "/apply"],
+	["/careers", "/apply"],
 	["/affiliate", "/referrals"],
 	["/affiliates", "/referrals"],
 	["/referral", "/referrals"],
