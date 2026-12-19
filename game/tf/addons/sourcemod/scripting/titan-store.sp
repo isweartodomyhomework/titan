@@ -13,7 +13,8 @@
 // TitanAPI_OnEventResult only, never before `applied`.
 //
 // Modules (titan-store/*.sp): globals, catalog, menus, inspect, purchase,
-// use (chest animation + results), web (MOTD hand-offs), natives.
+// use (chest animation + results; also answers titan-items' inventory "Use"
+// button, TitanItems_OnItemUse), web (MOTD hand-offs), natives.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -31,6 +32,9 @@
 #include <titan/loading>
 #include <titan/events/store>
 #include <titan/arcade>
+#undef REQUIRE_PLUGIN
+#include <titan/items>
+#define REQUIRE_PLUGIN
 
 #include "titan-store/globals.sp"
 #include "titan-store/catalog.sp"

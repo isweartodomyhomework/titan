@@ -169,6 +169,30 @@ public Action Command_StoreUse(int client, int args)
 	return Plugin_Handled;
 }
 
+/**
+ * titan-items' inventory "Use" button (forward TitanItems_OnItemUse): the
+ * miscellaneous items this plugin uses (chests, supply fragments, gift cards,
+ * EXP packs, ...). Without this hook nothing in game could open them (#922).
+ * Other items (consumables) stay with their own plugin.
+ */
+public Action TitanItems_OnItemUse(int client, const char[] inventoryId, const char[] itemRef, const char[] type, const char[] itemFunction)
+{
+	if (!Store_IsHuman(client) || Use_KindOf(itemFunction) == Use_None)
+	{
+		return Plugin_Continue;
+	}
+	char name[96] = "item", quality[24] = "Common";
+	CatalogItem item;
+	if (Catalog_Find(itemRef, item))
+	{
+		strcopy(name, sizeof(name), item.name);
+		strcopy(quality, sizeof(quality), item.quality);
+	}
+	// Use_Start tells the player why when it refuses (cooldown, offline, ...).
+	Use_Start(client, inventoryId, itemFunction, name, quality);
+	return Plugin_Handled;
+}
+
 /** TitanStore_UseItem: validate locally, emit `store.use`, start the animation. */
 bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char[] name, const char[] quality, bool force = false)
 {
