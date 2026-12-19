@@ -1,318 +1,276 @@
 /*
  * Return of the Legends update page, chapter I: the seven legends
- * (legends-seven.tsx). A wall of seven tilted posters, each a legend's
- * real player model on their team colour with sun rays, their name lettered
- * big over it and three stamps (class, power, one number). Under the wall
- * the picked legend stands up close on the 3D stage next to a paper card.
+ * (legends-seven.tsx; the one up close is legends-up-close.css). One roster of seven tiles, each
+ * a legend's player model standing on their team colour; the picked one up
+ * close on the 3D stage beside it (wide screens) or in a bottom drawer
+ * (phones). Fills and colour do the separating: no outlines, no tilt.
  */
 @layer components {
 	.rotl-seven {
-		padding: 5rem 1rem 6rem;
-		/* A merc leans out of the last poster of a row: cut at the page edge,
-		   so the page never scrolls sideways. */
-		overflow-x: clip;
+		--hunt-titan: var(--flair-legend-titan, oklch(0.62 0.17 255));
+		--hunt-titan-deep: color-mix(in oklab, var(--hunt-titan) 70%, black);
+		padding: 3.5rem 1rem 5rem;
 		scroll-margin-top: 3.25rem;
-		background:
-			radial-gradient(50% 40% at 22% 30%, rgb(184 56 59 / 0.2), transparent 70%),
-			radial-gradient(
-				50% 40% at 80% 38%,
-				rgb(88 133 162 / 0.2),
-				transparent 70%
-			),
-			linear-gradient(180deg, #211a17, var(--rotl-night) 70%);
+		background: linear-gradient(180deg, #221c18, var(--rotl-night) 40rem);
 	}
 	.rotl-seven-inner {
 		max-width: 84rem;
 		margin-inline: auto;
 	}
-	.rotl-seven-head {
-		display: grid;
-		justify-items: center;
-		max-width: 52rem;
-		margin-inline: auto;
-		text-align: center;
-	}
 	.rotl-seven-head .rotl-band-title {
-		max-width: none;
+		max-width: 52rem;
 	}
 	.rotl-seven-lede {
-		max-width: 38rem;
-		margin-top: 1.25rem;
+		max-width: 40rem;
+		margin-top: 1rem;
 		font-size: clamp(1.05rem, 1.4vw, 1.2rem);
 		line-height: 1.55;
 		color: var(--rotl-muted);
 		text-wrap: pretty;
 	}
 
-	/* ------------------------------- up close -------------------------------- */
-	.rotl-seven-body {
-		display: grid;
-		gap: 1.25rem;
-		margin-top: 2rem;
-		scroll-margin-top: 4.5rem;
+	/* -------------------------------- roster --------------------------------- */
+	.rotl-roster {
+		margin-top: 2.5rem;
 	}
-
-	/* The stage */
-	.rotl-seven-stage {
-		position: relative;
-		width: 100%;
-		max-height: min(70svh, 44rem);
-		aspect-ratio: 4 / 5;
-		overflow: hidden;
-		color: var(--tf2-tan);
-		background-color: var(--brand);
-		border-radius: 0.5rem;
-		box-shadow: 0 2.5rem 4rem -2rem rgb(0 0 0 / 0.9);
-		isolation: isolate;
-		transition: background-color 250ms ease-out;
-	}
-	.rotl-seven-stage::before {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		pointer-events: none;
-		content: "";
-		background: repeating-conic-gradient(
-			from 0deg at 50% 42%,
-			rgb(255 246 225 / 0.06) 0deg 6deg,
-			transparent 6deg 14deg
-		);
-	}
-	.rotl-seven-stage-numeral {
-		position: absolute;
-		top: 0.6rem;
-		left: 1rem;
-		z-index: -1;
-		font-family: var(--font-display);
-		font-size: clamp(5rem, 16vw, 10rem);
-		line-height: 1;
-		color: rgb(235 226 202 / 0.16);
-		pointer-events: none;
-	}
-	.rotl-seven-canvas {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		touch-action: pan-y;
-		cursor: grab;
-	}
-	.rotl-seven-canvas:active {
-		cursor: grabbing;
-	}
-	.rotl-seven-cover {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-	.rotl-seven-hint {
-		position: absolute;
-		right: 1rem;
-		bottom: 0.9rem;
-		padding: 0.3rem 0.6rem 0.2rem;
-		font-family: var(--font-display);
-		font-size: 0.85rem;
-		color: var(--tf2-ink);
-		text-transform: uppercase;
-		pointer-events: none;
-		background: rgb(235 226 202 / 0.85);
-		border-radius: 0.15rem;
-		rotate: -2deg;
-	}
-	.rotl-seven-failed {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		align-items: center;
-		justify-content: center;
-		padding: 1.5rem;
-		font-weight: 500;
-		text-align: center;
-	}
-	.rotl-seven-failed-icon {
-		width: 45%;
-		height: auto;
-		opacity: 0.85;
-	}
-
-	/* The card: a sheet of tan paper pinned next to the stage. */
-	.rotl-seven-card {
-		position: relative;
-		padding: 1.5rem 1.5rem 1.75rem;
-		color: var(--tf2-ink);
-		background: var(--tf2-tan);
-		border-radius: 0.4rem;
-		box-shadow: 0 2rem 3rem -1.75rem rgb(0 0 0 / 0.9);
-		isolation: isolate;
-	}
-	.rotl-seven-card::after {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		pointer-events: none;
-		content: "";
-		background-image: var(--rotl-noise);
-		background-size: 180px;
-		border-radius: inherit;
-		mix-blend-mode: multiply;
-		opacity: 0.35;
-	}
-	.rotl-seven-card-numeral {
-		font-family: var(--font-display);
-		font-size: 1rem;
-		color: var(--tf2-red-dark);
-		text-transform: uppercase;
-	}
-	.rotl-seven-card-name {
-		margin-top: 0.2rem;
-		font-family: var(--font-display);
-		font-size: clamp(2.2rem, 4.5vw, 3.4rem);
-		line-height: 0.92;
-		color: var(--tf2-ink);
-		text-transform: uppercase;
-		overflow-wrap: anywhere;
-	}
-	.rotl .rotl-seven-card-name {
-		text-shadow: none;
-	}
-	.rotl-seven-chips {
+	.rotl-roster-head {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-top: 0.8rem;
+		gap: 0.25rem 1rem;
+		align-items: baseline;
+		margin-bottom: 1rem;
 	}
-	.rotl-seven-chip {
-		padding: 0.3rem 0.6rem 0.2rem;
+	.rotl-roster-title {
 		font-family: var(--font-display);
-		font-size: 0.9rem;
+		font-size: clamp(1.6rem, 2.6vw, 2.2rem);
 		line-height: 1;
 		color: var(--tf2-tan);
 		text-transform: uppercase;
-		background: var(--tf2-ink);
-		border-radius: 0.15rem;
 	}
-	.rotl-seven-chip[data-team="red"] {
-		background: var(--tf2-red);
-	}
-	.rotl-seven-chip[data-team="blu"] {
-		background: var(--tf2-blu);
-	}
-	.rotl-seven-stat {
-		margin-top: 1rem;
-		font-size: 1.1rem;
-		font-weight: 600;
-		line-height: 1.45;
-		text-wrap: pretty;
-	}
-	.rotl-seven-power {
-		padding: 0.95rem 1.1rem 1rem;
-		margin-top: 1.1rem;
-		color: var(--tf2-tan);
-		background: var(--tf2-ink);
-		border-radius: 0.3rem;
-		rotate: -0.6deg;
-	}
-	.rotl-seven-power-label {
-		display: inline-block;
-		padding: 0.25rem 0.5rem 0.15rem;
-		font-family: var(--font-display);
-		font-size: 0.85rem;
-		line-height: 1;
-		color: var(--tf2-ink);
-		text-transform: uppercase;
-		background: var(--tf2-strange);
-		border-radius: 0.15rem;
-		rotate: -2deg;
-	}
-	.rotl-seven-power-name {
-		margin-top: 0.45rem;
-		font-family: var(--font-display);
-		font-size: 1.5rem;
-		line-height: 1;
-		text-transform: uppercase;
-	}
-	.rotl-seven-power-text {
-		margin-top: 0.4rem;
+	.rotl-roster-line {
 		font-size: 0.98rem;
-		line-height: 1.5;
-		color: rgb(235 226 202 / 0.88);
-		text-wrap: pretty;
+		color: var(--rotl-muted);
 	}
-	.rotl-seven-kit {
+	.rotl-roster-layout {
 		display: grid;
-		gap: 0.7rem;
-		margin-top: 1.2rem;
+		gap: 1.5rem;
+		align-items: start;
 	}
-	.rotl-seven-kit dt {
+	.rotl-roster-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+	}
+	.rotl-roster-panel {
+		display: none;
+	}
+
+	/* One legend: their model on the team colour, the copy on a darker fill. */
+	.rotl-tile {
+		--team: var(--tf2-blu);
+		--team-deep: var(--tf2-blu-dark);
+		display: grid;
+		grid-template-rows: auto 1fr;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		color: var(--tf2-tan);
+		text-align: left;
+		cursor: pointer;
+		background: color-mix(in oklab, var(--team-deep) 34%, #1f1b18);
+		border-radius: 0.75rem;
+		transition:
+			background-color 180ms ease-out,
+			translate 180ms ease-out;
+	}
+	.rotl-tile[data-team="red"] {
+		--team: var(--tf2-red);
+		--team-deep: var(--tf2-red-dark);
+	}
+	.rotl-tile:hover {
+		background: color-mix(in oklab, var(--team-deep) 55%, #1f1b18);
+		translate: 0 -2px;
+	}
+	.rotl-tile:focus-visible {
+		outline: 2px solid var(--tf2-tan);
+		outline-offset: 3px;
+	}
+	/* The one up close: a tan card, like the paper the game prints on. */
+	.rotl-tile[aria-pressed="true"] {
+		color: var(--tf2-ink);
+		background: var(--tf2-tan);
+	}
+	.rotl-tile-art {
+		position: relative;
+		display: block;
+		aspect-ratio: 4 / 5;
+		overflow: hidden;
+		background:
+			radial-gradient(
+				70% 55% at 50% 38%,
+				color-mix(in oklab, var(--team) 70%, #f6e6c4),
+				transparent 75%
+			),
+			linear-gradient(180deg, var(--team), var(--team-deep));
+	}
+	.rotl-tile-art img {
+		position: absolute;
+		bottom: -3%;
+		left: 50%;
+		width: auto;
+		max-width: none;
+		height: 106%;
+		transform-origin: 50% 100%;
+		translate: -50% 0;
+		transition:
+			filter 220ms ease-out,
+			scale 220ms ease-out;
+	}
+	/* The hunt's own art (not a cut-out) fills the frame instead. */
+	.rotl-tile-art img:not([data-cutout]) {
+		bottom: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.rotl-tile:hover .rotl-tile-art img[data-cutout] {
+		scale: 1.04;
+	}
+	.rotl-tile-numeral {
+		position: absolute;
+		top: 0.4rem;
+		left: 0.6rem;
 		font-family: var(--font-display);
-		font-size: 0.9rem;
-		color: var(--tf2-red-dark);
+		font-size: clamp(1.6rem, 3vw, 2.4rem);
+		line-height: 1;
+		color: rgb(235 226 202 / 0.55);
+	}
+	.rotl-tile-initial {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-family: var(--font-display);
+		font-size: clamp(3.5rem, 8vw, 5rem);
+		color: rgb(246 234 208 / 0.85);
+	}
+	/* Asleep: in the dark until they wake. Beaten or gone: the colour drains. */
+	.rotl-tile[data-status="asleep"] .rotl-tile-art img {
+		filter: saturate(0.5) brightness(0.62);
+	}
+	.rotl-tile[data-status="beaten"] .rotl-tile-art img,
+	.rotl-tile[data-status="escaped"] .rotl-tile-art img {
+		filter: grayscale(1) brightness(0.75);
+	}
+	.rotl-tile[data-status="asleep"] .rotl-tile-art,
+	.rotl-tile[data-status="beaten"] .rotl-tile-art,
+	.rotl-tile[data-status="escaped"] .rotl-tile-art {
+		background: linear-gradient(
+			180deg,
+			color-mix(in oklab, var(--team) 55%, #1f1b18),
+			color-mix(in oklab, var(--team-deep) 45%, #120e0c)
+		);
+	}
+	.rotl-tile-copy {
+		display: grid;
+		gap: 0.2rem;
+		align-content: start;
+		padding: 0.7rem 0.85rem 0.9rem;
+		overflow-wrap: anywhere;
+	}
+	.rotl-tile-name {
+		font-family: var(--font-display);
+		font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+		line-height: 1;
 		text-transform: uppercase;
 	}
-	.rotl-seven-kit dd {
-		margin-top: 0.15rem;
-		font-size: 0.98rem;
-		line-height: 1.45;
+	.rotl-tile-class {
+		font-size: 0.85rem;
+		font-weight: 700;
+		opacity: 0.8;
+	}
+	.rotl-tile-state {
+		display: grid;
+		gap: 0.35rem;
+		justify-items: start;
+		margin-top: 0.3rem;
+		font-size: 0.8rem;
+		line-height: 1.35;
+		opacity: 0.85;
+	}
+	.rotl-tile-flag {
+		padding: 0.2rem 0.45rem 0.1rem;
+		font-family: var(--font-display);
+		font-size: 0.8rem;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		background: rgb(235 226 202 / 0.14);
+		border-radius: 0.25rem;
+	}
+	.rotl-tile[data-status="awake"] .rotl-tile-flag {
+		color: #fff;
+		background: var(--hunt-titan-deep);
+	}
+	.rotl-tile[data-status="awake"] .rotl-tile-state {
+		opacity: 1;
+	}
+	.rotl-tile[aria-pressed="true"] .rotl-tile-flag {
+		color: var(--tf2-tan);
+		background: var(--tf2-ink);
+	}
+	.rotl-tile[aria-pressed="true"][data-status="awake"] .rotl-tile-flag {
+		color: #fff;
+		background: var(--hunt-titan-deep);
+	}
+	.rotl-tile-bar {
+		display: block;
+		width: 100%;
+		height: 0.4rem;
+		overflow: hidden;
+		background: rgb(0 0 0 / 0.4);
+		border-radius: 9999px;
+	}
+	.rotl-tile-bar > span {
+		display: block;
+		height: 100%;
+		background: color-mix(in oklab, var(--team) 75%, white);
+		border-radius: inherit;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.rotl-seven-stage,
-		.rotl-poster,
-		.rotl-poster-merc,
-		.rotl-poster-ribbon {
+		.rotl-tile,
+		.rotl-tile-art img,
+		.rotl-seven-stage {
 			transition: none;
 		}
+		.rotl-tile:hover {
+			translate: none;
+		}
+		.rotl-tile:hover .rotl-tile-art img[data-cutout] {
+			scale: none;
+		}
 	}
-	/* Tablets: three posters a row. */
+	/* Tablets: four a row. */
 	@media (min-width: 640px) {
-		.rotl-wall {
-			display: grid;
-			grid-template-columns: repeat(6, minmax(0, 1fr));
-			row-gap: 4.5rem;
-			padding-inline: 0;
-			margin-inline: 0;
-			overflow: visible;
-		}
-		.rotl-wall > li {
-			grid-column: span 2;
-		}
-		.rotl-wall > li:nth-child(7) {
-			grid-column: 3 / span 2;
+		.rotl-roster-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
 	@media (min-width: 900px) {
 		.rotl-seven {
-			padding-block: 7.5rem 8rem;
-		}
-		.rotl-seven-body {
-			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-			gap: 2.5rem;
-			align-items: center;
-			margin-top: 3rem;
-		}
-		.rotl-seven-stage {
-			max-height: min(78svh, 42rem);
-			rotate: -1deg;
-		}
-		.rotl-seven-card {
-			rotate: 1.2deg;
+			padding: 4.5rem 2rem 6rem;
 		}
 	}
-	/* Desktops: four, then three in the gaps between them. */
+	/* Desktops: the roster on the left, the one up close beside it. */
 	@media (min-width: 1100px) {
-		.rotl-wall {
-			grid-template-columns: repeat(8, minmax(0, 1fr));
-			column-gap: 1.75rem;
-			padding-top: 4.5rem;
+		.rotl-roster-layout {
+			grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+			gap: 2rem;
 		}
-		.rotl-wall > li:nth-child(5) {
-			grid-column: 2 / span 2;
-		}
-		.rotl-wall > li:nth-child(7) {
-			grid-column: auto / span 2;
-		}
-		.rotl-wall > li:nth-child(even) {
-			margin-top: 2.5rem;
+		.rotl-roster-panel {
+			position: sticky;
+			top: 4.5rem;
+			display: block;
 		}
 	}
 }

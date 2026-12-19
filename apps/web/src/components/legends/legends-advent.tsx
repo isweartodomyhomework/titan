@@ -44,26 +44,6 @@ const keyState = (door: AdventDoor): AdventDoor["state"] =>
 	door.state === "ready" ? "today" : door.state;
 
 /**
- * A row under the hero's buttons that points at the advent calendar while
- * it runs: "Advent calendar: door 12 is ready". Nothing outside the season.
- */
-export function LegendsAdventPill({ state }: { state: AdventState | null }) {
-	const line = state && featuredAdvent(state) ? adventLine(state) : null;
-	if (!line) {
-		return null;
-	}
-	return (
-		<Link className="rotl-advent-pill" href={"/advent" as Route}>
-			<span aria-hidden="true" className="rotl-advent-pill-mark" />
-			<span className="min-w-0">
-				<span className="font-bold">Advent calendar:</span> {line}
-			</span>
-			<ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-		</Link>
-	);
-}
-
-/**
  * The advent calendar on the update page: every door of the season as a
  * lit or dark window, today's line for the viewer, the last door's Titan
  * Plus month and the way in. Read from GET /api/advent, so it shows the

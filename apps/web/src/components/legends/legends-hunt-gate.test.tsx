@@ -18,9 +18,9 @@ import { LegendsPage } from "./legends-page";
 /** TF2 item lines the designer ruled out on the cards. */
 const ITEM_DRESSING = /Strange|Level \d/;
 
-/** Chapter I of the page markup (from the legends to the next chapter). */
+/** Chapter I of the page markup (from the legends to the trailer after it). */
 const chapterOne = (html: string) =>
-	html.slice(html.indexOf('id="legends"'), html.indexOf('id="then-now"'));
+	html.slice(html.indexOf('id="legends"'), html.indexOf('id="trailer"'));
 
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII"] as const;
 const WORDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
@@ -125,13 +125,14 @@ describe("legendsHuntFrom", () => {
 });
 
 describe("/return-of-the-legends chapter I", () => {
-	test("closed: the seven legends' posters", async () => {
+	test("closed: the seven legends' roster", async () => {
 		const pages = await Promise.all(
 			[new Error("Not found"), { ...OPEN, open: false }].map(page)
 		);
 		for (const html of pages) {
 			expect(chapterOne(html)).toContain("The seven legends");
-			expect(chapterOne(html)).toContain("Up close");
+			expect(chapterOne(html)).toContain("Meet the seven");
+			expect(chapterOne(html)).toContain("Kritzkrieg");
 			expect(html).not.toContain("Raise them all");
 			expect(html).not.toContain("data-hunt");
 			expect(html).not.toContain("Legend One");
@@ -139,20 +140,22 @@ describe("/return-of-the-legends chapter I", () => {
 		}
 	});
 
-	test("open: seven legend cards with their states", async () => {
+	test("open: the boss fight, then the seven with their states", async () => {
 		const html = await page(OPEN);
 		expect(html).toContain("Seven legends are back. Knock them down.");
 		expect(html).not.toContain("Raise them all");
 		for (const word of WORDS) {
 			expect(html).toContain(`Legend ${word}`);
 		}
-		// Beaten: raised, when, and who landed the last hit.
-		expect(html).toContain("Banner raised");
-		expect(html).toContain("15 Dec 2026, 09:30 UTC");
+		// Beaten, and who landed the last hit.
+		expect(html).toContain("Beaten");
 		expect(html).toContain("Final blow: Player Two");
-		// Awake: the shared bar, the fight, the art and the board.
+		// Awake: the shared bar, the fight, the art and the board, and up
+		// close first on the roster.
 		expect(html).toContain('role="progressbar"');
-		expect(html).toContain("1,234,567 / 2,000,000");
+		expect(html).toContain("1,234,567 of 2,000,000");
+		expect(html).toContain("Fighting now");
+		expect(html).toContain('aria-label="Legend Two up close"');
 		expect(html).toContain("Fight now");
 		expect(html).toContain('href="/servers"');
 		expect(html).toContain('alt="Legend Two"');
@@ -163,8 +166,11 @@ describe("/return-of-the-legends chapter I", () => {
 		expect(html).toContain("18 Dec 2026, 12:00 UTC");
 		expect(html).toContain("Soldier");
 		expect(html).toContain("Rocket Launcher");
-		expect(html).toContain("1 of 7 beaten. 1 awake now.");
-		expect(html).toContain("Beat all seven and the crest flies.");
+		expect(html).toContain(
+			"1 of 7 beaten. Beat all seven and the crest flies."
+		);
+		// Each legend once on the roster, the fight's legend included.
+		expect(chapterOne(html).match(/class="rotl-tile"/g)?.length).toBe(7);
 		// No TF2 item dressing on the cards (chapter I only: the "then and
 		// now" chapter after it plays with item lines on purpose).
 		expect(chapterOne(html)).toContain("Legend Seven");

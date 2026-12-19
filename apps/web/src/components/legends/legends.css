@@ -166,7 +166,7 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: flex-end;
-		min-height: max(38rem, calc(100svh - var(--shell-chrome, 0rem)));
+		min-height: clamp(34rem, calc(88svh - var(--shell-chrome, 0rem)), 50rem);
 		container-type: inline-size;
 		overflow: clip;
 		background: var(--rotl-night);
@@ -197,31 +197,12 @@
 		padding: 2rem 1.25rem 1.5rem;
 		margin-inline: auto;
 	}
-	.rotl-hero-tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem 1rem;
-		align-items: center;
-	}
 	.rotl-kicker {
 		font-family: var(--font-display);
 		font-size: clamp(1.1rem, 1.8vw, 1.45rem);
 		color: var(--tf2-tan);
 		text-transform: uppercase;
 		text-shadow: 0 0.08em 0 rgb(0 0 0 / 0.7);
-	}
-	/* The rubber stamp of a major update, slapped on at an angle. */
-	.rotl-stamp {
-		padding: 0.4em 0.75em 0.28em;
-		font-family: var(--font-display);
-		font-size: clamp(0.95rem, 1.5vw, 1.25rem);
-		line-height: 1;
-		color: var(--tf2-ink);
-		text-transform: uppercase;
-		background: var(--tf2-strange);
-		border-radius: 0.2rem;
-		box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.5);
-		rotate: -5deg;
 	}
 	.rotl-title {
 		display: flex;
@@ -256,144 +237,79 @@
 	.rotl-actions--center {
 		justify-content: center;
 	}
-	/* The seven, fanned out like a hand of cards (wide screens only). */
-	.rotl-hero-fan {
-		display: none;
-	}
-	@media (min-width: 1100px) {
-		.rotl-hero-fan {
-			position: absolute;
-			right: max(6.5rem, calc((100% - 84rem) / 2 + 6rem));
-			bottom: 6.75rem;
-			z-index: 2;
-			display: flex;
-			padding-left: 2rem;
-		}
-		.rotl-hero-fan > li {
-			--team: var(--tf2-red);
-			width: clamp(5rem, 5.4vw, 6.5rem);
-			margin-left: -1.25rem;
-			transform: rotate(var(--fan, 0deg));
-			transform-origin: 50% 340%;
-			transition: translate 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
-		}
-		.rotl-hero-fan > li[data-team="blu"] {
-			--team: var(--tf2-blu);
-		}
-		.rotl-hero-fan > li:nth-child(1) {
-			--fan: -12deg;
-		}
-		.rotl-hero-fan > li:nth-child(2) {
-			--fan: -8deg;
-		}
-		.rotl-hero-fan > li:nth-child(3) {
-			--fan: -4deg;
-		}
-		.rotl-hero-fan > li:nth-child(5) {
-			--fan: 4deg;
-		}
-		.rotl-hero-fan > li:nth-child(6) {
-			--fan: 8deg;
-		}
-		.rotl-hero-fan > li:nth-child(7) {
-			--fan: 12deg;
-		}
-		.rotl-hero-fan > li:hover {
-			z-index: 1;
-			translate: 0 -0.9rem;
-		}
-		.rotl-hero-fan a {
-			position: relative;
-			display: block;
-			aspect-ratio: 5 / 7;
-			overflow: hidden;
-			background:
-				radial-gradient(
-					60% 45% at 50% 40%,
-					rgb(255 236 200 / 0.3),
-					transparent 72%
-				),
-				linear-gradient(
-					180deg,
-					color-mix(in oklab, var(--team) 88%, #f6e6c4),
-					color-mix(in oklab, var(--team) 60%, #120e0c)
-				);
-			border-radius: 0.35rem;
-			box-shadow:
-				-0.4rem 0.8rem 1.4rem -0.4rem rgb(0 0 0 / 0.7),
-				0 0 0 1px rgb(0 0 0 / 0.25);
-		}
-		.rotl-hero-fan a:focus-visible {
-			outline: 2px solid var(--tf2-tan);
-			outline-offset: 3px;
-		}
-		.rotl-hero-fan img {
-			position: absolute;
-			bottom: 14%;
-			left: 50%;
-			width: auto;
-			max-width: none;
-			height: 92%;
-			translate: -50% 0;
-		}
-		.rotl-hero-fan-mark {
-			position: absolute;
-			inset: 0 0 18%;
-			display: grid;
-			place-items: center;
-			font-family: var(--font-display);
-			font-size: 4rem;
-			color: var(--tf2-tan);
-		}
-		.rotl-hero-fan-name {
-			position: absolute;
-			inset: auto 0 0;
-			padding: 1.2rem 0.4rem 0.45rem;
-			font-family: var(--font-display);
-			font-size: 0.72rem;
-			line-height: 1;
-			color: var(--tf2-tan);
-			text-align: center;
-			text-transform: uppercase;
-			background: linear-gradient(
-				to top,
-				color-mix(in oklab, var(--team) 30%, #120e0c) 45%,
-				transparent
-			);
-		}
-	}
-	@media (min-width: 1100px) and (prefers-reduced-motion: reduce) {
-		.rotl-hero-fan > li {
-			transition: none;
-		}
-	}
-	.rotl-hero-index {
+	/*
+	 * The seven, standing in a row in front of the gate. Phones: a row under
+	 * the buttons. Wide screens: on the right, feet on the hero's floor.
+	 */
+	.rotl-hero-lineup {
 		position: relative;
 		z-index: 2;
 		display: flex;
-		gap: 0.25rem;
-		width: 100%;
-		max-width: 84rem;
-		padding: 0.75rem 1rem 1.25rem;
+		align-items: flex-end;
+		width: min(100% - 2rem, 30rem);
+		padding-top: 0.5rem;
 		margin-inline: auto;
-		overflow-x: auto;
-		scrollbar-width: none;
 	}
-	.rotl-hero-index a {
-		display: inline-flex;
-		gap: 0.375rem;
-		align-items: baseline;
-		padding: 0.45rem 0.8rem;
-		font-size: 0.85rem;
-		font-weight: 700;
-		color: var(--rotl-muted);
-		white-space: nowrap;
-		background: rgb(235 226 202 / 0.07);
+	.rotl-hero-lineup > li {
+		position: relative;
+		flex: none;
+		width: 20%;
+		transition: translate 220ms ease-out;
+	}
+	.rotl-hero-lineup > li + li {
+		margin-left: -6.66%;
+	}
+	.rotl-hero-lineup > li:nth-child(4) {
+		z-index: 3;
+	}
+	.rotl-hero-lineup > li:nth-child(3),
+	.rotl-hero-lineup > li:nth-child(5) {
+		z-index: 2;
+	}
+	.rotl-hero-lineup > li:nth-child(2),
+	.rotl-hero-lineup > li:nth-child(6) {
+		z-index: 1;
+	}
+	.rotl-hero-lineup > li:hover {
+		z-index: 4;
+		translate: 0 -0.6rem;
+	}
+	.rotl-hero-lineup a {
+		display: block;
 		border-radius: 0.375rem;
 	}
-	.rotl-hero-index a:hover {
-		color: var(--rotl-cream);
-		background: rgb(235 226 202 / 0.14);
+	.rotl-hero-lineup a:focus-visible {
+		outline: 2px solid var(--tf2-tan);
+		outline-offset: 2px;
+	}
+	.rotl-hero-lineup img {
+		display: block;
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 0.6rem 0.9rem rgb(0 0 0 / 0.65));
+	}
+	@media (min-width: 900px) {
+		.rotl-hero-copy > * {
+			max-width: min(100%, 46cqi);
+		}
+		.rotl-title-main {
+			font-size: clamp(4rem, 10cqi, 10rem);
+		}
+		.rotl-hero-lineup {
+			position: absolute;
+			right: max(1rem, calc((100% - 84rem) / 2 + 1rem));
+			bottom: 0;
+			width: min(48%, 44rem);
+			padding: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rotl-hero-lineup > li {
+			transition: none;
+		}
+		.rotl-hero-lineup > li:hover {
+			translate: none;
+		}
 	}
 
 	.rotl-button {
@@ -415,8 +331,7 @@
 	}
 	.rotl-button:focus-visible,
 	.rotl-text-link:focus-visible,
-	.rotl-nav-link:focus-visible,
-	.rotl-hero-index a:focus-visible {
+	.rotl-nav-link:focus-visible {
 		outline: 2px solid var(--tf2-tan);
 		outline-offset: 3px;
 	}
@@ -438,35 +353,6 @@
 		background: rgb(235 226 202 / 0.2);
 	}
 
-	/* Embers drifting up from the gate. */
-	.rotl-embers {
-		position: absolute;
-		inset: 0;
-		z-index: 1;
-		pointer-events: none;
-	}
-	.rotl-embers > span {
-		position: absolute;
-		bottom: 30%;
-		background: #ffc777;
-		border-radius: 9999px;
-		box-shadow: 0 0 8px 2px rgb(255 170 80 / 0.7);
-		opacity: 0;
-		animation: rotl-ember 7s ease-out infinite;
-	}
-	@keyframes rotl-ember {
-		0% {
-			opacity: 0;
-			translate: 0 0;
-		}
-		15% {
-			opacity: 1;
-		}
-		100% {
-			opacity: 0;
-			translate: 2.5rem -24rem;
-		}
-	}
 	.rotl-sway {
 		transform-origin: 0% 0%;
 		transform-box: fill-box;

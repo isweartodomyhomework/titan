@@ -1,8 +1,7 @@
 /*
  * Return of the Legends update page: the advent calendar (legends-advent.tsx).
  * A night band between the hall and Then and now: the copy on one side, every
- * door of the season as a window on the other, lit warm when opened. The
- * pill under the hero's buttons shares the little window mark.
+ * door of the season as a window on the other, lit warm when opened.
  */
 @layer components {
 	.rotl-advent {
@@ -143,28 +142,7 @@
 		border-radius: 0.2rem;
 	}
 
-	/* The pill under the hero's buttons and the status line's window mark. */
-	.rotl-advent-pill {
-		display: inline-flex;
-		gap: 0.6rem;
-		align-items: center;
-		max-width: 100%;
-		padding: 0.55rem 1rem;
-		margin-top: 1rem;
-		font-size: 0.95rem;
-		color: var(--rotl-cream);
-		background: rgb(12 26 54 / 0.8);
-		border: 1px solid rgb(255 209 102 / 0.35);
-		border-radius: 1.25rem;
-		transition: border-color 150ms ease-out;
-	}
-	.rotl-advent-pill:hover {
-		border-color: #ffd166;
-	}
-	.rotl-advent-pill:focus-visible {
-		outline: 3px solid var(--tf2-unique);
-		outline-offset: 3px;
-	}
+	/* The little lit window by the band's status line. */
 	.rotl-advent-pill-mark {
 		flex: none;
 		width: 0.7rem;

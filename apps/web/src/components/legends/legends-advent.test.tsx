@@ -15,7 +15,6 @@ import {
 	adventLine,
 	featuredAdvent,
 	LegendsAdvent,
-	LegendsAdventPill,
 	plusMonthsText,
 } from "./legends-advent";
 import { LegendsPage } from "./legends-page";
@@ -144,9 +143,8 @@ describe("LegendsAdvent", () => {
 });
 
 describe("the update page", () => {
-	test("features the calendar in the hero and its own band", () => {
+	test("features the calendar in its own band", () => {
 		const html = open(<LegendsPage advent={season()} festiveOpen={false} />);
-		expect(html).toContain('class="rotl-advent-pill"');
 		expect(html).toContain('id="advent"');
 		expect(html).toContain('href="#advent"');
 	});
@@ -155,11 +153,5 @@ describe("the update page", () => {
 		const html = open(<LegendsPage festiveOpen={false} />);
 		expect(html).not.toContain("rotl-advent");
 		expect(html).not.toContain('href="#advent"');
-	});
-
-	test("the hero pill points at the calendar", () => {
-		const html = open(<LegendsAdventPill state={season()} />);
-		expect(html).toContain("Advent calendar:");
-		expect(html).toContain('href="/advent"');
 	});
 });

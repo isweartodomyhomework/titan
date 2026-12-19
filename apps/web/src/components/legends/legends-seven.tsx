@@ -1,244 +1,180 @@
 "use client";
 
 // Chapter I, the seven legends: seven of Titan's best known players, back as
-// the season's bosses. First a wall of seven posters (their real player
-// models, saved once from the site's own TF2 stage, on their team colour,
-// each with their power and one real number), then the picked legend up
-// close: one stage (one WebGL canvas) draws them full body in the loadout
-// they wear; drag turns the merc, a click spins it. While the hunt is open
-// its live cards come first (children).
+// the season's bosses. While the hunt is open its boss fight comes first
+// (children), then one roster of the seven: each legend once, on their team
+// colour, with where the fight with them stands. Picking one shows them up
+// close (legends-up-close.tsx): beside the roster on wide screens, in a
+// bottom drawer on phones.
 
-import { type MercSpec, outfitFor } from "@hype/tf-stage";
-import dynamic from "next/dynamic";
-import {
-	type CSSProperties,
-	type ReactNode,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
-import { SkeletonBox } from "skullet/react";
+import { LEGEND_COUNT, type LegendsHunt } from "@hype/contracts/legends-hunt";
+import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
-import { ClassIcon } from "@/components/servers/player-faces";
-import { classTitle } from "@/components/tf2/classes";
-import { BACKDROP } from "@/components/tf2/merc-poster";
-import type { MercStageState } from "@/components/tf2/merc-stage-view";
-import { useCatalog } from "@/components/tf2/use-catalog";
-import { SEVEN, type SevenLegend } from "./legends-seven-data";
+import { LegendsHuntTime } from "./legends-hunt-time";
+import { firstPick, type RosterEntry, rosterEntries } from "./legends-roster";
+import { LegendUpClose } from "./legends-up-close";
 
-const MercStageView = dynamic(
-	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
-	{ loading: () => null, ssr: false }
-);
+/** From here the legend up close sits beside the roster, not in a drawer. */
+const WIDE = "(min-width: 1100px)";
 
-const TEAM_COLOUR = {
-	blu: "var(--tf2-blu)",
-	red: "var(--tf2-red)",
-} as const;
+const subscribeWide = (onChange: () => void) => {
+	const query = window.matchMedia(WIDE);
+	query.addEventListener("change", onChange);
+	return () => query.removeEventListener("change", onChange);
+};
 
-/** The stage's backdrop and shimmer in the legend's team colour. */
-function teamStyle(team: SevenLegend["team"]): CSSProperties {
-	return {
-		...BACKDROP,
-		"--brand": TEAM_COLOUR[team],
-		"--brand-foreground": "var(--tf2-tan)",
-		"--skullet-base": "rgb(235 226 202 / 0.12)",
-		"--skullet-highlight": "rgb(235 226 202 / 0.24)",
-	} as CSSProperties;
+/** True on wide screens; false on the server and on phones. */
+function useWide(): boolean {
+	return useSyncExternalStore(
+		subscribeWide,
+		() => window.matchMedia(WIDE).matches,
+		() => false
+	);
 }
 
-function SevenStage({ legend }: { legend: SevenLegend }) {
-	const { catalog, state: catalogState } = useCatalog(legend.cls);
-	const [stage, setStage] = useState<MercStageState>("loading");
-	const spec = useMemo((): MercSpec | null => {
-		if (!catalog) {
-			return null;
-		}
-		const picks = [...legend.weapons, ...legend.cosmetics].map((i) => i.pick);
-		const outfit = outfitFor(catalog, picks, legend.held);
-		return {
-			cls: legend.cls,
-			items: outfit.items,
-			// The anim slot's stand pose (item2 for the Huntsman), as TF2
-			// holds that weapon; the slot only when it has none.
-			pose: outfit.pose ?? outfit.held ?? legend.held,
-			team: legend.team,
-			unusual: legend.unusual,
-		};
-	}, [catalog, legend]);
-	// The last merc drawn stays on the stage while the next one's catalog
-	// loads, so the canvas is made once.
-	const [shown, setShown] = useState<MercSpec | null>(null);
-	useEffect(() => {
-		if (spec) {
-			setShown(spec);
-		}
-	}, [spec]);
+/** Share of the pool left, 0 to 100. */
+const healthPercent = (health: number, maxHealth: number) =>
+	maxHealth > 0
+		? Math.min(100, Math.max(0, (Math.max(0, health) / maxHealth) * 100))
+		: 0;
 
-	const failed = catalogState === "failed" || stage === "failed";
-	const loading =
-		!failed && (spec === null || shown !== spec || stage === "loading");
-
-	return (
-		<div
-			className="rotl-seven-stage"
-			data-team={legend.team}
-			style={teamStyle(legend.team)}
-		>
-			<span aria-hidden="true" className="rotl-seven-stage-numeral">
-				{legend.numeral}
-			</span>
-			{shown ? (
-				<MercStageView
-					className="rotl-seven-canvas"
-					label={`${legend.name}, ${classTitle(shown.cls)}, in their loadout`}
-					onState={setStage}
-					spec={shown}
-				/>
-			) : null}
-			{loading ? (
-				<>
-					<SkeletonBox
-						className="rotl-seven-cover"
-						height="100%"
-						radius={0}
-						width="100%"
-					/>
-					<span className="sr-only" role="status">
-						Getting {legend.name} dressed
+/** The tile's last line: the fight with them, or their power before it. */
+function TileState({ entry }: { entry: RosterEntry }) {
+	const { live } = entry;
+	if (!live) {
+		return entry.seven ? (
+			<span className="rotl-tile-state">{entry.seven.power.name}</span>
+		) : null;
+	}
+	switch (live.status) {
+		case "awake":
+			return (
+				<span className="rotl-tile-state">
+					<span className="rotl-tile-flag">
+						{entry.front ? "Fighting now" : "Awake"}
 					</span>
-				</>
-			) : null}
-			{failed ? (
-				<div className="rotl-seven-cover rotl-seven-failed">
-					<ClassIcon className="rotl-seven-failed-icon" tfClass={legend.cls} />
-					<p>The 3D model could not be drawn here.</p>
-				</div>
-			) : null}
-			{failed ? null : (
-				<p aria-hidden="true" className="rotl-seven-hint">
-					Drag to turn
-				</p>
-			)}
-		</div>
-	);
-}
-
-function SevenCard({ legend }: { legend: SevenLegend }) {
-	return (
-		<div aria-live="polite" className="rotl-seven-card" role="status">
-			<p className="rotl-seven-card-numeral">Legend {legend.numeral}</p>
-			<h3 className="rotl-seven-card-name">{legend.name}</h3>
-			<p className="rotl-seven-chips">
-				<span className="rotl-seven-chip" data-team={legend.team}>
-					{legend.team === "red" ? "RED" : "BLU"}
+					<span aria-hidden="true" className="rotl-tile-bar">
+						<span
+							style={{
+								width: `${healthPercent(live.health, live.maxHealth)}%`,
+							}}
+						/>
+					</span>
 				</span>
-				<span className="rotl-seven-chip">{classTitle(legend.cls)}</span>
-			</p>
-			<p className="rotl-seven-stat">{legend.stat}</p>
-			<div className="rotl-seven-power">
-				<p className="rotl-seven-power-label">Power</p>
-				<p className="rotl-seven-power-name">{legend.power.name}</p>
-				<p className="rotl-seven-power-text">{legend.power.text}</p>
-			</div>
-			<dl className="rotl-seven-kit">
-				<div>
-					<dt>Carries</dt>
-					<dd>{legend.weapons.map((w) => w.name).join(", ")}</dd>
-				</div>
-				{legend.cosmetics.length > 0 ? (
-					<div>
-						<dt>Wears</dt>
-						<dd>{legend.cosmetics.map((c) => c.name).join(", ")}</dd>
-					</div>
-				) : null}
-			</dl>
-		</div>
-	);
+			);
+		case "asleep":
+			return (
+				<span className="rotl-tile-state">
+					Wakes <LegendsHuntTime value={live.wakesAt} />
+				</span>
+			);
+		case "beaten":
+			return (
+				<span className="rotl-tile-state">
+					<span className="rotl-tile-flag">Beaten</span>
+					{live.finalBlow ? `Final blow: ${live.finalBlow.name}` : null}
+				</span>
+			);
+		default:
+			return (
+				<span className="rotl-tile-state">
+					<span className="rotl-tile-flag">Got away</span>
+				</span>
+			);
+	}
 }
 
-/** Each poster's lean on the wall, in degrees, I to VII. */
-const TILT = [-2.2, 1.6, -1.2, 2.1, -1.7, 1.2, -2.4] as const;
-
-/** One legend's poster: a button that brings them up close below. */
-function SevenPoster({
-	legend,
+/** One legend on the roster: a button that shows them up close. */
+function RosterTile({
+	entry,
 	onPick,
 	picked,
-	tilt,
+	wide,
 }: {
-	legend: SevenLegend;
+	entry: RosterEntry;
 	onPick: () => void;
 	picked: boolean;
-	tilt: number;
+	wide: boolean;
 }) {
 	return (
 		<button
-			aria-controls="rotl-up-close"
-			aria-pressed={picked}
-			className="rotl-poster"
-			data-team={legend.team}
+			aria-haspopup={wide ? undefined : "dialog"}
+			aria-pressed={wide ? picked : undefined}
+			className="rotl-tile"
+			data-front={entry.front ? "" : undefined}
+			data-status={entry.live?.status}
+			data-team={entry.team}
 			onClick={onPick}
-			style={
-				{ "--len": legend.name.length, "--tilt": `${tilt}deg` } as CSSProperties
-			}
 			type="button"
 		>
-			<span aria-hidden="true" className="rotl-poster-numeral">
-				{legend.numeral}
-			</span>
-			{/* biome-ignore lint/performance/noImgElement: a cut-out with see-through edges, already sized. */}
-			<img
-				alt=""
-				className="rotl-poster-merc"
-				decoding="async"
-				height={1000}
-				loading="lazy"
-				src={legend.poster}
-				width={640}
-			/>
-			<span className="rotl-poster-copy">
-				<span className="rotl-poster-name">{legend.name}</span>
-				<span className="rotl-poster-tags">
-					<span>{classTitle(legend.cls)}</span>
-					<span>{legend.power.name}</span>
-					<span>{legend.tag}</span>
+			<span className="rotl-tile-art">
+				<span aria-hidden="true" className="rotl-tile-numeral">
+					{entry.numeral}
 				</span>
+				{entry.poster ? (
+					// biome-ignore lint/performance/noImgElement: a cut-out with see-through edges, already sized.
+					<img
+						alt=""
+						data-cutout={entry.seven ? "" : undefined}
+						decoding="async"
+						height={1000}
+						loading="lazy"
+						src={entry.poster}
+						width={640}
+					/>
+				) : (
+					<span aria-hidden="true" className="rotl-tile-initial">
+						{entry.name.trim().charAt(0).toUpperCase() || entry.numeral}
+					</span>
+				)}
 			</span>
-			<span aria-hidden="true" className="rotl-poster-ribbon">
-				Up close
+			<span className="rotl-tile-copy">
+				<span className="rotl-tile-name">{entry.name}</span>
+				{entry.classLabel ? (
+					<span className="rotl-tile-class">{entry.classLabel}</span>
+				) : null}
+				<TileState entry={entry} />
 			</span>
 		</button>
 	);
 }
 
+/** The roster's one line: the count while hunting, else how to use it. */
+function rosterLine(hunt: LegendsHunt | null): string {
+	if (!hunt) {
+		return "Pick one to see them up close, in the loadout they really wear.";
+	}
+	if (hunt.allBeaten) {
+		return `${LEGEND_COUNT} of ${LEGEND_COUNT} beaten. Every legend is home.`;
+	}
+	const beaten = hunt.legends.filter((l) => l.status === "beaten").length;
+	return `${beaten} of ${LEGEND_COUNT} beaten. Beat all seven and the crest flies.`;
+}
+
 /**
- * Chapter I of the update page. `hunting` swaps the title for the fight
- * while Defeat the 7 Legends is open, and `children` (the hunt's live
- * cards) go between the title and the posters.
+ * Chapter I of the update page. `hunt` turns the roster live while Defeat
+ * the 7 Legends is open, and `children` (the boss fight) go between the
+ * title and the roster.
  */
 export function LegendsSeven({
 	children,
-	hunting = false,
+	hunt = null,
 }: {
 	children?: ReactNode;
-	hunting?: boolean;
+	hunt?: LegendsHunt | null;
 }) {
-	const [pickedId, setPickedId] = useState(SEVEN[0].id);
-	const picked = SEVEN.find((l) => l.id === pickedId) ?? SEVEN[0];
-	const upClose = useRef<HTMLDivElement>(null);
+	const entries = rosterEntries(hunt);
+	const [pickedKey, setPickedKey] = useState(() => firstPick(entries));
+	const [sheetOpen, setSheetOpen] = useState(false);
+	const wide = useWide();
+	const picked = entries.find((e) => e.key === pickedKey) ?? entries[0];
+	const hunting = hunt !== null;
 
-	/** Pick a legend; bring the stage into view when it is off screen. */
-	const pick = (id: string) => {
-		setPickedId(id);
-		const box = upClose.current?.getBoundingClientRect();
-		if (box && (box.top > window.innerHeight * 0.6 || box.bottom < 0)) {
-			const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-			upClose.current?.scrollIntoView({
-				behavior: still.matches ? "auto" : "smooth",
-				block: "start",
-			});
+	const pick = (key: string) => {
+		setPickedKey(key);
+		if (!window.matchMedia(WIDE).matches) {
+			setSheetOpen(true);
 		}
 	};
 
@@ -263,33 +199,63 @@ export function LegendsSeven({
 							</>
 						)}
 					</h2>
-					<p className="rotl-seven-lede">
-						Seven of the biggest names in Titan history return this winter as
-						bosses, each in the loadout they really wear and each with a power
-						of their own.
-					</p>
+					{hunting ? null : (
+						<p className="rotl-seven-lede">
+							Seven of the biggest names in Titan history return this winter as
+							bosses, each in the loadout they really wear and each with a power
+							of their own.
+						</p>
+					)}
 				</header>
 
 				{children}
 
-				<ol aria-label="The seven legends" className="rotl-wall">
-					{SEVEN.map((legend, i) => (
-						<li key={legend.id}>
-							<SevenPoster
-								legend={legend}
-								onPick={() => pick(legend.id)}
-								picked={legend.id === picked.id}
-								tilt={TILT[i] ?? 0}
-							/>
-						</li>
-					))}
-				</ol>
-
-				<div className="rotl-seven-body" id="rotl-up-close" ref={upClose}>
-					<SevenStage legend={picked} />
-					<SevenCard legend={picked} />
+				<div className="rotl-roster">
+					<div className="rotl-roster-head">
+						<h3 className="rotl-roster-title">
+							{hunting ? "All seven" : "Meet the seven"}
+						</h3>
+						<p className="rotl-roster-line">{rosterLine(hunt)}</p>
+					</div>
+					<div className="rotl-roster-layout">
+						<ol aria-label="The seven legends" className="rotl-roster-grid">
+							{entries.map((entry) => (
+								<li key={entry.key}>
+									<RosterTile
+										entry={entry}
+										onPick={() => pick(entry.key)}
+										picked={entry.key === picked?.key}
+										wide={wide}
+									/>
+								</li>
+							))}
+						</ol>
+						{picked ? (
+							<div className="rotl-roster-panel">
+								<LegendUpClose entry={picked} live3d={wide} />
+							</div>
+						) : null}
+					</div>
 				</div>
 			</div>
+
+			{picked ? (
+				<BottomSheet
+					onOpenChange={setSheetOpen}
+					open={sheetOpen && !wide}
+					title={picked.name}
+				>
+					<SheetBody className="px-3 pt-1 pb-6">
+						<div className="rotl rotl-portal">
+							<LegendUpClose
+								entry={picked}
+								inSheet
+								live3d={sheetOpen && !wide}
+							/>
+						</div>
+					</SheetBody>
+				</BottomSheet>
+			) : null}
 		</section>
 	);
 }

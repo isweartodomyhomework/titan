@@ -71,7 +71,6 @@
 			:where(
 					.rotl-band-copy,
 					.rotl-stage,
-					.rotl-seven-body,
 					.rotl-more-grid > *,
 					.rotl-notes-group,
 					.rotl-finale-lineup
@@ -262,9 +261,6 @@
 		}
 		.rotl-hero-copy {
 			padding: 3rem 2.5rem 1.5rem;
-		}
-		.rotl-hero-index {
-			padding-inline: 2.25rem;
 		}
 	}
 
