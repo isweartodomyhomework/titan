@@ -15,7 +15,9 @@
 // stock broadcast suppression / custom broadcasts of titan/function/block.sp
 // and broadcast.sp (gameevents.sp). The edict watchdog (edicts.sp) keeps the
 // engine from running out of edicts on busy x1000 servers. tf2update.sp warns players and
-// restarts the server for a TF2 update (titantf/titan#940).
+// restarts the server for a TF2 update (titantf/titan#940). botquota.sp holds
+// tf_bot_quota while every slot is taken (#824); setspawn.sp keeps the hub's
+// !setspawn spots out of the enemy spawn (#63).
 //
 // Persistence only through titan-api: reads via TitanAPI_Get / bootstrap
 // server sections, writes as `server.*` events (outbox). No SQL.
@@ -76,6 +78,8 @@
 #include "titan-server/template.sp"
 #include "titan-server/edicts.sp"
 #include "titan-server/saysounds.sp"
+#include "titan-server/botquota.sp"
+#include "titan-server/setspawn.sp"
 
 public Plugin myinfo =
 {
@@ -118,6 +122,8 @@ public void OnPluginStart()
 	Edicts_Init();
 	Plugins_Init();
 	Template_Init();
+	BotQuota_Init();
+	Setspawn_Init();
 	AutoExecConfig(true, "titan-server");
 }
 
@@ -125,6 +131,7 @@ public void OnPluginEnd()
 {
 	Cvars_OnPluginEnd();
 	Edicts_OnPluginEnd();
+	BotQuota_OnPluginEnd();
 }
 
 public void OnAllPluginsLoaded()
@@ -165,6 +172,7 @@ public void OnMapStart()
 	MapPool_OnMapStart();
 	Plugins_OnMapStart();
 	Edicts_OnMapStart();
+	BotQuota_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -174,6 +182,7 @@ public void OnMapEnd()
 	Plugins_OnMapEnd();
 	Template_OnMapEnd();
 	Tf2Update_OnMapEnd();
+	BotQuota_OnMapEnd();
 }
 
 public void OnEntityDestroyed(int entity)
@@ -208,6 +217,7 @@ public void OnClientDisconnect(int client)
 	Join_OnClientDisconnect(client);
 	Status_OnClientDisconnect(client);
 	Version_OnClientDisconnect(client);
+	Setspawn_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnBootstrap()
