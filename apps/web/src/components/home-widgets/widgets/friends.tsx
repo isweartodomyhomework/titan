@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { announceJoin } from "@/components/servers/announce-join";
 import type {
@@ -109,18 +110,25 @@ function FriendLine({ row }: { row: FriendPlaying }) {
 		<li className="flex items-center gap-3 py-1.5">
 			<PlayerPicture player={player} size="sm" />
 			<span className="min-w-0 flex-1">
-				{href ? (
-					<Link
-						className="block truncate font-semibold text-sm hover:underline"
-						href={href}
-					>
-						{player.name}
-					</Link>
-				) : (
-					<span className="block truncate font-semibold text-sm">
-						{player.name}
-					</span>
-				)}
+				<span className="flex min-w-0 items-center gap-1.5">
+					{href ? (
+						<Link
+							className="min-w-0 truncate font-semibold text-sm hover:underline"
+							href={href}
+						>
+							{player.name}
+						</Link>
+					) : (
+						<span className="min-w-0 truncate font-semibold text-sm">
+							{player.name}
+						</span>
+					)}
+					<PlayerLevel
+						level={player.level}
+						rebirths={player.rebirths}
+						steamId={player.steamId}
+					/>
+				</span>
 				<span className="block truncate text-muted-foreground text-xs">
 					{name}
 				</span>

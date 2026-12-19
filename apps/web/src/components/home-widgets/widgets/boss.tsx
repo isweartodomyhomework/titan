@@ -15,6 +15,7 @@ import {
 } from "@/components/legends/legends-hunt-gate";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
+import { livePoll } from "@/lib/query-policy";
 
 import {
 	WidgetCard,
@@ -46,7 +47,7 @@ export function BossWidget() {
 		initialData: seed.hunt ?? undefined,
 		queryFn: () => legendsHuntFrom((path) => api.get(path)),
 		queryKey: ["legends", "hunt", LEGENDS_HUNT_PATH],
-		refetchInterval: REFRESH_MS,
+		refetchInterval: livePoll(REFRESH_MS),
 		refetchIntervalInBackground: false,
 	});
 	const hunt: LegendsHunt | null = data ?? null;
