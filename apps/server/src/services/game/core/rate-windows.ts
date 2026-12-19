@@ -24,16 +24,16 @@ interface WindowBump {
 	/** Added to the count (default 1). */
 	amount?: number;
 	/**
-	 * The window document expires this long after the window start, or after
-	 * `keepFrom` when that is later (a window in the past, see `keepFrom`).
-	 */
-	keepMs: number;
-	/**
 	 * Keep the window at least `keepMs` past this time. A window of an event
 	 * that happened hours ago would otherwise be born expired, and the TTL
 	 * monitor could drop it in the middle of a flush.
 	 */
 	keepFrom?: Date;
+	/**
+	 * The window document expires this long after the window start, or after
+	 * `keepFrom` when that is later (a window in the past, see `keepFrom`).
+	 */
+	keepMs: number;
 	/** Count inside this transaction (left out of the options when absent). */
 	session?: mongoose.ClientSession;
 }
