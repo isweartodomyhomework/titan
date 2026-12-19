@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir -p /tmp/shots-run && cd /tmp/shots-run
           npm init -y > /dev/null
-          npm install --no-audit --no-fund playwright@1.65.2 > /dev/null
+          npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
           cp "$GITHUB_WORKSPACE/scripts/ci/web-shots.mjs" .
           HOME=/root node web-shots.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

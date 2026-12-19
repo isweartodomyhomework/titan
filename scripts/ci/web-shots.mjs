@@ -5,7 +5,7 @@
 // `SHOT_OUT` (default ./shots). Runs in the Playwright image, no repo install.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { chromium } from "playwright-core";
 
 const url = process.env.SHOT_URL ?? "";
 const selector = process.env.SHOT_SELECTOR ?? "";
@@ -53,11 +53,15 @@ for (const theme of ["light", "dark"]) {
 				await target.screenshot({ path: join(out, `${name}-element.png`) });
 			} catch (error) {
 				missing += 1;
-				console.error(`${name}: no "${selector}" (${String(error).slice(0, 160)})`);
+				console.error(
+					`${name}: no "${selector}" (${String(error).slice(0, 160)})`
+				);
 			}
 		}
 		await context.close();
 	}
 }
 await browser.close();
-console.log(`shots in ${out}${missing ? `, ${missing} without the element` : ""}`);
+console.log(
+	`shots in ${out}${missing ? `, ${missing} without the element` : ""}`
+);
