@@ -1,8 +1,7 @@
 // titan-players: join messages (legacy core.sp OnClientConnect "is joining."
 // and Timer_ConnectMessage, scheduled 5 s after the account loaded by
 // titan/item/loadout/function.sp:55-56).
-// - "<name> is joining." to everyone when a player starts connecting, once per
-//   address every few minutes so a reconnect loop can't flood chat (#955);
+// - "<name> is joining." to everyone when a player starts connecting;
 // - 5 s after their account loaded: "[★ ]<name> (Level X Pos Y) joined from
 //   <country>" to every player with the `connectNotifications` setting
 //   ("Connects", default on); ★ when they joined from their server favourites.
@@ -14,41 +13,14 @@
 
 #define CONNECT_CARRY_SECONDS 300
 #define CONNECT_MESSAGE_DELAY 5.0
-// A client stuck in a reconnect loop starts connecting every few seconds
-// (#955). "is joining." is said once per address in this window.
-#define CONNECT_REPEAT_SECONDS 180
 
 static StringMap g_hCarried;
-static StringMap g_hJoining;
 static bool g_bTransition[MAXPLAYERS + 1];
 static bool g_bAnnounced[MAXPLAYERS + 1];
 
 void Connect_Init()
 {
 	g_hCarried = new StringMap();
-	g_hJoining = new StringMap();
-}
-
-/** True when this address already got "is joining." in the last few minutes. */
-static bool Connect_RecentlyAnnounced(int client)
-{
-	char ip[64];
-	if (!GetClientIP(client, ip, sizeof(ip)))
-	{
-		return false;
-	}
-	int now = GetTime();
-	int at;
-	if (g_hJoining.GetValue(ip, at) && now - at <= CONNECT_REPEAT_SECONDS)
-	{
-		return true;
-	}
-	if (g_hJoining.Size > 256)
-	{
-		g_hJoining.Clear();
-	}
-	g_hJoining.SetValue(ip, now);
-	return false;
 }
 
 /** Remembers a player leaving through a map change (they will reconnect). */
@@ -82,7 +54,7 @@ public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
 		return true;
 	}
 	g_bTransition[client] = Connect_TakeCarried(client);
-	if (!g_bTransition[client] && !Connect_RecentlyAnnounced(client))
+	if (!g_bTransition[client])
 	{
 		// Not in game yet: no styled name to show.
 		PrintToChatAll("\x0799CCFF%N \x07FFFFFFis joining.", client);
