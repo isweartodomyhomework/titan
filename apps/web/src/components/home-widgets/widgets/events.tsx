@@ -148,7 +148,11 @@ function EventRow(props: {
 				className="flex min-w-0 flex-1 items-center gap-3"
 				href={`/events/${props.e.id}`}
 			>
-				<WidgetThumb shape="wide" src={eventThumb(props.e)} />
+				<WidgetThumb
+					fallback={DEFAULT_EVENT_BANNER}
+					shape="wide"
+					src={eventThumb(props.e)}
+				/>
 				<span className="min-w-0 flex-1">
 					<span className="block truncate font-semibold text-sm">
 						{props.e.title}

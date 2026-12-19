@@ -80,21 +80,31 @@ export function WidgetLoading({ rows = 2 }: { rows?: number }) {
 export const cssUrl = (src: string) =>
 	`url("${encodeURI(src).replaceAll('"', "%22")}")`;
 
+/** The tile's CSS background: the picture, with the fallback under it. */
+export const thumbLayers = (src: string, fallback?: string) =>
+	fallback && fallback !== src
+		? `${cssUrl(src)}, ${cssUrl(fallback)}`
+		: cssUrl(src);
+
 /**
  * A row's picture (#977): the same rounded tile in every widget, so no row
  * is text only. A picture fills it (cover); without one, `icon` sits on the
  * soft tile, or `children` (an item or crop sprite). Square 40 px, or wide
  * 64 x 40 for banners and map covers. Decorative: the row's text names it.
+ * `fallback` sits under `src`, so a picture that fails to load (a dead
+ * link) shows the fallback instead of an empty tile.
  */
 export function WidgetThumb({
 	children,
 	className,
+	fallback,
 	icon: Icon,
 	shape = "square",
 	src,
 }: {
 	children?: ReactNode;
 	className?: string;
+	fallback?: string;
 	icon?: LucideIcon;
 	shape?: "square" | "wide";
 	src?: string | null;
@@ -111,7 +121,7 @@ export function WidgetThumb({
 				shape === "wide" ? "h-10 w-16" : "size-10",
 				className
 			)}
-			style={src ? { backgroundImage: cssUrl(src) } : undefined}
+			style={src ? { backgroundImage: thumbLayers(src, fallback) } : undefined}
 		>
 			{inner}
 		</span>

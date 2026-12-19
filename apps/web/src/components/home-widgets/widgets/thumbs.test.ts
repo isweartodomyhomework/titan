@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import { thumbLayers } from "../widget-card";
 import { legendPicture } from "./boss";
 import { DEFAULT_EVENT_BANNER, eventThumb } from "./events";
 
@@ -36,5 +37,20 @@ describe("legend pictures (#977)", () => {
 
 	test("else nothing (the tile shows its mark)", () => {
 		expect(legendPicture({ art: null, className: null })).toBeNull();
+	});
+});
+
+describe("picture layers (#977)", () => {
+	test("a banner keeps the default image under it, for dead links", () => {
+		expect(thumbLayers("https://x.test/a.jpg", DEFAULT_EVENT_BANNER)).toBe(
+			`url("https://x.test/a.jpg"), url("${DEFAULT_EVENT_BANNER}")`
+		);
+	});
+
+	test("the default alone, or no fallback, is one layer", () => {
+		expect(thumbLayers(DEFAULT_EVENT_BANNER, DEFAULT_EVENT_BANNER)).toBe(
+			`url("${DEFAULT_EVENT_BANNER}")`
+		);
+		expect(thumbLayers("/a b.png")).toBe('url("/a%20b.png")');
 	});
 });
