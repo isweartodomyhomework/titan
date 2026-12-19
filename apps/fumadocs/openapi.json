@@ -56088,6 +56088,10 @@
 													"type": "boolean",
 													"description": "Particle Effects. Show custom particle effects. True is off. Used by: game."
 												},
+												"hideSprays": {
+													"type": "boolean",
+													"description": "Other Players' Sprays. Show sprays and spray items of other players. True is off. Used by: game."
+												},
 												"helpMenu": {
 													"type": "boolean",
 													"description": "Today Feed. Show the Today feed when you connect. Used by: game."
@@ -56095,6 +56099,13 @@
 												"snow": {
 													"type": "boolean",
 													"description": "Snow/Fog. Only active during Christmas seasonal events. Used by: game."
+												},
+												"fov": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 130,
+													"multipleOf": 5,
+													"description": "Field of View. Your field of view on every server. 0 keeps your game's own, 20 to 130 sets it. In game: !fov <number>. Used by: game."
 												},
 												"targetHud": {
 													"type": "boolean",
@@ -56129,6 +56140,10 @@
 												"levelHudPercent": {
 													"type": "boolean",
 													"description": "Level Hud Percent. Used by: game."
+												},
+												"levelHudTitle": {
+													"type": "boolean",
+													"description": "Level Hud Title. Show your rank title after your level. Used by: game."
 												},
 												"logo": {
 													"type": "boolean",
@@ -56353,6 +56368,14 @@
 													"multipleOf": 10,
 													"description": "Radio Volume. How loud !radio plays. Used by: game."
 												},
+												"levelUpSounds": {
+													"type": "boolean",
+													"description": "Level Up Sounds. Your level-up sound and other players' voice lines. Used by: game."
+												},
+												"lootSounds": {
+													"type": "boolean",
+													"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
+												},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -56485,13 +56508,16 @@
 												"thirdPerson",
 												"pyroVision",
 												"hideEffects",
+												"hideSprays",
 												"helpMenu",
 												"snow",
+												"fov",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
 												"levelHudAnimation",
 												"levelHudPercent",
+												"levelHudTitle",
 												"logo",
 												"dropXp",
 												"dropGems",
@@ -56528,6 +56554,8 @@
 												"mute",
 												"volume",
 												"radioVolume",
+												"levelUpSounds",
+												"lootSounds",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -56706,6 +56734,10 @@
 													"type": "boolean",
 													"description": "Particle Effects. Show custom particle effects. True is off. Used by: game."
 												},
+												"hideSprays": {
+													"type": "boolean",
+													"description": "Other Players' Sprays. Show sprays and spray items of other players. True is off. Used by: game."
+												},
 												"helpMenu": {
 													"type": "boolean",
 													"description": "Today Feed. Show the Today feed when you connect. Used by: game."
@@ -56713,6 +56745,13 @@
 												"snow": {
 													"type": "boolean",
 													"description": "Snow/Fog. Only active during Christmas seasonal events. Used by: game."
+												},
+												"fov": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 130,
+													"multipleOf": 5,
+													"description": "Field of View. Your field of view on every server. 0 keeps your game's own, 20 to 130 sets it. In game: !fov <number>. Used by: game."
 												},
 												"targetHud": {
 													"type": "boolean",
@@ -56747,6 +56786,10 @@
 												"levelHudPercent": {
 													"type": "boolean",
 													"description": "Level Hud Percent. Used by: game."
+												},
+												"levelHudTitle": {
+													"type": "boolean",
+													"description": "Level Hud Title. Show your rank title after your level. Used by: game."
 												},
 												"logo": {
 													"type": "boolean",
@@ -56971,6 +57014,14 @@
 													"multipleOf": 10,
 													"description": "Radio Volume. How loud !radio plays. Used by: game."
 												},
+												"levelUpSounds": {
+													"type": "boolean",
+													"description": "Level Up Sounds. Your level-up sound and other players' voice lines. Used by: game."
+												},
+												"lootSounds": {
+													"type": "boolean",
+													"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
+												},
 												"customTitle": {
 													"type": "string",
 													"maxLength": 32,
@@ -57103,13 +57154,16 @@
 												"thirdPerson",
 												"pyroVision",
 												"hideEffects",
+												"hideSprays",
 												"helpMenu",
 												"snow",
+												"fov",
 												"targetHud",
 												"targetHudSpawn",
 												"levelHud",
 												"levelHudAnimation",
 												"levelHudPercent",
+												"levelHudTitle",
 												"logo",
 												"dropXp",
 												"dropGems",
@@ -57146,6 +57200,8 @@
 												"mute",
 												"volume",
 												"radioVolume",
+												"levelUpSounds",
+												"lootSounds",
 												"customTitle",
 												"customTitleColor",
 												"nameColor",
@@ -57303,6 +57359,10 @@
 										"type": "boolean",
 										"description": "Particle Effects. Show custom particle effects. True is off. Used by: game."
 									},
+									"hideSprays": {
+										"type": "boolean",
+										"description": "Other Players' Sprays. Show sprays and spray items of other players. True is off. Used by: game."
+									},
 									"helpMenu": {
 										"type": "boolean",
 										"description": "Today Feed. Show the Today feed when you connect. Used by: game."
@@ -57310,6 +57370,13 @@
 									"snow": {
 										"type": "boolean",
 										"description": "Snow/Fog. Only active during Christmas seasonal events. Used by: game."
+									},
+									"fov": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 130,
+										"multipleOf": 5,
+										"description": "Field of View. Your field of view on every server. 0 keeps your game's own, 20 to 130 sets it. In game: !fov <number>. Used by: game."
 									},
 									"targetHud": {
 										"type": "boolean",
@@ -57344,6 +57411,10 @@
 									"levelHudPercent": {
 										"type": "boolean",
 										"description": "Level Hud Percent. Used by: game."
+									},
+									"levelHudTitle": {
+										"type": "boolean",
+										"description": "Level Hud Title. Show your rank title after your level. Used by: game."
 									},
 									"logo": {
 										"type": "boolean",
@@ -57567,6 +57638,14 @@
 										"maximum": 100,
 										"multipleOf": 10,
 										"description": "Radio Volume. How loud !radio plays. Used by: game."
+									},
+									"levelUpSounds": {
+										"type": "boolean",
+										"description": "Level Up Sounds. Your level-up sound and other players' voice lines. Used by: game."
+									},
+									"lootSounds": {
+										"type": "boolean",
+										"description": "Loot Sounds. Supply drops, supply chests, fragments and item drops. Used by: game."
 									},
 									"customTitle": {
 										"type": "string",
@@ -60093,6 +60172,11 @@
 										"minimum": 0,
 										"maximum": 3
 									},
+									"fov": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 130
+									},
 									"globalChat": {
 										"type": "boolean"
 									},
@@ -60103,6 +60187,9 @@
 										"type": "boolean"
 									},
 									"hideEffects": {
+										"type": "boolean"
+									},
+									"hideSprays": {
 										"type": "boolean"
 									},
 									"itemNotifications": {
@@ -60127,6 +60214,9 @@
 									"levelHudPercent": {
 										"type": "boolean"
 									},
+									"levelHudTitle": {
+										"type": "boolean"
+									},
 									"levelTiers": {
 										"type": "integer",
 										"minimum": -1,
@@ -60137,12 +60227,18 @@
 										"minimum": 0,
 										"maximum": 3
 									},
+									"levelUpSounds": {
+										"type": "boolean"
+									},
 									"loadoutPreset": {
 										"type": "integer",
 										"minimum": 0,
 										"maximum": 7
 									},
 									"logo": {
+										"type": "boolean"
+									},
+									"lootSounds": {
 										"type": "boolean"
 									},
 									"missionProgress": {
