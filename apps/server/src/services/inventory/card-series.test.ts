@@ -1,10 +1,19 @@
-// Series 2 trading cards (#350): the ensure job adds the set once, and the set
-// list, crafting, the collection book and the timer card roll all see it.
+// Trading cards after the legacy import: Series 2 (#350) and Series 3 (#903).
+// The ensure job adds each set once, and the set list, crafting, the collection
+// book and the timer card roll all see them. A legend drops its own card.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { rollTradingCard } from "../game/economy/loot";
-import { ensureCardSeries, SERIES_2_CARDS } from "./card-series";
+import { ownCardFilter } from "../legends/loot-items";
+import { rollDefeat, rollLife } from "../legends/loot-roll";
+import {
+	ensureCardSeries,
+	RELEASED_CARDS,
+	SERIES_2_CARDS,
+	SERIES_3_CARDS,
+	series3CardId,
+} from "./card-series";
 import { CARD_SERIES } from "./catalog";
 import { craftSet } from "./chests";
 import { collectionBook } from "./collection-book";
@@ -19,7 +28,10 @@ import { listCardSeries } from "./queries";
 import { grantItems } from "./testing";
 
 const ART_URL = /^https:\/\/media\.titan\.tf\/cards\/series2\/[a-z0-9_]+\.png$/;
-const SERIES_2_NAME = /^Trading Card Series 2: /;
+const S3_ART_URL =
+	/^https:\/\/titan\.tf\/art\/cards\/series3\/[a-z0-9-]+\.png$/;
+const LATER_SERIES_NAME = /^Trading Card Series [23]: /;
+const ALL = RELEASED_CARDS.length;
 
 setupInventoryDatabase();
 
@@ -47,7 +59,7 @@ describe("trading card series 2 (#350)", () => {
 	});
 
 	test("ensure adds the cards once and leaves staff edits alone", async () => {
-		expect(await ensureCardSeries()).toBe(8);
+		expect(await ensureCardSeries()).toBe(ALL);
 		expect(await ensureCardSeries()).toBe(0);
 		const plaza = await StoreItemModel.findOne({ legacyId: 3801 }).lean();
 		expect(plaza?.type).toBe("Trading Card");
@@ -65,15 +77,15 @@ describe("trading card series 2 (#350)", () => {
 			(await StoreItemModel.findOne({ legacyId: 3801 }).lean())?.description
 		).toBe("edited");
 		expect(await StoreItemModel.countDocuments({ type: "Trading Card" })).toBe(
-			8
+			ALL
 		);
 	});
 
 	test("two API instances racing add each card once", async () => {
 		const added = await Promise.all([ensureCardSeries(), ensureCardSeries()]);
-		expect(added[0] + added[1]).toBe(8);
+		expect(added[0] + added[1]).toBe(ALL);
 		expect(await StoreItemModel.countDocuments({ type: "Trading Card" })).toBe(
-			8
+			ALL
 		);
 	});
 
@@ -110,10 +122,78 @@ describe("trading card series 2 (#350)", () => {
 				itemId: { $in: cards.map((c) => c._id) },
 			})
 		).toBe(0);
-		// the play-time card roll can give a series 2 card
+		// the play-time card roll can give a later series card
 		const session = await mongoose.startSession();
 		const rolled = await rollTradingCard({ session });
 		await session.endSession();
-		expect(rolled?.name).toMatch(SERIES_2_NAME);
+		expect(rolled?.name).toMatch(LATER_SERIES_NAME);
+	});
+});
+
+describe("trading card series 3: the legends (#903)", () => {
+	test("the set is 7 legend cards with art, rarer for later legends", () => {
+		const series = CARD_SERIES.find((s) => s.id === 3);
+		expect(series?.title).toBe("Series 3: The Legends");
+		expect(series?.set.ranges).toEqual([[3821, 3827]]);
+		expect(SERIES_3_CARDS).toHaveLength(7);
+		expect(SERIES_3_CARDS.map((c) => c.legacyId)).toEqual([
+			3821, 3822, 3823, 3824, 3825, 3826, 3827,
+		]);
+		for (const card of SERIES_3_CARDS) {
+			expect(card.name.startsWith("Trading Card Series 3: ")).toBe(true);
+			expect(card.image).toMatch(S3_ART_URL);
+		}
+		expect(SERIES_3_CARDS.map((c) => c.quality)).toEqual([
+			"Uncommon",
+			"Uncommon",
+			"Rare",
+			"Rare",
+			"Epic",
+			"Epic",
+			"Legendary",
+		]);
+		expect(new Set(RELEASED_CARDS.map((c) => c.legacyId)).size).toBe(ALL);
+		expect(COLLECTION_EVENTS.find((e) => e.key === "cards-3")?.set).toEqual({
+			ranges: [[3821, 3827]],
+		});
+	});
+
+	test("the set page and the book list series 3 with its full art", async () => {
+		await ensureCardSeries();
+		const s3 = (await listCardSeries(owner.userId)).find((s) => s.id === 3);
+		expect(s3?.total).toBe(7);
+		expect(s3?.cards[0]?.fullImage).toBe(
+			"https://titan.tf/art/cards/series3/jun_full.jpg"
+		);
+		const book = await collectionBook(owner.userId, "book", true);
+		expect(book.sections.some((s) => s.title === "Series 3: The Legends")).toBe(
+			true
+		);
+	});
+
+	test("a legend's card drop is that legend's own card", async () => {
+		await ensureCardSeries();
+		const slots = [1, 2, 3, 4, 5, 6, 7];
+		const cards = await Promise.all(
+			slots.map((slot) =>
+				StoreItemModel.findOne(
+					ownCardFilter({ kind: "card", slot, tier: 1 }) ?? {}
+				).lean()
+			)
+		);
+		expect(cards.map((c) => c?.legacyId)).toEqual(slots.map(series3CardId));
+		expect(ownCardFilter({ kind: "card", tier: 1 })).toBeNull();
+		expect(ownCardFilter({ kind: "item", slot: 3, tier: 1 })).toBeNull();
+		// rolls tag card drops with the legend, and only card drops
+		let n = 0;
+		const rng = () => {
+			n = (n * 9301 + 49_297) % 233_280;
+			return n / 233_280;
+		};
+		for (let i = 0; i < 500; i += 1) {
+			for (const drop of [...rollDefeat(5, 1, rng), ...rollLife(5, 1, rng)]) {
+				expect(drop.slot).toBe(drop.kind === "card" ? 5 : undefined);
+			}
+		}
 	});
 });

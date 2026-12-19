@@ -268,6 +268,7 @@ export interface CardSeries {
 export const CARD_SERIES: CardSeries[] = [
 	{ id: 1, set: { ranges: [[3201, 3209]] }, title: "Series 1: The Nine" },
 	{ id: 2, set: { ranges: [[3801, 3808]] }, title: "Series 2: Titan Maps" },
+	{ id: 3, set: { ranges: [[3821, 3827]] }, title: "Series 3: The Legends" },
 ];
 
 /** Supply crate reward rolls for a crafted set (craft_set.php). [rarity, minQty, maxQty] × 10. */

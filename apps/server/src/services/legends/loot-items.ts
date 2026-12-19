@@ -16,6 +16,7 @@ import type {
 } from "@hype/contracts/legends-loot";
 import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
 
+import { series3CardId } from "../inventory/card-series";
 import { DROP_EXCLUDED_FUNCTION_RE } from "../inventory/catalog";
 import { droppableFilter } from "../inventory/variants";
 import {
@@ -76,6 +77,24 @@ function filterOf(drop: RolledDrop): Record<string, unknown> | null {
 	return null;
 }
 
+/**
+ * A legend's card drop is that legend's own Series 3 card (#903). Null for
+ * other drops; resolveDrop falls back to any card while the set is not in the
+ * catalogue yet. Same single seeded pick, so stored seeds still replay.
+ */
+export function ownCardFilter(
+	drop: RolledDrop
+): Record<string, unknown> | null {
+	if (drop.kind !== "card" || !drop.slot || drop.slot < 1 || drop.slot > 7) {
+		return null;
+	}
+	return {
+		...base(),
+		legacyId: series3CardId(drop.slot),
+		type: "Trading Card",
+	};
+}
+
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 
 /** Name of a currency drop ("2.50 credits", "45 gems"). */
@@ -91,7 +110,11 @@ export async function resolveDrop(
 	rng: Rng,
 	session: mongoose.ClientSession | null
 ): Promise<LootDrop> {
-	const filter = filterOf(drop);
+	const own = ownCardFilter(drop);
+	const filter =
+		own && (await StoreItemModel.countDocuments(own).session(session)) > 0
+			? own
+			: filterOf(drop);
 	if (!filter) {
 		const kind = drop.kind === "gems" ? "gems" : "credits";
 		const amount = drop.amount ?? FALLBACK_CENTS;

@@ -170,8 +170,14 @@ export interface RolledDrop {
 	amount?: number;
 	kind: LegendLootKind;
 	quality?: string;
+	/** Card drops: the legend (1-7) whose own Series 3 card it is (#903). */
+	slot?: number;
 	tier: number;
 }
+
+/** A card drop names its legend, so it can be that legend's own card. */
+const withSlot = (drop: RolledDrop, slot: number): RolledDrop =>
+	drop.kind === "card" ? { ...drop, slot } : drop;
 
 function rolledOf(row: LootRow, rng: Rng): RolledDrop {
 	if (row.min === undefined || row.max === undefined) {
@@ -199,7 +205,7 @@ export const defeatShareCents = (slot: number, luck: number): number =>
 export function rollDefeat(slot: number, luck: number, rng: Rng): RolledDrop[] {
 	return [
 		{ amount: defeatShareCents(slot, luck), kind: "credits", tier: 0 },
-		rolledOf(pickRow(legendLootTable(slot), luck, rng), rng),
+		withSlot(rolledOf(pickRow(legendLootTable(slot), luck, rng), rng), slot),
 	];
 }
 
@@ -208,7 +214,12 @@ export const LIFE_LUCK = 0.5;
 
 /** A killed robot: one roll of the table. */
 export function rollLife(slot: number, luck: number, rng: Rng): RolledDrop[] {
-	return [rolledOf(pickRow(legendLootTable(slot), luck * LIFE_LUCK, rng), rng)];
+	return [
+		withSlot(
+			rolledOf(pickRow(legendLootTable(slot), luck * LIFE_LUCK, rng), rng),
+			slot
+		),
+	];
 }
 
 /**

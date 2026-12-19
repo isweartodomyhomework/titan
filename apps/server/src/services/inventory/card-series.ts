@@ -105,8 +105,112 @@ export const SERIES_2_CARDS: CardDef[] = [
 	mapCard(3808, "dust", "Dust", "Common", 8, "7,798", "Machine Attacks 13"),
 ];
 
+const S3_ART = "https://titan.tf/art/cards/series3";
+
+/** Legacy id of the Series 3 card of the legend in `slot` (1-7). */
+export const SERIES_3_FIRST_ID = 3821;
+export const series3CardId = (slot: number): number =>
+	SERIES_3_FIRST_ID + slot - 1;
+
+const legendCard = (
+	slot: number,
+	slug: string,
+	name: string,
+	numeral: string,
+	className: string,
+	signature: string,
+	line: string,
+	quality: CardDef["quality"]
+): CardDef => ({
+	description: `Legend ${numeral} of Return of the Legends: ${name}, the ${className}. Signature skill: ${signature}. ${line} Drops when ${name} or one of ${name}'s robots falls. Art from ${name}'s Return of the Legends poster.`,
+	image: `${S3_ART}/${slug}.png`,
+	legacyId: series3CardId(slot),
+	name: `Trading Card Series 3: ${name}`,
+	quality,
+});
+
+/**
+ * Series 3: The Legends, one card per boss of Return of the Legends (#903), in
+ * the in-game look of the legend roster (#860), with their signature skill
+ * (#867) and one real line about them. A legend and its robots drop its own
+ * card (#863). Later legends wake later and are rarer: 2 Uncommon, 2 Rare,
+ * 2 Epic, 1 Legendary.
+ */
+export const SERIES_3_CARDS: CardDef[] = [
+	legendCard(
+		1,
+		"jun",
+		"Jun",
+		"I",
+		"Medic",
+		"Nuclear Option",
+		"Admin since 2019. 4,243 hours on Titan.",
+		"Uncommon"
+	),
+	legendCard(
+		2,
+		"poot-man",
+		"Poot Man",
+		"II",
+		"Heavy",
+		"Wall of Text",
+		"64,791 chat lines. The most on Titan.",
+		"Uncommon"
+	),
+	legendCard(
+		3,
+		"lecubon",
+		"Lecubon",
+		"III",
+		"Soldier",
+		"The Larper",
+		"270,767 kills. The most on Titan.",
+		"Rare"
+	),
+	legendCard(
+		4,
+		"eightsheer",
+		"Eightsheer",
+		"IV",
+		"Pyro",
+		"Purple Inferno",
+		"Admin since 2020. 1,950 hours on Titan.",
+		"Rare"
+	),
+	legendCard(
+		5,
+		"leeroy",
+		"Leeroy",
+		"V",
+		"Sniper",
+		"Hunter's Mark",
+		"On staff since February 2019.",
+		"Epic"
+	),
+	legendCard(
+		6,
+		"dude",
+		"dude",
+		"VI",
+		"Engineer",
+		"Thread Lock",
+		"70 forum threads. The most on Titan.",
+		"Epic"
+	),
+	legendCard(
+		7,
+		"fk456",
+		"fk456",
+		"VII",
+		"Spy",
+		"Backstab Tour",
+		"147,520 kills.",
+		"Legendary"
+	),
+];
+
 /** Every card defined here, for all released sets. */
-export const RELEASED_CARDS: CardDef[] = [...SERIES_2_CARDS];
+export const RELEASED_CARDS: CardDef[] = [...SERIES_2_CARDS, ...SERIES_3_CARDS];
 
 /**
  * Adds any released card missing from the catalog. Existing cards are left as

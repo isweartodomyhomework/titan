@@ -2,7 +2,10 @@
 // /assets/*), plus trading card series 1 and 2. Deterministic by design.
 import { CHEAT_CODE_FUNCTION_PREFIX, CHEAT_CODES } from "@hype/game-contract";
 
-import { SERIES_2_CARDS } from "../../services/inventory/card-series";
+import {
+	SERIES_2_CARDS,
+	SERIES_3_CARDS,
+} from "../../services/inventory/card-series";
 
 export interface DemoItem {
 	description: string;
@@ -284,8 +287,9 @@ export const DEMO_ITEMS: DemoItem[] = [
 		"",
 		CARD_FIRST_LEGACY_ID + i,
 	]),
-	// Series 2 "Titan Maps" (services/inventory/card-series.ts), same art as live.
-	...SERIES_2_CARDS.map((c) => [
+	// Series 2 "Titan Maps" and 3 "The Legends" (services/inventory/card-series.ts),
+	// same art as live.
+	...[...SERIES_2_CARDS, ...SERIES_3_CARDS].map((c) => [
 		c.name,
 		"Trading Card",
 		c.quality,
