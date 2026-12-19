@@ -226,8 +226,23 @@ export interface SantaGiftInput {
 	paper: SantaPaper;
 }
 
-/** One copy the viewer could put in a gift (GET /giftable). */
-export type SantaGiftableItem = SantaParcelItem;
+/**
+ * One copy in the viewer's inventory as the gift picker shows it (GET
+ * /giftable). Every copy is listed: one that cannot go into a gift carries
+ * the reason in `blocked` and shows greyed out, never left out.
+ */
+export interface SantaGiftableItem extends SantaParcelItem {
+	/** When the copy came into the inventory, ISO (sort: newest). */
+	addedAt?: string;
+	/** Why this copy cannot be given, or null when it can. */
+	blocked?: string | null;
+}
+
+/** GET /giftable: the whole inventory, newest first. */
+export interface SantaGiftableList {
+	items: SantaGiftableItem[];
+	total: number;
+}
 
 /** 1 Dec 00:00 UTC of the next event when there is none (the page says when it returns). */
 export function nextSantaOpening(now: number): string {

@@ -1,0 +1,185 @@
+// The shared item picker's rules (#937): search, filters and sort over the
+// items a feature hands it. Pure functions, so every picker on the site
+// finds, filters and orders items the same way.
+
+import { plainText } from "@hype/contracts/colour-codes";
+import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
+
+/** One item a player can pick (a copy, a stack or a catalogue item). */
+export interface PickerItem {
+	/** When it came into the inventory, ISO: the "Newest" sort. */
+	addedAt?: string | null;
+	/** Why it cannot be picked here (shown greyed out with this), or null. */
+	blocked?: string | null;
+	/** TF2 classes it is for, when the data knows. */
+	classes?: readonly string[] | null;
+	/** Copies in this stack (a badge when more than 1). */
+	count?: number | null;
+	function?: string | null;
+	id: string;
+	image: string;
+	/** Catalogue id: the preview card reads what the tile lacks. */
+	itemId?: string | null;
+	name: string;
+	quality: string;
+	type?: string | null;
+	/** Value in cents (shop or market price): the value sorts. */
+	valueCents?: number | null;
+}
+
+export type PickerSort =
+	| "newest"
+	| "oldest"
+	| "value-desc"
+	| "value-asc"
+	| "name"
+	| "rarity";
+
+export const SORT_LABELS: Record<PickerSort, string> = {
+	name: "Name (A to Z)",
+	newest: "Newest first",
+	oldest: "Oldest first",
+	rarity: "Rarest first",
+	"value-asc": "Lowest value",
+	"value-desc": "Highest value",
+};
+
+export interface PickerQuery {
+	/** Only this TF2 class ("" for any). */
+	cls: string;
+	/** Only picked items. */
+	pickedOnly: boolean;
+	/** Only this quality ("" for any). */
+	quality: string;
+	search: string;
+	sort: PickerSort;
+	/** Only this type ("" for any). */
+	type: string;
+}
+
+export const EMPTY_QUERY: PickerQuery = {
+	cls: "",
+	pickedOnly: false,
+	quality: "",
+	search: "",
+	sort: "newest",
+	type: "",
+};
+
+const SPACES = /\s+/;
+
+const RARITY = new Map<string, number>(ITEM_QUALITIES.map((q, i) => [q, i]));
+
+/** Rank of a quality, rarest highest (unknown qualities rank lowest). */
+export const rarityRank = (quality: string): number =>
+	RARITY.get(normalizeQuality(quality) ?? "") ?? -1;
+
+/** Lower-case words of a name with colour codes removed. */
+const searchable = (item: PickerItem): string =>
+	`${plainText(item.name)} ${item.type ?? ""} ${item.quality}`.toLowerCase();
+
+/** True when every word of the search is in the item's name, type or quality. */
+export function matchesSearch(item: PickerItem, search: string): boolean {
+	const words = search.toLowerCase().split(SPACES).filter(Boolean);
+	if (words.length === 0) {
+		return true;
+	}
+	const text = searchable(item);
+	return words.every((word) => text.includes(word));
+}
+
+const byName = (a: PickerItem, b: PickerItem) =>
+	plainText(a.name).localeCompare(plainText(b.name), "en", {
+		sensitivity: "base",
+	});
+
+const time = (item: PickerItem): number =>
+	item.addedAt ? Date.parse(item.addedAt) || 0 : 0;
+
+type Compare = (a: PickerItem, b: PickerItem) => number;
+
+const COMPARE: Record<PickerSort, Compare> = {
+	name: byName,
+	newest: (a, b) => time(b) - time(a),
+	oldest: (a, b) => time(a) - time(b),
+	rarity: (a, b) => rarityRank(b.quality) - rarityRank(a.quality),
+	"value-asc": (a, b) => (a.valueCents ?? 0) - (b.valueCents ?? 0),
+	"value-desc": (a, b) => (b.valueCents ?? 0) - (a.valueCents ?? 0),
+};
+
+/**
+ * The items to show for a query, in order. Items that cannot be picked go
+ * after the ones that can (they stay listed, greyed out, with the reason).
+ * The sort is stable: ties keep the order the feature handed in.
+ */
+export function pickerResults<T extends PickerItem>(
+	items: readonly T[],
+	query: PickerQuery,
+	picked: ReadonlySet<string>
+): T[] {
+	const out = items.filter(
+		(item) =>
+			(!query.pickedOnly || picked.has(item.id)) &&
+			(!query.type || item.type === query.type) &&
+			(!query.quality ||
+				normalizeQuality(item.quality) === normalizeQuality(query.quality)) &&
+			(!query.cls || (item.classes ?? []).includes(query.cls)) &&
+			matchesSearch(item, query.search)
+	);
+	const compare = COMPARE[query.sort];
+	return out
+		.map((item, index) => ({ index, item }))
+		.sort(
+			(a, b) =>
+				Number(Boolean(a.item.blocked)) - Number(Boolean(b.item.blocked)) ||
+				compare(a.item, b.item) ||
+				a.index - b.index
+		)
+		.map(({ item }) => item);
+}
+
+export interface Facet {
+	count: number;
+	value: string;
+}
+
+const facet = (values: Iterable<string>): Facet[] => {
+	const counts = new Map<string, number>();
+	for (const value of values) {
+		if (value) {
+			counts.set(value, (counts.get(value) ?? 0) + 1);
+		}
+	}
+	return [...counts].map(([value, count]) => ({ count, value }));
+};
+
+/** The filter options the data allows: only values some item has. */
+export function pickerFacets(items: readonly PickerItem[]): {
+	classes: Facet[];
+	qualities: Facet[];
+	types: Facet[];
+} {
+	return {
+		classes: facet(items.flatMap((i) => i.classes ?? [])).sort((a, b) =>
+			a.value.localeCompare(b.value)
+		),
+		qualities: facet(
+			items.map((i) => normalizeQuality(i.quality) ?? i.quality)
+		).sort((a, b) => rarityRank(b.value) - rarityRank(a.value)),
+		types: facet(items.map((i) => i.type ?? "")).sort((a, b) =>
+			a.value.localeCompare(b.value)
+		),
+	};
+}
+
+/** The sorts the data allows: no value sort without values, and so on. */
+export function pickerSorts(items: readonly PickerItem[]): PickerSort[] {
+	const hasTime = items.some((i) => i.addedAt);
+	const hasValue = items.some((i) => (i.valueCents ?? 0) > 0);
+	return [
+		...(hasTime ? (["newest", "oldest"] as const) : []),
+		...(hasValue ? (["value-desc", "value-asc"] as const) : []),
+		"rarity",
+		"name",
+	];
+}

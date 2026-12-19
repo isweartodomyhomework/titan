@@ -23,7 +23,7 @@ import { announce } from "@/lib/a11y";
 import { steamIdOfHref } from "@/lib/profile-href";
 
 import { countdownText, countdownTo, utcStamp } from "./format";
-import { GiftItem } from "./gift-builder";
+import { GiftItem } from "./gift-item";
 import { ParcelArt } from "./parcel-art";
 import type { SantaActions } from "./use-santa";
 

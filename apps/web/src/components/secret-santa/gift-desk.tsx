@@ -14,7 +14,8 @@ import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { utcStamp } from "./format";
-import { GiftBuilder, GiftItem } from "./gift-builder";
+import { GiftBuilder } from "./gift-builder";
+import { GiftItem } from "./gift-item";
 import { Note, Panel } from "./panel";
 import { ParcelArt } from "./parcel-art";
 import { IncomingShelf, PersonLine } from "./shelf";

@@ -1,0 +1,115 @@
+// The Secret Santa gift picker's list (#937): the WHOLE inventory comes
+// back, and a copy that cannot go into a gift carries its reason instead of
+// being left out.
+import { beforeEach, describe, expect, test } from "bun:test";
+
+import { StoreItemModel } from "@hype/db";
+
+import type { SantaActor } from "./common";
+import { giftValues, listGiftable, loadGiftDefs } from "./gift-rules";
+import { wrapGift } from "./parcels";
+import {
+	codeOf,
+	dec,
+	give,
+	makeItem,
+	openEvent,
+	setupSantaDb,
+	TEST_MIN_CENTS,
+	wipe,
+} from "./test-helpers";
+
+setupSantaDb();
+beforeEach(wipe);
+
+const NOW = dec(14);
+
+const makeDef = async (fields: Record<string, unknown>) =>
+	(
+		await StoreItemModel.create({
+			function: "",
+			name: `Def ${Math.random().toString(36).slice(2, 8)}`,
+			price: 0,
+			quality: "Rare",
+			type: "Trail",
+			...fields,
+		})
+	)._id;
+
+describe("gift picker list", () => {
+	test("lists every copy, newest first, with the reason a copy cannot go", async () => {
+		const { event, players } = await openEvent(3);
+		const [santa] = players as [SantaActor];
+		const good = await give(santa, await makeItem({ price: 900 }), 2);
+		const [cheap] = await give(santa, await makeItem({ price: 400 }));
+		const [card] = await give(
+			santa,
+			await makeItem({ fn: "Item_Gift10", price: 1000 })
+		);
+		const [fav] = await give(santa, await makeItem({ price: 900 }), 1, {
+			favourite: true,
+		});
+		const list = await listGiftable(santa.userId, event.minItemValueCents);
+		expect(list.total).toBe(5);
+		const byId = new Map(list.items.map((i) => [i.id, i]));
+		for (const id of good) {
+			expect(byId.get(id)?.blocked).toBeNull();
+			expect(byId.get(id)?.valueCents).toBe(900);
+		}
+		expect(byId.get(cheap as string)?.blocked).toContain("more than $5.00");
+		expect(byId.get(card as string)?.blocked).toContain("Gift cards");
+		expect(byId.get(fav as string)?.blocked).toContain("Favourited");
+		// Newest first.
+		expect(list.items[0]?.id).toBe(fav as string);
+		expect(list.items.every((i) => typeof i.addedAt === "string")).toBe(true);
+	});
+
+	test("a big mixed inventory comes back whole, past any page size", async () => {
+		const { event, players } = await openEvent(3);
+		const [santa] = players as [SantaActor];
+		const types = ["Trail", "Weapon", "Name Tag", "Chest", "Emote", "Badge"];
+		let rows = 0;
+		for (const [n, type] of types.entries()) {
+			const def = await makeDef({ price: 600 + n, type });
+			rows += (await give(santa, def, 30)).length;
+		}
+		const list = await listGiftable(santa.userId, event.minItemValueCents);
+		expect(rows).toBe(180);
+		expect(list.total).toBe(180);
+		expect(list.items).toHaveLength(180);
+		expect(new Set(list.items.map((i) => i.type))).toEqual(new Set(types));
+		expect(list.items.every((i) => i.blocked === null)).toBe(true);
+	});
+
+	test("rarity variants and Chemistry Sets are valued like the market cap", async () => {
+		const base = await makeDef({ price: 2400 });
+		const crafted = await makeDef({ parentId: base, quality: "Holy" });
+		const set = await makeDef({ quality: "Holy", type: "Chemistry Set" });
+		const loose = await makeDef({ price: 0 });
+		const values = await giftValues(
+			await loadGiftDefs([crafted, set, loose])
+		);
+		expect(values.get(String(crafted))).toBe(2400);
+		expect(values.get(String(set))).toBeGreaterThan(TEST_MIN_CENTS);
+		expect(values.get(String(loose))).toBe(0);
+	});
+
+	test("a crafted variant listed as giftable can really be wrapped", async () => {
+		const { event, players } = await openEvent(3);
+		const [santa] = players as [SantaActor];
+		const base = await makeDef({ price: 2400 });
+		const crafted = await makeDef({ parentId: base, quality: "Holy" });
+		const [row] = await give(santa, crafted);
+		const list = await listGiftable(santa.userId, event.minItemValueCents);
+		expect(list.items[0]?.blocked).toBeNull();
+		expect(
+			await codeOf(() =>
+				wrapGift(
+					santa,
+					{ card: "", items: [row as string], paper: "kraft" },
+					NOW
+				)
+			)
+		).toBe("OK");
+	});
+});

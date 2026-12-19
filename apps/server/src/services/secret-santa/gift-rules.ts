@@ -6,12 +6,22 @@
 // On top of ownership a gift refuses favourites (like listings and the shop
 // buy-back), currency stand-ins (SANTA_BLOCKED_FUNCTION_RE) and any item
 // whose shop value is not above the event's minimum.
-import type { PageResult } from "@hype/contracts/pagination";
-import type { SantaGiftableItem } from "@hype/contracts/secret-santa";
+//
+// The gift picker lists the WHOLE inventory (#937): a copy that cannot go
+// is listed with its reason and shows greyed out, never silently missing.
+import {
+	CHEMISTRY_RULES,
+	CHEMISTRY_SET_TYPE,
+} from "@hype/contracts/chemistry-rules";
+import { isCraftedQuality } from "@hype/contracts/items";
+import type {
+	SantaGiftableItem,
+	SantaGiftableList,
+} from "@hype/contracts/secret-santa";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
-import { pageResult } from "@hype/db/lib/pagination";
 
 import { cleanItemName } from "../commerce/items";
+import { dollars } from "../market/common";
 
 import {
 	type Id,
@@ -26,6 +36,8 @@ export interface GiftDef {
 	function?: string | null;
 	image?: string | null;
 	name: string;
+	/** Base item when this is a rarity variant (Chemistry craft, Titanium). */
+	parentId?: ObjectId | null;
 	price?: number | null;
 	quality?: string | null;
 	type?: string | null;
@@ -35,6 +47,7 @@ const DEF_FIELDS = {
 	function: 1,
 	image: 1,
 	name: 1,
+	parentId: 1,
 	price: 1,
 	quality: 1,
 	type: 1,
@@ -46,48 +59,103 @@ export const isCurrencyLike = (def: Pick<GiftDef, "function">): boolean =>
 
 const opts = (session?: Session | null) => (session ? { session } : {});
 
+/** Cheapest shop price of each name among non-Titanium items. */
+async function pricesByName(
+	names: string[],
+	session?: Session | null
+): Promise<Map<string, number>> {
+	const out = new Map<string, number>();
+	if (names.length === 0) {
+		return out;
+	}
+	const bases = await StoreItemModel.find(
+		{
+			name: { $in: [...new Set(names)] },
+			price: { $gt: 0 },
+			quality: { $ne: "Titanium" },
+		},
+		{ name: 1, price: 1 },
+		opts(session)
+	).lean<{ name: string; price: number }[]>();
+	for (const base of bases) {
+		const known = out.get(base.name);
+		if (known === undefined || base.price < known) {
+			out.set(base.name, base.price);
+		}
+	}
+	return out;
+}
+
+/** Shop price of each base item a `parentId` points at. */
+async function pricesById(
+	ids: ObjectId[],
+	session?: Session | null
+): Promise<Map<string, number>> {
+	const out = new Map<string, number>();
+	if (ids.length === 0) {
+		return out;
+	}
+	const bases = await StoreItemModel.find(
+		{ _id: { $in: ids } },
+		{ price: 1 },
+		opts(session)
+	).lean<{ _id: ObjectId; price?: number | null }[]>();
+	for (const base of bases) {
+		out.set(String(base._id), Math.max(0, Math.round(base.price ?? 0)));
+	}
+	return out;
+}
+
 /**
  * Shop value per definition, in cents: the list price (a sale does not make
- * an item worth less as a gift). Titanium variants are staff grants with
- * price 0; like the market's listing cap they take the cheapest shop price
- * of the item they are a variant of (0 when it has none).
+ * an item worth less as a gift). Rarity variants are created with price 0;
+ * like the market's listing cap (market/price-cap.ts `referencePrice`) they
+ * take their base item's price (`parentId`; unlinked legacy Titanium the
+ * cheapest shop price of the same name), and unopened Chemistry Sets the
+ * rule table's reference price. 0 when none of these applies.
  */
 export async function giftValues(
 	defs: GiftDef[],
 	session?: Session | null
 ): Promise<Map<string, number>> {
+	const unpriced = defs.filter((d) => (d.price ?? 0) <= 0);
+	const [byId, byName] = await Promise.all([
+		pricesById(
+			unpriced.flatMap((d) => (d.parentId ? [d.parentId] : [])),
+			session
+		),
+		pricesByName(
+			unpriced
+				.filter((d) => !d.parentId && d.quality === "Titanium")
+				.map((d) => d.name),
+			session
+		),
+	]);
 	const values = new Map<string, number>();
-	const unpriced = defs.filter(
-		(d) => (d.price ?? 0) <= 0 && d.quality === "Titanium"
-	);
-	const bases =
-		unpriced.length > 0
-			? await StoreItemModel.find(
-					{
-						name: { $in: [...new Set(unpriced.map((d) => d.name))] },
-						price: { $gt: 0 },
-						quality: { $ne: "Titanium" },
-					},
-					{ name: 1, price: 1 },
-					opts(session)
-				).lean<{ name: string; price: number }[]>()
-			: [];
-	const basePrice = new Map<string, number>();
-	for (const base of bases) {
-		const known = basePrice.get(base.name);
-		if (known === undefined || base.price < known) {
-			basePrice.set(base.name, base.price);
-		}
-	}
 	for (const def of defs) {
-		const own = Math.max(0, Math.round(def.price ?? 0));
-		const value =
-			own > 0 || def.quality !== "Titanium"
-				? own
-				: (basePrice.get(def.name) ?? 0);
-		values.set(String(def._id), value);
+		values.set(String(def._id), valueOf(def, byId, byName));
 	}
 	return values;
+}
+
+function valueOf(
+	def: GiftDef,
+	byId: Map<string, number>,
+	byName: Map<string, number>
+): number {
+	const own = Math.max(0, Math.round(def.price ?? 0));
+	if (own > 0) {
+		return own;
+	}
+	if (def.type === CHEMISTRY_SET_TYPE) {
+		return isCraftedQuality(def.quality)
+			? CHEMISTRY_RULES.marketReferenceCents[def.quality]
+			: 0;
+	}
+	if (def.parentId) {
+		return byId.get(String(def.parentId)) ?? 0;
+	}
+	return def.quality === "Titanium" ? (byName.get(def.name) ?? 0) : 0;
 }
 
 export const loadGiftDefs = (
@@ -111,74 +179,74 @@ export const toParcelItem = (
 	valueCents: item.valueCents ?? 0,
 });
 
-/** Definitions worth more than `minCents` that are not currency stand-ins. */
-async function qualifyingDefs(
+/**
+ * Why one copy cannot go into a gift, or null when it can. The same checks
+ * as wrapping (parcels.ts `takeItems`), in words for the picker.
+ */
+export function giftRefusal(
+	def: GiftDef | undefined,
+	copy: { favourite?: boolean | null },
+	valueCents: number,
 	minCents: number
-): Promise<Map<string, { def: GiftDef; value: number }>> {
-	const priced = await StoreItemModel.find(
-		{ function: { $not: SANTA_BLOCKED_FUNCTION_RE }, price: { $gt: minCents } },
-		DEF_FIELDS
-	).lean<GiftDef[]>();
-	const titanium =
-		priced.length > 0
-			? await StoreItemModel.find(
-					{
-						function: { $not: SANTA_BLOCKED_FUNCTION_RE },
-						name: { $in: [...new Set(priced.map((d) => d.name))] },
-						price: { $lte: 0 },
-						quality: "Titanium",
-					},
-					DEF_FIELDS
-				).lean<GiftDef[]>()
-			: [];
-	const defs = [...priced, ...titanium];
-	const values = await giftValues(defs);
-	const out = new Map<string, { def: GiftDef; value: number }>();
-	for (const def of defs) {
-		const value = values.get(String(def._id)) ?? 0;
-		if (value > minCents) {
-			out.set(String(def._id), { def, value });
-		}
+): string | null {
+	if (!def) {
+		return "This item is no longer in the catalogue.";
 	}
-	return out;
+	if (isCurrencyLike(def)) {
+		return "Gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.";
+	}
+	if (copy.favourite) {
+		return "Favourited. Unfavourite it in your inventory to give it.";
+	}
+	if (valueCents <= minCents) {
+		return valueCents > 0
+			? `Worth ${dollars(valueCents)}. Each item must be worth more than ${dollars(minCents)}.`
+			: `Has no shop value. Each item must be worth more than ${dollars(minCents)}.`;
+	}
+	return null;
+}
+
+interface CopyRow {
+	_id: ObjectId;
+	favourite?: boolean | null;
+	itemId: ObjectId;
 }
 
 /**
- * The viewer's copies that could go into a gift, newest first: owned, not a
- * favourite, not a currency stand-in, worth more than the minimum.
+ * Every copy in the viewer's inventory, newest first, each with its gift
+ * value and the reason it cannot be given (null when it can). Copies held
+ * elsewhere (a parcel, a listing, a game) are not inventory rows, so they
+ * are not here.
  */
 export async function listGiftable(
 	userId: Id,
-	minCents: number,
-	page: { limit: number; page: number; skip: number }
-): Promise<PageResult<SantaGiftableItem>> {
-	const defs = await qualifyingDefs(minCents);
-	if (defs.size === 0) {
-		return pageResult<SantaGiftableItem>([], 0, page);
+	minCents: number
+): Promise<SantaGiftableList> {
+	const rows = await InventoryItemModel.find(
+		{ userId },
+		{ favourite: 1, itemId: 1 }
+	)
+		.sort({ _id: -1 })
+		.lean<CopyRow[]>();
+	if (rows.length === 0) {
+		return { items: [], total: 0 };
 	}
-	const filter = {
-		favourite: false,
-		itemId: { $in: [...defs.values()].map((d) => d.def._id) },
-		userId,
-	};
-	const [rows, total] = await Promise.all([
-		InventoryItemModel.find(filter, { itemId: 1 })
-			.sort({ _id: -1 })
-			.skip(page.skip)
-			.limit(page.limit)
-			.lean<{ _id: ObjectId; itemId: ObjectId }[]>(),
-		InventoryItemModel.countDocuments(filter),
+	const defs = await loadGiftDefs([
+		...new Map(rows.map((r) => [String(r.itemId), r.itemId])).values(),
 	]);
+	const defOf = new Map(defs.map((d) => [String(d._id), d]));
+	const values = await giftValues(defs);
 	const items = rows.map((row) => {
-		const hit = defs.get(String(row.itemId));
-		return toParcelItem(
-			{
-				inventoryItemId: row._id,
-				itemId: row.itemId,
-				valueCents: hit?.value ?? 0,
-			},
-			hit?.def
-		);
+		const def = defOf.get(String(row.itemId));
+		const valueCents = values.get(String(row.itemId)) ?? 0;
+		return {
+			...toParcelItem(
+				{ inventoryItemId: row._id, itemId: row.itemId, valueCents },
+				def
+			),
+			addedAt: row._id.getTimestamp().toISOString(),
+			blocked: giftRefusal(def, row, valueCents, minCents),
+		};
 	});
-	return pageResult(items, total, page);
+	return { items, total: items.length };
 }

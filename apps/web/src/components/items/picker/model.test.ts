@@ -1,0 +1,107 @@
+/// <reference types="bun" />
+
+import { describe, expect, test } from "bun:test";
+
+import {
+	EMPTY_QUERY,
+	type PickerItem,
+	pickerFacets,
+	pickerResults,
+	pickerSorts,
+} from "./model";
+
+const item = (id: string, fields: Partial<PickerItem> = {}): PickerItem => ({
+	id,
+	image: "",
+	name: `Item ${id}`,
+	quality: "Rare",
+	type: "Trail",
+	...fields,
+});
+
+const ITEMS: PickerItem[] = [
+	item("a", {
+		addedAt: "2026-12-01T00:00:00Z",
+		name: "#ff0000Okami Trail",
+		valueCents: 900,
+	}),
+	item("b", {
+		addedAt: "2026-12-03T00:00:00Z",
+		name: "Battle Horn",
+		quality: "Legendary",
+		type: "Battle Call",
+		valueCents: 300,
+	}),
+	item("c", {
+		addedAt: "2026-12-02T00:00:00Z",
+		blocked: "Favourited.",
+		name: "Blue Trail",
+		valueCents: 5000,
+	}),
+	item("d", {
+		addedAt: "2026-12-04T00:00:00Z",
+		classes: ["Scout"],
+		name: "Scattergun",
+		quality: "titanium",
+		type: "Weapon",
+		valueCents: 1200,
+	}),
+];
+
+const ids = (items: PickerItem[]) => items.map((i) => i.id);
+const run = (query: Partial<typeof EMPTY_QUERY>, picked: string[] = []) =>
+	ids(pickerResults(ITEMS, { ...EMPTY_QUERY, ...query }, new Set(picked)));
+
+describe("item picker", () => {
+	test("search matches every word in the plain name, type or quality", () => {
+		expect(run({ search: "okami" })).toEqual(["a"]);
+		expect(run({ search: "trail RARE" })).toEqual(["a", "c"]);
+		expect(run({ search: "battle call" })).toEqual(["b"]);
+		expect(run({ search: "ff0000" })).toEqual([]);
+	});
+
+	test("filters by type, quality (any case) and class", () => {
+		expect(run({ type: "Weapon" })).toEqual(["d"]);
+		expect(run({ quality: "Titanium" })).toEqual(["d"]);
+		expect(run({ cls: "Scout" })).toEqual(["d"]);
+		expect(run({ pickedOnly: true }, ["b", "c"])).toEqual(["b", "c"]);
+	});
+
+	test("sorts, with items that cannot be picked last but still listed", () => {
+		expect(run({ sort: "newest" })).toEqual(["d", "b", "a", "c"]);
+		expect(run({ sort: "oldest" })).toEqual(["a", "b", "d", "c"]);
+		expect(run({ sort: "value-desc" })).toEqual(["d", "a", "b", "c"]);
+		expect(run({ sort: "value-asc" })).toEqual(["b", "a", "d", "c"]);
+		expect(run({ sort: "name" })).toEqual(["b", "a", "d", "c"]);
+		expect(run({ sort: "rarity" })).toEqual(["d", "b", "a", "c"]);
+	});
+
+	test("filter options and sorts come from the data", () => {
+		const facets = pickerFacets(ITEMS);
+		expect(facets.types.map((f) => f.value)).toEqual([
+			"Battle Call",
+			"Trail",
+			"Weapon",
+		]);
+		expect(facets.qualities.map((f) => f.value)).toEqual([
+			"Titanium",
+			"Legendary",
+			"Rare",
+		]);
+		expect(facets.qualities.find((f) => f.value === "Rare")?.count).toBe(2);
+		expect(facets.classes).toEqual([{ count: 1, value: "Scout" }]);
+		expect(pickerSorts([item("x")])).toEqual(["rarity", "name"]);
+		expect(pickerSorts(ITEMS)).toContain("value-desc");
+	});
+
+	test("a big inventory stays whole", () => {
+		const many = Array.from({ length: 1500 }, (_, n) =>
+			item(String(n), { type: n % 2 ? "Trail" : "Weapon" })
+		);
+		const all = pickerResults(many, EMPTY_QUERY, new Set());
+		expect(all).toHaveLength(1500);
+		expect(
+			pickerResults(many, { ...EMPTY_QUERY, type: "Trail" }, new Set())
+		).toHaveLength(750);
+	});
+});

@@ -13,7 +13,7 @@ import {
 
 import { createListing } from "../market/listings";
 import type { SantaActor } from "./common";
-import { giftValues, listGiftable, loadGiftDefs } from "./gift-rules";
+import { giftValues, loadGiftDefs } from "./gift-rules";
 import { matchWaiting } from "./matching";
 import { unwrapGift, wrapGift } from "./parcels";
 import {
@@ -114,23 +114,6 @@ describe("gift validation", () => {
 		const values = await giftValues(await loadGiftDefs([titanium, orphan]));
 		expect(values.get(String(titanium))).toBe(1800);
 		expect(values.get(String(orphan))).toBe(0);
-	});
-
-	test("the gift builder lists only copies that qualify", async () => {
-		const { event, players } = await openEvent(3);
-		const [santa] = players as [SantaActor];
-		const good = await give(santa, await makeItem({ price: 900 }), 2);
-		await give(santa, await makeItem({ price: 400 }));
-		await give(santa, await makeItem({ fn: "Item_Gift10", price: 1000 }));
-		await give(santa, await makeItem({ price: 900 }), 1, { favourite: true });
-		const page = await listGiftable(santa.userId, event.minItemValueCents, {
-			limit: 20,
-			page: 1,
-			skip: 0,
-		});
-		expect(page.total).toBe(2);
-		expect(page.items.map((i) => i.id).sort()).toEqual([...good].sort());
-		expect(page.items[0]?.valueCents).toBe(900);
 	});
 
 	test("anyone joins while joining is open; a matched gift can be swapped, not taken back", async () => {

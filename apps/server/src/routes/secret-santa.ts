@@ -1,13 +1,12 @@
 // Secret Santa. Mounted at /api/secret-santa by ./index.ts.
 //
 //   GET    /state                  public  the event and, signed in, your side of it
-//   GET    /giftable               user    your copies that can go into a gift
+//   GET    /giftable               user    your whole inventory for the gift picker
 //   PUT    /gift                   user    join: put a gift in, or swap the one in
 //   DELETE /gift                   user    take the gift back (only while unmatched)
 //   POST   /parcel/open            user    open your parcel (from opening day)
 //   /admin/*                       staff   ./secret-santa/admin.ts
 import type { SantaState } from "@hype/contracts/secret-santa";
-import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 
 import {
@@ -57,20 +56,15 @@ export const secretSantaRoutes = new Hono<AppEnv>()
 		"/giftable",
 		describe({
 			response: giftableSchema,
-			summary: "Your inventory copies that can go into a gift",
+			summary: "Your whole inventory for the gift picker, with why a copy cannot go",
 			tags: TAGS,
 		}),
 		requireUser,
-		validate("query", pageQuerySchema),
 		async (c) => {
 			const now = new Date();
 			const event = await requireEvent(now);
 			return c.json(
-				await listGiftable(
-					currentUser(c).id,
-					event.minItemValueCents,
-					parsePage(c.req.valid("query"))
-				)
+				await listGiftable(currentUser(c).id, event.minItemValueCents)
 			);
 		}
 	)

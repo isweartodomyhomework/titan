@@ -122,10 +122,12 @@ export const stateSchema = z.object({
 });
 
 export const giftableSchema = z.object({
-	items: z.array(parcelItem),
-	limit: z.number(),
-	page: z.number(),
-	pages: z.number(),
+	items: z.array(
+		parcelItem.extend({
+			addedAt: z.string(),
+			blocked: z.string().nullable(),
+		})
+	),
 	total: z.number(),
 });
 
