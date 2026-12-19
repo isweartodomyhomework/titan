@@ -1,13 +1,13 @@
 import { fullNumber } from "@hype/contracts/number-format";
-import { cn } from "@hype/ui/lib/utils";
 
 import { fightHealthPercent } from "./legends-fight";
 
 /**
- * A legend's shared health pool as one slim bar for cards (#861, the home
- * panel's Boss fight; the Play page's cards, #892): the red fill, then
- * "1,133,791 of 5,000,000" and the bold percent under it. The fill slides
- * to its new width on each live read, and stays still with reduced motion.
+ * A legend's one shared health pool as a bar, with "1,181,306 of 5,000,000"
+ * and the share left under it. The same bar on the home boss widget (#861),
+ * the Play page's Legend of the day card (#892) and the launcher, so they
+ * never drift apart. The fill slides to its new width on each live read and
+ * stays still with reduced motion.
  */
 export function LegendHealthBar({
 	className,
@@ -16,6 +16,7 @@ export function LegendHealthBar({
 	name,
 }: {
 	className?: string;
+	/** Pool left (below 0 reads as 0). */
 	health: number;
 	maxHealth: number;
 	/** The legend's name, for the bar's accessible label. */
@@ -35,18 +36,15 @@ export function LegendHealthBar({
 				role="progressbar"
 			>
 				<span
-					className={cn(
-						"block h-full rounded-full bg-destructive",
-						"transition-[width] duration-500 motion-reduce:transition-none"
-					)}
+					className="block h-full rounded-full bg-destructive transition-[width] duration-500 motion-reduce:transition-none"
 					style={{ width: `${percent}%` }}
 				/>
 			</div>
-			<p className="mt-1 flex justify-between gap-3 text-muted-foreground text-xs">
-				<span className="tabular-nums">
+			<p className="mt-1 flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
+				<span className="truncate">
 					{fullNumber(left)} of {fullNumber(maxHealth)}
 				</span>
-				<b className="text-foreground tabular-nums">{percent}%</b>
+				<b className="text-foreground">{percent}%</b>
 			</p>
 		</div>
 	);
