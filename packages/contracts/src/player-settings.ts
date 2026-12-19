@@ -74,8 +74,9 @@ interface ChoiceKind<V extends number | string = number | string> {
 	type: "choice";
 }
 
-/** Six hex digits without `#`, or empty for the normal colour. */
+/** Six hex digits without `#` (`alpha`: or eight, RRGGBBAA), or empty for the normal colour. */
 interface ColourKind {
+	alpha?: boolean;
 	default: string;
 	type: "colour";
 }
@@ -379,7 +380,7 @@ export const PLAYER_SETTINGS = [
 				"Thin Outline",
 			]),
 			colour("trailColor", "Trail Colour"),
-			colour("targetHudColor", "Target Hud Colour"),
+			{ ...colour("targetHudColor", "Target Hud Colour"), alpha: true },
 		],
 		"plus"
 	),

@@ -35,6 +35,7 @@ enum struct HudCache
 	int hudR;
 	int hudG;
 	int hudB;
+	int hudA;            // target HUD opacity: the AA of RRGGBBAA, 255 for RRGGBB
 	bool hudColor;
 	// settings
 	int levelHud;

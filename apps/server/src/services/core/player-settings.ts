@@ -127,12 +127,14 @@ function stampAt(doc: unknown, stamps: readonly string[]): number {
 const CONTROL_RE = /[\p{Cc}\u2028\u2029]/gu;
 const COLOUR_PREFIX_RE = /^(#|0x)/i;
 const STORED_HEX_RE = /^[0-9a-f]{1,6}$/i;
+/** RRGGBBAA of a colour with `alpha` (the target HUD's opacity). */
+const STORED_ALPHA_RE = /^[0-9a-f]{8}$/i;
 const WHOLE_NUMBER_RE = /^-?\d{1,2}$/;
 
 /**
  * A stored value as the list allows it: the default when it was never set or
  * is not a value of this setting, numbers pulled inside the limits, text
- * without control characters, colours as six hex digits.
+ * without control characters, colours as six hex digits (eight with `alpha`).
  */
 export function readStored(
 	setting: PlayerSetting,
@@ -157,6 +159,9 @@ export function readStored(
 		case "colour": {
 			const hex =
 				typeof raw === "string" ? raw.trim().replace(COLOUR_PREFIX_RE, "") : "";
+			if (setting.alpha && STORED_ALPHA_RE.test(hex)) {
+				return hex.toUpperCase();
+			}
 			// Old colours may miss leading zeros; the game reads them as a number.
 			return STORED_HEX_RE.test(hex)
 				? hex.toUpperCase().padStart(6, "0")

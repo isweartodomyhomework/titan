@@ -24,6 +24,8 @@ export function Runs({ runs }: { runs: readonly Run[] }) {
 export interface HudText {
 	color: string;
 	lines: readonly string[];
+	/** SetHudTextParams alpha as 0–1 (text and shadow); opaque when left out. */
+	opacity?: number;
 }
 
 /** The screen in HUD units at 16:9. */
@@ -46,7 +48,11 @@ function Hud({ at, text }: { at: [number, number]; text?: HudText }) {
 	return (
 		<p
 			className="tf2-screen-hud"
-			style={{ ...hudPlace(at[0], at[1]), color: text.color }}
+			style={{
+				...hudPlace(at[0], at[1]),
+				color: text.color,
+				opacity: text.opacity,
+			}}
 		>
 			{text.lines.join("\n")}
 		</p>

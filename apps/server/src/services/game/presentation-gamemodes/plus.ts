@@ -31,6 +31,8 @@ import {
 
 const COLOR_PREFIX_RE = /^(#|0x)/i;
 const HEX6_RE = /^[0-9A-Fa-f]{1,6}$/;
+/** The target HUD colour may carry an opacity: RRGGBBAA. */
+const HEX8_RE = /^[0-9A-Fa-f]{8}$/;
 
 const PARTICLES = new Set<string>(LOST_TRAIL_PARTICLES);
 const SPECIAL = new Set<string>(LOST_TRAIL_SPECIAL);
@@ -199,13 +201,18 @@ function lostTrailsBody(
 	) as PlusSection["lostTrails"];
 }
 
-/** Legacy colours may carry `#`/`0x` or junk: keep up to 6 hex digits. */
-function hex(v: unknown): string {
+/**
+ * Legacy colours may carry `#`/`0x` or junk: keep up to 6 hex digits, or 8
+ * (RRGGBBAA) where the colour has an opacity.
+ */
+function hex(v: unknown, alpha = false): string {
 	if (typeof v !== "string") {
 		return "";
 	}
 	const clean = v.replace(COLOR_PREFIX_RE, "");
-	return HEX6_RE.test(clean) ? clean.toUpperCase() : "";
+	return HEX6_RE.test(clean) || (alpha && HEX8_RE.test(clean))
+		? clean.toUpperCase()
+		: "";
 }
 
 /** Deterministic `plus` section body. */
@@ -225,7 +232,7 @@ export async function loadPlus(
 				: "",
 		customTitleColor: hex(profile?.customTitleColor),
 		lostTrails: lostTrailsBody(doc?.lostTrails),
-		targetHudColor: hex(profile?.gameSettings?.targetHudColor),
+		targetHudColor: hex(profile?.gameSettings?.targetHudColor, true),
 		trailColor: hex(profile?.trailColor),
 		trailType:
 			Number.isInteger(trailType) && trailType >= 0 && trailType <= 3

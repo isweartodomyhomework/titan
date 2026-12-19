@@ -23,11 +23,28 @@ import { useLastSave } from "./use-player-settings";
 import { errorMessage } from "./use-settings";
 
 const HEX = /^[0-9a-f]{6}$/i;
+const HEX_ALPHA = /^[0-9a-f]{6}([0-9a-f]{2})?$/i;
 const SAVED_FOR_MS = 3000;
 
-/** A complete colour, or none. */
-export const isColour = (value: string): boolean =>
-	value === "" || HEX.test(value);
+/** A complete colour, or none. With `alpha` it may end in an opacity (RRGGBBAA). */
+export const isColour = (value: string, alpha = false): boolean =>
+	value === "" || (alpha ? HEX_ALPHA : HEX).test(value);
+
+/** The opacity of RRGGBBAA in percent; RRGGBB is opaque. */
+export const opacityOf = (value: string): number =>
+	value.length === 8 && HEX_ALPHA.test(value)
+		? Math.round((Number.parseInt(value.slice(6), 16) / 255) * 100)
+		: 100;
+
+/** RRGGBB with an opacity in percent: RRGGBBAA, or RRGGBB when opaque. */
+export const withOpacity = (value: string, percent: number): string => {
+	const rgb = value.slice(0, 6);
+	if (percent >= 100) {
+		return rgb;
+	}
+	const byte = Math.round((Math.max(0, percent) / 100) * 255);
+	return `${rgb}${byte.toString(16).padStart(2, "0").toUpperCase()}`;
+};
 
 /** A colour for `style`; nothing while there is none or it is half typed. */
 export const colourStyle = (value: string) =>
@@ -76,42 +93,81 @@ export function SaveNote({ keys }: { keys: readonly PlayerSettingKey[] }) {
 	);
 }
 
-/** The hex box and the picker of a colour setting. */
+/**
+ * The hex box and the picker of a colour setting. With `alpha` an opacity
+ * slider follows; the box then also takes RRGGBBAA.
+ */
 export function ColourInput({
+	alpha = false,
 	disabled,
 	id,
 	label,
 	onChange,
 	value,
 }: {
+	alpha?: boolean;
 	disabled?: boolean;
 	id?: string;
 	label: string;
 	onChange: (value: string) => void;
 	value: string;
 }) {
-	return (
+	const rgb = value.slice(0, 6);
+	const hasRgb = HEX.test(rgb) && isColour(value, alpha);
+	const opacity = opacityOf(value);
+	const boxes = (
 		<div className="flex gap-2">
 			<ColorPicker
 				className="w-10"
 				disabled={disabled}
 				label={label}
-				onValueChange={(hex) => onChange(hex.slice(1).toUpperCase())}
-				value={HEX.test(value) ? value : null}
+				onValueChange={(hex) =>
+					onChange(withOpacity(hex.slice(1).toUpperCase(), opacity))
+				}
+				value={hasRgb ? rgb : null}
 			/>
 			<Input
-				aria-invalid={!isColour(value)}
+				aria-invalid={!isColour(value, alpha)}
 				aria-label={id ? undefined : label}
 				className="font-mono"
 				disabled={disabled}
 				id={id}
-				maxLength={7}
+				maxLength={alpha ? 9 : 7}
 				onChange={(event) =>
 					onChange(event.target.value.replace("#", "").toUpperCase())
 				}
 				placeholder="none"
 				value={value}
 			/>
+		</div>
+	);
+	if (!alpha) {
+		return boxes;
+	}
+	return (
+		<div className="min-w-0 flex-1 space-y-1">
+			{boxes}
+			<div className="flex items-center gap-3">
+				<span className="text-muted-foreground text-xs">Opacity</span>
+				<Slider
+					className="min-w-0 flex-1 py-2"
+					disabled={disabled || !hasRgb}
+					max={100}
+					min={0}
+					onValueChange={(next) =>
+						onChange(withOpacity(rgb, thumbValue(next, opacity)))
+					}
+					step={5}
+					thumbLabel={`${label} opacity`}
+					value={[opacity]}
+				/>
+				<span
+					aria-hidden="true"
+					className="w-12 shrink-0 text-right text-sm tabular-nums"
+				>
+					{opacity}%
+				</span>
+			</div>
 		</div>
 	);
 }
@@ -243,7 +299,7 @@ function DraftControl({
 	// Kept until the save is through, so a refused text is not lost.
 	const [draft, setDraft] = useState<string | null>(null);
 	const shown = draft ?? value;
-	const valid = setting.type === "text" || isColour(shown);
+	const valid = setting.type === "text" || isColour(shown, setting.alpha);
 	return (
 		<form
 			className="flex w-full items-center gap-2 sm:w-72"
@@ -256,6 +312,7 @@ function DraftControl({
 		>
 			{setting.type === "colour" ? (
 				<ColourInput
+					alpha={setting.alpha}
 					disabled={disabled}
 					label={label}
 					onChange={setDraft}

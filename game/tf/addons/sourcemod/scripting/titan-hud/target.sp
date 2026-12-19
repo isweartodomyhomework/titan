@@ -3,7 +3,7 @@
 // time of the teammate you aim at (anyone in SF2 / dodgeball / jailbreak),
 // of the player you spectate, or yourself for 5 s after spawning when
 // `targetHudSpawn` is on. A disguised spy shows the disguise target. Titan+
-// targets are drawn in their target HUD colour.
+// targets are drawn in their target HUD colour and opacity (RRGGBBAA).
 
 bool Target_AnyTeam()
 {
@@ -69,7 +69,7 @@ void Target_Draw(int client, int target)
 {
 	if (g_Cache[target].plus && g_Cache[target].hudColor)
 	{
-		SetHudTextParams(-1.0, 0.57, 3.1, g_Cache[target].hudR, g_Cache[target].hudG, g_Cache[target].hudB, 255);
+		SetHudTextParams(-1.0, 0.57, 3.1, g_Cache[target].hudR, g_Cache[target].hudG, g_Cache[target].hudB, g_Cache[target].hudA);
 	}
 	else
 	{
