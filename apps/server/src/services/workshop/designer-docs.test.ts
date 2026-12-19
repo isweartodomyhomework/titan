@@ -62,8 +62,8 @@ describe("item designer docs", () => {
 		}
 		expect(row("Name Tag")).toContain(`**${TAG_MAX_BYTES}** bytes`);
 		expect(row("Name Tag")).toContain(`**${TAG_COLOR_BYTES}**`);
-		expect(row("Name Dye")).toBeTruthy();
-		expect(row("Chat Dye")).toBeTruthy();
+		expect(row("Name Paint")).toBeTruthy();
+		expect(row("Chat Paint")).toBeTruthy();
 	});
 
 	test("the game's word filter, palette and divider symbols, word for word", () => {
