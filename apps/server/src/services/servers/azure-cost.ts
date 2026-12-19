@@ -9,8 +9,11 @@
 //     resource's cost lands on the machine that owns it.
 // The figures are matched to game servers by public address when they are
 // read (./costs.ts), so a new server on a new machine shows up by itself.
-// The credential lives in the API's environment only (AZURE_COST_*).
-import { ENV } from "../../env.server";
+//
+// The credential lives in the API's environment only, read on each call and
+// not in .env.schema (all optional; unset = no cost read, the card hides):
+//   AZURE_COST_TENANT_ID, AZURE_COST_CLIENT_ID, AZURE_COST_CLIENT_SECRET
+//   AZURE_COST_SCOPES   comma-separated /subscriptions/<id>/resourceGroups/<name>
 
 const LOGIN = "https://login.microsoftonline.com";
 const ARM = "https://management.azure.com";
@@ -42,7 +45,7 @@ export function azureCostConfig(
 			| "AZURE_COST_TENANT_ID",
 			string | undefined
 		>
-	> = ENV
+	> = process.env
 ): AzureCostConfig | null {
 	const tenantId = env.AZURE_COST_TENANT_ID?.trim() ?? "";
 	const clientId = env.AZURE_COST_CLIENT_ID?.trim() ?? "";
