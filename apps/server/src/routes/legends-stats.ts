@@ -30,13 +30,13 @@ import { z } from "zod";
 import { type AppEnv, cacheFor, rateLimit, validate } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { legendsNotFound } from "../services/legends/roster";
+import { legendFor } from "../services/legends/stats-core";
+import { legendPlayerStats } from "../services/legends/stats-player";
 import {
 	legendBoard,
 	legendBossStats,
-	legendFor,
 	legendLedger,
 	legendLedgerCsv,
-	legendPlayerStats,
 } from "../services/legends/stats-read";
 
 const TAGS = ["legends"];
