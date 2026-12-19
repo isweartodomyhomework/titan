@@ -13,6 +13,7 @@ import { STARTUP_PLAN_INFO, STARTUP_REGIONS } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError } from "../errors";
 import { type Actor, openTicket } from "../tickets";
+import { hostingPlan, termCents } from "./prices";
 import { createInvoiceDoc, DAY_MS, isDuplicateKey } from "./shared";
 
 export interface PlaceOrderInput {
@@ -44,6 +45,8 @@ export async function placeOrder(actor: Actor, input: PlaceOrderInput) {
 		}
 	}
 	const plan = STARTUP_PLAN_INFO[input.plan];
+	/** Live Alchemy price for the term; renewals keep this amount (#672). */
+	const cents = termCents(await hostingPlan(), input.plan);
 	const now = new Date();
 	let created: { number: number; invoiceNumber: number; ticketNumber: number };
 	try {
@@ -63,7 +66,7 @@ export async function placeOrder(actor: Actor, input: PlaceOrderInput) {
 			const [order] = await StartupOrderModel.create(
 				[
 					{
-						amountCents: plan.cents,
+						amountCents: cents,
 						gamemode: input.gamemode,
 						idempotencyKey: input.idempotencyKey,
 						nextPaymentAt: new Date(now.getTime() + 10 * DAY_MS),
@@ -89,7 +92,7 @@ export async function placeOrder(actor: Actor, input: PlaceOrderInput) {
 					issuedAt: now,
 					itemId: plan.itemId,
 					orderId: order._id,
-					priceCents: plan.cents,
+					priceCents: cents,
 					userId: order.userId,
 				},
 				session

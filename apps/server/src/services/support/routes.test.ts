@@ -34,6 +34,7 @@ const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
 const { STARTUP_REGIONS } = await import("./constants");
+const { rememberHostingPlan } = await import("./startups/prices");
 const { TICKET_CATEGORIES } = await import("./categories");
 
 setDefaultTimeout(60_000);
@@ -108,6 +109,14 @@ const orderBody = {
 };
 
 beforeAll(async () => {
+	// Alchemy Small at the Europe base, so no test asks the live catalog (#672).
+	rememberHostingPlan({
+		id: "spark",
+		memoryMb: 4096,
+		monthlyCents: 2399,
+		name: "Small",
+		vcpu: 2,
+	});
 	await resetTestDatabase();
 	await Promise.all(
 		[

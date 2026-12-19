@@ -11,6 +11,7 @@ import type { ComponentProps } from "react";
 import { Figure } from "@/components/figure";
 import { Mermaid } from "@/components/mermaid";
 import { SiteLink } from "@/components/site-link";
+import { SponsoredPrices } from "@/components/sponsored-prices";
 
 /**
  * Callouts as the site draws a notice: a soft fill in the callout's colour,
@@ -43,6 +44,7 @@ export function getMDXComponents(components?: MDXComponents) {
 		Figure,
 		Mermaid,
 		SiteLink,
+		SponsoredPrices,
 		Step,
 		Steps,
 		Tab,

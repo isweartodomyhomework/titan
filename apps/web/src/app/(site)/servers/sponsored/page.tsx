@@ -1,3 +1,4 @@
+import type { StartupMeta } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Card,
@@ -13,7 +14,9 @@ import Link from "next/link";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SponsoredFaq } from "@/components/support/sponsored-faq";
+import { pricesSentence } from "@/components/support/sponsored-price";
 import { SupportTabs } from "@/components/support/support-tabs";
+import { apiGet } from "@/lib/api";
 
 export const metadata: Metadata = {
 	description:
@@ -38,14 +41,21 @@ const FEATURES: { art: string; title: string; text: string }[] = [
 		text: "Every monthly payment includes 1X Titan+ Gift Pass per server: use it yourself or gift it to someone else.",
 		title: "Titan+",
 	},
-	{
-		art: "/art/drawn/tag.webp",
-		text: "All it costs is 4 keys or 6.99 USD each month and we will get your server running.",
-		title: "Pricing",
-	},
 ];
 
-export default function SponsoredServersPage() {
+/** The pricing card: live Alchemy plan prices (#672). */
+const pricing = (meta: StartupMeta | null) => ({
+	art: "/art/drawn/tag.webp",
+	text: `${pricesSentence(meta)} Pay it and we will get your server running.`,
+	title: "Pricing",
+});
+
+export default async function SponsoredServersPage() {
+	// Prices come live from the API; when they are down the page still shows.
+	const meta = await apiGet<StartupMeta>("/api/support/startups/meta").catch(
+		() => null
+	);
+	const features = [...FEATURES, pricing(meta)];
 	return (
 		<PageContainer>
 			<SupportTabs />
@@ -74,7 +84,7 @@ export default function SponsoredServersPage() {
 			/>
 
 			<section className="mb-8 grid gap-3 sm:grid-cols-2">
-				{FEATURES.map((f) => (
+				{features.map((f) => (
 					<Card key={f.title} size="sm">
 						<CardHeader className="gap-x-3">
 							<CardTitle>{f.title}</CardTitle>
@@ -108,7 +118,7 @@ export default function SponsoredServersPage() {
 				>
 					Frequently asked
 				</h2>
-				<SponsoredFaq />
+				<SponsoredFaq meta={meta} />
 			</section>
 		</PageContainer>
 	);

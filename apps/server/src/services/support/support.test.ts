@@ -19,6 +19,7 @@ import {
 	StartupInvoiceModel,
 	StartupOrderModel,
 	type StartupOrderStatus,
+	StockModel,
 	SupportTicketModel,
 } from "@hype/db";
 import {
@@ -43,6 +44,7 @@ import {
 	sendInvoiceReminders,
 	setCancellation,
 } from "./startups";
+import { rememberHostingPlan } from "./startups/prices";
 import type { Actor } from "./tickets";
 
 const DB_URL = process.env.SUPPORT_TEST_DATABASE_URL ?? SERVER_TEST_DB_URL;
@@ -59,8 +61,18 @@ const actor = (role = "user", name = "Player"): Actor => ({
 	userId: oid(),
 });
 
+/** Alchemy Small at the Europe base, so no test asks the live catalog (#672). */
+const SMALL = {
+	id: "spark",
+	memoryMb: 4096,
+	monthlyCents: 2399,
+	name: "Small",
+	vcpu: 2,
+};
+
 beforeAll(async () => {
 	process.env.NODE_ENV = "test";
+	rememberHostingPlan(SMALL);
 	await mongoose.connect(DB_URL);
 	await resetTestDatabase();
 	await Promise.all(
@@ -90,12 +102,12 @@ describe("sponsored server orders", () => {
 		});
 		const order = await StartupOrderModel.findOne({ number: res.number });
 		expect(order?.status).toBe("pending_payment");
-		expect(order?.amountCents).toBe(699);
+		expect(order?.amountCents).toBe(2399);
 		const due = (order?.nextPaymentAt.getTime() ?? 0) - Date.now();
 		expect(Math.round(due / DAY)).toBe(10);
 		const invoice = await StartupInvoiceModel.findOne({ orderId: order?._id });
 		expect(invoice?.itemId).toBe("startup_monthly");
-		expect(invoice?.priceCents).toBe(699);
+		expect(invoice?.priceCents).toBe(2399);
 		expect(invoice?.description).toBe("Server Sponsor (Frankfurt, Germany)");
 		const ticket = await SupportTicketModel.findById(order?.ticketId);
 		expect(ticket?.category).toBe("Sponsor Order");
@@ -159,6 +171,11 @@ describe("sponsored server orders", () => {
 	});
 
 	test("invoices are private to their owner", async () => {
+		await StockModel.updateOne(
+			{ type: "key" },
+			{ $set: { priceCents: 300, quantity: 1 } },
+			{ upsert: true }
+		);
 		const owner = actor();
 		const res = await placeOrder(owner, {
 			files: "x",
@@ -169,9 +186,10 @@ describe("sponsored server orders", () => {
 		});
 		const view = await getInvoice(res.invoiceNumber, owner);
 		expect(view.display).toBe("unpaid");
-		expect(view.invoice.totals.totalCents).toBe(3999);
-		expect(view.pay?.keys).toBe(24);
-		expect(view.pay?.paypal).toBe("https://www.paypal.me/titantf/39.99USD");
+		// Six months of Small, live price × months; keys at 3.00 USD, rounded up.
+		expect(view.invoice.totals.totalCents).toBe(14_394);
+		expect(view.pay?.keys).toBe(48);
+		expect(view.pay?.paypal).toBe("https://www.paypal.me/titantf/143.94USD");
 		await expect(getInvoice(res.invoiceNumber, actor())).rejects.toMatchObject({
 			status: 404,
 		});

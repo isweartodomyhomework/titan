@@ -10,8 +10,6 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
 	MAX_TEXT,
-	STARTUP_MODIFICATION,
-	STARTUP_PLAN_INFO,
 	STARTUP_REGIONS,
 	STARTUP_SUGGESTIONS,
 } from "../../services/support/constants";
@@ -23,6 +21,7 @@ import {
 	placeOrder,
 	setCancellation,
 } from "../../services/support/startups";
+import { startupPrices } from "../../services/support/startups/prices";
 import { actorOf, line, numberParam, optionalText, text } from "./shared";
 
 export const orderBody = z.object({
@@ -35,11 +34,13 @@ export const orderBody = z.object({
 });
 
 export const startupRoutes = new Hono<AppEnv>()
-	/** GET /startups/meta — plans (USD + keys), regions, suggested servers, modification fee. */
-	.get("/meta", (c) =>
+	/**
+	 * GET /startups/meta — live prices (Alchemy plan × months, keys at the site
+	 * key price, #672), regions and suggested servers.
+	 */
+	.get("/meta", async (c) =>
 		c.json({
-			modification: STARTUP_MODIFICATION,
-			plans: STARTUP_PLANS.map((p) => ({ id: p, ...STARTUP_PLAN_INFO[p] })),
+			...(await startupPrices()),
 			regions: STARTUP_REGIONS,
 			suggestions: STARTUP_SUGGESTIONS,
 		})

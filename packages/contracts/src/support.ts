@@ -326,13 +326,27 @@ export interface InvoiceView {
 	} | null;
 }
 
+/**
+ * GET /api/support/startups/meta. Prices are live (titantf/titan#672): the
+ * Alchemy plan a sponsored server runs on, a term costs its monthly price
+ * times the months, and keys are that price over the site key price, rounded
+ * up (null when no key price is set).
+ */
 export interface StartupMeta {
-	modification: { cents: number; keys: number };
+	hosting: {
+		id: string;
+		memoryMb: number;
+		monthlyCents: number;
+		name: string;
+		vcpu: number;
+	};
+	/** Site key price in cents, or null when unset. */
+	keyCents: number | null;
 	plans: {
 		cents: number;
 		id: "Monthly" | "Biannually" | "Annually";
 		itemId: string;
-		keys: number;
+		keys: number | null;
 		months: number;
 	}[];
 	regions: string[];

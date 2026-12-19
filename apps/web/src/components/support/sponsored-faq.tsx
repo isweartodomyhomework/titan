@@ -1,3 +1,4 @@
+import type { StartupMeta } from "@hype/contracts/support";
 import {
 	Accordion,
 	AccordionContent,
@@ -6,6 +7,9 @@ import {
 } from "@hype/ui/components/accordion";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { pricesSentence } from "./sponsored-price";
+
+const COST_QUESTION = "How much does it cost?";
 
 /** Sponsored servers FAQ (legacy external/accounts/src/html/faq.php). */
 const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
@@ -87,7 +91,7 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 			],
 			[
 				"I want to change my server region or gamemode",
-				"After deployment, a region change or a complete gamemode change costs a 1 key or 2.49 USD service charge (the IP changes on a region change). Modifications to an existing gamemode are free.",
+				"After deployment, a region change or a complete gamemode change is free. The IP changes on a region change. Modifications to an existing gamemode are free too.",
 			],
 		],
 		title: "Modifications",
@@ -95,8 +99,8 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 	{
 		items: [
 			[
-				"How much does it cost?",
-				"Each server costs 4 keys or 6.99 USD per month. Biannual (39.99 USD / 24 keys) and annual (79.99 USD / 48 keys) plans are also available. There are no processing fees; the fee covers server operating costs.",
+				COST_QUESTION,
+				"The price is the monthly cost of the hosting plan the server runs on.",
 			],
 			[
 				"When and how do I make my next payment?",
@@ -112,7 +116,7 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 			],
 			[
 				"Why pay USD instead of keys?",
-				"USD payments via PayPal get a small discount, as keys need a third-party processing fee to be converted.",
+				"Key prices are worked out from the current key price and rounded up to a whole key, so paying in USD via PayPal can be a little cheaper.",
 			],
 		],
 		title: "Billing",
@@ -126,7 +130,9 @@ function Answer({ value }: { value: ReactNode }) {
 	return <>{value}</>;
 }
 
-export function SponsoredFaq() {
+/** Live prices (GET /api/support/startups/meta, #672); null when they are down. */
+export function SponsoredFaq({ meta }: { meta: StartupMeta | null }) {
+	const cost = `${pricesSentence(meta)} There are no processing fees; the price covers server operating costs.`;
 	return (
 		<div className="space-y-6">
 			{SECTIONS.map((s) => (
@@ -139,7 +145,7 @@ export function SponsoredFaq() {
 							<AccordionItem key={q} value={q}>
 								<AccordionTrigger>{q}</AccordionTrigger>
 								<AccordionContent className="space-y-2 text-muted-foreground">
-									<Answer value={a} />
+									<Answer value={q === COST_QUESTION ? cost : a} />
 								</AccordionContent>
 							</AccordionItem>
 						))}

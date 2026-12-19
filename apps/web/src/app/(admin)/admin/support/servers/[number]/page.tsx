@@ -31,7 +31,8 @@ export default async function EditServerPage({
 		load<{ server: SponsoredServer; owner: Person; cycleSeconds: number }>(
 			`/api/support/admin/startups/servers/${n}`
 		),
-		apiGet<StartupMeta>("/api/support/startups/meta"),
+		// Regions only; the live prices in it may be down (#672).
+		apiGet<StartupMeta>("/api/support/startups/meta").catch(() => null),
 	]);
 	if (!res.ok && res.status === 404) {
 		notFound();
@@ -72,7 +73,7 @@ export default async function EditServerPage({
 					</div>
 					<ServerEditForm
 						cycleSeconds={res.data.cycleSeconds}
-						regions={meta.regions}
+						regions={meta?.regions ?? [res.data.server.region]}
 						server={res.data.server}
 					/>
 				</>

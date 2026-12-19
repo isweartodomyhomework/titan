@@ -103,8 +103,15 @@ export interface InvoiceDoc {
 	userId: ObjectIdType;
 }
 
-/** Billing block (server.php): invoice window is 10 days before next payment. */
-export function billingInfo(order: OrderDoc, now = Date.now()) {
+/**
+ * Billing block (server.php): invoice window is 10 days before next payment.
+ * `key` is the site key price in cents (prices.ts keyCents).
+ */
+export function billingInfo(
+	order: OrderDoc,
+	key: number | null,
+	now = Date.now()
+) {
 	if (order.status !== "active") {
 		return null;
 	}
@@ -113,7 +120,7 @@ export function billingInfo(order: OrderDoc, now = Date.now()) {
 		dueSoon: due - now < INVOICE_WINDOW_MS,
 		invoiceOn: new Date(due - INVOICE_WINDOW_MS),
 		nextPaymentAt: order.nextPaymentAt,
-		pay: payOptions(order.amountCents),
+		pay: payOptions(order.amountCents, key),
 	};
 }
 

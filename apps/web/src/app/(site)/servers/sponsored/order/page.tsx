@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 export default async function OrderPage() {
 	const [meta, me] = await Promise.all([
-		apiGet<StartupMeta>("/api/support/startups/meta"),
+		// Live prices (#672); null when Alchemy's catalog cannot be read.
+		apiGet<StartupMeta>("/api/support/startups/meta").catch(() => null),
 		getMe(),
 	]);
 	return (
@@ -25,10 +26,21 @@ export default async function OrderPage() {
 				title="Order a server"
 			/>
 			{me ? (
-				<OrderForm meta={meta} />
+				<OrderBody meta={meta} />
 			) : (
 				<SignInRequired description="Sign in with Steam to order a sponsored server." />
 			)}
 		</PageContainer>
+	);
+}
+
+function OrderBody({ meta }: { meta: StartupMeta | null }) {
+	if (meta) {
+		return <OrderForm meta={meta} />;
+	}
+	return (
+		<p className="text-muted-foreground text-sm">
+			Prices are not available right now. Please try again in a few minutes.
+		</p>
 	);
 }

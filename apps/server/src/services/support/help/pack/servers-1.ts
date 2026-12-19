@@ -350,13 +350,11 @@ Related: [Sponsored servers docs](https://titan.tf/docs/servers/sponsored)
 
 ## Prices
 
-| Plan | Price | Covers |
-| --- | --- | --- |
-| Monthly | $6.99 USD or 4 TF2 keys | 1 month |
-| Biannually | $39.99 USD or 24 keys | 6 months |
-| Annually | $79.99 USD or 48 keys | 12 months |
+A sponsored server costs what its hosting plan costs each month. Six or twelve months cost the monthly price times the months. Keys are worked out from the current key price, rounded up to a whole key. Today's prices:
 
-The number of player slots does not change the price: up to 32 for PvP and 10 for MvM. After setup, moving the server to another region or switching to a different game mode costs $2.49 USD or 1 key.
+{{sponsored-prices}}
+
+The price on your first invoice stays the price of your server. The number of player slots does not change it: up to 32 for PvP and 10 for MvM. After setup, moving the server to another region or switching to a different game mode is free.
 
 ## Order a server
 
@@ -386,7 +384,7 @@ Related: [Sponsored servers docs](https://titan.tf/docs/servers/sponsored)
 		featured: false,
 		legacy: false,
 		number: 117,
-		revised: "2026-12-20T09:00:00.000Z",
+		revised: "2026-12-20T12:00:00.000Z",
 		slug: "servers-sponsored-servers",
 		title: "How do I sponsor my own Titan server?",
 	},

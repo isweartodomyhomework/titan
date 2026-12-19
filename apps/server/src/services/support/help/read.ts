@@ -11,6 +11,7 @@ import { SupportError, supportNotFound } from "../errors";
 import { isValidObjectId, type ObjectIdType } from "../mongo";
 import { loadPeople, personOrUnknown } from "../people";
 import { type Actor, escapeRegex, isStaffRole } from "../tickets";
+import { withLiveValues } from "./live";
 import {
 	type ArticleListDoc,
 	categoryNames,
@@ -36,6 +37,9 @@ export async function helpHome(viewer: Actor | null) {
 			: Promise.resolve(0),
 	]);
 	const countBy = new Map(counts.map((c) => [String(c._id), c.n]));
+	const featuredText = await Promise.all(
+		featured.map((a) => withLiveValues(a.content))
+	);
 	const top = await Promise.all(
 		categories.map((c) =>
 			HelpArticleModel.find(
@@ -56,8 +60,8 @@ export async function helpHome(viewer: Actor | null) {
 			priority: c.priority,
 			top: (top[i] ?? []).map((a) => ({ number: a.number, title: a.title })),
 		})),
-		featured: featured.map((a) => ({
-			html: renderContentMarkdown(a.content),
+		featured: featured.map((a, i) => ({
+			html: renderContentMarkdown(featuredText[i] ?? a.content),
 			number: a.number,
 			title: a.title,
 		})),
@@ -213,22 +217,24 @@ export async function getArticle(
 		? await HelpCategoryModel.findById(article.categoryId).lean()
 		: null;
 	const sameCat = article.categoryId ?? null;
-	const [tallies, myVote, next, relatedTopics, people] = await Promise.all([
-		voteTallies(article._id),
-		viewer
-			? HelpFeedbackModel.findOne(
-					{ articleId: article._id, userId: viewer.userId },
-					{ response: 1 }
-				).lean()
-			: Promise.resolve(null),
-		nextArticle(article),
-		HelpCategoryModel.aggregate<{ _id: ObjectIdType; name: string }>([
-			{ $match: sameCat ? { _id: { $ne: sameCat } } : {} },
-			{ $sample: { size: 5 } },
-			{ $project: { name: 1 } },
-		]),
-		loadPeople([article.authorId]),
-	]);
+	const [tallies, myVote, next, relatedTopics, people, text] =
+		await Promise.all([
+			voteTallies(article._id),
+			viewer
+				? HelpFeedbackModel.findOne(
+						{ articleId: article._id, userId: viewer.userId },
+						{ response: 1 }
+					).lean()
+				: Promise.resolve(null),
+			nextArticle(article),
+			HelpCategoryModel.aggregate<{ _id: ObjectIdType; name: string }>([
+				{ $match: sameCat ? { _id: { $ne: sameCat } } : {} },
+				{ $sample: { size: 5 } },
+				{ $project: { name: 1 } },
+			]),
+			loadPeople([article.authorId]),
+			withLiveValues(article.content),
+		]);
 	let related = await HelpArticleModel.aggregate<{
 		number: number;
 		title: string;
@@ -259,7 +265,7 @@ export async function getArticle(
 			content: isStaff || isAuthor ? article.content : undefined,
 			editedAt: article.editedAt,
 			featured: article.featured,
-			html: renderContentMarkdown(article.content),
+			html: renderContentMarkdown(text),
 			icon: article.icon || DEFAULT_ARTICLE_ICON,
 			id: String(article._id),
 			number: article.number,

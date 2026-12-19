@@ -21,6 +21,7 @@ import { useState } from "react";
 import { useSubmit } from "@/components/support/use-submit";
 import { api, newIdempotencyKey } from "@/lib/api-client";
 import { usd } from "./format";
+import { hostingText } from "./sponsored-price";
 
 const PLAN_LABEL = {
 	Annually: "Annually",
@@ -83,15 +84,16 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 									<div className="font-medium text-sm">{PLAN_LABEL[p.id]}</div>
 									<div className="font-mono text-lg">{usd(p.cents)}</div>
 									<div className="text-muted-foreground text-xs">
-										or {p.keys} keys · {p.months}{" "}
-										{p.months === 1 ? "month" : "months"}
+										{p.keys ? `or ${p.keys} keys · ` : ""}
+										{p.months} {p.months === 1 ? "month" : "months"}
 									</div>
 								</button>
 							))}
 						</div>
 						<FieldDescription>
-							Each month of a sponsored server comes with a month of Titan+, for
-							yourself or to gift to a friend.
+							Your server runs on a {hostingText(meta)} plan and costs what that
+							plan costs. Each month comes with a month of Titan+, for yourself
+							or to gift to a friend.
 						</FieldDescription>
 					</Field>
 					<div className="grid gap-4 sm:grid-cols-2">

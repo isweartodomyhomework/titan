@@ -30,6 +30,10 @@ const STATUSES: InvoiceStatus[] = [
 ];
 const GATEWAYS = ["-", "Steam", "Paypal"] as const;
 
+/** A server's own price: what it was ordered at (live Alchemy price, #672). */
+const priceOf = (order: SponsoredServer | undefined) =>
+	order ? (order.amountCents / 100).toFixed(2) : "";
+
 /** Issue (_new_invoice.php) or edit (_edit_invoice.php) a sponsored-server invoice. */
 export function InvoiceForm({
 	orders,
@@ -44,7 +48,9 @@ export function InvoiceForm({
 		itemId: invoice?.itemId ?? "startup_monthly",
 		orderNumber: String(orders?.[0]?.number ?? ""),
 		paidAt: toUtcInputValue(invoice?.paidAt ?? null),
-		price: invoice ? (invoice.priceCents / 100).toFixed(2) : "6.99",
+		price: invoice
+			? (invoice.priceCents / 100).toFixed(2)
+			: priceOf(orders?.[0]),
 		status: invoice?.status ?? ("pending_payment" as InvoiceStatus),
 		txAmount: invoice?.txAmount ?? "",
 		txGateway: invoice?.txGateway ?? "-",
@@ -103,7 +109,15 @@ export function InvoiceForm({
 						<FieldLabel htmlFor="i-order">Sponsor</FieldLabel>
 						<OptionSelect
 							id="i-order"
-							onValueChange={set("orderNumber")}
+							onValueChange={(orderNumber) =>
+								setV((s) => ({
+									...s,
+									orderNumber,
+									price: priceOf(
+										orders.find((o) => String(o.number) === orderNumber)
+									),
+								}))
+							}
 							options={orders.map((o) => ({
 								label: `#${o.number} ${o.hostname || "—"} - ${o.gamemode} (${o.region})`,
 								value: String(o.number),

@@ -15,6 +15,7 @@ import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportNotFound } from "../errors";
 import { loadPeople, personOrUnknown } from "../people";
 import type { Actor } from "../tickets";
+import { keyCents } from "./prices";
 import {
 	billingInfo,
 	type InvoiceDoc,
@@ -33,10 +34,13 @@ export async function listMyServers(userId: string) {
 	})
 		.sort({ status: 1, startedAt: -1 })
 		.lean<OrderDoc[]>();
-	const live = await liveStatusFor(orders.map((o) => o.ip ?? ""));
+	const [live, key] = await Promise.all([
+		liveStatusFor(orders.map((o) => o.ip ?? "")),
+		keyCents(),
+	]);
 	return orders.map((o) => ({
 		...toServer(o),
-		billing: billingInfo(o),
+		billing: billingInfo(o, key),
 		live: live.get(o.ip ?? "") ?? null,
 	}));
 }
@@ -59,9 +63,12 @@ export async function getServer(number: number, actor: Actor) {
 		.sort({ number: -1 })
 		.lean<InvoiceDoc[]>();
 	const lastPaid = invoices.find((i) => i.paidAt && i.status === "paid");
-	const people = master ? await loadPeople([order.userId]) : null;
+	const [people, key] = await Promise.all([
+		master ? loadPeople([order.userId]) : null,
+		keyCents(),
+	]);
 	return {
-		billing: billingInfo(order),
+		billing: billingInfo(order, key),
 		canCancel: String(order.userId) === actor.userId,
 		canEdit: master,
 		invoices: invoices.map(toInvoiceRow),
@@ -159,9 +166,10 @@ export async function getInvoice(number: number, actor: Actor) {
 	if (!invoice) {
 		throw supportNotFound("No Invoice");
 	}
-	const [order, people] = await Promise.all([
+	const [order, people, key] = await Promise.all([
 		StartupOrderModel.findById(invoice.orderId).lean<OrderDoc>(),
 		loadPeople([invoice.userId]),
+		keyCents(),
 	]);
 	let display: "unpaid" | "paid" | "expired" = "expired";
 	if (invoice.status === "pending_payment") {
@@ -184,7 +192,7 @@ export async function getInvoice(number: number, actor: Actor) {
 		},
 		order: order ? toServer(order) : null,
 		owner: personOrUnknown(people, invoice.userId),
-		pay: display === "unpaid" ? payOptions(invoice.priceCents) : null,
+		pay: display === "unpaid" ? payOptions(invoice.priceCents, key) : null,
 		transaction: invoice.txId
 			? {
 					amount: invoice.txAmount ?? "",

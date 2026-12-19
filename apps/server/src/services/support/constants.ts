@@ -8,24 +8,17 @@ import { SITE_TRADE_URL } from "../commerce/constants";
 /** Public site origin used in staff links (Discord embeds, RSS). */
 export const SITE_URL = SITE_ORIGIN;
 
-/** order.php plans: USD price (cents) and the TF2 key equivalent. */
+/**
+ * Sponsored server terms. Prices are not stored here: they come live from
+ * Alchemy's plan catalog (startups/prices.ts, titantf/titan#672).
+ */
 export const STARTUP_PLAN_INFO: Record<
 	StartupPlan,
-	{ cents: number; keys: number; months: number; itemId: string }
+	{ months: number; itemId: string }
 > = {
-	Annually: {
-		cents: 7999,
-		itemId: "startup_annually",
-		keys: 48,
-		months: 12,
-	},
-	Biannually: {
-		cents: 3999,
-		itemId: "startup_biannually",
-		keys: 24,
-		months: 6,
-	},
-	Monthly: { cents: 699, itemId: "startup_monthly", keys: 4, months: 1 },
+	Annually: { itemId: "startup_annually", months: 12 },
+	Biannually: { itemId: "startup_biannually", months: 6 },
+	Monthly: { itemId: "startup_monthly", months: 1 },
 };
 
 /** Renewal invoice item ids (legacy also used "startup_yearly" for annual). */
@@ -35,9 +28,6 @@ export const STARTUP_RENEWAL_ITEM_IDS = [
 	"startup_annually",
 	"startup_yearly",
 ] as const;
-
-/** Region / gamemode change service charge (FAQ): 1 key or 2.49 USD. */
-export const STARTUP_MODIFICATION = { cents: 249, keys: 1 } as const;
 
 /** order.php region list. */
 export const STARTUP_REGIONS = [
@@ -92,24 +82,25 @@ export const PAYMENT_CHANNELS = {
 	steamTradeOffer: SITE_TRADE_URL,
 } as const;
 
-/** invoice.php: price → number of Mann Co. Supply Crate Keys. */
-export function keysForCents(cents: number): number | null {
-	const plan = Object.values(STARTUP_PLAN_INFO).find((p) => p.cents === cents);
-	if (plan) {
-		return plan.keys;
-	}
-	return cents === STARTUP_MODIFICATION.cents
-		? STARTUP_MODIFICATION.keys
-		: null;
+/** Keys that cover a USD price at a key price in cents, rounded up. */
+export function keysFor(cents: number, key: number | null): number | null {
+	return key && cents > 0 ? Math.ceil(cents / key) : null;
 }
 
-export function payOptions(cents: number): {
+/**
+ * invoice.php pay block. `key` is the site key price in cents (null when
+ * unset); keys cover the price at that rate, rounded up.
+ */
+export function payOptions(
+	cents: number,
+	key: number | null
+): {
 	keys: number | null;
 	paypal: string;
 	steam: string | null;
 } {
 	return {
-		keys: keysForCents(cents),
+		keys: keysFor(cents, key),
 		paypal: `${PAYMENT_CHANNELS.paypalMe}/${(cents / 100).toFixed(2)}USD`,
 		steam: PAYMENT_CHANNELS.steamTradeOffer,
 	};
