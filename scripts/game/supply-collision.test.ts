@@ -140,4 +140,20 @@ describe("supply model tables in titan-supply/globals.sp", () => {
 		expect(physics).not.toContain("SOLID_OBB_YAW 4");
 		expect(physics).toContain("Supply_YawBox(mins, maxs, yaw);");
 	});
+
+	test("supply props spawn square to the world, so the box matches the model", () => {
+		// A world-aligned box around a model at 45 degrees is up to ~36 units
+		// wider than the model (the Halloween coffin), so players stop short.
+		expect(physics).toContain("return 90.0 * float(GetRandomInt(0, 3));");
+		for (const f of [
+			"supplydrop.sp",
+			"supplychest.sp",
+			"vault.sp",
+			"faucet.sp",
+		]) {
+			const src = read(`titan-supply/${f}`);
+			expect(src).toContain("ang[1] = Supply_RandomYaw();");
+			expect(src).not.toContain("GetRandomFloat(0.0, 360.0)");
+		}
+	});
 });

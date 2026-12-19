@@ -98,7 +98,7 @@ public Action Timer_SpawnSupplyDrop(Handle timer, any ignorePlayers)
 	Format(sound, sizeof(sound), "ambient_mp3/lair/cap_3_rolling_thunder%d.mp3", GetRandomInt(1, 3));
 	Util_LootSound(sound);
 	float ang[3];
-	ang[1] = GetRandomFloat(0.0, 360.0);
+	ang[1] = Supply_RandomYaw();
 	SupplyDrop_Create(g_flPosSupplyDrop, ang);
 	return Plugin_Continue;
 }

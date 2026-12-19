@@ -23,7 +23,7 @@ void Vault_Create(const float origin[3])
 	EmitSoundToAll("misc/halloween/spell_spawn_boss.wav");
 	float pos[3], ang[3];
 	pos = origin;
-	ang[1] = GetRandomFloat(0.0, 360.0);
+	ang[1] = Supply_RandomYaw();
 	Util_CreatePushAway(pos, 5.0);
 	Titan_CreateParticleAt("merasmus_spawn", pos, 5.0);
 

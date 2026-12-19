@@ -106,6 +106,16 @@ int Supply_CreateVisible(int carrier, const SupplyModel row, const char[] model,
 }
 
 /**
+ * A random spawn yaw in 90 degree steps. The collision box is world-aligned, so
+ * only at 0, 90, 180 or 270 degrees does it match the turned model exactly; at a
+ * diagonal yaw it would stand out past the model and stop players short of it.
+ */
+float Supply_RandomYaw()
+{
+	return 90.0 * float(GetRandomInt(0, 3));
+}
+
+/**
  * The world-aligned box that holds a box turned by `yaw` degrees: the min and max
  * of its four turned corners. Height is unchanged.
  */

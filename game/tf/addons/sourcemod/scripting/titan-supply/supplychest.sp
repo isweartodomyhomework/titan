@@ -94,7 +94,7 @@ public Action Timer_SupplyChestDrop(Handle timer, DataPack pack)
 	pos[0] = pack.ReadFloat();
 	pos[1] = pack.ReadFloat();
 	pos[2] = pack.ReadFloat();
-	ang[1] = GetRandomFloat(0.0, 360.0);
+	ang[1] = Supply_RandomYaw();
 	Titan_CreateParticleAt("merasmus_tp", pos, 5.0);
 
 	int holiday = Util_Holiday();

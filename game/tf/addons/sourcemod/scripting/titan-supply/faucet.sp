@@ -114,7 +114,7 @@ void Faucet_Create(const float origin[3], int tier, const char[] rollId, const c
 	PrintCenterTextAll("A supply faucet has spawned. Locate it before it vanishes!");
 	float pos[3], ang[3];
 	pos = origin;
-	ang[1] = GetRandomFloat(0.0, 360.0);
+	ang[1] = Supply_RandomYaw();
 	Util_CreatePushAway(pos, 2.0);
 	Titan_CreateParticleAt("merasmus_spawn", pos, 2.0);
 	if (!special)
