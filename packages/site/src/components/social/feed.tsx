@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import {
 	type InfiniteData,
 	useInfiniteQuery,
@@ -9,13 +8,13 @@ import {
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { Fragment, type ReactNode } from "react";
-import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { socialFreshKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 
 import { HomeFeedBar, PostsBar, RefreshButton } from "./feed-bar";
+import { FeedEnd } from "./feed-end";
 import { FeedSkeleton } from "./feed-skeleton";
 import { TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
@@ -150,64 +149,6 @@ function postsOf(
 	const ids = new Set(pinned.map((p) => p.id));
 	return (
 		data?.pages.flatMap((p) => p.items.filter((x) => !ids.has(x.id))) ?? []
-	);
-}
-
-/** Load more, or the note that the last post is shown. */
-function FeedEnd({
-	hasMore,
-	hasPosts,
-	loading,
-	onMore,
-	onRecent,
-}: {
-	hasMore: boolean;
-	hasPosts: boolean;
-	loading: boolean;
-	onMore: () => void;
-	/** Given where more posts are in Recent. */
-	onRecent?: () => void;
-}) {
-	return (
-		<>
-			{hasMore && loading ? (
-				<div className="px-4 py-5">
-					<MoreSkeleton
-						className="h-24 rounded-xl"
-						label="Loading more posts"
-					/>
-				</div>
-			) : null}
-			{hasMore && !loading ? (
-				<div className="flex justify-center px-4 py-5">
-					<Button
-						className="rounded-full px-5"
-						onClick={onMore}
-						size="lg"
-						variant="outline"
-					>
-						Load more
-					</Button>
-				</div>
-			) : null}
-			{hasPosts && !hasMore && onRecent ? (
-				<div className="flex justify-center px-4 py-6">
-					<Button
-						className="rounded-full px-5"
-						onClick={onRecent}
-						size="lg"
-						variant="outline"
-					>
-						See recent posts
-					</Button>
-				</div>
-			) : null}
-			{hasPosts && !(hasMore || onRecent) ? (
-				<p className="py-8 text-center text-muted-foreground text-sm">
-					You reached the first post.
-				</p>
-			) : null}
-		</>
 	);
 }
 
@@ -375,10 +316,12 @@ export function ActivityFeed({
 				/>
 			</QueryState>
 			<FeedEnd
+				failed={feed.isFetchNextPageError}
 				hasMore={feed.hasNextPage}
 				hasPosts={items.length > 0}
 				loading={feed.isFetchingNextPage}
-				onMore={() => feed.fetchNextPage()}
+				// A page already on its way is not asked for twice.
+				onMore={() => feed.fetchNextPage({ cancelRefetch: false })}
 				onRecent={ranked ? openRecent : undefined}
 			/>
 		</div>
