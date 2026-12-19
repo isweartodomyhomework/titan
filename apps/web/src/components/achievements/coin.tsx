@@ -43,10 +43,24 @@ const EMBLEMS: Record<CoinEmblem, LucideIcon> = {
 const SIZES = { xs: 28, sm: 36, md: 56, lg: 76, xl: 112 } as const;
 
 /**
- * One achievement's coin in the metal of its tier, with a reeded edge, the
- * emblem pressed into the face and a pip for each metal struck so far.
+ * Where this coin's glint starts in its 9 s loop, from its name, so a row of
+ * coins never flashes together.
+ */
+function glintDelay(name: string): string {
+	let sum = 0;
+	for (const ch of name) {
+		sum = (sum * 31 + (ch.codePointAt(0) ?? 0)) % 9000;
+	}
+	return `${-sum / 1000}s`;
+}
+
+/**
+ * One achievement's coin in the metal of its tier, with a reeded rim, a
+ * coin's thickness, the emblem pressed into the face, a band of light that
+ * crosses it, and a pip for each metal struck so far. It tilts on hover.
+ * Plain CSS, no WebGL; still under reduced motion.
  * Tier -1 is unstruck: a dashed blank with the emblem as a shadow.
- * Styles: `.ach-coin` in achievements.css.
+ * Styles: `.ach-coin` in achievements-coin.css.
  */
 export function AchievementCoin({
 	achievement,
@@ -76,7 +90,12 @@ export function AchievementCoin({
 			data-pop={pop ? "" : undefined}
 			data-tier={metal?.id ?? "none"}
 			role="img"
-			style={{ "--s": `${SIZES[size]}px` } as CSSProperties}
+			style={
+				{
+					"--glint": glintDelay(achievement.name),
+					"--s": `${SIZES[size]}px`,
+				} as CSSProperties
+			}
 		>
 			<span aria-hidden="true" className="ach-coin-face">
 				<Emblem />

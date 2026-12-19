@@ -235,13 +235,22 @@
 		color: var(--muted-foreground);
 	}
 
-	[data-quiet] .ach-card:hover .ach-coin {
+	/*
+	 * Quiet mode and reduced motion: the coin keeps its rim, thickness and a
+	 * still band of light; nothing moves. The hover tilt in
+	 * achievements-coin.css already skips both.
+	 */
+	[data-quiet] .ach-coin-face::after {
+		transform: translateX(-12%);
 		animation: none;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.ach-coin[data-pop],
-		.service-patch[data-pop],
-		.ach-card:hover .ach-coin:not([data-tier="none"]) {
+		.service-patch[data-pop] {
+			animation: none;
+		}
+		.ach-coin-face.ach-coin-face::after {
+			transform: translateX(-12%);
 			animation: none;
 		}
 		.ach-coin[data-tier="australium"] .ach-coin-face {
