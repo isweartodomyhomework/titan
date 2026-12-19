@@ -56386,7 +56386,7 @@
 												},
 												"targetHudColor": {
 													"type": "string",
-													"pattern": "^([0-9A-F]{6})?$",
+													"pattern": "^([0-9A-F]{6}([0-9A-F]{2})?)?$",
 													"description": "Target Hud Colour. Used by: game. Needs Titan+ to change."
 												},
 												"appearance": {
@@ -57004,7 +57004,7 @@
 												},
 												"targetHudColor": {
 													"type": "string",
-													"pattern": "^([0-9A-F]{6})?$",
+													"pattern": "^([0-9A-F]{6}([0-9A-F]{2})?)?$",
 													"description": "Target Hud Colour. Used by: game. Needs Titan+ to change."
 												},
 												"appearance": {
@@ -57602,7 +57602,7 @@
 									"targetHudColor": {
 										"description": "Target Hud Colour. Used by: game. Needs Titan+ to change.",
 										"type": "string",
-										"pattern": "^(#?[0-9a-f]{6})?$"
+										"pattern": "^(#?[0-9a-f]{6}([0-9a-f]{2})?)?$"
 									},
 									"appearance": {
 										"type": "string",
@@ -60711,7 +60711,7 @@
 											},
 											{
 												"type": "string",
-												"pattern": "^#?[0-9a-f]{6}$"
+												"pattern": "^#?[0-9a-f]{6}([0-9a-f]{2})?$"
 											}
 										]
 									},

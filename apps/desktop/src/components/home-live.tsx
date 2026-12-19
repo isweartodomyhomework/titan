@@ -243,7 +243,7 @@ function LegendCard({
 					<Picture
 						alt=""
 						aria-hidden="true"
-						className="size-[72px] shrink-0 rounded-2xl bg-foreground/[0.06] object-cover object-top @min-[40rem]:hidden"
+						className="@min-[40rem]:hidden size-[72px] shrink-0 rounded-2xl bg-foreground/[0.06] object-cover object-top"
 						decoding="async"
 						onError={onError}
 						referrerPolicy="no-referrer"
