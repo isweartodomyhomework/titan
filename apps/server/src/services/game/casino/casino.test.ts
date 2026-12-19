@@ -647,7 +647,7 @@ describe("casino.bounty", () => {
 		expect(await credits(A)).toBe(100_000);
 	});
 
-	test("the bounty drain is stopped by the p2p budget and suspends the token", async () => {
+	test("the bounty drain is stopped by the p2p budget; the token stays live (#825)", async () => {
 		const sim = await createSimServer(app);
 		await join(sim, [A, B, C]);
 		await GameServerModel.updateOne(
@@ -664,7 +664,7 @@ describe("casino.bounty", () => {
 			await run(sim, "casino.bounty.claim", C, { victimSteamId: B })
 		).toMatchObject({ code: "BUDGET_EXCEEDED", status: "rejected" });
 		const server = await GameServerModel.findById(sim.serverId).lean();
-		expect(server?.suspendedAt).toBeTruthy();
+		expect(server?.suspendedAt ?? null).toBeNull();
 		expect(await credits(C)).toBe(100_000);
 	});
 

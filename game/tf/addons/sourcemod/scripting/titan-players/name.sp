@@ -54,7 +54,95 @@ void Name_OnDisconnect(int client)
 static void Name_Clean(char[] name, int maxlen)
 {
 	ReplaceString(name, maxlen, AFK_PREFIX, "");
+	Name_DropInvalidUtf8(name);
 	TrimString(name);
+}
+
+/**
+ * Drop every byte that is not part of a whole, valid UTF-8 character. A name
+ * cut at the buffer end or with stray bytes can not go into JSON: SetString
+ * then fails and `players.name` went out with no name (#825).
+ */
+static void Name_DropInvalidUtf8(char[] name)
+{
+	int read = 0;
+	int write = 0;
+	while (name[read] != '\0')
+	{
+		int len = Name_Utf8Length(name, read);
+		if (len == 0)
+		{
+			read++;
+			continue;
+		}
+		for (int i = 0; i < len; i++)
+		{
+			name[write] = name[read];
+			write++;
+			read++;
+		}
+	}
+	name[write] = '\0';
+}
+
+/** Bytes of the valid UTF-8 character at `at`, or 0 when it is not one. */
+static int Name_Utf8Length(const char[] text, int at)
+{
+	int c = text[at] & 0xFF;
+	if (c < 0x80)
+	{
+		return 1;
+	}
+	int len = 0;
+	int low = 0x80;
+	int high = 0xBF;
+	if (c >= 0xC2 && c <= 0xDF)
+	{
+		len = 2;
+	}
+	else if (c >= 0xE0 && c <= 0xEF)
+	{
+		len = 3;
+		// No overlong forms and no UTF-16 surrogates.
+		if (c == 0xE0)
+		{
+			low = 0xA0;
+		}
+		else if (c == 0xED)
+		{
+			high = 0x9F;
+		}
+	}
+	else if (c >= 0xF0 && c <= 0xF4)
+	{
+		len = 4;
+		// No overlong forms and nothing above U+10FFFF.
+		if (c == 0xF0)
+		{
+			low = 0x90;
+		}
+		else if (c == 0xF4)
+		{
+			high = 0x8F;
+		}
+	}
+	else
+	{
+		return 0;
+	}
+	int second = text[at + 1] & 0xFF;
+	if (second < low || second > high)
+	{
+		return 0;
+	}
+	for (int i = 2; i < len; i++)
+	{
+		if ((text[at + i] & 0xC0) != 0x80)
+		{
+			return 0;
+		}
+	}
+	return len;
 }
 
 /** The name sent with session.start is the baseline (no event for it). */
@@ -102,8 +190,9 @@ public Action Timer_SyncName(Handle timer, int userid)
 		return Plugin_Stop;
 	}
 	JSONObject payload = new JSONObject();
-	payload.SetString("name", g_sPending[client]);
-	if (TitanAPI_Emit(client, TITAN_EV_PLAYERS_NAME, payload, TITAN_EV_PLAYERS_NAME_FLAGS))
+	// Never send the event without its name: the API rejects it (#825).
+	if (payload.SetString("name", g_sPending[client])
+		&& TitanAPI_Emit(client, TITAN_EV_PLAYERS_NAME, payload, TITAN_EV_PLAYERS_NAME_FLAGS))
 	{
 		strcopy(g_sSynced[client], sizeof(g_sSynced[]), g_sPending[client]);
 		LogMessage("%L was renamed to %s.", client, g_sPending[client]);

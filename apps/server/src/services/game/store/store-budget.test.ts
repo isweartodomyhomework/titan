@@ -1,7 +1,7 @@
-// The creditsSpentCents budget and store purchases (13 Dec 2026 HK lockout):
-// one purchase that is larger than the whole hourly limit by itself is
-// rejected without suspending the server token, while a purchase that only
-// overflows an hour already in use still suspends it (a drain).
+// The creditsSpentCents budget and store purchases (13 Dec 2026 HK lockout,
+// #825): a purchase over the limit is rejected on its own, whether it is
+// larger than the whole hourly limit or only overflows an hour already in
+// use. The server token is never suspended by a budget.
 //
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_store_budget?replicaSet=rs0 bun test src/services/game/store/store-budget.test.ts
 import {
@@ -85,7 +85,7 @@ describe("store.purchase and the creditsSpentCents budget", () => {
 		expect((await profileOf(A))?.credits).toBe(100_000 - 800);
 	});
 
-	test("a purchase that overflows an hour already in use still suspends the token", async () => {
+	test("a purchase that overflows an hour already in use is rejected; the token stays usable", async () => {
 		await seedCatalog();
 		const sim = await official(2000);
 		expect((await buy(sim, 1)).status).toBe("applied");
@@ -95,8 +95,16 @@ describe("store.purchase and the creditsSpentCents budget", () => {
 			code: "BUDGET_EXCEEDED",
 			status: "rejected",
 		});
+		expect((await profileOf(A))?.credits).toBe(100_000 - 1600);
 		const server = await GameServerModel.findById(sim.serverId).lean();
-		expect(server?.suspendedAt).toBeInstanceOf(Date);
-		expect((await sim.request("GET", "/ping")).status).toBe(403);
+		expect(server?.suspendedAt ?? null).toBeNull();
+		expect((await sim.request("GET", "/ping")).status).toBe(200);
+		expect(
+			await GameAlertModel.countDocuments({
+				"data.field": "creditsSpentCents",
+				kind: "budgetExceeded",
+				serverId: sim.serverId,
+			})
+		).toBe(1);
 	});
 });

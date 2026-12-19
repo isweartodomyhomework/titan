@@ -23,8 +23,17 @@ async function readWindowCount(key: string, window: Date): Promise<number> {
 interface WindowBump {
 	/** Added to the count (default 1). */
 	amount?: number;
-	/** The window document expires this long after the window start. */
+	/**
+	 * The window document expires this long after the window start, or after
+	 * `keepFrom` when that is later (a window in the past, see `keepFrom`).
+	 */
 	keepMs: number;
+	/**
+	 * Keep the window at least `keepMs` past this time. A window of an event
+	 * that happened hours ago would otherwise be born expired, and the TTL
+	 * monitor could drop it in the middle of a flush.
+	 */
+	keepFrom?: Date;
 	/** Count inside this transaction (left out of the options when absent). */
 	session?: mongoose.ClientSession;
 }
@@ -33,13 +42,14 @@ interface WindowBump {
 export async function bumpWindowCount(
 	key: string,
 	window: Date,
-	{ amount = 1, keepMs, session }: WindowBump
+	{ amount = 1, keepFrom, keepMs, session }: WindowBump
 ): Promise<number> {
+	const keepStart = Math.max(window.getTime(), keepFrom?.getTime() ?? 0);
 	const doc = await GameRateWindowModel.findOneAndUpdate(
 		{ key, window },
 		{
 			$inc: { count: amount },
-			$setOnInsert: { expiresAt: new Date(window.getTime() + keepMs) },
+			$setOnInsert: { expiresAt: new Date(keepStart + keepMs) },
 		},
 		{ returnDocument: "after", ...(session ? { session } : {}), upsert: true }
 	).lean();

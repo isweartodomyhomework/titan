@@ -1211,13 +1211,17 @@ is on that server. The server therefore bounds what each token can do.
   Game-originated player-to-player flows (duels, bounties) are additionally capped per
   player (1 000 000 cents lost per UTC day) and per pair (20 settled duels per day):
   official: 2 000 000 cents out/h, 250 000 000 cents spent/h, 500 000 cents player-to-player/h, 60 new users/h;
-  community: 200 000 / 0 / 10. Before applying a value-moving event, the current hour is
-  read; breaching a value budget **suspends the token** (`GameServer.suspendedAt`,
-  `suspendReason`), every later request gets 403 `SUSPENDED` (except ban-only snapshot lookups for servers allowed private reads), and admins are alerted
-  (Discord + notification). Unsuspending is a manual admin action. One event that is larger than a whole hourly limit by itself (a priced item above the cap) is rejected `BUDGET_EXCEEDED` and alerted, without suspending. `newUsers` is not a value
-  flow: a breach rejects that `session.start` with `BUDGET_EXCEEDED` and raises one
-  `budgetExceeded` alert per hour, without suspending (a busy community server keeps running
-  for players who already have an account). A limit of **0 forbids** the flow (or new users)
+  community: 200 000 / 0 / 10. Before applying an event, the current hour is read; an
+  event whose own flow would go over a limit is rejected `BUDGET_EXCEEDED`, and only that
+  event: every other event keeps working and a budget **never suspends the token** (#825,
+  one purchase used to cut a public server off for hours). The first breach of a field in
+  an hour raises one `budgetExceeded` alert, and for a value flow it also pages the admins
+  (notification `game.server.budgetExceeded`), who can suspend the token by hand
+  (`GameServer.suspendedAt`, `suspendReason`; every later request gets 403 `SUSPENDED`
+  except ban-only snapshot lookups for servers allowed private reads). Unsuspending
+  resolves the server's open `suspended` alerts. `newUsers` is not a value flow: a breach
+  rejects that `session.start` and raises the alert without paging (a busy community
+  server keeps running for players who already have an account). A limit of **0 forbids** the flow (or new users)
   entirely; there is no "unlimited" value.
 - **Corroboration** of presence by the server's A2S/heartbeat player count (§5.4).
   Steam `GetPlayerSummaries.gameserverip` is **not** a gate (private profiles, API quota);
@@ -1233,7 +1237,9 @@ Each event goes through these checks:
 4. **per-type rate limits**, declared in the contract with
    `limits: { perPlayerPerMinute, perServerPerMinute }`. Both windows are counted inside the
    event transaction on `applied` only (§5.3), so neither is consumed by retries and
-   concurrent groups can not overshoot them. On non-official servers the per-player window
+   concurrent groups can not overshoot them. They count the minute the event happened in
+   (`occurredAt`), so a queued flush after an outage is not rejected (#825); time order
+   per install keeps a server from spreading events further back than its last one. On non-official servers the per-player window
    is keyed per (server, player), so a community token cannot burn a player's network-wide
    limits;
 5. **plausibility caps** per counter key and per type. The window is never taken from the
@@ -1891,8 +1897,8 @@ with:
 11. Immediate deadline: an imm event received 61 s after `occurredAt` → `expired`, nothing
     charged; `store.consume.undelivered` refunds once.
 12. Trust and budgets: community server emitting `casino.*` → `FORBIDDEN_TYPE`; the bounty
-    drain scenario (place as V on alt A1, claim as A2) is stopped by the budget and suspends
-    the token; `debug.echo` only on dev; dev server rejects non-allow-listed SteamIDs.
+    drain scenario (place as V on alt A1, claim as A2) is stopped by the budget while the
+    token stays live; `debug.echo` only on dev; dev server rejects non-allow-listed SteamIDs.
 13. MOTD: token refused without fresh presence, for `role ≥ mod`, more than once per 30 s,
     and from community servers; a scoped session gets 403 `SCOPE` on admin, wallet,
     market, settings and `/api/auth/*` linking routes.
@@ -2453,7 +2459,7 @@ registerRewardHandler("battlepassXp" | "chest", async (ctx, { reward, userId, st
 | `notice(steamId \| null, kind, data)` | delivered as `TitanAPI_OnNotice`. |
 | `afterCommit(fn)` | Discord, HTTP, notifications. Never write to the database inside the event transaction for these. |
 | `audit(fields)` | merged into `GameEvent.extra`. `{ clamped: true }` sets `GameEvent.clamped`. |
-| `budget(field, amount)` | count value flow (`creditsOutCents`, `gemsOut`, `itemsOut`, `levelUps`, `newUsers`, `p2pTransfersCents`). A breach throws `BUDGET_EXCEEDED` and suspends the token (`newUsers`: rejects and alerts only). A limit of 0 forbids the flow. |
+| `budget(field, amount)` | count value flow (`creditsOutCents`, `gemsOut`, `itemsOut`, `levelUps`, `newUsers`, `p2pTransfersCents`). A breach throws `BUDGET_EXCEEDED`, rejects only this event and alerts (value flows also page the admins); it never suspends the token. A limit of 0 forbids the flow. |
 | `reject(code, msg?)`, `retry(code, retryAfterMs?)` | throw `GameRejection` (stored, permanent) or `GameRetry` (not stored). |
 
 Errors (`core/errors.ts#toOutcome`):

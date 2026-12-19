@@ -12,10 +12,11 @@ import {
 	test,
 } from "bun:test";
 
-import { BanModel, GameServerModel, UserModel } from "@hype/db";
+import { BanModel, GameServerModel, mongoose, UserModel } from "@hype/db";
 import { DEV_RESTRICTED_ERROR } from "@hype/game-contract";
 
 import type { App } from "../../../app";
+import { suspendServer } from "../core/budgets";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
@@ -50,19 +51,13 @@ const flatOf = (body: Record<string, unknown> | null) =>
 	(body?.flat ?? {}) as Record<string, Record<string, string>>;
 
 describe("ban lookups while a server token is suspended", () => {
-	test("after a budget suspension, bans-only lookups still work while every other call gets 403 SUSPENDED", async () => {
+	test("after a suspension, bans-only lookups still work while every other call gets 403 SUSPENDED", async () => {
 		const sim = await createSimServer(app, { trust: "official" });
-		await GameServerModel.updateOne(
-			{ _id: sim.serverId },
-			{ $set: { "budgets.creditsOutCents": 1000 } }
-		);
 		sim.connect(PLAYER_ON_SERVER);
 		await sim.flush();
 
-		// Trigger a real budget breach to suspend the server token.
-		sim.emit("debug.testGrant", PLAYER_ON_SERVER, { cents: 600 });
-		sim.emit("debug.testGrant", PLAYER_ON_SERVER, { cents: 600 });
-		await sim.flush();
+		// Budgets no longer suspend (#825): staff suspend the token.
+		await suspendServer(new mongoose.Types.ObjectId(sim.serverId), "staff");
 
 		const row = await GameServerModel.findById(sim.serverId).lean();
 		expect(row?.suspendedAt).toBeInstanceOf(Date);

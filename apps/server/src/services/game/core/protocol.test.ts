@@ -5,10 +5,13 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
+	GameAlertModel,
 	GameEventModel,
 	GameInstallModel,
 	GamePresenceModel,
 	GameServerModel,
+	mongoose,
+	NotificationModel,
 	ProfileModel,
 	ServerConnectModel,
 	UserModel,
@@ -19,6 +22,7 @@ import { rotateServerToken } from "../../servers/game";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer, SimServer } from "../testing/sim";
+import { suspendServer, unsuspendServer } from "./budgets";
 import { rebindInstall } from "./install";
 import { sweepPresence } from "./presence";
 import { A, B, C, credits } from "./protocol.fixtures";
@@ -277,13 +281,17 @@ describe("trust, capabilities and budgets", () => {
 		expect(r2.results.get(stranger)?.code).toBe("DEV_STEAMID_NOT_ALLOWED");
 	});
 
-	test("breaching an hourly budget rejects the event and suspends the token (403 SUSPENDED)", async () => {
+	test("breaching an hourly budget rejects only that event, alerts once and keeps the token live (#825)", async () => {
 		const sim = await createSimServer(app);
 		await GameServerModel.updateOne(
 			{ _id: sim.serverId },
 			{ $set: { "budgets.creditsOutCents": 1000 } }
 		);
 		sim.connect(A);
+		await sim.flush();
+		// A is an admin: the breach pages them.
+		await UserModel.updateOne({ steamId: A }, { $set: { role: "admin" } });
+		const admin = await UserModel.findOne({ steamId: A }).lean();
 		const ok = sim.emit("debug.testGrant", A, { cents: 600 });
 		const over = sim.emit("debug.testGrant", A, { cents: 600 });
 		const { results } = await sim.flush();
@@ -294,12 +302,62 @@ describe("trust, capabilities and budgets", () => {
 		});
 		expect(await credits(A)).toBe(600);
 		const server = await GameServerModel.findById(sim.serverId).lean();
-		expect(server?.suspendedAt).toBeInstanceOf(Date);
-		const res = await sim.request("GET", "/ping");
-		expect(res.status).toBe(403);
-		expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
-			"SUSPENDED"
+		expect(server?.suspendedAt ?? null).toBeNull();
+		expect((await sim.request("GET", "/ping")).status).toBe(200);
+		expect(
+			await GameAlertModel.countDocuments({
+				"data.field": "creditsOutCents",
+				kind: "budgetExceeded",
+				resolvedAt: null,
+				serverId: sim.serverId,
+			})
+		).toBe(1);
+		// A second breach in the same hour adds no alert; a grant that fits and
+		// an event of another class still apply.
+		const again = sim.emit("debug.testGrant", A, { cents: 600 });
+		const fits = sim.emit("debug.testGrant", A, { cents: 300 });
+		const other = sim.emit("debug.testLimited", A, { n: 1 });
+		const next = await sim.flush();
+		expect(next.results.get(sim.eventId(again.seq))?.code).toBe(
+			"BUDGET_EXCEEDED"
 		);
+		expect(next.results.get(sim.eventId(fits.seq))?.status).toBe("applied");
+		expect(next.results.get(sim.eventId(other.seq))?.status).toBe("applied");
+		expect(await credits(A)).toBe(900);
+		expect(
+			await GameAlertModel.countDocuments({
+				kind: "budgetExceeded",
+				serverId: sim.serverId,
+			})
+		).toBe(1);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: admin?._id,
+				type: "game.server.budgetExceeded",
+			})
+		).toBe(1);
+	});
+
+	test("unsuspending a server resolves its open suspended alerts (#825)", async () => {
+		const sim = await createSimServer(app);
+		const id = new mongoose.Types.ObjectId(sim.serverId);
+		expect(await suspendServer(id, "staff check")).toBe(true);
+		expect(
+			await GameAlertModel.countDocuments({
+				kind: "suspended",
+				resolvedAt: null,
+				serverId: id,
+			})
+		).toBe(1);
+		expect(await unsuspendServer(String(sim.serverId))).toBe(true);
+		expect(
+			await GameAlertModel.countDocuments({
+				kind: "suspended",
+				resolvedAt: null,
+				serverId: id,
+			})
+		).toBe(0);
+		expect((await sim.request("GET", "/ping")).status).toBe(200);
 	});
 });
 

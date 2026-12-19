@@ -1,7 +1,7 @@
 // The answer for an event whose checks or transaction threw (ARCHITECTURE.md
 // §5.2, §5.3 step 4): a concurrent duplicate, a stored terminal row
-// (rejected / expired), or a retry, with budget breaches suspending or
-// alerting and unexpected errors giving up after `maxAttempts`.
+// (rejected / expired), or a retry, with budget breaches alerting (never
+// suspending, #825) and unexpected errors giving up after `maxAttempts`.
 import type {
 	EventEnvelope,
 	EventResult,
@@ -9,12 +9,7 @@ import type {
 } from "@hype/game-contract";
 
 import type { BatchState } from "./batch-state";
-import {
-	alertBudgetExceeded,
-	BudgetExceeded,
-	suspendServer,
-	suspendsOnBreach,
-} from "./budgets";
+import { alertBudgetExceeded, BudgetExceeded } from "./budgets";
 import { isDuplicateKey, toOutcome } from "./errors";
 import { countAttempt } from "./event-attempts";
 import { Expired } from "./event-checks";
@@ -84,13 +79,7 @@ export async function handleFailure(
 		return terminal("expired", error.code, error.message);
 	}
 	if (error instanceof BudgetExceeded) {
-		await (suspendsOnBreach(error.field) && error.drain
-			? suspendServer(
-					b.server._id,
-					`budget ${error.field} exceeded`,
-					b.receivedAt
-				)
-			: alertBudgetExceeded(b.server._id, error.field, b.receivedAt));
+		await alertBudgetExceeded(b.server._id, error.field, b.receivedAt);
 	}
 	const outcome = toOutcome(error);
 	if (outcome.kind === "rejected") {
