@@ -152,6 +152,9 @@ static void Hud_PanelText(int client, char[] text, int maxlen)
 			Format(text, maxlen, "%s%s\nGoal %s (%s)\n%s/%s\n", text, g_Objective[0].name, goal, players, a, goal);
 		}
 	}
+	// Blank spacer line like every other side-panel block, so the contract
+	// and quest blocks drawn after it don't run into the progress line (#889).
+	StrCat(text, maxlen, " \n");
 }
 
 /** Refresh every side panel (1 s tick while a mission runs). */
