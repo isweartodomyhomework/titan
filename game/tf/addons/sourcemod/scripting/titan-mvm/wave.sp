@@ -1,7 +1,8 @@
 // titan-mvm: wave start (legacy titan/gamemode/mvm.sp MvM_WaveStart): the
 // "Wave N of M" / "Final Wave" announcement for players with
 // `waveNotifications`, the map vote at the final wave, and holiday bomb
-// models (April Fools / Halloween / Christmas, not on Attack on Teufort).
+// models (April Fools / Halloween / Christmas, not on Attack on Teufort) on the
+// robots' bomb only.
 
 static const char g_sFlagAprilFools[][] = { "models/props_lakeside_event/bomb_temp.mdl" };
 static const char g_sFlagHalloween[][] = { "models/props_halloween/jackolantern_02.mdl" };
@@ -55,7 +56,13 @@ public void Event_WaveStart(Event event, const char[] name, bool dontBroadcast)
 	int entity = -1;
 	while ((entity = FindEntityByClassname(entity, "item_teamflag")) != -1)
 	{
-		Wave_FlagModel(entity);
+		// Only the robots' bomb (a BLU flag). Machine Attacks maps also have RED
+		// item_teamflags, the humans' buff intel: the gift model and its bounds
+		// stopped humans picking those up (#987).
+		if (GetEntProp(entity, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Blue))
+		{
+			Wave_FlagModel(entity);
+		}
 	}
 }
 
