@@ -11,6 +11,8 @@ import { hotPotato } from "./hot-potato-scene.js";
 import { renderItem } from "./item-art-stage.js";
 import { mapBallot } from "./map-ballot-scene.js";
 import { medalShower } from "./medal-shower-scene.js";
+import { mvmCashPack } from "./mvm-cash-pack-scene.js";
+import { mvmTourTicket } from "./mvm-tour-ticket-scene.js";
 import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
 import { pinata } from "./pinata-scene.js";
@@ -26,6 +28,8 @@ const items: Record<string, unknown> = {
 	"hot-potato": hotPotato,
 	"map-ballot": mapBallot,
 	"medal-shower": medalShower,
+	"mvm-cash-pack": mvmCashPack,
+	"mvm-tour-ticket": mvmTourTicket,
 	"party-pack": partyPack,
 	"party-popper": partyPopper,
 	pinata,
