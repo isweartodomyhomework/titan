@@ -1,0 +1,22 @@
+// Items that work in one game mode only. The API refuses them elsewhere
+// (`store.consume` NOT_MVM) and the shop and inventory show an "MvM only" note.
+
+/** MvM Cash Pack (#1074) and MvM Tour Ticket (#295): MvM servers only. */
+export const MVM_ONLY_ITEMS = [
+	{ function: "Item_MvMCashPack", legacyId: 4004 },
+	{ function: "Item_MvMTourTicket", legacyId: 4005 },
+] as const;
+
+const FUNCTIONS = new Set<string>(MVM_ONLY_ITEMS.map((i) => i.function));
+const LEGACY_IDS = new Set<number>(MVM_ONLY_ITEMS.map((i) => i.legacyId));
+
+/** Whether an item works on MvM servers only (by function or legacy id). */
+export function isMvmOnlyItem(item: {
+	function?: string | null;
+	legacyId?: number | null;
+}): boolean {
+	return (
+		(item.function != null && FUNCTIONS.has(item.function)) ||
+		(item.legacyId != null && LEGACY_IDS.has(item.legacyId))
+	);
+}

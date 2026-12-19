@@ -27,6 +27,7 @@ import {
 	itemKindLabel,
 	TypeExplanation,
 } from "@/components/items/item-type-info";
+import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
 	CopyCommandButton,
@@ -168,6 +169,7 @@ function ItemBody({
 					<div className="flex items-center gap-3">
 						<QualityTag quality={item.quality} />
 						<span className="text-xs">{itemKindLabel(item)}</span>
+						<MvmOnlyBadge item={item} />
 					</div>
 				</DialogDescription>
 			</DialogHeader>

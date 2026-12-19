@@ -7,7 +7,9 @@
 // other preset by inventory `pruneLoadout`) and applies the server-side part of the effect:
 // grants through the reward kernel (Stack of Chests, Basket of Eggs), the
 // quest replace reset (Quest Alter), the waiting Golden Key (#1050), the
-// server's Party Pack XP boost (#1065) and the Contract Booster (#1066). Every in-game effect is applied by
+// server's Party Pack XP boost (#1065), the Contract Booster (#1066) and the
+// MvM Tour Ticket's mission-complete bonus (#295). MvM-only items are refused
+// off MvM (#1074, ./mvm-items). Every in-game effect is applied by
 // titan-consumables from the `applied` result; when it cannot be delivered the
 // plugin emits `store.consume.undelivered` and the unit is refunded once.
 import {
@@ -48,6 +50,11 @@ import type { ObjectId } from "../core/types";
 import { PARTY_PACK_FUNCTION, startPartyPack } from "../economy";
 import { grantToServer } from "./grants";
 import { countOwned, loadItem, ownerOf, toItemRef } from "./items";
+import {
+	grantTourTicketBonus,
+	MVM_TOUR_TICKET_FUNCTION,
+	requireMvmServer,
+} from "./mvm-items";
 import { alterQuest } from "./quest-alter";
 
 const CONSUMABLES = new Set<string>(CONSUMABLE_FUNCTIONS);
@@ -66,6 +73,8 @@ export async function applyConsume(
 			"This item is not meant to be used here. The item was not consumed."
 		);
 	}
+	// MvM Cash Pack / Tour Ticket: NOT_MVM off MvM, before anything is removed.
+	await requireMvmServer(ctx, fn);
 	// Quest Alter needs quests-law: check before anything is removed.
 	if (fn === "Item_QuestAlter") {
 		await alterQuest(ctx, owner.userId);
@@ -144,6 +153,9 @@ export async function applyConsume(
 	let grants: GrantedItem[] = [];
 	if (fn === "Item_StackOfChests" || fn === "Item_BasketOfEggs") {
 		grants = await grantToServer(ctx, owner, fn, profile?.name ?? "");
+	}
+	if (fn === MVM_TOUR_TICKET_FUNCTION) {
+		grants = await grantTourTicketBonus(ctx, owner);
 	}
 	return {
 		grants,

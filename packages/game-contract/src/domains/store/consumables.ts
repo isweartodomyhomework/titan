@@ -33,7 +33,15 @@ export const SERVER_SIDE_CONSUMABLES = [
 	"Item_GoldenKey",
 	"Item_PartyPack",
 	"Item_ContractBooster",
+	"Item_MvMTourTicket",
 ] as const;
+
+/**
+ * MvM Tour Ticket (#295) bonus, the one place it is defined: the reward
+ * kernel's `chest` kind (the chest quests and contracts grant), given when the
+ * plugin spends the armed ticket on `mvm_mission_complete`.
+ */
+export const TOUR_TICKET_BONUS = { kind: "chest", tier: "Rare" } as const;
 
 /**
  * Consumable item functions the in-game dispatcher knows (legacy
@@ -68,6 +76,8 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_MedalShower",
 	"Item_MerasmusEgg",
 	"Item_MonoculusEgg",
+	"Item_MvMCashPack",
+	"Item_MvMTourTicket",
 	"Item_Nuke",
 	"Item_PandorasCamp",
 	"Item_PartyPack",

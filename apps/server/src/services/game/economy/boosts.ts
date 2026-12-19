@@ -114,6 +114,10 @@ export function raidMatches(gamemode: string, hostname: string): boolean {
 	);
 }
 
+/** An MvM server: on an `mvm_` map (any case) or tagged `mvm`. */
+export const isMvmServer = (map: string, tags: readonly string[]): boolean =>
+	map.toLowerCase().startsWith("mvm_") || tags.includes("mvm");
+
 async function activeEventBoosts(server: GameServerCtx, now: Date) {
 	const events = await EventModel.find({
 		deleted: false,
@@ -188,7 +192,7 @@ async function loadServerState(
 		at: now.getTime(),
 		gemsEvent: events.gems,
 		humans,
-		isMvM: map.startsWith("mvm_") || server.tags.includes("mvm"),
+		isMvM: isMvmServer(map, server.tags),
 		partyPack: partyPack
 			? {
 					expiresAt: partyPack.expiresAt.getTime(),

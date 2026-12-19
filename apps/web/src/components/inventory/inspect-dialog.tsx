@@ -56,6 +56,7 @@ import {
 	itemKindLabel,
 	TypeExplanation,
 } from "@/components/items/item-type-info";
+import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { LazyItemPreview } from "@/components/items/preview/lazy-item-preview";
 import {
 	CopyCommandButton,
@@ -239,6 +240,7 @@ function InspectBody({
 				</DialogTitle>
 				<DialogDescription className="flex flex-wrap gap-1.5">
 					<Badge variant="outline">{itemKindLabel(item)}</Badge>
+					<MvmOnlyBadge item={item} />
 					{item.limited ? <Badge>Limited</Badge> : null}
 					{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
 					{item.gift ? (

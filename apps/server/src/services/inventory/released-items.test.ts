@@ -1,10 +1,15 @@
 // Released shop items (#928 Encore Ticket): the ensure job lists an item only
 // once the game contract knows its function, adds it once, and leaves staff
-// edits alone. The listing is a normal shop consumable.
+// edits alone. The listing is a normal shop consumable. The MvM-only items
+// (#1074, #295) match the shop's "MvM only" list.
 import { describe, expect, test } from "bun:test";
 
+import { isMvmOnlyItem, MVM_ONLY_ITEMS } from "@hype/contracts/item-modes";
 import { StoreItemModel } from "@hype/db";
-import { SERVER_SIDE_CONSUMABLES } from "@hype/game-contract";
+import {
+	SERVER_SIDE_CONSUMABLES,
+	TOUR_TICKET_BONUS,
+} from "@hype/game-contract";
 import { shopCatalogFilter } from "../commerce/items";
 import { RELEASED_CARDS } from "./card-series";
 import { setupInventoryDatabase } from "./inventory.fixtures";
@@ -22,6 +27,10 @@ import {
 	HOT_POTATO_ID,
 	MAP_BALLOT_ID,
 	MEDAL_SHOWER_ID,
+	MVM_CASH_PACK,
+	MVM_CASH_PACK_ID,
+	MVM_TOUR_TICKET,
+	MVM_TOUR_TICKET_ID,
 	PARTY_PACK_ID,
 	PARTY_POPPER_ID,
 	PINATA_ID,
@@ -31,7 +40,7 @@ import {
 
 setupInventoryDatabase();
 
-describe("released items (#928, #930, #935)", () => {
+describe("released items (#928, #930, #935, #1074, #295)", () => {
 	test("each item is a priced consumable with its own legacy id", () => {
 		const ids = RELEASED_ITEMS.map((i) => i.legacyId);
 		expect(new Set(ids).size).toBe(ids.length);
@@ -61,6 +70,8 @@ describe("released items (#928, #930, #935)", () => {
 			"Item_Pinata",
 			"Item_ChatMegaphone",
 			"Item_HotPotato",
+			"Item_MvMCashPack",
+			"Item_MvMTourTicket",
 		]);
 		expect(
 			RELEASED_ITEMS.slice(5).map((i) => [i.legacyId, i.quality, i.price])
@@ -74,9 +85,11 @@ describe("released items (#928, #930, #935)", () => {
 			[PINATA_ID, "Epic", 7999],
 			[CHAT_MEGAPHONE_ID, "Uncommon", 2999],
 			[HOT_POTATO_ID, "Rare", 3999],
+			[MVM_CASH_PACK_ID, "Uncommon", 2999],
+			[MVM_TOUR_TICKET_ID, "Rare", 3999],
 		]);
 		expect(RELEASED_ITEMS.slice(5).map((i) => i.legacyId)).toEqual([
-			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003,
+			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005,
 		]);
 	});
 
@@ -96,6 +109,8 @@ describe("released items (#928, #930, #935)", () => {
 			PINATA_ID,
 			CHAT_MEGAPHONE_ID,
 			HOT_POTATO_ID,
+			MVM_CASH_PACK_ID,
+			MVM_TOUR_TICKET_ID,
 		]);
 	});
 
@@ -110,15 +125,37 @@ describe("released items (#928, #930, #935)", () => {
 
 	test("the #935 items are in-game effects, never server-side consumables", () => {
 		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
-		for (const item of RELEASED_ITEMS.slice(10)) {
+		for (const item of RELEASED_ITEMS.slice(10, 14)) {
 			expect(serverSide).not.toContain(item.function);
 		}
-		expect(RELEASED_ITEMS.slice(10).map((i) => i.name)).toEqual([
+		expect(RELEASED_ITEMS.slice(10, 14).map((i) => i.name)).toEqual([
 			"Medal Shower",
 			"Piñata",
 			"Chat Megaphone",
 			"Hot Potato",
 		]);
+	});
+
+	test("the MvM items: only the Tour Ticket is server-side, both marked MvM only", () => {
+		const serverSide: readonly string[] = SERVER_SIDE_CONSUMABLES;
+		// The Cash Pack's credits are given in game, so it stays refundable.
+		expect(serverSide).not.toContain(MVM_CASH_PACK.function);
+		expect(serverSide).toContain(MVM_TOUR_TICKET.function);
+		const pair = (i: { function: string; legacyId: number }) => [
+			i.function,
+			i.legacyId,
+		];
+		expect(MVM_ONLY_ITEMS.map(pair)).toEqual(
+			[MVM_CASH_PACK, MVM_TOUR_TICKET].map(pair)
+		);
+		for (const item of RELEASED_ITEMS) {
+			const mvm = item === MVM_CASH_PACK || item === MVM_TOUR_TICKET;
+			expect(isMvmOnlyItem(item)).toBe(mvm);
+			expect(item.description.startsWith("MvM only.")).toBe(mvm);
+		}
+		expect(MVM_TOUR_TICKET.description).toContain(
+			`a ${TOUR_TICKET_BONUS.tier} Chest`
+		);
 	});
 
 	test("an item waits until the game contract knows its function", async () => {

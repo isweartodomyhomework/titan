@@ -238,6 +238,48 @@ export const HOT_POTATO: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/**
+ * MvM-only consumables, legacy ids right after the Hot Potato. Their ids and
+ * functions are mirrored in @hype/contracts item-modes (MVM_ONLY_ITEMS) for the
+ * shop's "MvM only" note; released-items.test.ts keeps the two in step.
+ */
+export const MVM_CASH_PACK_ID = 4004;
+export const MVM_TOUR_TICKET_ID = 4005;
+
+/**
+ * MvM Cash Pack (#1074): credits at once, a share of the previous wave's cash
+ * (titan_cashpack_* convars). Refunded when they cannot be given. Priced with
+ * the Chat Megaphone.
+ */
+export const MVM_CASH_PACK: ReleasedItemDef = {
+	description:
+		"MvM only. Gives you MvM credits at once: a quarter of the cash the previous wave dropped, at least 100 credits (wave 1 gives 100). Use it on RED during setup or a running wave, once per wave. If the credits cannot be given, the item is refunded.",
+	function: "Item_MvMCashPack",
+	image: "art/items/mvm-cash-pack.webp",
+	legacyId: MVM_CASH_PACK_ID,
+	name: "MvM Cash Pack",
+	price: 2999,
+	quality: "Uncommon",
+	type: "Consumable",
+};
+
+/**
+ * MvM Tour Ticket (#295): armed for the mission, spent only when the mission is
+ * won. The chest named in the text is TOUR_TICKET_BONUS (the test keeps them
+ * in step). Priced with the Contract Booster.
+ */
+export const MVM_TOUR_TICKET: ReleasedItemDef = {
+	description:
+		"MvM only. Arm it on RED during a mission. If your team completes the mission while you are still on RED, the ticket is used and you get a Rare Chest. A lost or restarted mission, a map change or leaving the server keeps the ticket. One armed ticket at a time.",
+	function: "Item_MvMTourTicket",
+	image: "art/items/mvm-tour-ticket.webp",
+	legacyId: MVM_TOUR_TICKET_ID,
+	name: "MvM Tour Ticket",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
 export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	ENCORE_TICKET,
 	MAP_BALLOT,
@@ -253,6 +295,8 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	PINATA,
 	CHAT_MEGAPHONE,
 	HOT_POTATO,
+	MVM_CASH_PACK,
+	MVM_TOUR_TICKET,
 ];
 
 /** Items whose function the game already handles. */
