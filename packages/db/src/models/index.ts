@@ -80,6 +80,8 @@ export * from "./server-costs";
 export * from "./server-live";
 export * from "./servers";
 export * from "./servers/server-plugins";
+// Server templates: pool, plugin pack and settings for many servers (#690).
+export * from "./servers/server-templates";
 export * from "./servers-heartbeat";
 export * from "./servers-registry";
 export * from "./social";

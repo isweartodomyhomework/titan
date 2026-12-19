@@ -191,9 +191,42 @@ describe("resolveConfig", () => {
 			server: null,
 		});
 		expect(result.pack).toBeNull();
+		expect(result.template).toBeNull();
 		expect(result.settings.map((s) => [s.name, s.value])).toEqual([
 			["mp_timelimit", "60"],
 			["sv_gravity", "800"],
+		]);
+	});
+
+	test("a template sits between all servers and the mode pack", () => {
+		const result = resolveConfig({
+			all,
+			map: "vsh_moon",
+			packs: [pack],
+			server: null,
+			template: {
+				id: ID,
+				name: "VSH servers",
+				plugins: [{ name: "disabled/rtd", on: false }],
+				settings: [
+					{ name: "mp_timelimit", value: "20" },
+					{ name: "sv_cheats", value: "0" },
+				],
+			},
+		});
+		expect(result.template).toEqual({ id: ID, name: "VSH servers" });
+		expect(result.settings.map((s) => [s.name, s.value, s.from])).toEqual([
+			["MP_timelimit", "30", "pack"],
+			["sv_cheats", "0", "template"],
+			["sv_gravity", "200", "map"],
+		]);
+		expect(result.settings[0]?.replaced).toEqual([
+			{ from: "all", value: "60" },
+			{ from: "template", value: "20" },
+		]);
+		expect(result.plugins.map((p) => [p.name, p.value, p.from])).toEqual([
+			["disabled/goomba", "off", "map"],
+			["DISABLED/RTD", "off", "pack"],
 		]);
 	});
 });

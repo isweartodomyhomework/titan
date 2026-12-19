@@ -17,6 +17,7 @@ const plugin = (file: string, patch: Partial<ServerPlugin> = {}) =>
 		core: false,
 		error: "",
 		file,
+		fromTemplate: false,
 		name: "",
 		pending: false,
 		status: "running",

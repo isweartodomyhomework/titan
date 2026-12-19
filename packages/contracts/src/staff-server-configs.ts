@@ -1,9 +1,10 @@
 /**
  * Staff console: mode packs and server configs (`/api/servers/admin/configs*`).
  *
- * Four levels decide which plugins run and what each setting is, the later one
- * wins: all servers, the mode pack of the map, the server, the single map (kept
- * inside its pack). `resolveConfig` is the one place that works out the result.
+ * Five levels decide which plugins run and what each setting is, the later one
+ * wins: all servers, the server's template, the mode pack of the map, the
+ * server, the single map (kept inside its pack). `resolveConfig` is the one
+ * place that works out the result.
  *
  * Response types plus the rules both sides must agree on: which plugin and
  * setting names are accepted, and what a whole config may hold. No zod here: the
@@ -127,7 +128,13 @@ export interface ServerConfigVersionList {
 }
 
 /** A level, in the order they are applied. */
-export const CONFIG_LEVELS = ["all", "pack", "server", "map"] as const;
+export const CONFIG_LEVELS = [
+	"all",
+	"template",
+	"pack",
+	"server",
+	"map",
+] as const;
 export type ConfigLevel = (typeof CONFIG_LEVELS)[number];
 
 export const CONFIG_LEVEL_LABELS: Record<ConfigLevel, string> = {
@@ -135,6 +142,7 @@ export const CONFIG_LEVEL_LABELS: Record<ConfigLevel, string> = {
 	map: "This map",
 	pack: "Mode pack",
 	server: "This server",
+	template: "Template",
 };
 
 /** One plugin ("on" or "off") or setting of the result. */
@@ -153,6 +161,8 @@ export interface ResolvedConfig {
 	pack: { key: string; name: string } | null;
 	plugins: ResolvedValue[];
 	settings: ResolvedValue[];
+	/** The server's template (its mode packs replace the server's own). */
+	template: { id: string; name: string } | null;
 }
 
 /* ---------------------------------- names --------------------------------- */
@@ -322,17 +332,21 @@ export function resolveConfig({
 	map,
 	packs,
 	server,
+	template = null,
 }: {
 	all: ConfigPart | null;
 	map: string;
-	/** Every pack the server uses. */
+	/** Every pack the server uses (its template's when it has one). */
 	packs: readonly (ConfigContent & { key: string })[];
 	server: ConfigPart | null;
+	/** The server's template; null or left out when it has none. */
+	template?: (ConfigPart & { id: string; name: string }) | null;
 }): ResolvedConfig {
 	const pack = packForMap(packs, map);
 	const one = pack?.maps.find((entry) => keyOf(entry.map) === keyOf(map));
 	const parts: [ConfigLevel, ConfigPart | null | undefined][] = [
 		["all", all],
+		["template", template],
 		["pack", pack],
 		["server", server],
 		["map", one],
@@ -349,6 +363,7 @@ export function resolveConfig({
 			])
 		),
 		settings: merge(parts.map(([from, part]) => [from, part?.settings ?? []])),
+		template: template ? { id: template.id, name: template.name } : null,
 	};
 }
 

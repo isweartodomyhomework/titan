@@ -7,7 +7,8 @@
 // the plugin build each server reports (./admin/builds); map pools: rotation
 // and missions per server (./admin/map-pools); mode packs and server configs
 // (./admin/configs); the plugins of each server, switched on and off
-// (./admin/plugins); the sponsor of a registry server (./admin/sponsors).
+// (./admin/plugins); the sponsor of a registry server (./admin/sponsors);
+// server templates: pool, plugins, settings and packs (./admin/templates).
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
@@ -22,6 +23,7 @@ import { pluginRoutes } from "./admin/plugins";
 import { rconRoutes } from "./admin/rcon";
 import { registryRoutes } from "./admin/registry";
 import { sponsorRoutes } from "./admin/sponsors";
+import { templateRoutes } from "./admin/templates";
 
 export const adminRoutes = new Hono<AppEnv>()
 	.route("/", rconRoutes)
@@ -30,6 +32,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", sponsorRoutes)
 	.route("/", mapPoolRoutes)
 	.route("/", configRoutes)
+	.route("/", templateRoutes)
 	.route("/", pluginRoutes)
 	.route("/", hostRoutes)
 	.route("/", hostFileRoutes)

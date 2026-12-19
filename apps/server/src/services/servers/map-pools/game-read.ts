@@ -1,4 +1,5 @@
 // The game side of map pools: what a server reads about its own rotation.
+// The pool of the server's template wins over the server's own (#690).
 import { POOL_READ_MINUTES } from "@hype/contracts/staff-map-pools";
 import { MapPoolModel, MapPoolServerModel, type mongoose } from "@hype/db";
 import type { MapPoolResponse } from "@hype/game-contract";
@@ -6,6 +7,8 @@ import type { MapPoolResponse } from "@hype/game-contract";
 import { clearCache } from "../../stats/cache";
 import type { PoolDoc } from "../map-pools";
 import { ROTATIONS_CACHE } from "../rotations";
+import { templateOfServer, templateRef } from "../templates/lookup";
+import { poolOf } from "../templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -17,12 +20,17 @@ export async function poolForServer(
 	serverId: Id,
 	now = new Date()
 ): Promise<MapPoolResponse> {
-	const link = await MapPoolServerModel.findOne({ serverId }).lean();
-	const doc = link?.poolId
-		? await MapPoolModel.findById(link.poolId).lean<PoolDoc>()
+	const [link, template] = await Promise.all([
+		MapPoolServerModel.findOne({ serverId }).lean(),
+		templateOfServer(serverId),
+	]);
+	const poolId = poolOf(link?.poolId, template);
+	const doc = poolId
+		? await MapPoolModel.findById(poolId).lean<PoolDoc>()
 		: null;
-	if (link) {
-		await noteRead(link, doc, now);
+	// A server that only ever played its template's pool gets its row here.
+	if (link || doc) {
+		await noteRead(serverId, link, doc, now);
 	}
 	return {
 		pool: doc
@@ -39,39 +47,41 @@ export async function poolForServer(
 					revision: doc.revision,
 				}
 			: null,
+		template: template ? templateRef(template) : null,
 	};
 }
 
 /** "Picked up" in the admin panel; one write per READ_WRITE_MS when nothing changed. */
 async function noteRead(
+	serverId: Id,
 	link: {
-		_id: Id;
 		readAt?: Date | null;
 		readPoolId?: Id | null;
 		readRevision?: number | null;
-	},
+	} | null,
 	doc: PoolDoc | null,
 	now: Date
 ) {
 	const same =
-		String(link.readPoolId ?? null) === String(doc?._id ?? null) &&
-		(link.readRevision ?? null) === (doc?.revision ?? null);
-	const age = now.getTime() - (link.readAt?.getTime() ?? 0);
+		String(link?.readPoolId ?? null) === String(doc?._id ?? null) &&
+		(link?.readRevision ?? null) === (doc?.revision ?? null);
+	const age = now.getTime() - (link?.readAt?.getTime() ?? 0);
 	if (same && age < READ_WRITE_MS) {
 		return;
 	}
 	await MapPoolServerModel.updateOne(
-		{ _id: link._id },
+		{ serverId },
 		{
 			$set: {
 				readAt: now,
 				readPoolId: doc?._id ?? null,
 				readRevision: doc?.revision ?? null,
 			},
-		}
+		},
+		{ upsert: true }
 	);
 	// The server now plays another pool: the site shows it at once.
-	if (String(link.readPoolId ?? null) !== String(doc?._id ?? null)) {
+	if (String(link?.readPoolId ?? null) !== String(doc?._id ?? null)) {
 		clearCache(ROTATIONS_CACHE);
 	}
 }

@@ -122,12 +122,17 @@ describe("switching", () => {
 		expect(await wantedPlugins(server._id)).toEqual({
 			off: ["funcommands.smx"],
 			revision: 1,
+			template: null,
 		});
 		const log = await logMessages();
 		expect(log.at(-1)).toContain("switched plugin funcommands.smx off");
 
 		expect((await switchOf(id, "funcommands.smx", true)).status).toBe(200);
-		expect(await wantedPlugins(server._id)).toEqual({ off: [], revision: 2 });
+		expect(await wantedPlugins(server._id)).toEqual({
+			off: [],
+			revision: 2,
+			template: null,
+		});
 		expect((await logMessages()).at(-1)).toContain(
 			"switched plugin funcommands.smx on"
 		);

@@ -17,6 +17,7 @@ import {
 	MapPoolServerModel,
 	MapPoolVersionModel,
 	type mongoose,
+	ServerTemplateModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -26,6 +27,8 @@ import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
 import { liveHostnames } from "./live-names";
 import { POOL_MISSIONS, withKnownMissions } from "./map-pools/catalog";
 import { describePoolChange } from "./map-pools/changes";
+import { templatesByServer } from "./templates/lookup";
+import { poolOf } from "./templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -95,7 +98,7 @@ async function toPool(doc: PoolDoc): Promise<MapPool> {
 }
 
 export async function listPools(): Promise<MapPoolList> {
-	const [pools, links, servers, names] = await Promise.all([
+	const [pools, links, servers, names, templates] = await Promise.all([
 		MapPoolModel.aggregate<Omit<PoolDoc, "maps"> & { mapCount: number }>([
 			{ $addFields: { mapCount: { $size: "$maps" } } },
 			{ $project: { maps: 0 } },
@@ -104,6 +107,7 @@ export async function listPools(): Promise<MapPoolList> {
 		MapPoolServerModel.find().lean(),
 		GameServerModel.find().select(`${STAFF_PLACE_FIELDS} enabled`).lean(),
 		liveHostnames(),
+		templatesByServer(),
 	]);
 	const known = new Set(servers.map((server) => String(server._id)));
 	const linkOf = new Map(links.map((link) => [String(link.serverId), link]));
@@ -122,8 +126,11 @@ export async function listPools(): Promise<MapPoolList> {
 			.map((server) => {
 				const link = linkOf.get(String(server._id));
 				const poolId = link?.poolId ? String(link.poolId) : null;
+				const template = templates.get(String(server._id));
+				const plays = poolOf(link?.poolId, template);
 				// A read of the pool it had before says nothing about the new one.
-				const current = String(link?.readPoolId ?? null) === String(poolId);
+				const current =
+					String(link?.readPoolId ?? null) === String(plays ?? null);
 				return {
 					...staffPlace(server, names.get(String(server._id))),
 					enabled: server.enabled !== false,
@@ -131,6 +138,13 @@ export async function listPools(): Promise<MapPoolList> {
 					poolId,
 					readAt: iso(link?.readAt),
 					readRevision: current ? (link?.readRevision ?? null) : null,
+					template: template
+						? {
+								id: String(template._id),
+								name: template.name,
+								poolId: template.poolId ? String(template.poolId) : null,
+							}
+						: null,
 				};
 			})
 			.sort(byPlace),
@@ -334,6 +348,13 @@ export function deletePool(id: string, log: LogSave): Promise<void> {
 				409,
 				POOL_IN_USE.code,
 				"A server still plays this pool. Take it off the server first."
+			);
+		}
+		if (await ServerTemplateModel.exists({ poolId: id }).session(session)) {
+			throw new HttpError(
+				409,
+				POOL_IN_USE.code,
+				"A server template uses this pool. Take it off the template first."
 			);
 		}
 		const doc = await MapPoolModel.findByIdAndDelete(id, { session }).lean();

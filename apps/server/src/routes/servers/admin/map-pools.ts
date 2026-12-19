@@ -91,6 +91,13 @@ const listResponse = z.object({
 			poolId: z.string().nullable(),
 			readAt: z.string().nullable(),
 			readRevision: z.number().int().nullable(),
+			template: z
+				.object({
+					id: z.string(),
+					name: z.string(),
+					poolId: z.string().nullable(),
+				})
+				.nullable(),
 		})
 	),
 });

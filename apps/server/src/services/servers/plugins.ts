@@ -2,7 +2,8 @@
 // SourceMod loaded at every map start and reads the files staff switched off;
 // it moves those to `plugins/disabled/` at the next map change. Staff see the
 // last report and switch plugins in the admin panel (Servers > Plugins).
-// Core plugins (titan-api, titan-server) are never switched off.
+// Core plugins (titan-api, titan-server) are never switched off. A server on
+// a server template also has the template's off plugins off (./templates).
 import type {
 	PluginServerList,
 	PluginServerSummary,
@@ -19,6 +20,7 @@ import {
 	PLUGIN_REPORT_MAX,
 	type PluginReportEntry,
 	type PluginWantedResponse,
+	type TemplateApplied,
 } from "@hype/game-contract";
 
 import { badRequest, HttpError, notFound } from "../../lib/errors";
@@ -29,6 +31,13 @@ import {
 	staffPlace,
 } from "./format";
 import { liveHostnames } from "./live-names";
+import {
+	type TemplateDoc,
+	templateOfServer,
+	templateRef,
+	templatesByServer,
+} from "./templates/lookup";
+import { templateOff, wantedOff } from "./templates/resolve";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -42,6 +51,11 @@ export const PLUGIN_LOCKED = {
 	code: "PLUGIN_LOCKED",
 	description:
 		"A plugin a map config loads from plugins/disabled/ has no switch",
+	status: 409,
+};
+export const PLUGIN_TEMPLATE = {
+	code: "PLUGIN_TEMPLATE",
+	description: "The server's template has this plugin off; switch it there",
 	status: 409,
 };
 export const PLUGIN_UNKNOWN = {
@@ -68,8 +82,11 @@ interface PluginsDoc {
 	readAt: Date | null;
 	readRevision: number | null;
 	reportedAt: Date | null;
+	reportedTemplateId?: Id | null;
+	reportedTemplateRevision?: number | null;
 	revision: number;
 	serverId: Id;
+	templateChanges?: number;
 }
 
 interface ServerRow {
@@ -84,29 +101,53 @@ interface ServerRow {
 
 const SERVER_FIELDS = `${STAFF_PLACE_FIELDS} enabled`;
 const iso = (date: Date | null | undefined) => date?.toISOString() ?? null;
+const OBJECT_ID_RE = /^[0-9a-f]{24}$/i;
+
+/** The `revision` the server reads: staff switches plus template changes. */
+const revisionOf = (doc: PluginsDoc | null) =>
+	(doc?.revision ?? 0) + (doc?.templateChanges ?? 0);
 
 /* ------------------------------- game server ------------------------------- */
 
-/** POST /api/game/v1/plugins/report: replaces the server's last report. */
+/**
+ * POST /api/game/v1/plugins/report: replaces the server's last report.
+ * `template`: what the server applied at this map start (null or left out:
+ * none, or a server without templates).
+ */
 export async function recordPluginReport(
 	serverId: Id,
 	plugins: readonly PluginReportEntry[],
+	template?: TemplateApplied | null,
 	now = new Date()
 ): Promise<void> {
+	const known = template && OBJECT_ID_RE.test(template.id) ? template : null;
 	await ServerPluginsModel.updateOne(
 		{ serverId },
-		{ $set: { plugins, reportedAt: now } },
+		{
+			$set: {
+				plugins,
+				reportedAt: now,
+				reportedTemplateId: known?.id ?? null,
+				reportedTemplateRevision: known?.revision ?? null,
+			},
+		},
 		{ upsert: true }
 	);
 }
 
-/** GET /api/game/v1/plugins/wanted: the files staff want off on this server. */
+/**
+ * GET /api/game/v1/plugins/wanted: the files staff want off on this server,
+ * its own switches and its template's.
+ */
 export async function wantedPlugins(
 	serverId: Id,
 	now = new Date()
 ): Promise<PluginWantedResponse> {
-	const doc = await ServerPluginsModel.findOne({ serverId }).lean<PluginsDoc>();
-	const revision = doc?.revision ?? 0;
+	const [doc, template] = await Promise.all([
+		ServerPluginsModel.findOne({ serverId }).lean<PluginsDoc>(),
+		templateOfServer(serverId),
+	]);
+	const revision = revisionOf(doc);
 	const age = now.getTime() - (doc?.readAt?.getTime() ?? 0);
 	if (doc?.readRevision !== revision || age >= READ_WRITE_MS) {
 		await ServerPluginsModel.updateOne(
@@ -117,8 +158,9 @@ export async function wantedPlugins(
 	}
 	return {
 		// Never a core plugin, whatever is stored.
-		off: (doc?.off ?? []).filter(isSwitchablePlugin),
+		off: wantedOff(doc?.off ?? [], template?.plugins),
 		revision,
+		template: template ? templateRef(template) : null,
 	};
 }
 
@@ -128,26 +170,38 @@ export async function wantedPlugins(
 const isPending = (status: ServerPluginStatus | null, off: boolean) =>
 	off ? status === "running" || status === "failed" : status === "disabled";
 
-function pluginsOf(doc: PluginsDoc | null): ServerPlugin[] {
-	const off = new Set(doc?.off ?? []);
-	const rows: ServerPlugin[] = (doc?.plugins ?? []).map((plugin) => ({
-		core: isCorePlugin(plugin.file),
-		error: plugin.error,
-		file: plugin.file,
-		name: plugin.name,
-		pending: isPending(plugin.status, off.has(plugin.file)),
-		status: plugin.status,
-		switchable: isSwitchablePlugin(plugin.file),
-		version: plugin.version,
-		wantedOff: off.has(plugin.file),
-	}));
-	const reported = new Set(rows.map((row) => row.file));
+function pluginsOf(
+	doc: PluginsDoc | null,
+	template: TemplateDoc | null
+): ServerPlugin[] {
+	const byTemplate = new Set(
+		templateOff(template?.plugins ?? []).map((file) => file.toLowerCase())
+	);
+	const fromTemplate = (file: string) => byTemplate.has(file.toLowerCase());
+	const off = new Set(wantedOff(doc?.off ?? [], template?.plugins));
+	const rows: ServerPlugin[] = (doc?.plugins ?? []).map((plugin) => {
+		const isOff = off.has(plugin.file) || fromTemplate(plugin.file);
+		return {
+			core: isCorePlugin(plugin.file),
+			error: plugin.error,
+			file: plugin.file,
+			fromTemplate: fromTemplate(plugin.file),
+			name: plugin.name,
+			pending: isPending(plugin.status, isOff),
+			status: plugin.status,
+			switchable: isSwitchablePlugin(plugin.file),
+			version: plugin.version,
+			wantedOff: isOff,
+		};
+	});
+	const reported = new Set(rows.map((row) => row.file.toLowerCase()));
 	for (const file of off) {
-		if (!reported.has(file)) {
+		if (!reported.has(file.toLowerCase())) {
 			rows.push({
 				core: false,
 				error: "",
 				file,
+				fromTemplate: fromTemplate(file),
 				name: "",
 				pending: false,
 				status: null,
@@ -165,6 +219,7 @@ function pluginsOf(doc: PluginsDoc | null): ServerPlugin[] {
 function summaryOf(
 	server: ServerRow,
 	doc: PluginsDoc | null,
+	template: TemplateDoc | null,
 	hostname?: string
 ): PluginServerSummary {
 	const counts: Record<ServerPluginStatus, number> = {
@@ -175,26 +230,31 @@ function summaryOf(
 	for (const plugin of doc?.plugins ?? []) {
 		counts[plugin.status] += 1;
 	}
+	const pending = pluginsOf(doc, template).filter((plugin) => plugin.pending);
 	return {
 		...staffPlace(server, hostname),
 		counts,
 		enabled: server.enabled !== false,
 		id: String(server._id),
-		offCount: doc?.off.length ?? 0,
-		pending: pluginsOf(doc).filter((plugin) => plugin.pending).length,
+		offCount: wantedOff(doc?.off ?? [], template?.plugins).length,
+		pending: pending.length,
 		readAt: iso(doc?.readAt),
 		readRevision: doc?.readRevision ?? null,
 		reportedAt: iso(doc?.reportedAt),
-		revision: doc?.revision ?? 0,
+		revision: revisionOf(doc),
+		template: template
+			? { id: String(template._id), name: template.name }
+			: null,
 	};
 }
 
 /** Every game server with a summary of its last report. */
 export async function listPluginServers(): Promise<PluginServerList> {
-	const [servers, docs, names] = await Promise.all([
+	const [servers, docs, names, templates] = await Promise.all([
 		GameServerModel.find().select(SERVER_FIELDS).lean<ServerRow[]>(),
 		ServerPluginsModel.find().lean<PluginsDoc[]>(),
 		liveHostnames(),
+		templatesByServer(),
 	]);
 	const docOf = new Map(docs.map((doc) => [String(doc.serverId), doc]));
 	return {
@@ -203,6 +263,7 @@ export async function listPluginServers(): Promise<PluginServerList> {
 				summaryOf(
 					server,
 					docOf.get(String(server._id)) ?? null,
+					templates.get(String(server._id)) ?? null,
 					names.get(String(server._id))
 				)
 			)
@@ -224,10 +285,14 @@ async function serverOrThrow(id: string, session?: Session) {
 /** One server's plugins, from its last report and the staff switches. */
 export async function serverPlugins(id: string): Promise<ServerPluginList> {
 	const server = await serverOrThrow(id);
-	const doc = await ServerPluginsModel.findOne({
-		serverId: server._id,
-	}).lean<PluginsDoc>();
-	return { plugins: pluginsOf(doc), server: summaryOf(server, doc) };
+	const [doc, template] = await Promise.all([
+		ServerPluginsModel.findOne({ serverId: server._id }).lean<PluginsDoc>(),
+		templateOfServer(server._id),
+	]);
+	return {
+		plugins: pluginsOf(doc, template),
+		server: summaryOf(server, doc, template),
+	};
 }
 
 /** Runs in the transaction of a switch: the staff log row belongs to it. */
@@ -271,6 +336,17 @@ export async function switchPlugin(
 		const doc = await ServerPluginsModel.findOne({ serverId: server._id })
 			.session(session)
 			.lean<PluginsDoc>();
+		const template = await templateOfServer(server._id, session);
+		const byTemplate = templateOff(template?.plugins ?? []).some(
+			(off) => off.toLowerCase() === file.toLowerCase()
+		);
+		if (template && byTemplate) {
+			throw new HttpError(
+				409,
+				PLUGIN_TEMPLATE.code,
+				`${file} is off in the template ${template.name}. Switch it in the template, for every server on it.`
+			);
+		}
 		const isOff = doc?.off.includes(file) ?? false;
 		const known =
 			isOff || (doc?.plugins.some((plugin) => plugin.file === file) ?? false);

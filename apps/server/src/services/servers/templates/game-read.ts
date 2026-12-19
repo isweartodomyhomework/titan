@@ -1,0 +1,21 @@
+// The game side of server templates (titantf/titan#690): what a server applies
+// on its map after the map configs ran. The pool and the off plugins of a
+// template come with GET /maps/pool and GET /plugins/wanted.
+import type { mongoose } from "@hype/db";
+import type { ConfigsCurrentResponse } from "@hype/game-contract";
+
+import { configFor } from "../configs";
+import { templateOfServer, templateRef } from "./lookup";
+import { currentConfigs } from "./resolve";
+
+type Id = mongoose.Types.ObjectId;
+
+/** GET /api/game/v1/configs/current?map=: settings and plugins for this map. */
+export async function configsForServer(
+	serverId: Id,
+	map: string
+): Promise<ConfigsCurrentResponse> {
+	const template = await templateOfServer(serverId);
+	const resolved = await configFor(serverId, map, template);
+	return currentConfigs(resolved, template ? templateRef(template) : null);
+}

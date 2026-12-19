@@ -31,6 +31,7 @@ import { presentationGamemodesGameRoutes } from "./domains/presentation-gamemode
 import { questsLawGameRoutes } from "./domains/quests-law";
 import { serverAdminGameRoutes } from "./domains/server-admin";
 import { serverPluginsGameRoutes } from "./domains/server-plugins";
+import { serverTemplatesGameRoutes } from "./domains/server-templates";
 import { storeGameRoutes } from "./domains/store";
 import { eventsRoutes } from "./events";
 import { motdPublicRoutes, motdTokenRoutes } from "./motd";
@@ -78,7 +79,8 @@ const serverRoutes = new Hono<GameEnv>()
 	.route("/", presentationGamemodesGameRoutes)
 	.route("/", farmGameRoutes)
 	.route("/", mapsGameRoutes)
-	.route("/", serverPluginsGameRoutes);
+	.route("/", serverPluginsGameRoutes)
+	.route("/", serverTemplatesGameRoutes);
 
 export const gameV1Routes = new Hono<AppEnv>()
 	.use(requireHttps)

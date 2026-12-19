@@ -44,6 +44,7 @@ describe("GET /maps/pool", () => {
 		const other = await createSimServer(app);
 		expect(await (await sim.request("GET", PATH)).json()).toEqual({
 			pool: null,
+			template: null,
 		});
 		expect(await MapPoolServerModel.countDocuments({})).toBe(0);
 
@@ -70,6 +71,7 @@ describe("GET /maps/pool", () => {
 				offMissions: ["mvm_alps_int_siege_of_the_week"],
 				revision: 1,
 			},
+			template: null,
 		});
 		const again = await sim.request("GET", PATH, undefined, {
 			"if-none-match": res.headers.get("etag") ?? "",
@@ -77,6 +79,7 @@ describe("GET /maps/pool", () => {
 		expect(again.status).toBe(304);
 		expect(await (await other.request("GET", PATH)).json()).toEqual({
 			pool: null,
+			template: null,
 		});
 	});
 

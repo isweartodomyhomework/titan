@@ -5,7 +5,9 @@
  * A server reports the plugins SourceMod loaded at every map start
  * (`POST /api/game/v1/plugins/report`) and reads the files staff switched off
  * (`GET /api/game/v1/plugins/wanted`). It moves those to `plugins/disabled/`
- * at the next map change, so a switch here applies then, not at once.
+ * at the next map change, so a switch here applies then, not at once. A
+ * server on a server template also has the template's off plugins off; those
+ * are switched in the template (Servers > Templates).
  * Response types only; the rules live in `@hype/game-contract`
  * (domains/server-plugins.ts).
  */
@@ -27,7 +29,7 @@ export interface PluginServerSummary extends StaffServerPlace {
 	counts: Record<ServerPluginStatus, number>;
 	enabled: boolean;
 	id: string;
-	/** Files staff switched off. */
+	/** Files switched off, by staff on this server or by its template. */
 	offCount: number;
 	/** Switches the server has not applied yet (its last report differs). */
 	pending: number;
@@ -37,8 +39,13 @@ export interface PluginServerSummary extends StaffServerPlace {
 	readRevision: number | null;
 	/** When the server last reported its plugins; null = never. */
 	reportedAt: string | null;
-	/** Goes up by one with every switch; 0 = never switched. */
+	/**
+	 * Goes up by one with every switch and every change of the template's off
+	 * list; 0 = never switched.
+	 */
 	revision: number;
+	/** The server template the server is on; null when none. */
+	template: { id: string; name: string } | null;
 }
 
 export interface PluginServerList {
@@ -53,6 +60,8 @@ export interface ServerPlugin {
 	error: string;
 	/** File relative to `plugins/`, e.g. `titan-mvm.smx`. */
 	file: string;
+	/** Off because the server's template has it off (switched there). */
+	fromTemplate: boolean;
 	/** `myinfo` name ("" when unknown). */
 	name: string;
 	/** The server has not applied the switch yet: it does at the next map change. */
@@ -62,7 +71,7 @@ export interface ServerPlugin {
 	/** Has a switch: not core, and not loaded from `plugins/disabled/` by a map config. */
 	switchable: boolean;
 	version: string;
-	/** Staff switched it off. */
+	/** Staff switched it off, here or in the server's template. */
 	wantedOff: boolean;
 }
 

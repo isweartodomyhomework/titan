@@ -11,6 +11,7 @@
 import { z } from "zod";
 
 import { optionalText } from "../common";
+import { TemplateApplied, TemplateRef } from "./template-ref";
 
 /**
  * How a plugin stands on the server:
@@ -82,7 +83,9 @@ export type PluginReportEntry = z.infer<typeof PluginReportEntry>;
  * SourceMod has loaded or failed to load, plus every file the server moved to
  * `plugins/disabled/` because it is in `off`. Those are sent with status
  * `disabled` under the name they have when on (`foo.smx`, not
- * `disabled/foo.smx`). Replaces the last report.
+ * `disabled/foo.smx`). Replaces the last report. `template`: the server
+ * template the server applied at this map start (null: none; left out by a
+ * server without templates).
  */
 export const PluginReportBody = z.object({
 	plugins: z
@@ -94,6 +97,7 @@ export const PluginReportBody = z.object({
 				plugins.length,
 			"Each file once"
 		),
+	template: TemplateApplied.nullable().optional(),
 });
 export type PluginReportBody = z.infer<typeof PluginReportBody>;
 
@@ -102,11 +106,14 @@ export type PluginReportResponse = z.infer<typeof PluginReportResponse>;
 
 /**
  * `GET /plugins/wanted` (server token, ETag/304): the plugins staff switched
- * off on the calling server. `revision` goes up by one with every switch
- * (0: never switched); `off` never holds a core plugin.
+ * off on the calling server, together with the plugins the server's template
+ * has off (`template`, null: none). `revision` goes up by one with every
+ * switch and every change of the template's off list (0: never switched);
+ * `off` never holds a core plugin.
  */
 export const PluginWantedResponse = z.object({
 	off: z.array(PluginFile),
 	revision: z.number().int().min(0),
+	template: TemplateRef.nullable(),
 });
 export type PluginWantedResponse = z.infer<typeof PluginWantedResponse>;

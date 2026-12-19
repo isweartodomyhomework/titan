@@ -105,12 +105,25 @@ export interface PoolMap {
 export interface PoolServer extends StaffServerPlace {
 	enabled: boolean;
 	id: string;
-	/** The pool it plays; null = its own rotation file. */
+	/** The pool staff gave it; null = its own rotation file. */
 	poolId: string | null;
 	/** Last time the server asked for its pool; null = never. */
 	readAt: string | null;
 	/** The pool version it got then; null when it has none. */
 	readRevision: number | null;
+	/**
+	 * The server template it is on (titantf/titan#690); null when none. A
+	 * template with a pool wins over `poolId`.
+	 */
+	template: PoolServerTemplate | null;
+}
+
+/** The template of a server on the map pool screen. */
+export interface PoolServerTemplate {
+	id: string;
+	name: string;
+	/** The pool of the template; null = the server keeps its own. */
+	poolId: string | null;
 }
 
 /** One row of GET /map-pools. */

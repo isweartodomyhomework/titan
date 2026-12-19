@@ -128,12 +128,17 @@ describe("GET /plugins/wanted", () => {
 		expect(PluginWantedResponse.parse(await first.json())).toEqual({
 			off: [],
 			revision: 0,
+			template: null,
 		});
 		await sim.request("POST", REPORT, { plugins: REPORTED });
 		await switchPlugin(sim.serverId, "funcommands.smx", false, noLog);
 
 		const res = await sim.request("GET", WANTED);
-		expect(await res.json()).toEqual({ off: ["funcommands.smx"], revision: 1 });
+		expect(await res.json()).toEqual({
+			off: ["funcommands.smx"],
+			revision: 1,
+			template: null,
+		});
 		const again = await sim.request("GET", WANTED, undefined, {
 			"if-none-match": res.headers.get("etag") ?? "",
 		});
@@ -144,7 +149,7 @@ describe("GET /plugins/wanted", () => {
 			"if-none-match": res.headers.get("etag") ?? "",
 		});
 		expect(back.status).toBe(200);
-		expect(await back.json()).toEqual({ off: [], revision: 2 });
+		expect(await back.json()).toEqual({ off: [], revision: 2, template: null });
 	});
 
 	test("never hands out a core plugin, even one stored by hand", async () => {
@@ -156,7 +161,7 @@ describe("GET /plugins/wanted", () => {
 			serverId,
 		});
 		const wanted = await wantedPlugins(serverId);
-		expect(wanted).toEqual({ off: ["x.smx"], revision: 3 });
+		expect(wanted).toEqual({ off: ["x.smx"], revision: 3, template: null });
 		expect(wanted.off.every(isSwitchablePlugin)).toBe(true);
 	});
 });

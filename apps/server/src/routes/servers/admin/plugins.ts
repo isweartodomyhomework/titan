@@ -17,6 +17,7 @@ import {
 	listPluginServers,
 	PLUGIN_CORE,
 	PLUGIN_LOCKED,
+	PLUGIN_TEMPLATE,
 	PLUGIN_UNKNOWN,
 	serverPlugins,
 	switchPlugin,
@@ -36,6 +37,7 @@ const summaryResponse = z.object({
 	readRevision: z.number().int().nullable(),
 	reportedAt: z.string().nullable(),
 	revision: z.number().int(),
+	template: z.object({ id: z.string(), name: z.string() }).nullable(),
 });
 const listResponse = z.object({ items: z.array(summaryResponse) });
 const pluginsResponse = z.object({
@@ -44,6 +46,7 @@ const pluginsResponse = z.object({
 			core: z.boolean(),
 			error: z.string(),
 			file: z.string(),
+			fromTemplate: z.boolean(),
 			name: z.string(),
 			pending: z.boolean(),
 			status: z.enum(STATUSES).nullable(),
@@ -84,7 +87,7 @@ export const pluginRoutes = new Hono<AppEnv>()
 	.post(
 		"/plugins/:id/switch",
 		describe({
-			errors: [PLUGIN_CORE, PLUGIN_LOCKED, PLUGIN_UNKNOWN],
+			errors: [PLUGIN_CORE, PLUGIN_LOCKED, PLUGIN_TEMPLATE, PLUGIN_UNKNOWN],
 			response: pluginsResponse,
 			summary:
 				"Switch a plugin on or off on one server (applies at the next map change)",

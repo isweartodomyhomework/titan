@@ -4,7 +4,8 @@
 // middleware; each server reads and writes only its own record.
 //
 //   POST /plugins/report   at every map start: what SourceMod loaded
-//   GET  /plugins/wanted   the plugins staff switched off (ETag/304)
+//   GET  /plugins/wanted   the plugins staff switched off (ETag/304), with the
+//                          server's template (services/servers/templates)
 import {
 	PluginReportBody,
 	PluginReportResponse,
@@ -32,7 +33,8 @@ export const serverPluginsGameRoutes = new Hono<GameEnv>()
 		perServerLimit("game.plugins.report", 30),
 		validate("json", PluginReportBody),
 		async (c) => {
-			await recordPluginReport(gameServer(c)._id, c.req.valid("json").plugins);
+			const { plugins, template } = c.req.valid("json");
+			await recordPluginReport(gameServer(c)._id, plugins, template);
 			return c.json(PluginReportResponse.parse({ ok: true }));
 		}
 	)

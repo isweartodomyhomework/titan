@@ -15,6 +15,7 @@ import { z } from "zod";
 
 import { SteamId64 } from "../common";
 import { defineEvent } from "../registry";
+import { TemplateRef } from "./template-ref";
 
 /** Domain key. */
 export const mapsDomain = "maps" as const;
@@ -312,6 +313,8 @@ export type MapRatingStatus = z.infer<typeof MapRatingStatus>;
 /**
  * `GET /maps/pool` (server token): the rotation staff gave the calling server
  * in the admin panel. Null: no pool, the server plays its own rotation file.
+ * The pool of the server's template (`template`, null: none) wins over a pool
+ * given to the server itself.
  */
 export const MapPoolResponse = z.object({
 	pool: z
@@ -337,5 +340,6 @@ export const MapPoolResponse = z.object({
 			revision: z.number().int(),
 		})
 		.nullable(),
+	template: TemplateRef.nullable(),
 });
 export type MapPoolResponse = z.infer<typeof MapPoolResponse>;

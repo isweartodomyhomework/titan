@@ -16,6 +16,7 @@ const server = (patch: Partial<PoolServer>): PoolServer => ({
 	readAt: null,
 	readRevision: null,
 	region: "SEA",
+	template: null,
 	...patch,
 });
 

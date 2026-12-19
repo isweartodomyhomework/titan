@@ -37,9 +37,20 @@ const serverPluginsSchema = new Schema(
 		readRevision: { default: null, type: Number },
 		/** Null: the server has not reported yet. */
 		reportedAt: { default: null, type: Date },
+		/**
+		 * The server template the server applied at the start of the reported
+		 * map (titantf/titan#690); null when none or not said.
+		 */
+		reportedTemplateId: { default: null, type: ObjectId },
+		reportedTemplateRevision: { default: null, type: Number },
 		/** Goes up by one with every switch; 0 = never switched. */
 		revision: { default: 0, min: 0, required: true, type: Number },
 		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		/**
+		 * Goes up by one when the server's template (or its plugin pack)
+		 * changed; the server reads `revision + templateChanges`.
+		 */
+		templateChanges: { default: 0, min: 0, type: Number },
 	},
 	{ collection: "server_plugins", versionKey: false }
 );

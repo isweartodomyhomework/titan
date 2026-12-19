@@ -1,7 +1,8 @@
 // Mode packs and server configs: the plugins and settings of all servers, of a
 // mode pack and of one server, edited in the admin panel. Every save is a new
-// revision with a stored version, so it can be undone. Nothing here reaches a
-// game server: staff see the result, the servers keep their own files.
+// revision with a stored version, so it can be undone. A server on a server
+// template reads what holds on its map from GET /configs/current
+// (./templates/game-read); the others keep their own files.
 import {
 	ALL_SERVERS_KEY,
 	CONFIG_VERSIONS_KEPT,
@@ -23,6 +24,7 @@ import {
 	mongoose,
 	ServerConfigModel,
 	ServerConfigVersionModel,
+	ServerTemplateModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -45,6 +47,7 @@ import {
 	toConfig,
 } from "./configs/shared";
 import { connectTarget } from "./format";
+import { type TemplateDoc, templateOfServer } from "./templates/lookup";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -338,6 +341,16 @@ export function deletePack(key: string, log: LogSave): Promise<void> {
 				"A server still uses this pack. Take it off the server first."
 			);
 		}
+		const template = await ServerTemplateModel.exists({
+			packIds: doc._id,
+		}).session(session);
+		if (template) {
+			throw new HttpError(
+				409,
+				PACK_IN_USE.code,
+				"A server template uses this pack. Take it off the template first."
+			);
+		}
 		await ServerConfigModel.deleteOne({ key }, { session });
 		await ServerConfigVersionModel.deleteMany({ configKey: key }, { session });
 		await log(`deleted mode pack ${doc.name} (${key})`, session);
@@ -399,10 +412,27 @@ export async function configResult(
 	serverId: string,
 	map: string
 ): Promise<ResolvedConfig> {
-	const key = serverKey(serverId);
-	await targetOf(key);
+	await targetOf(serverKey(serverId));
+	return configFor(serverId, map, await templateOfServer(serverId));
+}
+
+/**
+ * The levels of a server on a map: all servers, its template, the mode packs
+ * (its template's when it has one, else its own), the server, the map.
+ */
+export async function configFor(
+	serverId: Id | string,
+	map: string,
+	template: TemplateDoc | null
+): Promise<ResolvedConfig> {
+	const key = serverKey(String(serverId));
 	const docs = await ServerConfigModel.find({
-		$or: [{ key: { $in: [ALL_SERVERS_KEY, key] } }, { serverIds: serverId }],
+		$or: [
+			{ key: { $in: [ALL_SERVERS_KEY, key] } },
+			template
+				? { _id: { $in: template.packIds }, kind: "pack" }
+				: { serverIds: serverId },
+		],
 	})
 		.sort({ key: 1 })
 		.lean<ConfigDoc[]>();
@@ -411,5 +441,13 @@ export async function configResult(
 		map,
 		packs: docs.filter((doc) => doc.kind === "pack"),
 		server: docs.find((doc) => doc.kind === "server") ?? null,
+		template: template
+			? {
+					id: String(template._id),
+					name: template.name,
+					plugins: template.plugins,
+					settings: template.settings,
+				}
+			: null,
 	});
 }

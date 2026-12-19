@@ -135,6 +135,7 @@ const resultResponse = z.object({
 	pack: z.object({ key: z.string(), name: z.string() }).nullable(),
 	plugins: resolvedValues,
 	settings: resolvedValues,
+	template: z.object({ id: z.string(), name: z.string() }).nullable(),
 });
 
 /** The staff log row of a save, written in its transaction. */
