@@ -9,6 +9,10 @@
 //   sv_allowdownload 0                       no file transfer from the game server (FastDL only)
 //   sv_allow_point_servercommand disallow    maps cannot run console commands
 // Each change it undoes is logged once per map. setup.sh loads it when TITAN_LOCK=1 (default).
+//
+// StAC watchdog (#995): StAC unloads itself when sv_cheats goes on and stays unloaded after this
+// plugin turns it back off. A few seconds after an sv_cheats change, and once each map, this loads
+// StAC again when its file is there, sv_cheats is 0 and it is not running, and logs that it did.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -19,7 +23,7 @@ public Plugin myinfo =
 	name = "Titan Lock",
 	author = "Titan",
 	description = "Holds cheats, uploads, server downloads and map server commands off",
-	version = "1.0.0",
+	version = "1.1.0",
 	url = "https://titan.tf"
 };
 
@@ -53,6 +57,26 @@ public void OnConfigsExecuted()
 {
 	Enforce();
 	CreateTimer(1.0, Timer_Enforce, _, TIMER_FLAG_NO_MAPCHANGE);   // after other plugins' OnConfigsExecuted
+	CreateTimer(10.0, Timer_StacCheck, _, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_StacCheck(Handle timer)
+{
+	StacCheck();
+	return Plugin_Stop;
+}
+
+// Loads StAC again when it should run but does not (#995).
+void StacCheck()
+{
+	if (g_cv[0] != null && g_cv[0].BoolValue) return;   // StAC would only unload again
+	char path[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, path, sizeof(path), "plugins/stac.smx");
+	if (!FileExists(path)) return;
+	Handle pl = FindPluginByFile("stac.smx");
+	if (pl != null && GetPluginStatus(pl) == Plugin_Running) return;
+	LogMessage("StAC is not running: loading it again");
+	ServerCommand("sm plugins load stac");
 }
 
 public Action Timer_Enforce(Handle timer)
@@ -73,6 +97,7 @@ public void OnLockedChanged(ConVar cv, const char[] oldValue, const char[] newVa
 				g_bLogged[i] = true;
 			}
 			RequestFrame(Frame_Enforce);   // not inside the change callback
+			if (i == 0) CreateTimer(5.0, Timer_StacCheck, _, TIMER_FLAG_NO_MAPCHANGE);   // after StAC's own unload
 			return;
 		}
 	}

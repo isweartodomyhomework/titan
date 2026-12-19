@@ -51,7 +51,9 @@ say() { echo "$(TZ=Asia/Singapore date '+%F %T') SGT setup: $*" | tee -a "$LOG";
 # belong to tf2, so root never writes, chmods or chowns through a link tf2 could have put there.
 tf2_write() { sudo -u tf2 sh -c 'umask 077; t=$(mktemp "$1.XXXXXX") && cat > "$t" && chmod "$2" "$t" && mv -fT "$t" "$1"' sh "$1" "$2"; }
 # Copy files into a tf2 folder, as tf2 (the sources under /srv/titan are world-readable).
-tf2_install() { sudo -u tf2 install -m 644 "$@"; }
+# -C leaves a file with the same content alone: a new file time makes SourceMod reload the plugin at
+# the next map change, and StAC then logs "unloaded" with its tamper alarm on every setup run (#995).
+tf2_install() { sudo -u tf2 install -C -m 644 "$@"; }
 # Run a command as tf2. Every step that writes under /srv/tf2 goes through tf2_write, tf2_install or
 # this: tf2 owns that tree and the game keeps running during setup, so a hijacked game process could
 # swap a folder for a link at any moment. As tf2, such a link only reaches what tf2 could write anyway.
