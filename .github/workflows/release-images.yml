@@ -64,6 +64,14 @@ jobs:
           N=$(git rev-list --count HEAD)
           IMG=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/hype-$APP:$S7
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # Valve's TF2 fonts (the web Dockerfile's ADD lines from zeus.titan.tf) never go into this public image: the
+          # build drops those lines here, and the titan.tf box adds the fonts after the pull, checked against the same
+          # sha256 pins (hype.sh). zeus.titan.tf only serves allow-listed machines anyway.
+          if [ "$APP" = web ]; then
+            sed -E '/^ADD .*https:\/\/zeus\.titan\.tf\//d; /^RUN chmod 755 \/app\/apps\/web\/public\/update$/d' "$FILE" > "$RUNNER_TEMP/Dockerfile"
+            ! grep -qE '^[^#]*zeus\.titan\.tf' "$RUNNER_TEMP/Dockerfile" || { echo "::error::a zeus.titan.tf line is still in the web Dockerfile"; exit 1; }
+            FILE=$RUNNER_TEMP/Dockerfile ARGS="$ARGS --label hype.valve-assets=box"
+          fi
           # shellcheck disable=SC2086
           docker build -f "$FILE" $ARGS \
             --build-arg HYPE_COMMIT="$GITHUB_SHA" --build-arg HYPE_BUILD="$N" --build-arg HYPE_SOURCE="$GITHUB_REPOSITORY" \
