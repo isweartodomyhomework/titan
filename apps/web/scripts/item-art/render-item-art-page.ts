@@ -9,6 +9,15 @@ import { goldenKey } from "./golden-key-scene.js";
 import { horsemannEgg } from "./horsemann-egg-scene.js";
 import { hotPotato } from "./hot-potato-scene.js";
 import { renderItem } from "./item-art-stage.js";
+import {
+	legendEgg1,
+	legendEgg2,
+	legendEgg3,
+	legendEgg4,
+	legendEgg5,
+	legendEgg6,
+	legendEgg7,
+} from "./legend-egg-scene.js";
 import { mapBallot } from "./map-ballot-scene.js";
 import { medalShower } from "./medal-shower-scene.js";
 import { mvmCashPack } from "./mvm-cash-pack-scene.js";
@@ -26,6 +35,13 @@ const items: Record<string, unknown> = {
 	"golden-key": goldenKey,
 	"horsemann-egg": horsemannEgg,
 	"hot-potato": hotPotato,
+	"legend-egg-1": legendEgg1,
+	"legend-egg-2": legendEgg2,
+	"legend-egg-3": legendEgg3,
+	"legend-egg-4": legendEgg4,
+	"legend-egg-5": legendEgg5,
+	"legend-egg-6": legendEgg6,
+	"legend-egg-7": legendEgg7,
 	"map-ballot": mapBallot,
 	"medal-shower": medalShower,
 	"mvm-cash-pack": mvmCashPack,
