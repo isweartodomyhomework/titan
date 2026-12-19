@@ -1,0 +1,314 @@
+"""Puts back the colour under a texture's alpha in converted items.
+
+  python retexture.py --out E:\\party-tf\\assets --models <list> [--models ...] \
+      [--game <TF2 install>\\tf] [--loose <folder>] [--quality 90]
+
+TF2 reads an item texture's alpha as a mask, not as see-through: where it is
+0 the item shows its own colour, where it is high the tint or the paint goes
+(`$blendtintbybasealpha`, convert_items.py's rn_mask). A WebP encoder that is
+not told to keep it (Blender's, and gltf-transform's in the shrink step)
+takes a texel with alpha 0 for one nobody sees and smears its row's colour
+over it: the Medical Monarch came out black instead of red, and every
+paintable item lost its unpainted parts the same way.
+
+For each model in the lists this reads the model's materials (mdl.py) and
+their base textures (vmt.py) from the game, and writes every WebP texture
+of <out>/models/<model>.glb that has an alpha channel again from the game's
+VTF (vtf.py), at the size it had, with WebP's exact mode, which keeps every
+colour. With --skins it does the same for the model's textures in
+<out>/skins (skins.py's BLU looks), when they are there. Other textures and the rest of
+the GLB are left as they are. Re-running it is safe.
+
+--loose names a folder of game files (materials/..., as in the VPKs) read
+before the VPKs: a server's textures VPK has no archives, so the textures a
+run needs can be copied in from a client install.
+
+Needs Pillow.
+"""
+
+import argparse
+import io
+import json
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+# Run with python -I, which leaves the script's folder off the path.
+sys.path.insert(0, HERE)
+
+from PIL import Image  # noqa: E402
+
+import mdl  # noqa: E402
+import vmt  # noqa: E402
+import vtf  # noqa: E402
+from toolkit import DEFAULT_GAME, make_log, read_list  # noqa: E402
+from vpk import Vpk, clean_path, textures_vpk  # noqa: E402
+
+GLB_MAGIC = 0x46546C67
+JSON_CHUNK = 0x4E4F534A
+BIN_CHUNK = 0x004E4942
+MESHOPT = "EXT_meshopt_compression"
+
+
+def texture_stem(path):
+    return clean_path(path).rsplit("/", 1)[-1]
+
+
+class Game:
+    """Game files: a loose folder first, then the VPKs."""
+
+    def __init__(self, game, textures, loose):
+        self.loose = loose
+        dirs = [os.path.join(game, "tf2_misc_dir.vpk")]
+        textures_dir = textures_vpk(game, textures)
+        if os.path.exists(textures_dir):
+            dirs.append(textures_dir)
+        self.vpk = Vpk(dirs)
+
+    def read(self, path):
+        path = clean_path(path)
+        if self.loose:
+            local = os.path.join(self.loose, *path.split("/"))
+            if os.path.exists(local):
+                with open(local, "rb") as handle:
+                    return handle.read()
+        try:
+            return self.vpk.read(path)
+        except OSError:
+            # Indexed, but its archive is not here (a server install).
+            return None
+
+    def text(self, path):
+        data = self.read(path)
+        return None if data is None else data.decode("utf-8", "replace")
+
+    def exists(self, path):
+        path = clean_path(path)
+        if self.loose and os.path.exists(os.path.join(self.loose, *path.split("/"))):
+            return True
+        return path in self.vpk.index
+
+
+def model_textures(game, key):
+    """The model's base textures, by skin family (0 RED, 1 BLU when it has
+    one; family 0 can name the BLU materials too): [{texture stem: game path
+    without .vtf}]. None when the model is not in the game files."""
+    data = game.read(f"models/{key}.mdl")
+    if data is None:
+        return None
+    _, folders = mdl.materials(data)
+    families = mdl.skins(data) or [mdl.materials(data)[0]]
+    out = []
+    for names in families[:2]:
+        found = {}
+        for name in names:
+            if not name:
+                continue
+            path = mdl.material_path(name, folders, game.exists)
+            if path is None:
+                continue
+            params = vmt.params(game.text, f"materials/{path}.vmt") or {}
+            base = params.get("$basetexture")
+            if base:
+                texture = vmt.texture_key(base)
+                found.setdefault(texture_stem(texture), texture)
+        out.append(found)
+    return out
+
+
+def exact_webp(image, quality):
+    """The image as WebP, every colour kept under alpha 0."""
+    out = io.BytesIO()
+    image.save(out, "WEBP", quality=quality, alpha_quality=100, method=6, exact=True)
+    return out.getvalue()
+
+
+def from_game(game, texture, size, quality):
+    """The game's texture at `size`, as exact WebP; None when it cannot be read."""
+    data = game.read(f"materials/{texture}.vtf")
+    if data is None:
+        return None
+    try:
+        image = vtf.load(data)
+    except vtf.VtfError:
+        return None
+    if image.size != size:
+        # Apart: Pillow resizes RGBA premultiplied, which blacks out the
+        # colour under alpha 0, the very colour this keeps.
+        rgb = image.convert("RGB").resize(size, Image.LANCZOS)
+        alpha = image.getchannel("A").resize(size, Image.LANCZOS)
+        image = Image.merge("RGBA", (*rgb.split(), alpha))
+    return exact_webp(image, quality)
+
+
+def read_glb(data):
+    magic, _version, _length = struct.unpack_from("<3I", data, 0)
+    if magic != GLB_MAGIC:
+        raise ValueError("not a GLB")
+    json_length, json_type = struct.unpack_from("<2I", data, 12)
+    if json_type != JSON_CHUNK:
+        raise ValueError("no JSON chunk first")
+    doc = json.loads(data[20 : 20 + json_length])
+    at = 20 + json_length
+    binary = b""
+    if at < len(data):
+        bin_length, bin_type = struct.unpack_from("<2I", data, at)
+        if bin_type == BIN_CHUNK:
+            binary = data[at + 8 : at + 8 + bin_length]
+    return doc, binary
+
+
+def _pad(data, fill=b"\0"):
+    return data + fill * (-len(data) % 4)
+
+
+def write_glb(doc, binary):
+    text = _pad(json.dumps(doc, separators=(",", ":")).encode("utf-8"), b" ")
+    binary = _pad(binary)
+    length = 12 + 8 + len(text) + (8 + len(binary) if binary else 0)
+    out = struct.pack("<3I", GLB_MAGIC, 2, length) + struct.pack("<2I", len(text), JSON_CHUNK) + text
+    if binary:
+        out += struct.pack("<2I", len(binary), BIN_CHUNK) + binary
+    return out
+
+
+def glb_bin_buffer(doc):
+    """The index of the buffer the GLB's BIN chunk holds: the one with no uri
+    that is not a meshopt fallback."""
+    for index, buffer in enumerate(doc.get("buffers", [])):
+        if "uri" in buffer:
+            continue
+        if buffer.get("extensions", {}).get(MESHOPT, {}).get("fallback"):
+            continue
+        return index
+    return None
+
+
+def replace_views(doc, binary, new_data):
+    """The BIN chunk laid out again with bufferViews `new_data` ({view index:
+    bytes}) swapped in; every range in the chunk keeps its order, offsets
+    move up or down, a meshopt view's compressed range included."""
+    own = glb_bin_buffer(doc)
+    ranges = []  # (old offset, length, setter)
+    for index, view in enumerate(doc.get("bufferViews", [])):
+        ext = view.get("extensions", {}).get(MESHOPT)
+        if ext is not None and ext.get("buffer") == own:
+            ranges.append((ext.get("byteOffset", 0), ext["byteLength"], index, ext))
+        elif view.get("buffer") == own:
+            ranges.append((view.get("byteOffset", 0), view["byteLength"], index, view))
+    ranges.sort(key=lambda item: item[0])
+    out = bytearray()
+    for offset, length, index, holder in ranges:
+        data = new_data.get(index, binary[offset : offset + length])
+        out += b"\0" * (-len(out) % 4)
+        holder["byteOffset"] = len(out)
+        holder["byteLength"] = len(data)
+        out += data
+    doc["buffers"][own]["byteLength"] = len(out)
+    return bytes(out)
+
+
+def has_alpha(data):
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            return image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info, image.size
+    except OSError:
+        return False, None
+
+
+def retexture_glb(path, textures, game, quality):
+    """Rewrites the GLB's alpha textures from the game. Answers (rewritten, missing)."""
+    with open(path, "rb") as handle:
+        doc, binary = read_glb(handle.read())
+    if glb_bin_buffer(doc) is None:
+        return 0, []
+    views = doc.get("bufferViews", [])
+    new_data, missing = {}, []
+    for image in doc.get("images", []):
+        index = image.get("bufferView")
+        if index is None or image.get("mimeType") != "image/webp":
+            continue
+        view = views[index]
+        if MESHOPT in view.get("extensions", {}):
+            continue
+        offset = view.get("byteOffset", 0)
+        alpha, size = has_alpha(binary[offset : offset + view["byteLength"]])
+        if not alpha:
+            continue
+        texture = textures.get(str(image.get("name", "")).lower())
+        data = from_game(game, texture, size, quality) if texture else None
+        if data is None:
+            missing.append(image.get("name", "?"))
+            continue
+        new_data[index] = data
+    if new_data:
+        binary = replace_views(doc, binary, new_data)
+        temp = path + ".tmp"
+        with open(temp, "wb") as handle:
+            handle.write(write_glb(doc, binary))
+        os.replace(temp, path)
+    return len(new_data), missing
+
+
+def retexture_skin(path, texture, game, quality):
+    """Rewrites one BLU texture file from the game, if it has alpha."""
+    with open(path, "rb") as handle:
+        alpha, size = has_alpha(handle.read())
+    if not alpha:
+        return False
+    data = from_game(game, texture, size, quality)
+    if data is None:
+        return None
+    temp = path + ".tmp"
+    with open(temp, "wb") as handle:
+        handle.write(data)
+    os.replace(temp, path)
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--models", action="append", required=True)
+    parser.add_argument("--game", default=DEFAULT_GAME)
+    parser.add_argument("--textures", default=DEFAULT_GAME)
+    parser.add_argument("--loose")
+    parser.add_argument("--quality", type=int, default=90)
+    parser.add_argument("--skins", action="store_true")
+    args = parser.parse_args()
+
+    log = make_log()
+    game = Game(args.game, args.textures, args.loose)
+    report = {"rewritten": 0, "skins": 0, "failed": {}}
+    for key in read_list(args.models):
+        glb = os.path.join(args.out, "models", *key.split("/")) + ".glb"
+        if not os.path.exists(glb):
+            continue
+        families = model_textures(game, key)
+        if families is None:
+            report["failed"][key] = "not in the game files"
+            continue
+        count, missing = retexture_glb(glb, families[0], game, args.quality)
+        report["rewritten"] += count
+        if missing:
+            report["failed"][key] = "no game texture for " + ", ".join(missing)
+        if args.skins:
+            # skins/ only has the textures a BLU look swaps in.
+            for texture in sorted({path for family in families for path in family.values()}):
+                skin = os.path.join(args.out, "skins", *texture.split("/")) + ".webp"
+                if os.path.exists(skin):
+                    done = retexture_skin(skin, texture, game, args.quality)
+                    if done:
+                        report["skins"] += 1
+                    elif done is None:
+                        report["failed"][f"skin {texture}"] = "no game texture"
+        log(key, count, "texture(s)")
+    log("textures rewritten:", report["rewritten"], "BLU textures:", report["skins"], "failed:", len(report["failed"]))
+    for key, why in sorted(report["failed"].items()):
+        log("  ", key, why)
+    return 1 if report["failed"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

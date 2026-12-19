@@ -13,6 +13,9 @@ For every model in the list (a path under models/, without .mdl) it
   2. has Blender (convert_items.py) write a raw GLB into <work>/items-raw,
   3. shrinks it with gltf-transform (meshopt, WebP) into <out>/models.
 
+The shrink step's WebP loses the colour under a texture's alpha, which TF2
+uses as its paint mask: run retexture.py on the same lists afterwards.
+
 Icons go to <out>/icons as WebP. Finished files are skipped, so a stopped run
 picks up where it left off. <lists> is the folder items.py writes the lists
 to (E:\\party-tf\\lists, from the game's items_game.txt); rerun it after a TF2

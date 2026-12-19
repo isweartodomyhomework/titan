@@ -1,0 +1,143 @@
+import io
+import os
+import struct
+import tempfile
+import unittest
+
+try:
+    from PIL import Image
+except ImportError:  # retexture.py and vtf.py need Pillow; the rest do not.
+    Image = None
+
+if Image is not None:
+    import retexture
+    import vtf
+
+# The Medical Monarch's red, under alpha 0: TF2 shows it where no paint goes.
+RED = (200, 40, 30)
+
+
+def make_vtf(width, height, mips_smallest_first, fmt=12, flags=0):
+    """A version 7.2 VTF with no low-res image."""
+    header = bytearray(80)
+    header[0:4] = b"VTF\0"
+    struct.pack_into("<3I", header, 4, 7, 2, 80)
+    struct.pack_into("<HHIH", header, 16, width, height, flags, 1)
+    struct.pack_into("<i", header, 52, fmt)
+    header[56] = len(mips_smallest_first)
+    struct.pack_into("<i", header, 57, -1)
+    struct.pack_into("<H", header, 63, 1)
+    return bytes(header) + b"".join(mips_smallest_first)
+
+
+def bgra(colour, alpha, count):
+    red, green, blue = colour
+    return bytes((blue, green, red, alpha)) * count
+
+
+def close(a, b, within=12):
+    return all(abs(x - y) <= within for x, y in zip(a, b, strict=True))
+
+
+class FakeGame:
+    def __init__(self, files):
+        self.files = files
+
+    def read(self, path):
+        return self.files.get(path)
+
+
+def webp(image, **options):
+    out = io.BytesIO()
+    image.save(out, "WEBP", **options)
+    return out.getvalue()
+
+
+@unittest.skipUnless(Image, "needs Pillow")
+class VtfTest(unittest.TestCase):
+    def test_reads_the_largest_mip_with_colour_under_alpha_zero(self):
+        small = bgra((1, 2, 3), 255, 1)
+        large = bgra(RED, 0, 3) + bgra((10, 20, 30), 255, 1)
+        image = vtf.load(make_vtf(2, 2, [small, large]))
+        self.assertEqual(image.size, (2, 2))
+        self.assertEqual(image.getpixel((0, 0)), (*RED, 0))
+        self.assertEqual(image.getpixel((1, 1)), (10, 20, 30, 255))
+
+    def test_refuses_what_it_does_not_read(self):
+        with self.assertRaises(vtf.VtfError):
+            vtf.load(b"PNG!" + bytes(100))
+        with self.assertRaises(vtf.VtfError):
+            vtf.load(make_vtf(1, 1, [bgra(RED, 0, 1)], flags=0x4000))
+        with self.assertRaises(vtf.VtfError):
+            vtf.load(make_vtf(1, 1, [bgra(RED, 0, 1)], fmt=99))
+        with self.assertRaises(vtf.VtfError):
+            vtf.load(make_vtf(4, 4, [bgra(RED, 0, 3)]))
+
+
+@unittest.skipUnless(Image, "needs Pillow")
+class GlbTest(unittest.TestCase):
+    def test_swapping_a_view_moves_the_ranges_after_it(self):
+        doc = {
+            "buffers": [{"byteLength": 12}, {"byteLength": 99, "extensions": {retexture.MESHOPT: {"fallback": True}}}],
+            "bufferViews": [
+                {"buffer": 0, "byteOffset": 0, "byteLength": 4},
+                {"buffer": 0, "byteOffset": 4, "byteLength": 4},
+                {"buffer": 1, "byteLength": 99, "extensions": {retexture.MESHOPT: {"buffer": 0, "byteOffset": 8, "byteLength": 4}}},
+            ],
+        }
+        binary = b"AAAABBBBCCCC"
+        out = retexture.replace_views(doc, binary, {1: b"bbbbbb"})
+        self.assertEqual(out, b"AAAAbbbbbb\0\0CCCC")
+        self.assertEqual(doc["bufferViews"][1], {"buffer": 0, "byteOffset": 4, "byteLength": 6})
+        self.assertEqual(doc["bufferViews"][2]["extensions"][retexture.MESHOPT]["byteOffset"], 12)
+        self.assertEqual(doc["buffers"][0]["byteLength"], 16)
+        again_doc, again_binary = retexture.read_glb(retexture.write_glb(doc, out))
+        self.assertEqual(again_doc, doc)
+        self.assertEqual(again_binary, out)
+
+    def test_puts_back_the_colour_a_webp_encoder_smeared(self):
+        smeared = webp(Image.new("RGBA", (4, 4), (0, 0, 0, 0)), quality=90)
+        doc = {
+            "buffers": [{"byteLength": 4 + len(smeared)}],
+            "bufferViews": [
+                {"buffer": 0, "byteOffset": 0, "byteLength": 4},
+                {"buffer": 0, "byteOffset": 4, "byteLength": len(smeared)},
+            ],
+            "images": [{"bufferView": 1, "mimeType": "image/webp", "name": "jacket"}],
+        }
+        game = FakeGame({"materials/models/x/jacket.vtf": make_vtf(8, 8, [bgra(RED, 0, 64)])})
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "item.glb")
+            with open(path, "wb") as handle:
+                handle.write(retexture.write_glb(doc, b"MESH" + smeared))
+            done, missing = retexture.retexture_glb(path, {"jacket": "models/x/jacket"}, game, 90)
+            self.assertEqual((done, missing), (1, []))
+            with open(path, "rb") as handle:
+                new_doc, binary = retexture.read_glb(handle.read())
+            self.assertEqual(binary[:4], b"MESH")
+            view = new_doc["bufferViews"][1]
+            image = Image.open(io.BytesIO(binary[view["byteOffset"] : view["byteOffset"] + view["byteLength"]]))
+            self.assertEqual(image.size, (4, 4))
+            pixel = image.convert("RGBA").getpixel((2, 2))
+            self.assertTrue(close(pixel[:3], RED), pixel)
+            self.assertEqual(pixel[3], 0)
+            # Again: the texture is already right, and nothing else moves.
+            self.assertEqual(retexture.retexture_glb(path, {"jacket": "models/x/jacket"}, game, 90)[1], [])
+
+    def test_names_a_texture_the_game_does_not_have(self):
+        smeared = webp(Image.new("RGBA", (4, 4), (0, 0, 0, 0)), quality=90)
+        doc = {
+            "buffers": [{"byteLength": len(smeared)}],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(smeared)}],
+            "images": [{"bufferView": 0, "mimeType": "image/webp", "name": "jacket"}],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "item.glb")
+            with open(path, "wb") as handle:
+                handle.write(retexture.write_glb(doc, smeared))
+            done, missing = retexture.retexture_glb(path, {"jacket": "models/x/jacket"}, FakeGame({}), 90)
+        self.assertEqual((done, missing), (0, ["jacket"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

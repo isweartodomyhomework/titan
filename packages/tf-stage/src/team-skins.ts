@@ -53,6 +53,61 @@ export function materialKey(name: string): string {
 		.replace(VMT_EXTENSION, "");
 }
 
+/** Blender keeps 63 bytes of a name, and a second material cut to the same
+ * 63 loses one more; anything this long may be cut short. */
+const CUT_NAME_LENGTH = 59;
+
+type Looks = Readonly<Record<string, SkinLook>>;
+
+/** Finds a material's team look by its name and its base texture's name.
+ * A long TF2 path comes out of the converter cut short ("…/xmas2013_jacket
+ * _s2/xmas2" for "…/xmas2013_jacket_s2_1"), so a name not in the index
+ * that may be cut is read as the start of a key, and of the keys it starts
+ * the one whose own last part the texture is named after (its "<name>" or
+ * "<name>_…", the longest when several are) is it. No match keeps the RED
+ * look. */
+export function skinLookup(
+	looks: Looks
+): (name: string, textureName?: string) => SkinLook | undefined {
+	const keys = Object.keys(looks);
+	const found = new Map<string, string | null>();
+	return (name, textureName = "") => {
+		const key = materialKey(name);
+		if (key in looks || key.length < CUT_NAME_LENGTH) {
+			return looks[key];
+		}
+		const texture = textureName.toLowerCase();
+		const memo = `${key}\n${texture}`;
+		let match = found.get(memo);
+		if (match === undefined) {
+			match = cutKeyMatch(keys, key, texture);
+			found.set(memo, match);
+		}
+		return match === null ? undefined : looks[match];
+	};
+}
+
+function cutKeyMatch(
+	keys: readonly string[],
+	start: string,
+	texture: string
+): string | null {
+	let best: string | null = null;
+	let bestLength = 0;
+	for (const key of keys) {
+		if (!key.startsWith(start)) {
+			continue;
+		}
+		const own = key.slice(key.lastIndexOf("/") + 1);
+		const named = texture === own || texture.startsWith(`${own}_`);
+		if (named && own.length > bestLength) {
+			best = key;
+			bestLength = own.length;
+		}
+	}
+	return best;
+}
+
 /** The tint key the converter writes on an item material (materials.ts
  * reads it when it paints the item). */
 const TINT_EXTRA = "rn_tint";
@@ -75,8 +130,6 @@ export interface TeamSkins {
 	/** The team's skin, or null for RED (the models' own look). */
 	skin: (team: TeamId) => Promise<TeamSkin | null>;
 }
-
-type Looks = Readonly<Record<string, SkinLook>>;
 
 export function createTeamSkins(kit: StageKit, base: string): TeamSkins {
 	const { THREE } = kit;
@@ -144,8 +197,12 @@ export function createTeamSkins(kit: StageKit, base: string): TeamSkins {
 	}
 
 	function skinFor(looks: Looks): TeamSkin {
+		const find = skinLookup(looks);
 		const lookOf = (material: Three.Material) =>
-			looks[materialKey(material.name)];
+			find(
+				material.name,
+				(material as Three.MeshStandardMaterial).map?.name ?? undefined
+			);
 		return {
 			async wearBody(root) {
 				const swaps: Promise<void>[] = [];

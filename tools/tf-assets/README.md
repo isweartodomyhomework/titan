@@ -10,8 +10,9 @@ only runs Python; they run on a PC with TF2, never in the site.
 ## Needs
 
 - A TF2 client install (default `E:\SteamLibrary\steamapps\common\Team Fortress 2\tf`)
-- Python 3 (`C:\Python314\python.exe` on the build PC); `items.py`, `trade_goods.py` and the tests need nothing else
+- Python 3 (`C:\Python314\python.exe` on the build PC); `items.py`, `trade_goods.py` and the tests need nothing else (the `retexture.py` tests skip without Pillow)
 - Blender 4.5 with the SourceIO add-on (`--blender`, `--blender-scripts`)
+- Pillow for `retexture.py` (the colour under item textures' alpha)
 - gltf-transform for the shrink step (`--gltf`), on Node from nvm (the version in `.nvmrc`; `--node` overrides it)
 
 Everything is written outside the repo, since the files are Valve's and add up
@@ -115,6 +116,25 @@ python -I tools/tf-assets/maps.py --maps ctf_2fort
 `models-all.txt` (`skins/blu.json` and its textures). `maps.py` converts the
 maps in `lists/maps.txt` (its format at its top) into `maps/<id>.glb` and
 `maps/index.json`. Their options are at the top of each file.
+
+## Colour under the alpha
+
+```sh
+python tools/tf-assets/retexture.py --out E:\party-tf\assets --models E:\party-tf\lists\models-all.txt --skins
+```
+
+TF2 reads an item texture's alpha as a paint and tint mask, not as
+see-through. Blender's and gltf-transform's WebP encoders treat a texel with
+alpha 0 as unseen and smear colour over it, so unpainted parts came out
+wrong: the Medical Monarch turned black instead of red. `retexture.py`
+writes every alpha texture of each converted model, and with `--skins` its
+BLU textures under `skins/`, again from the game's VTF (`vtf.py`). It keeps
+the size and uses WebP's exact mode, which keeps every colour. Run it after
+`pipeline.py` and `skins.py`. Running it again is safe. It needs Pillow
+(`pip install pillow`), so run it without `-I` when Pillow is in the user
+site. `--loose <folder>` reads game files from that folder before the VPKs,
+for an install whose textures VPK has no archives, such as a dedicated
+server.
 
 Shared by the tools: `vpk.py` (reading the VPKs), `vdf.py` (Valve's KeyValues text), `mdl.py` (an MDL's
 materials, included models and sequences), `mdl_anim.py` (an MDL's bones and

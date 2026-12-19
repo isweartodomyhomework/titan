@@ -1,0 +1,114 @@
+"""Reading a Source texture (VTF) as a Pillow image: the largest mip of its
+first frame, every channel as the game stores it. Outside Blender, for
+retexture.py; the converters inside Blender read VTFs through SourceIO.
+
+Needs Pillow (its DDS decoder reads the DXT blocks).
+"""
+
+import io
+import struct
+
+from PIL import Image
+
+_HIGH_RES = b"\x30\x00\x00"
+_ENVMAP = 0x4000
+
+# Image format number -> (bits per pixel or None for a DXT block format, how to read it).
+_FORMATS = {
+    0: ("RGBA", 32),  # RGBA8888
+    1: ("ABGR", 32),  # ABGR8888
+    2: ("RGB", 24),  # RGB888
+    3: ("BGR", 24),  # BGR888
+    11: ("ARGB", 32),  # ARGB8888
+    12: ("BGRA", 32),  # BGRA8888
+    13: ("DXT1", None),
+    14: ("DXT3", None),
+    15: ("DXT5", None),
+    16: ("BGRX", 32),  # BGRX8888
+}
+_BLOCK_BYTES = {"DXT1": 8, "DXT3": 16, "DXT5": 16}
+
+
+class VtfError(ValueError):
+    pass
+
+
+def _mip_bytes(fmt, width, height):
+    name, bits = _FORMATS[fmt]
+    if bits is None:
+        return max(1, (width + 3) // 4) * max(1, (height + 3) // 4) * _BLOCK_BYTES[name]
+    return width * height * bits // 8
+
+
+def _dds(name, width, height, data):
+    header = struct.pack(
+        "<4sIIIIIII44xII4sIIIIIIIIII",
+        b"DDS ",
+        124,
+        0x1007,
+        height,
+        width,
+        len(data),
+        0,
+        1,
+        32,
+        4,
+        name.encode("ascii"),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0x1000,
+        0,
+        0,
+        0,
+        0,
+    )
+    return Image.open(io.BytesIO(header + data))
+
+
+def load(data):
+    """The texture's largest mip of frame 0 as an RGBA image. Raises VtfError
+    for a format or layout this does not read."""
+    if data[:4] != b"VTF\0":
+        raise VtfError("not a VTF")
+    major, minor, header_size = struct.unpack_from("<3I", data, 4)
+    width, height, flags, frames = struct.unpack_from("<HHIH", data, 16)
+    fmt = struct.unpack_from("<i", data, 52)[0]
+    mips = data[56]
+    low_fmt = struct.unpack_from("<i", data, 57)[0]
+    low_w, low_h = data[61], data[62]
+    depth = struct.unpack_from("<H", data, 63)[0] if (major, minor) >= (7, 2) else 1
+    if fmt not in _FORMATS:
+        raise VtfError(f"image format {fmt}")
+    if flags & _ENVMAP or depth > 1:
+        raise VtfError("a cube or volume texture")
+    frames = max(frames, 1)
+    if (major, minor) >= (7, 3):
+        count = struct.unpack_from("<I", data, 68)[0]
+        start = None
+        for i in range(count):
+            tag, offset = struct.unpack_from("<3sxI", data, 80 + i * 8)
+            if tag == _HIGH_RES:
+                start = offset
+        if start is None:
+            raise VtfError("no image data")
+    else:
+        low = _mip_bytes(low_fmt, low_w, low_h) if low_fmt in _FORMATS and low_w else 0
+        start = header_size + low
+    # Mips run smallest to largest; each holds every frame.
+    for mip in range(mips - 1, 0, -1):
+        start += frames * _mip_bytes(fmt, max(1, width >> mip), max(1, height >> mip))
+    size = _mip_bytes(fmt, width, height)
+    pixels = data[start : start + size]
+    if len(pixels) != size:
+        raise VtfError("image data cut short")
+    name, bits = _FORMATS[fmt]
+    if bits is None:
+        return _dds(name, width, height, pixels).convert("RGBA")
+    if name in ("RGB", "BGR"):
+        return Image.frombytes("RGB", (width, height), pixels, "raw", name).convert("RGBA")
+    if name == "BGRX":
+        return Image.frombytes("RGB", (width, height), pixels, "raw", "BGRX").convert("RGBA")
+    return Image.frombytes("RGBA", (width, height), pixels, "raw", name)

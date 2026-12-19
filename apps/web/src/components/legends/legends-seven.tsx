@@ -60,7 +60,9 @@ function SevenStage({ legend }: { legend: SevenLegend }) {
 		return {
 			cls: legend.cls,
 			items: outfit.items,
-			pose: outfit.held ?? legend.held,
+			// The anim slot's stand pose (item2 for the Huntsman), as TF2
+			// holds that weapon; the slot only when it has none.
+			pose: outfit.pose ?? outfit.held ?? legend.held,
 			team: legend.team,
 			unusual: legend.unusual,
 		};

@@ -44,20 +44,47 @@ describe("the seven legends", () => {
 		expect(new Set(SEVEN.map((l) => l.power.name)).size).toBe(7);
 	});
 
-	test("Jun is the Medic with the Kritzkrieg", () => {
+	test("Jun is the Medic, in the Vaccinator loadout under Hospitable Festivity", () => {
 		const jun = SEVEN.find((l) => l.id === "jun");
 		expect(jun?.cls).toBe("medic");
-		expect(jun?.weapons.map((w) => w.pick.defindex)).toContain(35);
+		expect(jun?.weapons.map((w) => w.pick.defindex)).toEqual([305, 998, 304]);
+		expect(jun?.unusual).toBe(206);
 		expect(jun?.power.name).toBe("Kritzkrieg");
 	});
 
-	test("Eightsheer is the Pyro of the SFM art, Purple Energy and all", () => {
+	test("Eightsheer is the Pyro under Purple Energy, the Salty Dog painted black", () => {
 		const eightsheer = SEVEN.find((l) => l.id === "eightsheer");
 		expect(eightsheer?.cls).toBe("pyro");
 		expect(eightsheer?.cosmetics.map((c) => c.pick.defindex)).toEqual([
-			30_305, 31_219, 611,
+			611, 976, 30_305,
 		]);
+		expect(eightsheer?.cosmetics[0]?.pick).toEqual({
+			defindex: 611,
+			paint: 0x14_14_14,
+			style: 1,
+		});
 		expect(eightsheer?.unusual).toBe(10);
+	});
+
+	test("paint, style and effect stay in what the game takes", () => {
+		for (const legend of SEVEN) {
+			expect(legend.weapons.length).toBeLessThanOrEqual(3);
+			expect(legend.cosmetics.length).toBeLessThanOrEqual(3);
+			for (const { pick } of legend.cosmetics) {
+				const { paint, style } = pick;
+				if (paint !== undefined) {
+					expect(paint).toBeGreaterThanOrEqual(0);
+					expect(paint).toBeLessThanOrEqual(0xff_ff_ff);
+				}
+				if (style !== undefined) {
+					expect(style).toBeGreaterThanOrEqual(0);
+					expect(style).toBeLessThanOrEqual(16);
+				}
+			}
+			if (legend.unusual !== undefined) {
+				expect(legend.unusual).toBeGreaterThan(0);
+			}
+		}
 	});
 
 	test("each legend has a poster cut-out and a short stamp", () => {

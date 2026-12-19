@@ -17,12 +17,12 @@ const merc = (slug: string, name: string, width: number): Merc => ({
 	width,
 });
 
-const JUN = merc("jun", "Jun", 549);
-const DUDE = merc("dude", "dude", 713);
-const FK456 = merc("fk456", "fk456", 498);
-const POOT_MAN = merc("poot-man", "Poot Man", 639);
-const LEEROY = merc("leeroy", "Leeroy", 530);
-const LECUBON = merc("lecubon", "Lecubon", 779);
+const JUN = merc("jun", "Jun", 538);
+const DUDE = merc("dude", "dude", 715);
+const FK456 = merc("fk456", "fk456", 550);
+const POOT_MAN = merc("poot-man", "Poot Man", 625);
+const LEEROY = merc("leeroy", "Leeroy", 638);
+const LECUBON = merc("lecubon", "Lecubon", 735);
 
 interface ArtCopy {
 	/** Two or three stamps in the top corner, each a fact from the chapter. */
