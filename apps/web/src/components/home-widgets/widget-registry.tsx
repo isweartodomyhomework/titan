@@ -6,15 +6,18 @@ import type { ComponentType } from "react";
 import { HOME_WIDGET_TITLES, type HomeWidgetId } from "@/lib/home-widgets";
 
 import { WidgetCard, WidgetLoading } from "./widget-card";
+import { AdventWidget } from "./widgets/advent";
+import { HuntWidget } from "./widgets/hunt";
 import { NewsWidget } from "./widgets/news";
 import { ServersWidget } from "./widgets/servers";
 
 /*
- * Every widget of the home page's right panel by id. Servers and news start
- * from what the page read on the server, so they render in the first HTML;
- * the others read their own data in the browser, each in a chunk of its own
- * (`/` is first-load JS for everyone, bundle budget), with grey bars in the
- * widget's frame until it is in.
+ * Every widget of the home page's right panel by id. Servers, news, the
+ * legend hunt and the advent calendar start from what the page read on the
+ * server, so they render in the first HTML; the others read their own data in
+ * the browser, each in a chunk of its own (`/` is first-load JS for everyone,
+ * bundle budget), with grey bars in the widget's frame until it is in.
+ * Secret Santa draws nothing until its round is in (as before), so no bars.
  */
 
 /** The widget's frame with grey bars while its chunk and data load. */
@@ -28,6 +31,7 @@ const loadingOf = (id: HomeWidgetId) =>
 	};
 
 export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
+	advent: AdventWidget,
 	boss: dynamic(() => import("./widgets/boss").then((m) => m.BossWidget), {
 		loading: loadingOf("boss"),
 		ssr: false,
@@ -65,6 +69,7 @@ export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 		loading: loadingOf("guild"),
 		ssr: false,
 	}),
+	hunt: HuntWidget,
 	news: NewsWidget,
 	renown: dynamic(
 		() => import("./widgets/renown").then((m) => m.RenownWidget),
@@ -73,6 +78,9 @@ export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 			ssr: false,
 		}
 	),
+	santa: dynamic(() => import("./widgets/santa").then((m) => m.SantaWidget), {
+		ssr: false,
+	}),
 	season: dynamic(
 		() => import("./widgets/season").then((m) => m.SeasonWidget),
 		{

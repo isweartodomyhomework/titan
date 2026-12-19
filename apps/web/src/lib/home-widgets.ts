@@ -16,9 +16,17 @@ import { mergeOrder, sectionOf } from "@hype/contracts/nav-layout-merge";
 export const HOME_WIDGETS_SECTION = "widgets";
 
 export const HOME_WIDGET_IDS = [
+	// Secret Santa and the season first (Jia Wei's review, 19 Dec), then the
+	// legend hunt and the advent calendar, the cards that sat above the
+	// widgets. In a save from before they existed, mergeOrder puts "santa"
+	// just before "season" and the other two just after it, wherever the
+	// player moved the season, so their order stays.
+	"santa",
+	"season",
+	"hunt",
+	"advent",
 	"events",
 	"servers",
-	"season",
 	"supply",
 	"tracked",
 	"countdown",
@@ -36,6 +44,7 @@ export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 
 /** The names in the Customise list. */
 export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
+	advent: "Advent calendar",
 	boss: "Boss fight",
 	countdown: "Season countdown",
 	drops: "Recent drops",
@@ -43,23 +52,23 @@ export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	farm: "Farm",
 	friends: "Friends playing",
 	guild: "Guild",
+	hunt: "Legend hunt",
 	news: "Latest news",
 	renown: "Renown",
+	santa: "Secret Santa",
 	season: "Season",
 	servers: "Servers now",
 	supply: "Supply Store today",
 	titles: "Titles leaderboard",
-	tracked: "Tracked quests",
+	tracked: "Tracked contracts",
 };
 
-/** What a new player and a signed-out visitor see, in this order. */
-export const DEFAULT_HOME_WIDGETS: readonly HomeWidgetId[] = [
-	"events",
-	"servers",
-	"season",
-	"supply",
-	"tracked",
-];
+/**
+ * What a new player and a signed-out visitor see, in this order: every
+ * widget (players hide what they don't want). A widget with nothing to say
+ * (no Secret Santa round, no advent calendar) draws nothing.
+ */
+export const DEFAULT_HOME_WIDGETS: readonly HomeWidgetId[] = HOME_WIDGET_IDS;
 
 const DEFAULT_SHOWN = new Set<string>(DEFAULT_HOME_WIDGETS);
 const KNOWN = new Set<string>(HOME_WIDGET_IDS);

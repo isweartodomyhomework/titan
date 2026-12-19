@@ -157,7 +157,7 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 }
 
 /**
- * Tracked quests: the contracts the player pinned on the contracts hub, from
+ * Tracked contracts: the contracts the player pinned on the contracts hub, from
  * `GET /api/progression/hub` (ContractsHub) under the hub page's own
  * `CONTRACTS_HUB_KEY`, so both share one cache. Signed in only; countdowns
  * run on the hub's server clock like the hub page.
@@ -180,7 +180,7 @@ export function TrackedWidget() {
 				<Link className={LINK} href="/login">
 					Sign in
 				</Link>{" "}
-				to track quests.
+				to track contracts.
 			</WidgetEmpty>
 		);
 	} else if (hub.data) {
@@ -188,7 +188,7 @@ export function TrackedWidget() {
 	} else {
 		body = (
 			<WidgetEmpty icon={TargetIcon}>
-				Your quests could not be loaded.
+				Your contracts could not be loaded.
 			</WidgetEmpty>
 		);
 	}

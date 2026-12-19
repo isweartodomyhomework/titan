@@ -136,8 +136,13 @@ async function views(switches: typeof OFF) {
 			<HomeRail
 				announcements="activity"
 				home={null}
-				panel={null}
-				servers={BROWSER}
+				seed={{
+					advent: null,
+					hunt: null,
+					nowMs: 0,
+					panel: null,
+					servers: BROWSER,
+				}}
 				signedIn={false}
 			/>
 		),

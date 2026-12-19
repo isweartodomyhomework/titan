@@ -1,5 +1,3 @@
-import type { AdventState } from "@hype/contracts/advent";
-import type { LegendsHunt } from "@hype/contracts/legends-hunt";
 import { rebirthMark } from "@hype/contracts/rebirth";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
@@ -11,21 +9,13 @@ import { DOCS_URL } from "@/components/core/docs-link";
 import { Num } from "@/components/core/num";
 import type { HomeResponse } from "@/components/core/types";
 import { WidgetList } from "@/components/home-widgets/widget-list";
-import { LegendsBanner } from "@/components/legends/legends-banner";
+import type { WidgetSeed } from "@/components/home-widgets/widget-seed";
 import { SnowCap } from "@/components/seasonal/snow-cap";
-import type { BrowserResponse } from "@/components/servers/types";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
-import type { HomePanel } from "@/components/social/types";
-import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { formatNumberFull } from "@/lib/format";
 import { CommunityStats } from "./community-stats";
-import {
-	DailyCard,
-	PlusUpsell,
-	RebirthReadyCard,
-	SantaRailCard,
-} from "./home-cards-lazy";
+import { DailyCard, PlusUpsell, RebirthReadyCard } from "./home-cards-lazy";
 
 /** A block of the right column: filled, borderless, with a display heading. */
 export function RailBlock({
@@ -61,31 +51,21 @@ const FOOTER_LINKS = [
 ] as const;
 
 /**
- * Right column of the timeline: announcements first, then the major update
- * and the advent calendar while it runs (`advent`, GET /api/advent), then the
- * player's widgets (#927, components/home-widgets; `hunt`, `panel` and
- * `servers` are their first data), then the community numbers. All figures
- * come from the API. `announcements` is the page: `/` also shows its own one.
+ * Right column of the timeline: announcements first, then the player's
+ * widgets (#927, components/home-widgets, Secret Santa, the season, the
+ * legend hunt and the advent calendar among them; `seed` is their first
+ * data), then the community numbers. All figures come from the API.
+ * `announcements` is the page: `/` also shows its own one.
  */
 export function HomeRail({
-	advent = null,
 	announcements,
 	home,
-	hunt = null,
-	nowMs = 0,
-	panel,
-	servers,
+	seed,
 	signedIn,
 }: {
-	advent?: AdventState | null;
 	announcements: "home" | "activity";
 	home: HomeResponse | null;
-	/** The open legend hunt: its strip takes the update strip's place. */
-	hunt?: LegendsHunt | null;
-	/** The request's clock, for the hunt strip. */
-	nowMs?: number;
-	panel: HomePanel | null;
-	servers: BrowserResponse | null;
+	seed: WidgetSeed;
 	signedIn: boolean;
 }) {
 	const online = home?.online.users ?? [];
@@ -93,9 +73,7 @@ export function HomeRail({
 	return (
 		<div className="space-y-4">
 			<SiteAlertRail home={announcements === "home"} />
-			<LegendsBanner compact hunt={hunt} nowMs={nowMs} />
-			<AdventBand state={advent} />
-			<WidgetList seed={{ hunt, panel, servers }} />
+			<WidgetList seed={seed} />
 
 			{signedIn ? (
 				<>
@@ -104,8 +82,6 @@ export function HomeRail({
 					<PlusUpsell />
 				</>
 			) : null}
-
-			<SantaRailCard />
 
 			{home ? (
 				<RailBlock title="The community">

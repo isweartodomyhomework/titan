@@ -8,6 +8,7 @@ import {
 	DEFAULT_HOME_WIDGETS,
 	HOME_WIDGET_IDS,
 	HOME_WIDGETS_SECTION,
+	type HomeWidgetId,
 	isDefaultWidgets,
 	moveWidget,
 	newerLayout,
@@ -32,6 +33,42 @@ describe("arrangeWidgets", () => {
 		expect(isDefaultWidgets(null)).toBe(true);
 	});
 
+	test("every widget shows by default, Secret Santa and the season first", () => {
+		const { hidden, shown } = arrangeWidgets(null);
+		expect(hidden).toEqual([]);
+		expect(shown).toEqual([...HOME_WIDGET_IDS]);
+		expect(shown.slice(0, 4)).toEqual(["santa", "season", "hunt", "advent"]);
+	});
+
+	test("a save from before the new cards keeps its order and gains them", () => {
+		// The 14 widgets of the first release, the season moved last, two hidden.
+		const before: HomeWidgetId[] = [
+			"events",
+			"servers",
+			"supply",
+			"tracked",
+			"countdown",
+			"friends",
+			"drops",
+			"farm",
+			"boss",
+			"guild",
+			"titles",
+			"news",
+			"renown",
+			"season",
+		];
+		const { all, hidden, shown } = arrangeWidgets(
+			saved(before, ["farm", "titles"])
+		);
+		expect(all.filter((id) => before.includes(id))).toEqual(before);
+		expect(all.slice(-4)).toEqual(["santa", "season", "hunt", "advent"]);
+		expect(shown).toContain("santa");
+		expect(shown).toContain("hunt");
+		expect(shown).toContain("advent");
+		expect(hidden).toEqual(["farm", "titles"]);
+	});
+
 	test("a saved order and hidden list win over the defaults", () => {
 		const layout = saved([...HOME_WIDGET_IDS].reverse(), ["events", "servers"]);
 		const { all, shown } = arrangeWidgets(layout);
@@ -41,14 +78,12 @@ describe("arrangeWidgets", () => {
 		expect(isDefaultWidgets(layout)).toBe(false);
 	});
 
-	test("a widget the save does not have yet keeps its default visibility", () => {
-		// Saved before "renown" and "news" existed: they go to their default
-		// spot; "renown" is not in the default set, so it stays hidden.
+	test("a widget the save does not have yet goes to its default spot, shown", () => {
 		const older = HOME_WIDGET_IDS.filter((id) => id !== "renown");
-		const { all, hidden } = arrangeWidgets(saved(older, ["news"]));
+		const { all, hidden, shown } = arrangeWidgets(saved(older, ["news"]));
 		expect(all.at(-1)).toBe("renown");
-		expect(hidden).toContain("renown");
-		expect(hidden).toContain("news");
+		expect(shown).toContain("renown");
+		expect(hidden).toEqual(["news"]);
 	});
 
 	test("an id this client does not know is kept but not shown", () => {
@@ -60,30 +95,30 @@ describe("arrangeWidgets", () => {
 });
 
 describe("edits", () => {
-	test("toggle shows a default-hidden widget and hides a default one", () => {
-		let layout = toggleWidget(null, "farm", T0);
-		layout = toggleWidget(layout, "events", T1);
-		const { shown } = arrangeWidgets(layout);
-		expect(shown).toContain("farm");
-		expect(shown).not.toContain("events");
-		expect(layout.updatedAt).toBe(T1.toISOString());
+	test("toggle hides a widget and shows it again", () => {
+		const off = toggleWidget(null, "hunt", T0);
+		expect(arrangeWidgets(off).shown).not.toContain("hunt");
+		expect(arrangeWidgets(off).hidden).toEqual(["hunt"]);
+		const on = toggleWidget(off, "hunt", T1);
+		expect(arrangeWidgets(on).shown).toContain("hunt");
+		expect(on.updatedAt).toBe(T1.toISOString());
 	});
 
 	test("move puts a widget at an index, up and down", () => {
-		const up = moveWidget(null, "tracked", 0, T0);
-		expect(arrangeWidgets(up).all.slice(0, 2)).toEqual(["tracked", "events"]);
-		const down = moveWidget(null, "events", 2, T0);
+		const up = moveWidget(null, "advent", 0, T0);
+		expect(arrangeWidgets(up).all.slice(0, 2)).toEqual(["advent", "santa"]);
+		const down = moveWidget(null, "santa", 2, T0);
 		expect(arrangeWidgets(down).all.slice(0, 3)).toEqual([
-			"servers",
 			"season",
-			"events",
+			"hunt",
+			"santa",
 		]);
-		expect(arrangeWidgets(down).shown[2]).toBe("events");
+		expect(arrangeWidgets(down).shown[2]).toBe("santa");
 	});
 
 	test("move out of range or onto itself changes nothing", () => {
-		expect(moveWidget(null, "events", 0, T0)).toBeNull();
-		expect(moveWidget(null, "events", 99, T0)).toBeNull();
+		expect(moveWidget(null, "santa", 0, T0)).toBeNull();
+		expect(moveWidget(null, "santa", 99, T0)).toBeNull();
 	});
 
 	test("reset is the default set again, with its own time", () => {

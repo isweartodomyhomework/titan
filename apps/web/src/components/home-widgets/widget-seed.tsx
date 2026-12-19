@@ -1,5 +1,6 @@
 "use client";
 
+import type { AdventState } from "@hype/contracts/advent";
 import type { LegendsHunt } from "@hype/contracts/legends-hunt";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -12,15 +13,25 @@ import type { HomePanel } from "@/components/social/types";
  * instead of a loading bar, then refresh on their own.
  */
 export interface WidgetSeed {
+	/** GET /api/advent: the advent calendar, or null when none runs. */
+	advent: AdventState | null;
 	/** The open legend hunt (lib/legends-hunt.ts), or null. */
 	hunt: LegendsHunt | null;
+	/** The request's clock, for the hunt strip's "wakes in". */
+	nowMs: number;
 	/** GET /api/social/home: news. */
 	panel: HomePanel | null;
 	/** GET /api/servers. */
 	servers: BrowserResponse | null;
 }
 
-const EMPTY: WidgetSeed = { hunt: null, panel: null, servers: null };
+const EMPTY: WidgetSeed = {
+	advent: null,
+	hunt: null,
+	nowMs: 0,
+	panel: null,
+	servers: null,
+};
 
 const Ctx = createContext<WidgetSeed>(EMPTY);
 

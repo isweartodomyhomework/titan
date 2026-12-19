@@ -10,6 +10,7 @@ import { OpenSection } from "@/components/core/open-section";
 import type { HomeResponse } from "@/components/core/types";
 import { HomeWidgetsProvider } from "@/components/home-widgets/home-widgets-provider";
 import { WidgetDrawer } from "@/components/home-widgets/widget-drawer";
+import { IfWidgetShown } from "@/components/home-widgets/widget-gate";
 import { LegendsBanner } from "@/components/legends/legends-banner";
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
@@ -66,7 +67,7 @@ export async function Timeline({
 	// The request's clock, for the hunt strip's "wakes in".
 	const nowMs = Date.now();
 	const totals = liveTotals(servers);
-	const seed = { hunt, panel, servers };
+	const seed = { advent, hunt, nowMs, panel, servers };
 
 	const heading = (
 		<PageHeader
@@ -139,10 +140,15 @@ export async function Timeline({
 					) : null}
 					{/* The right column is hidden below xl: keep the major update's
 				    banner and the advent calendar's row here. The quiet look has
-				    no right column: they show on wide screens too. */}
+				    no right column: they show on wide screens too. Each one goes
+				    when the player hides its widget. */}
 					<div className="mx-4 mb-2 space-y-2 xl:hidden" data-quiet-show="">
-						<LegendsBanner hunt={hunt} nowMs={nowMs} />
-						<AdventBand state={advent} />
+						<IfWidgetShown id="hunt">
+							<LegendsBanner hunt={hunt} nowMs={nowMs} />
+						</IfWidgetShown>
+						<IfWidgetShown id="advent">
+							<AdventBand state={advent} />
+						</IfWidgetShown>
 					</div>
 					{/* The right column is hidden below xl: keep its headline here,
 				    while the server list is open. */}
@@ -171,7 +177,9 @@ export async function Timeline({
 					</OpenSection>
 					{/* The right column's Secret Santa card, short, in the page flow
 				    (its widgets are in the header's Widgets drawer). */}
-					<SantaRailCard className="mx-4 mb-2 xl:hidden" compact />
+					<IfWidgetShown id="santa">
+						<SantaRailCard className="mx-4 mb-2 xl:hidden" compact />
+					</IfWidgetShown>
 					<ActivityFeed
 						initial={initial ?? undefined}
 						initialScope={scope}
@@ -185,13 +193,9 @@ export async function Timeline({
 				>
 					<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] overflow-y-auto overscroll-contain pr-1.5 pl-5 [scrollbar-gutter:stable]">
 						<HomeRail
-							advent={advent}
 							announcements={variant}
 							home={home}
-							hunt={hunt}
-							nowMs={nowMs}
-							panel={panel}
-							servers={servers}
+							seed={seed}
 							signedIn={Boolean(me)}
 						/>
 					</div>
