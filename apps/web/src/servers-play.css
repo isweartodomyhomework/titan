@@ -364,6 +364,8 @@
 	.lobby-mate-figure {
 		position: relative;
 		display: grid;
+		/* One cell the size of the slot, so the model fills it. */
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		place-items: center;
 		width: 100%;
 		aspect-ratio: 4 / 5;
@@ -376,14 +378,16 @@
 	/* The player's own class: the live model, or its portrait. */
 	.lobby-mate-model {
 		grid-area: 1 / 1;
-		width: 100%;
-		height: 100%;
+		place-self: stretch;
+		min-height: 0;
 	}
+	/* The face shares the model's cell (the avatar's own `relative` beats
+	   absolute here), at its feet. */
 	.lobby-mate-face {
-		position: absolute;
-		bottom: -0.5rem;
-		left: 50%;
-		translate: -50% 0;
+		grid-area: 1 / 1;
+		place-self: end center;
+		translate: 0 0.5rem;
+		z-index: 1;
 	}
 	.lobby-mate-name {
 		max-width: 100%;
