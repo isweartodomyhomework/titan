@@ -23,7 +23,7 @@ public Plugin myinfo = { name = "titan mission test", author = "titan.tf", descr
 char g_mission[PLATFORM_MAX_PATH], g_map[PLATFORM_MAX_PATH], g_before[PLATFORM_MAX_PATH];
 float g_speed = 4.0;
 int g_stuck = 240, g_t, g_bot[PUPPETS], g_botId[PUPPETS], g_restarts, g_tour, g_asked;
-bool g_running, g_over, g_explored, g_loaded;
+bool g_running, g_over, g_explored, g_loaded, g_tankRefSeen;
 int g_tanks, g_tanksMoved, g_tank[8], g_tankAt[8]; // tanks of this wave, and those alive now
 float g_tankFrom[8][3];
 int g_wave, g_waves, g_begun, g_last, g_min, g_spawned, g_moved, g_failed, g_passed, g_stuckWaves, g_ended;
@@ -309,7 +309,9 @@ void Tanks(int by)
 		float at[3];
 		GetEntPropVector(e, Prop_Data, "m_vecAbsOrigin", at);
 		g_last = g_t;
-		int ref = EntIndexToEntRef(e), slot = -1, free = 0;
+		// A tank that the game keeps server-side only comes back as a reference already (#708: rustvalley, watermine).
+		int ref = e < 0 ? e : EntIndexToEntRef(e), slot = -1, free = 0;
+		if (e < 0 && !g_tankRefSeen) { g_tankRefSeen = true; Say("NOTE a tank_boss is server-only, index %d", EntRefToEntIndex(e)); }
 		for (int i = 0; i < sizeof(g_tank); i++)
 		{
 			if (g_tank[i] == ref) slot = i;
@@ -326,7 +328,8 @@ void Tanks(int by)
 		bool moved = GetVectorDistance(at, g_tankFrom[slot]) > 150.0;
 		if (!moved && g_t < g_tankAt[slot] + 30) continue;
 		if (moved && g_tankAt[slot] > 0) { g_tanksMoved++; g_tankAt[slot] = -1000; }
-		if (by) SDKHooks_TakeDamage(e, by, by, 99999.0, DMG_BULLET);
+		if (by && e >= 0) SDKHooks_TakeDamage(e, by, by, 99999.0, DMG_BULLET);
+		else if (by) { SetVariantInt(GetEntProp(e, Prop_Data, "m_iHealth") + 1); AcceptEntityInput(e, "RemoveHealth"); }
 	}
 }
 
