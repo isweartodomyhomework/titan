@@ -15,7 +15,7 @@ What stops a bad release, strongest first:
 The attestation stops a release that was made or changed by hand or from another branch. It does not stop somebody who
 can push to the default branch of a repo, nor an older attested release being put back. Pin the sha256 where that matters.
 """
-import hashlib, json, os, re, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request
+import hashlib, io, json, os, re, subprocess, tempfile, time, urllib.error, urllib.parse, urllib.request, zipfile
 
 GITHUB = "https://github.com"
 HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
@@ -27,6 +27,11 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.smx$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_MANIFEST = 1024 * 1024
 MAX_FILE = 32 * 1024 * 1024
+MAX_ZIP = 64 * 1024 * 1024
+# titan's gamedata and translations go in with its plugins (#828: a plugin newer than the server's gamedata fails).
+# Gamedata is replaced, as setup.sh does; a translation only added when the server has none (setup.sh: cp -n).
+EXTRA_RE = re.compile(r"^addons/sourcemod/((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt)$")
+ZIP_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.zip$")
 GH = "/usr/local/lib/plugin-pull/gh"  # only this one (root's, sha256 checked at install), never a gh from PATH
 SIGNER = f"{OWNER}/.github/.github/workflows/sourcemod-plugin.yml"
 OWNER_ID = "33184906"  # the number of the titantf organisation: a name can be taken over, the number cannot
@@ -162,9 +167,40 @@ def load(source, sources, plugins_dir, timeout):
             if name[:-4] not in taken and os.path.isfile(os.path.join(plugins_dir, name)):
                 files.append({"name": name, "size": size, "sha256": digest, "url": f"{base}/{tag}/{name}"})
         elif re.match(r"^addons/sourcemod/(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._/-]*$", path) and ".." not in path:
-            local = os.path.join(plugins_dir, "..", path[len("addons/sourcemod/"):])
-            if not os.path.isfile(local) or hashlib.sha256(open(local, "rb").read()).hexdigest() != digest:
-                notes.append(path[len("addons/sourcemod/"):])
+            rel = path[len("addons/sourcemod/"):]
+            local = os.path.join(plugins_dir, "..", rel)
+            there = os.path.isfile(local)
+            if there and hashlib.sha256(open(local, "rb").read()).hexdigest() == digest:
+                continue
+            if (repo == "titan" and EXTRA_RE.match(path) and 0 < size <= MAX_FILE and rel not in seen
+                    and (rel.startswith("gamedata/") or not there)):
+                seen.add(rel)
+                files.append({"name": rel, "size": size, "sha256": digest, "member": path})
+            else:
+                notes.append(rel)
+    if any("member" in f for f in files):
+        z = m.get("zip")
+        if not (isinstance(z, dict) and isinstance(z.get("asset"), str) and ZIP_RE.match(z["asset"])
+                and type(z.get("size")) is int and 0 < z["size"] <= MAX_ZIP and SHA_RE.match(str(z.get("sha256")))):
+            notes += [f["name"] for f in files if "member" in f]  # no zip to take them from: setup.sh does
+            files = [f for f in files if "member" not in f]
+        else:
+            cache = {}
+
+            def member(path, size):
+                """One file out of the release zip (sha256 of the zip checked against the manifest first)."""
+                if "zip" not in cache:
+                    data = get(f"{base}/{tag}/{z['asset']}", MAX_ZIP, timeout)
+                    if len(data) != z["size"] or hashlib.sha256(data).hexdigest() != z["sha256"]:
+                        raise ValueError(f"{z['asset']}: size or sha256 does not match the manifest")
+                    cache["zip"] = zipfile.ZipFile(io.BytesIO(data))
+                info = cache["zip"].getinfo(path)
+                if info.file_size != size:
+                    raise ValueError(f"{path}: size in the zip does not match the manifest")
+                return cache["zip"].read(info)
+            for f in files:
+                if "member" in f:
+                    f["get"] = lambda p=f["member"], s=f["size"]: member(p, s)
 
     def verify():
         if pin:

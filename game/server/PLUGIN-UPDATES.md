@@ -37,9 +37,16 @@ below is in use: until it has passed on a server against a real titantf release.
   `/etc/plugin-pull/<instance>.sources` (`plugin-sources.example`), set `updates on` there and enable the timer.
 - Off: `updates off` in that file. It is read on every run.
 - Only `.smx` files that are already in `plugins/` are replaced, and each repo only its own plugins (`REPOS`
-  in `plugin_github.py`; add a new server plugin there). Configs, gamedata and translations are not touched:
-  the log names the gamedata and translations that differ, `setup.sh` installs those.
-  A titan release whose plugins need new phrases or gamedata needs `setup.sh` first, so turn titan on last.
+  in `plugin_github.py`; add a new server plugin there). Configs are never touched.
+- The `titan` line also brings titan's gamedata and translations, as `setup.sh` does (#828: a plugin newer than the
+  server's gamedata fails to start): `gamedata/*.txt` of the release is replaced, a `translations/*.txt` only added when
+  the server has none. They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested
+  manifest, then each file against its own line) and are swapped in before the plugins. The log names what it leaves
+  to `setup.sh` (other repos, translation subfolders, changed translations).
+- Chat warning: after a pull that staged anything, root writes `sm_say Plugin update <tag> is ready: it installs at the
+  next map change.` into the srcds console pipe (`PLUGIN_CONSOLE` in `/etc/plugin-pull/<instance>.env`).
+- Speed: the timer runs every minute and production uses `delay 0`; the release is up about a minute after a push to
+  main, so a push is staged on the servers within about 3 minutes and loads at the next map change.
 - Do not list `Weapon-Multipliers` on a server that `setup.sh` built: the `tf2x10` and `tf2x1000` of that repo need
   the TF2Items extension, the builds in `game/server/plugins` do not.
 - `delay <minutes>`: a release is taken only after this server has seen it unchanged for that long.
@@ -51,8 +58,7 @@ below is in use: until it has passed on a server against a real titantf release.
   GitHub-hosted runner. `gh attestation verify` checks it before any plugin is downloaded. It needs no token, but it
   does need `tuf-repo.github.com` and `tuf-repo-cdn.sigstore.dev`. No gh, no attestation, a wrong one or no network:
   that line is refused, the other lines go on. A repo that renames its default branch needs a change in `MAIN`.
-- Roll back one server: `sudo -u tf2 python3 /usr/local/lib/plugin-pull/plugin-pull.py --target github
-  --sources /etc/plugin-pull/<instance>.sources --plugins-dir <plugins dir> --rollback`, then change the map.
+- Roll back one server: `sudo plugin-pull-rollback <instance>`, then change the map (or wait for the next one).
   It undoes the last pull (all repos in it). Those releases are not pulled again (`held.json` in the backup folder).
 - Roll back every server: in the repo set the variable `PLUGINS_STABLE_HOLD=true` and run its release workflow
   by hand with `promote` set to the older tag.

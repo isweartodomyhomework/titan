@@ -9,9 +9,12 @@
 #   and setting it back to off stops the updates at once). This target also gets the GitHub CLI below, pinned by sha256:
 #   it checks who built a release (no token needed). Without it only lines with a sha256= are updated.
 #
-# Turn on:   sudo systemctl enable --now plugin-pull@<instance>.timer     (pulls every 5 min)
+# Turn on:   sudo systemctl enable --now plugin-pull@<instance>.timer     (pulls every minute)
 # Run once:  sudo systemctl start plugin-pull@<instance>.service; journalctl -u plugin-pull@<instance> -n 30
+# Roll back: sudo plugin-pull-rollback <instance>   (the last pull; that release is not taken again; next map change)
 # Turn off:  sudo systemctl disable --now plugin-pull@<instance>.timer
+# After a pull that staged files, root warns in chat through the console pipe (PLUGIN_CONSOLE in the .env, default the
+# Alchemy console bridge; no pipe or no server: no warning, the files still load at the next map change).
 # Remove:    disable as above, then rm -r /etc/plugin-pull/<instance>.* /etc/systemd/system/plugin-pull@<instance>.service.d
 #            (all instances gone: also rm /etc/systemd/system/plugin-pull@.service /etc/systemd/system/plugin-pull@.timer
 #            and rm -r /usr/local/lib/plugin-pull), then systemctl daemon-reload
@@ -33,13 +36,29 @@ install -d -m 755 /usr/local/lib/plugin-pull /etc/plugin-pull
 install -m 755 "$here/plugin-pull.py" /usr/local/lib/plugin-pull/plugin-pull.py
 install -m 644 "$here/plugin_github.py" /usr/local/lib/plugin-pull/plugin_github.py
 backup=$(realpath -m "$dir/../plugin-pull-backup")
+sm=$(realpath -m "$dir/..")
 install -d -m 755 -o "$user" -g "$user" "$backup"
+console=$(sed -n 's/^PLUGIN_CONSOLE=//p' /etc/plugin-pull/"$inst".env 2>/dev/null || true)
 
 cat > /etc/plugin-pull/"$inst".env <<EOF
 PLUGIN_TARGET=$target
 PLUGINS_DIR=$dir
 PLUGIN_SOURCES=/etc/plugin-pull/$inst.sources
+PLUGIN_USER=$user
+PLUGIN_CONSOLE=${console:-/run/alchemy-console/titan-tf2.fifo}
 EOF
+
+cat > /usr/local/sbin/plugin-pull-rollback <<'EOF'
+#!/bin/sh
+# Roll back the last plugin pull of one instance: sudo plugin-pull-rollback <instance>. Loads at the next map change.
+set -eu
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 2; }
+echo "${1:-}" | grep -Eq '^[a-z0-9][a-z0-9_-]{0,31}$' || { echo "usage: plugin-pull-rollback <instance>"; exit 2; }
+. /etc/plugin-pull/"$1".env
+exec runuser -u "$PLUGIN_USER" -- /usr/bin/python3 /usr/local/lib/plugin-pull/plugin-pull.py --target "$PLUGIN_TARGET" \
+	--plugins-dir "$PLUGINS_DIR" --sources "$PLUGIN_SOURCES" --rollback
+EOF
+chmod 755 /usr/local/sbin/plugin-pull-rollback
 if [ "$target" = github ] && [ ! -f /etc/plugin-pull/"$inst".sources ]; then
 	install -m 644 "$here/plugin-sources.example" /etc/plugin-pull/"$inst".sources
 fi
@@ -67,6 +86,7 @@ Wants=network-online.target
 Type=oneshot
 EnvironmentFile=/etc/plugin-pull/%i.env
 ExecStart=/usr/bin/python3 /usr/local/lib/plugin-pull/plugin-pull.py --target ${PLUGIN_TARGET} --plugins-dir ${PLUGINS_DIR}
+ExecStartPost=-+/usr/bin/python3 /usr/local/lib/plugin-pull/plugin-pull.py --target ${PLUGIN_TARGET} --plugins-dir ${PLUGINS_DIR} --say ${PLUGIN_CONSOLE}
 SuccessExitStatus=75
 NoNewPrivileges=yes
 PrivateTmp=yes
@@ -77,12 +97,13 @@ EOF
 
 cat > /etc/systemd/system/plugin-pull@.timer <<'EOF'
 [Unit]
-Description=Pull SourceMod plugin updates for %i every 5 minutes
+Description=Pull SourceMod plugin updates for %i every minute
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=5min
-RandomizedDelaySec=30
+OnUnitActiveSec=1min
+RandomizedDelaySec=10
+AccuracySec=5s
 
 [Install]
 WantedBy=timers.target
@@ -92,7 +113,7 @@ install -d -m 755 /etc/systemd/system/plugin-pull@"$inst".service.d
 cat > /etc/systemd/system/plugin-pull@"$inst".service.d/local.conf <<EOF
 [Service]
 User=$user
-ReadWritePaths=$dir $backup
+ReadWritePaths=$dir -$sm/gamedata -$sm/translations $backup
 EOF
 
 systemctl daemon-reload

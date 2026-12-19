@@ -4,7 +4,7 @@
     python3 game/server/plugin_github_test.py
 """
 import contextlib, hashlib, http.server, importlib.util, io, json, os, shutil, ssl, subprocess, sys, tempfile, threading
-import time, unittest
+import time, unittest, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -297,6 +297,78 @@ class GithubTest(unittest.TestCase):
         for line in ("someone/else stable", "Nope stable", f"{REPO} ../x", f"{REPO} v1 sha256=12", "updates maybe",
                      f"{REPO} stable\n{REPO} v1"):
             self.assertEqual(self.run_pull(f"updates on\n{line}\n")[0], 2, line)
+
+    def titan_with_zip(self, tag, plugins, extras, zip_change=None):
+        """A titan release whose gamedata and translations are only in its zip, as the real one."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for path, data in extras.items():
+                z.writestr(f"addons/sourcemod/{path}", data)
+        raw = buf.getvalue()
+        zdata = zip_change(raw) if zip_change else raw
+        Stub.files[f"titantf/titan/releases/download/{tag}/titan-plugins.zip"] = zdata
+
+        def change(m):
+            m["files"] += [{"path": f"addons/sourcemod/{p}", "size": len(d), "sha256": sha(d)} for p, d in extras.items()]
+            m["zip"] = {"asset": "titan-plugins.zip", "size": len(raw), "sha256": sha(raw)}
+        return self.release("titan", tag, plugins, change=change)
+
+    def sm(self, rel, data=None):
+        path = os.path.join(self.root, "sourcemod", rel)
+        if data is None:
+            return open(path, "rb").read() if os.path.isfile(path) else None
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
+
+    def test_titan_brings_its_gamedata_and_new_translations(self):
+        self.write("titan-server.smx", b"old server")
+        self.sm("gamedata/tf2.titan.txt", b"old offsets")
+        self.sm("translations/core.phrases.txt", b"server's own")
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-server.smx": b"new server"}, {
+            "gamedata/tf2.titan.txt": b"new offsets", "translations/core.phrases.txt": b"release copy",
+            "translations/titan.phrases.txt": b"new phrases", "translations/de/titan.phrases.txt": b"de"})
+        code, out = self.run_pull("updates on\ntitan stable\n")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.read("titan-server.smx"), self.sm("gamedata/tf2.titan.txt"),
+                          self.sm("translations/core.phrases.txt"), self.sm("translations/titan.phrases.txt"),
+                          self.sm("translations/de/titan.phrases.txt")),
+                         (b"new server", b"new offsets", b"server's own", b"new phrases", None), out)
+        self.assertIn("translations/core.phrases.txt", out)  # named as left to setup.sh
+        self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
+        self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
+        self.assertEqual((self.read("titan-server.smx"), self.sm("gamedata/tf2.titan.txt")), (b"old server", b"old offsets"))
+
+    def test_a_changed_zip_stages_nothing(self):
+        self.write("titan-server.smx", b"old server")
+        self.sm("gamedata/tf2.titan.txt", b"old offsets")
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-server.smx": b"new server"}, {"gamedata/tf2.titan.txt": b"new"},
+                            zip_change=lambda raw: raw[:-1] + b"x")
+        code, out = self.run_pull("updates on\ntitan stable\n")
+        self.assertEqual((code, self.read("titan-server.smx"), self.sm("gamedata/tf2.titan.txt")),
+                         (1, b"old server", b"old offsets"), out)
+        self.assertEqual([n for n in os.listdir(os.path.join(self.root, "sourcemod", "gamedata")) if n.endswith(".part")], [])
+
+    def test_chat_warning_once_after_a_pull(self):
+        fifo = os.path.join(self.root, "console")
+        os.mkfifo(fifo)
+        reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+        try:
+            self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)[0], 0)  # no pull yet: silent
+            self.release(REPO, "v1.0.2", {NAME: b"new"})
+            self.run_pull()
+            self.assertEqual(self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)[0], 0)
+            self.assertEqual(os.read(reader, 4096),
+                             b"sm_say Plugin update v1.0.2 is ready: it installs at the next map change.\n")
+            self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)
+            self.assertEqual(os.read(reader, 4096), b"")  # once only: nothing more was written
+        finally:
+            os.close(reader)
+        self.release(REPO, "v1.0.3", {NAME: b"newer"})
+        self.run_pull()
+        code, out = self.run_pull(f"updates on\n{REPO} stable\n", "--say", fifo)  # nobody reads: no warning, no error
+        self.assertEqual(code, 0, out)
+        self.assertIn("no chat warning", out)
 
     def test_plugin_names_have_one_owner(self):
         names = [n for repo, plugins in github.REPOS.items() if repo != "titan" for n in plugins]

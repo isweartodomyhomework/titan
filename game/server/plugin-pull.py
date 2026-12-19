@@ -24,6 +24,8 @@ BASE = "https://plugins.titan.tf"
 UA = "titan-plugin-pull/1"
 TARGET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
+EXTRA_RE = re.compile(r"^(gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt$")  # next to plugins/ (github)
+WARNING = "Plugin update {version} is ready: it installs at the next map change."
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_FILE = 32 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
@@ -94,10 +96,24 @@ def prune(backup_dir, keep):
         shutil.rmtree(os.path.join(backup_dir, d), ignore_errors=True)
 
 
+def dest_of(a, name):
+    """plugins/<name>.smx, or gamedata/... and translations/... next to plugins/."""
+    if EXTRA_RE.match(name):
+        return os.path.join(os.path.dirname(a.plugins_dir), name)
+    if not NAME_RE.match(name):
+        raise ValueError(f"bad file name {name[:100]!r}")
+    return os.path.join(a.plugins_dir, name)
+
+
+def part_of(a, name):
+    dest = dest_of(a, name)
+    return os.path.join(os.path.dirname(dest), f".plugin-pull.{os.path.basename(dest)}.part")
+
+
 def changed(a, m):
     todo = []
     for f in m["files"]:
-        dest = os.path.join(a.plugins_dir, f["name"])
+        dest = dest_of(a, f["name"])
         if not (os.path.isfile(dest) and os.path.getsize(dest) == f["size"] and sha256_file(dest) == f["sha256"]):
             todo.append(f)
     log(f"{m['key']} {m['version']}: {len(todo)} changed, {len(m['files']) - len(todo)} unchanged")
@@ -109,9 +125,9 @@ def download(a, todo, fetch):
     parts = []
     try:
         for f in todo:
-            part = os.path.join(a.plugins_dir, f".plugin-pull.{f['name']}.part")
+            part = part_of(a, f["name"])
             t1 = time.monotonic()
-            data = fetch(f["url"], MAX_FILE, a.timeout)
+            data = f["get"]() if "get" in f else fetch(f["url"], MAX_FILE, a.timeout)
             if len(data) != f["size"] or hashlib.sha256(data).hexdigest() != f["sha256"]:
                 raise ValueError(f"{f['name']}: size or sha256 does not match the manifest")
             parts.append((f, part))
@@ -129,16 +145,20 @@ def swap(a, parts, manifests):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     run = os.path.join(a.backup_dir, stamp)
     os.makedirs(run, mode=0o755, exist_ok=True)
-    replaced = [f["name"] for f, _ in parts if os.path.isfile(os.path.join(a.plugins_dir, f["name"]))]
+    replaced = [f["name"] for f, _ in parts if os.path.isfile(dest_of(a, f["name"]))]
     for name in replaced:  # keep every previous file and the record first, so a cut-off swap can be rolled back
-        shutil.copy2(os.path.join(a.plugins_dir, name), os.path.join(run, name))
+        os.makedirs(os.path.dirname(os.path.join(run, name)), exist_ok=True)
+        shutil.copy2(dest_of(a, name), os.path.join(run, name))
     write_json(os.path.join(run, "pull.json"), {
         "target": a.target, "version": ", ".join(f"{m['key']} {m['version']}" for m in manifests), "time": stamp,
         "manifests": {m["key"]: m["sha"] for m in manifests}, "staged": [f["name"] for f, _ in parts], "replaced": replaced})
-    for f, part in parts:
-        os.replace(part, os.path.join(a.plugins_dir, f["name"]))
+    # gamedata and translations first: a plugin that loads at the map change finds them in place
+    for f, part in sorted(parts, key=lambda p: p[0]["name"].endswith(".smx")):
+        os.replace(part, dest_of(a, f["name"]))
         log(f"  staged {f['name']} for the next map change")
     prune(a.backup_dir, a.keep)
+    # for --say (root, after this run): the chat warning of this run
+    write_json(os.path.join(a.backup_dir, "announce.json"), {"run": stamp, "version": ", ".join(m["version"] for m in manifests)})
     log(f"{len(parts)} staged, previous files in {run}")
 
 
@@ -181,9 +201,11 @@ def stage(a, sources, fetch, delay=0):
 
 
 def pull(a):
-    for name in os.listdir(a.plugins_dir):  # left by a run that was killed
-        if name.startswith(".plugin-pull.") and name.endswith(".part"):
-            os.unlink(os.path.join(a.plugins_dir, name))
+    sm = os.path.dirname(a.plugins_dir)
+    for d in (a.plugins_dir, os.path.join(sm, "gamedata"), os.path.join(sm, "translations")):  # left by a killed run
+        for name in os.listdir(d) if os.path.isdir(d) else []:
+            if name.startswith(".plugin-pull.") and name.endswith(".part"):
+                os.unlink(os.path.join(d, name))
     if a.target != "github":
         return stage(a, [(f"manifest for {a.target}", lambda: load_manifest(a.base_url, a.target, a.timeout))], get)
     try:
@@ -215,21 +237,56 @@ def rollback(a):
         held[key] = [s for s in held.get(key, []) if s != sha][-19:] + [sha]
     write_json(held_path, held)  # first, or the timer would pull the same version again
     for name in info.get("staged", []):
-        if not NAME_RE.match(name):
+        if not (NAME_RE.match(name) or EXTRA_RE.match(name)):
             continue
-        dest, old = os.path.join(a.plugins_dir, name), os.path.join(run, name)
+        dest, old = dest_of(a, name), os.path.join(run, name)
         if os.path.isfile(old):
-            tmp = os.path.join(a.plugins_dir, f".plugin-pull.{name}.part")
+            tmp = part_of(a, name)
             shutil.copyfile(old, tmp)  # a new file time: SourceMod reloads only a file that is newer than the loaded one
             os.chmod(tmp, 0o644)
             os.replace(tmp, dest)
             log(f"  put back {name} (takes effect at the next map change)")
+        elif EXTRA_RE.match(name):
+            log(f"  {name} was new in that pull: left in place (no plugin of the old version reads it)")
         elif os.path.isfile(dest):
             os.makedirs(os.path.join(a.plugins_dir, "disabled"), exist_ok=True)
             os.replace(dest, os.path.join(a.plugins_dir, "disabled", name))
             log(f"  {name} was new in that pull: moved to plugins/disabled")
     shutil.rmtree(run)
     log(f"rolled back the pull of {info.get('time')} ({info.get('version')})")
+    return 0
+
+
+def say(a):
+    """--say <console pipe>: the chat warning of the last pull, once. Run by root (the pipe is root's) right after a pull.
+    It reads only the version text from announce.json, which the tf2 user writes, and lets no other character through."""
+    path = os.path.join(a.backup_dir, "announce.json")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return 0
+    try:
+        with os.fdopen(fd) as f:
+            info = json.loads(f.read(4096))
+    except ValueError:
+        info = {}
+    os.unlink(path)
+    run = last_run(a.backup_dir)
+    if not run or not isinstance(info, dict) or info.get("run") != os.path.basename(run):
+        log("announce.json does not belong to the last pull: no warning")
+        return 0
+    version = re.sub(r"[^A-Za-z0-9 .,_-]", "", str(info.get("version", "")))[:80] or "new"
+    line = "sm_say " + WARNING.format(version=version) + "\n"
+    try:
+        fd = os.open(a.say, os.O_WRONLY | os.O_NONBLOCK)
+        try:
+            os.write(fd, line.encode())
+        finally:
+            os.close(fd)
+    except OSError as e:
+        log(f"no chat warning (server not running?): {e}")
+        return 0
+    log("chat: " + line.strip())
     return 0
 
 
@@ -246,6 +303,7 @@ def main():
     g.add_argument("--dry-run", action="store_true")
     g.add_argument("--rollback", action="store_true")
     g.add_argument("--status", action="store_true")
+    g.add_argument("--say", metavar="PIPE", help="as root, after a pull: warn in chat through the srcds console pipe")
     a = p.parse_args()
     a.base_url = a.base_url.rstrip("/")
     if not TARGET_RE.match(a.target) or not a.base_url.startswith("https://"):
@@ -258,10 +316,12 @@ def main():
     if not os.path.isdir(a.plugins_dir):
         log(f"no such folder: {a.plugins_dir}")
         return 2
+    a.backup_dir = os.path.realpath(a.backup_dir or os.path.join(a.plugins_dir, "..", "plugin-pull-backup"))
+    if a.say:
+        return say(a) if a.say.startswith("/") else 2
     if os.geteuid() == 0:
         log("refusing to run as root: run it as the owner of the plugins folder (sudo -u tf2 ...)")
         return 2
-    a.backup_dir = os.path.realpath(a.backup_dir or os.path.join(a.plugins_dir, "..", "plugin-pull-backup"))
     if a.backup_dir == a.plugins_dir or a.backup_dir.startswith(a.plugins_dir + os.sep):
         log("--backup-dir must be outside the plugins folder (SourceMod would load the backups)")
         return 2
