@@ -88,7 +88,7 @@ function SubjectCell({
 				) : null}
 			</span>
 			{/* Phones have no Last updated column: the time gets its own line. */}
-			<span className="block truncate text-muted-foreground text-xs sm:hidden">
+			<span className="block whitespace-normal text-muted-foreground text-xs sm:hidden">
 				Updated <RelativeTime date={updatedAt(t)} />
 			</span>
 			{selection ? <StaffMarks ticket={t} /> : null}
