@@ -14,7 +14,14 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ShieldAlertIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { staffPlayerHref } from "@/components/admin/kit/person";
+import {
+	type PickedPlayer,
+	PlayerField,
+	PlayerSummary,
+} from "@/components/admin/pickers/player-field";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
@@ -31,12 +38,9 @@ export function TitaniumForm({
 }: {
 	me: { name: string; steamId: string };
 }) {
-	const [steamId, setSteamId] = useState("");
-	// Recipient resolved from the typed Steam ID, waiting for confirmation.
-	const [confirmFor, setConfirmFor] = useState<{
-		name: string;
-		steamId: string;
-	} | null>(null);
+	const router = useRouter();
+	const [player, setPlayer] = useState<PickedPlayer | null>(null);
+	const [confirming, setConfirming] = useState(false);
 	const [search, setSearch] = useState("");
 	const [item, setItem] = useState<ItemDef | null>(null);
 	const q = useDebounced(search.trim(), 300);
@@ -55,40 +59,41 @@ export function TitaniumForm({
 		mutationFn: () =>
 			api.post<{ item: ItemDef; recipient: { name: string } }>(
 				"/api/inventory/admin/titanium",
-				{ itemId: item?.itemId, steamId: steamId.trim() },
+				{ itemId: item?.itemId, steamId: player?.steamId },
 				{ idempotencyKey: attempt.current() }
 			),
 		onError: toastError,
 		onSuccess: (res) => {
 			attempt.reset();
+			const to = player;
 			toast.success(
-				`Granted ${res.recipient.name} a Titanium ${plainText(res.item.name)}.`
+				`Granted ${res.recipient.name} a Titanium ${plainText(res.item.name)}.`,
+				to
+					? {
+							action: {
+								label: "Open player",
+								onClick: () => router.push(staffPlayerHref(to.id)),
+							},
+						}
+					: undefined
 			);
 			setItem(null);
 		},
 	});
 
-	async function submit(event: FormEvent) {
+	function submit(event: FormEvent) {
 		event.preventDefault();
-		if (!(steamId.trim() && item)) {
-			toast.error("Enter a Steam ID and pick an item.");
+		if (!(player && item)) {
+			toast.error("Choose a player and pick an item.");
 			return;
 		}
-		try {
-			const who = await api.get<{ name: string; steamId: string }>(
-				"/api/commerce/admin/players/resolve",
-				{ steamId: steamId.trim() }
+		if (player.steamId === me.steamId) {
+			toast.error(
+				"You cannot grant Titanium items to yourself; ask another admin."
 			);
-			if (who.steamId === me.steamId) {
-				toast.error(
-					"You cannot grant Titanium items to yourself; ask another admin."
-				);
-				return;
-			}
-			setConfirmFor(who);
-		} catch (error) {
-			toastError(error);
+			return;
 		}
+		setConfirming(true);
 	}
 
 	const groups = new Map<string, ItemDef[]>();
@@ -117,20 +122,13 @@ export function TitaniumForm({
 				</CardHeader>
 				<CardContent>
 					<form className="space-y-4" onSubmit={submit}>
-						<div className="space-y-2">
-							<Label htmlFor="titanium-steamid">Steam ID (any format)</Label>
-							<div className="flex gap-2">
-								<Input
-									id="titanium-steamid"
-									onChange={(e) => {
-										attempt.reset();
-										setSteamId(e.target.value);
-									}}
-									placeholder="STEAM_0:1:123, [U:1:246] or 7656119…"
-									value={steamId}
-								/>
-							</div>
-						</div>
+						<PlayerField
+							onChange={(next) => {
+								attempt.reset();
+								setPlayer(next);
+							}}
+							value={player}
+						/>
 						<div className="space-y-2">
 							<Label htmlFor="titanium-item">Item</Label>
 							<Input
@@ -186,18 +184,15 @@ export function TitaniumForm({
 				</CardContent>
 			</Card>
 			<ConfirmDialog
+				body={player ? <PlayerSummary player={player} /> : null}
 				confirmLabel="Grant"
 				description="The grant is logged, posted to the staff channel and the player is notified."
 				onConfirm={() => grant.mutate()}
-				onOpenChange={(open) => {
-					if (!open) {
-						setConfirmFor(null);
-					}
-				}}
-				open={confirmFor !== null}
+				onOpenChange={setConfirming}
+				open={confirming && player !== null && item !== null}
 				title={
-					confirmFor && item
-						? `Grant a Titanium ${plainText(item.name)} to ${confirmFor.name || confirmFor.steamId}?`
+					player && item
+						? `Grant a Titanium ${plainText(item.name)} to ${player.name || player.steamId}?`
 						: "Grant Titanium item?"
 				}
 			/>

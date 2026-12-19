@@ -45,9 +45,9 @@ export interface BalanceChange {
 export const playerBalancesKey = (steamId: string) =>
 	["commerce", "admin", "player", steamId] as const;
 
-export function usePlayerBalances(steamId: string | null) {
+export function usePlayerBalances(steamId: string | null, enabled = true) {
 	return useQuery({
-		enabled: steamId !== null,
+		enabled: enabled && steamId !== null,
 		queryFn: () =>
 			api.get<PlayerBalances>("/api/commerce/admin/players/resolve", {
 				steamId: steamId ?? "",
@@ -81,17 +81,20 @@ function Arrow({ after }: { after: string | null }) {
 
 /**
  * A player's face, name and current Titan+, gems and credits; with a
- * `change`, what each becomes. Links to their staff page.
+ * `change`, what each becomes. Links to their staff page. `balances={false}`
+ * shows only who (for mod forms: the balance lookup is admin only).
  */
 export function PlayerSummary({
 	player,
 	change,
+	balances: withBalances = true,
 }: {
 	player: PickedPlayer;
 	change?: BalanceChange;
+	balances?: boolean;
 }) {
-	const balances = usePlayerBalances(player.steamId);
-	const b = balances.data;
+	const balances = usePlayerBalances(player.steamId, withBalances);
+	const b = withBalances ? balances.data : undefined;
 	return (
 		<div className="space-y-2 rounded-lg bg-tint p-3">
 			<Person
@@ -145,8 +148,10 @@ export function PlayerSummary({
 					</div>
 				</dl>
 			) : null}
-			{balances.isPending ? <Skeleton className="h-6 w-full max-w-md" /> : null}
-			{balances.error ? (
+			{withBalances && balances.isPending ? (
+				<Skeleton className="h-6 w-full max-w-md" />
+			) : null}
+			{withBalances && balances.error ? (
 				<p className="text-destructive text-sm">
 					{errorMessage(balances.error, "Couldn't load what they have.")}
 				</p>
@@ -164,10 +169,13 @@ export function PlayerField({
 	value,
 	onChange,
 	label = "Player",
+	balances = true,
 }: {
 	value: PickedPlayer | null;
 	onChange: (player: PickedPlayer | null) => void;
 	label?: string;
+	/** false: show who only (mod forms; the balance lookup is admin only). */
+	balances?: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	return (
@@ -191,7 +199,7 @@ export function PlayerField({
 				) : null}
 			</div>
 			{value ? (
-				<PlayerSummary player={value} />
+				<PlayerSummary balances={balances} player={value} />
 			) : (
 				<button
 					className="flex h-10 w-full items-center gap-2 rounded-lg border border-input border-dashed px-3 text-left text-muted-foreground text-sm outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
