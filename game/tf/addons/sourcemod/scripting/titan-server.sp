@@ -73,6 +73,7 @@
 #include "titan-server/plugins.sp"
 #include "titan-server/pluginreport.sp"
 #include "titan-server/edicts.sp"
+#include "titan-server/saysounds.sp"
 
 public Plugin myinfo =
 {
@@ -98,6 +99,7 @@ public void OnPluginStart()
 	LoadTranslations("common.phrases");
 	Globals_Init();
 	Cvars_Init();
+	Saysounds_Init();
 	Status_Init();
 	Version_Init();
 	Seed_Init();

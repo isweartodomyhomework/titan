@@ -5,6 +5,7 @@
 //   %PLAYERS%   players online on the network (GET /stats/online)
 //   %DISCORD%   Discord online/member counts (discord.com invite API, third-party;
 //               invite code from `titan_discord_invite_code`)
+//   %ARCADE%    the next bounty or casino tip (tips_arcade.sp, #185)
 // Tips tagged {{MVM}}, {{MA}}, {{SF2}}, {{AOT}} or {{x10}} only show on that mode.
 // The dead %LATENCY% (empty body), %LOTTERY% and %DONORS% entries are dropped.
 
@@ -22,6 +23,7 @@ static const char g_sTips[][] =
 	"Tip | \x07FFFFFFType \x074BDEFF/welcome\x07FFFFFF to get started.",
 	"Tip | \x07FFFFFFType \x074BDEFF/settings\x07FFFFFF to update your preferences.",
 	"Tip | \x07FFFFFFChange your character's \x074BDEFF/skin\x07FFFFFF or turn into a \x074BDEFF/zombie\x07FFFFFF.",
+	"%ARCADE%",
 	"%PROGRESS%",
 	"%DOWNLOADS%",
 	"%MOTD%",
@@ -42,6 +44,7 @@ static const char g_sTips[][] =
 	"Tip | \x07FFFFFFComplete \x074BDEFF/challenges\x07FFFFFF to earn more rewards.",
 	"Tip | \x07FFFFFFComplete \x074BDEFF/contracts\x07FFFFFF to earn rewards while you play.",
 	"Tip | \x07FFFFFFTune into \x074BDEFF/radio\x07FFFFFF and listen to the game classics.",
+	"%ARCADE%",
 	"{{MA}}Tip | \x07FFFFFFWarning: Due to their poor map optimizations, Episodes 13 and up are known to crash the server and/or players. Play on our Machine Attacks Remastered servers for a better experience.",
 	"%PROGRESS%",
 	"%DOWNLOADS%",
@@ -160,6 +163,7 @@ static void Tips_ShowNext()
 	else if (StrEqual(tip, "%MOTD%")) Tips_QueryAll("cl_disablehtmlmotd");
 	else if (StrEqual(tip, "%PLAYERS%")) Tips_Players();
 	else if (StrEqual(tip, "%DISCORD%")) Tips_Discord();
+	else if (StrEqual(tip, "%ARCADE%")) TipsArcade_ShowNext();
 	else if (Tips_ModeMatches(tip))
 	{
 		ReplaceString(tip, sizeof(tip), "{{MA}}", "");

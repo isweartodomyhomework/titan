@@ -29,6 +29,7 @@
 #include <titan/version>
 #include <titan/common/format>
 #include <titan/events/players-chat>
+#include <titan/arcade>
 
 #undef REQUIRE_PLUGIN
 #include <basecomm>
@@ -54,6 +55,8 @@
 #include "titan-chat/wedding.sp"
 #include "titan-chat/posts.sp"
 #include "titan-chat/voice.sp"
+#include "titan-chat/tips_arcade.sp"
+#include "titan-chat/discord_advert.sp"
 
 public Plugin myinfo =
 {
@@ -82,6 +85,7 @@ public void OnPluginStart()
 	Global_Init();
 	Report_Init();
 	Tips_Init();
+	DiscordAdvert_Init();
 	Bots_Init();
 	Posts_Init();
 	ItemMessages_Init();

@@ -132,9 +132,10 @@ const SECTIONS: LegalDocSection[] = [
 						alerts staff.
 					</li>
 					<li>
-						Do not abuse votes. A vote kick needs 60% of players, a vote ban (20
-						minutes) 80% and a vote mute 60%, and voting needs at least 5
-						players on the server.
+						Do not abuse votes. A vote kick (20 minutes) needs 60% of players, a
+						vote ban (20 minutes) 80% and a vote mute 60%, and voting needs at
+						least 5 players on the server. Leaving and rejoining does not clear
+						the votes against you.
 					</li>
 					<li>
 						No sprays showing pornography, hate speech, real gore, death or
