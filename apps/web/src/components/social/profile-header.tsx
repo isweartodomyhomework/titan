@@ -1,4 +1,5 @@
 import type { FollowCounts } from "@hype/contracts/follows";
+import type { MemberCardResponse } from "@hype/contracts/member-card";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -28,6 +29,8 @@ import {
 	FollowButton,
 	FollowsYouBadge,
 } from "@/components/social/follow-button";
+import { MemberCardChip } from "@/components/social/member-card/member-card-chip";
+import { isNumbered } from "@/components/social/member-card/numbered";
 import type {
 	Presence,
 	PrivateProfile,
@@ -116,11 +119,14 @@ function LinkedAccountChips({ links }: { links: ProfileLinks | undefined }) {
  * the right under the banner, then name, handle, bio, details and counts.
  */
 export function ProfileHeader({
+	card,
 	data,
 	follows,
 	guildLink,
 	streak = 0,
 }: {
+	/** The Titan 3 player card (#967); no chip until the player has a number. */
+	card?: MemberCardResponse | null;
 	data: ProfileView | PrivateProfile;
 	/** Follower and following counts, null when they could not be loaded. */
 	follows: FollowCounts | null;
@@ -251,7 +257,10 @@ export function ProfileHeader({
 					{view?.bio.html ? (
 						<Prose className="max-w-2xl" html={view.bio.html} />
 					) : null}
-					<p className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-sm">
+					<p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
+						{isNumbered(card) ? (
+							<MemberCardChip card={card} own={Boolean(view?.isOwner)} />
+						) : null}
 						{view?.country ? (
 							<Meta
 								icon={

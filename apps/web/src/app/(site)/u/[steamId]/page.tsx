@@ -1,5 +1,6 @@
 import type { BirthdayGiftList } from "@hype/contracts/birthday-gifts";
 import type { FollowCounts } from "@hype/contracts/follows";
+import type { MemberCardResponse } from "@hype/contracts/member-card";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { LockIcon } from "lucide-react";
@@ -24,7 +25,7 @@ import type {
 	ProfileActivity,
 	ProfileView,
 } from "@/components/social/types";
-import { apiGet, apiGetOrNull } from "@/lib/api";
+import { apiGet, apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
 import { getFeatureSwitches } from "@/lib/feature-switches";
 import { getMe } from "@/lib/session";
 
@@ -59,10 +60,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		return { title: "Profile not found" };
 	}
 	const bio = "bio" in data ? data.bio.markdown.slice(0, 500) : undefined;
+	const description = bio || `${data.user.name}'s profile`;
+	const title = `${data.user.name}'s Profile`;
 	return {
-		description: bio || `${data.user.name}'s profile`,
-		openGraph: data.user.avatar ? { images: [data.user.avatar] } : undefined,
-		title: `${data.user.name}'s Profile`,
+		description,
+		// The share picture is the player's Titan 3 card (opengraph-image.tsx
+		// next to this page adds it).
+		openGraph: { description, siteName: "titan.tf", title, type: "profile" },
+		title,
 	};
 }
 
@@ -88,7 +93,7 @@ export default async function UserProfilePage({
 	const tab = parseProfileTab(query.tab);
 	// The activity tab's first page renders with the profile, so the sidebar
 	// below it (phones) does not jump when the feed arrives.
-	const [data, follows, feed, activity, switches, received, worn] =
+	const [data, follows, feed, activity, switches, received, worn, card] =
 		await Promise.all([
 			load(steamId),
 			STEAMID64_RE.test(steamId)
@@ -119,6 +124,12 @@ export default async function UserProfilePage({
 						() => null
 					)
 				: null,
+			// The Titan 3 player card behind the hero's "#042" chip.
+			STEAMID64_RE.test(steamId)
+				? apiGetPublicOrNull<MemberCardResponse>(
+						`/api/social/profiles/${steamId}/card`
+					).catch(() => null)
+				: null,
 		]);
 	if (!data) {
 		notFound();
@@ -127,6 +138,7 @@ export default async function UserProfilePage({
 		return (
 			<PageContainer className="space-y-4">
 				<ProfileHeader
+					card={card}
 					data={data}
 					follows={follows}
 					guildLink={switches.guilds}
@@ -164,6 +176,7 @@ export default async function UserProfilePage({
 	return (
 		<PageContainer className="space-y-4">
 			<ProfileHeader
+				card={card}
 				data={data}
 				follows={follows}
 				guildLink={switches.guilds}

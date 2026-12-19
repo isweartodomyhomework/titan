@@ -73,6 +73,10 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 60,
 		sample: "/api/social/levels?ids=76561198000000001",
 	},
+	// The Titan 3 player card (#967), the same for every viewer (a private
+	// profile hides its date for everyone). No sample: an empty database has
+	// no profile, so every id answers 404.
+	{ path: "/api/social/profiles/:steamId/card", revalidate: 60 },
 	{
 		path: "/api/social/streaks",
 		revalidate: 60,

@@ -1,5 +1,6 @@
 import { expo } from "@better-auth/expo";
 import type { Database } from "@hype/db";
+import { assignMemberNumber } from "@hype/db/lib/member-numbers";
 import { polar, portal, webhooks } from "@polar-sh/better-auth";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
@@ -410,6 +411,19 @@ export function createAuth(
 							});
 						}
 						return Promise.resolve();
+					},
+				},
+			},
+			user: {
+				create: {
+					// The player's Titan 3 number (order of first sign-in, #967).
+					// The core-member-numbers job numbers a row this misses.
+					after: async (user) => {
+						try {
+							await assignMemberNumber(user.id);
+						} catch (error) {
+							logError("assignMemberNumber failed", error);
+						}
 					},
 				},
 			},

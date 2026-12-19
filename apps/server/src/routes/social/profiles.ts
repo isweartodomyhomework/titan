@@ -2,6 +2,10 @@
 // post_profile_comment.php). Profile timelines use GET /feed?author=.
 
 import {
+	type MemberCardResponse,
+	memberCardResponseSchema,
+} from "@hype/contracts/member-card";
+import {
 	type PlayerLevelsResponse,
 	playerLevelsResponseSchema,
 } from "@hype/contracts/player-levels";
@@ -29,6 +33,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { searchProfiles } from "../../services/social/directory";
+import { memberCardOf } from "../../services/social/member-card";
 import { playerLevelsFor } from "../../services/social/player-levels";
 import { profileActivity } from "../../services/social/profile-activity";
 import {
@@ -124,6 +129,25 @@ export const profileRoutes = new Hono<AppEnv>()
 				cacheFor(c, 60, { staleWhileRevalidate: 300 });
 			}
 			const body: PlayerLevelsResponse = res.body;
+			return c.json(body);
+		}
+	)
+	/** GET /profiles/:steamId/card → the Titan 3 ID card (#967). */
+	.get(
+		"/:steamId/card",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: memberCardResponseSchema,
+			summary:
+				"A player's Titan 3 ID card: their number (order of first sign-in to titan.tf, never reused), finish (gold to #100, silver to #1000, steel after), name and role. The first sign-in date is null on a private profile.",
+			tags: ["social"],
+		}),
+		validate("param", steamIdParam),
+		async (c) => {
+			const body: MemberCardResponse = await memberCardOf(
+				c.req.valid("param").steamId
+			);
+			cacheFor(c, 60, { staleWhileRevalidate: 300 });
 			return c.json(body);
 		}
 	)

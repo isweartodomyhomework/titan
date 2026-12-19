@@ -7,6 +7,7 @@ import {
 	SessionModel,
 	UserModel,
 } from "@hype/db";
+import { numberMembers } from "@hype/db/lib/member-numbers";
 
 import { ENV } from "../env.server";
 import { runDueDeletions } from "../services/core/account-data/requests";
@@ -201,10 +202,33 @@ export const syncGithubContributors = defineJob({
 	timeoutMs: 10 * 60_000,
 });
 
+/**
+ * Titan 3 numbers (@hype/db/lib/member-numbers, #967). The first run is the
+ * one-time backfill: every player who signed in before the counter existed
+ * gets a number in order of first sign-in, then new sign-ins number
+ * themselves (Better Auth user create hook). Later runs number only rows the
+ * hook missed. Only adds `user.memberNumber` where it is missing: idempotent,
+ * and a run that stopped early is carried on by the next one.
+ */
+export const numberMembersJob = defineJob({
+	name: "core-member-numbers",
+	async run(ctx) {
+		const result = await numberMembers({
+			now: ctx.startedAt,
+			signal: ctx.signal,
+		});
+		ctx.log("member numbers", { ...result });
+		return result;
+	},
+	schedule: "*/10 * * * *",
+	timeoutMs: 20 * 60_000,
+});
+
 export const coreJobs: Job[] = [
 	expireRoleGrants,
 	pruneDeviceSessions,
 	awardTitles,
 	runAccountDeletions,
 	syncGithubContributors,
+	numberMembersJob,
 ];
