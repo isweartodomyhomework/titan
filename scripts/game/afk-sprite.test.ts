@@ -30,11 +30,18 @@ describe("AFK sprite in titan-effects", () => {
 
 	test("the sprite entity is only made in Emote_Create, which asks the rule first", () => {
 		expect(emote.split('CreateEntityByName("env_sprite")').length).toBe(2);
-		const create = body(emote, "void Emote_Create(int client, const char[] sprite)");
+		const create = body(
+			emote,
+			"void Emote_Create(int client, const char[] sprite)"
+		);
 		const guard = create.indexOf("if (!Emote_MayDraw(client, sprite))");
 		expect(guard).toBeGreaterThan(-1);
-		expect(guard).toBeLessThan(create.indexOf('CreateEntityByName("env_sprite")'));
-		expect(create.indexOf("strcopy(g_sCurrentEmote[client]")).toBeGreaterThan(guard);
+		expect(guard).toBeLessThan(
+			create.indexOf('CreateEntityByName("env_sprite")')
+		);
+		expect(create.indexOf("strcopy(g_sCurrentEmote[client]")).toBeGreaterThan(
+			guard
+		);
 	});
 
 	test("the rule is EmotePure_MayDraw with the idle state and the last seen action", () => {
@@ -44,9 +51,9 @@ describe("AFK sprite in titan-effects", () => {
 	});
 
 	test("the idle forward and the spawn check ask the rule", () => {
-		expect(body(emote, "public void IdleSys_OnClientIdle(int client)")).toContain(
-			"Emote_MayDraw(client, EMOTE_AFK_SPRITE)"
-		);
+		expect(
+			body(emote, "public void IdleSys_OnClientIdle(int client)")
+		).toContain("Emote_MayDraw(client, EMOTE_AFK_SPRITE)");
 		expect(body(emote, "public Action Timer_EmoteCheckAfk(")).toContain(
 			"Emote_MayDraw(client, EMOTE_AFK_SPRITE)"
 		);
@@ -54,7 +61,9 @@ describe("AFK sprite in titan-effects", () => {
 
 	test("a spawn drops a kept AFK sprite instead of restoring it", () => {
 		const spawn = body(emote, "public void Event_EmoteSpawn(");
-		expect(spawn).toContain("CreateTimer(2.0, Timer_EmoteCheckAfk, userid, TIMER_FLAG_NO_MAPCHANGE);");
+		expect(spawn).toContain(
+			"CreateTimer(2.0, Timer_EmoteCheckAfk, userid, TIMER_FLAG_NO_MAPCHANGE);"
+		);
 		expect(spawn).toContain("EmotePure_RestoreOnSpawn(");
 		expect(spawn.indexOf("g_sCurrentEmote[client][0] = '\\0';")).toBeLessThan(
 			spawn.indexOf("Emote_CreateLater(client, sprite, 1.0);")
@@ -68,7 +77,9 @@ describe("AFK sprite in titan-effects", () => {
 	});
 
 	test("a safety sweep runs every second and clears it from anyone not AFK", () => {
-		expect(emote).toContain("CreateTimer(1.0, Timer_EmoteAfkSweep, _, TIMER_REPEAT);");
+		expect(emote).toContain(
+			"CreateTimer(1.0, Timer_EmoteAfkSweep, _, TIMER_REPEAT);"
+		);
 		const sweep = body(emote, "public Action Timer_EmoteAfkSweep(");
 		expect(sweep).toContain("EmotePure_SweepClears(");
 		expect(sweep).toContain("Emote_Remove(client, true);");
@@ -77,7 +88,9 @@ describe("AFK sprite in titan-effects", () => {
 
 	test("damage, building, disguise, taunts and chat count as seen actions", () => {
 		expect(emote).toContain('HookEvent("player_hurt", Event_EmoteHurt);');
-		expect(emote).toContain('HookEvent("player_builtobject", Event_EmoteBuilt);');
+		expect(emote).toContain(
+			'HookEvent("player_builtobject", Event_EmoteBuilt);'
+		);
 		expect(body(main, "public void TF2_OnConditionAdded(")).toContain(
 			"condition == TFCond_Disguising || condition == TFCond_Taunting"
 		);
