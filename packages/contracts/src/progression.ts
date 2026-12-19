@@ -226,7 +226,7 @@ export interface ProgressionAdminOverview {
 
 /** A 1-month season (one UTC calendar month). Dates are ISO strings. */
 export interface SeasonDto {
-	/** Exclusive end (the 1st of the next month, 00:00 UTC). */
+	/** Exclusive end: the 1st of the next month, 00:00 UTC, unless staff moved it (#872). */
 	endsAt: string;
 	frozenAt: string | null;
 	name: string;

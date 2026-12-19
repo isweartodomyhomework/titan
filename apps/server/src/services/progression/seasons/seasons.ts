@@ -1,12 +1,20 @@
 // Season documents: Season 1 opens for the current month when no season
-// exists (so it is visible at launch), the next ones are opened as months
-// pass (rollover job, or the XP hook when it is the first to see a month).
+// exists (so it is visible at launch), the next ones are opened as seasons
+// end (rollover job, or the XP hook when it is the first to see a season).
+// A stored season's `endsAt` is authoritative (staff can move it, #872).
 import type { SeasonDto } from "@hype/contracts/progression";
 import { type mongoose, SeasonModel, type SeasonStatus } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { ambientSession } from "@hype/db/lib/tx";
 
-import { monthStart, seasonName, seasonNumberAt, seasonWindow } from "./clock";
+import {
+	monthStart,
+	nextSeasonWindow,
+	type SeasonWindow,
+	seasonAfter,
+	seasonName,
+	seasonWindow,
+} from "./clock";
 
 export type ClientSession = mongoose.ClientSession;
 
@@ -60,20 +68,18 @@ export async function firstSeasonStart(
 	return first?.startsAt ?? null;
 }
 
-/** Create season `number` (idempotent: an existing document is kept as is). */
+/** Create the season of `window` (idempotent: an existing document is kept as is). */
 async function openSeason(
-	firstStartsAt: Date,
-	number: number,
+	window: SeasonWindow,
 	session?: ClientSession
 ): Promise<void> {
-	const window = seasonWindow(firstStartsAt, number);
 	try {
 		await SeasonModel.updateOne(
-			{ number },
+			{ number: window.number },
 			{
 				$setOnInsert: {
 					endsAt: window.endsAt,
-					name: seasonName(number),
+					name: seasonName(window.number),
 					players: 0,
 					startsAt: window.startsAt,
 					status: "active",
@@ -92,37 +98,80 @@ async function openSeason(
 	}
 }
 
+const WINDOW_FIELDS = {
+	_id: 0,
+	endsAt: 1,
+	name: 1,
+	number: 1,
+	startsAt: 1,
+} as const;
+
+async function latestWindow(
+	session?: ClientSession
+): Promise<SeasonWindow | null> {
+	return await SeasonModel.findOne({}, WINDOW_FIELDS, opts(session))
+		.sort({ number: -1 })
+		.lean<SeasonWindow>();
+}
+
+/**
+ * The season running at `at`: the stored season whose [startsAt, endsAt)
+ * holds it, else (past the latest stored one) the computed season that will
+ * open then. Null before Season 1, or when no season exists yet. The stored
+ * `endsAt` is authoritative, so a season staff extended keeps running.
+ */
+export async function seasonAtTime(
+	at: Date,
+	session?: ClientSession
+): Promise<SeasonWindow | null> {
+	const stored = await SeasonModel.findOne(
+		{ endsAt: { $gt: at }, startsAt: { $lte: at } },
+		WINDOW_FIELDS,
+		opts(session)
+	)
+		.sort({ number: -1 })
+		.lean<SeasonWindow>();
+	if (stored) {
+		return stored;
+	}
+	const latest = await latestWindow(session);
+	if (!latest || at < latest.endsAt) {
+		return null;
+	}
+	return seasonAfter(latest, at);
+}
+
+/** Most seasons one call opens (catching up a long gap stays bounded). */
+const MAX_OPEN = 1200;
+
 /**
  * Make sure the season running at `now` has its document (and every season
  * before it, so numbers stay contiguous). With no season at all, the current
- * month becomes Season 1. Returns Season 1's start and the number at `now`.
+ * month becomes Season 1. Each new season starts where the stored one before
+ * it ends. Returns the number (0 before Season 1) and the season at `now`.
  */
 export async function ensureSeasons(
 	now: Date,
 	session?: ClientSession
-): Promise<{ firstStartsAt: Date; number: number }> {
-	let firstStartsAt = await firstSeasonStart(session);
-	if (!firstStartsAt) {
+): Promise<{ number: number; season: SeasonWindow | null }> {
+	let latest = await latestWindow(session);
+	if (!latest) {
 		await openSeasonOne(now, session);
-		firstStartsAt = (await firstSeasonStart(session)) ?? monthStart(now);
+		latest = await latestWindow(session);
 	}
-	const number = seasonNumberAt(firstStartsAt, now);
-	const latest = await SeasonModel.findOne(
-		{},
-		{ _id: 0, number: 1 },
-		opts(session)
-	)
-		.sort({ number: -1 })
-		.lean<{ number: number }>();
-	for (let n = (latest?.number ?? 0) + 1; n <= number; n += 1) {
+	for (let i = 0; latest && i < MAX_OPEN && now >= latest.endsAt; i += 1) {
+		const next = nextSeasonWindow(latest);
 		// biome-ignore lint/performance/noAwaitInLoops: seasons open in order
-		await openSeason(firstStartsAt, n, session);
+		await openSeason(next, session);
+		// A concurrent opener may have stored it first: its document wins.
+		latest = (await seasonByNumber(next.number, session)) ?? next;
 	}
-	return { firstStartsAt, number };
+	const season = await seasonAtTime(now, session);
+	return { number: season?.number ?? 0, season };
 }
 
 function openSeasonOne(now: Date, session?: ClientSession): Promise<void> {
-	return openSeason(monthStart(now), 1, session);
+	return openSeason(seasonWindow(monthStart(now), 1), session);
 }
 
 /** The latest season (active, or frozen until the next opens); null before Season 1. */

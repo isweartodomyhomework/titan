@@ -62,9 +62,27 @@ import {
 	broadcastRestock,
 	restockContracts,
 } from "../../services/progression/contracts";
+import { setSeasonEnd } from "../../services/progression/seasons/end";
 import { seasonPayouts } from "../../services/progression/seasons/payouts";
 
 const idParam = z.object({ id: objectId });
+const seasonNumberParam = z.object({
+	number: z.coerce.number().int().min(1).max(100_000),
+});
+const seasonEndInput = z.object({
+	endsAt: isoDateTimeSchema,
+	reason: staffReasonSchema.shape.reason,
+});
+const seasonSchema = z.object({
+	endsAt: z.string(),
+	frozenAt: z.string().nullable(),
+	name: z.string(),
+	number: z.number().int(),
+	players: z.number().int(),
+	rewardsPaidAt: z.string().nullable(),
+	startsAt: z.string(),
+	status: z.enum(["active", "frozen"]),
+});
 
 const rankNumber = (limits: { max: number; min: number }) =>
 	z.number().int().min(limits.min).max(limits.max);
@@ -189,6 +207,28 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 				throw notFound("Season not found");
 			}
 			return c.json(body);
+		}
+	)
+	/** Move the end of the running season (#872): it freezes and pays then. */
+	.patch(
+		"/seasons/:number",
+		describe({
+			response: seasonSchema,
+			summary: "Move the end of the running season (audited)",
+		}),
+		idempotent(),
+		validate("param", seasonNumberParam),
+		validate("json", seasonEndInput),
+		async (c) => {
+			const { endsAt, reason } = c.req.valid("json");
+			return c.json(
+				await setSeasonEnd(
+					c.req.valid("param").number,
+					new Date(endsAt),
+					staffActorOf(c),
+					reason
+				)
+			);
 		}
 	)
 	.post(

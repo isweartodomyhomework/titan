@@ -12,12 +12,11 @@ import { mongoose, ProfileModel, SeasonPlayerModel } from "@hype/db";
 
 import { countryCode } from "../../stats/countries";
 import {
-	monthIndex,
-	monthStartOfIndex,
-	seasonNumberAt,
-	seasonWindow,
-} from "./clock";
-import { type ClientSession, ensureSeasons, latestSeason } from "./seasons";
+	type ClientSession,
+	ensureSeasons,
+	latestSeason,
+	seasonAtTime,
+} from "./seasons";
 
 export interface SeasonXpInput {
 	/**
@@ -49,18 +48,18 @@ async function seasonAt(
 	session?: ClientSession
 ): Promise<{ endsAt: Date; number: number }> {
 	const latest = await latestSeason(session);
-	if (latest) {
-		// Seasons are contiguous months: Season 1's start follows from any season.
-		const firstStartsAt = monthStartOfIndex(
-			monthIndex(latest.startsAt) - (latest.number - 1)
-		);
-		const number = seasonNumberAt(firstStartsAt, now);
-		if (number <= latest.number) {
-			return { endsAt: seasonWindow(firstStartsAt, number).endsAt, number };
+	if (latest && now < latest.endsAt) {
+		// The hot path: XP of the latest season, read from its own (stored) end.
+		if (now >= latest.startsAt) {
+			return { endsAt: latest.endsAt, number: latest.number };
 		}
+		const earlier = await seasonAtTime(now, session);
+		return earlier
+			? { endsAt: earlier.endsAt, number: earlier.number }
+			: { endsAt: latest.startsAt, number: 0 };
 	}
-	const { firstStartsAt, number } = await ensureSeasons(now, session);
-	return { endsAt: seasonWindow(firstStartsAt, number).endsAt, number };
+	const { number, season } = await ensureSeasons(now, session);
+	return { endsAt: season?.endsAt ?? now, number };
 }
 
 /** Add `xp` to the player's XP of the season running at `now`. */
