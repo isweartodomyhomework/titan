@@ -18,8 +18,7 @@ import { soundPackSummary } from "./sound-pack";
 export function SoundPackNote({ item }: { item: SoundItemRef }) {
 	const itemId = item.itemId ?? "";
 	const { data } = useQuery({
-		enabled:
-			!item.function && Boolean(itemId) && isSoundItemType(item.type),
+		enabled: !item.function && Boolean(itemId) && isSoundItemType(item.type),
 		queryFn: () => fetchCatalogItem(itemId),
 		queryKey: catalogItemKey(itemId),
 		staleTime: CATALOG_STALE_MS,
