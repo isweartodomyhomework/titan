@@ -453,4 +453,22 @@ describe("server operations", () => {
 		const doc = await RconCommandModel.findById(id).lean();
 		expect(doc?.response).toBe("token gs_[redacted] leaked");
 	});
+
+	test("server.rcon.ack applies to a row queued with an empty response (#826)", async () => {
+		const sim = await createSimServer(app);
+		const queued = await RconCommandModel.create({
+			command: "sv_tags",
+			response: "",
+			serverId: sim.serverId,
+		});
+		expect((await sim.request("GET", "/rcon")).status).toBe(200);
+		const ack = sim.emit("server.rcon.ack", null, {
+			commandId: String(queued._id),
+			response: "sv_tags = 24/7",
+		});
+		const flush = await sim.flush();
+		expect(allResultsOf(sim, flush, ack)[0]?.status).toBe("applied");
+		const doc = await RconCommandModel.findById(queued._id).lean();
+		expect(doc?.response).toBe("sv_tags = 24/7");
+	});
 });

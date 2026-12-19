@@ -247,21 +247,45 @@ export async function createSeed(
 
 /* ---------------------------------- rcon ---------------------------------- */
 
+/** `issuerJob` of the automated in-game broadcasts (restock, casino wins). */
+export const BROADCAST_JOB = "website_job";
+
+/**
+ * A broadcast nobody claimed within this long is stale: it is never handed
+ * out, and `expireStaleBroadcasts` deletes it (#826). Staff commands keep the
+ * 30-day retention, so they still run when an offline server comes back.
+ */
+export const BROADCAST_MAX_AGE_MS = 30 * 60 * 1000;
+
+/**
+ * No console output stored yet. Rows queued outside the API may carry `""`
+ * instead of `null`, and their ack must still be accepted (#826).
+ */
+export const UNANSWERED = { $in: [null, ""] };
+
 /**
  * Commands queued for this server and not yet picked up. Each command is
  * claimed atomically (issued: false → true) so two concurrent polls never
- * execute the same command twice.
+ * execute the same command twice. Stale broadcasts are skipped.
  */
 export async function claimRconCommands(
 	serverId: ObjectId,
 	limit = 10,
 	now = new Date()
 ) {
+	const freshFrom = new Date(now.getTime() - BROADCAST_MAX_AGE_MS);
 	const claimed: { command: string; id: string }[] = [];
 	for (let i = 0; i < limit; i += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential atomic claims
 		const doc = await RconCommandModel.findOneAndUpdate(
-			{ issued: false, serverId },
+			{
+				$or: [
+					{ issuerJob: { $ne: BROADCAST_JOB } },
+					{ createdAt: { $gte: freshFrom } },
+				],
+				issued: false,
+				serverId,
+			},
 			{ $set: { issued: true, issuedAt: now } },
 			{ returnDocument: "after", sort: { createdAt: 1, _id: 1 } }
 		).lean();
@@ -273,17 +297,31 @@ export async function claimRconCommands(
 	return claimed;
 }
 
-/** Store the console output of a claimed command (only by the owning server). */
+/** Delete broadcasts that were never claimed in time. Returns how many. */
+export async function expireStaleBroadcasts(now = new Date()) {
+	const res = await RconCommandModel.deleteMany({
+		createdAt: { $lt: new Date(now.getTime() - BROADCAST_MAX_AGE_MS) },
+		issued: false,
+		issuerJob: BROADCAST_JOB,
+	});
+	return res.deletedCount;
+}
+
+/**
+ * Store the console output of a claimed command (only by the owning server,
+ * once). Matched, not modified, counts: an empty output written over `""`
+ * changes nothing and is still a valid ack.
+ */
 export async function ackRconCommand(
 	serverId: ObjectId,
 	commandId: string,
 	response: string
 ) {
 	const res = await RconCommandModel.updateOne(
-		{ _id: commandId, issued: true, response: null, serverId },
+		{ _id: commandId, issued: true, response: UNANSWERED, serverId },
 		{ $set: { response } }
 	);
-	return res.modifiedCount === 1;
+	return res.matchedCount === 1;
 }
 
 /** Queue a command (staff or automated job). */

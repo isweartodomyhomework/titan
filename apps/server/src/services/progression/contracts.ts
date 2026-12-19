@@ -6,8 +6,8 @@
 // probability `chance`% — only when the contract has at least one template
 // task. Then expired offers (stockedAt + expire < now) and offers of disabled
 // contracts are deleted, and runs of disabled contracts (plus their per-run
-// tasks) are deleted. Finally all game servers get a "New contracts have
-// restocked!" broadcast.
+// tasks) are deleted. Finally every enabled game server gets a "New contracts
+// have restocked!" broadcast.
 import {
 	ContractModel,
 	ContractOfferModel,
@@ -21,6 +21,8 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
+
+import { BROADCAST_JOB, expireStaleBroadcasts } from "../servers/game";
 
 export const RESTOCK_MESSAGES = [
 	"sm_ga_chat {titanwhite}New contracts have restocked!",
@@ -205,16 +207,21 @@ export async function purgeDisabledRuns(): Promise<{
 }
 
 /**
- * Queue the restock broadcast on every game server (servers-package RCON queue,
- * typed models). Returns the number of queued commands.
+ * Queue the restock broadcast on every enabled game server (servers-package
+ * RCON queue, typed models), after deleting broadcasts that were never
+ * claimed in time (#826). Returns the number of queued commands.
  */
 export async function broadcastRestock(now = new Date()): Promise<number> {
-	const servers = await GameServerModel.find({}, { _id: 1 }).lean();
+	await expireStaleBroadcasts(now);
+	const servers = await GameServerModel.find(
+		{ enabled: { $ne: false } },
+		{ _id: 1 }
+	).lean();
 	const docs = servers.flatMap((server) =>
 		RESTOCK_MESSAGES.map((command) => ({
 			command,
 			createdAt: now,
-			issuerJob: "website_job",
+			issuerJob: BROADCAST_JOB,
 			serverId: server._id,
 		}))
 	);

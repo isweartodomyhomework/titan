@@ -38,8 +38,11 @@ import {
 } from "./format";
 import {
 	ackRconCommand,
+	BROADCAST_JOB,
+	BROADCAST_MAX_AGE_MS,
 	claimRconCommands,
 	createSeed,
+	expireStaleBroadcasts,
 	hashServerToken,
 	queueRconCommand,
 	recordHeartbeat,
@@ -391,6 +394,59 @@ describe("RCON queue", () => {
 			ackRconCommand(a._id, String(cmd._id), "ok 2"),
 		]);
 		expect(acks.filter(Boolean)).toHaveLength(1);
+	});
+
+	test("a row queued with an empty response still takes its ack (#826)", async () => {
+		const server = await makeServer("sg.empty:27015");
+		const cmd = await RconCommandModel.create({
+			command: "sm plugins list",
+			response: "",
+			serverId: server._id,
+		});
+		await claimRconCommands(server._id);
+		expect(await ackRconCommand(server._id, String(cmd._id), "out")).toBe(
+			true
+		);
+		expect((await RconCommandModel.findById(cmd._id).lean())?.response).toBe(
+			"out"
+		);
+		expect(await ackRconCommand(server._id, String(cmd._id), "again")).toBe(
+			false
+		);
+		const quiet = await queueRconCommand({
+			command: "sv_tags",
+			serverId: server._id,
+		});
+		await claimRconCommands(server._id);
+		expect(await ackRconCommand(server._id, String(quiet._id), "")).toBe(true);
+	});
+
+	test("stale broadcasts are never handed out and expire (#826)", async () => {
+		const server = await makeServer("sg.stale:27015");
+		const now = new Date();
+		const old = new Date(now.getTime() - BROADCAST_MAX_AGE_MS - 60_000);
+		await RconCommandModel.create([
+			{
+				command: "sm_ga_chat old",
+				createdAt: old,
+				issuerJob: BROADCAST_JOB,
+				serverId: server._id,
+			},
+			{ command: "status", createdAt: old, serverId: server._id },
+			{
+				command: "sm_ga_chat new",
+				createdAt: now,
+				issuerJob: BROADCAST_JOB,
+				serverId: server._id,
+			},
+		]);
+		const claimed = await claimRconCommands(server._id, 10, now);
+		expect(claimed.map((item) => item.command)).toEqual([
+			"status",
+			"sm_ga_chat new",
+		]);
+		expect(await expireStaleBroadcasts(now)).toBe(1);
+		expect(await RconCommandModel.countDocuments()).toBe(2);
 	});
 });
 

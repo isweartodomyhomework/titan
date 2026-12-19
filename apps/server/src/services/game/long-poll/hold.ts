@@ -24,7 +24,7 @@ import {
 } from "@hype/game-contract";
 
 import { isDraining } from "../../../lib/drain";
-import { claimRconCommands } from "../../servers/game";
+import { claimRconCommands, UNANSWERED } from "../../servers/game";
 import {
 	type ClaimedPushes,
 	claimPlayerPushes,
@@ -216,7 +216,7 @@ async function releaseClaims(
 	ids: readonly string[]
 ): Promise<void> {
 	await RconCommandModel.updateMany(
-		{ _id: { $in: ids }, issued: true, response: null, serverId },
+		{ _id: { $in: ids }, issued: true, response: UNANSWERED, serverId },
 		{ $set: { issued: false }, $unset: { issuedAt: 1 } }
 	);
 }

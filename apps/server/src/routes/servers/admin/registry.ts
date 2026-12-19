@@ -4,6 +4,7 @@
 
 import {
 	GameServerModel,
+	RconCommandModel,
 	SERVERS_CONFIG_KEY,
 	ServersConfigModel,
 } from "@hype/db";
@@ -164,6 +165,8 @@ export const registryRoutes = new Hono<AppEnv>()
 				throw notFound("Server not found");
 			}
 			forgetServerTokens(doc._id);
+			// Nobody will ever claim them (#826).
+			await RconCommandModel.deleteMany({ issued: false, serverId: doc._id });
 			await logStaffAction(
 				staffActorOf(c),
 				`deleted game server ${serverLabel(doc)} (${doc.address}, ${String(doc._id)})`

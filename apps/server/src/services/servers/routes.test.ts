@@ -356,13 +356,45 @@ describe("POST /maps/requests", () => {
 /* ----------------------- progression restock broadcast ------------------- */
 
 describe("broadcastRestock (typed RCON queue)", () => {
-	test("queues every restock message on every server as a job", async () => {
+	test("queues every restock message on every enabled server as a job", async () => {
 		await GameServerModel.create([
 			{ address: "3.3.3.1:27015", region: "SEA" },
 			{ address: "3.3.3.2:27015", region: "EU" },
+			{ address: "3.3.3.3:27015", enabled: false, region: "EU" },
 		]);
 		expect(await broadcastRestock()).toBe(2 * RESTOCK_MESSAGES.length);
 		const docs = await RconCommandModel.find({}).lean();
 		expect(docs.every((d) => d.issuerJob === "website_job")).toBe(true);
+	});
+
+	test("drops yesterday's unclaimed broadcasts first (#826)", async () => {
+		const gone = new mongoose.Types.ObjectId();
+		const now = new Date();
+		await RconCommandModel.create({
+			command: RESTOCK_MESSAGES[0],
+			createdAt: new Date(now.getTime() - 86_400_000),
+			issuerJob: "website_job",
+			serverId: gone,
+		});
+		expect(await broadcastRestock(now)).toBe(0);
+		expect(await RconCommandModel.countDocuments()).toBe(0);
+	});
+
+	test("deleting a server drops its queued commands (#826)", async () => {
+		const server = await GameServerModel.create({
+			address: "3.3.3.4:27015",
+			region: "SEA",
+		});
+		await RconCommandModel.create([
+			{ command: "status", serverId: server._id },
+			{ command: "sv_tags", issued: true, serverId: server._id },
+		]);
+		const res = await buildApp("root").request(
+			`/admin/registry/${String(server._id)}`,
+			{ headers: { "idempotency-key": crypto.randomUUID() }, method: "DELETE" }
+		);
+		expect(res.status).toBe(200);
+		const left = await RconCommandModel.find({}).lean();
+		expect(left.map((d) => d.command)).toEqual(["sv_tags"]);
 	});
 });
