@@ -306,7 +306,7 @@ export const PATCH_NOTES: readonly NoteGroup[] = [
 			"Added the advent calendar, Secret Santa and the Supply Store",
 			"Added Daily tasks, the Daily Raid, Contracts on the web, Titles and Easy SFM",
 			"Added the Map database, Recent drops, the Collection book and the Gems exchange",
-			"Added your ledger: every change to your XP, credits, gems, lucky coins and daily tokens",
+			"Added your ledger: every change to your XP, credits, gems and lucky coins",
 			"Titan Plus can now be paid by card",
 			"Added Parties, Chat across every server, Trade posts, monthly Seasons, Country leaderboards and the Dodgeball League",
 			// Shipped after the 15 Dec launch (closed with live proof on titantf/titan).
