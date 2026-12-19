@@ -39,7 +39,7 @@ export async function startSideQuest(ctx: EventCtx, p: SideQuestStartPayload) {
 				team: p.team,
 			},
 		},
-		{ new: true, session, upsert: true }
+		{ returnDocument: "after", session, upsert: true }
 	).lean<{ _id: ObjectId }>();
 	return { runId: String(run?._id) };
 }
@@ -148,7 +148,7 @@ export async function completeSideQuest(
 				team: p.team,
 			},
 		},
-		{ new: true, session, upsert: true }
+		{ returnDocument: "after", session, upsert: true }
 	).lean<{ _id: ObjectId }>();
 	return { rewards, runId: String(run?._id) };
 }
