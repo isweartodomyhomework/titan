@@ -1,18 +1,26 @@
 // titan-legends: a robot of the wave becomes the legend. Once per wave window
-// (LEGENDS_WAVE_DELAY after it opened), the next BLU bot that spawns is
-// promoted; in a mission of one wave, again each time the last legend has been
-// gone titan_legends_single_wave_interval seconds (#910), one at a time and
-// never the same legend twice in a row (Legends_PickIndex). A legend is
-// promoted with: the legend's class, its weapons and cosmetics by defindex
-// (tf_econ_data names the entity; items without a defindex were skipped by
-// the poll), the giant robot model, the legend's robot health, its name in
-// chat, over its head and on the scoreboard, and a tank-wave sound.
+// (LEGENDS_WAVE_DELAY after it opened), the next bot of the robots' side
+// (Legends_RobotTeam: BLU, or RED while the humans play BLU on Attack on
+// Teufort) that spawns is promoted; in a mission of one wave, again each time
+// the last legend has been gone titan_legends_single_wave_interval seconds
+// (#910, shorter with more humans: scale.sp), one at a time and never the same
+// legend twice in a row (Legends_PickIndex). A legend is promoted with: the
+// legend's class, its weapons and cosmetics by defindex (tf_econ_data names
+// the entity; items without a defindex were skipped by the poll), the giant
+// robot model at 1.9x (1.75x where that does not fit), the legend's robot
+// health for the humans and the mode (scale.sp, #1052), its name in chat, over
+// its head and on the scoreboard, and a tank-wave sound. On a normal server
+// neutral.sp brings its own bot and calls Spawn_Promote (#862).
 
 // tf_econ_data (vendored, enabled; no include in the repo): declared here,
 // optional (AskPluginLoad2). Without it the legend keeps the bot's weapons.
 native bool TF2Econ_GetItemClassName(int defindex, char[] buffer, int maxlen);
 native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
 native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
+
+/** Where the legend stood and for how many power ticks (Spawn_SizeTick, #862). */
+static float s_fLastPos[3];
+static int s_iStillTicks;
 
 void Spawn_MarkOptional()
 {
@@ -36,7 +44,7 @@ static bool Spawn_WindowHasRoom()
 	{
 		return GetEngineTime() - g_fWindowOpenedAt >= LEGENDS_WAVE_DELAY;
 	}
-	return Legends_RespawnDue(Legends_MaxWaves(), g_cvSingleWaveInterval.FloatValue, GetEngineTime() - g_fBossGoneAt);
+	return Legends_RespawnDue(Legends_MaxWaves(), Scale_SingleWaveInterval(), GetEngineTime() - g_fBossGoneAt);
 }
 
 public void Spawn_OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
@@ -47,7 +55,7 @@ public void Spawn_OnPlayerSpawn(Event event, const char[] name, bool dontBroadca
 	}
 	int userid = event.GetInt("userid");
 	int client = GetClientOfUserId(userid);
-	if (client == 0 || !IsFakeClient(client) || GetClientTeam(client) != view_as<int>(TFTeam_Blue))
+	if (client == 0 || !IsFakeClient(client) || GetClientTeam(client) != Legends_RobotTeam())
 	{
 		return;
 	}
@@ -76,7 +84,7 @@ static bool Spawn_CanPromote(int client)
 	{
 		return false;
 	}
-	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Blue))
+	if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != Legends_RobotTeam())
 	{
 		return false;
 	}
@@ -96,7 +104,9 @@ void Spawn_Promote(int client, const Legend legend)
 	g_iBoss = client;
 	g_iBossUserId = GetClientUserId(client);
 	g_Boss = legend;
-	g_iBossRobotHealth = Legends_RobotHealth(legend.robotHealth, legend.health);
+	g_iRobotTeam = GetClientTeam(client);
+	// Tougher with every human in the fight and by mode (#862, #1052), still capped by the pool.
+	g_iBossRobotHealth = Scale_SpawnHealth(legend);
 	g_iBossLastHealth = g_iBossRobotHealth;
 	g_iBossFatalRemaining = -1;
 	g_bSpawnedThisWindow = true;
@@ -115,6 +125,12 @@ void Spawn_Promote(int client, const Legend legend)
 	TF2Attrib_SetByDefIndex(client, 107, 0.6);
 	TF2Attrib_SetByDefIndex(client, 252, 0.4);
 	TF2Attrib_SetByDefIndex(client, 329, 0.4);
+	if (!g_bRobotServer)
+	{
+		// A neutral legend (#862): no medic, dispenser or health pack heals it, on either side.
+		TF2Attrib_SetByDefIndex(client, 69, 0.0);
+		TF2Attrib_SetByDefIndex(client, 109, 0.0);
+	}
 
 	Spawn_StripWearables(client);
 	for (int i = 0; i < legend.weaponCount; i++)
@@ -135,7 +151,9 @@ void Spawn_Promote(int client, const Legend legend)
 		AcceptEntityInput(client, "SetCustomModel");
 		SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
 	}
-	SetEntPropFloat(client, Prop_Send, "m_flModelScale", LEGENDS_MODEL_SCALE);
+	Spawn_SetScale(client, Spawn_HullHits(client, 0.0, LEGENDS_MODEL_SCALE) ? LEGENDS_GIANT_SCALE : LEGENDS_MODEL_SCALE);
+	GetClientAbsOrigin(client, s_fLastPos);
+	s_iStillTicks = 0;
 	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", 1);
 	SetEntityHealth(client, g_iBossRobotHealth);
 
@@ -151,9 +169,97 @@ void Spawn_Promote(int client, const Legend legend)
 	char color[8], health[16];
 	Legends_TeamColor(legend, color, sizeof(color));
 	Titan_FormatNumber(g_iBossRobotHealth, health, sizeof(health));
-	PrintToChatAll("\x07%s%s\x01 has joined the wave with \x07%s%s\x01 health!", color, title, color, health);
+	if (g_bRobotServer)
+	{
+		PrintToChatAll("\x07%s%s\x01 has joined the wave with \x07%s%s\x01 health!", color, title, color, health);
+	}
+	else
+	{
+		PrintToChatAll("\x07%s%s\x01 has joined the fight with \x07%s%s\x01 health: RED and BLU can both hurt it!", color, title, color, health);
+	}
 	EmitSoundToAll(LEGENDS_TANK_SOUND);
 	Powers_Start(client);
+	Neutral_OnPromoted(client);
+	Scale_LogSpawn();
+}
+
+/* -------------------------------- size (#862) ------------------------------- */
+
+/**
+ * TF2's own SetModelScale input: the model, its hitboxes and the collision
+ * bounds grow together (setting m_flModelScale alone leaves the bounds small).
+ */
+static void Spawn_SetScale(int client, float scale)
+{
+	char value[16];
+	FormatEx(value, sizeof(value), "%.2f 0", scale);
+	SetVariantString(value);
+	AcceptEntityInput(client, "SetModelScale");
+	SetEntPropFloat(client, Prop_Send, "m_flModelScale", scale);
+}
+
+public bool Spawn_TraceWorld(int entity, int contentsMask, any data)
+{
+	// The map only: players (the robots, the humans) move out of the way.
+	return entity == 0 || entity > MaxClients;
+}
+
+/**
+ * The player hull at `scale` hits the map from the legend's feet (a step up)
+ * to `ahead` units in front of it: 0 tests where it stands.
+ */
+static bool Spawn_HullHits(int client, float ahead, float scale)
+{
+	float start[3], end[3], angles[3], dir[3];
+	GetClientAbsOrigin(client, start);
+	start[2] += 8.0;
+	end = start;
+	if (ahead > 0.0)
+	{
+		GetClientEyeAngles(client, angles);
+		angles[0] = 0.0;
+		GetAngleVectors(angles, dir, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(dir, ahead);
+		AddVectors(start, dir, end);
+	}
+	float mins[3], maxs[3];
+	mins[0] = -24.0 * scale;
+	mins[1] = -24.0 * scale;
+	maxs[0] = 24.0 * scale;
+	maxs[1] = 24.0 * scale;
+	maxs[2] = 82.0 * scale;
+	TR_TraceHullFilter(start, end, mins, maxs, MASK_PLAYERSOLID, Spawn_TraceWorld, client);
+	return TR_DidHit();
+}
+
+/**
+ * Each power tick: a legend above the giant size that has stood still for
+ * LEGENDS_STUCK_SECONDS with the map in front of its hull (a door, a low
+ * ceiling) where a giant would fit goes down to the giant size for good.
+ */
+void Spawn_SizeTick(int client)
+{
+	if (GetEntPropFloat(client, Prop_Send, "m_flModelScale") <= LEGENDS_GIANT_SCALE)
+	{
+		return;
+	}
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	if (GetVectorDistance(pos, s_fLastPos) > LEGENDS_STUCK_UNITS)
+	{
+		s_fLastPos = pos;
+		s_iStillTicks = 0;
+		return;
+	}
+	if (++s_iStillTicks < LEGENDS_STUCK_SECONDS)
+	{
+		return;
+	}
+	s_iStillTicks = 0;
+	if (Spawn_HullHits(client, 32.0, LEGENDS_MODEL_SCALE) && !Spawn_HullHits(client, 32.0, LEGENDS_GIANT_SCALE))
+	{
+		Spawn_SetScale(client, LEGENDS_GIANT_SCALE);
+	}
 }
 
 /** Item entity setup (titan-seasonal Seasonal_CreateHat): defindex, unique quality, level 1. */
@@ -325,7 +431,7 @@ static void Spawn_NameTag(int client, const char[] title)
 	DispatchSpawn(text);
 	float pos[3];
 	GetClientAbsOrigin(client, pos);
-	pos[2] += 165.0;
+	pos[2] += 175.0;
 	TeleportEntity(text, pos, NULL_VECTOR, NULL_VECTOR);
 	Titan_SetParent(client, text);
 	g_iBossNameTag = EntIndexToEntRef(text);
@@ -351,6 +457,8 @@ void Spawn_Clear()
 		RemoveEntity(tag);
 	}
 	g_iBossNameTag = INVALID_ENT_REFERENCE;
+	// A neutral legend's bot leaves with it (#862): kicked, friendly fire back as it was.
+	Neutral_OnCleared(client);
 	if (client == 0 || !IsClientInGame(client))
 	{
 		return;
@@ -362,7 +470,7 @@ void Spawn_Clear()
 		TF2Attrib_RemoveAll(client);
 	}
 	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", 0);
-	SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
+	Spawn_SetScale(client, 1.0);
 	if (g_sBossOriginalName[0] != '\0')
 	{
 		SetClientName(client, g_sBossOriginalName);

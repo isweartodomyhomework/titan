@@ -23,6 +23,11 @@
 // to fight with (weapon-drop.sp, weapon-hold.sp, #863). Every server prints
 // the community target of the rotation and when the next takes over
 // (target.sp, #871).
+// The legend fights on the robots' side (BLU, or RED when the humans play
+// BLU). Its robot health grows with the humans and by mode (scale.sp, #1052).
+// On a normal server (no robots) a neutral legend comes every
+// titan_legends_normal_interval seconds: a bot both teams fight (neutral.sp,
+// #862). Admins spawn, remove and list legends (admin.sp, #898).
 // A legend whose pool is empty or that left the list is despawned. Names and
 // loadouts come from the API (the roster is data); nothing here names a player.
 // Optional dependencies: tf2attributes (required to spawn a legend: robot
@@ -31,7 +36,7 @@
 //
 // Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, larper, powers,
 // signature, signature-skills, weapon-pure, weapon-hold, weapon-drop, robot-loot,
-// target-pure, target.
+// target-pure, target, scale, neutral, admin.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -55,6 +60,7 @@
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
 #include <titan/law>
+#include <titan/modes>
 #define REQUIRE_PLUGIN
 
 #include "titan-legends/pure.sp"
@@ -72,6 +78,9 @@
 #include "titan-legends/robot-loot.sp"
 #include "titan-legends/target-pure.sp"
 #include "titan-legends/target.sp"
+#include "titan-legends/scale.sp"
+#include "titan-legends/neutral.sp"
+#include "titan-legends/admin.sp"
 
 public Plugin myinfo =
 {
@@ -112,6 +121,9 @@ public void OnPluginStart()
 	WeaponDrop_Start();
 	RobotLoot_Start();
 	Target_Init();
+	Scale_Init();
+	Neutral_Init();
+	Admin_Register();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bLaw = LibraryExists("titan-law");
@@ -167,6 +179,7 @@ public void OnMapStart()
 	Signature_Precache();
 	WeaponDrop_Precache();
 	Target_OnMapStart();
+	Neutral_OnMapStart();
 	g_iLastSlot = -1;
 	g_bWindowOpen = false;
 	Poll_Start();
@@ -189,11 +202,18 @@ public void OnMapEnd()
 	g_bWindowOpen = false;
 	g_bRobotServer = false;
 	WeaponDrop_Reset();
+	Neutral_Shutdown();
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	WeaponHold_OnEntityCreated(entity, classname);
+	Neutral_OnEntityCreated(entity, classname);
+}
+
+public void OnClientPutInServer(int client)
+{
+	Neutral_OnClientPutInServer(client);
 }
 
 public void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra)
@@ -204,6 +224,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 public void OnClientDisconnect(int client)
 {
 	Fight_OnDisconnect(client);
+	Neutral_OnDisconnect(client);
 }
 
 public void OnPluginEnd()
@@ -215,4 +236,5 @@ public void OnPluginEnd()
 	{
 		ForcePlayerSuicide(client);
 	}
+	Neutral_Shutdown();
 }

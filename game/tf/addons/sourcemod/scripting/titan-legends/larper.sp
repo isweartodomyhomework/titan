@@ -272,10 +272,9 @@ static void Larper_DeathTick(int client)
 		return;
 	}
 	EmitAmbientSound(LARPER_SOUND_PULSE, pos);
-	int team = GetClientTeam(client);
 	for (int victim = 1; victim <= MaxClients; victim++)
 	{
-		if (!IsClientInGame(victim) || !IsPlayerAlive(victim) || GetClientTeam(victim) <= 1 || GetClientTeam(victim) == team)
+		if (!Legends_IsFoe(client, victim))
 		{
 			continue;
 		}
@@ -311,10 +310,9 @@ static bool Larper_EnemyClose(int client)
 {
 	float pos[3], target[3];
 	GetClientAbsOrigin(client, pos);
-	int team = GetClientTeam(client);
 	for (int enemy = 1; enemy <= MaxClients; enemy++)
 	{
-		if (!IsClientInGame(enemy) || !IsPlayerAlive(enemy) || GetClientTeam(enemy) <= 1 || GetClientTeam(enemy) == team)
+		if (!Legends_IsFoe(client, enemy))
 		{
 			continue;
 		}

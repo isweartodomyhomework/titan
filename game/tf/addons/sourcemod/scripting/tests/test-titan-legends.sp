@@ -35,6 +35,17 @@ public void OnPluginStart()
 	Tests_Run("Legends_Remaining", Test_Remaining);
 	Tests_Run("Legends_RespawnDue", Test_RespawnDue);
 	Tests_Run("Legends_IsPlayCode", Test_IsPlayCode);
+	Tests_Run("Legends_ScaledRobotHealth", Test_ScaledRobotHealth);
+	Tests_Run("Legends_ScaledInterval", Test_ScaledInterval);
+	Tests_Run("Legends_RescaleHealth", Test_RescaleHealth);
+	Tests_Run("Legends_MissionTier", Test_MissionTier);
+	Tests_Run("Legends_ModeKind and Legends_ModeDifficulty", Test_ModeNames);
+	Tests_Run("Legends_RobotSide and Legends_OtherTeam", Test_RobotSide);
+	Tests_Run("Legends_NeutralBlocks", Test_NeutralBlocks);
+	Tests_Run("Legends_NeutralSide", Test_NeutralSide);
+	Tests_Run("Legends_NeutralStartTeam and Legends_NormalDue", Test_NormalCadence);
+	Tests_Run("Legends_BotClassName", Test_BotClassName);
+	Tests_Run("MvM unchanged by the neutral legend", Test_MvmUnchanged);
 	Tests_End();
 }
 
@@ -218,4 +229,136 @@ void Test_RespawnDue()
 	AssertFalse("2 waves", Legends_RespawnDue(2, 300.0, 1000.0));
 	AssertFalse("interval 0: off", Legends_RespawnDue(1, 0.0, 1000.0));
 	AssertFalse("not MvM", Legends_RespawnDue(0, 300.0, 1000.0));
+}
+
+void Test_ScaledRobotHealth()
+{
+	// perHuman 0.5: (2 + humans) / 2 of the roster's robot health.
+	AssertEq("no humans: the roster's health", Legends_ScaledRobotHealth(20000, 0, 0.5, 32, 1.0), 20000);
+	AssertEq("one human: 1.5x", Legends_ScaledRobotHealth(20000, 1, 0.5, 32, 1.0), 30000);
+	AssertEq("ten humans: 6x", Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.0), 120000);
+	AssertEq("expert 1.5x on top", Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.5), 180000);
+	AssertEq("humans past the cap do not count", Legends_ScaledRobotHealth(10000, 40, 0.5, 4, 1.0), 30000);
+	AssertEq("at most the API bound", Legends_ScaledRobotHealth(90000, 32, 0.5, 32, 2.0), LEGENDS_ROBOT_MAX);
+	AssertEq("per human 0: the roster's health", Legends_ScaledRobotHealth(20000, 24, 0.0, 32, 1.0), 20000);
+	AssertEq("at least 1", Legends_ScaledRobotHealth(20000, 5, 0.5, 32, 0.0), 1);
+	AssertEq("negative humans are none", Legends_ScaledRobotHealth(20000, -3, 0.5, 32, 1.0), 20000);
+	// The pool still caps it afterwards, and the credit per hit is unchanged.
+	AssertEq("then capped by the pool", Legends_RobotHealth(Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.0), 50000), 50000);
+	AssertEq("credit per hit unchanged", Legends_Credit(150.0, Legends_ScaledRobotHealth(20000, 10, 0.5, 32, 1.0)), 150);
+}
+
+void Test_ScaledInterval()
+{
+	AssertTrue("one human: the base", Legends_ScaledInterval(300.0, 1, 0.1, 32, 120.0) == 300.0);
+	AssertTrue("no humans: the base", Legends_ScaledInterval(300.0, 0, 0.1, 32, 120.0) == 300.0);
+	AssertTrue("six humans: 300 / 1.5", FloatAbs(Legends_ScaledInterval(300.0, 6, 0.1, 32, 120.0) - 200.0) < 0.01);
+	AssertTrue("24 humans: the floor", Legends_ScaledInterval(300.0, 24, 0.1, 32, 120.0) == 120.0);
+	AssertTrue("a base under the floor stays", Legends_ScaledInterval(60.0, 24, 0.1, 32, 120.0) == 60.0);
+	AssertTrue("0 is off and stays off", Legends_ScaledInterval(0.0, 24, 0.1, 32, 120.0) == 0.0);
+	AssertTrue("normal cadence, 11 humans: 900 / 2", FloatAbs(Legends_ScaledInterval(900.0, 11, 0.1, 32, 120.0) - 450.0) < 0.01);
+	AssertTrue("humans past the cap do not count", FloatAbs(Legends_ScaledInterval(900.0, 30, 0.1, 11, 120.0) - 450.0) < 0.01);
+}
+
+void Test_RescaleHealth()
+{
+	AssertEq("same fraction", Legends_RescaleHealth(5000, 10000, 20000), 10000);
+	AssertEq("a human left", Legends_RescaleHealth(30000, 40000, 20000), 15000);
+	AssertEq("never above the new max", Legends_RescaleHealth(50000, 40000, 20000), 20000);
+	AssertEq("at least 1", Legends_RescaleHealth(0, 40000, 20000), 1);
+	AssertEq("no old max: full", Legends_RescaleHealth(100, 0, 20000), 20000);
+}
+
+void Test_MissionTier()
+{
+	AssertEq("advanced", Legends_MissionTier("mvm_coaltown_advanced", "mvm_coaltown"), LegendMode_Advanced);
+	AssertEq("advanced1", Legends_MissionTier("mvm_bigrock_advanced1", "mvm_bigrock"), LegendMode_Advanced);
+	AssertEq("intermediate", Legends_MissionTier("mvm_decoy_intermediate", "mvm_decoy"), LegendMode_Intermediate);
+	AssertEq("expert", Legends_MissionTier("mvm_mannworks_expert1", "mvm_mannworks"), LegendMode_Expert);
+	AssertEq("a community title", Legends_MissionTier("Int Anomalous Materials", "mvm_anomalous"), LegendMode_Intermediate);
+	AssertEq("no difficulty: normal", Legends_MissionTier("mvm_mannhattan", "mvm_mannhattan"), LegendMode_Normal);
+	AssertEq("wave 666", Legends_MissionTier("mvm_ghost_town_666", "mvm_ghost_town"), LegendMode_666);
+	AssertEq("another map's mission", Legends_MissionTier("mvm_rottenburg_adv_tank", "mvm_bigrock"), LegendMode_Advanced);
+	AssertEq("empty: normal", Legends_MissionTier("", "mvm_decoy"), LegendMode_Normal);
+}
+
+void Test_ModeNames()
+{
+	char text[16];
+	Legends_ModeKind(LegendMode_Expert, text, sizeof(text));
+	AssertStrEq("expert is mvm", text, "mvm");
+	Legends_ModeDifficulty(LegendMode_Expert, text, sizeof(text));
+	AssertStrEq("expert", text, "expert");
+	Legends_ModeKind(LegendMode_Aot, text, sizeof(text));
+	AssertStrEq("aot", text, "aot");
+	Legends_ModeDifficulty(LegendMode_Aot, text, sizeof(text));
+	AssertStrEq("aot has no difficulty", text, "none");
+	Legends_ModeKind(LegendMode_Pub, text, sizeof(text));
+	AssertStrEq("normal server", text, "normal");
+	Legends_ModeKind(99, text, sizeof(text));
+	AssertStrEq("unknown is a normal server", text, "normal");
+	Legends_ModeDifficulty(LegendMode_666, text, sizeof(text));
+	AssertStrEq("666", text, "666");
+}
+
+void Test_RobotSide()
+{
+	AssertEq("humans on RED: robots BLU", Legends_RobotSide(6, 0), 3);
+	AssertEq("humans on BLU: robots RED", Legends_RobotSide(0, 6), 2);
+	AssertEq("humans on both: BLU", Legends_RobotSide(3, 3), 3);
+	AssertEq("no humans: BLU", Legends_RobotSide(0, 0), 3);
+	AssertEq("other of RED", Legends_OtherTeam(2), 3);
+	AssertEq("other of BLU", Legends_OtherTeam(3), 2);
+}
+
+void Test_NeutralBlocks()
+{
+	AssertTrue("teammates stay blocked", Legends_NeutralBlocks(2, 2, false, false));
+	AssertTrue("BLU teammates too", Legends_NeutralBlocks(3, 3, false, false));
+	AssertFalse("a hit on or by the legend lands", Legends_NeutralBlocks(2, 2, true, false));
+	AssertFalse("own rockets (self damage)", Legends_NeutralBlocks(3, 3, false, true));
+	AssertFalse("enemies as always", Legends_NeutralBlocks(2, 3, false, false));
+	AssertFalse("spectators and the world", Legends_NeutralBlocks(1, 1, false, false));
+}
+
+void Test_NeutralSide()
+{
+	AssertEq("turns on the nearest RED", Legends_NeutralSide(2, 2, 10.0, 4.0, 20.0), 3);
+	AssertEq("already against BLU", Legends_NeutralSide(2, 3, 10.0, 4.0, 20.0), 2);
+	AssertEq("not sooner than the gap", Legends_NeutralSide(2, 2, 3.0, 4.0, 20.0), 2);
+	AssertEq("sees nobody: stays", Legends_NeutralSide(3, 0, 10.0, 4.0, 20.0), 3);
+	AssertEq("sees nobody for long: changes", Legends_NeutralSide(3, 0, 20.0, 4.0, 20.0), 2);
+}
+
+void Test_NormalCadence()
+{
+	AssertEq("fewer on BLU: BLU", Legends_NeutralStartTeam(5, 4), 3);
+	AssertEq("fewer on RED: RED", Legends_NeutralStartTeam(4, 5), 2);
+	AssertEq("a tie: RED", Legends_NeutralStartTeam(5, 5), 2);
+	AssertTrue("due", Legends_NormalDue(900.0, 900.0, 6, 6, false));
+	AssertFalse("too soon", Legends_NormalDue(899.0, 900.0, 6, 6, false));
+	AssertFalse("too few humans", Legends_NormalDue(5000.0, 900.0, 5, 6, false));
+	AssertFalse("one at a time", Legends_NormalDue(5000.0, 900.0, 12, 6, true));
+	AssertFalse("interval 0: off", Legends_NormalDue(5000.0, 0.0, 12, 6, false));
+}
+
+void Test_BotClassName()
+{
+	char text[16];
+	Legends_BotClassName(6, text, sizeof(text));
+	AssertStrEq("heavy", text, "heavyweapons");
+	Legends_BotClassName(3, text, sizeof(text));
+	AssertStrEq("soldier", text, "soldier");
+	Legends_BotClassName(0, text, sizeof(text));
+	AssertStrEq("unknown", text, "");
+}
+
+void Test_MvmUnchanged()
+{
+	// MvM: the robots stay BLU against RED humans, the one-wave cadence keeps its rule,
+	// and teammates of a robot server are never touched (no neutral legend there).
+	AssertEq("robots BLU", Legends_RobotSide(4, 0), 3);
+	AssertTrue("one-wave respawn as before", Legends_RespawnDue(1, 300.0, 300.0));
+	AssertFalse("seven waves: one per wave", Legends_RespawnDue(7, 300.0, 1000.0));
+	AssertEq("one human alone: the interval is the base", RoundToFloor(Legends_ScaledInterval(300.0, 1, 0.1, 32, 120.0)), 300);
 }

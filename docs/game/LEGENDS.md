@@ -231,10 +231,32 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
 
 ## Plugin (`titan-legends`)
 
-- Once per wave window (each MvM wave, each Attack on Teufort round) the next BLU bot that
-  spawns becomes an awake legend with a known class: its weapons and cosmetics by defindex, the
-  giant robot model, its robot health and the title "Legend <numeral> · <name>" in chat, on the
-  HUD and the scoreboard. Needs tf2attributes; without tf_econ_data it keeps the bot's weapons.
+- Once per wave window (each MvM wave, each Attack on Teufort round) the next bot of the
+  robots' side that spawns becomes an awake legend with a known class: its weapons and cosmetics
+  by defindex, the giant robot model, its robot health and the title "Legend <numeral> · <name>"
+  in chat, on the HUD and the scoreboard. Needs tf2attributes; without tf_econ_data it keeps the
+  bot's weapons.
+- Size: 1.9x through TF2's own `SetModelScale` input, so hitboxes and collision bounds grow
+  with the model. Where that hull does not fit at the spawn, or the legend stands still for 6 s
+  with the map in front of it where a 1.75x giant would fit (a door, a low ceiling), it is the
+  MvM giant size 1.75x. The name tag floats 175 units above it.
+- Health and cadence scale with the humans and the mode (#1052, `titan-legends/scale.sp`, one
+  pure function each in `pure.sp`): robot health is the roster's robot health times
+  (1 + `titan_legends_scale_per_human` x humans) times the mode's multiplier, never more than
+  the pool left or 200,000 (defaults: 1.5x alone, 6x with 10 players; MvM Normal 1.0,
+  Intermediate 1.15, Advanced 1.3, Expert 1.5, Wave 666 2.0, Attack on Teufort 1.0, normal
+  servers 1.0; humans count up to `titan_legends_scale_humans_cap`). The MvM difficulty is read
+  from the mission's popfile name like titan-mvm's catalogue (a community title such as "Int
+  ..." too). When a human joins or leaves, the legend's robot health is rescaled and it keeps
+  the same share of it. The pool and the credited damage per hit do not change. The seconds
+  between legends (#910's one-wave interval, a normal server's cadence) are divided by
+  (1 + `titan_legends_interval_per_human` x the humans past the first), never under
+  `titan_legends_interval_min` (120 s). Every spawn writes one line to the server log:
+  `titan-legends: legend spawn legend="Legend IV · <name>" id=<id> mode=mvm difficulty=advanced
+  humans=6 multiplier=1.30 health=91000 next_interval=0` (`mode` mvm, aot or normal;
+  `difficulty` normal, intermediate, advanced, expert, 666 or none; `next_interval` the
+  seconds to the next legend after this one leaves, 0 when it is one per wave). A rescale logs
+  `Legend <legend id> rescaled for <n> humans: <health> / <max> health`.
 - Which legend: a random one of the awake legends that can fight, never the one the server
   fought last while another can (#871). The list is `GET /legends`, read every minute and at
   map start, so a new rotation is picked up at the next wave or round with no restart.
@@ -243,8 +265,39 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   item attributes (142 and 261 paint, 542 style, 134 unusual, Unusual quality), so the legend
   wears the player's own loadout, the same one as its card on the site. A cosmetic the class
   cannot wear is skipped.
-- The robot is always BLU; the roster team only colours the name. On Attack on Teufort a BLU
-  round win counts as a lost wave.
+- The legend is on the robots' side, the side with no humans: BLU on Machine Attacks and while
+  the humans defend on Attack on Teufort, RED while they play BLU there. So every human can hurt
+  it and it fights every human. The roster team only colours the name. On Attack on Teufort a
+  round won by the legend's side counts as a lost wave. With humans on both sides (AOT's mixed
+  mode, off on titan) it stays BLU.
+- Neutral legend on normal servers (#862, `titan-legends/neutral.sp`; server side only, no
+  client files): on CTF, CP, KOTH and payload maps with a nav mesh, while a round runs, with at
+  least `titan_legends_normal_min_humans` (6) humans, every `titan_legends_normal_interval`
+  (900 s, shorter with more humans) after the last one left or the map started, the plugin adds
+  one TFBot (`tf_bot_add`, on the team with fewer players; a `fill` or `match` bot quota is held
+  while it is out) and makes it an awake legend near a control point, flag or cart, away from
+  the spawns. One at a time; not in a titan-modes mode unless its id is in
+  `titan_legends_normal_modes`. Both teams fight it: while it is out the server turns
+  `mp_friendlyfire` on quietly and blocks every hit between two players or buildings of one
+  team that does not involve the legend, so bullets, melee, projectiles, flames, afterburn,
+  bleed and sentries of both teams land on it and teammates still cannot hurt each other. It
+  hunts both teams: it takes the side opposite the nearest player it can see (at most every
+  4 s; seeing nobody, it changes sides every 20 s), by its team number only, so it never
+  respawns and its sentries follow. A fatal hit from its side of the moment moves it across
+  first, so TF2 credits a normal kill and assists, and its damage scores on the pool for both
+  teams like MvM. It cannot capture, carry or return the intelligence, block a capture, use a
+  resupply locker or be healed, and its side never wins through it. Standing still for 20 s,
+  or 10 s within 768 units of a spawn point, it moves to another objective. It leaves at the
+  round end, the map change and plugin unload; its bot is kicked and the bot quota and
+  friendly fire go back as they were. Side effect while it is out: projectiles of one team
+  collide with teammates (they deal no damage).
+- Admin commands (#898, `titan-legends/admin.sp`, root only, in the admin log):
+  `sm_spawnlegend [legend id, numeral or name] [test]` spawns the awake legend (or the one
+  named) where the admin aims: on a robot server the nearest robot of the robots' side becomes
+  it, on a normal server a bot joins and becomes the neutral legend there (whatever the cadence,
+  the humans or the map). `test` reports nothing to the API (no counters, kill, lost wave or
+  loot). `sm_despawnlegend` removes the legend on this server (no kill reported); `sm_legends`
+  lists the roster of the last poll with each pool's health.
 - Reports damage, kills and lost waves as above, and credits law `boss_damage` per hit.
 - Powers (all scripted, `titan-legends/powers.sp`):
   - `sentryNest`: two level 3 sentries beside the legend, repaired while it is near.

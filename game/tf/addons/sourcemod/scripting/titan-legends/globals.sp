@@ -8,7 +8,12 @@
 #define LEGENDS_STALE_SECONDS 600.0
 /** A legend joins a wave this long after it started (the spawner warms up first). */
 #define LEGENDS_WAVE_DELAY    20.0
-#define LEGENDS_MODEL_SCALE   1.75
+/** A legend's size (#862); where that hull does not fit, or it stops moving, the MvM giant size. */
+#define LEGENDS_MODEL_SCALE   1.9
+#define LEGENDS_GIANT_SCALE   1.75
+/** Seconds a big legend may stand within LEGENDS_STUCK_UNITS before it shrinks to the giant size. */
+#define LEGENDS_STUCK_SECONDS 6
+#define LEGENDS_STUCK_UNITS   24.0
 #define LEGENDS_TANK_SOUND    "mvm/mvm_tank_start.wav"
 #define LEGENDS_KILL_SOUND    "mvm/mvm_tank_explode.wav"
 /** News ids remembered so a line prints once (the API answers at most 20). */
@@ -88,6 +93,8 @@ char g_sBossOriginalName[MAX_NAME_LENGTH];
 int g_iBossDamage[MAXPLAYERS + 1];
 int g_iBossDamageOf;
 int g_iBossNameTag = INVALID_ENT_REFERENCE;
+/** The side the legend fights on (Legends_RobotSide at its spawn): 3 BLU, 2 RED. */
+int g_iRobotTeam = 3;
 Handle g_hBossTick;
 int g_iBossTicks;
 
@@ -108,6 +115,43 @@ int Legends_CountHumans()
 		}
 	}
 	return count;
+}
+
+/** The robots' side now (Legends_RobotSide of the humans on RED and BLU). */
+int Legends_RobotTeam()
+{
+	int red = 0, blu = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (!Legends_IsHuman(client))
+		{
+			continue;
+		}
+		int team = GetClientTeam(client);
+		if (team == 2)
+		{
+			red++;
+		}
+		else if (team == 3)
+		{
+			blu++;
+		}
+	}
+	return Legends_RobotSide(red, blu);
+}
+
+/**
+ * A player the legend's own blasts hit: on a robot server the other side; on a
+ * normal server (a neutral legend, #862) everyone in a team but itself.
+ */
+bool Legends_IsFoe(int legend, int other)
+{
+	if (other == legend || !IsClientInGame(other) || !IsPlayerAlive(other))
+	{
+		return false;
+	}
+	int team = GetClientTeam(other);
+	return team > 1 && (!g_bRobotServer || team != GetClientTeam(legend));
 }
 
 /** Robot servers: Machine Attacks (mvm_ maps) and Attack on Teufort (sm_servertype). */

@@ -7,6 +7,9 @@
 // player does (a Titan Law code of the damage table, on any server) is
 // `legend:do:<code>`: it hits the legend at the front (Fight_OnLaw). The HUD
 // shows the legend's phase and each player's own damage on this robot.
+// On a normal server the legend is neutral (#862, neutral.sp): a hit from
+// either team scores the same way, and a fatal hit from its own side of the
+// moment moves it across first so TF2 credits a normal kill and assists.
 
 /** The scored damage of `client` on the robot now on this server. */
 static void Fight_AddYours(int client, int credited)
@@ -58,13 +61,14 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 		damage = 0.0;
 		return Plugin_Changed;
 	}
-	if (GetClientTeam(attacker) == GetClientTeam(victim))
+	// Robot servers: the legend's own robots do not score. A neutral legend scores from both teams.
+	if (!Neutral_IsActive() && GetClientTeam(attacker) == GetClientTeam(victim))
 	{
 		return Plugin_Continue;
 	}
 	float capped = Legends_CapHit(damage);
 	int credited = Legends_Credit(capped, health);
-	if (credited > 0 && g_bApi && !IsFakeClient(attacker))
+	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && !Legends_IsTestBoss())
 	{
 		char key[48];
 		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss.id);
@@ -82,6 +86,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	if (credited >= health)
 	{
 		g_iBossFatalRemaining = health - credited;
+		Neutral_OnFatalHit(victim, attacker);
 	}
 	if (capped != damage)
 	{
@@ -121,6 +126,7 @@ public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadca
 static void Fight_Killed(int attacker)
 {
 	int victim = g_iBoss;
+	bool test = Legends_IsTestBoss();
 	int remaining = Legends_Remaining(g_iBossFatalRemaining, g_iBossLastHealth, g_iBossRobotHealth);
 	char legendId[32], title[128], color[8];
 	strcopy(legendId, sizeof(legendId), g_Boss.id);
@@ -128,7 +134,7 @@ static void Fight_Killed(int attacker)
 	Legends_TeamColor(g_Boss, color, sizeof(color));
 	Spawn_Clear();
 	bool byPlayer = attacker != victim && Legends_IsHuman(attacker);
-	if (g_bApi)
+	if (g_bApi && !test)
 	{
 		TitanAPI_FlushCounters(0, true);
 		JSONObject payload = new JSONObject();
@@ -222,7 +228,7 @@ static void Fight_WaveLost()
 		return;
 	}
 	g_bWaveLostSent = true;
-	if (g_bApi)
+	if (g_bApi && !Legends_IsTestBoss())
 	{
 		JSONObject payload = new JSONObject();
 		payload.SetString("legendId", g_Boss.id);
@@ -263,9 +269,15 @@ public void Fight_OnWaveFailed(Event event, const char[] name, bool dontBroadcas
 
 public void Fight_OnRoundWin(Event event, const char[] name, bool dontBroadcast)
 {
-	if (event.GetInt("team") == view_as<int>(TFTeam_Blue))
+	// The legend's side won (BLU, or RED while the humans play BLU on Attack on Teufort).
+	if (g_bRobotServer && event.GetInt("team") == g_iRobotTeam)
 	{
 		Fight_WaveLost();
+	}
+	// A neutral legend (#862) leaves at the round end; it never counts toward a win.
+	if (!g_bRobotServer && g_iBoss != 0)
+	{
+		Fight_Despawn("left at the round end");
 	}
 	Fight_CloseWindow();
 }

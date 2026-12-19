@@ -1,7 +1,7 @@
 // titan-legends: the legend's power (roster "Power in the fight"), kept simple
 // and safe. A 1 s tick drives the timed parts (and refills ammo, updates the
 // HUD); every entity a power makes is removed with the legend.
-// - sentryNest: two level 3 BLU sentries beside the legend 3 s in, repaired
+// - sentryNest: two level 3 sentries of the legend's side beside it 3 s in, repaired
 //   (+40 every 2 s) while the legend is within 1200 units.
 // - rocketJump: every 10 s on the ground, a launch forward and up; landing
 //   blasts enemies within 220 units (up to 50 damage, falloff).
@@ -10,12 +10,14 @@
 // - arrowVolley: a faster primary (fire rate bonus 0.5), and every 10 s a 4 s
 //   volley of mini-crits. Extra arrows are not cloned: arrow entities are not
 //   safe to spawn from a plugin.
-// - revengeCrits: one BLU sentry; when it falls the legend stores 3 revenge
+// - revengeCrits: one sentry; when it falls the legend stores 3 revenge
 //   crits (Frontier Justice) or gets 5 s of crits otherwise; rebuilt 20 s later.
 // - cloak: every 12 s, 4 s invisible; a spy legend that kills disguises as the
 //   victim. Backstabs are the TFBot AI's own (not scripted).
-// - kritzkrieg: BLU robots within 450 units heal 30 a second (up to their max),
-//   and every 15 s the legend and those robots get 6 s of crits.
+// - kritzkrieg: the legend's robots within 450 units heal 30 a second (up to
+//   their max), and every 15 s the legend and those robots get 6 s of crits. A
+//   neutral legend (normal server, #862) has no allies: only its own crits.
+// A neutral legend's blasts hit both teams; its sentries change sides with it.
 // - brawl: every 12 s, 4 s faster and harder to hurt (the Battalion's Backup
 //   buff). Crits on a kill are the Killing Gloves of Boxing's own.
 // - mimic: each time the legend wakes it borrows one of the powers above that
@@ -104,6 +106,9 @@ public Action Timer_PowerTick(Handle timer)
 	{
 		Spawn_RefillAmmo(client);
 	}
+	Spawn_SizeTick(client);
+	Scale_Tick(client);
+	Neutral_Tick(client);
 	switch (s_iPower)
 	{
 		case LegendPower_SentryNest: Powers_NestTick(client);
@@ -148,6 +153,10 @@ static void Powers_KritzTick(int client)
 	{
 		TF2_AddCondition(client, TFCond_Kritzkrieged, 6.0);
 	}
+	if (!g_bRobotServer)
+	{
+		return; // a neutral legend has no allies
+	}
 	float pos[3], target[3];
 	GetClientAbsOrigin(client, pos);
 	int team = GetClientTeam(client);
@@ -182,7 +191,7 @@ public bool Powers_TraceIgnorePlayers(int entity, int contentsMask)
 	return entity == 0 || entity > MaxClients;
 }
 
-/** A BLU sentry `sideways` units to the legend's right (left when negative); -1 when blocked. */
+/** A sentry of the legend's side `sideways` units to the legend's right (left when negative); -1 when blocked. */
 static int Powers_BuildSentry(int client, float sideways, int upgrade)
 {
 	if (!Titan_CanSpawnEntity())
@@ -213,13 +222,32 @@ static int Powers_BuildSentry(int client, float sideways, int upgrade)
 	}
 	char level[4];
 	IntToString(upgrade, level, sizeof(level));
-	DispatchKeyValue(sentry, "TeamNum", "3");
+	int team = GetClientTeam(client);
+	char teamNum[4];
+	IntToString(team, teamNum, sizeof(teamNum));
+	DispatchKeyValue(sentry, "TeamNum", teamNum);
 	DispatchKeyValue(sentry, "defaultupgrade", level);
 	DispatchKeyValue(sentry, "spawnflags", "8"); // infinite ammo
 	TeleportEntity(sentry, pos, angles, NULL_VECTOR);
 	DispatchSpawn(sentry);
-	SetEntProp(sentry, Prop_Send, "m_nSkin", 1);
+	SetEntProp(sentry, Prop_Send, "m_nSkin", team == 3 ? 1 : 0);
 	return EntIndexToEntRef(sentry);
+}
+
+/** A neutral legend changed sides (#862): its sentries go with it. */
+void Powers_SetSentryTeam(int team)
+{
+	for (int i = 0; i < sizeof(s_iSentries); i++)
+	{
+		int sentry = Powers_LiveSentry(i);
+		if (sentry <= MaxClients)
+		{
+			continue;
+		}
+		SetVariantInt(team);
+		AcceptEntityInput(sentry, "SetTeam");
+		SetEntProp(sentry, Prop_Send, "m_nSkin", team == 3 ? 1 : 0);
+	}
 }
 
 static int Powers_LiveSentry(int i)
@@ -322,10 +350,9 @@ public Action Timer_JumpLanding(Handle timer, int userid)
 	GetClientAbsOrigin(client, pos);
 	Titan_CreateParticleAt("ExplosionCore_MidAir", pos, 2.0);
 	EmitAmbientSound(POWERS_BLAST_SOUND, pos);
-	int team = GetClientTeam(client);
 	for (int victim = 1; victim <= MaxClients; victim++)
 	{
-		if (!IsClientInGame(victim) || !IsPlayerAlive(victim) || GetClientTeam(victim) <= 1 || GetClientTeam(victim) == team)
+		if (!Legends_IsFoe(client, victim))
 		{
 			continue;
 		}

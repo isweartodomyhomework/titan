@@ -29,7 +29,7 @@ public Action RobotLoot_OnPlayerDeath(Event event, const char[] name, bool dontB
 {
 	int userId = event.GetInt("userid");
 	if (!g_bApi || g_iBoss == 0 || userId != g_iBossUserId || (event.GetInt("death_flags") & 32)
-		|| g_iBossDamageOf != g_iBossUserId || !Legends_IsObjectId(g_Boss.id))
+		|| g_iBossDamageOf != g_iBossUserId || !Legends_IsObjectId(g_Boss.id) || Legends_IsTestBoss())
 	{
 		return Plugin_Continue;
 	}
