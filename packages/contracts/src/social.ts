@@ -27,6 +27,14 @@ export const subscriptionBodySchema = z.object({ subscribed: z.boolean() });
 export type SubscriptionBody = z.infer<typeof subscriptionBodySchema>;
 
 /**
+ * Idempotent pin state of a post: `PUT /api/social/staff/posts/:id/pin`
+ * (home feed, staff, #811) and `PUT /api/guilds/:tag/posts/:postId/pin`
+ * (guild page, officers, #688). Also the answer of the home pin.
+ */
+export const pinPostSchema = z.object({ pinned: z.boolean() });
+export type PinPostBody = z.infer<typeof pinPostSchema>;
+
+/**
  * Who may reply to and quote a post (#788): anyone, the author's followers,
  * profiles the author follows, or profiles the post mentions.
  */

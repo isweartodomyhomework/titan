@@ -65,6 +65,7 @@ export interface PostLean {
 	guildId?: ObjectIdT | null;
 	guildOnly?: boolean | null;
 	guildPinnedAt?: Date | null;
+	homePinnedAt?: Date | null;
 	kind: PostKind;
 	/** Imported from the legacy site (its text may still be raw). */
 	legacyId?: unknown;
@@ -93,6 +94,8 @@ export interface FeedPost {
 	event: SystemDescription | null;
 	/** The guild page it was written on (null: none, or the guild is gone). */
 	guild: PostGuild | null;
+	/** Pinned to the top of the home feed by staff (#811). */
+	homePinned: boolean;
 	/** Sanitised HTML for user posts (empty for system posts). */
 	html: string;
 	id: string;
@@ -197,6 +200,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 					pinned: Boolean(p.guildPinnedAt),
 				}
 			: null,
+		homePinned: Boolean(p.homePinnedAt),
 		html: body ? renderContentHtml(p, ctx.text) : "",
 		id,
 		kind: p.kind,
@@ -258,7 +262,7 @@ export async function serializePosts(
 }
 
 export const POST_FIELDS =
-	"guildId guildOnly guildPinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt approveReplies replyAudience";
+	"guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt approveReplies replyAudience";
 
 /* ---------------------------------- posts --------------------------------- */
 

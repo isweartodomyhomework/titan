@@ -17,6 +17,7 @@ import type { ItemQuality } from "./items";
 import {
 	contentBodySchema,
 	POST_MAX_LENGTH,
+	pinPostSchema,
 	replyOptionsSchema,
 } from "./social";
 
@@ -199,7 +200,7 @@ export const createGuildPostSchema = contentBodySchema(POST_MAX_LENGTH).extend({
 export type CreateGuildPostInput = z.infer<typeof createGuildPostSchema>;
 
 /** PUT /api/guilds/:tag/posts/:postId/pin. */
-export const pinGuildPostSchema = z.object({ pinned: z.boolean() });
+export const pinGuildPostSchema = pinPostSchema;
 
 /** `guild` of an activity post: the guild page it was written on. */
 export const postGuildSchema = guildTagRefSchema.extend({

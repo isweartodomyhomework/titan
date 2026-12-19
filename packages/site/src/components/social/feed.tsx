@@ -19,6 +19,7 @@ import { HomeFeedBar, PostsBar, RefreshButton } from "./feed-bar";
 import { FeedSkeleton } from "./feed-skeleton";
 import { TAB_SCOPE } from "./feed-tabs";
 import { guildOf } from "./guild-feed";
+import { HomePinnedLine } from "./home-pin";
 import { NewsGroup } from "./news/news-group";
 import { groupNewsRuns } from "./news/news-logic";
 import type { FeedScope, NewsPost } from "./news/types";
@@ -135,6 +136,21 @@ function FeedRows({
 			renderPost(entry.post)
 		);
 	});
+}
+
+/** Staff pins of the first page (#811); a profile never shows any. */
+const pinsOf = (page: FeedPage | undefined, author?: string): FeedPost[] =>
+	author ? [] : (page?.pinned ?? []);
+
+/** Every page's posts, less the pinned ones (they are on top). */
+function postsOf(
+	data: InfiniteData<FeedPage> | undefined,
+	pinned: FeedPost[]
+): FeedPost[] {
+	const ids = new Set(pinned.map((p) => p.id));
+	return (
+		data?.pages.flatMap((p) => p.items.filter((x) => !ids.has(x.id))) ?? []
+	);
 }
 
 /** Load more, or the note that the last post is shown. */
@@ -272,7 +288,18 @@ export function ActivityFeed({
 	};
 
 	const drop = (id: string) =>
-		update((list) => list.filter((p) => p.id !== id));
+		queryClient.setQueryData<InfiniteData<FeedPage>>(key, (old) =>
+			old
+				? {
+						...old,
+						pages: old.pages.map((p) => ({
+							...p,
+							items: p.items.filter((x) => x.id !== id),
+							pinned: p.pinned?.filter((x) => x.id !== id),
+						})),
+					}
+				: old
+		);
 	const renderPost = (post: FeedPost) =>
 		guildOf(post) ? (
 			<Fragment key={post.id}>
@@ -283,7 +310,9 @@ export function ActivityFeed({
 			<PostCard key={post.id} onDeleted={drop} post={post} />
 		);
 
-	const items = data?.pages.flatMap((p) => p.items) ?? [];
+	// Staff pins lead the feed (#811); in the list below they are left out.
+	const pinned = pinsOf(firstPage, author);
+	const items = postsOf(data, pinned);
 	const entries = mergeEntries(
 		items,
 		data?.pages.flatMap((p) => p.threads ?? []) ?? [],
@@ -328,11 +357,17 @@ export function ActivityFeed({
 				}
 				error={data ? null : feed.error}
 				errorTitle="Couldn't load posts"
-				isEmpty={items.length === 0}
+				isEmpty={items.length + pinned.length === 0}
 				loading={!(data || feed.error)}
 				onRetry={() => feed.refetch()}
 				skeleton={<FeedSkeleton />}
 			>
+				{pinned.map((post) => (
+					<Fragment key={`pin${post.id}`}>
+						<HomePinnedLine />
+						{renderPost(post)}
+					</Fragment>
+				))}
 				<FeedRows
 					entries={entries}
 					renderPost={renderPost}

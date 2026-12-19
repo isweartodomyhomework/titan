@@ -1,12 +1,5 @@
 "use client";
 
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@hype/ui/components/dropdown-menu";
 import { useMutation } from "@tanstack/react-query";
 import {
 	BellIcon,
@@ -14,12 +7,13 @@ import {
 	FlagIcon,
 	LinkIcon,
 	PencilIcon,
+	PinIcon,
+	PinOffIcon,
 	SlidersHorizontalIcon,
 	Trash2Icon,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useState } from "react";
+import { ActionMenu, type MenuAction } from "@/components/core/action-menu";
 import { ActionsButton } from "@/components/core/actions-button";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
@@ -28,15 +22,94 @@ import { api } from "@/lib/api-client";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
-import { NewsMenuItems } from "./news/news-menu-items";
+import { canPinToHome, useHomePin } from "./home-pin";
+import { useNewsMenuActions } from "./news/news-menu-items";
 import { postHref } from "./post-href";
 import { PostOptionsDialog } from "./post-options";
 import type { FeedPost } from "./types";
 
+interface MenuState {
+	/** Staff removing someone else's post. */
+	asStaff: boolean;
+	copyLink: () => void;
+	onDelete: () => void;
+	onOptions: () => void;
+	onPin: () => void;
+	onReport: () => void;
+	onSubscribe: () => void;
+	pinning: boolean;
+	signedIn: boolean;
+	subscribed: boolean;
+}
+
+const when = (ok: boolean, ...actions: MenuAction[]) => (ok ? actions : []);
+
+/** The menu's rows, in order; `news` are a news post's own. */
+function postActions(
+	post: FeedPost,
+	news: MenuAction[],
+	m: MenuState
+): MenuAction[] {
+	const pinnable = canPinToHome(post);
+	return [
+		{
+			icon: <LinkIcon />,
+			id: "copy",
+			label: "Copy link",
+			onSelect: m.copyLink,
+		},
+		...when(m.signedIn, {
+			icon: m.subscribed ? <BellOffIcon /> : <BellIcon />,
+			id: "subscribe",
+			label: m.subscribed ? "Unsubscribe" : "Subscribe",
+			onSelect: m.onSubscribe,
+		}),
+		...news,
+		...when(
+			post.canEdit,
+			{
+				href: `/activity/${post.id}?edit=1`,
+				icon: <PencilIcon />,
+				id: "edit",
+				label: "Edit",
+			},
+			{
+				icon: <SlidersHorizontalIcon />,
+				id: "options",
+				label: "Post options",
+				onSelect: m.onOptions,
+			}
+		),
+		...when(post.canReport, {
+			icon: <FlagIcon />,
+			id: "report",
+			label: "Report",
+			onSelect: m.onReport,
+		}),
+		// Staff only (#811); the server answers 403 to everyone else.
+		...when(pinnable, {
+			disabled: m.pinning,
+			icon: post.homePinned ? <PinOffIcon /> : <PinIcon />,
+			id: "home-pin",
+			label: post.homePinned ? "Unpin from home" : "Pin to home",
+			onSelect: m.onPin,
+			section: true,
+		}),
+		...when(post.canDelete, {
+			destructive: true,
+			icon: <Trash2Icon />,
+			id: "delete",
+			label: m.asStaff ? "Remove" : "Delete",
+			onSelect: m.onDelete,
+			section: !pinnable,
+		}),
+	];
+}
+
 /**
- * A feed post's actions menu and the dialogs it opens. A chunk of its own:
- * post-card.tsx draws a stand-in button and mounts this, open, on the first
- * press (see core/lazy-menu.tsx).
+ * A feed post's actions menu (a bottom sheet on phones) and the dialogs it
+ * opens. A chunk of its own: post-card.tsx draws a stand-in button and mounts
+ * this, open, on the first press (see core/lazy-menu.tsx).
  */
 export function PostMenu({
 	post,
@@ -93,51 +166,27 @@ export function PostMenu({
 			toast.error("Could not copy the link");
 		}
 	};
+	const pin = useHomePin(post);
+	const news = useNewsMenuActions(post.news && signedIn ? post.news.bot : null);
+	const actions = postActions(post, news, {
+		asStaff,
+		copyLink,
+		onDelete: () => setConfirm(true),
+		onOptions: () => setOptions(true),
+		onPin: () => pin.mutate(!post.homePinned),
+		onReport: () => setReporting(true),
+		onSubscribe: () => subscribe.mutate(!subscribed),
+		pinning: pin.isPending,
+		signedIn,
+		subscribed,
+	});
 	return (
 		<>
-			<DropdownMenu defaultOpen>
-				<DropdownMenuTrigger render={<ActionsButton label="Post actions" />} />
-				<DropdownMenuContent align="end" className="w-48">
-					<DropdownMenuItem onClick={copyLink}>
-						<LinkIcon /> Copy link
-					</DropdownMenuItem>
-					{signedIn ? (
-						<DropdownMenuItem onClick={() => subscribe.mutate(!subscribed)}>
-							{subscribed ? <BellOffIcon /> : <BellIcon />}
-							{subscribed ? "Unsubscribe" : "Subscribe"}
-						</DropdownMenuItem>
-					) : null}
-					{post.news && signedIn ? <NewsMenuItems bot={post.news.bot} /> : null}
-					{post.canEdit ? (
-						<DropdownMenuItem
-							render={<Link href={`/activity/${post.id}?edit=1` as Route} />}
-						>
-							<PencilIcon /> Edit
-						</DropdownMenuItem>
-					) : null}
-					{post.canEdit ? (
-						<DropdownMenuItem onClick={() => setOptions(true)}>
-							<SlidersHorizontalIcon /> Post options
-						</DropdownMenuItem>
-					) : null}
-					{post.canReport ? (
-						<DropdownMenuItem onClick={() => setReporting(true)}>
-							<FlagIcon /> Report
-						</DropdownMenuItem>
-					) : null}
-					{post.canDelete ? (
-						<>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
-								onClick={() => setConfirm(true)}
-								variant="destructive"
-							>
-								<Trash2Icon /> {asStaff ? "Remove" : "Delete"}
-							</DropdownMenuItem>
-						</>
-					) : null}
-				</DropdownMenuContent>
-			</DropdownMenu>
+			<ActionMenu
+				actions={actions}
+				title="Post actions"
+				trigger={<ActionsButton label="Post actions" />}
+			/>
 			<ConfirmDialog
 				confirmLabel={asStaff ? "Remove" : "Delete"}
 				description={

@@ -88,6 +88,8 @@ export interface FeedPost {
 	event: SystemEvent | null;
 	/** Written on a guild's page; `only`: for its members alone. */
 	guild?: PostGuild | null;
+	/** Pinned to the top of the home feed by staff (#811). */
+	homePinned?: boolean;
 	html: string;
 	id: string;
 	kind: string;
@@ -167,6 +169,11 @@ export interface ThreadCard {
 export interface FeedPage {
 	items: FeedPost[];
 	nextCursor: string | null;
+	/**
+	 * Posts staff pinned to home, newest pin first: on the first page of For
+	 * You, Trending and Recent (#811). They may be in `items` too.
+	 */
+	pinned?: FeedPost[];
 	/** Forum threads created in this page's time window (main feed only). */
 	threads?: ThreadCard[];
 }

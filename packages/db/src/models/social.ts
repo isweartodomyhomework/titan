@@ -99,6 +99,9 @@ const postSchema = new Schema(
 		guildOnly: { type: Boolean },
 		/** (new) Pinned on the guild page since then; one post per guild. */
 		guildPinnedAt: { type: Date },
+		/** (new, #811) Pinned to the top of the home feed by staff since then. */
+		homePinnedAt: { type: Date },
+		homePinnedById: { ref: "User", type: ObjectId },
 		kind: { default: "user", enum: POST_KINDS, type: String }, // type
 		/** (new) `message` holds clean text, not the raw legacy import (lib/legacy-content). */
 		legacyTextFixedAt: { type: Date },
@@ -151,6 +154,11 @@ postSchema.index(
 	{ partialFilterExpression: { refType: "Activity" }, unique: true }
 );
 
+/** Staff pins on the home feed (#811), newest pin first. */
+postSchema.index(
+	{ homePinnedAt: -1 },
+	{ partialFilterExpression: { homePinnedAt: { $exists: true } } }
+);
 /** A guild page's posts, newest first (posts written on a guild page only). */
 postSchema.index(
 	{ guildId: 1, deleted: 1, createdAt: -1, _id: -1 },

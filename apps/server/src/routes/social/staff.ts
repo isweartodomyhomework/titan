@@ -4,6 +4,9 @@
 // GET   /content                       activity posts, feed comments or wall comments
 // POST  /content/:kind/:id/remove      { reason } → removed for everyone (deleted = 2)
 // POST  /content/:kind/:id/restore     { reason } → visible again (staff removals only)
+// PUT   /posts/:id/pin                 { pinned } → on top of the home feed, or not (#811)
+
+import { pinPostSchema } from "@hype/contracts/social";
 import {
 	STAFF_CONTENT_KINDS,
 	STAFF_CONTENT_SORTS,
@@ -22,6 +25,7 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { setHomePin } from "../../services/social/home-pins";
 import {
 	staffRemoveContent,
 	staffRestoreContent,
@@ -69,7 +73,15 @@ const targetParam = z.object({
 	kind: z.enum(STAFF_CONTENT_KINDS),
 });
 
-/** Caps how much one staff account can remove or restore in a minute. */
+const postParam = z.object({ id: objectId });
+
+const PIN_ERRORS = [
+	{ code: "NOT_FOUND", status: 404 },
+	{ code: "GUILD_ONLY", status: 409 },
+	{ code: "PIN_LIMIT", status: 409 },
+];
+
+/** Caps how much one staff account can remove, restore or pin in a minute. */
 const actionLimit = () =>
 	rateLimit({ key: "social.staff.content", max: 120, windowMs: 60_000 });
 
@@ -145,4 +157,26 @@ export const socialStaffRoutes = new Hono<AppEnv>()
 				)
 			);
 		}
+	)
+	.put(
+		"/posts/:id/pin",
+		describe({
+			errors: PIN_ERRORS,
+			response: pinPostSchema,
+			summary:
+				"Pin an activity post to the top of the home feed, or unpin it (mod)",
+			tags: TAGS,
+		}),
+		actionLimit(),
+		idempotent(),
+		validate("param", postParam),
+		validate("json", pinPostSchema),
+		async (c) =>
+			c.json(
+				await setHomePin(
+					actorOf(c),
+					c.req.valid("param").id,
+					c.req.valid("json").pinned
+				)
+			)
 	);

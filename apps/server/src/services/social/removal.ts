@@ -108,7 +108,11 @@ export async function deletePost(
 	await withTransaction(async (session) => {
 		const res = await PostModel.updateOne(
 			{ _id: post._id, deleted: DELETED.visible },
-			{ $set: deletedFields(viewer, state, options) },
+			{
+				$set: deletedFields(viewer, state, options),
+				// Off the home feed's pins too, also once restored (#811).
+				$unset: { homePinnedAt: 1, homePinnedById: 1 },
+			},
 			{ session }
 		);
 		if (res.modifiedCount === 1 && state === DELETED.admin) {

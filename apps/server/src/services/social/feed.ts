@@ -7,6 +7,7 @@ import { hiddenPostKinds } from "../core/flag-hidden";
 import { withFeedGuildRights } from "../guilds/posts";
 import { feedFilter } from "./feed-filter";
 import { isRanked, listRankedFeed } from "./feed-ranked";
+import { listHomePins, showsHomePins } from "./home-pins";
 import { displayablePostFilter } from "./post-visibility";
 import {
 	type FeedPost,
@@ -34,18 +35,36 @@ export interface FeedQuery {
 	scope?: FeedScope;
 }
 
+interface FeedPageResult {
+	items: FeedPost[];
+	nextCursor: string | null;
+	threads: ThreadCard[];
+}
+
 /**
- * Newest-first page with an opaque (createdAt, _id) cursor. Trending and For
- * You come in their own order (./feed-ranked); a profile timeline never does.
+ * A page of the feed, and on the first page of For You, Trending and Recent
+ * the posts staff pinned to home (`pinned`, newest pin first, #811). They may
+ * be in `items` too, where the reader drops them.
  */
 export async function listFeed(
 	q: FeedQuery,
 	viewer: Viewer | null
-): Promise<{
-	items: FeedPost[];
-	nextCursor: string | null;
-	threads: ThreadCard[];
-}> {
+): Promise<FeedPageResult & { pinned: FeedPost[] }> {
+	const [page, pinned] = await Promise.all([
+		listFeedPage(q, viewer),
+		showsHomePins(q) ? listHomePins(viewer) : Promise.resolve([]),
+	]);
+	return { ...page, pinned };
+}
+
+/**
+ * Newest-first page with an opaque (createdAt, _id) cursor. Trending and For
+ * You come in their own order (./feed-ranked); a profile timeline never does.
+ */
+async function listFeedPage(
+	q: FeedQuery,
+	viewer: Viewer | null
+): Promise<FeedPageResult> {
 	const { scope } = q;
 	if (isRanked(scope) && !q.authorId) {
 		return listRankedFeed({ cursor: q.cursor, limit: q.limit, scope }, viewer);
