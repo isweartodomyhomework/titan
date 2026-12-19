@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { HOP_REFRESH_SECONDS, ServerHopResponse } from "@hype/game-contract";
 
 import type { ServerView } from "../../servers/live";
-import { buildHopList, toHopServer } from "./hop";
+import { buildHopList, numberTwins, toHopServer } from "./hop";
 import { mapMode, OTHER_MODE, serverModes, tagTitle } from "./hop-modes";
 import { HOP_PARTNERS, pickPartnerServer } from "./hop-partners";
 
@@ -296,6 +296,43 @@ describe("partners", () => {
 		]);
 		// The partner never becomes the advert (it is not a Titan server).
 		expect(list.advert).toBeNull();
+	});
+});
+
+describe("numberTwins", () => {
+	test("same name in one region: the registry number, else counting on", () => {
+		const first = view({
+			alias: "titan.tf HK | MvM",
+			ping: { hostname: "MvM x1000" },
+			region: "HK",
+		});
+		const second = view({
+			alias: "titan.tf HK 2 | MvM",
+			ping: { hostname: "MvM x1000" },
+			region: "HK",
+		});
+		const third = view({ ping: { hostname: "MvM x1000" }, region: "HK" });
+		const other = view({ ping: { hostname: "MvM x1000" }, region: "US" });
+		const views = [first, second, third, other];
+		const rows = views.map((v) => toHopServer(v, ""));
+		numberTwins(rows, views);
+		expect(rows.map((r) => r.name)).toEqual([
+			"MvM x1000",
+			"MvM x1000 #2",
+			"MvM x1000 #3",
+			"MvM x1000",
+		]);
+	});
+
+	test("a long name keeps its number inside the limit", () => {
+		const views = [
+			view({ ping: { hostname: "y".repeat(90) } }),
+			view({ ping: { hostname: "y".repeat(90) } }),
+		];
+		const rows = views.map((v) => toHopServer(v, ""));
+		numberTwins(rows, views);
+		expect(rows[1]?.name).toHaveLength(64);
+		expect(rows[1]?.name.endsWith(" #2")).toBe(true);
 	});
 });
 

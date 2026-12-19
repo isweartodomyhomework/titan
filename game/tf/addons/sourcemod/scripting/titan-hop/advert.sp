@@ -55,9 +55,12 @@ void Advert_OnList(bool usable)
 	{
 		return;
 	}
-	Titan_PrintPlainAll("%s%s%s has %d %s on %s with %d free %s. Type %s!hop%s to join.",
-		TITAN_COLOR_GOLD, server.name, TITAN_COLOR_DEFAULT,
-		server.players, server.players == 1 ? "player" : "players", server.map,
+	char tag[24], map[64];
+	Hop_RegionTag(server, tag, sizeof(tag));
+	Hop_ShortMap(server.map, map, sizeof(map));
+	Titan_PrintPlainAll("%s%s%s%s has %d %s on %s with %d free %s. Type %s!hop%s to join.",
+		TITAN_COLOR_GOLD, tag, server.name, TITAN_COLOR_DEFAULT,
+		server.players, server.players == 1 ? "player" : "players", map,
 		server.free, server.free == 1 ? "slot" : "slots",
 		TITAN_COLOR_TAG, TITAN_COLOR_DEFAULT);
 }

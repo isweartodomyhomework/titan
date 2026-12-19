@@ -62,6 +62,52 @@ export function toHopServer(view: ServerView, callerId: string): HopServer {
 	};
 }
 
+/** The number after the region code of a registry name: "titan.tf HK 2 | MvM" → 2. */
+const ALIAS_NUMBER_RE = /\b[A-Z]{2,3}\s+(\d{1,2})\s*\|/;
+
+/**
+ * Servers of one region that share a name (HK MvM and HK 2 MvM both call
+ * themselves "MvM x1000") get the number of their registry name, "MvM x1000
+ * #2"; one without a number keeps the plain name, further ones count on from
+ * the highest number used (titantf/titan#957). Mutates `rows`.
+ */
+export function numberTwins(
+	rows: HopServer[],
+	views: readonly ServerView[]
+): void {
+	const aliases = new Map(views.map((v) => [v.serverId, v.alias]));
+	const groups = new Map<string, HopServer[]>();
+	for (const row of rows) {
+		const key = `${row.region}\u0000${row.name}`;
+		groups.set(key, [...(groups.get(key) ?? []), row]);
+	}
+	for (const twins of groups.values()) {
+		if (twins.length < 2) {
+			continue;
+		}
+		const numbers = new Map<HopServer, number | null>();
+		for (const row of twins) {
+			const match = ALIAS_NUMBER_RE.exec(aliases.get(row.id) ?? "");
+			numbers.set(row, match ? Number(match[1]) : null);
+		}
+		let next = Math.max(1, ...[...numbers.values()].map((n) => n ?? 0)) + 1;
+		let plainTaken = false;
+		for (const row of [...twins].sort((a, b) => a.id.localeCompare(b.id))) {
+			let n = numbers.get(row) ?? null;
+			if (n === null && !plainTaken) {
+				plainTaken = true;
+				continue;
+			}
+			if (n === null) {
+				n = next;
+				next += 1;
+			}
+			const suffix = ` #${n}`;
+			row.name = row.name.slice(0, HOP_NAME_MAX - suffix.length) + suffix;
+		}
+	}
+}
+
 /** Online, open, a free slot, and not the server the player is on. */
 export const isJoinable = (s: HopServer): boolean =>
 	s.online && !s.locked && !s.full && !s.here;
@@ -177,6 +223,7 @@ export function buildHopList(
 	partners: readonly HopPartner[] = []
 ): ServerHopResponse {
 	const rows = views.map((v) => toHopServer(v, callerId));
+	numberTwins(rows, views);
 	const here = rows.find((s) => s.here) ?? null;
 	const region = here?.region ?? null;
 	rows.sort((a, b) => compareHop(a, b, region));

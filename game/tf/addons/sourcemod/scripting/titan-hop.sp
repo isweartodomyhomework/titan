@@ -15,7 +15,7 @@
 // No SQL, no sockets: reads only through titan-api (TitanAPI_Get). Text from
 // the website goes through TitanAPI_SanitizeRemoteText.
 //
-// Modules (titan-hop/*.sp): globals, cache (shared hop list), favorites,
+// Modules (titan-hop/*.sp): globals, nearest (region order per player), cache (shared hop list), favorites,
 // partners (partner rows and their panel), menu (menus and confirm panel),
 // join (redirect), advert.
 #pragma semicolon 1
@@ -23,6 +23,7 @@
 
 #include <sourcemod>
 #include <ripext>
+#include <geoip>
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
@@ -30,6 +31,7 @@
 #include <titan/common/string>
 
 #include "titan-hop/globals.sp"
+#include "titan-hop/nearest.sp"
 #include "titan-hop/cache.sp"
 #include "titan-hop/favorites.sp"
 #include "titan-hop/join.sp"
@@ -81,4 +83,5 @@ public void OnClientDisconnect(int client)
 {
 	Favorites_ResetClient(client);
 	Menu_ResetClient(client);
+	Nearest_ResetClient(client);
 }

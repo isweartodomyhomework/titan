@@ -3,8 +3,11 @@
 // HOP_REFRESH_SECONDS), then draws from it:
 //   top        Recommended, By region, By mode, Favourites (when allowed), partner rows
 //              (partners.sp: Renown for MvM, also listed under By mode > its mode)
-//   lists      name - map (players/slots) with [FULL] / [LOCKED] / [YOU ARE HERE] marks;
-//              the current, full and offline servers cannot be picked
+//   lists      "[HK] name · map · players/slots" with (you're here) / (full) /
+//              (password) marks (globals.sp Hop_RowText); the current, full and
+//              offline servers cannot be picked. Recommended starts with the
+//              player's own server, then nearest region first (nearest.sp);
+//              By mode is sorted nearest first too (titantf/titan#957)
 //   confirm    map, players, region (and the password note), Join / Back
 
 enum HopView
@@ -215,32 +218,73 @@ static void Menu_AddServer(Menu menu, const HopServer server)
 	menu.AddItem(server.id, text, pickable ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 }
 
-/** Recommended, one region or one mode, in the list's recommendation order. */
+/**
+ * g_Servers indexes of the current view: nearest region first for Recommended
+ * and By mode (rank * 1000 + index keeps the website's order inside a rank).
+ */
+static ArrayList Menu_ViewRows(int client)
+{
+	ArrayList rows = new ArrayList();
+	bool nearest = s_View[client] != HopView_Region;
+	HopServer server;
+	for (int i = 0; i < g_Servers.Length; i++)
+	{
+		g_Servers.GetArray(i, server, sizeof(server));
+		if (Menu_InView(client, server))
+		{
+			rows.Push((nearest ? Nearest_Rank(client, server.region) : 0) * 1000 + i);
+		}
+	}
+	rows.Sort(Sort_Ascending, Sort_Integer);
+	return rows;
+}
+
+/** Recommended starts with the player's own server, shown but not pickable. */
+static bool Menu_AddHere(Menu menu)
+{
+	HopServer server;
+	for (int i = 0; i < g_Servers.Length; i++)
+	{
+		g_Servers.GetArray(i, server, sizeof(server));
+		if (server.here && server.online)
+		{
+			Menu_AddServer(menu, server);
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Recommended, one region or one mode. */
 static void Menu_ShowServers(int client)
 {
 	char title[64];
 	Menu_ViewTitle(client, title, sizeof(title));
 	Menu menu = new Menu(Menu_ServerHandler);
 	menu.SetTitle("Titan Servers > %s\n ", title);
-	int limit = s_View[client] == HopView_Recommended ? HOP_RECOMMENDED_MAX : g_Servers.Length;
+	bool recommended = s_View[client] == HopView_Recommended;
+	int limit = recommended ? HOP_RECOMMENDED_MAX : g_Servers.Length;
+	if (recommended && Menu_AddHere(menu))
+	{
+		limit--;
+	}
+	ArrayList rows = Menu_ViewRows(client);
 	int shown = 0;
 	HopServer server;
-	for (int i = 0; i < g_Servers.Length && shown < limit; i++)
+	for (int i = 0; i < rows.Length && shown < limit; i++)
 	{
-		g_Servers.GetArray(i, server, sizeof(server));
-		if (Menu_InView(client, server))
-		{
-			Menu_AddServer(menu, server);
-			shown++;
-		}
+		g_Servers.GetArray(rows.Get(i) % 1000, server, sizeof(server));
+		Menu_AddServer(menu, server);
+		shown++;
 	}
+	delete rows;
 	if (s_View[client] == HopView_Mode)
 	{
 		shown += Partners_AddRows(menu, s_sViewKey[client]);
 	}
 	if (shown == 0)
 	{
-		menu.AddItem("", s_View[client] == HopView_Recommended ? "No server with free slots right now" : "No servers online",
+		menu.AddItem("", recommended ? "No other server has free slots right now" : "No servers online",
 			ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
@@ -329,7 +373,9 @@ static void Menu_Confirm(int client, const char[] id)
 	strcopy(s_sConfirmId[client], sizeof(s_sConfirmId[]), id);
 	Panel panel = new Panel();
 	char line[160];
-	Format(line, sizeof(line), "Join this server?\n \n%s\n ", server.name);
+	char tag[24];
+	Hop_RegionTag(server, tag, sizeof(tag));
+	Format(line, sizeof(line), "Join this server?\n \n%s%s\n ", tag, server.name);
 	panel.SetTitle(line);
 	Format(line, sizeof(line), "Map: %s", server.map);
 	panel.DrawText(line);

@@ -29,7 +29,9 @@ public Action Timer_CheckNotifications(Handle timer)
 		}
 		if (g_Player[client].unread >= 1)
 		{
-			PrintToChat(client, "\x01%sYou have %d unread notifications. Type !inbox to view.", C_LIGHTYELLOW, g_Player[client].unread);
+			int unread = g_Player[client].unread;
+			PrintToChat(client, "\x01%sYou have %d unread %s. Type !inbox to view.", C_LIGHTYELLOW, unread,
+				unread == 1 ? "notification" : "notifications");
 		}
 	}
 	return Plugin_Continue;

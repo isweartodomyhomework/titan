@@ -8,6 +8,8 @@
 #define HOP_ROW_NAME_CHARS 30
 /** Rows of the Recommended page (one menu page). */
 #define HOP_RECOMMENDED_MAX 7
+/** Nearest_Rank of a region the player's list does not name (after every named one). */
+#define HOP_NEAR_OTHER 99
 
 /** One server of `GET /servers/hop` (text already sanitised). */
 enum struct HopServer
@@ -75,28 +77,105 @@ bool Hop_IsJoinable(const HopServer server)
 	return server.online && !server.locked && !server.full && !server.here;
 }
 
-/** "Name - Map (12/24)" plus the full / locked / here mark, for a menu row. */
+/**
+ * "[HK] MvM x1000 · Teien · 3/10", plus "(you're here)", "(full)" or
+ * "(password)", for a menu row (titantf/titan#957). The region tag is the
+ * website's code; the map loses its version tail (Hop_ShortMap), the confirm
+ * panel keeps the full name.
+ */
 void Hop_RowText(const HopServer server, char[] out, int maxlen)
 {
-	char name[96];
+	char name[96], tag[24], map[64];
 	strcopy(name, sizeof(name), server.name);
 	Titan_Truncate(name, sizeof(name), HOP_ROW_NAME_CHARS);
+	Hop_RegionTag(server, tag, sizeof(tag));
 	if (!server.online)
 	{
-		Format(out, maxlen, "%s [OFFLINE]", name);
+		Format(out, maxlen, "%s%s (offline)", tag, name);
 		return;
 	}
-	Format(out, maxlen, "%s - %s (%d/%d)", name, server.map, server.players, server.slots);
+	Hop_ShortMap(server.map, map, sizeof(map));
+	Format(out, maxlen, "%s%s · %s · %d/%d", tag, name, map, server.players, server.slots);
 	if (server.here)
 	{
-		StrCat(out, maxlen, " [YOU ARE HERE]");
+		StrCat(out, maxlen, " (you're here)");
 	}
 	else if (server.full)
 	{
-		StrCat(out, maxlen, " [FULL]");
+		StrCat(out, maxlen, " (full)");
 	}
 	if (server.locked)
 	{
-		StrCat(out, maxlen, " [LOCKED]");
+		StrCat(out, maxlen, " (password)");
 	}
+}
+
+/** "[HK] " from the server's region code, "" when it has none. */
+void Hop_RegionTag(const HopServer server, char[] out, int maxlen)
+{
+	if (server.region[0] == '\0')
+	{
+		out[0] = '\0';
+		return;
+	}
+	Format(out, maxlen, "[%s] ", server.region);
+}
+
+/**
+ * "Teien" from "Teien Rc6", "Orange Transport" from "Orange Transport Alpha3":
+ * drops version words at the end (Hop_IsVersionWord) and keeps at least one word.
+ */
+void Hop_ShortMap(const char[] map, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, map);
+	TrimString(out);
+	int space;
+	while ((space = FindCharInString(out, ' ', true)) > 0 && Hop_IsVersionWord(out[space + 1]))
+	{
+		out[space] = '\0';
+		TrimString(out);
+	}
+}
+
+/**
+ * A map version word: rc6, b12, v2d, a3 (letters, digits, one optional letter),
+ * or alpha, beta, final, fix, hotfix, test with or without a number.
+ */
+static bool Hop_IsVersionWord(const char[] word)
+{
+	char letters[16];
+	int i = 0;
+	while (word[i] != '\0' && IsCharAlpha(word[i]) && i < sizeof(letters) - 1)
+	{
+		letters[i] = CharToLower(word[i]);
+		i++;
+	}
+	letters[i] = '\0';
+	int digits = 0;
+	while (IsCharNumeric(word[i + digits]))
+	{
+		digits++;
+	}
+	int rest = i + digits;
+	if (word[rest] != '\0' && !(IsCharAlpha(word[rest]) && word[rest + 1] == '\0' && digits > 0))
+	{
+		return false;
+	}
+	static const char named[][] = { "alpha", "beta", "final", "fix", "hotfix", "test" };
+	for (int n = 0; n < sizeof(named); n++)
+	{
+		if (StrEqual(letters, named[n]))
+		{
+			return true;
+		}
+	}
+	static const char prefixes[][] = { "rc", "b", "v", "a", "r", "u", "f", "t" };
+	for (int n = 0; n < sizeof(prefixes); n++)
+	{
+		if (StrEqual(letters, prefixes[n]))
+		{
+			return digits > 0;
+		}
+	}
+	return false;
 }
