@@ -56,6 +56,12 @@ void Test_CounterKeys()
 	AssertStrEq("xp key for a kill on an AFK player", key, "xp:kill:afkVictim");
 	Economy_StatCounterKey("robotDeaths", key, sizeof(key));
 	AssertStrEq("stat key", key, "stat:robotDeaths");
+	Economy_StatCounterKey("giantsKilled", key, sizeof(key));
+	AssertStrEq("season stat key (#472)", key, "stat:giantsKilled");
+	Economy_AmountCounterKey("damage", key, sizeof(key));
+	AssertStrEq("amount key", key, "amount:damage");
+	Economy_AmountCounterKey("creditsCollected", key, sizeof(key));
+	AssertStrEq("amount key, camel case", key, "amount:creditsCollected");
 }
 
 void Test_RebirthEstimate()

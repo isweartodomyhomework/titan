@@ -4,6 +4,8 @@
 // (ECONOMY_XP_BASE); the server boosts and caps it. A kill or assist on an AFK
 // human is reported with the `afkVictim` modifier (the server grants 0 XP) and
 // counts no career stats, so idle players can not be farmed.
+// The season board stats (#472: damage, healing, headshots, buildings, ...)
+// are in stats.sp; the kill based ones come from here through Stats_OnKill.
 
 bool g_bInSpawn[MAXPLAYERS + 1];
 bool g_bEpisodeCompleted;
@@ -77,6 +79,18 @@ void Progression_Stat(int client, const char[] key)
 	TitanAPI_AddCounter(client, counter, 1);
 }
 
+/** `amount:<key>` += amount for a human (damage, healing, credits). Never on Farm servers. */
+void Progression_Amount(int client, const char[] key, int amount)
+{
+	if (amount <= 0 || !g_bApi || !Economy_IsHuman(client) || Gamemode_IsFarm())
+	{
+		return;
+	}
+	char counter[48];
+	Economy_AmountCounterKey(key, counter, sizeof(counter));
+	TitanAPI_AddCounter(client, counter, amount);
+}
+
 public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
@@ -104,6 +118,7 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 	{
 		return Plugin_Continue;
 	}
+	Stats_OnKill(event, attacker);
 	bool giant = botVictim && mvm && Gamemode_IsGiantBot(victim);
 	if (Titan_IsValidClient(assister, false))
 	{
@@ -134,6 +149,7 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 		if (giant)
 		{
 			Economy_AwardXP(attacker, victim, Awards_Milli(15.0), "giantKill", "Giant Robot Destroyed");
+			Progression_Stat(attacker, "giantsKilled");
 		}
 		else
 		{

@@ -21,6 +21,7 @@
 #define TITAN_EV_ECONOMY_REBIRTH_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
+#define TITAN_COUNTER_AMOUNT "amount"
 #define TITAN_COUNTER_STAT "stat"
 #define TITAN_COUNTER_XP "xp"
 

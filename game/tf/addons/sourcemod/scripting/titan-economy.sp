@@ -9,14 +9,15 @@
 // The plugin never computes a real value (§1.7): it reports BASE milli-XP per
 // reason (`xp:<reason>` counters, `:afk` while idle, `:afkVictim` for a kill
 // or assist on an AFK human) and career stats
-// (`stat:<key>`) through titan-api; the server applies boosts, level-ups,
+// (`stat:<key>` counts, `amount:<key>` damage / healing / credits) through titan-api; the server applies boosts, level-ups,
 // level-up rewards and the time-based gem / lucky coin / XP drops (derived
 // from playtime). Everything shown here (multipliers, XP estimates, drop
 // notices) is display only, read from the snapshot and the bootstrap `boosts`.
 //
 // Modules (titan-economy/*.sp): globals, gamemode, display,
 // boosts (display mirror, sm_boosts, daily raid), awards, natives,
-// progression (kills/rounds/waves), round, supercharge, levelup (also the
+// progression (kills/rounds/waves), stats (season board stats: damage,
+// healing, headshots, buildings, captures, #472), round, supercharge, levelup (also the
 // rebirth notice), rebirth (!rebirth), wallet (drop notices + commands).
 #pragma semicolon 1
 #pragma newdecls required
@@ -51,6 +52,7 @@
 #include "titan-economy/awards.sp"
 #include "titan-economy/natives.sp"
 #include "titan-economy/progression.sp"
+#include "titan-economy/stats.sp"
 #include "titan-economy/round.sp"
 #include "titan-economy/supercharge.sp"
 #include "titan-economy/levelup.sp"
@@ -76,6 +78,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 public void OnPluginStart()
 {
 	Progression_Init();
+	Stats_Init();
 	Round_Init();
 	Wallet_Init();
 	Boosts_Init();
@@ -146,16 +149,19 @@ public void OnMapStart()
 	Wallet_OnMapStart();
 	Boosts_OnMapStart();
 	LevelUp_Precache();
+	Stats_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)
 {
 	Player_Reset(client);
 	Rebirth_Reset(client);
+	Stats_OnClientPutInServer(client);
 }
 
 public void OnClientDisconnect(int client)
 {
+	Stats_OnDisconnect(client);
 	Player_Reset(client);
 	Rebirth_Reset(client);
 }
@@ -164,6 +170,12 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Player_Cache(client);
 	Boosts_ShowOnJoin(client);
+}
+
+/** Last chance to send the damage and healing that added up since the last flush. */
+public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
+{
+	Stats_Flush(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)

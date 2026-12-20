@@ -8,7 +8,13 @@
 // - the collection book (`services/inventory/collection.ts`).
 // Season XP is only a number: it never credits a wallet and never runs the
 // profile level-up rewards. Battle pass XP is its own track and is not added.
-import { mongoose, ProfileModel, SeasonPlayerModel } from "@hype/db";
+import {
+	mongoose,
+	ProfileModel,
+	SEASON_STAT_KEYS,
+	SeasonPlayerModel,
+	type SeasonStatKey,
+} from "@hype/db";
 
 import { countryCode } from "../../stats/countries";
 import {
@@ -104,4 +110,47 @@ export async function addSeasonXp(
 		number: season.number,
 		xp: after?.xp ?? input.xp,
 	};
+}
+
+export interface SeasonStatsInput {
+	/** Whole positive amounts per stat key (others are skipped). */
+	inc: Partial<Record<SeasonStatKey, number>>;
+	/** When the stats were earned (decides the season). */
+	now: Date;
+	session?: ClientSession;
+	steamId: string;
+	userId: mongoose.Types.ObjectId | string;
+}
+
+/**
+ * Add game stats to the player's stats of the season running at `now` (#472),
+ * in the caller's transaction. A row made here has no XP yet: the XP board
+ * and the freeze skip it until the first XP grant (which also sets the country).
+ * Returns the season number, or null when nothing was added.
+ */
+export async function addSeasonStats(
+	input: SeasonStatsInput
+): Promise<number | null> {
+	const inc: Record<string, number> = {};
+	for (const key of SEASON_STAT_KEYS) {
+		const value = input.inc[key];
+		if (value !== undefined && Number.isSafeInteger(value) && value > 0) {
+			inc[`stats.${key}`] = value;
+		}
+	}
+	if (Object.keys(inc).length === 0) {
+		return null;
+	}
+	const { session } = input;
+	const season = await seasonAt(input.now, session);
+	if (season.number < 1) {
+		return null;
+	}
+	const userId = new mongoose.Types.ObjectId(String(input.userId));
+	await SeasonPlayerModel.updateOne(
+		{ season: season.number, userId },
+		{ $inc: inc, $set: { steamId: input.steamId } },
+		{ ...opts(session), upsert: true }
+	);
+	return season.number;
 }

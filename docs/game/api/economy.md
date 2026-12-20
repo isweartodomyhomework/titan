@@ -239,6 +239,7 @@ Result:
 
 | prefix | examples | owned id | cap | description |
 |---|---|---|---|---|
+| `amount` | `amount:damage`, `amount:healing`, `amount:creditsCollected` | no | 2000000/min + 2000000, 2000000000/day | Career and season amounts (`Profile.stats.<key>` and the season's `SeasonPlayer.stats.<key>` += delta): `damage` (health removed from enemies, no overkill), `healing` (health restored to others), `damageTaken` (health lost to enemies), `creditsCollected` (MvM credits picked up). Unknown keys are ignored. |
 | `stat` | `stat:kills`, `stat:robotDeaths`, `stat:roundsWon`, `stat:adSeconds` | no | 120/min + 240, 200000/day | Career stats (`Profile.stats.<key>` += delta, hot `stats.<key>`). `stat:roundsWon` also grants 1 lucky coin per round won (+1 on Mondays). `stat:adSeconds` (seconds played with the HTML MOTD enabled) feeds the gem drop ads bonus and is not stored as a stat. Unknown keys are ignored. |
 | `xp` | `xp:kill`, `xp:robotKill`, `xp:kill:afkVictim` | no | handler | Base milli-XP per registered reason (`xp:<reason>`). Optional modifier: `xp:<reason>:afkVictim` for a kill or assist on a human the idle detector says is AFK (the server keeps 0 %); `xp:<reason>:afk` from older plugin builds keeps 100 %. AFK means 60 s without a button or mouse change. Capped per reason; boosts (raid, event, twilight, Friday, sponsor, low player count, supercharge) are applied server-side by the reward kernel. Ignored on `dev` servers (legacy: no XP on dev). |
 

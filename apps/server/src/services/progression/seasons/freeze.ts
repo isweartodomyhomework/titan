@@ -147,8 +147,9 @@ export async function freezeSeason(
 	number: number,
 	opts: { now?: Date; signal?: AbortSignal } = {}
 ): Promise<FreezeResult> {
+	// Rows with only season stats (no XP yet) are not on the XP standings.
 	const cursor = SeasonPlayerModel.find(
-		{ season: number },
+		{ season: number, xp: { $gt: 0 } },
 		{ country: 1, steamId: 1, userId: 1, xp: 1 }
 	)
 		.sort([

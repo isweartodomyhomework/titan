@@ -204,9 +204,28 @@ export const STAT_KEYS = [
 	"robotAssists",
 	"robotDeaths",
 	"roundsWon",
+	"giantsKilled",
+	"headshots",
+	"backstabs",
+	"critKills",
+	"sentryKills",
+	"buildingsBuilt",
+	"buildingsDestroyed",
+	"uberchargesDeployed",
+	"revives",
+	"captures",
 	"adSeconds",
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
+
+/** Allowed `amount:<key>` keys: stats counted in whole amounts (health, credits), not events. */
+export const AMOUNT_KEYS = [
+	"damage",
+	"healing",
+	"damageTaken",
+	"creditsCollected",
+] as const;
+export type AmountKey = (typeof AMOUNT_KEYS)[number];
 
 export const statCounterPrefix = defineCounterPrefix({
 	cap: { burst: 240, perDay: 200_000, perMinute: 120 },
@@ -220,6 +239,15 @@ export const statCounterPrefix = defineCounterPrefix({
 		"stat:adSeconds",
 	],
 	prefix: "stat",
+});
+
+export const amountCounterPrefix = defineCounterPrefix({
+	cap: { burst: 2_000_000, perDay: 2_000_000_000, perMinute: 2_000_000 },
+	description:
+		"Career and season amounts (`Profile.stats.<key>` and the season's `SeasonPlayer.stats.<key>` += delta): `damage` (health removed from enemies, no overkill), `healing` (health restored to others), `damageTaken` (health lost to enemies), `creditsCollected` (MvM credits picked up). Unknown keys are ignored.",
+	domain: "economy",
+	examples: ["amount:damage", "amount:healing", "amount:creditsCollected"],
+	prefix: "amount",
 });
 
 /* --------------------------------- events --------------------------------- */

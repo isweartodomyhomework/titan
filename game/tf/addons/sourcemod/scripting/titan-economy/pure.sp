@@ -30,6 +30,12 @@ void Economy_StatCounterKey(const char[] stat, char[] key, int maxlen)
 	Format(key, maxlen, "stat:%s", stat);
 }
 
+/** The career amount counter `amount:<key>` (damage, healing: the delta is the whole amount). */
+void Economy_AmountCounterKey(const char[] stat, char[] key, int maxlen)
+{
+	Format(key, maxlen, "amount:%s", stat);
+}
+
 /**
  * Display estimate of the rebirth boost on top of an award of `milli`: the
  * server multiplies career XP by `pct` / 100 after every other boost. Returns

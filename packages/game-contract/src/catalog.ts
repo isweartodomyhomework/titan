@@ -120,6 +120,8 @@ export type ServerSectionName = keyof typeof SERVER_SECTIONS;
 
 /** Hot-counter prefixes (§6). */
 export const COUNTER_PREFIXES = {
+	/** Whole amounts (damage, healing, credits) for career and season stats. */
+	amount: "economy",
 	challenge: "challenges-contracts",
 	community: "challenges-contracts",
 	contract: "challenges-contracts",

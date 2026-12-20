@@ -36,7 +36,12 @@ import { buildBoostsSection, economyXpBoost } from "./boosts";
 import { grantLevelUpRewards } from "./levelup";
 import { applyLoot } from "./loot";
 import { applyPlaytimeRewards } from "./playtime";
-import { applyStatCounters, applyXpCounters } from "./progress";
+import {
+	addSeasonPlaytime,
+	applyAmountCounters,
+	applyStatCounters,
+	applyXpCounters,
+} from "./progress";
 import { loadSeasonSection } from "./season";
 
 export {
@@ -66,6 +71,9 @@ export function register(): void {
 	registerCounterPrefix("stat", (ctx, entries, window) =>
 		applyStatCounters(ctx, entries, window)
 	);
+	registerCounterPrefix("amount", (ctx, entries) =>
+		applyAmountCounters(ctx, entries)
+	);
 	registerEvent(economyLoot, (ctx, payload) => applyLoot(ctx, payload));
 	registerEvent(economyRebirth, (ctx, payload) =>
 		rebirthInGame(ctx, payload.from)
@@ -73,6 +81,10 @@ export function register(): void {
 	// AFK seconds count in full (#799).
 	onPlaytime(async (ctx, { total, window }) => {
 		await applyPlaytimeRewards(ctx, total, window);
+	});
+	// Season time played (#472): red and blu seconds, spectators excluded.
+	onPlaytime(async (ctx, { team }) => {
+		await addSeasonPlaytime(ctx, team);
 	});
 
 	registerXpBoostProvider(economyXpBoost);

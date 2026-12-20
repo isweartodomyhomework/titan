@@ -3,11 +3,21 @@
 //   kernel (boosts and level-ups server-side; legacy `Client_AddXP`);
 //   `:afkVictim` keeps `AFK_RULES.victimKeepPct` (0), `:afk` keeps 100 %;
 // - `stat:<key>` → `Profile.stats.<key>` (legacy `Client_UpdateCGX` columns),
-//   lucky coins for rounds won, the MOTD ads flag for gem drops.
+//   lucky coins for rounds won, the MOTD ads flag for gem drops;
+// - `amount:<key>` → `Profile.stats.<key>` for whole amounts (damage, healing,
+//   damage taken, MvM credits).
+// Both also add to the player's stats of the running season (#472,
+// `SeasonPlayer.stats`), except on `dev` servers.
 // The foundation already clamped every delta to its plausibility cap and
 // rejected unknown XP reasons before these handlers run.
-import { GamePlayerStateModel, ProfileModel } from "@hype/db";
 import {
+	GamePlayerStateModel,
+	ProfileModel,
+	SEASON_STAT_KEYS,
+	type SeasonStatKey,
+} from "@hype/db";
+import {
+	AMOUNT_KEYS,
 	catalogue,
 	STAT_KEYS,
 	type StatKey,
@@ -16,6 +26,7 @@ import {
 	xpKeepPct,
 } from "@hype/game-contract";
 
+import { addSeasonStats } from "../../progression/seasons/xp";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -159,21 +170,7 @@ export async function applyStatCounters(
 	if (clampedRounds > 0) {
 		ctx.audit({ clamped: true, roundsWonClamped: clampedRounds });
 	}
-	if (Object.keys(inc).length > 0) {
-		const after = await ProfileModel.findOneAndUpdate(
-			{ userId },
-			{ $inc: inc },
-			{
-				projection: { stats: 1 },
-				returnDocument: "after",
-				session: ctx.session,
-			}
-		).lean<{ stats?: Record<string, number> }>();
-		for (const path of Object.keys(inc)) {
-			const key = path.slice("stats.".length);
-			ctx.hot(steamId, path, after?.stats?.[key] ?? 0);
-		}
-	}
+	await addStats(ctx, inc);
 	if (ads > 0) {
 		await GamePlayerStateModel.updateOne(
 			{ steamId },
@@ -194,4 +191,104 @@ export async function applyStatCounters(
 		);
 	}
 	return { ignored };
+}
+
+const SEASON_STATS = new Set<string>(SEASON_STAT_KEYS);
+
+/** `Profile.stats` increments (`stats.<key>`) that are also season stats. */
+export function seasonStatsOf(
+	inc: Readonly<Record<string, number>>
+): Partial<Record<SeasonStatKey, number>> {
+	const out: Partial<Record<SeasonStatKey, number>> = {};
+	for (const [path, value] of Object.entries(inc)) {
+		const key = path.slice("stats.".length);
+		if (SEASON_STATS.has(key)) {
+			out[key as SeasonStatKey] = value;
+		}
+	}
+	return out;
+}
+
+/** Add `stats.<key>` increments to the profile (hot paths) and the running season. */
+async function addStats(
+	ctx: EventCtx,
+	inc: Record<string, number>
+): Promise<void> {
+	const { steamId, userId } = ctx;
+	if (!(steamId && userId) || Object.keys(inc).length === 0) {
+		return;
+	}
+	const after = await ProfileModel.findOneAndUpdate(
+		{ userId },
+		{ $inc: inc },
+		{
+			projection: { stats: 1 },
+			returnDocument: "after",
+			session: ctx.session,
+		}
+	).lean<{ stats?: Record<string, number> }>();
+	for (const path of Object.keys(inc)) {
+		const key = path.slice("stats.".length);
+		ctx.hot(steamId, path, after?.stats?.[key] ?? 0);
+	}
+	if (ctx.server.trust !== "dev") {
+		await addSeasonStats({
+			inc: seasonStatsOf(inc),
+			now: ctx.occurredAt,
+			session: ctx.session,
+			steamId,
+			userId,
+		});
+	}
+}
+
+/** Split `amount:*` entries into `stats.<key>` increments (unknown keys ignored). */
+export function collectAmounts(entries: readonly CounterEntryInput[]): {
+	ignored: string[];
+	inc: Record<string, number>;
+} {
+	const ignored: string[] = [];
+	const inc: Record<string, number> = {};
+	for (const e of entries) {
+		const [key = "", ...rest] = e.parts;
+		const known =
+			rest.length === 0 && (AMOUNT_KEYS as readonly string[]).includes(key);
+		if (!known) {
+			ignored.push(e.key);
+		} else if (e.delta > 0) {
+			inc[`stats.${key}`] = (inc[`stats.${key}`] ?? 0) + Math.floor(e.delta);
+		}
+	}
+	return { ignored, inc };
+}
+
+export async function applyAmountCounters(
+	ctx: EventCtx,
+	entries: CounterEntryInput[]
+): Promise<{ ignored?: string[] }> {
+	if (!(ctx.steamId && ctx.userId)) {
+		return { ignored: entries.map((e) => e.key) };
+	}
+	const { ignored, inc } = collectAmounts(entries);
+	await addStats(ctx, inc);
+	return { ignored };
+}
+
+/** Season `timePlayed`: the seconds the player spent on red or blu (#472). */
+export async function addSeasonPlaytime(
+	ctx: EventCtx,
+	team: { blu: number; red: number }
+): Promise<void> {
+	const { steamId, userId } = ctx;
+	const seconds = Math.floor(team.red + team.blu);
+	if (!(steamId && userId) || seconds <= 0 || ctx.server.trust === "dev") {
+		return;
+	}
+	await addSeasonStats({
+		inc: { timePlayed: seconds },
+		now: ctx.occurredAt,
+		session: ctx.session,
+		steamId,
+		userId,
+	});
 }

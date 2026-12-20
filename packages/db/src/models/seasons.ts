@@ -39,12 +39,69 @@ seasonSchema.index({ status: 1, number: 1 });
 export const SeasonModel = defineModel("Season", seasonSchema);
 export type Season = InferSchemaType<typeof seasonSchema>;
 
-/** One row per (season, player): the season XP, bumped with every XP grant. */
+/**
+ * Per-season stats (#472, the set brought over from Renown): counted by the
+ * game servers (`stat:<key>` and `amount:<key>` hot counters, the playtime
+ * counters for `timePlayed` in seconds) for the season the event falls in.
+ * Every key is a pickable season leaderboard.
+ */
+export const SEASON_STAT_KEYS = [
+	"kills",
+	"robotKills",
+	"giantsKilled",
+	"assists",
+	"deaths",
+	"damage",
+	"headshots",
+	"backstabs",
+	"critKills",
+	"sentryKills",
+	"buildingsBuilt",
+	"buildingsDestroyed",
+	"healing",
+	"uberchargesDeployed",
+	"revives",
+	"captures",
+	"creditsCollected",
+	"damageTaken",
+	"roundsWon",
+	"timePlayed",
+] as const;
+export type SeasonStatKey = (typeof SEASON_STAT_KEYS)[number];
+
+const seasonStatsSchema = new Schema(
+	{
+		assists: { default: 0, min: 0, type: Number },
+		backstabs: { default: 0, min: 0, type: Number },
+		buildingsBuilt: { default: 0, min: 0, type: Number },
+		buildingsDestroyed: { default: 0, min: 0, type: Number },
+		captures: { default: 0, min: 0, type: Number },
+		creditsCollected: { default: 0, min: 0, type: Number },
+		critKills: { default: 0, min: 0, type: Number },
+		damage: { default: 0, min: 0, type: Number },
+		damageTaken: { default: 0, min: 0, type: Number },
+		deaths: { default: 0, min: 0, type: Number },
+		giantsKilled: { default: 0, min: 0, type: Number },
+		headshots: { default: 0, min: 0, type: Number },
+		healing: { default: 0, min: 0, type: Number },
+		kills: { default: 0, min: 0, type: Number },
+		revives: { default: 0, min: 0, type: Number },
+		robotKills: { default: 0, min: 0, type: Number },
+		roundsWon: { default: 0, min: 0, type: Number },
+		sentryKills: { default: 0, min: 0, type: Number },
+		timePlayed: { default: 0, min: 0, type: Number },
+		uberchargesDeployed: { default: 0, min: 0, type: Number },
+	},
+	{ _id: false }
+);
+
+/** One row per (season, player): the season XP, bumped with every XP grant, and the season stats. */
 const seasonPlayerSchema = new Schema(
 	{
 		/** ISO2 code (stats `countryCode`), unset when unknown. Refreshed on every grant. */
 		country: { type: String },
 		season: { min: 1, required: true, type: Number },
+		stats: { default: () => ({}), type: seasonStatsSchema },
 		steamId: { required: true, type: String },
 		userId: { ref: "User", required: true, type: ObjectId },
 		xp: { default: 0, min: 0, type: Number },
@@ -53,6 +110,13 @@ const seasonPlayerSchema = new Schema(
 );
 seasonPlayerSchema.index({ season: 1, userId: 1 }, { unique: true });
 seasonPlayerSchema.index({ season: 1, xp: -1, _id: 1 });
+/** One index per stat board: top 100 of a season by that stat, sorted from the index. */
+for (const key of SEASON_STAT_KEYS) {
+	seasonPlayerSchema.index(
+		{ season: 1, [`stats.${key}`]: -1, _id: 1 },
+		{ partialFilterExpression: { [`stats.${key}`]: { $gt: 0 } } }
+	);
+}
 seasonPlayerSchema.index(
 	{ country: 1, season: 1, xp: -1, _id: 1 },
 	{ partialFilterExpression: { country: { $exists: true } } }
