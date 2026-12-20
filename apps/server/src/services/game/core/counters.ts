@@ -52,7 +52,11 @@ export function capFor(
  * prefix says how many lead (`legend:<id>:<class>:<defindex>:<team>` counts
  * on `legend:<id>`), so detail never multiplies a cap.
  */
-export function capKeyFor(prefix: string, parts: string[], key: string): string {
+export function capKeyFor(
+	prefix: string,
+	parts: string[],
+	key: string
+): string {
 	const lead = catalogue.counterPrefixes.get(prefix)?.capParts?.(parts);
 	return lead === undefined || lead >= parts.length
 		? key

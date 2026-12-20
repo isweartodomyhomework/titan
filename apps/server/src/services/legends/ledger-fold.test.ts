@@ -230,13 +230,16 @@ describe("class, weapon and team (#1118)", () => {
 		});
 		// The 4 kills' damage is of all 4, shared 3 to 1.
 		const kills = byDetail(rows, "kill");
-		expect(Object.keys(kills).sort()).toEqual(["||", "scout|13|blu"]);
-		expect(kills["scout|13|blu"]?.units).toBe(3);
-		expect(kills["||"]?.units).toBe(1);
-		const killDamage = kills["||"]?.amount ?? 0;
+		expect(Object.keys(kills).sort()).toEqual(["scout|13|blu", "||"]);
+		expect(kills["scout|13|blu"].units).toBe(3);
+		expect(kills["||"].units).toBe(1);
+		const killDamage = kills["||"].amount;
 		expect(killDamage).toBeGreaterThan(0);
-		expect(kills["scout|13|blu"]?.amount).toBe(3 * killDamage);
-		const player = await LegendDamageModel.findOne({ bossId, steamId: A }).lean();
+		expect(kills["scout|13|blu"].amount).toBe(3 * killDamage);
+		const player = await LegendDamageModel.findOne({
+			bossId,
+			steamId: A,
+		}).lean();
 		expect(player?.damage).toBe(690 + 4 * killDamage);
 	});
 
@@ -284,7 +287,10 @@ describe("class, weapon and team (#1118)", () => {
 			[`legend:${id}:soldier:18:red`]: 100_000,
 		});
 		await requestLegendFold(id);
-		const player = await LegendDamageModel.findOne({ bossId, steamId: A }).lean();
+		const player = await LegendDamageModel.findOne({
+			bossId,
+			steamId: A,
+		}).lean();
 		expect(player?.damage ?? 0).toBeGreaterThan(100_000);
 		expect(player?.damage ?? 0).toBeLessThan(120_000);
 	});

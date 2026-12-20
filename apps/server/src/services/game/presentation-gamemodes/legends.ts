@@ -228,6 +228,7 @@ export async function applyLegendCounters(
 		hits.set(key, group);
 	}
 	for (const { boss, damage, detail } of hits.values()) {
+		// biome-ignore lint/performance/noAwaitInLoops: writes share one game context, one after another
 		await addPlayerDamage(ctx, boss._id, player, damage);
 		await addPoolDelta(
 			ctx,

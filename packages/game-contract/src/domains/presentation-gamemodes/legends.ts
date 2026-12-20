@@ -88,7 +88,11 @@ export const legendKilled = defineEvent({
 	payload: z.object({
 		killer: SteamId64.nullable(),
 		/** The killer's class, for the ledger; a bad value reads as null. */
-		killerClass: z.enum(LEGEND_PLAYER_CLASSES).nullable().optional().catch(null),
+		killerClass: z
+			.enum(LEGEND_PLAYER_CLASSES)
+			.nullable()
+			.optional()
+			.catch(null),
 		/** The killer's team, for the ledger; a bad value reads as null. */
 		killerTeam: z.enum(LEGEND_PLAYER_TEAMS).nullable().optional().catch(null),
 		/** Item definition index of the killing weapon; a bad value reads as null. */
