@@ -1,11 +1,13 @@
 // titan-seasonal: Halloween spells (legacy titan/event/halloween/spell/function.sp).
 // Every 20 s in Halloween (MvM, Attack on Teufort, cp_orange, Hightower) each
 // living human's spellbook gets a random spell with 1–5 charges (rare
-// spells 1 in 36). Every 3–5 min, with ≥ 4 players, rare spell pickups
-// appear at up to three remembered player positions after a short show;
-// `sm_spawnspells` (root) spawns them where you stand.
+// spells 1 in 36). Every 3–5 min, on those maps with ≥ 4 players, rare spell
+// pickups appear at up to three remembered player positions after a short
+// show: only positions saved this map, never two close together (#129);
+// `sm_spawnspells` (root) spawns one where you stand.
 
 #define MINPLAYERS_RARESPELL 4
+#define RARESPELL_MIN_SPACING 256.0
 
 static const char g_sSpellNames[][] =
 {
@@ -14,6 +16,7 @@ static const char g_sSpellNames[][] =
 };
 
 float g_flRareSpellPos[3][3];
+bool g_bRareSpellPosSet[3];
 
 void Spells_Init()
 {
@@ -27,6 +30,7 @@ void Spells_OnMapStart()
 		g_flRareSpellPos[i][0] = 0.0;
 		g_flRareSpellPos[i][1] = 0.0;
 		g_flRareSpellPos[i][2] = 0.0;
+		g_bRareSpellPosSet[i] = false;
 	}
 	PrecacheSound("player/taunt_medic_heroic.wav", true);
 	PrecacheSound("misc/halloween/gotohell.wav", true);
@@ -34,7 +38,7 @@ void Spells_OnMapStart()
 	PrecacheSound("misc/halloween/skeleton_break.wav", true);
 	CreateTimer(20.0, Timer_HalloweenSpells, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(GetRandomFloat(30.0, 40.0), Timer_SaveRareSpellPositions, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	CreateTimer(GetRandomFloat(180.0, 300.0), Timer_SpawnRareSpells, false, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(GetRandomFloat(180.0, 300.0), Timer_SpawnRareSpells, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
 bool Spells_MapAllowed()
@@ -75,50 +79,94 @@ public Action Timer_HalloweenSpells(Handle timer)
 
 public Action Timer_SaveRareSpellPositions(Handle timer)
 {
+	// One spot per slot, from different players when there are enough of them.
+	int used[3] = { -1, -1, -1 };
 	for (int i = 0; i < 3; i++)
 	{
-		Seasonal_SavePosition(g_flRareSpellPos[i], true);
+		int client = -1;
+		for (int tries = 0; tries < 4; tries++)
+		{
+			client = Seasonal_RandomAlivePlayer(true);
+			if (client <= 0 || (client != used[0] && client != used[1]))
+			{
+				break;
+			}
+		}
+		if (client <= 0)
+		{
+			continue;
+		}
+		used[i] = client;
+		GetClientAbsOrigin(client, g_flRareSpellPos[i]);
+		g_bRareSpellPosSet[i] = true;
 	}
 	return Plugin_Continue;
 }
 
 public Action Command_SpawnRareSpells(int client, int args)
 {
-	if (client > 0)
+	if (client > 0 && !Seasonal_NoSpawnMode())
 	{
-		GetClientAbsOrigin(client, g_flRareSpellPos[0]);
-		CreateTimer(0.1, Timer_SpawnRareSpells, true, TIMER_FLAG_NO_MAPCHANGE);
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		Spells_StartShow();
+		Spells_CreateRare(pos);
 	}
 	return Plugin_Handled;
 }
 
-public Action Timer_SpawnRareSpells(Handle timer, any data)
+public Action Timer_SpawnRareSpells(Handle timer)
 {
-	bool ignorePlayers = view_as<bool>(data);
-	if (Seasonal_NoSpawnMode())
+	if (Seasonal_NoSpawnMode() || !Holiday_Active(Holiday_Halloween) || !Spells_MapAllowed()
+		|| Seasonal_HumanCount() < MINPLAYERS_RARESPELL)
 	{
 		return Plugin_Continue;
 	}
-	if (!ignorePlayers && !(Holiday_Active(Holiday_Halloween) && Seasonal_HumanCount() >= MINPLAYERS_RARESPELL))
+	// The first saved spot always, each other one half the time; never an
+	// unsaved slot (that is the map centre) and never one close to a spot
+	// already picked (the pickups would stack).
+	int picked[3];
+	int count = 0;
+	for (int i = 0; i < 3; i++)
+	{
+		if (!g_bRareSpellPosSet[i] || (count > 0 && GetRandomInt(1, 2) == 1) || Spells_NearPicked(i, picked, count))
+		{
+			continue;
+		}
+		picked[count++] = i;
+	}
+	if (count == 0)
 	{
 		return Plugin_Continue;
 	}
+	Spells_StartShow();
+	for (int i = 0; i < count; i++)
+	{
+		Spells_CreateRare(g_flRareSpellPos[picked[i]]);
+	}
+	return Plugin_Continue;
+}
+
+bool Spells_NearPicked(int slot, const int[] picked, int count)
+{
+	for (int i = 0; i < count; i++)
+	{
+		if (GetVectorDistance(g_flRareSpellPos[slot], g_flRareSpellPos[picked[i]]) < RARESPELL_MIN_SPACING)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void Spells_StartShow()
+{
 	Seasonal_HudAll(238, 130, 238, "A RARE SPELL IS SPAWNING...");
-	Spells_CreateRare(g_flRareSpellPos[0]);
-	if (GetRandomInt(1, 2) == 2)
-	{
-		Spells_CreateRare(g_flRareSpellPos[1]);
-	}
-	if (GetRandomInt(1, 2) == 2)
-	{
-		Spells_CreateRare(g_flRareSpellPos[2]);
-	}
 	char sound[PLATFORM_MAX_PATH];
 	Format(sound, sizeof(sound), "vo/halloween_merasmus/sf14_merasmus_effect_incoming_0%d.mp3", GetRandomInt(1, 5));
 	PrecacheSound(sound);
 	EmitSoundToAll(sound);
 	CreateTimer(2.5, Timer_RareSpellLoading, _, TIMER_FLAG_NO_MAPCHANGE);
-	return Plugin_Continue;
 }
 
 public Action Timer_RareSpellLoading(Handle timer)
