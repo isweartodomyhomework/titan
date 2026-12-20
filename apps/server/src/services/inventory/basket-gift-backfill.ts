@@ -4,11 +4,11 @@
 // the copy, a `drop` row in the drops feed, no credit toward Gift Giver. The
 // found-items inbox kept who sent each one (method `gift`, `from.userId`), so
 // for every such entry still kept (90 days) the backfill:
-// - makes the copy's `created` history entry the giver's gift (origin
-//   `gift`, the giver as actor and on `userIds`, how it was given as `via`),
-// - sets the gift origin on the copy (inventory row or open held row) when
-//   it has none,
-// - turns its drops feed row into the `gift` row the gateway writes now.
+// - sets the giver's gift origin on the copy (inventory row or open held row)
+//   when it has none, which is what the copy's origin badge shows,
+// - turns its drops feed row into the `gift` row the gateway writes now,
+//   which is what the Gifts filter and Gift Giver count.
+// The item history is append-only, so its `created` entry keeps the drop.
 //
 // Every document is saved to `data_migration_backups` before it is changed,
 // and `revertBasketGiftBackfill` puts each one back. Only entries that are not
@@ -45,7 +45,7 @@ interface MigrationMarker {
 	changed: number;
 }
 
-type BackupColl = "bank" | "drops" | "history" | "inventory";
+type BackupColl = "bank" | "drops" | "inventory";
 
 /** A document as it was before the backfill changed it. */
 interface Backup {
@@ -72,15 +72,11 @@ interface GiftFound {
 
 interface CreatedEntry {
 	_id: ObjectId;
-	actorId?: ObjectId | null;
 	at: Date;
 	itemId: ObjectId;
-	origin?: string | null;
 	rowId?: ObjectId | null;
 	serial: number;
 	toUserId?: ObjectId | null;
-	userIds?: ObjectId[];
-	via?: string | null;
 }
 
 interface DropDoc {
@@ -101,7 +97,6 @@ interface DropDoc {
 /** One copy to turn into a gift. */
 interface BasketGiftPlan {
 	entry: CreatedEntry;
-	giverId: ObjectId;
 	origin: StoredItemOrigin;
 }
 
@@ -110,7 +105,7 @@ export interface BasketGiftBackfillResult {
 	drops: number;
 	/** Found entries of gifts read. */
 	found: number;
-	/** Copies whose creation became the giver's gift. */
+	/** Copies found to be another player's egg or chest gift. */
 	gifts: number;
 	/** Open held rows that got the gift origin. */
 	held: number;
@@ -118,7 +113,6 @@ export interface BasketGiftBackfillResult {
 	inventory: number;
 }
 
-const HISTORY_FIELDS = ["actorId", "origin", "userIds", "via"] as const;
 const DROP_FIELDS = [
 	"activity",
 	"gift",
@@ -217,58 +211,61 @@ async function planPage(page: readonly GiftFound[]): Promise<BasketGiftPlan[]> {
 			entry.at
 		);
 		if (origin) {
-			plans.push({ entry, giverId: f.from.userId, origin });
+			plans.push({ entry, origin });
 		}
 	}
 	return plans;
 }
 
-/** The raw collection of each backed-up kind of document. */
-const COLLECTIONS: Record<
-	BackupColl,
-	() => typeof ItemHistoryModel.collection
-> = {
-	bank: () => BankItemModel.collection,
-	drops: () => ItemDropModel.collection,
-	history: () => ItemHistoryModel.collection,
-	inventory: () => InventoryItemModel.collection,
-};
-
-type CopyColl = "bank" | "inventory";
+interface Row {
+	_id: ObjectId;
+	serial: number;
+}
 
 /** Copies of `serials` without an origin (open held rows only). */
-const unmarked = (coll: CopyColl, serials: readonly number[]) =>
-	COLLECTIONS[coll]()
-		.find(
-			{
-				...(coll === "bank" ? { deleted: false } : {}),
-				origin: { $exists: false },
-				serial: { $in: [...serials] },
-			},
-			{ projection: { serial: 1 } }
-		)
-		.toArray() as Promise<{ _id: ObjectId; serial: number }[]>;
+async function unmarked(serials: readonly number[]) {
+	const filter = { origin: { $exists: false }, serial: { $in: [...serials] } };
+	const [inventory, held] = await Promise.all([
+		InventoryItemModel.find(filter, { serial: 1 }).lean<Row[]>(),
+		BankItemModel.find({ ...filter, deleted: false }, { serial: 1 }).lean<
+			Row[]
+		>(),
+	]);
+	return { held, inventory };
+}
+
+/** A row update that leaves `updatedAt` alone: not an edit of the copy. */
+const setOrigin = (row: Row, plan: ReadonlyMap<number, BasketGiftPlan>) => ({
+	updateOne: {
+		filter: { _id: row._id, origin: { $exists: false } },
+		timestamps: false,
+		update: { $set: { origin: plan.get(row.serial)?.origin } },
+	},
+});
 
 /** Set the gift origin on copies that have none; returns how many changed. */
 async function markCopies(
-	coll: CopyColl,
-	rows: readonly { _id: ObjectId; serial: number }[],
+	rows: { held: Row[]; inventory: Row[] },
 	plan: ReadonlyMap<number, BasketGiftPlan>
-): Promise<number> {
-	if (rows.length === 0) {
-		return 0;
-	}
-	// Raw writes: not an edit of the copy, so `updatedAt` stays.
-	const res = await COLLECTIONS[coll]().bulkWrite(
-		rows.map((row) => ({
-			updateOne: {
-				filter: { _id: row._id, origin: { $exists: false } },
-				update: { $set: { origin: plan.get(row.serial)?.origin } },
-			},
-		})),
-		{ ordered: false }
-	);
-	return res.modifiedCount;
+): Promise<{ held: number; inventory: number }> {
+	const [inv, held] = await Promise.all([
+		rows.inventory.length > 0
+			? InventoryItemModel.bulkWrite(
+					rows.inventory.map((row) => setOrigin(row, plan)),
+					{ ordered: false }
+				)
+			: null,
+		rows.held.length > 0
+			? BankItemModel.bulkWrite(
+					rows.held.map((row) => setOrigin(row, plan)),
+					{ ordered: false }
+				)
+			: null,
+	]);
+	return {
+		held: held?.modifiedCount ?? 0,
+		inventory: inv?.modifiedCount ?? 0,
+	};
 }
 
 /** Apply a page's plans; every changed document is backed up first. */
@@ -281,14 +278,17 @@ async function applyPlans(
 	}
 	const plan = new Map(plans.map((p) => [p.entry.serial, p]));
 	const serials = [...plan.keys()];
-	const [inventory, held, feedRows] = await Promise.all([
-		unmarked("inventory", serials),
-		unmarked("bank", serials),
+	const [copies, feedRows] = await Promise.all([
+		unmarked(serials),
 		ItemDropModel.find(
 			{
 				how: { $ne: "gift" },
 				serial: { $in: serials },
-				userId: { $in: plans.map((p) => p.entry.toUserId) },
+				userId: {
+					$in: plans.flatMap((p) =>
+						p.entry.toUserId ? [p.entry.toUserId] : []
+					),
+				},
 			},
 			Object.fromEntries(
 				[...DROP_FIELDS, "quality", "serial", "userId"].map((f) => [f, 1])
@@ -305,34 +305,23 @@ async function applyPlans(
 		docId,
 	});
 	await saveBackups([
-		...plans.map(({ entry }) =>
-			backup("history", entry._id, pick(entry, HISTORY_FIELDS))
+		...copies.inventory.map((row) =>
+			backup("inventory", row._id, { origin: null })
 		),
-		...inventory.map((row) => backup("inventory", row._id, { origin: null })),
-		...held.map((row) => backup("bank", row._id, { origin: null })),
+		...copies.held.map((row) => backup("bank", row._id, { origin: null })),
 		...drops.map((d) => backup("drops", d._id, pick(d, DROP_FIELDS))),
 	]);
-	const history = await ItemHistoryModel.bulkWrite(
-		plans.map(({ entry, giverId, origin }) => ({
-			updateOne: {
-				filter: { _id: entry._id, origin: { $ne: "gift" } },
-				update: {
-					$addToSet: { userIds: giverId },
-					$set: { actorId: giverId, origin: "gift", via: origin.via },
-				},
-			},
-		})),
-		{ ordered: false }
-	);
-	result.gifts += history.modifiedCount;
-	result.inventory += await markCopies("inventory", inventory, plan);
-	result.held += await markCopies("bank", held, plan);
+	result.gifts += plans.length;
+	const marked = await markCopies(copies, plan);
+	result.inventory += marked.inventory;
+	result.held += marked.held;
 	if (drops.length > 0) {
 		// The row the gateway writes for a gift: notable, no server or activity.
 		const feed = await ItemDropModel.bulkWrite(
 			drops.map((d) => ({
 				updateOne: {
 					filter: { _id: d._id, how: { $ne: "gift" } },
+					timestamps: false,
 					update: {
 						$set: {
 							gift: plan.get(d.serial)?.origin,
@@ -378,11 +367,6 @@ export async function backfillBasketGifts({
 		held: 0,
 		inventory: 0,
 	};
-	const filter = {
-		"from.userId": { $type: "objectId" },
-		method: "gift",
-		"ref.kind": "item",
-	};
 	let after: ObjectId | null = null;
 	let page: GiftFound[] = [];
 	do {
@@ -391,7 +375,12 @@ export async function backfillBasketGifts({
 		}
 		// biome-ignore lint/performance/noAwaitInLoops: one batch at a time keeps the backfill light
 		page = await FoundEntryModel.find(
-			after ? { ...filter, _id: { $gt: after } } : filter,
+			{
+				"from.userId": { $type: "objectId" },
+				method: "gift",
+				"ref.kind": "item",
+				...(after ? { _id: { $gt: after } } : {}),
+			},
 			{ createdAt: 1, from: 1, ref: 1, userId: 1 }
 		)
 			.sort({ _id: 1 })
@@ -441,24 +430,33 @@ export async function revertBasketGiftBackfill(): Promise<number> {
 	const saved = await backups()
 		.find({ migration: BASKET_GIFT_BACKFILL_ID })
 		.toArray();
-	let restored = 0;
-	for (const coll of Object.keys(COLLECTIONS) as BackupColl[]) {
-		const mine = saved.filter((b) => b.coll === coll);
-		if (mine.length === 0) {
-			continue;
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: four collections, one write each
-		const res = await COLLECTIONS[coll]().bulkWrite(
-			mine.map((b) => ({
+	const restore = (coll: BackupColl) =>
+		saved
+			.filter((b) => b.coll === coll)
+			.map((b) => ({
 				updateOne: {
 					filter: { _id: b.docId },
+					timestamps: false,
 					update: restoreUpdate(b.before),
 				},
-			})),
-			{ ordered: false }
-		);
-		restored += res.modifiedCount;
-	}
+			}));
+	const ops = {
+		bank: restore("bank"),
+		drops: restore("drops"),
+		inventory: restore("inventory"),
+	};
+	const results = await Promise.all([
+		ops.inventory.length > 0
+			? InventoryItemModel.bulkWrite(ops.inventory, { ordered: false })
+			: null,
+		ops.bank.length > 0
+			? BankItemModel.bulkWrite(ops.bank, { ordered: false })
+			: null,
+		ops.drops.length > 0
+			? ItemDropModel.bulkWrite(ops.drops, { ordered: false })
+			: null,
+	]);
+	const restored = results.reduce((n, r) => n + (r?.modifiedCount ?? 0), 0);
 	await backups().deleteMany({ migration: BASKET_GIFT_BACKFILL_ID });
 	await markers().deleteOne({ _id: BASKET_GIFT_BACKFILL_ID });
 	return restored;

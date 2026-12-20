@@ -78,6 +78,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 		reason: "the gateway (backfill): puts a serial on rows that have none",
 		writes: ["InventoryItemModel.bulkWrite", "BankItemModel.bulkWrite"],
 	},
+	"services/inventory/basket-gift-backfill.ts": {
+		reason:
+			"one-time backfill (#1106): sets the giver's gift origin on rows of Basket of Eggs and Stack of Chests gifts that have none (its revert puts back the saved value); no owner change, create or delete",
+		writes: ["InventoryItemModel.bulkWrite", "BankItemModel.bulkWrite"],
+	},
 	"services/inventory/item-origin-backfill.ts": {
 		reason:
 			"one-time backfill (#1053): sets the gift origin, read off the item history, on rows that have none; no owner change, create or delete",

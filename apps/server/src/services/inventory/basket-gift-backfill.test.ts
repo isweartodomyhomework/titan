@@ -1,6 +1,6 @@
 // Basket of Eggs and Stack of Chests gifts given before #1106: the backfill
-// makes each kept grant to another player the giver's gift (history entry,
-// copy origin, drops feed row), leaves the giver's own find alone, runs once,
+// makes each kept grant to another player the giver's gift (the copy's origin
+// and its drops feed row), leaves the giver's own find alone, runs once,
 // and can be undone.
 import { describe, expect, test } from "bun:test";
 import {
@@ -95,9 +95,9 @@ describe("basket gift backfill", () => {
 		const egged = await seen(eggGift);
 		expect(egged.origin).toMatchObject({ kind: "gift", via: "basket-of-eggs" });
 		expect(String(egged.origin?.giverId)).toBe(g);
-		expect(egged.history).toMatchObject({ origin: "gift" });
-		expect(String(egged.history?.actorId)).toBe(g);
-		expect(egged.history?.userIds.map(String)).toContain(g);
+		// The item history is append-only: its entry is left as it was.
+		expect(egged.history?.origin).toBe("drop");
+		expect(egged.history?.actorId).toBeUndefined();
 		expect(egged.drop?.how).toBe("gift");
 		expect(egged.drop?.activity).toBeUndefined();
 		expect(egged.drop?.gift).toMatchObject({ via: "basket-of-eggs" });
@@ -119,13 +119,10 @@ describe("basket gift backfill", () => {
 				.countDocuments({ _id: BASKET_GIFT_BACKFILL_ID as never })
 		).toBe(1);
 
-		// Reversible: history, copies and feed rows are as they were.
-		expect(await revertBasketGiftBackfill()).toBe(6);
+		// Reversible: copies and feed rows are as they were.
+		expect(await revertBasketGiftBackfill()).toBe(4);
 		const back = await seen(eggGift);
 		expect(back.origin).toBeNull();
-		expect(back.history?.origin).toBe("drop");
-		expect(back.history?.actorId).toBeUndefined();
-		expect(back.history?.userIds.map(String)).not.toContain(g);
 		expect(back.drop).toMatchObject({
 			activity: "basket-of-eggs",
 			how: "drop",
