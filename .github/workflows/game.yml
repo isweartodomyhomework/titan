@@ -48,7 +48,7 @@ jobs:
       - name: Weapon config updater (weapon-config-pull.py)
         run: python3 game/server/weapon_config_pull_test.py
       - name: Crash uploader (crash-upload.py, crash-capture.sh)
-        run: python3 game/server/crash_upload_test.py && bash -n game/server/crash-capture.sh
+        run: python3 game/server/crash_upload_test.py && bash -n game/server/crash-capture.sh && bash -n game/server/setup-crash.sh
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version-file: package.json }
       # The runbook install (docs/ops/game-servers.md): every lock.json install path lands,

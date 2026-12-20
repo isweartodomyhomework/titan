@@ -474,20 +474,7 @@ install -d -o tf2 -g tf2 "$R/state"   # the map helper's state: only the folder,
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
 no_links
 mkdir -p "$R/bin"
-install -m 755 "$G/server/mapfetch.py" "$G/server/mapguard.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$G/server/boot-map.sh" "$G/server/crash-capture.sh" "$G/server/crash-upload.py" "$R/bin/"
-# Crash uploads (#1093): crash-capture.sh (titan-tf2 ExecStopPost) keeps each crash's dumps and sends them to the
-# Accelerator crash site with crash-upload.py, which reads the dump with rust-minidump's stackwalker (pinned, checksummed).
-MDSW_VER=0.28.1 MDSW_SHA=8ed65435b6fc4110e53ff4a6ec475b9f198b92dd51924fc9cee00d0c44c872c0
-if [[ "$("$R/bin/minidump-stackwalk" --version 2>/dev/null)" != "minidump-stackwalk $MDSW_VER" ]]; then
-	t=$(mktemp -d); f=minidump-stackwalk-x86_64-unknown-linux-musl
-	if curl -fsSL --max-time 120 -o "$t/$f.tar.xz" "https://github.com/rust-minidump/rust-minidump/releases/download/v$MDSW_VER/$f.tar.xz" &&
-		echo "$MDSW_SHA  $t/$f.tar.xz" | sha256sum -c --quiet - && tar -xJf "$t/$f.tar.xz" -C "$t"; then
-		install -m 755 "$t/$f/minidump-stackwalk" "$R/bin/minidump-stackwalk"; say "minidump-stackwalk $MDSW_VER installed (crash uploads, #1093)"
-	else
-		say "WARNING: minidump-stackwalk download or checksum failed: crash dumps stay on the server only (#1093)"
-	fi
-	rm -rf "$t"
-fi
+install -m 755 "$G/server/mapfetch.py" "$G/server/mapguard.py" "$G/server/gamedata-check.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$G/server/boot-map.sh" "$R/bin/"; . "$G/server/setup-crash.sh"   # crash uploads (#1093)
 as_tf2 mkdir -p "$TF/maps"
 say "fetching the rotation's maps, then the map guard: maps without a FastDL copy leave the lists (#724)"
 { sudo -u tf2 python3 "$R/bin/mapfetch.py" rotation; sudo -u tf2 python3 "$R/bin/mapguard.py" --apply --quick 2>&1 >/dev/null; } 2>>"$LOG" | while read -r l; do say "  $l"; done || true
