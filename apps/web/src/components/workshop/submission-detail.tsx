@@ -17,6 +17,7 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { CommentsSection, errorMessage, ReasonDialog } from "./client";
+import { DefaultThumbnail } from "./default-thumbnail";
 import { SubmissionDesign } from "./designer/submission-design";
 import { ItemPreviewCard } from "./item-preview";
 import { ReviewActions } from "./review-actions";
@@ -225,7 +226,11 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							src={s.thumbnail}
 							width={280}
 						/>
-					) : null}
+					) : (
+						<div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-card">
+							<DefaultThumbnail label={s.type} title={s.title} />
+						</div>
+					)}
 					<div className="space-y-4 rounded-2xl bg-card p-4">
 						<AuthorChip
 							author={s.author}

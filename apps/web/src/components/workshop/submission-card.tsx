@@ -10,7 +10,7 @@ import {
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
 import { cn } from "@hype/ui/lib/utils";
-import { EllipsisIcon, HammerIcon, LibraryIcon, Link2Icon } from "lucide-react";
+import { EllipsisIcon, LibraryIcon, Link2Icon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -19,6 +19,7 @@ import { useMe } from "@/hooks/use-me";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 
+import { DefaultThumbnail } from "./default-thumbnail";
 import { FavouriteButton } from "./favourite-button";
 import { ON_MEDIA_BADGE, StatusBadge } from "./shared";
 import type { WorkshopListItem } from "./types";
@@ -124,7 +125,14 @@ export function SubmissionCard({
 						width={200}
 					/>
 				) : (
-					<HammerIcon className="absolute inset-0 m-auto size-8 text-muted-foreground" />
+					<DefaultThumbnail
+						label={
+							item.subtitle
+								? `${item.type}, ${itemTypeName(item.subtitle)}`
+								: item.type
+						}
+						title={item.title}
+					/>
 				)}
 				<div className="absolute top-2 left-2 flex flex-wrap gap-1">
 					{item.result === "pending" ? null : (
