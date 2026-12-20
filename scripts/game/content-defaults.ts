@@ -106,7 +106,7 @@ export function selectDefaults(files: readonly PackFile[]): PackFile[] {
 		}
 	}
 	const sorted = picked.sort((a, b) => comparePaths(a.path, b.path));
-	for (let i = 1; i < sorted.length; i++) {
+	for (let i = 1; i < sorted.length; i += 1) {
 		if (sorted[i]?.path === sorted[i - 1]?.path) {
 			throw new Error(`listed twice: ${sorted[i]?.path}`);
 		}
