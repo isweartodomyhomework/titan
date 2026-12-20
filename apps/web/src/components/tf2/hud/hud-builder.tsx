@@ -58,12 +58,25 @@ function Builder({ defaults }: { defaults: HudDefaults }) {
 			),
 		[defaults, layout, screen]
 	);
+	// TF2 keeps the game HUD up under the round's win panel.
+	const underlay = useMemo(
+		() =>
+			screen === "winpanel"
+				? screenPanels(
+						findScreen("game"),
+						defaults,
+						layout,
+						ratioValue(layout.ratio)
+					)
+				: undefined,
+		[defaults, layout, screen]
+	);
 	if (!state.loaded) {
 		return <HudWaiting />;
 	}
 	return (
 		<div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-			<BoardPane elements={elements} state={state} />
+			<BoardPane elements={elements} state={state} underlay={underlay} />
 			<div className="min-w-0 space-y-3">
 				<StartStep defaults={defaults} state={state} />
 				<ElementsStep elements={elements} state={state} />

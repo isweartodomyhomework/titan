@@ -63,6 +63,10 @@ tv                    materials/models/vgui/class_objects, the team menu's
                       door's leaf is that atlas's random door, its sign
                       card the colour of the wiki's File:Changeteam.png
 maps/corridor         materials/models/vgui/class_wall, the team menu's wall
+badge-casual          materials/models/vgui/12v12_badge_color, the main menu's
+                      casual rank badge drawn flat: its star in the tier's
+                      blue on TF2's logo, rim and blades as the model shows
+                      them (wiki File:GUI_Main_menu.png)
 
 Maps: screenshots from the Official Team Fortress Wiki
 (wiki.teamfortress.com), scaled to 1600 by 900.

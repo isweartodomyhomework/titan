@@ -1,7 +1,7 @@
 // The team menu and the class select as TF2 draws them: the team doors in
-// their frames with the team's sign above and the hotkey in the corner, the
-// spectate television, and the row of class portraits, the class you pick
-// lit up. The pictures are TF2's own (team/ and class-sel/, CREDITS.txt).
+// their frames with the team's sign and its lamp above and the hotkey in the
+// corner, the spectate television on its stand, and the row of class
+// portraits, the class you pick lit up. The pictures are TF2's own (team/ and class-sel/, CREDITS.txt).
 
 import type { TfClass } from "@hype/tf-stage";
 
@@ -78,10 +78,37 @@ function Door({ ctx, element, panel }: ArtProps) {
 	);
 }
 
+/**
+ * The television's stand and rabbit ears, which the model draws around the
+ * button, in the box's hundredths (the TV is 100 by 100): a shelf under it,
+ * the pole down to the floor, its foot, and two antennas up from its top.
+ */
+function TelevisionStand() {
+	return (
+		<svg
+			aria-hidden="true"
+			className="hb-tv-stand"
+			focusable="false"
+			preserveAspectRatio="none"
+			viewBox="0 0 100 100"
+		>
+			<g stroke="#2b2420" strokeLinecap="round" strokeWidth="1.4">
+				<line x1="40" x2="-6" y1="-2" y2="-118" />
+				<line x1="58" x2="88" y1="-2" y2="-124" />
+			</g>
+			<ellipse cx="49" cy="-1" fill="#3a302a" rx="12" ry="4" />
+			<ellipse cx="51" cy="330" fill="#56463d" rx="46" ry="9" />
+			<rect fill="#6e5a4e" height="222" width="8" x="47" y="106" />
+			<rect fill="#5b4a40" height="8" width="104" x="-2" y="100" />
+		</svg>
+	);
+}
+
 /** The television you spectate from (teambutton3, key "&2"); its label is a panel of its own. */
 function Television({ ctx, panel }: ArtProps) {
 	return (
 		<span className="hb-fill">
+			<TelevisionStand />
 			<Picture name="team/tv" />
 			<Hotkey ctx={ctx} face={MAIN_TITLE} hotkey="2" panel={panel} />
 		</span>

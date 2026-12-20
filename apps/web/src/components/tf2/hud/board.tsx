@@ -147,6 +147,7 @@ export function HudBoard({
 	ratio,
 	screen,
 	selected,
+	underlay,
 }: {
 	boardRef?: RefObject<HTMLDivElement | null>;
 	className?: string;
@@ -160,6 +161,11 @@ export function HudBoard({
 	ratio: number;
 	screen: ScreenDef;
 	selected?: Target;
+	/**
+	 * The game screen's HUD, drawn still under this screen's own panels, as
+	 * TF2 keeps it up under the round's win panel.
+	 */
+	underlay?: readonly BoardElement[];
 }) {
 	const extent = screenExtent(ratio);
 	const still = !handlers;
@@ -184,6 +190,20 @@ export function HudBoard({
 			{...handlers}
 		>
 			<MapBackdrop className="hb-board__set" eager={!still} set={screen.set} />
+			{underlay ? (
+				<div aria-hidden="true" className="hb hb--under">
+					{drawOrder(underlay).map((element) => (
+						<ElementBox
+							ctx={{ ...ctx, screen: "game" }}
+							element={element}
+							extent={extent}
+							key={element.def.id}
+							selected={undefined}
+							still
+						/>
+					))}
+				</div>
+			) : null}
 			<div className="hb">
 				{drawOrder(elements).map((element) => (
 					<ElementBox

@@ -26,9 +26,12 @@ import type { BuilderState } from "./use-builder-state";
 export function BoardPane({
 	elements,
 	state,
+	underlay,
 }: {
 	elements: readonly BoardElement[];
 	state: BuilderState;
+	/** The game HUD drawn still under the screen, as on the win panel. */
+	underlay?: readonly BoardElement[];
 }) {
 	const { history, layout, preview, select, selected } = state;
 	const board = useRef<HTMLDivElement>(null);
@@ -100,6 +103,7 @@ export function BoardPane({
 				ratio={ratio}
 				screen={screen}
 				selected={selected}
+				underlay={underlay}
 			/>
 			<PickedLine onLetGo={() => select(undefined)} panel={picked} />
 			<BoardTools state={state} />

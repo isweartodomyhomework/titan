@@ -55,6 +55,11 @@
 	white-space: nowrap;
 }
 
+/* The game HUD under the round's win panel: seen, never picked. */
+.hb--under {
+	pointer-events: none;
+}
+
 .hb-el,
 .hb-part {
 	position: absolute;
