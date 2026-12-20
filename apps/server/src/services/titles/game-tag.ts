@@ -3,6 +3,11 @@
 // player wears (#945): the item in their Title slot, picked in Loadout >
 // Title on the site or with !titles in game. Nothing is shown without one.
 // The XP bonus comes from the titles they hold, worn or not.
+//
+// The Sponsor role title (#945) is account-wide on the site, but in game a
+// sponsor is marked only on the server they sponsor, by titan-chat's
+// "★ Sponsor" (bootstrap `sponsor.steamId`). Worn, it shows no game tag, so
+// it never reads "Sponsor" on a server they do not sponsor (#1129).
 import {
 	REGION_OWNER_XP_BOOST_PCT,
 	titleDef,
@@ -12,7 +17,11 @@ import { logEvent } from "../../lib/request-log";
 import { bumpRevs, revFromDate } from "../game/core/revs";
 
 import { equippedTitleOf } from "./equipped";
+import { findTitleDefinition } from "./grants";
 import { currentHolders } from "./holders";
+
+/** Role titles the game never shows as a tag (see the top of this file). */
+const SITE_ONLY_TITLE_KEYS = ["sponsor"] as const;
 
 export interface GameTitle {
 	/** RRGGBB of the tag, "" without a title. */
@@ -62,13 +71,18 @@ export async function gameTitleOf(
 	now: Date = new Date()
 ): Promise<GameTitle> {
 	const key = String(userId);
-	const [worn, xpBoostPct] = await Promise.all([
+	const [worn, xpBoostPct, siteOnly] = await Promise.all([
 		equippedTitleOf(key),
 		heldBoostPct(key, now),
+		Promise.all(SITE_ONLY_TITLE_KEYS.map((k) => findTitleDefinition(k))),
 	]);
+	const shown =
+		worn && !siteOnly.some((def) => def && String(def._id) === worn.itemId)
+			? worn
+			: null;
 	return {
-		color: worn?.gameColor ?? "",
-		name: worn?.name ?? "",
+		color: shown?.gameColor ?? "",
+		name: shown?.name ?? "",
 		xpBoostPct,
 	};
 }

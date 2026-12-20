@@ -47,6 +47,7 @@ const at = (hour: number, day = YESTERDAY) =>
 	new Date(dayStart(day).getTime() + hour * 3_600_000);
 
 const ADMIN = { color: "#e7b53b", key: "role.admin", text: "Admin" };
+const SPONSOR = { color: "#e5484d", key: "sponsor", text: "Sponsor" };
 
 const rowsOf = (day: string) =>
 	DailyTitleModel.find({ day, period: "day" }).sort({ titleId: 1 }).lean();
@@ -278,6 +279,35 @@ describe("the title on player references", () => {
 			xpBoostPct: 0,
 		});
 		expect(await gameTitleOf(nobody.userId, NOW)).toEqual({
+			color: "",
+			name: "",
+			xpBoostPct: 0,
+		});
+	});
+
+	test("the Sponsor title shows on the site but never as the game tag (#1129)", async () => {
+		const [sponsor] = await t.makePlayers(1);
+		const def = await ensureTitleDefinition(SPONSOR);
+		await ensureGrant({
+			key: SPONSOR.key,
+			silent: true,
+			source: "test",
+			userId: sponsor.id,
+		});
+		const copy = await InventoryItemModel.findOne({
+			itemId: def._id,
+			userId: sponsor.userId,
+		}).lean();
+		await equipItem(
+			{ steamId: sponsor.steamId, userId: sponsor.userId },
+			String(copy?._id),
+			0,
+			TITLE_SLOT_ID
+		);
+		const cards = await loadUserCards([sponsor.id]);
+		expect(cards.get(sponsor.id)?.title?.name).toBe("Sponsor");
+		// In game the plugin's "★ Sponsor" marks them, only where they sponsor.
+		expect(await gameTitleOf(sponsor.userId, NOW)).toEqual({
 			color: "",
 			name: "",
 			xpBoostPct: 0,
