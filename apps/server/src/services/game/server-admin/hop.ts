@@ -91,7 +91,7 @@ export function numberTwins(
 /** Numbers one group of same-named servers (see `numberTwins`). */
 function numberGroup(
 	twins: HopServer[],
-	aliases: { get(id: string): string | undefined }
+	aliases: { get: (id: string) => string | undefined }
 ): void {
 	const numbers = new Map<HopServer, number | null>();
 	for (const row of twins) {
