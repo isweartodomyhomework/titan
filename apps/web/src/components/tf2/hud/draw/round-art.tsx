@@ -116,13 +116,15 @@ const ROBOTS: readonly (readonly [TfClass | "tank", number])[] = [
 /**
  * The wave status: the brown panel, "WAVE 1 / 6" (TF_PVE_WaveCount), the
  * progress bar in its tan frame, and the robots to come under it, which the
- * game adds in code and grows the panel for.
+ * game adds in code. The game grows the brown panel down over the robots
+ * and centres it on the bar and the title (both centred on x 300), so it
+ * does not stay at the file's xpos 150.
  */
 function Wave({ ctx }: ArtProps) {
 	const first = 300 - (ROBOTS.length * 25) / 2;
 	return (
 		<span className="hb-fill">
-			<span style={at(150, 2, 200, 60)}>
+			<span style={at(200, 2, 200, 60)}>
 				<Picture name="tournament-panel-brown" />
 			</span>
 			<Caption

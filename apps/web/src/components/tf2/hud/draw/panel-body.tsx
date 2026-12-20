@@ -15,6 +15,7 @@ import { classFile, panelPicture } from "@/lib/tf2/hud/pictures";
 import { barFill, isBar } from "@/lib/tf2/hud/samples";
 import { rgbaColour } from "@/lib/tf2/hud/scheme";
 
+import { CLASS_ART } from "./class-art";
 import type { ArtProps } from "./context";
 import { GAME_ART } from "./game-art";
 import { Bar, Coin } from "./kit";
@@ -31,6 +32,7 @@ const ART = {
 	...ROUND_ART,
 	...SELECT_ART,
 	...MENU_ART,
+	...CLASS_ART,
 };
 
 type Shape = "avatar" | "coin" | "line" | "plate";

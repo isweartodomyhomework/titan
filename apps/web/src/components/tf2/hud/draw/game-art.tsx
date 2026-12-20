@@ -408,17 +408,6 @@ function PlayerModel({ ctx }: ArtProps) {
 	);
 }
 
-/** The class you play on the other screens, as large as the panel allows. */
-export function ClassModel({ ctx }: ArtProps) {
-	return (
-		<span className="hb-centre hb-fill hb-model">
-			<span>
-				<Picture name={`class/${classFile(ctx.state.cls, "blu")}`} />
-			</span>
-		</span>
-	);
-}
-
 const CHAT = [
 	{ name: PLAYERS[5], said: "uber ready, push left", team: "blu" },
 	{ name: PLAYERS[0], said: "gg", team: "red" },

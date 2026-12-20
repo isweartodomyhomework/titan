@@ -178,6 +178,8 @@ const MOMENTS: Readonly<Record<string, Shows>> = {
 	"mvm:boss": false,
 	"mvm:credits": true,
 	"mvm:summary": false,
+	// The file hides the class model; the scoreboard shows it in code, outside MvM.
+	"scores:scoreboard.classModel": true,
 	"scores:scoreboard.duelStats": false,
 	"scores:scoreboard.mvm": false,
 	// Only Arena has a queue to play.

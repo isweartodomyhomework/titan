@@ -12,7 +12,7 @@ import { PLAYERS } from "@/lib/tf2/hud/samples";
 import { settingNumber } from "@/lib/tf2/hud/setting-values";
 
 import type { ArtProps, ArtTable } from "./context";
-import { ClassModel, TargetName } from "./game-art";
+import { TargetName } from "./game-art";
 import { Icon, type IconName } from "./icons";
 import { at, FACES, FaceWords, HealthCross, Plate, Words } from "./kit";
 import { Picture } from "./pictures";
@@ -261,7 +261,6 @@ export const SCREEN_ART: ArtTable = {
 	"mvm:worldCurrency": Dropped,
 	"scores:scoreboard.background": ScoreboardFrame,
 	"scores:scoreboard.bluePlayers": Players,
-	"scores:scoreboard.classModel": ClassModel,
 	"scores:scoreboard.duelStats": sheet("Duel", ["You 2", PLAYERS[3]]),
 	"scores:scoreboard.mvm": sheet("Mann vs. Machine"),
 	"scores:scoreboard.redPlayers": Players,
@@ -269,11 +268,6 @@ export const SCREEN_ART: ArtTable = {
 	"team:mapInfo": sheet("ctf_2fort", ["Capture the enemy intelligence"]),
 	"winpanel:arenaWinPanel": sheet("BLU wins!", ["Arena"]),
 	"winpanel:mvmWinPanel": sheet("Mission complete", ["Wave 7 / 7"]),
-	"classes:model": ClassModel,
-	"classes:tips": sheet("Soldier", [
-		"Rocket jump to reach high places",
-		"Your rockets hurt you too",
-	]),
 	...Object.fromEntries(
 		[
 			"player1Badge",

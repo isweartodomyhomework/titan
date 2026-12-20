@@ -35,7 +35,9 @@ sentry-3, dispenser,
 entrance, exit        hud/hud_obj_status_*
 upgrade-*             hud/hud_upgrade_*
 team-*                hud/team_*
-class/*               hud/class_*
+class/*               hud/class_* (also drawn where TF2 shows the class
+                      model: the class menu and the scoreboard)
+tip-circle            materials/vgui/pve/chalf_circle (the class menu tips)
 kills/*               hud/d_images, hud/dneg_images
 portrait/*            class_portraits/*
 logo                  logo/new_tf2_logo
