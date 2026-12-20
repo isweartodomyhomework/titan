@@ -30,18 +30,6 @@ void Hud_Progression(int score, int &current, int &span)
 	}
 }
 
-void Hud_AppendRank(char[] out, int maxlen, const char[] rank)
-{
-	if (out[0] == '\0')
-	{
-		strcopy(out, maxlen, rank);
-	}
-	else
-	{
-		Format(out, maxlen, "%s, %s", out, rank);
-	}
-}
-
 /** Legacy Client_TargetHud_FormatAFK text for `idle` seconds. */
 void Hud_FormatIdle(int idle, char[] out, int maxlen)
 {

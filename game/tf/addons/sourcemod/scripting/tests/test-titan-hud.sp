@@ -22,7 +22,6 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-hud");
 	Tests_Run("Hud_Progression", Test_Progression);
-	Tests_Run("Hud_AppendRank", Test_AppendRank);
 	Tests_Run("Hud_FormatIdle", Test_FormatIdle);
 	Tests_Run("Level_FormatBar", Test_LevelBar);
 	Tests_Run("Panel_FormatSpectators", Test_Spectators);
@@ -44,15 +43,6 @@ void Test_Progression()
 	Hud_Progression(70000, current, span);
 	AssertEq("later current", current, 5000);
 	AssertEq("later span", span, 20000);
-}
-
-void Test_AppendRank()
-{
-	char ranks[64];
-	Hud_AppendRank(ranks, sizeof(ranks), "Hero");
-	AssertStrEq("first rank", ranks, "Hero");
-	Hud_AppendRank(ranks, sizeof(ranks), "Mapper");
-	AssertStrEq("second rank", ranks, "Hero, Mapper");
 }
 
 void Test_FormatIdle()

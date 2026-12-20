@@ -110,7 +110,7 @@ function finalBlowOf(
 export function legendEscortFold(
 	escortHp: number,
 	share: number,
-	rows: readonly Pick<LegendFoldRow, "delta">[]
+	rows: readonly LegendFoldRow[]
 ): { hpLeft: number; taken: number } {
 	const dealt = rows.reduce((sum, row) => sum + Math.max(0, row.delta), 0);
 	const { escort } = legendEscortSplit(dealt, escortHp, share);
@@ -132,58 +132,6 @@ interface FoldNews {
 	boss: { _id: Id; name: string; slot: number };
 	finalBlow: string | null;
 	phase: LegendPhase | null;
-}
-
-interface EscortBoss {
-	_id: Id;
-	beatenAt: Date | null;
-	escortHp?: number | null;
-	maxHealth: number;
-	name: string;
-	slot: number;
-}
-
-/**
- * The healer escort takes its share of this fold's damage first (#1002); at
- * zero it dies and the legend takes a bonus hit. Writes escortHp (and
- * escortDeadAt) into `set`; returns the legend's damage after the share.
- */
-async function foldEscortShare(
-	boss: EscortBoss,
-	rows: readonly LegendFoldRow[],
-	damage: number,
-	set: Record<string, unknown>,
-	session: mongoose.ClientSession
-): Promise<{ damage: number; escortNews: EscortNews | null }> {
-	const { escort } = legendHealConfig(boss.slot);
-	const escortHp = boss.escortHp ?? 0;
-	if (!escort || escortHp <= 0 || boss.beatenAt) {
-		return { damage, escortNews: null };
-	}
-	const fold = legendEscortFold(escortHp, escort.damageShare, rows);
-	const left = Math.max(0, damage - fold.taken);
-	set.escortHp = fold.hpLeft;
-	if (fold.hpLeft > 0) {
-		return { damage: left, escortNews: null };
-	}
-	const bonus = Math.round(boss.maxHealth * escort.killBonus);
-	set.escortDeadAt = new Date();
-	await LegendDeltaModel.create(
-		[
-			{
-				at: new Date(),
-				bossId: boss._id,
-				code: "escort_kill",
-				delta: bonus,
-				kind: "order",
-				steamId: null,
-				units: 1,
-				userId: null,
-			},
-		],
-		{ session }
-	);
-	return { damage: left, escortNews: { bonus, boss, name: escort.name } };
 }
 
 /** Fold up to LEGEND_FOLD_BATCH pending rows of one boss. */
@@ -230,16 +178,34 @@ export async function foldLegend(
 				outcome.beaten?.row ?? null
 			);
 			await writeLegendLedger(id, applied, session);
-			let { damage } = outcome;
+			let damage = outcome.damage;
 			const set: Record<string, unknown> = {};
-			if (!outcome.beaten) {
-				({ damage, escortNews } = await foldEscortShare(
-					boss,
-					rows,
-					damage,
-					set,
-					session
-				));
+			const { escort } = legendHealConfig(boss.slot);
+			const escortHp = boss.escortHp ?? 0;
+			if (escort && escortHp > 0 && !outcome.beaten && !boss.beatenAt) {
+				const fold = legendEscortFold(escortHp, escort.damageShare, rows);
+				damage = Math.max(0, outcome.damage - fold.taken);
+				set.escortHp = fold.hpLeft;
+				if (fold.hpLeft <= 0) {
+					const bonus = Math.round(boss.maxHealth * escort.killBonus);
+					set.escortDeadAt = new Date();
+					await LegendDeltaModel.create(
+						[
+							{
+								at: new Date(),
+								bossId: id,
+								code: "escort_kill",
+								delta: bonus,
+								kind: "order",
+								steamId: null,
+								units: 1,
+								userId: null,
+							},
+						],
+						{ session }
+					);
+					escortNews = { bonus, boss, name: escort.name };
+				}
 			}
 			set.damage = damage;
 			const was = legendPhaseOf(boss.phase);

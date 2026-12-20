@@ -69,7 +69,7 @@ async function seed(
 		launchAt: new Date(now - DAY - HOUR),
 		season: 1,
 	});
-	const { slot } = rotationTurnAt(new Date(now));
+	const slot = rotationTurnAt(new Date(now)).slot;
 	const boss = await LegendBossModel.create({
 		className: "medic",
 		// Past the counterattack check, so it stays out of the other tests.
@@ -154,7 +154,9 @@ describe("heal math", () => {
 			escort: 0,
 			legend: 1000,
 		});
-		const rows = [{ delta: 1000 }, { delta: -500 }];
+		const rows = [{ delta: 1000 }, { delta: -500 }] as Parameters<
+			typeof legendEscortFold
+		>[2];
 		expect(legendEscortFold(100, 0.25, rows)).toEqual({
 			hpLeft: 0,
 			taken: 100,
@@ -226,7 +228,7 @@ describe("heals", () => {
 			bossId: id,
 			source: "second_wind",
 		}).lean();
-		const { to } = legendHealConfig(slot).secondWind;
+		const to = legendHealConfig(slot).secondWind.to;
 		expect(heals.map((h) => h.amount)).toEqual([MAX * to - 50_000]);
 	});
 
