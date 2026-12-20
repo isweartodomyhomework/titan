@@ -192,8 +192,9 @@ export interface ChatPresence<D = string> {
 }
 
 /**
- * A map started on the channel's server: the chat shows a marker between the
- * lines. Server channels only (the global channel would list every server's).
+ * A map started on a server. A server channel shows each start of its server
+ * as a marker between the lines; the global channel shows the real changes
+ * of the public servers (a new map, rate-limited) as a line with `server`.
  */
 export interface ChatMapChange<D = string> {
 	/** When the map started. */
@@ -203,8 +204,21 @@ export interface ChatMapChange<D = string> {
 	map: string;
 	/** Game mode from the map's prefix (`Payload`), null when unknown. */
 	mode: string | null;
+	/**
+	 * Global channel only: the server, for "<name> changed map to <map>" and
+	 * its Connect link.
+	 */
+	server?: ChatMapChangeServer;
 	/** Map picture from the map database, null when it has none. */
 	thumbnail: { tint: string | null; url: string } | null;
+}
+
+/** The server of a map change line in the global channel. */
+export interface ChatMapChangeServer {
+	/** `steam://connect/<host:port>`. */
+	connectUrl: string;
+	/** Display name as Global shows it (`HK x1000`). */
+	name: string;
 }
 
 /**
@@ -247,7 +261,7 @@ export const streamQuerySchema = z.object({
  */
 export interface ChatStreamEvents<D = string> {
 	delete: { id: string };
-	/** A map started on the server of a server channel. */
+	/** A map started on the channel's server (in Global: a public server's new map). */
 	map: { item: ChatMapChange<D> };
 	members: { players: ChatAuthor[] };
 	message: { emotes: Record<string, string>; item: ChatMessage<D> };
@@ -266,8 +280,8 @@ export interface OpenChannelResponse<D = string> {
 	hasMore: boolean;
 	items: ChatMessage<D>[];
 	/**
-	 * Map starts from the oldest of `items` up to now, oldest first. Absent
-	 * in the global channel.
+	 * Map starts from the oldest of `items` up to now, oldest first (in the
+	 * global channel: the servers' map change lines).
 	 */
 	maps?: ChatMapChange<D>[];
 	/**
@@ -287,7 +301,8 @@ export interface MessagesResponse<D = string> {
 	items: ChatMessage<D>[];
 	/**
 	 * Map starts, oldest first: in the span of an older page (`before`), or
-	 * after `eventsAfter` in a poll. Absent in the global channel.
+	 * after `eventsAfter` in a poll (in the global channel: the servers' map
+	 * change lines).
 	 */
 	maps?: ChatMapChange<D>[];
 	/** A poll (`eventsAfter`): everyone in the channel now, as when it was opened. */

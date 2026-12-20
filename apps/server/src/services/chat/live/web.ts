@@ -9,7 +9,7 @@ import { ChatSignalModel } from "@hype/db";
 import { loadAuthors } from "../authors";
 import { ObjectId } from "../db";
 import type { ChatActor } from "../emotes";
-import { mapChangeDtos } from "../map-changes";
+import { type MapChangeRow, mapChangeDtos } from "../map-changes";
 import { isGlobal, presenceToDtos, toDtos } from "../messages";
 import { type ChatHub, type ChatLiveEntry, memoOf } from "./hub";
 
@@ -28,6 +28,13 @@ export interface ChatStreamViewer {
 	channel: string;
 	steamId: string;
 }
+
+/**
+ * A server channel shows every map start of its server; Global only the real
+ * changes of the public servers (rows marked `global`).
+ */
+const showsMap = (row: MapChangeRow, channel: string) =>
+	isGlobal(channel) ? Boolean(row.global) : row.channel === channel;
 
 /**
  * The frame of `entry` for a viewer, or null when the event does not concern
@@ -50,12 +57,11 @@ export async function frameOf(
 		case "reset":
 			return { data: { live: id }, event: "reset", id };
 		case "map": {
-			// Server channels only: Global would list every server's.
-			if (event.row.channel !== viewer.channel) {
+			if (!showsMap(event.row, viewer.channel)) {
 				return null;
 			}
-			const [item] = await memoOf(entry, "map", () =>
-				mapChangeDtos([event.row])
+			const [item] = await memoOf(entry, `map:${scope}`, () =>
+				mapChangeDtos([event.row], everywhere)
 			);
 			return item ? { data: { item }, event: "map", id } : null;
 		}

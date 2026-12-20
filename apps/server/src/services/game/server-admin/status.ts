@@ -8,7 +8,12 @@
 // A2S poller inside it), each event exactly once (outbox dedupe), and a
 // late older event never undoes a newer one (order key: install + seq).
 // A lost write is repaired by the next snapshot.
-import { GameAlertModel, GameInstallModel, ServerLiveModel } from "@hype/db";
+import {
+	GameAlertModel,
+	GameInstallModel,
+	GameServerModel,
+	ServerLiveModel,
+} from "@hype/db";
 import {
 	HEARTBEAT_STALE_SECONDS,
 	type HeartbeatOutbox,
@@ -20,15 +25,21 @@ import {
 } from "@hype/game-contract";
 import type { z } from "zod";
 
-import { recordMapChange } from "../../chat/map-changes";
+import { cleanServerName } from "../../chat/format";
+import { type MapChangeServer, recordMapChange } from "../../chat/map-changes";
+import { CONNECT_TARGET_RE, connectTarget } from "../../servers/format";
 import { heartbeatSnapshot, recordHeartbeat } from "../../servers/game";
 import { applyLiveChange } from "../../servers/live-state/store";
 import type { PluginChange, Stamp } from "../../servers/live-state/types";
+import { LISTED_SERVERS } from "../../servers/servers-live";
 import { raiseServerStatSample } from "../../stats/server-stat";
 import { touchPresenceBySteamIds } from "../core/presence";
 import { type EventCtx, registerEvent } from "../core/registry";
 
 type OutboxHealth = NonNullable<z.infer<typeof HeartbeatOutbox>>;
+
+/** A map start reported later than this is not announced in Global (an outbox replay). */
+const MAP_LINE_STALE_MS = 3 * 60_000;
 
 /** Order key of an outbox event: its install and seq, at its occurrence time. */
 function stampOf(ctx: EventCtx): Stamp {
@@ -87,6 +98,39 @@ async function recordOutboxHealth(
 	}
 }
 
+/**
+ * The server as Global's "<server> changed map to <map>" line names and links
+ * it, or null when the start is not news there: a replay after an outage, or
+ * a dev or suspended server. The name is the registry's display name; an
+ * alias that is only a connect target (or none) gives way to the hostname.
+ */
+function mapLineServer(
+	ctx: EventCtx,
+	hostname: string
+): MapChangeServer | null {
+	const { server } = ctx;
+	const late = ctx.receivedAt.getTime() - ctx.occurredAt.getTime();
+	if (late > MAP_LINE_STALE_MS || server.trust === "dev" || server.suspended) {
+		return null;
+	}
+	const named = !CONNECT_TARGET_RE.test(server.name);
+	return {
+		connect: connectTarget({ address: server.address, alias: server.name }),
+		name: named ? server.name : cleanServerName(hostname) || server.name,
+	};
+}
+
+/** Store the map start; Global's line only for a server on the public list. */
+async function recordMapStart(
+	ctx: EventCtx,
+	start: Parameters<typeof recordMapChange>[0]
+): Promise<void> {
+	const listed =
+		start.server &&
+		(await GameServerModel.exists({ _id: ctx.server._id, ...LISTED_SERVERS }));
+	await recordMapChange({ ...start, server: listed ? start.server : null });
+}
+
 export function registerServerStatus(): void {
 	registerEvent(serverHeartbeat, async (ctx, p) => {
 		const { outbox, ...heartbeat } = p;
@@ -125,14 +169,16 @@ export function registerServerStatus(): void {
 
 	registerEvent(serverMap, (ctx, p) => {
 		applyAfterCommit(ctx, { kind: "map", ...p });
-		// The server's chat shows the map start as a marker (#802).
+		// The server's chat shows the map start as a marker (#802), Global a
+		// real change as a line with a Connect link (#1119).
 		const start = {
 			at: ctx.occurredAt,
 			channel: ctx.server.address,
 			eventId: ctx.eventId,
 			map: p.map,
+			server: mapLineServer(ctx, p.hostname),
 		};
-		ctx.afterCommit(() => recordMapChange(start));
+		ctx.afterCommit(() => recordMapStart(ctx, start));
 		return Promise.resolve({});
 	});
 

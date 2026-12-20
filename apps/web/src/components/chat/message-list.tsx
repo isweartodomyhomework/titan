@@ -2,7 +2,7 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
-import { MapChangeMarker } from "./map-change-marker";
+import { MapChangeLine, MapChangeMarker } from "./map-change-marker";
 import {
 	type BubbleSize,
 	MessageGroup,
@@ -23,8 +23,8 @@ export {
 
 /**
  * The channel timeline: bubble groups, join/leave lines, map change markers
- * and the unread marker. The same list renders the chat page (`size="default"`) and the
- * mini chat (`size="compact"`).
+ * (lines in Global) and the unread marker. The same list renders the chat
+ * page (`size="default"`) and the mini chat (`size="compact"`).
  */
 export function MessageList({
 	entries,
@@ -59,7 +59,14 @@ export function MessageList({
 					return <PresenceLine ev={group.ev} key={group.id} />;
 				}
 				if (group.kind === "map") {
-					return (
+					// Global names the server (a line); a server channel a marker.
+					return group.change.server ? (
+						<MapChangeLine
+							change={group.change}
+							key={group.id}
+							server={group.change.server}
+						/>
+					) : (
 						<MapChangeMarker change={group.change} key={group.id} size={size} />
 					);
 				}

@@ -22,7 +22,13 @@ import {
 } from "../../testing/db";
 import type { ObjectId } from "./db";
 import type { ChatActor } from "./emotes";
-import { recordMapChange } from "./map-changes";
+import { ChatHub } from "./live/hub";
+import { frameOf } from "./live/web";
+import {
+	GLOBAL_LINES_PER_MINUTE,
+	type MapChangeRow,
+	recordMapChange,
+} from "./map-changes";
 import { listMessages, openChannel } from "./messages";
 import { registerChatServerDirectory } from "./servers";
 
@@ -119,7 +125,8 @@ describe("map change markers", () => {
 			["pl_upward", "Payload"],
 			["koth_harvest_final", "King of the Hill"],
 		]);
-		expect((await openChannel("global", me)).maps).toBeUndefined();
+		// No server named: markers of the server channel only.
+		expect((await openChannel("global", me)).maps).toEqual([]);
 
 		// The page below the newest line holds the line at 10 and the start at 15.
 		const older = await listMessages(channel, { before: ids[2], limit: 1 }, me);
@@ -140,5 +147,100 @@ describe("map change markers", () => {
 		);
 		expect(polled.maps?.map((m) => m.map)).toEqual(["cp_dustbowl"]);
 		expect(polled.cursor.eventsAfter).toEqual(at(30));
+	});
+});
+
+describe("map change lines in Global", () => {
+	const t0 = Date.now() - 3 * 60 * 60_000;
+	const at = (minute: number) => new Date(t0 + minute * 60_000);
+	const server = { connect: "sg.titan.tf:27015", name: "Titan.TF SG x1000" };
+	const line = (eventId: string, minute: number, map: string, ip = channel) =>
+		recordMapChange({ at: at(minute), channel: ip, eventId, map, server });
+
+	test("one line per real change of a server, rate-limited", async () => {
+		const me = await makeUser();
+		await line("g1", 0, "pl_upward"); // first start known: nothing to compare
+		await line("g2", 10, "koth_harvest_final"); // a new map: a line
+		await line("g2", 10, "koth_harvest_final"); // the same event again
+		await line("g3", 12, "cp_dustbowl"); // within the server's gap: marker only
+		await line("g4", 30, "cp_dustbowl"); // a restart on the running map
+		await recordMapChange({
+			at: at(40),
+			channel,
+			eventId: "g5",
+			map: "pl_badwater",
+			server: null, // a replay, or a server that is not public
+		});
+		await line("g6", 50, "pl_upward");
+
+		const global = await openChannel("global", me);
+		expect(global.maps?.map((m) => [m.map, m.server])).toEqual([
+			[
+				"koth_harvest_final",
+				{ connectUrl: "steam://connect/sg.titan.tf:27015", name: "SG x1000" },
+			],
+			[
+				"pl_upward",
+				{ connectUrl: "steam://connect/sg.titan.tf:27015", name: "SG x1000" },
+			],
+		]);
+		// The server's own channel keeps a marker for every start, unnamed.
+		const own = await openChannel(channel, me);
+		expect(own.maps?.map((m) => m.map)).toEqual([
+			"pl_upward",
+			"koth_harvest_final",
+			"cp_dustbowl",
+			"cp_dustbowl",
+			"pl_badwater",
+			"pl_upward",
+		]);
+		expect(own.maps?.some((m) => m.server)).toBe(false);
+
+		const polled = await listMessages("global", { eventsAfter: at(20) }, me);
+		expect(polled.maps?.map((m) => m.map)).toEqual(["pl_upward"]);
+	});
+
+	test("servers changing together: a few lines a minute", async () => {
+		for (const i of [1, 2, 3, 4, 5]) {
+			const ip = `1.1.1.${i}:27015`;
+			// biome-ignore lint/performance/noAwaitInLoops: one server after the other
+			await line(`a${i}`, 0, "pl_upward", ip).then(() =>
+				line(`b${i}`, 60, "koth_viaduct", ip)
+			);
+		}
+		const rows = await ChatMapChangeModel.countDocuments({ global: true });
+		expect(rows).toBe(GLOBAL_LINES_PER_MINUTE);
+	});
+
+	test("the live stream names the server in Global only", async () => {
+		await line("s1", 0, "pl_upward");
+		await line("s2", 10, "koth_harvest_final");
+		const row = await ChatMapChangeModel.findOne({
+			eventId: "s2",
+		}).lean<MapChangeRow | null>();
+		expect(row?.global).toBe(true);
+		const hub = new ChatHub();
+		const entry = hub.publish({ kind: "map", row: row as MapChangeRow });
+		const viewer = { steamId: "76561198000000901" };
+		const inGlobal = await frameOf(hub, entry, {
+			...viewer,
+			channel: "global",
+		});
+		expect(inGlobal?.event).toBe("map");
+		expect(
+			inGlobal?.event === "map" ? inGlobal.data.item.server?.name : null
+		).toBe("SG x1000");
+		const own = await frameOf(hub, entry, { ...viewer, channel });
+		expect(
+			own?.event === "map" ? own.data.item.server : "none"
+		).toBeUndefined();
+
+		const quiet = await ChatMapChangeModel.findOne({
+			eventId: "s1",
+		}).lean<MapChangeRow | null>();
+		const unmarked = hub.publish({ kind: "map", row: quiet as MapChangeRow });
+		expect(
+			await frameOf(hub, unmarked, { ...viewer, channel: "global" })
+		).toBeNull();
 	});
 });

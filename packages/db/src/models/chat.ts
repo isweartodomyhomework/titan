@@ -100,6 +100,7 @@ export type ChatSignal = InferSchemaType<typeof chatSignalSchema>;
 /* -------------------------------------------------------------------------- */
 /* ChatMapChange: a map started on a server (game event `server.map`). The    */
 /* server's chat shows it as a marker between the lines, live and in history. */
+/* A real change on a public server is also a line in Global (`global`).      */
 /* Holds no player data. New; no legacy table.                                */
 /* -------------------------------------------------------------------------- */
 const chatMapChangeSchema = new Schema(
@@ -108,14 +109,25 @@ const chatMapChangeSchema = new Schema(
 		at: { required: true, type: Date },
 		/** Server "ip:port" (same ids as `ChatMessage.channel`). */
 		channel: { required: true, trim: true, type: String },
+		/** steam://connect target of the server (`host[:port]`), set with `global`. */
+		connect: { type: String },
 		/** Game event id: a resent event is stored once. */
 		eventId: { required: true, type: String },
+		/** Also a line in the global channel ("<server> changed map to <map>"). */
+		global: { type: Boolean },
 		map: { required: true, trim: true, type: String },
+		/** Display name of the server at the time, set with `global`. */
+		serverName: { type: String },
 	},
 	{ collection: "chat_map_changes", versionKey: false }
 );
 chatMapChangeSchema.index({ channel: 1, at: -1 });
 chatMapChangeSchema.index({ eventId: 1 }, { unique: true });
+// The global channel's lines (only the rows marked `global`).
+chatMapChangeSchema.index(
+	{ at: -1 },
+	{ partialFilterExpression: { global: true } }
+);
 
 export const ChatMapChangeModel = defineModel(
 	"ChatMapChange",

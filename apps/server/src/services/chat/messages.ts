@@ -307,14 +307,12 @@ export async function openChannel(
 	};
 }
 
-/** Map starts of a server channel in a span; undefined for Global. */
+/** Map starts of a server channel in a span; Global's map change lines. */
 function serverMaps(
 	channel: string,
 	span: MapChangeSpan
 ): Promise<ChatMapChangeDto[] | undefined> {
-	return isGlobal(channel)
-		? Promise.resolve(undefined)
-		: mapChangesIn(channel, span);
+	return mapChangesIn(channel, span);
 }
 
 /** When the message a history page starts below was written. */

@@ -1,15 +1,18 @@
-// Map starts in a server's chat. The game event `server.map` stores one row
-// per map start (`recordMapChange`); the chat returns them with its history
+// Map starts in chat. The game event `server.map` stores one row per map
+// start (`recordMapChange`); the chat returns them with its history
 // (messages.ts) and the live feed pushes new ones (live/feed.ts, hub kind
-// "map"). The website and the launcher draw each one as a marker between the
-// lines. Server channels only: the global channel would list every server's.
+// "map"). A server channel shows every start of its server as a marker
+// between the lines. The global channel shows only the rows marked `global`:
+// a public server moved to a different map, at most one line per server in
+// GLOBAL_LINE_GAP_MS and GLOBAL_LINES_PER_MINUTE from all servers, drawn as a
+// system line "<server> changed map to <map>" with a Connect link.
 import type { ChatMapChange } from "@hype/contracts/chat";
-import { ChatMapChangeModel } from "@hype/db";
+import { ChatMapChangeModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
 import { mapMode } from "../game/server-admin/hop-modes";
 import { mapKey } from "../maps/keys";
 import { loadEntryFacts, type MapEntryFacts } from "../maps/list-sources";
-import { CHANNEL_PAGE_LIMIT } from "./format";
+import { CHANNEL_PAGE_LIMIT, globalServerLabel } from "./format";
 
 export type ChatMapChangeDto = ChatMapChange<Date>;
 
@@ -18,7 +21,21 @@ export interface MapChangeRow {
 	_id: { toString: () => string };
 	at: Date;
 	channel: string;
+	/** steam://connect target, set on global rows. */
+	connect?: string;
+	/** Also a line in the global channel. */
+	global?: boolean;
 	map: string;
+	/** Server display name at the time, set on global rows. */
+	serverName?: string;
+}
+
+/** The server of a map start that may be announced in Global. */
+export interface MapChangeServer {
+	/** steam://connect target (`host[:port]`). */
+	connect: string;
+	/** Display name (GameServer alias, else address, as in-game lines store it). */
+	name: string;
 }
 
 /**
@@ -27,14 +44,58 @@ export interface MapChangeRow {
  */
 export const SAME_MAP_QUIET_MS = 5 * 60_000;
 
+/** Global shows at most one map change of a server in this time (a vote chain). */
+export const GLOBAL_LINE_GAP_MS = 5 * 60_000;
+
+/** And at most this many from all servers in a minute (servers restarting together). */
+export const GLOBAL_LINES_PER_MINUTE = 3;
+
+const MINUTE_MS = 60_000;
+
 const DUPLICATE_KEY = 11_000;
 
-/** Store a map start once per game event. */
+/**
+ * Whether a map start is a line in Global: a different map from the one the
+ * server ran before (a restart on the same map is not a change), and within
+ * the per-server and network-wide limits.
+ */
+async function announces(
+	channel: string,
+	at: Date,
+	map: string,
+	previous: { map: string } | null
+): Promise<boolean> {
+	if (!previous || mapKey(previous.map) === mapKey(map)) {
+		return false;
+	}
+	const time = at.getTime();
+	const [recentHere, recentAll] = await Promise.all([
+		ChatMapChangeModel.exists({
+			at: {
+				$gt: new Date(time - GLOBAL_LINE_GAP_MS),
+				$lt: new Date(time + GLOBAL_LINE_GAP_MS),
+			},
+			channel,
+			global: true,
+		}),
+		ChatMapChangeModel.countDocuments({
+			at: { $gt: new Date(time - MINUTE_MS), $lte: at },
+			global: true,
+		}),
+	]);
+	return !recentHere && recentAll < GLOBAL_LINES_PER_MINUTE;
+}
+
+/**
+ * Store a map start once per game event. With `server` (a fresh event of a
+ * public server) a real change is also marked for the global channel.
+ */
 export async function recordMapChange(input: {
 	at: Date;
 	channel: string;
 	eventId: string;
 	map: string;
+	server?: MapChangeServer | null;
 }): Promise<void> {
 	const map = input.map.trim();
 	if (!(map && input.channel)) {
@@ -51,12 +112,20 @@ export async function recordMapChange(input: {
 	) {
 		return;
 	}
+	const { server } = input;
+	const global =
+		server?.name && server.connect
+			? await announces(input.channel, input.at, map, last)
+			: false;
 	try {
 		await ChatMapChangeModel.create({
 			at: input.at,
 			channel: input.channel,
 			eventId: input.eventId,
 			map,
+			...(global && server
+				? { connect: server.connect, global: true, serverName: server.name }
+				: {}),
 		});
 	} catch (err) {
 		// The same event delivered twice: stored already.
@@ -73,12 +142,16 @@ export interface MapChangeSpan {
 	since?: Date;
 }
 
-/** Map starts of a server channel in a span, oldest first (newest `limit`). */
+/**
+ * Map starts of a channel in a span, oldest first (newest `limit`): a server
+ * channel's own, or the global channel's lines of every server.
+ */
 export async function mapChangesIn(
 	channel: string,
 	span: MapChangeSpan,
 	limit = CHANNEL_PAGE_LIMIT
 ): Promise<ChatMapChangeDto[]> {
+	const global = channel === GLOBAL_CHAT_CHANNEL;
 	const at: Record<string, Date> = {};
 	if (span.after) {
 		at.$gt = span.after;
@@ -89,19 +162,30 @@ export async function mapChangesIn(
 	if (span.before) {
 		at.$lt = span.before;
 	}
+	const where = global ? { global: true } : { channel };
 	const rows = await ChatMapChangeModel.find(
-		Object.keys(at).length > 0 ? { at, channel } : { channel }
+		Object.keys(at).length > 0 ? { ...where, at } : where
 	)
 		.sort({ at: -1 })
 		.limit(limit)
 		.lean<MapChangeRow[]>();
 	rows.reverse();
-	return mapChangeDtos(rows);
+	return mapChangeDtos(rows, global);
 }
 
-/** Rows as the clients show them: mode from the prefix, picture if any. */
+/** The server part of a global line: its name as Global shows it and its link. */
+const lineServer = (row: MapChangeRow) => ({
+	connectUrl: `steam://connect/${row.connect || row.channel}`,
+	name: globalServerLabel(row.serverName || row.channel),
+});
+
+/**
+ * Rows as the clients show them: mode from the prefix, picture if any, and
+ * in the global channel (`global`) the server of the line.
+ */
 export async function mapChangeDtos(
-	rows: readonly MapChangeRow[]
+	rows: readonly MapChangeRow[],
+	global = false
 ): Promise<ChatMapChangeDto[]> {
 	if (rows.length === 0) {
 		return [];
@@ -116,6 +200,7 @@ export async function mapChangeDtos(
 			id: String(r._id),
 			map: r.map,
 			mode: mapMode(r.map),
+			...(global ? { server: lineServer(r) } : {}),
 			thumbnail: cover ? { tint: cover.tint, url: cover.url } : null,
 		};
 	});

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChatMapChange } from "@hype/contracts/chat";
+import type { ChatMapChange, ChatMapChangeServer } from "@hype/contracts/chat";
 import { Separator } from "@hype/ui/components/separator";
 import { cn } from "@hype/ui/lib/utils";
 import { MapIcon } from "lucide-react";
@@ -83,5 +83,44 @@ export function MapChangeMarker({
 			</p>
 			<Separator className="min-w-2 flex-1 sm:min-w-4" />
 		</div>
+	);
+}
+
+/**
+ * A public server moved to a new map (global channel): a centred system line
+ * like the join/leave lines, "<server> changed map to <map>", with a link
+ * that joins the server in Team Fortress 2.
+ */
+export function MapChangeLine({
+	change,
+	server,
+}: {
+	change: ChatMapChange;
+	server: ChatMapChangeServer;
+}) {
+	return (
+		<p
+			className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-center text-muted-foreground text-xs"
+			data-slot="map-change-line"
+		>
+			<MapThumb compact thumbnail={change.thumbnail} />
+			<span className="min-w-0 [overflow-wrap:anywhere]">
+				<span className="font-medium text-foreground">{server.name}</span>{" "}
+				changed map to{" "}
+				<span
+					className="font-medium text-foreground"
+					title={change.mode ? `${change.map} · ${change.mode}` : change.map}
+				>
+					{change.map}
+				</span>
+			</span>
+			<span aria-hidden="true">·</span>
+			<a
+				className="rounded-sm px-1 py-0.5 font-medium text-brand-text underline-offset-2 hover:underline focus-visible:underline"
+				href={server.connectUrl}
+			>
+				Connect<span className="sr-only"> to {server.name}</span>
+			</a>
+		</p>
 	);
 }
