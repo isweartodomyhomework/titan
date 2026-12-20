@@ -224,6 +224,7 @@ static void Purchase_Done(int client, JSONObject result)
 	item.GetString("quality", quality, sizeof(quality));
 	item.GetString("name", name, sizeof(name));
 	delete item;
+	Purchase_Announce(client, quality, name, result.HasKey("quantity") ? result.GetInt("quantity") : 1);
 	if (!result.GetBool("equippable"))
 	{
 		Menus_ShowMain(client);
@@ -248,6 +249,29 @@ static void Purchase_Done(int client, JSONObject result)
 	menu.AddItem("", "No");
 	menu.ExitButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+/**
+ * Legacy Item_Create(..., "purchased", ...): "<name> has purchased: <item>" to
+ * everyone with item notifications on, plus the "New Item" hint to the buyer.
+ */
+static void Purchase_Announce(int client, const char[] quality, const char[] name, int quantity)
+{
+	if (quantity < 1)
+	{
+		quantity = 1;
+	}
+	Store_PrintItemMessageAll(client, "purchased", quality, name, quantity);
+	char display[160];
+	Store_DisplayName(quality, name, display, sizeof(display));
+	if (quantity > 1)
+	{
+		PrintHintText(client, "New Items: %s (x%d)", display, quantity);
+	}
+	else
+	{
+		PrintHintText(client, "New Item: %s", display);
+	}
 }
 
 public int Purchase_EquipHandler(Menu menu, MenuAction action, int client, int param)

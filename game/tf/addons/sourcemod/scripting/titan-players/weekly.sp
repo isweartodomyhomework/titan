@@ -23,11 +23,32 @@ void Weekly_OnReward(int client, JSONObject data)
 	panel.DrawItem("Continue", ITEMDRAW_CONTROL);
 	panel.Send(client, Panel_Nothing, MENU_TIME_FOREVER);
 	delete panel;
+	Weekly_Announce(client, hours);
 	switch (hours)
 	{
 		case 10: g_Player[client].weekly10 = true;
 		case 25: g_Player[client].weekly25 = true;
 		case 50: g_Player[client].weekly50 = true;
+	}
+}
+
+/**
+ * Legacy Item_Create(..., "earned from playing N hours this week", ...) lines:
+ * the rewards the server granted, announced through titan-items to everyone
+ * with item notifications on.
+ */
+static void Weekly_Announce(int client, int hours)
+{
+	if (!LibraryExists(TITAN_ITEMS_LIBRARY))
+	{
+		return;
+	}
+	char method[64];
+	Format(method, sizeof(method), "earned from playing %d hours this week", hours);
+	TitanItems_AnnounceItem(client, method, hours == 10 ? "Epic" : "Legendary", "Chest");
+	if (hours == 50)
+	{
+		TitanItems_AnnounceItem(client, method, "Legendary", "Supply Drop Fragments", 3);
 	}
 }
 

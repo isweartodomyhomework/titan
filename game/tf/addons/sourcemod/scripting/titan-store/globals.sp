@@ -156,8 +156,11 @@ bool Store_WantsItemMessages(int client)
 	return enabled != 0;
 }
 
-/** Legacy PrintItemMessageAll("<name> has <verb>: <item>") in the item's rarity colour. */
-void Store_PrintItemMessageAll(int actor, const char[] verb, const char[] quality, const char[] name)
+/**
+ * Legacy PrintItemMessageAll("<name> has <verb>: <item>") in the item's rarity
+ * colour; more than one copy adds a white "(xN)" like legacy Item_Create.
+ */
+void Store_PrintItemMessageAll(int actor, const char[] verb, const char[] quality, const char[] name, int quantity = 1)
 {
 	char color[8], display[128];
 	Store_RarityColor(quality, color, sizeof(color));
@@ -167,7 +170,15 @@ void Store_PrintItemMessageAll(int actor, const char[] verb, const char[] qualit
 	TitanChat_StyledName(actor, actorName, sizeof(actorName), "\x01");
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Store_IsHuman(i) && Store_WantsItemMessages(i))
+		if (!Store_IsHuman(i) || !Store_WantsItemMessages(i))
+		{
+			continue;
+		}
+		if (quantity > 1)
+		{
+			Titan_PrintNamed(i, "\x01%s has %s: \x07%s%s \x07FFFFFF(x%d)", actorName, verb, color, display, quantity);
+		}
+		else
 		{
 			Titan_PrintNamed(i, "\x01%s has %s: \x07%s%s", actorName, verb, color, display);
 		}

@@ -468,7 +468,7 @@ c=$SM/configs
 } | tf2_write "$c/admins_simple.ini" 644
 n=$(grep -c '"@titan-admins"' "$c/admins_simple.ini" || true)   # the loop ran in a subshell
 say "$n titan-admins"
-tf2_install "$G/tf/addons/sourcemod/configs/admin_overrides.cfg" "$G/tf/addons/sourcemod/configs/saysounds.cfg" "$c/"   # command access (resize: t self, b others); the saysound list (#119)
+tf2_install "$G/tf/addons/sourcemod/configs/admin_overrides.cfg" "$c/"   # command access (resize: t self, b others)
 install -d -o tf2 -g tf2 "$R/state"   # the map helper's state: only the folder, never its contents
 
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
