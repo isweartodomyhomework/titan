@@ -49,7 +49,7 @@ bool IsValidEventType(const char[] type)
 	return dots >= 1 && dots <= 3 && !segmentEmpty;
 }
 
-/** ^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,3}$ */
+/** ^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,5}$ */
 bool IsValidCounterKey(const char[] key)
 {
 	int len = strlen(key);
@@ -94,7 +94,7 @@ bool IsValidCounterKey(const char[] key)
 			}
 		}
 	}
-	return parts <= 3 && (inHead || segLen > 0);
+	return parts <= 5 && (inHead || segLen > 0);
 }
 
 /* --------------------------------- text ----------------------------------- */

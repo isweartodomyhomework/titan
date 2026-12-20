@@ -24,222 +24,44 @@
 // Each pool delta carries its kind, Law code, raw amount and source (server,
 // map, mode; class, weapon and team when the plugin says) for the
 // contribution ledger the fold writes (#870, services/legends/ledger.ts).
+// The plugin says them as three more key parts, `legend:<legendId>:<class>:
+// <defindex>:<team>` and `legend:do:<code>:<class>:<defindex>:<team>`, and
+// as the `killer*` fields of `legend.killed` (#1118); hits are grouped by
+// that detail, one delta per group (legends-source.ts reads it).
 import {
-	LEGEND_CLASSES,
 	LEGEND_HEAL_SHARE,
 	LEGEND_WEAK_POINT_BASE,
-	type LegendClass,
-	type LegendFightState,
-	legendAwakeFrom,
 	legendDamageRule,
 	legendKillChunk,
-	legendModifierOf,
-	legendOrderCodes,
-	legendOrderDay,
-	legendPhaseOf,
 	legendPlayDamage,
 	legendWaveHeal,
-	rotationTurnAt,
 } from "@hype/contracts/legends-hunt";
-import {
-	type LegendLedgerKind,
-	legendLedgerKindOf,
-} from "@hype/contracts/legends-ledger";
-import {
-	LegendBossModel,
-	LegendDamageModel,
-	LegendDeltaModel,
-	LegendHuntModel,
-	LegendOrderTickModel,
-	ProfileModel,
-} from "@hype/db";
+import { legendLedgerKindOf } from "@hype/contracts/legends-ledger";
+import { ProfileModel } from "@hype/db";
 
 import { isFlagEnabled } from "../../core/flags";
-import { legendFoldSoon } from "../../legends/fold";
-import { isObjectId } from "../challenges-contracts/caps";
 import type {
 	CounterEntryInput,
 	CounterWindow,
 	EventCtx,
 } from "../core/registry";
 import type { ObjectId } from "../core/types";
-import { type LegendPlayerDetail, legendSourceOf } from "./legends-source";
-
-/** Boss fields every handler reads. */
-const BOSS_FIELDS = {
-	beatenAt: 1,
-	className: 1,
-	hunt: 1,
-	maxHealth: 1,
-	modifier: 1,
-	phase: 1,
-	robotHealth: 1,
-	wakesAt: 1,
-} as const;
-
-interface BossRow {
-	_id: ObjectId;
-	beatenAt: Date | null;
-	className: string | null;
-	hunt: ObjectId;
-	maxHealth: number;
-	modifier?: string | null;
-	phase?: string;
-	robotHealth: number;
-	wakesAt: Date;
-}
-
-interface AwakeBoss {
-	_id: ObjectId;
-	className: LegendClass | null;
-	fight: LegendFightState;
-	maxHealth: number;
-	/** Order day of the event (whole days since the hunt's launch). */
-	orderDay: number;
-	robotHealth: number;
-}
-
-function awake(boss: BossRow, launchAt: Date, at: Date): AwakeBoss {
-	return {
-		_id: boss._id,
-		className: LEGEND_CLASSES.find((c) => c === boss.className) ?? null,
-		fight: {
-			modifier: legendModifierOf(boss.modifier),
-			phase: legendPhaseOf(boss.phase),
-		},
-		maxHealth: boss.maxHealth,
-		orderDay: legendOrderDay(launchAt, at),
-		robotHealth: boss.robotHealth,
-	};
-}
-
-/** The boss when it is awake at the event's time, else null. */
-async function awakeBoss(
-	ctx: EventCtx,
-	legendId: string | undefined
-): Promise<AwakeBoss | null> {
-	if (!isObjectId(legendId)) {
-		return null;
-	}
-	const boss = await LegendBossModel.findById(legendId, BOSS_FIELDS, {
-		session: ctx.session,
-	}).lean<BossRow>();
-	if (
-		!boss ||
-		boss.beatenAt ||
-		legendAwakeFrom(boss.wakesAt) > ctx.occurredAt
-	) {
-		return null;
-	}
-	const hunt = await LegendHuntModel.findById(
-		boss.hunt,
-		{ endsAt: 1, launchAt: 1 },
-		{ session: ctx.session }
-	).lean<{ endsAt: Date; launchAt: Date }>();
-	return hunt && hunt.endsAt > ctx.occurredAt
-		? awake(boss, hunt.launchAt, ctx.occurredAt)
-		: null;
-}
-
-/** Tick what today's orders of the boss ask for (folded by the job). */
-async function tickOrders(
-	ctx: EventCtx,
-	boss: AwakeBoss,
-	amounts: ReadonlyMap<string, number>
-): Promise<void> {
-	const wanted = new Set<string>(
-		legendOrderCodes(String(boss._id), boss.orderDay)
-	);
-	const ticks = [...amounts]
-		.filter(([code, amount]) => wanted.has(code) && amount > 0)
-		.map(([code, amount]) => ({
-			amount: Math.floor(amount),
-			bossId: boss._id,
-			code,
-			day: boss.orderDay,
-		}));
-	if (ticks.length > 0) {
-		await LegendOrderTickModel.insertMany(ticks, { session: ctx.session });
-	}
-}
-
-/** Add to a player's own damage on a boss (the top 10 and the banner). */
-async function addPlayerDamage(
-	ctx: EventCtx,
-	bossId: ObjectId,
-	player: { steamId: string; userId: ObjectId },
-	damage: number
-): Promise<void> {
-	await LegendDamageModel.updateOne(
-		{ bossId, userId: player.userId },
-		{ $inc: { damage }, $set: { steamId: player.steamId } },
-		{ session: ctx.session, upsert: true }
-	);
-}
-
-/** One pool change: its amount and what the ledger says about it. */
-interface PoolPart {
-	code: string | null;
-	delta: number;
-	kind: LegendLedgerKind;
-	/** Raw amount behind it (kills, healing points, robot damage). */
-	units: number;
-}
-
-/** Queue pool changes and fold them after commit. */
-async function addPoolDelta(
-	ctx: EventCtx,
-	bossId: ObjectId,
-	player: { steamId: string; userId: ObjectId } | null,
-	parts: readonly PoolPart[],
-	detail?: LegendPlayerDetail
-): Promise<void> {
-	const src = await legendSourceOf(ctx, detail);
-	await LegendDeltaModel.create(
-		parts.map((part) => ({
-			...part,
-			at: ctx.occurredAt,
-			bossId,
-			src,
-			steamId: player?.steamId ?? null,
-			userId: player?.userId ?? null,
-		})),
-		{ ordered: true, session: ctx.session }
-	);
-	const key = String(bossId);
-	ctx.afterCommit(async () => {
-		await legendFoldSoon(key);
-	});
-}
-
-/**
- * The target at the event's time: the legend of the rotation's turn (#871,
- * `targetLegend` of the page) while it is awake, or null.
- */
-async function frontBoss(ctx: EventCtx): Promise<AwakeBoss | null> {
-	const hunt = await LegendHuntModel.findOne(
-		{},
-		{ endsAt: 1, launchAt: 1 },
-		{ session: ctx.session }
-	)
-		.sort({ season: -1 })
-		.lean<{ _id: ObjectId; endsAt: Date; launchAt: Date }>();
-	if (!hunt || hunt.endsAt <= ctx.occurredAt) {
-		return null;
-	}
-	const boss = await LegendBossModel.findOne(
-		{
-			beatenAt: null,
-			hunt: hunt._id,
-			slot: rotationTurnAt(ctx.occurredAt).slot,
-		},
-		BOSS_FIELDS,
-		{ session: ctx.session }
-	).lean<BossRow>();
-	return boss && legendAwakeFrom(boss.wakesAt) <= ctx.occurredAt
-		? awake(boss, hunt.launchAt, ctx.occurredAt)
-		: null;
-}
+import {
+	type AwakeBoss,
+	addPlayerDamage,
+	addPoolDelta,
+	awakeBoss,
+	frontBoss,
+	type PoolPart,
+	tickOrders,
+} from "./legends-pool";
+import {
+	type LegendPlayerDetail,
+	legendDetailKey,
+	legendDetailOfKill,
+	legendDetailOfParts,
+	splitByWeight,
+} from "./legends-source";
 
 /** A Law code the game may report as `legend:do:<code>` (not the robot hit). */
 export function isLegendPlayCode(code: string): boolean {
@@ -250,10 +72,20 @@ export function isLegendPlayCode(code: string): boolean {
 	return Object.hasOwn(LEGEND_WEAK_POINT_BASE, code);
 }
 
-/** Hit the front legend for the event's player; returns the damage dealt. */
+/** Play codes with one detail (the class, weapon and team of their keys). */
+interface PlayGroup {
+	amounts: Map<string, number>;
+	detail: LegendPlayerDetail;
+}
+
+/**
+ * Hit the front legend for the event's player; returns the damage dealt. A
+ * code's damage is of its whole amount (as with no detail), then shared out
+ * over the groups by their amounts, one pool delta per group.
+ */
 async function hitFront(
 	ctx: EventCtx,
-	amounts: ReadonlyMap<string, number>
+	groups: readonly PlayGroup[]
 ): Promise<number> {
 	if (!(ctx.steamId && ctx.userId)) {
 		return 0;
@@ -262,27 +94,45 @@ async function hitFront(
 	if (!boss) {
 		return 0;
 	}
-	let damage = 0;
-	const parts: PoolPart[] = [];
-	for (const [code, amount] of amounts) {
-		const dealt = legendPlayDamage(code, amount, boss.className, boss.fight);
-		damage += dealt;
-		if (dealt > 0) {
-			parts.push({
-				code,
-				delta: dealt,
-				kind: legendLedgerKindOf(code),
-				units: amount,
-			});
+	const amounts = new Map<string, number>();
+	for (const group of groups) {
+		for (const [code, amount] of group.amounts) {
+			amounts.set(code, (amounts.get(code) ?? 0) + amount);
 		}
 	}
+	let damage = 0;
+	const parts: PoolPart[][] = groups.map(() => []);
+	for (const [code, amount] of amounts) {
+		const dealt = legendPlayDamage(code, amount, boss.className, boss.fight);
+		if (dealt <= 0) {
+			continue;
+		}
+		damage += dealt;
+		const units = groups.map((g) => g.amounts.get(code) ?? 0);
+		splitByWeight(dealt, units).forEach((delta, i) => {
+			if (delta > 0) {
+				parts[i]?.push({
+					code,
+					delta,
+					kind: legendLedgerKindOf(code),
+					units: units[i] ?? 0,
+				});
+			}
+		});
+	}
 	await tickOrders(ctx, boss, amounts);
-	if (damage <= 0 || parts.length === 0) {
+	if (damage <= 0) {
 		return 0;
 	}
 	const player = { steamId: ctx.steamId, userId: ctx.userId };
 	await addPlayerDamage(ctx, boss._id, player, damage);
-	await addPoolDelta(ctx, boss._id, player, parts);
+	for (const [i, group] of groups.entries()) {
+		const own = parts[i] ?? [];
+		if (own.length > 0) {
+			// biome-ignore lint/performance/noAwaitInLoops: one transaction, a few details per batch
+			await addPoolDelta(ctx, boss._id, player, own, group.detail);
+		}
+	}
 	return damage;
 }
 
@@ -299,10 +149,35 @@ export async function dealFrontLegendDamage(
 	if (!(await isFlagEnabled("legendsHunt"))) {
 		return 0;
 	}
-	return await hitFront(ctx, new Map([[code, amount]]));
+	return await hitFront(ctx, [
+		{ amounts: new Map([[code, amount]]), detail: {} },
+	]);
 }
 
-/** `legend:<legendId>` and `legend:do:<code>` handler. */
+/** Robot damage on one legend with one detail. */
+interface HitGroup {
+	boss: AwakeBoss;
+	damage: number;
+	detail: LegendPlayerDetail;
+}
+
+/** Add a counter entry's play code to its detail's group. */
+function addPlay(
+	play: Map<string, PlayGroup>,
+	code: string,
+	delta: number,
+	detail: LegendPlayerDetail
+): void {
+	const key = legendDetailKey(detail);
+	const group = play.get(key) ?? { amounts: new Map(), detail };
+	group.amounts.set(code, (group.amounts.get(code) ?? 0) + Math.max(0, delta));
+	play.set(key, group);
+}
+
+/**
+ * `legend:<legendId>` and `legend:do:<code>` handler, each with or without
+ * the detail parts `:<class>:<defindex>:<team>`.
+ */
 export async function applyLegendCounters(
 	ctx: EventCtx,
 	entries: CounterEntryInput[],
@@ -314,37 +189,56 @@ export async function applyLegendCounters(
 	}
 	const player = { steamId: ctx.steamId, userId: ctx.userId };
 	const ignored: string[] = [];
-	const play = new Map<string, number>();
+	const play = new Map<string, PlayGroup>();
+	const bosses = new Map<string, AwakeBoss | null>();
+	const hits = new Map<string, HitGroup>();
 	for (const entry of entries) {
 		if (entry.parts[0] === "do") {
 			const code = entry.parts[1] ?? "";
-			if (entry.parts.length === 2 && isLegendPlayCode(code)) {
-				play.set(code, (play.get(code) ?? 0) + Math.max(0, entry.delta));
+			if (entry.parts.length <= 5 && isLegendPlayCode(code)) {
+				addPlay(
+					play,
+					code,
+					entry.delta,
+					legendDetailOfParts(entry.parts.slice(2))
+				);
 			} else {
 				ignored.push(entry.key);
 			}
 			continue;
 		}
-		const boss =
-			entry.parts.length === 1
-				? // biome-ignore lint/performance/noAwaitInLoops: one entry per awake legend in practice
-					await awakeBoss(ctx, entry.parts[0])
-				: null;
-		const damage = Math.floor(entry.delta);
+		const bossId = entry.parts.length <= 4 ? (entry.parts[0] ?? "") : "";
+		if (!bosses.has(bossId)) {
+			// biome-ignore lint/performance/noAwaitInLoops: one legend awake per batch in practice
+			bosses.set(bossId, await awakeBoss(ctx, bossId));
+		}
+		const boss = bosses.get(bossId);
 		if (!boss) {
 			ignored.push(entry.key);
 			continue;
 		}
+		const damage = Math.floor(entry.delta);
 		if (damage <= 0) {
 			continue;
 		}
+		const detail = legendDetailOfParts(entry.parts.slice(1));
+		const key = `${bossId}|${legendDetailKey(detail)}`;
+		const group = hits.get(key) ?? { boss, damage: 0, detail };
+		group.damage += damage;
+		hits.set(key, group);
+	}
+	for (const { boss, damage, detail } of hits.values()) {
 		await addPlayerDamage(ctx, boss._id, player, damage);
-		await addPoolDelta(ctx, boss._id, player, [
-			{ code: "boss_damage", delta: damage, kind: "damage", units: damage },
-		]);
+		await addPoolDelta(
+			ctx,
+			boss._id,
+			player,
+			[{ code: "boss_damage", delta: damage, kind: "damage", units: damage }],
+			detail
+		);
 	}
 	if (play.size > 0) {
-		await hitFront(ctx, play);
+		await hitFront(ctx, [...play.values()]);
 	}
 	return { ignored };
 }
@@ -380,7 +274,14 @@ export async function applyLegendWaveLost(
  */
 export async function applyLegendKilled(
 	ctx: EventCtx,
-	p: { killer: string | null; legendId: string; remaining: number }
+	p: {
+		killer: string | null;
+		killerClass?: string | null;
+		killerTeam?: string | null;
+		killerWeapon?: number | null;
+		legendId: string;
+		remaining: number;
+	}
 ): Promise<{ credited: number }> {
 	if (!(await isFlagEnabled("legendsHunt"))) {
 		return { credited: 0 };
@@ -410,9 +311,13 @@ export async function applyLegendKilled(
 	if (killer) {
 		await addPlayerDamage(ctx, boss._id, killer, credited);
 	}
-	await addPoolDelta(ctx, boss._id, killer, [
-		{ code: null, delta: credited, kind: "legendKill", units: 1 },
-	]);
+	await addPoolDelta(
+		ctx,
+		boss._id,
+		killer,
+		[{ code: null, delta: credited, kind: "legendKill", units: 1 }],
+		legendDetailOfKill(p)
+	);
 	ctx.audit({ killer: p.killer, legendId: p.legendId });
 	return { credited };
 }

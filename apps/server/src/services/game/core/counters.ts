@@ -47,6 +47,18 @@ export function capFor(
 	return catalogue.counterPrefixes.get(prefix)?.cap ?? null;
 }
 
+/**
+ * The key a cap is counted on: the key without its detail parts when the
+ * prefix says how many lead (`legend:<id>:<class>:<defindex>:<team>` counts
+ * on `legend:<id>`), so detail never multiplies a cap.
+ */
+export function capKeyFor(prefix: string, parts: string[], key: string): string {
+	const lead = catalogue.counterPrefixes.get(prefix)?.capParts?.(parts);
+	return lead === undefined || lead >= parts.length
+		? key
+		: [prefix, ...parts.slice(0, Math.max(0, lead))].join(":");
+}
+
 export const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Session-bound credit state of a `counters.delta` (see the header). */
@@ -163,19 +175,20 @@ async function clampEntries(
 		}
 		let { delta } = e;
 		if (cap) {
+			const k = capKeyFor(e.prefix, e.parts, e.key);
 			const allowance = Math.floor(
 				cap.perMinute * (credit.sessionSeconds / 60) + cap.burst
 			);
-			const window = Math.max(0, allowance - (credited[e.key] ?? 0));
-			const leftToday = Math.max(0, cap.perDay - (totals[e.key] ?? 0));
+			const window = Math.max(0, allowance - (credited[k] ?? 0));
+			const leftToday = Math.max(0, cap.perDay - (totals[k] ?? 0));
 			const allowed = Math.max(0, Math.min(window, leftToday));
 			if (delta > allowed) {
 				delta = allowed;
 				clamped.push(e.key);
 			}
 			if (delta > 0) {
-				totals[e.key] = (totals[e.key] ?? 0) + delta;
-				credited[e.key] = (credited[e.key] ?? 0) + delta;
+				totals[k] = (totals[k] ?? 0) + delta;
+				credited[k] = (credited[k] ?? 0) + delta;
 			}
 		}
 		if (delta > 0) {

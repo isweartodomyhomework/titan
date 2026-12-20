@@ -1,7 +1,8 @@
 // The Legends contribution ledger (#870): the fold writes what it applies to
 // the pool into `legends_ledger` before it deletes the deltas, batched per
 // player, kind, code, minute and source; a second fold adds nothing, and
-// deltas after the final blow stay out.
+// deltas after the final blow stay out. The class, weapon and team the plugin
+// adds to a key or to `legend.killed` land on the rows (#1118).
 //
 // Run: bun test src/services/legends/ledger-fold.test.ts
 import {
@@ -16,6 +17,7 @@ import { rotationTurnAt } from "@hype/contracts/legends-hunt";
 import {
 	FeatureFlagModel,
 	LegendBossModel,
+	LegendDamageModel,
 	LegendDeltaModel,
 	LegendHuntModel,
 	LegendLedgerModel,
@@ -175,5 +177,115 @@ describe("legends ledger", () => {
 		const rows = await LegendLedgerModel.find({ bossId }).lean();
 		expect(rows.reduce((sum, r) => sum + r.amount, 0)).toBe(1100);
 		expect(rows.reduce((sum, r) => sum + r.events, 0)).toBe(2);
+	});
+});
+
+type LedgerRow = Awaited<ReturnType<typeof ledgerOf>>[number];
+
+/** A kind's amount and units per detail (`class|weapon|team`), summed over minutes. */
+function byDetail(rows: LedgerRow[], kind: string) {
+	const out: Record<string, { amount: number; units: number }> = {};
+	for (const r of rows.filter((row) => row.kind === kind)) {
+		const key = [r.className ?? "", r.weapon ?? "", r.team ?? ""].join("|");
+		const sum = out[key] ?? { amount: 0, units: 0 };
+		sum.amount += r.amount;
+		sum.units += r.units;
+		out[key] = sum;
+	}
+	return out;
+}
+
+function killed(bossId: Id, extra: Record<string, unknown>) {
+	sim.emit(
+		"legend.killed",
+		null,
+		{ killer: A, legendId: String(bossId), remaining: 100, ...extra },
+		{ immediate: true }
+	);
+}
+
+describe("class, weapon and team (#1118)", () => {
+	test("detail keys land on their own rows; old keys and bad parts count with none", async () => {
+		const bossId = await seedBoss();
+		const id = String(bossId);
+		sim.connect(A, undefined, sim.now() - 15);
+		await sim.drain();
+		await play({
+			[`legend:${id}`]: 100,
+			[`legend:${id}:soldier:18:red`]: 200,
+			[`legend:${id}:Soldier:205:red`]: 300,
+			[`legend:${id}:wizard:abc:green`]: 50,
+			[`legend:${id}:medic:x:blu`]: 40,
+			// Too many parts for a robot hit: not a legend key.
+			[`legend:${id}:spy:1:red:extra`]: 999,
+			"legend:do:kill": 1,
+			"legend:do:kill:scout:13:blu": 3,
+		});
+		const rows = await ledgerOf(bossId);
+		expect(byDetail(rows, "damage")).toEqual({
+			"||": { amount: 150, units: 150 },
+			"medic||blu": { amount: 40, units: 40 },
+			"soldier|18|red": { amount: 200, units: 200 },
+			"soldier|205|red": { amount: 300, units: 300 },
+		});
+		// The 4 kills' damage is of all 4, shared 3 to 1.
+		const kills = byDetail(rows, "kill");
+		expect(Object.keys(kills).sort()).toEqual(["||", "scout|13|blu"]);
+		expect(kills["scout|13|blu"]?.units).toBe(3);
+		expect(kills["||"]?.units).toBe(1);
+		const killDamage = kills["||"]?.amount ?? 0;
+		expect(killDamage).toBeGreaterThan(0);
+		expect(kills["scout|13|blu"]?.amount).toBe(3 * killDamage);
+		const player = await LegendDamageModel.findOne({ bossId, steamId: A }).lean();
+		expect(player?.damage).toBe(690 + 4 * killDamage);
+	});
+
+	test("legend.killed gives the killer's class, weapon and team", async () => {
+		const bossId = await seedBoss();
+		sim.connect(A, undefined, sim.now() - 15);
+		await sim.drain();
+		killed(bossId, {
+			killerClass: "heavy",
+			killerTeam: "red",
+			killerWeapon: 424,
+		});
+		await sim.flush();
+		const rows = await ledgerOf(bossId);
+		// 100 left + 0.2% of 1,000,000.
+		expect(byDetail(rows, "legendKill")).toEqual({
+			"heavy|424|red": { amount: 2100, units: 1 },
+		});
+	});
+
+	test("a killer field that does not read is not known; the kill counts", async () => {
+		const bossId = await seedBoss();
+		sim.connect(A, undefined, sim.now() - 15);
+		await sim.drain();
+		killed(bossId, {
+			killerClass: "sniper",
+			killerTeam: "green",
+			killerWeapon: -5,
+		});
+		await sim.flush();
+		const rows = await ledgerOf(bossId);
+		expect(byDetail(rows, "legendKill")).toEqual({
+			"sniper||": { amount: 2100, units: 1 },
+		});
+	});
+
+	test("keys that differ only in the detail share one cap", async () => {
+		const bossId = await seedBoss();
+		const id = String(bossId);
+		sim.connect(A, undefined, sim.now() - 15);
+		await sim.drain();
+		// The cap is 90,000 a minute plus a 90,000 burst: about 112,500 after 15 s.
+		await play({
+			[`legend:${id}:pyro:21:blu`]: 100_000,
+			[`legend:${id}:soldier:18:red`]: 100_000,
+		});
+		await requestLegendFold(id);
+		const player = await LegendDamageModel.findOne({ bossId, steamId: A }).lean();
+		expect(player?.damage ?? 0).toBeGreaterThan(100_000);
+		expect(player?.damage ?? 0).toBeLessThan(120_000);
 	});
 });

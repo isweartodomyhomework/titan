@@ -120,6 +120,12 @@ export interface CounterPrefixDef {
 	 * per wall-clock day cap. `null` = the prefix handler applies its own caps.
 	 */
 	readonly cap: { burst: number; perDay: number; perMinute: number } | null;
+	/**
+	 * How many leading parts of a key share one cap (the rest is detail, like
+	 * the class, weapon and team of `legend:<id>:<class>:<defindex>:<team>`);
+	 * null = every key has its own cap.
+	 */
+	readonly capParts: ((parts: readonly string[]) => number) | null;
 	readonly description: string;
 	readonly domain: Domain;
 	/** Example keys for the docs. */
@@ -253,6 +259,7 @@ export function defineEvent<P extends z.ZodType, R extends z.ZodType>(
 export function defineCounterPrefix(input: {
 	allowNegative?: boolean;
 	cap?: CounterPrefixDef["cap"];
+	capParts?: CounterPrefixDef["capParts"];
 	description: string;
 	domain: Domain;
 	examples: readonly string[];
@@ -276,6 +283,7 @@ export function defineCounterPrefix(input: {
 	const def: CounterPrefixDef = {
 		allowNegative: input.allowNegative ?? false,
 		cap: input.cap ?? null,
+		capParts: input.capParts ?? null,
 		description: input.description,
 		domain: input.domain,
 		examples: input.examples,

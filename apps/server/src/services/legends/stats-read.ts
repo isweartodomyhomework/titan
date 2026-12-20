@@ -60,6 +60,7 @@ import {
 	type Tally,
 	ttlOf,
 } from "./stats-core";
+import { legendWeaponLabels } from "./weapon-names";
 
 /* -------------------------------- leaderboard ------------------------------- */
 
@@ -214,9 +215,10 @@ async function loadBossStats(
 	]);
 	const top = ranked.slice(0, LEGEND_STATS_TOP);
 	const finalBlowId = boss.finalBlow?.steamId ?? null;
-	const [profiles, servers] = await Promise.all([
+	const [profiles, servers, weaponLabel] = await Promise.all([
 		profilesOf([...top.map((e) => e.steamId), finalBlowId]),
 		serversOf((facet?.byServer ?? []).map((g) => g._id)),
+		legendWeaponLabels((facet?.byWeapon ?? []).map((g) => g._id)),
 	]);
 	const totals = facet?.totals[0];
 	const total = damageOf(ranked);
@@ -230,7 +232,7 @@ async function loadBossStats(
 			serverLabel(servers.get(id))
 		),
 		byTeam: bossRows(facet?.byTeam ?? []),
-		byWeapon: bossRows(facet?.byWeapon ?? []),
+		byWeapon: bossRows(facet?.byWeapon ?? [], weaponLabel),
 		finalBlow: finalBlowId
 			? playerView(finalBlowId, profiles.get(finalBlowId))
 			: null,

@@ -2,11 +2,15 @@
 // bosses share one health pool each across every game server:
 // - counter `legend:<legendId>`: damage a player dealt to an awake legend's
 //   robot (each hit capped at 150, like titan-seasonal/boss.sp). Folded into
-//   the pool after commit, like `community:<weekId>`;
+//   the pool after commit, like `community:<weekId>`. The plugin may add the
+//   attacker's class, weapon and team for the contribution ledger:
+//   `legend:<legendId>:<class>:<defindex>:<team>` (and
+//   `legend:do:<code>:<class>:<defindex>:<team>`);
 // - `legend.wave.lost`: an MvM server lost a wave to the legend, which heals
 //   2% of its pool (4% in its last stand);
 // - `legend.killed`: a server killed the legend's robot; the rest of that
-//   robot's health comes off the pool, credited to the killer;
+//   robot's health comes off the pool, credited to the killer (with the
+//   killer's class, weapon and team when the plugin knows them);
 // - `GET /legends` (game read): the awake legends with their loadout, power,
 //   robot health and pool, polled by titan-legends.
 // The roster is data (apps/server legends service); nothing here names a
@@ -23,18 +27,39 @@ export const LEGEND_DAMAGE_PER_MINUTE = 90_000;
 /** Largest robot a server may report as killed (the API's robot health bound). */
 export const LEGEND_ROBOT_MAX = 200_000;
 
+/** Classes a hit or a kill may name (`TF2_GetPlayerClass`, lower case). */
+export const LEGEND_PLAYER_CLASSES = [
+	"scout",
+	"soldier",
+	"pyro",
+	"demoman",
+	"heavy",
+	"engineer",
+	"medic",
+	"sniper",
+	"spy",
+] as const;
+/** Teams a hit or a kill may name. */
+export const LEGEND_PLAYER_TEAMS = ["red", "blu"] as const;
+/** Largest item definition index a hit or a kill may name. */
+export const LEGEND_DEFINDEX_MAX = 999_999;
+
 export const legendCounterPrefix = defineCounterPrefix({
 	cap: {
 		burst: LEGEND_DAMAGE_PER_MINUTE,
 		perDay: LEGEND_DAMAGE_PER_MINUTE * 60 * 6,
 		perMinute: LEGEND_DAMAGE_PER_MINUTE,
 	},
+	// The detail parts (class, weapon, team) share the cap of the key without them.
+	capParts: (parts) => (parts[0] === "do" ? 2 : 1),
 	description:
-		"`legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point, then by the legend's phase and vote modifier (@hype/contracts/legends-fight: armour takes a fifth off everything but the weak point, the weak point phase triples the weak point, Rally adds a quarter); it also counts toward the front legend's orders of the day. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored.",
+		"`legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point, then by the legend's phase and vote modifier (@hype/contracts/legends-fight: armour takes a fifth off everything but the weak point, the weak point phase triples the weak point, Rally adds a quarter); it also counts toward the front legend's orders of the day. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored. Both forms may carry the attacker's detail for the contribution ledger as three more parts: `legend:<legendId>:<class>:<defindex>:<team>` and `legend:do:<code>:<class>:<defindex>:<team>`, where class is the TF2 class in lower case (`scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`), defindex the item definition index of the weapon that hit (an integer, 0 to 999999) and team `red` or `blu`. A part that does not read is stored as not known and the amount still counts; the keys without the detail count as before. Keys that differ only in the detail share one cap.",
 	domain: "presentation-gamemodes",
 	examples: [
 		"legend:65f1c0ffee0000000000abcd",
+		"legend:65f1c0ffee0000000000abcd:soldier:18:red",
 		"legend:do:kill",
+		"legend:do:kill:scout:13:blu",
 		"legend:do:capture_point",
 	],
 	prefix: "legend",
@@ -56,12 +81,25 @@ export const legendWaveLost = defineEvent({
 export const legendKilled = defineEvent({
 	class: "progress",
 	description:
-		"A server killed an awake legend's robot: the robot's health left at the kill (`remaining`, at most the legend's robot health) plus the kill chunk (0.2% of the pool, doubled in the last stand, tripled with Bounty) comes off the pool, credited to `killer` when the killer is present; it counts toward the robot order of the day. Ignored for a legend that is not awake.",
+		"A server killed an awake legend's robot: the robot's health left at the kill (`remaining`, at most the legend's robot health) plus the kill chunk (0.2% of the pool, doubled in the last stand, tripled with Bounty) comes off the pool, credited to `killer` when the killer is present; it counts toward the robot order of the day. `killerClass` (TF2 class in lower case), `killerWeapon` (item definition index of the weapon that killed) and `killerTeam` (`red` or `blu`) are optional and go to the contribution ledger; omit them (or send null) when not known, a value that does not read is stored as not known. Ignored for a legend that is not awake.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-legends"],
 	limits: { perServerPerMinute: 3 },
 	payload: z.object({
 		killer: SteamId64.nullable(),
+		/** The killer's class, for the ledger; a bad value reads as null. */
+		killerClass: z.enum(LEGEND_PLAYER_CLASSES).nullable().optional().catch(null),
+		/** The killer's team, for the ledger; a bad value reads as null. */
+		killerTeam: z.enum(LEGEND_PLAYER_TEAMS).nullable().optional().catch(null),
+		/** Item definition index of the killing weapon; a bad value reads as null. */
+		killerWeapon: z
+			.number()
+			.int()
+			.min(0)
+			.max(LEGEND_DEFINDEX_MAX)
+			.nullable()
+			.optional()
+			.catch(null),
 		legendId: ObjectIdString,
 		remaining: z.number().int().min(0).max(LEGEND_ROBOT_MAX),
 	}),

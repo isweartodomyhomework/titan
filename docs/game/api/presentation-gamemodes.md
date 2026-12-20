@@ -261,7 +261,7 @@ Result:
 
 ### `legend.killed`
 
-A server killed an awake legend's robot: the robot's health left at the kill (`remaining`, at most the legend's robot health) plus the kill chunk (0.2% of the pool, doubled in the last stand, tripled with Bounty) comes off the pool, credited to `killer` when the killer is present; it counts toward the robot order of the day. Ignored for a legend that is not awake.
+A server killed an awake legend's robot: the robot's health left at the kill (`remaining`, at most the legend's robot health) plus the kill chunk (0.2% of the pool, doubled in the last stand, tripled with Bounty) comes off the pool, credited to `killer` when the killer is present; it counts toward the robot order of the day. `killerClass` (TF2 class in lower case), `killerWeapon` (item definition index of the weapon that killed) and `killerTeam` (`red` or `blu`) are optional and go to the contribution ledger; omit them (or send null) when not known, a value that does not read is stored as not known. Ignored for a legend that is not awake.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -277,6 +277,56 @@ Payload:
       "type": [
         "string",
         "null"
+      ]
+    },
+    "killerClass": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "scout",
+            "soldier",
+            "pyro",
+            "demoman",
+            "heavy",
+            "engineer",
+            "medic",
+            "sniper",
+            "spy"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "killerTeam": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "red",
+            "blu"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "killerWeapon": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "legendId": {
@@ -1109,7 +1159,7 @@ Result:
 
 | prefix | examples | owned id | cap | description |
 |---|---|---|---|---|
-| `legend` | `legend:65f1c0ffee0000000000abcd`, `legend:do:kill`, `legend:do:capture_point` | no | 90000/min + 90000, 32400000/day | `legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point, then by the legend's phase and vote modifier (@hype/contracts/legends-fight: armour takes a fifth off everything but the weak point, the weak point phase triples the weak point, Rally adds a quarter); it also counts toward the front legend's orders of the day. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored. |
+| `legend` | `legend:65f1c0ffee0000000000abcd`, `legend:65f1c0ffee0000000000abcd:soldier:18:red`, `legend:do:kill`, `legend:do:kill:scout:13:blu`, `legend:do:capture_point` | no | 90000/min + 90000, 32400000/day | `legend:<legendId>` — damage the player dealt to an awake legend's robot (each hit capped at 150 by the plugin). Added to the player's damage on that legend and, after commit, folded into the legend's shared pool; the hit that empties the pool is the final blow. Ignored for a legend that is asleep, beaten or past the season end, or while the `legendsHunt` flag is off. `legend:do:<code>` — how many times (or how much, for `heal` and `headshot_damage`) the player did a Titan Law code on any server; it hits the legend at the front at the rate of the shared damage table (@hype/contracts/legends-damage), doubled on its weak point, then by the legend's phase and vote modifier (@hype/contracts/legends-fight: armour takes a fifth off everything but the weak point, the weak point phase triples the weak point, Rally adds a quarter); it also counts toward the front legend's orders of the day. Codes outside the table and `boss_damage` (that is `legend:<legendId>`) are ignored. Both forms may carry the attacker's detail for the contribution ledger as three more parts: `legend:<legendId>:<class>:<defindex>:<team>` and `legend:do:<code>:<class>:<defindex>:<team>`, where class is the TF2 class in lower case (`scout`, `soldier`, `pyro`, `demoman`, `heavy`, `engineer`, `medic`, `sniper`, `spy`), defindex the item definition index of the weapon that hit (an integer, 0 to 999999) and team `red` or `blu`. A part that does not read is stored as not known and the amount still counts; the keys without the detail count as before. Keys that differ only in the detail share one cap. |
 
 ## XP reasons
 

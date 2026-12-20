@@ -86,8 +86,11 @@ export const optionalText = (max: number) => cleanString(max).default("");
 /** Event type grammar, e.g. `items.equip`, `store.cart.add`. */
 export const EVENT_TYPE_RE = /^[a-z]+(\.[a-zA-Z]+){1,3}$/;
 
-/** Hot-counter key grammar, e.g. `xp:kill`, `quest:6717…`, `contract:<run>:<task>`. */
-export const COUNTER_KEY_RE = /^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,3}$/;
+/**
+ * Hot-counter key grammar, e.g. `xp:kill`, `quest:6717…`, `contract:<run>:<task>`,
+ * `legend:do:<code>:<class>:<defindex>:<team>` (at most 5 parts after the prefix).
+ */
+export const COUNTER_KEY_RE = /^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,5}$/;
 
 /** Snapshot / server section name grammar. */
 export const SECTION_NAME_RE = /^[a-z][a-zA-Z0-9]{0,31}$/;

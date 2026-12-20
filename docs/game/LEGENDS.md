@@ -106,11 +106,17 @@ Like Renown's community goal, the whole community fights the legend at the front
   the final blow; later rows of a beaten legend are dropped.
 - Counter `legend:do:<code>`: everything else a player does on any server, at the rate of the
   shared damage table, by phase and modifier, on the legend at the front; ticks its orders.
+- Both counters may end with the attacker's detail for the ledger (#1118):
+  `legend:<legendId>:<class>:<defindex>:<team>` and `legend:do:<code>:<class>:<defindex>:<team>`
+  (class `scout` to `spy` in lower case, the item definition index of the weapon that hit,
+  team `red` or `blu`). A part that does not read is stored as not known and the amount still
+  counts; keys that differ only in the detail share one cap.
 - `legend.wave.lost {legendId}`: the server lost a wave to the legend; it heals 2% of its pool
   (4% in its last stand).
 - `legend.killed {killer, legendId, remaining}`: the robot's health left and the kill chunk
   come off the pool, credited to the killer (also counted as their damage); ticks the robot
-  order. At most 20 per server and minute.
+  order. Optional `killerClass`, `killerWeapon` (item definition index) and `killerTeam` go to
+  the ledger. At most 20 per server and minute.
 - `GET /legends` also answers each legend's `phase`, `phaseLabel` and `modifier`, and `news`:
   the news lines of the last 30 minutes (`id`, `at`, `text`).
 
