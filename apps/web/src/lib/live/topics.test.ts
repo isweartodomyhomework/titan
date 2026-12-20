@@ -81,6 +81,7 @@ const OWN_KEYS = new Set([
 	"components/home-widgets/widgets/boss.tsx",
 	"components/items/drops/drops-view.tsx",
 	"components/items/drops/use-drops-feed.ts",
+	"components/legends/legends-boss-stats.tsx",
 	"components/legends/legends-fight-news.tsx",
 	"components/market/market-browser.tsx",
 	"components/secret-santa/use-santa.ts",
