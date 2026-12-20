@@ -1,5 +1,7 @@
 // titan-legends: admin commands (root only), logged to the admin log.
-// - sm_spawnlegend [legendId|numeral|name] [test]: spawn the awake legend (or
+// - sm_spawnlegend [legendId|numeral|name] [health] [size] [test]: health and
+//   size (model scale) change only that spawn (spawn-options.sp, #1081).
+//   Spawn the awake legend (or
 //   the one named) where the admin aims. On robot servers (MvM, Attack on
 //   Teufort) the nearest living robot of the robots' side becomes the legend;
 //   on a normal server a bot joins and becomes the neutral legend (neutral.sp),
@@ -51,7 +53,7 @@ void Admin_MarkOrigin(int userid, int origin)
 
 void Admin_Register()
 {
-	RegAdminCmd("sm_spawnlegend", Command_SpawnLegend, ADMFLAG_ROOT, "sm_spawnlegend [legend id, numeral or name] [test]: spawn the awake legend where you aim (test: not reported to the pool)");
+	RegAdminCmd("sm_spawnlegend", Command_SpawnLegend, ADMFLAG_ROOT, "sm_spawnlegend [legend id, numeral or name] [health] [size] [test]: spawn the awake legend where you aim; health and size (model scale 0.5 to 3.0) change only this spawn, the pool loses the usual robot health (0 or - keeps the default; test: not reported to the pool)");
 	RegAdminCmd("sm_despawnlegend", Command_DespawnLegend, ADMFLAG_ROOT, "Remove the legend robot on this server");
 	RegAdminCmd("sm_legends", Command_Legends, ADMFLAG_ROOT, "List the legends: pool health and who is awake");
 }
@@ -269,6 +271,9 @@ public Action Command_SpawnLegend(int client, int args)
 	bool test = false;
 	char query[96];
 	query[0] = '\0';
+	// Numbers after the legend: [health] [size] (#1081); 0 or "-" keeps the default.
+	int health = 0, numbers = 0;
+	float scale = 0.0;
 	for (int i = 1; i <= args; i++)
 	{
 		char arg[96];
@@ -276,6 +281,24 @@ public Action Command_SpawnLegend(int client, int args)
 		if (StrEqual(arg, "test", false))
 		{
 			test = true;
+		}
+		else if (SpawnOpts_IsNumber(arg) && numbers < 2)
+		{
+			if (numbers == 0)
+			{
+				health = SpawnOpts_ParseHealth(arg);
+			}
+			else
+			{
+				scale = SpawnOpts_ParseScale(arg);
+			}
+			if (health < 0 || scale < 0.0)
+			{
+				ReplyToCommand(client, "[Legends] %s must be %s (0 or - for the default).", numbers == 0 ? "Health" : "Size",
+					numbers == 0 ? "a whole number up to 200000" : "a model scale from 0.5 to 3.0");
+				return Plugin_Handled;
+			}
+			numbers++;
 		}
 		else
 		{
@@ -305,22 +328,34 @@ public Action Command_SpawnLegend(int client, int args)
 		return Plugin_Handled;
 	}
 
-	char title[128], reason[128];
+	char title[128], reason[128], opts[64];
 	Legends_Title(legend, title, sizeof(title));
+	opts[0] = '\0';
+	if (health > 0)
+	{
+		Format(opts, sizeof(opts), " with %d health", health);
+	}
+	if (scale > 0.0)
+	{
+		Format(opts, sizeof(opts), "%s at size %.2f", opts, scale);
+	}
+	// The spawn's own health and size (#1081): taken by Spawn_Promote of this legend.
+	SpawnOpts_SetNext(legend.id, health, scale);
 	TitanLegendsEgg result = Legends_SpawnAt(client, legend, test ? LEGENDS_ORIGIN_TEST : LEGENDS_ORIGIN_POOL, false, reason, sizeof(reason));
 	if (result != TitanLegendsEgg_Ok)
 	{
+		SpawnOpts_Reset();
 		ReplyToCommand(client, "[Legends] Cannot bring %s: %s.", title, reason);
 		return Plugin_Handled;
 	}
 	if (!g_bRobotServer)
 	{
-		ReplyToCommand(client, "[Legends] Bringing %s: a bot joins and becomes the neutral legend where you aimed%s.", title, test ? " (test: nothing is reported to the pool)" : "");
-		LogAction(client, -1, "\"%L\" spawned neutral legend %s (%s)%s", client, title, legend.id, test ? " in test mode" : "");
+		ReplyToCommand(client, "[Legends] Bringing %s%s: a bot joins and becomes the neutral legend where you aimed%s.", title, opts, test ? " (test: nothing is reported to the pool)" : "");
+		LogAction(client, -1, "\"%L\" spawned neutral legend %s (%s)%s%s", client, title, legend.id, opts, test ? " in test mode" : "");
 		return Plugin_Handled;
 	}
-	ReplyToCommand(client, "[Legends] Spawned %s%s.", title, test ? " (test: nothing is reported to the pool)" : "");
-	LogAction(client, -1, "\"%L\" spawned legend %s (%s)%s", client, title, legend.id, test ? " in test mode" : "");
+	ReplyToCommand(client, "[Legends] Spawned %s%s%s.", title, opts, test ? " (test: nothing is reported to the pool)" : "");
+	LogAction(client, -1, "\"%L\" spawned legend %s (%s)%s%s", client, title, legend.id, opts, test ? " in test mode" : "");
 	return Plugin_Handled;
 }
 

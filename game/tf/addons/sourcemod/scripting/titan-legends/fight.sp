@@ -79,7 +79,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	{
 		char key[48];
 		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss.id);
-		TitanAPI_AddCounter(attacker, key, credited);
+		TitanAPI_AddCounter(attacker, key, SpawnOpts_PoolCredit(victim, health, credited)); // in configured units (#1081)
 	}
 	if (credited > 0 && !IsFakeClient(attacker))
 	{
@@ -116,6 +116,7 @@ public void Fight_OnTakeDamagePost(int victim, int attacker, int inflictor, floa
 	// Still standing: a "fatal" hit that was not (rounding, healing) does not count.
 	g_iBossLastHealth = health;
 	g_iBossFatalRemaining = -1;
+	BossBar_Update(victim); // the boss health bar drains (#1082)
 }
 
 public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -140,7 +141,7 @@ static void Fight_Killed(int attacker)
 		s_iUnreportedVictim = g_iBossUserId;
 		s_fUnreportedAt = GetGameTime();
 	}
-	int remaining = Legends_Remaining(g_iBossFatalRemaining, g_iBossLastHealth, g_iBossRobotHealth);
+	int remaining = SpawnOpts_Remaining(victim, Legends_Remaining(g_iBossFatalRemaining, g_iBossLastHealth, g_iBossRobotHealth));
 	char legendId[32], title[128], color[8];
 	strcopy(legendId, sizeof(legendId), g_Boss.id);
 	Legends_Title(g_Boss, title, sizeof(title));

@@ -106,7 +106,7 @@ float Scale_SingleWaveInterval()
 void Scale_Tick(int client)
 {
 	int humans = Legends_CountHumans();
-	if (humans == s_iHumans)
+	if (humans == s_iHumans || SpawnOpts_HealthFixed(client)) // an admin's own health stays (#1081)
 	{
 		return;
 	}

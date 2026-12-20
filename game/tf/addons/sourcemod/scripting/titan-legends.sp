@@ -27,7 +27,9 @@
 // BLU). Its robot health grows with the humans and by mode (scale.sp, #1052).
 // On a normal server (no robots) a neutral legend comes every
 // titan_legends_normal_interval seconds: a bot both teams fight (neutral.sp,
-// #862). Admins spawn, remove and list legends (admin.sp, #898).
+// #862). Admins spawn, remove and list legends (admin.sp, #898), a spawn with
+// its own health and size (spawn-options.sp, #1081). A legend shows TF2's boss
+// health bar at the top of the screen (bossbar.sp, #1082).
 // The Legend Eggs of titan-consumables hatch a legend by slot through the
 // natives of <titan/legends> on the same spawn path; an egg legend drops robot
 // loot but never touches the pool (egg.sp, #1075).
@@ -40,7 +42,7 @@
 // Modules (titan-legends/*.sp): pure, pure-scale, globals, poll, spawn, fight,
 // larper, powers, signature, signature-skills, weapon-pure, weapon-hold,
 // weapon-drop, robot-loot, target-pure, target, scale, neutral, neutral-fight,
-// admin, egg-pure, egg, stats.
+// admin, egg-pure, egg, stats, spawn-options, bossbar.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -91,6 +93,8 @@
 #include "titan-legends/admin.sp"
 #include "titan-legends/egg.sp"
 #include "titan-legends/stats.sp"
+#include "titan-legends/spawn-options.sp"
+#include "titan-legends/bossbar.sp"
 
 public Plugin myinfo =
 {
@@ -214,6 +218,8 @@ public void OnMapEnd()
 	g_bWindowOpen = false;
 	g_bRobotServer = false;
 	Stats_Reset();
+	SpawnOpts_Reset();
+	BossBar_Reset();
 	WeaponDrop_Reset();
 	Neutral_Shutdown();
 }

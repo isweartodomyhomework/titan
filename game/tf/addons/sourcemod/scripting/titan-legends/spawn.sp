@@ -108,7 +108,7 @@ void Spawn_Promote(int client, const Legend legend)
 	g_Boss = legend;
 	g_iRobotTeam = GetClientTeam(client);
 	// Tougher with every human in the fight and by mode (#862, #1052), still capped by the pool.
-	g_iBossRobotHealth = Scale_SpawnHealth(legend);
+	g_iBossRobotHealth = SpawnOpts_Health(client, legend, Scale_SpawnHealth(legend)); // sm_spawnlegend health (#1081)
 	g_iBossLastHealth = g_iBossRobotHealth;
 	g_iBossFatalRemaining = -1;
 	g_bSpawnedThisWindow = true;
@@ -153,12 +153,13 @@ void Spawn_Promote(int client, const Legend legend)
 		AcceptEntityInput(client, "SetCustomModel");
 		SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
 	}
-	Spawn_SetScale(client, Spawn_HullHits(client, 0.0, LEGENDS_MODEL_SCALE) ? LEGENDS_GIANT_SCALE : LEGENDS_MODEL_SCALE);
+	Spawn_SetScale(client, SpawnOpts_Scale(client, Spawn_HullHits(client, 0.0, LEGENDS_MODEL_SCALE) ? LEGENDS_GIANT_SCALE : LEGENDS_MODEL_SCALE));
 	GetClientAbsOrigin(client, s_fLastPos);
 	s_iStillTicks = 0;
 	SetEntProp(client, Prop_Send, "m_bIsMiniBoss", 1);
 	SetEntityHealth(client, g_iBossRobotHealth);
 	Stats_Apply(client, legend); // giant robot strength (#1083)
+	BossBar_Update(client); // the boss health bar (#1082)
 
 	char title[128];
 	Legends_Title(legend, title, sizeof(title));
@@ -455,6 +456,7 @@ void Spawn_Clear(bool leaving = false)
 	}
 	Powers_Stop();
 	Stats_Clear(client);
+	BossBar_Hide(client); // the boss health bar goes (#1082)
 	g_iBoss = 0;
 	g_iBossUserId = 0;
 	Admin_MarkOrigin(0, LEGENDS_ORIGIN_POOL); // the next legend on this bot is not an egg or test one (#1075)

@@ -306,12 +306,24 @@ Every drop carries `kind` (`credits` \| `gems` \| `card` \| `crate` \| `item`), 
   friendly fire go back as they were. Side effect while it is out: projectiles of one team
   collide with teammates (they deal no damage).
 - Admin commands (#898, `titan-legends/admin.sp`, root only, in the admin log):
-  `sm_spawnlegend [legend id, numeral or name] [test]` spawns the awake legend (or the one
+  `sm_spawnlegend [legend id, numeral or name] [health] [size] [test]` spawns the awake legend (or the one
   named) where the admin aims: on a robot server the nearest robot of the robots' side becomes
   it, on a normal server a bot joins and becomes the neutral legend there (whatever the cadence,
   the humans or the map). `test` reports nothing to the API (no counters, kill, lost wave or
   loot). `sm_despawnlegend` removes the legend on this server (no kill reported); `sm_legends`
   lists the roster of the last poll with each pool's health.
+- Spawn options (#1081, `titan-legends/spawn-options.sp`): `health` (1 to 200,000) and `size`
+  (model scale through `SetModelScale`, so the hull grows too; clamped to 0.5 to 3.0) of
+  `sm_spawnlegend` change only that spawn; 0 or `-` keeps the default. The robot gets that
+  health (HUD, boss bar, loot cap) and is not rescaled for the humans, but the pool still loses
+  the configured robot health: each scored hit reports the share of the configured health it
+  took (at most 150) and the kill's `remaining` is the rest. Above the giant size a legend stuck
+  for 6 s still shrinks to 1.75x.
+- Boss health bar (#1082, `titan-legends/bossbar.sp`, server side): TF2's own bar of MONOCULUS
+  and the Horsemann (`monster_resource`, `m_iBossHealthPercentageByte`; one is created when the
+  map has none) shows the legend's health over its robot health on its spawn, on every hit and
+  every 0.5 s, and empties when it dies or leaves. While a MONOCULUS, Horsemann, Merasmus or MvM
+  tank is alive the bar is theirs. `BossBar_Update(client)` makes it follow that legend (#1080).
 - Legend Eggs (#1075, `titan-legends/egg.sp`, pure logic in `egg-pure.sp`, natives in
   `include/titan/legends.inc`): seven consumables, "Legend Egg I" to "Legend Egg VII" (Exotic,
   the Horsemann Egg's price), each hatches the legend in that roster slot through the same
